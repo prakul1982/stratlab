@@ -259,7 +259,7 @@ test("LIVE1B-030: the Tax tools page is titled Tax tools", () => {
 test("LIVE1B-031, 072: the form for your own dates takes the row; the feed's four buttons are one height", () => {
   const p = read("src/pages/money/MoneyCalendarPage.tsx");
   assert.match(p, /<Card label="Your own dates">/);
-  assert.match(p, /<div className="k-two mc-grid">\n\s*<Card label="Calendar feed">/);
+  assert.match(p, /<div className="k-two mc-grid">\n\s*<Card label="Calendar feed" id="feed">/);      // Release 241: named, so the Calendar's "Add to my phone's calendar" lands on it
   assert.match(p, /<div className="mc-actions">/);
   assert.match(read("src/styles.css"), /\.mc-actions \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(150px, 1fr\)\);/);
 });

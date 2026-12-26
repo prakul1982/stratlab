@@ -76,5 +76,5 @@ test("R12-012: Admin → System's probe lines and the jobs' logs write their day
   assert.equal(plainDates("at 2026-10-09T12:00:00+00:00"), "at 2026-10-09T12:00:00+00:00");
   assert.equal(plainDates(null), "");
   assert.match(read("src/pages/admin/PlatformPanel.tsx"), /plainDates\(c\.detail\)/);
-  assert.match(read("src/pages/admin/DataSection.tsx"), /plainDates\(l\)/);
+  assert.match(read("src/pages/admin/JobsPage.tsx"), /plainDates\(l\)/);
 });

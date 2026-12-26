@@ -1,6 +1,6 @@
 """Tax invoices for subscription payments, under India's GST rules, one per payment.
 
-- The seller's details (legal name, address, state, GSTIN, LUT ARN) are set in Admin → Invoices.
+- The seller's details (legal name, address, state, GSTIN, LUT ARN) are set in Admin → Money → Invoices.
 - Rupee plan prices include GST, so the 18% is backed out of the amount paid (₹499 is ₹422.88 + ₹76.12 GST). In India
   it is split CGST 9% + SGST 9% when the buyer is in the seller's state (or hasn't given a state: the seller's location
   is then the place of supply), and IGST 18% otherwise.
@@ -12,6 +12,7 @@ Not tax advice: the rules above are the standard ones; the owner's accountant sh
 import base64
 import hashlib
 import json
+import re
 import threading
 from datetime import datetime, timedelta, timezone
 
@@ -175,6 +176,15 @@ def _body(payment: dict, user: dict, plan: str, period: str) -> dict:
                      "sac": SAC, "taxable": round(total - tax, 2)},
             "taxes": lines, "total": total,
             "place_of_supply": "Outside India" if country != "IN" else STATES.get(buyer["state"] or s.get("state"), "India")}
+
+
+def bought(inv: dict) -> str:
+    """What an invoice was for: "tax_pass", "deck_pass", "basic", "pro", or "other" (an invoice from before its plan was written on it)."""
+    kind = str(inv.get("kind") or "plan")
+    if kind != "plan":
+        return kind
+    m = re.match(r"StratLab (Basic|Pro) plan", str((inv.get("item") or {}).get("description") or ""), re.I)
+    return m.group(1).lower() if m else "other"
 
 
 def _deck_words(period: str) -> str:

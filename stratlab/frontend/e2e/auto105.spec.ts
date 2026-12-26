@@ -116,9 +116,9 @@ test("loop 3: the Invite page states the invite bonus and this month's count", a
   await expect(page.getByTestId("invite-status")).toContainText("This month: extra backtests from invites");
 });
 
-test("4 and 5: Admin → Users shows the growth loops with both switches off until the owner turns them on", async ({ page }) => {
+test("4 and 5: Admin → Growth and sign-up emails shows the growth loops with both switches off until the owner turns them on", async ({ page }) => {
   await signedIn(page, sessionAs("admin-token", "u-admin", "owner@example.com"));
-  await page.goto("/admin/users");
+  await page.goto("/admin/posts/signup");
   const panel = page.getByTestId("admin-growth");
   await expect(panel).toBeVisible({ timeout: 30_000 });
   await expect(panel.getByTestId("growth-flag-emails")).toContainText("Off");

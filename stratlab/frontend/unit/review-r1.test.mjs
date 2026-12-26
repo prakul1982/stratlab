@@ -8,16 +8,17 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 const { titleFor, withBrand, DEFAULT_TITLE } = await import("../src/lib/title.ts");
 const { menuView } = await import("../src/lib/spaces.ts");
 
-test("every page has its own tab title (R1-010)", () => {
+test("every page has its own tab title (R1-010)", async () => {
   assert.equal(titleFor("/holdings"), "Holdings · StratLab");
   assert.equal(titleFor("/tax-report?fy=2025"), "Tax report · StratLab");
   assert.equal(titleFor("/research/IN/reliance"), "RELIANCE · StratLab");
   assert.equal(titleFor("/research/US/AAPL/deep"), "AAPL full analysis · StratLab");
   assert.equal(titleFor("/n/abc/e/2"), "Notebooks · StratLab");
   assert.equal(titleFor("/trade/g/practise"), "Practise · StratLab");      // (updated on purpose, owner 18 Nov: one tab-title pattern, "Page · StratLab")
-  assert.equal(titleFor("/admin/users"), "Admin: Users and growth · StratLab");
-  assert.equal(titleFor("/admin"), "Admin: Overview · StratLab");
-  assert.equal(titleFor("/admin/emails"), "Admin: Emails · StratLab");       // (changed on purpose, admin209: follow emails live there too)
+  // (changed on purpose, Release 245: Admin names its own page once it has opened, so nobody else loads its list of pages)
+  assert.equal(titleFor("/admin"), "Admin · StratLab");
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../src/pages/AdminPage.tsx", import.meta.url), "utf8"), /useDocTitle\(`Admin: \$\{placeAt\(pathname\)\?\.label \?\? "Home"\}`\)/);
   assert.equal(titleFor("/settings"), "Settings · StratLab");
   assert.equal(titleFor("/nowhere"), DEFAULT_TITLE);
   assert.equal(withBrand("RELIANCE ₹1,408"), "RELIANCE ₹1,408 · StratLab");

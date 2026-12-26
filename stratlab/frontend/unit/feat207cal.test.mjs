@@ -92,5 +92,5 @@ test("where each piece sits: the calendar on the tax landing and Tax tools, the 
   assert.match(account, /publicPost\("\/public\/exit-survey", \{ ticket, reason, text \}\)/);
   assert.match(read("src/pages/PlansPage.tsx"), /track\("upgrade clicked"[^\n]*\n\s*buying\(\);/);
   assert.match(read("src/components/Shell.tsx"), /<ExitSurveyHost \/>/);
-  assert.match(read("src/pages/admin/FeedbackSection.tsx"), /<ExitSurveyPanel \/>/);
+  assert.match(read("src/pages/AdminPage.tsx"), /"people\/leaving": load\(\(\) => import\("\.\/admin\/ExitSurveyPanel"\), "ExitSurveyPanel"\)/);
 });

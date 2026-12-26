@@ -1,0 +1,18 @@
+/* Admin → Data → Jobs: a day on a clock, a line for each job, in a block of its own that scrolls under its hours */
+.jobs-card { gap: var(--s3); }
+.jobs-scroll { --lab: 250px; max-height: 620px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 0 8px; }
+.jobs-scroll:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: var(--r-ctl); }
+.jobs-axis, .jobs-row { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; }
+.jobs-axis { position: sticky; top: 0; z-index: 2; background: var(--card); padding-bottom: 4px; } .jobs-axis > div { min-width: 0; } .jobs-axis svg { display: block; overflow: visible; }
+.jobs-axis text { fill: var(--muted); font: 12px var(--sans); }
+.jobs-scroll ul { list-style: none; margin: 0; padding: 0; } .jobs-scroll li > h3 { margin: 0; padding: 12px 0 4px; font: 600 13px var(--sans); letter-spacing: 0; color: var(--muted); }
+.jobs-row > button { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 26px; padding: 0 10px 0 0; border: 0; background: none; color: var(--ink-2); font: 14px var(--sans); text-align: left; cursor: pointer; }
+.jobs-row > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .jobs-row > button:hover { color: var(--ink); } .jobs-row > button:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.jobs-row > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 4px; } .jobs-row > svg { display: block; }
+.jobs-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--up); } .jobs-dot.warn { background: var(--orange); } .jobs-dot.bad { background: var(--down); } .jobs-dot.running { background: var(--blue); } .jobs-dot.idle { background: var(--line-2); }
+.jobs-grid { stroke: var(--line); } .jobs-now { stroke: var(--ink); stroke-width: 1.5; } .jobs-open { fill: var(--blue); opacity: .09; }
+.jobs-m.ok { fill: var(--up); } .jobs-m.warn { fill: var(--orange); } .jobs-m.bad { fill: var(--down); } .jobs-m.next { fill: var(--line-2); } .jobs-m.none { fill: none; stroke: var(--line-2); }
+.jobs-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px var(--s4); min-height: 21px; font-size: 13.5px; color: var(--muted); }
+.jobs-legend { display: flex; flex-wrap: wrap; gap: 4px var(--s4); list-style: none; margin: 0; padding: 0; } .jobs-legend li { display: flex; align-items: center; gap: 8px; }
+.jobs-legend i { width: 11px; height: 11px; border-radius: 3px; background: var(--up); } .jobs-legend i.warn { background: var(--orange); } .jobs-legend i.next { background: var(--line-2); } .jobs-legend i.none { background: none; box-shadow: inset 0 0 0 1px var(--line-2); }
+@media (max-width: 640px) { .jobs-scroll { --lab: 138px; max-height: 70vh; } .jobs-row > button { min-height: 36px; font-size: 13px; gap: 7px; } .jobs-foot { display: grid; } }

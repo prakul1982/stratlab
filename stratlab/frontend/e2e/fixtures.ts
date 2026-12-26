@@ -70,6 +70,9 @@ function closedWorld(): Promise<string> {
 export const test = base.extend<{ moment: "open" | "closed"; api: string; testClock: void }, { workerClock: void }>({
   moment: ["open", { option: true }],
   // the fake API's address at the test's moment (a spec's own API constant is the open world's)
+  // the app's service worker answers a second page load's config.js itself, past the route below: at the closed moment the page then read the
+  // open world, and a test of the shut market passed on the wrong day's rows
+  serviceWorkers: async ({ moment, serviceWorkers }, use) => { await use(moment === "closed" ? "block" : serviceWorkers); },
   api: [async ({ moment }, use) => { await use(moment === "closed" ? await closedWorld() : OPEN_API); }, { timeout: 400_000 }],
   // worldDate()'s offset: the open world's, once per worker; a closed-moment test's for that test
   workerClock: [async ({}, use) => {

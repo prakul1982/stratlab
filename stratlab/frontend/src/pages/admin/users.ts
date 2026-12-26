@@ -1,7 +1,7 @@
 import { dateOnly, fmtDate } from "../../lib/format";
 import type { Plan } from "./AdminContext";
 
-/* Admin → Users: the words for a user's plan, and the typed confirmation before their data is deleted. No React here,
+/* Admin → People → Users: the words for a user's plan, and the typed confirmation before their data is deleted. No React here,
  * so the unit tests read it as it is. */
 
 export interface UserRow {

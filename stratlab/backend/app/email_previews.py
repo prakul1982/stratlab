@@ -242,7 +242,7 @@ def _broker_login() -> tuple[str, str, str]:
     from . import alerts, kite_auto
     text = kite_auto.login_needed_text("The broker asked for a CAPTCHA.")
     # (the page the alert's link lands on; the link itself adds ?kite=login, which opens the broker's sign-in at once)
-    return _alerts_email(text.split(". ")[0][:120], text, "/admin/data", "Admin alert", alerts.ADMIN_WHY)
+    return _alerts_email(text.split(". ")[0][:120], text, "/admin/data/jobs", "Admin alert", alerts.ADMIN_WHY)
 
 
 def _daily_report() -> tuple[str, str, str]:

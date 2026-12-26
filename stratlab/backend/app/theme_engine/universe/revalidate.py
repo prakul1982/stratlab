@@ -1,5 +1,5 @@
 """A: every library theme re-validated by the engine, with a per-theme diff report (builder A item 5). It changes no live theme: it builds
-each theme's membership, compares it with the membership v1 serves today, and keeps the report for Admin -> Library.
+each theme's membership, compares it with the membership v1 serves today, and keeps the report for Admin -> Decks and library.
 
 - The library is the shared store's kind "theme" (computed.py): built-in and user-made themes alike, each entry's stored read (`payload`)
   holding the checked map v1 serves.

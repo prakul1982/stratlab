@@ -297,7 +297,7 @@ def _kite_cancelled(msg: str) -> None:
 
 
 kite.on_invalid = _kite_cancelled
-newsletter_job = news.Job("newsletters")      # its status is kept for Admin → Data and jobs
+newsletter_job = news.Job("newsletters")      # its status is kept for Admin → Data → Jobs
 # the results calendar reads the feeds at call time, so the tests' fakes (and sec_feed, made further down) are used
 deals_job = deals.Job(lambda: filings_feed, lambda rows, now: stock_alerts.fire_events(rows, now, _alert_limit))
 results_job = results_calendar.Job(lambda: {"in": filings_feed, "us": research_hub.finnhub, "cal": us_market_calendar, "sec": sec_feed})
@@ -627,7 +627,7 @@ app.include_router(market_events_routes.router)  # /trade/events
 from . import email_previews as _email_previews  # noqa: E402
 app.include_router(_email_previews.router)       # /admin/email-previews
 from . import admin_jobs as _admin_jobs  # noqa: E402
-app.include_router(_admin_jobs.router)           # /admin/jobs: every background job, for Admin -> Data and jobs
+app.include_router(_admin_jobs.router)           # /admin/jobs: every background job, for Admin -> Data -> Jobs
 app.include_router(job_watch.router)             # /admin/jobs/run: one more pass of a job, or its loop started again
 autofix.attach(app)                              # the self-healing sweep re-runs a failed job through its own Run now route
 app.include_router(chart_routes.router)       # /chart: candles and drawings for the price chart
@@ -1276,7 +1276,7 @@ def admin_offer_plans(req: OfferPlansReq, who=Depends(admin.admin_profile)):
 @app.post("/admin/offers/razorpay-plans")
 def admin_make_offer_plans(who=Depends(admin.admin_profile)):
     """price102: make the three offer plans at Razorpay with the app's own key, in rupees, every year (as "Make the currency plans" does),
-    and store their IDs. A plan already set is kept. Pressed by the owner in Admin → Prices; nothing calls it by itself."""
+    and store their IDs. A plan already set is kept. Pressed by the owner in Admin → Money → Prices outside India; nothing calls it by itself."""
     made, error, have = {}, None, offers.plan_ids()
     for field in offers.FIELDS:
         if have[field]:
@@ -1878,7 +1878,7 @@ WHERE_EMAILS = "in Settings → Notifications"       # where a reader changes th
 @app.get("/unsubscribe", response_class=HTMLResponse)
 def unsubscribe_page(t: str = ""):
     """Asks before unsubscribing: mail scanners open every link in an email, and shouldn't unsubscribe anyone."""
-    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Emails: what it does for a reader, nothing changed
+    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Emails and posts: what it does for a reader, nothing changed
         return mail_page("Unsubscribe (preview)", "In a real email this link opens a page with one Unsubscribe button: no "
                          "sign-in, and that one email type is turned off. This is a preview, so nothing was changed.")
     name = _unsubscribe(t, act=False)
@@ -3325,17 +3325,18 @@ def results_ready(region: str):
 @app.get("/research/results")
 def results_page(region: str = "IN", scope: str = "mine", q: str = "", day: str = "", size: str = "", sector: str = "", index: str = "",
                  fo: bool = False, purpose: str = "", on: str = "", sort: str = "cap", desc: bool | None = None, day_rows: int = 0,
-                 profile=Depends(current_profile)):
+                 later: int = Query(results_calendar.LATER_ROWS, ge=0, le=results_calendar.MAX_ROWS), profile=Depends(current_profile)):
     """Results dates this week and next: the user's stocks (watchlist, notebooks, paper sessions) or every company,
     day by day, narrowed by company size (`size`: large, mid, small, micro, comma-separated), `sector`, `index`, `fo` (stocks with
     futures and options), `purpose` (results, or more than results) and `on` (today, tomorrow or a date), and sorted (`sort`).
-    `day` opens more of one day of "All companies" (DE-026): its first `day_rows`, or all of it."""
+    `day` opens more of one day of "All companies" (DE-026): its first `day_rows`, or all of it. `later`: how many of the companies announced for
+    after next week to give (the Calendar's two and four weeks ask for all of them)."""
     r = research_routes.region_of(region)
     results_ready(r)
     return research_routes.ok(results_calendar.view(
         r, profile["id"], "all" if scope == "all" else "mine", q[:30], day=day[:10] or None, size=[x for x in size.split(",") if x][:4],
         sector=sector[:80], index=index[:20], fo=fo, purpose=purpose[:10], on=on[:10], sort=sort[:10], desc=desc,
-        day_rows=max(0, min(day_rows, results_calendar.DAY_MAX)) or None))
+        day_rows=max(0, min(day_rows, results_calendar.DAY_MAX)) or None, later_rows=later))
 
 
 def _symbols_arg(symbols: str, region: str, most: int) -> list[str]:
@@ -3403,16 +3404,18 @@ def corp_ready(region: str):
 @app.get("/research/corp-actions")
 def corp_actions_page(region: str = "IN", scope: str = "mine", q: str = "", kind: str = "", size: str = "", sector: str = "", index: str = "",
                       fo: bool = False, on: str = "", sort: str = "date", desc: bool | None = None, part: str = "",
-                      offset: int = Query(0, ge=0, le=20000), profile=Depends(current_profile)):
+                      offset: int = Query(0, ge=0, le=20000), yield_min: float = Query(0, ge=0, le=100),
+                      yield_max: float | None = Query(None, ge=0, le=100), frm: str = Query("", alias="from"), to: str = "", profile=Depends(current_profile)):
     """Dividends, bonus issues, splits, buybacks and rights issues by ex-date: the user's stocks or every company, narrowed by the kind
     of action, company size (`size`: large, mid, small, micro, comma-separated), `sector`, `index`, `fo` (stocks with futures and options)
-    and `on` (today, tomorrow or an ex-date), and sorted within each day (`sort`: date, cap, yield, name). site89b: a page of each list
+    and `on` (today, tomorrow or an ex-date) or `from` and `to` (two days), and sorted within each day (`sort`: date, cap, yield, name). site89b: a page of each list
     (corp_actions.PAGE rows); `part` (ahead or recent) with `offset` is the next page of that list, asked for as the reader scrolls."""
     r = research_routes.region_of(region)
     corp_ready(r)
     return research_routes.ok(corp_actions.view(r, profile["id"], "all" if scope == "all" else "mine", q[:30], kind[:20], limit=corp_actions.PAGE,
                                                 size=[x for x in size.split(",") if x][:4], sector=sector[:80], index=index[:20], fo=fo, on=on[:10],
-                                                sort=sort[:10], desc=desc, part=part[:10], offset=offset))
+                                                sort=sort[:10], desc=desc, part=part[:10], offset=offset, yield_min=yield_min,
+                                                yield_max=yield_max, frm=frm[:10], to=to[:10]))
 
 
 @app.get("/research/corp-actions/{region}/{symbol}/unadjusted")
@@ -3429,10 +3432,10 @@ def corp_actions_unadjusted(region: str, symbol: str, start: str, end: str, prof
 
 
 @app.get("/research/corp-actions/{region}/{symbol}")
-def corp_actions_company(region: str, symbol: str, profile=Depends(current_profile)):
-    """One company's corporate actions: those ahead and the last three years'."""
+def corp_actions_company(region: str, symbol: str, whole: bool = False, profile=Depends(current_profile)):
+    """One company's corporate actions: those ahead and the last three years'; `whole`: every one the exchange lists (Release 241)."""
     r, s = research_routes.region_of(region), research_routes.symbol_of(symbol)
-    return research_routes.ok(corp_actions.company(r, s, corp_job.sources()))
+    return research_routes.ok(corp_actions.company(r, s, corp_job.sources(), whole=whole))
 
 
 @app.put("/research/corp-actions/alerts")
@@ -6605,7 +6608,7 @@ def admin_save_maker(req: MakerReq, who=Depends(admin.admin_profile)):
 
 @app.get("/admin/growth")
 def admin_growth(_=Depends(admin.admin_profile)):
-    """auto105: Admin → Users → Growth loops: the switches, invites and the invite bonus, guest tests saved, visits from shared links,
+    """auto105: Admin → Emails and posts → Growth and sign-up emails: the switches, invites and the invite bonus, guest tests saved, visits from shared links,
     and the weekly theme articles."""
     from . import weekly_article
     return {**growth.admin_view(), "articles": weekly_article.admin_rows()}
@@ -6829,7 +6832,7 @@ def public_company(region: str, symbol: str):
 @app.get("/public/business")
 def public_business():
     """Who runs the site, for the Contact, Terms and Refund pages: the seller's legal name, address and email as set in
-    Admin → Invoices (they already print on every invoice). Blank fields stay blank; the pages fall back to config.js."""
+    Admin → Money → Invoices (they already print on every invoice). Blank fields stay blank; the pages fall back to config.js."""
     s = invoices.seller()
     return {k: (s.get(k) or "").strip() for k in ("legal_name", "address", "email")}
 
@@ -8389,7 +8392,7 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
 
 @app.get("/admin/decks")
 def admin_decks(_=Depends(admin.admin_profile)):
-    """admin209: Admin -> Decks and engines -> Decks this month: how many theme decks, company decks and comparisons people opened or
+    """admin209: Admin -> Decks and library -> Decks this month: how many theme decks, company decks and comparisons people opened or
     downloaded since the month began (India time). A person's deck counts once a month, whatever its format (check_deep's marks), so this is
     decks, not downloads. Counts only: nobody's list."""
     since = month_start_iso()
@@ -8728,8 +8731,8 @@ def holiday_checks() -> list:
     short = [r for r in trading_calendar.all_coverage(datetime.now(IST).date()) if r["market"] in trading_calendar.LISTED and r["state"] == "warn"]
     problem = ("holidays known only until " + ", ".join(f"{r['known_until'] or 'none'} for {r['name']}" for r in short)) if short else None
     return [autofix.Check(id="holidays", name="Exchange holidays", problem=problem, fix=lambda: admin_holidays_refresh(None),
-                          fix_text="read the exchange's holiday list again", to="/admin/data", backoff=(6 * 3600, 12 * 3600, 24 * 3600),
-                          action="If the exchange has published next year's holidays (NSE's circular), paste them in Admin → Data and jobs → "
+                          fix_text="read the exchange's holiday list again", to="/admin/data/holidays", backoff=(6 * 3600, 12 * 3600, 24 * 3600),
+                          action="If the exchange has published next year's holidays (NSE's circular), paste them in Admin → Data → Jobs → "
                                  "Exchange holidays; if it hasn't yet, nothing to do: the daily read adds them when it does.")]
 
 
@@ -9034,14 +9037,22 @@ def admin_billing_activity(_=Depends(admin.admin_profile)):
         x["user"] = who.get(x.get("user_id") or "") or None
         x.pop("user_id", None)
     months: dict[str, dict[str, float]] = {}
+    bought: dict[str, dict[str, dict]] = {}            # month -> what was bought -> {"count", "by_currency"} (Release 245: the picture of the money)
+    paid: list[dict] = []                               # each invoice of the two years, for the page's own period, plan and search
     now = datetime.now(timezone.utc)
     for y in sorted({invoices.fy(now), invoices.fy(now - timedelta(days=365))}):
         for i in invoices.of_year(y):
             m = str(i.get("date") or "")[:7]
             if m:
+                paid.append({"number": i.get("number"), "date": str(i["date"])[:10], "email": (i.get("buyer") or {}).get("email"), "bought": invoices.bought(i),
+                             "total": float(i.get("total") or 0), "currency": i.get("currency") or "INR"})
                 cur = i.get("currency") or "INR"
                 months.setdefault(m, {})[cur] = round(months.get(m, {}).get(cur, 0) + float(i.get("total") or 0), 2)
-    out["revenue_by_month"] = [{"month": m, "by_currency": v} for m, v in sorted(months.items())][-12:]
+                w = bought.setdefault(m, {}).setdefault(invoices.bought(i), {"count": 0, "by_currency": {}})
+                w["count"] += 1
+                w["by_currency"][cur] = round(w["by_currency"].get(cur, 0) + float(i.get("total") or 0), 2)
+    out["revenue_by_month"] = [{"month": m, "by_currency": v, "bought": bought.get(m, {})} for m, v in sorted(months.items())][-12:]
+    out["payments"] = sorted(paid, key=lambda r: (r["date"], str(r["number"])), reverse=True)[:2000]
     return out
 
 
@@ -9680,8 +9691,8 @@ def platform_issue(out: dict | None, before: list[str] | None = None) -> "autofi
     bad = [r for r in failing if r["name"] in keep and not source_fault(r.get("detail")) and not before_login(out, r.get("detail"))]
     problem = (f"{len(bad)} check{'s' if len(bad) > 1 else ''} failing after a retry: "
                + "; ".join(f"{r['name']} ({str(r.get('detail') or '')[:140]})" for r in bad[:6])) if bad else None
-    return autofix.Check(id="platform", name="Feature check", problem=problem, owner_only=True, to="/admin/system",
-                         action="Open Admin → System → Check every feature: each failing line says what is wrong. A source's own fault "
+    return autofix.Check(id="platform", name="Feature check", problem=problem, owner_only=True, to="/admin/checks/features",
+                         action="Open Admin → Checks → Every feature: each failing line says what is wrong. A source's own fault "
                                 "clears by itself at the next daily check; anything else needs a developer's look.")
 
 

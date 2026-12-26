@@ -64,11 +64,26 @@ def band(text) -> tuple[float | None, float | None]:
     return (nums[0], nums[1]) if len(nums) >= 2 else (nums[0], nums[0])
 
 
+# SEBI's list names a company with the document's kind behind it ("Shriram Food Industry Limited - Red Herring Prospectus") or with its last
+# letters cut off ("Sagar Defence Engineering Limite"): neither is part of the name (R243)
+DOC_TAIL = re.compile(r"\s*[-–—:]\s*(?:(?:updated\s+)?draft\s+)?(?:red\s+herring\s+)?prospectus\b.*$", re.I)
+CUT_LIMITED = re.compile(r"\s+limi(?:t|te)?$", re.I)
+
+
+def company_name(name) -> str:
+    """A company's name as a filing's title gives it, without the document's kind, its "Limited" whole."""
+    return CUT_LIMITED.sub(" Limited", DOC_TAIL.sub("", clean(name)))
+
+
 def name_key(name) -> str:
-    """A company's name reduced for matching it across lists: lower case, no "Limited", "Ltd", "Pvt" or punctuation."""
-    t = re.sub(r"\(.*?\)", " ", str(name or "").lower().replace("&", " and "))
+    """A company's name reduced for matching it across lists: lower case, no "Limited", "Ltd", "Pvt" or punctuation; "(India)" and a last
+    "India" alike are left out (BSE's "Foodlink F&B Holdings (India) Limited" is SEBI's "Foodlink F&B Holdings India Limited", R243)."""
+    t = re.sub(r"\(.*?\)", " ", company_name(name).lower().replace("&", " and "))
     t = re.sub(r"\b(limited|ltd|pvt|private|public|the|inc|corp|corporation|co|company|plc|holdings?)\b", " ", t)
-    return re.sub(r"[^a-z0-9]+", "", t)
+    words = re.findall(r"[a-z0-9]+", t)
+    if len(words) > 1 and words[-1] == "india":
+        words.pop()
+    return "".join(words)
 
 
 def clean(s) -> str:
@@ -489,7 +504,7 @@ def sebi_listing(page: str) -> list[dict]:
                 else "prospectus" if "prospectus" in low and "abridged" not in low else "other")
         company = re.split(r"\s+[–-]\s+(?:DRHP|RHP|UDRHP|Addendum|Corrigendum|Prospectus|Draft)\b|\s*[–-]\s*(?:UDRHP|DRHP|RHP)", title, maxsplit=1, flags=re.I)[0]
         company = re.sub(r"\s*(?:-|–)?\s*(?:Addendum|Corrigendum)\b.*$", "", company, flags=re.I)
-        out.append({"date": d.isoformat(), "url": url, "title": title, "company": clean(company), "kind": kind})
+        out.append({"date": d.isoformat(), "url": url, "title": title, "company": company_name(company), "kind": kind})
     return out
 
 

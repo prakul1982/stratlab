@@ -14,7 +14,8 @@ test("LIVE9B-001: a company page's wait holds the header's final shape (name, th
   const src = read("src/pages/Research.tsx");
   const wait = src.slice(src.indexOf("if (!c) return ("), src.indexOf("const ccy = c.currency"));
   assert.match(wait, /title=\{knownName\(region, sym\) \?\? sym\}/);          // the name this device last saw, not the bare symbol
-  assert.match(wait, /lede=\{<span className="k-meta-wait">/);                // the "NSE · TCS" line's place
+  // (updated on purpose, Release 244) the "NSE · TCS" line's place, and under it the place of what the company does
+  assert.match(wait, /lede=\{<><span className="k-meta-wait">\{sym\}<\/span><span className="co-what co-what-wait"/);
   assert.equal((wait.match(/className="k-meta-wait"><Badge>/g) || []).length, 2);   // both chips' places
   assert.match(wait, /<CompanyCard c=\{null\}[^\n]*onRetry=\{\(\) => setTries\(\(n\) => n \+ 1\)\} \/>/);   // the card itself, empty (Release 241)
   assert.match(read("src/components/company/CompanyCard.tsx"), /<Skeleton label=\{`Pulling live data for \$\{symbol\}`\} lines=\{3\} onRetry=\{onRetry\} page \/>/);   // the footer waits below the fold
@@ -42,7 +43,7 @@ test("LIVE9B-007: business updates in one unit per kind, old figures aged, filin
   assert.equal(monthsBefore("2025-03", new Date(2026, 10, 17)), 20);
   const page = read("src/pages/BizUpdatesPage.tsx");
   assert.match(page, /months old/);
-  assert.match(page, /new Set\(mine\.rows\.map\(\(r\) => r\.kind\)\)\.size > 1 \?/);       // the From column only when holdings and watchlist mix
+  assert.match(page, /const mixed = new Set\(\(mine\?\.rows \?\? \[\]\)\.map\(\(r\) => r\.kind\)\)\.size > 1;/);       // the From column only when holdings and watchlist mix
   assert.doesNotMatch(page, /<Badge tone="plain" dot=\{false\}>\{kindName/);
   assert.match(read("src/components/BizUpdates.tsx"), /thisYear \? \{ year: false \} : \{\}/);
 });
@@ -86,7 +87,7 @@ test("LIVE9B-013: late answers hold their place: plan notes' price line, the cor
   assert.match(note, /\{waiting && <span className="k-meta-wait" aria-hidden="true" data-price-wait>/);
   const ca = read("src/pages/CorpActionsPage.tsx");
   assert.match(ca, /asOfPending=\{!data && !error\}/);
-  assert.match(ca, /\{!data && !error && <span className="k-meta-wait" aria-hidden="true"><CheckField/);
+  assert.match(ca, /<AlertPop text=\{alertsOn \? "Alerts on" : "Set an alert"\}/);      // (changed on purpose, Release 241, the calm rule: the alert is a button beside the title, there from the first paint)
   const dd = read("src/pages/DeepDive.tsx");
   assert.match(dd, /\{!v && !error && <Card>/);      // (changed on purpose, rel219: it has no page header of its own)
   assert.match(dd, /className="k-row dd-tools"/);

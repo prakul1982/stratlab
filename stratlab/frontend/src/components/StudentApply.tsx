@@ -12,7 +12,7 @@ export function studentLine(price = STUDENT_PRICE): string {
   return `Student? Basic is ₹${price.toLocaleString("en-IN")} a year for students, approved by hand: send your college email or a note about your student ID.`;
 }
 
-/** price102 (owner, 28 Nov, GTM P3): "Student? Apply" on Plans. The request goes to the owner (Admin → Users, Student requests), who checks
+/** price102 (owner, 28 Nov, GTM P3): "Student? Apply" on Plans. The request goes to the owner (Admin → People → Users, Student requests), who checks
  * the college email or the ID note by hand and approves Basic at the student price, or gives Basic for a year. Signed in only. */
 export function StudentApply() {
   const { me, refreshMe, notify } = useApp();

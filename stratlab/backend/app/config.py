@@ -41,7 +41,7 @@ class Settings:
 
     # Connect once (app/connect): the key that encrypts users' stored passwords and broker tokens (Fernet; see docs/ADMIN.md)
     CONNECT_SECRET_KEY = _env("CONNECT_SECRET_KEY")
-    # social103: Admin → Social posts the day's theme on X and LinkedIn as the owner (app/social.py); each network's app's own keys
+    # social103: Admin → Emails and posts → LinkedIn posts the day's theme on X and LinkedIn as the owner (app/social.py); each network's app's own keys
     SOCIAL_X = _env("SOCIAL_X", "false").lower() == "true"     # X off until the owner wants it (it charges per post); LinkedIn always on
     X_CLIENT_ID = _env("X_CLIENT_ID")
     X_CLIENT_SECRET = _env("X_CLIENT_SECRET")
@@ -176,7 +176,7 @@ class Settings:
     ADMIN_EMAILS = _env("ADMIN_EMAILS")                           # comma-separated Google emails that can open /admin
     ADMIN_TELEGRAM_CHAT_ID = _env("ADMIN_TELEGRAM_CHAT_ID")      # gets a message if the auto-login fails
     # Help & feedback (owner, 4 Nov): each new report is emailed to the ADMIN_EMAILS addresses ("0" turns it off; the inbox in
-    # Admin → Feedback always has them), at most this many a day so the mail service's free daily allowance isn't eaten
+    # Admin → People → Feedback always has them), at most this many a day so the mail service's free daily allowance isn't eaten
     FEEDBACK_EMAILS = (_env("FEEDBACK_EMAILS", "1") or "1") != "0"
     FEEDBACK_EMAILS_PER_DAY = int(_env("FEEDBACK_EMAILS_PER_DAY", "30") or 30)
     # option chains recorded every few minutes in market hours, for options backtesting later and the Positioning page's

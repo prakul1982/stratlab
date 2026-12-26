@@ -94,12 +94,12 @@ test("B7: a price is a number or empty (Automatic); anything else is refused", (
 });
 
 test("B9: each Admin panel that reads on open shows an error with Try again, not a placeholder for ever", () => {
-  for (const f of ["EmailSection", "UsersSection", "StoragePanel", "InvoiceAdminPanel"]) {
+  for (const f of ["EmailSection", "UsersSection", "LivePanel", "StoragePanel", "InvoiceAdminPanel"]) {
     const s = src(`pages/admin/${f}.tsx`);
     assert.match(s, /ErrorState/, f);
     assert.match(s, /label: "Try again"/, f);
   }
-  assert.equal([...src("pages/admin/UsersSection.tsx").matchAll(/label: "Try again"/g)].length, 4);          // (changed on purpose, owner 26 Nov: the Test accounts card reads on open too, with its own Try again)
+  assert.equal([...src("pages/admin/UsersSection.tsx").matchAll(/label: "Try again"/g)].length, 3);          // (Release 245: the paper trading sessions are a page of their own, LivePanel, in the list above)
 });
 
 test("B8: the invoice form clears state and GSTIN when the country isn't India", () => {
@@ -126,5 +126,5 @@ test("smaller: admin times carry a zone, admin invoice dates use the app's forma
   assert.match(src("pages/admin/InvoiceAdminPanel.tsx"), /dateOnly\(r\.date\)/);
   assert.match(src("pages/admin/InvoiceAdminPanel.tsx"), /aria-label=\{`Open invoice \$\{r\.number\}`\}/);
   assert.match(src("components/InvoicesCard.tsx"), /aria-label=\{`Open invoice \$\{r\.number\}`\}/);
-  assert.match(src("pages/admin/UsersSection.tsx"), /aria-label=\{`Stop \$\{s\.name\}/);
+  assert.match(src("pages/admin/LivePanel.tsx"), /aria-label=\{`Stop \$\{s\.name\}/);
 });

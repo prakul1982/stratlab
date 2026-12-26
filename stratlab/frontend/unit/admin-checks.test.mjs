@@ -38,8 +38,8 @@ test("System: Telegram off with email set up is OK with a note, not a Check; the
   assert.match(audit, /Last hand-run audit, \{old\.day\} \(old\)/);
 });
 
-test("Overview: the data feeds that need a look are rows, never a grid that leaves the last one alone (ui-lint R9, 7 feeds in 3 columns)", () => {
-  const page = read("src/pages/admin/OverviewSection.tsx");
-  assert.match(page, /<StatusList label="Data feeds that need a look">/);
-  assert.match(page, /lookFeeds\.map\(\(l\) => <StatusRow key=\{l\.key\} state=\{l\.state\} label=\{l\.label\} detail=\{l\.detail\} \/>\)/);
+test("Home: every job's light is a row, trouble first, never a grid that leaves the last one alone (ui-lint R9, 7 feeds in 3 columns)", () => {
+  const page = read("src/pages/admin/HomePage.tsx");
+  assert.match(page, /<StatusList label="Every job">/);
+  assert.match(page, /\[\.\.\.feeds\]\.sort\(\(a, b\) => Number\(a\.state === "ok"\) - Number\(b\.state === "ok"\)\)\.map\(\(l\) => <StatusRow key=\{l\.key\} state=\{l\.state\} label=\{l\.label\} detail=\{l\.detail\}/);
 });

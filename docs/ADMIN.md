@@ -12,38 +12,40 @@ them, you get **Admin** in the account menu. Nobody else sees it or can use it.
 
 ## The Admin page
 
-Admin has a left menu of sections:
+Admin opens on **Home**: what needs you, worst first; four key numbers (people, paying, money in 30 days, AI spend); every job and every source at
+a glance; a way to each page; and the rest of the numbers, closed until opened. The menu beside it has seven groups of pages, each page one job at
+its own address, and **Find in Admin** (or the **/** key) opens a page, a job or a source by its name.
 
-| Section | What it's for |
+| Group | Its pages |
 | --- | --- |
-| **Overview** | What needs your attention, worst first; today's numbers; one light per service and data feed |
-| **Users and growth** | Users, plans, invite rewards and the paper trading sessions running now |
-| **Money** | Payments, subscriptions, prices outside India and invoices |
-| **Data and jobs** | The background jobs (status, last run, schedule, a log), the India broker data login, exchange holidays, the blog (each post's state, and a theme post whose figures were worked out under older theme rules) and storage |
-| **Quality** | The data audits, strategies people reported, and rates and rules |
-| **System** | Recent server errors, alert channels, which build each host runs, the AI providers' status, **Ask this analysis** (its switch, off until you turn it on; each plan's questions a day and the whole site's; today's and the last two weeks' questions and their AI cost) and **Check every feature** |
-| **Library** | Everything worked out once and kept for every user (theme reads, theme figures and decks, AI reads): how often each was served, its size and date, **Refresh now** and **Remove**; each kept theme deck with its publication check; a row no longer served (kept under older rules, or an earlier day's deck) says so |
-| **Feedback** | What people sent from the Feedback button; each new one is also emailed to you |
-| **Email previews** | Every email StratLab sends, as a reader gets it |
+| **People** | Users, Plans ending, Test accounts, See it as a plan, Invites, Feedback, Why people leave, Paper trading now |
+| **Money** | Payments (money in by what was bought, every payment, subscription, refund and failure), Decks sold, Refund check, Offers and students, Prices outside India, Invoices |
+| **Emails and posts** | Every email as a reader gets it, Follow emails, Growth and sign-up emails, LinkedIn, Blog, Who makes StratLab |
+| **Data** | Jobs (a day of every job on a clock, two weeks of runs, a log and a button each), Sources, Broker login, Holidays, Fund houses, IPO documents, Customers and suppliers, Business updates |
+| **Decks and library** | Decks this month, Theme decks, Company decks, Ask this analysis, A theme's companies, Kept themes, Kept deck files, Wrong descriptions, Kept results, Page rebuild |
+| **Checks** | Every feature, Whole market, Company audit, Theme notes, Reported strategies, Rates and rules |
+| **System** | Server errors, AI and its cost, Services, Storage, Memory, Fixed by itself, Build |
+
+An address from before the redesign (`/admin/users`, `/admin/data`, `/admin?tab=billing`) opens the page that took its place.
 
 ## Checks that run by themselves
 
-- **Check every feature** runs every day and can be run from Admin → System after a deploy; anything that fails shows
-  on the Overview.
+- **Check every feature** runs every day and can be run from Admin → Checks → Every feature after a deploy; anything that
+  fails shows on Home.
 - The **data audit** checks the company figures the app shows against the companies' own filings; new listings are
   checked as they arrive.
 
 ## Services
 
-- **AI:** the AI builder and research summaries use the AI providers whose keys are set. Admin → System shows whether
-  each is answering.
-- **Email and alerts:** set the email and Telegram keys to send alert emails and messages; Admin → System has **Send a
-  test email**.
+- **AI:** the AI builder and research summaries use the AI providers whose keys are set. Admin → System → AI and its cost shows
+  whether each is answering.
+- **Email and alerts:** set the email and Telegram keys to send alert emails and messages; Admin → System → Services has
+  **Send a test email**.
 - **Usage and errors:** PostHog and Sentry are optional; set their keys to turn them on.
 
 ## Storage
 
-Users' data and the market data live in Postgres on Railway; sign-ins live in Supabase. Admin → Data and jobs → Storage
+Users' data and the market data live in Postgres on Railway; sign-ins live in Supabase. Admin → System → Storage
 shows how much each holds.
 
 ## Backups
@@ -52,12 +54,12 @@ The database is backed up by Railway: **Railway → the Postgres service → Bac
 Sign-ins are backed up by Supabase.
 
 To restore: open **Railway → the Postgres service → Backups**, pick the backup by its date and choose **Restore**. Railway
-restores it into the volume (check the data after it comes back up, then run **Check every feature** from Admin → System).
+restores it into the volume (check the data after it comes back up, then run **Check every feature** from Admin → Checks → Every feature).
 
 ## Deploys
 
 Pull requests merge once the tests pass; the hosts then deploy the new build (the backend from its Dockerfile). Run
-**Admin → System → Check every feature** after a deploy.
+**Admin → Checks → Every feature** after a deploy.
 
 A deploy that changes the theme rules, a theme dive's sentences or the theme deck's version needs nothing by hand: kept
 theme reads, figures and decks are keyed by those versions and are worked out again when next asked for, and the blog's

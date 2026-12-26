@@ -23,7 +23,7 @@ async function open(page: Page, path: string, ready: string) {
 }
 
 test("admin90 Users: every header sorts, addresses break only after the @, no stray row, and no sessions is one line", async ({ page }, info) => {
-  const errors = await open(page, "/admin/users", "Paper trading now");
+  const errors = await open(page, "/admin/people/users", "Everyone with an account");
   const table = page.getByRole("table", { name: "Users" });
   await expect(table).toBeVisible({ timeout: 30_000 });
   // the stray "files:u-admin" row the fake world's net worth pass made (a profile with no email) is not a user
@@ -52,26 +52,27 @@ test("admin90 Users: every header sorts, addresses break only after the @, no st
   }).map((el) => el.textContent));
   expect(split, "addresses broken inside their domain").toEqual([]);
   // no paper trading session: one line, not a table of headers over nothing
-  await expect(page.getByTestId("sessions-none")).toBeVisible();
+  await page.goto("/admin/people/live");
+  await expect(page.getByTestId("sessions-none")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("table", { name: "Paper trading sessions" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test("admin90 Overview: the counts say when they were read, and Needs your attention's words start on one line", async ({ page }) => {
-  const errors = await open(page, "/admin", "Needs your attention");
-  await expect(page.getByTestId("counted-at")).toContainText(/^Counted \d+ \w{3}, \d\d:\d\d IST/);
-  const lefts = await page.locator(".adm-todo-body").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+test("admin90 Home: the counts say when they were read, and what needs you starts on one line", async ({ page }) => {
+  const errors = await open(page, "/admin", "Everything in Admin");
+  await expect(page.locator("#numbers")).toContainText(/counted \d+ \w{3}, \d\d:\d\d IST/);
+  const lefts = await page.getByRole("region", { name: "Needs your attention" }).locator("li b").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   expect(lefts.length).toBeGreaterThan(1);
   expect(new Set(lefts).size, `the items' words start at ${lefts.join(", ")}`).toBe(1);
   expect(errors).toEqual([]);
 });
 
-test("admin90 Data and jobs: the research run's repeats are counted once, and Money's empty invoice year is one line", async ({ page }) => {
-  const errors = await open(page, "/admin/data", "Background jobs");
+test("admin90 Blog: the research run's repeats are counted once, and Money's empty invoice year is one line", async ({ page }) => {
+  const errors = await open(page, "/admin/posts/blog", "Articles waiting for you");
   const run = page.getByTestId("blog-run");
   await expect(run).toBeVisible({ timeout: 30_000 });
   await expect(run).not.toContainText("theme unchanged, theme unchanged");
-  await page.goto("/admin/money");
+  await page.goto("/admin/money/invoices");
   await expect(page.getByText("No invoices in this financial year yet.", { exact: false })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("table", { name: "Invoices" })).toHaveCount(0);
   expect(errors).toEqual([]);

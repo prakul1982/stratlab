@@ -598,12 +598,14 @@ def held_today(r: dict, today: date, now: datetime) -> bool:
 
 
 def view(region: str, scope: str = "all", mine: set[str] | None = None, when: str = "upcoming", kind: str = "all", q: str = "",
-         today: date | None = None, limit: int = MAX_ROWS, full: bool = True, now: datetime | None = None, offset: int = 0) -> dict:
+         today: date | None = None, limit: int = MAX_ROWS, full: bool = True, now: datetime | None = None, offset: int = 0,
+         keep=None) -> dict:
     """The calendar's rows: `when` "upcoming" (today to UPCOMING_DAYS ahead, soonest first) or "past" (the last PAST_DAYS,
     latest first, with what was filed after); `kind` "call", "meet" or "all"; `mine` the person's stocks (scope "mine").
     Without `full` (a plan without the full calendar): this week's rows only (to Sunday), each with its notice and webcast
     or dial-in link, and none of what was filed after a call. `offset`, `limit`: the page of the rows asked for (site89b: the page reads
-    the list a page at a time as the reader scrolls, never every row at once); `more` is how many come after this page."""
+    the list a page at a time as the reader scrolls, never every row at once); `more` is how many come after this page.
+    `keep` (a symbol: whether its company is wanted) is the Calendar's size, sector, index and F&O filters (Release 241)."""
     region = "US" if region == "US" else "IN"
     offset = max(0, int(offset or 0))
     today = today or datetime.now(ZoneInfo("America/New_York") if region == "US" else IST).date()
@@ -629,6 +631,8 @@ def view(region: str, scope: str = "all", mine: set[str] | None = None, when: st
     counts = {"call": sum(r["type"] == "call" for r in rows), "meet": sum(r["type"] == "meet" for r in rows), "results": sum(r["type"] == "results" for r in rows)}
     if scope == "mine":
         rows = [r for r in rows if r["mine"]]
+    if keep:
+        rows = [r for r in rows if keep(r["symbol"])]
     if kind in ("call", "meet") and region == "IN":
         rows = [r for r in rows if r["type"] == kind]
     words = [w for w in re.findall(r"[a-z0-9&]+", (q or "").lower())][:5]

@@ -99,16 +99,17 @@ test("Admin's Library shows every shared store and the theme library", async ({ 
     if ((await r.json()).ai === null) break;
     await page.waitForTimeout(2000);
   }
-  const errors = await open(page, "/admin/library", "Kept for everyone");
+  const errors = await open(page, "/admin/decks/results", "Kept for everyone");
   const stores = page.getByRole("table", { name: "Shared stores" });
   await expect(stores).toBeVisible({ timeout: 30_000 });
   await expect(stores.getByRole("row").filter({ hasText: "Theme library" })).toHaveCount(1);
   await expect(page.getByTestId("library-total")).toContainText("Served");
+  await expect(page.getByRole("table", { name: "Other shared data" }).getByRole("row").filter({ hasText: "Company pages" })).toHaveCount(1);
+  await page.goto("/admin/decks/kept");
   const themes = page.getByRole("table", { name: "Themes in the library" });
   await expect(themes).toBeVisible({ timeout: 30_000 });
   await expect(themes.getByRole("row").filter({ hasText: /steel/i }).first()).toBeVisible();
   await expect(themes.getByRole("button", { name: "Refresh now" }).first()).toBeVisible();
-  await expect(page.getByRole("table", { name: "Other shared data" }).getByRole("row").filter({ hasText: "Company pages" })).toHaveCount(1);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/r19-admin-${info.project.name}-${scheme}.png`, fullPage: true });

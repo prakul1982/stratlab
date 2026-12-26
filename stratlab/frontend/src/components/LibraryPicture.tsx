@@ -40,13 +40,13 @@ function RuleFacts({ m: { e, ret, hold, gap }, at }: { m: RuleMark; at: CSSPrope
  * (`children`) takes the picture's place under the same words when it is picked. */
 export function LibraryPicture({ rows, own, onRule, tools, children }: { rows: LibEntry[]; /** StratLab's own rules, or the ones people published */ own: boolean; onRule: (id: string) => void; tools: ReactNode; children?: ReactNode }) {
   const [on, setOn] = useState<{ m: RuleMark; top: number; left: number } | null>(null);
-  const [root, { w }] = useSize<HTMLElement>();
+  const [root, { w }, box] = useSize<HTMLElement>();
   const wide = w > 640;
   const marks = useMemo(() => ruleMarks(rows), [rows]), scale = useMemo(() => ruleScale(marks, wide ? 6 : 3), [marks, wide]), f = useMemo(() => libFacts(rows), [rows]);
   const X = (v: number) => Math.max(0, Math.min(1, placeOn(scale, v))), undrawn = rows.length - marks.length;
   /** the figures of the row pointed at, beside it but outside the scrolling block, which would cut them off */
   const point = (m: RuleMark, el: HTMLElement) => {
-    const a = el.getBoundingClientRect(), b = root.current?.getBoundingClientRect(), track = el.querySelector(".lib-track")?.getBoundingClientRect();
+    const a = el.getBoundingClientRect(), b = box?.getBoundingClientRect(), track = el.querySelector(".lib-track")?.getBoundingClientRect();
     if (!b || !track) return;
     const x = track.left - b.left + X(m.ret) * track.width, right = x < b.width / 2;
     setOn({ m, top: Math.min(a.bottom - b.top - 4, Math.max(0, b.height - 210)), left: Math.max(8, Math.min(b.width - 268, right ? x + 14 : x - 274)) });

@@ -117,7 +117,7 @@ test("Results and Corporate actions drop the search text and the list when the m
     const src = read(f);
     // (the results page also closes the day it had opened further, DE-026, and how far: 5 Nov, 50 more at a time)
     assert.match(src, /if \(shownFor !== `\$\{region\}\|\$\{scope\}`\) \{ setShownFor\(`\$\{region\}\|\$\{scope\}`\); setQ\(""\); setData\(null\);( setDayMore\(\{\}\); setDayEnd\(\{\}\);)? \}/, f);      // (changed on purpose, site87: the days read further are dropped too)
-    assert.match(src, /<Field key=\{region\} label="Find a company">/, f);
+    assert.match(src, /<(Field|FindBox) key=\{region\} label="Find a company"/, f);      // (Release 241: the corporate actions page has the filter row's own box)
   }
 });
 
@@ -157,7 +157,7 @@ test("Admin: users search drops a late answer; first-load failures offer Try aga
   const A = "src/pages/admin/";
   assert.match(read(A + "UsersSection.tsx"), /if \(n === seq\.current\) \{ setUsers\(r\)/);
   assert.match(read(A + "RulesPanel.tsx"), /ErrorState title="The rates and rules couldn't be read" action=\{\{ label: "Try again"/);
-  assert.match(read(A + "OverviewSection.tsx"), /ErrorState title="The server's status couldn't be read" action=\{\{ label: "Try again"/);
+  assert.match(read(A + "HomePage.tsx"), /ErrorState title="The server's status couldn't be read" action=\{\{ label: "Try again"/);
   assert.match(read(A + "PricesPanel.tsx"), /ErrorState title="The prices couldn't be read" action=\{\{ label: "Try again"/);
   assert.match(read(A + "PricesPanel.tsx"), /parsePrice\(v\)/);   // commas are taken by parsePrice (review-5d)
   const inv = read(A + "InvoiceAdminPanel.tsx");

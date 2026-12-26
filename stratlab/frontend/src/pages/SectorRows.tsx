@@ -105,12 +105,12 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
               <ViewControls><Pick label="Order" value={v.o} fallback="mid" options={ORDERS} onChange={(o) => set({ o })} testId="sr-order" /><Pick label="Size by" value={v.r} fallback="cap" options={SIZES} onChange={(r) => set({ r })} testId="sr-size" />
                 <Pick label="Show" value={against ? "vs" : "move"} fallback="move" options={heatmap && !index ? SHOWS.slice(0, 1) : SHOWS} onChange={(s) => set({ s })} testId="sr-show" /></ViewControls></div>
             <p className="k-note sr-how">Each circle is a company, the upright line the {word}'s middle one. Beside it, the middle company over each period{line ? <>. {line.lead}{line.day}{line.tail}</> : ""}.</p>
-            <div className="sr-rows" data-n={spans.length} role="group" aria-label={`The ${words}, one row each`}>
+            <div className="sr-rows" data-n={spans.length} >
               <div className="sr-row sr-head" aria-hidden="true"><span>{word === "sector" ? "Sector" : "Industry"}</span><span className="sr-ends"><i>{pct(-scale.end, 0)}{scale.under ? " or more" : ""}</i><i>0%</i><i>{pct(scale.end, 0)}{scale.over ? " or more" : ""}</i></span>
                 <span className="sr-cells">{spans.map((k, i) => <span key={k} data-on={i === p ? "" : undefined}>{SHORT(k, i)}</span>)}</span></div>
               {!heatmap && <span className="viz-wait sr-wait" role="img" aria-label="Loading: every company by sector" />}
               {heatmap && !rows.length && <p className="k-note sr-none">No {word} matches these filters.</p>}
-              {rows.map((r) => <Row key={r.name} r={r} p={p} off={off} end={scale.end} size={v.r} biggest={biggest} region={region} ccy={ccy} unit={unit} say={pts} spans={spans} fulls={fulls} only={picked.length === 1} onPick={() => set({ sec: picked.length === 1 ? "" : r.name })} />)}
+              <ul aria-label={`The ${words}, one row each`}>{rows.map((r) => <Row key={r.name} r={r} p={p} off={off} end={scale.end} size={v.r} biggest={biggest} region={region} ccy={ccy} unit={unit} say={pts} spans={spans} fulls={fulls} only={picked.length === 1} onPick={() => set({ sec: picked.length === 1 ? "" : r.name })} />)}</ul>
             </div>
             {small.length > 0 && <p className="k-note">{small.length === 1 ? `One more ${word} has` : `${small.length} more ${words} have`} fewer than {least} companies: More filters draws {small.length === 1 ? "it" : "them"}, and How these figures are made names {small.length === 1 ? "it" : "each"}.</p>}
             {heatmap && heatmap.members > heatmap.tiles.length && <p className="k-note">These are the {heatmap.tiles.length} largest of {heatmap.members.toLocaleString("en-IN")} companies.</p>}
@@ -150,10 +150,10 @@ function Row({ r, p, off, end, size, biggest, region, ccy, unit, say, spans, ful
     return t ? <Facts name={<>{t.s} <span className="k-muted">{t.n}</span></>} rows={[["Price", price(t.px, ccy)], ...spans.map((k, i): [string, string] => [k, pct(t.r[i], i ? 1 : 2)]), ["Volume against its average", t.vx == null ? "–" : `${t.vx.toFixed(1)}×`], ["Market value", t.cap == null ? "–" : bigMoney(t.cap * unit, ccy)]]} /> : null;
   }, [r, ccy, unit, spans.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="sr-row" data-testid="sr-row">
+    <li className="sr-row" data-testid="sr-row">
       <span className="sr-name"><button type="button" onClick={onPick} title={only ? "Show every row again" : `Only ${r.name}`}>{r.name}</button><small>{r.tiles.length} {r.tiles.length === 1 ? "company" : "companies"}{r.with ? `, ${r.rose} rose` : ""}</small></span>
       <Plot className="sr-swarm" draw={draw} tip={tip} reach={5} label={`${r.name}: ${r.tiles.length} companies, ${r.rose} rose. The middle one ${say(mid, 1)}.`} />
       <span className="sr-cells">{r.mid.map((m, i) => <span key={i} className={m == null || !m ? "sr-cell" : `sr-cell ${m > 0 ? "up" : "down"} s${heat(m, fulls[i])}`} data-on={i === p ? "" : undefined}><small>{SHORT(spans[i], i)}</small>{say(m, 1)}</span>)}</span>
-    </div>
+    </li>
   );
 }

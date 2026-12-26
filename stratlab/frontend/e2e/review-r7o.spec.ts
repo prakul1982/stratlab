@@ -38,7 +38,7 @@ async function smallTargets(page: Page) {
     .map((b) => `${b.tagName.toLowerCase()}.${String(b.className).split(" ").slice(0, 3).join(".")} "${(b.innerText || b.getAttribute("aria-label") || "").trim().slice(0, 30)}" ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`));
 }
 
-for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/invest/holders", "h1"], ["/research/rotation", "h1"], ["/admin/quality", "h1"]] as const) {
+for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/invest/holders", "h1"], ["/research/rotation", "h1"], ["/admin", "h1"], ["/admin/checks/market", "h1"], ["/admin/checks/rules", "h1"], ["/admin/data/jobs?open=all-jobs", "h1"], ["/admin/money/payments", "h1"], ["/admin/people/users", "h1"]] as const) {
   test(`phone: every tap target on ${path} is at least 32 px (R7O-010)`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the phone's widths");
     await page.setViewportSize({ width: 400, height: 860 });

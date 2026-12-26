@@ -657,7 +657,7 @@ def admin_run(_=Depends(admin_profile)):
 
 
 def admin_row() -> dict:
-    """The job's row on Admin -> Data and jobs (admin_jobs.rows)."""
+    """The job's row on Admin -> Data -> Jobs (admin_jobs.rows)."""
     from .admin_jobs import _row
     st = job_status.kept("supplylinks", dict(job.status))
     on = enabled()

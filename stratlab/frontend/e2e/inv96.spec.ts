@@ -45,13 +45,12 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   expect(await table.evaluate((t) => { const b = t.closest(".k-tbl-wrap") as HTMLElement; return b.scrollWidth <= b.clientWidth + 1; })).toBe(true);
   await page.screenshot({ path: `test-results/inv96-mine-${info.project.name}.png`, fullPage: true });
   await card.getByTestId("see-calendar").click();
-  // (changed on purpose, rel106 merging lane-site115 LIVE20B-009: on a phone the Calendar's "Which dates" choices are in the Filters sheet; opened to read the pressed one, closed again)
-  const sheetBtn = page.getByTestId("filters-button");
-  await page.getByRole("group", { name: "Which dates" }).or(sheetBtn).first().waitFor({ timeout: 30_000 });
-  if (await sheetBtn.count()) await sheetBtn.click();
-  await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
-  if (await sheetBtn.count()) await page.getByRole("button", { name: "Show results" }).click();
+  // (changed on purpose, Release 241, the owner: "Filters are always on show, look like drop-downs": on a phone "Which dates" is a drop-down in the Calendar's filter row)
+  if (info.project.name === "phone") await expect(page.getByRole("combobox", { name: "Which dates" }).locator("option:checked")).toHaveText("My stocks", { timeout: 30_000 });
+  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
   // the Calendar lists the card's first company too
+  // (Release 241, the calm rule: the table of the same dates starts closed under the picture)
+  await page.getByTestId("cal-all").locator(".behind-open").click({ timeout: 30_000 });
   await expect(page.getByTestId("cal-all").locator(`a[href="${rows[0].to}"]`).first()).toBeVisible({ timeout: 30_000 });
 });
 

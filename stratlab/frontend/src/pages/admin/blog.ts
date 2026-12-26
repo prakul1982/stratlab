@@ -1,4 +1,4 @@
-/* Admin → Data and jobs → Blog: the types the panel reads and how the research run is told. No React here, so the unit tests read it as it is. */
+/* Admin → Data → Jobs → Blog: the types the panel reads and how the research run is told. No React here, so the unit tests read it as it is. */
 import { ago } from "../../lib/format";
 
 /** One post as the list gives it (no words): `published` false is hidden by an admin; `indexable` false is a day with too little to say. */

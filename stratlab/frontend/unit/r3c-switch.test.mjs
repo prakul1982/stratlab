@@ -32,10 +32,10 @@ test("the global line says a rollback first, else the mode for every theme and w
     "Every theme is served its last passing build only (rolled back by owner@example.com: bad page).");
 });
 
-// (changed on purpose, admin209: the switch-over moved from Library to its own section, Decks and engines; /auto and the comparison are gone)
-test("the themes' switch-over sits in Decks and engines and asks the owner-only routes", () => {
-  const sec = read("src/pages/admin/EnginesSection.tsx"), panel = read("src/pages/admin/EngineSwitchPanel.tsx");
-  assert.match(sec, /<EngineSwitchPanel onLoad=\{onLoad\} \/>/);
+// (changed on purpose, Release 245: the switch-over is a page of its own under Decks and library)
+test("the themes' switch-over is a page of its own and asks the owner-only routes", () => {
+  const sec = read("src/pages/AdminPage.tsx"), panel = read("src/pages/admin/EngineSwitchPanel.tsx");
+  assert.match(sec, /"decks\/themes": load\(\(\) => import\("\.\/admin\/EngineSwitchPanel"\), "EngineSwitchPanel"\)/);
   for (const route of ["/admin/theme-engine/modes", "/admin/theme-engine/mode", "/admin/theme-engine/rollback"]) {
     assert.ok(panel.includes(`"${route}"`), route);
   }

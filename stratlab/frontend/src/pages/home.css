@@ -1,8 +1,8 @@
 /* The Invest home's picture (Release 241). */
-.home-swarm { height: 376px; } .home-strip { min-height: 92px; } .home-wait { min-height: 270px; margin: 0; }
-.home-two { min-height: 340px; } .home-two .viz-headline { min-height: 34px; } .home-two .viz-headline .link { min-height: 0; padding: 0; }
+.home-swarm { height: 376px; } [data-testid="home-picture"] .viz-figures { min-height: 119px; } .home-wait { min-height: 270px; margin: 0; }
+.home-two { min-height: 340px; } .home-two .viz-headline { min-height: 34px; }
 .home-days { display: grid; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 .home-days li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); } .home-days li:first-child { border-top: 0; }
-.home-days b { font-weight: 600; white-space: nowrap; } .home-days a { color: var(--muted); text-decoration: none; } .home-days a:hover, .home-days a:focus-visible { color: var(--ink); text-decoration: underline; }
-@media (max-width: 640px) { .home-swarm { height: 330px; } .home-two .viz-headline .link { display: inline-flex; align-items: center; min-height: 34px; } .home-days li { grid-template-columns: 92px minmax(0, 1fr); } .home-days a { display: inline-block; min-height: 24px; } }
+.home-days b { font-weight: 600; white-space: nowrap; } .home-days a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; } .home-days a:hover, .home-days a:focus-visible { color: var(--ink); text-decoration-color: currentColor; }
+@media (max-width: 640px) { .home-swarm { height: 330px; } .home-days li { grid-template-columns: 92px minmax(0, 1fr); } .home-days a { display: inline-block; min-height: 24px; } }
 @media (max-width: 640px) { [data-testid="home-picture"] .viz-headline:first-child h2 { min-height: 2.8em; } }   /* two lines once the companies are read, held from the start */

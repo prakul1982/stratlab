@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { watchSize } from "../../lib/resize";
-import { groupWords, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Period, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
+import { groupWords, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
 import "./treemap.css";
 
 /* The heatmap's drawing: a treemap of tiles, each a link to its company's page, sized and coloured by the figures the page picks
@@ -27,7 +27,7 @@ function textWidth(text: string, weight: number): number {
   return w;
 }
 export type TreemapProps = {
-  tiles: Tile[]; size: SizeBy; color: ColorBy; period: Period; group: GroupBy; index?: (number | null)[] | null;
+  tiles: Tile[]; size: SizeBy; color: ColorBy; period: Over; group: GroupBy; index?: (number | null)[] | null;
   /** what was typed in the search box: tiles that don't match fade */
   query?: string;
   /** a tile's address and its figure as text ("+1.2%") */
@@ -35,8 +35,6 @@ export type TreemapProps = {
   /** the tooltip's lines for a tile */
   tip: (p: Placed) => ReactNode;
   label: string;
-  /** how many tiles had no size figure, for the page's note */
-  onLeftOut?: (n: number) => void;
 };
 
 /** The drawing's height for its width: wider than tall on a desktop, taller than wide on a phone; shorter when there are only a few
@@ -49,7 +47,7 @@ export function mapHeight(width: number, tiles: number): number {
   return Math.round(Math.min(900, Math.max(Math.max(420, Math.min(700, width * 0.56)) * few, (tiles * 1500) / width)));
 }
 
-export function Treemap({ tiles, size, color, period, group, index, query = "", href, figure, tip, label, onLeftOut }: TreemapProps) {
+export function Treemap({ tiles, size, color, period, group, index, query = "", href, figure, tip, label }: TreemapProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<{ p: Placed; x: number; y: number } | null>(null);
@@ -70,8 +68,6 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
   }, []);
   const height = mapHeight(width, tiles.length);
   const laid = useMemo(() => (width > 0 ? layout(tiles, { size, color, period, group, index }, width, height) : null), [tiles, size, color, period, group, index, width, height]);
-  const leftOut = laid?.left_out ?? 0;
-  useEffect(() => { onLeftOut?.(leftOut); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [leftOut]);
   const searching = query.trim() !== "";
   const move = (p: Placed) => (e: MouseEvent) => {
     const r = box.current?.getBoundingClientRect();
@@ -119,7 +115,7 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
 }
 
 /** The legend under the map: each colour step with the figure it starts at. */
-export function TreemapLegend({ color, period, title }: { color: ColorBy; period: Period; title: string }) {
+export function TreemapLegend({ color, period, title }: { color: ColorBy; period: Over; title: string }) {
   const steps = legend(color, period);
   return (
     <div className="hm-legend" role="group" aria-label={title}>

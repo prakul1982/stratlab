@@ -36,32 +36,6 @@
 .hm-v5 { background: var(--heat-v5); color: var(--heat-on); }
 .hm-na { background: var(--heat-na); color: var(--heat-ink); }
 
-/* the settings: each choice under its own label, as wide as it is, wrapping to the page's width */
-.hm-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s4) var(--s5); min-width: 0; }
-.hm-controls > .k-field { flex: 0 0 auto; max-width: 100%; }
-.hm-controls > .k-field > .k-seg { min-height: var(--ctl); align-items: stretch; box-sizing: border-box; max-width: 100%; }
-.hm-controls > .k-field > .k-seg button { height: auto; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
-.hm-controls > .k-field > .k-chipwrap { min-height: var(--ctl); display: flex; align-items: center; }
-.hm-controls > .k-field > select.k-input { width: auto; min-width: 190px; }
-/* LIVE6-019: a phone's settings fold into one row (what is picked, and Options); wider screens never show the row */
-.hm-fold { display: none; }
-@media (max-width: 640px) {
-  .hm-fold { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); }
-  .hm-fold-sum { min-width: 0; font-size: var(--t-label); color: var(--ink-2); line-height: 1.4; }
-  .hm-fold > .btn { flex: none; }
-  .hm-controls.folded > .k-field:not(:has(.k-chipwrap)) { display: none; }      /* folded: only the period's chips */
-}
-/* the search box in the map card's header row, beside Map / Table */
-.hm-search.k-input { width: 220px; max-width: 100%; }
-@media (max-width: 640px) {
-  .hm-controls { gap: var(--s3) var(--s4); }
-  .hm-controls > .k-field { flex: 1 1 100%; }
-  .hm-controls > .k-field:has(> select.k-input) { flex: 1 1 140px; }      /* the two dropdowns side by side */
-  .hm-controls > .k-field > select.k-input { width: 100%; min-width: 0; }
-  .k-card-actions:has(> .hm-search) { flex: 1 1 100%; }
-  .hm-search.k-input { flex: 1 1 140px; width: auto; }
-}
-
 /* the line of facts over the map */
 .hm-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); font-size: var(--t-label); color: var(--muted); margin: 0; }
 .hm-facts b { color: var(--ink); font-weight: 600; }

@@ -15,10 +15,10 @@ const two = (v: number) => pctPlain(v, 2);
 export function RatesPicture({ bars, taxRate, taxText, figures, basis, onPick }: { bars: RateBar[]; taxRate: number; taxText: Record<string, string>; figures: Figure[];
   /** the tax rate the figures use, in words */ basis: ReactNode; /** a bar was pressed: its row, in the figures behind the picture */ onPick: (r: RateBar) => void }) {
   const [on, setOn] = useState<{ r: RateBar; top: number; left: number } | null>(null);
-  const [root, { w }] = useSize<HTMLElement>();
+  const [root, { w }, box] = useSize<HTMLElement>();
   const top = Math.max(1, ...bars.map((r) => r.gross)), end = Math.ceil(top * 1.04), step = end > 10 ? 4 : w > 560 ? 1 : 2, ticks = Array.from({ length: Math.floor(end / step) + 1 }, (_, i) => i * step);
   const point = (r: RateBar, el: HTMLElement) => {
-    const a = el.getBoundingClientRect(), b = root.current?.getBoundingClientRect();
+    const a = el.getBoundingClientRect(), b = box?.getBoundingClientRect();
     if (b) setOn({ r, top: Math.max(0, Math.min(a.bottom - b.top + 2, b.height - 170)), left: Math.max(8, Math.min(b.width - 288, b.width * 0.55)) });
   };
   const said = (r: RateBar) => `${r.name}: you keep ${two(r.after_tax!)} a year of ${two(r.rate)} quoted${r.tax === "eee" ? ", tax free" : `, ${two(r.gross - r.after_tax!)} goes in tax`}`;

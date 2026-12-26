@@ -1,7 +1,7 @@
 """The nightly worker that fills the filings search index (doc_store.py), and how a document becomes searchable passages.
 
 Bounded and polite by design:
-- Off until the admin switches it on (Admin → Data and jobs → Filings search index, or POST /admin/doc-index/on).
+- Off until the admin switches it on (Admin → Data → Jobs → Filings search index, or POST /admin/doc-index/on).
 - Once a night at RUN_AT (India time), between the evening's heavy runs (breadth, red flags, IPOs, all done by about
   10:30 PM) and the US close's (after 2 AM), for at most MAX_RUN_S. Each run first looks through a slice of the
   universe's filings for new documents (DISCOVER companies a market, a rotating slice, so every company is looked at
@@ -781,7 +781,7 @@ job = Job()
 
 # ---------- Admin ----------
 def admin_row() -> dict:
-    """The job's row on Admin → Data and jobs (admin_jobs.rows)."""
+    """The job's row on Admin → Data → Jobs (admin_jobs.rows)."""
     from .admin_jobs import _row
     st = job_status.kept("docindex", dict(job.status))
     on, back = enabled(), backfill_until()

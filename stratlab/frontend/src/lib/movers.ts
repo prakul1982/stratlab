@@ -52,15 +52,21 @@ export const WEEKS = [{ value: "", label: "Any" }, { value: "nh", label: "New hi
 /** How far under its 52-week high, or over its low, the price is, in percent: within so much of it. */
 export const WITHIN = [{ value: "", label: "Any distance" }, { value: "5", label: "Within 5%" }, { value: "10", label: "Within 10%" }];
 
+/** Whether a move passes the "Move" choice (MOVES, or a typed range); a company with no move passes only "Any". */
+export function moved(choice: string, r: number | null | undefined): boolean {
+  if (!choice) return true;
+  if (r == null) return false;
+  return parseCustom(choice) ? fits(choice, r) : choice === "up" ? r > 0 : choice === "down" ? r < 0 : !(Number(choice) > 0) || Math.abs(r) >= Number(choice);
+}
+
 /** Each filter as its choice stands ("" for none; what was typed under "Custom…" is a range, components/viz chips.ts). */
 export interface MoverFilter { sectors: string[]; /** market value, in the market's unit */ min: string; mv: string; vol: string; wk: string; /** from the 52-week high */ hi: string; /** from the low */ lo: string; q: string; /** the period, as a place in `r` */ p: number }
 export function filterMovers(rows: EveryRow[], f: MoverFilter): EveryRow[] {
-  const q = f.q.trim().toLowerCase(), secs = new Set(f.sectors), far = Number(f.mv), off = (d: number | null) => (d == null ? null : Math.abs(d));
-  const moved = parseCustom(f.mv) ? (c: number | null) => fits(f.mv, c) : f.mv === "up" ? (c: number | null) => (c ?? 0) > 0 : f.mv === "down" ? (c: number | null) => (c ?? 0) < 0 : far ? (c: number | null) => Math.abs(c ?? 0) >= far : () => true;
+  const q = f.q.trim().toLowerCase(), secs = new Set(f.sectors), off = (d: number | null) => (d == null ? null : Math.abs(d));
   return rows.filter((r) => {
     if (secs.size && !secs.has(r.sec ?? "Other")) return false;
     if (q && !r.s.toLowerCase().startsWith(q) && !r.n.toLowerCase().includes(q)) return false;
-    if (!fits(f.min, r.cap) || !moved(r.r[f.p] ?? null)) return false;
+    if (!fits(f.min, r.cap) || !moved(f.mv, r.r[f.p])) return false;
     if (f.vol === "under" ? !(r.vx != null && r.vx < 1) : f.vol === "1" ? !(r.vx != null && r.vx > 1) : !fits(f.vol, r.vx)) return false;
     if (f.wk === "nh" ? !r.nh : f.wk === "nl" ? !r.nl : false) return false;
     return fits(f.hi, off(offHigh(r)), true) && fits(f.lo, off(offLow(r)), true);

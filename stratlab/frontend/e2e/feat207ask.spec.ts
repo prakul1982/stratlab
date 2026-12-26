@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // feat207ask: "Ask this analysis" on a company's full analysis and a theme's engine page, and its Admin panel, in the fake world (the switch
 // is on there, and the AI's stand-in, tests/fake_ask_deck.py, quotes the page's own lines: nothing is paid for). A question gets an answer
 // whose sentences carry their section numbers, listed under it with period and source, each a link to the section's card; a buy/sell
-// question gets the fixed line; Admin → Decks and engines shows the switch, the daily numbers and the day's questions. Screenshots, light and dark, at
+// question gets the fixed line; Admin → Ask this analysis shows the switch, the daily numbers and the day's questions. Screenshots, light and dark, at
 // 1440, 1280 and a 390 px phone, go to E2E_SHOTS when it is set.
 const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
 const SHOTS = process.env.E2E_SHOTS;
@@ -122,12 +122,12 @@ test("a theme's page takes a starter question and answers it with its sections",
   await sane(page, errors);
 });
 
-test("Admin → Decks and engines shows the switch, each plan's questions a day and today's questions", async ({ page }) => {
+test("Admin → Ask this analysis shows the switch, each plan's questions a day and today's questions", async ({ page }) => {
   test.setTimeout(150_000);
   // one question first, so today has one
   let errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2");
   await askIt(page, "How much debt does it have?");
-  errors = errors.concat(await open(page, "/admin/engines", "admin-ask-deck"));      // (admin209: moved from System)
+  errors = errors.concat(await open(page, "/admin/decks/ask", "admin-ask-deck"));
   const panel = page.getByTestId("admin-ask-deck");
   await expect(panel.getByTestId("admin-ask-deck-state")).toContainText("On");
   await expect(panel.getByTestId("admin-ask-deck-state")).toContainText(/Free \d+ · Basic \d+ · Pro \d+ a day each; the whole site \d+ a day/);
@@ -166,7 +166,7 @@ for (const [w, h, tag] of [[1440, 1000, "1440"], [1280, 900, "1280"], [390, 844,
       await shot(page, `theme-top-${tag}-${scheme}`);
       await askIt(page, "Which companies are the largest?");
       await shot(page, `theme-answer-${tag}-${scheme}`, '[data-testid="ask-deck"]');
-      await open(page, "/admin/engines", "admin-ask-deck", scheme);
+      await open(page, "/admin/decks/ask", "admin-ask-deck", scheme);
       await page.getByTestId("admin-ask-deck").scrollIntoViewIfNeeded();
       await shot(page, `admin-${tag}-${scheme}`, '[data-testid="admin-ask-deck"]');
       await sane(page, errors);

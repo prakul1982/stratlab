@@ -131,7 +131,7 @@ test("a rule under a box shows after interaction; titles don't repeat their fiel
   assert.match(css, /\.k-chipset \.k-chip\[aria-pressed="false"\] \{[^}]*border-style: solid/);
   assert.match(read("pages/OptionsPage.tsx"), /<Pick label="Options on"/);          // (updated on purpose, Release 241, one row of controls: every underlying in one box, no chips to run off a phone)
   assert.match(css, /\.k-chipbar:not\(\.wrap\) \{ flex-wrap: nowrap/);
-  assert.match(read("pages/admin/admin.css"), /\.adm-menu \{ position: static; flex-direction: row; flex-wrap: wrap/);
+  assert.match(read("pages/admin/admin.css"), /\.adm-groups \{ flex-flow: row wrap; gap: 6px; overflow: visible; \}/);
 });
 
 test("the sidebar shows which edge has more behind it, and its scrollbar on hover (R4-016)", () => {

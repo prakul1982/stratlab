@@ -1,4 +1,4 @@
-/** Admin → Emails → "Send me a test": the line that stays under the button after each press (R23-009: the
+/** Admin → Emails and posts → "Send me a test": the line that stays under the button after each press (R23-009: the
  * 4.5 s toast was the only answer, and a press that repeated the last toast's words looked like no answer at all). The
  * time makes each press's line its own. */
 

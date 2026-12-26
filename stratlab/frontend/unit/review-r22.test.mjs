@@ -53,12 +53,12 @@ test("R22-005: a visitor's /plans draws the prices alone, never the landing page
   assert.match(read("src/pages/Login.tsx"), /const section = plansOnly \|\| slim \? null : asked;/);
 });
 
-test("R22: Data and jobs says a job's network error plainly and keeps the raw text in a tooltip", () => {
+test("R22: Jobs says a job's network error plainly and keeps the raw text in a tooltip", () => {
   const raw = "NFO:FINNIFTY next: HTTPSConnectionPool(host='api.kite.trade', port=443): Read timed out. (read timeout=10)";
   const e = plainError(raw);
   assert.equal(e.text, "NFO:FINNIFTY next: Kite didn't answer in time");
   assert.equal(e.full, raw);
-  const data = read("src/pages/admin/DataSection.tsx");
+  const data = read("src/pages/admin/JobsPage.tsx");
   assert.equal((data.match(/title=\{plainError\(/g) ?? []).length, 2);
   assert.doesNotMatch(data, /\{j\.error\}|\{job\.error\}/);
 });

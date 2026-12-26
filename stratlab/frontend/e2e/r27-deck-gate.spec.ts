@@ -19,7 +19,7 @@ test("Admin's Library lists each kept theme deck with its publication check", as
     if (!made) { last = `${r.status()} ${(await r.text()).slice(0, 200)}`; await page.waitForTimeout(2000); }
   }
   expect(made, last).toBeTruthy();
-  const errors = await open(page, "/admin/library", "Kept for everyone");
+  const errors = await open(page, "/admin/decks/files", "Kept deck files");
   const decks = page.getByRole("table", { name: "Theme decks and their publication check" });
   await expect(decks).toBeVisible({ timeout: 30_000 });
   const row = decks.getByRole("row").filter({ hasText: /steel/i }).first();

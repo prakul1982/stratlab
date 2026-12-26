@@ -4369,7 +4369,7 @@ def off_layer(layer: str, theme: str, about: str | None, line: str = "", industr
     words: the company's stored description and line, its official industry (`industry`, a list or text) and its reportable segments' names
     (`segments`) are read for the layer's stems, for words that mean the same (_LAYER_SYNONYMS) and for the theme's own words. A layer whose
     name says nothing specific (only generic words) and a company with no words of its own are never judged (missing words never remove a
-    member). The company stays out of that layer's figures until the map is made again (Admin → Library)."""
+    member). The company stays out of that layer's figures until the map is made again (Admin → Decks and library)."""
     stems = layer_stems(layer) - _stems(theme)
     text = " ".join(str(x or "") for x in (about, line)).strip()
     if not stems or len(text) < 80:
@@ -6126,10 +6126,10 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
     out["too_small_period"] = period
     # d53: the adjacent participants, by kind, shown and in no theme figure; the kind the theme's core members are of
     out["core_kind"] = tkind
-    # deck105: the placements the layer's name doesn't fit (off_layer), listed for Admin → Library's "Re-map"
+    # deck105: the placements the layer's name doesn't fit (off_layer), listed for Admin → Decks and library's "Re-map"
     out["off_layer"] = [{"symbol": r["symbol"], "name": r["name"], "layer": r["off_layer"]["layer"], "why": r["off_layer"]["detail"]}
                         for r in listed if r.get("off_layer")][:60]
-    # deck119 (LIVE20A-011/012/013): the must-consider companies the map lacks (Admin → Library), the members above the size line with no
+    # deck119 (LIVE20A-011/012/013): the must-consider companies the map lacks (Admin → Decks and library), the members above the size line with no
     # figures ("Figures pending"), and each member's basis and the day its figures were stored
     try:
         from .must_consider import missing_report
