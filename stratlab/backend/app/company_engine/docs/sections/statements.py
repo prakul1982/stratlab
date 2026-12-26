@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from .. import drawn as DR
 from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
@@ -30,6 +31,7 @@ def financials(ctx: Ctx):
     blocks = [S.visual("share_bars", "sales_years", f"{what} by year, {ctx.model.header.basis}",
                        {"items": items, "keep_order": True, "top_n": len(items)},
                        "A bar a year, oldest at the top; the company's filed figure for the year.", min_h=2.6)]
+    blocks = DR.lead(DR.years(ctx, labels, what), blocks)          # rel247: the years as a stair, the profit or the loss of each under it
     tiles = []
     for rid, lab in (("sales_cagr_3y", "three years"), ("sales_cagr_5y", "five years"), ("sales_cagr_10y", "ten years"),
                      ("profit_cagr_5y", "profit, five years")):
@@ -100,10 +102,22 @@ def margins(ctx: Ctx):
     # cfix191: the company's yearly ratios now print as its own figure (docs/refs.own_figure), so the table is drawn only where a peers'
     # median stands beside one (a column no row fills is D16, and "beside the peers' median" with none says nothing)
     if rows and any(r["cells"]["peers"].get("ref") for r in rows):
-        blocks.append(S.table("margins_vs_peers", f"The year to {ctx.Y} beside the peers' median", [S.col("m", "Measure"),
+        beside = S.table("margins_vs_peers", f"The year to {ctx.Y} beside the peers' median", [S.col("m", "Measure"),
                               S.col("own", "Company", True), S.col("peers", "Peer median", True)], rows,
-                              "The peer median is printed only where three or more peers have the figure.", priority=2))
+                              "The peer median is printed only where three or more peers have the figure.", priority=2)
+        # rel247: the same rows drawn: the company's mark beside its peers', so the table is the web page's
+        extra = [("Other income, share of profit before tax", "rs:other_income_share_of_pbt")] if any(r["key"] == "other_income_share_of_pbt" for r in rows) else []
+        drawn = DR.lead(DR.margins(ctx, want + extra), [beside])
+        blocks = [*drawn, DR.own_page(blocks[0], H.margin_years(ctx.model, groups))] if len(drawn) == 2 else [blocks[0], beside]
+    else:
+        blocks = DR.lead(DR.margins(ctx, want), blocks, whole=False, behind=H.margin_years(ctx.model, groups))
     return section("margins", "margins", "Margins and returns", H.margins(ctx.model, ctx.sym, ctx.Y, ctx.lender or ctx.insurer), blocks)
+
+
+def only_owed(ctx: Ctx) -> bool:
+    """rel247 (IndiGo's working capital: one row of three squares on a page of its own): customers' days are filed and neither stock's nor suppliers'."""
+    has = lambda k: any(usable(ctx, f"st:{k}@{y}") for y in ctx.years)            # noqa: E731
+    return has("receivable_days") and not has("inventory_days") and not has("payable_days")
 
 
 def cash(ctx: Ctx):
@@ -134,24 +148,39 @@ def cash(ctx: Ctx):
                                    {"groups": groups, "shared": False, "cols": 2},
                                    "A small chart a line, each on its own scale, a point a year: with a loss in a year, the cash it brought "
                                    "in is set beside the loss, as their ratio means nothing then.", min_h=3.4))
+    owed = [("Days customers take to pay", "st:receivable_days")] if only_owed(ctx) else []          # the working-capital page's one measure
     t = year_table(ctx, "cash_years", "Profit into cash by year", labels,
                    [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"), ("Capex", "st:capex"), ("Depreciation", "st:dep"),
-                    ("Free cash flow", "st:fcf")],
+                    ("Free cash flow", "st:fcf"), *owed],
                    "Capex is the cash spent on fixed assets as filed" + ("" if all(ctx.model.statements.capex_reported or [True]) else
                                                                         "; a year with none in the filings we hold shows none, and no free cash flow")
                    + ". Free cash flow is cash from operations less capex.")
+    if t is not None and pts:                  # rel247: the ratio the old chart drew, a row of the year's table under the drawing
+        t = year_table(ctx, "cash_years", t.title, labels, [("Net profit", "st:profit"), ("Cash from operations", "st:cfo"),
+                                                            ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Capex", "st:capex"),
+                                                            ("Depreciation", "st:dep"), ("Free cash flow", "st:fcf"), *owed], t.how_to_read)
     blocks.append(t)
     if not blocks or blocks[0] is None:
         ctx.omit("cash", "no year has both cash from operations and net profit")
         return None
     # fix200: the title states the chart's own figures (its latest point and its first), never the years added up beside it
     drawn = len(pts) >= 2 and blocks[0].id == "cfo_to_profit"
+    if blocks[0].id != "cash_years":
+        blocks = DR.lead(DR.cash(ctx), blocks)
     return section("cash", "cash", "Profit into cash", H.cash(ctx.model, ctx.sym, ctx.Y, pts[0]["label"] if drawn else None, drawn), blocks)
 
 
 def working_capital(ctx: Ctx):
     if ctx.lender or ctx.insurer:
         ctx.defer("working_capital", DEFERRED_WHY)
+        return None
+    if only_owed(ctx):
+        ys = [y for y in ctx.years[-10:] if usable(ctx, f"st:receivable_days@{y}")]
+        said = [{"text": "Customers paid after "}, cell(ctx, f"st:receivable_days@{ys[-1]}"), {"text": f" days of sales in the year to {ys[-1]}"}]
+        if len(ys) >= 2:
+            said += [{"text": ", against "}, cell(ctx, f"st:receivable_days@{ys[0]}"), {"text": f" in the year to {ys[0]}"}]
+        ctx.join("working_capital", ("cash", "balance"), S.words("wc_owed", [*said, {"text": "."}]),
+                 "only the days customers take to pay are filed, not stock's or suppliers'")
         return None
     lab = ctx.years[-10:]
     want = [("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"), ("Payable days", "st:payable_days"),
@@ -166,6 +195,7 @@ def working_capital(ctx: Ctx):
     # cdeck2b: the days year by year are in the appendix's cash flow and ratios table (one copy)
     labs = [y for y in lab if usable(ctx, f"st:ccc@{y}")] or [y for y in lab if usable(ctx, f"st:receivable_days@{y}")]
     Y0 = labs[0] if labs else ctx.Y
+    blocks = DR.lead(DR.days(ctx), blocks)
     return section("working_capital", "working_capital", "Working capital", H.working_capital(ctx.model, ctx.sym, ctx.Y, Y0), blocks)
 
 
@@ -193,6 +223,9 @@ def balance(ctx: Ctx):
         ctx.omit("balance", "the latest balance sheet is not stored")
         return None
     blocks = [first, _mix(ctx, "uses", f"What it is in, {Y}", "One bar, split by what the money is in.", "uses", USES)]
+    towers = DR.lead(DR.balance(ctx, FUNDING, USES), blocks)
+    if len(towers) > 1 and towers[0].id == "drawn_balance":         # both bars' figures stand on the towers
+        blocks = [towers[0], *(b.model_copy(update={"meta": {**b.meta, "web_only": True}}) for b in towers[1:])]
     labels = years_with(ctx, "st:net_worth")[-5:]
     blocks.append(year_table(ctx, "balance_years", "Balance sheet and cover by year", labels,
                              [("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"), ("Debt to equity", "rs:debt_equity"),
@@ -222,6 +255,7 @@ def quarters(ctx: Ctx):
             groups.append({"name": name, "key": field, "points": pts})
     blocks = [S.visual("small_multiples", "quarters", "The quarters", {"groups": groups, "shared": False, "cols": len(groups)},
                        ("A small chart a measure, a point a quarter, labelled by the quarter's last month. " + whose(ctx)).strip(), min_h=2.6)]
+    blocks = DR.lead(DR.quarters(ctx, labs, what), blocks)
     # cdeck2b: every quarter, with its change on a year before, is the appendix's table of quarters (one copy)
     return section("quarters", "quarters", "The quarters", H.quarters(ctx.model, ctx.sym, labs[-1]), blocks)
 
@@ -255,6 +289,8 @@ def seasons(ctx: Ctx):
     blocks = [S.visual("seasonality", "seasons", f"Each quarter's share of a year's {what}", {"quarters": items},
                        f"A column a fiscal quarter: its share of the year's {what}, on average over the whole years stored; the largest is "
                        "in the accent colour.", min_h=3.6)]
+    spans = [(q, " to ".join(_quarter_months(fye, i + 1)), (fye + 3 * i) % 12) for i, q in enumerate(qs)]
+    blocks = DR.lead(DR.seasons(ctx, spans, what), blocks)
     words = [{"text": "The fiscal year ends in " + MONTHS[(fye - 1) % 12] + ": "}]
     for i, q in enumerate(qs):
         a, b = _quarter_months(fye, i + 1)

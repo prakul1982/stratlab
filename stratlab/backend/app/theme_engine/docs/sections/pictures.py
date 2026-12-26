@@ -392,7 +392,8 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
         return None
     line = D.shown_closes(m, sym)
     years = D.profit_years(m, sym)
-    if len(line) < 12 or len(years) < 3:
+    priced = len(line) >= 12
+    if len(years) < 3 or not (priced or D.market(m).get("px")):
         return None
     mc = m.companies[sym]
     lid = mc.decision.layer_id
@@ -424,6 +425,8 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
     if refs.usable(m, share):
         foot += [t("  It has "), S.ref_cell(m, share), t(" of the revenue of "), S.layer_cell(m, lid), t(".")]
     does = ctx.blurbs.get(sym) or ""
+    if not priced:                                # the others have theirs drawn; with nobody's closes kept the pages stay as they were
+        return _company_years(ctx, sym, whole, years, foot, does)
     meta = {"line": [{"date": d, "value": v} for d, v in line], "bars": bars, "last": S.ref_cell(m, f"mkt:last:{sym}"), "last_on": S.ref_cell(m, f"mkt:last_on:{sym}"),
             "high": S.ref_cell(m, f"mkt:high:{sym}"), "high_on": max(line, key=lambda p: (p[1], p[0]))[0], "foot": foot,
             "lead": [S.blurb_cell(m, sym, does)] if does else [t("Its share price, over the net profit it filed for each year.")]}
@@ -443,6 +446,31 @@ def company(ctx: Ctx, sym: str) -> DocSection | None:
     return S.section(f"profile:{sym}", "profile", name["text"], head, [b])
 
 
+def _company_years(ctx: Ctx, sym: str, sales: list, years: list, foot: list[dict], does: str) -> DocSection | None:
+    """rel247 (the owner's Private banks deck: IndusInd Bank and IDFC First Bank on old small charts): a company with too few closes stored for its price's
+    line: the same page as its neighbours, with a stair of its
+    filed revenue where their price is, the profit or the loss of each year under it; its profit alone where fewer than two years of revenue are."""
+    m = ctx.model
+    at = {h.period.label: h for h in sales if h.value > 0}
+    kept = [y for y in years if y.period.label in at]
+    tall = kept if len(kept) >= 2 else []
+    if not tall and any(y.value <= 0 for y in years):
+        return None
+    cells = {y.period.label: S.ref_cell(m, f"co:{sym}:hist:profit:{y.period.label}") for y in years}
+    rows = [{"label": y.period.label, "top": S.ref_cell(m, f"co:{sym}:hist:sales:{y.period.label}"), "low": cells[y.period.label]} for y in tall] or \
+        [{"label": y.period.label, "top": cells[y.period.label], "low": None} for y in years]
+    b = S.visual("price_profit", f"years_profit:{sym}", "Revenue over net profit", {
+        "years": rows, "names": ["Revenue", "", "Net profit"] if tall else ["Net profit", "", ""], "style": "steps", "foot": foot,
+        "lead": [S.blurb_cell(m, sym, does)] if does else [t("What it filed for each year.")]},
+        "A step is a year's revenue; under it, the year's net profit on a ground line of its own, a loss below it." if tall else "A step is a year's net profit.", min_h=4.0)
+    if not fits(b):
+        return None
+    name, z = S.name_cell(m, sym), (tall or years)[-1]
+    when = t(f" in {z.period.label}")
+    head = [name, t(": a net loss"), when] if z.value < 0 else [name, t(": a net profit of "), cells[z.period.label], when]
+    return S.section(f"profile:{sym}", "profile", name["text"], head, [b])
+
+
 MONTHS_SAID = ("", "one month", "two months", "three months", "four months", "five months", "six months", "seven months", "eight months", "nine months",
                "ten months", "eleven months", "twelve months", "thirteen months", "fourteen months", "fifteen months", "sixteen months",
                "seventeen months", "eighteen months")
@@ -457,7 +485,7 @@ def _year_words(lb: str) -> str:
 
 def years_behind(ctx: Ctx, sections: list) -> list:
     """The pictured companies' filed years, YEARS_PAGE companies to a table, each table behind the last of its companies' pages."""
-    drawn = [i for i, s in enumerate(sections) if s.blocks[0].kind == "price_profit"]
+    drawn = [i for i, s in enumerate(sections) if s.blocks[0].id.startswith(("price_profit:", "years_profit:"))]
     n = max(1, -(-len(drawn) // YEARS_PAGE))
     cuts = [round(k * len(drawn) / n) for k in range(n + 1)]
     out = list(sections)

@@ -57,7 +57,7 @@ test("R86-001/002/003/004: phone tables become cards; the journal's catch-up is 
   assert.match(read("src/pages/BreadthPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label=\{SECTORS_LABEL\}/);
   assert.match(read("src/pages/BreadthPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label=\{RECENT_TITLE\}/);
   assert.match(read("src/pages/ResearchScans.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label="Where each one stands"/);
-  assert.match(read("src/components/RiskOverview.tsx"), /<DataTable stack label=\{`Running sessions in/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /<DataTable stack label="Your sessions"/);
   assert.match(read("src/pages/trade/JournalPage.tsx"), /className="btn sm" disabled=\{busy\}[\s\S]*?\{busy \? "Bringing them in…" : "Bring in the newer ones"\}/);
 });
 

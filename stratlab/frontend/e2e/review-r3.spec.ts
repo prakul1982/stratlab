@@ -24,14 +24,18 @@ async function open(page: Page, path: string, ready: string) {
 }
 
 test("a company page is about its own company, in one unit, and says when its price is the last close (R3-001, R3-003, R3-005)", async ({ page, request }) => {
-  const errors = await open(page, "/research/IN/TCS", "Sales and profit, by year");
+  const errors = await open(page, "/research/IN/TCS", "Key numbers");
   const main = page.locator("main");
   await expect(main.getByText("Tata Consultancy Services provides IT services").first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#co-news")).toContainText("TCS shares");
   // (updated on purpose, SUPPLY-LINKS: the "Customers and suppliers" card names the companies TCS's filings name, Reliance among
   // them, by design; every other part of the page is still read for another company's text)
-  const text = await main.evaluate((m) => { const c = m.cloneNode(true) as HTMLElement; c.querySelector("#customers-suppliers")?.remove(); return c.textContent ?? ""; });
-  expect(text, "another company's text on TCS's page").not.toMatch(/Reliance|Jio|hydrocarbon/);
+  // (changed on purpose, web246: the overview's parts are tabs, so each is opened and read in turn)
+  for (const [tab, holds] of [["Key numbers", "Who owns it"], ["Price chart", "Daily"], ["What they do", "What they do"], ["News", "TCS shares"], ["Sales and profit", "Sales and profit, by year"]]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("tabpanel").filter({ visible: true }).first()).toContainText(holds, { timeout: 30_000 });
+    const text = await main.evaluate((m) => { const c = m.cloneNode(true) as HTMLElement; c.querySelector("#customers-suppliers")?.remove(); return c.textContent ?? ""; });
+    expect(text, `another company's text on TCS's page (${tab})`).not.toMatch(/Reliance|Jio|hydrocarbon/);
+  }
   // the sales and the profit charts read in the same unit
   const units = await page.locator(".tbars").evaluateAll((els) => els.map((el) => el.parentElement?.querySelector(".inv-plain")?.textContent ?? ""));
   expect(new Set(units.filter(Boolean)).size).toBe(1);
@@ -64,7 +68,7 @@ test("compare fills both companies, with units, and says when there's no AI comp
 test("the market read never fails a request, and sends no empty focus (R3-010)", async ({ page }) => {
   const failed: string[] = [], asked: string[] = [];
   page.on("response", (r) => { if (r.url().includes("/research/pulse")) { asked.push(r.url()); if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); } });
-  const errors = await open(page, "/research/pulse?open=read", "index levels");          // (changed on purpose, Release 241, owner: the address picks the part read here)
+  const errors = await open(page, "/research/pulse?open=read", "The mood in words");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   await expect(page.getByText(/No AI read of the headlines right now|Last updated |Nothing in today's headlines held up/).first()).toBeVisible({ timeout: 30_000 });
   expect(failed).toEqual([]);
   expect(asked.some((u) => /focus=(&|$)/.test(u))).toBeFalsy();

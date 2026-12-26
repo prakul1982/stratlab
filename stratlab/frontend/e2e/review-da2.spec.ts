@@ -37,7 +37,7 @@ async function notebook(request: import("@playwright/test").APIRequestContext, n
 test("verdict: short trade cards on a phone, the trades as CSV, and a public link said on the page (DA-027, DA-033, DA-041)", async ({ page, request }, info) => {
   const { nb, exp } = await notebook(request, `DA2 verdict ${info.project.name}`);
   const errors = await open(page, `/n/${nb.id}/e/1`);
-  await expect(page.locator(".verdict-head")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 30_000 });
   const trades = page.getByRole("region", { name: "Every trade", exact: true });
   const shortCards = trades.getByRole("radio", { name: "Short cards" });
   if (info.project.name === "phone") {

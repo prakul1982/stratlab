@@ -67,11 +67,11 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
 
   const cols: Column<SectorRow>[] = [
     { key: "n", header: word === "sector" ? "Sector" : "Industry", rowHeader: true, wrap: true, cell: (r) => r.name, sortValue: (r) => r.name },
-    { key: "c", header: "Companies", numeric: true, cell: (r) => r.tiles.length, csv: (r) => r.tiles.length },
+    { key: "c", header: "Companies", numeric: true, narrow: false, cell: (r) => r.tiles.length, csv: (r) => r.tiles.length },
     { key: "u", header: `Rose ${over}`, numeric: true, cell: (r) => `${r.rose} of ${r.with}`, sortValue: (r) => r.rose / (r.with || 1), csv: (r) => r.rose },
     ...spans.map((k, i): Column<SectorRow> => ({ key: `m${i}`, header: k, numeric: true, cell: (r) => <Signed value={r.mid[i]} fmt={(x) => pts(x, 1)} />, sortValue: (r) => r.mid[i], csv: (r) => (r.mid[i] == null ? null : Math.round(r.mid[i]! * 100) / 100), csvHeader: `Middle company, ${k} (${against ? "pts against the index" : "%"})` })),
-    { key: "b", header: "Rose most", cell: (r) => (r.first?.r[p] == null ? "–" : <>{r.first.s} <Signed value={r.first.r[p]} fmt={(x) => pct(x, 1)} /></>), sortValue: (r) => r.first?.r[p] ?? null, csv: (r) => r.first?.s ?? null },
-    { key: "w", header: "Fell most", cell: (r) => (r.last?.r[p] == null ? "–" : <>{r.last.s} <Signed value={r.last.r[p]} fmt={(x) => pct(x, 1)} /></>), sortValue: (r) => r.last?.r[p] ?? null, csv: (r) => r.last?.s ?? null },
+    { key: "b", header: "Rose most", cell: (r) => (r.first?.r[p] == null ? "–" : <>{r.first.s} <span className="move-under"><Signed value={r.first.r[p]} fmt={(x) => pct(x, 1)} /></span></>), sortValue: (r) => r.first?.r[p] ?? null, csv: (r) => r.first?.s ?? null },
+    { key: "w", header: "Fell most", cell: (r) => (r.last?.r[p] == null ? "–" : <>{r.last.s} <span className="move-under"><Signed value={r.last.r[p]} fmt={(x) => pct(x, 1)} /></span></>), sortValue: (r) => r.last?.r[p] ?? null, csv: (r) => r.last?.s ?? null },
     { key: "m", header: "Market value", numeric: true, cell: (r) => bigMoney(r.cap * unit, ccy), sortValue: (r) => r.cap, csv: (r) => Math.round(r.cap), csvHeader: `Market value (${heatmap?.cap_unit ?? ""})` },
   ];
   const about = `Each figure is the ${word}'s middle company: half of its companies did better, half worse. One very large or very small company doesn't move it.`;

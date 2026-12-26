@@ -87,9 +87,9 @@ test("a card's method and source notes are one closed fold at its foot (kit/Card
   const note = read("src/components/kit/CardNote.tsx");
   assert.match(note, /<Disclosure className="k-cardnote" summary=\{summary\}/);
   assert.match(note, /summary = "About these figures"/);
-  for (const [f, re] of [["src/components/Filings.tsx", /<CardNote><p>From the company's filings/], ["src/components/Deals.tsx", /<CardNote><p>From exchange disclosures/],
+  for (const [f, re] of [["src/components/company/CompanyFilings.tsx", /info=\{india \? "From the company's filings/], ["src/components/Deals.tsx", /<CardNote><p>From exchange disclosures/],
     ["src/components/BizUpdates.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/NamedHolders.tsx", /<CardNote><p>\{v\.note\}/],
-    ["src/components/CompanyLinks.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/ShareholdingHistory.tsx", /<CardNote><p>\{v\.pledge_note\}<\/p><\/CardNote>/],
+    ["src/components/CompanyLinks.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/ShareholdingHistory.tsx", /<CardNote summary="About pledged shares"><p>\{v\.pledge_note\}<\/p><\/CardNote>/],
     ["src/components/CompanyPeers.tsx", /<CardNote summary="About this list">/], ["src/pages/DeepDive.tsx", /<CardNote summary="How each target is checked">/],
     ["src/pages/HoldingsPage.tsx", /<HowMade>\s*<p>Your holdings are stored with your account only/], ["src/pages/ThemesPage.tsx", /<CardNote summary="About this page">/]]) assert.match(read(f), re, f);
   // (My Holdings, updated on purpose in Release 246: its notes are the closed card's last row, "How these figures are made, and kept")

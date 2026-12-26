@@ -17,6 +17,7 @@ from ..layout.grid import Box
 from .base import Label, drop, frame, legend, legend_height, note, place_labels, show, span_domain, y_axis
 
 MIN_POINTS = 2
+MONTH_GAP = 45           # rel247: days between two points of a month-end line past which a month is missing between them
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -86,9 +87,10 @@ def mark_keys(marks: list[tuple[float, str, str]], size: float) -> list[tuple[fl
 
 def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | None = None, band: dict | None = None,
                  markers: list[dict] | None = None, unit: str = "", dp: int = 1, title: str = "", line_name: str = "",
-                 index_name: str = "", how: str = "", vid: str = "price_events"):
+                 index_name: str = "", how: str = "", vid: str = "price_events", monthly: bool = False):
     """line, index: [{"date", "value", "display"}] in time order; band: {"lo", "hi", "median"} each {"value", "display"} (any may be
-    missing); markers: [{"date", "key" (one letter), "name" (what the letter means), "tip"}]."""
+    missing); markers: [{"date", "key" (one letter), "name" (what the letter means), "tip"}]. `monthly`: a point a
+    month, so where a month or more is left out the line stops and starts again (rel247), never a stroke across months that have no figure."""
     how = how or "The line is the figure over time, oldest on the left; the bold figure is the latest."
     sc, box = frame("price_events", w, h, title, how, vid)
     pts = [p for p in line or [] if p.get("value") is not None and _day(p.get("date"))]
@@ -172,12 +174,17 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
                 group=f"{vid}:xticks")
     # the lines: the index first (under), then the company's
     for series, col, width, role in ((idx, tk.C["bar_soft"], 1.2, "series"), (pts, tk.category(0), 1.8, "cat:0")):
-        prev = None
+        runs: list[list] = []                    # the line stops where a month is left out and starts again after it (the web's monthBreaks)
         for p in series:
-            x, y = X(_day(p["date"])), Y(p["value"])
-            if prev is not None:
-                sc.line(prev[0], prev[1], x, y, col, width, role="series")
-            prev = (x, y)
+            day = _day(p["date"])
+            if not runs or (monthly and (day - runs[-1][-1][2]).days > MONTH_GAP):
+                runs.append([])
+            runs[-1].append((X(day), Y(p["value"]), day))
+        for run in runs:
+            for (xa, ya, _), (xb, yb, _) in zip(run, run[1:]):
+                sc.line(xa, ya, xb, yb, col, width, role="series")
+            if monthly and len(run) == 1:        # a month alone between two gaps is a dot, never left off
+                sc.circle(run[0][0], run[0][1], 0.02, col, role="mark")
     if idx:
         li = idx[-1]
         x, y = X(_day(li["date"])), Y(li["value"])

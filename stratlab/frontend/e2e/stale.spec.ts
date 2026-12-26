@@ -71,30 +71,34 @@ const single = {
   orders: [],
 };
 
-test("paper trading: running sessions first, the stopped ones folded with a count", async ({ page }, info) => {
+// (changed on purpose, web249: the page is a picture with one table under it. The stopped sessions wait behind "Show" and a line that counts them, so what is over still never looks current)
+test("paper trading: running sessions first, the stopped ones counted and a press away", async ({ page }, info) => {
   const errors = await open(page, "/paper", { "/live/sessions": rows, "/live/overview": { currencies: [], sessions: [] } }, "Paper trading");
-  await expect(page.getByRole("button", { name: /Reliance breakout/ })).toBeVisible();
-  const fold = page.locator("details.earlier", { hasText: "Stopped sessions" });
-  await expect(fold.locator("summary")).toContainText("Stopped sessions (3)");
-  await expect(page.getByRole("button", { name: /TCS pullback/ })).toHaveCount(0);        // folded: not drawn
+  const table = page.getByTestId("behind-sessions");
+  await expect(table.getByRole("link", { name: /Reliance breakout/ })).toBeVisible();
+  await expect(table).toContainText("Three stopped sessions are not listed.");
+  await expect(page.getByRole("link", { name: /TCS pullback/ })).toHaveCount(0);        // not drawn
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "paper-list", info.project.name);
-  await fold.locator("summary").click();
-  await expect(page.getByRole("button", { name: /TCS pullback/ })).toBeVisible();
-  await expect(fold.getByRole("button", { name: "Clear stopped sessions" })).toBeVisible();
+  await table.getByRole("button", { name: "Three stopped sessions" }).click();
+  await expect(table.getByRole("link", { name: /TCS pullback/ })).toBeVisible();
+  await expect(table.getByRole("button", { name: "Clear stopped sessions" })).toBeVisible();
 });
 
-test("paper trading: a stopped session opened from the link shows with its fold open", async ({ page }) => {
+test("paper trading: a stopped session opened from its link says so, and stands with the stopped ones in the session box", async ({ page }) => {
   const stopped = { ...single, id: "p2", name: "TCS pullback", status: "stopped", instrument: inst("TCS") };
-  await open(page, "/paper/p2", { "/live/sessions": rows, "/live/sessions/p2": stopped }, "TCS pullback");
-  await expect(page.locator("details.earlier", { hasText: "Stopped sessions" })).toHaveAttribute("open", "");
-  await expect(page.getByRole("button", { name: /TCS pullback/ })).toHaveAttribute("aria-current", "true");
+  await open(page, "/paper/p2", { "/live/sessions": rows, "/live/sessions/p2": stopped, "/live/overview": { currencies: [], sessions: [] } }, "TCS pullback");
+  await expect(page.locator("main")).toContainText("TCS, 15-minute candles, stopped on fake money since");
+  const box = page.getByTestId("session-switch");
+  await expect(box.locator("optgroup[label=Stopped] option")).toHaveCount(3);
+  await expect(box.locator("optgroup[label=Running] option")).toHaveCount(1);
+  await expect(page.getByRole("combobox", { name: /^Session/ })).toHaveValue("p2");
 });
 
 test("paper session: today's orders in view, the earlier ones folded with their P&L", async ({ page }, info) => {
   const errors = await open(page, "/paper/p1", { "/live/sessions": rows, "/live/sessions/p1": single }, "Orders");
-  const card = page.locator("section", { has: page.getByRole("heading", { name: "Orders", exact: true }) });
-  const todays = card.locator(":scope > .order-list");                                    // today's orders; the earlier ones are inside the fold
+  const card = page.getByTestId("sess-orders");
+  const todays = card.locator(".order-list").first();                                    // today's orders; the earlier ones are inside the fold
   await expect(todays.locator(".order-group")).toHaveCount(1);
   await expect(todays.locator(".order-head").first()).toContainText("Entry");
   await expect(todays.locator(".order-sym")).toHaveText(["RELIANCE"]);
@@ -110,7 +114,7 @@ test("paper session: today's orders in view, the earlier ones folded with their 
 
 test("paper session: nothing today says so in one line", async ({ page }) => {
   await open(page, "/paper/p1", { "/live/sessions": rows, "/live/sessions/p1": { ...single, events: single.events.slice(0, 6) } }, "Orders");
-  const card = page.locator("section", { has: page.getByRole("heading", { name: "Orders", exact: true }) });
+  const card = page.getByTestId("sess-orders");
   await expect(card).toContainText("No orders today.");
   await expect(card.locator("details.earlier summary")).toContainText("Earlier orders (6)");
 });
@@ -127,8 +131,8 @@ test("group session: today's orders in view, the earlier ones folded", async ({ 
     account: { capital: 500000, equity: 501200, realised: 1200, unrealised: 0, open: 0, max_open: 5, halted: false, today: 0, trades: 1, wins: 1 },
   };
   const errors = await open(page, "/paper/g1", { "/live/sessions": rows, "/live/sessions/g1": group }, "Orders today");
-  const card = page.locator("section", { has: page.getByRole("heading", { name: "Orders today" }) });
-  const todays = card.locator(":scope > .order-list");
+  const card = page.getByTestId("group-orders");
+  const todays = card.locator(".order-list").first();
   await expect(todays.locator(".order-group")).toHaveCount(1);                     // the two entries sent together, one line
   await expect(todays.locator(".order-sym")).toHaveText(["INFY", "WIPRO"]);
   await expect(card.locator("details.earlier summary")).toContainText("Earlier orders (2)");
@@ -182,8 +186,8 @@ test("results calendar: days gone by this week fold into one line", async ({ pag
   const view = { region: "IN", scope: "all", today: "2026-10-07", updated_at: null, more: 0, mine_count: 0, alerts: false, note: "Dates as the companies announced them.",
     weeks: [{ label: "This week", from: "2026-10-05", to: "2026-10-11", rows: [r("TCS", "2026-10-05"), r("INFY", "2026-10-06"), r("WIPRO", "2026-10-08")] },
       { label: "Next week", from: "2026-10-12", to: "2026-10-18", rows: [r("HDFCBANK", "2026-10-13")] }] };
-  const errors = await open(page, "/research/results?region=IN&scope=all", { "/research/results": view }, "Results this week and next");
-  const week = page.locator("section", { has: page.getByRole("heading", { name: "This week" }) });
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week", { "/research/results": view }, "Results this week and next");
+  const week = page.getByTestId("results-week").filter({ hasText: "This week" });      // (changed on purpose, web246: a week is a row under the picture)
   await expect(week.getByText("WIPRO", { exact: true })).toBeVisible();
   await expect(week.locator("details.earlier summary")).toContainText("Earlier this week (2)");
   await expect(week.getByText("TCS", { exact: true })).toHaveCount(0);
@@ -205,13 +209,13 @@ test("corporate actions: the last two weeks are under the picture below what's c
   await expect(page.getByTestId("act-cards")).toContainText("TCS");
   const fold = page.getByTestId("behind-gone");
   await expect(rowCount(page, "gone")).toHaveText("2");
-  await expect(page.getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("behind-ahead").getByRole("row").getByText("INFY", { exact: true })).toHaveCount(0);
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "corporate-actions-mock", info.project.name);
   await openRow(page, "ahead");
   await expect(page.getByRole("row").getByText("TCS", { exact: true })).toBeVisible();
   await openRow(page, "gone");
-  await expect(fold).toContainText("Last two weeks");
+  await expect(fold).toHaveAccessibleName("Last two weeks");
   await expect(page.getByRole("row").getByText("INFY", { exact: true })).toBeVisible();
 });
 

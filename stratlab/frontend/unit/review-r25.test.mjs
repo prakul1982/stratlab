@@ -37,7 +37,7 @@ test("R25-002: on a phone every field is 16px, and the rule outweighs a single-c
   const own = (file, sel) => read(file).match(new RegExp(`^${sel.replace(/[.]/g, "\\.")}[^{]*\\{[^}]*font-size: ([\\d.]+)px`, "m"));
   assert.equal(own("src/charts/price/priceChart.css", ".pc-btn, .pc-sel")[1], "13.5");   // 13.5px by itself: only the global rule fixes it
   // (Release 249: the closing auction finds a stock in the shared find box, an input under the same global rule)
-  for (const f of ["src/pages/NotebookPage.tsx", "src/pages/trade/FoChangesPage.tsx", "src/pages/trade/JournalPage.tsx"]) {
+  for (const f of ["src/pages/NotebookPage.tsx", "src/pages/trade/JournalPage.tsx"]) {
     assert.match(read(f), /k-textarea|k-search/);
   }
   assert.match(read("src/pages/trade/trade.css"), /\.k-search input \{[^}]*font-size: var\(--t-body\)/);
@@ -68,7 +68,7 @@ test("R25-005: a slow load says so after 8 s and offers Retry, on the three page
   assert.equal(SLOW_LOAD_MS, 8000);
   assert.equal(SLOW_LOAD_NOTE, "Still loading… this can take a little longer the first time today");
   assert.match(read("src/components/kit/States.tsx"), /Retry/);
-  assert.match(read("src/pages/Home.tsx"), /Opening your notebooks" onRetry/);
+  assert.match(read("src/pages/NotebooksPage.tsx"), /Opening your notebooks" onRetry/);
   assert.match(read("src/components/company/CompanyCard.tsx"), /Pulling live data for \$\{symbol\}`\} lines=\{3\} onRetry/);
   assert.match(read("src/pages/admin/SystemSection.tsx"), /Loading the server errors" lines=\{2\} onRetry/);
 });

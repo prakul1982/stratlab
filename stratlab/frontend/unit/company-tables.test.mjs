@@ -68,11 +68,11 @@ test("an Indian March year reads as its financial year; a download keeps its bas
 // (updated on purpose, owner 18 Nov: "in deep dive why are we putting repeated thing which we already have in the normal stock page?": the
 // cards are the company page's alone; the deep dive says where they are)
 test("the cards sit on the company page, in its full analysis, and a link to one opens it", () => {
-  const page = read("src/pages/Research.tsx"), dive = read("src/pages/DeepDive.tsx"), all = read("src/components/CompanyTables.tsx");
-  assert.match(page, /<CompanyTables region=\{region\} symbol=\{c\.symbol\}/);
+  const page = read("src/pages/Research.tsx"), dive = read("src/pages/DeepDive.tsx"), all = read("src/components/company/CompanyYears.tsx");      // (web246: the three are closed rows under the analysis's picture)
+  assert.match(page, /<CompanyYears region=\{region\} symbol=\{c\.symbol\}/);
   assert.match(page, /"co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis"/);
-  assert.match(page, /if \(part && PART_VIEW\[part\]\) return seekTo\(part\)/);
-  assert.doesNotMatch(dive, /<CompanyTables /);
+  assert.match(page, /if \(part && \(PART_VIEW\[part\] \|\| part\.startsWith\("co-"\)\)\) return seekTo\(part\)/);
+  assert.doesNotMatch(dive, /<CompanyYears /);
   for (const c of ["PeersCard", "StatementsCard", "ShareholdingCard"]) assert.match(all, new RegExp(`<${c} `));
 });
 

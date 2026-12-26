@@ -26,6 +26,8 @@ test("each saved item opens its own page with its own parameters, symbols made s
   const { savedUrl } = await S();
   assert.equal(savedUrl({ kind: "theme", params: { q: "India defence", region: "IN" } }), "/research/themes?region=IN&q=India+defence");
   assert.equal(savedUrl({ kind: "filings", params: { region: "IN", view: "all", flag: "pledge", range: "30" } }), "/research/filings?region=IN&view=all&flag=pledge&range=30");
+  assert.equal(savedUrl({ kind: "filings", params: { region: "US", view: "all", sev: "red", band: "large" } }), "/research/filings?region=US&view=all&sev=red&band=large");
+  assert.equal(savedUrl({ kind: "docs", params: { q: "data centre", region: "IN", kind: "transcript", match: "phrase" } }), "/research/search?q=data+centre&region=IN&kind=transcript&match=phrase");      // web246
   assert.equal(savedUrl({ kind: "company_ai", params: { region: "IN", symbol: "M&M" } }), "/research/IN/M%26M");
   assert.equal(savedUrl({ kind: "deep_dive", params: { region: "US", symbol: "AAPL" } }), "/research/US/AAPL/deep");
   assert.equal(savedUrl({ kind: "compare", params: { region: "IN", a: "TCS", b: "INFY" } }), "/research/compare?region=IN&a=TCS&b=INFY");
@@ -89,14 +91,14 @@ test("figures are written the app's way", async () => {
 });
 
 test("one shared Save button and list on every page with a search or AI read worth keeping, signed-in code only", () => {
-  for (const [file, kind] of [["src/pages/ThemesPage.tsx", "theme"], ["src/pages/ResearchScans.tsx", "filings"], ["src/components/Research.tsx", "company_ai"],
+  for (const [file, kind] of [["src/pages/ThemesPage.tsx", "theme"], ["src/pages/FilingsPage.tsx", "filings"], ["src/components/Research.tsx", "company_ai"],
     ["src/pages/Research.tsx", "compare"], ["src/pages/DeepDive.tsx", "deep_dive"]]) {
     const src = read(file);
     assert.match(src, new RegExp(`<SaveButton kind="${kind}"`), file);
     assert.match(src, /from "\.\.?\/(components\/)?SavedSearches"/, file);
   }
   assert.match(read("src/pages/ThemesPage.tsx"), /<SavedList kind="theme"/);
-  assert.match(read("src/pages/ResearchScans.tsx"), /<SavedList kind="filings"/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /<SavedList kind="filings"/);
   assert.match(read("src/pages/MineHome.tsx"), /saved: <SavedList/);
   // nothing the landing chunk loads imports it
   for (const f of ["src/entry.tsx", "src/components/Icons.tsx", "src/lib/share.ts"]) assert.doesNotMatch(read(f), /SavedSearches|lib\/saved/, f);

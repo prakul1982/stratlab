@@ -90,7 +90,7 @@ test("every Show more has a Show less (owner, 7 Nov)", () => {
   assert.doesNotMatch(read("src/components/kit/DataTable.tsx"), /<ShowLess |Show \{Math\.min/);
   // (changed on purpose, site86 SCROLL, owner 21 Nov: "add a scroll, don't extend it": the company page's filings, deals, named holders and
   // corporate actions, the tax report's ETF sales and the dividends received show every row, scrolling inside the card, with no Show all)
-  for (const f of ["src/components/Filings.tsx", "src/components/Deals.tsx", "src/components/NamedHolders.tsx", "src/components/TaxUnits.tsx",
+  for (const f of ["src/components/company/CompanyFilings.tsx", "src/components/Deals.tsx", "src/components/NamedHolders.tsx", "src/components/TaxUnits.tsx",
     "src/components/HoldingsActions.tsx", "src/components/CorpActions.tsx"]) {
     assert.doesNotMatch(read(f), /Show all \{|<ShowLess /, f);
     assert.match(read(f), /<DataTable |<ScrollList /, f);         // (changed on purpose, site87: no row counts; the screen sizes the block)

@@ -114,8 +114,9 @@ test("paper: a session stopped with a position open keeps it, valued at the last
     [/\/live\/sessions$/, [{ id: "p1", name: snap.name, instrument: inst, status: "stopped", started_at: snap.started_at }]],
   ]);
   const account = page.getByRole("table", { name: "Paper account" });       // TABLE-SWEEP: a table, not a list of pairs
-  await expect(account).toContainText("$10,016", { timeout: 30_000 });
-  await expect(account).toContainText("+0.16%");
+  const head = page.getByTestId("paper-account");          // (web249: the value stands over its table, in the picture's column)
+  await expect(head).toContainText("$10,016", { timeout: 30_000 });
+  await expect(head).toContainText("+0.16%");
   await expect(account).toContainText("29 at $335.35");
   await expect(account).not.toContainText("−97");
   await expect(page.locator(".stopped-open")).toContainText("valued at the last price before the stop, $335.88");

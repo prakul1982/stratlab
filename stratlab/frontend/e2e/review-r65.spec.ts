@@ -42,7 +42,7 @@ const edited = (edit: (j: Record<string, unknown>) => Record<string, unknown>) =
 test("a company page left open reads its chart once, not each minute (R65-001)", async ({ page }) => {
   let charts = 0, n = 0;
   page.on("request", (r) => { if (r.url().includes("/research/chart/IN/RELIANCE")) charts++; });
-  await open(page, "/research/IN/RELIANCE", [
+  await open(page, "/research/IN/RELIANCE?part=chart", [
     [/\/research\/company\/IN\/RELIANCE(\?lean=1)?$/, edited((j) => ({ ...j, market_open: true, phase: "open",
       quote: { ...(j.quote as object), price: 1179, at: new Date(Date.parse(OPEN)).toISOString() } }))],
     [/\/research\/quotes/, async (r: Route) => r.fulfill({ status: 200, contentType: "application/json",

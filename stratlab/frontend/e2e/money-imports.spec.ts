@@ -244,7 +244,7 @@ test("MONEY-4: the first stock added by hand replaces 'No holdings yet' at once;
   await sane(page, errors);
 });
 
-test("MONEY-4: a stopped paper session is listed as a card, not a shut 'Stopped sessions (1)'", async ({ page, request }, info) => {
+test("MONEY-4: a stopped paper session is listed when none runs, not in a shut 'Stopped sessions (1)'", async ({ page, request }, info) => {
   const u = as(7, info.project.name === "phone");
   await request.delete(`${API}/live/sessions`, { headers: auth(u) });
   const EMA = { name: "M4 trend", tf: "1d", entry: [{ l: { t: "ema", p: 10 }, op: "xa", r: { t: "ema", p: 30 } }], exit: [{ l: { t: "ema", p: 10 }, op: "xb", r: { t: "ema", p: 30 } }],
@@ -258,7 +258,9 @@ test("MONEY-4: a stopped paper session is listed as a card, not a shut 'Stopped 
   await settle(page);
   expect((await request.post(`${API}/live/sessions/${sid}/stop`, { headers: auth(u) })).ok()).toBeTruthy();
   await page.goto("/paper");
-  await expect(page.getByText(/None running/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".k-sess", { hasText: "M4 trend" })).toBeVisible();          // the fold is open, its card in it
+  // (web249: with none running the page lists the stopped ones, in its picture and its table)
+  const list = page.getByTestId("behind-sessions");
+  await expect(list.getByRole("link", { name: /M4 trend/ })).toBeVisible({ timeout: 30_000 });
+  await expect(list).toContainText("Stopped");
   expect(errors).toEqual([]);
 });

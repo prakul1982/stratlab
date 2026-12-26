@@ -102,6 +102,8 @@ export function pulledTo(s: Spread, side: "min" | "max", from: number, to: numbe
   if (!d) return notchValue(s, to);
   for (let n = to; ; n += d) {
     const v = notchValue(s, n);
+    // the lowest limit pulled to the far right end, or the highest to the far left: it stays at its last value (the end means "no limit" only on a handle's own side)
+    if (v == null && (side === "min") === (d > 0)) return notchValue(s, d > 0 ? NOTCHES - 1 : 1);
     if (v == null || (valueNotch(s, v, side) - from) * d > 0) return v;
   }
 }

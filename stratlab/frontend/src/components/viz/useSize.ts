@@ -7,6 +7,7 @@ export function useSize<T extends HTMLElement>() {
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     if (!el) return;
+    el.dataset.sized = "";                    // until it is drawn again its picture is no wider than the box (styles.css)
     const read = () => { const w = Math.floor(el.clientWidth), h = Math.floor(el.clientHeight); setSize((s) => (s.w === w && s.h === h ? s : { w, h })); };
     read();
     if (typeof ResizeObserver === "undefined") return;

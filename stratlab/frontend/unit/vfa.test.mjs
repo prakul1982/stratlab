@@ -92,10 +92,10 @@ test("owner, 5 Nov / 7 Nov: More you can do is one fold, open by default, that s
 test("VR1-030: the notebooks fill the width as one table, the pin is an icon in the row's corner", () => {
   const tcss = read("src/pages/trade/trade.css");
   assert.doesNotMatch(tcss, /\.nb-cards/);
-  const home = read("src/pages/Home.tsx");
-  assert.match(home, /\{ key: "pin", header: "", action: true, corner: true, cell: \(n\) => \(/);
+  const home = read("src/pages/NotebooksPage.tsx");                      // (web249: the notebooks have a page file of their own)
+  assert.match(home, /\{ key: "pin", header: "", action: true, corner: true, cell: \(x\) => \(/);
   assert.doesNotMatch(home, /<TileGrid className="k-cards nb-cards">/);
-  assert.doesNotMatch(home, /\{n\.pinned \? "Pinned" : "Pin"\}<\/span>/);
+  assert.doesNotMatch(home, /\{x\.pinned \? "Pinned" : "Pin"\}<\/span>/);
 });
 
 test("VR1-040, VR1-041, VR1-042: /new has the app's column, one numbered list, and its hint behind the (i)", () => {
@@ -130,19 +130,17 @@ test("VR1-050, VR1-051, VR1-052, VR1-053, VR1-054: the notebook page", () => {
 
 test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout", () => {
   const page = read("src/pages/ExperimentPage.tsx");
-  // the chart across the page, then the numbers beside what you'd keep
-  assert.ok(page.indexOf('title="Where the money came from, and went"') < page.indexOf('<Card label="The numbers" className="k-numbers">'));
-  assert.ok(page.indexOf('<Card label="The numbers" className="k-numbers">') < page.indexOf('<Card label="What you\'d keep">'));
-  assert.ok(page.indexOf('<Card label="What you\'d keep">') < page.indexOf('<Card label="Price and trades">'));
+  // (updated on purpose, web249: the picture first, then every trade, then the rules beside the numbers; the chart of the price and what is kept line by line are tabs)
+  const order = ["<RunPicture", 'id: "trades"', 'id: "rules"', 'id: "numbers"', 'id: "chart"', 'id: "keep"'].map((x) => page.indexOf(x));
+  assert.ok(order.every((x) => x > 0) && order.join() === [...order].sort((x, y) => x - y).join(), order.join());
   // (updated on purpose, Release 226: a run between two dates gives its months)
   assert.match(page, /\["Period", e\.req_range \? `[^`]+` : periodName\(e\.days\), null, `\$\{HELP\.period\} This run used \$\{e\.candles\.toLocaleString\("en-IN"\)\} candles\.`\]/);   // VR2-014: no note under one stat
-  assert.match(page, /className="unseen-mark split"/);
+  assert.match(page, /header: "Part", cell: \(t: Trade\) => \(t\.part === "unseen" \? "Unseen" : "Built on"\)/);     // in words, a column of its own
   assert.match(page, /data-testid="unseen-legend"/);
   assert.doesNotMatch(page, /<span className="k-sub-line">Unseen part<\/span>/);
-  const tcss = read("src/pages/trade/trade.css");
-  assert.match(tcss, /\.k-numbers \.k-stats \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
-  assert.match(tcss, /\.k-verdict-hero > \.k-card \{ flex: none; width: 290px;/);
-  assert.match(tcss, /\.k-verdict-hero \.k-card-titlerow > \.verdict-head \{ display: inline;/);
+  // (updated on purpose, web249: the evidence card beside the headline is a line over the four checks, its words on one line with the (i) after them)
+  assert.match(read("src/components/test/FourChecks.tsx"), /<span className="k-note">\{checksLine\(v\.passed, v\.total\)\}<\/span><Info label="About the strength of evidence">/);
+  assert.match(read("src/components/test/runpicture.css"), /\.rp-strength \{ display: inline-flex; align-items: center;/);
   const cmp = read("src/pages/CompareExperiments.tsx");
   assert.match(cmp, /<Card label="Pick two runs">\s*\{selects\}\s*<div className="k-stack k-tight" data-testid="what-changed">/);   // LIVE1A-009: one card
 });
@@ -163,27 +161,26 @@ test("VR1-070, VR1-071, VR1-072, VR1-073: Positioning", async () => {
 });
 
 test("VR1-080, VR1-081, VR1-082: the F&O desk", () => {
-  assert.match(read("src/pages/trade/fo.css"), /\.fo-row > \.k-row > \.k-badge:first-child \{ min-width: 9\.5em; \}/);
-  const page = read("src/pages/trade/FoChangesPage.tsx");
-  assert.match(page, /const circulars = \(e\.sources \?\? \[\]\)\.filter\(\(s\) => s\.no \|\| s\.url\);/);
-  assert.match(page, /const sources = circulars\.length \? circulars : e\.sources \?\? \[\];/);
+  // (updated on purpose, web249: the kinds are a column of their own; a row still names its circulars, and the contract file only when it rests on nothing else)
+  const fo = read("src/lib/foView.ts");
+  assert.match(fo, /export const circularsOf = \(e: FoEvent\) => \(e\.sources \?\? \[\]\)\.filter\(\(s\) => s\.no \|\| s\.url\);/);
+  assert.match(fo, /const c = circularsOf\(e\); return c\.length \? c : e\.sources \?\? \[\];/);
   assert.match(read("src/pages/trade/events.css"), /\.ev-weekgrid \{ display: grid;/);
 });
 
 test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Journal, Signals", () => {
-  const risk = read("src/components/RiskOverview.tsx");
-  assert.match(risk, /value=\{c\.worst_day \? money\(c\.worst_day\.pnl, c\.currency\) : "–"\}/);
-  assert.match(risk, /: "None yet"\} \/>/);
-  assert.match(risk, /\{rows\.length > 1 && <DataTable stack label=\{`Running sessions in/);
-  const paper = read("src/pages/PaperPage.tsx");
-  assert.match(paper, /<Badge tone="plain" dot=\{false\}>\{sub\}<\/Badge>\}<Info label="About paper trading">\{HELP\.paper\}<\/Info>/);
-  assert.match(paper, /"Your equity curve starts after the first closed candle\."/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  const risk = read("src/components/paper/PaperPicture.tsx");
+  assert.match(risk, /label: "Worst day", value: worst \? m\(worst\.pnl\) : "–"/);
+  assert.match(risk, /: "None yet" \}/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /HELP\.paper/);
+  assert.match(read("src/components/paper/SessionPicture.tsx"), /"The line starts after the first closed candle\."/);
   const o = read("src/pages/trade/options.css");
   // (updated on purpose, Release 241, the calm layout: the legs are under the picture, their sentence right after the name; every underlying is one box of the bar)
-  assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", name: "Legs", count: s\.legs\.length, what: legsText/);
+  assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", name: "Legs", count: s\.legs\.length, now: legsText/);
   assert.match(o, /\.k-disclosure-body \{ min-width: 0; max-width: 100%; \}/);
   const j = read("src/pages/trade/JournalPage.tsx");
-  assert.match(j, /\{!\(!has && taxTrades > 0 && j\.show !== "practice"\) && <button type="button" className="btn outline"/);
+  assert.match(j, /waiting=\{!has && taxTrades > 0 && j\.show !== "practice"\}[\s\S]*\{!waiting && <button type="button" className="btn outline"/);
   assert.match(read("src/pages/trade/journal.css"), /\[data-testid="j-how"\] \.k-disclosure-body \{ padding-left: 0; max-width: 72ch; \}/);
   const sig = read("src/pages/trade/SignalsPage.tsx");
   assert.match(sig, /<div className="k-field wide"><CheckField label="Allow short positions" checked=\{short\} onChange=\{setShort\} \/><\/div>\s*<FormActions>/);       // (LIVE1A-025: the option is a box of the form, the button has its own row)

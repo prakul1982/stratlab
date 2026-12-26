@@ -9,12 +9,13 @@ import { currencySymbol, dateOnly, money, pct, periodName, TF_NAME } from "../li
 import { followNames, isAutoNotebookName, rebuiltGaps, rebuiltRisk, riskForCurrency, stopChosen, stopIsDefault, stopUnset, usesPro } from "../lib/rules";
 import { runCopy, runTime, setupOf, setupOfRun, tradesCount, type Setup } from "../lib/notebookText";
 import { isCurrentSetup } from "../lib/compare";
-import type { Experiment, Instrument, LiveRow, Notebook, Strategy, Tf } from "../lib/types";
+import type { Experiment, Instrument, LiveRow, Notebook, Strategy } from "../lib/types";
 import { getUpload } from "../lib/upload";
 import { fitGaps, makeSaver, type SaveState } from "../lib/notebookSave";
 import { track, trackBacktest } from "../lib/analytics";
 import { dateSpan, spanCheck, spanDates, spanDays, SPAN_UNITS } from "../lib/intervals";
 import { addDays, showDay } from "../lib/dateInput";
+import { PERIODS } from "../lib/testPeriods";
 import { GapsCard, type GapInfo } from "../components/Gaps";
 import { Copy, Download, Pin, Pulse, Sparkle, Trash } from "../components/Icons";
 import { RuleAlertButton } from "../components/RuleAlertButton";
@@ -38,9 +39,6 @@ import { DemergerFlag } from "../components/DemergerNote";
  * (components/kit); the lab notes float at the bottom-right (components/LabNotes). */
 
 const DEFAULT_DAILY_DAYS = 1825;
-const PERIODS: Record<Tf, number[]> = {
-  "1d": [182, 365, 730, 1095, 1825, 3650], "1h": [30, 90, 180, 365, 730], "15m": [30, 60, 90, 180, 365], "5m": [15, 30, 60, 120],
-};
 
 /** `page` names a sub-page of the notebook for the tab ("Run v2", "Compare runs"); the notebook's own page has none. */
 export function useNotebook(id: string | undefined, page?: string) {

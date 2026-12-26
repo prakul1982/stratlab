@@ -1,4 +1,5 @@
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
+import { guardThisPage } from "./lib/addressGuard";
 import { callEnded, callStarted } from "./lib/inflight";
 import { titleFor } from "./lib/title";
 import { createRoot } from "react-dom/client";
@@ -63,7 +64,7 @@ const GroupPage = page(FILES.navPages, "GroupPage");
 const FeaturesPage = page(FILES.navPages, "FeaturesPage");
 const InvestHome = page(FILES.spaceHomes, "InvestHome");
 const MoneyHome = page(FILES.moneyHome, "MoneyHome");
-const NotebooksHome = page(FILES.home, "NotebooksHome");
+const NotebooksHome = page(FILES.notebooksPage, "NotebooksHome");
 const NewNotebook = page(FILES.home, "NewNotebook");
 // signed in but not allowed (Admin for someone else) and Help; the pages for a visitor are in visitor/VisitorApp.tsx
 const NoAccess = lazy(() => importWithRetry(FILES.appGates).then((m) => ({ default: m.NoAccess })));
@@ -399,6 +400,7 @@ export function startApp(root: HTMLElement) {
   if (!window.STRATLAB_CONFIG?.SUPABASE_URL) { window.__stratlabShowLoadError?.(); return; }
   // (the account itself was asked for at the start, beside the app's code: entry.tsx, lib/accountEarly.ts, LIVE13B-004)
   // (and the first page's own file, by its address: entry.tsx, lib/pageFiles.ts)
+  guardThisPage();
   createRoot(root).render(
     <StrictMode>
       <LoadGuard>

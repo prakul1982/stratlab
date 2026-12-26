@@ -1,0 +1,9 @@
+/* what a whole was made of over time (Bands.tsx) */
+.viz-bands-box { display: grid; gap: 6px; min-width: 0; }
+.viz-bands { position: relative; min-width: 0; height: 140px; touch-action: pan-y; }
+.viz-bands > svg { display: block; position: absolute; inset: 0; }
+.viz-bands path { fill: var(--c); stroke: var(--card); stroke-width: 1.5; } .viz-bands line { stroke: var(--blue); }
+.viz-bands .viz-tip strong { font-weight: 600; color: var(--ink); }
+.viz-bands-x { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+:where(.viz-bands, .viz-owner, .co-owned) [data-tone="ink"] { --c: var(--ink); } :where(.viz-bands, .viz-owner, .co-owned) [data-tone="blue"] { --c: var(--blue); } :where(.viz-bands, .viz-owner, .co-owned) [data-tone="gold"] { --c: var(--q-weakening); }
+:where(.viz-bands, .viz-owner, .co-owned) [data-tone="orange"] { --c: var(--orange); } :where(.viz-bands, .viz-owner, .co-owned) [data-tone="flat"] { --c: var(--dash); } :where(.viz-bands, .viz-owner, .co-owned) [data-tone="sand"] { --c: var(--muted); }

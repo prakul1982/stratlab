@@ -25,9 +25,11 @@ def _need(profile: dict, feature: str, what: str):
 
 @router.get("/research/redflags")
 def red_flags(region: str = "IN", scope: str = "all", flag: str = "", frm: str = "", to: str = "", q: str = "", page: int = 1,
-              size: int = redflags.PAGE, profile=Depends(current_profile)):
+              size: int = redflags.PAGE, sev: str = "", band: str = "", sector: str = "", by: str = "", step: str = "",
+              profile=Depends(current_profile)):
     """The latest red-flag filings across every company (`scope=all`) or the user's own stocks (`mine`), newest first,
-    paged, with the type and date filters. Stored daily; nothing is fetched from a source here. Basic and up."""
+    paged, with the type and date filters. Stored daily; nothing is fetched from a source here. Basic and up.
+    web246: `sev` (red, amber), `band` (company sizes, comma-separated) and `sector` narrow it; `by` and `step` add the picture's counts."""
     region = "US" if region.upper() == "US" else "IN"
     _need(profile, "filings", "Red flags across companies")
     mine = None
@@ -35,18 +37,21 @@ def red_flags(region: str = "IN", scope: str = "all", flag: str = "", frm: str =
         # "your stocks", as the results and corporate-actions pages count them: watchlist, holdings, notebooks and paper
         # sessions, in both markets (DE-036: India's tab said "Your stocks", the US one "Your watchlist")
         mine = set(results.my_stocks(profile["id"], region)) | {m["symbol"] for m in scan.watchlist_members(profile["id"], region)}
-    out = redflags.listing(region, flag[:200], frm[:10], to[:10], page, size, q, mine)
+    ctx = results.Context(region)
+    sizes, sector, _ = ctx.clean([x for x in band.split(",") if x][:4], sector)
+    out = redflags.listing(region, flag[:200], frm[:10], to[:10], page, size, q, mine, sev=sev, ctx=ctx, sizes=sizes, sector=sector, by=by, step=step,
+                           most=redflags.FILE_PAGE)
     return ok({**out, "scope": "mine" if scope == "mine" else "all", "note": NOTE[region], "watchlist": None if mine is None else len(mine)})
 
 
 @router.get("/research/holders-us")
-def us_holders_list(symbol: str = "", form: str = "", page: int = 1, size: int = redflags.PAGE, holder: str = "", profile=Depends(current_profile)):
+def us_holders_list(symbol: str = "", form: str = "", page: int = 1, size: int = redflags.PAGE, holder: str = "", picture: bool = False, profile=Depends(current_profile)):
     """US holders above 5%: the Schedule 13D and 13G filings of one company (any plan) or of every S&P 500 company
     (Basic and up), newest first, with the holder's name and share of the class as the cover page gives them. `holder`
     finds one holder's filings across companies (DF-018), Basic and up as the cross-company list is."""
     if not symbol.strip() or holder.strip():
         _need(profile, "holders", "The latest 13D and 13G filings across companies")
-    out = redflags.holders_listing(symbol, form, page, size, holder=holder)
+    out = redflags.holders_listing(symbol, form, page, size, holder=holder, picture=picture)
     return ok({**out, "note": "Filed by anyone holding more than 5% of a company's shares: a 13D when the stake is active, a 13G when it is passive, "
                               "and an amendment when it changes. Names and percentages are as the filer's cover page states them. Not advice."})
 

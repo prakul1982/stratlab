@@ -93,7 +93,9 @@ def test_notebooks_keep_their_json_and_list_without_history(pg):
     rows = db.list_notebook_rows("u-1")
     assert rows == [{"id": nb["id"], "name": "EMA 2", "instrument_token": None, "updated_at": rows[0]["updated_at"],
                      "kind": "notebook", "question": "EMA cross", "instrument": {"symbol": "NIFTY", "market": "IN"},
-                     "summary": {"runs": 2}, "tf": "1h", "pinned": None, "group": None}]
+                     "summary": {"runs": 2}, "tf": "1h", "pinned": None, "group": None, "folder": None}]
+    # the last run alone, by its place from the end of the list (web249: the notebooks' small pictures)
+    assert db.list_notebook_runs("u-1") == [{"id": nb["id"], "v": 1, "series": None, "stats": None, "verdict": None}]
     assert db.has_strategy("u-1") and not db.has_strategy("u-2")
     db.delete_strategy("u-1", nb["id"])
     assert db.get_strategy("u-1", nb["id"]) is None
@@ -370,3 +372,11 @@ def test_a_server_that_caps_one_read_still_has_every_row_copied(monkeypatch):
         assert client.table("usage_events").select("id", count="exact").execute().count == 2500
     finally:
         client.close()
+
+
+def test_a_select_reads_a_place_in_a_list_by_its_number():
+    """web249: a notebook's last run is read alone, by its place from the end of the list, the way PostgREST writes it."""
+    assert pgdb._column("stats:body->experiments->-1->stats") == ("\"body\"->'experiments'->-1->'stats'", "stats")
+    assert pgdb._column("kind:body->>kind") == ("\"body\"->>'kind'", "kind") and pgdb._column("body->group") == ("\"body\"->'group'", "group")
+    with pytest.raises(ValueError):
+        pgdb._column("x:body->a'b")

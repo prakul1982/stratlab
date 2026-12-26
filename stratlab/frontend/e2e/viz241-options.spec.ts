@@ -54,10 +54,10 @@ test("each structure is drawn before anything is priced, and every setting is st
   await expect(bar.getByLabel("How many", { exact: true })).toHaveValue("1");
   // an expiry by its own date, under the ones that move on by themselves
   await expect(bar.getByLabel("Ends", { exact: true }).locator("optgroup option").first()).toBeAttached();
-  // legs of your own: picking them opens the legs
+  // legs of your own: they are always open under the picture
   await page.getByRole("button", { name: "Back to tabs" }).click();
   await openRow(page, "opt-when");
-  await expect(page.locator("#opt-legs")).toHaveCount(0);
+  await expect(page.locator("#opt-legs")).toHaveAttribute("data-open", "");
   await shapes.filter({ hasText: "Custom legs" }).click();
   await expect(page.getByRole("table", { name: "Legs" })).toBeVisible();
   await sane(page, errors);

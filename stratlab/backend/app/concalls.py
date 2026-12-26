@@ -597,15 +597,53 @@ def held_today(r: dict, today: date, now: datetime) -> bool:
     return (now.astimezone(ZoneInfo("UTC")).replace(tzinfo=None) - start_utc).total_seconds() >= HELD_AFTER
 
 
+MARKS_DAY = 40                 # the companies of one day the page's picture draws, the largest first; the day's count says how many there are
+
+
+def _local(r: dict) -> str | None:
+    """A row's start in its market's own time ("09:00 SGT" is 06:30 in India), for its place in the picture; as filed when the zone is not one we know
+    or the change would move it to another day. None without a time."""
+    m = re.match(r"^(\d{1,2}):(\d{2})$", str(r.get("time") or ""))
+    if not m:
+        return None
+    mins = int(m.group(1)) % 24 * 60 + int(m.group(2))
+    if r.get("region", "IN") == "IN" and r.get("tz") in ZONE_HOURS:
+        there = mins + round((ZONE_HOURS["IST"] - ZONE_HOURS[r["tz"]]) * 60)
+        mins = there if 0 <= there < 24 * 60 else mins
+    return f"{mins // 60:02d}:{mins % 60:02d}"
+
+
+def _picture(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(marks, days) of the page's picture (web246): a few words a row for at most MARKS_DAY rows a day, and each day with how many it has."""
+    by: dict[str, list[dict]] = {}
+    for r in rows:
+        by.setdefault(r["date"], []).append(r)
+    marks = []
+    for d in sorted(by):
+        for r in sorted(by[d], key=lambda r: (not r["mine"], -(r.get("cap") or 0)))[:MARKS_DAY]:
+            marks.append({**{k: r[k] for k in ("id", "symbol", "name", "date", "until", "time", "tz", "session", "type", "mine")}, "local": _local(r),
+                          "cap": r.get("cap"), "links": [x["label"] for x in r["links"]][:4]})
+    return marks, [{"date": d, "count": len(by[d])} for d in sorted(by)]
+
+
+def _between(frm: date, to: date, start: str, end: str) -> tuple[date, date]:
+    """The window narrowed to the two days asked for (either may be left out), never wider than it is."""
+    a, b = _day(start), _day(end)
+    a, b = max(frm, a) if a else frm, min(to, b) if b else to
+    return (a, b) if a <= b else (frm, to)
+
+
 def view(region: str, scope: str = "all", mine: set[str] | None = None, when: str = "upcoming", kind: str = "all", q: str = "",
          today: date | None = None, limit: int = MAX_ROWS, full: bool = True, now: datetime | None = None, offset: int = 0,
-         keep=None) -> dict:
+         keep=None, ctx=None, start: str = "", end: str = "") -> dict:
     """The calendar's rows: `when` "upcoming" (today to UPCOMING_DAYS ahead, soonest first) or "past" (the last PAST_DAYS,
     latest first, with what was filed after); `kind` "call", "meet" or "all"; `mine` the person's stocks (scope "mine").
     Without `full` (a plan without the full calendar): this week's rows only (to Sunday), each with its notice and webcast
     or dial-in link, and none of what was filed after a call. `offset`, `limit`: the page of the rows asked for (site89b: the page reads
     the list a page at a time as the reader scrolls, never every row at once); `more` is how many come after this page.
-    `keep` (a symbol: whether its company is wanted) is the Calendar's size, sector, index and F&O filters (Release 241)."""
+    `keep` (a symbol: whether its company is wanted) is the Calendar's size, sector, index and F&O filters (Release 241). web246: `start` and `end`
+    narrow the window to days inside it; `ctx` (results.Context) puts each company's market value and sector on its row and gives the filters'
+    counts; `marks` and `days` are the picture's."""
     region = "US" if region == "US" else "IN"
     offset = max(0, int(offset or 0))
     today = today or datetime.now(ZoneInfo("America/New_York") if region == "US" else IST).date()
@@ -613,12 +651,14 @@ def view(region: str, scope: str = "all", mine: set[str] | None = None, when: st
     frm, to = (today - timedelta(days=PAST_DAYS), today - timedelta(days=1)) if past else (today, today + timedelta(days=UPCOMING_DAYS))
     if not full:
         to = today + timedelta(days=6 - today.weekday())
-        scope, kind, q = "all", "all", ""
+        scope, kind, q, start, end = "all", "all", "", "", ""
+    holds = {"from": frm.isoformat(), "to": to.isoformat()}
+    frm, to = _between(frm, to, start, end)
     rows = india_rows(frm, to) if region == "IN" else us_rows(frm, to)
     if region == "IN" and full:
         # today's calls already held move from "Coming up" to "Held" (LIVE13A-027)
         now = now or datetime.now(ZoneInfo("UTC"))
-        if past:
+        if past and not (_day(end) or today) < today:
             rows += [r for r in india_rows(today, today) if r.get("until") is None and held_today(r, today, now)]
         else:
             rows = [r for r in rows if r.get("until") or not held_today(r, today, now)]
@@ -628,9 +668,13 @@ def view(region: str, scope: str = "all", mine: set[str] | None = None, when: st
         if r["until"] and not past and r["date"] < today.isoformat():
             r["date"] = next((d for d in r.get("dates") or [] if d >= today.isoformat()), r["until"])     # a run of meetings under way
         r["mine"] = bool(mine) and r["symbol"] in mine
+        if ctx:
+            own = ctx.facts(r["symbol"])
+            r.update({k: own[k] for k in ("cap", "band", "sector", "fo", "indices")})
     counts = {"call": sum(r["type"] == "call" for r in rows), "meet": sum(r["type"] == "meet" for r in rows), "results": sum(r["type"] == "results" for r in rows)}
     if scope == "mine":
         rows = [r for r in rows if r["mine"]]
+    facets = ctx.facets(rows) if ctx and full else None          # of every row of these days, so a choice made never empties the others
     if keep:
         rows = [r for r in rows if keep(r["symbol"])]
     if kind in ("call", "meet") and region == "IN":
@@ -644,11 +688,14 @@ def view(region: str, scope: str = "all", mine: set[str] | None = None, when: st
         rows.sort(key=lambda r: r["date"], reverse=True)
     st = load() if region == "IN" else {}
     from . import results
+    marks, days = _picture(rows)
+    for r in rows:
+        r.pop("indices", None)
     at = st.get("at") if region == "IN" else results.load("US").get("at")
     return {"region": region, "scope": "mine" if scope == "mine" else "all", "when": "past" if past else "upcoming", "kind": kind,
             "today": today.isoformat(), "from": frm.isoformat(), "to": to.isoformat(), "updated_at": at, "matching": len(rows),
             "rows": rows[offset:offset + limit], "offset": offset, "more": max(0, len(rows) - offset - limit), "counts": counts, "note": NOTE[region],
-            "pending": region == "IN" and not st.get("through"), "full": full}
+            "pending": region == "IN" and not st.get("through"), "full": full, "marks": marks, "days": days, "facets": facets, "holds": holds}
 
 
 def calendar_dates(uid: str, days: int, frm: date | None = None) -> list[dict]:

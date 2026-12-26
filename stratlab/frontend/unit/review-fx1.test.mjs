@@ -81,9 +81,10 @@ test("RC2A-024 (MOOD-1): the mood never quotes a level, so the cards and the sen
 });
 
 test("RC2A-027: a US company's page has holders above 5% and its flagged filings", () => {
-  const r = read("src/pages/Research.tsx"), u = read("src/components/UsFilings.tsx");
-  assert.match(r, /region === "US" && !c\.delisted && <UsFilingsCards symbol=\{c\.symbol\} \/>/);
-  assert.match(r, /\{ id: "us-owners", label: "Holders above 5%" \}/);
+  const r = read("src/components/company/CompanyFilings.tsx"), u = read("src/components/UsFilings.tsx");      // (web246: a tab, and the flagged filings a row of the view)
+  assert.match(r, /<UsOwnersCard symbol=\{c\.symbol\} \/>/);
+  assert.match(r, /\{ value: "us-owners", label: "Holders above 5%"/);
+  assert.match(r, /testId: india \? undefined : "us-filings"/);
   assert.match(u, /\/research\/us-company\//);
 });
 
@@ -107,8 +108,9 @@ test("RC2A-031: the start dialog says when the session will enter", async () => 
 test("RC2A-032, 037: an options session with fills never waits for 'the first prices'; one figure is not shown twice; the rules wrap cleanly", () => {
   const s = read("src/pages/OptionsSession.tsx"), css = read("src/styles.css");
   assert.match(s, /orders\.length > 0 \|\| p \? \{ text: "Reading the latest prices"/);
-  assert.match(s, /if \(running && p && !\(a\.today \?\? 0\) && !today\.length\) return null;/);
-  assert.match(s, /eqSpan < a\.capital \* 0\.05/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(s, /running && p && !\(a\.today \?\? 0\) && !today\.length \? null : dayStat\(/);
+  assert.match(read("src/components/paper/SessionPicture.tsx"), /span < capital \* 0\.05/);
   assert.match(css, /\.rules-strip li:not\(:first-child\)::before \{ content: "·"/);
   assert.doesNotMatch(css, /\.rules-strip li:not\(:last-child\)::after/);
 });
@@ -121,8 +123,9 @@ test("RC2A-034: the journal's verdict names the trades the tab shows", () => {
 
 test("RC2A-033: a paper session's page has no empty card and its rules come last", () => {
   const p = read("src/pages/PaperPage.tsx");
-  assert.match(p, /\{closedTrades\.length > 0 && <Card label="Closed trades">/);
-  assert.ok(p.indexOf('<Card label="Rules">') > p.indexOf('<Card label="Orders">'));
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(p, /closedTrades\.length > 0 && \{ id: "closed", name: "Closed trades"/);
+  assert.ok(p.indexOf('id: "rules"') > p.indexOf('id: "orders"'));
 });
 
 test("RC2A-029 (UI-FIX-1): a phone's segmented control shares its row, no label wraps, and one that does not fit stacks in equal widths", () => {

@@ -66,7 +66,7 @@ test("the kit table sorts every column by default: a header button with aria-sor
   assert.match(t, /sort\?: \{ key: string; desc: boolean; onSort: \(key: string\) => void \} \| false;/);
   assert.match(t, /const autoOn = sort === undefined && !grid && !scrollEnd && rows\.length > 1;/);
   assert.match(t, /aria-sort=\{by \? \(on \? \(by\.desc \? "descending" : "ascending"\) : "none"\) : undefined\}/);
-  assert.match(t, /<button type="button" className="k-th-hit" data-sort-key=\{c\.key\} aria-label=\{`Sort \$\{headText\(c\)\}`\} onClick=\{\(\) => onSort\(c\)\} \/>/);
+  assert.match(t, /<button type="button" className="k-th-hit" data-sort-key=\{c\.key\} aria-label=\{page \? headText\(c\) : `Sort \$\{headText\(c\)\}`\} onClick=\{\(\) => onSort\(c\)\} \/>/);
   assert.match(t, /<span>Sort the table by<\/span>/);
   assert.match(t, /const sortCols = phone && !page && rows\.length >= 8 \? columns\.filter\(canSort\) : \[\];/);      // only a long list, only a phone
   assert.match(t, /import\("\.\.\/\.\.\/lib\/tableSort"\)/);      // loaded on the first sort, not with a page
@@ -82,8 +82,8 @@ test("the kit table sorts every column by default: a header button with aria-sor
 test("the holder's spellings: a one-line fold opening a compact table, not a list of tick boxes", () => {
   const p = read("src/pages/HoldersPage.tsx");
   assert.doesNotMatch(p, /k-stack holder-names|Spellings counted as this holder \(untick/);
-  assert.match(p, /<Disclosure className="holder-spellings" testId="holder-spellings"/);
-  assert.match(p, /spellings counted as this holder` : `\$\{on\} of \$\{n\} spellings counted as this holder`\} · <span className="holder-spellings-review">Review<\/span>/);
+  assert.match(p, /id: "spellings", testId: "holder-spellings", name: "Spellings"/);        // (web246: a closed row of the page's tables)
+  assert.match(p, /spellings counted as this holder` : `\$\{on\} of \$\{n\} spellings counted as this holder`/);
   assert.match(p, /<DataTable label="Spellings counted as this holder" stack=\{false\}/);
   assert.match(p, /<span className="holder-spelling" title=\{x\.name\}>/);
   const css = read("src/styles.css");

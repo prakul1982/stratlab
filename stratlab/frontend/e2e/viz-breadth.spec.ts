@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, openRow, typeHeld } from "./calm-kit";
+import { cardOf, clearFilters, openRow, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs } from "./pages-kit";
 
 // Release 241, Market breadth: a dot for each company, the share above the averages by day and every day's risers less fallers lead the page;
@@ -24,15 +24,13 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   for (const m of ["Rose / fell", "Rose for each fell", "Above 20-day average", "Above 50-day average", "Above 200-day average", "52-week highs / lows", "In Stage 2", "McClellan oscillator", "McClellan summation", "TRIN"])
     await expect(today.getByText(m, { exact: false }).first()).toBeVisible();
   await expect(page.locator(".calm-actions").getByTestId("breadth-alert-open")).toBeVisible();
-  await expect(today.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
+  await expect(page.getByTestId("breadth-live").or(today).getByRole("button", { name: /^Download CSV/ }).first()).toBeVisible();
   await expect(page.getByTestId("breadth-counted")).toContainText("stocks counted");
   // the companies behind the dots, every one a row, with their own CSV
   const cos = await openRow(page, "companies");
   await expect(cos.locator("tbody tr").first()).toBeVisible();
-  await expect(cos.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
-  await openRow(page, "recent"); await openRow(page, "sectors");
-  await expect(page.getByTestId("breadth-sectors").locator("tbody tr").first()).toBeVisible();
-  await expect(page.getByTestId("breadth-recent").locator("tbody tr").first()).toBeVisible();
+  await expect(cardOf(page, "companies").getByRole("button", { name: /^Download CSV/ })).toBeVisible();
+  for (const id of ["recent", "sectors"]) { await openRow(page, id); await expect(page.getByTestId(`breadth-${id}`).locator("tbody tr").first()).toBeVisible(); }
   await openRow(page, "charts");
   if (info.project.name === "desktop") {
     for (const c of ["Advance/decline line", "Share above averages", "New 52-week highs and lows", "McClellan oscillator", "McClellan summation index", "Share in Stage 2", "Breadth thrust measure", "TRIN"])

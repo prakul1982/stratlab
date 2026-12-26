@@ -41,9 +41,7 @@ test("own and owe are drawn to one scale, the filters move the picture and the t
   await expect(page).toHaveURL(/least=c%3A350000\.\.500000/);
   await bar.getByRole("button", { name: /^Remove Worth/ }).click();
   await expect(rows).toHaveCount(3);
-  // a pressed block opens the closed table at its row
-  await openRow(page, "assets");
-  await expect(rows).toHaveCount(0);
+  // a pressed block shows its row in the table, which is always open
   await own.getByRole("button", { name: /^Deposits/ }).click();
   await expect(page.locator("tr[data-nw]").filter({ hasText: "Bank FD" })).toBeInViewport();
   // what the page had: a part each

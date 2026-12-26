@@ -11,6 +11,7 @@ import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
 import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2_LATER, V2LiveCards, v2Nav } from "../components/ThemeDive";
 import { HeatmapLink, ThemeCard } from "../components/theme/ThemeCard";
+import { PartByPart } from "../components/theme/PartByPart";
 import { countedPrices } from "../lib/themeCard";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
@@ -313,6 +314,8 @@ export function ThemesPage() {
             </Notice>
           )}
           {nav.length > 1 && <PageNav items={nav} />}
+          {/* web246 (the owner's pick 46): every company in its part, with the filters and the table; what the page had below its card stands below this */}
+          {dive && <PartByPart key={id} r={r} dive={dive} prices={shownPrices} region={region} theme={q} />}
           {!v2Dive && <MembersCard r={r} region={region} dive={dive} />}
           {diveError && <ErrorState title="The theme's numbers couldn't be loaded" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>{diveError}</ErrorState>}
           {dive && (

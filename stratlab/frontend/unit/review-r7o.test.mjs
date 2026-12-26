@@ -16,7 +16,7 @@ test("Red flags and the breadth card open on the reader's own market (R7O-003, R
   assert.equal(homeRegion("Asia/Riyadh"), "IN");
   assert.equal(homeRegion("UTC"), "IN");
   assert.equal(homeRegion("America/New_York"), "US");
-  assert.match(read("src/pages/ResearchScans.tsx"), /useRegion\(homeRegion\(\)\)/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /useRegion\(homeRegion\(\)\)/);
   const card = read("src/components/BreadthCard.tsx");
   // changed on purpose (R9R-008): the card follows the market tab picked on the Invest home, which itself starts on the reader's own market
   assert.match(card, /const region = picked \?\? homeRegion\(\)/);

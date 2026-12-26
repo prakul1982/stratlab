@@ -12,6 +12,7 @@ from ....data_rules import NOT_FOUND_IN
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
+from .. import drawn as DR
 from .base import Ctx, cell, quoted, raw, section, source_words, usable
 
 PERIODS_MOST = 6                 # bars on the page
@@ -99,7 +100,18 @@ def segments(ctx: Ctx):
                                {"groups": groups, "items": [x for g in groups[-1:] for x in g["items"]]},
                                "A bar a period, split by the segments the company reports, in its own names; the figures are as "
                                "the company reported them.", priority=1 if not blocks else 2, min_h=2.4 if len(groups) > 1 else 1.6))
-    blocks.append(_table(ctx, ps))
+    # rel247: the latest split as tiles, each with its share; the periods' bars are on the page behind when there is more than one
+    now = [{"name": s.name, "cell": cell(ctx, f"seg:{f}@{last_pi}.{si}")} for si, s in last_rows if usable(ctx, f"seg:{f}@{last_pi}.{si}")]
+    drawn = DR.settled(DR.parts(ctx, now, of, "as last stated" if last_lab == LATEST else f"in {last_lab}"))
+    if drawn is not None:
+        behind = len(groups) >= 2
+        blocks = [drawn.model_copy(update={"meta": {**drawn.meta, "deck_only": True}}),
+                  *(DR.own_page(b, [{"text": f"{title} by segment, period by period"}]) if behind and b.kind == "segment_mix" else
+                    b.model_copy(update={"meta": {**b.meta, "web_only": True}}) for b in blocks)]
+    table = _table(ctx, ps)
+    if drawn is not None and len(table.columns) == 2 and len(now) == len(table.rows):          # a name and its one share: each is on its tile
+        table = table.model_copy(update={"meta": {**table.meta, "web_only": True}})
+    blocks.append(table)
     if src := next((p.source_ref for p in reversed(m.segments.periods) if p.source_ref and p.source_ref.ref), None):
         blocks.append(S.words("segments_source", [{"text": "Source: the company's segment reporting, "},
                                                  ({"text": source_words(src).lower(), "url": src.ref} if str(src.ref).startswith("http")

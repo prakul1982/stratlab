@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { open, sane, sessionAs, screenList } from "./pages-kit";
+import { openAll } from "./calm-kit";
 
 // feat207cmp: two to four companies of one market side by side (/research/compare/deck), each from its own company-engine model in the
 // fake world: a bank trio, an energy-and-consumer pair and four IT companies (the fake world stores no SEC filings, so a US pair is said
@@ -21,7 +22,7 @@ async function compared(page: Page, q: string) {
   const errors = await open(page, `/research/compare/deck?${q}`, "Compare companies");
   await expect(page.getByTestId("compare-web")).toBeVisible({ timeout: 150_000 });
   // (changed on purpose, Release 241, the calm rule: each of the comparison's pages is under the picture; one press opens them all)
-  await page.getByRole("button", { name: "Open all" }).click();
+  await openAll(page);
   return errors;
 }
 
@@ -31,7 +32,7 @@ for (const set of SETS) {
     const errors = await compared(page, set.q);
     const web = page.getByTestId("compare-web");
     for (const title of ["At a glance", "Size and growth", "Margins", "Returns", "Valuation now and against its own history", "Method and sources"]) {
-      await expect(web.getByRole("button", { name: new RegExp(`^${title}`), expanded: true })).toBeVisible();        // its row, open
+      await expect(web.getByRole("heading", { name: new RegExp(`^${title}`) }).first()).toBeVisible();        // its part, shown
     }
     const figs = await page.locator("[data-testid=compare-web] figure.te-visual").evaluateAll((els) => els.map((el) => ({
       id: (el as HTMLElement).dataset.scene ?? "", native: (el as HTMLElement).dataset.native ?? "", fallback: (el as HTMLElement).dataset.fallback != null })));

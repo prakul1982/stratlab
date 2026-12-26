@@ -52,11 +52,11 @@ test("LIVE1A-029/030/031: bids say when they were read, the issue size shows its
 });
 
 test("LIVE1A-005/007/008/036: the verdict page's numbers and costs are full-width cards, its header wraps whole, its menus fit and the next steps stack on a phone", () => {
-  const e = read("src/pages/ExperimentPage.tsx"), t = read("src/pages/trade/trade.css"), s = read("src/styles.css");
-  assert.match(e, /<FactTable label="Profit and costs" itemHead="Item" figureHead="Amount" numeric rows=\{\[/);       // TABLE-SWEEP: one table, not two columns of pairs
-  assert.match(t, /\.k-money\.k-money-even \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-  assert.match(e, /className="k-toolbar next-steps"/);
-  assert.match(t, /\.next-steps \{ flex-direction: column; align-items: stretch; \}/);
+  const e = read("src/pages/ExperimentPage.tsx"), s = read("src/styles.css");
+  assert.match(e, /<FactTable label="Profit and costs" itemHead=\{[^}]+\} figureHead="Amount" numeric rows=\{\[/);       // TABLE-SWEEP: one table, not two columns of pairs
+  // (updated on purpose, web249: the buttons for what to do next are two by two on a phone, all one width)
+  assert.match(e, /className="rp-acts" role="toolbar" aria-label="Next step"/);
+  assert.match(read("src/components/test/runpicture.css"), /\.rp-acts \{ width: 100%; display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(e, /label: `Compare with v\$\{Math\.max\(\.\.\.prev\)\}`/);
   assert.match(s, /\.more-pop \{[^}]*width: max-content/);
   assert.match(e, /className="link back-link"/);
@@ -118,7 +118,7 @@ test("LIVE1A-032/034/035/039/041/043: scans, rotation, screens, red flags, alert
   const sc = read("src/pages/ResearchScans.tsx");
   assert.doesNotMatch(sc, /Deep dive →<\/Link><\/>\) \},\s*\n\s*\{ key: "p", header: "Price"/);
   assert.match(sc, /data-testid="rot-default-note"/);
-  assert.match(sc, /data-testid="filings-not-refreshed"/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /data-testid="filings-not-refreshed"/);
   assert.match(read("src/pages/Screens.tsx"), /className="screens-filters-wait"/);
   assert.match(read("src/components/kit/Form.tsx"), /<optgroup key=/);
   assert.match(read("src/components/AlertForm.tsx"), /group: CONDITION_GROUP\[x\.kind\]/);
@@ -128,7 +128,9 @@ test("LIVE1A-032/034/035/039/041/043: scans, rotation, screens, red flags, alert
 
 test("LIVE1A-048..050/062/063/064: company and compare pages", async () => {
   const r = read("src/pages/Research.tsx");
-  assert.ok(r.indexOf('title="Key numbers"') < r.indexOf('<CardHead title="What they do"'));        // the figures before the description
+  // the figures before the description, in the tabs and on the short page of a company that no longer trades (web246: the description's card is written once, above both)
+  assert.ok(r.indexOf('label: "Key numbers", short') < r.indexOf('label: "What they do", short'));
+  assert.ok(r.indexOf('title="Key numbers"') < r.indexOf('"k-cols" : "k-stack"}>{about}'));
   assert.match(r, /data-testid="trend-lakh"/);
   assert.match(read("src/pages/WatchlistPage.tsx"), /header: "P\/E"[^\n]*r\.pe\.toFixed\(2\)/);   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(read("src/components/Research.tsx"), /data-testid="metric-notes"/);
@@ -167,11 +169,12 @@ test("LIVE1A-011/012/013/014/044/045/046/038: the paper pages", async () => {
   assert.match(fillsLine({ slippage: 0.05, brokerage: 0 }, null, "₹0"), /The notebook's test fills at the next candle's open instead/);
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /<ul className="k-list paper-ask" data-testid="paper-ask">/);
-  assert.match(read("src/pages/PaperPage.tsx"), /infoLabel="How orders fill and what they pay"/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(read("src/pages/PaperPage.tsx"), /data-testid="sess-fills">\{fillsLine\(s\.risk, market\?\.costs, money\(s\.risk\.brokerage, cur, 2\)\)\}/);
   const { qtyShort } = await import("../src/lib/format.ts");
   assert.equal(qtyShort(0.41205201), "0.4121");
   assert.equal(qtyShort(953.05257275), "953.0526");
   assert.equal(qtyShort(10), "10");
-  assert.match(read("src/components/GroupSession.tsx"), /note=\{`Started with \$\{money\(a\.capital, cur, 0\)\}\. Fake money`\}/);
-  assert.match(read("src/components/RiskOverview.tsx"), /The chart draws each day's close, so this low is not on it/);
+  assert.match(read("src/components/GroupSession.tsx"), /info=\{`Started with \$\{money\(a\.capital, cur, 0\)\} of fake money\.`\}/);
+  assert.match(read("src/components/paper/PaperPicture.tsx"), /The chart draws each day's close, so this low is not on it/);
 });

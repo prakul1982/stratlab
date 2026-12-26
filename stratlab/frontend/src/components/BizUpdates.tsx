@@ -4,7 +4,7 @@ import { safeHref, fmtDate } from "../lib/format";
 import { bizChange, bizValue, foldFilings, periodName, monthIndex, monthOf } from "../lib/biz";
 import { LineChart } from "./Charts";
 import { AlertButton } from "./AlertForm";
-import { CardNote, DataTable, EmptyState, Notice, ScrollList, Skeleton } from "./kit";
+import { CardNote, DataTable, EmptyState, ErrorState, Notice, ScrollList, Skeleton } from "./kit";
 import { PlanActions } from "./PlanInterest";
 
 /* Monthly and quarterly business updates read into numbers (biz_updates.py): the company's filed figures with the line
@@ -92,9 +92,10 @@ export function BizUpdatesPanel({ symbol, wrap }: { symbol: string; wrap: (body:
     return () => { live = false; };
   }, [symbol]);
 
-  if (error) return null;                       // a side panel: the filings panel already says when the exchange is down
-  if (!v || v.pending) return v?.pending ? null : wrap(<Skeleton label="Looking for business updates" lines={2} />);
-  if (!v.filings.length && !v.metrics.length) return null;
+  if (error) return wrap(<ErrorState title="The business updates couldn't be read">{error}</ErrorState>);
+  if (v?.pending) return wrap(<EmptyState title="Being read">The company's updates are being read; they are listed here once they are in.</EmptyState>);
+  if (!v) return wrap(<Skeleton label="Looking for business updates" lines={2} />);
+  if (!v.filings.length && !v.metrics.length) return wrap(<EmptyState title="No business update filed">This company files no monthly or quarterly numbers between its results.</EmptyState>);
 
   const read = async () => {
     setBusy(true);

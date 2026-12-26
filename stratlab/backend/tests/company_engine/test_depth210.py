@@ -338,8 +338,9 @@ def test_a_grade_of_older_checks_never_keeps_an_older_build_served():
     old = {"id": "good", "grade": "A", "score": 100, "counts": {"P0": 0}}                     # kept before W8 existed
     new = {"id": "new", "grade": "B", "score": 94, "counts": {"P0": 0}, "gates_v": 9}
     got = best.choose([new, old])
-    assert got["served"] == "new" and "the newest checks' grade" in got["why"]
-    assert best.choose([new, {**old, "gates_v": 9}])["served"] == "good"                     # of one version: the higher score, as before
+    assert got["served"] == "new" and "is the newest data" in got["why"]
+    # (changed on purpose, rel247): of one version, the new build too
+    assert best.choose([new, {**old, "gates_v": 9}])["served"] == "new"
     assert best.choose([{**new, "counts": {"P0": 1}}, old])["served"] == "good"              # never one with a P0
     from app.company_engine import switch, versions
     assert switch.summary(run.docs(_autos(7), deck.build(_autos(7)), laid=False))["gates_v"] == versions.version("gates")
@@ -501,6 +502,17 @@ def test_a_stated_figure_stands_against_a_later_one_worked_out_for_half_a_year()
     assert work["net_debt"].points[0].value == -3652.0
     assert W.applied(at("2026-06-30"), work).ops.kpis["net_debt"].value == -15200.0
     assert W.applied(at("2025-12-31"), work).ops.kpis["net_debt"].value == -3652.0
+
+
+def test_a_net_debt_without_the_leases_says_so_in_its_name():
+    """26 Dec, IndiGo's live deck: "Net debt" of net cash on one page beside borrowings that are mostly aircraft leases on another."""
+    from app.company_engine.contracts import LensKpi, WorkedOut
+    from app.company_engine.docs.sections.lens import said_name
+    work = W.worked(inputs([filing(basis="consolidated", balance={"borrowings_long": 200.0, "borrowings_short": 114.0, "cash": 3966.0})]), "airlines",
+                    CompanyFigures(symbol="INDIGO", region="IN"))
+    k = LensKpi(id="net_debt", name="Net debt", worked=WorkedOut(words=list(work["net_debt"].points[-1].words)))
+    assert said_name("Net debt", k) == "Net debt, leases left out" and said_name(said_name("Net debt", k), k) == "Net debt, leases left out"
+    assert said_name("Net debt", LensKpi(id="net_debt")) == said_name("Net debt", None) == "Net debt"      # the company's own figure, its own words
 
 
 def test_a_general_insurer_is_not_asked_a_life_insurer_s_measures():

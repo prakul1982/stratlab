@@ -23,7 +23,7 @@ async function rowBoxes(page: Page) {
 
 test("LIVE4-010: a results day is two short lines a company on a phone, one line of headers on a desktop, and no name runs under its tag", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called", pro);
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next", pro);
   const day = page.getByTestId("results-day").first();
   await expect(day.locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
   await expect(day.getByText(/^±\d+\.\d%$/).first()).toBeVisible({ timeout: 30_000 });

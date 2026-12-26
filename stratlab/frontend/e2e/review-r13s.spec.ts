@@ -153,7 +153,7 @@ test("R13S-011: on an iPad the price chart's buttons, the screener's sort header
   test.skip(info.project.name !== "desktop", "makes its own iPad window");
   test.setTimeout(120_000);
   const { ctx, page } = await ipad(browser);
-  await open(page, "/research/IN/RELIANCE");
+  await open(page, "/research/IN/RELIANCE?part=chart");          // (web246: the price chart is a tab of its own)
   await expect(page.locator(".pc-bar button").first()).toBeVisible({ timeout: 45_000 });
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "a touch screen").toBe(true);
   const small = async () => page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".pc-bar button, .pc-bar .k-chip, .k-th-sort, .k-table td a, .k-table th a"))

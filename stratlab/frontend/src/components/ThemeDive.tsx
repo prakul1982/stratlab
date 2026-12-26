@@ -26,6 +26,7 @@ import {
   type BizRow, type Business, type Dive, type DiveRow, type Layer, type LayerLine, type Listing, type NewsRow, type Prices, type Stat,
 } from "../lib/theme";
 import { themeNav } from "../lib/themeNav";
+import { members } from "../lib/themeCard";
 
 /* The theme deep dive's cards (THEME-1). Every block that shows figures is a table with a header row and aligned columns; every figure is from
  * the stored company facts, with its year and basis said once under the chain table. The AI wrote none of them. */
@@ -769,5 +770,6 @@ export const V2_LATER = ["theme-news", "numbers-listings"];
 
 export function v2Nav(dive: Dive): { id: string; label: string; group: string }[] {
   if (!isV2(dive)) return [];
-  return [...themeNav(dive.docspec_web.sections), { id: "theme-news", label: "Latest", group: "News and notes" }, { id: "numbers-listings", label: "New listings", group: "News and notes" }];
+  const own = themeNav(dive.docspec_web.sections);
+  return [...(members(dive).length > 2 ? [{ id: "theme-parts", label: "Part by part", group: own[0]?.group ?? "Overview" }] : []), ...own, { id: "theme-news", label: "Latest", group: "News and notes" }, { id: "numbers-listings", label: "New listings", group: "News and notes" }];
 }

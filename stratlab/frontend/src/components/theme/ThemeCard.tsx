@@ -8,22 +8,12 @@ import { amount, filerName } from "../../lib/themeFormat";
 import { useViewState } from "../../lib/viewState";
 import { moveScale, shortCo, type Figure } from "../../lib/viz";
 import { Card } from "../kit";
+import { CAP, num, SAY, TICK } from "./says";
 import { FigureStrip, MadeOf, Pick, ReturnsBeside, Swarm, swarmHint, ViewControls } from "../viz";
 
 const PERIOD = { "1M": "1 month", "3M": "3 months", "1Y": "1 year", "3Y": "3 years" } as const;
 const VIEW = { place: "1Y", size: "cap", colour: "place", part: "all" };
 const INDEX: Record<string, string> = { SPY: "S&P 500 (SPY)" };
-const num = (v: number, d = 1) => v.toLocaleString("en-IN", { maximumFractionDigits: d }).replace("-", "−");
-const SAY: Record<Place, (v: number) => string> = {
-  "1M": (v) => pct(v), "3M": (v) => pct(v), "1Y": (v) => pct(v), "3Y": (v) => pct(v), growth: (v) => pct(v),
-  margin: (v) => `${num(v)}%`, roce: (v) => `${num(v)}%`, high: (v) => (v >= -0.05 ? "at its high" : `${num(-v)}% under`), pe: (v) => `${num(v)}x`, debt: (v) => `${num(v, 2)}x`,
-};
-const TICK: Record<Place, (v: number) => string> = {
-  ...SAY, "1M": (v) => pct(v, 0), "3M": (v) => pct(v, 0), "1Y": (v) => pct(v, 0), "3Y": (v) => pct(v, 0), growth: (v) => pct(v, 0), margin: (v) => `${num(v, 0)}%`, roce: (v) => `${num(v, 0)}%`,
-  high: (v) => (v === 0 ? "High" : `${num(v, 0)}%`), pe: (v) => `${num(v, 0)}x`, debt: (v) => `${num(v)}x`,
-};
-const CAP: Partial<Record<Place, number>> = { "3Y": 600, pe: 200, debt: 5, margin: 100, roce: 100 };
-
 /** A theme's first card (Release 241, the owner's pick): how its middle company did against the index, every company as a circle, what the theme is made of, six
  * figures, its files. The reader chooses what places, sizes and colours the circles and which part they are of; the choice is kept. */
 export function ThemeCard({ dive, prices, busy, region, files, more }: { dive: Dive | null; prices: Prices | null; busy: boolean; region: Region; files: ReactNode; more?: ReactNode }) {

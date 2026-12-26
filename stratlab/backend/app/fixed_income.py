@@ -72,7 +72,7 @@ NOTES = [
     "citizens) per payer, under " + tax_forms.section("interest_tds", tax_forms.NEW_FROM) + "; " + tax_forms.both("no_tds") + " stops it when "
     "your tax is nil. TDS is not extra tax: it counts against what you owe.",
     "T-bill and G-sec figures are the last auction's cut-off yield and the market yield, from the Reserve Bank. What you "
-    "get depends on the price on the day you buy.",
+    "get depends on the price on the day of purchase.",
     "The Floating Rate Savings Bond's rate is the NSC rate plus 0.35 points, reset on 1 January and 1 July.",
 ]
 DISCLAIMER = "Rates as published, and arithmetic at your tax rate. Not a recommendation of any deposit, bond or scheme."

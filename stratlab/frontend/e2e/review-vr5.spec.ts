@@ -152,11 +152,12 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     // (changed on purpose, site87, owner: every stock is already in the card, so no "See all"; the card ends level with the column beside it)
     await expect(card.getByTestId("watch-see-all")).toHaveCount(0);
     await expect(card.getByText(/^India$/i)).toHaveCount(0);           // the market is the toggle above, not a label again over the stocks
-    // (changed on purpose, Release 241, owner: the card opens in its own row, over the page's whole width, with nothing beside it to end level with; it was level with Results today)
+    // (changed on purpose, Release 246, owner: the important cards are always open: the watchlist with what is coming beside it, over the page's width between them)
     if (info.project.name !== "phone") {
-      const [w, r] = [await page.locator("#watch").boundingBox(), await page.locator("#results").boundingBox()];
-      expect(Math.abs(w!.width - r!.width)).toBeLessThanOrEqual(2);
-      expect(r!.y).toBeGreaterThanOrEqual(w!.y + w!.height);
+      const [w, r] = [await page.locator("#watch").boundingBox(), await page.locator("#coming").boundingBox()];
+      expect(Math.abs(w!.y - r!.y)).toBeLessThanOrEqual(2);
+      expect(r!.x).toBeGreaterThan(w!.x + w!.width);
+      expect(r!.x + r!.width - w!.x).toBeGreaterThan(900);
     }
     await card.getByRole("link", { name: "At a glance →" }).click();
     await expect(page).toHaveURL(/\/research\/investor/);

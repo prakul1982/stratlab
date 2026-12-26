@@ -183,13 +183,13 @@ function toDate(v: DateInput): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** "6 Oct 2026", or "6 Oct" with `year: false`; `weekday` gives "Tue, 6 Oct 2026". Missing or invalid gives "–". */
+/** "6 Oct 2026", or "6 Oct" with `year: false`; `weekday` gives "Tue, 6 Oct 2026", "Tue 6 Oct" without its year. Missing or invalid gives "–". */
 export function fmtDate(v: DateInput, o: DateOpts = {}): string {
   const d = toDate(v);
   if (!d) return "–";
   const calendar = typeof v === "string" && CALENDAR_DAY.test(v);
   return dateFormat("en-GB", { ...(!calendar && o.tz ? { timeZone: o.tz } : {}), ...(o.weekday ? { weekday: "short" } : {}),
-    day: "numeric", month: "short", ...(o.year === false ? {} : { year: "numeric" }) }).format(d).replace(/\bSept\b/, "Sep");
+    day: "numeric", month: "short", ...(o.year === false ? {} : { year: "numeric" }) }).format(d).replace(/\bSept\b/, "Sep").replace(/^([A-Z][a-z]{2}),? /, o.year === false ? "$1 " : "$1, ");   // browsers differ on this comma: "Tue, 6 Oct 2026", "Tue 6 Oct"
 }
 
 /** The day after the close whose numbers aren't stored yet, as the server says it ({day, due}). */

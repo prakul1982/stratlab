@@ -11,11 +11,6 @@
 .k-cols > .k-card:has(> .k-chart-body) { align-self: stretch; }
 .k-cols > .k-card > .k-chart-body { margin-top: auto; }
 /* the results calendar's filters: one compact grid, the size chips across the top, the choices in as many columns as fit (RES-1) */
-.res-filters { gap: var(--s3); }
-.res-count { justify-content: space-between; }
-.res-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s3) var(--s4); align-items: start; }
-.res-filter-grid > .k-field.wide { grid-column: 1 / -1; }
-@media (min-width: 900px) { .res-filter-grid > .res-sort { grid-column: span 2; max-width: 22rem; } }
 @media (max-width: 900px) { .k-cols { grid-template-columns: minmax(0, 1fr); } }
 .k-split2 { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--s5); align-items: start; }
 /* side by side only when the results still get a wide column next to the filters and the menu (R1-045) */
@@ -259,12 +254,15 @@
    the page's usual move and implied move, which share what is left) */
 @media (min-width: 900px) {
   .res-days .k-table { table-layout: fixed; width: 100%; }
-  .res-days .k-table thead th:nth-child(1) { width: 32%; }
-  .res-days .k-table thead th:nth-child(2) { width: 12%; }
-  .res-days .k-table thead th:nth-child(3) { width: 11%; }
-  .res-days .k-table thead th:nth-child(4) { width: 9%; }
-  .res-days .k-table thead th:nth-child(5) { width: 17%; }
-  .res-days .res-q .k-note { white-space: normal; }
+  .res-days .k-table thead th:nth-child(1) { width: 25%; }
+  .res-days .k-table thead th:nth-child(2) { width: 11%; }
+  .res-days .k-table thead th:nth-child(3) { width: 10%; }
+  .res-days .k-table thead th:nth-child(4) { width: 8%; }
+  .res-days .k-table thead th:nth-child(5) { width: 22%; }
+  /* the usual move and its "i" on one line; what is left is the implied move's */
+  .res-days .k-table thead th:nth-child(6) { width: 13.5%; } .res-days .k-table thead th { white-space: nowrap; }
+  /* the quarter in two lines: both growths, then the quarter they are of */
+  .res-days .res-q { grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; } .res-days .res-q .k-note { grid-column: 1 / -1; }
   .res-days .res-co { min-width: 0; max-width: none; }
 }
 

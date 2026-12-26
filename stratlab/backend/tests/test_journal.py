@@ -524,6 +524,20 @@ def test_the_segment_filter_works_out_the_stats_on_that_segment_alone(w):
     assert c.get("/trade/journal?segment=junk", headers=PRO).json()["count"] == 3
 
 
+def test_a_period_keeps_the_trades_sold_in_it_and_its_checks_are_of_them_alone(w):
+    c = w["client"]
+    for day in ("2026-03-02", "2026-03-09", "2026-04-06"):
+        manual(c, entry_date=day, exit_date=day)
+    every = c.get("/trade/journal", headers=PRO).json()
+    assert every["count"] == every["kept"] == 3 and (every["first"], every["last"]) == ("2026-03-02", "2026-04-06")
+    part = c.get("/trade/journal?start=2026-03-05&end=2026-03-31", headers=PRO).json()
+    assert [t["exit_t"][:10] for t in part["trades"]] == ["2026-03-09"] and part["count"] == part["summary"]["n"] == 1
+    assert part["verdict"]["checks"][0]["data"]["trades"] == 1                                  # the checks judge the period's own trades
+    assert part["kept"] == 3 and part["total"] == 3 and part["beyond_limit"] == 0                # a period is not the plan's limit
+    assert (part["first"], part["last"]) == ("2026-03-02", "2026-04-06")                        # the days there are to pick from stay
+    assert c.get("/trade/journal?start=2027-01-01", headers=PRO).json()["count"] == 0
+
+
 def test_us_and_crypto_trades_are_their_own_market_in_dollars(w):
     c = w["client"]
     manual(c, symbol="INFY")

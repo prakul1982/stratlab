@@ -22,7 +22,7 @@ for (const width of [1024, 1280, 1366, 1440]) {
   test(`LIVE5-002: every column of a results day is in view at ${width} px and no company name is cut to a few letters`, async ({ page }, info) => {
     test.skip(info.project.name === "phone", "desktop widths");
     await page.setViewportSize({ width, height: 900 });
-    const errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called", pro);
+    const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next", pro);
     const fit = await resultsFit(page);
     expect(fit.scroll, "the table scrolls sideways").toBeLessThanOrEqual(fit.client + 1);
     for (const r of fit.heads) expect(r, "a column past the table's edge").toBeLessThanOrEqual(fit.right + 1);
@@ -33,8 +33,8 @@ for (const width of [1024, 1280, 1366, 1440]) {
 }
 
 test("LIVE5-001: after the close every results row carries a price and the footer names the session's day", async ({ page }) => {
-  const errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called", pro);
-  const note = page.getByTestId("results-prices");
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next", pro);
+  const note = page.getByTestId("results-prices").first();        // (web246: both weeks can be open at once, each with its own line)
   await expect(note).toBeVisible({ timeout: 30_000 });
   // the fake world's market trades at its moment: the footer says so; with no quote the rows show their stored close, in grey
   await expect(note).toContainText(/Prices as of|Prices are each company's last close/);

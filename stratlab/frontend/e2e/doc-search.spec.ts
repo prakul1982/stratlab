@@ -47,6 +47,24 @@ test("Pro: a search shows extracts with the match marked, linked to the filed co
   await expect(infy.getByText("<script>alert('x')</script>", { exact: false })).toBeVisible();
   expect(await page.locator(".ds-extract script").count()).toBe(0);
   await expect(hits.filter({ hasText: "HDFC Bank Ltd" }).getByText("Read from a scan", { exact: true })).toBeVisible();
+  // web246 (the owner's pick 51): where the words are said comes first: a column a quarter, who says it most, and the sectors, each a filter
+  const pic = page.getByTestId("ds-picture");
+  await expect(pic.getByRole("listitem")).toHaveCount(6);                       // July 2025 to October 2026, the quarters with nothing in them too
+  await expect(pic.getByRole("listitem").last()).toHaveAttribute("title", /^Oct to Dec 2026: 2 places/);
+  await expect(page.getByTestId("ds-who").getByRole("button").first()).toHaveText(/Reliance Industries Ltd\s*2/);
+  await page.getByRole("group", { name: "How the words are counted" }).getByLabel("Show").selectOption("year");
+  await expect(pic.getByRole("listitem")).toHaveCount(2);
+  await expect(page).toHaveURL(/q=order(%20|\+)book.*show=year/);
+  await page.getByTestId("ds-by-sector").getByRole("button", { name: /^Information Technology/ }).click();
+  await expect(page).toHaveURL(/sector=Information(%20|\+)Technology/);
+  await expect(page).toHaveURL(/show=year/);                                     // how it is drawn stays as it was
+  await expect(hits).toHaveCount(2);
+  await page.getByRole("button", { name: "Remove Sector" }).click();
+  await expect(hits).toHaveCount(5);
+  // the newest filed first, and any of the words
+  await page.getByRole("group", { name: "The extracts" }).getByLabel("Order").selectOption("new");
+  await expect(page.getByRole("heading", { name: "Extracts, newest first" })).toBeVisible();
+  await expect(hits.last()).toContainText("5 Jul 2025");
   const csv = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download CSV" }).click();
   expect((await csv).suggestedFilename()).toMatch(/^stratlab-filings-order-book\.csv$/);
@@ -60,7 +78,9 @@ test("Free: the first 3 results of the last year, by company only, with the lock
   await expect(hits).toHaveCount(3);
   await expect(page.getByText(/Free shows the first 3 of the \d+ documents found/)).toBeVisible();
   await expect(page.getByText("Searched without the sector filter", { exact: false })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Sector" })).toHaveCount(0);
+  // (changed on purpose, web246: the filters of a paid plan are in the row, off, and say so; the picture is on that plan too)
+  await expect(page.getByTestId("ds-sectors")).toHaveAttribute("data-off", "");
+  await expect(page.getByTestId("ds-picture")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Download CSV" })).toHaveCount(0);
   await expect(page.getByText(/Filed since/)).toBeVisible();
   await checks(page, errors);
@@ -73,13 +93,23 @@ test("Basic: every filter, the empty start and a search with no results", async 
   await page.getByRole("button", { name: "capacity utilisation" }).click();
   await expect(page.getByText(/mention “capacity utilisation”/)).toBeVisible();
   // (changed on purpose, site87, owner: "what is this UI": the kinds and sectors are drop-downs of tick boxes, one box high, not rows of dashed chips)
-  await page.getByLabel(/^Kinds of document to search: Every kind$/).click();
-  await page.getByRole("group", { name: "Kinds of document to search" }).getByRole("checkbox", { name: "Investor presentation" }).check();
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  // (and again, web246: in the row of filters every page has, where a choice acts at once)
+  await page.getByTestId("ds-kinds").locator("summary").click();
+  await page.getByRole("group", { name: "Kind", exact: true }).getByRole("checkbox", { name: "Investor presentation" }).check();
   await expect(page).toHaveURL(/kind=presentation/);
   const hits = page.getByRole("list", { name: "Results for capacity utilisation" }).getByRole("listitem");
   await expect(hits).toHaveCount(1);
   await expect(hits.first()).toContainText("Investor presentation");
+  // its own days, typed; then the words kept as a saved search
+  await page.keyboard.press("Escape");
+  await page.getByRole("group", { name: "Filters", exact: true }).getByLabel("Filed", { exact: true }).selectOption("custom");
+  await page.getByRole("textbox", { name: "Filed, from" }).fill("1 Oct 2026");
+  await page.getByRole("textbox", { name: "Filed, to" }).fill("28 Oct 2026");
+  await page.getByRole("textbox", { name: "Filed, to" }).press("Enter");
+  await expect(page).toHaveURL(/from=2026-10-01&to=2026-10-28/);
+  await page.getByTestId("save-search").click();
+  await expect(page.getByTestId("saved-mark")).toBeVisible();
+  await expect(page.getByTestId("ds-saved")).toContainText("Your saved searches");
   await page.getByLabel("Words or a phrase").fill("zebra crossing permits");
   await page.getByLabel("Words or a phrase").press("Enter");
   await expect(page.getByText("No document mentions “zebra crossing permits”")).toBeVisible();
@@ -89,7 +119,7 @@ test("Basic: every filter, the empty start and a search with no results", async 
 
 test("the ways in: a company page's link and the palette's \"Search filings for …\"", async ({ page }, info) => {
   const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", who(info, 5));
-  const link = page.locator("#filings").getByTestId("doc-search-link");
+  const link = page.getByTestId("view-filings").getByTestId("doc-search-link");      // (changed on purpose, web246: beside the view's filters)
   await link.scrollIntoViewIfNeeded();
   await link.click();
   await expect(page).toHaveURL(/\/research\/search\?region=IN&symbols=RELIANCE$/);      // (changed on purpose, Release 225: the link carries its market, so a US-market reader's search opens on India for an Indian company)

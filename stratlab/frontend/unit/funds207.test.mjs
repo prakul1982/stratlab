@@ -63,7 +63,7 @@ test("the pages are routed, in the menu and gated as the server gates them", () 
   // the list page holds no paid part; a fund's page and the company block name the Basic plan where every holding starts (PlanNote)
   assert.match(read("src/pages/FundPage.tsx"), /<PlanNote plan="basic">/);
   assert.match(read("src/components/FundMoves.tsx"), /<PlanNote plan="basic">/);
-  assert.match(read("src/pages/Research.tsx"), /<FundMovesPanel symbol={c\.symbol}/);
+  assert.match(read("src/components/company/CompanyFilings.tsx"), /<FundMovesPanel symbol={c\.symbol}/);
   // never a buy or sell word on the pages
   for (const f of ["src/pages/FundsPage.tsx", "src/pages/FundPage.tsx", "src/components/FundMoves.tsx"])
     assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, ""), /\b(buy|sell|top pick|best fund|recommend)\b/i, f);

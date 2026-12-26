@@ -139,14 +139,14 @@ test("VR6-020: link rows and the library search are 44px to a thumb on a phone",
   const search = page.getByLabel("Search the library");
   await expect(search).toBeVisible({ timeout: 30_000 });
   expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-  await page.goto("/research/IN/RELIANCE");
+  await page.goto("/research/IN/RELIANCE?part=about");
   const link = page.getByRole("link", { name: /^Read the full entry/ });
   await expect(link).toBeVisible({ timeout: 30_000 });
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
 });
 
 test("VR6-018: on a wide screen the chart's view buttons are with the scale buttons under the chart, not alone on a second line of the toolbar", async ({ page }) => {
-  await open(page, "/research/IN/RELIANCE", ADMIN, 1440);
+  await open(page, "/research/IN/RELIANCE?part=chart", ADMIN, 1440);
   const chart = page.getByTestId("price-chart");
   await expect(chart).toBeVisible({ timeout: 30_000 });
   const where = await chart.evaluate((e) => ({ inBar: e.querySelectorAll(".pc-bar .pc-end").length, inFoot: e.querySelectorAll(".pc-foot .pc-end").length }));

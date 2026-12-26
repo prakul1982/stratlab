@@ -70,9 +70,9 @@ test("CX2: /home opens My space, sent to the app by every web server (it was \"P
 });
 
 test("CX2 / LIVE10A-020: the calendars say how many companies no size counts, whenever there are some", () => {
-  const f = read("src/components/CalendarFilters.tsx");
-  assert.match(f, /\{unknownSize > 0 && <span className="k-note k-muted" data-testid="cal-unsized">/);
-  assert.doesNotMatch(f, /filters\.size\.length > 0 && unknownSize > 0/);
+  // (changed on purpose, web246: the results calendar says it in its opening line)
+  const f = read("src/pages/ResultsPage.tsx");
+  assert.match(f, /\{data\.unknown_size > 0 && <span data-testid="cal-unsized">/);
 });
 
 test("LIVE10A-004: a company checked against its own description whose passage isn't quoted never reads 'No description in its own words yet'", async () => {
@@ -107,7 +107,7 @@ test("LIVE10A-012: the heatmap's Stocks box holds its place while the first read
 });
 
 test("LIVE10B-029/047, LIVE10A-013: a tiny deepest fall keeps its digits; the VIX tile's day never splits; an F&O change chip is in the page's letters", () => {
-  assert.match(read("src/components/RiskOverview.tsx"), /num\(c\.max_drawdown_pct, c\.max_drawdown_pct && Math\.abs\(c\.max_drawdown_pct\) < 0\.1 \? 2 : 1\)/);
+  assert.match(read("src/components/paper/PaperPicture.tsx"), /num\(p, p && Math\.abs\(p\) < 0\.1 \? 2 : 1\)/);
   // (updated on purpose, LIVE11B-014: the "·" in a span of its own, dropped on a phone where the day takes a line of its own)
   assert.match(read("src/pages/SpaceHomes.tsx"), /\{vixDay \? <><span className="vix-sep"> · <\/span><span className="nowrap vix-day">\{vixDay\}<\/span><\/> : ""\}/);
   assert.match(read("src/styles.css"), /\.surv-badge\.fo-badge \{ white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-family: var\(--sans\); \}/);
@@ -123,11 +123,10 @@ test("LIVE10B-043: Settings says a holdings import's day once, in India's time",
   assert.match(page, /on \$\{fmtDate\(h\.updated_at, \{ year: false, tz: "Asia\/Kolkata" \}\)\}/);
 });
 
-test("LIVE10B-031: the Enough trades card says what its count means when the run kept no words for it", () => {
+test("LIVE10B-031: the Enough trades card says what its count means when the run kept no words for it", async () => {
   const page = read("src/pages/ExperimentPage.tsx");
   assert.match(page, /\{\(c\.detail \|\| \(c\.id === "sample" && d\)\) && <p className="k-small k-muted">\{c\.detail \|\| sampleWords\(d!\.trades\)\}<\/p>\}/);
-  const fn = page.slice(page.indexOf("export function sampleWords"));
-  const sampleWords = new Function("n", fn.slice(fn.indexOf("{") + 1, fn.lastIndexOf("}")));
+  const { sampleWords } = await import("../src/lib/runView.ts");
   assert.equal(sampleWords(16), "16 trades, a small sample: a few lucky trades could decide the result.");
   assert.equal(sampleWords(9), "9 trades, too few to tell skill from luck.");
   assert.equal(sampleWords(40), "40 trades, enough to judge.");

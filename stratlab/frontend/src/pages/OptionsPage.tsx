@@ -701,7 +701,7 @@ export function OptionsPage() {
       )}
 
       <Behind page="options" title="Set the rules" rows={[
-        { id: "opt-legs", name: "Legs", count: s.legs.length, what: legsText, testId: "opt-legs-row", body: () => (
+        { id: "opt-legs", name: "Legs", count: s.legs.length, now: legsText, testId: "opt-legs-row", body: () => (
           <BehindPart label="Legs"><div className="k-stack">
               <div className="k-row">
                 <span className="k-small k-muted">Distance in</span>
@@ -710,7 +710,7 @@ export function OptionsPage() {
               </div>
               <LegsEditor s={s} preview={preview} rules={rulesOk} step={step} set={(legs) => patch({ legs, structure: "custom", ...named(`${s.underlying} options`) })} />
           </div></BehindPart>) },
-        { id: "opt-when", name: "When it trades", what: whenText, testId: "opt-when-row", body: () => (
+        { id: "opt-when", name: "When it trades", now: whenText, testId: "opt-when-row", body: () => (
           <BehindPart label="When it trades" info={HELP.optRisk}>
         <div className="k-stack">
           <p className="k-sentence">
@@ -780,7 +780,7 @@ export function OptionsPage() {
           </div>
         </div>
           </BehindPart>) },
-        { id: "opt-more", name: "More settings", what: `entries a day, daily loss cap, trailing, re-centring, sizing, costs${moreOn ? `: ${moreOn} on` : ""}`, body: () => (
+        { id: "opt-more", name: "More settings", what: "entries a day, daily loss cap, trailing, re-centring, sizing, costs", now: moreOn ? `${moreOn} on` : undefined, body: () => (
           <BehindPart label="More settings">
           <FormGrid label="More settings" quad>
             <NumField label="Entries a day" value={t.maxEntries} min={1} max={20} whole onChange={(v) => setTiming({ maxEntries: Math.round(v) })} />
@@ -809,10 +809,11 @@ export function OptionsPage() {
           </FormGrid>
           {!c.freeze && und?.freeze ? <span className="k-note">Left empty, the freeze limit is the exchange's: {und.freeze.toLocaleString("en-IN")} {und.name} an order.</span> : null}
           </BehindPart>) },
+        // (read from the live quotes only once its tab is opened)
+        { id: "opt-chain", name: "Option chain", what: `every strike's bid and ask, open interest, IV and Greeks${offline ? ", from the last recorded close" : ""}`, body: () => <BehindPart label="Option chain" testId="chain-card"><Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} /></BehindPart> },
       ]} />
       <Behind page="options" rows={[
-        { id: "opt-chain", name: "Option chain", what: `every strike's bid and ask, open interest, IV and Greeks${offline ? ", from the last recorded close" : ""}`, body: () => <BehindPart label="Option chain" testId="chain-card"><Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} /></BehindPart> },
-        !!rows?.length && { id: "opt-sessions", name: "Your options sessions", count: rows.length, what: live.length ? `${live.length} running` : "none running", body: () => (
+        !!rows?.length && { id: "opt-sessions", name: "Your options sessions", count: rows.length, now: live.length ? `${live.length} running` : undefined, body: () => (
           <BehindPart label="Your options sessions">
           {live.length ? <OptSessionCards rows={live} /> : <p className="k-small k-muted">None running.</p>}
           <Earlier label="Stopped sessions" count={rows.length - live.length}>

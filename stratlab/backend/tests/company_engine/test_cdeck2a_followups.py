@@ -101,6 +101,10 @@ def test_the_multiples_tile_is_the_charts_last_point():
     sec = next(s for s in b.spec.sections if s.kind == "valuation")
     line = next(x for x in sec.blocks if x.id == "multiple_years").meta["line"]
     tile = next(x for x in sec.blocks if x.id == "multiple_tiles").meta["tiles"][0]
-    band = b.model.valuation.history[tile["value"]["ref"].split(":")[1]]
-    assert tile["value"]["ref"].endswith(":current") and tile["value"]["value"] == line[-1]["value"] == band.current.value
+    k = tile["value"]["ref"].split(":")[1].split("@")[0]
+    band = b.model.valuation.history[k]
+    # changed on purpose, rel247 (one multiple of today a deck): the line and the tile end at the cover's own multiple at its dated close; the latest month
+    # end is the point before it
+    assert tile["value"]["ref"] == f"val:{k}@close" and tile["value"]["value"] == line[-1]["value"] == getattr(b.model.valuation, k).value
+    assert line[-2]["value"] == band.current.value and line[-1]["date"] == b.model.valuation.close.date
     assert R.display(b.model, tile["value"]["ref"]) == tile["value"]["text"]

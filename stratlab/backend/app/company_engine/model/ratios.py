@@ -42,8 +42,8 @@ HOW = {
     "roce": "as the source's Ratios table states it",
     "roa": "as the stored page states it (a lender's return on assets)",
     "cfo_to_profit": "worked out: cash from operations over net profit",
-    "cfo_to_profit_5y": "worked out: the last 5 years' cash from operations over their net profit, added up",
-    "cfo_to_profit_10y": "worked out: the last 10 years' cash from operations over their net profit, added up",
+    "cfo_to_profit_5y": "worked out: the last 5 years' cash from operations over their net profit, added up; none with a loss in the years",
+    "cfo_to_profit_10y": "worked out: the last 10 years' cash from operations over their net profit, added up; none with a loss in the years",
     "capex_to_dep": "worked out: capex over depreciation",
     "fcf_margin": "worked out: free cash flow (cash from operations less capex) over sales",
     "debt_equity": "worked out: borrowings over net worth at the year's end",
@@ -302,6 +302,10 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
                 values[rid] = _fv(rid, None, per, st, rid, "unavailable", "a year's cash from operations or net profit is not stated")
             else:
                 state, v, why = _div(sum(c), sum(p), b_name="the years' net profit")
+                if state == "ok" and any(x < 0 for x in p):
+                    # rel247 (IndiGo: "Cash from operations was 1,273.7% of net profit over five years"): two years' losses took off most of
+                    # three years' profit, so the sum is small and the percentage says nothing; the two amounts are said instead (refs "sum:")
+                    state, v, why = "not_meaningful", None, "a loss in one or more of the years: the two amounts are said instead"
                 values[rid] = _fv(rid, v, per, st, rid, state, why)
 
     roa = (stated or {}).get("roa") if lender else None

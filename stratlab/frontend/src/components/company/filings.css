@@ -1,0 +1,8 @@
+/* the largest named holders, a bar each (CompanyFilings.tsx) */
+.co-holders { display: grid; grid-template-columns: minmax(0, 1fr) minmax(48px, 22%) auto auto; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.co-holders > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; column-gap: 12px; min-height: 34px; border-top: 1px solid var(--line); } .co-holders > li:first-child { border-top: 0; }
+.co-holders > li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .co-holders b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.co-holders > li > span:last-child { min-width: 66px; text-align: right; font-variant-numeric: tabular-nums; } .co-holders i { display: block; height: 9px; } .co-holders u { display: block; height: 100%; border-radius: 2px; background: var(--blue); } .co-holders i[data-own] u { background: var(--ink); }
+@media (max-width: 640px) {      /* the whole name, its bar under it */
+  .co-holders { grid-template-columns: minmax(0, 1fr) auto auto; } .co-holders > li { padding: 7px 0 9px; row-gap: 5px; } .co-holders > li > span:first-child { white-space: normal; } .co-holders i { grid-row: 2; grid-column: 1 / -1; height: 6px; }
+}

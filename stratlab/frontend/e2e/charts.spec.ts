@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // The charts' interactions on the pages that lean on them: a tooltip on hover (a tap on a phone), the crosshair shared
 // by linked charts, drag-to-zoom and Reset, range buttons, switching series in the legend, Index to 100, the table view
@@ -154,6 +155,7 @@ test("charts: an experiment's equity curve has ranges, Index to 100 and a legend
   const nb = await post("/notebooks", { name: "Charts test", question: "Do the charts work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" });
   await post(`/notebooks/${nb.id}/experiments`, { days: 1500 });
   const errors = await open(page, `/n/${nb.id}/e/1`);
+  await openRow(page, "account");                                  // (updated on purpose, web249: the lines to zoom into are a tab under the run's picture)
   const chart = page.locator(".ch").filter({ has: page.getByRole("button", { name: /^Series: Buy and hold$/ }) });
   await expect(chart).toBeVisible({ timeout: 30_000 });
   // ranges: 1Y shows the last year only

@@ -45,7 +45,10 @@ test("DD-012: a merged company's page says what became of it and offers nothing 
   const page = read("src/pages/Research.tsx");
   assert.match(page, /\{!c\.delisted && <StarButton/);
   assert.match(page, /\{!c\.delisted && <AlertButton/);
-  assert.match(page, /\{!c\.delisted && <Card id="co-chart">/);
+  // (updated on purpose, web246: the chart stands behind its tab in the overview's parts, which a company that no longer trades doesn't have)
+  const live = page.slice(page.indexOf('{!c.delisted && (\n        <div className="k-view" hidden={view !== "overview"}'), page.indexOf('{c.delisted && (\n        <div className="k-view"'));
+  assert.match(live, /<Card id="co-chart">/);
+  assert.equal(page.split('<Card id="co-chart">').length, 2);
 });
 
 test("DD-013: a dividend declared before a bonus shows its amount in today's shares", () => {

@@ -77,9 +77,9 @@ test("experiment: the question card is gone after a run, and the verdict's check
   await expect(page.getByRole("heading", { name: "Experiments" })).toBeVisible({ timeout: 30_000 });
   await expect(card).toHaveCount(0);
   await page.goto(`/n/${nb.id}/e/1`);
-  const head = page.locator(".verdict-head");
+  const head = page.locator(".calm-head h1");
   await expect(head).toBeVisible({ timeout: 30_000 });
   expect(await head.textContent()).not.toContain(";");
-  await expect(page.getByTestId("verdict-checks")).toContainText(/\S/);
+  await expect(page.locator(".rp-strength")).toContainText(/\d of 4 checks run/);
   expect(errors).toEqual([]);
 });

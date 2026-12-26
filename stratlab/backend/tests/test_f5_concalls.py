@@ -320,3 +320,31 @@ def test_the_calendars_size_sector_and_fo_filters_narrow_the_calls_on_every_plan
             assert "ACME" in every
             got = lambda q: [x["symbol"] for x in client.get(f"/research/earnings-calls?{q}").json()["rows"]]      # noqa: E731
             assert set(got("sector=Banks")) == {"ACME"} and set(got("fo=true")) == {"ACME"} and got("sector=Steel") == []
+
+
+def test_the_picture_has_every_day_with_its_count_and_its_largest_companies_and_two_typed_days_narrow_the_page(mem, client, monkeypatch):
+    """web246: `marks` and `days` are the page's picture (days across, the time of day down); `start` and `end` stay inside the page's window."""
+    seed(mem)
+    today = date(2026, 11, 12)
+    v = C.view("IN", today=today)
+    assert [m["id"] for m in v["marks"]] and {m["id"] for m in v["marks"]} == {r["id"] for r in v["rows"]}
+    assert sum(d["count"] for d in v["days"]) == v["matching"] and v["holds"] == {"from": v["from"], "to": v["to"]}
+    first = v["days"][0]["date"]
+    one = C.view("IN", today=today, start=first, end=first)
+    assert (one["from"], one["to"]) == (first, first) and {r["date"] for r in one["rows"]} == {first} and one["holds"] == v["holds"]
+    wide = C.view("IN", today=today, start="2020-01-01", end="2030-01-01")
+    assert (wide["from"], wide["to"]) == (v["from"], v["to"])                               # never wider than the page's window
+    # a time in another zone stands at its hour in India; no zone, or one we don't know, as filed; a day never changes
+    assert C._local({"time": "09:00", "tz": "SGT", "region": "IN"}) == "06:30" and C._local({"time": "09:00", "tz": None, "region": "IN"}) == "09:00"
+    assert C._local({"time": "23:00", "tz": "EST", "region": "IN"}) == "23:00" and C._local({"time": None}) is None
+    # a day with more companies than the picture holds: yours first, then the largest, and the count says how many there are
+    rows = [{"id": str(i), "symbol": f"S{i}", "name": f"S{i}", "date": "2026-11-13", "until": None, "time": None, "tz": None, "session": None, "type": "call", "mine": i == 3, "cap": i, "links": []} for i in range(C.MARKS_DAY + 5)]
+    marks, days = C._picture(rows)
+    assert len(marks) == C.MARKS_DAY and marks[0]["id"] == "3" and marks[1]["cap"] == C.MARKS_DAY + 4 and days == [{"date": "2026-11-13", "count": C.MARKS_DAY + 5}]
+
+
+def test_typed_days_are_the_full_calendars_plan(client, mem):
+    seed(mem)
+    client.who["p"] = {"id": "u1", "plan": "free", "_plan": "free"}
+    assert client.get("/research/earnings-calls?start=2026-11-12").status_code == 402
+    assert client.get("/research/earnings-calls").json()["facets"] is None

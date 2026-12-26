@@ -13,7 +13,9 @@ const COMPANY = "/research/IN/TCS";
 const SHOTS = process.env.E2E_SHOTS;
 // (changed on purpose, rel217, the owner 24 Dec: "make a option of basic dcf and complex dcf") every reader's copy has two DCF sheets, filled in; a
 // sheet the company has nothing stored for is left out
-const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF (basic)", "DCF (full)", "Workings", "Sources"];
+// (changed on purpose, val248, the owner 26 Dec: "there should be more models like DCF") the other valuation models stand after Valuation, around the DCF sheets
+const SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Football field", "Model inputs", "Peers", "Own multiples",
+  "DCF (basic)", "DCF (full)", "Cash to shareholders", "Dividend discount", "Residual income", "Assets and no growth", "Sum of the parts", "Buyout", "Scenarios", "Health checks", "Workings", "Sources"];
 const DCF = ["DCF (basic)", "DCF (full)"];
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });

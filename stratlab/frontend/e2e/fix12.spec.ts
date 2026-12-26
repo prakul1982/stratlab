@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRow, openAll } from "./calm-kit";
+import { openAll, openRow } from "./calm-kit";
 
 // fix12: speed of the main pages on the fake world (LIVE10A-010, CX2 #8): the time from the start of the visit to the page's heading, and to
 // the page holding still with no "loading" placeholder left. Each test sets its own width, so it is the same on the desktop and phone projects.

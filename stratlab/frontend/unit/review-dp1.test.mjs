@@ -95,7 +95,7 @@ test("DP1-013, DP1-015: the start dialog says Free's trial and its last day in I
   assert.match(P.STOP_IS_FINAL, /can't be restarted or paused/);
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /me\?\.plan === "free" && trialStartLine\(me\.trial\) \? <span data-testid="paper-trial">/);
-  assert.match(read("src/pages/PaperPage.tsx"), /`Free trial until the end of \$\{trialLastDay\(me\.trial\.ends_at\)\} \(India time\)`/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /`Free trial until the end of \$\{trialLastDay\(me\.trial\.ends_at\)\} \(India time\)`/);
 });
 
 test("DP1-014, DP1-016: the session limit and a group's candles are said on the button, before any dialog", () => {

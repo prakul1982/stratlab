@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // The price chart on a company page and on a backtest in a notebook: chart types, indicators, drawings, zoom and
 // reset, full screen, older candles loading on scroll-back, and nothing wider than a phone's screen.
@@ -27,7 +28,7 @@ async function noDrawings(request: import("@playwright/test").APIRequestContext,
   expect(r.ok(), await r.text()).toBeTruthy();
 }
 
-async function open(page: Page, path: string) {
+async function open(page: Page, path: string, tab?: string) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (r) => {
@@ -40,6 +41,7 @@ async function open(page: Page, path: string) {
   }, session);
   await page.goto(path);
   await page.getByText("What brings you here?").waitFor({ timeout: 4000 }).then(() => page.getByRole("button", { name: /All of it/ }).first().click()).catch(() => undefined);
+  if (tab) await openRow(page, tab);
   const chart = page.getByTestId("price-chart").first();
   await expect(chart).toHaveAttribute("data-bars", /^[1-9]\d*$/, { timeout: 30_000 });
   await chart.scrollIntoViewIfNeeded();
@@ -223,7 +225,7 @@ test("price chart on a company page: types, indicators, drawings, zoom, full scr
   await noDrawings(request, "IN:RELIANCE");
   const chunks: string[] = [];
   page.on("request", (r) => { if (/PriceChart-[\w-]+\.js$/.test(r.url())) chunks.push(r.url()); });
-  const { chart, errors } = await open(page, "/research/IN/RELIANCE");
+  const { chart, errors } = await open(page, "/research/IN/RELIANCE?part=chart");
   expect(chunks.length, "the chart's code loads in its own file").toBe(1);
   if (phone) await twoRows(page, chart);
   await exercise(page, chart, phone, "IN:RELIANCE");
@@ -268,7 +270,7 @@ test("price chart on a backtest: candles with the trades and the rules' indicato
   const run = await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: admin, data: { days: 800 } });
   expect(run.ok(), await run.text()).toBeTruthy();
   await noDrawings(request, "CRYPTO:BTC-USD");
-  const { chart, errors } = await open(page, `/n/${nb.id}/e/1`);
+  const { chart, errors } = await open(page, `/n/${nb.id}/e/1`, "chart");          // (updated on purpose, web249: the price with the trades is a tab under the run's picture)
   await expect(chart).toHaveAttribute("data-studies", "2");          // EMA 10 and EMA 30, from the rules
   await expect(chart.locator(".pc-legend")).toContainText("EMA 10");
   expect(await num(chart, "markers")).toBeGreaterThan(0);

@@ -1,0 +1,25 @@
+/* Lengths of time, a bar a line (Lanes.tsx). */
+.viz-lanebars { --lane-n: minmax(0, 190px); --lane-v: 104px; min-width: 0; container-type: inline-size; }
+.viz-lanebars ul { list-style: none; margin: 0; padding: 0; }
+.viz-lanebars li:not(.viz-lanebars-g) { position: relative; display: grid; grid-template-columns: var(--lane-n) minmax(0, 1fr) var(--lane-v); column-gap: 18px; align-items: center; min-height: 34px; border-top: 1px solid var(--line); }
+.viz-lanebars li:first-child { border-top: 0; }
+.viz-lanebars-g { padding: 14px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.viz-lanebars-g + li:not(.viz-lanebars-g) { border-top: 0; }
+.viz-lanebars-n { min-width: 0; line-height: 1.25; padding-block: 5px; } .viz-lanebars-n b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .viz-lanebars-n small { display: block; font-size: 12px; color: var(--muted); }
+.viz-lanebars-w { position: relative; align-self: stretch; } .viz-lanebars-w > i { position: absolute; }
+.viz-lanebars-w > .band { top: 0; bottom: 0; background: color-mix(in srgb, var(--blue) 10%, transparent); }
+.viz-lanebars-w > .grid { top: 0; bottom: 0; width: 1px; background: var(--line); }
+.viz-lanebars-w > .bar { top: calc(50% - 5.5px); height: 11px; min-width: 5px; border-radius: 6px; background: var(--c); }
+.viz-lanebars-w > .mark { top: calc(50% - 5.5px); height: 11px; width: 2px; margin-left: -1px; background: var(--card); }
+.viz-lanebars-v { text-align: right; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.viz-lanebars-v[data-dir="up"] { color: var(--up); } .viz-lanebars-v[data-dir="down"] { color: var(--down); }
+.viz-lanebars-foot { display: grid; grid-template-columns: var(--lane-n) minmax(0, 1fr) var(--lane-v); column-gap: 18px; height: 26px; border-top: 1px solid var(--line); }
+.viz-lanebars-foot > .viz-lanebars-w { grid-column: 2; overflow: hidden; }
+.viz-lanebars-foot > .viz-lanebars-w > span { position: absolute; top: 6px; padding-left: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* a phone, or a narrow page beside the sidebar: the name and its figure on one line, the bar the whole width under them */
+@container (max-width: 760px) {
+  .viz-lanebars li:not(.viz-lanebars-g) { grid-template-columns: minmax(0, 1fr) auto; padding-block: 4px 0; }
+  .viz-lanebars li > .viz-lanebars-w { grid-column: 1 / -1; grid-row: 2; height: 22px; } .viz-lanebars li > .viz-lanebars-v { grid-column: 2; grid-row: 1; }
+  .viz-lanebars-foot { grid-template-columns: minmax(0, 1fr); } .viz-lanebars-foot > .viz-lanebars-w { grid-column: 1; }
+  .viz-lanebars-foot span[data-minor] { display: none; } .viz-lanebars-foot span[data-last] { left: auto !important; right: 0; }
+}

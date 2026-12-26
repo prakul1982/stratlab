@@ -1,37 +1,18 @@
-/* Search filings (DocSearchPage): the hits as a list of extracts, each linked to the filed copy. */
-.ds-hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s4); }
-.ds-hit { display: flex; flex-direction: column; gap: var(--s1); padding-bottom: var(--s4); border-bottom: 1px solid var(--line); min-width: 0; }
-.ds-hit:last-child { border-bottom: 0; padding-bottom: 0; }
-.ds-hit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); min-width: 0; }
-.ds-co { overflow-wrap: anywhere; }
-.ds-title { color: var(--ink-2); overflow-wrap: anywhere; }
-.ds-quote { margin: var(--s1) 0 0; padding: var(--s2) var(--s3); border-left: 3px solid var(--line-2); background: var(--paper-2); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; }
-.ds-extract { margin: 0; font-size: var(--t-body); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
-.ds-extract + .ds-extract { margin-top: var(--s2); }
+/* Search inside filings (DocSearchPage). web246: the words and Search on one line, then where they are said, then the hits: whose document and where to open it beside what it says. */
+.ds-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.ds-words { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--field-line); border-radius: var(--r-ctl); background: var(--card); }
+.ds-words:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; } .ds-words svg { flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.ds-words input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 500 16px var(--sans); } .ds-words input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
+.ds-go { min-height: 46px; min-width: 104px; }
+.ds-theme { width: min(360px, 100%); }
+.ds-dropped { margin: 0; }
+.ds-secs { display: flex; flex-wrap: wrap; gap: 8px; } .ds-secs .chip { gap: 7px; } .ds-secs .chip span { color: var(--muted); font-weight: 400; } .ds-secs .chip[aria-pressed="true"] span { color: inherit; }
+.ds-hits { list-style: none; margin: 0; padding: 0; }
+.ds-hit { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 8px 28px; padding: 16px 0; border-top: 1px solid var(--line); min-width: 0; } .ds-hit:first-child { border-top: 0; padding-top: 4px; }
+.ds-from { display: grid; align-content: start; justify-items: start; gap: 3px; font-size: 13.5px; line-height: 1.45; color: var(--muted); } .ds-from .ds-title { color: var(--ink-2); overflow-wrap: anywhere; }
+.ds-co { font-size: 15px; overflow-wrap: anywhere; } .ds-open { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; } .ds-from .link { min-height: 0; padding-block: 0; }
+.ds-quote { margin: 0; } .ds-extract { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; } .ds-extract + .ds-extract { margin-top: 8px; }
 .ds-extract::before { content: "… "; color: var(--muted); }
 .ds-extract mark { background: var(--orange-soft); color: var(--ink); font-weight: 600; padding: 0 2px; border-radius: 3px; }
-.ds-hit-foot { align-items: center; flex-wrap: wrap; }
-.ds-sub { margin: 0 0 var(--s3); }
-
-/* site87 (owner, "what is this UI"): the search form. Top row: the market, the words and Search, their boxes on one line; then even rows of
-   three equal columns, one box each (the two lists are drop-downs, so no column wraps to rows of chips); picked companies and Clear last */
-.ds-form { display: flex; flex-direction: column; gap: var(--s4); }
-.ds-row { display: grid; gap: var(--s3) var(--s4); align-items: end; min-width: 0; }
-.ds-top { grid-template-columns: auto minmax(0, 1fr) auto; }
-.ds-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ds-row > .k-field { min-width: 0; }
-.ds-market { display: flex; flex-direction: column; gap: 6px; }
-.ds-lab { font-size: var(--t-small, 13px); font-weight: 600; color: var(--ink-2); line-height: 20px; }
-.ds-market .k-seg { min-height: 44px; box-sizing: border-box; }
-.ds-go { height: 44px; min-width: 120px; }
-.ds-picked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
-@media (max-width: 900px) {
-  .ds-top { grid-template-columns: minmax(0, 1fr) auto; }
-  .ds-top > .ds-market { grid-column: 1 / -1; }
-  .ds-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 640px) {
-  .ds-top, .ds-three { grid-template-columns: minmax(0, 1fr); }
-  .ds-go { width: 100%; }
-  .ds-market .k-seg { width: 100%; }
-}
+@media (max-width: 800px) { .ds-hit { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .ds-go { min-width: 88px; } .ds-page .viz-lead { min-height: 3em; } }

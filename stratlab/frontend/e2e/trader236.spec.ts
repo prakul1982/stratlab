@@ -51,7 +51,7 @@ test("the stop StratLab added is said after a test has run, and one tap removes 
 test("a demerger's note is beside the verdict's headline", async ({ page, request }, info) => {
   const id = await made(request, `Demerger ${info.project.name}`);
   await open(page, id, `/n/${id}/e/1`, true);
-  await expect(page.locator(".k-verdict-hero").getByTestId("demerger-note")).toHaveText(NOTE, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "The verdict", exact: true }).getByTestId("demerger-note")).toHaveText(NOTE, { timeout: 30_000 });
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/demerger-${info.project.name}.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

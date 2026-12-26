@@ -50,7 +50,7 @@ test("the paper overview gives the worst day and the deepest fall from the whole
     sessions: [{ id: "s1", name: "Iron fly", kind: "options", currency: "INR", open_value: 0, today: 42608, pnl: -168677, capital: 5000000 }] };
   const running = [{ id: "s1", name: "Iron fly", status: "running", started_at: "2026-10-05T03:50:00+00:00", stopped_at: null, stop_reason: null,
     instrument: { id: "NSE:NIFTY 50", symbol: "NIFTY 50", exchange: "NSE", market: "IN", currency: "INR", type: "INDEX" } }];
-  const errors = await open(page, "/paper", [[/\/live\/overview$/, overview], [/\/live\/sessions$/, running]]);
+  const errors = await open(page, "/paper", [[/\/live\/overview(\?rows=true)?$/, overview], [/\/live\/sessions$/, running]]);
   const strip = page.getByRole("list", { name: "Totals in INR" });
   await expect(strip).toContainText("Worst day", { timeout: 30_000 });
   await expect(strip).toContainText("5 Oct");

@@ -15,6 +15,7 @@ Tables (created on first use, idempotently, like market_store.SCHEMA):
 from __future__ import annotations
 
 import threading
+import time
 from datetime import date, datetime
 
 SCHEMA = (
@@ -50,6 +51,7 @@ OPTIONAL = ("alter table doc_chunks alter column body set compression lz4",)
 QUERY_ROWS = 400          # matching passages one search reads at most (the best per document is kept, then a page shown)
 COMMON = 50_000           # a query the planner expects to match more passages than this is ordered by date, not rank
 TIMEOUT_MS = 3000         # a search never holds the database longer than this
+WALK_FIRST, WALK_MOST = 12, 3000     # a very common word reads the newest documents first: this many, then twice as many, at most this many
 MAX_TRIES = 4             # a document that failed this many times is left as failed (Admin lists them)
 HEADLINE = ("MaxFragments=2, MaxWords=35, MinWords=12, ShortWord=3, FragmentDelimiter=\x01, "
             "StartSel=\x02, StopSel=\x03, HighlightAll=false")
@@ -154,7 +156,7 @@ class DocStore:
     def search(self, q: str, region: str, symbols: list[str] | None = None, kinds: list[str] | None = None,
                sectors: list[str] | None = None, frm: str | None = None, to: str | None = None, limit: int = QUERY_ROWS) -> dict:
         """The best-matching passages: {"rows": [(doc_id, n, page, rank, filed_at ISO)], "by_date": the query matches so much
-        that it was ordered by date (newest first) instead of by rank}. One statement, at most TIMEOUT_MS."""
+        that it was ordered by date (newest first) instead of by rank, or that ranking them took longer than TIMEOUT_MS}."""
         where, args = ["c.tsv @@ q.tq", "c.region = %(region)s"], {"q": q, "region": region, "limit": limit}
         if symbols:
             where.append("c.symbol = any(%(symbols)s)")
@@ -172,15 +174,49 @@ class DocStore:
             where.append("c.filed_at <= %(to)s")
             args["to"] = to
         body = f"from doc_chunks c, (select websearch_to_tsquery('english', %(q)s) tq) q where {' and '.join(where)}"
+        from psycopg.errors import QueryCanceled
         with self._conn() as c, c.transaction():
             c.execute(f"set local statement_timeout = {int(TIMEOUT_MS)}")
             plan = c.execute(f"explain (format json) select 1 {body}", args).fetchone()[0]
             estimate = _plan_rows(plan)
-            by_date = estimate > COMMON
-            order = "c.filed_at desc, c.doc_id desc, c.n" if by_date else "r desc, c.filed_at desc, c.doc_id desc, c.n"
-            rank = "0.0" if by_date else "ts_rank_cd(c.tsv, q.tq)"
-            rows = c.execute(f"select c.doc_id, c.n, c.page, {rank} r, c.filed_at {body} order by {order} limit %(limit)s", args).fetchall()
+            by_date, rows = estimate > COMMON, None
+            if not by_date:
+                try:
+                    with c.transaction():           # a savepoint: a ranking that ran out of time leaves the connection fit to ask again
+                        rows = self._ranked(c, body, args)
+                except QueryCanceled:
+                    by_date = True                  # 26 Dec ("capacity" alone, live): too many matches to rank in the time a search has
+            if rows is None:
+                rows = self._newest(c, " and ".join(w.replace("c.", "d.", 1) for w in where[1:]), args)
         return {"rows": [(int(d), int(n), p, float(r), _iso(f)) for d, n, p, r, f in rows], "by_date": by_date}
+
+    @staticmethod
+    def _ranked(c, body: str, args: dict) -> list[tuple]:
+        return c.execute(f"select c.doc_id, c.n, c.page, ts_rank_cd(c.tsv, q.tq) r, c.filed_at {body} order by r desc, c.filed_at desc, c.doc_id desc, c.n limit %(limit)s", args).fetchall()
+
+    @staticmethod
+    def _newest(c, where: str, args: dict) -> list[tuple]:
+        """The matches of the newest documents, a few documents at a time until there are enough or the time is up. A word nearly every document
+        holds ("revenue", live 27 Dec) fills the page from the first few; sorting all its matches by date took longer than a search has."""
+        from psycopg.errors import QueryCanceled
+        ids = [r[0] for r in c.execute(f"select d.id from doc_documents d where {where} order by d.filed_at desc, d.id desc limit {WALK_MOST}", args).fetchall()]
+        out, at, step, end = [], 0, WALK_FIRST, time.monotonic() + TIMEOUT_MS / 1000
+        while at < len(ids) and len(out) < args["limit"]:
+            left = int((end - time.monotonic()) * 1000)
+            if left < 50:
+                break
+            try:
+                with c.transaction():
+                    c.execute(f"set local statement_timeout = {left}")
+                    out += c.execute("select c.doc_id, c.n, c.page, 0.0, c.filed_at from doc_chunks c where c.doc_id = any(%(ids)s) and "
+                                     "c.tsv @@ websearch_to_tsquery('english', %(q)s) order by c.filed_at desc, c.doc_id desc, c.n",
+                                     {"ids": ids[at:at + step], "q": args["q"]}).fetchall()
+            except QueryCanceled:
+                if not out:
+                    raise                           # nothing in the whole of its time: the page asks for another word
+                break
+            at, step = at + step, step * 2
+        return out[:args["limit"]]
 
     def headlines(self, q: str, keys: list[tuple[int, int]]) -> dict[tuple[int, int], str]:
         """Each passage's short extract around the match (ts_headline: at most 2 fragments of up to 35 words, the matched

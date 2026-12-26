@@ -46,7 +46,7 @@ export function themeRows(ft: FlagsThemes): BehindRow[] {
         {c.cards.map((k) => (
           <div key={k.symbol} className="xr-block">
             <h3 className="k-sub">{company(k)} <span className="k-note">{k.kind === "results_day" ? "results-day note of" : "deck of"} {dateOnly(k.date)}{k.since ? `, since ${dateOnly(k.since)}` : ""}</span></h3>
-            <ul className="k-list">{k.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+            <ul className="k-list xr-said">{k.lines.map((l) => <li key={l}>{l}</li>)}</ul>
             {k.filing?.url && <p className="k-note"><a href={k.filing.url} target="_blank" rel="noreferrer">Results filing{k.filing.date ? ` of ${dateOnly(k.filing.date)}` : ""}</a></p>}
           </div>))}
         <Notes items={["From each company's filings and stored figures, as its own deck states them."]} />

@@ -25,7 +25,7 @@ test("chart legend names the change as vs the previous close (R31-013)", () => {
 });
 
 test("paper overview says No open positions for a zero open value (R31-010)", () => {
-  assert.match(read("src/components/RiskOverview.tsx"), /"No open positions"/);
+  assert.match(read("src/components/paper/PaperPicture.tsx"), /"No open positions"/);
 });
 
 test("the backtest's corporate-action note skips an index (R31-021)", () => {

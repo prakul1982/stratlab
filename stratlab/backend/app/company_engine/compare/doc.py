@@ -399,6 +399,29 @@ FALLS = {
     for key, noun in (("sales_cagr_5y", "{top}"), ("profit_cagr_5y", "profit"))}
 
 
+# rel247: the titles of a measure where a company made a loss, so none says it "earned more" or "kept a larger share": (the least where some made a
+# profit; two companies, one of them; every one a loss: the smallest loss; the largest; two companies; all the same). A net margin's and a cash
+# amount's {w} is the loss's size after the word that says it is one; a return keeps its minus
+LOSSES = {
+    "net_margin": ("{B} made a net loss of {w} of {its} {top}", "{A} kept {v} of its {top} as profit{yr}; {B} made a net loss of {w}",
+                   "{A} lost the least of {its} {top}{yr}, a net loss of {v}", "{B} the most, {w}",
+                   "{A} lost a smaller share of its {top}{yr}, {v}, than {B}, {w}", "{A} lost the same share of their {top}{yr}, {v}"),
+    "ebitda_margin": ("{B}'s was below nil, {w}", "{A}'s EBITDA margin was {v}{yr}; {B}'s was below nil, {w}",
+                      "Every EBITDA margin was below nil{yr}: {A}'s was nearest it, {v}", "{B}'s furthest, {w}",
+                      "Both EBITDA margins were below nil{yr}: {A}'s {v}, {B}'s {w}", "{A} had the same EBITDA margin{yr}, {v}, below nil"),
+    "roe": ("{B} lost money on {its} equity, {w}", "{A} earned {v} on its equity{yr}; {B} lost money on its own, {w}",
+            "Every company lost money on its equity{yr}: {A} the least, {v}", "{B} the most, {w}",
+            "Both lost money on their equity{yr}: {A} {v}, {B} {w}", "{A} lost money on their equity at the same rate{yr}, {v}"),
+    "roa": ("{B} lost money on {its} assets, {w}", "{A} earned {v} on its assets{yr}; {B} lost money on its own, {w}",
+            "Every company lost money on its assets{yr}: {A} the least, {v}", "{B} the most, {w}",
+            "Both lost money on their assets{yr}: {A} {v}, {B} {w}", "{A} lost money on their assets at the same rate{yr}, {v}"),
+    "fcf": ("{B} spent {w} more than {its} operations brought in", "{A} generated {v} of free cash{yr}; {B} spent {w} more than its operations brought in",
+            "Every company spent more than its operations brought in{yr}: {A} the least, {v}", "{B} the most, {w}",
+            "Both spent more than their operations brought in{yr}: {A} {v} more, {B} {w}", "{A} each spent {v} more than their operations brought in{yr}"),
+}
+SIZED = ("net_margin", "fcf")          # the losses said as a size (refs.SIZE)
+
+
 def _fill(t: str, parts: dict, words: dict) -> list[dict]:
     """A sentence's spans: its words with each {X} put in (a list of spans for a company or a figure, words for the rest)."""
     import re
@@ -448,13 +471,15 @@ def finding(cmp: Cmp, key: str, inner_of, syms: list[str] | None = None, yr: str
     order = sorted(groups.values(), key=lambda gs: gs[0][2])
     lo, hi = order[0], order[-1]
     most, least, two, same = FINDINGS[key]
-    if key in FALLS and round(lo[0][2], 1) < 0:
-        some_least, some_two, f_most, f_least, f_two, f_same = FALLS[key]
+    down = lambda gs: str(gs[0][3]["text"]).startswith("−")            # noqa: E731  (as printed: a figure that rounds to nil is no loss)
+    turned = FALLS.get(key) or LOSSES.get(key)
+    if turned and down(lo):
+        some_least, some_two, f_most, f_least, f_two, f_same = turned
 
         def size(g):
-            return (g[0], g[1], g[2], cmp.cell(g[0], g[1] + R.CR.SIZE))
+            return (g[0], g[1], g[2], cmp.cell(g[0], g[1] + R.CR.SIZE)) if key in FALLS or key in SIZED else g
         lo = [size(g) for g in lo]
-        if round(hi[0][2], 1) < 0:
+        if down(hi):
             hi = [size(g) for g in hi]
             most, least, two, same = f_most, f_least, f_two, f_same
         else:
@@ -471,7 +496,7 @@ def finding(cmp: Cmp, key: str, inner_of, syms: list[str] | None = None, yr: str
         spans = _fill(two, {"A": names(hi), "v": [hi[0][3]], "B": names(lo), "w": [lo[0][3]]}, words)
     else:
         spans = _fill(most, {"A": names(hi), "v": [hi[0][3]]}, words) + [{"text": "; "}] + \
-            _fill(least, {"B": names(lo), "w": [lo[0][3]]}, {**words, "is": "is", "has": "has", "its": "its"})
+            _fill(least, {"B": names(lo), "w": [lo[0][3]]}, {**words, "is": "is", "has": "has", "its": "their" if len(lo) > 1 else "its"})
     if any(S.numbers_in(sp["text"]) for sp in spans if set(sp) == {"text"}):
         return None
     cmp._titled.add(tkey)

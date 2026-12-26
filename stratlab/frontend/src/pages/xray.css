@@ -6,3 +6,6 @@
 .xr-block { display: grid; gap: var(--s2); min-width: 0; } .xr-block + .xr-block { margin-top: var(--s4); } .xr-block > p { margin: 0; }
 @media (max-width: 900px) { .xr-two { grid-template-columns: minmax(0, 1fr); } .xr-two > .viz-part + .viz-part { border-left: 0; border-top: 1px solid var(--line); } }
 @media (max-width: 640px) { .xr-lines .viz-lines { height: 300px; } .xr-ends li { min-height: 44px; } }
+/* what changed at a company, a line each: two columns where the card is wide (one left its right half empty) */
+.xr-said { display: block; columns: 2; column-gap: 32px; } .xr-said > li { break-inside: avoid; margin-bottom: var(--s1); }
+@media (max-width: 900px) { .xr-said { columns: 1; } }

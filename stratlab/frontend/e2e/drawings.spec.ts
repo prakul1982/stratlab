@@ -93,7 +93,7 @@ async function closeList(page: Page, phone: boolean) { if (phone) await page.get
 
 test("draw a trend line and a long position, reload, edit and delete", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
-  const { chart, errors } = await open(page, "/research/IN/INFY");
+  const { chart, errors } = await open(page, "/research/IN/INFY?part=chart");
   await count(chart, 0);
 
   // a trend line: click or tap the first point, then the second
@@ -223,7 +223,7 @@ async function touchSafe(chart: Locator, phone: boolean) {
 test("a fibonacci, the measure tools, a note and the magnet", async ({ page, request }, info) => {
   test.setTimeout(120_000);
   const phone = info.project.name === "phone";
-  const { chart, errors } = await open(page, "/research/IN/INFY");
+  const { chart, errors } = await open(page, "/research/IN/INFY?part=chart");
   await pickTool(page, chart, phone, "Shapes and Fibonacci", "Fibonacci retracement");
   await place(page, chart, phone, 0.3, 0.7);
   await place(page, chart, phone, 0.6, 0.3);
@@ -295,7 +295,7 @@ test("a fibonacci, the measure tools, a note and the magnet", async ({ page, req
 
 test("the shortcut list and keys", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const { chart } = await open(page, "/research/IN/INFY");
+  const { chart } = await open(page, "/research/IN/INFY?part=chart");
   if (phone) await chart.getByRole("button", { name: "Draw", exact: true }).click();      // the (i) is in the Draw sheet on a phone (LO1-1)
   await chart.getByRole("button", { name: "Drawing tools and shortcuts" }).click();
   const dlg = page.getByRole("dialog", { name: "Drawing shortcuts" });
@@ -323,7 +323,7 @@ test("drawings follow a timeframe change and survive being signed in elsewhere",
   const t = (c: { t: string }) => Date.parse(c.t);
   const put = await request.put(MINE, { headers: auth, data: { drawings: [{ id: "far1", kind: "trend", color: "blue", points: [{ t: t(mid), p: mid.c }, { t: t(end), p: end.c }] }], layout: { tf: "1d", range: "1Y", type: "line", volume: false } } });
   expect(put.ok(), await put.text()).toBeTruthy();
-  const { chart } = await open(page, "/research/IN/INFY");
+  const { chart } = await open(page, "/research/IN/INFY?part=chart");
   await count(chart, 1);                                                // it came from the account, not this browser
   await expect(chart).toHaveAttribute("data-type", "line");             // the saved layout too
   if (phone) await chart.getByRole("combobox", { name: "Timeframe" }).selectOption("1h");          // one box on a phone (R1-080)
@@ -373,7 +373,7 @@ test("screenshots of the toolbar, a long position, a fibonacci and the phone she
   test.skip(!dir, "set E2E_SHOTS to a folder to save pictures");
   test.setTimeout(120_000);
   const phone = info.project.name === "phone";
-  const { chart } = await open(page, "/research/IN/INFY");
+  const { chart } = await open(page, "/research/IN/INFY?part=chart");
   await pickTool(page, chart, phone, "Shapes and Fibonacci", "Fibonacci retracement");
   await place(page, chart, phone, 0.25, 0.85);
   await place(page, chart, phone, 0.6, 0.15);

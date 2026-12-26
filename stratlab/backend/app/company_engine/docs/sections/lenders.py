@@ -18,6 +18,7 @@ import re
 from ....data_rules import NOT_FOUND_IN
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from .. import drawn as DR
 from . import lens as L
 from .base import Ctx, INSURERS, LENDERS, cell, raw, section, text, usable
 
@@ -144,13 +145,19 @@ def _page(ctx: Ctx, pid: str):
         blocks.append(S.visual("share_bars", f"{pid}_net_worth", "Net worth by year, the capital behind the business",
                                {"items": items, "keep_order": True, "top_n": len(items)},
                                "A bar a year, oldest at the top: the shareholders' funds as filed.", min_h=2.4))
+        blocks = DR.lead(DR.net_worth(ctx, ys), blocks)
+    if lined:                                     # rel247: each measure as its figure and its latest periods' columns; every period's line is on the page behind
+        cards = [{**L.card(ctx, m, L._tile(ctx, m)), "share": False} for m in lined]
+        blocks = DR.lead(DR.seats(ctx, f"{pid}_seats", cards, 2.4, "Each card is a measure's latest figure, with its latest periods as columns."), blocks, whole=False,
+                         behind=[{"text": f"{title}, period by period"}])
     rest = [m for m in ms if m not in lined] if len(lined) >= 1 else ms
     # R211: one or two measures left over the lines are in the table by period: a tile across the whole page for one of them was a page of its own
     tiles = [L._tile(ctx, m) for m in rest][:4] if len(rest) > 2 or not lined else []
     if tiles:
-        blocks.append(S.visual("kpi_tiles", f"{pid}_tiles", f"{title}: the latest period", {"tiles": tiles},
+        old = S.visual("kpi_tiles", f"{pid}_tiles", f"{title}: the latest period", {"tiles": tiles},
                                "Each tile is one measure's latest value as the company disclosed it, with its period and the family "
-                               "median where enough companies disclose it.", priority=1 if not blocks else 2, min_h=1.7))
+                               "median where enough companies disclose it.", priority=1 if not blocks else 2, min_h=1.7)
+        blocks += DR.lead(DR.seats(ctx, f"{pid}_seats", [L.card(ctx, m, t) for m, t in zip(rest, tiles)], 2.0), [old]) if not blocks else [old]
     blocks.append(_table(ctx, pid, title, ms) if lined else _latest(ctx, pid, title, ms))
     if pid == "lenders_capital":
         from .base import year_table

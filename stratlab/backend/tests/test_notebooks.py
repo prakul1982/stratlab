@@ -59,12 +59,17 @@ def api(monkeypatch):
             out.append({"id": r["id"], "name": r["name"], "instrument_token": r["instrument_token"],
                         "updated_at": r["updated_at"], "kind": b.get("kind"), "question": b.get("question"),
                         "instrument": b.get("instrument"), "summary": b.get("summary"), "tf": b.get("tf"),
-                        "pinned": b.get("pinned"), "group": b.get("group")})
+                        "pinned": b.get("pinned"), "group": b.get("group"), "folder": b.get("folder")})
         return out
+
+    def list_runs(user_id):
+        last = {i: (r["body"].get("experiments") or [{}])[-1] for i, r in rows.items() if r["user_id"] == user_id}
+        return [{"id": i, **{k: e.get(k) for k in ("v", "series", "stats", "verdict")}} for i, e in last.items()]
 
     monkeypatch.setattr(db, "save_strategy", save_strategy)
     monkeypatch.setattr(db, "get_strategy", lambda u, sid: dict(rows[sid]) if sid in rows else None)
     monkeypatch.setattr(db, "list_notebook_rows", list_rows)
+    monkeypatch.setattr(db, "list_notebook_runs", list_runs)
     monkeypatch.setattr(db, "delete_strategy", lambda u, sid: rows.pop(sid, None))
     monkeypatch.setattr(db, "count_usage", lambda u, kind, since: len(usage))
     monkeypatch.setattr(db, "add_usage", lambda u, kind: usage.append(kind))
@@ -414,3 +419,23 @@ def test_a_run_whose_figures_contradict_each_other_is_never_summarised():
     s = research.summary([fine, legacy])
     assert s["last_legacy"] is True and s["last_return"] is None and s["last_verdict"] is None and s["experiments"] == 2
     assert research.summary([legacy, fine]) == {"experiments": 2, "last_verdict": "no_edge", "last_label": "v4", "last_return": -100.0, "last_legacy": False}
+
+
+def test_a_notebooks_last_run_is_drawn_small_and_a_folder_is_a_name_on_it(api):
+    """web249, page 65: every idea against holding on one page, from its last run alone, and folders of the person's own."""
+    nb = api.post("/notebooks", json={"name": "Small", "strategy": EMA, "instrument": "CRYPTO:BTC-USD"}).json()
+    empty = api.post("/notebooks", json={"name": "Untested", "strategy": EMA, "instrument": "CRYPTO:BTC-USD"}).json()
+    e = api.post(f"/notebooks/{nb['id']}/experiments", json={"days": 730}).json()["experiment"]
+    got = api.get("/notebooks/lines").json()["runs"]
+    assert set(got) == {nb["id"]} and empty["id"] not in got
+    r = got[nb["id"]]
+    assert r["v"] == 1 and 2 <= len(r["t"]) <= 160 and len(r["t"]) == len(r["own"]) == len(r["hold"]) and r["own"][0] == r["hold"][0] == 0
+    assert r["ret"] == round(e["stats"]["ret"], 4) and r["n"] == e["stats"]["n"] and [c["status"] for c in r["checks"]] == [c["status"] for c in e["verdict"]["checks"]]
+    assert 0 < r["split"] < len(r["t"]) and r["t"][0] == e["series"]["t"][0][:10] and r["t"][-1] == e["series"]["t"][-1][:10]
+    # a folder: named, listed, kept by a copy and by a change of something else, and taken off again
+    assert api.put(f"/notebooks/{nb['id']}", json={"folder": "  Dips   to buy "}).json()["folder"] == "Dips to buy"
+    api.put(f"/notebooks/{nb['id']}", json={"pinned": True})
+    assert {n["name"]: n["folder"] for n in api.get("/notebooks").json()} == {"Small": "Dips to buy", "Untested": None}
+    assert api.post(f"/notebooks/{nb['id']}/duplicate").json()["folder"] == "Dips to buy"
+    assert api.put(f"/notebooks/{nb['id']}", json={"folder": ""}).json()["folder"] is None
+    assert api.put(f"/notebooks/{nb['id']}", json={"folder": "x" * 41}).status_code == 422

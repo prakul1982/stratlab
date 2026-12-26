@@ -102,13 +102,14 @@ test("DB-022: the equity curve starts at the capital, money to the cent, a rules
   const src = read("src/pages/PaperPage.tsx");
   assert.match(src, /\[\{ t: snap\.started_at, eq: a\.capital \}, \.\.\.snap\.equity_curve\]/);
   assert.match(src, /\["Cash", money\(a\.cash, cur, 2\)/);
-  assert.match(src, /title=\{`Closed trades \(\$\{a\.trades\}\)`\}/);
-  assert.match(src, /<CardHead level=\{3\} title="Orders" \/>/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(src, /name: "Closed trades", count: a\.trades/);
+  assert.match(src, /<BehindPart label="Orders">/);
   assert.match(src, /data-testid="sess-rules"/);
 });
 
 test("DB-024: the session chart fills the card on a phone; the sidebar keeps the newest list of notebooks", () => {
-  assert.match(read("src/pages/trade/paper.css"), /\.k-card\.sess-chart \.pc:not\(\.pc-full\) \{ margin-inline/);
+  assert.match(read("src/pages/trade/paper.css"), /\.sess-chart \.pc:not\(\.pc-full\) \{ margin-inline/);
   assert.match(read("src/lib/app.tsx"), /if \(n === nbSeq\.current\) \{ setNotebooks\(got\)/);
 });
 
@@ -138,10 +139,11 @@ test("DB-041 to DB-044: the journal's minus, plurals, single-trade curve, stop s
   const src = read("src/pages/trade/JournalPage.tsx");
   assert.match(src, /const rText = \(v: number\) => `\$\{v > 0 \? "\+" : v < 0 \? "−" : ""\}/);
   assert.match(src, /\(\$\{trades\(r\.planned_n\)\}\)/);
-  assert.match(src, /const first = s\.first && s\.equity\.length && s\.first < s\.equity\[0\]\.t \? \[\{ t: s\.first, v: 0 \}\] : \[\];/);
+  // (updated on purpose, web249: the line starts ahead of the first trade's bar at nothing, so one trade is a line to its result)
+  assert.match(read("src/components/viz/RunBars.tsx"), /const run = \[before, \.\.\.bars\.map/);
   assert.match(src, /planned stop goes \$\{dir === "long" \? "below" : "above"\} its entry/);
   assert.match(src, /"Saved\."\);/);
-  assert.match(src, /if \(to !== j\.market\) \{ setMarket\(to\); setSegment\("all"\); \}/);
+  assert.match(src, /if \(to !== j\.market\) set\(\{ market: to, segment: "all" \}\)/);
   assert.match(src, /const today = \[istToday\(\), local\]\.sort\(\)\[0\];/);
-  assert.match(read("src/pages/trade/journal.css"), /\.j-verdict-head\.not_enough \{ font-size: clamp\(28px, 4vw, 40px\); \}/);
+  assert.match(read("src/pages/trade/journal.css"), /\.j-verdict-head\.not_enough \{ font-size: clamp\(20px, 2\.4vw, 26px\); \}/);
 });

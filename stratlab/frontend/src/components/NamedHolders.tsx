@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { safeHref, fmtDate } from "../lib/format";
-import { DataTable, CardNote, ErrorState, Signed, Skeleton } from "./kit";
+import { DataTable, CardNote, EmptyState, ErrorState, Signed, Skeleton } from "./kit";
 import { GroupLink } from "./GroupLink";
 
 /* Named holders above 1% from the quarterly shareholding pattern (shareholders.py): the promoter group's members and
@@ -69,7 +69,7 @@ export function NamedHoldersPanel({ symbol, wrap }: { symbol: string; wrap: (bod
     return () => { live = false; };
   }, [symbol]);
 
-  if (none) return null;
+  if (none) return wrap(<EmptyState title="No shareholding filing to read">This company's quarterly list of holders isn't in the exchange's files StratLab reads.</EmptyState>);
   if (error) return wrap(<ErrorState title="The shareholding filing couldn't be read">{error}</ErrorState>);
   if (!v) return wrap(<Skeleton label="Reading the shareholding filing" lines={3} />);
   // SCROLL (owner, 21 Nov: "add a scroll, don't extend it"): every row, scrolling inside the card past twelve (it was the first twelve and "Show all")

@@ -1,28 +1,15 @@
 /* Paper trading pages: the row of session cards and a session's title row. */
-/* a session is a row across the card (name, what it trades and since when, its state), one under another: tiles in a row left a wide card
-   holding one small box (UI-FIX-1, R2) */
+/* sessions listed one under another (options sessions, forward tests): tiles in a row left a wide card holding one small box (UI-FIX-1, R2) */
 .k-sessions { display: flex; flex-direction: column; gap: var(--s2); }
-.k-sess { width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); padding: var(--s3) var(--s4); text-align: left; font: inherit; color: var(--ink);
-  cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
-.k-sess > b { flex: 0 1 240px; min-width: 0; }
-.k-sess > .k-note { flex: 1 1 260px; min-width: 0; }
-.k-sess:hover { border-color: var(--ink-2); }
-.k-sess[aria-current="true"] { border: 2px solid var(--ink); padding: calc(var(--s3) - 1px) calc(var(--s4) - 1px); }
-/* a phone: each row's parts stack at the page's width, so a row's border is never cut off by the edge (R30-010) */
-@media (max-width: 640px) {
-  .k-sess { flex-direction: column; align-items: flex-start; }
-  .k-sess > b, .k-sess > .k-note { flex: none; }
-}
 .k-session-head { align-items: flex-end; }
 .k-session-name { font-family: var(--serif); font-size: clamp(24px, 3.4vw, 32px); font-weight: 600; letter-spacing: -.02em; }
-.k-rows > div > span .info { margin-left: 6px; }
 
 /* DB-024: on a phone the session's chart takes the card's full width (it was about 260px), and the legend sits on a
    backing so the candles under it stay readable */
 @media (max-width: 640px) {
-  .k-card.sess-chart .pc:not(.pc-full) { margin-inline: calc(-1 * var(--s4) + 4px); }
-  .k-card.sess-chart .pc-legend .pc-chg { display: none; }
-  .k-card.sess-chart .pc-legend > div { background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 6px; padding: 0 4px; }
+  .sess-chart .pc:not(.pc-full) { margin-inline: calc(-1 * var(--s4) + 4px); }
+  .sess-chart .pc-legend .pc-chg { display: none; }
+  .sess-chart .pc-legend > div { background: color-mix(in srgb, var(--card) 85%, transparent); border-radius: 6px; padding: 0 4px; }
 }
 @media (max-width: 640px) { .rp-chart .pc-stage { height: calc(var(--pc-h, 420px) * 1.1); } }
 /* a session as a link (options sessions, forward tests): here, where every page that lists sessions reads it. In options.css it left the forward tests

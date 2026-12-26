@@ -164,6 +164,11 @@ def breakdown(items: dict[str, float]) -> list[dict]:
     return [{"label": k, "amount": round(v, 2)} for k, v in sorted(merged.items(), key=lambda x: -x[1]) if v > 0.005]
 
 
+def charges(*items: dict[str, float] | None) -> float:
+    """What was paid in charges: every cost but slippage, which is in the prices the orders filled at."""
+    return round(sum(v for d in items for k, v in (d or {}).items() if k != "slippage"), 2)
+
+
 def _days(a: str, b: str) -> float:
     try:
         return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds() / 86400

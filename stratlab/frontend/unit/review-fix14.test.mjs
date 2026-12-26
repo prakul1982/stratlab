@@ -105,8 +105,8 @@ test("LIVE11B (phone): statements show three periods at a time on a phone; share
   const st = read("src/components/CompanyStatements.tsx");
   // (updated on purpose, LIVE12B-017: three at a time unless three don't fit the card; then as many as fit, two at the least)
   assert.match(st, /const PHONE_PERIODS = 3;/);
-  assert.match(st, /const win = periodWindow\(cols\.length, phone \? per : cols\.length, back\);/);
-  assert.match(st, /\)\)\.slice\(win\.from, win\.to\),/);
+  assert.match(st, /win = periodWindow\(periods\.length, phone \? per : periods\.length, back\)/);
+  assert.match(st, /periods\.slice\(win\.from, win\.to\)/);
   assert.match(read("src/components/ShareholdingHistory.tsx"), /columns=\{columns\} grid=\{!phone\} stack=\{phone\} \/>/);
 });
 

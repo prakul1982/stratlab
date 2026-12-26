@@ -2,8 +2,8 @@
 
 Worked out here and nowhere else, from the year's own filed lines: `parts(model, year)` splits sales into running costs, what wears out and
 interest, tax, and the net profit kept, each filed amount over filed sales. The split is given only when the filed lines add up to the
-filed profit before tax (or, for a US account, to the net profit), the year made a profit and no part is below nil; else there is none and
-the deck keeps the bridge it had. Other income is not a part of sales: it is taken off the running costs, and the part's name says so.
+filed profit before tax (or, for a US account, to the net profit) and no part is below nil; else the net profit stands beside everything else in
+one part (rel247). A loss year is split by `spent`. Other income is not a part of sales: it is taken off the running costs, and the part's name says so.
 
 Ids: "per100:<part>@<year label>" (a part), "per100:all@<year label>" (the hundred), "per100:peers" (the peers' median net margin: what
 the middle one of them keeps of a hundred)."""
@@ -42,8 +42,27 @@ def _fin(model: CompanyModel) -> bool:
     return fam in LENDERS or fam in INSURERS
 
 
+def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
+    """rel247: the split when the lines between sales and net profit are not all filed, or do not add up: the net profit, and everything else in one."""
+    sales, profit = (_line(model, k, year) for k in ("sales", "profit")) if year else (None, None)
+    if not sales or sales <= 0 or profit is None or not (profit < 0 if lost else 0 < profit < sales):
+        return []
+    rest = {"key": "costs", "name": "All its costs and tax, less any other income", "value": (sales - profit) / sales * 100.0}
+    return [rest] if lost else [rest, {"key": "profit", "name": "Profit kept", "value": profit / sales * 100.0}]
+
+
 def parts(model: CompanyModel, year: str) -> list[dict]:
     """[{"key", "name", "value" (of a hundred of sales)}], the running costs first and the profit kept last; [] when there is no split."""
+    return _parts(model, year) or _two(model, year, False)
+
+
+def spent(model: CompanyModel, year: str) -> list[dict]:
+    """rel247 (IndiGo's year to Mar 2026: a loss, so no coins at all): a loss year's split: what the company spent for each hundred of its sales, the
+    same filed lines over the same filed sales, their sum past a hundred by the loss. [] when the year made a profit."""
+    return _spent(model, year) or _two(model, year, True)
+
+
+def _parts(model: CompanyModel, year: str) -> list[dict]:
     if not year:
         return []
     fin, us = _fin(model), model.header.region == "US"
@@ -91,6 +110,49 @@ def parts(model: CompanyModel, year: str) -> list[dict]:
     return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
 
 
+def _spent(model: CompanyModel, year: str) -> list[dict]:
+    """A loss year's split by its filed lines; [] when they do not add up to the filed loss, or a part is below nil."""
+    if not year:
+        return []
+    fin, us = _fin(model), model.header.region == "US"
+    v = {k: _line(model, k, year) for k in ("sales", "expenses", "ebitda", "other_income", "dep", "interest", "pbt", "profit", "after_ebitda")}
+    sales, profit = v["sales"], v["profit"]
+    if not sales or sales <= 0 or profit is None or profit >= 0:
+        return []
+    costs = v["expenses"]
+    if costs is None and v["ebitda"] is not None and not fin:
+        costs = sales - v["ebitda"]
+    if costs is None:
+        return []
+    dep = v["dep"] or 0.0
+    if v["pbt"] is not None:
+        interest, other = v["interest"] or 0.0, v["other_income"] or 0.0
+        if not _adds(sales - costs + other - dep - interest - v["pbt"], [sales, costs, other, dep, interest, v["pbt"]], sales):
+            return []
+        tax, name, wname = v["pbt"] - profit, "Running costs", "Wear of equipment"
+        if other > 0:
+            costs, name = costs - other, "Running costs, less other income"
+        elif other < 0:
+            dep, wname = dep - other, "Wear of equipment, and one-offs"
+        if tax < 0:
+            costs, name, tax = costs + tax, name + (" and a tax credit" if other > 0 else ", less a tax credit"), 0.0
+        both = ("Wear of equipment, interest and one-offs" if other < 0 else "Wear of equipment, and interest") if interest and dep \
+            else "Interest" if interest else wname
+        rate = _line(model, "tax_pct", year)            # a loss before tax and a tax still paid: the filed rate is said without its sign
+        tname = "Tax" if rate is None or not v["pbt"] or abs(abs(tax / v["pbt"] * 100.0) - abs(rate)) <= TAX_NEAR else "Tax, and others' share of the profit"
+        out = [("costs", name, costs), ("wear", both, dep + interest), ("tax", tname, tax)]
+    elif us and not fin and v["after_ebitda"] is not None:
+        rest = v["after_ebitda"]
+        if not _adds(sales - costs - dep - rest - profit, [sales, costs, dep, rest, profit], sales):
+            return []
+        out = [("costs", "Running costs", costs), ("wear", "Wear of equipment", dep), ("items", "Interest, tax and other items", rest)]
+    else:
+        return []
+    if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
+        return []
+    return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+
+
 def _tax_name(model: CompanyModel, year: str, pbt: float, profit: float) -> str:
     """"Tax" when the step from profit before tax to net profit is the filed tax rate's; else it holds more than tax (a minority's share)."""
     rate = _line(model, "tax_pct", year)
@@ -98,6 +160,11 @@ def _tax_name(model: CompanyModel, year: str, pbt: float, profit: float) -> str:
 
 
 def value(model: CompanyModel, key: str, year: str) -> float | None:
-    if key == ALL:
-        return 100.0 if parts(model, year) else None
-    return next((p["value"] for p in parts(model, year) if p["key"] == key), None)
+    split = parts(model, year)
+    if split:
+        return 100.0 if key == ALL else next((p["value"] for p in split if p["key"] == key), None)
+    lost = spent(model, year)               # a loss year: "spent" its costs together, "short" how far they pass the hundred
+    if not lost:
+        return None
+    total = sum(p["value"] for p in lost)
+    return {ALL: 100.0, "spent": total, "short": total - 100.0}.get(key, next((p["value"] for p in lost if p["key"] == key), None))

@@ -43,9 +43,9 @@ test("it opens at the growth that gives today's price, on the filed figures, and
 test("the company page has four views in the address, and a closed one takes no room", () => {
   const r = read("src/pages/Research.tsx");
   assert.match(r, /const COMPANY_VIEWS = \["overview", "analysis", "filings", "dcf"\] as const;/);
-  assert.match(r, /<div className="k-view" hidden=\{view !== "analysis"\}[^>]*>\s*<div className="co-full"/);
+  assert.match(r, /<div className="k-view" hidden=\{view !== "analysis"\}[^>]*>\s*\{opened\.analysis && <CompanyYears [^\n]*\s*<div className="co-full"/);
   assert.match(r, /<div className="k-view" hidden=\{!c\.delisted && view !== "filings"\}/);      // (rel219: what the company files has its own view)
-  assert.match(r, /<div className="k-view" hidden=\{!c\.delisted && view !== "overview"\}/);
+  assert.match(r, /<div className="k-view" hidden=\{view !== "overview"\}/);                       // (web246: a delisted company's page is its own short one, always shown)
   assert.match(read("src/styles.css"), /\.k-view\[hidden\] \{ display: none; \}/);
 });
 

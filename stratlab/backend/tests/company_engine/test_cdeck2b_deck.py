@@ -79,14 +79,17 @@ def test_the_cement_makers_deck_carries_every_phase_two_page_in_the_plans_order(
 def test_segments_are_a_bar_a_period_in_the_companys_names_and_a_conglomerate_gets_its_tiles_by_area(built):
     sec = section(built["cement"][1], "segments")
     mix = block(sec, "segments_by_period")
-    assert sec.blocks[0] is mix and [g["name"] for g in mix.meta["groups"]] == ["Mar 2024", "Mar 2025", "Mar 2026"]
+    # (changed on purpose, rel247: the deck leads with the latest split as tiles; the bar a period opens the page behind and leads the web page)
+    assert sec.blocks[0].kind == "parts_map" and mix.meta["own_page"]
+    assert [g["name"] for g in mix.meta["groups"]] == ["Mar 2024", "Mar 2025", "Mar 2026"]
     assert {x["name"] for g in mix.meta["groups"] for x in g["items"]} == {"Grey cement", "White cement and putty", "Ready-mix concrete"}
     assert all(x["cell"]["ref"].startswith("seg:share@") for g in mix.meta["groups"] for x in g["items"])
     table = block(sec, "segments_table")
     assert [c["label"] for c in table.columns][-2:] == ["EBIT, Mar 2024", "EBIT, Mar 2026"]
     assert "".join(x["text"] for x in sec.headline_spans) == "Grey cement was 78.0% of revenue in Mar 2026, against 80.0% in Mar 2024"
     con = section(built["conglomerate"][1], "segments")
-    assert con.blocks[0].kind == "treemap" and len(con.blocks[0].meta["items"]) == 5 and con.blocks[1].kind == "segment_mix"
+    web = [b for b in con.blocks if not b.meta.get("deck_only")]
+    assert web[0].kind == "treemap" and len(web[0].meta["items"]) == 5 and web[1].kind == "segment_mix"
 
 
 def test_one_reported_segment_or_none_stored_leaves_the_page_out_and_says_why():
@@ -117,12 +120,14 @@ def test_a_banks_own_pages_take_the_place_of_pages_seven_to_nine(built):
     ks = kinds(spec)
     assert {"lenders_quality", "lenders_funding", "lenders_capital"} <= set(ks) and not {"cash", "working_capital", "balance"} & set(ks)
     q = section(spec, "lenders_quality")
-    assert q.blocks[0].kind == "small_multiples"
-    assert [g["key"] for g in q.blocks[0].meta["groups"]] == ["gnpa", "nnpa", "credit_cost", "pcr"]
-    assert q.blocks[0].meta["groups"][0]["median"]["ref"] == "kpi:gnpa:median"
+    # (changed on purpose, rel247: a card a measure leads the deck's page, every period's line on the page behind)
+    lines = block(q, "lenders_quality_lines")
+    assert q.blocks[0].kind == "seats" and len(q.blocks[0].meta["rows"]) == 4 and lines.kind == "small_multiples" and lines.meta["own_page"]
+    assert [g["key"] for g in lines.meta["groups"]] == ["gnpa", "nnpa", "credit_cost", "pcr"]
+    assert lines.meta["groups"][0]["median"]["ref"] == "kpi:gnpa:median"
     assert "".join(x["text"] for x in q.headline_spans) == "Gross NPA was 1.2% in Sep 2026, from 1.5% in Dec 2024"
     cap = section(spec, "lenders_capital")
-    assert {g["key"] for g in cap.blocks[0].meta["groups"]} == {"cet1", "crar", "roa"}
+    assert {g["key"] for g in block(cap, "lenders_capital_lines").meta["groups"]} == {"cet1", "crar", "roa"}
     # the industry page names which page draws which measure over time, and draws none of them again
     lens = section(spec, "lens")
     assert block(lens, "lens_lines") is None and block(lens, "lens_pages") is not None
@@ -153,11 +158,12 @@ def test_valuation_over_time_is_the_multiple_with_its_band_and_dated(built):
     _m, spec, _r = built["cement"]
     sec = section(spec, "valuation")
     lead = sec.blocks[0]
-    assert lead.kind == "price_events" and len(lead.meta["line"]) == 60
+    assert lead.kind == "price_events" and len(lead.meta["line"]) == 61          # the month ends and, rel247, the cover's own multiple at its close
+    assert lead.meta["line"][-1]["cell"]["ref"] == "val:ev_ebitda@close"
     assert {k: v["cell"]["ref"] for k, v in lead.meta["band"].items()} == {"lo": "val:ev_ebitda:p10", "hi": "val:ev_ebitda:p90",
                                                                            "median": "val:ev_ebitda:median"}
     head = "".join(x["text"] for x in sec.headline_spans)
-    assert head == "The EV/EBITDA was 22.6x at the end of Nov 2026, against a median of 18.6x since Dec 2021"
+    assert head == "The EV/EBITDA was 21.3x at the close of 15 Dec 2026, against a median of 18.6x since Dec 2021"
     assert advice.s2(to_json(spec)) == [] and advice.s4(to_json(spec)) == []
 
 

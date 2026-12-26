@@ -217,14 +217,15 @@ def _table(name: str) -> str:
 
 def _column(expr: str) -> tuple[str, str]:
     """One item of a select list as SQL and the name it comes back under: 'id', 'kind:body->>kind',
-    'instrument:body->instrument'."""
+    'instrument:body->instrument', 'stats:body->experiments->-1->stats' (the last of a list, as PostgREST reads it)."""
     expr = expr.strip()
     alias, path = (expr.split(":", 1) if ":" in expr else (None, expr))
     if "->" in path:
-        col, rest = path.split("->", 1)
-        text = rest.startswith(">")
-        key = rest[1:] if text else rest
-        sql = f"{_ident(col.strip())}{'->>' if text else '->'}'{_ident(key.strip())[1:-1]}'"
+        col, *steps = re.split(r"(->>|->)", path)
+        sql, key = _ident(col.strip()), ""
+        for arrow, key in zip(steps[::2], steps[1::2]):
+            key = key.strip()
+            sql += arrow + (key if re.fullmatch(r"-?\d{1,4}", key) else f"'{_ident(key)[1:-1]}'")
         return sql, (alias or key).strip()
     return _ident(path), (alias or path).strip()
 

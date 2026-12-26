@@ -3,6 +3,8 @@
 /* the (i) and the day of the figures stand by the title, not on a line of their own; an eyebrow and a line under it keep theirs */
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
+/* the line under a title is at most 64ch wide, and what is left of its row is its margin: a short title never shares its row with it */
+.calm-head > .k-page-head > .k-lede { margin-right: max(0px, calc(100% - 64ch)); }
 .calm-head > .k-page-head > .k-h1 { min-width: 0; } .calm-head > .k-page-head > .k-meta { padding-top: 4px; }
 /* a title of two lines on a phone keeps a lone (i) at its end, never on a line by itself */
 .calm-head > .k-page-head > .k-h1:has(+ .k-meta > :only-child:not(.k-badge, .k-meta-wait)) { max-width: calc(100% - 40px); }
@@ -16,7 +18,7 @@
 /* a plain button beside one that opens a box: the same letters, edge and height */
 .calm-actions > .btn.quiet { padding: 0 12px; border-color: var(--field-line); border-radius: 9px; font: 600 13.5px var(--sans); }
 .pop { position: relative; min-width: 0; }
-.pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } .pop-btn > svg { color: var(--ink); } a.pop-btn { text-decoration: none; color: var(--ink); }
+.pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } a.pop-btn, a.pop-btn:hover { text-decoration: none; color: var(--ink); } .pop-btn > svg { color: var(--ink); }
 .pop-btn[data-filled] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); } .pop-btn[data-filled] > svg { color: inherit; }
 .pop-box { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; gap: var(--s3); width: max-content; min-width: 260px; max-width: min(420px, calc(100vw - 32px)); padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; }
 .pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); } .pop-box[data-wide="form"] { width: 760px; max-width: calc(100vw - 32px); }
@@ -26,3 +28,10 @@
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
 @media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop, .calm-slot > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
   .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions > .btn, .calm-actions .viz-pick { min-height: 44px; } }
+/* a filter that opens a box under it (CompanyPop): the box starts at the filter's left edge; on a phone it is as wide as the row */
+.co-pop { display: contents; } .co-pop .pop-box { left: 0; right: auto; width: min(360px, calc(100vw - 32px)); } .co-pop .viz-pick.pop-btn { font-weight: 400; }
+@media (max-width: 640px) { .viz-filters:has(> .co-pop) { position: relative; } .co-pop > .pop { position: static; } }
+/* a title a little wider than its side runs on over the page's buttons, which stand level with the line under it (web249: a US verdict broke in two); that line is always under the
+   title, never beside it, on every plan */
+@media (min-width: 1200px) { .calm-head:has(> .calm-actions) > .k-page-head > .k-h1:has(~ .k-lede) { flex: none; max-width: calc(100% + 160px); }
+  .calm-head > .k-page-head > .k-lede { box-sizing: border-box; max-width: none; padding-right: max(0px, 100% - 64ch); } }

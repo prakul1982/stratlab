@@ -435,6 +435,28 @@ def test_pro_searches_every_year_and_downloads_the_hits(w):
     assert "<mark>" not in r.text and "More detail follows here. " * 12 not in r.text      # extracts only
 
 
+def test_where_the_words_stand_is_counts_and_names_on_a_plan_with_every_filter(w):
+    """web246: the picture of a search: a line a document, never a word of its text, only when it is asked for, never on Free."""
+    path = "/research/docs/search?q=order%20book&picture=1"
+    assert get(w, "free-token", path).json()["picture"] is None
+    assert get(w, "pro-token", "/research/docs/search?q=order%20book").json()["picture"] is None
+    d = get(w, "pro-token", path).json()
+    p = d["picture"]
+    assert len(p["docs"]) == d["total"] == 30 and p["places"] == 30
+    assert sorted(c[0] for c in p["companies"]) == ["ACME", "BETA"] and sorted(p["sectors"]) == ["Banks", "Industrials"]
+    days = [x[0] for x in p["docs"]]
+    assert days == sorted(days) and all(x[1] in ("transcript", "presentation") and x[4] == 1 for x in p["docs"])
+    assert "crore" not in str(p)
+    filed, kind, sector, company, _ = p["docs"][-1]
+    assert (kind, p["sectors"][sector], p["companies"][company][0]) == ("presentation", "Banks", "BETA")
+    assert get(w, "basic-token", path).json()["picture"]["docs"][0][0] >= get(w, "basic-token", path).json()["floor"]
+
+
+def test_the_newest_filed_can_come_first(w):
+    got = [h["filed_at"] for p in (1, 2) for h in get(w, "pro-token", f"/research/docs/search?q=order%20book&sort=new&page={p}").json()["hits"]]
+    assert len(got) == 30 and got == sorted(got, reverse=True)
+
+
 def test_a_theme_filter_keeps_its_stored_companies(w, monkeypatch):
     from app.intel import theme_library
     monkeypatch.setattr(theme_library, "stored", lambda region, q: {"name": "defence", "payload": {
@@ -597,6 +619,49 @@ def test_postgres_a_very_common_word_is_ordered_by_date(pg, monkeypatch):
 
 
 @needs_pg
+def test_postgres_a_word_too_slow_to_rank_shows_the_newest_first_instead_of_an_error(pg, monkeypatch):
+    """26 Dec, live: "capacity" alone matched fewer passages than COMMON and still took longer to rank than a search has."""
+    put(pg, 1, filed="2026-01-01", pages=[(1, "capacity capacity capacity")])
+    put(pg, 2, filed="2026-06-01", pages=[(1, "capacity once")])
+    monkeypatch.setattr(doc_store, "TIMEOUT_MS", 300)
+    real = doc_store.DocStore._ranked
+    monkeypatch.setattr(doc_store.DocStore, "_ranked", staticmethod(lambda c, body, args: c.execute("select pg_sleep(2)")))
+    got = pg.search(q="capacity", region="IN")
+    assert got["by_date"] and [r[4] for r in got["rows"]] == ["2026-06-01", "2026-01-01"]
+    monkeypatch.setattr(doc_store.DocStore, "_ranked", staticmethod(real))
+    assert pg.search(q="capacity", region="IN")["by_date"] is False          # the connection is fit for the next search
+
+
+@needs_pg
+def test_postgres_a_word_in_every_document_reads_the_newest_few_and_stops(pg, monkeypatch):
+    """27 Dec, live: "revenue" alone still ran out of time, sorting every match by date. The newest documents fill the page; the filters hold."""
+    for k in range(9):
+        put(pg, k + 1, filed=f"2026-0{k + 1}-01", symbol="ACME" if k % 2 else "BETA", pages=[(1, "revenue rose"), (2, "revenue again")])
+    monkeypatch.setattr(doc_store, "COMMON", 0)
+    monkeypatch.setattr(doc_store, "WALK_FIRST", 2)
+    got = pg.search(q="revenue", region="IN", limit=5)
+    assert got["by_date"] and [(r[4], r[1]) for r in got["rows"]] == [("2026-09-01", 0), ("2026-09-01", 1), ("2026-08-01", 0), ("2026-08-01", 1), ("2026-07-01", 0)]
+    assert [r[4] for r in pg.search(q="revenue", region="IN", symbols=["ACME"], to="2026-06-30")["rows"]] == ["2026-06-01"] * 2 + ["2026-04-01"] * 2 + ["2026-02-01"] * 2
+    assert pg.search(q="revenue", region="US")["rows"] == []
+
+
+def test_a_search_out_of_time_says_what_to_do(monkeypatch):
+    from fastapi import HTTPException
+
+    class QueryCanceled(Exception):
+        pass
+
+    class Store:
+        def search(self, *a, **k):
+            raise QueryCanceled("canceling statement due to statement timeout")
+    monkeypatch.setattr(doc_store, "store", lambda: Store())
+    monkeypatch.setattr(doc_search, "_slow_down", lambda *_: None)
+    with pytest.raises(HTTPException) as e:
+        doc_search.run_search({"id": "u", "plan": "pro"}, "capacity", "IN")
+    assert e.value.status_code == 503 and "Add another word" in str(e.value.detail)
+
+
+@needs_pg
 def test_postgres_the_route_returns_extracts_only(pg, monkeypatch):
     world = W.build(monkeypatch)
     try:
@@ -689,3 +754,11 @@ def test_postgres_covers_are_the_short_us_earnings_releases_stored_as_the_8k_its
     got = pg.covers(8000, 20)
     assert [r["symbol"] for r in got] == ["COV"] and got[0]["kind"] == "earnings_release"
     assert pg.covers(8000, 20, [got[0]["url"]]) == []
+
+
+def test_every_kind_an_index_holds_has_a_name_and_a_filter():
+    """27 Dec, live: "5 annual_reports": India's annual reports were indexed, and the page's kinds never listed them."""
+    from app import doc_search
+    assert doc_index.AR_KIND in doc_search.KINDS["IN"] and set(doc_index.US_KINDS) <= set(doc_search.KINDS["US"])
+    for kinds in doc_search.KINDS.values():
+        assert all(k in doc_search.KIND_LABEL and "_" not in doc_search.KIND_LABEL[k] for k in kinds)

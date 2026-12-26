@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { session } from "./pages-kit";
-import { clearFilters, openRow, typeCustom } from "./calm-kit";
+import { cardOf, clearFilters, openRow, typeCustom } from "./calm-kit";
 
 // Release 241, picture 55: today's brief. The page draws the same parts as the email, in the same order (backend/tests/test_brief_pictures.py checks the words of both);
 // here: what is drawn, what the filters do, that no table is open until asked for, and that nothing moves. The India figures are the fake world's (visual_server.brief_pictures).
@@ -25,7 +25,8 @@ test("the brief is a picture: every part in the email's order, its tables closed
   await expect(page.getByRole("img", { name: /^Its last 52 weeks ran from [\d,.]+ to [\d,.]+$/ }).first()).toBeAttached();
   await openRow(page, "t-industries-on-the-day");
   await expect(page.getByRole("table", { name: "Industries on the day" }).locator("tbody tr")).toHaveCount(22);      // all of them, not only both ends
-  const [csv] = await Promise.all([page.waitForEvent("download"), (await openRow(page, "t-who-moved-the-market-most")).getByRole("button", { name: /CSV|Download/ }).click()]);
+  await openRow(page, "t-who-moved-the-market-most");
+  const [csv] = await Promise.all([page.waitForEvent("download"), cardOf(page, "t-who-moved-the-market-most").getByRole("button", { name: /CSV|Download/ }).click()]);
   expect(csv.suggestedFilename()).toMatch(/\.csv$/);
   await expect(page.getByTestId("news-stamp")).toContainText("Prices and numbers as of the 15:30 IST close of");
   await expect(page.getByRole("link", { name: "Get it by email" })).toHaveAttribute("href", "/settings#newsletters");

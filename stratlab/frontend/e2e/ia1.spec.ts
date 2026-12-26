@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { cardOf, openRow } from "./calm-kit";
 import { ALL_PAGES, NAV } from "../src/lib/nav";
 
 // IA-1 (owner, 29 Oct): 42 menu entries became 14, each a page of tabs, nothing removed. Every address the menu had opens its
@@ -164,9 +164,11 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   for (const [home, card, to] of [["/trade?open=dates", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
-    await expect(c.getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
-    await expect(c.getByTestId("see-calendar"), home).toHaveAttribute("href", to);
-    await expect(c.getByTestId("see-calendar")).toContainText("See calendar");
+    await expect((/open=/.test(home) ? page.locator(".behind-card", { has: c }) : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
+    // (a part under the picture has its link on its own title line, beside its name)
+    const link = /open=/.test(home) ? page.locator(".behind-card", { has: c }).getByTestId("see-calendar") : c.getByTestId("see-calendar");
+    await expect(link, home).toHaveAttribute("href", to);
+    await expect(link).toContainText("See calendar");
   }
   // following Money's lands on the money dates, inside Money's menu
   await page.getByTestId("mine-coming").getByTestId("see-calendar").click();
@@ -177,7 +179,7 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   await shows(page, phone, "My money dates");
   // inv96: following Invest's lands on My stocks
   await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: the address picks the part read here)
-  await page.getByTestId("invest-events").getByTestId("see-calendar").click();
+  await cardOf(page, "coming").getByTestId("see-calendar").click();
   await shows(page, phone, "My stocks");
   expect(errors).toEqual([]);
 });

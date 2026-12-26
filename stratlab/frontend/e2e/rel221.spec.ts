@@ -34,15 +34,16 @@ test("a live price is labelled and level with the market value, and no button le
   if (info.project.name !== "phone") await expect(page.getByTestId("company-card").getByTestId("returns")).toBeVisible();
 });
 
-test("the US Filings tab lists its parts in the page's order", async ({ page }, info) => {
+test("the US Filings tab lists its parts in the page's order", async ({ page }) => {
   await open(page, "/research/US/AAPL?view=filings");
-  const view = page.getByTestId("view-filings");
-  await expect(view.locator("#us-owners")).toBeVisible({ timeout: 60_000 });
-  const nav = view.getByRole("navigation", { name: "On this page" });
-  if (info.project.name === "phone") await expect(nav.getByRole("button").first()).toContainText("Holders above 5%");       // one button there, naming the first part
-  else expect((await nav.locator("a, button").allInnerTexts()).slice(0, 2)).toEqual(["Holders above 5%", "Filings"]);
-  const order = await view.locator("#us-owners, #filings").evaluateAll((els) => els.map((e) => e.id));
-  expect(order).toEqual(["us-owners", "filings"]);
+  // (changed on purpose, web246: the view's parts are tabs under one line, the filings first, each opened in turn)
+  const view = page.getByTestId("view-filings"), tabs = view.getByRole("tablist").getByRole("tab");
+  await expect(tabs.first()).toBeVisible({ timeout: 60_000 });
+  expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent))).toEqual(["Filings", "Holders above 5%", "Insider trades", "Corporate actions"]);
+  await expect(view.locator("#filings")).toBeVisible();
+  await tabs.nth(1).click();
+  await expect(view.locator("#us-owners")).toBeVisible();
+  await expect(view.locator("#filings")).toHaveCount(0);
 });
 
 test("on a phone the theme's buttons stand two to a row, whole, and its Refresh beside the date it was made", async ({ page }, info) => {

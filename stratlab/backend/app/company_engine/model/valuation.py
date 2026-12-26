@@ -9,7 +9,13 @@ named inputs only: never a "fair value", a target, a single base case or a word 
      EBITDA, borrowings and cash are taken as known YEAR_LAG_DAYS after the year's end (results are filed within 60 days); where four
      quarters' EPS are stored, the trailing four quarters known QUARTER_LAG_DAYS after the latest quarter's end replace the year's EPS;
      the dividend a share is the year's EPS times its payout.
+   - rel247: the newest balance sheet filed (`newest_book`: the half-year's in India, the latest quarter's in the US) from QUARTER_LAG_DAYS after
+     its date: the page's own book value a share, and its borrowings and cash. So the latest months stand on the figures the cover's P/B and
+     EV/EBITDA stand on (IndiGo's cover said 41.1x on September's book value and this page 29.4x on March's).
    A month whose denominator is nil or negative (a loss, no book) is left out and counted (`excluded`), never shown as a negative multiple.
+   A month whose multiple is over FAR times the median of all its months, and apart from the rest (`far_from`), is left out too (IndiGo's book was
+   near nil in 2021: 600 to 800 times, on whose scale every other month is one flat line). `left_out` names both kinds of months; the median, p10 and p90 are of the months kept,
+   and `current` is the latest month's multiple whether it is kept or not.
    The band is drawn ("ok") from BAND_MIN_MONTHS month ends; with fewer it is "short" and says how many it has; with no closes stored it is
    "not_read_yet". The family's basis (the lens "company" block's valuation_basis) is the one the deck leads with; the others are kept.
 2. What the price assumes (`assumes`, page 13, shown only to COMPANY_ASSUMES_AUDIENCE): for each discount rate in DISCOUNT_RATES and each
@@ -24,16 +30,19 @@ Pure: everything is read from the model's own parts and the inputs passed in."""
 from __future__ import annotations
 
 import statistics
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
 from ...theme_engine.contracts import Close, FigureValue, Period, SourceRef
-from ..contracts import Assumes, AssumeRow, DataGap, Statements, Valuation, ValuationBand
+from ..contracts import Assumes, AssumeRow, DataGap, LeftOut, Newest, Statements, Valuation, ValuationBand
 from . import ratios as R
 
 BAND_MIN_MONTHS = 36
 BAND_MAX_MONTHS = 120
 YEAR_LAG_DAYS = 60
 QUARTER_LAG_DAYS = 45
+FAR, APART = 5, 1.5          # rel247: a month over FAR times the median of all the months is not drawn nor counted, when it stands apart: every month
+#                              left out is at least APART times the highest one kept (Hindustan Unilever's 62.4 beside a 62.0 stays)
 DISCOUNT_RATES = (10.0, 12.0, 14.0)
 YEARS = 10
 METRICS = ("pe", "pb", "ev_ebitda", "div_yield")
@@ -67,9 +76,10 @@ def month_closes(inputs: dict, daily_month_ends: list[Close]) -> tuple[list[tupl
     for row in (piece or {}).get("rows") or [] if isinstance(piece, dict) else []:
         if isinstance(row, list) and len(row) == 2 and _d(row[0]) and _n(row[1]):
             by[str(row[0])[:7]] = (str(row[0])[:10], float(row[1]))
+    today = str(inputs.get("as_of") or "")[:7]
+    by = {m: x for m, x in by.items() if not today or m < today}          # a month still trading has no month end yet, whoever kept it
     if by:
         srcs.append("kept month-end closes (" + ", ".join((piece or {}).get("sources") or ["the server's candles"]) + ")")
-    today = str(inputs.get("as_of") or "")[:7]
     n0 = len(by)
     for c in daily_month_ends or []:
         if c.date and c.price and (not today or c.date[:7] < today):
@@ -110,7 +120,59 @@ def ttm_eps(quarters, d: date) -> float | None:
     return sum(q.eps for q, _e in last)
 
 
-def per_share(st: Statements, quarters, d: date) -> dict:
+@dataclass(frozen=True)
+class Book:
+    """The newest balance sheet filed: its date, and what of it is held (a share's book value, the shares, borrowings less cash)."""
+    end: date
+    lag: int
+    bvps: float | None = None
+    shares: float | None = None
+    net_debt: float | None = None
+
+
+def _month_end(label: str) -> date | None:
+    """"Sep 2026" -> 30 Sep 2026; None for a label that names no month."""
+    try:
+        d = datetime.strptime(str(label or "").strip(), "%b %Y").date()
+    except ValueError:
+        return None
+    return (d.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
+def _latest_sheet(st: Statements, quarters, region: str) -> date | None:
+    """The date of the newest balance sheet a company has filed when no table names it: every quarter's end in the US; in India the year's end and the
+    half-year's, so the latest quarter's end that is one of the two."""
+    ends = sorted(e for q in quarters or [] if (e := _d(q.period_end)))
+    last = next((e for y in reversed(st.years) if (e := _d(y.end))), None)
+    if region != "US" and last is not None:
+        ends = [e for e in ends if (e.month - last.month) % 6 == 0]
+    return max([e for e in (last, ends[-1] if ends else None) if e], default=None)
+
+
+def newest_book(inputs: dict, newest: Newest | None, st: Statements, quarters) -> Book | None:
+    """rel247: the balance sheet the page's own P/B stands on (its `book_value`), with the date it is of: the page's, else the newest balance sheet
+    held (`newest.at`), else the latest one due (_latest_sheet). None when neither a book value nor a balance sheet is held."""
+    pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
+    page = _n(pf.get("book_value")) if (pf.get("basis") or st.basis) == st.basis else None
+    at = _month_end(newest.at) if newest is not None else None
+    equity = newest.equity if at else None
+    if page is None and equity is None:
+        return None
+    end = _month_end(pf.get("book_as_of")) or at or _latest_sheet(st, quarters, str(inputs.get("region") or ""))
+    year = next((e for y in reversed(st.years) if (e := _d(y.end))), None)
+    if end is None or (year is not None and end < year):
+        return None
+    same = at == end
+    shares = equity / page if same and equity and page and equity / page > 0 else None
+    if page is None and same:
+        _e, held = _known(_line(st, "shares"), date.max - timedelta(days=YEAR_LAG_DAYS), 0)
+        page = equity / held if equity is not None and held else None
+        shares = held
+    debt = newest.debt - (newest.cash or 0.0) - (newest.short_term_investments or 0.0) if same and newest.debt is not None else None
+    return Book(end, YEAR_LAG_DAYS if end == year else QUARTER_LAG_DAYS, page, shares, debt)
+
+
+def per_share(st: Statements, quarters, d: date, book: Book | None = None) -> dict:
     """The figures known at day d: eps, bvps, dps, ebitda, net_debt, shares (None where not stated)."""
     lines = {k: _line(st, k) for k in ("eps", "net_worth", "shares", "ebitda", "borrowings", "cash", "dividend_payout")}
     end, eps = _known(lines["eps"], d, YEAR_LAG_DAYS)
@@ -124,8 +186,13 @@ def per_share(st: Statements, quarters, d: date) -> dict:
     _e, cash = _known(lines["cash"], d, YEAR_LAG_DAYS)
     _e, payout = _known(lines["dividend_payout"], d, YEAR_LAG_DAYS)
     _e, y_eps = _known(lines["eps"], d, YEAR_LAG_DAYS)
-    return {"eps": eps, "bvps": nw / sh if nw is not None and sh else None, "shares": sh, "ebitda": ebitda,
-            "net_debt": (debt or 0.0) - (cash or 0.0) if debt is not None else None,
+    bvps = nw / sh if nw is not None and sh else None
+    net_debt = (debt or 0.0) - (cash or 0.0) if debt is not None else None
+    if book is not None and book.end + timedelta(days=book.lag) <= d:
+        bvps = book.bvps if book.bvps is not None else bvps
+        if book.net_debt is not None and book.shares:
+            sh, net_debt = book.shares, book.net_debt
+    return {"eps": eps, "bvps": bvps, "shares": sh, "ebitda": ebitda, "net_debt": net_debt,
             "dps": y_eps * payout / 100 if y_eps is not None and payout is not None and y_eps > 0 else None, "year_end": end}
 
 
@@ -159,13 +226,54 @@ def _pct(xs: list[float], p: float) -> float:
     return s[lo] + (s[hi] - s[lo]) * (k - lo)
 
 
-def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters, sym: str, src: str) -> ValuationBand:
+def far_from(vals: list[float]) -> float | None:
+    """The lowest multiple that is far beyond the rest: over FAR times the median of them all and at least APART times the next one below it. None when
+    no month stands apart."""
+    if not vals:
+        return None
+    s, limit = sorted(vals), FAR * statistics.median(vals)
+    return next((b for a, b in zip(s, s[1:]) if b > limit and b >= APART * a), None)
+
+
+def _spans(months: list[tuple[str, str]]) -> list[LeftOut]:
+    """The runs of months left out, from [(month label, "" kept | "nil" | "far")] oldest first."""
+    out: list[LeftOut] = []
+    before = ""
+    for lab, why in months:
+        if why and why == before:
+            out[-1] = out[-1].model_copy(update={"last": lab})
+        elif why:
+            out.append(LeftOut(first=lab, last=lab, why=why))
+        before = why
+    return out
+
+
+LEFT_WHY = {"pe": "it had no profit to set the price against", "pb": "its net worth was nil or below", "ev_ebitda": "its EBITDA was nil or below"}
+
+
+def left_words(b: ValuationBand | None) -> str:
+    """"Not drawn: Jun 2022 to May 2024, when its net worth was nil or below; ...": the months left out of a multiple's history and the rule its median
+    and percentiles are worked out by, in words; "" when every month is in it."""
+    if b is None or not b.left_out:
+        return ""
+    def runs(why):
+        xs = [x.first if x.first == x.last else f"{x.first} to {x.last}" for x in b.left_out if x.why == why]
+        return ", ".join(xs[:-1]) + (" and " if len(xs) > 1 else "") + xs[-1] if xs else ""
+    parts = [f"{runs('nil')}, when {LEFT_WHY.get(b.metric, 'there was nothing to set the price against')}"] if runs("nil") else []
+    if runs("far"):
+        parts.append(f"{runs('far')}, when the multiple was over five times its median and far above every other month")
+    return f"Not drawn: {'; '.join(parts)}. The median and the percentiles are of the months drawn."
+
+
+def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters, sym: str, src: str, book: Book | None = None) -> ValuationBand:
     """One multiple's month-end band (see the module's note)."""
     unit = UNITS[metric]
     pts, excluded = [], 0
+    months: list[tuple[str, str]] = []
     for day, close in closes[-BAND_MAX_MONTHS:]:
         d = _d(day)
-        state, v = multiple_at(metric, close, per_share(st, quarters, d))
+        state, v = multiple_at(metric, close, per_share(st, quarters, d, book))
+        months.append((d.strftime("%b %Y"), "nil" if state == "excluded" else ""))
         if state == "excluded":
             excluded += 1
         if state != "ok" or v is None:
@@ -173,8 +281,8 @@ def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters,
         pts.append(FigureValue(key=metric, value=_r(v), unit=unit, period=Period(label=d.strftime("%b %Y"), end=day),
                                source=SourceRef(kind="valuation", ref=f"valuation:{metric}:{sym}:{day}", as_of=day)))
     basis = {"pe": "price over the trailing earnings a share known at the month end (four quarters' EPS where stored, else the year's)",
-             "pb": "price over the book value a share of the latest year filed (net worth over the shares)",
-             "ev_ebitda": "market value plus borrowings less cash, over the latest year's EBITDA",
+             "pb": "price over the book value a share of the latest balance sheet filed by the month end (a year's, or the newest half-year's or quarter's)",
+             "ev_ebitda": "market value plus the borrowings less the cash of the latest balance sheet filed, over the latest year's EBITDA",
              "div_yield": "the latest year's dividends a share, special ones included (EPS times its payout), over the price; today's is of the regular dividends alone"}[metric]
     if not closes:
         return ValuationBand(metric=metric, state="not_read_yet", basis=basis, note="no month-end closes are stored for the company yet")
@@ -182,6 +290,12 @@ def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters,
         why = "every month a loss or nil" if excluded else "the per-share figures it needs are not stated"
         return ValuationBand(metric=metric, state="not_meaningful" if excluded else "not_read_yet", months=0, excluded=excluded,
                              basis=basis, note=why)
+    current, left_out = pts[-1], []
+    if metric != "div_yield":
+        limit = far_from([p.value for p in pts])
+        far = {p.period.label for p in pts if limit is not None and p.value >= limit}
+        pts = [p for p in pts if p.period.label not in far]
+        left_out = _spans([(lab, "far" if lab in far else why) for lab, why in months])
     vals = [p.value for p in pts]
     since, until = pts[0].period.end, pts[-1].period.end
 
@@ -192,7 +306,7 @@ def band(metric: str, closes: list[tuple[str, float]], st: Statements, quarters,
     note = "" if state == "ok" else f"{len(pts)} month ends stored; the band needs {BAND_MIN_MONTHS}"
     return ValuationBand(series=pts, median=stat("median", statistics.median(vals)), p10=stat("p10", _pct(vals, 10)),
                          p90=stat("p90", _pct(vals, 90)), metric=metric, state=state, months=len(pts), since=since, until=until,
-                         basis=basis + f" ({src})" if src else basis, current=pts[-1], excluded=excluded, note=note)
+                         basis=basis + f" ({src})" if src else basis, current=current, excluded=excluded, note=note, left_out=left_out)
 
 
 # ---------- what the price assumes ----------
@@ -287,12 +401,13 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
 
 
 def history_and_assumes(val: Valuation, inputs: dict, daily_month_ends: list[Close], st: Statements, quarters, ratios, peers,
-                        family: str, lender: bool, basis: str) -> tuple[Valuation, list[DataGap]]:
+                        family: str, lender: bool, basis: str, newest: Newest | None = None) -> tuple[Valuation, list[DataGap]]:
     """The valuation with its month-end history (every multiple) and what the price assumes; the gaps."""
     sym = str(inputs.get("symbol") or "")
     closes, src = month_closes(inputs, daily_month_ends)
     metrics = [m for m in METRICS if not (lender and m == "ev_ebitda")]
-    hist = {m: band(m, closes, st, quarters, sym, src) for m in metrics}
+    book = newest_book(inputs, newest, st, quarters)
+    hist = {m: band(m, closes, st, quarters, sym, src, book) for m in metrics}
     hist = {m: b for m, b in hist.items() if b.state != "not_read_yet" or m == basis or (basis not in hist and m == "pe")}
     out = val.model_copy(update={"history": hist})
     out = out.model_copy(update={"assumes": assumes(out, family, lender, st, ratios, peers, hist)})

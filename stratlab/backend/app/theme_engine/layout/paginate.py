@@ -32,7 +32,8 @@ TILES_GROW = 0.6           # the most a row of tiles with lines grows by (their 
 TILES_GROW_PLAIN = 0.25    # and a row of tiles with figures only (a larger figure, no empty card)
 DENSE_PAD = 0.02           # ui197 round 2: an appendix table's row padding when that keeps it on one page
 AIR = 0.1                  # deck241: the room a page with a large picture keeps over the foot's rule
-PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial"})      # viz/bold.py
+PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial",      # viz/bold.py
+                      "parts_map", "coins_over", "ground", "tracks", "cash_flow", "towers", "day_squares", "seats", "hundred_shares", "dated_line"})      # viz/bold_account
 SHORT = 0.5                # ui197 round 2: a page whose blocks need under half the content height is short (merge_short)
 TIGHT_GAP = tk.S3          # rows on a page that has to hold one more block (compress): 12 pt apart instead of 16
 
@@ -789,11 +790,18 @@ class _Paginator:
         spare = CONTENT.bottom - page.bottom()
         if spare < BREATHE_MIN:
             return
+        paired: set[str] = set()
         for pl in sorted(page.placements, key=lambda x: x.box.y):
             b = self.blocks[pl.block]
-            if b.kind != "table" or b.two_up or (pl.part and not appendix) or pl.banded:
+            if b.kind != "table" or b.two_up or (pl.part and not appendix) or pl.banded or pl.block in paired:
                 continue
             t = self._table_of(page, pl)
+            twins = [x for x in page.placements if abs(x.box.y - pl.box.y) < 1e-6 and self.blocks[x.block].kind == "table"
+                     and self.blocks[x.block].table.head == b.table.head]
+            if len(twins) > 1:
+                paired |= {x.block for x in twins}
+                spare -= self._grow_twins(page, twins, spare, APPENDIX_STYLES if appendix else TABLE_STYLES)
+                continue
             if pl.part:
                 t = t.part(*pl.part)
             for size, pad in (APPENDIX_STYLES if appendix else TABLE_STYLES):
@@ -817,6 +825,27 @@ class _Paginator:
                 for pl in pls:
                     self._resize(page, pl, pl.box.h + add, apply=True)
                 spare -= add
+
+    def _grow_twins(self, page: PagePlan, twins: list[Placement], spare: float, styles) -> float:
+        """rel247: one long table laid as two side by side (the same columns) grows as one: the same size and air in both, or neither (one
+        half stood at 12 pt beside the other at 11). The height it took."""
+        if any(x.part or x.banded for x in twins):
+            return 0.0
+        ts = [self._table_of(page, x) for x in twins]
+        was, y = max(x.box.h for x in twins), twins[0].box.y
+        for size, pad in styles:
+            if any(size < t.size or pad < t.pad_y for t in ts):
+                continue
+            hs = [measure_table(replace(t, size=size, pad_y=pad), x.box.w).height for t, x in zip(ts, twins)]
+            grow = max(hs) - was
+            if 1e-6 < grow <= spare + 1e-6:
+                for x in page.placements:
+                    if x.box.y > y + 1e-6:
+                        x.box = Box(x.box.x, x.box.y + grow, x.box.w, x.box.h)
+                for x, h in zip(twins, hs):
+                    x.box, x.style = Box(x.box.x, x.box.y, x.box.w, h), (size, pad)
+                return grow
+        return 0.0
 
     def float_back(self):
         """A page under the fill rule takes the secondary rows (priority 3 and up: a dates line, a note) that follow it in its section

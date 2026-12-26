@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { screenGroup, screenLimit, screenList } from "./pages-kit";
+import { openRow } from "./calm-kit";
 
 // UI-CO (29 Oct 2026): the owner's company-page, Compare and Screener fixes: blocks of figures are tables with a header row and aligned columns.
 // Desktop and phone. The fake world holds a deep-dive read and a management report card for RELIANCE (backend/tests/visual_server.py deep_reads):
@@ -42,13 +43,14 @@ const overflowing = (page: Page, root: string) => page.evaluate((sel) => Array.f
 }).length, root);
 
 test("company page: corporate actions, key numbers and the AI read are tables with headers", async ({ page }) => {
-  const errors = await open(page, "/research/IN/TCS?view=filings", "Corporate actions");
+  const errors = await open(page, "/research/IN/TCS?view=filings&files=corporate-actions", "Corporate actions");
   const actions = page.locator("#corporate-actions").getByRole("table", { name: /Corporate actions/ });
   await expect(actions.getByRole("columnheader")).toHaveText(["Ex-date", "Type", "Amount a share", "Record date"], { timeout: 30_000 });
   expect(await actions.locator("tbody tr").count()).toBeGreaterThan(1);
   await expect(page.locator("#corporate-actions").getByText(/Dividends with an ex-date in the last 12 months/)).toBeVisible();      // the total stays a line above the table
   await page.getByRole("radio", { name: "Overview" }).click();      // (changed on purpose, rel219: what a company files has its own view)
   // Key numbers: a table a group, all of one width, each with Value and Basis columns
+  await openRow(page, "co-every");      // (changed on purpose, web246: every number is a tab under the picture)
   const val = page.getByRole("table", { name: "Key numbers: Valuation" });
   await expect(val.getByRole("columnheader")).toHaveText(["Valuation", "Value", "Basis", "Usual range"]);
   const widths = await page.locator(".inv-metrics .inv-mt").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
@@ -77,6 +79,21 @@ test("company page: the name with its buttons, then one card: the price beside i
   }
   await page.setViewportSize(info.project.name === "phone" ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
   await sane(page, errors);
+});
+
+// CI caught the one frame between a window growing and its pictures being drawn again: a drawing kept its old 720px inside a third of the row and the page scrolled
+// sideways. With the measuring held still, that frame lasts: no picture may be wider than its box.
+test("company page: a window that grows never leaves a picture wider than its column", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a window grows on a computer");
+  await page.addInitScript(() => { const Real = window.ResizeObserver; window.ResizeObserver = class extends Real { constructor(cb: ResizeObserverCallback) { super((e, o) => { if (!(window as unknown as { still?: boolean }).still) cb(e, o); }); } }; });
+  await page.setViewportSize({ width: 768, height: 900 });
+  await open(page, "/research/IN/RELIANCE", "Market value");
+  await expect(page.getByTestId("company-card").locator(".viz-year svg")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("view-overview").locator("svg").first()).toBeVisible();
+  await page.waitForTimeout(3200);                                   // the charts' last look at their own width (chart/core)
+  await page.evaluate(() => { (window as unknown as { still?: boolean }).still = true; });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
 test("deep dive: the report card is a table with the quote under each target, and what can't be checked says why", async ({ page }) => {

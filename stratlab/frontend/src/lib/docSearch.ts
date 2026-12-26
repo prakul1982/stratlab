@@ -14,7 +14,9 @@ export interface DocAnswer {
   q: string; region: DocRegion; symbols: string[]; theme: string | null; kinds: string[]; sectors: string[]; from: string | null; to: string | null;
   floor: string | null; limits: DocLimits; note: string; covers: string; ready: boolean; hits: DocHit[]; total: number; page: number; pages: number;
   more: boolean; by_date: boolean; locked: number; facets: { kinds: Record<string, number>; years: Record<string, number> };
+  /** where the words stand, a line a document (lib/docPicture), on a plan with every filter; the first page only */ picture?: DocPicture | null;
 }
+export interface DocPicture { companies: [string, string][]; sectors: string[]; /** [filed, kind, the sector's place (-1: none), the company's place, how many of its passages hold the words] */ docs: [string, string, number, number, number, (number | null)?][]; places: number }
 export interface DocCoverage { documents: number; companies: number; newest: string | null; oldest: string | null; kinds: Record<string, number> }
 export interface DocStatus {
   ready: boolean; coverage: Partial<Record<DocRegion, DocCoverage>>; sectors: Partial<Record<DocRegion, string[]>>;
@@ -22,10 +24,19 @@ export interface DocStatus {
 }
 
 /** What a search asks for, as the page's address keeps it. */
-export interface DocQuery { q: string; region: DocRegion; symbols: string[]; sectors: string[]; kinds: string[]; theme: string; from: string; to: string; page: number }
+export interface DocQuery { q: string; region: DocRegion; symbols: string[]; sectors: string[]; kinds: string[]; theme: string; from: string; to: string; page: number;
+  /** how the words are matched: all of them ("" as typed), as one phrase, or any of them */ match: string; /** "new": the newest filed first */ sort: string }
 
-export const EMPTY: DocQuery = { q: "", region: "IN", symbols: [], sectors: [], kinds: [], theme: "", from: "", to: "", page: 1 };
+export const EMPTY: DocQuery = { q: "", region: "IN", symbols: [], sectors: [], kinds: [], theme: "", from: "", to: "", page: 1, match: "", sort: "" };
 
+const one = (v: string | null, of: string[]) => (v && of.includes(v) ? v : "");
+export const MATCHES = [{ value: "", label: "All the words" }, { value: "phrase", label: "The exact phrase" }, { value: "any", label: "Any of the words" }];
+/** The words as the search reads them: a phrase in quotes, or an "or" between them. What the reader has written in quotes, with -word or with "or" is left as they wrote it. */
+export function wordsFor(q: string, match: string): string {
+  const w = q.trim();
+  if (!match || /"|(^|\s)-\S|\sor\s/i.test(w) || !/\s/.test(w)) return w;
+  return match === "phrase" ? `"${w}"` : w.split(/\s+/).join(" or ");
+}
 const list = (v: string | null) => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
 /** `home`: the reader's own market, what an address without one opens on (lib/homeMarket). The search the page's address holds (?q=…&region=US&symbols=A,B&sector=…&kind=…&theme=…&from=…&to=…&page=2). */
@@ -33,7 +44,8 @@ export function readQuery(p: URLSearchParams, home: DocRegion = "IN"): DocQuery 
   const page = Math.max(1, Math.floor(Number(p.get("page")) || 1));
   return { q: (p.get("q") ?? "").slice(0, 200), region: ((r) => (r === "US" || r === "IN" ? r : home))(p.get("region")?.toUpperCase()),
     symbols: list(p.get("symbols")).map((s) => s.toUpperCase()).slice(0, 20), sectors: list(p.get("sector")).slice(0, 12),
-    kinds: list(p.get("kind")).slice(0, 4), theme: (p.get("theme") ?? "").slice(0, 80), from: p.get("from") ?? "", to: p.get("to") ?? "", page };
+    kinds: list(p.get("kind")).slice(0, 4), theme: (p.get("theme") ?? "").slice(0, 80), from: p.get("from") ?? "", to: p.get("to") ?? "", page,
+    match: one(p.get("match"), ["phrase", "any"]), sort: one(p.get("sort"), ["new"]) };
 }
 
 /** The page's address for a search (empty parts left out, the first page unnamed). */
@@ -47,13 +59,15 @@ export function writeQuery(d: DocQuery, home: DocRegion = "IN"): URLSearchParams
   if (d.theme.trim()) p.set("theme", d.theme.trim());
   if (d.from) p.set("from", d.from);
   if (d.to) p.set("to", d.to);
+  if (d.match) p.set("match", d.match);
+  if (d.sort) p.set("sort", d.sort);
   if (d.page > 1) p.set("page", String(d.page));
   return p;
 }
 
 /** The API's address for a search; `filters` false (Free) sends only the words, the market and the companies. */
 export function apiPath(d: DocQuery, filters: boolean, base = "/research/docs/search"): string {
-  const p = new URLSearchParams({ q: d.q.trim(), region: d.region });
+  const p = new URLSearchParams({ q: wordsFor(d.q, d.match), region: d.region });
   if (d.symbols.length) p.set("symbols", d.symbols.join(","));
   if (filters) {
     if (d.sectors.length) p.set("sector", d.sectors.join(","));
@@ -62,6 +76,7 @@ export function apiPath(d: DocQuery, filters: boolean, base = "/research/docs/se
     if (d.from) p.set("frm", d.from);
     if (d.to) p.set("to", d.to);
   }
+  if (d.sort) p.set("sort", d.sort);
   if (d.page > 1 && base.endsWith("/search")) p.set("page", String(d.page));
   return `${base}?${p}`;
 }

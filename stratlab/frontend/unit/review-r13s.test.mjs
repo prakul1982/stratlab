@@ -32,7 +32,9 @@ test("R13S-002: a feed that fails is said so, naming the companies, and never as
 });
 
 test("R13S-003: a plan note waits for the plan to be known", () => {
-  for (const f of ["src/pages/InvestorHome.tsx", "src/pages/ResearchScans.tsx"]) {
+  // (updated on purpose, web249: the scans moved out of ResearchScans, and TrendScanPage waits on `known`, which is false only for a plan that is known)
+  assert.match(read("src/pages/TrendScanPage.tsx"), /\{known === false && <PlanNote>/);
+  for (const f of ["src/pages/InvestorHome.tsx", "src/pages/FilingsPage.tsx"]) {
     const src = read(f);
     assert.doesNotMatch(src, /\{!pro && <PlanNote>/, f);
     assert.match(src, /\{!pro && me && <PlanNote>/, f);
@@ -105,7 +107,7 @@ test("R13S-013: the axe items listed in the review", () => {
   assert.match(read("src/pages/ResearchScans.tsx"), /<div className="rot-legend" role="group" aria-label="Legend">/);
   const draw = read("src/charts/price/DrawToolbar.tsx");
   assert.doesNotMatch(draw, /Show all drawings" : "Hide all drawings"\} [^>]*pressed=/);          // a label that flips is not also a toggle
-  assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<CardHead title="Alert" \/>/);
+  assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<AlertPop [^\n]* label="Alert" /);       // (updated on purpose, web249: the alert is a button that opens a named box)
   assert.match(read("src/pages/trade/ReplayPage.tsx"), /<CardHead title="Unfinished" \/>/);
   assert.match(read("src/pages/trade/SignalsPage.tsx"), /<CardHead level=\{2\} title="Your webhook URL"/);
   assert.match(read("src/pages/admin/AuditPanel.tsx"), /"Whole-market findings by area" : "Data audit findings by area"/);

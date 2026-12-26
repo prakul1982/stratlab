@@ -154,7 +154,7 @@ def tax_new(uid: str, data: dict) -> int:
     return J._merge(data["fills"], got["fills"], J._fill_key)[1] + J._merge(data["lines"], got["lines"], J._line_key)[1]
 
 
-def view(profile, data: dict | None = None, segment: str = "all", market: str = "") -> dict:
+def view(profile, data: dict | None = None, segment: str = "all", market: str = "", start: str = "", end: str = "") -> dict:
     """The journal page: the trades (newest first), open positions, the stats, and on Basic and up the checks, the
     breakdowns, R-multiples and the paper sessions to compare with."""
     uid, plan = profile["id"], profile["_plan"]
@@ -173,11 +173,14 @@ def view(profile, data: dict | None = None, segment: str = "all", market: str = 
     segment = segment if segment in seg_count and seg_count[segment] else "all"
     allt = [t for t in in_market if segment == "all" or t["segment"] == segment]
     limit = journal_limit(plan)
-    shown = allt[-limit:] if limit else allt
+    kept = allt[-limit:] if limit else allt
+    # a period is of the trades the plan keeps, by the day each was closed: the stats and the checks are then of that period alone
+    shown = [t for t in kept if (not start or t["exit_t"][:10] >= start) and (not end or t["exit_t"][:10] <= end)] if start or end else kept
     full = allows(plan, "journal")
     cap = data["settings"]["capital"]
     return {"as_of": today().isoformat(), "updated_at": data["updated_at"], "full": full, "limit": limit,
-            "count": len(shown), "total": len(allt), "beyond_limit": len(allt) - len(shown), "removed": len(data["hidden"]),
+            "count": len(shown), "total": len(allt), "beyond_limit": len(allt) - len(kept), "kept": len(kept),
+            "first": kept[0]["exit_t"][:10] if kept else None, "last": kept[-1]["exit_t"][:10] if kept else None, "removed": len(data["hidden"]),
             "trades": [_row(t) for t in reversed(shown[-J.MAX_LIST:])], "open": got["open"], "unmatched": got["unmatched"], "overlap": got["overlap"],
             "summary": J.summary(shown, cap), "verdict": J.verdict(shown, cap, J.MARKETS[market]["symbol"]) if full and shown else None,
             "breakdowns": J.breakdowns(shown) if full else None, "r": J.r_distribution(shown) if full else None,
@@ -193,10 +196,11 @@ def view(profile, data: dict | None = None, segment: str = "all", market: str = 
 
 
 @router.get("")
-def journal(segment: str = Query("all", max_length=20), market: str = Query("", max_length=10), profile=Depends(current_profile)):
+def journal(segment: str = Query("all", max_length=20), market: str = Query("", max_length=10), start: date | None = None, end: date | None = None,
+            profile=Depends(current_profile)):
     """The user's real trades paired into round trips, with their notes and the stats. `market` picks India, US stocks or
-    crypto (each in its own currency); `segment` narrows India to one segment."""
-    return _m().ok(view(profile, None, segment, market))
+    crypto (each in its own currency); `segment` narrows India to one segment; `start` and `end` keep the trades closed between two days."""
+    return _m().ok(view(profile, None, segment, market, start.isoformat() if start else "", end.isoformat() if end else ""))
 
 
 @router.get("/brief")

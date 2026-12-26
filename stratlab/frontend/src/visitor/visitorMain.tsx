@@ -1,3 +1,4 @@
+import { guardThisPage } from "../lib/addressGuard";
 import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useLocation } from "react-router-dom";
@@ -40,6 +41,7 @@ function VisitorFeedback() {
 }
 
 export function startVisitor(root: HTMLElement) {
+  guardThisPage();
   createRoot(root).render(
     <StrictMode>
       <LoadGuard>

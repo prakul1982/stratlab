@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 import { parseDate, parseNumber } from "../src/lib/tableSort";
 
 // site88 (Release 88), the owner's three asks on the fake world:
@@ -80,8 +81,8 @@ const word = (t: string) => t.toLowerCase();
 
 test("sorting by a number, a word and a day: a holder's companies", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the phone's Sort by select is its own test");
-  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders across companies", 176);
-  const table = page.locator("#holder").getByRole("table", { name: "Companies where the holder is named" });
+  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders", 176);
+  const table = (await openRow(page, "companies")).getByRole("table", { name: "Companies where the holder is named" });
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await sortBy(table, "Stake", num, true);
   await sortBy(table, "Company", word, false);
@@ -120,8 +121,8 @@ test("a phone's cards sort by a small Sort by select", async ({ page }, info) =>
     body.count = body.rows.length;
     await r.fulfill({ response: res, json: body });
   });
-  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders across companies", 185);
-  const card = page.locator("#holder");
+  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders", 185);
+  const card = await openRow(page, "companies");
   const select = card.getByTestId("k-sort-by");
   await expect(select).toBeVisible();
   await select.selectOption({ label: "Stake, high to low" });
@@ -140,7 +141,7 @@ test("a phone's cards sort by a small Sort by select", async ({ page }, info) =>
   expect(errors).toEqual([]);
 });
 
-test("a holder's spellings: one folded line opening a compact table", async ({ page }) => {
+test("a holder's spellings: a tab of its own with a compact table", async ({ page }) => {
   const LONG = "ASHISH RAMESHCHANDRA KACHOLIA JOINTLY WITH RASHMI ASHISH KACHOLIA AS TRUSTEES OF THE FAMILY BENEFICIARY TRUST";
   await page.route((u) => u.href.startsWith(API) && u.pathname === "/invest/holders" && u.searchParams.get("q") === "kacholia", async (r) => {
     const res = await r.fetch();
@@ -149,14 +150,15 @@ test("a holder's spellings: one folded line opening a compact table", async ({ p
       ...g, names: [...g.names, { key: LONG, name: LONG, companies: 2 }, { key: "ASHISH R KACHOLIA", name: "ASHISH R KACHOLIA", companies: 12 }] }));
     await r.fulfill({ response: res, json: body });
   });
-  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders across companies", 206);
-  const card = page.locator("#holder");
-  const fold = card.getByTestId("holder-spellings");
-  await expect(fold.locator("summary")).toHaveText(/^\d+ spellings counted as this holder · Review$/);
-  const n = Number((await fold.locator("summary").innerText()).match(/^\d+/)![0]);
-  await expect(card.getByRole("table", { name: "Spellings counted as this holder" })).toBeHidden();
-  await fold.locator("summary").click();
-  const table = card.getByRole("table", { name: "Spellings counted as this holder" });
+  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders", 206);
+  // (changed on purpose, web246: the fold is one of the page's tabs, its count a line over the table)
+  const fold = page.getByTestId("holder-spellings");
+  await expect(page.locator("#companies")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("table", { name: "Spellings counted as this holder" })).toBeHidden();
+  await openRow(page, "spellings");
+  await expect(fold).toContainText(/\d+ spellings counted as this holder/);
+  const n = Number((await fold.innerText()).match(/(\d+) spellings counted/)![1]);
+  const table = page.getByRole("table", { name: "Spellings counted as this holder" });
   await expect(table).toBeVisible();
   await expect(table.locator("tbody tr")).toHaveCount(n);
   // one line per spelling, cut with …, the whole of it on hover; the companies right-aligned
@@ -172,10 +174,11 @@ test("a holder's spellings: one folded line opening a compact table", async ({ p
   expect(await long.locator("td.k-num").evaluate((el) => getComputedStyle(el).textAlign)).toBe("right");
   // unticking one says so on the folded line and reads the holdings again; the header box counts them all back
   await long.getByRole("checkbox", { name: `Count ${LONG}` }).uncheck();
-  await expect(fold.locator("summary")).toHaveText(`${n - 1} of ${n} spellings counted as this holder · Review`);
+  await expect(fold).toContainText(`${n - 1} of ${n} spellings counted as this holder`);
   const all = table.locator("thead").getByRole("checkbox", { name: "Count every spelling" });
   await all.check();
-  await expect(fold.locator("summary")).toHaveText(`${n} spellings counted as this holder · Review`);
+  await expect(fold).toContainText(`${n} spellings counted as this holder`);
+  await expect(fold).not.toContainText(` of ${n} spellings`);
   // it sorts like every table: by companies, high to low first (a phone has no header buttons: its select is for long lists)
   if (!(await page.evaluate(() => matchMedia("(max-width: 640px)").matches))) await sortBy(table, "Companies", num, true);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));

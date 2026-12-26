@@ -1,3 +1,4 @@
+import { openRow } from "./calm-kit";
 import { worldDate, expect, test, type Page, type Route } from "@playwright/test";
 
 // Round 8 owner review of the live site (9 Oct 2026, India open): what the app draws, on the reviewer's examples. Every
@@ -101,8 +102,12 @@ test("R8O-007: a company page shows its numbers at once and its AI read when it 
     expect(new URL(r.request().url()).searchParams.get("background")).toBe("true");
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(asked < 3 ? { pending: true } : read) });
   });
-  const errors = await open(page, "/research/IN/RELIANCE");
+  // (changed on purpose, web246: the AI read is a tab under the key numbers, and it is asked for only when that tab opens)
+  const errors = await open(page, "/research/IN/RELIANCE?part=numbers");
   await expect(page.locator("h1")).toContainText(/Reliance/i, { timeout: 30_000 });
+  await expect(page.getByRole("tab", { name: /AI read/ })).toBeVisible({ timeout: 30_000 });
+  expect(asked, "nothing asked before the tab opens").toBe(0);
+  await openRow(page, "co-ai");
   await expect(page.locator(".ai-read")).toContainText("Reading the numbers");          // the page is up; the read is on its way
   await expect(page.locator(".ai-read")).toContainText("Runs refineries", { timeout: 15_000 });
   expect(asked).toBe(3);

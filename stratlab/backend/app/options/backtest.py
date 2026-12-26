@@ -235,6 +235,11 @@ def _shift_leg(leg, shift: int, step_pts: float | None, unit: str):
     return leg
 
 
+def _move(was: float | None, now: float | None) -> float | None:
+    """How far the underlying went while a trade was held, in percent: its forward at the entry to what the trade ended at."""
+    return round((now / was - 1) * 100, 2) if was and now else None
+
+
 class Run:
     """One pass over the days with one set of settings. `days`: [Day] in order; `vix`: {day: India VIX close} or None."""
 
@@ -438,13 +443,15 @@ class Run:
                 "lot": pos["lot"], "lot_from": pos["lot_from"], "atm": pos["atm"], "forward": round(pos["fwd"], 2) if pos["fwd"] else None,
                 "premium": round(pos["premium"], 2), "gross": round(gross, 2), "costs": round(costs, 2),
                 "cost_items": {k: round(v, 2) for k, v in items.items()}, "pnl": gross - costs, "why": why,
-                "settle": settle, "moved_from": pos.get("moved_from"), "_exit_costs": cost_out["total"] + stt_ex}
+                "settle": settle, "moved_from": pos.get("moved_from"), "move": _move(pos["fwd"], settle or day.forward(pos["expiry"])),
+                "_exit_costs": cost_out["total"] + stt_ex}
 
     def _open_view(self, pos: dict) -> dict:
         pnl = self._mtm(pos)
         return {"entry_t": pos["entry_t"], "exit_t": None, "expiry": pos["expiry"], "held": pos["held"],
                 "legs": [{k: lg[k] for k in ("side", "opt", "strike", "qty", "lots", "entry", "why")} | {"exit": lg["last"]} for lg in pos["legs"]],
-                "lot": pos["lot"], "lot_from": pos["lot_from"], "premium": round(pos["premium"], 2), "gross": round(pnl, 2),
+                "lot": pos["lot"], "lot_from": pos["lot_from"], "atm": pos["atm"], "forward": round(pos["fwd"], 2) if pos["fwd"] else None,
+                "move": _move(pos["fwd"], self.days[-1].forward(pos["expiry"])), "premium": round(pos["premium"], 2), "gross": round(pnl, 2),
                 "costs": round(pos["cost_in"]["total"], 2), "pnl": pnl - pos["cost_in"]["total"],
                 "why": "Still open: valued at the last close"}
 

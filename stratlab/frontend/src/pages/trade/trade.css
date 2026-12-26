@@ -33,23 +33,11 @@
 .k-choice-btn .k-note { font-weight: 400; }
 .k-amount { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .more-pop.right { left: auto; right: 0; }
-.k-verdict-hero { display: flex; gap: var(--s6); align-items: flex-end; flex-wrap: wrap; padding-bottom: var(--s5); border-bottom: 1px solid var(--line-2); }
-.k-verdict-hero > .k-stack { flex: 1 1 520px; }
-.k-verdict-hero > .k-card { flex: none; width: 290px; }   /* VR1-063: 250px wrapped "Strength of evidence" onto two lines with its (i) floating between them */
-/* VR1-063: the (i) follows the headline's last word, not a box edge 300px away, vertically between its two lines */
-.k-verdict-hero .k-card-titlerow { display: block; }
-.k-verdict-hero .k-card-titlerow > .verdict-head { display: inline; margin: 0; }
-.k-verdict-hero .k-card-titlerow > .info { display: inline-block; margin-left: 12px; vertical-align: .55em; }
-@media (max-width: 640px) { .k-verdict-hero > .k-card { width: 100%; } }
 .k-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: start; }
 .k-checks-col { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
 @media (max-width: 700px) { .k-checks { display: flex; flex-direction: column; } .k-checks-col { display: contents; } }
 @media (max-width: 700px) { .k-checks-slot[data-i="1"] { order: 1; } .k-checks-slot[data-i="2"] { order: 2; } .k-checks-slot[data-i="3"] { order: 3; } }
-.k-money { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--s4); align-items: start; }
-@media (max-width: 960px) { .k-money { grid-template-columns: minmax(0, 1fr); } }
-/* LIVE1A-005: the numbers (8 figures) beside the cost list (10 rows) left an empty block under the numbers: each is a full-width card, the costs in two columns */
-.k-money.k-money-even { grid-template-columns: minmax(0, 1fr); }
-.search-box.compact { min-height: 50px; }
+@media (max-width: 960px) { .search-box.compact { min-height: 50px; }
 .k-pad { padding: 14px; }
 .pub-head { font-size: clamp(40px, 7vw, 76px); font-weight: 400; letter-spacing: -.03em; line-height: 1; }
 .k-idea { font-family: var(--serif); font-size: 20px; min-height: 130px; line-height: 1.5; padding: 16px 18px; }
@@ -83,18 +71,4 @@
   .lib-mini th { font-weight: 400; color: var(--muted); text-align: left; }
 }
 
-/* a trade's marker for the unseen part of the test (VR1-064): a filled dot, and a ring for one that spans the split; the words are its hover text and
-   its screen-reader name, and the one legend line under the table */
-.unseen-mark { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--orange); vertical-align: middle; }
-.unseen-mark.split { background: transparent; box-shadow: inset 0 0 0 1.5px var(--orange); }
-/* The numbers beside What you'd keep: four across, so eight figures are two even rows, not 5 + 3 (VR1-061) */
-.k-numbers .k-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 700px) { .k-numbers .k-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-/* LIVE1A-036: on a phone the Next step buttons are one column of full-width, 44px buttons, each with its words on as many lines as it needs, not rows of 1, 1, 2, 1 of uneven widths */
-@media (max-width: 640px) {
-  .next-steps { flex-direction: column; align-items: stretch; }
-  .next-steps > .btn, .next-steps > .more-menu > .btn { width: 100%; justify-content: center; min-height: 44px; height: auto; text-align: center; }
-  .next-steps > .more-menu { display: flex; }
-}
 @media (max-width: 640px) { .back-link { display: inline-flex; align-items: center; min-height: 44px; } }   /* LIVE1A-036: the run's "Back to the notebook" was 38px tall */

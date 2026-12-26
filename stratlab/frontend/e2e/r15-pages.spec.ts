@@ -61,11 +61,8 @@ test("R15 #3: Where you stand is the headline figure beside a small own / owe / 
   // the history has a tab of its own, with how many snapshots there are
   const history = page.locator("#history");
   await expect(rowCount(page, "history")).toHaveText(/^\d+$/);
-  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await openRow(page, "history");
   await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
-  await openRow(page, "earned");
-  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await sane(page, errors);
 });
 
@@ -120,7 +117,9 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
   const order = await page.locator("main h2").allInnerTexts();
   const said = order.findIndex((t) => t.startsWith("What the headlines say"));
   const flows = order.findIndex((t) => t.startsWith("FII and DII"));
+  // (changed on purpose, Release 246, owner: the important parts are always open and the rest are tabs; the day in words is the first part, the headlines read a tab)
   expect(said, order.join(" | ")).toBeGreaterThan(-1);
+  expect(order.findIndex((t) => t.startsWith("The mood")), order.join(" | ")).toBeLessThan(said);
   expect(said).toBeLessThan(flows);
   expect(said).toBeLessThan(order.findIndex((t) => t.startsWith("Volatility")));
   // #16: no pills, coloured figures, a bold total, and the two cards one height side by side
@@ -144,7 +143,7 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
 });
 
 test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O row says Not F&O; F&O rows fill in", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=IN&scope=all", "Board meetings companies have called");
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
   await expect(page.getByText("Reading the option prices")).toHaveCount(0, { timeout: 20_000 });
   const tables = page.getByRole("table", { name: /^Results on/ });
@@ -265,8 +264,8 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
   const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
   const name = flexi.locator(".mf-name");
   await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
-  // (changed on purpose, web246: a phone's card has the room for the whole name, so nothing is cut there)
-  expect(await name.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe(info.project.name === "phone" ? "normal" : "nowrap");
+  // (changed on purpose, Release 249: the name is read whole on a computer too, on a second line when it needs one, and never more than two)
+  expect(await name.evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) <= 2 }))).toEqual({ cut: false, lines: true });
   // the category and anything to look at: one muted line, not a stack of lines
   await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
   await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);

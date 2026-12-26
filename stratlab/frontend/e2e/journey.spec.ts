@@ -76,7 +76,7 @@ test("a new user's first session, from the invite link to the plans", async ({ p
     data: { name: "My first idea", question: "Does the cross work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" } })).json();
   await page.goto(`/n/${nb.id}`);
   await page.getByRole("button", { name: /Run experiment v1/ }).click();
-  await expect(page.locator(".verdict-head")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 60_000 });
   await check(page, errors, phone);
   await page.goto(`/n/${nb.id}`);
   await page.getByRole("button", { name: "Paper trade" }).click();
@@ -86,8 +86,9 @@ test("a new user's first session, from the invite link to the plans", async ({ p
   await check(page, errors, phone);
 
   // 3. a company: its deals and insider trades, its corporate actions, then an alert on it
-  await page.goto("/research/IN/TCS?view=filings");
+  await page.goto("/research/IN/TCS?view=filings&files=deals");
   await expect(page.locator("#deals")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("cf-tabs").getByRole("tab", { name: "Corporate actions" }).click();      // (changed on purpose, web246: the view's parts are tabs)
   await expect(page.locator("#corporate-actions").getByText(/dividend/i).first()).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Set alert" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Alert on TCS" });

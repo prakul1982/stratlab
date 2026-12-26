@@ -30,7 +30,7 @@ export function HoldingBars({ quarters, keys }: { quarters: HoldingQuarter[]; ke
   );
 }
 
-export function ShareholdingCard({ region, symbol, id = "co-holding-history" }: { region: Region; symbol: string; id?: string }) {
+export function ShareholdingCard({ region, symbol }: { region: Region; symbol: string }) {
   const [v, setV] = useState<Shareholding | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -46,9 +46,9 @@ export function ShareholdingCard({ region, symbol, id = "co-holding-history" }: 
   }, [region, symbol, tries]);
 
   const head = <CardHead title="Shareholding history" info="Each group's share of all shares at the quarter's end, from the company's quarterly shareholding pattern, and the number of shareholders." />;
-  if (error) return <Card id={id}>{head}<ErrorState title="The shareholding couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
-  if (!v) return <Card id={id}>{head}<Skeleton label="Reading the shareholding" lines={3} /></Card>;
-  if (!v.available) return <Card id={id}>{head}<p className="k-small k-muted" data-testid="holding-note">{v.note}</p></Card>;
+  if (error) return <Card>{head}<ErrorState title="The shareholding couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
+  if (!v) return <Card>{head}<Skeleton label="Reading the shareholding" lines={3} /></Card>;
+  if (!v.available) return <Card>{head}<p className="k-small k-muted" data-testid="holding-note">{v.note}</p></Card>;
 
   const keys = v.keys ?? [];
   const rows = [...v.quarters].reverse();         // the newest quarter first
@@ -60,7 +60,7 @@ export function ShareholdingCard({ region, symbol, id = "co-holding-history" }: 
   ];
   const moves = v.quarters.length > 1 ? keys.map((k) => ({ k, d: changeOver(v.quarters, k) })).filter((x) => x.d != null) : [];
   return (
-    <Card id={id}>
+    <Card>
       {head}
       {v.chart && <HoldingBars quarters={v.quarters} keys={keys} />}
       {moves.length > 0 && (
@@ -69,7 +69,7 @@ export function ShareholdingCard({ region, symbol, id = "co-holding-history" }: 
       {/* LIVE11B: on a phone each quarter is a card of its groups' shares, not a 660px table scrolled sideways in a 322px card */}
       <DataTable label={`${symbol} shareholding by quarter`} rows={rows} rowKey={(q) => q.quarter} columns={columns} grid={!phone} stack={phone} />
       {v.move_note && <p className="k-note" data-testid="holding-move">{v.move_note}</p>}
-      {v.pledge_note && <CardNote><p>{v.pledge_note}</p></CardNote>}
+      {v.pledge_note && <CardNote summary="About pledged shares"><p>{v.pledge_note}</p></CardNote>}
       {v.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}
     </Card>
   );

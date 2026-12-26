@@ -8,7 +8,7 @@ const BAR = 46;
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
-async function open(page: Page, phone: boolean, url = THEME_URL, scheme: "light" | "dark" = "light", admin = false) {
+async function open(page: Page, phone: boolean, url = THEME_URL, scheme: "light" | "dark" = "light", admin = false, listed = true) {
   const n = phone ? 280 : 277, exp = Math.floor(Date.now() / 1000) + 86400;
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -24,7 +24,7 @@ async function open(page: Page, phone: boolean, url = THEME_URL, scheme: "light"
   const welcome = page.getByRole("dialog", { name: "What brings you here?" });
   if (await welcome.waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) { await welcome.getByRole("button", { name: /^All of it/ }).click(); await page.goto(url); }
   const bar = page.getByRole("navigation", { name: "On this page" });
-  await expect(bar).toBeVisible({ timeout: 90_000 });
+  if (listed) await expect(bar).toBeVisible({ timeout: 90_000 });
   return { errors, bar };
 }
 
@@ -54,7 +54,8 @@ test("a laptop: one line of groups that stays at the top, opens a menu, goes to 
   await page.evaluate((y) => window.scrollTo(0, y), y0 + 300);
   await expect(bar).toHaveAttribute("data-stuck", "true");
   expect((await box(bar)).y).toBe(0);
-  expect(Math.round((await box(page.locator("#te-cover"))).y + y0 + 300)).toBe(Math.round(before.y));
+  // (web246: against where the page really is scrolled, part pixels and all, so rounding can't make a difference of its own)
+  expect(Math.abs((await box(page.locator("#te-cover"))).y + await page.evaluate(() => window.scrollY) - before.y)).toBeLessThan(1);
   // a menu: open, choose, closed, there
   await menuBtn("Measures and valuation").click();
   await expect(menuBtn("Measures and valuation")).toHaveAttribute("aria-expanded", "true");
@@ -144,7 +145,8 @@ test("a phone: one line with the section's name, held under the header, that ope
   await page.setViewportSize({ width: 390, height: 844 });
   const { errors, bar } = await open(page, true);
   const now = bar.getByRole("button");
-  await expect(now).toHaveText(/On this page\s*At a glance/);
+  // (changed on purpose, web246: the companies part by part are the page's first section, over "At a glance")
+  await expect(now).toHaveText(/On this page\s*Part by part/);
   expect((await box(now)).height).toBeGreaterThanOrEqual(44);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await now.click();
@@ -172,19 +174,20 @@ test("a phone: one line with the section's name, held under the header, that ope
 });
 
 // (the tax report's bar, with a section moved, is in r15-frame.spec.ts)
-test("a company's page has the same bar, a link a section, and none in its other views", async ({ page }, info) => {
+test("a company's overview has tabs in the bar's place, and no list of sections beside them", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const { errors, bar } = await open(page, phone, "/research/IN/RELIANCE");
-  await expect(page.locator("#co-quarters h2").first()).toBeVisible({ timeout: 60_000 });
-  if (phone) { await bar.getByRole("button").click(); await page.getByRole("dialog", { name: "On this page" }).getByRole("link", { name: "Last quarters" }).click(); }
-  else {
-    await expect(bar.getByRole("button", { name: "More" })).toBeHidden();                       // 1440: they all fit
-    await bar.getByRole("link", { name: "Last quarters", exact: true }).click();
-  }
-  await under(page, bar, "co-quarters");
+  // (changed on purpose, web246: the overview's parts are tabs, one open at a time, so it has no list of sections; a link to one opens its tab)
+  const { errors, bar } = await open(page, phone, "/research/IN/RELIANCE", "light", false, false);
+  const tabs = page.getByTestId("co-tabs");
+  await expect(tabs.getByRole("tab")).toHaveCount(5, { timeout: 60_000 });
+  await expect(bar.filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator("#co-numbers")).toBeVisible();
+  await tabs.getByRole("tab").nth(3).click();
+  await expect(page.locator("#co-about h2").first()).toBeVisible();
+  await expect(page.locator("#co-numbers")).toBeHidden();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await page.getByRole("radio", { name: "Full analysis" }).click();
-  await expect(bar).toBeHidden();
+  await expect(tabs).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -206,7 +209,7 @@ for (const scheme of ["light", "dark"] as const) {
     test.setTimeout(180_000);
     const phone = info.project.name === "phone";
     await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-    for (const [what, url] of [["theme", THEME_URL], ["company", "/research/IN/RELIANCE"]] as const) {
+    for (const [what, url] of [["theme", THEME_URL]] as const) {
       const { bar } = await open(page, phone, url, scheme);
       await page.waitForTimeout(1500);
       await page.mouse.move(700, 600);

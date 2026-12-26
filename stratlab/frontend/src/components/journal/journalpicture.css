@@ -1,0 +1,8 @@
+/* the trade journal's picture (JournalPicture.tsx) */
+.jp > .viz-part { padding: 20px 24px 14px; }
+.jp-foot { margin: 0; } .jp-foot > span { white-space: normal; }
+.jp-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.jp-lists > .viz-part { align-content: start; padding: 18px 24px 16px; border-top: 0; --viz-name: minmax(84px, 38%); --viz-val: 84px; }
+.jp-lists > .viz-part + .viz-part { border-left: 1px solid var(--line); }
+@media (max-width: 860px) { .jp-lists { grid-template-columns: minmax(0, 1fr); } .jp-lists > .viz-part + .viz-part { border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) { .jp > .viz-part, .jp-lists > .viz-part { padding: 16px 16px 12px; } }

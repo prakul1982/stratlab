@@ -52,7 +52,8 @@ async function open(page: Page, path: string, ready: string | RegExp, o: Setup =
   return { errors, google };
 }
 
-const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE", "Runs refineries", { who, ...o });
+// (changed on purpose, web246: the AI read is a tab under the key numbers, and the address opens it)
+const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE?part=numbers&open=co-ai", "Runs refineries", { who, ...o });
 const noSideways = async (page: Page) => {
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);

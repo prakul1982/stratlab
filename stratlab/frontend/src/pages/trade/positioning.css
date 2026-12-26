@@ -8,12 +8,16 @@
 .pos-chart { min-width: 0; }
 .k-table tr[data-atm] td, .k-table tr[data-atm] th { background: var(--chip); }
 .sf-mwpl { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
-.sf-meter { width: 72px; height: 8px; flex: none; }
+.sf-meter { width: 44px; height: 8px; flex: none; }
+@media (min-width: 641px) and (max-width: 1380px) { .sf-meter { display: none; } }   /* a laptop: every column fits, the figure says it without its bar */
 .sf-meter .bg { fill: var(--line-2); }
 .sf-meter .fg { fill: var(--ink-2); }
-.sf-meter .ban { stroke: var(--down); stroke-width: 1.5; }
-.sf-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--chip); font-size: var(--t-note); font-weight: 600; }
-.sf-buildup { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.sf-mwpl[data-at="near"] .fg { fill: var(--series-2); } .sf-mwpl[data-at="ban"] .fg { fill: var(--down); }
+.sf-ban { color: var(--down); font-size: var(--t-note); font-weight: 600; }
+.sf-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--dash); } .sf-dot.up { background: var(--up); } .sf-dot.down { background: var(--down); } .sf-dot.s1 { background: var(--blue); } .sf-dot.s2 { background: var(--series-2); }
+.sf-dots .viz-scatter { height: 420px; } .sf-none { min-height: 200px; }
+.sf-foot { display: flex; flex-wrap: wrap; gap: 6px var(--s5); justify-content: space-between; } .sf-foot > .k-note { margin: 0; }
+.sf-buildup { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .sf-search { max-width: 220px; }
 
 /* VR1-072: on a phone each participant is a card of seven figures in two columns; the last (Puts short) took a row to itself beside nothing. It spans the

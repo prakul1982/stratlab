@@ -36,7 +36,7 @@
 .k-card.viz-card { padding: 0; gap: 0; }
 .viz-sides { display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
 .viz-sides.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.viz-part { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 20px 24px; }
+.viz-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; padding: 20px 24px; }
 .viz-sides > .viz-part + .viz-part { border-left: 1px solid var(--line); }
 .viz-card > * + .viz-part, .viz-card > * + .viz-sides { border-top: 1px solid var(--line); }
 .viz-key { display: inline-flex; align-items: center; gap: 6px; } .viz-key + .viz-key { margin-left: 12px; }
@@ -58,6 +58,8 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
   .viz-part { padding: 16px; }
 }
 @media (max-width: 640px) { .viz-lead { min-height: 4.5em; font-size: 16px; } .viz-find { min-height: 44px; flex: 1 1 100%; } .viz-find input { flex: 1; width: 100%; min-height: 44px; font-size: 16px; } }
+/* a line that is never longer than two on a phone holds two, so no hole stands under it */
+@media (max-width: 640px) { .viz-lead:is([data-testid="holder-count"], [data-testid="filings-count"], [data-testid="calls-count"], :has(> [data-testid="results-count"])) { min-height: 3em; } }
 @media (pointer: coarse) { .viz-find { min-height: 44px; } .viz-find input { min-height: 44px; } .viz-many-pop .k-check { min-height: 44px; } }
 
 /* a row of days: lines, bars up and down */

@@ -29,7 +29,9 @@ def test_the_calculator_the_deck_and_both_excel_sheets_carry_it():
     asks = {f.name for f in (ROOT / "company_engine/docs").rglob("*.py") if prints.search(f.read_text()) and "growth_means(" in f.read_text()}
     assert {"assumes.py", "workbook.py", "workbook_dcf.py"} <= asks
     card = (ROOT.parents[1] / "frontend/src/components/company/DcfCard.tsx").read_text()
-    assert card.count("opensAt(open.priced") == card.count('data-testid="dcf-growth-note"') == 3      # the basic, the full and the book value sums
+    assert card.count("opensAt(open.priced") == card.count('data-testid="dcf-growth-note"') == 2      # the cash sums and the book value one
+    cash = card.split("function Dcf(")[1].split("function Book(")[0]                 # (changed on purpose, web246: the basic and the full sum are one page)
+    assert "isFull ? " in cash and "dcf-growth-note" in cash and "opensAt(open.priced" in cash
 
 
 def test_a_non_lender_s_other_income_is_named_with_the_one_offs_in_it():

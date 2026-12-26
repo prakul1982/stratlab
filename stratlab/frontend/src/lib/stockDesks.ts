@@ -13,6 +13,7 @@ export type FutRow = {
   n: number | null; x: number | null; f: number | null; e: string | null; td: number | null; r: number | null; s: number | null;
   bp: number | null; ba: number | null; be: string | null; vol: number | null; lot: number | null; m: number | null; mwpl?: number | null;
   feq?: number | null; ban_next: boolean; ban_now: boolean; roll_window: boolean; streak: number | null; as_of?: string;
+  /** the open interest of the near, next and later months against the day before, % (web249) */ nc?: number | null; xc?: number | null; fc?: number | null; sector?: string | null;
 };
 export type FutTable = { status: DeskStatus; rows: FutRow[]; as_of: string | null; prev: string | null; labels: Record<Buildup, string>;
   about: Record<string, string>; note: string; source: string; ban_at: number; free_at: number; watch_at: number; roll_window: number;

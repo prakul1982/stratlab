@@ -6,23 +6,24 @@ import { fmtDate, money, pct } from "../lib/format";
 import { moneyCompact } from "../lib/chartFormat";
 import { USD_INR_FALLBACK } from "../lib/currency";
 import { backtestTimesNote, blankOptions, legWords, limitWords, mergeDraft, OPTIONS_DRAFT } from "../lib/options";
-import { CHECKS, checksLine, unseenAccount, verdictLines } from "../lib/tradeUi";
+import { askOf, averages, bands, built, daysHeld, ENDED, ENTER, HOLD, limits, lotChoices, moveOf, moveSays, OPT_PERIOD, OPT_SETTINGS, OPT_VIEW, shown, SHOWN, SLIP, steps, testedAs, type OptView, type Step } from "../lib/optTest";
+import { unseenAccount, upDown } from "../lib/tradeUi";
+import { TYPED, useViewState } from "../lib/viewState";
 import { HELP } from "../lib/help";
-import type { Notebook, OptBtAnswer, OptBtCycle, OptBtProgress, OptBtResult, OptBtTrade, OptionStrategy } from "../lib/types";
+import type { Notebook, OptBtAnswer, OptBtProgress, OptBtResult, OptBtTrade, OptionStrategy } from "../lib/types";
 import { XYChart } from "../components/Charts";
-import { Info } from "../components/ui";
-import { Badge, Card, CardHead, ChartFrame, DataTable, Field, FormActions, FormGrid, Notice, PageHeader, PlanNote, Seg, Select, Stat, StatRow, type Column } from "../components/kit";
+import { Badge, Card, DataTable, FactTable, Notice, PlanNote, type Column } from "../components/kit";
+import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, HowMade, Pick, PictureWait, shownColumns } from "../components/viz";
+import { MovePicture, OptPicture } from "../components/test/OptPicture";
 import { CheckCard } from "./ExperimentPage";
 import "./trade/trade.css";
 import "./trade/options.css";
 
 /* /options/backtest: the Options builder's structure, tested on the exchanges' end-of-day prices (Pro). Free and Basic see the
- * lock and one sample result. Facts about what the structure did, never advice. */
+ * lock and one sample result. Facts about what the structure did, never advice. The settings are the page's drop-downs; the result is
+ * the running profit with a bar for every expiry (web249, page 66). */
 
-const DAY = 864e5;
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((label, i) => ({ value: String(i), label }));
-
+const values = (xs: { value: string }[]) => xs.map((x) => x.value);
 const loadDraft = (): OptionStrategy => {
   try {
     const raw = localStorage.getItem(OPTIONS_DRAFT);
@@ -30,102 +31,105 @@ const loadDraft = (): OptionStrategy => {
   } catch { /* storage off */ }
   return blankOptions();
 };
+/** the last result of this visit with what was asked for it: back from the builder, it is still here */
+let last: { ask: string; result: OptBtResult } | null = null;
 
 /** The rupee figure with its dollar figure beside it (house rule). */
 function Rs({ v, signed = false }: { v: number; signed?: boolean }) {
   const rate = USD_INR_FALLBACK;   // a steady working rate: the figures are rupees of P&L, the dollars a guide
-  const own = money(v, "INR", 0);
-  const usd = rate ? ` (about ${money(v / rate, "USD", 0)})` : "";
-  const cls = !signed || v === 0 ? "" : v > 0 ? "up" : "down";
-  return <span className={cls}>{signed && v > 0 ? "+" : ""}{own}{usd}</span>;
+  return <span className={signed ? upDown(v) : ""}>{signed && v > 0 ? "+" : ""}{money(v, "INR", 0)}{rate ? ` (about ${money(v / rate, "USD", 0)})` : ""}</span>;
 }
-
-function Equity({ r }: { r: OptBtResult }) {
-  return (
-    <ChartFrame title="Profit and loss after costs, in rupees" info={HELP.equity} label="Account value" actions={<span className="k-note">{money(r.capital, "INR")} start</span>}>
-      <XYChart ariaLabel="Account value over the test, with the unseen part shaded" times={r.series.t} height={240}
-        format={(x) => money(x, "INR")} axisFormat={(x) => moneyCompact(x, "INR")} refs={[{ v: r.capital }]} split={r.series.split}
-        series={[{ id: "strategy", label: "Structure", values: r.series.equity, color: "var(--ink)", width: 2 }]} />
-    </ChartFrame>
-  );
-}
-
-function Cycles({ rows }: { rows: OptBtCycle[] }) {
-  const cols: Column<OptBtCycle>[] = [
-    { key: "expiry", header: "Expiry", rowHeader: true, sortValue: (c) => c.expiry, cell: (c) => fmtDate(c.expiry, { weekday: true }) },
-    { key: "trades", header: "Trades", numeric: true, sortValue: (c) => c.trades, cell: (c) => c.trades },
-    { key: "premium", header: "Net premium", numeric: true, sortValue: (c) => c.premium, cell: (c) => <Rs v={c.premium} /> },
-    { key: "gross", header: "Before costs", numeric: true, sortValue: (c) => c.gross, cell: (c) => <Rs v={c.gross} signed /> },
-    { key: "costs", header: "Costs", numeric: true, sortValue: (c) => c.costs, cell: (c) => <Rs v={c.costs} /> },
-    { key: "pnl", header: "After costs", numeric: true, sortValue: (c) => c.pnl, cell: (c) => <>{c.pnl > 0 ? "▲ " : c.pnl < 0 ? "▼ " : ""}<Rs v={c.pnl} signed />{c.open ? " (open)" : ""}</> },
-  ];
-  return <DataTable label="Each expiry cycle" columns={cols} rows={rows} rowKey={(c) => c.expiry} />;
-}
-
-function Trades({ rows }: { rows: OptBtTrade[] }) {
-  const cols: Column<OptBtTrade>[] = [
-    { key: "in", header: "Entered", rowHeader: true, sortValue: (t) => t.entry_t, cell: (t) => fmtDate(t.entry_t) },
-    { key: "out", header: "Exited", sortValue: (t) => t.exit_t ?? "9999", cell: (t) => (t.exit_t ? fmtDate(t.exit_t) : "open") },
-    { key: "held", header: "Days held", numeric: true, sortValue: (t) => t.held, cell: (t) => t.held },
-    { key: "why", header: "Ended by", wrap: true, sortValue: (t) => t.why, cell: (t) => t.why },
-    { key: "part", header: "Period", sortValue: (t) => t.part, cell: (t) => (t.part === "unseen" ? "unseen" : "built") },
-    { key: "pnl", header: "After costs", numeric: true, sortValue: (t) => t.pnl, cell: (t) => <>{t.pnl > 0 ? "▲ " : t.pnl < 0 ? "▼ " : ""}<Rs v={t.pnl} signed /></> },
-  ];
-  return <DataTable label="Every trade" columns={cols} rows={rows} rowKey={(t) => `${t.entry_t}-${t.expiry}`} />;
-}
+const rs = (v: number) => <span className={upDown(v)}>{v > 0 ? "+" : ""}{money(v, "INR", 0)}</span>;
+const moved = (v: number | null) => (v == null ? "–" : <span className={upDown(v)}>{pct(v, 1)}</span>);
 
 /** options/backtest.EOD_NOTE: true of every result, so it is on the page from the first frame (it came with the sample and pushed the page down, Release 236). */
 const EOD_NOTE = "End-of-day prices: entries and exits fill at the day's close. Not intraday.";
 
-/** The verdict, the four checks, the numbers and the tables of one result. */
-export function BtResult({ r }: { r: OptBtResult }) {
-  const v = r.verdict, st = r.stats;
-  const head = verdictLines(v.headline, v.verdict);
+const share = (p: OptBtProgress) => ({ width: `${p.total ? p.done / p.total * 100 : 0}%` });
+
+/** The structure as it is tested: its legs, its expiry, and what of the builder's settings the test uses. */
+function Structure({ s, hold }: { s: OptionStrategy; hold: number }) {
   return (
-    <div className="k-stack" data-testid="options-bt-result">
-      <section className="k-verdict-hero" aria-label="The verdict">
-        <div className="k-stack">
-          <div className="k-card-titlerow"><h2 className={`verdict-head ${v.verdict}`} data-testid="options-bt-verdict">{head.main}</h2><Info label="About the verdict: how it is decided">{HELP.verdict}</Info></div>
-          {head.checks && <p className="k-small k-muted">{head.checks}</p>}
-          <p className="k-lede">{v.summary}</p>
-        </div>
-        <Card label="Strength of evidence">
-          <CardHead level={3} title="Strength of evidence" info={HELP.strength} infoLabel="About the strength of evidence" />
-          <div className="dots" role="img" aria-label={checksLine(v.passed, v.total)}>
-            {Array.from({ length: CHECKS }, (_, k) => <span key={k} className={k < v.passed ? "on" : k >= v.total ? "skip" : ""} />)}
-          </div>
-          <span className="k-small">{checksLine(v.passed, v.total)}</span>
-        </Card>
-      </section>
-      <section className="k-checks" aria-label="The four checks">
-        {[0, 1].map((col) => (
-          <div key={col} className="k-checks-col">
-            {v.checks.map((c, i) => (i % 2 === col ? <div key={c.id} className="k-checks-slot" data-i={i}><CheckCard c={c} cur="INR" capital={r.capital} account={c.id === "unseen" ? unseenAccount(r) : null} /></div> : null))}
-          </div>
-        ))}
-      </section>
-      <Equity r={r} />
-      <StatRow label="The numbers">
-        <Stat label="After costs" value={<Rs v={st.net} signed />} note={`${pct(st.ret)} of the ${money(r.capital, "INR")} set`} tone={st.net > 0 ? "up" : st.net < 0 ? "down" : undefined} />
-        <Stat label="Trades" value={st.n} note={st.open ? `${st.open} still open` : `${st.win.toFixed(0)}% made money`} />
-        <Stat label="Average trade" value={<Rs v={st.avg} signed />} />
-        <Stat label="Worst fall" value={pct(-st.mdd)} note="from a peak in the curve" />
-        <Stat label="Costs paid" value={<Rs v={st.costs} />} />
-      </StatRow>
-      <Card label="Costs">
-        <CardHead level={3} title="Where the costs went" />
-        <ul className="k-list">{r.costs.map((c) => <li key={c.key}>{c.label}: <Rs v={c.amount} /></li>)}</ul>
-      </Card>
-      <Card label="By expiry cycle"><CardHead level={3} title="By expiry cycle" /><Cycles rows={r.cycles} /></Card>
-      <Card label="Every trade"><CardHead level={3} title="Every trade" /><Trades rows={r.trades} /></Card>
-      <Card label="Notes">
-        <CardHead level={3} title="What this does and doesn't cover" />
-        <ul className="k-list">
-          {r.notes.map((n) => <li key={n}>{n}</li>)}
-          <li>Data: {r.source}, {fmtDate(r.range.from)} to {fmtDate(r.range.to)} ({r.range.days} trading days{r.missing_days ? `, ${r.missing_days} without a file` : ""}).</li>
-        </ul>
-      </Card>
-    </div>
+    <div className="k-stack k-tight">
+      <p className="k-small">{s.underlying} {s.exchange === "BFO" ? "(BSE)" : "(NSE)"}, {s.expiry === "month" ? "the monthly expiry" : s.expiry === "next" ? "the next expiry" : "the nearest expiry"}:</p>
+      <ul className="obt-legs" data-testid="options-bt-legs">{s.legs.map((l, i) => <li key={i}><i data-side={l.side} aria-hidden="true" />{l.side === "sell" ? "Sell" : "Buy"} {l.lots ?? 1} × {legWords(l, s.offsetUnit)}</li>)}</ul>
+      <p className="k-note">On the combined premium: {limitWords(s.risk.stopType, s.risk.stop, "stop")} and {limitWords(s.risk.tgtType, s.risk.tgt, "target")}, checked at each day's close.</p>
+      <p className="k-note" data-testid="options-bt-times">{backtestTimesNote(s, hold)}</p>
+    </div>);
+}
+
+const EXTRA = ["trades", "gross", "costs"], TEXTRA = ["strike", "premium", "gross", "costs"];
+
+/** Everything under the picture of one result. */
+function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: Partial<OptView>) => void; structure?: { s: OptionStrategy; hold: number } }) {
+  const st = r.stats, all = useMemo(() => steps(r), [r]), rows = useMemo(() => shown(all, f.show).slice().reverse(), [all, f.show]), says = useMemo(() => moveSays(r.trades, r.underlying), [r]), avg = averages(r.trades);
+  const num = <T,>(key: string, header: string, val: (x: T) => number | null, cell: (x: T) => React.ReactNode): Column<T> => ({ key, header, numeric: true, csv: val, sortValue: val, cell });
+  const cols: Column<Step>[] = [
+    { key: "expiry", header: "Expiry", rowHeader: true, csv: (c) => c.id, sortValue: (c) => c.id, cell: (c) => fmtDate(c.id, { weekday: true }) },
+    num<Step>("trades", "Trades", (c) => c.trades.length, (c) => c.trades.length),
+    num<Step>("strike", "Strike", (c) => c.strike, (c) => (c.strike == null ? "–" : c.strike.toLocaleString("en-IN"))),
+    num<Step>("premium", "Net premium", (c) => c.premium, (c) => money(c.premium, "INR", 0)), num<Step>("back", "Paid back", (c) => c.back, (c) => money(c.back, "INR", 0)),
+    num<Step>("move", r.underlying, (c) => c.move, (c) => moved(c.move)),
+    { key: "ended", header: "Ended by", csv: (c) => (c.ended ? ENDED[c.ended] : ""), sortValue: (c) => c.ended ?? "", cell: (c) => (c.ended ? ENDED[c.ended] : "–") },
+    num<Step>("gross", "Before costs", (c) => c.gross, (c) => rs(c.gross)), num<Step>("costs", "Costs", (c) => c.costs, (c) => money(c.costs, "INR", 0)),
+    num<Step>("pnl", "After costs", (c) => c.pnl, (c) => <>{rs(c.pnl)}{c.open ? " (open)" : ""}</>),
+  ];
+  const tcols: Column<OptBtTrade>[] = [
+    { key: "in", header: "Entered", rowHeader: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => fmtDate(t.entry_t) },
+    { key: "out", header: "Exited", csv: (t) => t.exit_t ?? "open", sortValue: (t) => t.exit_t ?? "9999", cell: (t) => (t.exit_t ? fmtDate(t.exit_t) : "open") },
+    num<OptBtTrade>("held", "Days held", (t) => t.held, (t) => t.held),
+    { key: "why", header: "Ended by", wrap: true, csv: (t) => t.why, sortValue: (t) => t.why, cell: (t) => t.why },
+    { key: "part", header: "Period", csv: (t) => t.part, sortValue: (t) => t.part, cell: (t) => (t.part === "unseen" ? "unseen" : "built") },
+    num<OptBtTrade>("strike", "Strike", (t) => t.atm, (t) => (t.atm == null ? "–" : t.atm.toLocaleString("en-IN"))), num<OptBtTrade>("premium", "Net premium", (t) => t.premium, (t) => money(t.premium, "INR", 0)),
+    num<OptBtTrade>("move", r.underlying, moveOf, (t) => moved(moveOf(t))), num<OptBtTrade>("gross", "Before costs", (t) => t.gross, (t) => rs(t.gross)), num<OptBtTrade>("costs", "Costs", (t) => t.costs, (t) => money(t.costs, "INR", 0)),
+    num<OptBtTrade>("pnl", "After costs", (t) => t.pnl, (t) => <Rs v={t.pnl} signed />),
+  ];
+  const trades = r.trades.slice().reverse(), skipped = Object.entries(r.skips ?? {}), drawn = r.trades.filter((t) => moveOf(t) != null).length;
+  return (
+    <Behind page="options-test" rows={[
+      { id: "expiries", open: "main", name: rows.length === 1 ? "The expiry" : "Every expiry", count: rows.length, testId: "obt-expiries", what: "Each expiry's trades together, the newest first", csv: { name: `options-test-${r.underlying.toLowerCase()}`, label: "Expiries", columns: cols, rows }, body: () => (
+        <BehindPart label="By expiry cycle" tools={<><Pick label="Show" value={f.show} fallback="" onChange={(x) => set({ show: x })} options={SHOWN} testId="obt-show" /><ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} /></>}>
+          <DataTable label="Each expiry cycle" columns={shownColumns(cols, f.cols, EXTRA)} rows={rows} rowKey={(c) => c.id} empty="No expiry fits this choice." stack />
+        </BehindPart>) },
+      drawn > 2 && { id: "moves", open: "side", name: says?.title ?? `${r.underlying}'s move and the result`, testId: "obt-move-part", what: "Each trade by how far the underlying went while it was held", body: () => <BehindPart label="The move and the result"><MovePicture r={r} /></BehindPart> },
+      structure && { id: "structure", name: "The structure", testId: "obt-structure", what: "The legs, and what of the builder's settings the test uses", body: () => <BehindPart label="The structure tested"><Structure {...structure} /></BehindPart> },
+      { id: "trades", name: "Every trade", count: trades.length, what: "Each trade with its days, how it ended and its legs", csv: { name: `options-test-trades-${r.underlying.toLowerCase()}`, label: "Trades", columns: tcols, rows: trades }, body: () => (
+        <BehindPart label="Every trade" tools={<ColumnPick all={tcols} value={f.tcols} extra={TEXTRA} onChange={(x) => set({ tcols: x })} />}>
+          <DataTable label="Every trade" columns={shownColumns(tcols, f.tcols, TEXTRA)} rows={trades} rowKey={(t) => `${t.entry_t}-${t.expiry}`} stack
+            detail={trades.some((t) => t.legs?.length) ? { label: "Its legs", render: (t) => <ul className="k-list">{(t.legs ?? []).map((l, i) => <li key={i}>{l.side === "sell" ? "Sold" : "Bought"} {l.qty} × {l.strike.toLocaleString("en-IN")} {l.opt} at {money(l.entry, "INR", 2)}, {t.exit_t ? "closed" : "last"} at {l.exit == null ? "–" : money(l.exit, "INR", 2)}</li>)}</ul> } : undefined} />
+        </BehindPart>) },
+      { id: "figures", name: "Every figure", what: "The numbers of the test in full", body: () => (
+        <BehindPart label="The numbers" testId="obt-figures">
+          <FactTable label="The numbers" itemHead="Figure" figureHead="Value" numeric rows={[
+            { id: "net", k: "After costs", v: <><Rs v={st.net} signed />, {pct(st.ret)} of the {money(r.capital, "INR", 0)} set</> }, { id: "gross", k: "Before costs", v: <Rs v={st.gross} signed /> }, { id: "costs", k: "Costs paid", v: <Rs v={st.costs} /> },
+            { id: "n", k: "Closed trades", v: `${st.n}${st.open ? `, ${st.open} still open` : ""}` }, { id: "win", k: "Made money", v: st.n ? `${st.win.toFixed(0)}%` : "–" }, { id: "avg", k: "Average trade", v: <Rs v={st.avg} signed /> },
+            { id: "awin", k: "Average win", v: avg.win == null ? "–" : <Rs v={avg.win} signed /> }, { id: "aloss", k: "Average loss", v: avg.loss == null ? "–" : <Rs v={avg.loss} signed /> },
+            { id: "best", k: "Best trade", v: st.best == null ? "–" : <Rs v={st.best} signed /> }, { id: "worst", k: "Worst trade", v: st.worst == null ? "–" : <Rs v={st.worst} signed /> },
+            { id: "pf", k: "Won for each rupee lost", v: st.pf == null ? "–" : money(st.pf, "INR", 2) }, { id: "mdd", k: "Worst fall from a peak in the curve", v: pct(-st.mdd) }, { id: "held", k: "Days held, on average", v: st.avg_held == null ? "–" : st.avg_held.toFixed(1) },
+            { id: "days", k: "Trading days read", v: `${r.range.days.toLocaleString("en-IN")}${r.missing_days ? `, ${r.missing_days} without a file` : ""}` }, ...skipped.map(([k, n]) => ({ id: `s-${k}`, k: `Entries left out: ${k}`, v: String(n) }))]} />
+        </BehindPart>) },
+      { id: "costs", name: "Where the costs went", tab: "Costs", what: "Each charge over the whole test", body: () => (
+        <BehindPart label="Where the costs went"><FactTable label="Where the costs went" itemHead="Charge" figureHead="Amount" numeric rows={[...r.costs.map((c) => ({ id: c.key, k: c.label, v: <Rs v={c.amount} /> })), { id: "all", k: <b>All of them</b>, v: <b><Rs v={r.costs.reduce((a, c) => a + c.amount, 0)} /></b> }]} /></BehindPart>) },
+      { id: "account", name: "The account up close", what: "The account day by day, to zoom into", body: () => (
+        <BehindPart label="The account up close" info={<>{money(r.capital, "INR", 0)} start. {HELP.equity}</>}>
+          <XYChart ariaLabel="Account value over the test, with the unseen part shaded" times={r.series.t} height={260} format={(x) => money(x, "INR")} axisFormat={(x) => moneyCompact(x, "INR")} refs={[{ v: r.capital }]} split={r.series.split}
+            series={[{ id: "strategy", label: "Structure", values: r.series.equity, color: "var(--ink)", width: 2 }]} />
+        </BehindPart>) },
+      { id: "checks", name: "The checks in full", what: "Each check with its whole picture and how it is made", body: () => (
+        <BehindPart label="The checks in full" titled>
+          <section className="k-checks" aria-label="Each check in full">
+            {[0, 1].map((col) => (
+              <div key={col} className="k-checks-col">
+                {r.verdict.checks.map((c, i) => (i % 2 === col ? <div key={c.id} className="k-checks-slot" data-i={i}><CheckCard c={c} cur="INR" capital={r.capital} account={c.id === "unseen" ? unseenAccount(r) : null} /></div> : null))}
+              </div>))}
+          </section>
+        </BehindPart>) },
+      { id: "made", name: "What this does and doesn't cover", what: "How the prices, the charges and the lots are taken", body: () => (
+        <HowMade>{r.notes.map((n) => <p key={n} className="k-note">{n}</p>)}
+          <p className="k-note">Data: {r.source}, {fmtDate(r.range.from)} to {fmtDate(r.range.to)} ({r.range.days} trading days{r.missing_days ? `, ${r.missing_days} without a file` : ""}).</p>
+          <p className="k-note">Days before expiry and days held are trading days.</p>
+          <p className="k-note">{r.underlying}'s move is from its forward at the entry to the final settlement, or to its forward at an earlier exit.</p></HowMade>) },
+    ]} />
   );
 }
 
@@ -133,24 +137,10 @@ export function OptionsBacktest() {
   const { me, notebooks, fail } = useApp();
   const feats = me?.plan_info?.features;
   const allowed = feats ? !!feats.options_backtest : true;
-  const [s] = useState<OptionStrategy>(loadDraft);
-  const today = useMemo(() => new Date(), []);
-  const [start, setStart] = useState(iso(new Date(today.getTime() - 365 * DAY)));
-  const [end, setEnd] = useState(iso(new Date(today.getTime() - DAY)));
-  const [mode, setMode] = useState<"dte" | "weekday" | "signal">("dte");
-  const [dte, setDte] = useState("3");
-  const [weekday, setWeekday] = useState("3");
-  const [nb, setNb] = useState("");
-  const [hold, setHold] = useState("0");
-  const [slip, setSlip] = useState("0.5");
-  const [vixOn, setVixOn] = useState(false);
-  const [vmin, setVmin] = useState("0");
-  const [vmax, setVmax] = useState("20");
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<OptBtProgress | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
-  const [result, setResult] = useState<OptBtResult | null>(null);
-  const [sample, setSample] = useState<{ result: OptBtResult; note?: string } | null>(null);
+  const [s] = useState<OptionStrategy>(loadDraft), today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const { view: f, set, reset } = useViewState("options-test", OPT_VIEW, { period: [...values(OPT_PERIOD), TYPED], hold: [...values(HOLD), TYPED], slip: [...values(SLIP), TYPED], show: values(SHOWN) });
+  const [busy, setBusy] = useState(false), [progress, setProgress] = useState<OptBtProgress | null>(null), [said, setSaid] = useState<string | null>(null);
+  const [got, setGot] = useState(last), [sample, setSample] = useState<{ result: OptBtResult; note?: string } | null>(null);
   const timer = useRef<number | null>(null);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
   useEffect(() => {
@@ -158,96 +148,70 @@ export function OptionsBacktest() {
     api<{ result: OptBtResult; note?: string }>("/options/backtest/sample").then(setSample).catch(() => setSample(null));
   }, [allowed]);
 
-  const dailyBooks = (notebooks ?? []).filter((n) => !n.tf || n.tf === "1d");
-  const legs = s.legs.map((l) => `${l.side === "sell" ? "Sell" : "Buy"} ${l.lots ?? 1} × ${legWords(l, s.offsetUnit)}`);
-
+  const books = (notebooks ?? []).filter((n) => !n.tf || n.tf === "1d"), as = testedAs(s, f), hold = daysHeld(f.hold), ask = askOf(s, f, today, books), asked = JSON.stringify(ask);
+  const enter = [...ENTER, ...books.map((n) => ({ value: `nb:${n.id}`, label: n.name, group: "On a notebook's signal" }))];
   const run = async () => {
     setBusy(true); setSaid(null);
     try {
-      let rules = null;
-      if (mode === "signal") {
-        if (!nb) { setSaid("Pick a notebook whose rules decide the entry days."); setBusy(false); return; }
-        const book = await api<Notebook>(`/notebooks/${nb}`);
-        rules = book.strategy;
-      }
-      const body = {
-        strategy: { ...s, vix: vixOn ? { min: Number(vmin) || 0, max: Number(vmax) || 0 } : null },
-        entry: { mode, dte: Number(dte) || 3, weekday: Number(weekday), ...(mode === "signal" ? { rules, notebook: nb, name: dailyBooks.find((n) => n.id === nb)?.name ?? "" } : {}) },
-        exit: { hold: Number(hold) || 0 }, start, end, slip: Number(slip) || 0,
+      const rules = ask.entry.mode === "signal" ? (await api<Notebook>(`/notebooks/${ask.entry.notebook}`)).strategy : null;
+      const body = { ...ask, entry: { ...ask.entry, ...(rules ? { rules } : {}) } };
+      const go = async () => {
+        const a = await api<OptBtAnswer>("/options/backtest", { method: "POST", body });
+        if (a.status === "done") { last = { ask: asked, result: a.result }; setGot(last); setProgress(null); setBusy(false); return; }
+        setProgress(a.fetch); setSaid(a.status === "busy" ? a.message ?? null : null);
+        timer.current = window.setTimeout(() => { go().catch((e) => { setBusy(false); setProgress(null); fail(e); }); }, 3000);
       };
-      const ask = async () => {
-        const got = await api<OptBtAnswer>("/options/backtest", { method: "POST", body });
-        if (got.status === "done") { setResult(got.result); setProgress(null); setBusy(false); return; }
-        setProgress(got.fetch); setSaid(got.status === "busy" ? got.message ?? null : null);
-        timer.current = window.setTimeout(() => { ask().catch((e) => { setBusy(false); fail(e); }); }, 3000);
-      };
-      setResult(null);
-      await ask();
+      setGot(null);
+      await go();
     } catch (e) {
       setBusy(false); setProgress(null);
       if (e instanceof ApiError && e.status === 422) setSaid(e.message); else fail(e);
     }
   };
 
-  const left = progress ? Math.max(0, progress.total - progress.done) : 0;
+  const r = allowed ? got?.result ?? null : sample?.result ?? null, old = allowed && !!got && got.ask !== asked, left = progress ? Math.max(0, progress.total - progress.done) : 0;
+  const stop = built(s, "stop"), tgt = built(s, "tgt"), choices = { stop: limits(stop), tgt: limits(tgt), vix: bands(s), lots: lotChoices(s) };
+  const off = (k: (typeof OPT_SETTINGS)[number]) => () => set({ [k]: OPT_VIEW[k] }), day = { min: "2020-01-01", max: today }, on = (k: (typeof OPT_SETTINGS)[number]) => f[k] !== OPT_VIEW[k];
+  const chip = (k: (typeof OPT_SETTINGS)[number], label: string, options: { value: string; label: string }[], unit = "") => ({ label, value: on(k) ? f[k] : "", options, unit, onRemove: off(k) });
+  const chips = filterChips([chip("period", "Period", OPT_PERIOD), chip("enter", "Enter", enter, "days before expiry"), chip("stop", "Stop", choices.stop, "% of premium"), chip("hold", "Hold", HOLD, "days at most"), chip("vix", "India VIX", choices.vix), chip("tgt", "Target", choices.tgt, "% of premium"), chip("slip", "Slippage", SLIP, "% a leg"), chip("lots", "Lots", choices.lots)]);
+  const pick = (k: "stop" | "tgt" | "vix" | "lots", label: string, custom: React.ComponentProps<typeof Pick>["custom"]) => <Pick label={label} value={f[k]} fallback="" onChange={(x) => set({ [k]: x })} options={choices[k]} custom={custom} testId={`obt-${k}`} />;
+  const n = r ? new Set(r.trades.map((t) => t.expiry)).size : 0;
   return (
-    <div className="k-stack" data-testid="options-backtest" data-plan-notes="own">
-      <PageHeader title="Options backtest" lede="Your structure from the Options builder, tested on the exchange's end-of-day prices. Entries and exits fill at each day's close." />
-      <Notice label="End-of-day prices">{EOD_NOTE}</Notice>
+    <div className="k-page" data-testid="options-backtest" data-plan-notes="own">
+      <CalmHead eyebrow="Trade · Options backtest" label="Options backtest" title={allowed ? s.name.trim() || `${s.underlying} options` : "Options backtest"} info={EOD_NOTE} infoLabel="About the prices"
+        lede={<span data-testid="obt-line">{r ? `${n} expir${n === 1 ? "y" : "ies"} from ${fmtDate(r.range.from)} to ${fmtDate(r.range.to)}, after slippage and charges.` : "The builder's structure, tested on the exchange's end-of-day prices."}</span>}>
+        {allowed && <><Link className="viz-pick pop-btn" to="/options">Change the structure</Link>
+          <button type="button" className="viz-pick pop-btn" data-filled="" disabled={busy} onClick={() => { void run(); }} data-testid="options-bt-run">{busy ? "Working…" : r ? "Run again" : "Run the backtest"}</button></>}
+      </CalmHead>
       {!allowed && (
         <PlanNote><span data-testid="options-bt-lock"><b>Options backtests are on the Pro plan.</b> Below is one sample result on made-up prices, to show what a backtest gives.</span></PlanNote>
       )}
       {allowed && (
-        <Card label="The structure">
-          <CardHead title="The structure" level={2} />
-          <p className="k-small">{s.underlying} {s.exchange === "BFO" ? "(BSE)" : "(NSE)"}, {s.expiry === "month" ? "the monthly expiry" : s.expiry === "next" ? "the next expiry" : "the nearest expiry"}:</p>
-          <ul className="k-list" data-testid="options-bt-legs">{legs.map((l, i) => <li key={i}>{l}</li>)}</ul>
-          <p className="k-note">From the builder's "When it trades" card, on the combined premium: {limitWords(s.risk.stopType, s.risk.stop, "stop")} and {limitWords(s.risk.tgtType, s.risk.tgt, "target")}, checked at each day's close. <Link className="link" to="/options">Change the structure</Link></p>
-          <form onSubmit={(e) => { e.preventDefault(); void run(); }} className="k-stack">
-            <FormGrid>
-              <Field label="From" type="date" value={start} onChange={(e) => setStart(e.target.value)} max={end} />
-              <Field label="To" type="date" value={end} onChange={(e) => setEnd(e.target.value)} min={start} />
-              <Field label="Slippage per leg" unit="%" type="number" min={0} max={10} step={0.1} value={slip} onChange={(e) => setSlip(e.target.value)} />
-              <Field label="Most days held" optional hint="0: to expiry, or a target or stop" type="number" min={0} max={60} value={hold} onChange={(e) => setHold(e.target.value)} />
-            </FormGrid>
-            <Seg label="Enter" value={mode} onChange={(v) => setMode(v as typeof mode)}
-              options={[{ value: "dte", label: "N days before expiry", short: "Before expiry" }, { value: "weekday", label: "On a weekday", short: "Weekday" }, { value: "signal", label: "On a notebook's signal", short: "Signal" }]} />
-            {mode === "dte" && <FormGrid><Field label="Trading days before expiry" type="number" min={1} max={40} value={dte} onChange={(e) => setDte(e.target.value)} /></FormGrid>}
-            {mode === "weekday" && <FormGrid><Field label="Weekday"><Select value={weekday} onChange={setWeekday} options={WEEKDAYS} label="Weekday" /></Field></FormGrid>}
-            {mode === "signal" && (
-              <FormGrid>
-                <Field label="Notebook (daily candles)">
-                  <Select value={nb} onChange={setNb} label="Notebook" options={[{ value: "", label: "Pick a notebook" }, ...dailyBooks.map((n) => ({ value: n.id, label: n.name }))]} />
-                </Field>
-              </FormGrid>
-            )}
-            <label className="k-check"><input type="checkbox" checked={vixOn} onChange={(e) => setVixOn(e.target.checked)} /> Enter only while India VIX is inside a band</label>
-            {vixOn && (
-              <FormGrid>
-                <Field label="VIX at least" type="number" min={0} value={vmin} onChange={(e) => setVmin(e.target.value)} />
-                <Field label="VIX at most" type="number" min={0} value={vmax} onChange={(e) => setVmax(e.target.value)} />
-              </FormGrid>
-            )}
-            <Notice label="The builder's times"><span data-testid="options-bt-times">{backtestTimesNote(s, Number(hold) || 0)}</span></Notice>
-            <FormActions><button className="btn" type="submit" disabled={busy} data-testid="options-bt-run">{busy ? "Working…" : "Run the backtest"}</button></FormActions>
-          </form>
-          {progress && (
-            <Notice label="Reading the prices" role="status">
-              <span data-testid="options-bt-progress">Reading the exchange's files for {progress.name}: {progress.done} of {progress.total} days{left ? `, about ${Math.max(1, Math.round(progress.eta_s / 60))} min left` : ""}. They are kept, so the next backtest on these days starts at once.</span>
-            </Notice>
-          )}
-          {said && <Notice tone="warn" label="Backtest">{said}</Notice>}
-        </Card>
-      )}
-      {result && <BtResult r={result} />}
-      {!allowed && sample && (
-        <>
-          <Badge tone="plain">Sample</Badge>
-          {sample.note && <p className="k-note">{sample.note}</p>}
-          <BtResult r={sample.result} />
-        </>
-      )}
-      <p className="k-note">Past prices describe what a structure did, not what it will do. Margin isn't modelled: the figures are rupees of profit and loss.</p>
+        <FilterBar label="The test's settings" chips={chips} onReset={() => reset([...OPT_SETTINGS])} moreName="More settings" moreSet={["tgt", "slip", "lots"].filter((k) => on(k as "tgt")).length}
+          more={[{ name: "Exits, costs and size", children: <>{pick("tgt", "Target", { kind: "number", unit: "% of premium", min: 0 })}
+            <Pick label="Slippage" value={f.slip} fallback="0.5" onChange={(x) => set({ slip: x })} options={SLIP} custom={{ kind: "number", unit: "% a leg", min: 0, max: 10 }} testId="obt-slip" />{pick("lots", "Lots", { kind: "number", min: 1, max: 100, step: 1 })}</> }]}>
+          <Pick label="Period" value={f.period} fallback="365" onChange={(x) => set({ period: x })} options={OPT_PERIOD} custom={{ kind: "dates", ...day }} testId="obt-period" />
+          <Pick label="Enter" value={f.enter} fallback="dte:3" onChange={(x) => set({ enter: x })} options={enter} custom={{ kind: "number", unit: "days before expiry", min: 1, max: 40, step: 1 }} testId="obt-enter" />
+          {pick("stop", "Stop", { kind: "number", unit: "% of premium", min: 0 })}
+          <Pick label="Hold" value={f.hold} fallback="0" onChange={(x) => set({ hold: x })} options={HOLD} custom={{ kind: "number", unit: "days at most", min: 0, max: 60, step: 1 }} testId="obt-hold" />
+          {pick("vix", "India VIX", { kind: "range", min: 0, max: 100 })}
+        </FilterBar>)}
+      {said && <Notice tone="warn" label="Backtest">{said}</Notice>}
+      {old && <p className="k-note obt-old" role="status" data-testid="obt-old">These settings are newer than the result below. Press Run again to test them.</p>}
+      {!allowed && <div className="k-stack k-tight"><span><Badge tone="plain">Sample</Badge></span><p className="k-note">{sample?.note ?? "A worked example on made-up prices, to show what a result looks like. Not real market data."}</p></div>}
+      {r ? <>
+        <OptPicture r={r} view={f} set={set} foot={<><span>{EOD_NOTE}</span> <span>Past prices describe what a structure did, not what it will do. Margin isn't modelled: the figures are rupees of profit and loss.</span></>} />
+        <Parts r={r} f={f} set={set} structure={allowed ? { s: as, hold } : undefined} />
+      </> : !allowed ? <Card className="viz-card" label="The sample result"><div className="viz-part"><PictureWait high={640} label="Reading the sample" /></div></Card> : (
+        <Card className="viz-card" label="The structure" testId="obt-start">
+          <div className="viz-part obt-wait">
+            {progress ? <><h2>Reading the prices</h2><div className="obt-prog" aria-hidden="true"><i style={share(progress)} /></div>
+              <p className="k-note" role="status" data-testid="options-bt-progress">Reading the exchange's files for {progress.name}: {progress.done} of {progress.total} days{left ? `, about ${Math.max(1, Math.round(progress.eta_s / 60))} min left` : ""}. They are kept, so the next backtest on these days starts at once.</p></>
+              : busy ? <h2 role="status">Testing it…</h2> : <h2>Press Run the backtest to see what every expiry made</h2>}
+            <Structure s={as} hold={hold} />
+          </div>
+          <p className="k-note viz-part">{EOD_NOTE} Past prices describe what a structure did, not what it will do. Margin isn't modelled: the figures are rupees of profit and loss.</p>
+        </Card>)}
     </div>
   );
 }

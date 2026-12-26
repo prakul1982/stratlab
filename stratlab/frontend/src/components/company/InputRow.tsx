@@ -12,11 +12,13 @@ export function InputRow({ name, unit, value, min, max, step, onChange, free = f
     if (typed != null && Number.isFinite(v)) onChange(free ? v : Math.min(max, Math.max(min, v)));
     setTyped(null);
   };
+  // the box is as wide as its number: a company's sales of 976534 crore read "9765"
+  const wide = Math.max((typed ?? show(value)).length, show(value).length);
   return (
     <div className="cw-input">
       <span className="cw-input-k">{name}{hint && <span className="cw-input-hint">{hint}</span>}</span>
       <span className="cw-input-box">
-        <input className="k-input te-num" inputMode="decimal" aria-label={`${name}, ${unit}`} value={typed ?? show(value)} onChange={(e) => setTyped(e.target.value)}
+        <input className="k-input te-num" inputMode="decimal" aria-label={`${name}, ${unit}`} style={wide > 4 ? { width: `calc(${wide}ch + 36px)` } : undefined} value={typed ?? show(value)} onChange={(e) => setTyped(e.target.value)}
           onFocus={(e) => e.currentTarget.select()} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }} />
         <span aria-hidden="true">{unit}</span>
       </span>
