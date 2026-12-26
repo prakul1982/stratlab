@@ -105,6 +105,18 @@ def test_every_figure_the_deck_printed_is_still_printed(slug, kind, how):
     assert sorted({text for _r, text in was if flat(text) not in after} - ticks) == []
 
 
+def test_a_parts_page_keeps_the_measures_its_old_chart_drew():
+    """A US software part was drawn by net margin against ROE, neither of them a column of the new picture: both stay on the part's page."""
+    (old, old_pages), (new, new_pages) = made("us-software", "analysis", "old"), made("us-software", "analysis", "plain")
+    parts = blocks(new, "part_share")
+    drawn = [r for b in parts for r, _t in cells({"sections": [{"headline_spans": [], "blocks": [b]}]}) if r.endswith((":roe", ":net_margin"))]
+    assert parts and drawn
+    before, after = printed(old_pages), printed(new_pages)
+    was = {(r, text) for r, text in cells(old) if flat(text) in before and r.endswith((":roe", ":net_margin"))}
+    assert was and sorted(was - cells(new)) == []
+    assert sorted({text for _r, text in was if flat(text) not in after}) == []
+
+
 @pytest.mark.parametrize("slug", THEMES)
 def test_every_sentence_of_the_old_pages_is_kept_or_said_again(slug):
     """The companies' own lines, the notes on who is counted and the dated risks: whole texts, not figures."""

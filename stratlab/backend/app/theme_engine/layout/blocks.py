@@ -459,6 +459,7 @@ def to_layout_block(block) -> LayoutBlock:
     meta = dict(field(block, "meta", {}))
     common = {"id": block.id or k, "priority": _priority(block.priority), "span": _span(block.span), "title": field(block, "title", ""),
               "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True)), "own_page": bool(meta.get("own_page")),
+              "kicker": str(meta.get("kicker") or ""),
               "headline": "".join(str(x.get("text") or "") for x in meta.get("headline_spans") or [] if isinstance(x, dict))}
     if k in TABLES:
         return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5),

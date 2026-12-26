@@ -59,6 +59,7 @@ class LayoutBlock:
     up: int = 2                            # how many parts side by side (two, or three narrower ones)
     own_page: bool = False                 # deck241: a table that opens the page behind its section's picture when it does not fit under it
     headline: str = ""                     # a block that may open a page of its own carries that page's action title (design round 1)
+    kicker: str = ""                       # deck241: the small line over the title of the page it opens, where the section's own name is too narrow
     vkind: str = ""                        # a visual's kind (share_bars, scatter, ...), for the design gate (gates/design D3)
     spark: bool = False                    # ui197 round 2: tiles that draw a line under their figures (they may grow more: breathe)
 
@@ -174,6 +175,7 @@ class _Paginator:
     def place_row(self, page: PagePlan, row, hs, tables=None, parts=None, short=None):
         if page.kind == "continuation" and not page.placements and row[0].headline and not (parts and parts[0]):
             page.kind, page.headline = "section", row[0].headline       # a page of its own with its own finding, not a continuation
+            page.title = row[0].kicker or page.title
         y = page.bottom() + (ROW_GAP if page.placements else 0.0)
         for k, (blk, (c0, n), h) in enumerate(zip(row, _widths(row), hs)):
             c = columns(c0, n)
@@ -772,8 +774,13 @@ class _Paginator:
     def lift(self, page: PagePlan):
         """deck241: a large picture a little shorter where its page is full to the foot's rule, so nothing stands on it."""
         less = AIR - (CONTENT.bottom - page.bottom())
-        if less > 0.01:
-            self.lower(page, less)
+        if less <= 0.01 or self.lower(page, less) or not any(self.blocks[p.block].vkind in PICTURES for p in page.placements):
+            return
+        up = min(ROW_GAP - TIGHT_GAP, less / max(1, len(page.rows) - 1))          # it is as short as it draws: the rows stand a little closer
+        for i, ids in enumerate(page.rows[1:], 1):
+            for pl in page.placements:
+                if pl.block in ids:
+                    pl.box = Box(pl.box.x, pl.box.y - i * up, pl.box.w, pl.box.h)
 
     def breathe(self, page: PagePlan, appendix: bool = False):
         """ui197 round 2 ("the space is not properly used and filled"): a body page with room left under its blocks sets its tables

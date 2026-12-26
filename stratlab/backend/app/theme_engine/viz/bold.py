@@ -983,7 +983,7 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     # the city
     lab = ms.lh(SMALL)
     base = fig_top - 0.12 - 2 * lab - 0.06
-    sky = base - y - 0.5                              # the tallest building leaves room for its name and value over it
+    sky = base - y - 0.62                             # the tallest building leaves room for its name and value over it
     left, right = 40 * U, tk.PAGE_W - 40 * U
     if sky < 1.0:
         return None
@@ -1005,7 +1005,7 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
     x = left
     windows = 0
     fifth = sorted((i["v"] for s in streets for i in s["items"]), reverse=True)[:5][-1]
-    tall: list[tuple[dict, float, float]] = []         # each street's largest: its middle and its top
+    tall: list[tuple[dict, float, float]] = []         # each street's largest and the five largest of all: the middle and the top
     for st in order:
         its = sorted(st["items"], key=lambda i: -i["v"])
         row: list[dict] = []
@@ -1029,7 +1029,7 @@ def skyline(spec: dict, facts: dict) -> Scene | None:
                         if (a * 13 + b * 7 + seed) % 5 < 2 and windows < WINDOWS_MAX:
                             sc.rect(x + ox + a * stp, base - bh + 8 * U + b * stp * 1.25, cw, cw * 1.3, PIC["window"], role="window")
                             windows += 1
-            if it is its[0] and (big or it["v"] >= fifth):
+            if big and it["v"] >= fifth or it is its[0] and (big or it["v"] >= fifth):
                 tall.append((it, x + bw / 2, base - bh))
             x += bw + (gc if i < len(row) - 1 else 0)
         st["x1"] = x

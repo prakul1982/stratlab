@@ -135,9 +135,10 @@ def place_findings(ctx: Ctx, sections: list) -> list:
 
 
 # ---------- the tables right behind the pictures ----------
-def _behind(b, head: list[dict]):
+def _behind(b, head: list[dict], kicker: str = ""):
     """A table to stand on the page right behind its section's picture, titled `head` (tables_behind says whether it can)."""
-    return b.model_copy(update={"priority": 2, "meta": {**{k: v for k, v in b.meta.items() if k != "appendix"}, "behind": True, "headline_spans": head}})
+    more = {"kicker": kicker} if kicker else {}
+    return b.model_copy(update={"priority": 2, "meta": {**{k: v for k, v in b.meta.items() if k != "appendix"}, "behind": True, "headline_spans": head, **more}})
 
 
 def _own(b):
@@ -303,7 +304,7 @@ def year(ctx: Ctx) -> DocSection | None:
 # ---------- 30: one part ----------
 def part(ctx: Ctx, x) -> DocSection | None:
     """A part's page: how much of its sales its largest company makes, and its companies' figures beside it."""
-    from .chain import LARGEST, does_line
+    from .chain import LARGEST, TOP_N, _scatter, does_line
     m = ctx.model
     lid = x.def_.id
     if not on(ctx, "analysis") or not usable(ctx, f"layer:{lid}:revenue:sum"):
@@ -343,15 +344,30 @@ def part(ctx: Ctx, x) -> DocSection | None:
             "unit of assets.") + " Market value is at the latest close."
     if len(ordered) > SHARE_MUST:
         foot += " Every company of the part is in the table at the back."
+    # the two measures the old page set against one another, when they are not among the columns (a US part's net margin and ROE): two columns
+    # more where the page has the width, else a line of words under the picture
+    pair = (_scatter(ctx, lid, ordered[:TOP_N], lender) or {}).get("keys") or ()
+    extra = [k for k in pair if k not in keys]
+    wide = {"cols": [*cols[:-1], *[{"id": k, "label": label(k)} for k in extra], cols[-1]],
+            "rows": [{**r, "cells": {**r["cells"], **{k: S.ref_cell(m, f"co:{r['key']}:{k}") for k in extra}}} for r in rows]}
     b = S.visual("part_share", f"part:{lid}", "Its largest company, and the others",
-                 {"rows": rows, "cols": cols, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender),
+                 {**wide, "whole": S.ref_cell(m, f"layer:{lid}:revenue:sum"), "others": ring, "lead": lead, "foot": foot, "noun": noun(lender),
                   "must": min(SHARE_MUST, len(rows))},
                  "The blue circle is the largest company's sales, the light ring the rest of the part's; a row a company beside it.", min_h=3.8)
+    beside: list[dict] = []
     if not fits(b):
-        return None
+        b = b.model_copy(update={"meta": {**b.meta, "cols": cols, "rows": rows}})
+        if not extra or not fits(b):
+            return None
+        beside = [t(f"{label(extra[0])}{' and ' + label(extra[1]) if len(extra) > 1 else ''}, company by company: ")]
+        for i, s in enumerate(ordered[:TOP_N]):
+            beside += [t("; " if i else ""), S.name_cell(m, s), t(" ")]
+            for j, k in enumerate(extra):
+                beside += ([t(" and ")] if j else []) + [S.ref_cell(m, f"co:{s}:{k}")]
+        beside.append(t(". "))
     blocks = [b]
     what = [w for w in (LT.what(m, lid), LT.scope(m, lid), LT.role_line(m, lid)) if w]
-    spans = [t(" ".join(what))] if what else []
+    spans = beside + ([t(" ".join(what))] if what else [])
     if x.adjacent:
         spans.append(t((" " if spans else "") + "Listed with it but not counted: "))
         for i, s_ in enumerate(by_revenue(ctx, x.adjacent)[:LARGEST]):
@@ -453,7 +469,7 @@ def years_behind(ctx: Ctx, sections: list) -> list:
         names = [S.name_cell(ctx.model, s) for s in syms]
         head = (commas(names[:-1]) + [t(" and ")] if len(names) > 1 else []) + names[-1:] + [t(": the filed years behind the pictures" if len(names) > 1
                                                                                               else ": the filed years behind the picture")]
-        t_ = _behind(t_.model_copy(update={"id": f"company_years:{k}" if k else "company_years"}), head)
+        t_ = _behind(t_.model_copy(update={"id": f"company_years:{k}" if k else "company_years"}), head, "The largest companies, filed years")
         at = drawn[e - 1]
         out[at] = out[at].model_copy(update={"blocks": [*out[at].blocks, t_]})
     return out

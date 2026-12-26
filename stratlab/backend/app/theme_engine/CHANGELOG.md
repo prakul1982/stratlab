@@ -9,10 +9,13 @@ and what its artifacts now hold differently. A test checks that every current ve
   where the market value sits, what each part sells, each part's largest company beside its companies' figures, the profit pool, the past year of
   every company and a company's price over its profit (both only from prices the server already keeps, theme_engine/market.py), the guide's note of
   100 and its dial of the year. The figures they add are ids of their own (docs/derived.py, "pic:" and "mkt:"). Every figure the pages printed before is still
-  printed, beside the picture or in the tables at the back; a picture whose figures are missing leaves the page as it was. The web's document is
-  unchanged.
+  printed, beside the picture, in a table on the page right behind it (pictures.tables_behind: the parts' earnings, the largest companies' closes,
+  the filed years) or, where a table does not fill a page or is longer than one, in the full lists at the back; a part's page also carries the
+  measures its old chart set against one another. The page of size and valuation has a title of its own where the map already says how much the
+  three largest hold. A picture whose figures are missing leaves the page as it was. The web's document is unchanged.
 - 2026-12-25: layout 16. Eight new visuals (viz/bold.py) with their shades in tokens.json's "picture", and a cover per kind of deck (files.COVERS): a
-  city with a building a company for the analysis and the guide.
+  city with a building a company for the analysis and the guide. A table may open the page behind its section's picture (LayoutBlock.own_page), with
+  its own small line over the title.
 
 ## rel236 (the customer review of 25 Dec)
 
