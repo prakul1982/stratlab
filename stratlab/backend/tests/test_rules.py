@@ -133,7 +133,9 @@ def test_review_is_due_after_90_days_or_a_known_change_day():
 
 def test_next_known_day_and_the_sec_fiscal_year():
     assert rules.next_known("trading_costs", date(2026, 9, 30))["date"] == "2026-10-01"
-    assert rules.next_known("trading_costs", date(2026, 10, 1))["date"] == "2027-01-01"
+    # (Release 242: FINRA's 1 January is dealt with already for the years its own schedule names, so the next day to know is the Budget's)
+    assert rules.next_known("trading_costs", date(2026, 10, 1))["date"] == "2027-04-01"
+    assert rules.next_known("trading_costs", date(2031, 10, 1))["date"] == "2032-01-01"
     assert [d["date"] for d in rules.known_since("interest_rates", date(2026, 3, 31), date(2026, 10, 1))] == \
         ["2026-04-01", "2026-07-01", "2026-10-01"]
 

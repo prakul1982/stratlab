@@ -235,9 +235,9 @@ def known_since(area: str, since: date, today: date) -> list[dict]:
 
 
 def next_known(area: str, today: date) -> dict | None:
-    """The next known change day for an area after today."""
+    """The next known change day for an area after today, one the values here already deal with left out (settled)."""
     days = sorted((date(y, m, d), what) for y in (today.year, today.year + 1) for m, d, a, what in KNOWN_DAYS
-                  if a == area and date(y, m, d) > today)
+                  if a == area and date(y, m, d) > today and not settled(area, date(y, m, d).isoformat(), what))
     return {"date": days[0][0].isoformat(), "what": days[0][1]} if days else None
 
 

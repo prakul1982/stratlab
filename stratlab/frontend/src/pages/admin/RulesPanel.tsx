@@ -18,7 +18,8 @@ type Rules = { rules: Rule[]; areas: Area[]; stale_days: number; watch: { source
   check: { state: "pass" | "warn"; detail: string } };
 
 /** Every hard-coded rate and rule, when each area was last checked against its official source, and what the daily
- * watch of those sources found. Nothing changes by itself: a change is made in the code and marked seen here. */
+ * watch of those sources found. A changed rate waits here for "Use this" (Go back undoes it); only a quarter with every rate unchanged moves on
+ * by itself, and a rule with no button is changed in the code and marked seen here. */
 export function RulesPanel() {
   const { fail, notify } = useApp();
   const [r, setR] = useState<Rules | null>(null);
