@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
+import { useApp } from "../lib/app";
 import { eyebrowOf } from "../lib/eyebrow";
 import { CRORE, fmtDate, inrCompact, pct, price } from "../lib/format";
 import { PERIOD_LABEL, PERIODS, type Tile } from "../lib/heatmap";
 import { customLabel } from "../components/viz/chips";
 import { filterGroups, GROUP_CAPS, GROUP_COUNTS, GROUP_FILTERS, GROUP_MOVES, GROUP_PERIODS, GROUP_SIZES, groupFull, groupPeriod, groupPeriods, GROUPS_VIEW, inWords, mostOf, moveOver, spanOf, SURE, type Change, type GroupRow } from "../lib/groupsView";
 import { OWN, periodCustom } from "../lib/periods";
+import { PLAN_NAME } from "../lib/planCore";
+import { planOf } from "../lib/plans";
 import { TYPED, useViewState } from "../lib/viewState";
 import { TreemapLegend } from "../components/chart/Treemap";
 import { Behind, BehindPart, BlockMap, CalmHead, ColumnPick, FigureStrip, FilterBar, FindBox, holdsOf, HowMade, Pick, PictureWait, shownColumns, ViewControls, filterChips, type Block } from "../components/viz";
@@ -75,6 +78,8 @@ export function BusinessGroupsPage() {
   const { view: f, set, reset } = useViewState("groups", GROUPS_VIEW, { p: GROUP_PERIODS, cap: [...GROUP_CAPS.map((o) => o.value), TYPED], n: [...GROUP_COUNTS.map((o) => o.value), TYPED], mv: [...GROUP_MOVES.map((o) => o.value), TYPED],
     conf: SURE.map((o) => o.value), size: GROUP_SIZES.map((o) => o.value) }, ["q"]);
   const { v, span, own, wait, why, error, again } = useGroups<GroupsView>("/invest/groups", f.p);
+  // the plan's note stands from the first frame: arriving with the groups, it pushed the filters and the map down (Free, Release 245)
+  const { me } = useApp(), locked = me?.plan_info?.features?.group_figures === false;
   const phone = usePhone(), p = drawn(f.p, v), name = nameOf(p, span), over = { place: OWN, full: groupFull(p, span) };
   const every = useMemo(() => { const m = new Map(own?.groups.map((g) => [g.slug, g.change.own ?? null])); return (v?.groups ?? []).map((g) => ({ ...g, change: { ...g.change, own: m.get(g.slug) ?? null } })); }, [v, own]);
   const rows = useMemo(() => (wait ? filterGroups(every, { ...f, mv: "" }, p) : filterGroups(every, f, p)), [every, f, p, wait]);
@@ -103,7 +108,9 @@ export function BusinessGroupsPage() {
   const clear = () => reset([...GROUP_FILTERS]), narrowed = rows.length < every.length;
   const big = mostOf(rows, (g) => g.cap), many = mostOf(rows, (g) => g.companies), best = mostOf(rows, (g) => moveOver(g.change, p)), worst = mostOf(rows, (g) => { const m = moveOver(g.change, p); return m == null ? null : -m; });
   const end = (g: GroupRow | null, way: 1 | -1) => { const m = g && moveOver(g.change, p); return m && m * way > 0 ? { value: pct(m, 1), tone: toneOf(m), note: brief(g.name) } : { value: "None", note: `${way > 0 ? "rose" : "fell"} over ${name}` }; };
-  const priced = blocks.filter((b) => b.value != null), up = priced.filter((b) => b.value! > 0).length, listed = rows.reduce((n, g) => n + g.companies, 0), title = !big ? "India's business groups" : `${big.name} is the largest of ${narrowed ? `these ${rows.length}` : `India's ${rows.length}`} business groups`;
+  const priced = blocks.filter((b) => b.value != null), up = priced.filter((b) => b.value! > 0).length, listed = rows.reduce((n, g) => n + g.companies, 0), which = narrowed ? `these ${rows.length}` : `India's ${rows.length}`;
+  // the title and the day beside it are one line on a computer, so nothing under them moves when they come: a group named by its companies is told by its worth
+  const title = !big ? "India's business groups" : big.name.length > 18 ? `${narrowed ? `The largest of these ${rows.length}` : "India's largest group"} is worth ${cr(big.cap)}` : `${big.name} is the largest of ${which} groups`;
   return (
     <div className="k-page hm-page">
       <CalmHead eyebrow={eyebrowOf("/invest/groups")} title={rows.length > 1 ? title : "Business groups"} label="Business groups" asOf={v?.as_of ?? null} asOfPending={!v && !error}
@@ -111,7 +118,7 @@ export function BusinessGroupsPage() {
       {error ? <ErrorState title="The groups couldn't be read" action={{ label: "Try again", onClick: again }}>{error.text}</ErrorState>
         : v && !v.groups.length ? <Card><EmptyState title="No groups yet">The groups are made out of the companies' shareholding filings, which are still being read. Come back after the next read.</EmptyState></Card>
         : (<>
-          {v && !v.full && <div data-testid="groups-locked"><PlanNote>Each group's companies, market value and the day's change are on every plan. Every longer period, each company's promoter holding and the members' own map are on the {v.plan_needed} plan.</PlanNote></div>}
+          {(v ? !v.full : locked) && <div data-testid="groups-locked"><PlanNote>Each group's companies, market value and the day's change are on every plan. Every longer period, each company's promoter holding and the members' own map are on the {v?.plan_needed ?? PLAN_NAME[planOf("group_figures")]} plan.</PlanNote></div>}
           <FilterBar onReset={clear} chips={chips} moreSet={[f.sec, f.conf].filter(Boolean).length} more={[
             { name: "The group", children: <><Pick label="Sector" value={f.sec} fallback="" onChange={(x) => set({ sec: x })} options={secs} /><Pick label="Confidence" value={f.conf} fallback="" onChange={(x) => set({ conf: x })} options={SURE} /></> }]}>
             <FindBox label="Group or company" value={f.q} onChange={(q) => set({ q })} />

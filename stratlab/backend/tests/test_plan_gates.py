@@ -303,7 +303,7 @@ def test_etf_gap_alerts_are_basic(paid, monkeypatch):
     monkeypatch.setattr(etf_nav, "load_live", lambda: {"read": None, "as_of": None, "rows": rows})
     monkeypatch.setattr(etf_nav, "navs", lambda: {"schemes": {}, "isin": {}})
     monkeypatch.setattr(etf_nav, "_days", lambda: {})
-    monkeypatch.setattr(etf_nav, "table", lambda: {"rows": [], "count": len(rows)})
+    monkeypatch.setattr(etf_nav, "table", lambda *_a: {"rows": [], "count": len(rows)})   # (the route passes the days of its range since Release 245)
     monkeypatch.setattr(main, "alert_quotes", lambda r, s: {x: {"price": 105.2} for x in s})
     monkeypatch.setattr(main.stock_alerts, "create", lambda uid, body, limit, q: {**body, "id": "abc123", "status": "active"})
     monkeypatch.setattr(main, "alerts_page", lambda profile: {})

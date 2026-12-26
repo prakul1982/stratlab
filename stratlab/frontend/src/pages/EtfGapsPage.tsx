@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { asOf, dayIn, fmtDate, pct, price, dateOnceIn } from "../lib/format";
+import { useApp } from "../lib/app";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useMarketRefresh } from "../lib/marketLive";
 import { dayCount, etfGapApi, FUND_NAME, gapAtLastTrade, gapShort, loadEtfGaps, type EtfGap, type EtfGaps, type GapSummary } from "../lib/etfGaps";
@@ -32,6 +33,7 @@ function lastTradeDay(r: EtfGap): string {
 }
 
 export function EtfGapsPage() {
+  const { me } = useApp();
   const [params, setParams] = useSearchParams(), phone = usePhone();
   const { view: f, set, reset } = useViewState("etf", ETF_VIEW, { kind: ["", ...KINDS.map((k) => k.id)], gap: [...GAPS.map((o) => o.value), TYPED], trade: TRADES.map((o) => o.value), px: [...PRICES.map((o) => o.value), TYPED],
     by: WHICH.map((o) => o.value), days: [...DAYS.map((o) => o.value), TYPED], sort: SORTS.map((o) => o.value) }, ["etf", "q"]);
@@ -122,7 +124,7 @@ export function EtfGapsPage() {
         ...(r.days ? [`${gapShort(r.days.low)} to ${gapShort(r.days.high)} over ${dayCount(r.days)}`] : []), ...(r.underlying ? [`Follows ${r.underlying}`] : [])] }];
   }), [rows, f.by, here, span]); // eslint-disable-line react-hooks/exhaustive-deps
   const lanes = KINDS.filter((k) => items.some((x) => x.row === k.id)).map((k) => { const n = items.filter((x) => x.row === k.id).length; return { id: k.id, name: k.name, note: `${n} fund${n === 1 ? "" : "s"}`, height: n > 120 ? (phone ? 190 : 124) : n > 30 ? 80 : 54 }; });
-  const kinds = [{ value: "", label: `All ${data?.rows.length ?? ""}`.trim() }, ...KINDS.filter((k) => counts[k.id]).map((k) => ({ value: k.id as string, label: `${k.name} ${counts[k.id]}` }))];
+  const kinds = [{ value: "", label: phone ? "All" : `All ${data?.rows.length ?? ""}`.trim() }, ...KINDS.filter((k) => counts[k.id]).map((k) => ({ value: k.id as string, label: `${k.name} ${counts[k.id]}` }))];
   const off = (k: (typeof ETF_FILTERS)[number]) => () => set({ [k]: "" }), clear = () => reset([...ETF_FILTERS]);
   const chips = filterChips([{ label: "Its own view", value: pick, onRemove: off("etf") }, { label: "Find", value: f.q, onRemove: off("q") }, { label: "Kind", value: f.kind, options: KINDS.map((k) => ({ value: k.id, label: k.name })), onRemove: off("kind") }, { label: "Gap", value: f.gap, options: GAPS, unit: "%", onRemove: off("gap") },
     { label: "Last trade", value: f.trade, options: TRADES, onRemove: off("trade") }, { label: "Unit price", value: f.px, options: PRICES, unit: "₹", onRemove: off("px") }]);
@@ -133,7 +135,7 @@ export function EtfGapsPage() {
     <div className="k-page etf-gaps">
       <CalmHead eyebrow={eyebrowOf("/invest/etf-gaps")} title={data ? etfHeadline(gaps) : "ETF price against NAV"} label="ETF price against NAV" asOf={dateOnceIn(data ?? error, data?.as_of)} asOfLabel="Prices as of"
         info={<>How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below. Through the day the gap is the last close's, as the new NAV comes out each evening. Each row shows two prices: the last trade, and the official close the gap uses, which the exchange works out from the session's final trades.{!hasInav && data ? " An indicative NAV (the fund house's estimate through the day) isn't shown: the exchange's list doesn't carry one." : ""}{data?.nav_as_of ? ` NAVs of ${asOf(data.nav_as_of)}.` : ""}</>} infoLabel="What the numbers are">
-        {data && data.rows.length > 0 && (data.alerts ? <AlertButton region="IN" choices={rows.map((r) => ({ region: "IN" as const, symbol: r.symbol }))} label="Alert me" condition="etfgap_either" /> : <Link className="btn quiet sm" to="/plans">Alerts: Basic plan</Link>)}
+        {(!data ? !error : data.rows.length > 0) && ((data ? data.alerts : me?.plan_info?.features?.etf_gaps !== false) ? <AlertButton region="IN" choices={rows.map((r) => ({ region: "IN" as const, symbol: r.symbol }))} label="Alert me" condition="etfgap_either" /> : <Link className="btn quiet sm" to="/plans">Alerts: Basic plan</Link>)}
       </CalmHead>
 
       <FilterBar onReset={clear} chips={chips} moreSet={[f.trade, f.px].filter(Boolean).length} more={[

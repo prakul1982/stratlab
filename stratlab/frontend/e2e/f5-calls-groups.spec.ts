@@ -100,7 +100,7 @@ for (const dark of [false, true]) {
     const phone = info.project.name === "phone";
     const errors = await open(page, "/invest/groups", GROUP, who(phone, "basic"), dark);
     // (changed on purpose, Release 241: the title says which group is the largest, and the groups are drawn before they are listed)
-    await expect(page.getByRole("heading", { name: /largest of India's \d+ business groups/, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^India's largest group is worth ₹|is the largest of India's \d+ groups/, level: 1 })).toBeVisible();
     await expect(page.getByTestId("groups-locked")).toHaveCount(0);
     await sane(page, errors);
     await shot(page, "groups-index", phone, dark);

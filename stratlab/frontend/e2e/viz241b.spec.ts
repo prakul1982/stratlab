@@ -459,7 +459,7 @@ test("10 Business groups: every group by what it is worth, more periods and type
   const errors = await open(page, "/invest/groups", who);
   const map = page.getByTestId("groups-map"), behind = page.getByTestId("behind"), block = map.locator(`[data-block="${largest.slug}"]`);
   await expect(map.locator("[data-block]")).toHaveCount(d.groups.length, { timeout: 30_000 });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${largest.name} is the largest of India's ${d.groups.length} business groups`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(largest.name.length > 18 ? /^India's largest group is worth ₹[\d,.]+ (lakh )?cr/ : `${largest.name} is the largest of India's ${d.groups.length} groups`);
   const words = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
   await expect(block).toHaveAttribute("aria-label", new RegExp(`1 year ${words(largest.change["1y"]).replace("+", "\\+")}`));
   // more periods than the six, as far back as closes are held, each worked out on the server

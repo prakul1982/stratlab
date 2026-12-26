@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { open, API, admin, PAGES, ownNotebook, serious, viewFor } from "./a11y-kit";
+import { open, API, admin, FREE, PAGES, ownNotebook, serious, viewFor } from "./a11y-kit";
 
 // Accessibility, the axe passes: axe-core on the main pages in light and dark, the landing and policy pages and the library
 // signed out, and the pages the API draws, failing on serious or critical problems (the keyboard checks axe can't see are in
@@ -84,4 +84,16 @@ test("axe: the company pages, directories and blog the API draws, in both themes
     await ctx.close();
   }
   expect(found, found.join("\n")).toEqual([]);
+});
+
+test("axe: a filter that is off (Business groups' Period on Free) can still be read, in light and dark", async ({ page }, info) => {
+  await page.addInitScript((s) => localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)), FREE);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await open(page, "/invest/groups", { as: true });
+    await expect(page.locator(".viz-pick[data-off]").first()).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(500);
+    const r = await new AxeBuilder({ page }).include(".viz-bar").withRules(["color-contrast"]).analyze();
+    expect(serious(r, `/invest/groups [${info.project.name}, ${colorScheme}]`)).toEqual([]);
+  }
 });

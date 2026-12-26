@@ -10,7 +10,7 @@ export type Gate = { feature: string; whole: boolean };
 /** LIVE20B-009: the pages with part of them on a plan that never word a plan note of their own, so the page's note is drawn under the title from
  *  the first frame instead of waiting for the page's figures (Free's /trade/positioning got it at 6.0 s above a table already drawn: CLS 0.057). */
 export const BARE_PAGES = new Set(["/trade/positioning", "/trade/positioning/stocks", "/trade/closing-auction", "/trade/fo-changes", "/trade/events",
-  "/invest/etf-gaps", "/invest/margin-funding", "/options",
+  "/invest/etf-gaps", "/options",
   // Release 236: these word a lock of their own only beside figures you have entered, so an account with none got the page's note late
   "/trade/journal", "/money/mutual-funds", "/money/us-tax"]);
 

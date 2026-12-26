@@ -207,7 +207,7 @@ export function JobsPage() {
       </Card>
       {trouble.length > 0 && (
         <Card label="Jobs in trouble" className="adm-need-card" testId="jobs-trouble">
-          <ScrollList label="Jobs in trouble"><ul className="adm-need-list">{trouble.map((j, i) => (
+          <ScrollList label="Each job in trouble"><ul className="adm-need-list">{trouble.map((j, i) => (
             <li key={j.id}><i className={`jobs-dot ${j.state}`} aria-hidden="true" /><div><b>{j.name}</b><p title={j.error ? plainError(j.error).full : undefined}>{j.error ? plainDates(plainError(j.error).text) : j.last_run ? "It needs a look: open its log." : "It hasn't run yet since it was set up."}</p></div>
               <span className="k-row">{logButton(j)}{buttons(j, !i)}</span></li>))}</ul></ScrollList>
         </Card>)}

@@ -35,7 +35,7 @@ export function SourcesPage() {
       </FilterBar>
       <Card label="Data sources" testId="data-sources">
         {!ov ? <Skeleton label="Loading the sources" lines={8} /> : !rows.length ? <EmptyState title="No source fits">Clear the filters to see all {all.length}.</EmptyState> : (
-          <ScrollList label="Data sources"><ul className="src-list">{rows.map((r) => (
+          <ScrollList label="Every data source"><ul className="src-list">{rows.map((r) => (
             <li key={r.key}><i className={`jobs-dot ${sourceDot(r)}`} aria-hidden="true" />
               <div><b>{r.label}</b>{r.what && <span className="k-muted"> {r.what}</span>}<p>{r.detail}</p>{r.owner && r.action && <p><b>What to do:</b> {r.action}</p>}</div>
               <dl><div><dt>Last good answer</dt><dd title={at(r.last_ok)}>{r.last_ok ? ago(r.last_ok) : "Not since the restart"}</dd></div>

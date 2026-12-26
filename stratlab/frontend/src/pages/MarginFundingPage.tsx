@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiError } from "../lib/api";
 import { axisCrore, costProblems } from "../lib/mtfCost";
+import { useApp } from "../lib/app";
 import { eyebrowOf } from "../lib/eyebrow";
 import { CRORE, inr, inrCompact, pct, pctPlain, signedInrCompact } from "../lib/format";
 import { against, bookRows, CHANGES, filterOwn, LENTS, MARGIN_ALLOWED, MARGIN_FILTERS, MARGIN_VIEW, moneyAfter, MOVES, OWN, PARTS, SHOWS, STEPS, type BookKey, type BookRow, type BookStep } from "../lib/marginView";
@@ -173,6 +174,7 @@ const BOOK_EXTRA = ["net", "opened", "share", "days"], MINE_EXTRA = ["shares", "
 const SAID: Record<BookKey, string> = { end: "Money lent by brokers to buy shares", fresh: "New money lent by brokers to buy shares", liquidated: "Money paid back to brokers", net: "New lending less what was paid back" };
 
 export function MarginFundingPage() {
+  const { me } = useApp();
   const [, setParams] = useSearchParams(), phone = usePhone();
   const { view: f, set, reset } = useViewState("mtf", MARGIN_VIEW, MARGIN_ALLOWED, ["s"]);
   const pick = f.s.toUpperCase();
@@ -235,17 +237,17 @@ export function MarginFundingPage() {
   return (
     <div className="k-page mf-page">
       <CalmHead eyebrow={eyebrowOf("/invest/margin-funding")} title={m?.end != null ? `${cr(m.end)} of borrowed money` : "Margin funding"} label="Margin funding"
-        lede={m?.end != null ? `Shares bought with money lent by brokers${grown ? `: ${grown}${/was$/.test(grown) ? "" : " it was"} in ${monthOf(first!.day)}` : ""}.` : undefined}
+        lede={`Shares bought with money lent by brokers${grown ? `: ${grown}${/was$/.test(grown) ? "" : " it was"} in ${monthOf(first!.day)}` : ""}.`}
         asOf={p?.status.as_of} asOfPending={!p && !error} info={<>How much of the market is bought with money brokers lend under the margin trading facility (MTF), and what your own position costs. The exchange publishes each trading day's figures on the next trading day, so before that day's figures come out, the newest day shown is two trading days back.{p ? <> {p.note} Source: {p.source}.</> : null}</>}   // the timing note is behind the (i) (VR1-116)
         infoLabel="Where the numbers come from" />
-      {p && !error && (
+      {!error && (
         <FilterBar onReset={clear} chips={chips} moreSet={[f.who, f.part, f.lent, f.d30].filter(Boolean).length} more={yours.length ? [{ name: "Your holdings and watchlist", children: <>
           <Pick label="Whose" value={f.who} fallback="" onChange={(x) => set({ who: x })} options={OWN} />
           <Pick label="Of shares issued" value={f.part} fallback="" onChange={(x) => set({ part: x })} options={PARTS} custom={{ kind: "range", unit: "%", step: 0.01, ...holdsOf(yours.map((r) => r.pct_shares), 10) }} />
           <Pick label="Funded" value={f.lent} fallback="" onChange={(x) => set({ lent: x })} options={LENTS} custom={{ kind: "range", unit: "₹ cr", ...holdsOf(yours.map((r) => r.crore)) }} />
           <Pick label="Change in 30 days" value={f.d30} fallback="" onChange={(x) => set({ d30: x })} options={CHANGES} custom={{ kind: "range", unit: "%", ...holdsOf(yours.map((r) => r.d30?.pct)) }} /></> }] : undefined}>
           <Field label="Look up a stock">{(id) => <StockPicker id={id} value={pick} placeholder="Any stock's margin funding" onPick={(s) => open(s)} />}</Field>
-          {draws && <><SpanPick label="Period" times={times} options={rng.options} value={range} fallback="all" onChange={setRange} />
+          {(p ? draws : me?.plan_info?.features?.mtf !== false) && <><SpanPick label="Period" times={times} options={rng.options} value={range} fallback="all" onChange={setRange} />
             <Pick label="Show" value={show} fallback="end" onChange={(x) => set({ show: x })} options={SHOWS} />
             <Pick label="By" value={by} fallback="day" onChange={(x) => set({ by: x })} options={STEPS} /></>}
         </FilterBar>)}
