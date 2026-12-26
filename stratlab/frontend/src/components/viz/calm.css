@@ -3,6 +3,8 @@
 /* the (i) and the day of the figures stand by the title, not on a line of their own; an eyebrow and a line under it keep theirs */
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
+/* the line under a title is at most 64ch wide, and what is left of its row is its margin: a short title never shares its row with it */
+.calm-head > .k-page-head > .k-lede { margin-right: max(0px, calc(100% - 64ch)); }
 .calm-head > .k-page-head > .k-h1 { min-width: 0; } .calm-head > .k-page-head > .k-meta { padding-top: 4px; }
 /* a title of two lines on a phone keeps a lone (i) at its end, never on a line by itself */
 .calm-head > .k-page-head > .k-h1:has(+ .k-meta > :only-child:not(.k-badge, .k-meta-wait)) { max-width: calc(100% - 40px); }
@@ -23,3 +25,6 @@
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
 @media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
   .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions > .btn, .calm-actions .viz-pick { min-height: 44px; } }
+/* a filter that opens a box under it (CompanyPop): the box starts at the filter's left edge; on a phone it is as wide as the row */
+.co-pop { display: contents; } .co-pop .pop-box { left: 0; right: auto; width: min(360px, calc(100vw - 32px)); } .co-pop .viz-pick.pop-btn { font-weight: 400; }
+@media (max-width: 640px) { .viz-filters:has(> .co-pop) { position: relative; } .co-pop > .pop { position: static; } }

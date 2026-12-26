@@ -57,8 +57,8 @@ test("fmtDate is day first: 6 Oct and 6 Oct 2026, never Oct 6", () => {
   assert.equal(fmtDate("2026-10-06", { year: false }), "6 Oct");
   assert.equal(fmtDate("2026-10-06T00:00:00"), "6 Oct 2026");
   assert.equal(fmtDate("2026-09-03"), "3 Sep 2026");                     // never "3 Sept"
-  assert.match(fmtDate("2026-10-06", { weekday: true }), /^Tue,? 6 Oct 2026$/);
-  assert.match(fmtDate("2026-10-06", { weekday: true, year: false }), /^Tue,? 6 Oct$/);
+  assert.equal(fmtDate("2026-10-06", { weekday: true }), "Tue, 6 Oct 2026");
+  assert.equal(fmtDate("2026-10-06", { weekday: true, year: false }), "Tue 6 Oct");      // the same in every browser
   assert.equal(fmtDate(new Date(2026, 9, 6, 23, 30)), "6 Oct 2026");
   assert.equal(fmtDate("2026-10-06T20:00:00Z", { tz: "Asia/Kolkata" }), "7 Oct 2026");   // a moment is read in its zone
   assert.equal(fmtDate(null), "–");

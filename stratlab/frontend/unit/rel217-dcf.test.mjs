@@ -52,5 +52,6 @@ test("the page and the Excel model start from the same round numbers", async () 
   assert.match(wb, /"US": \{"rf": 0\.045, "beta": 1\.0, "erp": 0\.05, "debt": 0\.055, "tax": 0\.21, "debt_in": \(0\.02, 0\.10\)\}/);
   assert.deepEqual([F.RATES.IN.rf, F.RATES.IN.erp, F.RATES.US.rf, F.RATES.US.erp, F.SETTLED], [6.5, 5.5, 4.5, 5, 1.2]);
   const card = read("src/components/company/DcfCard.tsx");
-  assert.match(card, /<Seg label="How detailed"/); assert.doesNotMatch(card, /undervalued|overvalued|cheap|expensive|fair value/i);
+  assert.match(card, /<Pick label="Sum"/);      // (web246: a pick in the row of filters)
+  assert.doesNotMatch(card, /undervalued|overvalued|cheap|expensive|fair value/i);
 });

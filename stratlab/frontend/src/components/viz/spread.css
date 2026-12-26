@@ -4,6 +4,8 @@
 .viz-spread text { fill: var(--muted); font: 400 12.5px var(--sans); }
 .viz-spread text.viz-strong { fill: var(--ink); font-weight: 600; }
 .viz-spread text.call { pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.viz-spread text.tag { fill: var(--ink); pointer-events: none; }
+.viz-spread-mid { stroke: var(--ink); stroke-width: 2; stroke-opacity: .55; }
 .viz-spread-mark { stroke: var(--dash); stroke-width: 1.5; }
 .viz-spread-rule { stroke: var(--line); }
 .viz-spread g[data-tone] { cursor: pointer; }

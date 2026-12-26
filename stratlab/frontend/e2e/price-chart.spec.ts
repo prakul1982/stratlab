@@ -223,7 +223,7 @@ test("price chart on a company page: types, indicators, drawings, zoom, full scr
   await noDrawings(request, "IN:RELIANCE");
   const chunks: string[] = [];
   page.on("request", (r) => { if (/PriceChart-[\w-]+\.js$/.test(r.url())) chunks.push(r.url()); });
-  const { chart, errors } = await open(page, "/research/IN/RELIANCE");
+  const { chart, errors } = await open(page, "/research/IN/RELIANCE?part=chart");
   expect(chunks.length, "the chart's code loads in its own file").toBe(1);
   if (phone) await twoRows(page, chart);
   await exercise(page, chart, phone, "IN:RELIANCE");

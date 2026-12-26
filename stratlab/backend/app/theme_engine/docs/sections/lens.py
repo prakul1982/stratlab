@@ -304,6 +304,14 @@ def tiles_block(ctx: Ctx, bid: str, title: str, span: int = 12, priority: int = 
     return S.visual("kpi_tiles", bid, title, {"tiles": tiles, "family": m.lens.family}, how, span=span, priority=priority, min_h=1.4)
 
 
+def halves(t: Block) -> list[Block]:
+    """rel247 (the owner on the live Private banks guide: slide 11 half empty): with twelve measures beyond the tiles the table was too tall for
+    the page under them and went to the back, leaving its page four tiles and its lines; a guide's long table is two short ones side by side."""
+    k = (len(t.rows) + 1) // 2
+    return [t.model_copy(update={"rows": t.rows[:k], "span": 6, "excluded_note": ""}),          # (the line of those not stored: under both)
+            t.model_copy(update={"id": t.id + ":2", "title": "", "rows": t.rows[k:], "span": 6, "how_to_read": ""})]
+
+
 LENS_IDS = {"sec": "sector_lens", "mix": "lens_mix", "season_sec": "lens_season", "tiles": "lens_tiles", "kpis": "lens_kpis", "seg": "lens_",
             "season": "seasonality", "peers": "peer_shares", "wc": "working_capital"}
 NUMBERS_IDS = {"sec": "numbers", "mix": "numbers_mix", "season_sec": "numbers_seasons", "tiles": "numbers_tiles", "kpis": "numbers_kpis_table",
@@ -407,7 +415,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
                 # tiles' four again, went to the appendix and left the tiles alone on a page 49% full); a short table stays whole beside them
                 t = t.model_copy(update={"rows": rest, "title": t.title.replace("the measures the companies disclose",
                                                                                 "the other measures the companies disclose")})
-            blocks.append(t)
+            blocks += halves(t) if ids is NUMBERS_IDS and len(t.rows) > LENS_TABLE_MAX else [t]
     if seg_vis:
         # design round 3: who sells what alone takes the page's width, so its columns carry their segments' names
         # with the mix beside it, the mix takes a third and who sells what two thirds (a treemap reads at any width; the matrix's columns
@@ -454,8 +462,10 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         words = seg_words[0]
         for extra in seg_words[1:]:
             words = words.model_copy(update={"rows": list(words.rows) + list(extra.rows)})
-        blocks[i] = blocks[i].model_copy(update={"span": 6})
-        blocks.insert(i + 1, words.model_copy(update={"span": 6}))
+        # rel247: the guide's mix takes its page's width, its lines under it (beside it they left half the slide empty)
+        wide = 12 if ids is NUMBERS_IDS else 6
+        blocks[i] = blocks[i].model_copy(update={"span": wide})
+        blocks.insert(i + 1, words.model_copy(update={"span": wide}))
         seg_words = []
     blocks += seg_words
     head = _lens_headline(ctx) if tiles is not None else H.season_headline(m)

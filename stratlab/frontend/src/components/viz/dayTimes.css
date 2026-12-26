@@ -1,0 +1,26 @@
+/* days across, the time of day down (DayTimes.tsx) */
+.viz-times { overflow-x: auto; border-top: 1px solid var(--line); scrollbar-width: thin; }
+.viz-times:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.viz-times-in { display: grid; grid-template-columns: 104px repeat(var(--days), minmax(150px, 1fr)); grid-template-rows: auto repeat(var(--rows), auto) auto; min-width: max-content; }
+.viz-times-hours, .viz-times-day { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
+.viz-times-hours { position: sticky; left: 0; z-index: 1; background: var(--card); padding-left: var(--s5); font-size: 13px; color: var(--muted); }
+.viz-times-hours span { padding: 10px 6px 10px 0; line-height: 18px; } .viz-times-hours span + span { border-top: 1px solid var(--line); }
+.viz-times-day { position: relative; border-left: 1px solid var(--line); min-width: 0; }
+.viz-times-day[data-today]::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--blue); }
+.viz-times-top { padding: 12px 10px 10px; font-size: 13.5px; white-space: nowrap; } .viz-times-top b { font-weight: 600; } .viz-times-top span { color: var(--muted); }
+.viz-times ul { display: grid; align-content: start; gap: 4px; margin: 0; padding: 6px; list-style: none; border-top: 1px solid var(--line); max-height: 250px; overflow-y: auto; scrollbar-width: thin; min-height: 38px; }
+.viz-times li a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px 2px 10px; border-radius: 6px; font-size: 13px; color: var(--ink); text-decoration: none;
+  background: color-mix(in srgb, var(--c) 20%, var(--card)); box-shadow: inset 3px 0 0 var(--c); }
+.viz-times li a:hover { background: color-mix(in srgb, var(--c) 34%, var(--card)); } .viz-times li a:hover b { text-decoration: underline; }
+.viz-times li b { font-weight: 600; overflow-wrap: anywhere; } .viz-times li span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.viz-times li[data-mine] a { outline: 1.5px solid var(--ink-2); outline-offset: -1.5px; }
+.viz-times small { display: none; } .viz-times-more { margin: 0; padding: 4px 10px 10px; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 860px) {
+  .viz-times { overflow: visible; } .viz-times-in { display: block; min-width: 0; } .viz-times-hours { display: none; }
+  .viz-times-day { display: block; border-left: 0; padding: 12px 16px; } .viz-times-day + .viz-times-day { border-top: 1px solid var(--line); }
+  .viz-times-top { padding: 0 0 4px; font-size: 15px; } .viz-times-day[data-none] .viz-times-top { display: flex; justify-content: space-between; padding: 0; }
+  .viz-times ul { border: 0; padding: 0; gap: 6px; max-height: none; min-height: 0; margin-top: 6px; } .viz-times ul[data-empty] { display: none; }
+  .viz-times li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; padding: 6px 12px; font-size: 14.5px; gap: 0 12px; }
+  .viz-times small { display: block; grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
+  .viz-times-more { padding: 6px 0 0; }
+}

@@ -105,7 +105,8 @@ test("CK-2 (R1, R13, R2): no card is stretched beside a taller one with its note
     // (Release 241: a new rule, R32, finds a button that is on a page twice; the front page's sign-in is, on purpose, with its reason)
     "/ R32 Continue with Google"]);
   // the company page: the peers' tiles in equal rows, the news under them
-  assert.match(read("src/pages/Research.tsx"), /<div className="k-stack">\s*\{c\.peers\.length > 0 && <Card><CardHead title="Similar companies"/);
+  // (web246: the news has its own tab; on the short page of a company that no longer trades it is still under them)
+  assert.match(read("src/pages/Research.tsx"), /\{c\.peers\.length > 0 && similar\}\s*\{news\}/);
   assert.match(read("src/pages/Research.tsx"), /<QuoteTable region=\{region\} symbols=\{c\.peers\} label="Similar companies" \/>/);      // (UI-CO: the peers are a table, not tiles)
 });
 

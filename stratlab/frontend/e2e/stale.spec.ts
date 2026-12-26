@@ -182,8 +182,8 @@ test("results calendar: days gone by this week fold into one line", async ({ pag
   const view = { region: "IN", scope: "all", today: "2026-10-07", updated_at: null, more: 0, mine_count: 0, alerts: false, note: "Dates as the companies announced them.",
     weeks: [{ label: "This week", from: "2026-10-05", to: "2026-10-11", rows: [r("TCS", "2026-10-05"), r("INFY", "2026-10-06"), r("WIPRO", "2026-10-08")] },
       { label: "Next week", from: "2026-10-12", to: "2026-10-18", rows: [r("HDFCBANK", "2026-10-13")] }] };
-  const errors = await open(page, "/research/results?region=IN&scope=all", { "/research/results": view }, "Results this week and next");
-  const week = page.locator("section", { has: page.getByRole("heading", { name: "This week" }) });
+  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week", { "/research/results": view }, "Results this week and next");
+  const week = page.getByTestId("results-week").filter({ hasText: "This week" });      // (changed on purpose, web246: a week is a row under the picture)
   await expect(week.getByText("WIPRO", { exact: true })).toBeVisible();
   await expect(week.locator("details.earlier summary")).toContainText("Earlier this week (2)");
   await expect(week.getByText("TCS", { exact: true })).toHaveCount(0);

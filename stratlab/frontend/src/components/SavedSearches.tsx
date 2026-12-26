@@ -55,7 +55,7 @@ interface Result { id: string; name: string; kind: SavedKind; region: string; ch
 
 /** The account's saved searches and reads (of one kind, or all), as a table with Open, Update, Rename and Remove, and what the last Update
  * found. Nothing is shown while there are none (`empty` says what to show instead, when given). */
-export function SavedList({ kind, title, info, empty, id = "saved-searches" }: { kind?: SavedKind; title: string; info?: string; empty?: string; id?: string }) {
+export function SavedList({ kind, title, info, empty, id = "saved-searches", bare }: { kind?: SavedKind; title: string; info?: string; empty?: string; id?: string; /** the list alone, inside a page's own row (components/viz Behind) */ bare?: boolean }) {
   const { me } = useApp();
   const { items, count, limit } = useSaved(kind, !!me);
   const nav = useNavigate();
@@ -95,10 +95,10 @@ export function SavedList({ kind, title, info, empty, id = "saved-searches" }: {
         <button type="button" className="btn quiet sm" aria-label={`Remove ${x.name}`} onClick={() => setRemoving(x)}>Remove</button>
       </span>) },
   ];
-  return (
-    <Card id={id} label={title}>
-      <CardHead title={title} info={info ?? `Kept on your account, up to ${limit} in all. Update reads each one again now and says what changed since it was last read; Open shows the page.`}
-        actions={<span className="k-note" data-testid="saved-count">{count} of {limit} saved</span>} />
+  const kept = info ?? `Kept on your account, up to ${limit} in all. Update reads each one again now and says what changed since it was last read; Open shows the page.`;
+  const used = <span className="k-note" data-testid="saved-count">{count} of {limit} saved</span>;
+  const list = (
+    <>
       <DataTable stack label={title} rows={items} rowKey={(x) => x.id} columns={cols} empty={empty} />
       {working && <Working label={`Updating “${working.name}”: reading it again…`} />}
       {problem && <Notice tone="warn">{problem}</Notice>}
@@ -109,8 +109,10 @@ export function SavedList({ kind, title, info, empty, id = "saved-searches" }: {
           It comes off your saved list. The page itself stays as it is.
         </ConfirmDialog>
       )}
-    </Card>
+    </>
   );
+  if (bare) return <div className="k-stack" id={id}>{list}<p className="k-note">{kept} {used}</p></div>;
+  return <Card id={id} label={title}><CardHead title={title} info={kept} actions={used} />{list}</Card>;
 }
 
 function RenameDialog({ item, onClose }: { item: SavedItem; onClose: () => void }) {

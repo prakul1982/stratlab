@@ -293,7 +293,7 @@ test("a link inside an (i) box is readable on it", async ({ page }) => {
 });
 
 test("a chart menu closed with Esc hands focus back to its button", async ({ page }) => {
-  await open(page, "/research/IN/RELIANCE");
+  await open(page, "/research/IN/RELIANCE?part=chart");
   const btn = page.getByRole("button", { name: "Compare", exact: true }).first();
   await expect(btn).toBeVisible({ timeout: 30_000 });
   await btn.click();
@@ -331,7 +331,7 @@ test("on a phone the (i) is a 44px box to tap", async ({ page }, info) => {
 
 test("phone: the drawing sheet is a clean list of drawings under properly ordered headings", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "the sheet is the phone's drawing tools");
-  await open(page, "/research/IN/RELIANCE");
+  await open(page, "/research/IN/RELIANCE?part=chart");          // (changed on purpose, web246: the price chart has its own tab)
   await page.getByRole("button", { name: "Draw", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Drawing tools" });
   await expect(sheet).toBeVisible();

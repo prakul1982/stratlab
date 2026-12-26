@@ -291,10 +291,19 @@ def from_tables(piece: dict, region: str, symbol: str, lender: bool, breaks: lis
                        ["worked out: cash from operations less capex"], "no capex or no cash from operations for the year"))
         roe.append(_fv("roe", d.get("roe"), y, src("roe"), basis, money, currency, region, lender,
                        ["the deep dive's return on equity: net profit over the average of the year's and the year before's net worth"]))
-        p, e = vals["profit"][i], vals["eps"][i]
-        sh = round(p / e, 4) if p is not None and e and p / e > 0 else None
+        # rel247: EPS is the shareholders' profit a share, so the count is their part of a group's profit over it, wherever it is known (Tata
+        # Power, Mar 2026: 3,749 of the group's 5,118 crore at 11.73 a share is 320 crore shares; the whole profit gave 436)
+        own, e = vals["profit_owners"][i], vals["eps"][i]
+        count = lambda p, e: round(p / e, 4) if p is not None and e and p / e > 0 else None            # noqa: E731
+        sh = count(own if own is not None else vals["profit"][i], e)
+        near = [[c for j in js if (c := count(vals["profit_owners"][j], vals["eps"][j])) is not None][:1] for js in (range(i - 1, -1, -1), range(i + 1, len(years)))]
+        between = own is None and sh is not None and all(near)            # Bharti Airtel, Mar 2018: 880 by the whole profit, 444 the years either side
+        if between:
+            sh = round((near[0][0] + near[1][0]) / 2, 4)
         shares.append(_fv("shares", sh, y, src("shares"), basis, money, currency, region, lender,
-                          ["worked out: net profit over EPS (a group's minority share makes it approximate)"],
+                          ["worked out: the shareholders' net profit over EPS" if own is not None else
+                           "worked out: midway between the counts of the years either side, the shareholders' profit of this one not being known" if between else
+                           "worked out: net profit over EPS (a group's minority share makes it approximate)"],
                           "no EPS or no net profit for the year"))
     lines.update(capex=capex, fcf=fcf, roe=roe, shares=shares)
     restated = [Restated(**x) for x in piece.get("restated") or [] if isinstance(x, dict) and x.get("year") and x.get("line")]

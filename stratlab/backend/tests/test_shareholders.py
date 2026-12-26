@@ -268,6 +268,24 @@ def test_company_route_when_the_exchange_is_down(w):
     assert w["client"].get("/research/holders/SAFARI", headers=headers("free-token")).status_code == 200
 
 
+def test_with_market_worth_is_shares_at_the_last_close(monkeypatch):
+    from app import results
+
+    class Ctx:
+        snaps = {"AAA": {"chg_1y": 12.5}}
+
+        def __init__(self, region):
+            assert region == "IN"
+
+        def facts(self, symbol):
+            on = symbol != "ZZZ"
+            return {"sector": "Energy" if on else None, "cap": 1000.0 if on else None, "last": 250.5 if on else None, "last_at": "2026-10-28" if on else None}
+
+    monkeypatch.setattr(results, "Context", Ctx)
+    rows = S.with_market([{"symbol": "AAA", "shares": 1000}, {"symbol": "BBB", "shares": None}, {"symbol": "ZZZ", "shares": 5}])
+    assert [(r["value"], r["chg_1y"], r["last"]) for r in rows] == [(250500, 12.5, 250.5), (None, None, 250.5), (None, None, None)]
+
+
 def test_search_routes_and_plan_gate(w, paid):
     F.seed()
     c = w["client"]
@@ -281,6 +299,10 @@ def test_search_routes_and_plan_gate(w, paid):
     assert c.get("/invest/holders", headers=headers("basic-token")).json()["groups"] == []
     r = c.post("/invest/holders/holdings", json={"names": ["ASHISH KACHOLIA"]}, headers=headers("basic-token"))
     assert r.status_code == 200 and [x["symbol"] for x in r.json()["rows"]] == ["SAFARI", "XPROINDIA"]
+    # web246: what the app keeps of the company beside each row; a company it has no price for has none, never a nought
+    for x in r.json()["rows"]:
+        assert {"sector", "cap", "last", "last_at", "chg_1y", "value"} <= set(x) and (x["value"] is None) == (x["last"] is None)
+    assert c.get("/invest/holders", params={"q": "kacholia"}, headers=headers("basic-token")).json()["popular"]
     for bad in ({"names": []}, {"names": ["!!"]}, {}, {"names": "x"}, {"names": ["a"] * 2001}):
         assert c.post("/invest/holders/holdings", json=bad, headers=headers("basic-token")).status_code in (400, 422)
     # RC1-002: a holder the app merged from 42 spellings (LIC) is asked for whole, never a 422

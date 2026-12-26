@@ -179,6 +179,10 @@ def mark_unsettled(region: str, symbols: list[str]) -> None:
 
 
 def clear() -> None:
+    """Forget what is kept. A background read still out (group_missing) ends first: what it writes belongs to what is being forgotten."""
+    for t in list(_filling.values()):
+        t.join(ON_DEMAND_SECS + 1)
+    _filling.clear()
     _views.clear()
     _read.clear()
 
@@ -276,9 +280,11 @@ def behind(region: str, day: str | None, now=None) -> bool:
         return False
 
 
-def read_missing(region: str, symbols: list[str], through: str | None) -> dict[str, list]:
+def read_missing(region: str, symbols: list[str], through: str | None, history=None) -> dict[str, list]:
     """Rows for companies the daily run didn't store, from their daily candles: kept rows at once, then at most ON_DEMAND new reads (in
-    the order given: the largest first) within ON_DEMAND_SECS. A read that failed or ran out of time isn't kept, so it is tried again."""
+    the order given: the largest first) within ON_DEMAND_SECS. A read that failed or ran out of time isn't kept, so it is tried again. `history`: where the closes
+    are read, settled once as the read begins, so every company of one read comes from one source."""
+    history = history or _history
     got: dict[str, list] = {}
     todo: list[str] = []
     for s in symbols:
@@ -288,12 +294,12 @@ def read_missing(region: str, symbols: list[str], through: str | None) -> dict[s
         elif hit:
             got[s] = hit
     todo = todo[:ON_DEMAND]
-    if not todo or _history is None:
+    if not todo or history is None:
         return got
 
     def one(sym: str) -> list | None:
         try:
-            return heat_row(_history(region, sym, ON_DEMAND_DAYS), through) or []
+            return heat_row(history(region, sym, ON_DEMAND_DAYS), through) or []
         except LookupError:                      # not listed: nothing to read
             return []
         except Exception:                        # the source busy or down: asked again next time
@@ -330,7 +336,7 @@ def group_missing(region: str, symbols: list[str], through: str | None) -> dict[
         with _filling_lock:
             at_work = _filling.get(region)
             if at_work is None or not at_work.is_alive():
-                t = threading.Thread(target=read_missing, args=(region, symbols, through), name="heatmap-fill", daemon=True)
+                t = threading.Thread(target=read_missing, args=(region, symbols, through, _history), name="heatmap-fill", daemon=True)
                 _filling[region] = t
                 t.start()
     return {s: row for s, row in kept.items() if row}

@@ -112,7 +112,7 @@ NOTE = {"IN": ("Dates, price band, lot size and the bids received are from the e
 router = APIRouter(tags=["ipo"])
 _cache = TTLCache(max_items=300)
 _lock = threading.RLock()
-_wire = {"feed": None, "calendar": None, "ai": None, "yahoo": None, "sebi": None, "edgar": None, "http": None, "listed": None}
+_wire = {"feed": None, "calendar": None, "ai": None, "yahoo": None, "sebi": None, "edgar": None, "http": None, "listed": None, "second": None}
 
 
 def busy(problem: str) -> bool:
@@ -138,11 +138,12 @@ def live_window(row: dict) -> tuple[str, str]:
     return start, hm_add(close_at(row), LIVE_AFTER)
 
 
-def setup(feed_fn, calendar_fn, ai_fn, yahoo_fn, sebi_fn=None, edgar_fn=None, listed_fn=None):
+def setup(feed_fn, calendar_fn, ai_fn, yahoo_fn, sebi_fn=None, edgar_fn=None, listed_fn=None, second_fn=None):
     """Where the sources come from: main.py's clients, or a test's fakes. `listed_fn(row)`: the listed stock of a closed Indian issue
-    from the broker's instrument list ({"symbol", "exchange", "code", "first": its first trading day}), or None while it isn't there."""
+    from the broker's instrument list ({"symbol", "exchange", "code", "first": its first trading day}), or None while it isn't there.
+    `second_fn(first, last)`: the US offerings between two days from another source, for a month the US calendar didn't give."""
     _wire.update(feed=feed_fn, calendar=calendar_fn, ai=ai_fn, yahoo=yahoo_fn, sebi=sebi_fn or (lambda: S.Sebi()), edgar=edgar_fn or (lambda: S.Edgar()),
-                 listed=listed_fn)
+                 listed=listed_fn, second=second_fn)
 
 
 def forget():
@@ -629,12 +630,16 @@ def merge_us(old_rows: list[dict], cal: list[dict], today: date) -> list[dict]:
     """The US rows after a read: the calendar's expected, priced, filed and withdrawn offerings by deal; withdrawn ones are dropped."""
     old_rows = _keyed(old_rows)
     by_id = {r["id"]: r for r in old_rows}
+    by_name = {r["nkey"]: r["id"] for r in reversed(old_rows)}
     out: dict[str, dict] = {}
     withdrawn = {S.name_key(r["name"]) for r in cal if r["stage"] == "withdrawn"}
     for c in cal:
         if c["stage"] == "withdrawn" or not c["id"]:
             continue
         rid = "us-" + re.sub(r"[^a-z0-9]+", "-", c["id"].lower()).strip("-")
+        held = by_name.get(S.name_key(c["name"]))
+        if held and (c["id"].startswith("name-") or held.startswith("us-name-")):
+            rid = held                      # one source has no deal number: the company's row, its address and its alerts stay
         row = {"id": rid, "market": "US", "segment": None, "name": c["name"].title() if c["name"].isupper() else c["name"], "symbol": c.get("symbol"),
                "exchange": c.get("exchange"), "currency": "USD", "low": c.get("low"), "high": c.get("high"), "shares": c.get("shares"),
                "amount": c.get("amount"), "expected": c.get("expected"), "priced": c.get("priced"), "filed": c.get("filed"),
@@ -954,10 +959,16 @@ def _calendar_months(today: date) -> list[date]:
 CALENDAR_PAUSE = 65.0
 
 
-def read_calendar(calendar, today: date, problems: list[str], sleep=time.sleep) -> tuple[list[dict], list[str]]:
+def _month_end(m: date) -> date:
+    return (m.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
+def read_calendar(calendar, today: date, problems: list[str], sleep=time.sleep, second=None) -> tuple[list[dict], list[str]]:
     """The US calendar's months: (offerings, the months that didn't answer). This month and the next are asked first: a calendar that
     is slow to answer used up its tries on the oldest months, and the ones with the coming offerings were never asked (26 Dec: the live
-    list stood at 17 December). The months that didn't answer are asked once more after a rest, all of it given up at the first that fails again."""
+    list stood at 17 December). The months that didn't answer are asked once more after a rest, all of it given up at the first that fails again.
+    A month still not read is asked of `second` (first day, last day -> rows), another source's list of offerings (Release 248: the calendar left
+    our server's requests unanswered for nine days running, and the list stood still with them)."""
     said: dict[str, list[str]] = {}
     read: dict[date, list[dict]] = {}
 
@@ -978,6 +989,13 @@ def read_calendar(calendar, today: date, problems: list[str], sleep=time.sleep) 
         for m in left:
             if not ask(m):
                 break
+    if second and said:
+        got = {m: _try(said[f"{m:%b %Y}"], f"{m:%b %Y} second list", lambda: second(m, _month_end(m))) for m in months if f"{m:%b %Y}" in said}
+        if any(got.values()):               # nothing in any month asked is no answer: the months stay unread and are said
+            for m, rows in got.items():
+                if rows is not None:
+                    said.pop(f"{m:%b %Y}")
+                    read[m] = rows
     failed = [f"{m:%b %Y}" for m in months if f"{m:%b %Y}" in said]
     for label in failed:
         problems += said[label]
@@ -985,7 +1003,7 @@ def read_calendar(calendar, today: date, problems: list[str], sleep=time.sleep) 
 
 
 def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookups: int = 10, check: list | None = None,
-               pages: dict | None = None, months_failed: list | None = None, sleep=time.sleep) -> tuple[list[dict], list[str]]:
+               pages: dict | None = None, months_failed: list | None = None, sleep=time.sleep, second=None) -> tuple[list[dict], list[str]]:
     """Read the US calendar (last two months, this and the next) and the SEC's filings for the offerings that have a date, then the
     final prospectuses the SEC took in over the last 30 days against the rows (see add_final_prospectuses). `check`, a list, is filled
     with the IPOs that have a final prospectus and no row. `pages`, a dict, is filled with the company filing pages looked up ("read")
@@ -994,7 +1012,7 @@ def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookup
     now = now or _now()
     problems: list[str] = []
     old = load("US")["rows"]
-    cal, failed = read_calendar(calendar, today, problems, sleep)
+    cal, failed = read_calendar(calendar, today, problems, sleep, second)
     if months_failed is not None:
         months_failed += failed
     # with no month read, the rows stay as they were and the SEC's own filings still bring the offerings that priced
@@ -1947,7 +1965,8 @@ class Job:
             feed = _wire["feed"]()
             rows, problems = refresh_india(feed, _wire["sebi"](), today, now, sleep=self.sleep, check=missing)
         else:
-            rows, problems = refresh_us(_wire["calendar"](), _wire["edgar"](), today, now, check=missing, pages=pages, months_failed=months, sleep=self.sleep)
+            rows, problems = refresh_us(_wire["calendar"](), _wire["edgar"](), today, now, check=missing, pages=pages, months_failed=months, sleep=self.sleep,
+                                        second=_wire["second"])
         if perf:
             attach_perf(rows, now)
         if market == "IN":

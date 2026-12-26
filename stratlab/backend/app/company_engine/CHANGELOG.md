@@ -3,6 +3,43 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel247 (the owner, 26 Dec: "the changes we made in illustration and everything, you're just doing it in themes, not in companies?")
+
+- 2026-12-26: figures 20. A year's share count is the shareholders' part of a group's net profit over its earnings a share (it was the whole group's
+  profit, minorities included: Tata Power had 436 crore shares for its 320), and a year whose shareholders' part is not known has the count midway between
+  the years either side, so a share's book value and the market value of a past month are right.
+- 2026-12-26: model 18. The months since the newest balance sheet stand on it (its book value a share, its borrowings less cash), so the latest P/B and
+  EV/EBITDA of the history agree with the cover's. Months with a multiple over five times the median and far above every other month are left out beside
+  the ones with nothing to set the price against; `left_out` names both, and the median and the percentiles are of the months kept. Cash from
+  operations over net profit, five and ten years added up, is n.m. with a loss in the years.
+- 2026-12-26: flags 9. With a loss in the years, cash and profit added up are said as two amounts, not a percentage.
+- 2026-12-26: narrative 13. "Cash from operations was ₹83,658 cr against a net profit of ₹6,568 cr over five years" where it was 1,273.7% of net profit.
+- 2026-12-26: docspec 32. The valuation page's line ends at the cover's multiple at its dated close, and its title and first tile say that one; the line
+  stops where months are left out, and the page names them. A company with only its customers' days filed has them on the cash page, not on a page of
+  their own. A comparison never says a company with a loss earned more on its equity, or kept more of its sales, than another. New ids:
+  "val:<metric>@close" and "sum:<line>@5y".
+- 2026-12-26: docspec 31. Every main page of the company deck leads with a drawing of its own figures (docs/drawn.py, one rule: `lead`): a loss year's
+  hundred coins and the ones spent past them, the industry's measures as cards of a hundred seats or columns, the years as a stair with losses under the
+  ground, margins on tracks beside the peers', the year's cash as a flow (docs/year_cash.py), days as squares, the balance sheet as two towers, the quarters,
+  the wheel of the seasons, a hundred shares by holder, the segments as tiles and the filings on a dated line. Each is made from the figures there are; the
+  chart it took the place of keeps every figure on the slide, on the page behind or, when the drawing prints them all, on the web page alone. A year whose
+  lines do not add up is split into its net profit and everything else. New derived ids: "yc:" (a year's cash), "ownrest:" (everyone else's shares), a loss
+  year's "per100:" parts, and a loss as a size ("st:profit@<year>#size"). Drawn at each reading, so nothing is built again.
+- 2026-12-26: narrative 12. A loss is said as a loss in every title ("lost ₹2,394 cr", "the loss before tax was", "lost money on its equity"), never as
+  negative earnings.
+- 2026-12-26: layout 13. The drawings are visual kinds of the theme engine's layout (viz/bold_account.py); a company with no closes has its yearly sales as
+  a night skyline on its cover; a waterfall's two-line label no longer runs into the foot of the page, and days drawn as lines have a whole-number axis from nil.
+
+## val248 (the owner, 26 Dec: "there should be more models like DCF ... some football field thing ... what are the top models which are used by these analysts")
+
+- The Excel model (docs/workbook_models.py, workbook.VERSION 4; no stage's artifact changes, so no stage is bumped). A football field right after Valuation:
+  a row and a floating bar a method, today's price marked, a yes or no each. Behind it: peers' multiples (with an empty table for the reader's own past
+  deals), its own past multiples and the ones its return can justify, cash to shareholders, dividend discount, residual income, no-growth and asset value, sum
+  of the parts, a buyout, three scenarios with a one-at-a-time table, and health checks (Altman, Piotroski, DuPont, return against cost). A method that does
+  not apply says why. A market value that isn't stored is price times shares, in one place (_Builder.market_value).
+- The scenarios' base opens on today's price, as the DCF does. The Valuation sheet and the cover say which book value today's P/B stands on and its date
+  (_Builder.book_now), and every P/B method uses that one. The football field prints on one upright page.
+
 ## deck241 (the owner, 25 Dec, of the new deck pictures: "this is how the decks should be properly looking like this")
 
 - 2026-12-25: docspec 30. The company deck's cover draws its share price as a range of hills; its business section opens with the year's sales as a

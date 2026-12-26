@@ -7,16 +7,22 @@ import { eyebrowOf } from "../lib/eyebrow";
 import { fmtDate, safeHref } from "../lib/format";
 import { download as saveFile } from "../lib/share";
 import { RegionSwitch } from "../components/Research";
-import { apiPath, lockedFilters, planLine, readQuery, snippetParts, totalLine, whereLine, writeQuery,
+import { bySector, COUNTS, DOC_VIEW, FILED, filedDays, filedValue, SHOWS, timeline, TINTS, whoSays, type WhoRow } from "../lib/docPicture";
+import { readSaved, useSaved } from "../lib/saved";
+import { useViewState } from "../lib/viewState";
+import { CompanyPop } from "../components/CompanyPop";
+import { SaveButton, SavedList } from "../components/SavedSearches";
+import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Key, Lead, NameBars, parseCustom, Pick, PickMany, PictureWait, StackCols, ViewControls } from "../components/viz";
+import { apiPath, lockedFilters, MATCHES, planLine, readQuery, snippetParts, totalLine, whereLine, writeQuery,
   type DocAnswer, type DocHit, type DocQuery, type DocRegion, type DocStatus } from "../lib/docSearch";
-import { Badge, Card, CardHead, DateField, EmptyState, ErrorState, Field, MultiPick, PageHeader, ScrollList,
-  PlanNote, Skeleton, StockPicker, Suggest, type SuggestItem } from "../components/kit";
+import { Badge, Card, DataTable, EmptyState, ErrorState, PlanNote, ScrollList, Skeleton, Suggest, type Column, type SuggestItem } from "../components/kit";
 import "./docsearch.css";
 
 /* Search inside filings and call transcripts: words or a phrase found in the companies' own documents (NIFTY 500 call
  * transcripts and investor presentations, S&P 500 annual reports and earnings releases), each hit a short extract with the
  * match marked and a link to the filed copy at its page. Signed-in only; the plan decides how many hits and which filters
- * (backend plans.DOC_SEARCH). Facts only: the companies' own words, in date or match order, never ranked as good or bad. */
+ * (backend plans.DOC_SEARCH). web246 (the owner's pick 51): where the words are said first, quarter by quarter, by whom and in which
+ * sectors, then every extract in the company's own words under it. Facts only: the companies' own words, in date or match order, never ranked as good or bad. */
 
 const EXAMPLES = ["order book", "capacity utilisation", "\"price hike\"", "capex guidance"];
 
@@ -28,20 +34,18 @@ function Extract({ html }: { html: string }) {
 function Hit({ h }: { h: DocHit }) {
   return (
     <li className="ds-hit" data-hit={h.id}>
-      <div className="ds-hit-head">
+      <div className="ds-from">
         <Link className="link ds-co" to={`/research/${h.region}/${encodeURIComponent(h.symbol)}`}><b>{h.company}</b></Link>
-        <span className="k-small k-muted">{h.symbol} · {h.kind_label} · filed {fmtDate(h.filed_at)}</span>
-      </div>
-      <span className="k-small ds-title">{h.title}</span>
-      <blockquote className="ds-quote" aria-label={`Extract from ${h.company}'s ${h.kind_label.toLowerCase()}`}>
-        {h.snippet.map((s, i) => <Extract key={i} html={s} />)}
-      </blockquote>
-      <div className="k-row tight ds-hit-foot">
-        {h.url ? <a className="link k-small" href={safeHref(h.url)} target="_blank" rel="noopener noreferrer">
+        <span>{h.symbol} · {h.kind_label} · filed {fmtDate(h.filed_at)}</span>
+        <span className="ds-title">{h.title}</span>
+        <span className="ds-open">{h.url ? <a className="link" href={safeHref(h.url)} target="_blank" rel="noopener noreferrer">
           {h.page ? `Open at page ${h.page}` : "Open the filed copy"} ↗<span className="sr-only"> ({h.company}, {h.title}, opens in a new tab)</span></a> : null}
-        <span className="k-small k-muted">{whereLine(h)}</span>
+        <span>{whereLine(h)}</span></span>
         {h.ocr && <Badge tone="plain" dot={false}>Read from a scan</Badge>}
       </div>
+      <blockquote className="ds-quote" aria-label={`Extract from ${h.company}'s ${h.kind_label.toLowerCase()}`}>
+        {h.snippet.map((x, i) => <Extract key={i} html={x} />)}
+      </blockquote>
     </li>
   );
 }
@@ -51,11 +55,17 @@ const themeNames = (region: DocRegion) => async (q: string): Promise<SuggestItem
   return r.items.map((t) => ({ key: t.q, label: t.name, note: t.members ? `${t.members} companies` : undefined }));
 };
 
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const num = (n: number) => n.toLocaleString("en-IN"), many = (label: string) => `${label.toLowerCase()}s`;
+const chev = <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const TOP = 7;
+
 export function DocSearchPage() {
   const { me, notify, fail } = useApp();
   const [params, setParams] = useSearchParams();
   const query = useMemo(() => readQuery(params, homeRegion()), [params]);
-  const [draft, setDraft] = useState<DocQuery>(query);
+  const { view, set: setView } = useViewState("docs", DOC_VIEW, { show: SHOWS.map((x) => x.value), tint: TINTS.map((x) => x.value), count: COUNTS.map((x) => x.value) });
+  const [words, setWords] = useState(query.q);
   const [status, setStatus] = useState<DocStatus | null>(null);
   const [ans, setAns] = useState<DocAnswer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,8 +75,10 @@ export function DocSearchPage() {
   const filters = status?.limits.filters ?? me?.plan_info.features?.doc_search ?? false;
   const canExport = status?.limits.export ?? me?.plan_info.features?.doc_search_all ?? false;
   const dropped = filters ? [] : lockedFilters(query);
+  // what is asked for, without how it is drawn: a change of the picture alone never searches again
+  const asked = apiPath(query, filters);
 
-  useEffect(() => { setDraft(query); }, [query]);
+  useEffect(() => { setWords(query.q); }, [query.q]);
   // AUTO-LOAD (site87, owner: no Next page): the results are one block sized to the screen; the next page of hits comes on its own as the
   // reader nears the block's end
   const [extra, setExtra] = useState<{ page: number; hits: DocHit[] }>({ page: 0, hits: [] });
@@ -90,22 +102,26 @@ export function DocSearchPage() {
     return () => { live = false; };
   }, []);
   useEffect(() => {
-    if (!query.q.trim() || !me) { setAns(null); return; }
+    if (!query.q.trim() || !me) { setAns(null); setError(null); return; }
     let live = true;
     setBusy(true); setError(null);
-    api<DocAnswer>(apiPath(query, filters))
+    api<DocAnswer>(`${asked}${filters ? "&picture=1" : ""}`)
       .then((a) => live && setAns(a))
       .catch((e) => { if (live) { setAns(null); setError((e as ApiError).message); } })
       .finally(() => live && setBusy(false));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params, tries, filters, !!me]);
+  }, [asked, tries, !!me]);
 
-  const go = (d: DocQuery) => setParams(writeQuery(d, homeRegion()));
-  const submit = (e: React.FormEvent) => { e.preventDefault(); if (draft.q.trim()) go({ ...draft, page: 1 }); };
-  const set = <K extends keyof DocQuery>(k: K, v: DocQuery[K]) => setDraft((d) => ({ ...d, [k]: v }));
-  const toggle = (k: "sectors" | "kinds", v: string) => setDraft((d) => ({ ...d, [k]: d[k].includes(v) ? d[k].filter((x) => x !== v) : [...d[k], v] }));
-  const setRegion = (r: DocRegion) => go({ ...draft, region: r, symbols: [], sectors: [], kinds: [], theme: "", page: 1 });
+  /** A search or a filter in the address; how the picture is drawn, and the rows that are open, stay as they are. */
+  const go = (patch: Partial<DocQuery>) => {
+    const p = writeQuery({ ...query, q: words.trim() ? words : query.q, page: 1, ...patch }, homeRegion());
+    for (const k of [...Object.keys(DOC_VIEW), "open"]) { const v = params.get(k); if (v) p.set(k, v); }
+    setParams(p, { preventScrollReset: true });
+  };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); if (words.trim()) go({ q: words }); };
+  const setRegion = (r: DocRegion) => go({ region: r, symbols: [], sectors: [], kinds: [], theme: "" });
+  const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const csv = async () => {
     setGetting(true);
     try {
@@ -115,109 +131,140 @@ export function DocSearchPage() {
     } catch (e) { fail(e); } finally { setGetting(false); }
   };
 
+  const today = isoDay(new Date()), IN = query.region === "IN";
   const cov = status?.coverage[query.region];
-  const kinds = status?.kinds[query.region] ?? [];
-  const sectors = status?.sectors[query.region] ?? [];
+  const kinds = status?.kinds[query.region] ?? [], kindName = (id: string) => kinds.find((k) => k.id === id)?.label ?? id;
+  const kindOptions = kinds.map((k) => ({ value: k.id, label: k.label })), sectorOptions = (status?.sectors[query.region] ?? []).map((x) => ({ value: x, label: x }));
   const covers = status?.covers[query.region];
-  const info = covers ? <>{covers}{cov ? ` Read so far: ${cov.documents.toLocaleString("en-IN")} documents of ${cov.companies.toLocaleString("en-IN")} companies${cov.newest ? `, the newest filed ${fmtDate(cov.newest)}` : ""}.` : ""} {status?.note}</> : undefined;
+  const read = cov ? `Read so far: ${num(cov.documents)} documents of ${num(cov.companies)} companies${cov.newest ? `, the newest filed ${fmtDate(cov.newest)}` : ""}.` : "";
+  const how = 'Quotes find the exact phrase; -word leaves a word out; "or" finds either word.';
+  const filed = filedValue(query.from, query.to, today, cov?.oldest ?? "");
+  const said = IN ? "call transcripts and presentations" : "annual reports and earnings releases";
+  const clear = { symbols: [], kinds: [], sectors: [], theme: "", from: "", to: "", match: "" };
+  const chips = filterChips([{ label: "Match", value: query.match, options: MATCHES, onRemove: () => go({ match: "" }) },
+    ...(filters ? [{ label: "Kind", value: query.kinds.map(kindName), onRemove: () => go({ kinds: [] }) }, { label: "Sector", value: query.sectors, onRemove: () => go({ sectors: [] }) },
+      { label: "Filed", value: filed, options: FILED, onRemove: () => go({ from: "", to: "" }) }, { label: "Theme", value: query.theme, onRemove: () => go({ theme: "" }) }] : [])]);
+  const allChips = [...query.symbols.map((x) => ({ label: x, value: "", onRemove: () => go({ symbols: query.symbols.filter((y) => y !== x) }) })), ...chips];
+  const saved = useSaved("docs", !!me);
+  const saveParams = { region: query.region, q: query.q, symbols: query.symbols.join(","), sector: query.sectors.join(","), kind: query.kinds.join(","), theme: query.theme, from: query.from, to: query.to, match: query.match };
 
+  const p = ans?.picture?.docs.length ? ans.picture : null;
+  const t = useMemo(() => (p ? timeline(p, view, kinds.map((k) => ({ ...k, label: `${k.label}s` }))) : null), [p, view.show, view.tint, view.count, status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const who = useMemo(() => (p ? whoSays(p, view.count) : []), [p, view.count]);
+  const sectors = useMemo(() => (p ? bySector(p, view.count) : []), [p, view.count]);
+  const places = view.count !== "documents", unit: [string, string] = places ? ["place", "places"] : ["document", "documents"], n = (r: WhoRow) => (places ? r.places : r.documents);
+  const whoSay = (r: WhoRow) => `${r.name}: ${num(r.places)} ${r.places === 1 ? "place" : "places"} in ${num(r.documents)} ${r.documents === 1 ? "document" : "documents"}, the newest filed ${fmtDate(r.newest)}`;
+  const whoCols: Column<WhoRow>[] = [
+    { key: "c", header: "Company", rowHeader: true, wrap: true, csv: (r) => `${r.symbol}, ${r.name}`, cell: (r) => <><Link className="link" to={`/research/${query.region}/${encodeURIComponent(r.symbol)}`}><b>{r.name}</b></Link><span className="k-sub-line">{r.symbol}</span></> },
+    { key: "p", header: "Places", numeric: true, sortValue: (r) => r.places, cell: (r) => num(r.places), csv: (r) => r.places },
+    { key: "d", header: "Documents", numeric: true, sortValue: (r) => r.documents, cell: (r) => num(r.documents), csv: (r) => r.documents },
+    { key: "n", header: "Newest filed", sortValue: (r) => r.newest, cell: (r) => fmtDate(r.newest), csv: (r) => r.newest },
+  ];
+  const got = Object.entries(ans?.facets.kinds ?? {}), found = !!ans?.ready && ans.total > 0;
+  const ofKinds = got.length > 1 ? `: ${got.map(([k, x]) => `${num(x)} ${x === 1 ? kindName(k).toLowerCase() : many(kindName(k))}`).join(", ")}` : "";
+  const newest = !!ans && (ans.by_date || query.sort === "new");
+  const start = !query.q.trim();
   return (
     <div className="k-page ds-page">
-      <PageHeader eyebrow={eyebrowOf("/research/search")} title="Search filings"
-        lede="Find words and phrases inside companies' call transcripts, investor presentations, annual reports and earnings releases. Each result is a short extract in the company's own words, linked to the filed copy."
-        info={info} infoLabel="What is searched" />
-      {/* site87 (owner, "what is this UI": dashed chips that looked empty, three ragged columns, a small Search alone at the bottom left and
-          the market toggle floating above the card): one compact form. Its top row is the market, the words and Search; then even rows of
-          one box each (two lists as drop-downs, so no column wraps to four lines of chips); the dates' format in their (i), not "e.g." in the box */}
-      <Card label="Search the documents">
-        <form className="ds-form" aria-label="Search the documents" onSubmit={submit}>
-          <div className="ds-row ds-top">
-            <div className="ds-market"><span className="ds-lab" aria-hidden="true">Market</span><RegionSwitch region={query.region} setRegion={setRegion} /></div>
-            <Field label="Words or a phrase" value={draft.q} placeholder={'Like "order book" or capacity utilisation'} maxLength={200}
-              onChange={(e) => set("q", e.target.value)} info={'Quotes find the exact phrase; -word leaves a word out; "or" finds either word.'} infoLabel="How to write a search" />
-            <button className="btn ds-go" type="submit" disabled={!draft.q.trim()}>Search</button>
-          </div>
-          <div className="ds-row ds-three">
-            <Field label="Companies" optional>
-              {(id) => <StockPicker id={id} market={query.region} clearOnPick listedOnly placeholder={query.region === "US" ? "Like AAPL or Apple" : "Like RELIANCE or Infosys"}
-                onPick={(s) => setDraft((d) => (d.symbols.includes(s) || d.symbols.length >= 20 ? d : { ...d, symbols: [...d.symbols, s] }))} />}
-            </Field>
-            {filters && kinds.length > 0 && (
-              <Field label="Kind of document" optional>
-                {(id) => <MultiPick id={id} label="Kinds of document to search" all="Every kind" noun="kinds" options={kinds.map((k) => ({ value: k.id, label: k.label }))}
-                  on={draft.kinds} onToggle={(v) => toggle("kinds", v)} onClear={() => set("kinds", [])} />}
-              </Field>
-            )}
-            {filters && sectors.length > 0 && (
-              <Field label="Sector" optional>
-                {(id) => <MultiPick id={id} label="Sectors to search" all="Every sector" noun="sectors" options={sectors.map((x) => ({ value: x, label: x }))}
-                  on={draft.sectors} onToggle={(v) => toggle("sectors", v)} onClear={() => set("sectors", [])} />}
-              </Field>
-            )}
-          </div>
-          {filters && (
-            <div className="ds-row ds-three">
-              <Field label="Theme" optional info="The companies of a theme already mapped in Themes.">
-                {(id) => <Suggest id={id} value={draft.theme} minChars={2} placeholder="Like defence or semiconductors" load={themeNames(query.region)}
-                  onText={(t) => set("theme", t)} onPick={(t) => set("theme", t.key)} empty="No mapped theme by that name." />}
-              </Field>
-              <DateField label="Filed from" optional value={draft.from} onChange={(v) => set("from", v)} max={draft.to || undefined} placeholder=""
-                info="Type a day, like 14 Aug 2025, or pick it from the calendar." />
-              <DateField label="Filed to" optional value={draft.to} onChange={(v) => set("to", v)} min={draft.from || undefined} placeholder=""
-                info="Type a day, like 14 Aug 2025, or pick it from the calendar." />
-            </div>
-          )}
-          {(draft.symbols.length > 0 || (filters && (draft.kinds.length > 0 || draft.sectors.length > 0 || draft.theme || draft.from || draft.to))) && (
-            <div className="ds-row ds-picked">
-              {draft.symbols.length > 0 && (
-                <div className="k-row tight" aria-label="Companies searched">
-                  {draft.symbols.map((x) => <button key={x} type="button" className="chip" onClick={() => set("symbols", draft.symbols.filter((y) => y !== x))}
-                    aria-label={`Remove ${x}`}>{x} <span aria-hidden="true">×</span></button>)}
-                </div>
-              )}
-              <button className="btn quiet sm" type="button" onClick={() => setDraft((d) => ({ ...d, symbols: [], kinds: [], sectors: [], theme: "", from: "", to: "" }))}>Clear filters</button>
-            </div>
-          )}
-        </form>
-        {!filters && me && !(ans?.locked) && <PlanNote>Filters by sector, theme, kind of document and date, and every result, are on the Basic plan. Free searches by company and shows the first 3 results.</PlanNote>}
-        {dropped.length > 0 && <p className="k-small k-muted" role="status">Searched without the {dropped.join(", ")} filter{dropped.length > 1 ? "s" : ""}: filters beyond the company are on the Basic plan.</p>}
-      </Card>
+      <CalmHead eyebrow={eyebrowOf("/research/search")} title="Search inside filings" infoLabel="What is searched" info={covers ? <>{covers} {read} {status?.note}</> : undefined}
+        lede={cov ? `Words inside ${num(cov.documents)} ${said} of ${num(cov.companies)} companies.` : `Words inside the ${said} companies filed.`}>
+        <RegionSwitch region={query.region} setRegion={setRegion} short />
+        {!start && <SaveButton kind="docs" label="Save this search" name={[`“${query.q.trim()}”`, ...allChips.map((c) => c.value || c.label)].join(" · ").slice(0, 80)} params={saveParams} snap={() => readSaved({ kind: "docs", params: saveParams })} />}
+      </CalmHead>
+      <form className="ds-form" role="search" aria-label="Search the documents" onSubmit={submit}>
+        <label className="ds-words"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <input type="search" aria-label="Words or a phrase" title={how} placeholder={'Words or a phrase, like "order book"'} value={words} maxLength={200} onChange={(e) => setWords(e.target.value)} /></label>
+        <button className="btn ds-go" type="submit" disabled={!words.trim()}>Search</button>
+      </form>
+      <FilterBar onReset={() => go(clear)} chips={allChips} moreSet={filters && query.theme ? 1 : 0} more={[{ name: "Companies of a theme", children: !filters
+        ? <span className="viz-pick" data-off=""><span className="viz-pick-k">Theme</span><span className="viz-pick-v">Any</span>{chev}</span>
+        : <div className="ds-theme"><Suggest key={`${query.region}${query.theme}`} label="Theme" value={query.theme} minChars={2} placeholder="Like defence or semiconductors" load={themeNames(query.region)} onPick={(x) => go({ theme: x.key })} onSubmit={(x) => go({ theme: x.trim() })} empty="No mapped theme by that name." /></div> }]}>
+        <CompanyPop label="Companies" testId="ds-companies" market={query.region} hint="Up to 20. Pick one at a time." on={query.symbols.length > 0} said={query.symbols.length === 1 ? query.symbols[0] : String(query.symbols.length || (cov ? `All ${num(cov.companies)}` : "All"))}
+          onPick={(s) => { if (!query.symbols.includes(s) && query.symbols.length < 20) go({ symbols: [...query.symbols, s] }); }} />
+        <PickMany label="Kind" all={kinds.length ? `All ${kinds.length}` : "All"} options={kindOptions} on={query.kinds} onChange={(v) => go({ kinds: v })} disabled={!filters} testId="ds-kinds" />
+        <PickMany label="Sector" all="All" options={sectorOptions} on={query.sectors} onChange={(v) => go({ sectors: v })} disabled={!filters} testId="ds-sectors" />
+        <Pick label="Filed" value={filters ? filed : ""} fallback="" disabled={!filters} options={[{ value: "", label: "Any time" }, ...FILED]} custom={{ kind: "dates", min: cov?.oldest ?? undefined, max: today }}
+          onChange={(v) => { const c = parseCustom(v); go(c?.kind === "dates" ? { from: c.from, to: c.to } : filedDays(v, today)); }} />
+        <Pick label="Match" value={query.match} fallback="" options={MATCHES} onChange={(v) => go({ match: v })} />
+      </FilterBar>
+      {!filters && me && <PlanNote>Where the words are said, quarter by quarter, every result, and filters by sector, theme, kind of document and date are on the Basic plan. Free searches by company and shows the first 3 results.</PlanNote>}
+      {dropped.length > 0 && <p className="k-note ds-dropped" role="status">Searched without the {dropped.join(", ")} filter{dropped.length > 1 ? "s" : ""}: filters beyond the company are on the Basic plan.</p>}
 
-      <Card label="Results" id="results">
-        {!query.q.trim() ? (
+      {start ? (
+        <Card label="Results" id="results">
           <EmptyState title="Search inside the filed documents">
             Type a word or a phrase above. Try:{" "}
-            {EXAMPLES.map((x, i) => <span key={x}>{i > 0 && ", "}<button type="button" className="link-btn" onClick={() => go({ ...draft, q: x, page: 1 })}>{x}</button></span>)}.
+            {EXAMPLES.map((x, i) => <span key={x}>{i > 0 && ", "}<button type="button" className="link-btn" onClick={() => go({ q: x })}>{x}</button></span>)}.
           </EmptyState>
-        ) : error ? (
-          <ErrorState title="The search didn't work" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>
-        ) : busy && !ans ? (
-          <Skeleton label="Searching the documents" lines={5} />
-        ) : !ans ? null : !ans.ready ? (
-          <EmptyState title="The documents aren't searchable yet">The search index is being set up. Documents are read each night; try again later.</EmptyState>
-        ) : ans.total === 0 ? (
-          <EmptyState title={`No document mentions “${ans.q}”`}>
-            {ans.symbols.length || ans.theme || ans.kinds.length || ans.sectors.length ? "Try without some of the filters, or other words." : "Try other words, or fewer of them."}
+        </Card>
+      ) : error ? (
+        <Card label="Results" id="results"><ErrorState title="The search didn't work" action={{ label: "Try again", onClick: () => setTries((x) => x + 1) }}>{error}</ErrorState></Card>
+      ) : !ans ? (<><Lead testId="ds-count">{" "}</Lead>
+        {filters ? <Card className="viz-card" label="Results" id="results"><PictureWait high={680} label="Searching the documents" /></Card> : <Card label="Results" id="results"><Skeleton label="Searching the documents" lines={5} /></Card>}</>
+      ) : !ans.ready ? (
+        <Card label="Results" id="results"><EmptyState title="The documents aren't searchable yet">The search index is being set up. Documents are read each night; try again later.</EmptyState></Card>
+      ) : ans.total === 0 ? (
+        <Card label="Results" id="results">
+          <EmptyState title={`No document mentions “${ans.q}”`} action={allChips.length ? { label: "Clear filters", onClick: () => go(clear) } : undefined}>
+            {allChips.length ? "Try without some of the filters, or other words." : "Try other words, or fewer of them."}
             {ans.floor ? ` Documents filed since ${fmtDate(ans.floor)} were searched.` : ""}
           </EmptyState>
-        ) : (
-          <>
-            <CardHead title={`${totalLine(ans.total, ans.more)} mention “${ans.q}”`}
-              actions={canExport ? <button type="button" className="btn quiet sm" onClick={csv} disabled={getting}>{getting ? "Downloading…" : "Download CSV"}</button> : undefined} />
-            <p className="k-small k-muted ds-sub" aria-live="polite">
-              {ans.by_date ? "So many documents match that they're shown newest first; add words or a filter to narrow them." : "Best matches first."}
-              {ans.floor ? ` Filed since ${fmtDate(ans.floor)}.` : ""}
-              {Object.keys(ans.facets.kinds).length > 1 ? ` ${Object.entries(ans.facets.kinds).map(([k, n]) => `${n} ${kinds.find((x) => x.id === k)?.label.toLowerCase() ?? k}${n === 1 ? "" : "s"}`).join(", ")}.` : ""}
-            </p>
-            <ScrollList label={`Results for ${ans.q}`} testId="ds-hits-box" onEnd={atPage < ans.pages ? loadMore : undefined}>
-              <ol className="ds-hits" aria-label={`Results for ${ans.q}`}>{hits.map((h) => <Hit key={h.id} h={h} />)}</ol>
-            </ScrollList>
-            {ans.pages > 1 && <p className="k-note" aria-live="polite" data-testid="k-loaded">Loaded {hits.length.toLocaleString("en-IN")} of {ans.total.toLocaleString("en-IN")} documents{moreBusy ? "; loading more…" : atPage < ans.pages ? "; more load as you scroll" : ""}.</p>}
-            {ans.locked > 0 && <PlanNote>Free shows the first {ans.hits.length} of the {totalLine(ans.total, ans.more).toLowerCase()} found. Every result, with filters by sector, theme, kind of document and date, is on the Basic plan.</PlanNote>}
-          </>
-        )}
-        {ans?.ready && <p className="k-note">{ans.note} {planLine(ans.limits)}</p>}
-      </Card>
+        </Card>
+      ) : (
+        <>
+          <Lead ready testId="ds-count">{totalLine(ans.total, ans.more)} mention “{query.q.trim()}”{ofKinds}.{ans.floor ? ` Filed since ${fmtDate(ans.floor)}.` : ""}</Lead>
+          <Card className="viz-card" label="Results" id="results" aria-busy={busy || undefined}>
+            {p && t && <>
+              <div className="viz-sides">
+                <div className="viz-part">
+                  <div className="viz-headline"><h2>{places ? `${num(p.places)} ${p.places === 1 ? "place says" : "places say"} it` : `${num(p.docs.length)} ${p.docs.length === 1 ? "document says" : "documents say"} it`}, {t.show === "month" ? "month by month" : t.show === "year" ? "year by year" : "quarter by quarter"}</h2>
+                    <ViewControls label="How the words are counted">
+                      <Pick label="Show" value={view.show} fallback="quarter" onChange={(v) => setView({ show: v })} options={SHOWS} />
+                      <Pick label="Colour by" value={view.tint} fallback="kind" onChange={(v) => setView({ tint: v })} options={TINTS} />
+                      <Pick label="Count" value={view.count} fallback="places" onChange={(v) => setView({ count: v })} options={COUNTS} />
+                    </ViewControls></div>
+                  <StackCols testId="ds-picture" cols={t.cols} names={Object.fromEntries(t.parts.map((x) => [x.id, x.name]))} noun={unit} label={`Where the words are said: ${unit[1]} filed in each ${t.show}`} />
+                  <Key items={t.parts.map((x) => ({ tone: x.tone, text: `${x.name} ${num(x.n)}`, shape: "bar" as const }))} />
+                  {ans.more && <p className="k-note">{ans.by_date ? "So many documents hold these words that the newest 400 places are counted." : "The best 400 matches are counted."} Another word or a filter narrows them.</p>}
+                </div>
+                <div className="viz-part">
+                  <div className="viz-headline"><h2>Who says it most</h2></div>
+                  <NameBars testId="ds-who" label="Who says it most" onPick={(s) => go({ symbols: flip(query.symbols, s).slice(0, 20) })} rows={who.slice(0, TOP).map((r) => ({ id: r.symbol, name: r.name, n: n(r), title: `${whoSay(r)}. Press to search ${query.symbols.includes(r.symbol) ? "every company" : "this company only"}.`, on: query.symbols.includes(r.symbol) }))} />
+                </div>
+              </div>
+              {sectors.length > 1 || query.sectors.length > 0 ? <div className="viz-part">
+                <div className="viz-headline"><h2>By sector</h2><span className="k-note">Press one to filter</span></div>
+                <div className="ds-secs" role="group" aria-label="By sector" data-testid="ds-by-sector">{sectors.map((x) => <button key={x.name} type="button" className="chip" aria-pressed={query.sectors.includes(x.name)} onClick={() => go({ sectors: flip(query.sectors, x.name) })}>{x.name} <span>{num(x.n)}</span></button>)}</div>
+              </div> : null}
+            </>}
+            <div className="viz-part">
+              <div className="viz-headline"><h2>Extracts, {newest ? "newest first" : "best matches first"}</h2>
+                <ViewControls label="The extracts">
+                  <Pick label="Order" value={ans.by_date ? "new" : query.sort} fallback="" disabled={ans.by_date} onChange={(v) => go({ sort: v })} options={[{ value: "", label: "Best matches" }, { value: "new", label: "Newest first" }]} />
+                  {canExport && <button type="button" className="btn quiet sm" aria-label="Download CSV" onClick={csv} disabled={getting}>{getting ? "Downloading…" : "CSV"}</button>}
+                </ViewControls></div>
+              {ans.by_date && <p className="k-note">So many documents match that they’re shown newest first; add words or a filter to narrow them.</p>}
+              <ScrollList label={`Results for ${ans.q}`} testId="ds-hits-box" onEnd={atPage < ans.pages ? loadMore : undefined}>
+                <ol className="ds-hits" aria-label={`Results for ${ans.q}`}>{hits.map((h) => <Hit key={h.id} h={h} />)}</ol>
+              </ScrollList>
+              {ans.pages > 1 && <p className="k-note" aria-live="polite" data-testid="k-loaded">Loaded {num(hits.length)} of {num(ans.total)} documents{moreBusy ? "; loading more…" : atPage < ans.pages ? "; more load as you scroll" : ""}.</p>}
+              {ans.locked > 0 && <p className="k-note">Free shows the first {ans.hits.length} of the {totalLine(ans.total, ans.more).toLowerCase()} found.</p>}
+            </div>
+          </Card>
+        </>
+      )}
+      <Behind page="docs" rows={[
+        found && who.length > TOP && { id: "who", testId: "ds-who-row", open: "wide", name: "Every company that says it", count: who.length, what: "how often, in how many documents, and when last",
+          csv: canExport ? { name: "companies that say it", label: "Companies that say it", columns: whoCols, rows: who } : null,
+          body: () => <BehindPart label="Every company that says it"><DataTable stack label="Companies that say it, most first" rows={who} rowKey={(r) => r.symbol} columns={whoCols} empty="No company." /></BehindPart> },
+        !!saved.items?.length && { id: "saved", testId: "ds-saved", name: "Your saved searches", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="docs" id="saved-docs" title="Your saved searches" bare /> },
+        { id: "made", name: "How this search works", what: "what is searched, how to write a search, and what is counted", body: () => <HowMade>
+          {covers && <p className="k-note">{covers} {read}</p>}
+          <p className="k-note">{how} “The exact phrase” and “Any of the words” do the same for you.</p>
+          <p className="k-note">A place is one passage of a document, about a page, that holds the words. A document counts in the quarter it was filed.</p>
+          {status?.note && <p className="k-note">{status.note}{ans?.ready ? ` ${planLine(ans.limits)}` : ""}</p>}</HowMade> },
+      ]} />
+      <p className="k-note inv-text">The companies’ own words, from the documents they filed. Not advice.</p>
     </div>
   );
 }

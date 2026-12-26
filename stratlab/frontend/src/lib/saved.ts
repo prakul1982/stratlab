@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { useApp } from "./app";
 import { researchApi, type Region } from "./research";
-import { filingsSnap, readSnap, themeReady, themeSnap, type Changes, type FilingsOut, type SavedItem, type SavedKind, type Snap } from "./savedSnap";
+import { apiPath, readQuery } from "./docSearch";
+import { docsSnap, filingsSnap, readSnap, themeReady, themeSnap, type Changes, type FilingsOut, type SavedItem, type SavedKind, type Snap } from "./savedSnap";
 
 export type { SavedItem, SavedKind, Snap, Changes } from "./savedSnap";
 export interface SavedPage { items: SavedItem[]; count: number; limit: number }
@@ -86,8 +87,12 @@ export async function readSaved(item: Pick<SavedItem, "kind" | "params">, every 
     case "filings": {
       const custom = p.range === "custom";
       const qs = new URLSearchParams({ region, scope: p.view === "mine" ? "mine" : "all", flag: p.flag ?? "", frm: custom ? p.frm ?? "" : daysBack(Number(p.range) || 90),
-        to: custom ? p.to ?? "" : "", q: p.q ?? "", page: "1", size: "100" });
+        to: custom ? p.to ?? "" : "", q: p.q ?? "", sev: p.sev ?? "", band: p.band ?? "", sector: p.sector ?? "", page: "1", size: "100" });
       return filingsSnap(await api<FilingsOut>(`/research/redflags?${qs}`));
+    }
+    case "docs": {
+      const free = !(await api<{ limits: { filters: boolean } }>("/research/docs/status")).limits.filters;
+      return docsSnap(await api<{ total: number }>(apiPath(readQuery(new URLSearchParams(p)), !free)));
     }
     case "company_ai": return readSnap((await researchApi.companyAI(region, p.symbol)).generated_at);
     case "compare": return readSnap((await researchApi.compare(region, p.a, p.b)).ai?.generated_at ?? null);

@@ -4,34 +4,44 @@
 export interface Dot { id: string; /** its place on the scale the page chose (already stretched, for a scale that isn't straight) */ at: number; size: number }
 export interface Put { x: number; y: number; r: number }
 
-/** Circles along one row, the largest first, each at its own place across and as near the row's middle as it fits. A place with no room left moves its circle
- * a few pixels sideways before anything overlaps; the largest shrinks until they all fit. `min` and `max` are the scale's ends: a value past one sits at it. */
-export function packRow<T extends Dot>(items: T[], w: number, h: number, o: { min: number; max: number; big: number; small?: number; pad?: number }): (T & Put)[] {
-  const all = items.filter((d) => d.size > 0 && Number.isFinite(d.at)).sort((a, b) => b.size - a.size || a.at - b.at);
-  if (!all.length || w <= 0 || h <= 0 || o.max <= o.min) return [];
-  const pad = o.pad ?? 1.2, top = all[0].size;
-  const X = (v: number, r: number) => Math.max(r + 1, Math.min(w - r - 1, (Math.max(o.min, Math.min(o.max, v)) - o.min) / (o.max - o.min) * w));
-  for (let big = Math.min(o.big, h / 2 - 1), small = Math.min(o.small ?? 4, big); ; ) {
-    const out: (T & Put)[] = [];
-    const free = (x: number, y: number, r: number) => out.every((p) => Math.abs(p.x - x) >= p.r + r + pad || (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + pad) ** 2);
-    const column = (x: number, r: number): number | null => {
-      for (let d = 0; d <= h / 2 - r; d += 1) for (const s of d ? [1, -1] : [1]) if (free(x, h / 2 + s * d, r)) return h / 2 + s * d;
-      return null;
-    };
-    let ok = true;
-    for (const d of all) {
-      const r = Math.max(small, Math.sqrt(d.size / top) * big), x0 = X(d.at, r), reach = Math.max(6, r);
-      let x = x0, y = column(x0, r);
-      for (let e = 2; y == null && e <= reach; e += 2) for (const s of [1, -1]) { const t = Math.max(r + 1, Math.min(w - r - 1, x0 + s * e)); y = column(t, r); if (y != null) { x = t; break; } }
-      if (y == null) { ok = false; break; }
-      out.push({ ...d, x, y, r });
-    }
-    if (ok) return out;
+type Fit = { min: number; max: number; big: number; small?: number; pad?: number };
+const drawable = <T extends Dot>(items: T[]) => items.filter((d) => d.size > 0 && Number.isFinite(d.at)).sort((a, b) => b.size - a.size || a.at - b.at);
+const place = (o: Fit, w: number) => (v: number, r: number) => Math.max(r + 1, Math.min(w - r - 1, (Math.max(o.min, Math.min(o.max, v)) - o.min) / (o.max - o.min) * w));
+/** One row with its circles at a given size, the largest first; null when they don't all find room. */
+function tryRow<T extends Dot>(all: T[], w: number, h: number, o: Fit, top: number, big: number, small: number): (T & Put)[] | null {
+  const pad = o.pad ?? 1.2, X = place(o, w), out: (T & Put)[] = [];
+  const free = (x: number, y: number, r: number) => out.every((p) => Math.abs(p.x - x) >= p.r + r + pad || (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + pad) ** 2);
+  const column = (x: number, r: number): number | null => {
+    for (let d = 0; d <= h / 2 - r; d += 1) for (const s of d ? [1, -1] : [1]) if (free(x, h / 2 + s * d, r)) return h / 2 + s * d;
+    return null;
+  };
+  for (const d of all) {
+    const r = Math.max(small, Math.sqrt(d.size / top) * big), x0 = X(d.at, r), reach = Math.max(6, r);
+    let x = x0, y = column(x0, r);
+    for (let e = 2; y == null && e <= reach; e += 2) for (const s of [1, -1]) { const t = Math.max(r + 1, Math.min(w - r - 1, x0 + s * e)); y = column(t, r); if (y != null) { x = t; break; } }
+    if (y == null) return null;
+    out.push({ ...d, x, y, r });
+  }
+  return out;
+}
+
+/** Circles along several rows, each at its own place across and as near its row's middle as it fits. A place with no room left moves its circle a few pixels sideways
+ * before anything overlaps; the largest shrinks until all of them fit, in every row alike, so two circles of one size are worth the same wherever they stand.
+ * `min` and `max` are the scale's ends: a value past one sits at it. */
+export function packLanes<T extends Dot>(rows: { items: T[]; h: number }[], w: number, o: Fit): (T & Put)[][] {
+  const all = rows.map((r) => drawable(r.items)), top = Math.max(0, ...all.map((r) => r[0]?.size ?? 0));
+  if (!(top > 0) || w <= 0 || o.max <= o.min || rows.some((r, i) => all[i].length > 0 && r.h <= 0)) return rows.map(() => []);
+  const room = Math.min(...rows.filter((_, i) => all[i].length).map((r) => r.h / 2 - 1));
+  for (let big = Math.min(o.big, room), small = Math.min(o.small ?? 4, big); ; ) {
+    const out = all.map((r, i) => (r.length ? tryRow(r, w, rows[i].h, o, top, big, small) : []));
+    if (out.every((r) => r != null)) return out as (T & Put)[][];
     if (big > small * 1.3) big *= 0.88;
     else if (small > 1.8) { small *= 0.85; big = small; }
-    else return all.map((d) => ({ ...d, r: small, x: X(d.at, small), y: h / 2 }));       // more circles than the row has room for
+    else { const X = place(o, w); return all.map((r, i) => out[i] ?? r.map((d) => ({ ...d, r: small, x: X(d.at, small), y: rows[i].h / 2 }))); }       // more circles than the row has room for
   }
 }
+/** Circles along one row, the same way. */
+export const packRow = <T extends Dot>(items: T[], w: number, h: number, o: Fit): (T & Put)[] => packLanes([{ items, h }], w, o)[0];
 
 export interface Tick { at: number; text: string; /** drawn before the others when there isn't room for all */ keep?: boolean }
 export interface DrawnTick { x: number; text: string; anchor: "start" | "middle" | "end" }
@@ -60,4 +70,36 @@ export function middle(values: (number | null | undefined)[]): number | null {
   if (!v.length) return null;
   const m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
+/** A lane's name in the room at its left, on one line or two; a longer one ends in "…" (its table says it whole). */
+export function twoLines(name: string, w: number, char = 7.1): string[] {
+  const most = Math.max(6, Math.floor(w / char));
+  if (name.length <= most) return [name];
+  let a = "";
+  const words = name.split(" ");
+  while (words.length && (a ? `${a} ${words[0]}` : words[0]).length <= most) a = a ? `${a} ${words.shift()}` : words.shift()!;
+  if (!a) return [`${name.slice(0, most - 1)}…`];
+  const b = words.join(" ");
+  return b.length <= most ? [a, b] : [a, `${b.slice(0, most - 1).trimEnd()}…`];
+}
+
+export interface Tag { id: string; text: string; x: number; y: number; anchor: "start" | "end" | "middle" }
+/** Names beside the circles too small to hold them, the largest circle first: right of it, left, under or over it, wherever nothing is in the way yet and the row
+ * has room; one with no room is left to the pointer. `lines`: places down the picture a name may not cross (a row's middle line). */
+export function tagsBeside(put: (Put & { id: string; tag?: string })[], o: { left: number; right: number; top: number; bottom: number; lines?: number[] }, char = 7.2, high = 13): Tag[] {
+  const out: Tag[] = [], boxes: { a: number; b: number; t: number; e: number; id?: string }[] = put.map((p) => ({ a: p.x - p.r - 1, b: p.x + p.r + 1, t: p.y - p.r - 1, e: p.y + p.r + 1, id: p.id }));
+  for (const p of [...put].sort((a, b) => b.r - a.r)) {
+    if (!p.tag) continue;
+    const w = p.tag.length * char, mid = high / 2;
+    const spots: [number, number, Tag["anchor"], number][] = [[p.x + p.r + 5, p.y, "start", 0], [p.x - p.r - 5, p.y, "end", w], [p.x, p.y + p.r + mid + 2, "middle", w / 2], [p.x, p.y - p.r - mid - 2, "middle", w / 2]];
+    for (const [x, y, anchor, back] of spots) {
+      const box = { a: x - back, b: x - back + w, t: y - mid, e: y + mid };
+      if (box.a < o.left || box.b > o.right || box.t < o.top || box.e > o.bottom || boxes.some((k) => k.id !== p.id && k.a < box.b + 2 && k.b > box.a - 2 && k.t < box.e && k.e > box.t) || o.lines?.some((l) => l > box.a - 2 && l < box.b + 2)) continue;
+      boxes.push(box);
+      out.push({ id: p.id, text: p.tag, x, y: y + 4.5, anchor });
+      break;
+    }
+  }
+  return out;
 }

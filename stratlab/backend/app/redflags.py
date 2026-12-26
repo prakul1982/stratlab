@@ -12,6 +12,7 @@ statements not to be relied on, 5.02 director or officer change. The same read a
 Stored by month (redflags:<region>:<YYYY-MM>) with a state row per region (redflags:state:<region>), so a page reads
 only the months it asks for. Facts as filed: the label is the rule that matched, the subject is the filing's own
 wording, and the link opens the filing. Nothing here says what a company or its shares will do."""
+import bisect
 import json
 import re
 import threading
@@ -35,6 +36,7 @@ KEEP_DAYS = 400                       # the stored months a query can reach
 REBUILD_DAYS = 90                     # read again when the rules change: the page's default range
 PAGE = 25
 MAX_PAGE = 100
+FILE_PAGE = 500                          # the page's file of the whole list is read this many at a time
 GIVE_UP = 8                           # this many failed calls in a row: the source is down, the run stops and keeps the old
 # holder covers read per run, newest first (the rest wait for the next run): 40 left 2,451 of 2,793 filings unread, so
 # hardly any could be found by holder (DF-018); at the SEC's pace (PAUSE) 400 take under two minutes
@@ -422,10 +424,14 @@ def _day(v, default: date) -> date:
 
 
 def listing(region: str, flag: str = "", frm: str | None = None, to: str | None = None, page: int = 1, size: int = PAGE,
-            q: str = "", symbols: set[str] | None = None, today: date | None = None) -> dict:
+            q: str = "", symbols: set[str] | None = None, today: date | None = None, sev: str = "", ctx=None, sizes=(), sector: str = "",
+            by: str = "", step: str = "", most: int = MAX_PAGE) -> dict:
     """Flagged filings of every company (or of `symbols`), newest first, one page at a time. `flag` is a type id
     (several, comma-separated), `frm` and `to` an inclusive date range (default: the last 90 days), `q` part of a
-    symbol or company name. The counts by type are for the same dates, companies and search, whichever flag is picked."""
+    symbol or company name. The counts by type are for the same dates, companies and search, whichever flag is picked.
+    web246: `sev` keeps the red flags or the ones worth a closer look; `ctx` (results.Context) puts each company's sector and market value on its
+    row, gives the size and sector choices with their counts, and lets `sizes` and `sector` narrow the list; `by` (GRID_BY) adds the picture:
+    how many of each kind (sector, size, company) were filed in each week, day or month (`step`)."""
     today = today or (datetime.now(ZoneInfo("Asia/Kolkata" if region == "IN" else "America/New_York")).date())
     to_d = min(_day(to, today), today)
     frm_d = max(_day(frm, to_d - timedelta(days=90)), today - timedelta(days=KEEP_DAYS))
@@ -435,12 +441,17 @@ def listing(region: str, flag: str = "", frm: str | None = None, to: str | None 
     ids = {x for x in (flag or "").split(",") if x}
     rows = [i for i in current(region, flags.between(region, frm_d, to_d))
             if (symbols is None or i["symbol"] in symbols) and (not q or q in i["symbol"] or q in str(i.get("company") or "").upper())]
+    facets = None
+    if ctx:
+        facts = {s: ctx.facts(s) for s in {i["symbol"] for i in rows}}
+        facets = ctx.facets([{"symbol": i["symbol"], **facts[i["symbol"]]} for i in rows])          # before a size or a sector is chosen, so a choice never empties the others
+        rows = [{**i, **{k: facts[i["symbol"]][k] for k in ("cap", "band", "sector")}} for i in rows if ctx.passes(facts[i["symbol"]], sizes, sector)]
     counts: dict[str, int] = {}
     for i in rows:
         counts[i["category"]] = counts.get(i["category"], 0) + 1
-    shown = [i for i in rows if not ids or i["category"] in ids]
+    shown = [i for i in rows if (not ids or i["category"] in ids) and (sev not in ("red", "amber") or i["severity"] == sev)]
     shown.sort(key=lambda i: (i["at"], i["symbol"], i["id"]), reverse=True)
-    size = max(1, min(int(size or PAGE), MAX_PAGE))
+    size = max(1, min(int(size or PAGE), most))
     pages = max(1, -(-len(shown) // size))
     page = max(1, min(int(page or 1), pages))
     st = state(region)
@@ -449,7 +460,71 @@ def listing(region: str, flag: str = "", frm: str | None = None, to: str | None 
             "companies": len({i["symbol"] for i in shown}),
             "types": [{**t, "count": counts.get(t["id"], 0)} for t in types(region)],
             "as_of": st.get("through"), "updated_at": st.get("at"),
-            "covers": universes.sp500_doc()["name"] if region == "US" else "NSE-listed companies"}
+            "covers": universes.sp500_doc()["name"] if region == "US" else "NSE-listed companies",
+            "holds_from": (today - timedelta(days=KEEP_DAYS)).isoformat(), "facets": facets and {k: facets[k] for k in ("sizes", "sectors")},
+            "grid": grid(region, shown, frm_d, to_d, by, step) if by in GRID_BY else None}
+
+
+GRID_BY = ("kind", "sector", "size", "company")
+GRID_ROWS = 40                           # the most rows a picture draws: past it the rest are one row
+GRID_COLS = {"day": 62, "week": 60}      # the most columns of a step; a longer period takes the next one
+
+
+def periods(frm: date, to: date, step: str = "") -> tuple[str, list[tuple[date, date]]]:
+    """The picture's columns, oldest first, each (first day, last day). Weeks are counted back from the last day, so the newest is a whole one and
+    any two can be compared; the first may be short. Without a step: days up to three weeks, weeks up to about seven months, then months."""
+    n = (to - frm).days + 1
+    step = step if step in ("day", "week", "month") else "day" if n <= 21 else "week" if n <= 215 else "month"
+    step = "week" if step == "day" and n > GRID_COLS["day"] else step
+    step = "month" if step == "week" and n > 7 * GRID_COLS["week"] else step
+    out: list[tuple[date, date]] = []
+    end = to
+    while end >= frm:
+        start = end if step == "day" else end - timedelta(days=6) if step == "week" else end.replace(day=1)
+        out.append((max(start, frm), end))
+        end = start - timedelta(days=1)
+    return step, out[::-1]
+
+
+def grid(region: str, rows: list[dict], frm: date, to: date, by: str, step: str = "") -> dict:
+    """How many flagged filings each row had in each period: {step, cols: [{from, to, count, companies, red}], rows: [{id, label, severity, count,
+    companies, red, cells: [[filings, companies, red], ...]}]}, a row for each kind, sector, size or company that has any."""
+    step, spans = periods(frm, to, step)
+    starts = [a.isoformat() for a, _ in spans]
+    label = {t["id"]: (t["label"], t["severity"]) for t in types(region)}
+
+    def of(i: dict) -> tuple[str, str]:
+        if by == "kind":
+            return i["category"], label.get(i["category"], (i["label"],))[0]
+        if by == "company":
+            return i["symbol"], str(i.get("company") or i["symbol"])
+        v = i.get("sector" if by == "sector" else "band")
+        return (v, v) if v else ("", "Not known")
+
+    names: dict[str, str] = {}
+    got: dict[str, list[dict]] = {}
+    for i in rows:
+        k, name = of(i)
+        names.setdefault(k, name)
+        got.setdefault(k, []).append(i)
+    order = sorted(got, key=lambda k: (-len(got[k]), names[k]))
+    if len(order) > GRID_ROWS:
+        rest = order[GRID_ROWS - 1:]
+        got["*"], names["*"] = [i for k in rest for i in got[k]], f"{len(rest)} others"
+        order = order[:GRID_ROWS - 1] + ["*"]
+
+    def tally(some: list[dict]) -> dict:
+        return {"count": len(some), "companies": len({i["symbol"] for i in some}), "red": sum(1 for i in some if i["severity"] == "red")}
+
+    def split(some: list[dict]) -> list[list[dict]]:
+        out: list[list[dict]] = [[] for _ in spans]
+        for i in some:
+            out[max(0, bisect.bisect_right(starts, i["at"][:10]) - 1)].append(i)
+        return out
+
+    return {"step": step, "by": by, "cols": [{"from": a.isoformat(), "to": b.isoformat(), **tally(c)} for (a, b), c in zip(spans, split(rows))],
+            "rows": [{"id": k, "label": names[k], "severity": label[k][1] if by == "kind" and k in label else None, **tally(got[k]),
+                      "cells": [list(tally(c).values()) for c in split(got[k])]} for k in order]}
 
 
 def stored_rows(symbols: list[str], today: date | None = None, days: int = filings.WINDOW_DAYS) -> dict[str, dict]:
@@ -486,10 +561,12 @@ def holder_matches(query: str, name: str | None) -> bool:
     return bool(want and words) and all(any(w.startswith(t) for w in words) for t in want)
 
 
-def holders_listing(symbol: str = "", form: str = "", page: int = 1, size: int = PAGE, today: date | None = None, holder: str = "") -> dict:
+def holders_listing(symbol: str = "", form: str = "", page: int = 1, size: int = PAGE, today: date | None = None, holder: str = "", picture: bool = False) -> dict:
     """13D and 13G filings: one company's (by ticker), or every S&P 500 company's, newest first by the day filed
     (whether its cover is read or not). `form` is 13D or 13G; `holder` part of the holder's name, matched on the filings
-    whose cover has been read (DF-018: "Vanguard" could only be looked up as a company, and found American Vanguard)."""
+    whose cover has been read (DF-018: "Vanguard" could only be looked up as a company, and found American Vanguard).
+    web246: `picture` adds every one of them in short, for the page to draw month by month and by holder: the companies and the holders named
+    once, and a line a filing, [filed, 13D or 13G, holder's place (-1: not read), company's place, 1, share of the class]."""
     today = today or datetime.now(ZoneInfo("America/New_York")).date()
     sym = "".join(ch for ch in (symbol or "").upper() if ch.isalnum() or ch in "-.")[:12].replace(".", "-")
     holder = " ".join(str(holder or "").split())[:60]
@@ -511,4 +588,18 @@ def holders_listing(symbol: str = "", form: str = "", page: int = 1, size: int =
             "holder": holder, "unread": unread,
             # the newest filing stored, beside the day the lists were read through: a day with no filing about an S&P 500
             # company leaves it older than that (DF-018: "21 Oct" against "read through 23 Oct")
-            "newest": newest, "covers": universes.sp500_doc()["name"]}
+            "newest": newest, "covers": universes.sp500_doc()["name"], **({"picture": _in_short(rows)} if picture else {})}
+
+
+def _in_short(rows: list[dict]) -> dict:
+    companies: dict[str, int] = {}
+    names: list[list[str]] = []
+    holders: dict[str, int] = {}
+    docs = []
+    for i in rows:
+        if i["symbol"] not in companies:
+            companies[i["symbol"]] = len(names)
+            names.append([i["symbol"], i.get("company") or i["symbol"]])
+        who = i.get("holder")
+        docs.append([str(i["at"])[:10], i["kind"], holders.setdefault(who, len(holders)) if who else -1, companies[i["symbol"]], 1, i.get("pct")])
+    return {"companies": names, "sectors": list(holders), "docs": sorted(docs, key=lambda x: x[0]), "places": len(docs)}

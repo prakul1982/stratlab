@@ -31,7 +31,7 @@ test("VR3-002: 'Yours' and 'record date the same day' are not printed on every r
 });
 
 test("VR3-003: a company with nothing flagged is not told twice on its red-flags card", () => {
-  const scans = read("src/pages/ResearchScans.tsx");
+  const scans = read("src/pages/FilingsPage.tsx");
   assert.match(scans, /r\.summary\.red \+ r\.summary\.amber > 0 && <span className="k-small k-muted">Nothing flagged in the last/);
 });
 
@@ -103,7 +103,7 @@ test("VR3-017, VR3-019: the two run pickers have the width of their names; the U
   // LIVE1A-009: the two selects fill one card's width (a pair of columns), with what changed under them
   assert.match(read("src/pages/CompareExperiments.tsx"), /<FormGrid label="Pick two runs" pair>/);
   assert.match(css, /\.k-form\.k-form-pair \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(260px, 100%\), 1fr\)\); \}/);
-  assert.match(read("src/pages/HoldersPage.tsx"), /placeholder="Like AAPL or Apple"/);
+  assert.match(read("src/components/CompanyPop.tsx"), /placeholder=\{market === "US" \? "Like AAPL or Apple"/);
 });
 
 test("VR3-018: the rotation chart's legend is shown only when there is no four-box key under the title", () => {

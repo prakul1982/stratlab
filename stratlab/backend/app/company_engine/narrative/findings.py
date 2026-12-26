@@ -5,7 +5,7 @@ left out; the order is fixed (growth, margin, returns, cash, debt, ownership, th
 from __future__ import annotations
 
 from . import headlines as H
-from .headlines import Grew, Ref
+from .headlines import Grew, Made, Ref
 
 MOST = 7
 
@@ -41,7 +41,10 @@ def items(model, lender: bool = False) -> list[dict]:
                      _with_peer(["Return on equity was ", Ref(f"co:{sym}:roe"), " in the year to ", Y], "roe", model)]),
         ("cash", [] if lender else [["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"),
                                      (" of" if (model.ratios.values.get("cfo_to_profit_5y") is not None
-                                                and model.ratios.values["cfo_to_profit_5y"].unit == "%") else "") + " net profit over five years"]]),
+                                                and model.ratios.values["cfo_to_profit_5y"].unit == "%") else "") + " net profit over five years"],
+                                    # rel247: with a loss in the years (the ratio is n.m.), the two amounts
+                                    ["Cash from operations was ", Ref("sum:cfo@5y"), Made(" against a net profit of ", "sum:profit@5y",
+                                                                                          " against a net loss of "), " over five years"]]),
         ("debt", [] if lender else [_with_peer(["Debt was ", Ref(f"co:{sym}:debt_equity"), " equity in the year to ", Y], "debt_equity", model)]),
         ("holding", [["Promoters held ", Ref(f"hold:{HQ}@promoter"), " of the shares in ", HQ]] if HQ else []),
         ("quarter", [["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"]]

@@ -52,13 +52,13 @@ test("the one scroll: every table and list block uses it; no phone paging, no ro
   for (const f of ["src/components/ThemeDive.tsx", "src/components/LibraryBits.tsx", "src/components/BizUpdates.tsx", "src/pages/TaxReportPage.tsx",
     "src/pages/EtfGapsPage.tsx", "src/pages/ResultsPage.tsx", "src/pages/CalendarPage.tsx", "src/pages/trade/JournalPage.tsx", "src/pages/trade/StockFuturesPage.tsx",
     "src/pages/trade/ClosingAuctionPage.tsx", "src/pages/admin/AuditPanel.tsx", "src/pages/admin/RulesPanel.tsx", "src/pages/admin/UsersSection.tsx",
-    "src/pages/Screens.tsx", "src/pages/ResearchScans.tsx", "src/pages/DocSearchPage.tsx", "src/pages/HoldersPage.tsx", "src/pages/ThemesPage.tsx",
+    "src/pages/Screens.tsx", "src/pages/ResearchScans.tsx", "src/pages/FilingsPage.tsx", "src/pages/DocSearchPage.tsx", "src/pages/HoldersPage.tsx", "src/pages/ThemesPage.tsx",
     "src/components/InstrumentSearch.tsx", "src/components/kit/ChartFrame.tsx", "src/pages/DevKit.tsx"]) {
     const src = read(f);
     assert.doesNotMatch(src, /<ShowLess |<Pager |phonePage=|scrollRows=\{|>Show all \{(?![^<]*on the chart)|Show \{Math\.min|Show more \(|Show 12 more<|label="Fewer themes"|summary="More ideas"/, f);
   }
   // long server lists load on their own
-  assert.match(read("src/pages/ResearchScans.tsx"), /more=\{\{ total: data\.pages > pageAt \? Math\.max\(data\.total, items\.length \+ 1\) : items\.length, load: loadMore/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /more=\{\{ total: data\.pages > pageAt \? Math\.max\(data\.total, items\.length \+ 1\) : items\.length, load: loadMore/);
   assert.match(read("src/pages/Screens.tsx"), /more=\{out \? \{ total: out\.rows\.length \? out\.total : rows\.length, load: \(\) => run\(rows\.length\), busy: loading, noun: "companies" \} : undefined\}/);
   assert.match(read("src/pages/HoldersPage.tsx"), /const pages = useAutoPages\(data,/);
   assert.match(read("src/pages/DocSearchPage.tsx"), /<ScrollList label=\{`Results for \$\{ans\.q\}`\} testId="ds-hits-box" onEnd=/);
@@ -102,15 +102,15 @@ test("THEMES page: a market switch clears the open theme (or opens the other mar
   assert.match(read("src/lib/research.ts"), /const p = new URLSearchParams\(params\); p\.set\("region", r\); edit\?\.\(p\); setParams\(p, \{ replace: true \}\);/);
 });
 
-test("SEARCH FILINGS: one compact form, the market in its top row with Search, two lists as drop-downs, no dashed chips", () => {
+// (changed on purpose, web246: the market stands by the title and the filters are the row every page has, so the form is the words and Search)
+test("SEARCH FILINGS: the words and Search on one line, two lists as drop-downs of tick boxes, its own dates, no dashed chips", () => {
   const page = read("src/pages/DocSearchPage.tsx");
-  assert.match(page, /<div className="ds-row ds-top">\n\s+<div className="ds-market">/);
   assert.match(page, /<button className="btn ds-go" type="submit"/);
-  assert.equal((page.match(/<MultiPick /g) || []).length, 2);
+  assert.equal((page.match(/<PickMany /g) || []).length, 2);
   assert.doesNotMatch(page, /<div className="k-toolbar"><RegionSwitch/);
-  assert.match(page, /placeholder=""\n\s+info="Type a day, like 14 Aug 2025, or pick it from the calendar\." \/>/);
+  assert.match(page, /custom=\{\{ kind: "dates", min: cov\?\.oldest \?\? undefined, max: today \}\}/);
   assert.match(read("src/styles.css"), /\.k-chipset \.k-chip\[aria-pressed="false"\] \{ background: transparent; border-style: solid;/);
-  assert.match(read("src/pages/docsearch.css"), /\.ds-three \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
+  assert.match(read("src/pages/docsearch.css"), /\.ds-form \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto;/);
 });
 
 test("a rounded zero is \"0\", never \"−0\", app-wide (owner: Breadth's McClellan on 30 Oct)", () => {

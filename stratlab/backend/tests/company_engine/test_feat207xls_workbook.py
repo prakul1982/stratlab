@@ -29,8 +29,12 @@ from tests.company_engine.test_cdeck1b_serve import built, settings  # noqa: F40
 
 BUILT_AT = "2026-12-16T00:00:00+00:00"
 # (changed on purpose, rel217, the owner 24 Dec: "make a option of basic dcf and complex dcf"): two DCF sheets, filled in, in every reader's copy
-SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "DCF (basic)", "DCF (full)",
-          "Workings", "Sources"]
+# (changed on purpose, val248, the owner 26 Dec: "there should be more models like DCF ... some football field thing"): the other models analysts use follow
+# Valuation; one that does not apply to a company is left out, and its football field says why (tests/company_engine/test_val248_models.py)
+SHEETS = ["Cover", "Annual P&L", "Balance sheet", "Cash flow", "Quarters", "Ratios", "Industry measures", "Valuation", "Football field", "Model inputs", "Peers",
+          "Own multiples", "DCF (basic)", "DCF (full)", "Cash to shareholders", "Dividend discount", "Residual income", "Assets and no growth", "Sum of the parts",
+          "Buyout", "Scenarios", "Health checks", "Workings", "Sources"]
+NOT_FOR = {"maruti": {"Sum of the parts"}, "hdfcbank": {"Cash to shareholders", "Residual income", "Buyout"}}      # one line of business; a lender
 PCT_IDS = ("ebitda_margin", "net_margin", "roe", "cfo_to_profit", "fcf_margin", "cwip_share", "other_income_share_of_pbt")
 X_IDS = ("capex_to_dep", "debt_equity", "debt_ebitda", "interest_cover")
 
@@ -64,9 +68,10 @@ def texts(book: X.Book) -> list[str]:
 @pytest.mark.parametrize("slug", ["maruti", "hdfcbank"])
 def test_the_sheets_in_order_open_in_a_spreadsheet_reader(models, slug):
     b, book = made(models[slug])
-    assert [s.name for s in book.sheets] == SHEETS
+    due = [n for n in SHEETS if n not in NOT_FOR[slug]]
+    assert [s.name for s in book.sheets] == due
     wb = openpyxl.load_workbook(io.BytesIO(book.to_bytes()))
-    assert wb.sheetnames == SHEETS
+    assert wb.sheetnames == due
     for name in ("Annual P&L", "Balance sheet", "Cash flow", "Ratios", "Quarters"):
         assert wb[name].freeze_panes == "B5", name                 # (rel217: no unit column any more) the years' header and the labels stay in view
     pl = wb["Annual P&L"]
@@ -229,7 +234,7 @@ def test_the_decks_grid_is_only_for_its_audience(models, monkeypatch):
             _b, book = made(m, audience)
             words = " ".join(texts(book))
             assert "What today's price assumes" not in words and "The market today" in words
-            assert [x.name for x in book.sheets] == SHEETS
+            assert [x.name for x in book.sheets] == [n for n in SHEETS if n not in NOT_FOR[m.header.symbol.lower()]]
 
 
 def test_the_page_13_audience_can_be_opened(models, monkeypatch):

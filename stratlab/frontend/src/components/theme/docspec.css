@@ -54,8 +54,6 @@
 /* R211: "Try other inputs" under the price grid: a line an input (its name, its number to type, its slider), the answer beside them */
 .cw-tool-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .cw-tool-head .te-block-title { margin: 0; }
-.dcf-excel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: 4px 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
-.dcf-excel > .k-stack { flex: 1 1 260px; min-width: 0; }
 .cw-tool { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 20px 32px; align-items: start; margin: 10px 0 8px; }
 .cw-tool-inputs { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cw-input { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1.3fr); gap: 6px 16px; align-items: center; font-size: 13px; color: var(--ink-2); }

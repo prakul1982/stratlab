@@ -6,6 +6,7 @@ from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
+from .. import drawn as DR
 from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
@@ -50,6 +51,16 @@ def _theme_line(ctx: Ctx) -> list[dict]:
     return [{"text": words, **({"url": t.url} if t.url else {})}]
 
 
+def unbroken(ctx: Ctx, prefix: str) -> list[float]:
+    """A ratio's years up to the latest, back to the first one with no meaning (debt to a net worth that was below nil), three or more."""
+    out: list[float] = []
+    for y in reversed(ctx.years):
+        if not usable(ctx, f"{prefix}@{y}"):
+            break
+        out.insert(0, raw(ctx, f"{prefix}@{y}"))
+    return out if len(out) >= 3 else []
+
+
 def cover(ctx: Ctx):
     m, sym = ctx.model, ctx.sym
     b = basis(ctx)
@@ -65,7 +76,7 @@ def cover(ctx: Ctx):
         tile(ctx, f"co:{sym}:{growth}", "Revenue growth" if ctx.lender or ctx.insurer else "Sales growth", [{"text": gwords[growth]}],
              series(ctx, "st:sales", ctx.years)),
         None if ctx.lender or ctx.insurer else tile(ctx, f"co:{sym}:debt_equity", "Debt to equity",
-                                                    [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else []),
+                                                    [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], unbroken(ctx, "rs:debt_equity")),
     ]
     tiles = [t for t in tiles if t]
     if not tiles:
@@ -157,6 +168,8 @@ def findings(ctx: Ctx):
                                                                      **({"beside": True} if blocks else {})},
                                "Each line is a filed figure; the peers' median is beside it where three or more peers have it.",
                                priority=2, min_h=2.0))
+        if len(blocks) == 1:                      # rel247: no peers' medians to shade: each finding with its own picture
+            blocks = DR.lead(DR.findings(ctx, items), blocks)
     if not blocks:
         ctx.omit("findings", "the model has no figure to state")
         return None
@@ -324,7 +337,11 @@ def business(ctx: Ctx):
                                                                                     S.col("status", "Status")], prow, priority=3))
     head = H.business(m, sym, Y)
     coins = _coins(ctx)
-    if coins is not None and (kept := H.coins(m, sym, Y, ctx.lender or ctx.insurer)):
+    if coins is None and (over := DR.settled(DR.coins_over(ctx))) is not None and (kept := H.spent(m, sym, Y, ctx.lender or ctx.insurer)):
+        blocks[0] = blocks[0].model_copy(update={"meta": {**blocks[0].meta, **({"headline_spans": head} if head else {})}})
+        blocks.insert(0, over.model_copy(update={"meta": {**over.meta, "deck_only": True, "web_headline": head or [{"text": "The business and how it earns"}]}}))
+        head = kept
+    elif coins is not None and (kept := H.coins(m, sym, Y, ctx.lender or ctx.insurer)):
         # the page behind the coins is the one this section was: its bridge, its own title, and everything under it; the web page keeps it
         # as its only one
         blocks[0] = blocks[0].model_copy(update={"meta": {**blocks[0].meta, **({"headline_spans": head} if head else {})}})

@@ -44,6 +44,8 @@ def _t(tid: str, text: str, kinds: dict[str, str], fired: bool = False) -> None:
 # cash
 _t("cfo_to_profit.low", "Cash from operations added up to {conv} of net profit over the {n} years to {end}.", {"conv": "pct", "n": "count", "end": "label"}, True)
 _t("cfo_to_profit.cumulative", "Cash from operations added up to {conv} of net profit over the {n} years to {end}.", {"conv": "pct", "n": "count", "end": "label"})
+_t("cfo_to_profit.amounts", "Cash from operations added up to {cfo} over the {n} years to {end}, against a net profit of {profit}, losses taken off.",
+   {"cfo": "amt", "profit": "amt", "n": "count", "end": "label"})
 _t("cfo_to_profit.negative", "Cash from operations was negative while net profit was positive in {k} of those years: {years}.",
    {"k": "count", "years": "labels"}, True)
 _t("cfo_to_profit.longer", "Over the {n} years to {end} it was {conv}.", {"conv": "pct", "n": "count", "end": "label"})

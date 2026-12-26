@@ -52,7 +52,7 @@ for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/in
 
 test("Red flags open on India for an India reader, whatever market was looked up last (R7O-003)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("stratlab.research.region", "US"));
-  const errors = await open(page, "/research/filings?view=all");
+  const errors = await open(page, "/research/filings?view=all&open=made");          // (web246: what the page reads is said in its row "How these flags are made")
   await expect(page.getByRole("heading", { level: 1, name: "Filings and red flags" })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("main")).toContainText("What companies told the exchange");
   await expect(page.locator("main")).not.toContainText("What S&P 500 companies told the SEC");

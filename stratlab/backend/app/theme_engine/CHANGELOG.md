@@ -3,6 +3,22 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel247 (the owner, 26 Dec: the Private banks deck's IndusInd Bank and IDFC First Bank slides on old small charts)
+
+- 2026-12-26: membership 15. A bank whose official industry is the theme's own is counted whole: retail, corporate, treasury and insurance are how a bank
+  runs, not other businesses (Kotak Mahindra Bank was in no total of Private banks). The rule came with Release 247; the number makes every stored theme
+  meet it.
+- 2026-12-26: docspec 22. A company of the largest ones with no kept closes, among others whose price is drawn, has its filed years drawn (its revenue as a stair, its net profit or loss under
+  it) in place of small charts; its filed years stay in the table behind, as the others' do.
+- 2026-12-26: layout 17. Ten drawings for the company deck (viz/bold_account.py), one of which that page uses. The figures of a waterfall and of a chart of
+  whole days are drawn as the company engine's changelog says under the same release.
+- 2026-12-26: docspec 23. The industry guide's half-empty slides (the live Private banks guide, 8 and 11). The questions to ask are a sheet of
+  rows that fills their page, three or five of them: the question at the left, what a sound answer looks like at the right. The measures beyond the tiles, when there are more than eight, are two short tables side by side: twelve in one
+  table were too tall for the page and went to an appendix of their own. The parts by kind of business take their page's width, with the lines of
+  what is not found under them. The same words and figures; nothing new is written.
+- 2026-12-26: layout 18. Two tables of the same columns side by side grow into a page's spare room together, in one size. A month alone between two
+  gaps of a month-end line is a dot.
+
 ## rel241 (the owner, 25 Dec: the approved pictures of the decks, "just check every data point is present there")
 
 - 2026-12-25: docspec 21. The analysis deck and the industry guide lead with large pictures drawn from their own figures (docs/sections/pictures.py):

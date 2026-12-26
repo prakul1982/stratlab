@@ -14,11 +14,10 @@ def _mine(uid: str, region: str) -> set[str]:
     return set(results.my_stocks(uid, region)) | {m["symbol"] for m in scan.watchlist_members(uid, region)}
 
 
-def _kept(region: str, size: str, sector: str, index: str, fo: bool):
+def _kept(ctx, size: str, sector: str, index: str, fo: bool):
     """Whether a company meets the Calendar's size, sector, index and F&O choices, or None when none is set."""
     if not (size or sector or index or fo):
         return None
-    ctx = results.Context(region)
     sizes, sector, index = ctx.clean([x for x in size.split(",") if x][:4], sector, index[:20])
     return lambda symbol: ctx.passes(ctx.facts(symbol), sizes, sector, index, fo)
 
@@ -26,25 +25,26 @@ def _kept(region: str, size: str, sector: str, index: str, fo: bool):
 @router.get("/research/earnings-calls")
 def earnings_calls(region: str = "IN", scope: str = "all", when: str = "upcoming", kind: str = "all", q: str = "",
                    offset: int = Query(0, ge=0, le=20000), size: str = "", sector: str = "", index: str = "", fo: bool = False,
-                   profile=Depends(current_profile)):
+                   start: str = Query("", max_length=10), end: str = Query("", max_length=10), profile=Depends(current_profile)):
     """Upcoming (or the last three weeks') earnings calls and meetings with analysts or investors, India from the companies'
     filings and the US from the results calendar, for every company or the person's own stocks. Stored; nothing is
     fetched from a source here. This week's calls, with their notice and webcast or dial-in link, on every plan; the full
     calendar (every week ahead, the calls held and what was filed after them, the filters) on earnings_calls' plan.
-    `size`, `sector`, `index` and `fo` are the one Calendar's own filters (the same facts its results days are narrowed by); they work on every plan."""
+    `size`, `sector`, `index` and `fo` are the one Calendar's own filters (the same facts its results days are narrowed by); they work on every plan.
+    `start` and `end` (web246): two days of the window, on the full calendar's plan."""
     region = "US" if region.upper() == "US" else "IN"
     if when not in ("upcoming", "past"):
         err(400, "bad_when", "Pick coming up or held.")
     if kind not in ("all", "call", "meet"):
         err(400, "bad_kind", "Pick earnings calls, analyst meets or both.")
     full = allows(plan_of(profile), "earnings_calls")
-    if not full and (scope == "mine" or when == "past" or kind != "all" or q.strip()):
+    if not full and (scope == "mine" or when == "past" or kind != "all" or q.strip() or start or end):
         err(402, "upgrade_required", f"The full earnings-call calendar (calls held, transcripts, filters and your stocks) is on the "
                                      f"{PLANS[FEATURE_PLAN['earnings_calls']]['name']} plan.")
-    mine = _mine(profile["id"], region)
+    mine, ctx = _mine(profile["id"], region), results.Context(region)
     # site89b: a page of PAGE rows from `offset`; the page asks for the next as the reader nears the end of the list
     return ok({**concalls.view(region, "mine" if scope == "mine" else "all", mine, when, kind, q[:60], full=full, limit=concalls.PAGE, offset=offset,
-                               keep=_kept(region, size, sector, index, fo)),
+                               keep=_kept(ctx, size, sector, index, fo), ctx=ctx, start=start, end=end),
                "mine_count": len(mine),
                "plan_needed": None if full else PLANS[FEATURE_PLAN["earnings_calls"]]["name"]})
 

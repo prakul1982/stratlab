@@ -113,7 +113,7 @@ test("PAGING: the earnings calls list asks the server for its next page as the r
       matching: rows.length, rows: rows.slice(off, off + 50), offset: off, more: Math.max(0, rows.length - off - 50), counts: { call: 0, meet: 0, results: rows.length },
       note: "", pending: false, full: true, plan_needed: null, mine_count: 0 } });
   });
-  await page.goto("/research/earnings-calls?region=US");
+  await page.goto("/research/earnings-calls?region=US&open=calls");       // (web246: the list is a row under the picture)
   const loaded = page.getByTestId("calls-table").getByTestId("k-loaded");
   await expect(loaded).toContainText("Loaded 50 of 130", { timeout: 20_000 });
   expect(asked).toEqual([0]);
@@ -164,7 +164,7 @@ test("USUAL MOVE: the figure says how many earlier results days it stands on, an
     return r.fulfill({ json: { moves: Object.fromEntries(asked.map((s) => [s, { moves: { avg: 6.7, n: 3, last: [10, -4, 6], dates: ["2026-08-27", "2026-05-28", "2026-03-05"],
       basis: "close before the results day to the close of the session after it" }, since: null }])), pending: [] } });
   });
-  await page.goto("/research/results?region=IN&scope=all");
+  await page.goto("/research/results?region=IN&scope=all&open=this-week,next-week");         // (web246: the day tables are in the week's row)
   const n = page.getByTestId("res-mv-n").first();
   await expect(n).toHaveText("3 results days", { timeout: 30_000 });
   // the dates in the browser's own short form: some builds write "Thu, 27 Aug" (CI), others "Thu 27 Aug"; the days and their count are what's checked

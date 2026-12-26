@@ -1191,14 +1191,28 @@ def holder_search(q: str = "", profile=Depends(current_profile)):
     if q and len(norm(q).replace(" ", "")) < 3:
         err(400, "short_query", "Type at least three letters of the holder's name.")
     return ok({"q": q, "groups": search(q) if q else [], "coverage": coverage(), "follows": follows(profile["id"]), "note": NOTE,
-               # before anything is typed: the holders named in the most companies, one tap each (DF-019)
-               "popular": [] if q else popular(wait=False)})
+               # the holders named in the most companies, one tap each (DF-019); web246: beside a search too
+               "popular": popular(wait=False)})
 
 
 class HoldingsReq(BaseModel):
     # the app sends every spelling of a holder it merged (LIC: 42, TATA AIA 16): a long list is never a 422, the server
     # reads the distinct ones up to MAX_NAMES (RC1-002)
     names: list[str] = Field(min_length=1, max_length=2000)
+
+
+def with_market(rows: list[dict]) -> list[dict]:
+    """web246: beside each of a holder's companies, what the app keeps of it: its sector, market value, last close, the share's move over a year
+    and what the holder's shares are worth at that close. A company the app has no price for keeps its filed figures, the rest None."""
+    from . import results
+    ctx = results.Context("IN")
+    out = []
+    for r in rows:
+        f = ctx.facts(r["symbol"])
+        last = f["last"]
+        out.append({**r, "sector": f["sector"], "cap": f["cap"], "last": last, "last_at": f["last_at"], "chg_1y": (ctx.snaps.get(r["symbol"]) or {}).get("chg_1y"),
+                    "value": round(r["shares"] * last) if last and r["shares"] else None})
+    return out
 
 
 @router.post("/invest/holders/holdings")
@@ -1208,7 +1222,8 @@ def holder_holdings(req: HoldingsReq, profile=Depends(current_profile)):
     names = sorted({norm(n[:200]) for n in req.names if isinstance(n, str) and norm(n[:200])})[:MAX_NAMES]
     if not names:
         err(400, "no_names", "Pick at least one name.")
-    return ok({**holdings(names), "coverage": coverage(), "note": NOTE})
+    got = holdings(names)
+    return ok({**got, "rows": with_market(got["rows"]), "coverage": coverage(), "note": NOTE})
 
 
 class FollowReq(BaseModel):

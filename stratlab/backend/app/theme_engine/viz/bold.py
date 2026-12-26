@@ -60,7 +60,18 @@ HOW = {"value_map": "A box is a company, as large as its market value, inside it
        "price_profit": "The line is the share price; under it, a column is a year's net profit.",
        "parts_flow": "A band is a part, as thick as its sales.",
        "hundred_note": "The note is what customers pay; a cut is as wide as the cost it goes on.",
-       "year_dial": "A quarter's slice is as large as its share of a year's sales."}
+       "year_dial": "A quarter's slice is as large as its share of a year's sales.",
+       # rel247: the company deck's (viz/bold_account)
+       "parts_map": "A tile is as large as its part of the whole; the largest is in orange.",
+       "coins_over": "A coin is one in a hundred of the year's sales; the ringed ones are spent beyond them.",
+       "ground": "A step is a year's sales; under it, the year's profit stands on the ground and a loss hangs below it.",
+       "tracks": "A row is a measure: the company's mark and its peers' on one line, nil marked.",
+       "cash_flow": "A band is as thick as the cash it carries.",
+       "towers": "A floor is as tall as its amount; the two towers are as tall as each other.",
+       "day_squares": "A square is a day.",
+       "seats": "A share is drawn as a hundred seats, that many of them filled.",
+       "hundred_shares": "A square is one part in a hundred.",
+       "dated_line": "A mark on the line is the day a filing was made."}
 
 
 def opened(kind: str, w: float, h: float, title: str, how: str, vid: str, lead: str) -> tuple[Scene, Box]:
