@@ -3,6 +3,20 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel247 (the owner, 26 Dec: "the changes we made in illustration and everything, you're just doing it in themes, not in companies?")
+
+- 2026-12-26: docspec 31. Every main page of the company deck leads with a drawing of its own figures (docs/drawn.py, one rule: `lead`): a loss year's
+  hundred coins and the ones spent past them, the industry's measures as cards of a hundred seats or columns, the years as a stair with losses under the
+  ground, margins on tracks beside the peers', the year's cash as a flow (docs/year_cash.py), days as squares, the balance sheet as two towers, the quarters,
+  the wheel of the seasons, a hundred shares by holder, the segments as tiles and the filings on a dated line. Each is made from the figures there are; the
+  chart it took the place of keeps every figure on the slide, on the page behind or, when the drawing prints them all, on the web page alone. A year whose
+  lines do not add up is split into its net profit and everything else. New derived ids: "yc:" (a year's cash), "ownrest:" (everyone else's shares), a loss
+  year's "per100:" parts, and a loss as a size ("st:profit@<year>#size"). Drawn at each reading, so nothing is built again.
+- 2026-12-26: narrative 12. A loss is said as a loss in every title ("lost ₹2,394 cr", "the loss before tax was", "lost money on its equity"), never as
+  negative earnings.
+- 2026-12-26: layout 13. The drawings are visual kinds of the theme engine's layout (viz/bold_account.py); a company with no closes has its yearly sales as
+  a night skyline on its cover; a waterfall's two-line label no longer runs into the foot of the page, and days drawn as lines have a whole-number axis from nil.
+
 ## deck241 (the owner, 25 Dec, of the new deck pictures: "this is how the decks should be properly looking like this")
 
 - 2026-12-25: docspec 30. The company deck's cover draws its share price as a range of hills; its business section opens with the year's sales as a

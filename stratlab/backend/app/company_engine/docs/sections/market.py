@@ -7,6 +7,7 @@ import re
 
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
+from .. import drawn as DR
 from .. import refs as R
 from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, text, top_line, usable
 from .opening import BASIS_LABEL, basis
@@ -284,6 +285,9 @@ def _named_only(ctx: Ctx):
     i0, h0 = max(got, key=lambda x: raw(ctx, f"named:{x[0]}:pct") or 0)
     head = H.first(m, [H.Quote(h0.holder), " held ", H.Ref(f"named:{i0}:pct"), " of the shares" + (f" in {h0.quarter}" if h0.quarter else ""),
                        ", the largest stake filed by name"])
+    blocks = DR.lead(DR.named(ctx, [i for i, _h in got]), blocks, whole=len(got) <= DR.HOLDERS_MOST, behind=[{"text": "The holders its filings name"}])
+    if blocks[0].id == "drawn_owners" and len(got) <= DR.HOLDERS_MOST:
+        blocks[-1] = DR.own_page(blocks[-1], [{"text": "The holders its filings name"}])
     return section("ownership", "ownership", "Who owns it", head, blocks)
 
 
@@ -333,9 +337,14 @@ def ownership(ctx: Ctx):
         blocks.append(S.table("holders_count", "Shareholders by quarter", [S.col("q", "Quarter"), S.col("n", "Shareholders", True)],
                               [S.row(q, {"q": text(q), "n": cell(ctx, f"holders:{q}")}) for q in hc[-6:]], priority=3))
     q0 = qs[-CHART_QUARTERS:][0]
+    shares = DR.holders(ctx, qs[-CHART_QUARTERS:], CATEGORIES)      # rel247: the company as a hundred shares, the quarters on the page behind
     moved = {k for k in ("promoter", "fii") if usable(ctx, f"hold:{qs[-1]}@{k}") and usable(ctx, f"hold:{q0}@{k}")
              and abs((raw(ctx, f"hold:{qs[-1]}@{k}") or 0) - (raw(ctx, f"hold:{q0}@{k}") or 0)) >= MOVED_PTS}
-    return section("ownership", "ownership", "Who owns it", H.ownership(m, ctx.sym, qs[-1], q0, moved), blocks)
+    head = H.ownership(m, ctx.sym, qs[-1], q0, moved)
+    if shares is not None:
+        on = next((k for k in ("promoter", "fii") if head and any(str(s.get("ref") or "").endswith("@" + k) for s in head)), "")
+        blocks = DR.lead(shares, blocks, whole=False, behind=H.moved_most(m, qs[-1], q0, on) or head)
+    return section("ownership", "ownership", "Who owns it", head, blocks)
 
 
 EVENTS_MOST = 12
@@ -408,11 +417,13 @@ def events(ctx: Ctx):
     for i, e in cards:
         name = card_name(e.label) or e.kind.replace("_", " ").capitalize()
         sub = card_sub(name, _cut(e.text, CARD_WORDS))
-        items.append({"date": cell(ctx, f"event:{i}:date"), "name": quoted(name, "filing"), "kind": quoted(sub, "filing") if sub else {"text": ""}})
+        items.append({"date": cell(ctx, f"event:{i}:date"), "name": quoted(name, "filing"), "kind": quoted(sub, "filing") if sub else {"text": ""},
+                      "on": str(e.date or "")[:10], "key": "results" if e.kind.startswith("results") else ""})
     joined = any("events" in j["into"] for j in ctx.joins)          # cfix191: another page's few items join this page (base.join)
     blocks = [S.visual("event_line", "events", "Filings and events, newest first",
-                       {"items": items, "cols": 2 if joined else card_cols(len(items))},
+                       {"items": [{k: v for k, v in x.items() if k not in ("on", "key")} for x in items], "cols": 2 if joined else card_cols(len(items))},
                        "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
+    blocks = DR.lead(DR.filings(items), blocks)          # rel247: the same filings on a line of dates
     rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(e.text or e.label or e.kind, LIST_WORDS), "filing"),
                             "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})
             for i, e in evs]

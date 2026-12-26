@@ -230,6 +230,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
                                    "median": cv(r.get("median")), "out": bool(r.get("out")),
                                    **({"ci": r["ci"]} if isinstance(r.get("ci"), int) else {})} for r in meta.get("groups") or []], \
             {**m, "strip": True}
+    if kind in DRAWN:
+        return kind, [{k: txt(v) if isinstance(v, list) and k != "series" or k in ("name", "text") else v for k, v in r.items()} for r in meta.get("rows") or []], {**m, **{k: v if k in ("names", "total", "style") else txt(v) for k, v in meta.items() if k in DRAWN_WORDS}}
     if kind in PICTURES:                # deck241: the large pictures (viz/bold.py), every figure its cell's own words
         return kind, *_picture(kind, meta, m)
     return kind, [], m
@@ -237,6 +239,8 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
 
 # deck241: the large pictures' kinds (docs/sections/pictures.py builds them, layout/blocks.py draws them through viz/bold.py)
 PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial"})
+DRAWN_WORDS = ("lead", "foot", "names", "style", "total", "count", "under", "who", "peer", "span", "own_name", "paid_name", "unit", "beyond", "sign")
+DRAWN = frozenset({"parts_map", "coins_over", "ground", "tracks", "cash_flow", "towers", "day_squares", "seats", "hundred_shares", "dated_line"})      # rel247: viz/bold_account, read as given: a cell keeps its own words
 
 
 def _cell(c: Any) -> dict:
@@ -259,6 +263,8 @@ def _picture(kind: str, meta: dict, m: dict) -> tuple[list[dict], dict]:
         return [{"name": txt(r.get("name")), "sales": _cell(r.get("sales")), "share": txt(r.get("share")), "does": txt(r.get("does")),
                  "cells": {k: _cell(c) for k, c in (r.get("cells") or {}).items()}} for r in meta.get("rows") or []], \
             {**m, "cols": list(meta.get("cols") or []), "whole": _cell(meta.get("whole")), "must": meta.get("must") or 5}
+    if kind == "price_profit" and meta.get("years"):          # rel247: no kept closes, its filed years drawn instead (viz/bold_account.ground)
+        return list(meta["years"]), {**m, "names": meta.get("names"), "style": "steps", "years": True}
     if kind == "price_profit":
         return [{"label": txt(b.get("label")), "end": b.get("end"), "value": b.get("value"), "display": txt(b.get("cell"))} for b in meta.get("bars") or []], \
             {**m, "line": list(meta.get("line") or []), "last": {"text": txt(meta.get("last")), "on": txt(meta.get("last_on"))},
@@ -352,11 +358,14 @@ def a_spec(spec: Any, split: bool = True):
         bl = s.get("blocks") or []
         return bool(bl) and all((b.get("meta") or {}).get("appendix") for b in bl)
 
+    def on_deck(s):                  # rel247: a chart whose every figure the deck's own drawing prints is the web page's alone
+        return [b for b in s.get("blocks") or [] if not (b.get("meta") or {}).get("web_only")]
+
     def parts(b):
         return split_tall(any_block(b)) if split else [any_block(b)]
     secs: list = []
     for s in d.get("sections") or []:
-        bl = [p for b in s.get("blocks") or [] for p in parts(b)]
+        bl = [p for b in on_deck(s) for p in parts(b)]
         if appendix_only(s) and secs:
             secs[-1].blocks.extend(bl)
             continue

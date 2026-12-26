@@ -166,7 +166,10 @@ def test_s1_banned_and_recommendation_words_in_our_words_or_ais_fail():
     assert {w for f in advice.s1(js) for w in ("red flag", "suspicious") if w in f.message} == {"red flag", "suspicious"}
     js = _spec_json()                       # another's words (a filing's title) are printed as they are
     ev = next(s for s in js["sections"] if s["kind"] == "events")
-    ev["blocks"][0]["meta"]["items"][0]["kind"] = {"text": "Intimation of buy-back of shares", "outlet": "filing"}
+    card = next(b for b in ev["blocks"] if b["kind"] == "event_line")["meta"]["items"][0]      # (rel247: the deck draws the same filings on a dated line)
+    mark = next(b for b in ev["blocks"] if b["kind"] == "dated_line")["meta"]["rows"][0]
+    assert mark["name"]["outlet"] == "filing"
+    card["kind"] = mark["text"] = {"text": "Intimation of buy-back of shares", "outlet": "filing"}
     assert advice.s1(js) == []
 
 

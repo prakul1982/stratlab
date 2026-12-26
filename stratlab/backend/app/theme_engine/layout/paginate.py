@@ -32,7 +32,8 @@ TILES_GROW = 0.6           # the most a row of tiles with lines grows by (their 
 TILES_GROW_PLAIN = 0.25    # and a row of tiles with figures only (a larger figure, no empty card)
 DENSE_PAD = 0.02           # ui197 round 2: an appendix table's row padding when that keeps it on one page
 AIR = 0.1                  # deck241: the room a page with a large picture keeps over the foot's rule
-PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial"})      # viz/bold.py
+PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial",      # viz/bold.py
+                      "parts_map", "coins_over", "ground", "tracks", "cash_flow", "towers", "day_squares", "seats", "hundred_shares", "dated_line"})      # viz/bold_account
 SHORT = 0.5                # ui197 round 2: a page whose blocks need under half the content height is short (merge_short)
 TIGHT_GAP = tk.S3          # rows on a page that has to hold one more block (compress): 12 pt apart instead of 16
 

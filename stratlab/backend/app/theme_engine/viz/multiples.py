@@ -9,6 +9,8 @@
 Every figure printed is the display string it came with (the model's, C1/C2); nothing is cut: what does not fit is reported (L1)."""
 from __future__ import annotations
 
+import math
+
 import re
 
 from ..layout import measure as ms
@@ -77,7 +79,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                 top = my + lab_h + tk.S1
         pts = g["points"]
         mline = _median_line(g)
-        lo, hi = (glo, ghi) if shared else span_domain([p["value"] for p in pts] + ([med] if med is not None else []) +
+        # rel247 (IndiGo's working-capital days, 3 and 5, on an axis of 3.0 to 5.0): a measure in whole numbers stands on nil, its ticks whole
+        whole = not shared and _whole(pts)
+        lo, hi = (glo, ghi) if shared else (min(0.0, min(p["value"] for p in pts)), max(1.0, max(p["value"] for p in pts))) if whole else span_domain([p["value"] for p in pts] + ([med] if med is not None else []) +
                                                        [v for v in mline if v is not None], 0.15)
         last = show(pts[-1]["value"], pts[-1].get("display"))
         lw = ms.width(last, size, True) + tk.S1
@@ -88,6 +92,8 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         ticks: list[float] = []
         for k_ in (4, 3, 2):
             tt = nice_ticks(lo, hi, k_)
+            if whole and any(not float(x).is_integer() for x in tt):
+                tt = [float(x) for x in range(math.floor(lo), math.ceil(hi) + 1)]
             tlo, thi = min(lo, tt[0]), max(hi, tt[-1])
             if len(tt) < 2 or (py1 - py0) / (len(tt) - 1) >= lab_h + 0.02:
                 ticks, lo, hi = tt, tlo, thi
@@ -143,6 +149,12 @@ def _unit(pts: list[dict], unit: str) -> str:
     """The unit a panel's own display strings print with ("%" for 14.3%, "x" for 2.4x), else the chart's."""
     ends = {str(p.get("display") or "").strip()[-1:] for p in pts if p.get("display")}
     return "%" if ends == {"%"} else "x" if ends == {"x"} else unit if unit in ("%", "x") else money_unit(pts)
+
+
+def _whole(pts: list[dict]) -> bool:
+    """Whether a measure prints as small whole numbers (days, counts under a hundred), read from its own displays."""
+    ds = [str(p.get("display") or "").lstrip("−-") for p in pts]
+    return all(d.isdigit() and abs(p["value"]) < 100 for d, p in zip(ds, pts))
 
 
 def _median_line(g: dict) -> list:
