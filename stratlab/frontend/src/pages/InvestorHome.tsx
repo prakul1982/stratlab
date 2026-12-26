@@ -103,6 +103,7 @@ export function InvestorHomePage() {
             <p className="k-small k-muted" data-testid="glance-showing">Showing {rows.length} of {total} {place} watchlist companies, in watchlist order.{" "}
               <Link className="link" to={`/research/watchlist?region=${region}`}>See all {total} on your watchlist</Link></p>
           )}
+          <h2 className="sr-only">Each company</h2>
           <div className="glance-cards">{shown!.map((r) => (
             <Card key={r.symbol}>
               {/* the name opens the company page; the deep dive (it counts against the plan) is its own link */}

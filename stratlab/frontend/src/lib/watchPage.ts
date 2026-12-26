@@ -36,7 +36,7 @@ export function rowOf(item: { symbol: string; name?: string | null }, f: WatchFa
   return {
     symbol: item.symbol, name: item.name ?? x?.name ?? null, price: q?.price ?? null, day: q?.change_pct ?? null, m1: x?.chg_1m ?? null, m3: x?.chg_3m ?? null, y1: x?.chg_1y ?? null, cap: x?.market_cap ?? null, pe: x?.pe ?? null,
     high: x?.from_high ?? null, sector: x?.sector ?? null, stage: x?.stage ?? null, red: x?.red_flags ?? null, line, lo: line.length > 1 ? Math.min(...line) : null, hi: line.length > 1 ? Math.max(...line) : null,
-    avg: held.length >= 200 ? mean(held.slice(-200)) : null, closes, ahead: f?.ahead[item.symbol] ?? [],
+    avg: held.length >= 200 ? mean(held.slice(-200)) : null, closes, ahead: (f?.ahead[item.symbol] ?? []).map((a) => ({ ...a, text: a.text.slice(0, 1).toUpperCase() + a.text.slice(1) })),
   };
 }
 /** The price its marks are read against: the one now, else the last close held. */

@@ -45,7 +45,7 @@ export function WatchlistPage() {
   const { items, toggle, has, failed, retry, save } = useWatchlist();
   const { me, fail, notify, markets } = useApp();
   const phone = usePhone(), us = region === "US", cur = us ? "USD" : "INR", tz = marketTz(region);
-  const { view: f, set, reset } = useViewState("watch", WATCH_VIEW, WATCH_ALLOWED);
+  const { view: f, set } = useViewState("watch", WATCH_VIEW, WATCH_ALLOWED);
   const [importing, setImporting] = useState(false), [alertOn, setAlertOn] = useState<string | null>(null);
   // LIVE10A-014: the lists made in the Markets panel are here too: each can be picked, and opened there
   const [others, setOthers] = useState<WatchList[] | null>(null);
@@ -177,12 +177,12 @@ export function WatchlistPage() {
     } },
     { key: "day", header: dayName, numeric: true, phone: false, sortable: true, csvHeader: `${dayName} (%)`, csv: (r) => r.day, cell: change },
     { key: "m1", header: "1 month", numeric: true, phone: false, sortable: true, csvHeader: "1 month (%)", csv: (r) => r.m1, cell: (r) => move(r.m1) },
-    { key: "m3", header: "3 months", numeric: true, phone: false, tight: false, sortable: true, csvHeader: "3 months (%)", csv: (r) => r.m3, cell: (r) => move(r.m3) },
-    { key: "y1", header: "1 year", numeric: true, phone: false, sortable: true, csvHeader: "1 year (%)", csv: (r) => r.y1, cell: (r) => move(r.y1) },
+    { key: "m3", header: "3 months", numeric: true, phone: false, narrow: false, sortable: true, csvHeader: "3 months (%)", csv: (r) => r.m3, cell: (r) => move(r.m3) },
+    { key: "y1", header: "1 year", numeric: true, phone: false, tight: false, sortable: true, csvHeader: "1 year (%)", csv: (r) => r.y1, cell: (r) => move(r.y1) },
     ...(phone ? [] : [{ key: "spark", header: "Past year", narrow: false, sortable: false, csv: null, cell: spark }] as Column<WatchRow>[]),
     { key: "high", header: "52-week range", phone: false, tight: false, sortable: true, csvHeader: "From the 52-week high (%)", csv: (r) => r.high,
-      cell: (r) => <>{range(r)}{underHigh(r) && <span className="k-sub-line k-muted" data-testid="watch-facts">{underHigh(r)!.replace("its 52-week ", "")}</span>}</> },
-    { key: "next", header: "Coming up", phone: false, sortable: true, csv: (r) => (r.ahead[0] ? `${r.ahead[0].text}, ${r.ahead[0].date}` : ""), cell: next },
+      cell: (r) => <>{range(r)}{underHigh(r) && <span className="k-sub-line k-muted" data-testid="watch-facts">{underHigh(r)!.replace(r.high! > -0.5 ? "52-week " : "its 52-week ", "")}</span>}</> },
+    { key: "next", header: "Coming up", phone: false, tight: false, sortable: true, csv: (r) => (r.ahead[0] ? `${r.ahead[0].text}, ${r.ahead[0].date}` : ""), cell: next },
     { key: "pe", header: "P/E", numeric: true, phone: false, sortable: true, cell: (r) => (r.pe == null ? "–" : r.pe.toFixed(2)) },
     { key: "cap", header: "Market value", numeric: true, phone: false, sortable: true, csvHeader: us ? "Market value ($ million)" : "Market value (₹ crore)", csv: (r) => r.cap, cell: (r) => screenCap(r.cap, region) },
     { key: "sec", header: "Sector", phone: false, sortable: true, cell: (r) => r.sector ?? "–" },
@@ -201,7 +201,7 @@ export function WatchlistPage() {
     .map((c) => <div key={c.key} data-wide={c.key === "high" || c.wrap ? "" : undefined}><dt>{c.cardLabel ?? c.header}</dt><dd>{c.cell(r)}</dd></div>)}<div data-wide=""><dd>{cols[cols.length - 1].cell(r)}</dd></div></dl>;
 
   const sectors = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(all.flatMap((r) => (r.sector ? [r.sector] : [])))].sort().map((x) => ({ value: x, label: x }))], [all]);
-  const clear = () => { const keep = { list: f.list, cols: f.cols, sort: f.sort, x: f.x, y: f.y, size: f.size, color: f.color, pic: f.pic, per: f.per, way: f.way }; reset(); set(keep); };
+  const clear = () => set({ sec: "", trend: "", fil: "", next: "" });
   const drop = (k: (typeof WATCH_FILTERS)[number]) => () => set({ [k]: "" });
   const chips = filterChips([
     { label: "Sector", value: f.sec, options: sectors, onRemove: drop("sec") }, { label: "Trend", value: f.trend, options: WATCH_TRENDS, onRemove: drop("trend") },
@@ -267,6 +267,6 @@ export function WatchlistPage() {
 type Date1 = ReturnType<typeof datesAhead>[number];
 const DATES = (region: Region): Column<Date1>[] => [
   { key: "co", header: "Company", rowHeader: true, csv: (d) => d.symbol, cell: (d) => <><Link className="link" to={`/research/${region}/${encodeURIComponent(d.symbol)}`}>{d.symbol}</Link>{d.name && <span className="k-sub-line">{d.name}</span>}</> },
-  { key: "what", header: "What", brief: true, cell: (d) => <span className="watch-what">{d.text[0].toUpperCase() + d.text.slice(1)}</span> },
+  { key: "what", header: "What", brief: true, cell: (d) => <span className="watch-what">{d.text}</span> },
   { key: "date", header: "Date", brief: true, csv: (d) => d.date, sortValue: (d) => d.date, cell: (d) => fmtDate(d.date, { weekday: true, year: false }) },
 ];
