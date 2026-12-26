@@ -27,7 +27,8 @@ async function open(page: Page, path: string, ready: string) {
 }
 
 test("positioning: net figures carry the up or down colour; changes in long and short counts keep their sign, uncoloured", async ({ page }) => {
-  const errors = await open(page, "/trade/positioning", "Participant-wise open interest");
+  // (Release 241, the calm rule: the page's tables are closed rows under its picture; the address opens them)
+  const errors = await open(page, "/trade/positioning?open=pos-part,pos-cash", "Participant-wise open interest");
   const main = page.locator("main");
   const table = main.getByTestId("part-table");
   // the change line under each long or short count keeps its sign but takes no colour: more shorts isn't good news, nor

@@ -44,7 +44,7 @@ async function sane(page: Page, errors: string[], scope = "main") {
 }
 
 test("India VIX on Positioning: today, the day's line, the past year and NIFTY ATM IV", async ({ page }, info) => {
-  const errors = await open(page, "/trade/positioning", "India VIX");
+  const errors = await open(page, "/trade/positioning?open=india-vix", "India VIX");
   const panel = page.getByTestId("vix-panel");
   await panel.scrollIntoViewIfNeeded();
   await expect(panel.getByRole("heading", { name: "India VIX", level: 2 })).toContainText("India VIX");
@@ -80,6 +80,8 @@ test("the Trade home has no positioning card, only a link to the Positioning pag
   await link.click();
   await expect(page).toHaveURL(/\/trade\/positioning$/);
   await expect(page.getByRole("heading", { name: "Positioning", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("pos-picture")).toContainText("India VIX", { timeout: 30_000 });      // (Release 241: its figure is in the picture, the panel a closed row)
+  await page.getByRole("button", { name: /^India VIX/ }).click();
   await expect(page.getByTestId("vix-figs")).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);
 });

@@ -101,7 +101,8 @@ test("MO-4a: the notebook is centred like every page, and the Lab notes float, o
 });
 
 test("MO-4b: Positioning's cash and put-call cards are one under the other, with no empty half-row", async ({ page }) => {
-  const errors = await open(page, "/trade/positioning");
+  // (Release 241, the calm rule: the page's tables are closed rows under its picture; the address opens them)
+  const errors = await open(page, "/trade/positioning?open=pos-cash,pos-pcr");
   const cash = page.getByRole("region", { name: "FII and DII cash market" });
   const pcr = page.getByRole("region", { name: "Put-call ratio by index" });
   await expect(cash).toBeVisible({ timeout: 30_000 });
@@ -110,7 +111,11 @@ test("MO-4b: Positioning's cash and put-call cards are one under the other, with
   expect(c.y, "the PCR card sits under the cash card").toBeGreaterThan(a.y + a.height - 1);
   expect(Math.abs(a.x - c.x), "in the same column").toBeLessThan(2);
   expect(Math.abs(a.width - c.width), "as wide").toBeLessThan(2);
-  expect(c.y - (a.y + a.height), "one gap between them, no dead space").toBeLessThan(48);
+  // (Release 241: each is a row of the page's closed tables; between the two open ones there is the second's own name and nothing else)
+  const rows = await page.evaluate(() => ["pos-cash", "pos-pcr"].map((id) => { const r = document.getElementById(id)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  expect(rows[1].top - rows[0].bottom, "one row right under the other").toBeLessThan(2);
+  const head = (await page.locator("#pos-pcr .behind-row").boundingBox())!;
+  expect(c.y - (a.y + a.height) - head.height, "one gap between them, no dead space").toBeLessThan(48);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
   expect(errors).toEqual([]);

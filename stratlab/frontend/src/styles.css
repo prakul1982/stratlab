@@ -1427,8 +1427,8 @@ a.explore-card, a.explore-card:hover { text-decoration: none; color: var(--ink);
 @media (max-width: 640px) {
   .pos-split { display: flex; flex-wrap: wrap; row-gap: 4px; max-width: 100%; }
   .pos-split > .pos-bar { flex: 1 1 100%; }
-  #pos-part > .k-card-head > .k-card-actions { flex: 1 1 100%; }
-  #pos-part > .k-card-head > .k-card-actions > .k-seg, #pos-part > .k-card-head > .k-card-actions > .btn { width: 100%; box-sizing: border-box; }
+  #pos-part .k-card-head > .k-card-actions { flex: 1 1 100%; }
+  #pos-part .k-card-head > .k-card-actions > .k-seg, #pos-part .k-card-head > .k-card-actions > .btn { width: 100%; box-sizing: border-box; }
 }
 
 /* ---------- trade journal ---------- */

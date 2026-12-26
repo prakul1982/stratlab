@@ -6,17 +6,16 @@ import {
   atmIvLabel, chainUnit, chainWithTime, contracts, contractsShort, crore, dayName, historyBasis, istTime, ivWait, NEAR_STRIKES, oiBasis, PARTICIPANTS, pct, ratio, shortDay, sides, signed, spanLine, statusLine, strike, strikesRead, unitLine,
   chainCounts, pcrNote, pcrStrikes, type CashPoint, type ChainFacts, type ChainPoint, type Coverage, type PartPoint, type PcrRow, type PRow, type Span, type Summary,
 } from "../lib/positioning";
-import { cutPoints } from "../lib/range";
+import { offeredRanges } from "../lib/range";
 import { istToday, signTone } from "../lib/format";
 import { Legend, LineChart } from "../components/Charts";
 import { StrikeChart } from "../components/StrikeChart";
 import { useMoreColumns } from "../components/MoreColumns";
-import { VixPanel } from "../components/VixPanel";
-import { POS_ALLOWED, POS_DEFAULT, PositionPicture, type PosView } from "../components/PositionPicture";
-import { FilterBar, Pick } from "../components/viz";
+import { useVix, VixPanel } from "../components/VixPanel";
+import { drawnDays, POS_ALLOWED, POS_DEFAULT, PositionPicture, type PosView, WhoPick } from "../components/PositionPicture";
+import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, isSpan, Pick, spanName, SpanPick } from "../components/viz";
 import { useViewState } from "../lib/viewState";
-import type { Vix } from "../lib/vix";
-import { Card, CardHead, ChipBar, DataTable, EmptyState, ErrorState, FactTable, Field, FieldGroup, PageHeader, RangeChips, Seg, Select, Signed, Skeleton, useRange, type Column, type Fact } from "../components/kit";
+import { Card, CardHead, ChipBar, DataTable, EmptyState, ErrorState, FactTable, Field, FieldGroup, Seg, Select, Signed, Skeleton, useRange, type Column, type Fact } from "../components/kit";
 import { PosTabs } from "./trade/StockFuturesPage";
 import "./trade/trade.css";
 import "./trade/positioning.css";
@@ -69,26 +68,29 @@ function Split({ long, short, words }: { long: number | null; short: number | nu
 /** The participants' futures and options (index or stock): long, short and net, each with its change from the day
  * before. Each side's share of the futures (worked out from long and short) is the extra column, so the table fits a
  * laptop; the FII figures above show it for FIIs either way. */
-function ParticipantTable({ rows, kind, seg, split }: { rows: PRow[]; kind: "oi" | "vol"; seg: Segment; split: boolean }) {
+const partWhat = (kind: "oi" | "vol", seg: Segment) => `${SEG_WORD[seg]} futures and options ${kind === "oi" ? "open interest" : "traded"}`;
+function partCols(kind: "oi" | "vol", seg: Segment, split: boolean): Column<PRow>[] {
   const [lo, sh]: [string, string] = kind === "oi" ? ["long", "short"] : ["bought", "sold"];
   const cols: [string, string][] = [
     [`fut_${seg}_long`, `Futures ${lo}`], [`fut_${seg}_short`, `Futures ${sh}`], [`fut_${seg}_net`, "Futures net"],
     [`opt_${seg}_call_long`, `Calls ${lo}`], [`opt_${seg}_call_short`, `Calls ${sh}`], [`opt_${seg}_put_long`, `Puts ${lo}`], [`opt_${seg}_put_short`, `Puts ${sh}`]];
-  const what = `${SEG_WORD[seg]} futures and options ${kind === "oi" ? "open interest" : "traded"}`;
   const cell = ([k, l]: [string, string]): Column<PRow> => ({
     key: k, header: l, numeric: true,
     // the total row's net is always nil (every contract has a buyer and a seller): left blank, not "0" (LIVE8B-021)
     cell: (r) => (r.id === "total" && k.endsWith("_net") ? null : <>{k.endsWith("_net") ? <Sgn v={n(r, k)} /> : contracts(n(r, k))}<Chg v={n(r, `${k}_chg`)} /></>),
   });
-  const columns: Column<PRow>[] = [
+  return [
     { key: "who", header: `${seg === "idx" ? "Index" : "Stock"} F&O`, rowHeader: true, cell: (r) => <b>{r.label}</b> },
     ...cols.slice(0, 3).map(cell),
     ...(split ? [{ key: "split", header: `Futures ${lo} / ${sh}`, numeric: true, cell: (r: PRow) => (r.id === "total" ? null : <span data-testid={`split-${r.id}`}><Split long={n(r, `fut_${seg}_long_pct`)} short={n(r, `fut_${seg}_short_pct`)} words={[lo, sh]} /></span>) }] : []),
     ...cols.slice(3).map(cell),
   ];
+}
+function ParticipantTable({ rows, kind, seg, split }: { rows: PRow[]; kind: "oi" | "vol"; seg: Segment; split: boolean }) {
+  const what = partWhat(kind, seg);
   return (
     <div data-testid="part-table" data-segment={seg}>
-      <DataTable csv={`positioning ${what}`} label={`${what[0].toUpperCase()}${what.slice(1)} by participant, in contracts`} columns={columns} rows={rows} rowKey={(r) => r.id} stack
+      <DataTable label={`${what[0].toUpperCase()}${what.slice(1)} by participant, in contracts`} columns={partCols(kind, seg, split)} rows={rows} rowKey={(r) => r.id} stack
         rowAttrs={(r) => ({ "data-participant": r.id })} />
     </div>
   );
@@ -116,7 +118,7 @@ function Participants({ s, seg, kind, onSeg, onKind }: { s: Summary; seg: Segmen
   const segWord = SEG_WORD[seg];
   const more = useMoreColumns("pos-part", 1);
   return (
-    <Card id="pos-part" label="Participant-wise open interest">
+    <Card label="Participant-wise open interest">
       <CardHead title="Participant-wise open interest" infoLabel="About participant-wise open interest"
         info="The exchange's daily count of futures and options contracts each kind of participant held open (or traded that day), long and short, for index and for stock contracts. Clients are individuals and firms trading for themselves; DIIs are domestic institutions (mutual funds, insurers, banks); FIIs are foreign portfolio investors; prop desks (the exchange's “Pro”) are brokers trading their own money. Long / short is each side's share of the futures held. The small line under each number is the change from the trading day before."
         actions={<>
@@ -153,22 +155,24 @@ function Participants({ s, seg, kind, onSeg, onKind }: { s: Summary; seg: Segmen
 /* DC-007: the FIIs' long share over three months was drawn here and again under History (the same line twice on a
  * 5,000 px page); History draws it for every participant and range, so it is drawn there only. */
 
+const cashRows = (c: Summary["cash"]) => (c.fii && c.dii ? [{ id: "fii", k: "FII/FPI", n: c.fii }, { id: "dii", k: "DII", n: c.dii }] : []);
+const CASH_COLS: Column<ReturnType<typeof cashRows>[number]>[] = [
+  { key: "k", header: "Who", rowHeader: true, cell: (r) => r.k },
+  { key: "net", header: "Net", numeric: true, cell: (r) => tv(crore(r.n.net, true), signTone(r.n.net)) },
+  { key: "buy", header: "Bought", numeric: true, cell: (r) => crore(r.n.buy) },
+  { key: "sell", header: "Sold", numeric: true, cell: (r) => crore(r.n.sell) }];
+
 function Cash({ s }: { s: Summary }) {
   const c = s.cash;
   const cov = s.coverage?.cash;
   return (
-    <Card id="pos-cash" label="FII and DII cash market">
+    <Card label="FII and DII cash market">
       <CardHead title="FII and DII cash market" infoLabel="About the cash market figures"
         info="The exchange's provisional numbers for the day: what foreign portfolio investors (FII/FPI) and domestic institutions (DII) bought and sold in the cash market, in ₹ crore. Final numbers can differ a little." />
       {c.fii && c.dii ? (
         // full width now (MO-4b), so the bought and sold figures sit in the row beside each net, not in a note under it:
         // two figures in the left third of a wide card was the gap the owner asked to remove
-        <DataTable label="Cash market" rows={[{ id: "fii", k: "FII/FPI", n: c.fii }, { id: "dii", k: "DII", n: c.dii }]} rowKey={(r) => r.id} columns={[
-          { key: "k", header: "Who", rowHeader: true, cell: (r) => r.k },
-          { key: "net", header: "Net", numeric: true, cell: (r) => tv(crore(r.n.net, true), signTone(r.n.net)) },
-          { key: "buy", header: "Bought", numeric: true, cell: (r) => crore(r.n.buy) },
-          { key: "sell", header: "Sold", numeric: true, cell: (r) => crore(r.n.sell) },
-        ]} />
+        <DataTable label="Cash market" rows={cashRows(c)} rowKey={(r) => r.id} columns={CASH_COLS} />
       ) : null}
       {/* the figures first, where they come from after them (LIVE1A-024) */}
       <Source testId="cash-source">
@@ -187,7 +191,8 @@ function recordedLine(name: string, r: Span | undefined): string {
 
 const REREAD = 4;
 
-function PcrTable({ coverage }: { coverage?: Coverage }) {
+/** Each index's put-call ratio, read once for the page (its closed row says how many there are and has their file). */
+function usePcr() {
   const [rows, setRows] = useState<PcrRow[] | null | "error">(null);
   const [again, setAgain] = useState(0);
   useEffect(() => { setRows(null); api<{ pcr: PcrRow[] }>("/trade/positioning/pcr").then((d) => setRows(d.pcr)).catch(() => setRows("error")); }, [again]);
@@ -204,24 +209,28 @@ function PcrTable({ coverage }: { coverage?: Coverage }) {
   }, [waiting, tries]);
   // the put-call ratios again each minute while India trades, in place; a read that fails keeps the table shown (LIVE-1)
   useMarketRefresh(["IN"], () => { api<{ pcr: PcrRow[] }>("/trade/positioning/pcr").then((d) => setRows(d.pcr)).catch(() => undefined); }, Array.isArray(rows));
-  const cols: Column<PcrRow>[] = [
-    { key: "name", header: <>Index <span className="k-note">· expiry</span></>, rowHeader: true, cell: (r) => <>{r.name}{r.source && <span className="k-sub-line" data-testid="pcr-expiry">{r.expiry ? `${shortDay(r.expiry)}${r.cycle ? ` · ${r.cycle}` : ""}` : "–"}</span>}</> },
+  return { rows, retry: () => setAgain((x) => x + 1) };
+}
+const PCR_COLS: Column<PcrRow>[] = [
+    { key: "name", csvHeader: "Index and expiry", header: <>Index <span className="k-note">· expiry</span></>, rowHeader: true, cell: (r) => <>{r.name}{r.source && <span className="k-sub-line" data-testid="pcr-expiry">{r.expiry ? `${shortDay(r.expiry)}${r.cycle ? ` · ${r.cycle}` : ""}` : "–"}</span>}</> },
     { key: "oi", header: "PCR (OI)", numeric: true, cell: (r) => ratio(r.pcr_oi) },
     { key: "vol", header: "PCR (volume)", numeric: true, cell: (r) => ratio(r.pcr_vol) },
     { key: "read", header: "Strikes in the PCR", numeric: true, cell: (r) => pcrStrikes(r) },
-  ];
+];
+
+function PcrTable({ rows, retry, coverage }: { rows: PcrRow[] | null | "error"; retry: () => void; coverage?: Coverage }) {
   return (
-    <Card id="pos-pcr" label="Put-call ratio by index">
+    <Card label="Put-call ratio by index">
       <CardHead title="Put-call ratio by index" infoLabel="About the put-call ratio"
         info={`Total open interest in the nearest expiry's puts divided by its calls' (and the same for the day's volume), over the ${NEAR_STRIKES} strikes either side of the money that StratLab's recordings keep: the same PCR as the chain panel and the history, on every row. 'Strikes in the PCR' is how many of those ${2 * NEAR_STRIKES + 1} strikes had open interest read; 'partial' means some had none, so that row's PCR counts fewer strikes.`} />
       <Source testId="pcr-source">From each index's live option chain, or StratLab's newest recording of it when the live chain is offline.</Source>
       {rows === null ? <Skeleton label="Reading each index's chain" />
-        : rows === "error" ? <ErrorState title="The chains couldn't be read just now" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>Try again in a minute.</ErrorState>
+        : rows === "error" ? <ErrorState title="The chains couldn't be read just now" action={{ label: "Try again", onClick: retry }}>Try again in a minute.</ErrorState>
         : (
       <>
       {/* a card per index on a phone: the fourth column sat past the right edge under the fade (R79-007) */}
       <div data-testid="pcr-table">
-        <DataTable csv="put-call ratio" label="Put-call ratio for each index's nearest expiry" columns={cols} rows={rows} rowKey={(r) => r.name} stack rowAttrs={(r) => ({ "data-pcr": r.name })}
+        <DataTable label="Put-call ratio for each index's nearest expiry" columns={PCR_COLS} rows={rows} rowKey={(r) => r.name} stack rowAttrs={(r) => ({ "data-pcr": r.name })}
           rowNote={(r) => (r.source ? undefined : coverage?.chains[r.name]?.days ? `No live chain now; recorded since ${dayName(coverage.chains[r.name].first)}` : "No live chain now, and not recorded yet")} />
       </div>
       <p className="k-note" data-testid="pcr-note">{pcrNote(rows)}</p>
@@ -262,21 +271,22 @@ function useChain(name: string | null, expiry: string) {
   return { c, retry: () => setAgain((x) => x + 1) };
 }
 
-function Chain({ c, retry, names, name, expiry, mode, set, full, plan }: { c: ChainFacts | null | "error"; retry: () => void; names: string[]; name: string; expiry: string; mode: "oi" | "chg" | "vol";
-  set: (p: Partial<PosView>) => void; full: boolean; plan: string }) {
-  const hasChg = c && c !== "error" && c.rows.some((r) => r.call_chg != null || r.put_chg != null);
-  type CR = ChainFacts["rows"][number];
-  // contracts (lots), as the exchange's chain and the participant table count them; shares only when the lot isn't known (R7T-002)
-  const unit = c && c !== "error" ? chainUnit(c) : "contracts";
-  const rowCols: Column<CR>[] = c && c !== "error" ? [
+type CR = ChainFacts["rows"][number];
+const CHAIN_COLS: Column<CR>[] = [
     { key: "k", header: "Strike", rowHeader: true, cell: (r) => strike(r.strike) },
     { key: "co", header: "Call OI (contracts)", numeric: true, cell: (r) => contracts(r.call_oi) }, { key: "cc", header: "Change", numeric: true, cell: (r) => <Sgn v={r.call_chg} /> },
     { key: "cv", header: "Call volume", numeric: true, cell: (r) => contracts(r.call_vol) },
     { key: "po", header: "Put OI (contracts)", numeric: true, cell: (r) => contracts(r.put_oi) }, { key: "pc", header: "Change", numeric: true, cell: (r) => <Sgn v={r.put_chg} /> },
     { key: "pv", header: "Put volume", numeric: true, cell: (r) => contracts(r.put_vol) },
-  ] : [];
+];
+
+function Chain({ c, retry, names, name, expiry, mode, set, full, plan }: { c: ChainFacts | null | "error"; retry: () => void; names: string[]; name: string; expiry: string; mode: "oi" | "chg" | "vol";
+  set: (p: Partial<PosView>) => void; full: boolean; plan: string }) {
+  const hasChg = c && c !== "error" && c.rows.some((r) => r.call_chg != null || r.put_chg != null);
+  // contracts (lots), as the exchange's chain and the participant table count them; shares only when the lot isn't known (R7T-002)
+  const unit = c && c !== "error" ? chainUnit(c) : "contracts";
   return (
-    <Card id="pos-chain" label="Option chain facts">
+    <Card label="Option chain facts">
       <CardHead title="Option chain facts" infoLabel="About the option chain facts"
         info="From the index's option chain: open interest by strike and its change since the last recording of the trading day before; the max-pain strike (where the open options would be worth the least in total at expiry); the strikes with the most call and put open interest; and the at-the-money implied volatility, worked out from the at-the-money call and put with Black's formula, the forward from put-call parity and no interest rate."
         actions={<>
@@ -322,7 +332,7 @@ function Chain({ c, retry, names, name, expiry, mode, set, full, plan }: { c: Ch
             {oiBasis(c) && <p className="k-note" data-testid="chain-basis">{oiBasis(c)}</p>}
             {c.change_from && <p className="k-note">Change since the recording of {istTime(c.change_from)}.</p>}
             {/* every strike's figures on show under the chart (Release 241, owner: "every contract number and every filter below"); they were folded */}
-            <DataTable csv={`option chain ${name}`} grid label={`${name} open interest, change and volume by strike, in ${unit}`} columns={rowCols} rows={[...c.rows].reverse()} rowKey={(r) => String(r.strike)}
+            <DataTable grid label={`${name} open interest, change and volume by strike, in ${unit}`} columns={CHAIN_COLS} rows={[...c.rows].reverse()} rowKey={(r) => String(r.strike)}
               rowAttrs={(r): Record<string, string> => (r.strike === c.atm ? { "data-atm": "1" } : {})} />
             {/* the page's own note says the rest, once, at its foot (R66-006: the same sentence twice in a row) */}
             <p className="k-note">{chainCounts(c).note}</p>
@@ -391,19 +401,21 @@ function History({ names, coverage, partsH, index }: { names: string[]; coverage
   const partsAll = partsH && partsH !== "error" ? partsH.points : null;
   const times = useMemo(() => (partsAll ?? []).map((p) => p.day.slice(0, 10)), [partsAll]);
   const rng = useRange("positioning", times, "6m");           // the app's one range control; the six months it always opened on, when nothing else is remembered
-  const parts = partsH && partsH !== "error" ? cutPoints(partsH.points, rng.value) : partsH;
-  const cash = cashH && cashH !== "error" ? cutPoints(cashH.points, rng.value) : cashH;
-  const chain = chainH && chainH !== "error" ? cutPoints(chainH.points, rng.value) : chainH;
+  const [own, setOwn] = useState("");                          // two days typed under "Custom…"
+  const span = own || rng.value;
+  const parts = partsH && partsH !== "error" ? cutSpan(partsH.points, span) : partsH;
+  const cash = cashH && cashH !== "error" ? cutSpan(cashH.points, span) : cashH;
+  const chain = chainH && chainH !== "error" ? cutSpan(chainH.points, span) : chainH;
   const label = (p: { day: string }[]) => p.map((x) => dayName(x.day));
   const days = (p: { day: string }[]) => p.map((x) => x.day.slice(0, 10));
   const mlabel = MEASURES.find(([k]) => k === measure)?.[1] ?? "";
   const slabel = SHARES.find(([k]) => k === share)?.[1] ?? "";
   const whoName = PARTICIPANTS.find(([k]) => k === who)?.[1] ?? "";
   return (
-    <Card id="pos-history" label="History">
+    <Card label="History">
       <CardHead title="History" infoLabel="About the history"
-        info="The days covered: the exchange's participant files from its archives and each evening since, the cash numbers from the day StratLab started reading them, and the option-chain facts from StratLab's own recordings (the nearest expiry with at least a day to go, over the 15 strikes either side of the money). A custom range can be any whole number of days, weeks, months or years up to the days stored."
-        actions={<RangeChips chart="positioning" times={times} options={rng.options} value={rng.value} onChange={rng.pick} label="Time range" />} />
+        info="The days covered: the exchange's participant files from its archives and each evening since, the cash numbers from the day StratLab started reading them, and the option-chain facts from StratLab's own recordings (the nearest expiry with at least a day to go, over the 15 strikes either side of the money). A custom range can be any two of the days stored."
+        actions={<SpanPick times={times} options={rng.options} value={span} onChange={(v) => { if (v.startsWith("c:")) setOwn(v); else { setOwn(""); rng.pick(v); } }} testId="pos-history-range" />} />
       {coverage && (
         <Source testId="history-source">
           Participant files: {spanLine(coverage.participants)}. Cash numbers: {spanLine(coverage.cash)}. Option chains: StratLab's own recordings, one summary a day.
@@ -468,23 +480,25 @@ function History({ names, coverage, partsH, index }: { names: string[]; coverage
 
 function Locked({ plan, coverage }: { plan: string; coverage?: Coverage }) {
   return (
-    <Card id="pos-history" testId="pos-locked" label="History">
-      <CardHead title="History" />
+    <div className="k-stack k-tight">
       <p className="k-small k-muted">
         Charts of each participant's positions and long / short shares by day, the FII and DII cash flows, each index's PCR and ATM IV by day, and where today's IV sits among the recorded days, are on the {plan} plan.
-        {coverage?.participants.days ? ` The participant history covers ${spanLine(coverage.participants)}.` : ""} Today's numbers above are on every plan.
+        {coverage?.participants.days ? ` The participant history covers ${spanLine(coverage.participants)}.` : ""} Today's numbers here are on every plan.
       </p>
-      <Link to="/plans" className="btn sm k-btn-end">See the {plan} plan</Link>
-    </Card>
+      <Link to="/plans" className="btn quiet sm k-btn-end">See the {plan} plan</Link>
+    </div>
   );
 }
+
+const CONTRACTS = (["idx", "stk"] as const).flatMap((s) => [["fut", "futures"], ["call", "calls"], ["put", "puts"]].map(([of, name]) => ({ value: `${s} ${of}`, label: `${s === "idx" ? "Index" : "Stock"} ${name}` })));
+const KINDS = [{ value: "oi", label: "Open at the close" }, { value: "vol", label: "Traded that day" }], SHOWS = [{ value: "share", label: "Share bought" }, { value: "net", label: "Net contracts" }];
+const EXPIRIES = [{ value: "current", label: "Nearest" }, { value: "next", label: "Next" }], ATS = [{ value: "oi", label: "Open interest" }, { value: "chg", label: "Change in a day" }, { value: "vol", label: "Volume" }];
 
 export function PositioningPage() {
   const [s, setS] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
-  const [vix, setVix] = useState<Vix | null>(null);           // the India VIX card's own read, for the picture's figure
-  const { view, set, reset, changed } = useViewState("positioning", POS_DEFAULT, POS_ALLOWED);
+  const { view, set, reset } = useViewState("positioning", POS_DEFAULT, POS_ALLOWED);
   useEffect(() => {
     setError(null);
     api<Summary>("/trade/positioning?pcr=false").then(setS).catch((e) => setError(e instanceof ApiError ? e.message : "The positioning numbers couldn't be read."));
@@ -492,32 +506,58 @@ export function PositioningPage() {
   const index = s ? (s.names.includes(view.index) ? view.index : s.names[0] ?? "NIFTY") : null;
   const { c, retry } = useChain(index, view.expiry);
   const partsH = useHistory<PartPoint>("participants", undefined, !!s?.full);
+  const vix = useVix(), pcr = usePcr();
   const seg = view.seg as Segment, kind = view.kind as "oi" | "vol", at = view.at as "oi" | "chg" | "vol";
+  const days = useMemo(() => (partsH && partsH !== "error" ? partsH.points : []), [partsH]), times = useMemo(() => days.map((p) => p.day.slice(0, 10)), [days]), spans = useMemo(() => offeredRanges(times), [times]);
+  // a length the stored days don't reach is every stored day
+  const since = isSpan(view.since, times) ? view.since : "all", drawn = useMemo(() => cutSpan(days, since), [days, since]);
+  const v: PosView = { ...view, index: index ?? view.index, since };
+  const chips = filterChips([
+    { label: "Contracts", value: `${seg} ${view.of}`, fallback: "idx fut", options: CONTRACTS, onRemove: () => reset(["seg", "of"]) },
+    { label: "Who", value: view.who === POS_DEFAULT.who ? "" : view.who, options: [{ value: view.who, label: `${view.who.split(",").length} of 4 groups` }], onRemove: () => reset(["who"]) },
+    { label: "Period", value: since, fallback: "all", options: [{ value: since, label: spanName(since) }], onRemove: () => reset(["since"]) },
+    { label: "Option chain", value: index ?? "", fallback: s?.names[0] ?? "", onRemove: () => reset(["index"]) }, { label: "Count", value: kind, fallback: "oi", options: KINDS, onRemove: () => reset(["kind"]) },
+    { label: "Show", value: view.show, fallback: "share", options: SHOWS, onRemove: () => reset(["show"]) }, { label: "Expiry of the chain", value: view.expiry, fallback: "current", options: EXPIRIES, onRemove: () => reset(["expiry"]) },
+    { label: "At each strike", value: at, fallback: "oi", options: ATS, onRemove: () => reset(["at"]) }]);
+  const moreSet = [kind !== "oi", view.show !== "share", view.expiry !== "current", at !== "oi"].filter(Boolean).length;
+  const chain = c && c !== "error" && c.source ? c : null, partRows = s ? (kind === "oi" ? s.participants.oi : s.participants.vol ?? []) : [], byDay = drawnDays(v);
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Trade · F&O desk" title="Positioning"
-        lede="Who holds index and stock futures and options, FII and DII cash flows, India VIX, and what the index option chains show. The exchange's numbers as published: facts, not advice."
-        actions={<PosTabs />} />
+      {/* the calm rule (Release 241): one row of filters over the picture, every table and chart the page has a closed row under it, each with its file */}
+      <CalmHead eyebrow="Trade · F&O desk" title="Positioning" infoLabel="About positioning"
+        info="Who holds index and stock futures and options, FII and DII cash flows, India VIX, and what the index option chains show. The exchange's numbers as published: facts, not advice."><PosTabs /></CalmHead>
       {error ? <ErrorState title="The positioning numbers couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : !s ? <Card><Skeleton label="Reading the newest numbers" /></Card>
         : (
           <>
-            <FilterBar label="What the page shows" changed={changed} onReset={reset}>
-              <Pick label="Contracts on" value={seg} fallback="idx" onChange={(v) => set({ seg: v })} options={[{ value: "idx", label: "Indices" }, { value: "stk", label: "Stocks" }]} />
-              <Pick label="Count" value={kind} fallback="oi" onChange={(v) => set({ kind: v })} options={[{ value: "oi", label: "Open at the close" }, { value: "vol", label: "Traded that day" }]} />
-              <Pick label="Option chain" value={index!} fallback={s.names[0]} onChange={(v) => set({ index: v })} options={s.names.map((x) => ({ value: x, label: x }))} />
-              <Pick label="Expiry of the chain" value={view.expiry} fallback="current" onChange={(v) => set({ expiry: v })} options={[{ value: "current", label: "Nearest" }, { value: "next", label: "Next" }]} />
-              <Pick label="At each strike" value={at} fallback="oi" onChange={(v) => set({ at: v })} options={[{ value: "oi", label: "Open interest" }, { value: "chg", label: "Change in a day" }, { value: "vol", label: "Volume" }]} />
+            <FilterBar label="What the page shows" onReset={reset} chips={chips} moreSet={moreSet} more={[
+              { name: "The days drawn", children: <><Pick label="Count" value={kind} fallback="oi" onChange={(x) => set({ kind: x })} options={KINDS} />
+                {s.full && <Pick label="Show" value={view.show} fallback="share" onChange={(x) => set({ show: x })} options={SHOWS} />}</> },
+              { name: "The option chain", children: <><Pick label="Expiry of the chain" value={view.expiry} fallback="current" onChange={(x) => set({ expiry: x })} options={EXPIRIES} />
+                <Pick label="At each strike" value={at} fallback="oi" onChange={(x) => set({ at: x })} options={ATS} /></> }]}>
+              <Pick label="Contracts" value={`${seg} ${view.of}`} fallback="idx fut" onChange={(x) => set({ seg: x.split(" ")[0], of: x.split(" ")[1] })} options={CONTRACTS} />
+              {s.full && <WhoPick view={v} set={set} />}
+              {s.full && <SpanPick label="Period" times={times} options={spans} value={since} fallback="all" onChange={(x) => set({ since: x })} testId="pos-since" />}
+              <Pick label="Option chain" value={index!} fallback={s.names[0]} onChange={(x) => set({ index: x })} options={s.names.map((x) => ({ value: x, label: x }))} />
             </FilterBar>
-            <PositionPicture s={s} history={!s.full ? "none" : partsH === null || partsH === "error" ? partsH : partsH.points} chain={c} vix={vix} view={{ ...view, index: index! }} set={set} />
-            <Participants s={s} seg={seg} kind={kind} onSeg={(v) => set({ seg: v })} onKind={(v) => set({ kind: v })} />
-            <VixPanel onRead={setVix} />
-            {/* one under the other, not side by side: the cash card is short and the PCR table about twice as tall, which left
-                half the row empty (MO-4b) */}
-            <Cash s={s} />
-            <PcrTable coverage={s.coverage} />
-            {s.full ? <History names={s.names} coverage={s.coverage} partsH={partsH} index={index!} /> : <Locked plan={s.plan_needed} coverage={s.coverage} />}
-            <Chain c={c} retry={retry} names={s.names} name={index!} expiry={view.expiry} mode={at} set={set} full={s.full} plan={s.plan_needed} />
+            <PositionPicture s={s} history={!s.full ? "none" : partsH === null || partsH === "error" ? partsH : drawn} chain={c} vix={vix.v} view={v} />
+            <Behind page="positioning" rows={[
+              { id: "pos-part", name: "Participant-wise open interest", count: partRows.length || null, what: "bought and sold by each kind of participant, with the day's change",
+                csv: { name: `positioning ${partWhat(kind, seg)}`, label: "Participant-wise open interest", columns: partCols(kind, seg, true), rows: partRows },
+                body: () => <BehindPart label="Participant-wise open interest"><Participants s={s} seg={seg} kind={kind} onSeg={(x) => set({ seg: x })} onKind={(x) => set({ kind: x })} /></BehindPart> },
+              s.full && { id: "pos-days", name: "The days drawn", count: drawn.length || null, what: "the lines above as figures, every day of them", csv: { name: "participants by day", label: "The days drawn", columns: byDay, rows: drawn },
+                body: () => <BehindPart label="The days drawn"><DataTable label="The days drawn" columns={byDay} rows={[...drawn].reverse()} rowKey={(p) => p.day} empty="No stored day in this period." /></BehindPart> },
+              { id: "pos-chain", name: `Option chain facts: ${index}`, count: chain?.rows.length ?? null, what: "every strike's figures, max pain, PCR and implied volatility",
+                csv: chain && { name: `option chain ${index}`, label: "Option chain facts", columns: CHAIN_COLS, rows: [...chain.rows].reverse() },
+                body: () => <BehindPart label="Option chain facts"><Chain c={c} retry={retry} names={s.names} name={index!} expiry={view.expiry} mode={at} set={set} full={s.full} plan={s.plan_needed} /></BehindPart> },
+              { id: "pos-cash", name: "FII and DII cash market", what: "what each side bought and sold in shares, the latest day", csv: { name: "FII DII cash market", label: "FII and DII cash market", columns: CASH_COLS, rows: cashRows(s.cash) },
+                body: () => <BehindPart label="FII and DII cash market"><Cash s={s} /></BehindPart> },
+              { id: "pos-pcr", name: "Put-call ratio by index", count: Array.isArray(pcr.rows) ? pcr.rows.length : null, what: "each index's nearest expiry, by open interest and by volume",
+                csv: Array.isArray(pcr.rows) ? { name: "put-call ratio", label: "Put-call ratio by index", columns: PCR_COLS, rows: pcr.rows } : null, body: () => <BehindPart label="Put-call ratio by index"><PcrTable {...pcr} coverage={s.coverage} /></BehindPart> },
+              { id: "india-vix", name: "India VIX", what: "now, the day's range and line, its place in the past year, and NIFTY's own IV beside it", body: () => <BehindPart label="India VIX"><VixPanel {...vix} /></BehindPart> },
+              s.full ? { id: "pos-history", name: "History", what: "positions, long shares, cash flows, PCR and implied volatility by day, as charts", body: () => <BehindPart label="History"><History names={s.names} coverage={s.coverage} partsH={partsH} index={index!} /></BehindPart> }
+                : { id: "pos-history", testId: "pos-locked", name: "History", what: `every stored day as charts, on the ${s.plan_needed} plan`, body: () => <BehindPart label="History"><Locked plan={s.plan_needed} coverage={s.coverage} /></BehindPart> },
+            ]} />
             <p className="k-note">{s.note}</p>
           </>
         )}

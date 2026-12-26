@@ -19,16 +19,20 @@ const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const vixTime = (iso: string | null | undefined): string | null => asOf(iso, { tz: IST, year: false });
 const short = (d: string) => fmtDate(d);
 
-export function VixPanel({ onRead }: { /** given each read, for a page that shows a figure of it elsewhere */ onRead?: (v: Vix) => void } = {}) {
+/** India VIX as the page reads it: once, for its picture's figure and for the panel in its closed row. */
+export function useVix() {
   const [v, setV] = useState<Vix | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (v) onRead?.(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     api<Vix>("/trade/vix").then(setV).catch((e) => setError(e instanceof ApiError ? e.message : "India VIX couldn't be read just now."));
   }, []);
   // the value, its day range, the percentile and NIFTY's ATM IV again each minute while India trades; a read that fails keeps the
   // figures shown (LIVE-1)
   useMarketRefresh(["IN"], () => { api<Vix>("/trade/vix").then(setV).catch(() => undefined); }, !!v);
+  return { v, error };
+}
+
+export function VixPanel({ v, error }: ReturnType<typeof useVix>) {
   const year = useMemo(() => {
     if (!v) return null;
     const iv = new Map(v.nifty_iv.series.map((p) => [p.day, p.iv]));
@@ -39,7 +43,7 @@ export function VixPanel({ onRead }: { /** given each read, for a page that show
   const fresh = v ? vixFreshness(v) : null;
   const val = (x: ReactNode | null, missing: string) => (x == null || x === false ? <span className="k-small k-muted">{missing}</span> : x);
   return (
-    <Card id="india-vix" testId="vix-panel" label="India VIX">
+    <Card testId="vix-panel" label="India VIX">
       <CardHead title="India VIX" infoLabel="About India VIX"
         info="The exchange's volatility index, worked out from NIFTY option prices. NIFTY ATM IV is StratLab's own model estimate from the nearest expiry (the next one on an expiry day), so the two are close but not the same number. India VIX measures the next 30 days while the IV is of one expiry, so they differ, most of all near expiry."
         actions={fresh?.stamp ? <>

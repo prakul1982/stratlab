@@ -376,7 +376,8 @@ test("market breadth on the Free plan: today's numbers, and the charts behind Ba
 });
 
 test("positioning: participants, cash flows, PCR, the chain by strike and the history; facts only", async ({ page }, info) => {
-  const errors = await open(page, "/trade/positioning", "Participant-wise open interest");
+  // (Release 241, the calm rule: the page's tables are closed rows under its picture; the address opens them)
+  const errors = await open(page, "/trade/positioning?open=pos-part,pos-chain,pos-cash,pos-pcr,india-vix,pos-history", "Participant-wise open interest");
   const main = page.locator("main");
   await expect(main.getByTestId("part-status")).toContainText("As of");
   for (const who of ["client", "dii", "fii", "pro", "total"]) await expect(main.locator(`tr[data-participant="${who}"]`)).toBeVisible();
@@ -408,7 +409,7 @@ test("positioning: participants, cash flows, PCR, the chain by strike and the hi
   await expect(main.getByText("FII stock futures, net")).toBeVisible();
   await expect(main.getByRole("columnheader", { name: "Stock F&O" })).toBeVisible();
   await main.getByRole("radio", { name: "Index F&O", exact: true }).click();
-  await main.getByRole("radio", { name: "Volume", exact: true }).click();
+  await main.getByRole("radiogroup", { name: "Open interest or volume" }).getByRole("radio", { name: "Volume", exact: true }).click();
   await expect(main.getByRole("columnheader", { name: "Futures bought", exact: true })).toBeVisible();
   await expect(main.getByRole("columnheader", { name: "Futures bought / sold" })).toBeVisible();
   await expect(main.locator("#pos-cash").getByRole("row", { name: /^FII\/FPI/ })).toBeVisible();          // the cash market is a table: who, net, bought, sold
@@ -435,7 +436,7 @@ test("positioning: participants, cash flows, PCR, the chain by strike and the hi
   await expect(main.getByText("FII: index futures, long share (% of long + short)")).toBeVisible();
   await expect(main.getByTestId("history-source")).toContainText("Participant files:");
   await expect(main.getByText("NIFTY ATM implied volatility (%)")).toBeVisible();
-  await expect(main.getByTestId("chain-history-source")).toContainText("recorded NIFTY's chain since");
+  await expect(main.getByTestId("chain-history-source")).toContainText("recorded BANKNIFTY's chain since");      // (Release 241: it follows the page's index until its own chips pick another)
   await main.getByRole("group", { name: "Participant" }).getByRole("button", { name: "Client" }).click();
   await expect(main.getByText("Client: index futures, net (contracts)")).toBeVisible();
   await main.getByRole("radiogroup", { name: "Long share of" }).getByRole("radio", { name: "Stock futures" }).click();
@@ -453,11 +454,12 @@ test("positioning: participants, cash flows, PCR, the chain by strike and the hi
 test("positioning: a missing cash number says why instead of a dash", async ({ page }) => {
   const reason = "The last try (4 Oct 2026, 21:04 IST) didn't get them: The exchange feed refused the request (403). Try again later.";
   await page.route("**/trade/positioning?*", async (r) => {
+    if (r.request().resourceType() === "document") return r.fallback();          // the page's own address has ?open= too
     const res = await r.fetch();
     const body = await res.json();
     await r.fulfill({ response: res, json: { ...body, cash: { status: "none", as_of: null, expected: "2026-10-01", reason } } });
   });
-  await sane(page, await open(page, "/trade/positioning", "Positioning"));
+  await sane(page, await open(page, "/trade/positioning?open=pos-cash", "Positioning"));
   await expect(page.getByTestId("cash-status")).toContainText("No cash numbers stored yet. The last try");
 });
 

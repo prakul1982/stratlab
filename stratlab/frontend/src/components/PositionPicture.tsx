@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { cutPoints } from "../lib/range";
+import { TYPED } from "../lib/viewState";
 import { beside } from "./viz/Scatter";
 import { contracts, contractsShort, crore, dayName, OF_WORD, PARTICIPANTS, pct, posHeadline, posKey, ratio, shortDay, signed, strike, type ChainFacts, type PartPoint, type PosOf, type PRow, type StrikeRow, type Summary } from "../lib/positioning";
 import { signTone } from "../lib/format";
 import { vixNum, vixPercentileLine, type Vix } from "../lib/vix";
-import { Card, CsvButton, Signed, Skeleton, type Column } from "./kit";
-import { FigureStrip, Lines, Pick, PickMenu, useSize, ViewControls } from "./viz";
+import { Card, Signed, Skeleton, type Column } from "./kit";
+import { FigureStrip, Lines, PickMenu, useSize } from "./viz";
 import type { Figure } from "../lib/viz";
 import "./positionpic.css";
 
@@ -14,7 +14,7 @@ import "./positionpic.css";
 
 export const POS_DEFAULT = { seg: "idx", kind: "oi", index: "NIFTY", expiry: "current", at: "oi", of: "fut", show: "share", who: "fii,client", since: "all" };
 export type PosView = typeof POS_DEFAULT;
-export const POS_ALLOWED = { seg: ["idx", "stk"], kind: ["oi", "vol"], expiry: ["current", "next"], at: ["oi", "chg", "vol"], of: ["fut", "call", "put"], show: ["share", "net"], since: ["1m", "3m", "6m", "1y", "all"] } as const;
+export const POS_ALLOWED = { seg: ["idx", "stk"], kind: ["oi", "vol"], expiry: ["current", "next"], at: ["oi", "chg", "vol"], of: ["fut", "call", "put"], show: ["share", "net"], since: ["1w", "1m", "3m", "6m", "ytd", "1y", "2y", "3y", "5y", "all", TYPED] } as const;
 /** The participants as the picture names them, each with its own colour wherever it is drawn. */
 const NAMES: Record<string, { name: string; tone: string }> = { fii: { name: "Foreign funds", tone: "s2" }, client: { name: "Ordinary clients", tone: "s1" }, dii: { name: "Domestic funds", tone: "s3" }, pro: { name: "Brokers' own desks", tone: "s4" } };
 const ORDER = ["fii", "client", "dii", "pro"];
@@ -79,12 +79,27 @@ function DayBars({ rows, k, short }: { rows: PRow[]; k: string; short: string })
   );
 }
 
-export function PositionPicture({ s, history, chain, vix, view, set }: { s: Summary; /** every stored day; null while it is read, "none" when the plan has no history */ history: PartPoint[] | null | "error" | "none";
-  chain: ChainFacts | null | "error"; vix: Vix | null; view: PosView; set: (p: Partial<PosView>) => void }) {
-  const seg = view.seg as "idx" | "stk", of = view.of as PosOf, show = view.show as "share" | "net", who = posWho(view.who).length ? posWho(view.who) : ["fii", "client"];
+const whoOf = (view: PosView) => (posWho(view.who).length ? posWho(view.who) : ["fii", "client"]);
+/** Whose lines are drawn: one to all four of them. */
+export function WhoPick({ view, set }: { view: PosView; set: (p: Partial<PosView>) => void }) {
+  const who = whoOf(view);
+  return <PickMenu label="Who" noun="groups" any="Foreign funds, clients" usual={POS_DEFAULT.who.split(",")} on={who} options={ORDER.map((id) => ({ value: id, label: `${NAMES[id].name} (${PARTICIPANTS.find(([p]) => p === id)![1]})` }))}
+    onToggle={(id) => { const next = ORDER.filter((x) => (x === id ? !who.includes(x) : who.includes(x))); if (next.length) set({ who: next.join(",") }); }} />;
+}
+const whatOf = (view: PosView) => `${view.seg === "idx" ? "Index" : "Stock"} ${OF_WORD[view.of as PosOf]}`;
+/** The lines drawn, as a table's columns: the day, then a figure for each of them. */
+export function drawnDays(view: PosView): Column<PartPoint>[] {
+  const k = posKey(view.seg as "idx" | "stk", view.of as PosOf, view.show as "share" | "net"), share = view.show === "share", at = (p: PartPoint, id: string) => p[id as "fii"]?.[k] ?? null;
+  return [{ key: "day", header: "Day", rowHeader: true, cell: (p) => dayName(p.day), sortValue: (p) => p.day, csv: (p) => p.day.slice(0, 10) }, ...whoOf(view).map((id): Column<PartPoint> => ({ key: id, header: `${NAMES[id].name}, ${whatOf(view).toLowerCase()} ${share ? "bought, %" : "net, contracts"}`, numeric: true,
+    cell: (p) => { const v = at(p, id); return v == null ? "–" : share ? pct(v) : <Signed value={v} fmt={signed} />; }, sortValue: (p) => at(p, id), csv: (p) => at(p, id) ?? "" }))];
+}
+
+export function PositionPicture({ s, history, chain, vix, view }: { s: Summary; /** the stored days of the period picked; null while it is read, "none" when the plan has no history */ history: PartPoint[] | null | "error" | "none";
+  chain: ChainFacts | null | "error"; vix: Vix | null; view: PosView }) {
+  const seg = view.seg as "idx" | "stk", of = view.of as PosOf, show = view.show as "share" | "net", who = whoOf(view);
   const rows = s.participants.oi, k = posKey(seg, of, show), head = posHeadline(rows, seg, of);
-  const what = `${seg === "idx" ? "Index" : "Stock"} ${OF_WORD[of]}`;
-  const pts = useMemo(() => (Array.isArray(history) ? cutPoints(history, view.since) : []), [history, view.since]);
+  const what = whatOf(view);
+  const pts = useMemo(() => (Array.isArray(history) ? history : []), [history]);
   const days = useMemo(() => pts.map((p) => p.day.slice(0, 10)), [pts]);
   const f = show === "share" ? (v: number) => `${v.toFixed(1)}%` : (v: number) => signed(v);
   const lines = useMemo(() => who.map((id) => {
@@ -108,7 +123,6 @@ export function PositionPicture({ s, history, chain, vix, view, set }: { s: Summ
     ...(c?.max_pain != null ? [{ label: "Max pain", value: strike(c.max_pain), note: "near the money, not the whole chain" }] : []),
     ...(c?.atm_iv != null ? [{ label: "Implied volatility", value: `${c.atm_iv.toFixed(2)}%`, note: `at the ${strike(c.atm)} strike, StratLab's model` }] : []),
     ...(vix?.value != null ? [{ label: "India VIX", value: vixNum(vix.value), note: vix.percentile.percentile != null ? vixPercentileLine(vix.percentile) : undefined }] : [])];
-  const cols: Column<PartPoint>[] = [{ key: "day", header: "Day", cell: (p) => p.day.slice(0, 10) }, ...who.map((id) => ({ key: id, header: `${NAMES[id].name}, ${what.toLowerCase()} ${show === "share" ? "bought, %" : "net, contracts"}`, numeric: true, cell: (p: PartPoint) => p[id as "fii"]?.[k] ?? "" }))];
   const mode = view.at as "oi" | "chg" | "vol", hasChg = !!c?.rows.some((r) => r.call_chg != null || r.put_chg != null);
   return (
     <Card id="pos-picture" label="Who is bought and who is sold" className="viz-hero" testId="pos-picture">
@@ -116,25 +130,15 @@ export function PositionPicture({ s, history, chain, vix, view, set }: { s: Summ
         {head && <div className="pos-head"><h2>{head.title}</h2><p>{head.sub}</p></div>}
         <div className="viz-headline">
           <h3>{history === "none" ? `${what}: share that is bought, at the last close` : `${what}: ${show === "share" ? "share that is bought" : "bought less sold"}${days.length > 1 ? `, ${days.length} trading days` : ""}`}</h3>
-          <ViewControls>
-            <Pick label="Contracts" value={of} onChange={(v) => set({ of: v })} options={(["fut", "call", "put"] as const).map((v) => ({ value: v, label: OF_WORD[v][0].toUpperCase() + OF_WORD[v].slice(1) }))} />
-            {history !== "none" && <>
-              <Pick label="Show" value={show} onChange={(v) => set({ show: v })} options={[{ value: "share", label: "Share bought" }, { value: "net", label: "Net contracts" }]} />
-              <PickMenu label="Who" noun="groups" any="Foreign funds, clients" on={who} options={ORDER.map((id) => ({ value: id, label: `${NAMES[id].name} (${PARTICIPANTS.find(([p]) => p === id)![1]})` }))}
-                onToggle={(id) => { const next = ORDER.filter((x) => (x === id ? !who.includes(x) : who.includes(x))); if (next.length) set({ who: next.join(",") }); }} />
-              <Pick label="Period" value={view.since} onChange={(v) => set({ since: v })} options={[{ value: "1m", label: "1 month" }, { value: "3m", label: "3 months" }, { value: "6m", label: "6 months" }, { value: "1y", label: "1 year" }, { value: "all", label: "Every stored day" }]} />
-            </>}
-          </ViewControls>
         </div>
         {history === "none" ? <><DayBars rows={rows} k={posKey(seg, of, "share")} short={net} /><p className="k-note">The same picture day by day is on the {s.plan_needed} plan.</p></>
           : history === null ? <div className="viz-lines"><Skeleton label="Reading the stored days" /></div>
           : history === "error" ? <p className="k-note">The stored days couldn't be read just now; the day's own figures are below.</p>
-          : days.length < 2 ? <p className="k-note">Not enough days stored yet to draw.</p>
+          : days.length < 2 ? <p className="k-note">Not enough days in this period to draw.</p>
           : <>
             <Lines days={days} lines={lines} label={`${what}, ${show === "share" ? "share that is bought" : "net contracts"}`} fmt={f} mark={show === "share" ? (v) => `${v.toFixed(0)}%` : contractsShort} zero={show === "net"}
               base={show === "share" ? { value: 50, label: "Half bought, half sold" } : { value: 0, label: "Bought and sold alike" }} dayText={dayName} testId="pos-lines" />
-            <div className="viz-hero-foot"><span className="k-note">Point at a day for its figures. Read at each day's close from the exchange's participant files.</span>
-              <CsvButton name="participants by day" label="The days drawn" columns={cols} rows={pts} text="Download these days" /></div>
+            <p className="k-note">Point at a day for its figures. Read at each day's close from the exchange's participant files.</p>
           </>}
       </section>
       <FigureStrip figures={day} label={`${what} and the cash market, the last day`} />

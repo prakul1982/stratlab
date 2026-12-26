@@ -240,7 +240,8 @@ test("MO-4a: the floating notes clear the safe areas, sit under dialogs and toas
 test("MO-4b: Positioning's cash and put-call cards stack, and a pair of cards in .k-two ends level", () => {
   const page = read("src/pages/PositioningPage.tsx");
   assert.doesNotMatch(page, /<div className="k-two">\s*<Cash/);
-  assert.match(page, /<Cash s=\{s\} \/>\s*<PcrTable coverage=\{s\.coverage\} \/>/);
+  // (changed on purpose, Release 241, the calm rule: each is a closed row under the picture, the put-call row right after the cash one)
+  assert.match(page, /id: "pos-cash"[\s\S]{0,420}<Cash s=\{s\} \/><\/BehindPart> \},\s*\{ id: "pos-pcr"[\s\S]{0,420}<PcrTable \{\.\.\.pcr\} coverage=\{s\.coverage\} \/>/);
   const css = read("src/styles.css");
   assert.match(css, /\.k-two \{[^}]*align-items: stretch;/);
   assert.match(css, /\.mc-grid \{ align-items: stretch; \}/);                         // the Money calendar's columns end level too (RC2B-041)

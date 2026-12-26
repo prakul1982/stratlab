@@ -59,7 +59,7 @@ test("a provider's long error with an unbreakable link keeps Admin Overview insi
 test("the PCR table says its rows are the last close's recording while the market is shut (R10O-008)", async ({ page }) => {
   const row = (name: string) => ({ name, exchange: "NFO", expiry: "2026-10-13", cycle: "weekly", pcr_oi: 0.84, pcr_vol: 0.91, pcr_near: 0.84, pcr_all: 0.9,
     strikes_read: 31, near_strikes: 15, spot: 22520.45, source: "recorded", at_close: true, as_of: "2026-10-09T15:39:00+05:30" });
-  const errors = await open(page, "/trade/positioning", [[/\/trade\/positioning\/pcr$/, { pcr: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"].map(row) }]]);
+  const errors = await open(page, "/trade/positioning?open=pos-pcr", [[/\/trade\/positioning\/pcr$/, { pcr: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX"].map(row) }]]);
   const table = page.getByTestId("pcr-table");
   await expect(table).toBeVisible({ timeout: 30_000 });
   await expect(table.getByRole("row")).toHaveCount(6);
