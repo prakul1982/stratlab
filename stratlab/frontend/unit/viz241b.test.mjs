@@ -242,3 +242,44 @@ test("a picture's card and its parts are styled in one place: no second file cha
   }
   for (const [f, t] of css) if (f !== "viz.css") assert.doesNotMatch(t, /(^|\n)[^\n{]*\.viz-headline h2[^{]*\{[^}]*font/, f);
 });
+
+test("business groups: a block says its name whole, then shorter, then its figures as far as they fit", async () => {
+  const { blockWords, nameCuts } = await import("../src/lib/blocks.ts");
+  const width = (t) => t.length * 5;                                            // 5px a letter at 10px
+  assert.deepEqual(nameCuts("Aditya Birla"), ["Aditya Birla", "Aditya…"]);
+  assert.deepEqual(nameCuts("Tata Power Company", "TATAPOWER"), ["Tata Power Company", "TATAPOWER"]);
+  assert.deepEqual(nameCuts("JSW Steel, Jindal and others")[1], "JSW Steel…");
+  assert.deepEqual(blockWords("Tata", undefined, ["₹25 lakh cr", "−11% in a year"], "18 companies", 300, 200, width), { name: "Tata", px: 17, lines: ["₹25 lakh cr", "−11% in a year"], foot: true });
+  assert.deepEqual(blockWords("Tata", undefined, ["₹25 lakh cr", "−11% in a year"], "18 companies", 120, 62, width), { name: "Tata", px: 14, lines: ["₹25 lakh cr"], foot: false });
+  assert.equal(blockWords("Cholamandalam", undefined, [], undefined, 80, 60, width).name, "Cholamanda…");
+  assert.equal(blockWords("Tata", undefined, [], undefined, 20, 20, width), null);
+});
+
+test("business groups: the longer periods are offered only as far back as closes are held, and a typed one is never changed", async () => {
+  const g = await import("../src/lib/groupsView.ts"), held = ["2025-09-12", "2026-12-24"];
+  assert.deepEqual(g.groupPeriods(held).map((p) => p.value), ["1d", "1w", "1m", "3m", "6m", "9m", "ytd", "fy", "1y", "all"]);
+  assert.deepEqual(g.groupPeriods(null).map((p) => p.value), ["1d", "1w", "1m", "3m", "ytd", "1y"]);
+  assert.deepEqual(g.groupPeriods(["2026-08-01", "2026-12-24"]).map((p) => p.value), ["1d", "1w", "1m", "3m", "ytd", "1y", "all"]);
+  assert.deepEqual(g.spanOf("6m", held), { from: "2026-06-24", to: "2026-12-24" });
+  assert.deepEqual(g.spanOf("fy", held), { from: "2026-03-31", to: "2026-12-24" });
+  assert.deepEqual(g.spanOf("fy", ["2025-01-01", "2026-02-10"]), { from: "2025-03-31", to: "2026-02-10" });
+  assert.deepEqual(g.spanOf("c:2026-03-03..2026-11-19", held), { from: "2026-03-03", to: "2026-11-19" });
+  assert.equal(g.spanOf("1y", held), null);
+  assert.equal(g.monthsBefore("2026-08-31", 6), "2026-02-28");
+});
+
+test("business groups: the filters, a company's name finding its group, and the move over the page's period", async () => {
+  const g = await import("../src/lib/groupsView.ts"), ch = (y, own) => ({ "1d": 0, "1w": 0, "1m": 0, "3m": 0, ytd: 0, "1y": y, own });
+  const row = (name, companies, cap, y, own, sec, confidence = "high") => ({ slug: name, name, companies, confidence, anchor: null, cap, change: ch(y, own), largest: [], members: [{ s: `${name}1`, n: `${name} Steel`, cap, sec }] });
+  const rows = [row("Tata", 18, 2500000, -11, 4, "IT"), row("Adani", 6, 1400000, 17, -2, "Ports", "medium"), row("Vedanta", 6, 470000, null, null, "Metals")];
+  const left = (v, p = "1y") => g.filterGroups(rows, { ...g.GROUPS_VIEW, ...v }, p).map((x) => x.name);
+  assert.deepEqual(left({ q: "adani steel" }), ["Adani"]);
+  assert.deepEqual(left({ cap: "1000000" }), ["Tata", "Adani"]);
+  assert.deepEqual(left({ n: "c:6..10" }), ["Adani", "Vedanta"]);
+  assert.deepEqual(left({ mv: "up" }), ["Adani"]);
+  assert.deepEqual(left({ mv: "up" }, "6m"), ["Tata"]);                          // the span's own move
+  assert.deepEqual(left({ mv: "c:-20..0" }), ["Tata"]);
+  assert.deepEqual(left({ sec: "Metals" }), ["Vedanta"]);
+  assert.deepEqual(left({ conf: "medium" }), ["Adani"]);
+  assert.equal(g.mostOf(rows, (r) => r.change["1y"]).name, "Adani");
+});

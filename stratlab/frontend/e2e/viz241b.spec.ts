@@ -451,3 +451,67 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   await expect(page.locator("#months [aria-expanded]")).toHaveAttribute("aria-expanded", "true", { timeout: 20_000 });
   await sane(page, errors);
 });
+
+test("10 Business groups: every group by what it is worth, more periods and typed days, filters on the map and the list alike", async ({ page, request }, info) => {
+  test.setTimeout(120_000);
+  const who = basic(info.project.name === "phone"), get = async (q = "") => (await request.get(`${API}/invest/groups${q}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const d = await get(), largest = d.groups[0], [first, last] = d.held as string[];
+  const errors = await open(page, "/invest/groups", who);
+  const map = page.getByTestId("groups-map"), behind = page.getByTestId("behind"), block = map.locator(`[data-block="${largest.slug}"]`);
+  await expect(map.locator("[data-block]")).toHaveCount(d.groups.length, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${largest.name} is the largest of India's ${d.groups.length} business groups`);
+  const words = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
+  await expect(block).toHaveAttribute("aria-label", new RegExp(`1 year ${words(largest.change["1y"]).replace("+", "\\+")}`));
+  // more periods than the six, as far back as closes are held, each worked out on the server
+  const six = (() => { const x = new Date(`${last}T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() - 6); return x.toISOString().slice(0, 10); })();
+  const half = (await get(`?start=${six}&end=${last}`)).groups.find((g: { slug: string }) => g.slug === largest.slug).change.own;
+  await pick(page, "Period").selectOption("6m");
+  await expect(block).toHaveAttribute("aria-label", new RegExp(`6 months ${words(half).replace("+", "\\+")}`));
+  await expect(page.getByTestId("filter-chips")).toContainText("6 months");
+  // two days typed: one before the closes held is answered in words, two that are held are drawn and stay in the address
+  await pick(page, "Period").selectOption("custom");
+  const days = page.getByRole("form", { name: "Period, custom" });
+  const type = async (a: string, b: string) => { const dm = (x: string) => x.split("-").reverse().join("/"); const t = days.getByRole("textbox"); await t.nth(0).fill(dm(a)); await t.nth(1).fill(dm(b)); await days.getByRole("button", { name: "Apply" }).click(); };
+  await type("2020-01-01", last);
+  await expect(days.getByRole("alert")).toContainText("Pick a day from");
+  await type(first, "2026-03-02");
+  await expect(page).toHaveURL(new RegExp(`p=c(%3A|:)${first}..2026-03-02`));
+  const own = (await get(`?start=${first}&end=2026-03-02`)).groups.find((g: { slug: string }) => g.slug === largest.slug).change.own;
+  await expect(block).toHaveAttribute("aria-label", new RegExp(words(own).replace("+", "\\+")));
+  // the table is closed until it is asked for; the typed period is a column of it and of its file
+  await expect(page.locator("main table")).toHaveCount(0);
+  await behind.getByRole("button", { name: /^Every group/ }).click();
+  const table = page.getByRole("table", { name: "Business groups by combined market value" });
+  await expect(table.locator("[data-group]")).toHaveCount(d.groups.length);
+  await expect(table.locator(`[data-group="${largest.slug}"]`)).toContainText(words(own));
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("groups-table").getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(d.groups.length);
+  for (const h of ["Group", "Companies", "Market value (₹ crore)", "1 day (%)", "1 week (%)", "1 month (%)", "3 months (%)", "Year to date (%)", "1 year (%)", "Confidence", "Sectors", "Every company"]) expect(csv[0]).toContain(h);
+  // a company's name finds its group, on the map and in the list
+  const other = d.groups[1], member = other.members[other.members.length - 1];
+  await page.getByRole("searchbox", { name: "Group or company" }).fill(member.n);
+  await expect(map.locator("[data-block]")).toHaveCount(1);
+  await expect(table.locator("[data-group]")).toHaveCount(1);
+  await expect(map.locator(`[data-block="${other.slug}"]`)).toBeVisible();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await pick(page, "Companies").selectOption("custom");
+  const n = page.getByRole("form", { name: "Companies, custom" });
+  await n.getByRole("textbox").first().fill("4");
+  await n.getByRole("button", { name: "Apply" }).click();
+  await expect(map.locator("[data-block]")).toHaveCount(d.groups.filter((g: { companies: number }) => g.companies >= 4).length);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await behind.getByRole("button", { name: /^How the groups are made out/ }).click();
+  await expect(page.getByTestId("groups-rule").locator("li")).toHaveCount(d.rule.length);
+  await sane(page, errors);
+  // a group's own page: its companies drawn the same way, the period the reader chose, every company listed under it
+  await block.click();
+  const group = await (await request.get(`${API}/invest/groups/${largest.slug}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  await expect(page.getByTestId("group-map").locator("[data-block]")).toHaveCount(group.companies.length);
+  await pick(page, "Period", page.getByTestId("group-map")).selectOption("fy");
+  await expect(page.getByTestId("group-map").getByTestId("figure-strip")).toContainText("This financial year");
+  await page.getByTestId("group-table").getByRole("button", { name: /^Every company of the group/ }).click();
+  await expect(page.getByTestId("group-table").locator("[data-company]")).toHaveCount(group.companies.length);
+  await expect(page.getByTestId("group-table").getByRole("table")).toContainText("This financial year");
+  await sane(page, errors);
+});

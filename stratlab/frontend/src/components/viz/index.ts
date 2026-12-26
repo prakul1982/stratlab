@@ -28,4 +28,5 @@ export { AxisBars, type AxisRow } from "./AxisBars";
 export { DayCounts } from "./DayCounts";
 export { SideBars } from "./SideBars";
 export { BehindPart, HowMade } from "./BehindPart";
+export { BlockMap, type Block } from "./BlockMap";
 export { cutSpan, isSpan, SpanPick, spanName } from "./Span";

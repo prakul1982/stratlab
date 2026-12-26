@@ -282,9 +282,33 @@ def _tiles(symbols: list[str], on_demand: bool) -> tuple[dict[str, dict], str | 
     return {s: heatmap.tile(s, stocks[s], rows.get(s), sectors.get(s)) for s in symbols if s in stocks}, doc.get("day")
 
 
-def combined(tiles: list[dict]) -> dict:
+def held() -> list[str] | None:
+    """The first and last day whose closes are held, for a period the reader types (closes.py); None before the server kept them."""
+    from . import heatmap
+    return heatmap.load("IN").get("held")
+
+
+def own_period(start: str, end: str) -> dict:
+    """Each company's move between two days the reader typed, and since the last of them (the market values are the newest day's, so a group's value on
+    either day is worked back from there): {"from", "to", "moves": {symbol: (over the period, since it)}}. Raises closes.Unheld."""
+    from . import closes
+    got = closes.moves("IN", start, end)
+    newest = (closes.load("IN").get("days") or [end])[-1]
+    since = closes.moves("IN", got["to"], newest)["stocks"] if got["to"] < newest else None
+    return {"from": got["from"], "to": got["to"],
+            "moves": {s: (m, 0.0 if since is None else since[s]) for s, m in got["stocks"].items() if since is None or s in since}}
+
+
+def _combined_own(caps: list[dict], own: dict) -> float | None:
+    """How the members' value together moved over the reader's own days: each one's value on the last day and on the first, worked back from today's."""
+    have = [(t["cap"] / (1 + since / 100), move) for t in caps if t["s"] in own["moves"] for move, since in [own["moves"][t["s"]]] if move > -100 and since > -100]
+    now, before = sum(v for v, _ in have), sum(v / (1 + m / 100) for v, m in have)
+    return round((now / before - 1) * 100, 2) if before > 0 and len(have) * 2 >= len(caps) else None
+
+
+def combined(tiles: list[dict], own: dict | None = None) -> dict:
     """The members' market value added up, and how that total moved over each period (from each company's value then:
-    today's value over one plus its change)."""
+    today's value over one plus its change); with `own` (own_period), over those days too, as "own"."""
     caps = [t for t in tiles if t.get("cap")]
     total = sum(t["cap"] for t in caps)
     moves = {}
@@ -293,6 +317,8 @@ def combined(tiles: list[dict]) -> dict:
         before = sum(t["cap"] / (1 + t["r"][i] / 100) for t in have)
         now = sum(t["cap"] for t in have)
         moves[p] = round((now / before - 1) * 100, 2) if before > 0 and len(have) * 2 >= len(caps) else None
+    if own:
+        moves["own"] = _combined_own(caps, own)
     return {"cap": round(total, 2) if caps else None, "change": moves, "priced": len(caps)}
 
 
@@ -326,22 +352,27 @@ def shown_name(g: dict, top: list[dict]) -> str:
     return " and ".join(names) if len(g["members"]) <= len(names) else f"{', '.join(names)} and others"
 
 
-def index_view(full: bool = True) -> dict:
+def index_view(full: bool = True, own: dict | None = None) -> dict:
+    """Every group: its value, its moves (over `own` too, own_period's days, with the plan), its largest companies and every one of them by name."""
+    own = own if full else None
     got = made()
     every = sorted({m["symbol"] for g in got["groups"] for m in g["members"]})
     tiles, day = _tiles(every, on_demand=False)
     out = []
     for g in got["groups"]:
         mine = [tiles[m["symbol"]] for m in g["members"] if m["symbol"] in tiles]
-        c = combined(mine)
+        c = combined(mine, own)
         top = sorted(mine, key=lambda t: -(t.get("cap") or 0))[:3]
         largest = [{"symbol": t["s"], "name": t["n"]} for t in top] or [{"symbol": m["symbol"], "name": m["name"]} for m in g["members"][:3]]
+        every_one = [{"s": m["symbol"], "n": (tiles.get(m["symbol"]) or {}).get("n") or m["name"], "cap": (tiles.get(m["symbol"]) or {}).get("cap"),
+                      "sec": (tiles.get(m["symbol"]) or {}).get("sec")} for m in g["members"]]
         out.append({"slug": g["slug"], "name": shown_name(g, largest), "companies": len(g["members"]), "confidence": g["confidence"],
                     "anchor": g["anchor"], "cap": c["cap"], "change": _teaser(c["change"], full),
-                    "largest": largest})
+                    "largest": largest, "members": sorted(every_one, key=lambda m: (-(m["cap"] or 0), m["n"]))})
     out.sort(key=lambda g: (-(g["cap"] or 0), g["name"]))
     return {"groups": out, "as_of": day, "companies": sum(g["companies"] for g in out), "read": got["companies"],
-            "left_out": len(got["left_out"]), "note": NOTE, "rule": RULE, "full": full}
+            "left_out": len(got["left_out"]), "note": NOTE, "rule": RULE, "full": full,
+            "held": held(), "own": own and {"from": own["from"], "to": own["to"]}}
 
 
 RULE = [f"A company's promoters are the promoter-group members named in its latest shareholding filing (above 1% of the company), "
@@ -356,13 +387,14 @@ RULE = [f"A company's promoters are the promoter-group members named in its late
         "only through a chain of shared promoters."]
 
 
-def group_view(slug: str, full: bool = True) -> dict | None:
+def group_view(slug: str, full: bool = True, own: dict | None = None) -> dict | None:
     """One group's page. Without `full` (a plan without business group figures): each member's market value and the day's
     change, not its longer changes, its promoter holding or the members' heatmap."""
     got = made()
     g = next((x for x in got["groups"] if x["slug"] == slug), None)
     if g is None:
         return None
+    own = own if full else None
     syms = [m["symbol"] for m in g["members"]]
     tiles, day = _tiles(syms, on_demand=True)
     rows = []
@@ -370,15 +402,17 @@ def group_view(slug: str, full: bool = True) -> dict | None:
         t = tiles.get(m["symbol"]) or {}
         row = {**m, "name": t.get("n") or m["name"], "cap": t.get("cap"), "close": t.get("px"),
                "change": _teaser({p: (t.get("r") or [None] * len(PERIODS))[i] for i, p in enumerate(PERIODS)}, full), "sector": t.get("sec")}
+        if own:
+            row["change"]["own"] = own["moves"].get(m["symbol"], (None,))[0]
         if not full:
             row.update(promoter_pct=None, promoter_named_pct=None)
         rows.append(row)
     rows.sort(key=lambda r: (-(r["cap"] or 0), r["name"]))
-    c = combined(list(tiles.values()))
+    c = combined(list(tiles.values()), own)
     return {"slug": g["slug"], "name": shown_name(g, [r for r in rows if r["cap"]] or rows), "named_by": g["named_by"], "anchor": g["anchor"], "anchor_count": g["anchor_count"],
             "confidence": g["confidence"], "companies": rows, "tiles": [tiles[s] for s in syms if s in tiles] if full else [], "cap": c["cap"],
             "change": _teaser(c["change"], full), "as_of": day, "quarter": max((m["quarter"] for m in g["members"]), default=None),
-            "note": NOTE, "rule": RULE, "full": full}
+            "note": NOTE, "rule": RULE, "full": full, "held": held(), "own": own and {"from": own["from"], "to": own["to"]}}
 
 
 def group_of(symbol: str) -> dict | None:

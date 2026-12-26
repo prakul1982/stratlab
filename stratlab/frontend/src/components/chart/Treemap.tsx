@@ -15,7 +15,8 @@ const TIP_W = 250;
 // measured once in the page's own font (at 10px; a width grows with the size), and again once the fonts have loaded.
 let pen: CanvasRenderingContext2D | null | undefined;
 const measured = new Map<string, number>();
-function textWidth(text: string, weight: number): number {
+/** A text's width at 10px in the page's font. */
+export function textWidth(text: string, weight: number): number {
   const key = `${weight}|${text}`;
   const hit = measured.get(key);
   if (hit != null) return hit;
