@@ -10,6 +10,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   deals), its own past multiples and the ones its return can justify, cash to shareholders, dividend discount, residual income, no-growth and asset value, sum
   of the parts, a buyout, three scenarios with a one-at-a-time table, and health checks (Altman, Piotroski, DuPont, return against cost). A method that does
   not apply says why. A market value that isn't stored is price times shares, in one place (_Builder.market_value).
+- The scenarios' base opens on today's price, as the DCF does. The Valuation sheet and the cover say which book value today's P/B stands on and its date
+  (_Builder.book_now), and every P/B method uses that one. The football field prints on one upright page.
 
 ## deck241 (the owner, 25 Dec, of the new deck pictures: "this is how the decks should be properly looking like this")
 

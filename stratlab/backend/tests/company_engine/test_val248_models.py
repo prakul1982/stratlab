@@ -48,9 +48,9 @@ def loss_maker(m):
     def gone(x, state="unavailable"):
         return None if x is None else x.model_copy(update={"value": None, "state": state})
     val = v.model_copy(update={"close": v.close.model_copy(update={"price": 5300.0}), "cap": gone(v.cap), "pe": gone(v.pe, "not_meaningful"), "ev_ebitda": gone(v.ev_ebitda),
-                               "pb": v.pb.model_copy(update={"value": 29.4}), "div_yield": gone(v.div_yield), "history": {}})
+                               "pb": v.pb.model_copy(update={"value": 41.1}), "div_yield": gone(v.div_yield), "history": {}})
     price = m.price.model_copy(update={"range_52w": m.price.range_52w.model_copy(update={"low": 4100.0, "high": 6200.0})})
-    now = m.newest.model_copy(update={"sales": 93858.0, "ebitda": 11352.0, "debt": 77749.0, "cash": None, "short_term_investments": None})
+    now = m.newest.model_copy(update={"sales": 93858.0, "ebitda": 11352.0, "debt": 77749.0, "cash": None, "short_term_investments": None, "equity": 4991.0})
     return m.model_copy(update={"statements": st.model_copy(update={"lines": lines}), "valuation": val, "price": price, "newest": now})
 
 
@@ -291,6 +291,61 @@ def test_scenarios_and_what_moves_the_answer(books, slug):
     assert spreads == sorted(spreads, reverse=True) and len(spreads) == len(keys)
 
 
+@pytest.mark.parametrize("slug", ["maruti", "tcs", "hdfcbank", "msft", "lossmaker"])
+def test_the_base_future_opens_on_todays_price_and_past_growth_only_where_none_gives_it(books, slug):
+    """On past growth the base read +72% over the price for Maruti: a view, and we hold none."""
+    k = books[slug]
+    sh = k.book.get(V.CASES3)
+    low, base, high = (sh.cells[(7, c)].value for c in (2, 3, 4))
+    assert (low, high) == pytest.approx((base - 0.03, base + 0.03)) and "Price needs this" in sh.cells[(7, 5)].value
+    assert k.at(V.CASES3, "base") == pytest.approx(k.p("close"), rel=0.002) and abs(sh.cells[(9, 11)].value) <= 0.002
+    assert sh.cells[(7, 3)].formula is None and sh.cells[(7, 3)].style.fill == W.INPUT_FILL          # typed, so another margin still moves the answer
+    assert "today's price" in k.row("Scenarios: bear, base, bull")[6]
+
+
+def test_the_base_future_falls_back_on_past_growth_and_says_so(models):
+    m = models["maruti"]
+    v = m.valuation
+    k = Book(m.model_copy(update={"valuation": v.model_copy(update={"cap": v.cap.model_copy(update={"value": v.cap.value * 50}), "close": v.close.model_copy(update={"price": v.close.price * 50})})}))
+    sh = k.book.get(V.CASES3)
+    assert sh.cells[(7, 3)].value == k.p("g1") and sh.cells[(7, 3)].formula and sh.cells[(7, 5)].value.startswith("Its past growth")
+    assert "No growth between -20% and 60% a year gives today's price here" in " ".join(str(c.value) for c in sh.cells.values())
+
+
+def words_of(k, name):
+    return " ".join(str(c.value) for c in k.book.get(name).cells.values() if c.value is not None)
+
+
+def test_the_pb_says_which_book_value_it_stands_on_and_the_pb_methods_use_it(books, models):
+    """IndiGo's 41.1 is 5,300 over the 129 of Sep 2026; the sheet listed the 180 of Mar 2026 beside it and said nothing."""
+    k = books["lossmaker"]
+    said = words_of(k, "Valuation")
+    assert "newest balance sheet, ₹128.99 at Sep 2026" in said and "Book value a share, newest" in said and "book value of Sep 2026" in words_of(k, "Cover")
+    for slug in ("lossmaker", "maruti", "hdfcbank", "tcs"):
+        k = books[slug]
+        assert k.p("mbook") == k.m.newest.equity and k.p("close") * k.p("n") / k.p("mbook") == pytest.approx(k.m.valuation.pb.value, rel=0.03)
+        assert "book value of Sep 2026" in k.row("Peers' P/B")[6] and "On its book value of Sep 2026" in words_of(k, V.OWN) and "Book value, Sep 2026" in words_of(k, V.INPUTS)
+    # no newer balance sheet stored: the year's where the P/B is on it, else the page's own, and no date is made up
+    m = models["maruti"]
+    v, st = m.valuation, m.statements
+    bare_now = m.newest.model_copy(update={"equity": None})
+    year = v.close.price / (st.lines["net_worth"][-1].value / st.lines["shares"][-1].value)
+    k = Book(m.model_copy(update={"newest": bare_now, "valuation": v.model_copy(update={"pb": v.pb.model_copy(update={"value": round(year, 1)})})}))
+    assert "book value a share of Mar 2026" in words_of(k, "Valuation") and k.p("mbook") == pytest.approx(k.p("cap") / round(year, 1))
+    k = Book(m.model_copy(update={"newest": bare_now, "valuation": v.model_copy(update={"pb": v.pb.model_copy(update={"value": 9.9})})}))
+    assert "The date of that balance sheet isn't stored here" in words_of(k, "Valuation") and k.row("Peers' P/B")[6] == "Its book value at the peers' multiples"
+    # a balance sheet the P/B is plainly not on is never named as the one behind it
+    k = Book(m.model_copy(update={"valuation": v.model_copy(update={"pb": v.pb.model_copy(update={"value": 9.9})})}))
+    assert "newest balance sheet" not in words_of(k, "Valuation").replace("Borrowings, newest balance sheet", "").replace("Cash, newest balance sheet", "")
+
+
+def test_the_football_field_prints_on_one_upright_page(books):
+    wb = openpyxl.load_workbook(io.BytesIO(books["maruti"].book.to_bytes()))
+    ws = wb[V.FIELD]
+    assert (ws.page_setup.orientation, int(ws.page_setup.fitToWidth), int(ws.page_setup.fitToHeight)) == ("portrait", 1, 1) and ws.sheet_properties.pageSetUpPr.fitToPage
+    assert wb["Annual P&L"].page_setup.orientation == "landscape"
+
+
 def test_weights_must_add_up(models):
     k = Book(models["tcs"])
     k.put(V.CASES3, "J10", 0.5)
@@ -330,7 +385,9 @@ def test_a_share_at_todays_own_multiple_is_todays_price_and_its_past_gives_the_r
         now, b = getattr(k.m.valuation, key).value, h[key]
         ev, nd = key == "ev_ebitda", k.p("nd")
         whole = k.p("cap") + (nd if ev else 0)
-        want = [(whole * x.value / now - (nd if ev else 0)) / k.p("n") for x in (b.p10, b.median, b.p90)]
+        # (changed on purpose, 26 Dec: the P/B stands on the newest balance sheet's own book value, not on the market value over a P/B rounded to one decimal)
+        behind = k.m.newest.equity if key == "pb" else whole / now
+        want = [(behind * x.value - (nd if ev else 0)) / k.p("n") for x in (b.p10, b.median, b.p90)]
         assert k.row(f"Its own past {name}")[2:5] == pytest.approx(want)
 
 
@@ -418,6 +475,8 @@ def test_a_switch_a_typed_deal_and_a_changed_input_move_the_field(models):
     before = {x: k.row(x)[3] for x in ("Dividend discount", "Cash to shareholders (FCFE)", "Scenarios: bear, base, bull")}
     k.put(V.INPUTS, k.v.P["g1"].rpartition("!")[2], 0.02)
     k.put(V.INPUTS, k.v.P["div"].rpartition("!")[2], 10000.0)
+    # the scenarios' own growth is typed (the growth today's price needs), so they move on the figures they start from
+    k.put(V.INPUTS, k.v.P["sales"].rpartition("!")[2], k.p("sales") * 0.9)
     assert all(k.row(x)[3] < v for x, v in before.items())
 
 

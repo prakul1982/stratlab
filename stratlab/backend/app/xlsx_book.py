@@ -142,6 +142,7 @@ class Sheet:
     pick: list = field(default_factory=list)            # (range, [choices]): a list to pick the cell's value from
     repeat: tuple[int, int] | None = None               # (first, last) row printed again at the top of every page
     one_page: bool = False                              # printed on one page, not one page wide
+    tall: bool = False                                  # printed upright: a sheet about as high as it is wide, or higher
     charts: list = field(default_factory=list)          # Chart
     # rel217 (additive)
     flags: list = field(default_factory=list)           # (range, word, colour): the cell's own words in that colour, bold, when it says the word
@@ -502,14 +503,14 @@ def _sheet_xml(sh: Sheet, st: _Styles, first: bool, cached: bool) -> str:
                 f'activePane="{act}" state="frozen"/><selection pane="{act}" activeCell="{tl}" sqref="{tl}"/>')
     view = (f'<sheetViews><sheetView workbookViewId="0"{" tabSelected=" + chr(34) + "1" + chr(34) if first else ""}'
             f'{" showGridLines=" + chr(34) + "0" + chr(34) if not sh.grid else ""}>{pane}</sheetView></sheetViews>')
-    # printed landscape, one page wide (as many pages down as it takes)
+    # printed landscape (upright where the sheet says so), one page wide (as many pages down as it takes)
     pr = f'<sheetPr>{f"<tabColor rgb={chr(34)}FF{sh.tab}{chr(34)}/>" if sh.tab else ""}<pageSetUpPr fitToPage="1"/></sheetPr>'
     cols = "".join(f'<col min="{c}" max="{c}" width="{w}" customWidth="1"/>' for c, w in sorted(sh.widths.items()))
     merges = (f'<mergeCells count="{len(sh.merges)}">' + "".join(f'<mergeCell ref="{m}"/>' for m in sh.merges) + "</mergeCells>") if sh.merges else ""
     return (HEAD + f"<worksheet {NS}>{pr}{view}" + '<sheetFormatPr defaultRowHeight="15"/>' + (f"<cols>{cols}</cols>" if cols else "")
             + f'<sheetData>{"".join(body)}</sheetData>' + (f'<autoFilter ref="{sh.filter}"/>' if sh.filter else "") + merges + _extras_xml(sh, st.dxfs)
             + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
-            + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="' + str(int(sh.one_page)) + '"/>'
+            + '<pageSetup paperSize="9" orientation="' + ("portrait" if sh.tall else "landscape") + '" fitToWidth="1" fitToHeight="' + str(int(sh.one_page)) + '"/>'
             + (f'<headerFooter><oddFooter>&amp;L&amp;8{_text(sh.footer.replace("&", "&&"))}&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>' if sh.footer else "")
             + (f'<rowBreaks count="{len(sh.breaks)}" manualBreakCount="{len(sh.breaks)}">' + "".join(f'<brk id="{r}" max="16383" man="1"/>' for r in sh.breaks)
                + "</rowBreaks>" if sh.breaks else "")
