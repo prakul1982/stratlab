@@ -59,6 +59,13 @@ a{{color:{L['blue']}}}
   .c-up{{color:{D['up']}!important}}
   .c-down{{color:{D['down']}!important}}
   .c-blue,a{{color:{D['blue']}!important}}
+  .f-up{{background:{D['up']}!important}}
+  .f-down{{background:{D['down']}!important}}
+  .f-muted{{background:{D['muted']}!important}}
+  .f-blue{{background:{D['blue']}!important}}
+  .f-line{{background:{D['line']}!important}}
+  .f-ink{{background:{D['ink']}!important}}
+  .bd-card{{border-color:{D['card']}!important}}
   .btn-bg{{background:{D['blue']}!important}}
   .btn-a{{color:{D['on_blue']}!important;background:{D['blue']}!important}}
 }}
@@ -266,6 +273,12 @@ def heading(text: str) -> Block:
     """A small uppercase section label between blocks."""
     return Block(f'<p class="c-muted" style="margin:18px 0 8px;font:600 12px/1.2 {SANS};letter-spacing:.08em;'
                  f'text-transform:uppercase;color:{L["muted"]}">{escape(text)}</p>', f"\n{text.upper()}")
+
+
+def behind(text: str) -> Block:
+    """The line between an email's pictures and the tables they are drawn from."""
+    return Block(f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="bd" style="border-top:1px solid {L["line"]}"><tr><td class="c-ink" '
+                 f'style="padding:16px 0 12px;font:600 16px/1.4 {SANS};color:{L["ink"]}">{escape(text)}</td></tr></table>', f"\n{text}")
 
 
 @dataclass

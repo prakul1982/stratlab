@@ -199,21 +199,9 @@ a.link { margin-inline: -2px; }
 .field input:focus, .field select:focus, .field textarea:focus, .input:focus { outline: none; border-color: var(--ink); }
 
 /* ---------- news ---------- */
-.news-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
-.news-pick { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 44px; text-align: left; padding: 12px 14px; border: 0; border-radius: 10px;
-  background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-.news-pick:hover, .news-pick[aria-current="true"] { background: var(--card); }
-.news-pick[aria-current="true"] { box-shadow: inset 3px 0 0 var(--blue); }
-.news-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.news-back { display: none; }
 .news-items { margin: 0; padding-left: 20px; display: grid; gap: 10px; line-height: 1.5; overflow-wrap: anywhere; }
 .news-items .link { padding: 0 2px; font-weight: 500; }
 .news-issue { overflow-wrap: anywhere; }
-@media (max-width: 900px) {
-  .news-grid { grid-template-columns: minmax(0, 1fr); }
-  .news-grid.reading .news-list, .news-hint { display: none; }
-  .news-back { display: inline-flex; }
-}
 
    /* every row keeps its choices on one line, beside the name */
 

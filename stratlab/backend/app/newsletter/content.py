@@ -80,13 +80,7 @@ def index_close(sym: str, day: date, since: str | None = None, prev: str | None 
     exchange's own session before `day`; when the candles lack it the day's change is left out (None), never measured
     from an older close (R90-001: the 22 Oct India brief said NIFTY −0.88%, from 19 Oct's close, the feed not yet
     carrying 21 Oct's; it was −0.54%)."""
-    # far enough back to hold that day and the session before it; e85 (LIVE21A-015): and the year before it, for its 52-week high
-    back = max(21, (date.today() - day).days + 14, (date.today() - day).days + YEAR_BACK)
-    # LIVE15A-001: never a level an edge copy kept from mid-session as the day's close (closing_chart: None when no real close came)
-    candles = (_safe(lambda: _main().research_hub.yahoo.closing_chart(sym, back), {}) or {}).get("candles") or []
-    candles = with_special_sessions(sym, candles, day)
-    candles = _official_last(sym, candles, day)
-    upto = [c for c in candles if c["t"][:10] <= day.isoformat()]
+    upto = _index_candles(sym, day)
     if not upto or (not since and upto[-1]["t"][:10] != day.isoformat()):
         return None                                    # no candle for that day (yet); the week ends at its last close
     before = [c for c in upto if c["t"][:10] <= since] if since else upto[:-1]
@@ -96,14 +90,39 @@ def index_close(sym: str, day: date, since: str | None = None, prev: str | None 
     # e85 (LIVE21A-015: the 18 Nov US post "S&P 500 7,323.63 ... 6.9% below" its 52-week high of 7,844.52, 6.6%: the gap was the live
     # quote's, read at 10:52 ET on 19 Nov at 7,303.98, and stayed when the level was set to the close): the gap from the day's own close
     # to the highest high of the year of candles up to that day, when the candles hold that year
-    year = (day - timedelta(days=365)).isoformat()
-    span = [c for c in upto if c["t"][:10] > year]
-    if span and upto[0]["t"][:10] <= (day - timedelta(days=358)).isoformat():
+    span = _year_of(upto, day)
+    if span:
         hi = max(float(c.get("h") or c["c"]) for c in span)
         if hi > 0:
             out["high52"] = round(hi, 2)
             out["from_high_pct"] = round(min(0.0, (upto[-1]["c"] / hi - 1) * 100), 1)
     return out
+
+
+def _index_candles(sym: str, day: date) -> list[dict]:
+    """An index's daily candles up to `day`, a year and more of them."""
+    # far enough back to hold that day and the session before it; e85 (LIVE21A-015): and the year before it, for its 52-week high
+    back = max(21, (date.today() - day).days + 14, (date.today() - day).days + YEAR_BACK)
+    # LIVE15A-001: never a level an edge copy kept from mid-session as the day's close (closing_chart: None when no real close came)
+    candles = (_safe(lambda: _main().research_hub.yahoo.closing_chart(sym, back), {}) or {}).get("candles") or []
+    candles = with_special_sessions(sym, candles, day)
+    candles = _official_last(sym, candles, day)
+    return [c for c in candles if c["t"][:10] <= day.isoformat()]
+
+
+def _year_of(upto: list[dict], day: date) -> list[dict]:
+    """The candles of the year to `day`, or none when they don't reach back a year."""
+    year = (day - timedelta(days=365)).isoformat()
+    return [c for c in upto if c["t"][:10] > year] if upto and upto[0]["t"][:10] <= (day - timedelta(days=358)).isoformat() else []
+
+
+def index_year(sym: str, day: date) -> list[float] | None:
+    """[lowest, highest] level of an index over the year to `day`, for the brief's picture of where its close stands; None without a year of candles."""
+    span = _year_of(_index_candles(sym, day), day)
+    if not span:
+        return None
+    lo, hi = min(float(c.get("l") or c["c"]) for c in span), max(float(c.get("h") or c["c"]) for c in span)
+    return [round(lo, 2), round(hi, 2)] if 0 < lo < hi else None
 
 
 def _official_last(sym: str, candles: list[dict], day: date) -> list[dict]:
@@ -555,11 +574,24 @@ def market_headlines(region: str, day: date | None = None, weekly: bool = False,
                           indices=None if weekly else indices)
 
 
+def pictures_due(region: str, facts: dict, now: datetime | None = None) -> bool:
+    """True while the day's count of every stock is still to come for a brief due before it: the US daily run starts five minutes after the brief's slot
+    and is in about ten later, and without it the brief has no picture of the market's companies (job.PICTURES_WAIT is how long it waits)."""
+    from .. import breadth
+    if facts.get("weekly") or (facts.get("pics") or {}).get("market") or region not in breadth.RUN_TAKES:
+        return False
+    tz, _ = breadth.RUN_AT[region]
+    return (now or datetime.now(ZoneInfo("UTC"))).astimezone(ZoneInfo(tz)).date().isoformat() == facts["day"]
+
+
 def market_facts(region: str, day: date, weekly: bool = False) -> dict:
     """Everything the Market Brief reports for one region on one day (or the week to that day). Built once and shared."""
     key = ("market", region, day.isoformat(), weekly, closed(region, day))
+    from . import pictures
     hit = _cache.get(key)
     if hit is not None:
+        if pictures_due(region, hit) and (pics := _safe(lambda: pictures.gather(region, day, weekly, hit))):      # only the pictures' own figures are read again
+            hit["pics"] = pics
         return hit
     facts = {"kind": "market", "region": region, "day": day.isoformat(), "weekly": weekly,
              "since": reference_day(region, day, weekly).isoformat()}
@@ -576,6 +608,9 @@ def market_facts(region: str, day: date, weekly: bool = False) -> dict:
         gaps = _safe(lambda: holidays_in_week(region, day), [])
         if gaps:
             facts["holidays"] = gaps
+    pics = _safe(lambda: pictures.gather(region, day, weekly, facts))
+    if pics:
+        facts["pics"] = pics
     # (LIVE15A-001: a day's facts without its index closes are not kept, so the next check reads the closes again)
     if any(k in facts for k in ("indices", "rotation", "scan", "headlines")) and (weekly or facts.get("indices")):
         _cache.set(key, facts, 6 * 3600)

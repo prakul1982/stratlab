@@ -153,6 +153,7 @@ def build():
     from tests import fx_rates
     fx_rates.seed()
     blog_posts()
+    brief_pictures()
     theme_pages(mp)
     company_tables_world(mp)
     # the AI builder's answers Instinct saw for two sentences, for the parser's browser test (57.1); any other finds no AI
@@ -578,6 +579,26 @@ def blog_posts():
         print("blog theme posts:", blog_research.seed_theme_posts())
     finally:
         blog_research.SEED_DIR = kept
+
+
+def brief_pictures():
+    """Release 241 (e2e/brief241.spec.ts): the newest India brief has the market's figures a brief keeps for its pictures (made up: the fake world has a score
+    of companies, not five hundred), with twenty-odd industries so the picture shows both ends; and the owner has a My stocks brief."""
+    import json
+    from datetime import date
+    from app import db, email_previews
+    from app.newsletter import job
+    issue = job.last_issue("market", "IN")
+    if issue:
+        made = email_previews._sample_pictures("IN", date.fromisoformat(issue["day"]), False, {"st_s2": [], "stage2": []})
+        made["market"]["industries"] = [[f"Industry {i + 1}", round(1.4 - 0.13 * i, 2), 9 + i % 20] for i in range(22)]
+        issue["pics"] = {**made, **{k: v for k, v in (issue.get("pics") or {}).items() if k != "market"}}
+        db.set_setting(job._key(*job.parse_id(issue["id"])), json.dumps(issue))
+    real, email_previews._issue = email_previews._issue, lambda facts: job.save({**real(facts), "id": f"my_stocks.u-admin.{facts['day']}", "sample": False}) and real(facts)
+    try:
+        email_previews._my_stocks()
+    finally:
+        email_previews._issue = real
 
 
 def invite_rewards():

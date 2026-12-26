@@ -23,7 +23,7 @@ KINDS = ("market", "my_stocks")
 # 16:00 close), so its stock lines are the final closes (R13-003: built at 16:32 ET, V +2.83%, MA +2.56%, UNH +2.16%
 # against final closes of +2.76%, +2.50% and +2.25%)
 SEND_AT = {"IN": ("Asia/Kolkata", "16:15"), "US": ("America/New_York", "16:50")}
-SEND_WORDS = "India 4:15 PM IST and US 4:50 PM New York time"     # what the pages promise (SEND_AT)
+SEND_WORDS = "India 4:15 PM IST and US by 5:15 PM New York time"     # what the pages promise (SEND_AT, and PICTURES_WAIT for the US)
 WEEKLY_AT = ("Asia/Kolkata", 5, "08:00")         # Saturday morning, India time
 AFTER_CLOSE = {"market-IN", "market-US", "stocks"}   # issues built from the day's closes: never before they are final
 INDEX_CAP = 60
@@ -182,7 +182,9 @@ def make_issue(facts: dict, scope: str) -> dict:
              # the summary's counts are the sections' own (R6O-004)
              "sections": sections, "summary": write.fix_counts(s["text"], sections) if facts["kind"] == "market" else s["text"], "ai": s["ai"],
              "title": write.headline(facts), "label": write.type_label(facts), "indices": facts.get("indices") or [],
-             "at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="minutes")}
+             "at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="minutes"),
+             # what the page's and the email's pictures draw beyond the sections (pictures.gather), kept so both say the same for good
+             **({"pics": facts["pics"]} if facts.get("pics") else {})}
     if facts["kind"] == "my_stocks":
         issue["uid"] = facts["uid"]
     else:
@@ -202,6 +204,9 @@ def facts_line(issue: dict, facts: dict, sections: list[dict]) -> dict:
     return issue
 
 
+# Release 241: a daily brief waits this long past its slot for the day's count of every stock, which its pictures draw (content.pictures_due: the US run is in
+# about 15 minutes after the slot), then goes without them. Under LATE_AFTER, so the wait never tells the admins the brief is late
+PICTURES_WAIT = timedelta(minutes=25)
 CLOSES_WAIT = timedelta(hours=2)      # a daily brief waits this long past its slot for the day's index closes, then goes without them
 
 
@@ -220,6 +225,10 @@ def build_market(region: str, day: date, weekly: bool = False, store: bool = Tru
         tz, at = SEND_AT[region]
         slot = datetime.combine(day, clock.fromisoformat(at), ZoneInfo(tz))
         if (now or datetime.now(ZoneInfo("UTC"))) < slot + CLOSES_WAIT:
+            return None
+    if store and region in SEND_AT and content.pictures_due(region, facts, now):
+        tz, at = SEND_AT[region]
+        if (now or datetime.now(ZoneInfo("UTC"))) < datetime.combine(day, clock.fromisoformat(at), ZoneInfo(tz)) + PICTURES_WAIT:
             return None
     issue = make_issue(facts, region)
     return save(issue) if store else issue

@@ -372,7 +372,8 @@ def test_the_email_draws_the_tables_with_a_one_column_fallback_on_a_phone():
     assert ">NIFTY 50<" in html and ">TCS</a>" in html and ">Example Wire</a>" in html and ">Open the rotation chart</a>" in html
     assert "(ST S2)" not in html and "(ST S2)" not in text
     assert "INDICES\nIndex  Close  Day %  52-week high\n- NIFTY 50  22,698.85  ▼ −0.22%  14.6% below" in text
-    assert "Headline  Source" in text and "Sensex ends lower on profit taking  Example Wire (https://example.com/a)" in text
+    # changed on purpose, Release 241: the headlines are a picture of their own (time, words, source), so their table isn't printed again under it
+    assert "\nHeadlines\n- " in text and "Sensex ends lower on profit taking  Example Wire (https://example.com/a)" in text
 
 
 def _pdf_text(data: bytes) -> str:
