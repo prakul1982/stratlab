@@ -41,6 +41,7 @@ export { PartTabs, partProps, type PartTab } from "./PartTabs";
 export { PairBars, type PairBar } from "./PairBars";
 export { Bands, type BandOf } from "./Bands";
 export { SmallBars, type SmallBox } from "./SmallBars";
+export { DateLanes } from "./DateLanes";
 export { EventLanes } from "./EventLanes";
 export { CashAhead } from "./CashAhead";
 export { Steps } from "./Steps";

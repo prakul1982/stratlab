@@ -161,10 +161,10 @@ test("VR1-070, VR1-071, VR1-072, VR1-073: Positioning", async () => {
 });
 
 test("VR1-080, VR1-081, VR1-082: the F&O desk", () => {
-  assert.match(read("src/pages/trade/fo.css"), /\.fo-row > \.k-row > \.k-badge:first-child \{ min-width: 9\.5em; \}/);
-  const page = read("src/pages/trade/FoChangesPage.tsx");
-  assert.match(page, /const circulars = \(e\.sources \?\? \[\]\)\.filter\(\(s\) => s\.no \|\| s\.url\);/);
-  assert.match(page, /const sources = circulars\.length \? circulars : e\.sources \?\? \[\];/);
+  // (updated on purpose, web249: the kinds are a column of their own; a row still names its circulars, and the contract file only when it rests on nothing else)
+  const fo = read("src/lib/foView.ts");
+  assert.match(fo, /export const circularsOf = \(e: FoEvent\) => \(e\.sources \?\? \[\]\)\.filter\(\(s\) => s\.no \|\| s\.url\);/);
+  assert.match(fo, /const c = circularsOf\(e\); return c\.length \? c : e\.sources \?\? \[\];/);
   assert.match(read("src/pages/trade/events.css"), /\.ev-weekgrid \{ display: grid;/);
 });
 
