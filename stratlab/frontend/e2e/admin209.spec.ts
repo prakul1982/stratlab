@@ -142,10 +142,14 @@ test("admin209: a theme's row says what its last build took, and the decks peopl
 
 test("admin209: a job's buttons stay inside its row, a row's menu shows its whole choice", async ({ page }) => {
   const errors = await open(page, "/admin/data/jobs?open=all-jobs", "All jobs");
-  const jobs = page.locator(".adm-jobs");
-  await expect(jobs.getByRole("button", { name: /^Run now: IPOs/ })).toBeVisible({ timeout: 30_000 });
-  const out = await jobs.evaluate((el) => { const box = el.getBoundingClientRect();
-    return [...el.querySelectorAll("button")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1); }).map((b) => b.textContent); });
+  // (changed on purpose, Release 245: a job in trouble has its buttons in the "Jobs in trouble" card alone and says "See above" in the list, so the IPOs' button is in
+  // one of the two; the buttons of both are held inside)
+  const main = page.locator("main"), jobs = page.locator(".adm-jobs");
+  await expect(main.getByRole("button", { name: /^Run now: IPOs/ })).toHaveCount(1, { timeout: 30_000 });
+  await expect(main.getByRole("button", { name: /^Run now: IPOs/ })).toBeVisible();
+  await expect(jobs.getByRole("button", { name: /^Run now: / }).first()).toBeVisible();
+  const out = await page.locator('.adm-jobs, [data-testid="jobs-trouble"]').evaluateAll((els) => els.flatMap((el) => { const box = el.getBoundingClientRect();
+    return [...el.querySelectorAll("button")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1); }).map((b) => b.textContent); }));
   expect(out).toEqual([]);
   await sane(page, errors);
 });

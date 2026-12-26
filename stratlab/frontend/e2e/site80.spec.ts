@@ -45,6 +45,9 @@ const shifts = (page: Page) => page.evaluate(() => (window as unknown as { __mov
 
 test.use({ serviceWorkers: "block" });
 
+// a read still on its way through a stand-in route when a test ends is not the test's failure ("route.fetch: page has been closed")
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
+
 // LIVE17B-001 (live, 19 Nov): the frame's two buttons were drawn grey (disabled) until 3.6 s while their script came in late behind the app's
 // chunks. The script is now read from the head, first; while it is on its way the buttons look as they will, with a working cursor.
 test("/login: the frame's buttons look as they will while their script is on its way, and are pressable once it runs", async ({ page }) => {
