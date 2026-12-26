@@ -29,6 +29,7 @@ def test_a_directory_of_bare_symbols_goes_two_across_on_a_phone_and_names_keep_a
 
 
 def test_the_go_further_buttons_share_one_width_on_a_phone():
+    # (web249, picture 83: both outlined; the one filled button is the same job at the top of the card)
     css = stock_pages.STYLE
     assert "@media (max-width:640px){.ctas{flex-direction:column}.ctas .btn{justify-content:center;text-align:center}}" in css
-    assert re.search(r'<div class="ctas"><a class="btn"', stock_pages._cta("RELIANCE", "/new", "/deep"))
+    assert re.search(r'<div class="ctas"><a class="btn ghost"', stock_pages._cta("RELIANCE", "/new", "/deep"))

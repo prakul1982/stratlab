@@ -79,7 +79,7 @@ def test_surveillance_comes_after_the_key_figures_with_a_heading_like_the_others
 
 def test_the_folds_do_not_say_show_twice_and_a_day_is_not_plural_for_one():
     t = _page()
-    assert "<summary>The closes as a table</summary>" in t and "Show the closes" not in t
+    assert "<summary><b>Every close</b>" in t and "Show the closes" not in t
     assert stock_pages._trading_days(1) == "1 trading day" and stock_pages._trading_days(16) == "16 trading days"
     t1 = _page(stage="2", stage_days=1, st_up=True, st_days=1)
     assert "for 1 trading day." in t1 and "1 trading days" not in t1

@@ -4,12 +4,22 @@
  * the chart is simply absent. Daily closes; nothing is predicted, fitted or extended. Served as /stocks/chart.js. */
 (function () {
   "use strict";
+  // the parts under the card opened and closed together (picture 83); each one opens by itself without this script
+  var every = document.querySelector("[data-open-all]");
+  if (every) {
+    every.hidden = false;
+    every.addEventListener("click", function () {
+      var open = every.textContent === "Open every part";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-behind] details"), function (d) { d.open = open; });
+      every.textContent = open ? "Close every part" : "Open every part";
+    });
+  }
   var root = document.querySelector("[data-chart]");
   if (!root || !window.fetch) return;
   var NS = "http://www.w3.org/2000/svg", DAY = 864e5;
   var plot = root.querySelector(".plot"), tip = root.querySelector(".tip"), status = root.querySelector("[data-status]");
   var sum = root.querySelector("[data-summary]"), chg = root.querySelector("[data-change]"), note = root.querySelector("[data-change-note]");
-  var seg = root.querySelector(".seg"), table = root.querySelector("[data-table]"), live = root.querySelector("[data-live]");
+  var seg = root.querySelector(".seg"), table = document.querySelector("[data-table]"), live = root.querySelector("[data-live]");
   var adjNote = root.querySelector("[data-adjust]");
   var cur = root.getAttribute("data-currency") || "INR", loc = cur === "INR" ? "en-IN" : "en-US";
   var money = new Intl.NumberFormat(loc, { style: "currency", currency: cur, minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -208,6 +218,9 @@
     }
     table.querySelector("tbody").innerHTML = body;
     table.querySelector("[data-rows]").textContent = n > rows ? rows + " of the " + n + " closes in this range, evenly spaced." : "All " + n + " closes in this range.";
+    var file = document.querySelector("[data-closes-file]"), lines = "Date,Close\n";
+    for (var k = 0; k < n; k++) lines += new Date(s.t[k] * 864e5).toISOString().slice(0, 10) + "," + s.c[k] + "\n";
+    if (file) { file.href = "data:text/csv;charset=utf-8," + encodeURIComponent(lines); file.hidden = false; }
   }
 
   function load() {

@@ -3549,6 +3549,27 @@ footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wr
 .by-col:first-child .by-tip{left:0;transform:none}.by-col:last-child .by-tip{left:auto;right:0;transform:none}
 .by-col:hover .by-tip,.by-col:focus .by-tip{display:flex}.by-tip .k{color:var(--muted);font-size:12px;margin-top:2px}
 @media (max-width:640px){.by-plot{margin-left:50px;height:160px}}
+/* picture 83: the company's card. Its sections are ruled off, not boxed again */
+.co{padding:22px 24px 8px}.co .card{background:none;border:0;border-radius:0;padding:0;margin:0}.co h2,.bhs h2{font-family:var(--sans);font-size:16px;letter-spacing:0;margin:0 0 10px}
+.co-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:start}.co-go{width:304px}.co-go .ctas{flex-direction:column;margin:0}.co-go .btn{text-align:center}.co .by-plot{margin-left:66px}.co-go p{margin:10px 0 0;font-size:13px}
+.co .chart,.co .figs,.co-pair,.co-peers{border-top:1px solid var(--line);margin:16px -24px 0;padding:18px 24px 12px}.co .chart{border-top:0;padding-top:0}
+.co>h2{margin:18px 0 0}.co>h2+.card.chart{margin-top:0}.co>h2+.card.figs{margin-top:12px}.co>h2+.card{border-top:0;padding-top:0}.co .co-report{margin:0 0 14px}
+.tiles.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.co-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px 40px}.co-pair section{min-width:0}
+.qb{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.qb li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.qb-t{display:flex;align-items:flex-end;justify-content:center;width:100%;height:160px}.qb-t i{width:min(34px,80%);height:var(--v);background:var(--line-2);border-radius:4px 4px 0 0}.qb .now i{background:var(--blue)}
+.qb-v{font-weight:600}.qb-x{color:var(--muted)}.qb-say{margin:0 0 8px}
+.co-beside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:center;margin-top:8px}.co-beside.one{grid-template-columns:minmax(0,1fr)}.co-peers .links{margin:14px 0 6px}
+.pp-lane{position:relative}.pp-c{position:absolute;top:50%;width:0;height:0}.pp-c i{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:var(--line-2);transform:translate(-50%,-50%);border:1px solid var(--muted);box-sizing:border-box}
+.pp-c.own i{background:var(--blue);border-color:var(--blue)}.pp-c b{position:absolute;left:calc(var(--d)/2 + 6px);transform:translateY(-50%);font-size:12.5px;line-height:1.2;font-weight:500;white-space:nowrap}.pp-c.left b{left:auto;right:calc(var(--d)/2 + 6px)}.pp-c.own b{font-weight:700}
+.pp-axis{position:relative;height:26px;margin-top:6px;border-top:1px solid var(--line-2);font-size:12px;color:var(--muted)}.pp-axis span{position:absolute;top:6px;transform:translateX(-50%)}.pp p{margin:0}
+.bhs{padding:6px 24px}.bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}.bhs-top h2{margin:0}.bhs-all{background:none;border:0;color:var(--blue);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0;cursor:pointer}
+.bhs details.how{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:0;background:none}.bhs details.how summary{min-height:48px;flex-wrap:wrap;gap:0 10px;padding:4px 0}.bh{position:relative}.bh summary i{font-style:normal;font-weight:400;color:var(--muted);font-size:14px}
+.bh summary small{font-size:13px;font-weight:400;color:var(--muted)}.bh:has(.bh-file:not([hidden])) summary{padding-right:0}.bh:has(.bh-file:not([hidden])) summary::after{padding-left:44px}
+.bh-file{position:absolute;top:2px;right:40px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
+.bhs details .card{background:none;border:0;border-radius:0;padding:0 0 12px;margin:0}.bhs details h2{margin:6px 0 8px}
+@media (max-width:900px){.co-head{grid-template-columns:minmax(0,1fr)}.co-go{width:auto}.co-go .ctas{flex-direction:row}.co-beside{grid-template-columns:minmax(0,1fr)}.tiles.c5{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.c5 .fill2,.tiles.c5 .stat:last-child{grid-column:auto}}
+@media (max-width:640px){.co{padding:16px 16px 6px}.co .chart,.co .figs,.co-pair,.co-peers{margin-inline:-16px;padding-inline:16px}.co-go .ctas{flex-direction:column}.bhs{padding:4px 16px}.bh summary small{display:none}.tiles.c5{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qb{grid-auto-flow:row;gap:6px}.qb li{display:grid;grid-template-columns:52px minmax(0,1fr) 60px;gap:10px;font-size:13px}.qb-x{order:0}.qb-t{order:1;height:16px;justify-content:flex-start}.qb-t i{width:var(--v);height:100%;border-radius:0 4px 4px 0}.qb-v{order:2;text-align:right}}
 @media (max-width:640px){input,select,textarea,form.find input,form.find select{font-size:16px}}
 """
 
@@ -4172,40 +4193,60 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     ind = " · ".join(sector_first(region, symbol, shown_industry(f.get("industry"), plain=region == "US")))
     notes = _notes(f)
     # PUB-2: the name, one quiet line, the price; then the chart; then the key figures; the explanations come last
-    parts = [f"""{crumbs}<h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
+    # Picture 83 (Release 249): one card holds the name, the price, the chart, the key figures, the two bar pictures and the company beside its peers;
+    # every table, filing, question and note waits folded under it, in the page's own HTML, so a search engine reads all of it
+    head = (f'''<div class="co-head"><div class="co-id"><h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
 {_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
-<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p>""", _cta_top(symbol, test, deep, region)]
-    parts.append(price_chart_html(f, region, symbol))       # PUB-1: the share price, drawn in the browser from the cached closes
+<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p></div>'''
+            + f'<div class="co-go">{_cta_top(symbol, test, deep, region)}</div></div>')
     figs = _figures(f)
-    parts.append(figs)
-    if figs:     # "Report an error in this figure" (owner, 12 Nov): a visitor signs in to report one; the app's figures carry the flag
-        parts.append(f'<p class="small muted" data-report>A figure looks wrong? <a href="{e(app)}#co-numbers">Sign in to report it</a>, and we reply when it\'s checked.</p>')
-    parts += [n for n in notes if not _is_basis(n)]
-    parts.append(_trend(f))
-    parts.append(_table(f))
-    parts.append(_quarters(f))
-    shown = [y for y in (filing_entry(x) for x in unique_filings(f.get("filings"))) if y]
-    if shown:
-        # each filing by what it is, with the document itself behind it when the exchange or the SEC has one (DK-018)
-        parts.append("<h2>Recent filings</h2><div class=\"card\"><ul class=\"plain\">" + "".join(
-            f'<li><span class="muted small">{e(_date(x["at"]))}</span><br>'
-            + (f'<a href="{e(x["url"])}" rel="noopener nofollow">{e(x["name"])}</a>' if x.get("url") else e(x["name"]))
-            + "</li>" for x in unique_filings(shown)) + "</ul></div>")
+    # "Report an error in this figure" (owner, 12 Nov): a visitor signs in to report one; the app's figures carry the flag
+    report = (f'<p class="small muted co-report" data-report>A figure looks wrong? <a href="{e(app)}#co-numbers">Sign in to report it</a>, and we reply when it\'s checked.</p>') if figs else ""
+    years, quarters = bars_chart_html(f, _years_digits(f)), quarter_bars_html(f)
+    pair = (f'<div class="co-pair">{f"<section><h2>Revenue and profit each year</h2>{years}</section>" if years else ""}'
+            f'{f"<section><h2>Revenue each quarter</h2>{quarters}</section>" if quarters else ""}</div>') if years or quarters else ""
+    sections, beside = [], ""
+    for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
+        table = _peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else ""
+        block = (f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>' + table
+                 + _links(region, [r for r in sec["rows"] if r[0] not in sec.get("in_table", ())]))
+        if table:
+            beside = f'<section class="co-peers">{block}</section>'
+        else:
+            sections.append(block)
+    chart = price_chart_html(f, region, symbol)       # PUB-1: the share price, drawn in the browser from the cached closes
+    parts = [crumbs, f'<div class="card co" data-company>{head}{chart}{figs}{report}{"".join(n for n in notes if not _is_basis(n))}{pair}{beside}</div>']
+    how, words = _how(f, [n for n in notes if _is_basis(n)]).split('<p class="small muted" data-words>', 1)       # PUB-2: how each figure is worked out, last and folded
+    shown = unique_filings([y for y in (filing_entry(x) for x in unique_filings(f.get("filings"))) if y])
+    # each filing by what it is, with the document itself behind it when the exchange or the SEC has one (DK-018)
+    filings = ("<h2>Recent filings</h2><div class=\"card\"><ul class=\"plain\">" + "".join(
+        f'<li><span class="muted small">{e(_date(x["at"]))}</span><br>'
+        + (f'<a href="{e(x["url"])}" rel="noopener nofollow">{e(x["name"])}</a>' if x.get("url") else e(x["name"]))
+        + "</li>" for x in shown) + "</ul></div>") if shown else ""
+    ys, qs = f.get("years") or [], f.get("quarters") or []
+    parts.append('<section class="card bhs" data-behind><div class="bhs-top"><h2>The figures behind it</h2><button type="button" class="bhs-all" data-open-all hidden>Open every part</button></div>'
+                 + _behind("trend", "Price trend", "", "its stage and its Supertrend, in words", _trend(f))
+                 + _behind("years", "Year by year", len(ys), "revenue, profit" + ("" if f.get("bank") else ", margin, borrowings"), _table(f),
+                           _csv_link(f"{symbol}-years.csv", ["Year", "Revenue", "Net profit"] + ([] if f.get("bank") else ["EBITDA margin %", "Borrowings"]) + ["Unit"],
+                                     [[y.get("year"), y.get("sales"), y.get("profit")] + ([] if f.get("bank") else [y.get("opm"), y.get("debt")]) + [f.get("unit")] for y in ys], "Year by year"))
+                 + _behind("quarters", "Quarter by quarter", len(qs), "revenue, profit, growth on a year before", _quarters(f),
+                           _csv_link(f"{symbol}-quarters.csv", ["Quarter", "Revenue", "Net profit", "Revenue against a year before %", "Unit"],
+                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], "Quarter by quarter"))
+                 + (_closes_row(symbol) if chart else "")
+                 + _behind("filings", "Filings", len(shown), "the newest, each links to its file" if any(x.get("url") for x in shown) else "the newest", filings,
+                           _csv_link(f"{symbol}-filings.csv", ["Date", "Filing", "Link"], [[str(x["at"])[:10], x["name"], x.get("url")] for x in shown], "Filings"))
+                 + _behind("questions", "Questions and answers", len(questions), "", faq_html(questions, name)) + how + "</section>"
+                 + '<p class="small muted" data-words>' + words)
     if region == "IN" and has_content(f):
         # seo208: the company's sub-pages (dividends, shareholding, results, peers, corporate actions), each that has something to show
         from .company_subpages import company_nav_html
         parts.append(company_nav_html(symbol, name, f))
-    parts.append(faq_html(questions, name))
     parts.append(_cta(symbol, test, deep, region))
     # LIVE2-018: no "About" section. It said again, in sentences, the last close, the year's range, the revenue and profit, the market value and the
     # P/E that the tiles, the table and the questions already give (a company's market value and P/E were on the page three times)
-    for k, sec in enumerate(peer_sections(region, symbol, f.get("industry") or [], shown_cap(f))):
-        parts.append(f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>'
-                     + (_peer_table(f, region, symbol, sec) if k == 0 and "by market value" in sec["caption"] else "")
-                     + _links(region, [r for r in sec["rows"] if r[0] not in sec.get("in_table", ())]))
+    parts += sections
     parts.append(themes_html((extras or {}).get("themes")))     # seo102: the theme pages that list it
     parts.append(browse_block(region, symbol))        # SEO-1: the companies before and after it A to Z, its letter's list and its indexes
-    parts.append(_how(f, [n for n in notes if _is_basis(n)]))       # PUB-2: how each figure is worked out, last and folded
     # a company with a price but no reported numbers to show (a filer whose results aren't filed as data) is a short page
     # for a visitor who looks it up, kept out of search results and the sitemap (see has_content)
     # AS1: a company page is one template filled in with the company's figures, so all of its words are template wording (data-shared
@@ -4216,6 +4257,37 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         # stale is marked here too, not only when it is next built, so the sitemap stops listing it (once a process; see _mark_thin)
         _mark_thin(region, symbol, True)
     return _page(_head(title, desc, canonical, ld, robots="index,follow" if ok else "noindex,follow"), app, "".join(parts), template=True, src="stock")
+
+
+def _behind(key: str, title: str, count, note: str, inner: str, csv: str = "") -> str:
+    """One folded part under the company's card: its name, how many rows, what is in it, and its file. "" when there is nothing in it."""
+    if not inner:
+        return ""
+    return (f'<div class="bh" data-part="{key}"><details class="how"><summary><b>{e(title)}</b>{f"<i>{count}</i>" if count else ""}<small>{e(note)}</small></summary>'
+            f'{inner}</details>{csv}</div>')
+
+
+def _csv_link(name: str, head: list[str], rows: list[list], what: str) -> str:
+    """The same rows as a file, held in the link itself (no script and no second request). "" for no rows."""
+    if not rows:
+        return ""
+    import csv as _csv
+    import io
+    out = io.StringIO()
+    w = _csv.writer(out)
+    w.writerow(head)
+    w.writerows([["" if v is None else int(v) if isinstance(v, float) and v.is_integer() else v for v in x] for x in rows])
+    return f'<a class="bh-file" download="{e(name)}" href="data:text/csv;charset=utf-8,{quote(out.getvalue(), safe="")}" aria-label="Download as a file: {e(what)}">{FILE_ICON}</a>'
+
+
+FILE_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+
+def _closes_row(symbol: str) -> str:
+    """The closes behind the line, filled by the chart's script from the prices it reads, and their file."""
+    return ('<div class="bh" data-part="closes"><details class="how" data-table><summary><b>Every close</b><small>the prices behind the line</small></summary>'
+            '<p class="small muted" data-rows>The closes show here once the chart has read them.</p><div class="tbl2"><table><thead><tr><th scope="col">Date</th><th scope="col">Close</th></tr></thead><tbody></tbody></table></div></details>'
+            f'<a class="bh-file" data-closes-file download="{e(symbol)}-closes.csv" aria-label="Download as a file: Every close" hidden>{FILE_ICON}</a></div>')
 
 
 def _tryable(symbol: str, region: str) -> bool:
@@ -4240,7 +4312,7 @@ def _cta(symbol: str, test: str, deep: str, region: str = "IN") -> str:
     how = ", no sign-in" if _tryable(symbol, region) else ""       # else the page's own rule adds "(needs sign-in)" (_mark_app_links)
     return f"""<div class="card"><h2>Go further with {e(symbol)}</h2>
 <p class="muted">Free to start: test a trading idea on {e(symbol)}'s real prices after costs, or open the full analysis with ten years of numbers, red flags and management's record.</p>
-<div class="ctas"><a class="btn" href="{e(test)}">Test a strategy on {e(symbol)}{how}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
+<div class="ctas"><a class="btn ghost" href="{e(test)}">Test a strategy on {e(symbol)}{how}</a><a class="btn ghost" href="{e(deep)}">Open the full analysis</a></div></div>"""
 
 
 def _whole(values) -> bool:
@@ -4414,14 +4486,27 @@ def _range_row(f: dict) -> str:
             f'<p class="range-ends"><span><small>Low</small> <b>{e(lo)}</b></span><span><small>High</small> <b>{e(hi)}</b></span></p></div>')
 
 
+def _trend_tiles(f: dict) -> list[dict]:
+    """The stage and the Supertrend as two tiles (picture 83); what each means is in the Price trend part under the card."""
+    out = []
+    if f.get("stage") in STAGE:
+        out.append({"label": "Trend", "value": f"Stage {f['stage']}", "line": f"for {_trading_days(f['stage_days'])}" if f.get("stage_days") else STAGE[f["stage"]].split("(")[-1].rstrip(")"),
+                    "title": f"{STAGE[f['stage']]}: {STAGE_WHY[f['stage']]}", "long": False})
+    if f.get("st_up") is not None:
+        out.append({"label": "Supertrend", "value": "Up" if f["st_up"] else "Down", "line": f"for {_trading_days(f['st_days'])}" if f.get("st_days") else "10 days, 3 times the range",
+                    "title": f"Supertrend (10, 3): the price has closed {'above' if f['st_up'] else 'below'} the line", "long": False})
+    return out
+
+
 def _figures(f: dict) -> str:
     """The key figures: the range, then even tiles (four across, three when that leaves fewer empty places; two on a phone). When the
     last row is short, its last tile takes the places that are left, so the grid has no hole. A page with neither has no card."""
     tiles, rng = _tiles(f), _range_row(f)
+    tiles += _trend_tiles(f) if tiles else []
     n = len(tiles)
     if not tiles and not rng:
         return ""
-    cols = min(4 if (-n) % 4 <= (-n) % 3 else 3, max(n, 2))
+    cols = min(min((4, 5, 3), key=lambda k: (-n) % k), max(n, 2))           # five across only when that leaves fewer empty places than four
     rest = (-n) % cols
     cells = "".join(f'<div class="stat{" long" if t["long"] else ""}{f" fill{rest + 1}" if rest and i == n - 1 else ""}" title="{e(t["title"])}">'
                     f'<span>{e(t["label"])}</span><b>{e(t["value"])}</b><small>{e(t["line"])}</small></div>' for i, t in enumerate(tiles))
@@ -4735,8 +4820,6 @@ def price_chart_html(f: dict, region: str, symbol: str) -> str:
             '<div class="plot"><p class="plot-note muted small" data-status role="status">Prices load here as you scroll to them.</p>'
             '<div class="tip" hidden></div></div>'
             f'<p class="small muted" data-summary>{e(text)}</p><p class="small muted" data-adjust hidden></p>'
-            '<details class="how" data-table><summary>The closes as a table</summary>'
-            '<p class="small muted" data-rows></p><div class="tbl2"><table><thead><tr><th scope="col">Date</th><th scope="col">Close</th></tr></thead><tbody></tbody></table></div></details>'
             '<p class="sr-only" aria-live="polite" data-live></p>'
             f'<noscript><p class="small muted">The chart needs JavaScript. The close and the 1-year range are above.</p></noscript></div>'
             f'<script src="/stocks/chart.js?v={CHART_JS_V}" defer></script>')
@@ -4833,14 +4916,62 @@ def _base_year(f: dict, ys: list[dict], key: str, digits: int) -> str | None:
     return None if v is None else f"{_amount(f, v, digits)} in {y.get('year')}"
 
 
+def _years_digits(f: dict) -> int:
+    """One precision for the yearly amounts: two decimals when they are all small, so "2, 2, 2" doesn't sit beside 0.43."""
+    return small_digits(*[y.get(k) for y in f.get("years") or [] for k in (("sales", "profit") if f.get("bank") else ("sales", "profit", "debt"))])
+
+
+def quarter_bars_html(f: dict) -> str:
+    """Revenue of each reported quarter as a bar with its change on a year before, the newest in blue (picture 83): columns on a computer, rows on
+    a phone, HTML and CSS only. The Quarter by quarter part gives the same in figures. "" where that table has nothing."""
+    qs = [q for q in (f.get("quarters") or []) if _num(q.get("sales")) is not None]
+    if len(qs) < 2 or not _quarters(f):
+        return ""
+    top = max(max(_num(q["sales"]) for q in qs), 0.0) or 1.0
+    digits = small_digits(*[q.get("sales") for q in qs])
+    out = ""
+    for i, q in enumerate(qs):
+        v, yoy = _num(q["sales"]), _num(q.get("sales_yoy"))
+        grew = "" if yoy is None else ("+" if yoy > 0 and abs(yoy) <= NOT_MEANINGFUL else "") + _true_minus(_pct(yoy))
+        said = f"{q.get('quarter')}: revenue {_amount(f, v, digits)} ({f.get('unit') or ''})" + (f", {grew} on a year before" if grew else "")
+        out += (f'<li title="{e(said)}"{" class=now" if i == len(qs) - 1 else ""}><span class="qb-v">{e(grew) or "–"}</span><span class="qb-t"><i style="--v:{max(v, 0) / top * 100:.4g}%"></i></span>'
+                f'<span class="qb-x">{e(_short_year(str(q.get("quarter") or "")))}</span><span class="sr-only">{e(said)}</span></li>')
+    return f'<p class="small muted qb-say">Each figure is the change on the same quarter a year before.</p><ol class="qb">{out}</ol>'
+
+
+def peer_picture_html(points: list[tuple[str, float, float, bool]]) -> str:
+    """The company and its peers on one line of P/E, each circle's area its market value (picture 83). `points`: (symbol, market value, P/E, whether
+    it is this company). Circles share a lane only where neither they nor their names meet at a phone's width. "" for fewer than three."""
+    if len(points) < 3:
+        return ""
+    ticks = nice_ticks(min(p[2] for p in points), max(p[2] for p in points), 3)
+    lo, hi, big = ticks[0], ticks[-1], max(p[1] for p in points)
+    at = lambda v: 8 + (v - lo) / ((hi - lo) or 1) * 84             # noqa: E731  percent across
+    lanes: list[dict] = []
+    for sym, cap, pe, own in sorted(points, key=lambda p: -p[1]):
+        size, x = max(10, round(math.sqrt(cap / big) * 48)), at(pe)
+        px, left = x / 100 * 280, x > 55
+        words = 6 + len(sym) * 8.6
+        a, b = (px - size / 2 - words, px + size / 2) if left else (px - size / 2, px + size / 2 + words)
+        lane = next((x_ for x_ in lanes if all(b + 6 < c or a - 6 > d for c, d in x_["taken"])), None)
+        if lane is None:
+            lane = {"taken": [], "size": size, "html": ""}
+            lanes.append(lane)
+        lane["taken"].append((a, b))
+        lane["html"] += f'<span class="pp-c{" own" if own else ""}{" left" if left else ""}" style="left:{x:.1f}%;--d:{size}px"><i></i><b>{e(sym)}</b></span>'
+    axis = "".join(f'<span style="left:{at(t):.1f}%">{_fmt(t, tick_digits(ticks))}</span>' for t in ticks)
+    said = "Price to earnings of each: " + ", ".join(f"{sym} {_fmt(pe, 1)}" for sym, _c, pe, _o in points)
+    return (f'<div class="pp" role="img" aria-label="{e(said)}">' + "".join(f'<div class="pp-lane" style="height:{x["size"] + 6}px">{x["html"]}</div>' for x in lanes)
+            + f'<div class="pp-axis">{axis}</div><p class="small muted">Price to earnings, in times. Each circle\'s size is its market value.</p></div>')
+
+
 def _table(f: dict) -> str:
     ys = f.get("years") or []
     if not ys:
         return ""
     g = f.get("growth") or {}
     whole = f.get("region") == "IN" and _whole([y.get("opm") for y in ys])
-    # one precision for the amounts in the table: two decimals when they are all small, so "2, 2, 2" doesn't sit beside 0.43
-    digits = small_digits(*[y.get(k) for y in ys for k in (("sales", "profit") if f.get("bank") else ("sales", "profit", "debt"))])
+    digits = _years_digits(f)
     rows = [("Revenue", "sales", lambda v: _amount(f, v, digits)), ("Net profit", "profit", lambda v: _amount(f, v, digits))]
     if not f.get("bank"):
         rows += [("EBITDA margin", "opm", lambda v: _pct(v, whole)), ("Borrowings", "debt", lambda v: _amount(f, v, digits))]
@@ -4853,7 +4984,7 @@ def _table(f: dict) -> str:
     periods = " Each column is a reported year (the year to that month); the key figures' net profit is the last 12 months, so it differs from the newest year here." if f.get("profit_ttm") is not None else ""
     note = f'<p class="small muted">{e(f.get("unit") or "")}{". Over three years, compounded: " + ", ".join(growth) if growth else ""}.{e(periods)}</p>'
     cue = '<p class="scroll-cue" aria-hidden="true">Newest year on the right. Swipe for earlier years →</p>' if len(ys) > 2 else ""
-    return (f'<h2>Revenue and profit</h2><div class="card">{bars_chart_html(f, digits)}{cue}<div class="tbl fin" tabindex="0" role="region" aria-label="Revenue and profit by year">'
+    return (f'<h2>Revenue and profit</h2><div class="card">{cue}<div class="tbl fin" tabindex="0" role="region" aria-label="Revenue and profit by year">'
             f'<table><tr><th scope="col">Year</th>{head}</tr>{body}</table></div>{note}</div>')
 
 
@@ -4894,6 +5025,7 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
     trs = ""
     n = 0
     shown: set = set()
+    points = [(symbol, shown_cap(f), _num(shown_pe(f)), True)] if own and (_num(shown_pe(f)) or 0) > 0 else []
     for sym, nm in sec["rows"]:
         r = by.get(sym)
         if not r:
@@ -4903,6 +5035,8 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
             continue
         trs += f'<tr><td><a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span></td><td>{cap}</td><td>{pe}</td></tr>'
         shown.add(sym)
+        if (_num(r.get("pe")) or 0) > 0 and (_num(_row_cap(region, r)) or 0) > 0:
+            points.append((sym, _num(_row_cap(region, r)), _num(r.get("pe")), False))
         n += 1
         if n >= 6:
             break
@@ -4911,8 +5045,9 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
     sec["in_table"] = shown           # the buttons under it are the others: the same five stood in both (Release 236)
     mine = (f'<tr class="self"><td><strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span></td>'
             f'<td>{own[0]}</td><td>{own[1]}</td></tr>') if own else ""
-    return (f'<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
-            f'<th scope="col">Market value</th><th scope="col">P/E</th></tr>{mine}{trs}</table></div>')
+    picture = peer_picture_html(points)
+    return (f'<div class="co-beside{" one" if not picture else ""}">{picture}<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
+            f'<th scope="col">Market value</th><th scope="col">P/E</th></tr>{mine}{trs}</table></div></div>')
 
 
 def surveillance_html(flags: list[dict]) -> str:
@@ -4938,7 +5073,7 @@ def with_surveillance(page: str, flags: list[dict]) -> str:
     block = surveillance_html(flags)
     if not block:
         return page
-    for anchor in ('<h2>Price trend</h2>', '<h2>Revenue and profit</h2>', '<h2>Recent filings</h2>', '<h2>Questions about', '<div class="card"><h2>Go further',
+    for anchor in ('<section class="card bhs"', '<h2>Price trend</h2>', '<h2>Revenue and profit</h2>', '<h2>Recent filings</h2>', '<h2>Questions about', '<div class="card"><h2>Go further',
                    '<h2>About '):
         i = page.find(anchor)
         if i >= 0:

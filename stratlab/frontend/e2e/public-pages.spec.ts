@@ -135,8 +135,10 @@ test("company page: the share-price chart has a range switch, the change, a cros
       if (touch) expect((await card.locator(`.seg [data-r="${r}"]`).boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
     }
     // the same closes as a table, and as words that don't need the picture
-    await card.locator("summary").click();
-    expect(await card.locator("[data-table] tbody tr").count()).toBeGreaterThanOrEqual(10);
+    // (web249, picture 83: the closes wait folded with the other tables under the card, with their own file)
+    await page.locator("[data-table] summary").click();
+    await expect(page.locator("[data-closes-file]")).toHaveAttribute("href", /^data:text\/csv/);
+    expect(await page.locator("[data-table] tbody tr").count()).toBeGreaterThanOrEqual(10);
     await expect(card.locator("[data-summary]")).toContainText("Highest close");
     // nothing said about the future
     expect((await card.innerText()).match(/\b(buy|sell|target|forecast|predict\w*|expected)\b/gi)).toBeNull();
@@ -168,6 +170,7 @@ test("VR-4: on a phone the revenue table shows whole years beside its labels, a 
     const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, hasTouch: true });
     const page = await ctx.newPage();
     await open(page, "/stocks/in/RELIANCE", baseURL!);
+    await page.locator('[data-part="years"] summary').click();          // (web249: the table waits folded under the card)
     // (VR4-009) every year column is wholly inside the scroller to the right of the label column, or wholly outside it: none half under the labels
     const cut = await page.evaluate(() => {
       const box = document.querySelector(".tbl.fin")!.getBoundingClientRect();
