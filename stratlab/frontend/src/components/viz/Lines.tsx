@@ -10,8 +10,8 @@ export interface LineOf { id: string; /** its name in the card that follows the 
 
 /** Several lines over the same days, each named on itself. `base`: a level drawn across ("Half bought, half sold"). The box's height is the page's; pointing or pressing
  * shows a day's figures. */
-export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade, testId = "lines", dayText = fmtDate }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
-  /** the scale's own marks, when they aren't `fmt` */ mark?: (v: number) => string; label: string; /** the scale always holds zero */ zero?: boolean; /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; /** the days from here on stand on a tint, named at its top ("Unseen part") */ shade?: { from: number; label: string }; testId?: string; dayText?: (d: string) => string }) {
+export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade, testId = "lines", dayText = fmtDate, tz }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
+  /** the scale's own marks, when they aren't `fmt` */ mark?: (v: number) => string; label: string; /** the scale always holds zero */ zero?: boolean; /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; /** the days from here on stand on a tint, named at its top ("Unseen part") */ shade?: { from: number; label: string }; testId?: string; dayText?: (d: string) => string; /** the clock a line within one day is marked by */ tz?: string }) {
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const uid = useId();
@@ -34,7 +34,7 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade,
     const fill = (row: (number | null)[]) => { const a = row.findIndex((y) => y != null), z = row.length - 1 - [...row].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(row)}L${X(z).toFixed(1)},${floor}L${X(a).toFixed(1)},${floor}Z`; };
     const words = base?.label ? base.label.length * 6.9 : 0;
     const named = labelSpots(lines.flatMap((l, k) => (l.text ? [{ id: l.id, ys: ys[k], width: l.text.length * 7.3 }] : [])), iw, ih, words ? [{ x0: 0, x1: words, y0: Y(base!.value) - 18, y1: Y(base!.value) }] : []);
-    return { left, foot, X, Y, ys, ticks, say, path, fill, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw) };
+    return { left, foot, X, Y, ys, ticks, say, path, fill, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw, undefined, tz) };
   }, [days, lines, base, zero, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
   const move = (e: PointerEvent) => {
     if (!d) return;

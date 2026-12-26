@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
-from . import holdings, holdings_file, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
+from . import holdings, holdings_file, instrument_kinds, money_calendar, paper_view, quote_share, tax_export, tax_lots, tax_total
 from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
@@ -7641,23 +7641,32 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
 
 
 @app.get("/live/overview")
-def live_overview(profile=Depends(current_profile)):
-    """Every running paper session together: open value, today, total P&L, worst day, deepest fall."""
-    snaps = []
+def live_overview(rows: bool = False, profile=Depends(current_profile)):
+    """Every running paper session together: open value, today, total P&L, worst day, deepest fall. `rows`: with every session of the person's, the stopped ones
+    too, as a row with its value at each day's close and what holding the share would have been worth (the page's picture, paper_view.py)."""
+    snaps, live = [], []
     for s in manager.user_running(profile["id"]):
         try:
             snaps.append(s.snapshot())
+            live.append((snaps[-1], list(getattr(s, "bars", None) or [])))
         except Exception as e:
             print("overview: snapshot failed:", s.id, e)
+    listed = db.user_sessions(profile["id"]) if rows or not leader.leading() else []
     if not leader.leading():      # another container runs the sessions: their last saved state
-        for r in db.user_sessions(profile["id"]):
+        for r in listed:
             row = db.get_session_row(profile["id"], r["id"]) if r["status"] == "running" else None
             if row and row.get("status") == "running":
                 try:
                     snaps.append(stored_snapshot(row))
+                    live.append((snaps[-1], snaps[-1].get("bars")))
                 except Exception as e:
                     print("overview: stored snapshot failed:", r["id"], e)
-    return risk.summary(snaps, datetime.now(IST).date().isoformat())
+    today = datetime.now(IST).date().isoformat()
+    out = risk.summary(snaps, today)
+    if rows:
+        ended = [(r["id"], r.get("stopped_at")) for r in listed if r["status"] not in ("running", "paused")]
+        out["rows"] = paper_view.rows(live, ended, lambda ids: db.session_rows(profile["id"], ids), stored_snapshot, today)
+    return out
 
 
 @app.get("/live/sessions")

@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { STOP_DIALOG } from "../lib/paperText";
 import { useApp } from "../lib/app";
-import { fmtDate, money, price, qtyShort, TF_NAME, tzOf, when } from "../lib/format";
+import { fmtDate, money, pct, price, qtyShort, TF_NAME, tzOf, when } from "../lib/format";
 import { HELP } from "../lib/help";
 import { dayStat, upDown } from "../lib/tradeUi";
-import { ChartEmpty, LineChart } from "./Charts";
-import { ChartFrame, Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, Notice, Stat, StatRow, type Column } from "./kit";
-import { moneyCompact } from "../lib/chartFormat";
+import { Badge, ConfirmDialog, DataTable, Notice, type Column } from "./kit";
+import { gainText } from "../lib/paperView";
+import { Behind, BehindPart, CalmHead } from "./viz";
+import { SessionPicture, SessionSwitch, type PaperSessions } from "./paper/SessionPicture";
 import { Info } from "./ui";
 import { Earlier, splitToday } from "./Earlier";
 import { OrderList } from "./OrderList";
@@ -21,15 +22,15 @@ export interface GroupSnapshot {
   members: { symbol: string; id: string; price: number; trades: number; pnl: number; skipped?: number; spread?: number | null;
     position: { side: "long" | "short"; qty: number; entry: number; unrealised: number; stop: number | null; target: number | null } | null }[];
   skipped: string[]; events: { t: string; side: "buy" | "sell"; qty: number; px: number; why: string; sym: string; pnl?: number; kind?: "corp" }[];
-  equity_curve: { t: string; eq: number }[];
+  equity_curve: { t: string; eq: number }[]; charges?: number | null;
   account: { capital: number; equity: number; realised: number; unrealised: number; open: number; max_open: number; halted: boolean;
     today: number; trades: number; wins: number; skipped?: { spread: number; price: number }; emptied_on?: string | null };
   fast?: { ticks?: boolean; maxSpreadPct?: number; minPrice?: number };
 }
 type Member = GroupSnapshot["members"][number];
-const tone = (n: number | null) => (n == null || n === 0 ? undefined : n > 0 ? ("up" as const) : ("down" as const));
 
-export function GroupSession({ snap, onStop, onDelete }: { snap: GroupSnapshot; onStop: () => void; onDelete: () => void }) {
+/** A group's own page: one pot of paper money over many shares. */
+export function GroupSession({ snap, facts, onStop, onDelete }: { snap: GroupSnapshot; facts: PaperSessions; onStop: () => void; onDelete: () => void }) {
   const [ask, setAsk] = useState<"stop" | "delete" | null>(null);
   const running = snap.status === "running";
   const cur = snap.instrument.currency || (snap.instrument.market === "IN" ? "INR" : "");
@@ -61,19 +62,18 @@ export function GroupSession({ snap, onStop, onDelete }: { snap: GroupSnapshot; 
   const f = snap.fast || {}, sk = a.skipped || { spread: 0, price: 0 };
   const on = [f.ticks && "faster entries on the live price", f.maxSpreadPct && `spread limit ${f.maxSpreadPct}%`, f.minPrice && `nothing under ${price(f.minPrice, cur)}`].filter(Boolean);
   const skipped = [sk.spread && `${sk.spread} for a wide or unknown spread`, sk.price && `${sk.price} for price`].filter(Boolean);
+  const d = dayStat(running, snap.status, running ? a.today : null, 0), gain = a.equity - a.capital, close = markets.find((m) => m.id === snap.instrument.market)?.hours?.close ?? null;
+  const side: [string, ReactNode][] = [["Open positions", `${a.open} of ${a.max_open}`],
+    // a stopped group isn't trading today: its page doesn't read "Today ₹0"
+    [d.label, <span className={upDown(d.value)}>{d.text ?? money(d.value, cur)}</span>], ["Closed trades", a.trades ? `${a.trades} (${a.wins} won)` : "0"], ["Made on closed trades", <span className={upDown(a.realised)}>{money(a.realised, cur)}</span>],
+    ["Open gain", <span className={upDown(a.unrealised)}>{money(a.unrealised, cur)}</span>], ...(snap.charges != null ? [["Charges so far", money(snap.charges, cur)] as [string, string]] : [])];
   return (
     <div className="k-page">
-      <div className="k-spread k-session-head">
-        <div className="k-stack k-tight">
-          <span className="k-eyebrow">{snap.instrument.symbol} · {TF_NAME[snap.strategy.tf]} candles · started {when(snap.started_at, tz, true, true)}</span>
-          <h2 className="k-session-name">{snap.name}</h2>
-        </div>
-        <div className="k-row">
-          {running && <span className="k-row"><Badge tone={feed.tone}>{feed.text}</Badge><Info>{HELP.feed}</Info></span>}
-          {running ? <button type="button" className="btn danger" onClick={() => setAsk("stop")}>Stop session</button>
-            : <><Badge tone="plain">{snap.status}</Badge><button type="button" className="btn danger sm" onClick={() => setAsk("delete")}>Delete</button></>}
-        </div>
-      </div>
+      <CalmHead eyebrow="Trade · Paper trading" title={snap.name} label="Paper trading" lede={<>{snap.instrument.symbol}, {TF_NAME[snap.strategy.tf].toLowerCase()} candles, {running ? "running" : snap.status} on fake money since {when(snap.started_at, tz, true, true)}.</>}
+        actions={running ? <span className="k-row"><Badge tone={feed.tone}>{feed.text}</Badge><Info>{HELP.feed}</Info></span> : <Badge tone="plain">{snap.status}</Badge>}>
+        <SessionSwitch facts={facts} sid={snap.id} />
+        {running ? <button type="button" className="btn danger" onClick={() => setAsk("stop")}>Stop session</button> : <button type="button" className="btn danger" onClick={() => setAsk("delete")}>Delete</button>}
+      </CalmHead>
       {!running && snap.stop_reason && <Notice>Stopped: {snap.stop_reason}</Notice>}
       {!running && a.open > 0 && <Notice className="stopped-open">{a.open === 1 ? "1 position was" : `${a.open} positions were`} open at the stop and stay open, each valued at its last price before the stop. Nothing more is traded.</Notice>}
       {snap.notice && <Notice tone="warn">{snap.notice}</Notice>}
@@ -81,48 +81,26 @@ export function GroupSession({ snap, onStop, onDelete }: { snap: GroupSnapshot; 
       {running && a.halted && <Notice tone="warn">The group's daily loss cap was hit: everything was closed and nothing new opens until the next market day.</Notice>}
       {snap.skipped.length > 0 && <p className="k-note">Left out (not enough live history): {snap.skipped.join(" · ")}</p>}
       {on.length > 0 && <p className="k-note">On: {on.join(" · ")}.{skipped.length ? ` Entries skipped: ${skipped.join(", ")}.` : ""}</p>}
-      <Card label="The account">
-        <StatRow label="Group account">
-          <Stat item label="Open positions" value={`${a.open} of ${a.max_open}`} />
-          {/* a stopped group isn't trading today: its page doesn't read "Today ₹0" */}
-          {(() => { const d = dayStat(running, snap.status, running ? a.today : null, 0);
-            return <Stat item label={d.label} value={d.text ?? money(d.value, cur)} tone={tone(d.value)} />; })()}
-          <Stat item label="Closed trades" value={money(a.realised, cur)} tone={tone(a.realised)} note={`${a.trades} trade${a.trades === 1 ? "" : "s"}`} />
-          <Stat item label="Paper account" value={money(a.equity, cur)} tone={tone(a.equity - a.capital)} note={`Started with ${money(a.capital, cur, 0)}. Fake money`} />
-        </StatRow>
-      </Card>
-      <div className="nb-grid">
-        <div className="k-page">
-          <Card label="Open positions">
-            <CardHead level={3} title="Open positions" />
-            {holding.length === 0 ? <p className="k-small k-muted">{running ? "None right now. Positions open as the rules fire, up to " + a.max_open + " at once." : "None."}</p>
-              : <DataTable csv="paper session open positions" label="Open positions" columns={holdCols} rows={holding} rowKey={(m) => m.id} />}
-          </Card>
-          <ChartFrame title="Paper equity">
-            {snap.equity_curve.length > 1 ? (
-              <LineChart ariaLabel="Paper account value" labels={snap.equity_curve.map((p) => when(p.t, tz, true))} height={170} times={snap.equity_curve.map((p) => p.t)} tz={tz}
-                format={(v) => money(v, cur)} axisFormat={(v) => moneyCompact(v, cur ?? "INR")} baseline={a.capital}
-                lines={[{ label: "Account", values: snap.equity_curve.map((p) => p.eq), color: "var(--series-1)", width: 2 }]} />
-            ) : <ChartEmpty height={170}>Fills in as candles close.</ChartEmpty>}
-          </ChartFrame>
-          {snap.members.length > 0 && (
-            <Card label="Every member">
-              <Disclosure summary={`Every member (${snap.members.length})`}>
-                <DataTable csv="paper session members" label="Every member" columns={allCols} rows={snap.members} rowKey={(m) => m.id} />
-              </Disclosure>
-            </Card>
-          )}
-        </div>
-        <Card label="Orders today">
-          <CardHead level={3} title="Orders today" />
-          {today.length ? <OrderList events={today} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={markets.find((m) => m.id === snap.instrument.market)?.hours?.close ?? null} />
-            : <p className="k-small k-muted">{snap.events.length ? "No orders today." : "None yet."}</p>}
-          <Earlier label="Earlier orders" count={earlier.length} className="in-card" open
-            note={<><span className={upDown(closedPnl)}>{money(closedPnl, cur)}</span> on closed trades</>}>
-            <OrderList events={earlier} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={markets.find((m) => m.id === snap.instrument.market)?.hours?.close ?? null} />
-          </Earlier>
-        </Card>
-      </div>
+      <SessionPicture sid={snap.id} facts={facts} capital={a.capital} curve={snap.equity_curve} cur={cur || "INR"} tz={tz} intraday info={`Started with ${money(a.capital, cur, 0)} of fake money.`}>
+        <div><p className="pp-k">Paper account</p><p className="pp-big">{money(a.equity, cur)}</p><p className={`pp-ch ${upDown(gain)}`}>{gainText(gain, cur)} ({pct(gain / a.capital * 100, 2)})</p></div>
+        <dl className="pp-facts" data-testid="group-account">{side.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </SessionPicture>
+      <Behind page="paper-group" rows={[
+        { id: "positions", name: "Open positions", open: "wide", count: holding.length, csv: holding.length ? { name: "paper session open positions", label: "Open positions", columns: holdCols, rows: holding } : null, body: () => (
+          <BehindPart label="Open positions">{holding.length === 0 ? <p className="k-small k-muted">{running ? "None right now. Positions open as the rules fire, up to " + a.max_open + " at once." : "None."}</p>
+            : <DataTable label="Open positions" columns={holdCols} rows={holding} rowKey={(m) => m.id} />}</BehindPart>) },
+        { id: "orders", name: "Orders today", testId: "group-orders", open: "main", count: today.length, body: () => (
+          <BehindPart label="Orders today">
+            {today.length ? <OrderList events={today} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={close} />
+              : <p className="k-small k-muted">{snap.events.length ? "No orders today." : "None yet."}</p>}
+            <Earlier label="Earlier orders" count={earlier.length} className="in-card" open
+              note={<><span className={upDown(closedPnl)}>{money(closedPnl, cur)}</span> on closed trades</>}>
+              <OrderList events={earlier} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={close} />
+            </Earlier>
+          </BehindPart>) },
+        snap.members.length > 0 && { id: "members", name: "Every member", open: "side", count: snap.members.length, csv: { name: "paper session members", label: "Every member", columns: allCols, rows: snap.members }, body: () => (
+          <BehindPart label="Every member"><DataTable label="Every member" columns={allCols} rows={snap.members} rowKey={(m) => m.id} /></BehindPart>) },
+      ]} />
       {ask === "stop" && <ConfirmDialog title="Stop this session?" confirmLabel="Stop session" onConfirm={() => { setAsk(null); onStop(); }} onClose={() => setAsk(null)}>
         {STOP_DIALOG}</ConfirmDialog>}
       {ask === "delete" && <ConfirmDialog title={`Delete "${snap.name}"?`} confirmLabel="Delete session" onConfirm={() => { setAsk(null); onDelete(); }} onClose={() => setAsk(null)}>

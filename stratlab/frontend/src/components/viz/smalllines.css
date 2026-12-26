@@ -1,0 +1,17 @@
+/* small boxes of two lines (SmallLines): five across a computer, two across a phone */
+.viz-sl { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 22px 24px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 1100px) { .viz-sl[data-across="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-sl[data-across="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .viz-sl[data-across="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .viz-sl[data-across="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } .viz-sl[data-across="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.viz-sl > li { min-width: 0; display: grid; }
+.viz-sl a { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: start; min-width: 0; color: var(--ink); text-decoration: none; border-radius: 8px; }
+.viz-sl a:hover .viz-sl-n { text-decoration: underline; text-underline-offset: 3px; }
+.viz-sl-n { font-size: 14px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-sl-s { font-size: 13px; line-height: 1.4; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-sl-p { display: block; position: relative; height: 78px; margin: 9px 0 6px; min-width: 0; }
+.viz-sl-p > svg { position: absolute; inset: 0; display: block; }
+.viz-sl-p line { stroke: var(--dash); stroke-dasharray: 3 4; }
+.viz-sl-l, .viz-sl-g { fill: none; stroke: var(--series-1); stroke-width: 1.9; stroke-linejoin: round; } .viz-sl-g { stroke: var(--dash); stroke-width: 1.5; }
+.viz-sl-w { position: absolute; inset: 0; display: grid; align-items: center; font-size: 13px; line-height: 1.4; color: var(--muted); white-space: normal; }
+.viz-sl-f { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
+.viz-sl-f strong { font-weight: 600; color: var(--ink); } .viz-sl-f strong.k-up { color: var(--up); } .viz-sl-f strong.k-down { color: var(--down); }
+@media (max-width: 640px) { .viz-sl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; } .viz-sl-p { height: 62px; } }

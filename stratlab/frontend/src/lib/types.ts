@@ -247,7 +247,7 @@ export interface LiveSnapshot {
   instrument: Instrument; strategy: Strategy; started_at: string; stopped_at?: string | null;
   last_price?: number | null; last_tick_at?: string | null; feed_connected?: boolean;
   bars: { t: string; o: number; h: number; l: number; c: number }[]; forming?: { t: string; o?: number; h?: number; l?: number; c: number } | null;
-  overlays: Record<string, (number | null)[]>; events: LiveEvent[]; equity_curve: { t: string; eq: number }[];
+  overlays: Record<string, (number | null)[]>; events: LiveEvent[]; equity_curve: { t: string; eq: number }[]; /** brokerage, taxes and fees paid so far; an older server sends none */ charges?: number | null;
   account: { capital: number; equity: number; cash: number; qty: number; entry?: number | null; stop?: number | null;
     target?: number | null; unrealised: number; realised: number; trades: number; wins: number;
     side?: "long" | "short"; valued_at?: number | null; emptied_on?: string | null };

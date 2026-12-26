@@ -438,6 +438,7 @@ class GroupLiveSession:
                 "members": rows, "skipped": self.skipped, "events": events, "equity_curve": self.equity_curve,
                 "day_equity": self._days(), "closed": risk.closed_list(trades),
                 "bars": [], "overlays": {}, "oscillators": {},
+                "charges": C.charges(*(m.engine.cost_items for m in self.members), *(st.get("cost_items") for st in self.waiting.values())),
                 "account": {"capital": cap, "equity": self.equity(), "realised": self.realised(), "corp_cash": self.corp_cash,
                             "unrealised": self.open_pnl(), "open": open_n, "max_open": self.max_open,
                             "halted": self.halted, "emptied_on": self.emptied_on, "today": self.today(),
@@ -507,7 +508,9 @@ def stopped_snapshot(row: dict) -> dict:
     return {"id": row["id"], "name": row["name"], "kind": "group", "status": row["status"], "stop_reason": row.get("stop_reason"),
             "instrument": row["instrument"], "strategy": row["strategy"], "started_at": row["started_at"],
             "stopped_at": row.get("stopped_at"), "members": rows if n_open else [], "skipped": [], "events": events,
-            "equity_curve": curve, "bars": [], "overlays": {}, "oscillators": {},
+            "equity_curve": curve, "bars": [], "overlays": {}, "oscillators": {}, "day_equity": st.get("day_equity") or {},
+            "closed": risk.closed_list([t for m in (st.get("members") or {}).values() for t in m.get("trades") or []]),
+            "charges": C.charges(*(m.get("cost_items") for m in (st.get("members") or {}).values())),
             "account": {"capital": cap, "equity": equity, "realised": realised, "unrealised": open_pnl, "open": n_open,
                         "max_open": row["instrument"].get("maxOpen"), "halted": False, "emptied_on": st.get("emptied_on"), "today": 0, "trades": sum(t[1] for t in totals),
                         "wins": sum(t[2] for t in totals), "corp_cash": st.get("corp_cash", 0.0)}}

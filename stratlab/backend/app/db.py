@@ -436,6 +436,11 @@ def get_session_row(user_id: str, sid: str) -> dict | None:
     return r.data[0] if r.data else None
 
 
+def session_rows(user_id: str, ids: list[str]) -> list[dict]:
+    """Several of the user's sessions whole, in one read."""
+    return sb().table("live_sessions").select("*").eq("user_id", user_id).in_("id", ids).execute().data if ids else []
+
+
 def delete_session(user_id: str, sid: str) -> None:
     """Remove one of the user's sessions; its orders go with it (on delete cascade)."""
     sb().table("live_sessions").delete().eq("user_id", user_id).eq("id", sid).neq("status", "running").execute()

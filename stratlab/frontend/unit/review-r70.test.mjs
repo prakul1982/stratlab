@@ -24,7 +24,7 @@ test("R70-001: today's 15:30 expiry is no longer 'coming up' at 18:00, and a hol
 });
 
 test("R70-005: a session at its daily loss cap says so on the paper list; no 'tomorrow' before a holiday", () => {
-  assert.match(read("src/pages/PaperPage.tsx"), /r\.cap_hit && <Badge tone="warn">Loss cap hit today<\/Badge>/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /r\.cap_hit && <><br \/><Badge tone="warn">Loss cap hit today<\/Badge>/);
   assert.doesNotMatch(read("src/components/GroupSession.tsx"), /until tomorrow/);
   assert.doesNotMatch(read("src/components/Rules.tsx"), /until tomorrow/);
 });

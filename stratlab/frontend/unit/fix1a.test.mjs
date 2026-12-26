@@ -169,11 +169,12 @@ test("LIVE1A-011/012/013/014/044/045/046/038: the paper pages", async () => {
   assert.match(fillsLine({ slippage: 0.05, brokerage: 0 }, null, "₹0"), /The notebook's test fills at the next candle's open instead/);
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /<ul className="k-list paper-ask" data-testid="paper-ask">/);
-  assert.match(read("src/pages/PaperPage.tsx"), /infoLabel="How orders fill and what they pay"/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  assert.match(read("src/pages/PaperPage.tsx"), /data-testid="sess-fills">\{fillsLine\(s\.risk, market\?\.costs, money\(s\.risk\.brokerage, cur, 2\)\)\}/);
   const { qtyShort } = await import("../src/lib/format.ts");
   assert.equal(qtyShort(0.41205201), "0.4121");
   assert.equal(qtyShort(953.05257275), "953.0526");
   assert.equal(qtyShort(10), "10");
-  assert.match(read("src/components/GroupSession.tsx"), /note=\{`Started with \$\{money\(a\.capital, cur, 0\)\}\. Fake money`\}/);
-  assert.match(read("src/components/RiskOverview.tsx"), /The chart draws each day's close, so this low is not on it/);
+  assert.match(read("src/components/GroupSession.tsx"), /info=\{`Started with \$\{money\(a\.capital, cur, 0\)\} of fake money\.`\}/);
+  assert.match(read("src/components/paper/PaperPicture.tsx"), /The chart draws each day's close, so this low is not on it/);
 });
