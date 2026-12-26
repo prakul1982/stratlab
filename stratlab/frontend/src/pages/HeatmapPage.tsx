@@ -7,7 +7,7 @@ import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
 import { researchApi, useRegion, type Region } from "../lib/research";
 import { moved, MOVES } from "../lib/movers";
-import { PERIODS, closesNote, colorValue, dayLine, isPeriod, matches, sectorEnds, type ColorBy, type GroupBy, type HeatView, type Over, type Period, type Placed, type SizeBy, type Tile } from "../lib/heatmap";
+import { PERIODS, closesNote, colorValue, dayLine, isPeriod, matches, sectorEnds, sizeValue, type ColorBy, type GroupBy, type HeatView, type Over, type Period, type Placed, type SizeBy, type Tile } from "../lib/heatmap";
 import { fullOf, OWN, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodName, periodNames, placeOf, useOwnMoves } from "../lib/ownPeriod";
 import { TYPED, useViewState } from "../lib/viewState";
 import { Treemap, TreemapLegend } from "../components/chart/Treemap";
@@ -73,7 +73,6 @@ export function HeatmapPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
-  const [leftOut, setLeftOut] = useState(0);
   const [sort, setSort] = useState<{ key: string; desc: boolean }>({ key: "cap", desc: true });
   const seq = useRef(0);
   // a link from before the list was a closed row under the map (?view=table) opens it
@@ -121,6 +120,8 @@ export function HeatmapPage() {
   const holds = useMemo(() => holdsOf(every.map((t) => t.r[pi])), [every, pi]);
   // what the filters leave: the map draws it, the facts count it and the list holds it
   const tiles = useMemo(() => every.filter((t) => (!picked.length || picked.includes(t.sec ?? "Other")) && moved(v.mv, t.r[pi])), [every, picked, v.mv, pi]);
+  // known before the map is drawn, so its line never comes late and moves the map
+  const leftOut = useMemo(() => tiles.filter((t) => sizeValue(t, size) == null).length, [tiles, size]);
   const onMap = Math.max(0, tiles.length - leftOut);
   const noIndex = color === "vs" && index?.[pi] == null;
   const counts = useMemo(() => {
@@ -244,7 +245,7 @@ export function HeatmapPage() {
               {busy && <Working small label="Reading the new settings" />}
               {noIndex && <p className="k-note">The index has no figure for this period yet, so there is nothing to set the changes against. Pick Change, or another period.</p>}
               <Treemap tiles={tiles} size={size} color={color} period={over} group={group} index={index} query={v.q} href={href}
-                figure={(x) => figureText(x, color)} tip={tip} onLeftOut={setLeftOut}
+                figure={(x) => figureText(x, color)} tip={tip}
                 label={`${name}: ${tiles.length} companies as tiles, sized by ${SIZES.find((s) => s.value === size)!.label.toLowerCase()} and coloured by ${colorTitle.toLowerCase()}. The list under the map has every company.`} />
               <TreemapLegend color={color} period={over} title={colorTitle} />
               {cut && <p className="k-note">The {view.shown.toLocaleString("en-IN")} largest of {view.matching.toLocaleString("en-IN")} companies are shown. Pick a market value to narrow the group.</p>}
