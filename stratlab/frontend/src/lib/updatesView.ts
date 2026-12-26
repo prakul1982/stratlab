@@ -1,4 +1,6 @@
 /* The business updates page's picture and filters (Release 241): a small chart a company, each at the month or quarter chosen. Pure (unit/viz241b.test.mjs). */
+import { parseCustom } from "../components/viz/chips";
+
 export interface UpdatePoint { period: string; value: number }
 export interface UpdateCell { value: number; year_change: number | null; year_ago: number | null; url: string; page: number | null; filed: string }
 export interface UpdateRow { symbol: string; name: string; metric: string | null; unit: string | null; span: "month" | "quarter" | null; period: string | null; value: number | null;
@@ -22,8 +24,15 @@ export function changeOf(now: number | null | undefined, then: number | null | u
   return then > 0 ? Number(((now / then - 1) * 100).toFixed(1)) : null;
 }
 
+const newestIn = (r: UpdateRow, from: string, to: string): string | null =>
+  [...(r.points ?? []).map((p) => p.period), ...(r.period ? [r.period] : [])].filter((p) => p >= from.slice(0, 7) && p <= to.slice(0, 7)).sort().pop() ?? null;
+/** How many months the small charts go back: a step, or any whole number typed. */
+export const monthsOf = (span: string): number => { const c = parseCustom(span); return c?.kind === "number" ? c.n : Number(span); };
 /** A company's line at the month chosen: its own latest when none is, the filed figure of that month otherwise (its filing with it), null when it has none. */
-export function rowAt<T extends UpdateRow>(r: T, month: string, cells?: Record<string, UpdateCell>): T | null {
+/** `month`: one month held, or two days typed under "Custom…": the newest figure for a month between them. */
+export function rowAt<T extends UpdateRow>(r: T, picked: string, cells?: Record<string, UpdateCell>): T | null {
+  const two = parseCustom(picked), month = two?.kind === "dates" ? newestIn(r, two.from, two.to) : picked;
+  if (month == null) return null;
   if (!month || month === r.period) return r.value == null ? null : r;
   const p = r.points?.find((x) => x.period === month), c = cells?.[month], v = p?.value ?? c?.value;
   if (v == null) return null;

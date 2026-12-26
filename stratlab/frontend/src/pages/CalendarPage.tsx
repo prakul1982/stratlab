@@ -18,7 +18,7 @@ import { EventsPage } from "./trade/EventsPage";
 import { MoneyCalendarPage } from "./money/MoneyCalendarPage";
 import { indexChoices, SIZE_NAME, type Facets } from "../components/CalendarFilters";
 import { Card, ChipBar, DataTable, ErrorState, PageHeader, Skeleton, usePhone, type Column } from "../components/kit";
-import { FilterBar, Find, Pick, PictureWait, ViewControls } from "../components/viz";
+import { FilterBar, FindBox, Pick, PictureWait, ViewControls } from "../components/viz";
 import { WeeksPicture } from "../components/viz/WeeksPicture";
 import { CAL_ORDER, CAL_VIEW, sizeChoices, windowOf } from "../lib/calendarWeeks";
 import { useViewState } from "../lib/viewState";
@@ -229,7 +229,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
       {!phone && <Card label="Which dates" className="cal-show" testId="cal-show">{chips}</Card>}
       <FilterBar changed={changed - (f.order !== CAL_VIEW.order ? 1 : 0)} onReset={reset} count={loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"}`}>
         {phone && <span data-testid="cal-show">{chips}</span>}
-        <Find label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" />
+        <FindBox label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" />
         <Pick label="Days" value={f.span} fallback="2" onChange={(v) => set({ span: v })} options={[{ value: "2", label: "Two weeks" }, { value: "4", label: "Four weeks" }]} />
         {narrows && <>
           <Pick label="Company size" value={f.size} fallback="" onChange={(v) => set({ size: v })} options={sizeChoices(SIZE_NAME)} />

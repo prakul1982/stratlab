@@ -131,6 +131,6 @@ test("business updates: automakers side by side, alphabetical", async ({ page },
   await expect(page.getByText(/Not read yet: Ashok Leyland/)).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-updates-page-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);
-  await page.getByRole("combobox", { name: "Kind of update" }).selectOption({ label: "Banks' and lenders' quarterly updates" });
+  await page.getByRole("combobox", { name: "Kind" }).selectOption({ label: "Banks' and lenders' quarterly updates" });
   await expect(page.getByText("No update in this list has been read into numbers yet.")).toBeVisible();
 });

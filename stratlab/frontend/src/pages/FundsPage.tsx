@@ -7,7 +7,7 @@ import { homeRegion } from "../lib/homeMarket";
 import { aboutUsdBig, fromCrore, type FundList, type FundRow } from "../lib/funds";
 import { FUND_SIZES, FUND_SORTS, FUNDS_VIEW, YEARS, aheadBy, barScale, fundShort, gapTicks, reach, returnsOf } from "../lib/fundsView";
 import { useViewState } from "../lib/viewState";
-import { ColumnPick, FilterBar, Find, Key, Pick, PictureWait, shownColumns, Spread, ViewControls, VsBar, type SpreadItem } from "../components/viz";
+import { ColumnPick, FilterBar, FindBox, Key, Pick, PictureWait, shownColumns, Spread, ViewControls, VsBar, type SpreadItem } from "../components/viz";
 import { Card, CardHead, DataTable, ErrorState, PageHeader, Signed, Skeleton, usePhone, type Column } from "../components/kit";
 
 /* Mutual funds (feat207mf, Release 241): every open-ended fund in AMFI's fund performance table. The picture leads: each fund as a circle by how far its direct
@@ -119,7 +119,7 @@ export function FundsPage() {
         infoLabel="What the figures are" />
 
       <FilterBar changed={changed} onReset={() => { setTyped(""); reset(); }} count={data ? `${data.total.toLocaleString("en-IN")} fund${data.total === 1 ? "" : "s"}` : "Counting…"}>
-        <Find label="Fund or fund house" placeholder="Like Parag Parikh, small cap" value={typed} onChange={setTyped} />
+        <FindBox label="Fund or fund house" value={typed} onChange={setTyped} />
         <Pick label="Category" value={q ? "all" : f.sub} fallback={FUNDS_VIEW.sub} onChange={(v) => { setTyped(""); set({ sub: v, q: "", house: "", risk: "" }); }} options={options} />
         <Pick label="Fund house" value={f.house} fallback="" onChange={(v) => set({ house: v })} options={named(data?.houses, f.house)} />
         <Pick label="Riskometer" value={f.risk} fallback="" onChange={(v) => set({ risk: v })} options={named(data?.risks, f.risk)} />

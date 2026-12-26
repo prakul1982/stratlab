@@ -153,6 +153,12 @@ test("the updates picture: a slot a month, gaps left empty, any month's figure w
   assert.deepEqual([oct.value, oct.change_prev, oct.change_year, oct.url], [100, 25, 99.9, "o"]);      // the server's own year change where it has one
   assert.equal(upd.rowAt(r, "2026-10").change_year, 100);
   assert.equal(upd.rowAt(r, "2026-08"), null);
+  // "Custom…": two days give each company's newest month between them, and any whole number of months for the charts
+  assert.equal(upd.rowAt(r, "c:2025-10-05..2026-09-20").period, "2026-09");
+  assert.equal(upd.rowAt(r, "c:2025-10-05..2026-09-20").value, 80);
+  assert.equal(upd.rowAt(r, "c:2026-01-01..2026-08-31"), null);
+  assert.equal(upd.rowAt(r, "c:2026-01-01..2026-12-31"), r);
+  assert.deepEqual([upd.monthsOf("12"), upd.monthsOf("c:9")], [12, 9]);
   const q = { ...r, span: "quarter", period: "2026-09", points: [{ period: "2026-06", value: 1 }, { period: "2026-09", value: 2 }], value: 2 };
   assert.deepEqual(upd.slots(q, 12).map((x) => x.period), ["2025-12", "2026-03", "2026-06", "2026-09"]);
   assert.equal(upd.changeOf(5.5, 5, "%"), 0.5);

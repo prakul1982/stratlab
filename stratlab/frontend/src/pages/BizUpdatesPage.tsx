@@ -6,9 +6,9 @@ import { eyebrowOf } from "../lib/eyebrow";
 import { safeHref } from "../lib/format";
 import { bizChange, filedOn, periodName, type Exchange } from "../components/BizUpdates";
 import { bizValueOne, foldEmptyMonths, monthsBefore } from "../lib/biz";
-import { useViewState } from "../lib/viewState";
-import { grewOf, KIND_OF, orderRows, periodsOf, rowAt, SPANS, UPDATE_ORDERS, UPDATES_VIEW } from "../lib/updatesView";
-import { Behind, CalmHead, FilterBar, Find, Key, filterChips, Pick, PictureWait, UpdatesPicture, ViewControls } from "../components/viz";
+import { TYPED, useViewState } from "../lib/viewState";
+import { grewOf, KIND_OF, monthsOf, orderRows, periodsOf, rowAt, SPANS, UPDATE_ORDERS, UPDATES_VIEW } from "../lib/updatesView";
+import { Behind, CalmHead, FilterBar, FindBox, Key, filterChips, parseCustom, Pick, PictureWait, UpdatesPicture, ViewControls } from "../components/viz";
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Spark, usePhone, type Column } from "../components/kit";
 import { LockedPreview } from "../components/LockedPreview";
 import { useApp } from "../lib/app";
@@ -65,18 +65,20 @@ function figureColumns(months: number, extra?: Column<SectorRow>, picked = false
   return cols;
 }
 
+/** The last day of a month ("2026-11"). */
+const lastOf = (p: string) => { const [y, m] = p.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
 const GREW = [{ value: "", label: "Any" }, { value: "up", label: "Grew" }, { value: "down", label: "Fell" }];
 const ABOUT = "Monthly and quarterly figures companies file with the exchanges (NSE and BSE): automakers' sales, banks' and lenders' deposits and advances, port and airport traffic, power capacity, metals and mining output, and retailers' quarterly updates. Read into numbers, each linked to its filing. Facts, not advice.";
 
 export function BizUpdatesPage() {
-  const { view: f, set, reset } = useViewState("updates", UPDATES_VIEW, { span: SPANS.map((o) => o.value), year: ["", "up", "down"], whose: ["", "mine"], order: UPDATE_ORDERS.map((o) => o.value) }, ["q"]);
+  const { view: f, set, reset } = useViewState("updates", UPDATES_VIEW, { span: [...SPANS.map((o) => o.value), TYPED], year: ["", "up", "down"], whose: ["", "mine"], order: UPDATE_ORDERS.map((o) => o.value) }, ["q"]);
   const phone = usePhone();
   const [d, setD] = useState<Sector | null>(null);
   const [mine, setMine] = useState<Mine | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [tries, setTries] = useState(0);
-  const months = Number(f.span), sector = f.sector, own = f.whose === "mine";
+  const months = monthsOf(f.span), sector = f.sector, own = f.whose === "mine";
   // the plan says it's locked: nothing is asked of the server that it would refuse (DP1-019: 402s in the console)
   const { me } = useApp();
   const off = me?.plan_info.features?.biz_updates === false;
@@ -101,7 +103,7 @@ export function BizUpdatesPage() {
   // every company of the list (or of yours) that has a figure, at the month chosen, narrowed by the filters: the picture and the table alike
   const all: SectorRow[] = useMemo(() => ((own ? mine?.rows : d?.rows) ?? []).filter((r) => r.value != null), [own, mine, d]);
   const periods = useMemo(() => periodsOf(all), [all]);
-  const month = periods.includes(f.month) ? f.month : "";
+  const month = periods.includes(f.month) || parseCustom(f.month)?.kind === "dates" ? f.month : "";
   const dated = useMemo(() => all.flatMap((r) => rowAt(r, month, d?.compare.companies.find((c) => c.symbol === r.symbol)?.points) ?? []), [all, month, d]);
   const shown = useMemo(() => {
     const t = f.q.trim().toLowerCase();
@@ -109,8 +111,8 @@ export function BizUpdatesPage() {
   }, [dated, f.q, f.year, f.order]);
   const waiting = (d?.rows ?? []).filter((r) => r.value == null && r.status !== "none_filed");
   const none = (d?.rows ?? []).filter((r) => r.value == null && r.status === "none_filed");
-  const choices = (d?.sectors ?? []).map((s) => ({ value: s.id, label: s.label }));
-  if (!choices.some((c) => c.value === sector)) choices.push({ value: sector, label: d?.label ?? "Reading…" });
+  const choices = (d?.sectors ?? []).map((s) => ({ value: s.id, label: s.label.split(":")[0] }));      // "Retail", with what they file in the line over the picture
+  if (!choices.some((c) => c.value === sector)) choices.push({ value: sector, label: d?.label.split(":")[0] ?? "Reading…" });
 
   const page = (title: string, rest: ReactNode, actions?: ReactNode) => (
     <div className="k-page biz-page">
@@ -135,7 +137,7 @@ export function BizUpdatesPage() {
   const span = all[0]?.span ?? "month", quarterly = span === "quarter", unit = quarterly ? "quarter" : "month";
   const kind = own ? "of your stocks" : KIND_OF[sector] ?? "companies", { grew, of } = grewOf(shown);
   const onDates = new Set(shown.map((r) => r.period)), one = onDates.size === 1 ? shown[0].period : null;
-  const monthly = [{ value: "", label: "Each one's latest" }, ...periods.map((p) => ({ value: p, label: periodName(p, span) }))];
+  const monthly = [{ value: "", label: "Latest" }, ...periods.map((p) => ({ value: p, label: periodName(p, span) }))];
   const headline = !d ? "Business updates" : of ? `${grew} of ${of} ${kind} grew on the year` : `${shown.length} ${kind} with a figure on file`;
   const total = !own && !changed0(f) && d?.total && (!month || month === d.total.period) ? d.total : null;
   const mixed = new Set((mine?.rows ?? []).map((r) => r.kind)).size > 1;
@@ -146,13 +148,13 @@ export function BizUpdatesPage() {
   return page(headline, (
     <>
       <FilterBar onReset={reset} chips={filterChips([{ label: "Find a company", value: f.q, onRemove: () => set({ q: "" }) },
-        !own && { label: "Kind of update", value: sector, fallback: "autos", options: choices, onRemove: () => set({ sector: "autos", month: "" }) },
+        !own && { label: "Kind", value: sector, fallback: "autos", options: choices, onRemove: () => set({ sector: "autos", month: "" }) },
         { label: quarterly ? "Quarter" : "Month", value: month, options: monthly, onRemove: () => set({ month: "" }) },
-        { label: "Charts go back", value: f.span, fallback: "24", options: SPANS, onRemove: () => set({ span: "24" }) }, { label: "On the year", value: f.year, options: GREW, onRemove: () => set({ year: "" }) }])}>
-        <Find label="Find a company" value={f.q} onChange={(q) => set({ q })} />
-        {!own && <Pick label="Kind of update" value={sector} fallback="autos" onChange={(v) => set({ sector: v, month: "", q: "" })} options={choices} testId="biz-kind" />}
-        <Pick label={quarterly ? "Quarter" : "Month"} value={month} fallback="" onChange={(v) => set({ month: v })} testId="biz-month" options={monthly} />
-        <Pick label="Charts go back" value={f.span} fallback="24" onChange={(v) => set({ span: v })} options={SPANS} />
+        { label: "Charts", value: f.span, fallback: "24", options: SPANS, unit: "months", onRemove: () => set({ span: "24" }) }, { label: "On the year", value: f.year, options: GREW, onRemove: () => set({ year: "" }) }])}>
+        <FindBox label="Find a company" value={f.q} onChange={(q) => set({ q })} />
+        {!own && <Pick label="Kind" value={sector} fallback="autos" onChange={(v) => set({ sector: v, month: "", q: "" })} options={choices} testId="biz-kind" />}
+        <Pick label={quarterly ? "Quarter" : "Month"} value={month} fallback="" onChange={(v) => set({ month: v })} testId="biz-month" options={monthly} custom={periods.length ? { kind: "dates", min: `${periods[periods.length - 1]}-01`, max: lastOf(periods[0]) } : undefined} />
+        <Pick label="Charts" value={f.span} fallback="24" onChange={(v) => set({ span: v })} options={SPANS} custom={{ kind: "number", unit: "months", min: 2, max: d?.months ?? 24, step: 1 }} />
         <Pick label="On the year" value={f.year} fallback="" onChange={(v) => set({ year: v })} options={GREW} />
       </FilterBar>
       {!d || (own && !mine) ? <Card className="viz-card"><PictureWait high={phone ? 900 : 640} label="Reading the business updates" /></Card> : (
@@ -160,7 +162,7 @@ export function BizUpdatesPage() {
           <Card className="viz-card" label={listName} testId="biz-picture">
             <div className="viz-part">
               <div className="viz-headline">
-                <p className="k-note">{!shown.length ? listName : `${listName}: ${one ? periodName(one, span) : `each one's latest ${unit}`} against the same ${unit} a year earlier.`}</p>
+                <p className="k-note">{!shown.length ? listName : `${listName}: ${one ? periodName(one, span) : `each one's latest ${unit}${month ? " in those days" : ""}`} against the same ${unit} a year earlier.`}</p>
                 <ViewControls><Pick label="Order" value={f.order} fallback="year" onChange={(v) => set({ order: v })} options={UPDATE_ORDERS} /></ViewControls>
               </div>
               {shown.length > 0 && <Key items={[{ tone: "up", shape: "bar", text: `The ${unit} shown, up on the year` }, { tone: "down", shape: "bar", text: "Down on the year" }, { tone: "muted", shape: "bar", text: `The same ${unit} a year earlier` }]}>A gap: no figure on file</Key>}
@@ -172,7 +174,7 @@ export function BizUpdatesPage() {
               ) : <div className="viz-part"><EmptyState title={all.length ? "No company matches these filters" : "Nothing read into numbers yet"}>{all.length ? "Remove a filter above to see the others." : "No update in this list has been read into numbers yet. They are read each evening after they're filed."}</EmptyState></div>}
           </Card>
           <Behind page="updates" rows={[
-            shown.length > 0 && { id: "latest", name: month ? `Every figure for ${periodName(month, span)}` : "Every company's latest figure", count: shown.length, what: `the change on the previous ${unit} and on the year, its filing`,
+            shown.length > 0 && { id: "latest", name: month ? one ? `Every figure for ${periodName(one, span)}` : "Every figure in those months" : "Every company's latest figure", count: shown.length, what: `the change on the previous ${unit} and on the year, its filing`,
               csv: { name: `business updates ${listName}`, label: listName, columns: sectorCols, rows: shown }, body: () => (
                 <>
                   {/* stack: on a phone each company is a card with every figure labelled, not a table cut to its first column (DF-014) */}

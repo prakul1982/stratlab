@@ -10,7 +10,7 @@ import { useLiveRefresh } from "../lib/liveRefresh";
 import { ipoApi, type AlertPrefs, type EventKind, type IpoList, type IpoRow, type Market, type Stage } from "../lib/ipo";
 import { TAB_LINE, badgeOf, bandText, clockText, expectedText, minText, partsText, problemNote, segmentWord, sharesText, sizeText, sizeWasText, spanText, tabsFor, timesText, unpricedRows } from "../lib/ipoText";
 import { Badge, Card, CardHead, CheckField, ChipSet, DataTable, Disclosure, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
-import { FilterBar, Find, Pick } from "../components/viz";
+import { FilterBar, FindBox, Pick } from "../components/viz";
 import { IpoPicture } from "../components/viz/IpoPicture";
 import { IPO_VIEW, SIZE_BANDS, keepIpo } from "../lib/ipoView";
 import { useViewState } from "../lib/viewState";
@@ -266,7 +266,7 @@ export function IposPage() {
         <>
           {d.problems.length > 0 && <p className="k-callout k-small" role="status" data-testid="ipo-problems">{problemNote(d.problems, d.problems_at ? asOf(d.problems_at, { tz: marketTz(market), year: false }) : null, d.next_read ? asOf(d.next_read, { tz: marketTz(market), year: false }) : null)}</p>}
           <FilterBar label="IPO filters" changed={changed} onReset={reset} count={`${inTabs(kept)} of ${inTabs(d.tabs)} IPOs`}>
-            <Find label="Find a company" value={view.q} onChange={(q) => set({ q })} testId="ipo-find" />
+            <FindBox label="Find a company" value={view.q} onChange={(q) => set({ q })} testId="ipo-find" />
             {market === "IN" && <Pick label="Board" value={view.board} fallback="all" onChange={(board) => set({ board })} options={[{ value: "all", label: "Both" }, { value: "mainboard", label: "Main board" }, { value: "sme", label: "SME" }]} />}
             <Pick label="Issue size" value={view.size} fallback="all" onChange={(size) => set({ size })} options={[{ value: "all", label: "Any" }, ...SIZE_BANDS[market].map(({ value, label }) => ({ value, label }))]} />
             {exchanges.length > 1 && <Pick label="Exchange" value={view.ex} fallback="all" onChange={(ex) => set({ ex })} options={[{ value: "all", label: "Any" }, ...exchanges.map((e) => ({ value: e, label: e }))]} />}

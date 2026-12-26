@@ -112,13 +112,12 @@ test("business updates: my stocks first, more sectors, month by month with the c
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-updates-mine-${info.project.name}.png`, fullPage: true });
 
   // the sectors offered: only lists whose companies file such updates (DF-013: no cement, telecom or airline list)
-  const kinds = page.getByRole("combobox", { name: "Kind of update" });
-  for (const name of ["Ports and airports: traffic", "Power: capacity and generation",
-    "Metals and mining: production and sales", "Retail: quarterly business updates", "Banks' and lenders' quarterly updates"]) {
+  const kinds = page.getByRole("combobox", { name: "Kind", exact: true });
+  for (const name of ["Ports and airports", "Power", "Metals and mining", "Retail", "Banks' and lenders' quarterly updates"]) {
     await expect(kinds.getByRole("option", { name })).toHaveCount(1);
   }
-  for (const name of ["Cement: volumes", "Telecom: quarterly operating numbers"]) await expect(kinds.getByRole("option", { name })).toHaveCount(0);
-  await kinds.selectOption({ label: "Metals and mining: production and sales" });
+  for (const name of ["Cement", "Telecom"]) await expect(kinds.getByRole("option", { name })).toHaveCount(0);
+  await kinds.selectOption({ label: "Metals and mining" });
   await page.getByRole("button", { name: /^Every company's latest figure/ }).click();
   await page.getByRole("button", { name: /^Month by month/ }).click();
   await expect(page.getByRole("table", { name: "Metals and mining: production and sales", exact: true }).locator("tbody tr")).toHaveCount(2);
@@ -141,7 +140,7 @@ test("business updates: my stocks first, more sectors, month by month with the c
   await sane(page, errors);
 
   // a sector with nothing read says so
-  await kinds.selectOption({ label: "Power: capacity and generation" });
+  await kinds.selectOption({ label: "Power" });
   await expect(page.getByText("No update in this list has been read into numbers yet.")).toBeVisible();
   await expect(page.getByText("No month to compare yet")).toBeVisible();
   await sane(page, errors);

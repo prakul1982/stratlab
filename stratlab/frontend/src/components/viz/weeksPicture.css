@@ -1,5 +1,5 @@
 /* The Calendar's picture (WeeksPicture.tsx): a cell a day. */
-.cal-weeks > .viz-key { padding: 0 24px 16px; }
+.cal-weeks > .viz-legend { padding: 0 24px 16px; }
 .cal-grid, .cal-lead { display: grid; margin: 0; padding: 0; list-style: none; overflow: hidden; }
 .cal-grid { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); }
 .cal-lead { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -31,6 +31,6 @@
   .cal-day ul > li { padding: 3px 0 7px 12px; }
   .cal-day a { min-height: 28px; padding: 2px 0 0; font-size: 14.5px; } .cal-day a .n { white-space: normal; }
   .cal-day small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
-  .cal-weeks > .viz-key { padding: 0 16px 14px; }
+  .cal-weeks > .viz-legend { padding: 0 16px 14px; }
 }
 @media (pointer: coarse) { .cal-day a { min-height: 32px; } }

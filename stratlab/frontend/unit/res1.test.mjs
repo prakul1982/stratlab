@@ -84,9 +84,9 @@ test("RES-1: facts and arrows, never a view: no advice words on the page", () =>
 test("RES-1 follow-up: business updates have a chart per company on one range, a category total and the companies that file none", () => {
   const b = read("src/pages/BizUpdatesPage.tsx");
   assert.match(b, /import \{[^}]*Spark[^}]*\} from "\.\.\/components\/kit"/);
-  // (updated on purpose, Release 241: the owner asked for drop-downs, so the range is the page's "Charts go back", for the picture and every table)
+  // (updated on purpose, Release 241: the owner asked for drop-downs, so the range is the page's "Charts", for the picture and every table)
   assert.match(read("src/lib/updatesView.ts"), /\{ value: "6", label: "6 months" \}, \{ value: "12", label: "1 year" \}, \{ value: "24", label: "2 years" \}/);
-  assert.match(b, /<Pick label="Charts go back" value=\{f\.span\}/);
+  assert.match(b, /<Pick label="Charts" value=\{f\.span\}/);
   assert.match(b, /\.\.\.figureColumns\(months, own \? from : undefined, !!month\)/);                                  // the sector table
   // and My stocks, on the same range (updated on purpose, LIVE9B-007: the From column only when holdings and watchlist are mixed)
   assert.match(b, /const from: Column<SectorRow> \| undefined = mixed \? \{ key: "k", header: "From"/);

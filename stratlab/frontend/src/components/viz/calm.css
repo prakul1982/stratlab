@@ -7,7 +7,7 @@
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */
-.viz-bar .viz-find { flex: 1 1 170px; max-width: 260px; }
+.viz-bar .viz-find { flex: 1 1 150px; max-width: 260px; min-width: 0; } .viz-bar .viz-find input { flex: 1; width: 100%; }
 .viz-headline > p { flex: 1 1 0; min-width: min(100%, 320px); margin: 0; }
 .calm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
 .calm-actions > .btn, .calm-actions .viz-pick { min-height: 38px; }

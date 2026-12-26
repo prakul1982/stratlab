@@ -255,8 +255,19 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   const first = pic.locator(`[data-company="${filed[0].symbol}"]`);
   const bars = async () => first.locator(".upd-bars i").count();
   expect(await bars()).toBeLessThanOrEqual(24);
-  await pick(page, "Charts go back").selectOption("6");
+  await pick(page, "Charts").selectOption("6");
   await expect(first.locator(".upd-bars > span")).toHaveCount(6);
+  // any number of months under "Custom…", and a value the data doesn't hold is explained, not changed
+  await pick(page, "Charts").selectOption("custom");
+  const months = page.getByRole("form", { name: "Charts, custom" });
+  await months.getByRole("textbox").fill("60");
+  await months.getByRole("button", { name: "Apply" }).click();
+  await expect(months.getByRole("alert")).toContainText("The largest here is 24 months: 60 months is above it.");
+  await months.getByRole("textbox").fill("9");
+  await months.getByRole("button", { name: "Apply" }).click();
+  await expect(first.locator(".upd-bars > span")).toHaveCount(9);
+  await expect(page).toHaveURL(/span=c%3A9|span=c:9/);
+  await expect(page.getByTestId("filter-chips")).toContainText("9 months");
   // no table until it is asked for; the choice stays in the address
   await expect(page.locator("main table")).toHaveCount(0);
   await behind.getByRole("button", { name: /^Every company's latest figure/ }).click();
