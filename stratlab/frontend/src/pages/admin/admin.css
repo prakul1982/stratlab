@@ -120,3 +120,5 @@
 .adm-main .k-toolbar:has(> .k-field) { align-items: flex-end; }
 /* between a tablet and a wide screen a row's two buttons go on two lines, so the last column of a table never runs past its box */
 @media (min-width: 901px) and (max-width: 1400px) { .adm-main .k-table.k-table td.k-act .k-row { flex-wrap: wrap; } }
+/* and its columns of words give way first: beside the menu, five of them at their usual width left no room for the buttons (Theme decks) */
+@media (min-width: 901px) and (max-width: 1400px) { .adm-main .k-tbl-wrap.k-fit .k-table td.k-wrap, .adm-main .k-tbl-wrap.k-fit .k-table th.k-wrap { min-width: 5.5rem; } }
