@@ -17,4 +17,5 @@
 .pop-box { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; gap: var(--s3); width: max-content; min-width: 260px; max-width: min(420px, calc(100vw - 32px)); padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; }
 .pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); }
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
-@media (max-width: 640px) { .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions .viz-pick { min-height: 44px; } }
+@media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
+  .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions .viz-pick { min-height: 44px; } }

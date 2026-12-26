@@ -15,7 +15,7 @@ export interface BehindRow {
 
 /** The calm rule (the owner, 26 Dec): a page's tables start closed, in one card under its picture, a line each; a press opens one in place. Which are open is in the
  * address (?open=) and kept on this device under `page`; a link to a row (#its-id) opens it. */
-export function Behind({ page, rows, title = "The figures behind it" }: { page: string; rows: (BehindRow | null | false | undefined)[]; title?: string }) {
+export function Behind({ page, rows, title = "The figures behind it", all }: { page: string; rows: (BehindRow | null | false | undefined)[]; title?: string; /** a long list also offers every row at once */ all?: boolean }) {
   const [params, setParams] = useSearchParams();
   const [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
   const { hash } = useLocation(), list = rows.filter(Boolean) as BehindRow[], known = list.map((r) => r.id).join(",");
@@ -31,7 +31,8 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
   if (!list.length) return null;
   return (
     <section className="k-card behind" aria-label={title} data-testid="behind">
-      <h2>{title}</h2>
+      <div className="behind-head"><h2>{title}</h2>
+        {all && <button type="button" className="link" onClick={() => write(list.every((r) => open.has(r.id)) ? "" : list.map((r) => r.id).join(","))}>{list.every((r) => open.has(r.id)) ? "Close all" : "Open all"}</button>}</div>
       <ul>
         {list.map((r) => {
           const on = open.has(r.id);

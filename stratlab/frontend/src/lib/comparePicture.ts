@@ -79,6 +79,11 @@ export function howTheyDiffer(cs: Company[], names: string[]): string {
 }
 
 export interface PriceDay { t: string; c: number }
+/** Each one's closes on the days given alone (a stretch of time cut from all the days held). */
+export function onDays(series: (PriceDay[] | null)[], days: string[]): (PriceDay[] | null)[] {
+  const keep = new Set(days);
+  return series.map((s) => s && s.filter((p) => keep.has(p.t.slice(0, 10))));
+}
 /** Their closes as a change since the first day they all traded, on the days they all have. */
 export function fromOneStart(series: (PriceDay[] | null)[]): { days: string[]; values: (number | null)[][] } {
   const have = series.filter((s): s is PriceDay[] => !!s && s.length > 1);

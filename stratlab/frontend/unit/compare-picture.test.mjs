@@ -5,7 +5,7 @@ import { register } from "node:module";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { barsOf, compareRows, fromOneStart, gapOf, howTheyDiffer, measureName, pickRows } = await import("../src/lib/comparePicture.ts");
+const { barsOf, compareRows, fromOneStart, gapOf, howTheyDiffer, measureName, onDays, pickRows } = await import("../src/lib/comparePicture.ts");
 
 const co = (symbol, cap, o) => ({ symbol, currency: "INR", market_cap: cap, metrics: [
   { title: "Valuation", items: [{ label: "P/E", value: o.pe, unit: "x" }, { label: "Div yield", value: o.dy, unit: "%" }, { label: "Face value", value: 1, unit: "money" }] },
@@ -50,4 +50,13 @@ test("the prices start together, on the days all of them traded", () => {
   assert.ok(Math.abs(got.values[0][1] - (120 / 110 - 1) * 100) < 1e-9 && Math.abs(got.values[1][1] + 10) < 1e-9);
   assert.deepEqual(fromOneStart([null, null]).days, []);
   assert.equal(fromOneStart([a, null]).values[1].every((v) => v === null), true);
+});
+
+test("a stretch of time cuts each one's closes to its days, and the prices start again on its first (Custom…)", () => {
+  const a = [["2026-01-01", 100], ["2026-01-02", 110], ["2026-01-05", 121]].map(([t, c]) => ({ t, c }));
+  const cut = onDays([a, null], ["2026-01-02", "2026-01-05"]);
+  assert.deepEqual([cut[0].length, cut[1]], [2, null]);
+  const got = fromOneStart(cut);
+  assert.equal(got.values[0][0], 0);
+  assert.ok(Math.abs(got.values[0][1] - 10) < 1e-9);
 });

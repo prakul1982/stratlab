@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { fmtDate, pct, price } from "../lib/format";
-import { barsOf, compareRows, fromOneStart, howTheyDiffer, pickRows, type CompareRow, type PriceDay } from "../lib/comparePicture";
+import { barsOf, compareRows, fromOneStart, howTheyDiffer, onDays, pickRows, type CompareRow, type PriceDay } from "../lib/comparePicture";
 import { researchApi, type Company, type Region } from "../lib/research";
-import { CsvButton, Delta, Skeleton } from "./kit";
-import { Lines, Pick, ViewControls } from "./viz";
-import "./viz/scatter.css";
+import { TYPED } from "../lib/viewState";
+import { DataTable, Delta, Skeleton, type Column } from "./kit";
+import { BehindPart, cutSpan, isSpan, Lines, parseCustom, spanName, type BehindRow } from "./viz";
 import "./comparepic.css";
 
 export const CMP_VIEW = { show: "main", order: "page", over: "1y" };
-export const CMP_ALLOWED = { order: ["page", "gap"], over: ["6m", "1y", "5y"] } as const;
+export const CMP_ALLOWED = { order: ["page", "gap"], over: ["1m", "3m", "6m", "ytd", "1y", "3y", "5y", "all", TYPED] } as const;
 export type CmpView = typeof CMP_VIEW;
 const TONES = ["s1", "s2", "s3", "s4"];
 const long = (len: number): CSSProperties => ({ width: `${Math.max(len > 0 ? 1.5 : 0, len * 100).toFixed(1)}%` });
 const short = (n: string) => n.replace(/\s+(Ltd\.?|Limited|Inc\.?|Corporation|Corp\.?|Company|Plc)$/i, "");
 
 /** Every picked company's own figures (the company page's) and its closes, each asked for once and kept while the page is open. */
-function useCompanies(region: Region, syms: string[], over: string) {
+function useCompanies(region: Region, syms: string[]) {
   const [cs, setCs] = useState<Record<string, Company | "none">>({});
   const [ps, setPs] = useState<Record<string, PriceDay[] | "none">>({});
   // a busy filings source answers with the last kept few figures (figures_kept): drawn at once, and asked again a little later for the whole set
@@ -28,8 +28,9 @@ function useCompanies(region: Region, syms: string[], over: string) {
     for (const s of syms) if (!cs[`${region}:${s}`]) read(s, 2);
     return () => { live = false; timers.forEach((t) => window.clearTimeout(t)); };
   }, [region, syms.join(",")]);
-  useEffect(() => { if (syms.length > 1) for (const s of syms) if (!ps[`${region}:${s}:${over}`]) researchApi.chart(region, s, over).then((r) => setPs((x) => ({ ...x, [`${region}:${s}:${over}`]: r.candles })), () => setPs((x) => ({ ...x, [`${region}:${s}:${over}`]: "none" }))); }, [region, syms.join(","), over]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { companies: syms.map((s) => cs[`${region}:${s}`] ?? null), prices: syms.map((s) => ps[`${region}:${s}:${over}`] ?? null) };
+  // the days held (five years of closes), read once a company: every length of time and any two days are cut from them
+  useEffect(() => { if (syms.length > 1) for (const s of syms) if (!ps[`${region}:${s}`]) researchApi.chart(region, s, "5y").then((r) => setPs((x) => ({ ...x, [`${region}:${s}`]: r.candles })), () => setPs((x) => ({ ...x, [`${region}:${s}`]: "none" }))); }, [region, syms.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { companies: syms.map((s) => cs[`${region}:${s}`] ?? null), prices: syms.map((s) => ps[`${region}:${s}`] ?? null) };
 }
 
 /** Two facing (the first company's bars run left, the second's right), three or four side by side. The highest figure's bar is the solid one. */
@@ -61,45 +62,47 @@ export function CompareGhost({ one }: { one: boolean }) {
   );
 }
 
-/** The Compare page's first picture: how the picked companies' figures face each other, and their share prices from the same start. */
-export function ComparePicture({ region, syms, view, set, head }: { region: Region; syms: string[]; view: CmpView; set: (p: Partial<CmpView>) => void; /** each company's box, over its bars */ head: (c: (Company | null)[]) => ReactNode }) {
-  const { companies, prices } = useCompanies(region, syms, view.over);
-  const ready = companies.every((c) => c != null), have = companies.filter((c): c is Company => !!c && c !== "none"), all = have.length === syms.length && syms.length > 1;
+/** What the page's picture, its choices and its closed tables all draw from. */
+export function useComparison(region: Region, syms: string[], view: CmpView) {
+  const { companies, prices } = useCompanies(region, syms);
+  const have = companies.filter((c): c is Company => !!c && c !== "none"), all = have.length === syms.length && syms.length > 1;
   const names = companies.map((c, i) => (c && c !== "none" ? short(c.name) : syms[i]));
   const rows = useMemo(() => (all ? compareRows(have) : []), [companies.map((c) => (c === "none" ? "x" : `${c?.symbol ?? ""}${c?.figures_kept ? "*" : ""}`)).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = [...new Set(rows.map((r) => r.group))].filter((g) => g !== "Size");
   const which = view.show === "main" || view.show === "all" || groups.includes(view.show) ? view.show : "main";
-  const shown = pickRows(rows, which, view.order);
-  const priced = prices.every((p) => p != null);
-  const line = useMemo(() => fromOneStart(prices.map((p) => (p && p !== "none" ? p : null))), [prices.map((p) => (p === "none" ? "x" : p?.length ?? 0)).join(","), view.over, syms.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const given = prices.map((p) => (p === "none" ? "x" : p?.length ?? 0)).join(","), key = syms.join(",");
+  const held = useMemo(() => fromOneStart(prices.map((p) => (p && p !== "none" ? p : null))).days, [given, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the days all of them hold may start later than a length asked for: every day held then
+  const over = isSpan(view.over, held) ? view.over : "all";
+  const line = useMemo(() => fromOneStart(onDays(prices.map((p) => (p && p !== "none" ? p : null)), cutSpan(held.map((day) => ({ day })), over).map((d) => d.day))), [held, over]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { companies, prices, have, all, names, rows, groups, which, held, over, line, ready: companies.every((c) => c != null), priced: prices.every((p) => p != null) };
+}
+export type Comparison = ReturnType<typeof useComparison>;
+
+/** The Compare page's first picture: how the picked companies' figures face each other, and their share prices from the same start. */
+export function ComparePicture({ syms, view, c, head }: { syms: string[]; view: CmpView; c: Comparison; /** each company's box, over its bars */ head: ReactNode }) {
+  const { companies, have, all, names, rows, which, line, over, ready, priced } = c;
   const lines = names.map((n, i) => { const v = line.values[i] ?? [], end = v[v.length - 1]; return { id: syms[i], name: n, text: end == null ? "" : `${n} ${pct(end, 0)}`, values: v, tone: TONES[i] }; }).filter((l) => l.values.some((v) => v != null));
-  const gone = syms.filter((_, i) => companies[i] === "none");
+  const gone = syms.filter((_, i) => companies[i] === "none"), span = parseCustom(over) ? spanName(over) : over === "all" ? "Every day held" : over === "ytd" ? "This year" : `The past ${spanName(over).replace(/^1 /, "")}`;
   return (
     <>
-      {head(companies.map((c) => (c === "none" ? null : c)))}
+      {head}
       {syms.length < 2 ? <CompareGhost one={syms.length === 1} /> : (
         <>
           <section className="cmp-pic">
             {all && <p className="cmp-differ" data-testid="compare-differ">{howTheyDiffer(have, names)}</p>}
             {!ready ? <div className="cmp-wait"><Skeleton label="Reading their figures" lines={8} /></div>
-              : !all ? <p className="k-note">{gone.join(" and ")} couldn't be read just now, so the bars can't be drawn. The full comparison below doesn't depend on them.</p>
+              : !all ? <p className="k-note">{gone.join(" and ")} couldn't be read just now, so the bars can't be drawn. The pages below don't depend on them.</p>
               : (
                 <>
-                  <div className="viz-headline"><h3>{which === "main" ? "Their main figures" : which === "all" ? "Every figure either of them has" : which}</h3>
-                    <ViewControls>
-                      <Pick label="Figures" value={which} onChange={(v) => set({ show: v })} options={[{ value: "main", label: "The main ones" }, { value: "all", label: `Every one (${rows.length})` }, ...groups.map((g) => ({ value: g, label: g, group: "One section" }))]} />
-                      <Pick label="Order" value={view.order} onChange={(v) => set({ order: v })} options={[{ value: "page", label: "As on a company's page" }, { value: "gap", label: "Widest gap first" }]} />
-                    </ViewControls></div>
-                  {have.some((c) => c.figures_kept) && <p className="k-note" role="status">Only the last kept figures of {have.filter((c) => c.figures_kept).map((c) => short(c.name)).join(" and ")} could be read just now, so some rows have none.</p>}
-                  <Bars rows={shown} names={names} />
-                  <div className="viz-hero-foot cmp-foot"><span className="k-note">The solid bar is the highest figure of its row, not a judgement: a higher P/E or debt is only higher. Point at a figure for the period it covers.</span>
-                    <CsvButton name={`compare ${syms.join(" ")} figures`} label="the figures drawn" text="Figures as CSV" rows={rows} columns={[{ key: "g", header: "Section", cell: (r) => r.group }, { key: "m", header: "Figure", cell: (r) => r.name },
-                      ...names.map((n, i) => ({ key: syms[i], header: n, cell: (r: CompareRow) => r.cells[i]?.text ?? "" }))]} /></div>
+                  <div className="viz-headline"><h3>{which === "main" ? "Their main figures" : which === "all" ? "Every figure either of them has" : which}</h3></div>
+                  {have.some((x) => x.figures_kept) && <p className="k-note" role="status">Only the last kept figures of {have.filter((x) => x.figures_kept).map((x) => short(x.name)).join(" and ")} could be read just now, so some rows have none.</p>}
+                  <Bars rows={pickRows(rows, which, view.order)} names={names} />
+                  <p className="k-note">The solid bar is the highest figure of its row, not a judgement: a higher P/E or debt is only higher. Point at a figure for the period it covers.</p>
                 </>)}
           </section>
           <section className="cmp-pic cmp-lines">
-            <div className="viz-headline"><h3>{view.over === "1y" ? "The past year" : view.over === "6m" ? "The past six months" : "The past five years"}, {syms.length === 2 ? "both" : "all"} from the same start</h3>
-              <ViewControls label="How far back"><Pick label="Share price over" value={view.over} onChange={(v) => set({ over: v })} options={[{ value: "6m", label: "6 months" }, { value: "1y", label: "1 year" }, { value: "5y", label: "5 years" }]} /></ViewControls></div>
+            <div className="viz-headline"><h3>{span}, {syms.length === 2 ? "both" : "all"} from the same start</h3></div>
             {!priced ? <div className="viz-lines"><Skeleton label="Reading their prices" /></div>
               : line.days.length < 2 ? <p className="k-note">There aren't enough days that all of them traded to draw.</p>
               : <Lines days={line.days} lines={lines} base={{ value: 0 }} fmt={(v) => pct(v)} mark={(v) => pct(v, 0)} label="Share price change since the first day" dayText={(d) => fmtDate(d)} testId="compare-lines" />}
@@ -107,6 +110,26 @@ export function ComparePicture({ region, syms, view, set, head }: { region: Regi
         </>)}
     </>
   );
+}
+
+/** The picture's two tables, closed: every figure any of them has with the period it covers, and their closes on every day drawn. */
+export function compareTables(c: Comparison, syms: string[]): BehindRow[] {
+  const { rows, names, line, companies, prices } = c, money = companies.map((x) => (x && x !== "none" ? x.currency : "INR"));
+  const figs: Column<CompareRow>[] = [
+    { key: "m", header: "Figure", rowHeader: true, cell: (r) => r.name }, { key: "g", header: "Section", phone: false, cell: (r) => r.group },
+    ...names.map((n, i): Column<CompareRow> => ({ key: syms[i], header: n, numeric: true, cell: (r) => (r.cells[i] ? <span title={r.cells[i]!.note}>{r.cells[i]!.text}</span> : "–"), sortValue: (r) => r.cells[i]?.value ?? null, csv: (r) => r.cells[i]?.text ?? "" })),
+    { key: "note", header: "Period", csvOnly: true, cell: () => null, csv: (r) => [...new Set(r.cells.flatMap((x) => (x?.note ? [x.note] : [])))].join("; ") }];
+  const at = prices.map((p) => new Map(p && p !== "none" ? p.map((d) => [d.t.slice(0, 10), d.c]) : []));
+  const days = line.days.map((day, k) => ({ day, k })).reverse(); type D = (typeof days)[number];
+  const cols: Column<D>[] = [{ key: "d", header: "Day", rowHeader: true, cell: (r) => fmtDate(r.day), sortValue: (r) => r.day, csv: (r) => r.day },
+    ...names.flatMap((n, i): Column<D>[] => [{ key: `${syms[i]}c`, header: `${n}, close`, numeric: true, cell: (r) => price(at[i].get(r.day) ?? null, money[i]), sortValue: (r) => at[i].get(r.day) ?? null, csv: (r) => at[i].get(r.day) ?? "" },
+      { key: `${syms[i]}p`, header: `${n}, since the first day`, numeric: true, cell: (r) => { const v = line.values[i]?.[r.k]; return v == null ? "–" : <Delta value={v}>{pct(v, 1)}</Delta>; }, sortValue: (r) => line.values[i]?.[r.k] ?? null, csv: (r) => (line.values[i]?.[r.k] == null ? "" : Number(line.values[i][r.k]!.toFixed(2))) }])];
+  return [
+    { id: "figures", name: "Every figure, side by side", count: rows.length || null, what: "all that any of them has, not only the main ones", csv: { name: `compare ${syms.join(" ")} figures`, label: "Every figure, side by side", rows, columns: figs },
+      body: () => <BehindPart label="Every figure, side by side"><DataTable label="Every figure, side by side" rows={rows} rowKey={(r) => r.id} columns={figs} empty="Their figures aren't here yet." /></BehindPart> },
+    { id: "closes", name: "Share prices, day by day", count: days.length || null, what: "each close, and the change since the first day drawn", csv: { name: `compare ${syms.join(" ")} closes`, label: "Share prices, day by day", rows: days, columns: cols },
+      body: () => <BehindPart label="Share prices, day by day"><DataTable label="Share prices, day by day" rows={days} rowKey={(r) => r.day} columns={cols} empty="No day that all of them traded." /></BehindPart> },
+  ];
 }
 
 /** One picked company over its bars: its name, its price and the day's move, and the way to take it out. */
