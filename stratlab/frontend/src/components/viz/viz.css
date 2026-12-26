@@ -93,7 +93,8 @@
 .viz-hero-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s4); }
 .viz-hero-foot a.link { min-height: 0; padding: 0; display: inline; }
 /* a link standing alone in a picture's title row or its foot is tall enough for a finger on every touch screen, a tablet's too; the row keeps its height */
-@media (pointer: coarse) { .viz-headline > a.link, .viz-hero-foot > a.link, .viz-title-foot > a.link { display: inline-flex; align-items: center; min-height: 36px; margin-block: -8px; } }
+.viz-headline > a.link { padding-block: 0; }
+@media (max-width: 640px), (pointer: coarse) { .viz-headline > a.link, .viz-hero-foot > a.link, .viz-title-foot > a.link { display: inline-flex; align-items: center; min-height: 36px; margin-block: -8px; } }
 .viz-hero .dl-shelf { gap: 0; border-top: 1px solid var(--line); }
 .viz-hero .dl-row { gap: 0; }
 .viz-hero .dl-card { border: 0; border-radius: 0; border-left: 1px solid var(--line); padding: 14px 18px; }
