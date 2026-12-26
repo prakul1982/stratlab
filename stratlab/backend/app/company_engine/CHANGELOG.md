@@ -3,6 +3,16 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## val248 (the owner, 26 Dec: "there should be more models like DCF ... some football field thing ... what are the top models which are used by these analysts")
+
+- The Excel model (docs/workbook_models.py, workbook.VERSION 4; no stage's artifact changes, so no stage is bumped). A football field right after Valuation:
+  a row and a floating bar a method, today's price marked, a yes or no each. Behind it: peers' multiples (with an empty table for the reader's own past
+  deals), its own past multiples and the ones its return can justify, cash to shareholders, dividend discount, residual income, no-growth and asset value, sum
+  of the parts, a buyout, three scenarios with a one-at-a-time table, and health checks (Altman, Piotroski, DuPont, return against cost). A method that does
+  not apply says why. A market value that isn't stored is price times shares, in one place (_Builder.market_value).
+- The scenarios' base opens on today's price, as the DCF does. The Valuation sheet and the cover say which book value today's P/B stands on and its date
+  (_Builder.book_now), and every P/B method uses that one. The football field prints on one upright page.
+
 ## deck241 (the owner, 25 Dec, of the new deck pictures: "this is how the decks should be properly looking like this")
 
 - 2026-12-25: docspec 30. The company deck's cover draws its share price as a range of hills; its business section opens with the year's sales as a

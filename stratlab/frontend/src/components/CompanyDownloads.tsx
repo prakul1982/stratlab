@@ -11,7 +11,7 @@ export function CompanyDownloads({ region, symbol, name }: { region: "IN" | "US"
           <CompanyDeckButton region={region} symbol={symbol} name={name} format="pdf" />
           <CompanyDeckButton region={region} symbol={symbol} name={name} format="pptx" />
         </DownloadCard>
-        <DownloadCard icon="sheet" title="Excel model" about="Statements, ratios and a DCF to change yourself.">
+        <DownloadCard icon="sheet" title="Excel model" about="A DCF and the analysts' other models.">
           <CompanyWorkbookButton region={region} symbol={symbol} name={name} />
         </DownloadCard>
       </div>
