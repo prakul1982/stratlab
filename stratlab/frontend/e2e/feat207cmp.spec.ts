@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, sane, sessionAs } from "./pages-kit";
+import { open, sane, sessionAs, screenList } from "./pages-kit";
 
 // feat207cmp: two to four companies of one market side by side (/research/compare/deck), each from its own company-engine model in the
 // fake world: a bank trio, an energy-and-consumer pair and four IT companies (the fake world stores no SEC filings, so a US pair is said
@@ -93,6 +93,7 @@ test("a company with nothing stored is named, and the deck downloads as a PDF an
 test("the company page, the two-company page and the screener open the comparison", async ({ page }) => {
   test.setTimeout(240_000);
   const errors = await open(page, "/research/screens", "Screener");
+  await screenList(page);                                        // (Release 241: the ticks are in the list)
   const ticks = page.getByRole("checkbox", { name: /^Compare / });
   await expect(ticks.first()).toBeVisible({ timeout: 90_000 });
   await ticks.nth(0).check();

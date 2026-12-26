@@ -84,7 +84,7 @@ test("loading placeholders hold the page still: the library is wide from its fir
   assert.match(css, /transition: transform \.2s ease, width \.2s ease, height \.2s ease;/);
   assert.match(read("src/pages/PublicLibrary.tsx"), /<PublicFrame className="lib"/);
   for (const f of ["src/pages/PublicLibrary.tsx", "src/pages/LibraryPage.tsx"]) assert.match(read(f), /<Skeleton label="Opening the library" page \/>/);
-  assert.match(read("src/pages/Screens.tsx"), /!meta \? \(showFilters \? <div className="screens-filters-wait">/);
+  assert.match(read("src/pages/Screens.tsx"), /!meta \? <div className="screens-filters-wait">/);   // (Release 241, on purpose: the filters' row is on show on a phone too, so its place is always held)
   assert.match(read("src/components/kit/PageHeader.tsx"), /asOfPending && <span className="k-meta-wait" aria-hidden="true">/);
 });
 

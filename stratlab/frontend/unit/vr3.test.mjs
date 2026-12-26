@@ -54,7 +54,8 @@ test("VR3-007: the saved-screen email box is level with the name box, its group 
   const form = read("src/components/kit/Form.tsx");
   assert.match(form, /quietLabel\?: boolean/);
   assert.match(form, /k-label-quiet/);
-  assert.match(read("src/pages/Screens.tsx"), /<FieldGroup label="Email" quietLabel>/);
+  // (changed on purpose, Release 241: the two are one above the other in the small box under Save, so nothing has to be level; the box is still named by its own words)
+  assert.match(read("src/pages/Screens.tsx"), /<Field label="Name"[^\n]*\n\s*<CheckField label="Weekly email of new matches"/);
   assert.match(css, /@media \(max-width: 640px\) \{ \.k-label-quiet \{ display: none; \} \}/);
 });
 

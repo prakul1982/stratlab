@@ -79,8 +79,9 @@ test("the entry points: a company page's Compare, the two-company page and the s
   assert.match(screens, /aria-label=\{`Compare \$\{r\.name\}`\}/);
   assert.match(screens, /to=\{comparePage\(region, pickable\)\} data-testid="screens-compare"/);
   // the CSV keeps the screen's own columns (the tick is not a figure)
-  // (changed on purpose, Release 241: with the distance from the 52-week high, which sits under the close when it has no column of its own)
-  assert.match(screens, /<CsvButton name="screen results" label="Companies that match" columns=\{fromHigh \? shownCols : \[\.\.\.shownCols, \{ key: "high", header: "vs 52-week high"/);
+  // (changed on purpose, Release 241: the distance from the 52-week high is a column of its own, among the seven always shown, so the file has it as it stands)
+  assert.match(screens, /<CsvButton name="screen results" label="Companies that match" columns=\{shownCols\} rows=\{rows\}/);
+  assert.ok(screens.indexOf('id: "from_high", label:') > 0 && (screens.slice(screens.indexOf("const COLS"), screens.indexOf('id: "from_high", label:')).match(/\{ id: "/g) ?? []).length === 6);
   const main = read("src/main.tsx");
   assert.match(main, /<Route path="\/research\/compare\/deck" element=\{<CompareDeckPage \/>\} \/>/);
   const page = read("src/pages/CompareDeck.tsx");

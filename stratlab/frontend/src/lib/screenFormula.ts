@@ -1,6 +1,7 @@
 /* The Screener's filters written as a formula (Release 241): the backtest runs a formula, so "Backtest it" on the filters carries over every condition a formula
  * can hold and names the ones it can't. The names are the formula box's own (backend formula_screen). */
 import type { Filters, RangeId } from "./screens";
+import { isOwn, ownName } from "./screenPeriod";
 
 const FIELD: Partial<Record<RangeId, string>> = {
   market_cap: "Market cap", chg_1m: "Change 1M", chg_3m: "Change 3M", chg_1y: "Change 1Y", from_high: "52W high distance", vol_x: "Volume vs average",
@@ -14,7 +15,7 @@ export function asFormula(f: Filters, sectorName = "Sector"): { formula: string;
   for (const [id, b] of Object.entries(f.ranges) as [RangeId, { min: number | null; max: number | null }][]) {
     if (!b || (b.min == null && b.max == null)) continue;
     const name = FIELD[id];
-    if (!name) { left.push(id); continue; }
+    if (!name) { left.push(isOwn(id) ? ownName(id) : id); continue; }
     if (b.min != null) out.push(`${name} >= ${b.min}`);
     if (b.max != null) out.push(`${name} <= ${b.max}`);
   }

@@ -127,12 +127,12 @@ def test_its_slider_and_what_the_page_may_offer(held):
     assert s["measures"][LAST_N]["n"] == 2 and "roe" in s["measures"] and LAST_N not in screens.spread("IN")["measures"]
     assert screens.meta("IN")["periods"] == ["2026-03-02", "2026-10-01"] and screens.meta("US")["periods"] is None
     c = held["client"]
-    got = c.get(f"/research/screens/spread?region=IN&periods={LAST_N}", headers=headers("u-1")).json()["data"]
+    got = c.get(f"/research/screens/spread?region=IN&periods={LAST_N}", headers=headers("pro-token")).json()
     assert LAST_N in got["measures"]
-    r = c.get("/research/screens/spread?region=IN&periods=chg_d400", headers=headers("u-1"))
+    r = c.get("/research/screens/spread?region=IN&periods=chg_d400", headers=headers("pro-token"))
     assert r.status_code == 400 and "days held start on" in r.text
-    ran = c.post("/research/screens/run", json={"region": "IN", "filters": {"ranges": {OWN: {"min": 50}}}, "sort": OWN, "periods": [LAST_N]}, headers=headers("u-1"))
-    assert ran.status_code == 200 and ran.json()["data"]["rows"][0][LAST_N] == 31.25
+    ran = c.post("/research/screens/run", json={"region": "IN", "filters": {"ranges": {OWN: {"min": 50}}}, "sort": OWN, "periods": [LAST_N]}, headers=headers("pro-token"))
+    assert ran.status_code == 200 and ran.json()["rows"][0][LAST_N] == 31.25
 
 
 def test_a_saved_screen_and_its_weekly_note_work_it_out_again(held, monkeypatch):

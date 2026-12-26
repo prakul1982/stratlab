@@ -187,3 +187,17 @@ export async function sharedLink(page: Page, phone: boolean): Promise<string> {
 }
 
 export const MF = new URL("../../backend/tests/fixtures/mf/", import.meta.url).pathname;
+
+/* The Screener (Release 241, the calm rule): its filters by subject, one open at a time; a figure's limits behind the value beside its name; the matches as a
+ * picture or as a list. */
+export async function screenGroup(page: Page, name: string) {
+  const b = page.getByRole("group", { name: "Filters by subject" }).getByRole("button", { name: new RegExp(`^${name}`) });
+  if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
+  return page.getByRole("region", { name, exact: true });
+}
+export async function screenLimit(page: Page, figure: string, side: "at least" | "at most", value: string) {
+  const box = page.getByLabel(`${figure}: ${side}`, { exact: true });
+  if (!(await box.isVisible())) await page.locator("[data-range]").filter({ hasText: figure }).getByRole("button", { name: /Type the limits$/ }).click();
+  await box.fill(value);
+}
+export const screenList = (page: Page) => page.getByRole("radiogroup", { name: "Show the matches as" }).getByRole("radio", { name: "List" }).click();

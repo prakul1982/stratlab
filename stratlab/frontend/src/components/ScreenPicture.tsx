@@ -1,16 +1,18 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { bigMoney, fall, pct, ratio } from "../lib/format";
 import { screenCap, screenNum, type Region } from "../lib/research";
+import { isOwn, ownId, ownName, type OwnPeriod } from "../lib/screenPeriod";
 import type { Bound, RangeId, ScreenMeta, ScreenResult } from "../lib/screens";
 import type { Spread } from "../lib/scatter";
 import { Pick, Scatter, SpreadSlider, ViewControls, type Dot } from "./viz";
 import { Info } from "./ui";
 import "./screenpic.css";
 
-export const PIC_DEFAULT = { x: "market_cap", y: "chg_1y", size: "same", colour: "one", /** picture or list */ show: "picture", /** the filters' open subject */ group: "" };
+export const PIC_DEFAULT = { x: "market_cap", y: "chg_1y", size: "same", colour: "one", /** picture or list */ show: "picture", /** the filters' open subject */ group: "", /** the reader's own periods, as columns and measures */ own: "" };
 export type PicView = typeof PIC_DEFAULT;
 
-const SIGNED = new Set<string>(["chg_1m", "chg_3m", "chg_1y", "from_high", "sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y"]);
+const SIGNED_IDS = new Set<string>(["chg_1m", "chg_3m", "chg_1y", "from_high", "sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y"]);
+const SIGNED = { has: (id: string) => SIGNED_IDS.has(id) || isOwn(id) };
 const LOG = new Set<string>(["market_cap", "vol_x", "pe"]);
 
 /** A measure's figure in the words of its own unit. */
@@ -35,16 +37,18 @@ const SIZES = [{ value: "same", label: "All alike" }, { value: "market_cap", lab
 
 export const picColumns = (v: PicView): string[] => [...new Set([v.x, v.y, ...(v.size === "same" ? [] : [v.size]), ...(v.colour === "one" ? [] : [v.colour])])];
 
-const measuresOf = (meta: ScreenMeta) => meta.ranges.map((r) => ({ value: r.id as string, label: LABEL[r.id] ?? r.label }));
-/** What places, sizes and colours the circles. */
-export function PictureControls({ meta, view, set }: { meta: ScreenMeta; view: PicView; set: (p: Partial<PicView>) => void }) {
-  const measures = measuresOf(meta);
+const measuresOf = (meta: ScreenMeta) => meta.ranges.map((r) => ({ value: r.id as string, label: rangeName(r.id, r.label) }));
+/** What places, sizes and colours the circles. "Custom…" takes a price change between any two days held. */
+export function PictureControls({ meta, view, set, onOwn }: { meta: ScreenMeta; view: PicView; set: (p: Partial<PicView>) => void; onOwn: (id: OwnPeriod, patch: Partial<PicView>) => void }) {
+  const measures = measuresOf(meta), custom = meta.periods ? { kind: "dates" as const, min: meta.periods[0], max: meta.periods[1] } : undefined;
+  const put = (k: "x" | "y" | "colour") => (v: string) => { const own = ownId(v); if (own) onOwn(own, { [k]: own }); else set({ [k]: v }); };
+  const colours = [...COLOURS, ...measures.filter((m) => isOwn(m.value))];
   return (
     <ViewControls>
-      <Pick label="Across" value={view.x} options={measures} onChange={(x) => set({ x })} fallback={PIC_DEFAULT.x} />
-      <Pick label="Up" value={view.y} options={measures} onChange={(y) => set({ y })} fallback={PIC_DEFAULT.y} />
+      <Pick label="Across" value={view.x} options={measures} custom={custom} onChange={put("x")} fallback={PIC_DEFAULT.x} />
+      <Pick label="Up" value={view.y} options={measures} custom={custom} onChange={put("y")} fallback={PIC_DEFAULT.y} />
       <Pick label="Size by" value={view.size} options={SIZES} onChange={(size) => set({ size })} fallback={PIC_DEFAULT.size} />
-      <Pick label="Colour by" value={view.colour} options={COLOURS} onChange={(colour) => set({ colour })} fallback={PIC_DEFAULT.colour} />
+      <Pick label="Colour by" value={view.colour} options={colours} custom={custom} onChange={put("colour")} fallback={PIC_DEFAULT.colour} />
     </ViewControls>
   );
 }
@@ -94,7 +98,7 @@ export function ScreenPicture({ meta, out, region, view }: { meta: ScreenMeta; o
 /** The filters by subject, each opened on its own (Release 241, the owner: "the screener is again very cluttered"): its drop-downs in a row, its figures as sliders under them. */
 export type GroupId = "size" | "growth" | "profit" | "value" | "debt" | "owners" | "trend" | "flags" | "more";
 export const FILTER_GROUPS: { id: GroupId; title: string; ranges: RangeId[]; choices: string[] }[] = [
-  { id: "size", title: "Sector, size and price", ranges: ["market_cap", "chg_1y", "chg_3m", "chg_1m", "from_high", "vol_x"], choices: ["sector", "cap"] },
+  { id: "size", title: "Sector, size and price", ranges: ["market_cap", "chg_1y", "chg_3m", "chg_1m", "from_high", "vol_x"], choices: ["sector", "cap", "own"] },
   { id: "growth", title: "Growth", ranges: ["sales_cagr_3y", "sales_cagr_5y", "profit_cagr_3y", "profit_cagr_5y"], choices: [] },
   { id: "profit", title: "Profitability", ranges: ["net_margin", "opm", "roe", "roce"], choices: [] },
   { id: "value", title: "Valuation", ranges: ["pe", "div_yield"], choices: [] },
@@ -110,11 +114,11 @@ export function limitText(id: RangeId, b: Bound | undefined, region: Region): st
   const t = (v: number) => short(id, v, region);
   return !b ? "Any" : b.min != null && b.max != null ? `${t(b.min)} to ${t(b.max)}` : b.min != null ? `${t(b.min)} or more` : `up to ${t(b.max!)}`;
 }
-export const rangeName = (id: string, label?: string) => LABEL[id] ?? label ?? id;
+export const rangeName = (id: string, label?: string) => LABEL[id] ?? (isOwn(id) ? ownName(id) : label ?? id);
 
 /** One subject's number filters, each a picture of where the companies sit with its two handles; the value at its right opens the two boxes to type in. */
-export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, region, onSet }: { title: string; ids: RangeId[]; meta: ScreenMeta; spreads: Partial<Record<RangeId, Spread>> | null; draft: Draft;
-  bounds: Partial<Record<RangeId, Bound>>; bad: Set<string>; region: Region; onSet: (k: RangeId, side: "min" | "max", v: string) => void }) {
+export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, region, onSet, onRemove }: { title: string; ids: RangeId[]; meta: ScreenMeta; spreads: Partial<Record<RangeId, Spread>> | null; draft: Draft;
+  bounds: Partial<Record<RangeId, Bound>>; bad: Set<string>; region: Region; onSet: (k: RangeId, side: "min" | "max", v: string) => void; /** takes one of the reader's own periods away again */ onRemove?: (id: OwnPeriod) => void }) {
   const [typing, setTyping] = useState<Set<RangeId>>(() => new Set());
   const rows = ids.map((id) => meta.ranges.find((r) => r.id === id)).filter((r) => r !== undefined);
   if (!rows.length) return null;
@@ -126,7 +130,8 @@ export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, re
         const wrong = ["min", "max", "order"].some((x) => bad.has(`${r.id}.${x}`)), boxes = typing.has(r.id) || wrong || (!!spreads && !s);
         return (
           <div key={r.id} className="scr-range" data-range={r.id} data-on={b ? "" : undefined}>
-            <div className="scr-range-head"><span className="screens-fname"><span>{r.label}</span><Info label={`What is ${r.label}?`}>{r.help}</Info></span>
+            <div className="scr-range-head"><span className="screens-fname"><span>{isOwn(r.id) ? ownName(r.id) : r.label}</span><Info label={`What is ${r.label}?`}>{r.help}</Info>
+              {isOwn(r.id) && onRemove && <button type="button" className="scr-range-drop" aria-label={`Remove ${ownName(r.id)}`} title="Remove" onClick={() => onRemove(r.id as OwnPeriod)}><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>}</span>
               <button type="button" className="scr-range-said" aria-expanded={boxes} aria-label={`${r.label}: ${limitText(r.id, b, region)}. Type the limits`} onClick={() => setTyping((t) => { const n = new Set(t); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}>{limitText(r.id, b, region).replace(/^u/, "U")}</button></div>
             {s ? <SpreadSlider label={r.label} spread={s} min={b?.min ?? null} max={b?.max ?? null} fmt={(v) => measureText(r.id, v, region)} onChange={(side, v) => onSet(r.id, side, v == null ? "" : String(v))} />
               : !spreads && <div className="viz-spread" aria-hidden="true" />}

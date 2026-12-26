@@ -15,6 +15,7 @@ import { CalmHead, FilterBar, Pick, PickMenu, PopButton, filterChips } from "../
 import { asFormula } from "../lib/screenFormula";
 import { useViewState } from "../lib/viewState";
 import type { Spread } from "../lib/scatter";
+import { isOwn, MOST_PERIODS, ownId, ownList, ownName, type OwnPeriod } from "../lib/screenPeriod";
 import { SurvBadges } from "../components/Surveillance";
 import { useMoreColumns } from "../components/MoreColumns";
 import {
@@ -127,7 +128,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   const [params, setParams] = useSearchParams();
   // the conditions and the sort are kept in the address (replaced, not pushed), so Back from a company returns to this screen
   const [start] = useState(() => screenFromQuery(params, NO_FILTERS));
-  const [meta, setMeta] = useState<ScreenMeta | null>(null);
+  const [read, setMeta] = useState<ScreenMeta | null>(null);
   const [filters, setFilters] = useState<Filters>(start.filters);
   const [draft, setDraft] = useState<Draft>(() => toDraft(start.filters));
   const [picks, setPicks] = useState<{ region: Region; symbol: string }[]>([]);    // feat207cmp: the companies ticked to compare
@@ -150,6 +151,10 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   // Release 241: what places, sizes and colours the circles, kept in the address and on this device; where every company sits on each figure
   const pic = useViewState("screener", PIC_DEFAULT, PIC_ALLOWED);
   const picCols = picColumns(pic.view).join(",");
+  // the reader's own periods ("Custom…"): those added, and any a limit, the sort or the picture stands on (a saved screen, a shared link)
+  const own = ownList([pic.view.own, ...Object.keys(draft).filter((k) => draft[k as RangeId]!.min || draft[k as RangeId]!.max), sort, picCols].join(",")).join(",");
+  const owns = useMemo(() => ownList(own), [own]);
+  const meta = useMemo(() => read && { ...read, ranges: [...read.ranges, ...owns.map((id) => ({ id, label: ownName(id), unit: "%" as const, help: "The last close by the end of those days against the last close by their start, from the daily closes StratLab keeps. A stock listed later, or with no recent closes, has none." }))] }, [read, owns]);
   const [spreads, setSpreads] = useState<Partial<Record<RangeId, Spread>> | null>(null);
   const seq = useRef(0);
 
@@ -169,15 +174,19 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     seq.current++; setOut(null); setRows([]);
     setMeta(null); setMetaError(null);
     setSpreads(null);
-    screensApi.spread(region).then((x) => setSpreads(x.measures)).catch(() => undefined);      // without it the boxes still filter
     screensApi.meta(region).then(setMeta).catch((e) => { setMetaError((e as Error).message); setError((e as Error).message); });
   }, [region, metaTries]);
+  useEffect(() => {
+    let on = true;            // without it the boxes still filter
+    screensApi.spread(region, own ? own.split(",") : []).then((x) => { if (on) setSpreads(x.measures); }).catch(() => { if (on && own) setSpreads((was) => was ?? {}); });
+    return () => { on = false; };
+  }, [region, metaTries, own]);
   useEffect(() => { screensApi.saved().then(setSaved).catch(() => undefined); }, []);
 
   const run = useCallback((offset = 0) => {
     const n = ++seq.current;
     setLoading(true);
-    screensApi.run(region, current, sort, desc, offset, picCols.split(","))
+    screensApi.run(region, current, sort, desc, offset, picCols.split(","), own ? own.split(",") : [])
       .then((r) => {
         if (n !== seq.current) return;
         if (!offset) first.current = r.rows.length;          // the first page's size, where "Show less" goes back to
@@ -191,7 +200,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
       // a screen that can't run shows why where the list was, not under the last list's rows (DE-010)
       .catch((e) => { if (n === seq.current) { restore.current = 0; setError((e as Error).message); setOut(null); setRows([]); } })
       .finally(() => { if (n === seq.current) setLoading(false); });
-  }, [region, current, sort, desc, screenKey, picCols]);
+  }, [region, current, sort, desc, screenKey, picCols, own]);
   const runRef = useRef(run);
   runRef.current = run;
   // a short pause after each change, so typing a number runs the screen once
@@ -205,7 +214,18 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     });
   const setBound = (k: RangeId, side: "min" | "max", v: string) =>
     setDraft((d) => ({ ...d, [k]: { min: d[k]?.min ?? "", max: d[k]?.max ?? "", [side]: v } }));
-  const clear = () => { setFilters(NO_FILTERS); setDraft({}); setSort("market_cap"); setDesc(true); setOpen(null); };
+  const addOwn = (id: OwnPeriod | null, patch: Partial<typeof pic.view> = {}) => {
+    if (!id) return;
+    if (!owns.includes(id) && owns.length >= MOST_PERIODS) { notify(`A screen takes up to ${MOST_PERIODS} periods of your own. Remove one first.`); return; }
+    pic.set({ ...patch, own: ownList([own, id].join(",")).join(",") });
+  };
+  const dropOwn = (id: OwnPeriod) => {
+    setDraft((d) => { const n = { ...d }; delete n[id]; return n; });
+    if (sort === id) { setSort("market_cap"); setDesc(true); }
+    const v = pic.view;
+    pic.set({ own: owns.filter((x) => x !== id).join(","), ...(v.x === id ? { x: PIC_DEFAULT.x } : {}), ...(v.y === id ? { y: PIC_DEFAULT.y } : {}), ...(v.colour === id ? { colour: PIC_DEFAULT.colour } : {}) });
+  };
+  const clear = () => { setFilters(NO_FILTERS); setDraft({}); setSort("market_cap"); setDesc(true); setOpen(null); const v = pic.view; pic.set({ own: "", ...(isOwn(v.x) ? { x: PIC_DEFAULT.x } : {}), ...(isOwn(v.y) ? { y: PIC_DEFAULT.y } : {}), ...(isOwn(v.colour) ? { colour: PIC_DEFAULT.colour } : {}) }); };
   const sortBy = (id: string) => { if (sort === id) setDesc((d) => !d); else { setSort(id); setDesc(false); } };
 
   const load = (s: SavedScreen) => {
@@ -230,11 +250,13 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
 
   // the US column is a kind of business read off the company's SEC industry (us149: Semiconductors, Software, Banks), not a market sector (R13S-015)
   const sectorName = region === "US" ? "Industry" : "Sector";
-  const cols = COLS.filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c));
+  const moved: Col[] = owns.map((id) => ({ id, label: ownName(id), cell: (r) => heat(r[id], 120) }));
+  const at = COLS.findIndex((c) => c.id === "price");
+  const cols = [...COLS.slice(0, at), ...moved, ...COLS.slice(at)].filter((c) => !c.india || region === "IN").map((c) => (c.id === "sector" ? { ...c, label: sectorName, short: region === "US" ? "Industry" : undefined } : c));
   const full = !!saved && saved.count >= saved.limit;
   const help = meta?.help ?? {};
   // the first seven columns (and the one sorted by) fit a laptop; the rest are one click away
-  const more = useMoreColumns("screens", Math.max(0, cols.length - 7));
+  const more = useMoreColumns("screens", Math.max(0, cols.length - owns.length - 7));
   const tableCols: Column<ScreenRow>[] = cols.map((c) => c.id === "name"
     ? { key: c.id, header: c.short ?? c.label, rowHeader: true, wrap: true, sortable: true, cell: (r: ScreenRow) => (
       <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link><span className="k-sub-line k-note">{r.symbol}{r.sector && <span className="scr-sector"> · {r.sector}</span>}</span>
@@ -247,8 +269,8 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     } });
 
   // a column a condition is on is shown with the first six, so the value filtered on is in view (DE-011)
-  const filtered = new Set<string>([...Object.keys(current.ranges), ...(current.stage.length ? ["stage"] : []), ...(current.red_flags ? ["red_flags"] : []), ...(current.sector.length > 1 ? ["sector"] : [])]);
-  const shownCols = more.on ? tableCols : tableCols.filter((c, i) => i < 7 || c.key === sort || filtered.has(c.key));
+  const filtered = new Set<string>([...Object.keys(current.ranges), ...owns, ...(current.stage.length ? ["stage"] : []), ...(current.red_flags ? ["red_flags"] : []), ...(current.sector.length > 1 ? ["sector"] : [])]);
+  const shownCols = more.on ? tableCols : tableCols.filter((c, i) => i < 7 + owns.length || c.key === sort || filtered.has(c.key));
   const unvalued = Object.entries(out?.no_value ?? {}).filter(([, k]) => k > 0);
   // feat207cmp: tick two to four companies to compare them page by page (the comparison deck); the ticks are this market's only
   const pickable = picks.filter((x) => x.region === region).map((x) => x.symbol);
@@ -260,7 +282,15 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   } };
   /* ---------- the filters, by subject ---------- */
   const yes = (yesLabel: string, noLabel: string, y: string, no: string) => [{ value: y, label: yesLabel }, { value: no, label: noLabel }];
+  const insiderDays = filters.insider_days ?? meta?.insider?.default ?? 90;
+  const held = meta?.periods, heldDays = held ? Math.round((Date.parse(held[1]) - Date.parse(held[0])) / 86_400_000) : 0;
+  const LAST = [7, 14, 60, 120, 182, 270].filter((d) => d < heldDays);
   const choices: Record<string, ReactNode> = !meta ? {} : {
+    own: <>
+      <Pick label="Add a price change over the last" value="" options={[{ value: "", label: "Days" }, ...LAST.map((d) => ({ value: String(d), label: `${d} days` }))]} disabled={!held} custom={{ kind: "days", min: 1, max: heldDays }} onChange={(v) => addOwn(ownId(v))} />
+      <Pick label="Or between" value="" options={[{ value: "", label: "Two dates" }]} disabled={!held} custom={held ? { kind: "dates", min: held[0], max: held[1] } : undefined} onChange={(v) => addOwn(ownId(v))} />
+      {!held && <span className="k-note">Your own dates work once tonight's closes are stored.</span>}
+    </>,
     sector: <PickMenu label={sectorName} noun={region === "US" ? "industries" : "sectors"} any={region === "US" ? "Every industry" : "Every sector"} help={meta.sectors.length ? help.sector : "No companies gathered yet."}
       options={meta.sectors.map((x) => ({ value: x, label: x }))} on={filters.sector} onToggle={(v) => toggle("sector", v)} onClear={() => setFilters((f) => ({ ...f, sector: [] }))} />,
     cap: <PickMenu label="Company size" noun="sizes" help={help.cap} options={meta.cap.map((c) => ({ value: c.id, label: c.label }))} on={filters.cap} onToggle={(v) => toggle("cap", v as Filters["cap"][number])}
@@ -272,8 +302,8 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     insider_buy: meta.insider && <>
       <PickMenu single label="Promoter or insider bought" noun="" any="Either" help={help.insider_buy} options={yes("Yes", "No", "yes", "no")} on={filters.insider_buy ? [filters.insider_buy] : []}
         onToggle={(v) => setFilters((f) => ({ ...f, insider_buy: v as "yes" | "no" }))} onClear={() => setFilters((f) => ({ ...f, insider_buy: null }))} />
-      <Pick label="On the open market, in the last" value={String(filters.insider_days ?? meta.insider.default)} fallback={String(meta.insider.default)} options={meta.insider.days.map((d) => ({ value: String(d), label: `${d} days` }))}
-        onChange={(v) => setFilters((f) => ({ ...f, insider_days: Number(v) }))} />
+      <Pick label="On the open market, in the last" value={meta.insider.days.includes(insiderDays) ? String(insiderDays) : `c:${insiderDays}`} fallback={String(meta.insider.default)} options={meta.insider.days.map((d) => ({ value: String(d), label: `${d} days` }))}
+        custom={{ kind: "days", min: 1, max: Math.max(...meta.insider.days) }} onChange={(v) => setFilters((f) => ({ ...f, insider_days: Number(v.replace("c:", "")) }))} />
     </>,
     surveillance: meta.surveillance && <>
       <PickMenu single label="Exchange surveillance" noun="" any="Either" help={help.surveillance} options={yes("On a list", "On none", "on", "off")} on={filters.surveillance ? [filters.surveillance] : []}
@@ -284,10 +314,10 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
       )}
     </>,
   };
-  const known = new Set(FILTER_GROUPS.flatMap((g) => g.ranges)), extra = (meta?.ranges ?? []).filter((r) => !known.has(r.id)).map((r) => r.id);
-  const groups = [...FILTER_GROUPS, ...(extra.length ? [{ id: "more" as const, title: "More", ranges: extra, choices: [] as string[] }] : [])]
+  const known = new Set(FILTER_GROUPS.flatMap((g) => g.ranges)), extra = (meta?.ranges ?? []).filter((r) => !known.has(r.id) && !isOwn(r.id)).map((r) => r.id);
+  const groups = [...FILTER_GROUPS.map((g) => (g.id === "size" ? { ...g, ranges: [...g.ranges, ...owns] } : g)), ...(extra.length ? [{ id: "more" as const, title: "More", ranges: extra, choices: [] as string[] }] : [])]
     .filter((g) => g.ranges.some((id) => meta?.ranges.some((r) => r.id === id)) || g.choices.some((c) => choices[c]));
-  const isSet = (c: string) => (c === "sector" ? filters.sector.length : c === "cap" ? filters.cap.length : c === "stage" ? filters.stage.length : c === "red_flags" ? filters.red_flags : c === "insider_buy" ? filters.insider_buy : filters.surveillance) ? 1 : 0;
+  const isSet = (c: string) => (c === "own" ? 0 : c === "sector" ? filters.sector.length : c === "cap" ? filters.cap.length : c === "stage" ? filters.stage.length : c === "red_flags" ? filters.red_flags : c === "insider_buy" ? filters.insider_buy : filters.surveillance) ? 1 : 0;
   const group = groups.find((g) => g.id === pic.view.group);
   // every filter set, as a chip that takes it off
   const chips = filterChips([
@@ -298,7 +328,8 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     { label: `Promoter or insider bought in ${filters.insider_days ?? meta?.insider?.default ?? 90} days`, value: filters.insider_buy ?? "", onRemove: () => setFilters((f) => ({ ...f, insider_buy: null })) },
     { label: "Exchange surveillance", value: filters.surveillance ?? "", options: yes("on a list", "on none", "on", "off"), onRemove: () => setFilters((f) => ({ ...f, surveillance: null, surv_lists: [] })) },
     ...(Object.entries(draft) as [RangeId, { min: string; max: string }][]).map(([id, v]) => ({ label: rangeName(id, meta?.ranges.find((x) => x.id === id)?.label), value: ranges[id] ? limitText(id, ranges[id], region) : (v.min + v.max).trim(),
-      onRemove: () => setDraft((d) => ({ ...d, [id]: { min: "", max: "" } })) })),
+      onRemove: () => (isOwn(id) ? dropOwn(id) : setDraft((d) => ({ ...d, [id]: { min: "", max: "" } }))) })),
+    ...owns.filter((id) => !draft[id]?.min && !draft[id]?.max).map((id) => ({ label: ownName(id), value: "shown, no limit", onRemove: () => dropOwn(id) })),
   ]);
   // the backtest runs a formula: these filters are written as one, and what it has no field for is said there
   const backtest = () => {
@@ -355,15 +386,15 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
             : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, set: g.ranges.filter((id) => ranges[id]).length + g.choices.reduce((n, c) => n + isSet(c), 0) }))}>
               {group && <>
                 {group.choices.some((c) => choices[c]) && <div className="scr-choices">{group.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
-                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} />
+                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
               </>}
             </FilterGroups></FilterBar>}
       </Card>
 
       <Card label="Companies that match" className="screens-main">
-        <CardHead title="Every match" info={meta && <>Each circle in the picture and each row of the list is a company that meets every filter.</>}
-          actions={<div className="scr-tools">
-            {!list && meta && <PictureControls meta={meta} view={pic.view} set={pic.set} />}
+        <CardHead title="Every match" info={meta && <>Each circle in the picture and each row of the list is a company that meets every filter.</>} />
+        <div className="scr-tools">
+            {!list && meta && <PictureControls meta={meta} view={pic.view} set={pic.set} onOwn={addOwn} />}
             {list && <div className="viz-controls">
               <Pick label="Sort by" value={sort} onChange={(v) => { setSort(v); setDesc(false); }} options={cols.map((c) => ({ value: c.id, label: c.short ?? c.label }))} />
               <button className="btn quiet sm" onClick={() => setDesc((d) => !d)}>{desc ? "High to low ↓" : sort === "name" || sort === "sector" ? "A to Z ↑" : "Low to high ↑"}</button>{more.toggle}
@@ -371,7 +402,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
             </div>}
             {compare}
             <Seg label="Show the matches as" value={pic.view.show} options={SHOW} onChange={(show) => pic.set({ show })} />
-          </div>} />
+        </div>
         {!out && !error && <div className="screens-wait"><Skeleton label="Finding the companies" lines={8} /></div>}
         {error && <ErrorState title="The companies couldn't be read" action={{ label: "Try again", onClick: () => { setMetaTries((t) => t + 1); run(0); } }}>{error}</ErrorState>}
         {out && out.indexed === 0 && <EmptyState title="Still gathering company numbers">StratLab is still gathering company numbers for {REGION_NAME[region]}. Check back in a little while.</EmptyState>}

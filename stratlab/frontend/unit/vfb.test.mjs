@@ -49,9 +49,9 @@ test("VR1-101, VR1-103, VR1-104: the scan page says things once; the screener's 
   const s = read("src/pages/ResearchScans.tsx");
   assert.doesNotMatch(s, /<p className="k-small k-muted">Pick a scan and a group/);
   assert.doesNotMatch(s, /: "A match says the rule held on the date shown/);
-  assert.match(read("src/pages/Screens.tsx"), /className="k-stack screens-main"/);
-  // (changed on purpose, Release 241: Save is in the filter bar's own button and its card under the results; the name wraps beside seven figures)
-  assert.match(read("src/pages/Screens.tsx"), /saveBox\.current\?\.scrollIntoView[\s\S]*Save this screen<\/button>/);
+  assert.match(read("src/pages/Screens.tsx"), /label="Companies that match" className="screens-main"/);
+  // (changed on purpose, Release 241: Save is one button by the page's title, its name and weekly email in a small box under it; the name wraps beside seven figures)
+  assert.match(read("src/pages/Screens.tsx"), /<PopButton key=\{`save\$\{saves\}`\} filled[\s\S]*<Field label="Name"[\s\S]*Weekly email of new matches/);
   assert.match(read("src/components/screenpic.css"), /\.screens-table \.k-tbl-wrap \.k-table tbody th > a:first-child[^{]*\{ white-space: normal; \}/);
   // (changed on purpose, clean209: .inv-bounds is used by no page; its rules went)
 });
