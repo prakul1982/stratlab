@@ -61,7 +61,7 @@ test("my space: opens from / for 'all of it', with a greeting, six cards and a f
   const ist = (o: Intl.DateTimeFormatOptions) => worldDate().toLocaleDateString("en-GB", { ...o, timeZone: "Asia/Kolkata" });
   await expect(home.getByRole("heading", { level: 1 })).toHaveText(`${ist({ weekday: "long" })} ${ist({ day: "numeric" })} ${ist({ month: "long" })}`);     // "in India" when the reader's clock is elsewhere (DI-011)
   await expect(home.locator(".k-lede")).not.toBeEmpty();
-  expect(await order(page)).toEqual(SHOWN);
+  await expect.poll(() => order(page), { timeout: 15_000 }).toEqual(SHOWN);
 
   // a new account has no net worth, holdings or paper sessions: each card says so and offers the next step; nothing is invented
   for (const [id, name, link] of [["mine-networth", "Add what you own", "/money/net-worth"], ["mine-pnl", "Add your holdings", "/holdings"], ["mine-paper", "Start paper trading", "/paper"]] as const) {
@@ -135,19 +135,19 @@ test("my space: Arrange hides, shows and reorders the cards, and remembers it", 
   // kept: after a reload the cards are as left
   await page.reload();
   await expect(page.getByTestId("mine-home")).toBeVisible({ timeout: 30_000 });
-  expect(await order(page)).toEqual(["coming", "pnl", "moved", "watch", "alerts", "paper", "networth"]);
+  await expect.poll(() => order(page), { timeout: 15_000 }).toEqual(["coming", "pnl", "moved", "watch", "alerts", "paper", "networth"]);
   await expect(page.getByTestId("mine-markets")).toHaveCount(0);
   // reset puts everything back
   await page.getByRole("button", { name: "Arrange", exact: true }).click();
   await page.locator("#mine-customise").getByRole("button", { name: "Reset" }).click();
-  expect(await order(page)).toEqual(SHOWN);
+  await expect.poll(() => order(page), { timeout: 15_000 }).toEqual(SHOWN);
   // hiding every card leaves one calm message and a way back
   for (const c of CARDS) await page.locator("#mine-customise").getByRole("checkbox", { name: c.label }).uncheck();
   await expect(page.getByText("Every card is hidden")).toBeVisible();
   // (changed on purpose, Release 246: the box stands over the page, so it is shut first; Reset in it does the same)
   await page.locator("#mine-customise").getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Show the cards" }).click();
-  expect(await order(page)).toEqual(SHOWN);
+  await expect.poll(() => order(page), { timeout: 15_000 }).toEqual(SHOWN);
   // Escape closes it too, and focus goes back to its button (R86-010)
   await page.getByRole("button", { name: "Arrange", exact: true }).click();
   await expect(page.locator("#mine-customise")).toBeVisible();
