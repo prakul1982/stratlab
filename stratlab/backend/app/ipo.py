@@ -491,9 +491,15 @@ def india_id(symbol: str | None, code: str | None, filed_id: str | None = None) 
     return f"in-f-{filed_id}"
 
 
+def _keyed(rows: list[dict]) -> list[dict]:
+    """Stored rows with their matching name worked out again: a key kept from an older rule would hold two rows of one issue apart (R243)."""
+    return [{**r, "nkey": S.name_key(r["name"])} if r.get("name") else r for r in rows]
+
+
 def merge_india(old_rows: list[dict], nse: dict, bse: list[dict], bse_perf: list[dict], sebi_draft: list[dict], sebi_rhp: list[dict], today: date) -> list[dict]:
     """The Indian rows after a read: NSE's upcoming, current and past issues and BSE's list joined by company name, SEBI's
     offer documents attached by name, and the filings with no dates (a DRHP) kept as "filed"."""
+    old_rows = _keyed(old_rows)
     by_id = {r["id"]: r for r in old_rows}
     out: dict[str, dict] = {}
 
@@ -612,6 +618,7 @@ def merge_india(old_rows: list[dict], nse: dict, bse: list[dict], bse_perf: list
 
 def merge_us(old_rows: list[dict], cal: list[dict], today: date) -> list[dict]:
     """The US rows after a read: the calendar's expected, priced, filed and withdrawn offerings by deal; withdrawn ones are dropped."""
+    old_rows = _keyed(old_rows)
     by_id = {r["id"]: r for r in old_rows}
     out: dict[str, dict] = {}
     withdrawn = {S.name_key(r["name"]) for r in cal if r["stage"] == "withdrawn"}
