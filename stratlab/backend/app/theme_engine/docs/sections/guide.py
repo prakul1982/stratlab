@@ -386,6 +386,10 @@ def costs(ctx: Ctx) -> DocSection | None:
                                        "how_to_read": f"The companies counted together, each weighted by its revenue: of each {unit} they take, "
                                                       "running costs leave what is left after running costs (EBITDA); the wear of plant "
                                                       "(depreciation), interest and tax leave the profit kept. Every step is a share of revenue."})
+    from . import pictures as P
+    drawn = P.note(ctx, unit) if fall is not None else None
+    if drawn is not None:            # deck241: the bridge as a note of 100 cut in three, the same figures
+        fall = drawn[1]
     cards = None
     if xs and fall is None:
         # no bridge (a lenders' theme): the cost lines drawn as the money's way out, an icon a line, the largest first (a flow, not a page
@@ -415,6 +419,7 @@ def costs(ctx: Ctx) -> DocSection | None:
              "(depreciation), interest and tax"}
     head = ([{**x, "text": plain.get(x.get("text"), x.get("text"))} if "ref" not in x else x for x in bridge_headline(ctx)] if fall
             else primer_headline(lead, _names(xs, 1), tail))
+    head = drawn[0] if drawn is not None else head
     return S.section("costs", "costs", f"Where each {unit} of revenue goes", head, [b for b in (fall, cards) if b is not None])
 
 

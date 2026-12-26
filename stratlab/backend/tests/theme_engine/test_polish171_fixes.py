@@ -118,10 +118,11 @@ def test_the_seasons_are_a_page_of_their_own_and_a_lenders_only_when_strong(bank
         assert not any(b["id"].endswith("peer_shares") for s in doc["sections"] for b in s["blocks"])
         # the deck and the page leave a lender's weak season out; the guide keeps it on its lens page, beside the lines saying what is
         # not shown (a lender's lens page has no room for them)
-        assert any(b["kind"] == "seasonality" for s in doc["sections"] for b in s["blocks"]) == (kind == "guide"), kind
+        # (deck241: in a deck the seasons are a dial)
+        assert any(b["kind"] in ("seasonality", "year_dial") for s in doc["sections"] for b in s["blocks"]) == (kind == "guide"), kind
     hmodel, _a, hdocs = hospitals
     season = _sec(hdocs["analysis"], "lens_season")
-    assert [b["kind"] for b in season["blocks"]] == ["seasonality"] and "busiest quarter" in season["headline"]
+    assert [b["kind"] for b in season["blocks"]] == ["year_dial"] and "busiest quarter" in season["headline"]
 
 
 def test_d20_fires_on_the_seasons_sharing_a_page():
@@ -200,8 +201,10 @@ def test_a_bar_chart_with_whiskers_has_a_labelled_value_axis_and_d18_fires_on_on
 def test_the_cover_tiles_caption_speaks_of_a_line_only_when_one_is_drawn(banks, hospitals):
     from app.theme_engine.docs.sections import overview as OV
     bmodel, _a, bdocs = banks
-    cap = next(b for b in _sec(bdocs["analysis"], "cover")["blocks"] if b["id"] == "cover_tiles")["how_to_read"]
-    tiles = next(b for b in _sec(bdocs["analysis"], "cover")["blocks"] if b["id"] == "cover_tiles")["meta"]["tiles"]
+    # (changed on purpose, deck241: the analysis deck opens on the map of its companies' value and its tiles are the dark cover's; the web
+    # page keeps them as cards)
+    cap = next(b for b in _sec(bdocs["web"], "cover")["blocks"] if b["id"] == "cover_tiles")["how_to_read"]
+    tiles = next(b for b in _sec(bdocs["web"], "cover")["blocks"] if b["id"] == "cover_tiles")["meta"]["tiles"]
     has_line = any(len(t.get("series") or []) >= OV.SPARK_MIN for t in tiles)
     assert ("line under a margin" in cap) == has_line
     assert "line under" not in OV.tiles_caption(None, [{"series": []}, {"series": [1.0]}])
@@ -232,17 +235,24 @@ def test_what_the_largest_do_takes_the_largest_companies_lines_first():
     assert CH.does_line(ctx, "AUBANK").startswith("AU Small Finance Bank")
     lid = model.companies["AUBANK"].decision.layer_id
     sec = CH.layer(ctx, next(x for x in model.layers if x.def_.id == lid))
-    does = next(b for b in sec.blocks if b.id == f"does:{lid}")
-    assert does.meta["items"][0]["key"] == "AUBANK"                           # the part's largest, not a smaller bank
+    # (changed on purpose, deck241: the lines are on the rows of the part's picture, the largest company first)
+    part = next(b for b in sec.blocks if b.id == f"part:{lid}")
+    assert part.meta["rows"][0]["key"] == "AUBANK" and part.meta["rows"][0]["does"]["text"]          # the part's largest, not a smaller bank
+    web_sec = CH.layer(__import__("app.theme_engine.docs.sections.base", fromlist=["x"]).ctx_for(model, "web", about),
+                       next(x for x in model.layers if x.def_.id == lid))
+    assert next(b for b in web_sec.blocks if b.id == f"does:{lid}").meta["items"][0]["key"] == "AUBANK"
 
 
 # ---------- 11. the cover leads with its finding ----------
 def test_the_cover_title_leads_with_the_companies_counted_and_their_size(hospitals, banks):
     model, _a, docs = hospitals
-    head = _sec(docs["analysis"], "cover")["headline"]
+    # (changed on purpose, deck241: the analysis deck opens on the map of the value and says who holds most of it; its count, revenue and
+    # market value are on the dark cover before it. The web page's title is as it was)
+    assert _sec(docs["analysis"], "cover")["headline"].startswith("The three largest companies hold ")
+    head = _sec(docs["web"], "cover")["headline"]
     n = refs.display(model, "theme:members:count")
     assert head.startswith(f"{model.header.name}: {n} companies counted, with revenue of")
     assert head.index("counted") < head.index("parts make it up")
     if refs.value(model, "model:layers") != refs.value(model, "model:layers:counted"):
         assert "Parts with no company counted are on the value chain's page." in \
-            next(b for b in _sec(docs["analysis"], "cover")["blocks"] if b["id"] == "findings")["how_to_read"]
+            next(b for b in _sec(docs["web"], "cover")["blocks"] if b["id"] == "findings")["how_to_read"]

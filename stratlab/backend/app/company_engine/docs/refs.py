@@ -911,7 +911,24 @@ def _changes_count(model: CompanyModel, ref: str) -> Resolved:
     return Resolved(int((c.get("counts") or {}).get(k) or 0), "count")
 
 
-PHASE4 = (("chg:", _changes), ("chgn:", _changes_count))
+def _per100(model: CompanyModel, ref: str) -> Resolved:
+    """deck241: "per100:<part>@<year label>", "per100:all@<year label>", "per100:peers" (docs/per100: a year's sales in a hundred parts)."""
+    from . import per100
+    body = ref[len("per100:"):]
+    if body == "peers":
+        a = peer_aggregate(model, "net_margin")
+        if a is None:
+            raise UnknownRef(ref)
+        ok = usable(model, f"co:{PEERS}:net_margin")
+        return Resolved(a.value if ok else None, "price", "ok" if ok else "unavailable", price_unit(model))
+    key, _, year = body.partition("@")
+    v = per100.value(model, key, year)
+    if v is None:
+        raise UnknownRef(ref)
+    return Resolved(v, "price", "ok", price_unit(model), whole=key == per100.ALL)
+
+
+PHASE4 = (("chg:", _changes), ("chgn:", _changes_count), ("per100:", _per100))
 
 
 def display(model: CompanyModel, ref: str) -> str:

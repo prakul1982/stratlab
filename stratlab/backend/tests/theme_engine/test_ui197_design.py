@@ -84,7 +84,8 @@ def test_the_file_opens_with_v1s_cover_and_every_page_has_v1s_frame(cement):
         cover = pages[0]
         assert cover.bg == tk.C["dark"] and cover.meta["page_kind"] == "cover"
         assert "Cement" in _texts(cover, "title") and any("INDUSTRY GUIDE" in t or "THEME DEEP DIVE" in t for t in _texts(cover, "kicker"))
-        assert sum(1 for it, *_ in cover.walk() if isinstance(it, Rect) and it.role == "tile") >= 3          # the figure cards
+        # (changed on purpose, deck241: the approved cover's figures stand in a row under its city, a building a company, not in cards)
+        assert len(_texts(cover, "number")) >= 3 and sum(1 for it, *_ in cover.walk() if isinstance(it, Rect) and it.role == "building") >= 3
         assert any(isinstance(it, Poly) and it.role == "brand" for it, *_ in cover.walk())                    # the mark
         assert not any(" / " in t for t in _texts(cover, "footer"))                                              # unnumbered
         assert check_scene(cover) == []

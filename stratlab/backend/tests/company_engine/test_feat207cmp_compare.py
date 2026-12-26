@@ -77,7 +77,8 @@ def test_the_cover_names_the_companies_and_says_what_the_deck_is(built):
 def test_the_brief_s_pages_are_there_in_order(built):
     _cs, both, _plain = built["four"]
     ids = [s.id for s in both[doc.KIND].sections]
-    assert ids == ["cover", "glance", "size", "margins", "returns", "industry", "balance", "cash", "valuation", "ownership", "flags", "assumes",
+    # (changed on purpose, deck241: the approved face to face page opens the deck; every page after it stays)
+    assert ids == ["face", "cover", "glance", "size", "margins", "returns", "industry", "balance", "cash", "valuation", "ownership", "flags", "assumes",
                    "method"]
     # every page leads with a picture (L6) and holds a head-to-head chart or table of the companies
     for s in both[doc.KIND].sections:

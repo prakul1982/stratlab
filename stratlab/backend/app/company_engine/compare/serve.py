@@ -18,7 +18,7 @@ from .. import serve as CS
 from . import doc
 from . import refs as R
 
-RENDER = 1                       # bump when what the comparison's file or page prints changes (their keys in memory carry it)
+RENDER = 2                       # bump when what the comparison's file or page prints changes (their keys in memory carry it)
 POLL = 0.25
 
 

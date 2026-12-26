@@ -427,7 +427,10 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
                       {"quarters": season, "n": S.ref_cell(m, "lens:seasonality:n")},
                       "Each column is three months' share of its company's last four quarters' revenue, the median company; "
                       "equal columns mean no season.", span=12, priority=1 if not blocks else 2)
-        if blocks and (seg_vis or ids is not NUMBERS_IDS):
+        from . import pictures as P
+        dial = P.dial(ctx, ids["season"], season, priority=sb.priority)
+        sb = dial if dial is not None else sb        # deck241: the year as a dial, when all four quarters are kept
+        if blocks and (seg_vis or dial is not None or ids is not NUMBERS_IDS):
             # polish171 (both live decks: the busiest-quarter chart shared a page with another finding's picture or table): the seasons
             # are a page of their own, under their own finding, so whatever sits on a page supports its title
             own_season = S.section(ids["season_sec"], ids["sec"], "Busy and quiet quarters", H.season_headline(m), [sb])

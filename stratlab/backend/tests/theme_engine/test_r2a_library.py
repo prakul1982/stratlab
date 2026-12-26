@@ -9,6 +9,7 @@ from app.theme_engine.layout.scene import Circle, Line, Rect, Text
 from app.theme_engine.render import pdf, pptx, svg
 from app.theme_engine.viz import (
     bars,
+    bold,
     diagram,
     flow,
     lines,
@@ -66,13 +67,22 @@ def test_three_renderers_draw_every_visual(name):
 
 
 def test_palette_colours_only_from_tokens():
-    allowed = {c.upper() for c in tk.CATEGORICAL} | {v.upper() for v in tk.C.values()}
+    from app.theme_engine.viz.bold_company import SHADES
+    tokens = {c.upper() for c in tk.CATEGORICAL} | {v.upper() for v in tk.C.values()}
+    # (changed on purpose, deck241: the approved deck's pictures have shades of their own, in the tokens' "picture" entry; a scene has no
+    # transparency, so the map's cells and edges and the price's area are a token's colour mixed a set way towards another's)
+    pic = {c.upper() for v in tk.T["picture"].values() for c in (v if isinstance(v, list) else [v])}
+    lights = (tk.C["white"], tk.C["ink"], tk.C["on_dark"])
+    pic |= {bold.blend(c, to, t) for c in pic for to in lights for t in (0.05, 0.1, 0.3)} | {bold.blend(tk.C["paper"], tk.C["bar"], 0.13)}
+    drawn = {n for n in VISUALS if VISUALS[n].func.__module__ == bold.__name__}
     for name, build in VISUALS.items():
+        # deck241: the owner's approved deck pictures use lighter and darker shades of the palette, named once in viz/bold_company.SHADES
+        allowed = tokens | set(SHADES.values()) if name in ("coins", "peer_circles", "face_bars") else tokens
         for cls_w in tk.WIDTH_CLASSES.values():
             sc = build(w=cls_w, h=4.2)
             for it, *_ in sc.walk():
                 for c in (getattr(it, "fill", None), getattr(it, "color", None), getattr(it, "stroke", None)):
-                    assert c is None or c.upper() in allowed, (name, c)
+                    assert c is None or c.upper() in (allowed | pic if name in drawn else allowed), (name, c)
 
 
 def test_segment_mix_bars_are_shares_from_zero_with_a_legend():

@@ -33,6 +33,7 @@ from app.company_engine.model import build as MB
 from app.company_engine.model import peers as P
 from app.company_engine.narrative import headlines as H
 from app.theme_engine.contracts import Finding, GateReport, to_json
+from app.theme_engine.docs import spec as S
 from app.theme_engine.gates.run import grade
 from tests.company_engine import cdeck1a_fixtures as FX
 from tests.depth210_expect import others
@@ -93,12 +94,23 @@ def test_the_maruti_deck_has_no_reader_defect(maruti, specs, aud):
 
 
 # ---------- W1 ----------
+def _times(spec: dict) -> None:
+    """The live defect put back into the peers' title that prints the multiple."""
+    for sp in blk(sec(spec, "peers"), "peer_table")["meta"]["headline_spans"]:
+        sp["text"] = sp["text"].replace(" earnings against", " times earnings against")
+
+
 def test_w1_the_multiple_is_never_followed_by_times(specs):
-    head = sec(specs[""], "peers")["headline"]
+    # (changed on purpose, deck241: the title with the multiple is the one of the peers' table, behind the picture of the circles)
+    head = S.joined_text(blk(sec(specs[""], "peers"), "peer_table")["meta"]["headline_spans"])
+    assert " times " not in sec(specs[""], "peers")["headline"]
     assert " times " not in head and "x earnings against a peer median of" in head, head
     assert not [w for w in list(MK.METRIC_WORDS.values()) + list(VS.WORDS.values()) if "times" in w]
     bad = copy.deepcopy(specs[""])
     sec(bad, "peers")["headline"] = head.replace("x earnings", "x times earnings")
+    assert codes(W.w1(bad)) == ["W1"]
+    bad = copy.deepcopy(specs[""])                # and where it is printed now
+    _times(bad)
     assert codes(W.w1(bad)) == ["W1"]
 
 
@@ -309,7 +321,6 @@ def test_a_reader_defect_holds_the_grade_under_a():
 
 def test_the_live_defects_grade_the_deck_under_a(maruti, specs):
     bad = copy.deepcopy(specs[""])
-    s = sec(bad, "peers")
-    s["headline"] = s["headline"].replace("x earnings", "x times earnings")
+    _times(bad)
     r = run.docs(maruti, bad)
     assert "W1" in {f.code for f in r.findings} and r.grade != "A"
