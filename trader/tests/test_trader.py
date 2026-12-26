@@ -924,3 +924,26 @@ def test_relay_key_is_not_copied_to_supabase():
     store = Store(None, "paper", M("https://x", "k"))
     key = relay.ensure_key(store)
     assert sent and all(key not in s for s in sent)
+
+
+def test_one_idea_at_risk_per_market():
+    from trader.strategies import market_taken
+    store = Store(None, "paper")
+    store.put("crude_mini", {"open": True, "risk": 7900})
+    assert market_taken(store, "crude_breakout", "2026-12-28")
+    store.put("crude_mini", {"open": True, "risk": 0})                     # stop past the entry: adding is allowed
+    assert market_taken(store, "crude_breakout", "2026-12-28") is None
+    assert market_taken(store, "gold_petal", "2026-12-28") is None
+    assert "waiting" in market_taken(store, "gold_petal", "2026-12-30")    # gold_jan's entry window
+    store.put("forecast_gold_jan", {"done": True})
+    assert market_taken(store, "gold_petal", "2026-12-30") is None
+    store.put("forecast_gold_jan", {"done": True, "open": True, "risk": 4000})
+    assert market_taken(store, "gold_petal", "2027-01-08")
+    assert market_taken(store, "usdinr", "2026-12-30") is None
+
+
+def test_breakout_does_not_open_beside_a_crude_trade_at_risk():
+    _, store, s, mcx = _breakout([7650], (7650, 7651))
+    store.put("crude_mini", {"open": True, "risk": 4000})
+    s.step(datetime(2026, 12, 28, 10, 0), mcx)
+    assert not store.get("crude_breakout").get("open") and store.events[-1]["kind"] == "blocked"

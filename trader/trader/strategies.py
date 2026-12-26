@@ -124,6 +124,26 @@ def open_risk(store) -> float:
                if n not in config.SHADOW and (store.get(n) or {}).get("open"))
 
 
+# Strategies that trade the same commodity: MAX_RISK_PER_TRADE is meant for one idea, so while one of them still has
+# money at risk the others don't open (a position whose stop has passed its entry no longer counts).
+SAME_MARKET = {"gold_petal": ("forecast_gold_jan",), "forecast_gold_jan": ("gold_petal",),
+               "crude_mini": ("crude_breakout",), "crude_breakout": ("crude_mini",)}
+
+
+def market_taken(store, name: str, today: str) -> str | None:
+    """Why this strategy must not open now, or None. A trend trade also leaves the market to a forecast call that is
+    in its entry window and still undecided."""
+    for other in SAME_MARKET.get(name, ()):
+        st = store.get(other) or {}
+        if st.get("open") and float(st.get("risk") or 0) > 0:
+            return f"{other} already has a position at risk in this market"
+        call = next((c for c in FORECAST_CALLS if f"forecast_{c['id']}" == other), None)
+        if call and "forecast" in config.STRATEGIES and not st.get("done") \
+                and call["start"] <= today <= call.get("entry_until", call["end"]):
+            return f"{other} is waiting for its entry in this market"
+    return None
+
+
 # ----------------------------------------------------------------------------------------------------------------
 class NiftyCredit:
     """Trend-aligned credit spread on Nifty monthly options (sell premium; the volatility risk premium is the edge).
@@ -813,6 +833,10 @@ class TrendFuture:
         if direction is None or not atr:
             self.store.log("no_signal", self.name)
             return
+        taken = market_taken(self.store, self.name, now.date().isoformat())
+        if taken:
+            self.store.log("blocked", self.name, reason=taken, direction=direction)
+            return
         cap = budget(self.store, self.name, config.MAX_RISK_PER_TRADE)
         if cap <= 0:
             self.store.log("benched", self.name)
@@ -1133,6 +1157,14 @@ class Forecast:
                 self.store.put(key, st)
                 self.store.log("forecast_waiting", name, reason="too little room to the target for the risk",
                                price=px, stop=round(stop, 2), target=round(target, 2), call=c["note"])
+            return
+        taken = market_taken(self.store, name, now.date().isoformat())
+        if taken:
+            st = self.store.get(key) or {}
+            if st.get("waiting_market") != now.date().isoformat():
+                st["waiting_market"] = now.date().isoformat()
+                self.store.put(key, st)
+                self.store.log("blocked", name, reason=taken, call=c["note"])
             return
         per_lot = (stop - px) * c["mult"]
         cap = budget(self.store, "forecast", config.MAX_RISK_PER_TRADE)
