@@ -165,7 +165,7 @@ function LegsEditor({ s, set, preview, rules, step }: { s: OptionStrategy; set: 
   return (
     <div className="k-stack">
       {/* stacked on a phone, each leg a card with its labels, so Type, Strike by, Lots and Remove all show (DB-005) */}
-      <div className="opt-legs"><DataTable stack compact label="Legs" columns={cols} rows={rows} rowKey={({ i }) => String(i)} /></div>
+      <div className="opt-legs"><DataTable stack label="Legs" columns={cols} rows={rows} rowKey={({ i }) => String(i)} /></div>
       {picks.length > 0 && (
         <ul className="k-list muted" data-testid="leg-picks">
           {picks.map(([i, w]) => <li key={i}>Leg {i + 1}: {w}</li>)}
