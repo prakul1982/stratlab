@@ -77,6 +77,10 @@ class Finnhub(Source):
         r = self.get("/calendar/earnings", ttl=ttl, **{"from": frm.isoformat(), "to": to.isoformat()}) or {}
         return r.get("earningsCalendar") or []
 
+    def ipos_between(self, frm: date, to: date, ttl: float = 3 * 3600) -> list:
+        """The offerings expected, priced, filed or withdrawn between two days (one call), for a month the US calendar didn't give."""
+        return (self.get("/calendar/ipo", ttl=ttl, **{"from": frm.isoformat(), "to": to.isoformat()}) or {}).get("ipoCalendar") or []
+
     def search(self, q: str) -> list:
         return (self.get("/search", ttl=24 * 3600, q=q) or {}).get("result") or []
 

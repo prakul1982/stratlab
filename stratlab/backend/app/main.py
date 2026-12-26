@@ -111,7 +111,7 @@ from .intel.company import Research, at_live_price
 from .intel.net import RequestWaits, TTLCache, with_rate_wait
 from .intel import filings, sec, theme_routes
 from .intel.sec import SEC
-from .intel.us_calendar import USCalendar
+from .intel.us_calendar import USCalendar, second_ipo_rows
 from .intel.net import SourceError
 from .docs import Docs
 from .intel.screener import summary as screener_summary
@@ -380,7 +380,7 @@ def ipo_listed(row: dict) -> dict | None:
 
 
 ipo.setup(lambda: filings_feed, lambda: us_market_calendar, lambda: (_gemini, _anthropic), lambda: markets.providers["US"].yahoo,
-          listed_fn=ipo_listed)
+          listed_fn=ipo_listed, second_fn=lambda first, last: second_ipo_rows(research_hub.finnhub.ipos_between(first, last)))
 shareholders.setup(lambda: filings_feed)
 holders_job = shareholders.Job(lambda: filings_feed, notify=lambda p, subject, text, url: alerts.notify(p, subject, text, url=url),
                                can_alert=lambda p: allows(access_plan(p), "holders") and bool(alerts.jobs_for(p, "", "")))

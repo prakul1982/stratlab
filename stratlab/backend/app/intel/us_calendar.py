@@ -111,6 +111,28 @@ def ipo_rows(raw: dict) -> list[dict]:
     return out
 
 
+def second_ipo_rows(listed: list) -> list[dict]:
+    """The company-data source's list of offerings in ipo_rows' shape, for a month the calendar didn't give. It has no deal number: `id` is
+    "name-" and the company's name, which ipo.merge_us puts on the row it already keeps for that company."""
+    out = []
+    for r in listed or []:
+        name, stage = str((r or {}).get("name") or "").strip(), {"expected": "upcoming"}.get((r or {}).get("status"), (r or {}).get("status"))
+        if not name or stage not in ("upcoming", "priced", "filed", "withdrawn"):
+            continue
+        low, high = _price_range(r.get("price"))
+        try:
+            day = date.fromisoformat(str(r.get("date") or "")[:10]).isoformat()
+        except ValueError:
+            day = None
+        num = lambda v: v if isinstance(v, (int, float)) and v > 0 else None      # noqa: E731
+        out.append({"id": "name-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), "stage": stage, "symbol": _symbol(r.get("symbol")), "name": name,
+                    "exchange": str(r.get("exchange") or "").strip() or None, "low": low, "high": high,
+                    "shares": int(n) if (n := num(r.get("numberOfShares"))) else None, "amount": num(r.get("totalSharesValue")),
+                    "expected": day if stage == "upcoming" else None, "priced": day if stage == "priced" else None,
+                    "filed": day if stage == "filed" else None, "withdrawn": day if stage == "withdrawn" else None})
+    return out
+
+
 class USCalendar(Source):
     name = "The US market calendar"
     STALE_FOR = 0                 # a day's list changes as companies announce: an old copy is never passed off as today's
