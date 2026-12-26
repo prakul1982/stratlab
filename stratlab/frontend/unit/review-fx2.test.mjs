@@ -24,8 +24,10 @@ test("RC2B-001: My space's net worth tile follows the page's rule: no change fro
 
 test("RC2B-020, RC2B-021: the net worth chart waits for a third snapshot, and the add modal's way back is 'Back'", () => {
   const page = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(page, /view\.history_allowed && whole\.length >= 3 && \(/);
-  assert.match(page, /whole\.length < 3 && \(snapsOpen \|\| empty\) && <div id="nw-snaps-list"/);      // R15 #3: the snapshots open from the card's History button
+  // (changed on purpose, Release 241, the owner's calm rule: the chart is in the History row; it still waits for a third snapshot, and the row says so and lists the ones there are)
+  assert.match(page, /view\.history_allowed && !empty && \{ id: "history"/);
+  assert.match(page, /\{hist\.length >= 3 \? line\.length > 1 \? \(\s*<XYChart/);
+  assert.match(page, /the chart starts at the third\{hist\.length > 0/);
   assert.match(page, />← Back<\/button>/);
   assert.doesNotMatch(page, /← Something else/);
   const home = read("src/pages/MineHome.tsx");

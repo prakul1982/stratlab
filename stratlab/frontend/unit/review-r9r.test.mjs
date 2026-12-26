@@ -94,7 +94,7 @@ test("R9R-010: the lower cards of My space read their data after the first paint
 
 test("R9R-011: the net worth page says the same thing in its lede and its empty state about stocks", () => {
   const page = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(page, /lede="What you own minus what you owe: your stocks from My Holdings and mutual funds from your statement \(both added on their own\)/);
+  assert.match(page, /info="What you own minus what you owe: your stocks from My Holdings and mutual funds from your statement \(both added on their own\)/);
   assert.match(page, /are added to the total on their own once you have some there/);
   assert.doesNotMatch(page, /counted on their own/);
 });

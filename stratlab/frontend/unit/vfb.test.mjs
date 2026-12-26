@@ -141,7 +141,7 @@ test("VR1-141, VR1-142, VR1-143: Net worth has one quick add, a plain History fo
   assert.doesNotMatch(n, /<summary className="k-small">The history's snapshots/);
   assert.match(n, /aria-label=\{`Remove the snapshot of \$\{dateOnly\(h\.d\)\}`\}/);
   assert.match(n, /!oneDay && <span className="k-sub-line">as of/);
-  assert.match(n, /All as of \{day\(view\.assets\[0\]\.as_of\)\}/);
+  assert.match(n, /oneDay \? `all as of \$\{day\(view\.assets\[0\]\.as_of\)\}`/);          // (changed on purpose, Release 241, the owner's calm rule: said on the Assets row's own line)
 });
 
 test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax controls", () => {

@@ -148,7 +148,8 @@ test("Trade journal: why its numbers differ from the tax report, and no promise 
 test("Net worth: a leftover snapshot is said and can be removed with nothing entered (R7M-012)", () => {
   const page = read("src/pages/money/NetWorthPage.tsx");
   assert.match(page, /\{empty && view\.history_allowed && hist\.length > 0 && \(\s*<Notice tone="warn" role="status" label="Kept history">/);
-  assert.match(page, /data-testid="nw-snapshots" open=\{empty \|\| undefined\}/);
+  // (changed on purpose, Release 241, the owner's calm rule: with nothing entered the snapshots are drawn open under the notice, with no fold)
+  assert.match(page, /\{empty && view\.history_allowed && hist\.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
 });
 
 test("Email previews say the briefs are real; the unsubscribe page and the newsletter note point at Settings (R7M-004, R7M-005)", () => {

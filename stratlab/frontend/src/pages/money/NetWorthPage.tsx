@@ -13,14 +13,13 @@ import { XYChart } from "../../components/Charts";
 import { Download, Plus, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
-import { scrollBehavior } from "../../lib/motion";
-import { Card, CardHead, ChartFrame, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, Notes, PageHeader, PlanNote, Select, ShareTable, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
+import { Card, ConfirmDialog, DateField, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, Notes, PlanNote, Select, ShareTable, Skeleton, TilePicker, useRange, type Column, type TileGroup } from "../../components/kit";
 import { download as saveFile } from "../../lib/share";
 import { MemberScope } from "../../components/MemberScope";
 import { NetWorthPicture } from "../../components/NetWorthPicture";
-import { FilterBar, Pick, ViewControls } from "../../components/viz";
-import { NW_SHOW, NW_VALUED, NW_VIEW, assetFits } from "../../lib/netWorthPicture";
-import { useViewState } from "../../lib/viewState";
+import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, spanName, SpanPick, useOpenRow, ViewControls } from "../../components/viz";
+import { NW_BLOCKS, NW_LEAST, NW_ORDER, NW_SHOW, NW_VALUED, NW_VIEW, assetFits } from "../../lib/netWorthPicture";
+import { TYPED, useViewState } from "../../lib/viewState";
 
 /* /money/net-worth: what you own minus what you owe: stocks from My Holdings, plus the deposits, provident funds, gold,
  * property and loans added here, each with how it is worked out and its date. Built from the kit (components/kit). */
@@ -53,9 +52,12 @@ type Prepay = {
 type Ask = { title: string; body: string; label: string; run: () => Promise<void> };
 
 const opts = (o: [string, string][]) => o.map(([value, label]) => ({ value, label }));
-const NW_ALLOWED = { show: NW_SHOW.map(([v]) => v), valued: NW_VALUED.map(([v]) => v), blocks: ["kinds", "entries"], order: ["size", "page"] };
+const NW_ALLOWED = { show: NW_SHOW.map(([v]) => v), valued: NW_VALUED.map(([v]) => v), least: [...NW_LEAST.map(([v]) => v), TYPED], blocks: ["kinds", "entries"], order: ["size", "page"], hist: ["", TYPED] };
 const day = (iso: string | null | undefined) => asOf(iso) ?? "–";
 const today = () => istToday();      // India's day, not UTC's: between 00:00 and 05:30 IST UTC is still yesterday
+
+/** Why a snapshot was taken, what of it is new entries, and what it leaves out. */
+const howTaken = (h: Snapshot) => [h.why === "change" ? "taken when an entry changed" : h.why === "month" ? "monthly" : "", h.added ? `${signedInrCompact(h.added)} from entries added or changed` : "", h.partial?.length ? `partial (not counted: ${h.partial.join("; ")})` : ""].filter(Boolean).join(" · ");
 
 type Ftype = "money" | "rate" | "date" | "int" | "num" | "text" | "select";
 type F = {
@@ -315,6 +317,7 @@ function NetWorthPageInner() {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { view: look, set: setLook, reset, changed } = useViewState("networth", NW_VIEW, NW_ALLOWED);
+  const openRow = useOpenRow("networth");
   const [kind, setKind] = useState<Kind>("cash");
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ id: string; kind: Kind; form: Record<string, string> } | null>(null);
@@ -408,37 +411,33 @@ function NetWorthPageInner() {
   // the history's range: the app's one range control, only the stretches the snapshots cover (O4)
   const days = useMemo(() => hist.map((h) => h.d), [hist]);
   const rng = useRange("networth", days);
+  // two days typed under "Custom…" stand in place of one of the ranges, and live in the address like the filters
+  const range = look.hist && isSpan(look.hist, days) ? look.hist : rng.value;
   // every snapshot is drawn; a partial one (something wasn't counted) is marked, so a dip it shows isn't read as a fall
-  const whole = hist;
-  const shown = whole.slice(rng.from);
+  const shown = useMemo(() => cutSpan(hist.map((h) => ({ ...h, day: h.d })), range), [hist, range]);
   const marked = shown.flatMap((h, i) => (h.partial?.length ? [{ i, kind: "dot" as const, color: "var(--orange)" }] : []));
   const last = hist[hist.length - 1], move = t ? netWorthDelta(t.net, t.partial, hist, undefined, view?.valuation) : null;
   // LIVE7B-011: the chart is placed by date (the gap between two snapshots is the time between them, not one step each) and ends today, at
   // the total above, not at the last snapshot days ago; today's point is marked as the current total, not a snapshot
   const today = istToday();
-  const nowPt = t && last && today > last.d.slice(0, 10) ? { d: today, net: t.net, partial: t.partial ?? null } : null;
+  const nowPt = t && last && today > last.d.slice(0, 10) && shown[shown.length - 1]?.d === last.d ? { d: today, net: t.net, partial: t.partial ?? null } : null;
   const line = nowPt ? [...shown.map((h) => ({ d: h.d, net: h.net, partial: h.partial ?? null })), nowPt] : shown.map((h) => ({ d: h.d, net: h.net, partial: h.partial ?? null }));
   const lineMarks = nowPt ? [...marked, { i: line.length - 1, kind: "dot" as const, color: "var(--series-1)" }] : marked;
 
   // R15 #3 (owner, 7 Nov, picked from two designs): "Where you stand" is a headline (the figure large, its change beside it) on the left
-  // half and what you own, owe and are worth as a small table on the right, so the card is balanced edge to edge. History is the
-  // header's link: to the chart when there is one, else it opens the snapshots in this card (no "History: N snapshots" line at its foot)
-  const [snapsOpen, setSnapsOpen] = useState(false);
-  const toHistory = () => {
-    const chart = document.getElementById("nw-history");
-    if (chart) { chart.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); return; }
-    setSnapsOpen((o) => !o);
-  };
+  // half and what you own, owe and are worth as a small table on the right, so the card is balanced edge to edge. (Release 241, the calm
+  // rule: it is a closed row under the picture, and the history has a row of its own.)
+  const changeOf = move && <span className="nw-head-change"><Delta value={move.change}>{signedInrCompact(move.change)}</Delta> <span className="k-muted">{sinceNote(move, day, inrCompact)}</span></span>;
+  const restated = t && !move ? restatedNote(hist, view?.valuation, day) : null;
   const standHead = () => {
     if (!t) return null;
-    const restated = move ? null : restatedNote(hist, view?.valuation, day);
     return (
       <div className="nw-head" data-testid="nw-headline">
         <div className="nw-head-main">
           <span className="nw-head-label">Net worth</span>
           <span className="nw-head-line">
             <span className="nw-head-figure" data-testid="nw-figure">{inr(t.net)}</span>
-            {move && <span className="nw-head-change"><Delta value={move.change}>{signedInrCompact(move.change)}</Delta> <span className="k-muted">{sinceNote(move, day, inrCompact)}</span></span>}
+            {changeOf}
           </span>
           {restated && <span className="k-note">{restated}</span>}
         </div>
@@ -455,13 +454,14 @@ function NetWorthPageInner() {
   // VR1-143: when every asset is as of the same day it is said once, in the card's head, not under each of ten values
   const oneDay = !!view && view.assets.length > 1 && new Set(view.assets.map((r) => r.as_of)).size === 1;
   const assetCols: Column<Row>[] = [
-    { key: "asset", header: "Asset, and how it's worked out", rowHeader: true, wrap: true, cell: (r) => (
+    { key: "asset", header: "Asset, and how it's worked out", rowHeader: true, wrap: true, sortValue: (r) => r.name, csvHeader: "Asset", csv: (r) => r.name, cell: (r) => (
       <>
         {/* VR6-015: "My Holdings: Indian stocks · Indian stocks": the kind is not said again when the name ends with it */}
         <b>{r.name}</b>{!r.name.endsWith(r.label) && <span className="k-note"> · {r.label}</span>}{r.basis === "as entered" && <span className="k-note"> · as entered</span>}
         <span className="k-sub-line">{r.rule}</span><Facts r={r} tax={view?.deposit_tax} />
       </>) },
-    { key: "value", header: "Value", numeric: true, cell: (r) => <>{r.value == null ? "–" : inr(r.value)}{!oneDay && <span className="k-sub-line">as of {day(r.as_of)}</span>}</> },
+    { key: "kind", header: "Kind", csvOnly: true, cell: () => null, csv: (r) => r.label }, { key: "how", header: "How it's worked out", csvOnly: true, cell: () => null, csv: (r) => r.rule }, { key: "day", header: "As of", csvOnly: true, cell: () => null, csv: (r) => r.as_of },
+    { key: "value", header: "Value", numeric: true, sortValue: (r) => r.value, csv: (r) => r.value, cell: (r) => <>{r.value == null ? "–" : inr(r.value)}{!oneDay && <span className="k-sub-line">as of {day(r.as_of)}</span>}</> },
     { key: "act", header: "", action: true, cell: (r) => (r.entry ? (
       <span className="k-row">
         <button type="button" className="btn quiet sm" onClick={() => startEdit(r.entry!)} aria-label={`Edit ${r.name}`}>Edit</button>
@@ -471,12 +471,14 @@ function NetWorthPageInner() {
   ];
   const loanCols: Column<Row>[] = [
     // DG-011: a floating loan's rate after its resets, beside the sanctioned one
-    { key: "loan", header: "Loan", rowHeader: true, cell: (r) => <><b>{r.name}</b><span className="k-sub-line">{loanRate(r)}{r.basis === "as entered" ? " · as entered" : ""}</span></> },
-    { key: "owed", header: "Owed today", numeric: true, cell: (r) => inr(r.value) },
-    { key: "emi", header: "EMI", numeric: true, cell: (r) => (r.facts.emi != null ? inr(r.facts.emi) : "–") },
-    { key: "int", header: "Interest this FY", numeric: true, cell: (r) => (r.facts.interest_fy != null ? inr(r.facts.interest_fy) : "–") },
+    { key: "loan", header: "Loan", rowHeader: true, sortValue: (r) => r.name, csv: (r) => r.name, cell: (r) => <><b>{r.name}</b><span className="k-sub-line">{loanRate(r)}{r.basis === "as entered" ? " · as entered" : ""}</span></> },
+    { key: "rate", header: "Rate", csvOnly: true, cell: () => null, csv: loanRate },
+    { key: "owed", header: "Owed today", numeric: true, sortValue: (r) => r.value, csv: (r) => r.value, cell: (r) => inr(r.value) },
+    { key: "emi", header: "EMI", numeric: true, sortValue: (r) => r.facts.emi ?? null, csv: (r) => r.facts.emi ?? null, cell: (r) => (r.facts.emi != null ? inr(r.facts.emi) : "–") },
+    { key: "int", header: "Interest this FY", numeric: true, sortValue: (r) => r.facts.interest_fy ?? null, csv: (r) => r.facts.interest_fy ?? null, cell: (r) => (r.facts.interest_fy != null ? inr(r.facts.interest_fy) : "–") },
     // TABLE-SWEEP: the EMIs left under the end date, one column, so the row's three buttons stay on the card at 1280
-    { key: "ends", header: "Ends", numeric: true, cell: (r) => <>{r.facts.ends ? day(r.facts.ends) : "–"}{r.facts.left != null && <span className="k-sub-line">{r.facts.left} EMI{r.facts.left === 1 ? "" : "s"} left</span>}</> },
+    { key: "left", header: "EMIs left", csvOnly: true, cell: () => null, csv: (r) => r.facts.left ?? null },
+    { key: "ends", header: "Ends", numeric: true, sortValue: (r) => r.facts.ends ?? null, csv: (r) => r.facts.ends ?? null, cell: (r) => <>{r.facts.ends ? day(r.facts.ends) : "–"}{r.facts.left != null && <span className="k-sub-line">{r.facts.left} EMI{r.facts.left === 1 ? "" : "s"} left</span>}</> },
     { key: "act", header: "", action: true, cell: (r) => (
       <span className="k-row">
         {r.facts.left ? <button type="button" className="btn quiet sm" onClick={() => setPrepay(r)} aria-label={`Prepay ${r.name}`}>Prepay</button> : null}
@@ -485,12 +487,13 @@ function NetWorthPageInner() {
       </span>) },
   ];
   const policyCols: Column<Policy>[] = [
-    { key: "policy", header: "Policy", rowHeader: true, cell: (p) => <><b>{p.name}</b><span className="k-sub-line">{p.label} · {p.insurer}</span></> },
-    { key: "sum", header: "Sum assured", numeric: true, cell: (p) => inr(p.sum_assured) },
-    { key: "prem", header: "Premium", numeric: true, cell: (p) => <>{inr(p.premium)}<span className="k-sub-line">{p.frequency === "single" ? "once" : p.frequency}</span></> },
+    { key: "policy", header: "Policy", rowHeader: true, sortValue: (p) => p.name, csv: (p) => `${p.name}, ${p.label}, ${p.insurer}`, cell: (p) => <><b>{p.name}</b><span className="k-sub-line">{p.label} · {p.insurer}</span></> },
+    { key: "sum", header: "Sum assured", numeric: true, sortValue: (p) => p.sum_assured, csv: (p) => p.sum_assured, cell: (p) => inr(p.sum_assured) },
+    { key: "often", header: "Paid", csvOnly: true, cell: () => null, csv: (p) => p.frequency },
+    { key: "prem", header: "Premium", numeric: true, sortValue: (p) => p.premium, csv: (p) => p.premium, cell: (p) => <>{inr(p.premium)}<span className="k-sub-line">{p.frequency === "single" ? "once" : p.frequency}</span></> },
     // TABLE-SWEEP: the Next due column only when a policy has a due date (a column of dashes said nothing)
-    ...(view?.insurance.policies.some((p) => p.next_due) ? [{ key: "due", header: "Next due", numeric: true, cell: (p: Policy) => (p.next_due ? <>{day(p.next_due)}<span className="k-sub-line">{p.due_in === 0 ? "due today" : `due in ${p.due_in} day${p.due_in === 1 ? "" : "s"}`}</span></> : "–") } as Column<Policy>] : []),
-    { key: "nom", header: "Nominee", cell: (p) => p.nominee || <span className="k-muted">Not entered</span> },
+    ...(view?.insurance.policies.some((p) => p.next_due) ? [{ key: "due", header: "Next due", numeric: true, sortValue: (p: Policy) => p.next_due, csv: (p: Policy) => p.next_due, cell: (p: Policy) => (p.next_due ? <>{day(p.next_due)}<span className="k-sub-line">{p.due_in === 0 ? "due today" : `due in ${p.due_in} day${p.due_in === 1 ? "" : "s"}`}</span></> : "–") } as Column<Policy>] : []),
+    { key: "nom", header: "Nominee", csv: (p) => p.nominee, cell: (p) => p.nominee || <span className="k-muted">Not entered</span> },
     { key: "act", header: "", action: true, cell: (p) => (
       <span className="k-row">
         <button type="button" className="btn quiet sm" onClick={() => startEdit(p.entry)} aria-label={`Edit ${p.name}`}>Edit</button>
@@ -498,37 +501,39 @@ function NetWorthPageInner() {
       </span>) },
   ];
 
-  // the history's snapshots, each removable: under the chart when there is one (DP2-006)
-  const snapsTable = (
-    <DataTable sort={false} label="The history's snapshots" rows={[...hist].reverse()} rowKey={(h) => h.d} columns={[
-      { key: "d", header: "Date", rowHeader: true, cell: (h) => <b>{dateOnly(h.d)}</b> },
-      { key: "n", header: "Net worth", numeric: true, cell: (h) => inr(h.net) },
-      { key: "w", header: "How it was taken", wrap: true, cell: (h) => <span className="k-note">{[h.why === "change" ? "taken when an entry changed" : h.why === "month" ? "monthly" : "", h.added ? `${signedInrCompact(h.added)} from entries added or changed` : "", h.partial?.length ? `partial (not counted: ${h.partial.join("; ")})` : ""].filter(Boolean).join(" · ")}</span> },
-      { key: "x", header: "", action: true, cell: (h) => (
-        <button type="button" className="btn quiet sm" onClick={() => askRemoveSnapshot(h.d)} aria-label={`Remove the snapshot of ${dateOnly(h.d)}`} title="Remove this snapshot"><Trash size={14} /></button>) },
-    ]} />
-  );
-  // under the chart, once there is one (DP2-006); in the totals card before that, opened from its History button (R15 #3)
-  const snapsList = (cls: string) => (
-    <details className={cls} data-testid="nw-snapshots" open={empty || undefined}>
-      {/* VR1-142: plain words, not "The history's snapshots (3): remove one". LIVE9B-020: the chart's own line names them, so this is the
-          list's link at the end of that line ("All 4 snapshots"), not a caption of its own repeating "History" under the chart */}
-      <summary className="k-small">All {hist.length} snapshot{hist.length === 1 ? "" : "s"}</summary>
-      {snapsTable}
-    </details>
-  );
+  // the history's snapshots, each removable: under the chart when there is one (DP2-006), in the History row
+  const snapCols: Column<Snapshot>[] = [
+    { key: "d", header: "Date", rowHeader: true, csv: (h) => h.d, cell: (h) => <b>{dateOnly(h.d)}</b> },
+    { key: "n", header: "Net worth", numeric: true, csv: (h) => h.net, cell: (h) => <>{inr(h.net)}{h.partial?.length ? <span className="k-sub-line">partial</span> : null}</> },
+    { key: "a", header: "Assets", numeric: true, csv: (h) => h.assets, cell: (h) => inr(h.assets) }, { key: "l", header: "Loans", numeric: true, csv: (h) => h.liabilities, cell: (h) => inr(h.liabilities) },
+    { key: "w", header: "How it was taken", wrap: true, csv: howTaken, cell: (h) => <span className="k-note">{howTaken(h)}</span> },
+    { key: "x", header: "", action: true, cell: (h) => (
+      <button type="button" className="btn quiet sm" onClick={() => askRemoveSnapshot(h.d)} aria-label={`Remove the snapshot of ${dateOnly(h.d)}`} title="Remove this snapshot"><Trash size={14} /></button>) },
+  ];
+  const snaps = [...hist].reverse(), snapsTable = <DataTable sort={false} label="The history's snapshots" rows={snaps} rowKey={(h) => h.d} columns={snapCols} />;
   // "Prices as of" only over market prices: with none on the page the server dates it today, and "Prices as of 19 Oct" stood
   // before that day's open (R60-008)
   const drawn = (view?.assets ?? []).filter((r) => assetFits(r, look));
   const priced = !!view?.assets.some((r) => r.basis === "market price" && r.value);
+  const drawable = !!view && (view.assets.some((x) => x.value) || view.liabilities.some((x) => x.value));
+  const chips = filterChips([
+    { label: "Show", value: look.show, fallback: "all", options: opts(NW_SHOW), onRemove: () => setLook({ show: "all" }) },
+    { label: "Valued", value: look.valued, fallback: "any", options: opts(NW_VALUED), onRemove: () => setLook({ valued: "any" }) },
+    { label: "Worth", value: look.least, fallback: "0", options: opts(NW_LEAST), unit: "₹", onRemove: () => setLook({ least: "0" }) },
+    { label: "A block is", value: look.blocks, fallback: "kinds", options: opts(NW_BLOCKS), onRemove: () => setLook({ blocks: "kinds" }) },
+    { label: "Order", value: look.order, fallback: "size", options: opts(NW_ORDER), onRemove: () => setLook({ order: "size" }) },
+    { label: "History", value: look.hist, fallback: "", options: [{ value: look.hist, label: spanName(look.hist) }], onRemove: () => setLook({ hist: "" }) },
+  ]);
+  const goTo = (part: "assets" | "loans", id: string) => { openRow(part); window.setTimeout(() => document.querySelector<HTMLElement>(`tr[data-nw="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }), 80); };
+  const noAct = <T,>(c: Column<T>[]) => c.filter((x) => !x.action);
+  const classCols: Column<View["allocation"][number]>[] = [{ key: "n", header: "Asset class", cell: (x) => x.label, csv: (x) => x.label }, { key: "v", header: "Value", cell: (x) => x.value, csv: (x) => x.value }, { key: "p", header: "Share (%)", cell: (x) => x.pct, csv: (x) => x.pct }];
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Money · Portfolio" title="Net worth" asOf={dateOnceIn(view ?? error, priced ? view?.as_of : null)} asOfLabel="Prices as of"
-        lede="What you own minus what you owe: your stocks from My Holdings and mutual funds from your statement (both added on their own), plus the deposits, provident funds, gold, property and loans you add here."
-        info="Each value shows how it's worked out and the date it's as of. Arithmetic on what you enter, not advice. Only you can see it, and you can delete it at any time." infoLabel="How this is worked out"
-        // MO-2 (owner, 25 Oct): adding is the page's main action, so a full-size button at the top, not a small one in a card
-        // owner, 5 Nov: the usual kinds (the quick add) beside that button, as one small menu, not a card of chips of their own
-        actions={view ? <span className="nw-add">
+      <CalmHead eyebrow="Money · Portfolio" title="Net worth" asOf={dateOnceIn(view ?? error, priced ? view?.as_of : null)} asOfLabel="Prices as of"
+        info="What you own minus what you owe: your stocks from My Holdings and mutual funds from your statement (both added on their own), plus the deposits, provident funds, gold, property and loans you add here. Each value shows how it's worked out and the date it's as of. Arithmetic on what you enter, not advice. Only you can see it, and you can delete it at any time." infoLabel="How this is worked out">
+        {/* MO-2 (owner, 25 Oct): adding is the page's main action, so a full-size button at the top, not a small one in a card
+            owner, 5 Nov: the usual kinds (the quick add) beside that button, as one small menu, not a card of chips of their own */}
+        {view ? <span className="nw-add">
           <button type="button" className="btn" onClick={() => openAdd()}><Plus size={16} />Add an entry</button>
           {!full && <MoreMenu label="Quick add" buttonClass="btn quiet" items={[
             ...QUICK.map((k) => ({ label: FORM[k].title, icon: <Plus size={14} />, run: () => openAdd(k) })),
@@ -537,45 +542,28 @@ function NetWorthPageInner() {
         </span> : error ? undefined : (
           // LIVE21B-008: the button's row is drawn with the page's first frame, the button held until the entries are read: the row came in at
           // 4.9-5.5 s live with the totals and moved everything under the lede 33 px (CLS 0.116 for a Free account)
-          <span className="nw-add"><button type="button" className="btn" disabled><Plus size={16} />Add an entry</button></span>)} />
+          <span className="nw-add"><button type="button" className="btn" disabled><Plus size={16} />Add an entry</button></span>)}
+      </CalmHead>
 
+      {/* the row of filters and the picture's place are drawn with the first frame, so nothing moves when the totals come (LIVE21B-008) */}
+      {(!view ? !error : drawable) && (
+        <FilterBar label="Which of what you own" changed={changed} onReset={reset} chips={view ? chips : []} count={view ? `${drawn.length === view.assets.length ? "" : `${drawn.length} of `}${view.assets.length} asset${view.assets.length === 1 ? "" : "s"}` : undefined}>
+          <Pick label="Show" value={look.show} fallback="all" onChange={(v) => setLook({ show: v })} options={opts(NW_SHOW)} disabled={!view} />
+          <Pick label="Valued" value={look.valued} fallback="any" onChange={(v) => setLook({ valued: v })} options={opts(NW_VALUED)} disabled={!view} />
+          <Pick label="Worth" value={look.least} fallback="0" onChange={(v) => setLook({ least: v })} options={opts(NW_LEAST)} disabled={!view} custom={{ kind: "range", unit: "₹", ...holdsOf((view?.assets ?? []).map((x) => x.value)) }} />
+        </FilterBar>)}
       {!view && (error
         ? <ErrorState title="Your net worth couldn't be read" action={{ label: "Try again", onClick: () => { void load(); } }}>{error}</ErrorState>
-        : <Card><Skeleton label="Adding up your net worth" /></Card>)}
+        : <Card className="viz-hero"><div className="mp-pic mp-wait"><Skeleton label="Adding up your net worth" lines={8} /></div></Card>)}
       {view && t && (
         <>
           {/* the picture (Release 241): own and owe to one scale, its filters also the table of assets'; an empty page has nothing to draw */}
-          {(view.assets.some((x) => x.value) || view.liabilities.some((x) => x.value)) && <>
-            <FilterBar label="Which of what you own" changed={changed} onReset={reset} count={`${drawn.length === view.assets.length ? "" : `${drawn.length} of `}${view.assets.length} asset${view.assets.length === 1 ? "" : "s"}`}>
-              <Pick label="Show" value={look.show} fallback="all" onChange={(v) => setLook({ show: v })} options={opts(NW_SHOW)} />
-              <Pick label="Valued" value={look.valued} fallback="any" onChange={(v) => setLook({ valued: v })} options={opts(NW_VALUED)} />
-            </FilterBar>
-            <NetWorthPicture assets={view.assets} loans={view.liabilities} totals={t} view={look} controls={<ViewControls>
-              <Pick label="A block is" value={look.blocks} fallback="kinds" onChange={(v) => setLook({ blocks: v })} options={[{ value: "kinds", label: "A kind" }, { value: "entries", label: "Each entry" }]} />
-              <Pick label="Order" value={look.order} fallback="size" onChange={(v) => setLook({ order: v })} options={[{ value: "size", label: "Largest first" }, { value: "page", label: "As in the table" }]} />
-            </ViewControls>} />
-          </>}
+          {drawable && <NetWorthPicture assets={view.assets} loans={view.liabilities} totals={t} view={look} onPick={goTo} now={<p data-testid="nw-now"><b>{inr(t.net)}</b> now {changeOf ?? restated}</p>} controls={<ViewControls>
+              <Pick label="A block is" value={look.blocks} fallback="kinds" onChange={(v) => setLook({ blocks: v })} options={opts(NW_BLOCKS)} />
+              <Pick label="Order" value={look.order} fallback="size" onChange={(v) => setLook({ order: v })} options={opts(NW_ORDER)} />
+            </ViewControls>} />}
 
-          <Card label="Totals">
-            <CardHead title="Where you stand" info={t.oldest_as_of ? `The oldest value you entered is as of ${day(t.oldest_as_of)}.` : undefined}
-              actions={view.history_allowed && hist.length > 0 ? (
-                <button type="button" className="btn quiet sm" onClick={toHistory} aria-expanded={whole.length < 3 ? snapsOpen || !!empty : undefined}
-                  aria-controls={whole.length < 3 ? "nw-snaps-list" : undefined}>{/* LIVE7B-011: with a chart the count is said once, on the snapshots list under it */}
-                  {whole.length < 3 ? `History · ${hist.length} snapshot${hist.length === 1 ? "" : "s"}` : "History"}</button>) : undefined} />
-            {standHead()}
-            {/* a source that couldn't be read or valued: named; snapshots of such a total are marked partial */}
-            {/* DG-016: something with no price yet is a routine note; a source that couldn't be read is the warning */}
-            {t.partial && t.partial.length > 0 && <Notice tone={t.partial_lasting ? "info" : "warn"} role="status" label="Partial total">Not in this total: {t.partial.join("; ")}. {t.partial_lasting ? "The history goes on meanwhile, with each snapshot marked partial." : "Only the monthly snapshot is kept meanwhile, marked partial."}</Notice>}
-            {t.notes && t.notes.length > 0 && <Notes testId="nw-notes" items={t.notes} />}
-            {/* what the plan includes, said where the numbers are: the menu has no lock on this page, it is free in the main */}
-            {view.limit != null && <p className="k-note">{view.count} of {view.limit} free entries used. Basic keeps as many as you like, with the monthly history.</p>}
-            {/* the history has a card once there is a chart to draw; until then, one line here says when it starts */}
-            {!view.history_allowed
-              ? <PlanNote>The net worth history is on the Basic plan{view.history_count ? ` (${view.history_count} snapshot${view.history_count === 1 ? "" : "s"} recorded so far)` : ""}.</PlanNote>
-              : hist.length < 3 && !empty && <p className="k-note">A snapshot is taken on the 1st of each month and whenever you change an entry; the chart starts at the third{hist.length > 0 ? ` (${hist.length === 1 ? `the first is from ${day(hist[0].d)}` : `${hist.length} so far, the latest from ${day(hist[hist.length - 1].d)}`})` : ""}.</p>}
-            {/* VR6-012: with no chart yet the snapshots list sits in this card under that line, not in a card of its own with one line in it (DP2-006's "empty-looking card" was still 97px of it) */}
-            {view.history_allowed && hist.length > 0 && whole.length < 3 && (snapsOpen || empty) && <div id="nw-snaps-list" className="nw-snaps" data-testid="nw-snapshots">{snapsTable}</div>}
-          </Card>
+          {t.partial && t.partial.length > 0 && <Notice tone={t.partial_lasting ? "info" : "warn"} role="status" label="Partial total">Not in this total: {t.partial.join("; ")}. {t.partial_lasting ? "The history goes on meanwhile, with each snapshot marked partial." : "Only the monthly snapshot is kept meanwhile, marked partial."}</Notice>}
 
           {empty && (
             // LIVE4-012: no second "Add an entry" 400px under the first: the button at the top is the way in, and the empty card says where it is
@@ -592,10 +580,15 @@ function NetWorthPageInner() {
             </Notice>
           )}
 
-          {/* a single class is a bar at 100% that says nothing the table does not (LIVE1C-056) */}
-          {view.allocation.length > 1 && (
-            <Card>
-              <CardHead title="By asset class" />
+          {empty && view.history_allowed && hist.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">{snapsTable}</div>}
+
+          <Behind page="networth" rows={[
+            { id: "stand", name: "Where you stand", what: `own ${inrCompact(t.assets)}, owe ${inrCompact(t.liabilities)}`, body: () => <BehindPart label="Totals" info={t.oldest_as_of ? `The oldest value you entered is as of ${day(t.oldest_as_of)}.` : undefined}>
+              {standHead()}
+              {t.notes && t.notes.length > 0 && <Notes testId="nw-notes" items={t.notes} />}
+            </BehindPart> },
+            // a single class is a bar at 100% that says nothing the table does not (LIVE1C-056)
+            view.allocation.length > 1 && { id: "class", name: "By asset class", count: view.allocation.length, what: `${view.allocation[0].label} the largest`, csv: { name: "net-worth-by-class", label: "By asset class", columns: classCols, rows: view.allocation }, body: () => <BehindPart label="By asset class">
               {/* TABLE-SWEEP: a table of the classes, their amount and their share, with the total under them (it was a list of bars) */}
               {/* LIVE12B-010: with nothing owed, all assets are the net worth the headline says (and "What you own" beside it): no third time */}
               <ShareTable label="Assets by class" head="Asset class"
@@ -603,59 +596,48 @@ function NetWorthPageInner() {
                 // each share rounded on its own (LIVE9B-020: ₹21,000 of ₹22,23,546 is 0.94%, shown "1.0%" when the shares were forced to add to 100)
                 rows={view.allocation.map((a) => ({ key: a.class, name: a.label, value: inr(a.value), pct: view.totals.assets > 0 ? (a.value / view.totals.assets) * 100 : a.pct }))}
                 total={view.totals.liabilities > 0 ? { name: "All assets", value: inr(view.totals.assets), pct: 100 } : undefined} />
-            </Card>
-          )}
-
-          {view.history_allowed && whole.length >= 3 && (
-            <ChartFrame id="nw-history" title="History" info="Net worth at each snapshot: the 1st of each month and the days you changed an entry." ranges={rng.options} range={rng.value} onRange={rng.pick} rangeFor={{ chart: "networth", times: days }}
-              footer={<div className="nw-hist-foot"><p className="k-note">Last snapshot {day(last.d)}{nowPt ? "; the line ends today at the total above" : ""}.{marked.length > 0 && " Marked points are partial: something wasn't counted that day (named in the snapshots below)."}</p>{snapsList("nw-snaps")}</div>}
-              table={{ label: "Net worth at each snapshot", rows: [...shown].reverse(), rowKey: (h) => h.d,
-                columns: [{ key: "d", header: "Day", rowHeader: true, cell: (h) => dateOnly(h.d) }, { key: "net", header: "Net worth", numeric: true, cell: (h) => <>{inr(h.net)}{h.partial?.length ? <span className="k-sub-line">partial</span> : null}</> },
-                  { key: "a", header: "Assets", numeric: true, cell: (h) => inr(h.assets) }, { key: "l", header: "Loans", numeric: true, cell: (h) => inr(h.liabilities) }] }}>
+            </BehindPart> },
+            // the chart waits for a third snapshot (RC2B-020); until then this row says when it starts and lists the ones there are
+            view.history_allowed && !empty && { id: "history", name: "History", count: hist.length, what: hist.length >= 3 ? `since ${day(hist[0].d)}` : "the chart starts at the third snapshot", csv: { name: "net-worth-history", label: "Net worth at each snapshot", columns: noAct(snapCols), rows: snaps },
+              body: () => <BehindPart label="History" tools={hist.length >= 3 && <SpanPick times={days} options={rng.options} value={range} fallback="all" onChange={(v) => { if (parseCustom(v)) setLook({ hist: v }); else { setLook({ hist: "" }); rng.pick(v); } }} testId="nw-range" />}
+                info="Net worth at each snapshot: the 1st of each month and the days you changed an entry.">
+              {hist.length >= 3 ? line.length > 1 ? (
               <XYChart series={[{ values: line.map((h) => h.net), color: "var(--series-1)", label: "Net worth", area: { color: "var(--series-1)", base: 0 } }]}
                 times={line.map((h) => h.d)} x={line.map((h) => Date.parse(h.d))} labels={nowPt ? line.map((h, i) => (i === line.length - 1 ? `${dateOnly(h.d)} · now (not a snapshot)` : dateOnly(h.d))) : undefined} points={lineMarks} format={(v) => inr(v)} axisFormat={(v) => axisInr(v)} ariaLabel="Net worth over time" height={220} testId="networth-chart" ranges={false} table={false} />
-            </ChartFrame>
-          )}
-
-          {view.assets.length > 0 && (
-            <Card>
-              <CardHead title="Assets" actions={oneDay ? <span className="k-note">All as of {day(view.assets[0].as_of)}</span> : undefined} />
+              ) : <p className="k-note">Fewer than two snapshots between those days.</p>
+                : <p className="k-note">A snapshot is taken on the 1st of each month and whenever you change an entry; the chart starts at the third{hist.length > 0 ? ` (${hist.length === 1 ? `the first is from ${day(hist[0].d)}` : `${hist.length} so far, the latest from ${day(last.d)}`})` : ""}.</p>}
+              {hist.length >= 3 && <div className="nw-hist-foot"><p className="k-note">All {hist.length} snapshots are listed below, the last from {day(last.d)}{nowPt ? "; the line ends today at the total above" : ""}.{marked.length > 0 && " Marked points are partial: something wasn't counted that day (named in the list)."}</p></div>}
+              {hist.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">{snapsTable}</div>}
+            </BehindPart> },
+            view.assets.length > 0 && { id: "assets", name: "Assets", count: drawn.length, what: oneDay ? `all as of ${day(view.assets[0].as_of)}` : "each value, how it's worked out and its date", csv: { name: "net-worth-assets", label: "Assets", columns: noAct(assetCols), rows: drawn }, body: () => <BehindPart label="Your assets"
+              info={view.gold_price ? `Gold at ${inr(view.gold_price.per_g)} a gram (24 carat), from the front-month gold future on the commodity exchange, as of ${day(view.gold_price.as_of)}.` : undefined}>
               <DataTable label="Assets" columns={assetCols} rows={drawn} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} empty="No asset matches the filters at the top." stack />
-              {view.gold_price && <p className="k-note">Gold at {inr(view.gold_price.per_g)} a gram (24 carat), from the front-month gold future on the commodity exchange, as of {day(view.gold_price.as_of)}.</p>}
-            </Card>
-          )}
-
-          {view.liabilities.length > 0 && (
-            <Card>
-              <CardHead title="Loans" info={`Balances owed as of ${day(view.as_of)}, worked out from the amount, rate, tenure and start date you entered (reducing balance, monthly EMIs). Your lender's statement is the final word.`} />
+            </BehindPart> },
+            view.liabilities.length > 0 && { id: "loans", name: "Loans", count: view.liabilities.length, what: "owed today, EMI, interest and end date; prepay here", csv: { name: "net-worth-loans", label: "Loans", columns: noAct(loanCols), rows: view.liabilities }, body: () => <BehindPart label="Your loans"
+              info={`Balances owed as of ${day(view.as_of)}, worked out from the amount, rate, tenure and start date you entered (reducing balance, monthly EMIs). Your lender's statement is the final word.`}>
               <DataTable label="Loans" columns={loanCols} rows={view.liabilities} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} stack />
-            </Card>
-          )}
-
-          {view.liabilities.length > 0 && <LoanCheck version={`${view.count}|${view.liabilities.map((l) => JSON.stringify(l.entry)).join("|")}`} />}
-
-          {view.insurance.policies.length > 0 && (
-            <Card>
-              <CardHead title="Insurance policies" info="A due date that has passed moves on by the payment period. Policies aren't counted in net worth."
-                actions={<span className="k-small">Premiums a year: <b>{inr(view.insurance.yearly_premium)}</b></span>} />
+            </BehindPart> },
+            view.liabilities.length > 0 && { id: "loan-check", name: "Is your rate following its benchmark?", what: "a floating loan's rate against the repo or T-bill rate", body: () => <LoanCheck version={`${view.count}|${view.liabilities.map((l) => JSON.stringify(l.entry)).join("|")}`} /> },
+            view.insurance.policies.length > 0 && { id: "policies", name: "Insurance policies", count: view.insurance.policies.length, what: <>Premiums a year: {inr(view.insurance.yearly_premium)}</>, csv: { name: "insurance-policies", label: "Insurance policies", columns: noAct(policyCols), rows: view.insurance.policies }, body: () => <BehindPart label="Your policies"
+              info="A due date that has passed moves on by the payment period. Policies aren't counted in net worth.">
               <DataTable label="Insurance policies" columns={policyCols} rows={view.insurance.policies} rowKey={(p) => p.id} stack />
-            </Card>
-          )}
-
-
-          <section className="k-stack">
-            {/* TABLE-SWEEP: the qualifiers as numbered notes, not one long paragraph */}
-            <Notes label="How the values are worked out" items={[
+            </BehindPart> },
+            !empty && { id: "yours", name: "Your data", what: "download every entry, or delete it all", body: () => <BehindPart label="Your data"><div className="k-row">
+              {!empty && <button type="button" className="btn quiet" onClick={download}><Download size={16} />Download CSV</button>}
+              <button type="button" className="btn danger" onClick={removeAll}><Trash size={16} />Delete my net worth data</button>
+            </div></BehindPart> },
+            // TABLE-SWEEP: the qualifiers as numbered notes, not one long paragraph
+            { id: "how", name: "How the values are worked out", body: () => <HowMade><Notes label="How the values are worked out" items={[
               <>Rates used unless you enter your own: EPF {view.rates.epf_note}; PPF {view.rates.ppf_note}; sovereign gold bonds {view.rates.sgb}% a year on the issue price.</>,
               "Deposits use the bank's usual method: whole periods compounded, simple interest on the days after.",
               "Values are before tax. Property and anything marked \"as entered\" is your own figure.",
               "Your entries are stored with your account only and never shared.",
-            ]} />
-            <div className="k-row">
-              {!empty && <button type="button" className="btn quiet" onClick={download}><Download size={16} />Download CSV</button>}
-              {!empty && <button type="button" className="btn danger" onClick={removeAll}><Trash size={16} />Delete my net worth data</button>}
-            </div>
-          </section>
+            ]} /></HowMade> },
+          ]} />
+          <p className="k-note">Arithmetic on what you enter, not advice.</p>
+          {/* what the plan includes, said where the numbers are: the menu has no lock on this page, it is free in the main */}
+          {view.limit != null && <p className="k-note">{view.count} of {view.limit} free entries used. Basic keeps as many as you like, with the monthly history.</p>}
+          {!view.history_allowed && <PlanNote>The net worth history is on the Basic plan{view.history_count ? ` (${view.history_count} snapshot${view.history_count === 1 ? "" : "s"} recorded so far)` : ""}.</PlanNote>}
         </>
       )}
 

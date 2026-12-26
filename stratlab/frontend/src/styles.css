@@ -3153,8 +3153,6 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 }
 /* net worth: the history's snapshots, each removable on its own */
 .nw-hist-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }
-.nw-hist-foot > .nw-snaps { flex: 1 1 100%; } .nw-hist-foot > .nw-snaps:not([open]) { flex: 0 1 auto; }
-.nw-snaps summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .nw-snaps ul { list-style: none; margin: 0; padding: 0; }
 .nw-snaps li { justify-content: flex-start; flex-wrap: wrap; gap: var(--s2); }   /* CK-2 (R20): the remove icon follows the snapshot's text, not 550px away at the card's edge */
 

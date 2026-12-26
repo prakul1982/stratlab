@@ -130,7 +130,7 @@ test("LIVE9B-019: a T-bill cut-off is the last weekly auction's, read on a day, 
 test("LIVE9B-020: net worth shares rounded on their own, the snapshots link on the chart's line, the share beside its bar", () => {
   const n = read("src/pages/money/NetWorthPage.tsx");
   assert.match(n, /pct: view\.totals\.assets > 0 \? \(a\.value \/ view\.totals\.assets\) \* 100 : a\.pct/);
-  assert.match(n, /footer=\{<div className="nw-hist-foot">/);
+  assert.match(n, /<div className="nw-hist-foot"><p className="k-note">All \{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
   assert.doesNotMatch(n, /History: \{hist\.length\}/);
   assert.match(read("src/styles.css"), /\.dd-share \{ display: flex; flex-direction: row-reverse;/);
 });

@@ -56,7 +56,7 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   const n = info.project.name === "phone" ? 172 : 171;
   const who = sessionFor(n);
   expect((await request.delete(`${API}/money/net-worth`, { headers: { Authorization: `Bearer load-${n}` } })).ok()).toBeTruthy();
-  const errors = await open(page, "/money/net-worth", "Nothing added yet", who);
+  const errors = await open(page, "/money/net-worth?open=stand,class,assets,loans,policies,yours", "Nothing added yet", who);          // (changed on purpose, Release 241, the owner's calm rule: the tables start closed; the address opens the ones read here)
   if (info.project.name === "desktop") await expect(page.getByRole("link", { name: "Net worth" }).first()).toBeVisible();   // in the menu
 
   // adding is a pop-up (R1-055): open it, pick what it is, then fill in its boxes
@@ -102,7 +102,7 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   await page.getByLabel("Next premium due").fill(iso(due));
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("table", { name: "Insurance policies" }).getByText(/due in (19|20|21) days/)).toBeVisible();
-  await expect(page.getByText("Premiums a year:")).toBeVisible();
+  await expect(page.getByText(/^Premiums a year:/)).toBeVisible();
 
   // TABLE-SWEEP (owner, 29 Oct): the mix is a table of each class, its value and share (it was a list of bars)
   await expect(page.getByRole("table", { name: "Assets by class" }).getByRole("row", { name: /^FDs and RDs/ })).toBeVisible();
@@ -119,7 +119,7 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   await box.getByRole("button", { name: "Close" }).click();
 
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download CSV" }).click();
+  await page.locator("#yours").getByRole("button", { name: "Download CSV" }).click();
   expect((await download).suggestedFilename()).toMatch(/^stratlab-net-worth-.*\.csv$/);
   await sane(page, errors);
 

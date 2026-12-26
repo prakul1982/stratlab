@@ -14,7 +14,7 @@ test("own and owe are drawn to one scale, the filters move the picture and the t
     const r = await request.post(`${API}/money/net-worth/items`, { headers: auth, data });
     expect(r.ok(), await r.text()).toBeTruthy();
   }
-  const errors = await open(page, "/money/net-worth", "Net worth", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const errors = await open(page, "/money/net-worth?open=assets", "Net worth", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
   const pic = page.getByTestId("nw-picture"), bar = page.getByTestId("filter-bar"), rows = page.getByRole("table", { name: "Assets", exact: true }).locator("tbody tr");
   await expect(page.getByTestId("nw-title")).toContainText(/^You are worth ₹/);
   const own = pic.getByRole("list", { name: "What you own" }), owe = pic.getByRole("list", { name: "What you owe" });
@@ -28,12 +28,26 @@ test("own and owe are drawn to one scale, the filters move the picture and the t
   await expect(page.getByTestId("nw-picked")).toContainText(/picked ₹9(\.\d+)? lakh/);
   await expect(own.locator("button.faint")).toHaveCount(2);
   await expect(page).toHaveURL(/show=locked/);
-  await bar.getByRole("button", { name: "Reset" }).click();
+  await bar.getByRole("button", { name: "Clear" }).click();
   await expect(rows).toHaveCount(3);
+  // any amount can be typed: the picture, the table and the address follow, and the chip says it
+  await bar.getByLabel("Worth", { exact: true }).selectOption("custom");
+  await bar.getByRole("textbox", { name: /^Worth/ }).first().fill("350000");
+  await bar.getByRole("textbox", { name: /^Worth/ }).nth(1).fill("500000");
+  await bar.getByRole("button", { name: "Apply" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Savings account");
+  await expect(page).toHaveURL(/least=c%3A350000\.\.500000/);
+  await bar.getByRole("button", { name: /^Remove Worth/ }).click();
+  await expect(rows).toHaveCount(3);
+  // a pressed block opens the closed table at its row
+  await page.locator("#assets .behind-open").click();
+  await expect(rows).toHaveCount(0);
   await own.getByRole("button", { name: /^Deposits/ }).click();
   await expect(page.locator("tr[data-nw]").filter({ hasText: "Bank FD" })).toBeInViewport();
-  // what the page had
-  await expect(page.getByLabel("Totals")).toBeVisible();
+  // what the page had: a row each, closed until pressed
+  for (const id of ["stand", "class", "history", "loans", "loan-check", "yours", "how"]) await page.locator(`#${id} .behind-open`).click();
+  await expect(page.getByRole("group", { name: "Totals" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Assets by class" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Loans" }).getByRole("button", { name: /^Prepay/ })).toBeAttached();
   for (const b of ["Add an entry", "Download CSV", "Delete my net worth data"]) await expect(page.getByRole("button", { name: b }).first()).toBeVisible();
