@@ -16,7 +16,7 @@ test("LIVE10B-018/022/038: the options builder's More settings, the scan view an
   await expect(page.getByLabel("Entries a day")).toBeVisible({ timeout: 30_000 });
   expect(await unlabelled(page)).toEqual([]);
   await open(page, "/research/scan");
-  await expect(page.getByLabel("Group to scan")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("scan-group")      /* (updated on purpose, web249 page 70) */).toBeVisible({ timeout: 30_000 });
   expect(await unlabelled(page)).toEqual([]);
   await open(page, "/settings#notifications");
   await expect(page.getByText("A short report after each market closes")).toBeVisible({ timeout: 30_000 });

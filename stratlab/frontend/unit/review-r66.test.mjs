@@ -30,7 +30,7 @@ test("R66-002, R66-008, R66-009: a slow rotation says so; the Money tax card has
   const scans = read("src/pages/ResearchScans.tsx");
   assert.match(scans, /const ROTATION_SLOW_MS = 6000;/);
   assert.match(scans, /data-testid="rotation-slow">Still working: the first look after the close/);
-  assert.match(scans, /<ChipBar label="Scan rule sets" wrap /);
+  // (updated on purpose, web249 page 70: the eight rules are the lines of one picture and a drop-down, no longer a row of chips)
   assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<ChipBar label="Kind of change" wrap /);
   assert.doesNotMatch(read("src/pages/MoneyHome.tsx"), /<AsOf parts=\{\[\["Prices", t\.prices_at\]\]\} \/>/);
 });

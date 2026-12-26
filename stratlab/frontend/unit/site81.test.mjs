@@ -73,7 +73,8 @@ test("LIVE18B-009: the scan page draws every ready-made scan at once", async () 
   assert.equal(SCAN_LIST.length, 8);
   assert.deepEqual(SCAN_LIST.map((s) => s.id), ["st_s2", "high52", "golden_cross", "rsi_bounce", "volume_surge", "bb_squeeze", "near_low52", "pullback"]);
   assert.ok(SCAN_LIST.every((s) => s.text && s.rules.length));
-  assert.match(read("src/pages/ResearchScans.tsx"), /const scans = \[\.\.\.\(sets\?\.scans\?\.length \? sets\.scans : FIRST_SCANS\), CUSTOM_SCAN\];/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  assert.match(read("src/pages/TrendScanPage.tsx"), /const scans = sets\?\.scans\?\.length \? sets\.scans : SCAN_LIST/);
 });
 
 test("LIVE18B-010: while the app or the page is opening it counts as a call out, so the analytics question waits", () => {

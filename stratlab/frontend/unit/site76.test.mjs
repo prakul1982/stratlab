@@ -146,7 +146,8 @@ test("LIVE14B-009: the scan's special-sessions bracket is one numbered note unde
   const got = scanNotes([`50-day average 1,259.03 crossed above the 200-day average 1,256.75${b}`, `50-day average 1,896.29 crossed above 1,892.47${b}`, "Closed at 375.05", null]);
   assert.deepEqual(got.details, ["50-day average 1,259.03 crossed above the 200-day average 1,256.75¹", "50-day average 1,896.29 crossed above 1,892.47¹", "Closed at 375.05", null]);
   assert.deepEqual(got.notes, ["The averages count the exchange's special sessions of 1 Feb 2026 and 8 Nov 2026, which some price histories leave out."]);
-  assert.match(read("src/pages/ResearchScans.tsx"), /data-testid="scan-sessions-note">\{MARKS\[i\]\} \{n\}<\/p>/);
+  // (updated on purpose, web249 page 70, the owner's rule of no marks beside figures: the note is said once under the list, the rows without one)
+  assert.match(read("src/pages/TrendScanPage.tsx"), /data-testid="scan-sessions-note">\{x\}<\/p>/);
 });
 
 test("LIVE13A-023: /news's heading is its menu name", () => {

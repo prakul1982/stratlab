@@ -36,7 +36,7 @@ test("VR3-003: a company with nothing flagged is not told twice on its red-flags
 });
 
 test("VR3-004: the Trend scan footnote adds only what its rule line leaves out", () => {
-  const scans = read("src/pages/ResearchScans.tsx");
+  const scans = read("src/pages/TrendScanPage.tsx");      // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
   assert.doesNotMatch(scans, /Stage uses the 150-day average and its 20-day slope; Supertrend uses 10 days/);
   assert.match(scans, /A rising average is one whose 20-day slope is up\./);
 });

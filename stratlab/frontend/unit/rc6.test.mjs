@@ -42,10 +42,11 @@ test("a read that failed offers Try again as a button, not a line telling the pe
 });
 
 test("the trend scan says its groups couldn't be loaded, with Try again, instead of an empty box and a toast (RC6-005)", () => {
-  const src = read("src/pages/ResearchScans.tsx");
-  assert.match(src, /const \[setsFailed, setSetsFailed\] = useState\(false\)/);
-  assert.match(src, /\.catch\(\(\) => setSetsFailed\(true\)\);\n  \}, \[region, setsTry\]\);/);
-  assert.match(src, /<ErrorState title="The groups to scan couldn't be loaded" action=\{\{ label: "Try again", onClick: \(\) => setSetsTry\(\(n\) => n \+ 1\) \}\}>/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  const src = read("src/pages/TrendScanPage.tsx");
+  assert.match(src, /\[setsFailed, setSetsFailed\] = useState\(false\)/);
+  assert.match(src, /\.catch\(\(\) => on && setSetsFailed\(true\)\);[^]*?\}, \[region, setsTry\]\);/);
+  assert.match(src, /<ErrorState title="The groups to scan couldn't be loaded" action=\{\{ label: "Try again", onClick: \(\) => setSetsTry\(\(x\) => x \+ 1\) \}\}>/);
 });
 
 test("named holders whose first read fails offers Try again, where Dismiss left a page with nothing on it (RC6-006)", () => {

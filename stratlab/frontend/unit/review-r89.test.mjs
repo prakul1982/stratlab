@@ -39,10 +39,10 @@ test("R86-015: a company's price move keeps its decimals, as the price beside it
 });
 
 test("R86-005: a scan running a few seconds says the day's first scan is the slow one", () => {
-  const src = read("src/pages/ResearchScans.tsx");
-  assert.match(src, /setTimeout\(\(\) => setShow\(true\), 3000\)/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture)
+  const src = read("src/pages/TrendScanPage.tsx");
+  assert.match(src, /sec >= 3 && <span data-testid="scan-first-slow">/);
   assert.match(src, /The day's first scan of a list reads each stock's daily chart, so a long list can take 20 seconds or more\. Scans after that take a second or two\./);
-  assert.match(src, /<ScanElapsed count=\{cur\?\.count\} \/><\/p><SlowFirstScan \/>/);
 });
 
 test("R86-004: in a phone-wide window the filter chips and the chart's tool buttons are 44px, as on a touch screen", () => {

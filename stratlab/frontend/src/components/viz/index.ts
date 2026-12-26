@@ -46,3 +46,4 @@ export { SplitBars, type SplitBar } from "./SplitBars";
 export { Lanes, type Lane, type LaneTick } from "./Lanes";
 export { AddBox } from "./AddBox";
 export { RangeMark } from "./RangeMark";
+export { RuleGrid, type GridCol, type GridLine } from "./RuleGrid";

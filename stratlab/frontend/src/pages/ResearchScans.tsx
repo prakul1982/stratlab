@@ -1,15 +1,13 @@
-import { stageDaysText } from "../lib/stageDays";
-import { SCAN_LIST } from "../lib/scanList";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { SCOPE_OPTIONS } from "../lib/companyScope";
 import { useCompanyScope } from "../lib/useCompanyScope";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { asOf, dayIn, fmtDate, marketTz, pct, price, safeHref, dateOnceIn } from "../lib/format";
+import { asOf, dayIn, fmtDate, marketTz, safeHref } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
-import { REGION_NAME, closeLabel, sessionClosed, useRegion, type Region } from "../lib/research";
-import { marketState, usSettling } from "../lib/marketHours";
+import { REGION_NAME, useRegion, type Region } from "../lib/research";
+import { usSettling } from "../lib/marketHours";
 import { useMinute } from "../lib/clock";
 import { usePersisted } from "../lib/persist";
 import { SectorRows } from "./SectorRows";
@@ -17,79 +15,16 @@ import { Behind, BehindPart, CalmHead, FilterBar, HowMade, parseCustom, Pick } f
 import { RegionSwitch } from "../components/Research";
 import { rotationFromQuery, rotationQuery, withParams } from "../lib/investUi";
 import { homeRegion } from "../lib/homeMarket";
-import { scanningText } from "../lib/scanText";
 import { Info } from "../components/ui";
-import { ConditionList } from "../components/Rules";
-import { buildIdea } from "../components/IdeaComposer";
-import { mkRef } from "../lib/rules";
-import type { Cond } from "../lib/types";
-import { STAGES_EXPLAINED } from "../lib/stageNote";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { readSaved } from "../lib/saved";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
-import { MARKS, scanNotes } from "../lib/scanNotes";
 import { FilingRow, SummaryLine, type FilingItem, type FilingSummary } from "../components/Filings";
 import { QUADRANTS, QuadrantTag, RotationChart, useAnimate, type Quadrant, type RotationRow } from "../components/Rotation";
 import {
-  Badge, Card, CardHead, ChartFrame, CheckField, ChipBar, ConfirmDialog, DataTable, DateField, Delta, EmptyState, ErrorState, Field, FieldGroup, FormGrid, PageHeader, PlanNote, Seg,
-  Range, Select, Skeleton, Stat, StatRow, type Column,
+  Badge, Card, CardHead, ChartFrame, CheckField, ChipBar, DataTable, DateField, Delta, EmptyState, ErrorState, Field, FieldGroup, FormGrid, PageHeader, PlanNote, Seg,
+  Range, Skeleton, type Column,
 } from "../components/kit";
-
-/* ---------- Trend scan: Stage 2 + Supertrend, and the preset rule sets (Basic and up) ---------- */
-interface ScanRow {
-  id: string; symbol: string; name: string | null; currency: string | null; price: number; chg: number | null;
-  stage: number | null; stage_days: number | null; stage_capped?: boolean; st_up: boolean; st_days: number | null; signal: "fresh" | "st_s2" | "stage2" | null;
-}
-interface ScanOut { kind: "st_s2"; name: string; market: Region; rows: ScanRow[]; missing: string[]; problems: string[]; counts: Record<string, number | null>;
-  price_day?: string | null; settling?: boolean;
-  /** a 500-stock group's stored matches: how many were checked and matched (DE-003: one layout for every group) */
-  stored?: boolean; checked?: number; matches?: number; asked?: number; updated_at?: string | null;
-  /** read from the last close while the market's live data is offline (DE-001) */
-  last_close?: boolean }
-interface PresetRow { symbol: string; name: string | null; currency: string | null; price: number; chg: number | null; as_of: string; days_ago: number; day: string; detail: string }
-/** Build your own (UI-CO item 14): the rules a person writes, over the same groups as a preset; at most 5 rules, a match within the last 10 candles. */
-const CUSTOM_ID = "custom";
-const CUSTOM_SCAN: ScanInfo = { id: CUSTOM_ID, name: "Build your own", text: "", rules: [], within: 1 };
-const CUSTOM_RULES = 5, CUSTOM_WITHIN = 10;
-interface SavedCustom { id: string; name: string; region: Region; rules: Cond[]; within: number }
-const firstRule = (): Cond[] => [{ l: mkRef("price"), op: "gt", r: mkRef("sma") }];
-interface PresetOut {
-  kind: "preset"; scan: string; scan_name: string; name: string; market: Region; rows: PresetRow[]; matches: number; checked: number; asked?: number; as_of: string | null;
-  updated_at?: string | null; stored: boolean; missing: string[]; problems: string[];
-  /** read while the market trades: the prices are the last price of the session so far, not a close (RC2A-021) */
-  live?: boolean;
-  /** a volume rule judged on the last whole session, not the one still going (RC2A-022) */
-  basis?: "whole_session";
-  /** a person's own rules: each in words, and how many candles back a match may be */
-  rules?: string[]; within?: number;
-}
-interface ScanInfo { id: string; name: string; text: string; rules: string[]; within: number }
-interface SetInfo { id: string; name: string; count: number; stored?: boolean; as_of?: string | null }
-interface ScanSets { sets: SetInfo[]; alerts: boolean; channels?: string[]; template: unknown; fresh_days: number; scans?: ScanInfo[]; rotation_sets?: { id: string; name: string }[] }
-
-const STAGE_NAME: Record<number, string> = { 1: "Stage 1 · basing", 2: "Stage 2 · advancing", 3: "Stage 3 · topping", 4: "Stage 4 · declining" };
-const SIGNAL: Record<string, ["ok" | "plain", string]> = {
-  fresh: ["ok", "Fresh Stage 2 + Supertrend"], st_s2: ["ok", "In Stage 2 + Supertrend"], stage2: ["plain", "Stage 2, Supertrend down"],
-};
-const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-// LIVE18B-009: every ready-made scan, as the server lists them, until /research/scan/sets answers (lib/scanList)
-const FIRST_SCANS: ScanInfo[] = SCAN_LIST;
-const sessions = (n: number, mode?: "live" | "whole") => (n === 0 ? (mode === "live" ? "On today's last price, session still going" : mode === "whole" ? "On the last whole session" : "On the latest close")
-  : `${n} session${n === 1 ? "" : "s"} before the ${mode === "live" ? "latest" : mode === "whole" ? "last whole session" : "latest close"}`);
-
-/** "Scanning 50 stocks… 12 s": the scan reports no progress, so the count and the time spent so far. */
-function ScanElapsed({ count }: { count?: number }) {
-  const [sec, setSec] = useState(0);
-  useEffect(() => { const t0 = Date.now(); const id = setInterval(() => setSec(Math.floor((Date.now() - t0) / 1000)), 1000); return () => clearInterval(id); }, []);
-  return <>{scanningText(count)} {sec} s</>;
-}
-
-/** Said once a scan has run a few seconds: the day's first scan reads every chart, later ones reuse them (R86-005). */
-function SlowFirstScan() {
-  const [show, setShow] = useState(false);
-  useEffect(() => { const id = setTimeout(() => setShow(true), 3000); return () => clearTimeout(id); }, []);
-  return show ? <p className="k-note" data-testid="scan-first-slow">The day's first scan of a list reads each stock's daily chart, so a long list can take 20 seconds or more. Scans after that take a second or two.</p> : null;
-}
 
 /** How long the rotation can take before the page says it is still working. */
 const ROTATION_SLOW_MS = 6000;
@@ -97,317 +32,7 @@ const ROTATION_SLOW_MS = 6000;
 /** A gap between two returns in percentage points, signed, two decimals: "+3.27", "−0.40", "0.00" (LIVE5-008). */
 export const ptsText = (v: number): string => { const t = Math.abs(v).toFixed(2); return /[1-9]/.test(t) ? `${v > 0 ? "+" : "−"}${t}` : t; };
 
-export function ScanPage() {
-  const [region, setRegion] = useRegion();
-  const [params, setParams] = useSearchParams();
-  const { fail, notify, refreshNotebooks, me, markets } = useApp();
-  const nav = useNavigate();
-  const [sets, setSets] = useState<ScanSets | null>(null);
-  // the groups couldn't be read: said on the page with a Try again, not an empty box and a toast (RC6-005)
-  const [setsFailed, setSetsFailed] = useState(false);
-  const [setsTry, setSetsTry] = useState(0);
-  const [setId, setSetId] = useState(() => params.get("set") || "watchlist");
-  const scanId = params.get("scan") || "st_s2";
-  // the group the reader chooses is kept in the address (replaced, not pushed), so Back from a stock opens the same group
-  // (review 5c); the page's own default leaves the address as it was opened
-  const chooseSet = (v: string) => {
-    setSetId(v); drop();
-    const p = new URLSearchParams(window.location.search); p.set("set", v); setParams(p, { replace: true });
-  };
-  const [out, setOut] = useState<ScanOut | PresetOut | null>(null);
-  const [busy, setBusy] = useState(false);
-  // why the last scan didn't run, kept on the page until the next one (R48-002: "market data offline" showed for three
-  // seconds and the page went back to its prompt, as if the button did nothing)
-  const [scanErr, setScanErr] = useState<string | null>(null);
-  // the market's data is offline and no scan can run before it's back: no "Try again" until then (DE-002)
-  const [scanOffline, setScanOffline] = useState(false);
-  const [only, setOnly] = useState(false);
-  const pro = !!me?.plan_info?.features?.scans;
-  const scans = [...(sets?.scans?.length ? sets.scans : FIRST_SCANS), CUSTOM_SCAN];
-  const scan = scans.find((s) => s.id === scanId) ?? scans[0];
-  const custom = scan.id === CUSTOM_ID;
-  // the person's own rules: what is being built, the saved ones, and what the server or the box says is wrong with them
-  const [conds, setConds] = useState<Cond[]>(firstRule);
-  const [within, setWithin] = useState(1);
-  const [words, setWords] = useState("");
-  const [wordsBusy, setWordsBusy] = useState(false);
-  const [rulesNote, setRulesNote] = useState<string | null>(null);
-  const [mine, setMine] = useState<SavedCustom[]>([]);
-  const [mineName, setMineName] = useState("");
-  const [mineId, setMineId] = useState<string | null>(null);
-  const [dropping, setDropping] = useState<SavedCustom | null>(null);      // a kept scan's delete, asked first as a screen's is (LIVE10B-021)
-  useEffect(() => {
-    if (!custom || !pro) return;
-    api<{ items: SavedCustom[] }>("/research/scan/custom").then((r) => setMine(r.items)).catch(() => undefined);
-  }, [custom, pro]);
-  const seq = useRef(0);   // a scan that finishes after the market, set or scan was changed is dropped, and doesn't clear a newer one's "Running"
-  /** Forgets the shown result and any scan still running. */
-  const drop = () => { seq.current++; setOut(null); setBusy(false); };
-
-  useEffect(() => {
-    drop();
-    setSetsFailed(false);
-    api<ScanSets>(`/research/scan/sets?region=${region}`).then((s) => {
-      setSets(s);
-      const usable = (x: SetInfo) => (x.id !== "watchlist" && !x.stored) || !!x.count;
-      setSetId((cur) => s.sets.some((x) => x.id === cur && usable(x)) ? cur : (s.sets.find(usable)?.id ?? "watchlist"));
-    }).catch(() => setSetsFailed(true));
-  }, [region, setsTry]);
-
-  const pickScan = (v: string) => {
-    const p = new URLSearchParams(params); p.set("scan", v); setParams(p, { replace: true });
-    // the 500-stock groups hold the ready-made scans' answers only: one's own rules start on a group they can run over
-    if (v === CUSTOM_ID && sets?.sets.find((x) => x.id === setId)?.stored) setSetId(sets.sets.find((x) => !x.stored && x.count > 0)?.id ?? "watchlist");
-    drop();
-  };
-  const runScan = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    // a person's own rules are checked here first (the server checks them again): said under the rules' box, never as a failed scan
-    if (custom) {
-      if (!conds.length) { setRulesNote("Add at least one rule."); return; }
-      if (conds.some((c) => c.l.t === "num" && c.r.t === "num")) { setRulesNote("A rule that compares two plain numbers says nothing: put a price or an indicator on one side."); return; }
-      setRulesNote(null);
-    }
-    const n = ++seq.current;
-    setBusy(true);
-    setScanErr(null);
-    try {
-      const r = await api<ScanOut | PresetOut>("/research/scan", { method: "POST", body: { region, set: setId, scan: scan.id, ...(custom ? { rules: conds, within } : {}) } });
-      if (n === seq.current) setOut(r);
-    } catch (err) {
-      if (n === seq.current) {
-        if (custom && err instanceof Error && ["bad_rules", "custom_group"].includes((err as Error & { code?: string }).code ?? "")) { setOut(null); setRulesNote(err.message); }
-        else if (err instanceof Error && err.message) { setOut(null); setScanErr(err.message); setScanOffline((err as Error & { code?: string }).code === "data_offline"); } else fail(err);
-      }
-    } finally { if (n === seq.current) setBusy(false); }
-  };
-  /** "Describe it in words": the notebook's own builder reads the words into rules (it is one of the account's AI builds); what it can't read is said under the box. */
-  const buildWords = async () => {
-    if (!words.trim()) { setRulesNote("Write the rule in a sentence first, like: the price crosses above its 50-day average."); return; }
-    setWordsBusy(true); setRulesNote(null);
-    try {
-      const out = await buildIdea(words.trim(), undefined, { allIndicators: me ? undefined : undefined });
-      if (!out.built) { setRulesNote(out.note || "Those words made no rules."); return; }
-      const got = out.built.strategy.entry.slice(0, CUSTOM_RULES);
-      if (!got.length) { setRulesNote("Those words made no entry rules. Say when the stock should match."); return; }
-      setConds(got); setMineId(null);
-      setRulesNote(out.built.strategy.entry.length > CUSTOM_RULES ? `Only the first ${CUSTOM_RULES} rules are kept.` : null);
-    } catch (e) { setRulesNote((e as Error).message); } finally { setWordsBusy(false); }
-  };
-  const saveMine = async () => {
-    if (!mineName.trim()) { setRulesNote("Give the scan a name to keep it."); return; }
-    try {
-      const r = await api<{ items: SavedCustom[] }>("/research/scan/custom", { method: "PUT", body: { name: mineName.trim(), region, rules: conds, within, id: mineId ?? undefined } });
-      setMine(r.items); setRulesNote(null); notify(`Kept “${mineName.trim()}”.`);
-      if (!mineId) setMineId(r.items[r.items.length - 1]?.id ?? null);
-    } catch (e) { if (e instanceof Error && e.message) setRulesNote(e.message); else fail(e); }
-  };
-  const dropMine = async (id: string) => {
-    try { const r = await api<{ items: SavedCustom[] }>(`/research/scan/custom/${id}`, { method: "DELETE" }); setMine(r.items); if (mineId === id) { setMineId(null); setMineName(""); } } catch (e) { fail(e); }
-  };
-  const loadMine = (id: string) => {
-    const x = mine.find((m) => m.id === id);
-    if (!x) { setMineId(null); return; }
-    setConds(x.rules); setWithin(x.within); setMineName(x.name); setMineId(x.id); setRulesNote(null); drop();
-    if (x.region !== region) setRegion(x.region);
-  };
-  const toggleAlerts = async () => {
-    if (!sets) return;
-    try {
-      const r = await api<{ alerts: boolean; channels?: string[] }>("/research/scan/alerts", { method: "PUT", body: { on: !sets.alerts } });
-      setSets({ ...sets, alerts: r.alerts, channels: r.channels ?? sets.channels });
-      // said both ways, and that it can't reach anyone yet when no phone, Telegram or email is set up (DE-008)
-      const none = r.alerts && r.channels && r.channels.length === 0;
-      notify(r.alerts ? (none ? "Stage 2 + Supertrend alert on. Set up a phone, Telegram or a confirmed email in Settings for it to reach you."
-        : "Stage 2 + Supertrend alert on: a message after each close when a watchlist stock newly meets both.") : "Stage 2 + Supertrend alert off.");
-    } catch (e) { fail(e); }
-  };
-  const testIt = async () => {
-    if (!out || out.kind !== "st_s2" || !sets) return;
-    const members = out.rows.map((r) => ({ id: r.id, symbol: r.symbol }));
-    if (members.length < 2) { notify("A group test needs at least two stocks."); return; }
-    try {
-      const nb = await api<{ id: string }>("/notebooks", { method: "POST", body: {
-        name: `Stage 2 + Supertrend on ${out.name}`.slice(0, 80), question: "Does Stage 2 + Supertrend work on this group?",
-        strategy: sets.template, group: { id: setId, name: out.name.slice(0, 60), market: region, members: members.slice(0, 50), maxOpen: 5 } } });
-      await refreshNotebooks();
-      nav(`/n/${nb.id}`);
-    } catch (e) { fail(e); }
-  };
-
-  const cur = sets?.sets.find((s) => s.id === setId);
-  const emptyWatch = !!cur && cur.id === "watchlist" && !cur.count;
-  const notRead = !!cur && !!cur.stored && !cur.count;
-  const st2 = out?.kind === "st_s2" ? out : null;
-  const preset = out?.kind === "preset" ? out : null;
-  const rows = (st2?.rows ?? []).filter((r) => !only || r.signal === "fresh" || r.signal === "st_s2");
-  const link = (symbol: string) => `/research/${region}/${encodeURIComponent(symbol)}`;
-  return (
-    <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/scan")} title="Trend scan"
-        lede="Which stocks match a chart rule right now. Each match is a fact about the chart on a date, not advice."
-        asOf={dateOnceIn(!busy, preset?.as_of)} asOfTz={marketTz(region)} info="The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules." infoLabel="Which rules" />
-      {setsFailed && <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>}
-      {!pro && me && <PlanNote>The trend scans and the Stage 2 + Supertrend alert are on the Basic plan.</PlanNote>}
-      {setsFailed ? <Card><ErrorState title="The groups to scan couldn't be loaded" action={{ label: "Try again", onClick: () => setSetsTry((n) => n + 1) }}>They couldn't be read just now.</ErrorState></Card> : <Card>
-        <CardHead title="Scan a group" />
-        {/* FORMS SWEEP (site89b, the Search filings form's layout of site87): the market toggle floated above the card and Scan sat small and
-            alone at the bottom left under a full-width box. One form: its top row is the market, the group and Scan, their boxes on one line;
-            then the chart rule, its rules, and the alert; on a phone one column, the rules filling each line */}
-        <form className="k-sform" aria-label="Scan a group" onSubmit={runScan}>
-          <div className="k-sform-row k-sform-top">
-            <div className="k-sform-market"><span className="k-sform-lab" aria-hidden="true">Market</span><RegionSwitch region={region} setRegion={setRegion} /></div>
-            <Field label="Group to scan">
-              {(id) => <Select id={id} value={setId} onChange={chooseSet}
-                options={(sets?.sets ?? []).map((s) => ({ value: s.id, label: custom && s.stored ? `${s.name} (ready-made scans only)` : s.stored && !s.count ? `${s.name} (read after the close)` : `${s.name} (${s.count}${!s.stored && s.as_of ? `, list of ${s.as_of}` : ""})`, disabled: ((s.id === "watchlist" || !!s.stored) && !s.count) || (custom && !!s.stored) }))} />}
-            </Field>
-            <button className="btn k-sform-go" disabled={busy || !pro || !cur?.count}>{busy ? scanningText(cur?.count) : "Scan"}</button>
-          </div>
-          <FieldGroup label="Chart rule" info={<>Each scan is a short list of chart rules, all of which must hold. Pick one to read its rules below.</>}>
-            <ChipBar label="Scan rule sets" wrap value={scan.id} onChange={pickScan} options={scans.map((s) => ({ value: s.id, label: s.name }))} />
-          </FieldGroup>
-          {custom && (
-            <div className="k-field wide" data-testid="scan-custom">
-              <p className="k-small">Write your own chart rules. Every rule must hold, and a stock matches when they all held on any of the last few candles. Click a word in a rule to change it.</p>
-              <ConditionList conds={conds} onChange={(c) => { setConds(c); setMineId(null); }} max={CUSTOM_RULES} />
-              <Field label="Counts as a match when the rules held on">
-                {(id) => <Select id={id} label="Counts as a match when the rules held on" value={within} onChange={(v) => setWithin(Number(v))}
-                  options={Array.from({ length: CUSTOM_WITHIN }, (_, i) => ({ value: i + 1, label: i === 0 ? "the latest candle" : `any of the last ${i + 1} candles` }))} />}
-              </Field>
-              <Field label="Or describe it in words" hint="Read into rules by the same builder as a notebook's. It counts as one of your AI builds, and you can edit the rules after.">
-                {(id, tie) => (
-                  <div className="k-row ts-words">
-                    <input id={id} {...tie} className="k-input" value={words} maxLength={300} placeholder="Like: volume above twice its 20-day average and the price above yesterday's"
-                      onChange={(e) => setWords(e.target.value)} />
-                    <button type="button" className="btn quiet sm" disabled={wordsBusy} onClick={() => void buildWords()}>{wordsBusy ? "Reading…" : "Make rules"}</button>
-                  </div>)}
-              </Field>
-              {rulesNote && <p className="k-field-msg bad" role="alert" data-testid="custom-error">{rulesNote}</p>}
-              <div className="k-row">
-                <Field label="Keep this scan as" hint={`You can keep up to 10. Pick one below to run it again.`}>
-                  {(id) => <input id={id} className="k-input" value={mineName} maxLength={60} placeholder="Like: Volume breakout" onChange={(e) => setMineName(e.target.value)} />}
-                </Field>
-                <button type="button" className="btn quiet sm" disabled={!pro} onClick={() => void saveMine()}>{mineId ? "Update" : "Keep it"}</button>
-              </div>
-              {mine.length > 0 && (
-                <DataTable label="Your scans" rows={mine} rowKey={(m) => m.id} stack={false}
-                  columns={[{ key: "n", header: "Your scans", rowHeader: true, cell: (m) => <button type="button" className="link link-btn" aria-pressed={mineId === m.id} onClick={() => loadMine(m.id)}>{m.name}</button> },
-                    { key: "r", header: "Rules", cell: (m) => `${m.rules.length} rule${m.rules.length === 1 ? "" : "s"}, ${m.within === 1 ? "latest candle" : `last ${m.within} candles`}` },
-                    { key: "m", header: "Market", cell: (m) => (m.region === "US" ? "US" : "India") },
-                    { key: "x", header: "", action: true, cell: (m) => <button type="button" className="btn quiet sm" aria-label={`Delete ${m.name}`} onClick={() => setDropping(m)}>Delete</button> }]} />
-              )}
-            </div>
-          )}
-          {scan.text && (
-            <div className="k-field wide" data-testid="scan-rule">
-              <p className="k-small">{scan.text}</p>
-              {scan.rules.length > 0 && <p className="k-note">Rules: {scan.rules.join("; ")}. {scan.within === 1 ? "Counts as a match when it held on the latest candle." : `Counts as a match when it held on any of the last ${scan.within} candles.`}</p>}
-            </div>
-          )}
-          {sets && scan.id === "st_s2" && (
-            <div className="k-sform-foot">
-              <CheckField checked={sets.alerts} disabled={!pro} onChange={toggleAlerts}
-                label={<>Alert me after each close when a watchlist stock newly meets both (Stage 2 + Supertrend)
-                  <Info>{"Checked once a day after the market closes, for the stocks in your watchlist. Sent by phone notification, Telegram or email, whichever you set up in Settings."}</Info></>} />
-            </div>
-          )}
-          {sets && scan.id === "st_s2" && sets.alerts && sets.channels && sets.channels.length === 0 && (
-            <p className="k-note k-field wide" data-testid="scan-alert-nowhere">The alert is on, but nothing is set up to reach you: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>
-          )}
-        </form>
-      </Card>}
-      {emptyWatch && <Card compact><EmptyState title={`Your ${REGION_NAME[region]} watchlist is empty`} action={{ label: "Find a company", to: `/research?region=${region}` }}>Press Watch on company pages to add stocks, or scan a ready-made group.</EmptyState></Card>}
-      {notRead && <Card compact><EmptyState title={`${cur?.name} hasn't been read yet`}>This group is worked out once a day after the market closes. Scan a smaller group meanwhile.</EmptyState></Card>}
-      {scanErr && !busy && <ErrorState title="The scan didn't run" action={scanOffline ? undefined : { label: "Try again", onClick: () => void runScan() }}>{scanErr}</ErrorState>}
-      {/* (VR1-101: no "Pick a scan and a group, then press Scan" line: the card above says it) */}
-      {busy && <Card><p className="k-small k-muted" role="status" data-testid="scan-progress"><ScanElapsed count={cur?.count} /></p><SlowFirstScan /><Skeleton label="Reading each stock's daily chart" lines={4} /></Card>}
-      {preset && !busy && (
-        <Card>
-          <CardHead title={`${preset.scan_name}: ${preset.name}`} info={preset.stored
-            ? `Worked out once a day after the close from each stock's daily candles${preset.updated_at ? `; last read ${asOf(preset.updated_at, { tz: marketTz(region) })}` : ""}.`
-            : "Read now from each stock's daily candles."} />
-          <StatRow>
-            <Stat label="Match the rule" value={String(preset.matches)} note={preset.as_of ? `as of ${asOf(preset.as_of, { tz: marketTz(region) })}` : undefined} />
-            <Stat label="Stocks checked" value={preset.asked && preset.asked > preset.checked ? `${preset.checked} of ${preset.asked}` : String(preset.checked)}
-              note={`${preset.stored ? "read after the close" : "read just now"}${preset.asked && preset.asked > preset.checked ? ` · ${preset.asked - preset.checked} skipped, named below` : ""}`} />
-          </StatRow>
-          {preset.rules && <p className="k-note" data-testid="custom-rules-said">Rules: {preset.rules.join("; ")}. {preset.within === 1 ? "A match is a stock where they held on the latest candle." : `A match is a stock where they held on any of the last ${preset.within} candles.`}</p>}
-          {preset.basis === "whole_session" && <p className="k-note" data-testid="scan-whole-session">The session is still going. A volume rule holds a whole day's volume against an average, so it is judged on the last whole session; today's volume so far is not compared.</p>}
-          {preset.live && !preset.basis && <p className="k-note" data-testid="scan-live-note">The session is still going: each price is the last price so far, not a close.</p>}
-          {(() => {
-            // LIVE14B-009: the special-sessions bracket said once under the table, its mark on each row it applies to
-            const said = scanNotes(preset.rows.map((r) => r.detail));
-            const rows = preset.rows.map((r, i) => ({ ...r, detail: said.details[i] ?? r.detail }));
-            return <>
-          <DataTable csv={`scan ${preset.name}`} stack label={`${preset.name}: ${preset.scan_name}`} rows={rows} rowKey={(r) => r.symbol} empty="No stock matches this rule right now."
-            columns={[
-              { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (r) => (
-                <><Link className="link" to={link(r.symbol)}><b>{r.symbol}</b></Link>
-                  {r.name && r.name !== r.symbol && <span className="k-sub-line">{r.name}</span>}</>) },   // (no "Deep dive →" under every row: the name is the link, LIVE1A-032)
-              { key: "p", header: "Price", numeric: true, cell: (r) => (
-                <>{price(r.price, r.currency ?? (region === "IN" ? "INR" : "USD"))}{r.chg != null && <span className="k-sub-line"><Delta value={r.chg}>{pct(r.chg, 2)}</Delta></span>}</>) },
-              { key: "m", header: preset.scan === CUSTOM_ID ? "Matches your rules" : `Matches ${scan.name.toLowerCase()}`, wrap: true, lead: true, cell: (r) => <>{asOf(r.day)}<span className="k-sub-line">{sessions(r.days_ago, preset.basis ? "whole" : preset.live ? "live" : undefined)}</span></> },
-              { key: "d", header: "The numbers", wrap: true, cell: (r) => r.detail || "–" },
-            ]} />
-          {said.notes.map((n, i) => <p key={n} className="k-note" data-testid="scan-sessions-note">{MARKS[i]} {n}</p>)}
-            </>;
-          })()}
-          {preset.matches > preset.rows.length && <p className="k-note">Showing the first {preset.rows.length} of {preset.matches.toLocaleString("en-IN")} matches, the most recent first.</p>}
-          {(preset.missing.length > 0 || preset.problems.length > 0) && <p className="k-note">Skipped: {[...preset.missing, ...preset.problems].join(" · ")}</p>}
-        </Card>
-      )}
-      {st2 && !busy && (
-        <Card>
-          <CardHead title={st2.name} actions={<>
-            <CheckField label="Only Stage 2 + Supertrend" checked={only} onChange={setOnly} />
-            <button className="btn quiet sm" onClick={testIt}>Backtest Stage 2 + Supertrend on this group</button></>} />
-          {(() => {
-            // the session the prices are of: "Last close, 9 Oct", or still settling just after the close (R13-005, R13-007)
-            const m = markets.find((x) => x.id === region);
-            const today = new Date().toLocaleDateString("en-CA", { timeZone: marketTz(region) });
-            const shut = sessionClosed(st2.price_day, today, !!m && marketState(m).open);
-            const label = shut || st2.settling ? closeLabel(st2.price_day, { settling: st2.settling, dayText: (d) => fmtDate(d, { year: false }) }) : null;
-            return label && <p className="k-note" data-testid="scan-price-day">Prices: {label}{st2.stored && st2.updated_at ? ` · worked out after the close, ${asOf(st2.updated_at, { tz: marketTz(region) })}` : ""}</p>;
-          })()}
-          {st2.last_close && <p className="k-note" data-testid="scan-last-close">{REGION_NAME[region]}'s live market data is offline, so this scan read each stock's daily candles up to the last close{st2.price_day ? `, ${fmtDate(st2.price_day, { year: false })}` : ""}.</p>}
-          <StatRow>
-            {st2.counts.fresh == null
-              ? <Stat label="In Stage 2 + Supertrend" value={String(st2.matches ?? st2.rows.length)} note="the fresh and already split comes with the next close's run" />
-              : <>
-                <Stat label="Fresh Stage 2 + Supertrend" value={String(st2.counts.fresh)} note={`Supertrend turned up in the last ${sets?.fresh_days ?? 5} days`} />
-                <Stat label="Already in Stage 2 + Supertrend" value={String(st2.counts.st_s2 ?? 0)} />
-              </>}
-            {st2.counts.stage2 != null && <Stat label="In Stage 2 only" value={String(st2.counts.stage2)} />}
-            <Stat label="Stocks checked" value={(st2.checked ?? (st2.rows.length + st2.problems.length + st2.missing.length)).toLocaleString("en-IN")}
-              note={st2.stored ? "read after the close; matches only are kept" : st2.problems.length + st2.missing.length ? `${st2.problems.length + st2.missing.length} skipped, named below` : "read just now"} />
-          </StatRow>
-          <DataTable csv={`scan ${st2.name}`} stack label={`${st2.name}: stage and Supertrend`} rows={rows} rowKey={(r) => r.id} empty="Nothing matches right now."
-            columns={[
-              { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (r) => (
-                <><Link className="link" to={link(r.symbol)}><b>{r.symbol}</b></Link>
-                  {r.name && r.name !== r.symbol && <span className="k-sub-line">{r.name}</span>}</>) },   // (no "Deep dive →" under every row: the name is the link, LIVE1A-032)
-              { key: "p", header: "Price", numeric: true, cell: (r) => (
-                <>{price(r.price, r.currency ?? (region === "IN" ? "INR" : "USD"))}{r.chg != null && <span className="k-sub-line"><Delta value={r.chg}>{pct(r.chg, 2)}</Delta></span>}</>) },
-              { key: "st", header: "Stage", info: STAGES_EXPLAINED, cell: (r) => <>{r.stage ? STAGE_NAME[r.stage] : "–"}{r.stage_days ? <span className="k-sub-line">{stageDaysText(r.stage_days, r.stage_capped)}</span> : null}</> },
-              { key: "sp", header: "Supertrend", cell: (r) => <>{r.st_up ? "Up" : "Down"}{r.st_days != null && <span className="k-sub-line">for {days(r.st_days)}</span>}</> },
-              { key: "sg", header: "Signal", lead: true, cell: (r) => (r.signal ? <Badge tone={SIGNAL[r.signal][0]} dot={false}>{SIGNAL[r.signal][1]}</Badge> : <span className="k-muted">–</span>) },
-            ]} />
-          {(st2.missing.length > 0 || st2.problems.length > 0) && <p className="k-note">Skipped: {[...st2.missing, ...st2.problems].join(" · ")}</p>}
-        </Card>
-      )}
-      <p className="k-note inv-text">
-        {/* (VR1-101: "a match says the rule held" is the card's own Rules line, so the footnote doesn't say it twice) */}
-        {/* (VR3-004: the scan's sentence and its Rules line already give the 150-day average, Supertrend 10 and 3×; only what they leave out is here) */}
-        {scan.id === "st_s2" ? "A rising average is one whose 20-day slope is up. " : ""}
-        Past signals don't predict future returns, and nothing here is investment advice.
-      </p>
-      {dropping && <ConfirmDialog title={`Delete "${dropping.name}"?`} confirmLabel="Delete scan" onClose={() => setDropping(null)}
-        onConfirm={() => { const id = dropping.id; setDropping(null); void dropMine(id); }}>
-        Its rules go with it. This can't be undone.
-      </ConfirmDialog>}
-    </div>
-  );
-}
+interface RotationSets { sets: { id: string; name: string; count: number }[]; rotation_sets?: { id: string; name: string }[] }
 
 interface RotationOut {
   name: string; market: Region; benchmark: string; interval: "weekly" | "daily"; tail: number;
@@ -464,7 +89,7 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
   // pushed), so Back from a stock returns to the same chart (review 5c)
   const [params, setParams] = useSearchParams();
   const [start] = useState(() => rotationFromQuery(params));
-  const [sets, setSets] = useState<ScanSets | null>(null);
+  const [sets, setSets] = useState<RotationSets | null>(null);
   const [setId, setSetId] = useState(start.set);
   const [backTo, setBackTo] = useState<string | null>(start.from);  // the set a sector's stocks were opened from
   const [interval, setIv] = useState<"weekly" | "daily">(start.interval);
@@ -482,7 +107,7 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
   const [step, animate] = useAnimate(out ? Math.max(1, ...out.rows.map((r) => r.points.length)) : tail);
 
   useEffect(() => {
-    api<ScanSets>(`/research/scan/sets?region=${region}`).then(setSets).catch(fail);
+    api<RotationSets>(`/research/scan/sets?region=${region}`).then(setSets).catch(fail);
   }, [region, fail]);
 
   useEffect(() => {

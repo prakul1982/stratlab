@@ -233,11 +233,12 @@ test("no data provider's name on the company and lending pages (R5O-020)", () =>
 });
 
 test("the scan page counts what it skipped and words a one-candle rule properly (R5O-023)", () => {
-  const p = read("src/pages/ResearchScans.tsx");
-  assert.doesNotMatch(p, /any of the last \{scan\.within\} candle\{/);
-  assert.match(p, /"Counts as a match when it held on the latest candle\."/);
-  assert.match(p, /`\$\{preset\.checked\} of \$\{preset\.asked\}`/);
-  assert.match(p, /skipped, named below/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture): a match is counted by closes, not candles
+  const p = read("src/pages/TrendScanPage.tsx");
+  assert.doesNotMatch(p, /any of the last \$?\{scan\.within\} close\$?\{/);
+  assert.match(p, /"Counts as a match when it held on the latest close\."/);
+  assert.match(p, /` read, \$\{out\.asked\} asked`/);
+  assert.match(p, /Skipped: \{skipped\.join/);
 });
 
 test("Ctrl K: a feature's name beats a company's letters, no futures for a plain stock, no ideas for nonsense (R5O-024)", async () => {

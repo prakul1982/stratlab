@@ -237,11 +237,10 @@ test("R5C-010: Find stocks keeps its conditions and sort in the address, and how
 /* ---------- 11 and 12. the trend scan and the rotation in the address ---------- */
 
 test("R5C-011: the trend scan keeps the group in the address", () => {
-  const src = read("src/pages/ResearchScans.tsx");
-  const scan = src.slice(src.indexOf("export function ScanPage"), src.indexOf("interface RotationOut"));
-  assert.match(scan, /const \[setId, setSetId\] = useState\(\(\) => params\.get\("set"\) \|\| "watchlist"\);/);
-  assert.match(scan, /const chooseSet = \(v: string\) => \{\n    setSetId\(v\); drop\(\);\n    const p = new URLSearchParams\(window\.location\.search\); p\.set\("set", v\); setParams\(p, \{ replace: true \}\);/);
-  assert.match(scan, /<Select id=\{id\} value=\{setId\} onChange=\{chooseSet\}/);
+  // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture): the group is one of the page's kept choices, so it is in the address with the others
+  const scan = read("src/pages/TrendScanPage.tsx");
+  assert.match(scan, /useViewState\("scan", \{ \.\.\.SCAN_PAGE, set: "" \}/);
+  assert.match(scan, /<Pick label="Group" value=\{group\} onChange=\{\(v\) => set\(\{ set: v, sec: "" \}\)\}/);
 });
 
 test("R5C-012: the rotation keeps its group, the sector drilled into, the candle size and the trail in the address", () => {

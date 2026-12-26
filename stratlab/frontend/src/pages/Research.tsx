@@ -72,7 +72,8 @@ import { resultDay, type ResultRow } from "./ResultsPage";
 import { pairKey } from "../lib/investUi";
 
 export { ResultsPage, resultDay, type ResultRow } from "./ResultsPage";
-export { ScanPage, RotationPage, FilingsPage } from "./ResearchScans";
+export { RotationPage, FilingsPage } from "./ResearchScans";
+export { ScanPage } from "./TrendScanPage";
 
 /** Hand a company (and optionally an idea) to the New notebook page. */
 function useTestOnStratLab() {

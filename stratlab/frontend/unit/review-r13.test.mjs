@@ -102,7 +102,7 @@ test("R13-007: after the close every price says 'Last close, 9 Oct', and the ale
   assert.equal(sessionClosed("2026-10-09", "2026-10-09", false), true);
   assert.equal(sessionClosed("2026-10-09", "2026-10-09", true), false);
   assert.equal(sessionClosed("2026-10-08", "2026-10-09", true), true);
-  assert.match(read("src/pages/ResearchScans.tsx"), /data-testid="scan-price-day">Prices: \{label\}/);
+  assert.match(read("src/pages/TrendScanPage.tsx"), /data-testid="scan-price-day">\{label \? `Prices: \$\{label\}`/);
 
   const { alertPriceHint } = await import("../src/lib/alerts.ts");
   assert.equal(alertPriceHint("AAPL", "$336.64", null), "AAPL is at $336.64 now");
