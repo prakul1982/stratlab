@@ -377,7 +377,7 @@ function CompanyView() {
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<span className="k-meta-wait">{sym}</span>} />
+        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span><span className="co-what co-what-wait" aria-hidden="true" /></>} />
         <div className="inv-actions-wait" aria-hidden="true" />
         <div className="viz-title-foot" aria-hidden="true"><span className="k-meta-wait"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
           <span className="k-meta-wait"><Badge>Latest results: quarter to Sep 2026</Badge></span></div>
