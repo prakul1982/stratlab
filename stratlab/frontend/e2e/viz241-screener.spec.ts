@@ -60,6 +60,28 @@ test("the picture draws every match, and one set of filters drives it and the li
   await sane(page, errors);
 });
 
+// Release 245: an added period's boxes opened by themselves while its picture was on its way, and went, with what was being typed, when it landed
+test("an added period keeps its place while its picture is read, and boxes opened to type in stay open", async ({ page }) => {
+  let land = () => {};
+  const held = new Promise<void>((r) => { land = r; });
+  await page.route(/\/spread\?.*d45/, async (route) => { await held; await route.continue(); });
+  const errors = await open(page, "/research/screens?region=IN", "Screener");
+  await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
+  await screenGroup(page, "Sector, size and price");
+  await page.getByLabel("Add a price change over the last", { exact: true }).selectOption("custom");
+  await page.getByLabel("Add a price change over the last, days (days)").fill("45");
+  await page.getByRole("button", { name: "Apply" }).click();
+  const row = page.locator('[data-range="chg_d45"]'), box = page.getByLabel("45-day change: at least", { exact: true });
+  await expect(row.locator(".viz-slide")).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await row.getByRole("button", { name: /Type the limits$/ }).click();
+  await box.fill("1");
+  land();
+  await expect(row.getByRole("slider").first()).toBeVisible();
+  await expect(box).toHaveValue("1");
+  await sane(page, errors);
+});
+
 // "Custom…" (the owner: "people can input whatever they want to"): the price change over any days, a filter, a column, a sort and a measure of the picture alike
 test("a price change over the reader's own days filters, places, sorts and is a column; days that aren't held are said so", async ({ page }) => {
   const errors = await open(page, "/research/screens?region=IN", "Screener");
