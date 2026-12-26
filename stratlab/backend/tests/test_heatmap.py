@@ -310,6 +310,22 @@ def test_rel238_a_company_that_has_just_joined_an_index_is_on_its_map_without_an
     assert len(calls) == 2                                     # kept, the one with no closes too: nothing is read again
 
 
+def test_a_background_read_keeps_its_own_source_and_is_over_once_the_map_is_cleared(w, monkeypatch):
+    # (26 Dec: a read one test had started ran on into the next, asked that one's stand-in for its closes and failed it)
+    import threading as _th
+    syms = store()
+    monkeypatch.setattr(breadth, "members", lambda g: [*syms, "NEWCO"])
+    first, second, begin = [], [], _th.Event()
+    whole = heatmap.read_missing
+    monkeypatch.setattr(heatmap, "read_missing", lambda *a: begin.wait(5) and whole(*a))
+    monkeypatch.setattr(heatmap, "_history", lambda r, s, d: first.append(s) or _candles())
+    heatmap.view("IN", "nifty500")
+    monkeypatch.setattr(heatmap, "_history", lambda r, s, d: second.append(s) or _candles())
+    begin.set()
+    heatmap.clear()
+    assert first == ["NEWCO"] and second == [] and not heatmap._filling and heatmap._read.get(("IN", "2026-10-27", "NEWCO")) is None
+
+
 def test_rel238_a_group_missing_many_companies_is_left_to_the_daily_run(w, monkeypatch):
     syms = store()
     monkeypatch.setattr(breadth, "members", lambda g: [*syms, *[f"N{i}" for i in range(heatmap.ON_DEMAND + 1)]])
