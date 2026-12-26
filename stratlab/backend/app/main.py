@@ -6166,6 +6166,8 @@ def us_cap_checks(p: dict, sym: str) -> dict:
         out["annual_unread"] = p["annual_unread"]       # built again within the hour (stock_pages.fresh, R8V-003)
     if p.get("quarters_unread"):
         out["quarters_unread"] = p["quarters_unread"]   # R211: and one without a quarterly report the SEC was too busy to give
+    if p.get("cover_unread"):
+        out["cover_unread"] = p["cover_unread"]         # Release 246: and one on an old share count, its newest report's unread
     return out
 
 

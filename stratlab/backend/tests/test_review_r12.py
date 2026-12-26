@@ -475,6 +475,19 @@ def test_rel239_a_cover_that_cant_be_read_or_counts_one_small_class_changes_noth
     assert p["shares"] == 1_071_666_977
 
 
+def test_rel246_a_cover_the_sec_was_too_busy_to_give_is_asked_again_within_the_hour(monkeypatch):
+    # Skydance kept November 2025's count for a day when its newest report couldn't be read at that moment
+    p, _ = _per_class_company(monkeypatch, None)
+    assert p["cover_unread"] == "2026-11-09" and main.us_cap_checks({**p, "currency": "USD"}, "SKYD")["cover_unread"] == "2026-11-09"
+    f = {"cover_unread": "2026-11-09", "v": stock_pages.FACTS_VERSION, "region": "US", "symbol": "SKYD", "years": []}
+    now = 1_798_000_000.0
+    assert not stock_pages.fresh({"ts": now - 3700, "price_ts": now, "facts": f}, "US", now)
+    assert stock_pages.fresh({"ts": now - 3700, "price_ts": now, "facts": {**f, "cover_unread": None}}, "US", now)
+    # one that was read, whatever it gave, isn't asked again
+    p, _ = _per_class_company(monkeypatch, {"CommonClassA": 40_000_000})
+    assert "cover_unread" not in p
+
+
 def _first_year(monkeypatch, cover: dict, avg: float | None, tickers=("HONA",)):
     """Honeywell Aerospace as main builds its public page: one 10-Q and no annual report yet."""
     ax = "us-gaap:StatementClassOfStockAxis"

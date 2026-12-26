@@ -2100,7 +2100,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
             checks = {**checks, "registrant": str(p["registrant"])}
     return {
         "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, "fig_rule": FIGURE_RULE, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
-                                                      "foreign", "profit_usd", "annual_unread", "quarters_unread", "ads_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
+                                                      "foreign", "profit_usd", "annual_unread", "quarters_unread", "cover_unread", "ads_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
                                                       "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "acts")
                                if checks.get(k) is not None},
@@ -2308,7 +2308,7 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
     if eps_rule_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # a P/E on the year for a company that files quarters, built before they were read whole
     if (stored["facts"].get("annual_unread") or stored["facts"].get("quarters_unread") or stored["facts"].get("type_unread")
-            or stored["facts"].get("ads_unread") or annual_behind(stored["facts"])) \
+            or stored["facts"].get("ads_unread") or stored["facts"].get("cover_unread") or annual_behind(stored["facts"])) \
             and now - ts >= UNREAD_FRESH:
         return False                     # built without its latest annual report, which couldn't be read then (R8V-003, R10V-002)
     settled = last_close(region, datetime.fromtimestamp(now, timezone.utc))[1].timestamp() + settle(region)

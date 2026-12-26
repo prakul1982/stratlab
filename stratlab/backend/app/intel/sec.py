@@ -2272,11 +2272,15 @@ class SEC(Source):
         facts stop at the last cover page that gave a single count, so a company that began to give one per class kept the old one (Release
         239, Skydance: 1,071,666,977 shares of November 2025, its Warner Bros. purchase of October 2026 paid in new ones). As it is when the
         report can't be read, gives a count less than half or more than ten times the one it has (one class of several, or a unit slip), or
-        gives several classes of a company with more than one listed (class_shares weighs those)."""
+        gives several classes of a company with more than one listed (class_shares weighs those). Release 246: a report the SEC was too busy to
+        give just then marks the company "cover_unread" with its filing day, so it is built again within the hour, not a day later."""
         rep, at = latest_filing(subs, ANNUAL_FORMS + ("10-Q",)), str(p.get("shares_at") or "")
         if not rep or not at or str(rep.get("filed") or "")[:10] <= (date.fromisoformat(at) + timedelta(days=self.COVER_STALE_DAYS)).isoformat():
             return p
-        cs = (self.filing_data(cik, rep) or {}).get("cover_shares")
+        got = self.filing_data(cik, rep)
+        if got is None and str(rep.get("doc") or "").lower().endswith((".htm", ".html")):       # (one with no data file to read is read never)
+            return {**p, "cover_unread": str(rep["filed"])[:10]}
+        cs = (got or {}).get("cover_shares")
         if not cs or cs.get("treasury") or cs.get("end", "") <= at or not 0.5 <= cs["value"] / p["shares"] <= 10:
             return p
         if cs.get("classes", 0) > 1 and len([t for t in subs.get("tickers") or [] if not non_common(t)]) > 1:
@@ -2450,7 +2454,7 @@ class SEC(Source):
                 self._built.pop(next(iter(self._built)))
             # a build without the latest annual report (it couldn't be read just now) is kept a quarter of an hour, not
             # six, so the next look reads the report
-            at = time.time() - (6 * 3600 - UNREAD_RETRY if p.get("annual_unread") or p.get("quarters_unread") else 0)
+            at = time.time() - (6 * 3600 - UNREAD_RETRY if p.get("annual_unread") or p.get("quarters_unread") or p.get("cover_unread") else 0)
             self._built[str(cik)] = (at, p)
         return for_symbol(p, symbol)
 
