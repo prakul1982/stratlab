@@ -219,7 +219,9 @@ test("DJ-020, DJ-025: storage shows a meter per real database, and the reclaim s
 
 test("DJ-013, DJ-023: the job buttons are quiet and the tables are cards on a phone; session cells break inside the card", () => {
   const data = read("src/pages/admin/JobsPage.tsx");
-  assert.match(data, /className="btn quiet sm" disabled=\{j\.running/);
+  // (changed on purpose, Release 245: only the first button of a job in trouble is filled; every other job button stays quiet)
+  assert.match(data, /className=\{lead && !n \? "btn sm" : "btn quiet sm"\} disabled=\{j\.running/);
+  assert.match(data, /buttons = \(j: JobRow, lead = false\)/);
   assert.match(data, /<DataTable label="Background jobs"[^\n]*columns=\{cols\} stack/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   const users = read("src/pages/admin/LivePanel.tsx");
   assert.match(users, /<DataTable label="Paper trading sessions"[^\n]*stack \/>/);

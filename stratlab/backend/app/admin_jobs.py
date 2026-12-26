@@ -451,7 +451,7 @@ def rows() -> list[dict]:
         at, why = _ran(st, "last_run", data=lambda: max(filter(None, (corp_actions.load(r).get("at") for r in corp_actions.REGIONS)), default=None))
         return _row("corp", "Corporate actions", corp_schedule(corp_actions), at,
                     st.get("last_error"), _problems(st) + why, [{"label": "Run now", "path": "/admin/corp-actions/refresh"},
-                                                           {"label": "Read the whole US universe", "path": "/admin/corp-actions/refresh?universe=true"}],
+                                                           {"label": "Read every US stock", "path": "/admin/corp-actions/refresh?universe=true"}],
                     running=bool(getattr(m.corp_job, "universe_running", False)),
                     note="The US list covers the S&P 500 and StratLab's own groups, read from price histories at 6:20 AM New York time (several minutes).")
     add("Corporate actions", corp)
