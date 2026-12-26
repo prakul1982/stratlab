@@ -116,7 +116,7 @@ test("the briefs page holds still while a slow list arrives (LIVE11B-015)", asyn
     }).observe({ type: "layout-shift", buffered: true });
   }, session);
   await page.goto("/news");
-  await expect(page.locator(".news-pick").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("news-past").getByRole("button").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(2500);
   const { cls, moved } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __moved: string[] }; return { cls: w.__cls, moved: w.__moved }; });
   console.log(`CLS /news: ${cls.toFixed(3)}\n  ${moved.slice(0, 8).join("\n  ")}`);

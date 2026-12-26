@@ -150,7 +150,8 @@ test("LIVE14B-009: the scan's special-sessions bracket is one numbered note unde
 });
 
 test("LIVE13A-023: /news's heading is its menu name", () => {
-  assert.match(read("src/pages/NewsPage.tsx"), /<PageHeader eyebrow="After each market close" title="Today's brief"/);
+  // (changed on purpose, Release 241, picture 55: the heading is the brief's day; the menu's name is the page's own name, and its heading until a brief is read)
+  assert.match(read("src/pages/NewsPage.tsx"), /<CalmHead label="Today's brief" title=\{at \? briefTitle\(at\) : "Today's brief"\}/);
 });
 
 test("LIVE14B-011 / LIVE14B-010: the funds page's count line names no plan; the tax table's head is 'Tax'", () => {

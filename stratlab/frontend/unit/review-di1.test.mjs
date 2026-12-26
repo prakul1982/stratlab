@@ -206,8 +206,9 @@ test("DP2-032 / DP1-028: closing the welcome question starts no tour", () => {
 
 test("DI-025..028: the briefs page goes to the issue picked, has older issues, the holiday-aware close and short tabs on a phone", () => {
   const p = read("src/pages/NewsPage.tsx");
-  assert.match(p, /pane\.current\?\.scrollIntoView\(\{ block: "start", behavior: scrollBehavior\(\) \}\)/);
-  assert.match(p, />Show older issues<\/button>/);
+  // (changed on purpose, Release 241: the past briefs are tiles under the brief, all the server keeps with no button, and a press goes to the top of the page)
+  assert.match(p, /top\.current\?\.scrollIntoView\(\{ block: "start", behavior: scrollBehavior\(\) \}\)/);
+  assert.match(p, /const FIRST = 20, ALL = 60;/);
   assert.match(p, /day: issue\.close_day \?\? issue\.day/);
   assert.match(p, /\["IN", "Market brief: India", "India"\]/);
   assert.match(read("src/components/kit/Seg.tsx"), /<span className="k-seg-short" aria-hidden="true">\{o\.short\}<\/span>/);

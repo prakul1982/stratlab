@@ -1,3 +1,4 @@
+import { openRow } from "./calm-kit";
 import { expect, test, type Page } from "@playwright/test";
 
 // FIX-2 (29 Oct 2026): the findings of the live review LIVE-2 and the owner's items, in the browser, on desktop and phone.
@@ -42,11 +43,13 @@ test("O5, O6: a brief's sections are tables, and the PDF button downloads the br
   const errors = await open(page, "/news?tab=IN", "After each market close", phone ? 283 : 282);
   // the daily issue, opened by name: on a Saturday the newest issue is the weekly one, whose index table has "Week %" in place of
   // the day's change and the 52-week high (it failed every weekend while the test read whichever issue came first)
-  await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: "Weekly" }).first().click();
+  // (changed on purpose, Release 241: the past briefs are tiles, and the brief's tables are closed rows under its picture)
+  await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: "Week to" }).first().click();
   const pane = page.locator(".news-issue");
   await expect(pane).toContainText("Market brief · India", { timeout: 30_000 });
   // the indices are a table with a header row, not a bullet list
-  const indices = pane.getByRole("table", { name: "Indices" });
+  await openRow(page, "t-indices");
+  const indices = page.getByTestId("behind").getByRole("table", { name: "Indices" });
   await expect(indices).toBeVisible();
   if (!phone) {
     await expect(indices.locator("thead th")).toHaveText(["Index", "Close", "Day %", "52-week high"])  /* (updated on purpose, LIVE9A-027) */;
@@ -59,7 +62,7 @@ test("O5, O6: a brief's sections are tables, and the PDF button downloads the br
   await expect(pane.locator("ul.news-items li")).toHaveCount(0);                                   // no bullet-list section in a market brief
   await expect(pane).not.toContainText("(ST S2)");
   // the PDF: a file is downloaded
-  const [download] = await Promise.all([page.waitForEvent("download"), pane.getByRole("button", { name: "Download PDF" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
   const path = await download.path();
   const { statSync, readFileSync } = await import("node:fs");

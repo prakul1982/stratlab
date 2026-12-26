@@ -42,12 +42,12 @@ const longest = (rows: BriefCell[][], k: number): number => Math.max(0, ...rows.
  * are long enough to wrap; "Stage 2", "Up" and "18 Nov" in three such columns ran the brief's stock tables past its 460px column at 1280. */
 const WRAP_FROM = 40;
 
-export function BriefTables({ tables }: { tables: BriefTable[] }) {
+export function BriefTables({ tables, bare = false }: { tables: BriefTable[]; /** the table's name is said beside it already, as in a closed row */ bare?: boolean }) {
   return (
     <>
       {tables.map((t, i) => (
         <section key={i} className="k-stack" data-testid="brief-section">
-          <h3 className="k-sub">{t.title}</h3>
+          {!bare && <h3 className="k-sub">{t.title}</h3>}
           {t.kind === "text" ? (
             <ul className="news-items">{t.items.map((it, j) => <li key={j}>{typeof it === "string" ? it : <Cell c={it} />}</li>)}</ul>
           ) : (

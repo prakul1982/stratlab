@@ -236,7 +236,7 @@ def et(h, m):
 def test_the_us_day_is_over_for_the_brief_once_its_closing_prints_have_settled(mem, monkeypatch):
     assert not content.closed("US", FRI, et(16, 32))          # the 9 Oct brief was built here, on provisional prints
     assert content.closed("US", FRI, et(16, 46))
-    assert job.SEND_AT["US"] == ("America/New_York", "16:50") and "US 4:50 PM New York time" in job.SEND_WORDS
+    assert job.SEND_AT["US"] == ("America/New_York", "16:50") and "US by 5:15 PM New York time" in job.SEND_WORDS      # Release 241: it waits for the day's run of every stock, for its pictures
     monkeypatch.setattr("app.data.calendar.is_trading_day", lambda m, d: True)
     j = job.Job()
     assert j.due("market-US", et(16, 40), *job.SEND_AT["US"], region="US") is None

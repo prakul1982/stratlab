@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { openRow } from "./calm-kit";
 
 // feat207mf: mutual funds one fund at a time. The fake world reads trimmed real copies of December 2026's AMFI fund performance table,
 // NAV file and scheme list, and DSP, Tata and PPFAS's October and November portfolios (backend/tests/fake_mf207.py).
+// Release 241 (the owner, 26 Dec: "tables … just make them default, wherein they are just not shown"): one fund's tables are closed rows under its picture, so these
+// tests open the row first; every figure they looked for is still looked for. The picture itself: one-fund241.spec.ts.
 // Users load-207 (Free: 207 % 3 = 0), load-208 (Basic) and load-209 (Pro); a phone run uses load-210/211/212 the same way.
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 const base = { token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r" };
@@ -68,17 +71,19 @@ test("Free sees a fund's facts and its largest five holdings, with the Basic pla
   await page.goto("/invest/funds/parag-parikh-flexi-cap-fund");
   await expect(page.getByRole("heading", { name: "Parag Parikh Flexi Cap Fund", level: 1 })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("main").getByText("measured against the")).toContainText("Nifty 500 TRI");
+  await openRow(page, "fund-returns");
   const returns = page.getByRole("table", { name: "Returns by period" });
   await expect(returns).toContainText("1 year");
   await expect(returns).toContainText("Since launch");
   await expect(returns).toContainText("+2.11%");                                 // the direct plan's 1-year return, as AMFI's table gives it
   await page.getByRole("radio", { name: /Regular/ }).click();
   await expect(returns).toContainText("+1.48%");                                 // the regular plan's
+  await openRow(page, "fund-holdings");
   const holdings = page.getByRole("table", { name: "Holdings" });
-  await expect(page.getByRole("heading", { name: /Stocks the fund held at the end of Nov 2026/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /What it held at the end of Nov 2026/ })).toBeVisible();
   await expect(holdings.locator("tbody tr")).toHaveCount(5);
   await expect(holdings).toContainText("HDFC Bank Limited");
-  await expect(page.locator("#fund-holdings")).toContainText("Basic plan");
+  await expect(page.locator("#fund-map")).toContainText("Basic plan");           // said once, under the picture that shows five of them
   await noSideways(page);
   expect(await page.locator("main").innerText()).not.toMatch(ADVICE);
   await shot(page, "fund-free", phone);
@@ -88,16 +93,18 @@ test("Pro sees every holding with the change in shares since the month before", 
   const phone = info.project.name === "phone";
   await signIn(page, who("pro", phone));
   await page.goto("/invest/funds/parag-parikh-flexi-cap-fund");
-  const card = page.locator("#fund-holdings");
+  await expect(page.getByTestId("behind")).toBeVisible({ timeout: 30_000 });
+  const card = await openRow(page, "fund-holdings");
   await expect(card.getByRole("table", { name: "Holdings" })).toContainText(/Added [\d,]+ shares|Cut [\d,]+ shares|Same shares/, { timeout: 30_000 });
   await expect(card).toContainText("Since Oct 2026:");
-  await expect(card).not.toContainText("Basic plan");
+  await expect(page.locator("main")).not.toContainText("Basic plan");
   expect(await card.locator("tbody tr").count()).toBeGreaterThan(5);
   await noSideways(page);
   await shot(page, "fund-pro", phone);
   // a fund whose house isn't read says so, with its facts still there
   await page.goto("/invest/funds/hdfc-flexi-cap-fund");
   await expect(page.locator("#fund-holdings")).toContainText("isn't read by StratLab yet", { timeout: 30_000 });
+  await openRow(page, "fund-returns");
   await expect(page.getByRole("table", { name: "Returns by period" })).toBeVisible();
 });
 

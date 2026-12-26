@@ -24,7 +24,7 @@ export interface IpoRow {
   /** LIVE15A-015: the size before its latest change between two reads, and the day it changed */
   size_was?: { amount: number; on: string };
 }
-export interface AlertPrefs { on: boolean; events: EventKind[]; markets: Market[]; sme: boolean; allowed: boolean; plan: string; channels: string[]; event_names: Record<EventKind, string> }
+export interface AlertPrefs { on: boolean; events: EventKind[]; markets: Market[]; sme: boolean; /** the single issues to be reminded of, by "Remind me" on an issue's own page */ issues?: string[]; allowed: boolean; plan: string; channels: string[]; event_names: Record<EventKind, string> }
 export interface IpoList {
   market: Market; as_of: string | null; bids_read?: string | null; problems_at?: string | null; next_read?: string | null; tabs: Record<Stage, IpoRow[]>; counts: Record<Stage, number>; note: string; problems: string[]; prefs: AlertPrefs; today: string;
 }
@@ -34,7 +34,7 @@ export interface DocLink { kind: string; label: string; source: string; url: str
 export interface Financials { page: number; unit: string; years: string[]; rows: { key: string; label: string; values: (number | null)[] }[] }
 /** The tables the rules read from an Indian offer document (ipo_docs.py): each with the page it is on. */
 export interface Utilisation { page: number; unit: string; rows: { label: string; amount: number | null }[] }
-export interface Risk { n: number; page: number; text: string }
+export interface Risk { n: number; page?: number; text: string }
 export interface KpiPeriod { label: string; values: Record<string, number | null>; peers: Record<string, (number | null)[]> }
 export interface Kpis { page: number; unit: string; peers: string[]; periods: KpiPeriod[] }
 export interface Holder { group: string; name: string; shares: number | null; pct: number | null; post_shares?: number | null; post_pct: number | null; total: boolean; promoter?: boolean }
@@ -43,12 +43,24 @@ export interface HoldSplit { page: number; promoter_shares: number; promoter_pct
   post_promoter_pct?: number; post_public_pct?: number; post_promoter_shares?: number; post_public_shares?: number }
 export interface PeerRow { name: string; price: number | null; revenue: number | null; eps: number | null; nav: number | null; pe: number | null; ronw: number | null }
 export interface PeerTable { page: number; price_on?: string; company: { revenue?: number | null; eps?: number | null; nav?: number | null; ronw?: number | null }; peers: PeerRow[] }
+/** What else the rules read from the same document (ipo_more.py, Release 241): each with the page it is on, and none where the rules found none. */
+export interface SplitRow { key: "total" | "fresh" | "ofs" | "maker" | "staff" | "owners" | "net" | "qib" | "anchor" | "nii" | "retail"; label: string; shares?: number; /** ₹ crore */ amount?: number; /** percent of the net offer */ pct?: number; /** "not less than" */ least?: boolean }
+export interface OfferSplit { page: number; rows: SplitRow[]; before?: number; after?: number }
+export interface CostRow { name: string; role?: string; shares?: number; /** ₹ a share; 0 is nil */ cost: number }
+export interface Statements { unit: string; years: string[]; rows: { key: string; label: string; page: number; values: (number | null)[] }[] }
+export interface Contingent { page: number; amount: number; on?: string | null; rows?: { label: string; amount: number }[] }
+export interface CaseRow { who: string; kind: string; label: string; side?: "by" | "against"; count: number; amount?: number }
+export interface Handlers { page: number; managers?: string[]; registrar?: string; registrar_email?: string; registrar_phone?: string }
+export interface Said { key: string; label: string; page?: number; text: string }
 export interface Facts {
+  split?: OfferSplit; cost?: { page: number; rows: CostRow[] }; statements?: Statements; contingent?: Contingent; cases?: { page: number; rows: CaseRow[]; lines?: number }; handlers?: Handlers; says?: Said[];
   state: "none" | "pending" | "ready"; kind?: string; read_at?: string; pages_read?: number;
   utilisation?: Utilisation; risks?: Risk[]; kpis?: Kpis; holding?: { page: number; layout?: "holders" | "promoters" | "pattern"; rows: Holder[]; split?: HoldSplit | null }; holding_unread?: boolean; peers?: PeerTable; eps?: { page: number; rows: { period: string; basic: number | null; diluted: number | null }[] };
   promoters?: string[]; selling?: { name: string; kind: string }[];
   objects?: { page: number; text: string; table?: { unit: string | null; rows: { label: string; figures: string | null }[] } }; financials?: Financials;
-  us?: { company_shares?: number; selling_shares?: number; price?: number; range?: number[]; listing?: string; symbol?: string; proceeds?: string };
+  us?: { company_shares?: number; selling_shares?: number; price?: number; range?: number[]; listing?: string; symbol?: string; proceeds?: string;
+    /** Release 241: the underwriters' cut a share and in all, what reaches the company, their option, the shares there will be, the holders' lock-up */
+    discount?: number; discount_total?: number; net_total?: number; option?: number; after?: number; before?: number; lockup_days?: number; underwriters?: string[] };
 }
 export interface Statement { text: string; quote: string }
 export interface Summary {
@@ -70,5 +82,5 @@ export const ipoApi = {
   list: (m: Market) => api<IpoList>(`/invest/ipos?market=${m}`),
   one: (id: string) => api<IpoDetail>(`/invest/ipos/${encodeURIComponent(id)}`),
   summary: (id: string) => api<{ facts: Facts; summary: Summary }>(`/invest/ipos/${encodeURIComponent(id)}/summary`, { method: "POST" }),
-  saveAlerts: (p: { on: boolean; events: EventKind[]; markets: Market[]; sme: boolean }) => api<AlertPrefs>("/invest/ipos/alerts", { method: "PUT", body: p }),
+  saveAlerts: (p: { on: boolean; events: EventKind[]; markets: Market[]; sme: boolean; issues?: string[] }) => api<AlertPrefs>("/invest/ipos/alerts", { method: "PUT", body: p }),
 };

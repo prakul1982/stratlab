@@ -1,25 +1,30 @@
 import { homeRegion } from "../lib/homeMarket";
 import { download as save } from "../lib/share";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { asOf, marketTz, safeHref } from "../lib/format";
-import { dayName, issueStamp, issueTab, issueToShow, NEWS_FOOTER, type Issue, type IssueRow } from "../lib/news";
-import { Badge, Card, EmptyState, ErrorState, PageHeader, Seg, Skeleton } from "../components/kit";
+import { asOf, fmtDate, marketTz, pct, safeHref } from "../lib/format";
+import { briefDay, briefTitle, dayName, issueStamp, issueTab, issueToShow, NEWS_FOOTER, pastBriefs, SECTIONS, type BriefCell, type Issue, type IssueRow } from "../lib/news";
+import { Badge, Card, EmptyState, ErrorState, Seg, Signed, Skeleton, type Column, DataTable } from "../components/kit";
+import { Behind, CalmHead, filterChips, FilterBar, FindBox, Pick, PickMany, type BehindRow } from "../components/viz";
+import { Bell, Download } from "../components/Icons";
 import { BriefTables } from "../components/BriefTables";
+import { BriefParts } from "../components/brief/BriefParts";
 import { inAppPath } from "../lib/investUi";
+import { TYPED, useViewState } from "../lib/viewState";
 import { scrollBehavior } from "../lib/motion";
+
+/* Today's brief (Release 241, picture 55): one brief at a time, drawn from the same parts as its email, in the same order and with the same figures
+ * (newsletter/pictures.py). The day's own tables are closed rows under it, and every past brief is a tile under the picture and a line in the last row. */
 
 type Tab = "IN" | "US" | "mine";
 const TABS: [Tab, string, string][] = [["IN", "Market brief: India", "India"], ["US", "Market brief: US", "US"], ["mine", "My stocks", "My stocks"]];
 const TAB_KEY = "stratlab.news.tab";
 const isTab = (t: string | null): t is Tab => t === "IN" || t === "US" || t === "mine";
 const listPath = (t: Tab, limit: number) => (t === "mine" ? `/news?kind=my_stocks&limit=${limit}` : `/news?kind=market&region=${t}&limit=${limit}`);
-/** The list shows the latest 20; "Show older issues" asks for the rest the server keeps (60), so the archive has a way back
- * (DI-027: it stopped at 3 Oct with nothing older). */
+/** The newest 20 first, so the day's brief opens at once, then all the server keeps (60) behind them (DI-027: the list once stopped at 3 Oct with nothing older). */
 const FIRST = 20, ALL = 60;
-const wide = () => typeof matchMedia === "function" && matchMedia("(min-width: 901px)").matches;
 /** Each list as last read, by its path: a tab opened again (or read ahead while the first one was shown) paints at once and
  * is read again behind it (LIVE10A-036: the US tab said "Loading the issues…" for over 4 s). */
 const seen = new Map<string, IssueRow[]>();
@@ -28,167 +33,205 @@ const readList = (path: string) => api<{ issues?: IssueRow[] }>(path).then((r) =
   if (!path.includes("my_stocks")) seen.set(path, rows);   // a reader's own list is never kept past its page
   return rows;
 });
+const DEFAULTS = { kind: "all", span: "all", sections: "", find: "" };
+const ALLOWED = { kind: ["all", "daily", "weekly"], span: ["all", "7", "30", TYPED] };
+const KINDS = [{ value: "all", label: "Daily and weekly" }, { value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }];
+const SPANS = [{ value: "all", label: "All kept" }, { value: "7", label: "Last 7 days" }, { value: "30", label: "Last 30 days" }];
 
-/** The newsletters, readable in the app: a list of issues per brief, and the one picked shown beside it. */
+/** The newsletters, readable in the app: the newest brief of the market, or the one picked. */
 export function NewsPage() {
   const [params, setParams] = useSearchParams();
   const saved = (() => { try { return localStorage.getItem(TAB_KEY); } catch { return null; } })();
   const fromUrl = params.get("tab");
   const tab: Tab = isTab(fromUrl) ? fromUrl : isTab(saved) ? saved : homeRegion();
-  const picked = params.get("issue");
+  const picked = params.get("issue"), kind = tab === "mine" ? "my_stocks" : "market";
+  const { view, set, reset } = useViewState<typeof DEFAULTS>("news", DEFAULTS, ALLOWED);
+  const sections = view.sections.split(",").filter((x) => SECTIONS[kind].some((o) => o.value === x));
 
   // the list with the tab it is of: a list still on screen from the tab before is never taken for this tab's (R13-004)
   const [list, setList] = useState<{ tab: Tab; rows: IssueRow[] } | null>(null);
   const rows = list && list.tab === tab ? list.rows : null;
   const [listError, setListError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [limit, setLimit] = useState(FIRST);
-  // an issue picked from far down the list opens in the pane at the top: the page goes to it, or nothing seemed to happen
-  // (DI-025: the pane was 1,619 px above the screen)
-  const pane = useRef<HTMLDivElement>(null);
-  const clicked = useRef(false);
+  // a brief picked from the tiles at the foot opens at the top: the page goes to it, or nothing seemed to happen (DI-025)
+  const top = useRef<HTMLDivElement>(null);
 
-  const pick = useCallback((id: string | null, replace = false) => {
-    setParams((p) => { const n = new URLSearchParams(p); if (id) n.set("issue", id); else n.delete("issue"); return n; }, { replace });
+  const pick = useCallback((id: string, scroll = false) => {
+    setParams((p) => { const n = new URLSearchParams(p); n.set("issue", id); return n; }, { preventScrollReset: true });
+    if (scroll) top.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, [setParams]);
   const choose = (t: string) => {
     try { localStorage.setItem(TAB_KEY, t); } catch { /* storage off */ }
-    setParams({ tab: t });
-    setLimit(FIRST);
+    setParams((p) => { const n = new URLSearchParams(p); n.set("tab", t); n.delete("issue"); n.delete("sections"); return n; }, { preventScrollReset: true });
   };
 
   useEffect(() => {
     let live = true;
-    const path = listPath(tab, limit), had = seen.get(path);
+    const first = listPath(tab, FIRST), whole = listPath(tab, ALL), had = seen.get(whole) ?? seen.get(first);
     setList(had ? { tab, rows: had } : null); setListError(null);
-    readList(path)
-      .then((rows) => {
+    readList(first)
+      .then((got) => {
         if (!live) return;
-        setList({ tab, rows });
+        setList((l) => (l && l.tab === tab && l.rows.length > got.length ? { tab, rows: [...got, ...l.rows.filter((r) => !got.some((g) => g.id === r.id))].slice(0, ALL) } : { tab, rows: got }));
+        if (got.length >= FIRST) readList(whole).then((all) => { if (live && all.length) setList({ tab, rows: all }); }).catch(() => { /* the newest 20 stay */ });
         // the other market's brief read ahead, quietly, so its tab opens at once
         const other = listPath(tab === "US" ? "IN" : "US", FIRST);
         if (tab !== "mine" && !seen.has(other)) readList(other).catch(() => { /* read again when opened */ });
       })
       .catch((e: ApiError) => { if (!live || had) return; if (e.status === 404) setList({ tab, rows: [] }); else setListError(e.message || "Something went wrong."); });
     return () => { live = false; };
-  }, [tab, tries, limit]);
+  }, [tab, tries]);
 
-  // the reading pane shows this tab's issue: the one picked when it is this tab's, else (on a wide screen, where there's room
-  // for both) the tab's latest, else none; never another tab's issue under this tab's heading (R13-004)
-  useEffect(() => {
-    if (!rows) return;
-    const show = issueToShow(tab, rows, picked, wide());
-    if (show !== picked) pick(show, true);
-  }, [rows, tab, picked, pick]);
-  const shown = picked && issueTab(picked) === tab ? picked : null;
-  useEffect(() => {
-    if (!shown || !clicked.current) return;
-    clicked.current = false;
-    const top = pane.current?.getBoundingClientRect().top;
-    if (top != null && (top < 0 || top > window.innerHeight * 0.6)) pane.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
-  }, [shown]);
+  // this tab's brief: the one picked when it is this tab's, else its newest; never another tab's under this tab's name (R13-004)
+  const shown = issueToShow(tab, rows, picked, true);
+  const { issue, error } = useIssue(shown);
+  const past = useMemo(() => pastBriefs(rows ?? [], view), [rows, view]);
+  const row = rows?.find((r) => r.id === shown) ?? null, at = issue ?? row;
+
+  const chips = filterChips([
+    { label: "Kind", value: view.kind, fallback: "all", options: KINDS, onRemove: () => set({ kind: "all" }) },
+    { label: "Past briefs", value: view.span, fallback: "all", options: SPANS, onRemove: () => set({ span: "all" }) },
+    { label: "Sections", value: sections.join(","), fallback: "", options: [{ value: sections.join(","), label: sections.map((x) => SECTIONS[kind].find((o) => o.value === x)?.label).join(", ") }], onRemove: () => set({ sections: "" }) },
+    { label: "Find", value: view.find, fallback: "", options: [{ value: view.find, label: view.find }], onRemove: () => set({ find: "" }) },
+  ]);
+  const days = rows?.length ? [...rows].map((r) => r.day).sort() : null;
 
   return (
-    <div className="k-page">
-      <PageHeader eyebrow="After each market close" title="Today's brief"
-        lede={<>A short brief after each market close, for India, the US and the companies you follow. Want it by email? Turn it on in <Link className="link" to="/settings#newsletters">Settings → Notifications</Link>.</>} />
-      <div className="k-toolbar">
+    <div className="k-page news-page" ref={top}>
+      <CalmHead label="Today's brief" title={at ? briefTitle(at) : "Today's brief"} infoLabel="What a brief is"
+        info={<>A short brief after each market close, for India, the US and the companies you follow. The email has the same parts, in the same order, with the same figures.</>}
+        lede={tab === "mine" ? "After each market close: what changed for the companies you hold or watch, and what is next for them." : "After each market close: what moved, why the papers say it did, and what is next."}>
         <Seg label="Which brief" value={tab} onChange={choose} options={TABS.map(([t, title, short]) => ({ value: t, label: title, short }))} />
-      </div>
+        <PdfButton id={issue?.id ?? null} />
+        <Link className="btn quiet" to="/settings#newsletters"><Bell size={16} />Get it by email</Link>
+      </CalmHead>
 
       {listError ? (
         <Card><ErrorState title="Couldn't load the news" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{listError} Check your connection and try again; your newsletter settings are safe.</ErrorState></Card>
-      ) : !rows ? <Card><Skeleton label="Loading the issues" lines={6} page /></Card>
-        : !rows.length ? (
-          // My stocks is about the stocks you hold or watch: with none, none ever comes, so it says what starts it (DP2-034)
-          tab === "mine"
-            ? <Card><EmptyState title="No My Stocks briefs yet" action={{ label: "Add to your watchlist", to: "/research" }}>This brief is about the stocks in your watchlist and My Holdings. Once either has a stock, one comes after each market close where something changed for them.</EmptyState></Card>
-            : <Card><EmptyState title="No briefs yet" action={{ label: "Brief emails", to: "/settings#newsletters" }}>The first one arrives after the next market close. The headlines on each company's page are separate: they come in through the day.</EmptyState></Card>
-        ) : (
-          <div className={`news-grid${shown ? " reading" : ""}`}>
-            <nav className="news-list inv-issues" aria-label="Issues">
-              {rows.map((r) => (
-                <button key={r.id} className="news-pick" aria-current={shown === r.id ? "true" : undefined} onClick={() => { clicked.current = true; pick(r.id); }}>
-                  <span className="k-row">
-                    <span className="k-eyebrow">{dayName(r.day)}</span>
-                    {r.weekly && <Badge tone="ok" dot={false}>Weekly</Badge>}
-                  </span>
-                  <b>{r.subject}</b>
-                  {r.preview && <span className="k-small k-muted news-preview">{r.preview}</span>}
-                </button>
-              ))}
-              {rows.length >= limit && limit < ALL && <button type="button" className="btn quiet sm" onClick={() => setLimit(ALL)}>Show older issues</button>}
-            </nav>
-            <div className="k-stack news-pane" ref={pane}>
-              {shown ? <>
-                <button className="btn quiet sm news-back k-btn-end" onClick={() => pick(null)}>← All issues</button>
-                <IssueView id={shown} />
-              </> : <p className="k-muted news-hint">Pick an issue to read it.</p>}
-            </div>
-          </div>
-        )}
+      ) : rows && !rows.length ? (
+        // My stocks is about the stocks you hold or watch: with none, none ever comes, so it says what starts it (DP2-034)
+        tab === "mine"
+          ? <Card><EmptyState title="No My Stocks briefs yet" action={{ label: "Add to your watchlist", to: "/research" }}>This brief is about the stocks in your watchlist and My Holdings. Once either has a stock, one comes after each market close where something changed for them.</EmptyState></Card>
+          : <Card><EmptyState title="No briefs yet" action={{ label: "Brief emails", to: "/settings#newsletters" }}>The first one arrives after the next market close. The headlines on each company's page are separate: they come in through the day.</EmptyState></Card>
+      ) : (
+        <>
+          <FilterBar label="Which brief, and what of it" chips={chips} onReset={() => reset()}>
+            <Pick label="Day" value={shown ?? ""} onChange={(v) => pick(v)} testId="news-day" options={rows?.length ? rows.map((r) => ({ value: r.id, label: briefDay(r) })) : [{ value: "", label: "…" }]} />
+            <PickMany label="Sections" options={SECTIONS[kind]} on={sections} onChange={(on) => set({ sections: on.join(",") })} testId="news-sections" />
+            <Pick label="Kind" value={view.kind} fallback="all" onChange={(v) => set({ kind: v })} options={KINDS} testId="news-kind" />
+            <Pick label="Past briefs" value={view.span} fallback="all" onChange={(v) => set({ span: v })} options={SPANS} testId="news-span" custom={{ kind: "dates", min: days?.[0], max: days?.[days.length - 1] }} />
+            <FindBox label="Find in past briefs" value={view.find} onChange={(v) => set({ find: v })} testId="news-find" />
+          </FilterBar>
+          {error ? <Card><ErrorState title="This issue couldn't be opened">{error}</ErrorState></Card>
+            : !issue ? <Card className="brief-wait"><Skeleton label="Opening the brief" lines={6} page /></Card>
+              : <IssueView issue={issue} only={sections} />}
+          <Card label="Past briefs">
+            <div className="viz-headline"><h2 className="k-card-title">Past briefs</h2><span className="k-note" role="status">{past.length === (rows?.length ?? 0) ? "Coloured by the lead index's move" : `${past.length} of ${rows?.length ?? 0}`}</span></div>
+            {past.length ? (
+              <ul className="brief-past" tabIndex={0} aria-label="Past briefs, newest first" data-testid="news-past">
+                {past.map((r) => <li key={r.id}><PastTile r={r} on={r.id === shown} name={briefDay(r)} onPick={() => pick(r.id, true)} /></li>)}
+              </ul>
+            ) : <p className="k-muted">{rows ? "No brief kept has that. Clear a filter to see the others." : ""}</p>}
+          </Card>
+          <Behind page="news" rows={[...tableRows(issue), past.length > 0 && {
+            id: "past-briefs", name: "Past briefs", count: past.length, what: "day, title, first lines", csv: { name: "stratlab-briefs", columns: PAST, rows: past },
+            body: () => <DataTable label="Past briefs" columns={PAST} rows={past} rowKey={(r) => r.id} />,
+          }]} />
+          <p className="k-note">{NEWS_FOOTER}</p>
+        </>
+      )}
     </div>
   );
 }
 
-function IssueView({ id }: { id: string }) {
+const PAST: Column<IssueRow>[] = [
+  { key: "day", header: "Day", rowHeader: true, sortValue: (r) => r.day, csv: (r) => r.day, cell: (r) => <Link className="link" to={`/news?tab=${issueTab(r.id) ?? "IN"}&issue=${encodeURIComponent(r.id)}`}>{fmtDate(r.day)}</Link> },
+  { key: "kind", header: "Kind", sortValue: (r) => (r.weekly ? "Weekly" : "Daily"), csv: (r) => (r.weekly ? "Weekly" : "Daily"), cell: (r) => (r.weekly ? "Weekly" : "Daily") },
+  { key: "move", header: "Lead index", numeric: true, sortValue: (r) => r.move ?? null, csv: (r) => r.move ?? "", cell: (r) => (r.move == null ? "–" : <Signed value={r.move}>{pct(r.move, 2)}</Signed>) },
+  { key: "subject", header: "Title", sortValue: (r) => r.subject, csv: (r) => r.subject, cell: (r) => r.subject },
+  { key: "preview", header: "First lines", csv: (r) => r.preview ?? "", cell: (r) => r.preview || "–" },
+];
+
+// how strong a tile's tint is: the size of the move is the data itself
+const tint = (move: number) => ({ "--k": `${Math.round(10 + Math.min(1, Math.abs(move) / 1.5) * 34)}%` }) as CSSProperties;
+function PastTile({ r, on, name, onPick }: { r: IssueRow; on: boolean; name: string; onPick: () => void }) {
+  const m = r.move;
+  return (
+    <button type="button" aria-current={on ? "true" : undefined} aria-label={`${name}, ${m == null ? "" : `${pct(m, 2)}, `}${r.subject}`} data-tone={m == null || !m ? undefined : m > 0 ? "up" : "down"} style={m ? tint(m) : undefined} title={[r.subject, r.preview].filter(Boolean).join(". ")} onClick={onPick}>
+      <b>{name}</b><span>{m == null ? "–" : pct(m, 2)}</span>
+    </button>
+  );
+}
+
+/** The brief's own tables as closed rows, one a table, with what the picture draws beyond them (every industry, who moved the market). */
+const plain = (c: BriefCell | undefined): string => (c == null ? "" : typeof c === "string" ? c : [c.t, c.sub && `(${c.sub})`, ...(c.lines ?? []).map((l) => l.t)].filter(Boolean).join(" "));
+const rowId = (title: string) => `t-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}`;
+const tableRows = (issue: Issue | null): BehindRow[] => (issue?.tables ?? []).map((t) => {
+  const words = t.kind === "text", head = words ? [t.title] : t.head, rows: BriefCell[][] = words ? t.items.map((i) => [i]) : t.rows;
+  return {
+    id: rowId(t.title), name: t.title, count: rows.length, what: head.slice(1).join(", ").toLowerCase() || undefined, body: () => <BriefTables tables={[t]} bare />,
+    csv: { name: `stratlab-${issue!.id}-${t.title}`.replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase(), rows, columns: head.map((h, i) => ({ key: String(i), header: h, cell: (r: BriefCell[]) => plain(r[i]), csv: (r: BriefCell[]) => plain(r[i]) })) },
+  };
+});
+
+/** One issue as last read; another one's never stands under this one's day. */
+function useIssue(id: string | null) {
+  const [got, setGot] = useState<{ id: string; issue?: Issue; error?: string } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    api<Issue>(`/news/${encodeURIComponent(id)}`)
+      .then((issue) => { if (live) setGot({ id, issue }); })
+      .catch((e: ApiError) => { if (live) setGot({ id, error: e.status === 404 ? "This issue isn't available any more." : e.message || "Something went wrong." }); });
+    return () => { live = false; };
+  }, [id]);
+  return got && got.id === id ? { issue: got.issue ?? null, error: got.error ?? null } : { issue: null, error: null };
+}
+
+/** The brief as a PDF (O6): made by the server when asked, the same tables as the page; whoever can read the brief can download it. */
+function PdfButton({ id }: { id: string | null }) {
   const { fail } = useApp();
-  const [issue, setIssue] = useState<Issue | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [getting, setGetting] = useState(false);
-  // the brief as a PDF (O6): made by the server when asked, the same tables as the page; whoever can read the brief can download it
   const download = async () => {
+    if (!id) return;
     setGetting(true);
     try {
       const r = await api<Response>(`/news/${encodeURIComponent(id)}/pdf`, { raw: true });
       save(await r.blob(), `stratlab-${id.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-|-$/g, "").toLowerCase()}.pdf`);
     } catch (e) { fail(e); } finally { setGetting(false); }
   };
+  return <button type="button" className="btn quiet" onClick={() => void download()} disabled={getting || !id} data-testid="news-pdf" aria-label={getting ? "Making the PDF" : "Download PDF"}><Download size={16} />{getting ? "Making…" : "PDF"}</button>;
+}
 
-  useEffect(() => {
-    let live = true;
-    setIssue(null); setError(null);
-    api<Issue>(`/news/${encodeURIComponent(id)}`)
-      .then((r) => { if (live) setIssue(r); })
-      .catch((e: ApiError) => { if (live) setError(e.status === 404 ? "This issue isn't available any more." : e.message || "Something went wrong."); });
-    return () => { live = false; };
-  }, [id]);
-
-  if (error) return <Card><ErrorState title="This issue couldn't be opened">{error}</ErrorState></Card>;
-  if (!issue) return <Card><Skeleton label="Opening the issue" lines={5} /></Card>;
-  const label = issue.kind === "my_stocks" ? "My stocks" : `Market brief · ${issue.region === "US" ? "US" : "India"}`;
+function IssueView({ issue, only }: { issue: Issue; only: string[] }) {
+  const when = issueStamp({ ...issue, day: issue.close_day ?? issue.day, weekly: issue.close_day ? false : issue.weekly }, asOf(issue.at) ? asOf(issue.at, { tz: marketTz(issue.region) }) : null);
   return (
-    <div className="news-issue">
-      <Card label={issue.subject}>
-        <div className="k-stack">
-          <span className="k-row">
-            <span className="k-eyebrow">{label} · {dayName(issue.day, true)}</span>
-            {issue.weekly && <Badge tone="ok" dot={false}>Weekly</Badge>}
-            <button type="button" className="btn quiet sm k-btn-end" onClick={() => void download()} disabled={getting} data-testid="news-pdf">{getting ? "Making the PDF…" : "Download PDF"}</button>
-          </span>
-          <h2 className="k-card-title">{issue.subject}</h2>
-          {(() => { const when = issueStamp({ ...issue, day: issue.close_day ?? issue.day, weekly: issue.close_day ? false : issue.weekly }, asOf(issue.at) ? asOf(issue.at, { tz: marketTz(issue.region) }) : null);
-            return when && <span className="k-note" data-testid="news-stamp">Prices and numbers as of {when}</span>; })()}
-          {issue.summary && <p className="k-lede">{issue.summary}</p>}
-          {issue.ai_summary && <p data-testid="news-ai-summary">{issue.ai_summary}</p>}
-        </div>
-        {issue.tables?.length ? <BriefTables tables={issue.tables} /> : (issue.sections ?? []).filter((s) => s.items?.length).map((s, i) => (
-          <section key={i} className="k-stack">
-            <h3 className="k-sub">{s.title}</h3>
-            <ul className="news-items">
-              {s.items.map((it, j) => (
-                <li key={j}><ItemText text={it.text} url={it.url} />
-                  {!!it.lines?.length && <ul className="news-lines">{it.lines.map((l, k) => <li key={k}><ItemText text={l.text} url={l.url} /></li>)}</ul>}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <p className="k-note">{NEWS_FOOTER}</p>
-      </Card>
-    </div>
+    <section className="k-card brief news-issue" aria-label={issue.subject} data-testid="brief">
+      <div className="brief-lead">
+        <p className="k-note brief-label">{issue.kind === "my_stocks" ? "My stocks" : `Market brief · ${issue.region === "US" ? "US" : "India"}`} · {dayName(issue.close_day ?? issue.day)}{issue.weekly && <Badge>Weekly</Badge>}</p>
+        <h2>{issue.subject}</h2>
+        {issue.summary && <p className="k-lede">{issue.summary}</p>}
+        {issue.ai_summary && <p data-testid="news-ai-summary">{issue.ai_summary}</p>}
+      </div>
+      {issue.parts?.length ? <div className="brief-parts"><BriefParts parts={issue.parts} only={only} /></div>
+        : <div className="brief-foot">{sectionsOf(issue)}</div>}
+      {when && <p className="k-note brief-foot" data-testid="news-stamp">Prices and numbers as of {when}</p>}
+    </section>
   );
 }
 
+/** A brief no part could be made of: its sections as they were written. */
+const sectionsOf = (issue: Issue): ReactNode => (issue.sections ?? []).filter((s) => s.items?.length).map((s, i) => (
+  <section key={i} className="k-stack">
+    <h2 className="k-sub">{s.title}</h2>
+    <ul className="news-items">
+      {s.items.map((it, j) => (
+        <li key={j}><ItemText text={it.text} url={it.url} />
+          {!!it.lines?.length && <ul className="news-lines">{it.lines.map((l, k) => <li key={k}><ItemText text={l.text} url={l.url} /></li>)}</ul>}</li>
+      ))}
+    </ul>
+  </section>
+));
 
 /** A line of an issue: links into StratLab open in the app; anything else opens the source in a new tab. */
 function ItemText({ text, url }: { text: string; url?: string | null }) {

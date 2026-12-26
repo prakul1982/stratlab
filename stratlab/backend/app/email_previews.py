@@ -6,6 +6,7 @@ sent. The two emails that have no module of their own (the address confirmation 
 here and used by the app too."""
 from __future__ import annotations
 
+import math
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -56,7 +57,7 @@ def _issue(facts: dict) -> dict:
     issue = {"id": job.issue_id(facts["kind"], facts.get("region") or "sample", facts["day"], facts["weekly"]), "kind": facts["kind"],
              "region": facts.get("region"), "day": facts["day"], "weekly": facts["weekly"], "subject": write.subject(facts),
              "sections": write.sections(facts), "summary": write.template(facts), "ai": False, "title": write.headline(facts),
-             "label": write.type_label(facts), "indices": facts.get("indices") or [], "sample": True,
+             "label": write.type_label(facts), "indices": facts.get("indices") or [], "sample": True, **({"pics": facts["pics"]} if facts.get("pics") else {}),
              # the weekly digest is gathered on Saturday morning; a daily issue right now
              "at": (datetime.combine(date.fromisoformat(facts["day"]), datetime.min.time(), IST).replace(hour=8) if facts["weekly"]
                     else datetime.now(IST)).isoformat(timespec="minutes")}
@@ -120,6 +121,20 @@ def _last_weekday(day: date) -> date:
     return d
 
 
+def _sample_pictures(region: str, day: date, weekly: bool, scan: dict) -> dict:
+    """Made-up figures for the parts a brief draws (newsletter/pictures.py), for a sample shown before any brief is stored."""
+    ind = (["Power", "Banks", "Healthcare Services", "Finance", "IT - Software", "Auto Components"] if region == "IN"
+           else ["Real estate", "Communication", "Financials", "Energy", "Industrials", "Technology"])
+    who = ([("TCS", "Tata Consultancy Services", 18240.0, 1.52), ("HDFCBANK", "HDFC Bank", 12960.0, 0.98), ("ITC", "ITC", -7420.0, -1.85)] if region == "IN"
+           else [("MSFT", "Microsoft", 47700.0, 1.4), ("AAPL", "Apple", 31200.0, 0.95), ("INTC", "Intel", -4900.0, -1.6)])
+    n = 500 if region == "IN" else 503
+    year = {i["name"]: [round(i["price"] * 0.84, 2), round(i["price"] / (1 + (i.get("from_high_pct") or -3) / 100), 2)] for i in SAMPLE_INDICES[(region, weekly)]}
+    return {"market": {"group": "NIFTY 500" if region == "IN" else "S&P 500", "of": n, "up": 312, "down": n - 312, "same": 0, "before": {"up": 187, "down": n - 187},
+                       "industries": [[name, round(1.4 - 0.5 * i, 2), 12 + i] for i, name in enumerate(ind)], "movers": [list(r) for r in sorted(who, key=lambda r: r[2])]},
+            "ranges": year, "sparks": {r["symbol"]: [100 + 9 * math.sin(i / 7 + k) + i / 4 for i in range(40)] for k, r in enumerate(scan["st_s2"] + scan["stage2"])},
+            "ahead": [{"day": (day + timedelta(days=3 if day.weekday() == 4 else 2 if day.weekday() == 5 else 1)).isoformat(), "text": "The next session"}]}
+
+
 def _market(region: str, weekly: bool = False) -> tuple[str, str, str]:
     real = _stored_market(region, weekly)
     if real:
@@ -135,7 +150,8 @@ def _market(region: str, weekly: bool = False) -> tuple[str, str, str]:
         scan = {"group": "S&P 500", "st_s2": [{"symbol": "AAPL"}], "stage2": []}
         rotation = []
     facts = {"kind": "market", "region": region, "day": day.isoformat(), "weekly": weekly,
-             "indices": SAMPLE_INDICES[(region, weekly)], "rotation": rotation, "scan": scan, "headlines": SAMPLE_HEADLINES[region]}
+             "indices": SAMPLE_INDICES[(region, weekly)], "rotation": rotation, "scan": scan, "headlines": SAMPLE_HEADLINES[region],
+             "pics": _sample_pictures(region, day, weekly, scan)}
     issue = _issue(facts)
     html, text = kit.preview_links(issue["html"], issue["text"])
     return issue["subject"], html, text

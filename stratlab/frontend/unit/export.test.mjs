@@ -105,7 +105,7 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV, the deck
 test("the audit as a class: every page whose main content is a table offers its CSV (or a server file), through the one mechanism", () => {
   // page → what it offers; a page added to the app with a main table belongs in this list
   const CSV = {
-    "src/pages/Screens.tsx": 1, "src/pages/BreadthPage.tsx": 4, "src/pages/IposPage.tsx": 4, "src/pages/IpoPage.tsx": 3, "src/pages/PositioningPage.tsx": 3,
+    "src/pages/Screens.tsx": 1, "src/pages/BreadthPage.tsx": 4, "src/pages/IposPage.tsx": 4, /* (updated on purpose, Release 241: every row of the page is built by one helper that gives it its CSV) */ "src/pages/IpoPage.tsx": 1, "src/pages/PositioningPage.tsx": 3,
     "src/pages/trade/StockFuturesPage.tsx": 1, "src/pages/CorpActionsPage.tsx": 1, "src/pages/ResultsPage.tsx": 1, "src/pages/CalendarPage.tsx": 1,
     "src/pages/trade/EventsPage.tsx": 1, "src/pages/OptionsSession.tsx": 1, "src/components/GroupSession.tsx": 2, "src/pages/EtfGapsPage.tsx": 1,
     "src/pages/FlowsPage.tsx": 1, "src/pages/HoldersPage.tsx": 2, "src/pages/BizUpdatesPage.tsx": 1, "src/pages/MarginFundingPage.tsx": 1,

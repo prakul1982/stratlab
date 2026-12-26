@@ -18,7 +18,7 @@ test("a weekly brief's close is the last weekday before its Saturday, not the Sa
 
 test("the Briefs page shows My stocks' price and move, as a table the server made (O5)", () => {
   const page = read("src/pages/NewsPage.tsx");
-  assert.match(page, /<BriefTables tables=\{issue\.tables\} \/>/);
+  assert.match(page, /body: \(\) => <BriefTables tables=\{\[t\]\} bare \/>/);      // (Release 241: a table a closed row)
   const t = read("src/components/BriefTables.tsx");
   assert.match(t, /DataTable label=\{t\.title\}/);
   assert.match(t, /numeric: t\.align\[k\] === "r"/);                       // figures on the right, as in every table of the app

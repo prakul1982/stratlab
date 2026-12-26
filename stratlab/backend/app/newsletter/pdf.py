@@ -6,7 +6,7 @@ from datetime import datetime
 from xml.sax.saxutils import escape
 
 from .. import email_kit as kit
-from . import tables, write
+from . import pictures, tables, write
 
 INK, MUTED, LINE, UP, DOWN, BLUE = "#1D1B17", "#5C574D", "#E2DAC8", "#138A62", "#B23B3B", "#1F4FB5"
 SITE = "stratlab.studio"
@@ -77,7 +77,14 @@ def build(issue: dict, now: datetime | None = None) -> bytes:
     if indices and not any(s.get("title") == "Indices" for s in secs):
         secs = write.market_sections({"region": region or "IN", "weekly": weekly, "indices": indices})[:1] + secs
     avail = A4[0] - 32 * mm
-    for t in tables.of({**issue, "sections": secs}):
+    drawn = {**issue, "kind": kind, "sections": secs}
+    tabs = tables.of(drawn)
+    # Release 241: the industries and the companies that moved the market, which the page and the email draw, as the tables the page has of them
+    try:
+        tabs += pictures.as_tables(pictures.of(drawn, tabs))
+    except Exception as e:
+        print("brief pdf: the pictures' tables left out:", str(e)[:120])
+    for t in tabs:
         parts = [Paragraph(escape(t["title"]), h2)]
         if t["kind"] == "text":
             parts += [Paragraph("• " + _cell_xml(i), body) for i in t["items"]]

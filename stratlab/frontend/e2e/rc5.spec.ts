@@ -92,7 +92,7 @@ test("RC5-004: an IPO address no issue has says so, with no Try again", async ({
   const errors = await signIn(page, u, "/invest/ipos/no-such-issue");
   await expect(page.getByText("That IPO isn't on the list").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "← All IPOs" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "All IPOs", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

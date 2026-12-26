@@ -48,6 +48,7 @@ button.viz-pick { font-family: var(--sans); }
 .viz-lines > svg { display: block; position: absolute; inset: 0; overflow: visible; }
 .viz-lines text { fill: var(--muted); font: 400 12.5px var(--sans); }
 .viz-lines .viz-tip strong { font-weight: 600; color: var(--ink); }
+.viz-shade > rect { fill: var(--ink); opacity: .045; }
 .viz-l { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; } .viz-l.dash { stroke-dasharray: 5 4; stroke-width: 1.7; }
 .viz-l.s2 { stroke: var(--series-2); } .viz-l.s3 { stroke: var(--series-3); } .viz-l.s4 { stroke: var(--series-4); } .viz-l.up { stroke: var(--up); } .viz-l.down { stroke: var(--down); } .viz-l.ink { stroke: var(--ink); } .viz-l.muted { stroke: var(--dash); }
 .viz-lfill { fill: var(--series-1); fill-opacity: .14; } .viz-lfill.s2 { fill: var(--series-2); } .viz-lfill.s3 { fill: var(--series-3); } .viz-lfill.s4 { fill: var(--series-4); } .viz-lfill.up { fill: var(--up); } .viz-lfill.down { fill: var(--down); }

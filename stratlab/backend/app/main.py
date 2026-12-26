@@ -7205,10 +7205,12 @@ def screen_backtest_plan(profile=Depends(current_profile)):
     """The plan's limits for backtesting a screen, today's count, which fields can be tested, and the caveats the page shows."""
     lim = screen_bt_limits(profile)
     used = screen_bt_used(profile)
+    today = screen_bt_deps().today()
     return ok({"limits": lim, "used": used, "left": None if lim["per_day"] is None else max(0, lim["per_day"] - used),
                "plan": PLANS[profile["_plan"]]["name"], "testable": screen_backtest.testable_ids(),
                "rank_extra": screen_backtest.RANK_EXTRA, "universe": screen_backtest.MAX_UNIVERSE, "default_cap": screen_backtest.DEFAULT_CAP,
-               "max_cap": screen_backtest.MAX_CAP, "caveats": screen_backtest.CAVEATS, "lag_days": screen_backtest.LAG_DAYS,
+               "max_cap": screen_backtest.MAX_CAP, "max_gap": screen_backtest.MAX_GAP, "max_shift": screen_backtest.MAX_SHIFT,
+               "days": {r: {"from": screen_backtest.first_day(r, today).isoformat(), "to": today.isoformat()} for r in screen_backtest.MAX_DAYS}, "caveats": screen_backtest.CAVEATS, "lag_days": screen_backtest.LAG_DAYS,
                "benchmarks": {r: {"name": b[1], "kind": b[2]} for r, b in screen_backtest.BENCH.items()}})
 
 
@@ -7219,7 +7221,7 @@ def screen_backtest_start(req: ScreenBacktestReq, profile=Depends(current_profil
     throttle(profile, "screen_backtest", 12, 60, "You're starting screen backtests very quickly. Wait a minute, then try again.")
     lim = screen_bt_limits(profile)
     try:
-        spec = screen_backtest.clean(req.model_dump(), lim)
+        spec = screen_backtest.clean(req.model_dump(), lim, screen_bt_deps().today())
     except screen_backtest.PlanError as e:
         upgrade(str(e))
     except screen_backtest.BacktestError as e:
@@ -10194,6 +10196,12 @@ def news_view(issue: dict) -> dict:
     # every section that lists figures as a table (O5): drawn by the Briefs page, the email and the PDF alike, from the stored issue
     from .newsletter import tables as news_tables
     out["tables"] = news_tables.of(issue)
+    # Release 241: the parts the page draws as pictures, the ones its email draws, in one order and with one set of figures
+    from .newsletter import pictures as news_pictures
+    out["parts"] = news_pictures.of(issue, out["tables"])
+    # a holiday or "no change" is a sentence the pictures say; any other list in words stays among the page's closed rows
+    said = news_pictures.shown_whole(out["parts"])
+    out["tables"] = [t for t in out["tables"] if t["kind"] == "table" or t["title"] not in said] + news_pictures.as_tables(out["parts"])
     # the index moves are the Indices table's: the summary over it starts after them, not with the same figures again (LIVE11B-015)
     if any(t.get("title") == "Indices" for t in out["tables"] if isinstance(t, dict)):
         out["summary"] = news.write.without_moves(out.get("summary"), issue.get("indices"))
@@ -10229,6 +10237,9 @@ def news_list(kind: str = "market", region: str = "IN", limit: int = 20, profile
     scope = ("US" if region.upper() == "US" else "IN") if kind == "market" else profile["id"]
     return {"issues": [{**{k: i.get(k) for k in ("id", "kind", "region", "day", "weekly", "subject")},
                         # the title names the lead index's move and the brief's table every index's: the preview starts after them (LIVE11B-015)
+                        # Release 241: the lead index's own move, which colours the brief's tile among the past ones, and the sections it has
+                        "move": next((x.get("change_pct") for x in i.get("indices") or news._indices_of(i) if x.get("change_pct") is not None), None),
+                        "close_day": news_write.close_day(i),
                         "preview": email_kit.short_line(news_write.past_today(news_write.without_moves(i.get("summary"), i.get("indices"), i.get("sections")), i, _news_today(i)), 200) or None}
                        for i in news.recent(kind, scope, max(1, min(60, limit)))]}
 
