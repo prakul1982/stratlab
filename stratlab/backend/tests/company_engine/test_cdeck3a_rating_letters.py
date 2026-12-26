@@ -123,11 +123,15 @@ def test_a_failed_ai_call_is_not_read_and_never_raises():
 
 def test_the_idle_turn_reads_one_letter_a_company_counted_as_its_deck_reads(monkeypatch):
     from app import shareholders
-    from app.company_engine.figures import results_xbrl
+    from app.company_engine.figures import results_xbrl, upkeep
+
+    def down(*a, **k):
+        raise RuntimeError("prices are down")
+    monkeypatch.setattr(upkeep, "fill_now", down)           # rel247: its closes are read first, and a failure there leaves the rest to be read
     monkeypatch.setattr(shareholders, "mark_deck", lambda sym: True)
     monkeypatch.setattr(shareholders, "deck_backfill", lambda sym, nse: {"read": 0, "left": 0})
     monkeypatch.setattr(results_xbrl, "refresh", lambda region, sym, nse, now=None: {"read": 0, "left": 0})
     seen = {}
     monkeypatch.setattr(RT, "read_letters", lambda region, sym, limit, now, spend: seen.update(limit=limit, spend=spend) or {"read": 1})
     out = FU.fill("IN", "SUNLIT", None, NOW)
-    assert out["ratings"] == {"read": 1} and seen == {"limit": 1, "spend": RT.deck_spend}
+    assert out["closes"].startswith("not read") and out["ratings"] == {"read": 1} and seen == {"limit": 1, "spend": RT.deck_spend}
