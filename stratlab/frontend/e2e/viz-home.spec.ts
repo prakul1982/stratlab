@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, openAll, openRow, typeCustom, typeHeld } from "./calm-kit";
+import { cardOf, clearFilters, openAll, openRow, typeCustom, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 241, Invest home: every company of the market's index at its own move, the day's figures, what moved the index and the days ahead lead the
@@ -52,7 +52,7 @@ test("the filters move the picture and the table together, stay in the address, 
   expect((await asked).status()).toBe(200);
   await expect(page.getByRole("heading", { name: new RegExp(`by its move from .* to ${to}`) })).toBeVisible();
   await clearFilters(page);
-  await expect(cos.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
+  await expect(cardOf(page, "companies").getByRole("button", { name: /^Download CSV/ })).toBeVisible();
   await page.getByRole("radio", { name: "$ United States" }).click();
   await expect(page).toHaveURL(/region=US/);
   await expect(page.getByRole("heading", { name: /Every S&P 500 company/ })).toBeVisible({ timeout: 30_000 });

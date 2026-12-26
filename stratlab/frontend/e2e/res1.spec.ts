@@ -217,7 +217,7 @@ test.describe("with the market shut", () => {
     // (Release 241, the calm rule: what has gone ex is a tab under the picture)
     errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "How these figures are made");
     await openRow(page, "gone");
-    await expect(page.getByTestId("behind-gone")).toContainText(/^Last (two|four) weeks/, { timeout: 30_000 });
+    await expect(page.getByTestId("behind-gone")).toHaveAccessibleName(/^Last (two|four) weeks/, { timeout: 30_000 });
     await expect(page.getByRole("row", { name: /TCS/ }).filter({ hasText: "Bonus 1:1" }).first()).toBeVisible();
     await expect(page.getByRole("row", { name: /ICICIBANK/ }).filter({ hasText: "₹11" }).first()).toContainText(/\d\.\d\d%/);
     await sane(page, errors);

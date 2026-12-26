@@ -329,7 +329,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   const past = page.getByTestId("behind-gone"), soon = page.getByTestId("behind-ahead");
   await expect(soon).toHaveAttribute("data-open", "");
   await openRow(page, "gone");
-  await expect(past).toContainText("Last two weeks");
+  await expect(past).toHaveAccessibleName("Last two weeks");
   await seeUnfolded(page, page.getByRole("link", { name: "TCS" }).first());
   // each action is a row of a table (RES-1): the kind, its figure in its own column, and what the figure does not say under the kind
   await expect(page.getByRole("row", { name: /TCS.*Bonus 1:1/ }).first()).toContainText("1 new share for every 1 held");

@@ -57,7 +57,7 @@ export function CardHead({ title, info, infoLabel, actions, sub, level = 2 }: { 
   // a part of Behind has its name on its own title line: the card's (i) and controls join it there, and the card's title is for a screen reader
   if (bar) return (
     <>
-      <H className="sr-only" id={mine ? hid : undefined}>{text}</H>
+      {bar.head === words ? <span className="sr-only" id={mine ? hid : undefined}>{text}</span> : <H className="sr-only" id={mine ? hid : undefined}>{text}</H>}
       {info && bar.info && createPortal(<Info label={infoLabel ?? (words ? `About ${words}` : "About this card")}>{info}</Info>, bar.info)}
       {actions && bar.tools && createPortal(<div className="k-card-actions">{actions}</div>, bar.tools)}
       {sub != null && <span className="k-small k-muted">{sub}</span>}

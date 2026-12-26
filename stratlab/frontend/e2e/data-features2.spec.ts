@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openAll, openRow } from "./calm-kit";
 
 // Market breadth while the market is open, business updates across sectors (My stocks, month-by-month comparison, both
 // exchanges) and StratLab's own strategies in the library, on desktop and phone. The fake world (tests/visual_server.py) holds
@@ -97,7 +98,7 @@ test("business updates: my stocks first, more sectors, month by month with the c
   const errors = await open(page, "/invest/business-updates", "My stocks", phone ? 292 : 289);
   // (updated on purpose, Release 241: the kinds of update are a drop-down, and each table are parts under the picture on its own row)
   const mine = page.getByTestId("biz-mine");
-  await mine.getByRole("button", { name: /^My stocks/ }).click();
+  await openRow(page, "mine");
   const rows = mine.getByRole("table", { name: "My stocks' latest business updates" }).locator("tbody tr");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute("data-company", "MARUTI");              // holdings first
@@ -118,8 +119,7 @@ test("business updates: my stocks first, more sectors, month by month with the c
   }
   for (const name of ["Cement", "Telecom"]) await expect(kinds.getByRole("option", { name })).toHaveCount(0);
   await kinds.selectOption({ label: "Metals and mining" });
-  await page.getByRole("button", { name: /^Every company's latest figure/ }).click();
-  await page.getByRole("button", { name: /^Month by month/ }).click();
+  await openAll(page);
   await expect(page.getByRole("table", { name: "Metals and mining: production and sales", exact: true }).locator("tbody tr")).toHaveCount(2);
   // month by month: each company's own column, alphabetical, with the change on the same month a year earlier
   const cmp = page.getByTestId("biz-compare");

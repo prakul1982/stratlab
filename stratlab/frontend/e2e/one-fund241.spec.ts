@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, moreFilters, openRow } from "./calm-kit";
+import { cardOf, clearFilters, moreFilters, openRow } from "./calm-kit";
 
 // Release 241, picture 53: one fund's page. Everything the fund house's monthly file gives is drawn and is in a table, every filter moves the picture and the tables
 // together, every table the page had is under the picture, and the return line takes any two days. The files are made up (backend/tests/fake_book241.py).
@@ -81,7 +81,8 @@ test("every table the page had is shown, with the file's own facts and each mont
   await expect(page.locator("#fund-map h2")).toContainText("Oct 2026");
   await expect(page.getByRole("link", { name: "PPFAS's own file" })).toHaveAttribute("href", /October_31_2026\.xlsx/);
   if (!phone) {
-    const [file] = await Promise.all([page.waitForEvent("download"), (await openRow(page, "fund-other")).getByRole("button", { name: /CSV|Download/ }).click()]);
+    await openRow(page, "fund-other");
+    const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "fund-other").getByRole("button", { name: /CSV|Download/ }).click()]);
     expect(file.suggestedFilename()).toMatch(/other holdings|other-holdings/i);
   }
   expect(await sideways(page)).toBeLessThanOrEqual(1);

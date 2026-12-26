@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { openAll } from "./calm-kit";
 
 // Release 241, Compare: never a ready pair. Boxes to put companies in and a "?" outline until two are there, then their figures facing each other.
 test("no pair is ready: two boxes and a quiet question mark until two companies are chosen", async ({ page }) => {
@@ -43,8 +44,7 @@ test("two companies face each other figure by figure, with their prices, the dow
   await expect(page).toHaveURL(/over=c(:|%3A)\d{4}-\d\d-\d\d\.\.\d{4}/);
   await expect(card.getByRole("heading", { name: /from the same start/ })).toContainText(" to ");
   // the picture's tables are under the picture: every figure, and every close drawn
-  const closes = page.getByRole("button", { name: /^Share prices, day by day/ });
-  await closes.click();
+  await openAll(page);
   const n2 = await page.getByRole("table", { name: "Share prices, day by day" }).locator("tbody tr").count();
   expect(n2, "the days between the two typed").toBeLessThan(62);
   expect(n2).toBeGreaterThan(20);

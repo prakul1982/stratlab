@@ -23,6 +23,8 @@ export async function openAll(page: Page) {
   if (await every.count()) { await every.click(); await expect(under.getByRole("button", { name: "Back to tabs" })).toBeVisible(); }
   else for (const f of await under.locator(".behind-foot [aria-expanded=false]").all()) await f.click();
 }
+/** The whole card a part stands in, its line of names and its CSV button with it (a tab's CSV is on the tabs' line, over the part). */
+export const cardOf = (page: Page, id: string) => page.getByTestId("behind").locator(`.behind-card[id="${id}"], .behind-card:has([id="${id}"][role=tabpanel])`);
 /** How many lines a part says it has: beside its name, in its title or on its tab. */
 export const rowCount = (page: Page, id: string) => page.getByTestId("behind").locator(`[id="${id}"] > .behind-bar .behind-n, [data-row="${id}"] .behind-n`);
 /** Opens the panel of the filters used less, if it is shut. */
