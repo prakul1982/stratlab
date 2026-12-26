@@ -45,7 +45,7 @@ async function sane(page: Page, errors: string[], scope = "main") {
 
 test("company page: business updates in numbers and the named holders", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", phone ? 280 : 277);
+  const errors = await open(page, "/research/IN/RELIANCE?view=filings&files=business-updates", "Reliance", phone ? 280 : 277);
   const biz = page.locator("#business-updates");
   await biz.scrollIntoViewIfNeeded();
   await expect(biz.getByRole("heading", { name: "Business updates" })).toBeVisible({ timeout: 20_000 });
@@ -59,6 +59,7 @@ test("company page: business updates in numbers and the named holders", async ({
   await expect(biz.getByRole("button", { name: "Alert on new updates" })).toBeVisible();
   if (SHOTS) await biz.screenshot({ path: `${SHOTS}/business-updates-${info.project.name}.png` });
 
+  await page.getByTestId("cf-tabs").getByRole("tab", { name: "Named holders" }).click();      // (changed on purpose, web246: the view's parts are tabs)
   const held = page.locator("#named-holders");
   await held.scrollIntoViewIfNeeded();
   await expect(held.getByText(/Quarter to 30 Jun 2026/)).toBeVisible({ timeout: 20_000 });

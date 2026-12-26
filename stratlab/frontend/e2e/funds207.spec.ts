@@ -104,7 +104,7 @@ test("Pro sees every holding with the change in shares since the month before", 
 test("a company page names the funds that added or cut it", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await signIn(page, who("basic", phone));
-  await page.goto("/research/IN/RELIANCE?view=filings");
+  await page.goto("/research/IN/RELIANCE?view=filings&files=fund-moves");
   const card = page.locator("#fund-moves");
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByRole("heading", { name: "Mutual funds that added or cut it" })).toBeVisible({ timeout: 30_000 });

@@ -42,13 +42,14 @@ const overflowing = (page: Page, root: string) => page.evaluate((sel) => Array.f
 }).length, root);
 
 test("company page: corporate actions, key numbers and the AI read are tables with headers", async ({ page }) => {
-  const errors = await open(page, "/research/IN/TCS?view=filings", "Corporate actions");
+  const errors = await open(page, "/research/IN/TCS?view=filings&files=corporate-actions", "Corporate actions");
   const actions = page.locator("#corporate-actions").getByRole("table", { name: /Corporate actions/ });
   await expect(actions.getByRole("columnheader")).toHaveText(["Ex-date", "Type", "Amount a share", "Record date"], { timeout: 30_000 });
   expect(await actions.locator("tbody tr").count()).toBeGreaterThan(1);
   await expect(page.locator("#corporate-actions").getByText(/Dividends with an ex-date in the last 12 months/)).toBeVisible();      // the total stays a line above the table
   await page.getByRole("radio", { name: "Overview" }).click();      // (changed on purpose, rel219: what a company files has its own view)
   // Key numbers: a table a group, all of one width, each with Value and Basis columns
+  await page.getByTestId("every-number").getByRole("button").first().click();      // (changed on purpose, web246: every number is a closed row)
   const val = page.getByRole("table", { name: "Key numbers: Valuation" });
   await expect(val.getByRole("columnheader")).toHaveText(["Valuation", "Value", "Basis", "Usual range"]);
   const widths = await page.locator(".inv-metrics .inv-mt").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));

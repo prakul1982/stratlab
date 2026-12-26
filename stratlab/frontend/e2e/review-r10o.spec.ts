@@ -80,6 +80,7 @@ test("the company page shows its header, price and tables while the news and the
   // header's own price line is the one asked for here)
   await expect(page.getByText(/^Prices as of [^;]+$/)).toBeVisible();
   await expect(page.locator("#co-numbers")).toBeVisible();
+  await page.getByRole("tab", { name: "News" }).click();                                    // (changed on purpose, web246: the news has its own tab)
   await expect(page.locator("#co-news")).toContainText("Loading the latest news");           // only the news card waits
   await expect(page.locator("#co-news .inv-news-row")).toHaveCount(0);
   expect(asked).toContain("/research/company/IN/TCS?lean=1");
@@ -93,6 +94,8 @@ test("the company page shows its header, price and tables while the news and the
 test("a bank's quarters table leaves the financing margin out when none of it can be shown, and keeps it when it can (R10O-011)", async ({ page }) => {
   const bank = (opm: (number | null)[]) => edited((j) => ({ ...j, bank: true, quarters: { cols: ["Dec 2025", "Mar 2026", "Jun 2026"], sales: [50000, 51000, 52241], profit: [15000, 15500, 16276], opm } }));
   const errors = await open(page, "/research/IN/TCS", [[/\/research\/company\/IN\/TCS(\?lean=1)?$/, bank([null, null, null])]]);
+  // (changed on purpose, web246: the table is a closed row under the picture of the quarters)
+  await page.getByRole("button", { name: /^Last quarters/ }).click({ timeout: 30_000 });
   const quarters = page.getByRole("region", { name: /The last quarters/ });
   await expect(quarters).toBeVisible({ timeout: 30_000 });
   await expect(quarters).toContainText("Net profit");

@@ -291,8 +291,10 @@ test("R5C-015: a failed news read says the news couldn't be loaded, not that the
 
 test("R5C-016: India's panels and the results line use the page's own symbol (ZOMATO's page is ETERNAL's)", () => {
   const page = read("src/pages/Research.tsx");
-  for (const p of ["<FilingsPanel symbol={c.symbol} />", "<BizUpdatesPanel symbol={c.symbol}", "<NamedHoldersPanel symbol={c.symbol}", "<DealsPanel symbol={c.symbol} />"]) assert.ok(page.includes(p), p);
-  assert.doesNotMatch(page, /Panel symbol=\{sym\}/);
+  const files = read("src/components/company/CompanyFilings.tsx");      // (web246: the filings view has a file of its own)
+  for (const p of ["<BizUpdatesPanel symbol={c.symbol}", "<NamedHoldersPanel symbol={c.symbol}", "<DealsPanel symbol={c.symbol} />"]) assert.ok(files.includes(p), p);
+  assert.match(files, /sym = encodeURIComponent\(c\.symbol\)/);
+  assert.doesNotMatch(page + files, /Panel symbol=\{sym\}/);
   assert.match(page, /`\/research\/results\/\$\{region\}\/\$\{encodeURIComponent\(x\.symbol \|\| sym\)\}`/);
 });
 

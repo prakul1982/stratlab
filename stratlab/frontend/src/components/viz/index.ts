@@ -36,3 +36,8 @@ export { BlockMap, type Block } from "./BlockMap";
 export { cutSpan, isSpan, SpanPick, spanName } from "./Span";
 export { Tiles, type Tile } from "./Tiles";
 export { Columns, type ColumnBar } from "./Columns";
+export { PartTabs, partProps, type PartTab } from "./PartTabs";
+export { PairBars, type PairBar } from "./PairBars";
+export { Bands, type BandOf } from "./Bands";
+export { SmallBars, type SmallBox } from "./SmallBars";
+export { EventLanes } from "./EventLanes";

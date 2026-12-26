@@ -89,7 +89,7 @@ test("Basic: every filter, the empty start and a search with no results", async 
 
 test("the ways in: a company page's link and the palette's \"Search filings for …\"", async ({ page }, info) => {
   const errors = await open(page, "/research/IN/RELIANCE?view=filings", "Reliance", who(info, 5));
-  const link = page.locator("#filings").getByTestId("doc-search-link");
+  const link = page.getByTestId("view-filings").getByTestId("doc-search-link");      // (changed on purpose, web246: beside the view's filters)
   await link.scrollIntoViewIfNeeded();
   await link.click();
   await expect(page).toHaveURL(/\/research\/search\?region=IN&symbols=RELIANCE$/);      // (changed on purpose, Release 225: the link carries its market, so a US-market reader's search opens on India for an Indian company)

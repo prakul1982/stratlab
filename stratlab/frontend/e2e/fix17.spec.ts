@@ -147,11 +147,12 @@ test("a phone's statements show every period the window names, none out of view 
   await page.route(`${API}/me`, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
   await page.goto("/research/IN/TATASTEEL?view=analysis");
   const st = page.locator("#co-statements");
+  // (changed on purpose, web246: the statements are a closed row under the picture of the years, and which one is a drop-down)
+  await st.getByRole("button", { name: /^Financial statements/ }).click({ timeout: 30_000 });
   await st.scrollIntoViewIfNeeded();
   await expect(st.getByTestId("ct-window")).toBeVisible({ timeout: 30_000 });
   for (const name of ["Profit and loss", "Balance sheet", "Ratios"]) {
-    const chip = st.getByRole("button", { name, exact: true }).or(st.getByRole("radio", { name, exact: true })).first();
-    if (await chip.count()) await chip.click();
+    await st.getByRole("combobox", { name: "Statement" }).selectOption({ label: name });
     const wrap = st.locator(".k-tbl-wrap").first();
     await expect(wrap.locator("table")).toBeVisible();
     await page.waitForTimeout(200);

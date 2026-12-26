@@ -16,7 +16,7 @@ test("results calendar: every company's dates, and the company page links to it"
 });
 
 test("losses hang below the zero line, with exact labels (company page)", async ({ page }) => {
-  const errors = await open(page, "/research/IN/ORIONPOLY", "Sales and profit, by year");
+  const errors = await open(page, "/research/IN/ORIONPOLY?part=trend", "Sales and profit, by year");      // (changed on purpose, web246: the years have their own tab)
   await barsAroundZero(page);
   // Orion Polymers, the demo world's made-up loss case, at its own scale: a ₹1,250 crore loss in FY22 (tests/fake_fundamentals.py)
   await expect(page.getByText("−1,250").first()).toBeVisible();      // the real minus, never a hyphen
@@ -48,7 +48,9 @@ test("the company AI read shows plain numbers, never 0-100 scores", async ({ pag
     generated_at: worldDate().getTime() / 1000,
   };
   await page.route("**/research/company/IN/RELIANCE/ai*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(read) }));
-  const errors = await open(page, "/research/IN/RELIANCE", "The numbers");
+  const errors = await open(page, "/research/IN/RELIANCE", "Key numbers");
+  // (changed on purpose, web246: the read is a closed row under the key numbers, asked for when it is opened)
+  await page.getByTestId("ai-row").getByRole("button", { name: /^AI read/ }).click();
   const ai = page.locator(".ai-read");
   for (const t of ["Growth", "Price trend", "Debt and cash", "Margins and returns", "11.6% a year", "1.5% below", "6.1x", "ROCE"])
     await expect(ai.getByText(t, { exact: false }).first()).toBeVisible();
@@ -199,7 +201,7 @@ test("as-of lines: the company page, deep dive and holdings say how fresh their 
 
 test("deals and insider trades: a dated table on the company page and the deep dive, facts only", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  let errors = await open(page, "/research/IN/RELIANCE?view=filings", "Deals and insider trades");
+  let errors = await open(page, "/research/IN/RELIANCE?view=filings&files=deals", "Deals and insider trades");
   const panel = page.locator("#deals");
   const table = panel.locator(".deals-table");
   await expect(table).toContainText("Mukesh Shah Family Trust", { timeout: 30_000 });
@@ -266,7 +268,7 @@ test("screens: promoter or insider bought in the last N days", async ({ page }, 
 
 test("surveillance flags: badges with what each measure is on the company page, holdings and screens; facts only", async ({ page, request }, info) => {
   // the fake exchange: RELIANCE on long-term ASM Stage II, TATASTEEL short-term ASM Stage I, ITC GSM Stage II and T2T, INFY in the F&O ban
-  let errors = await open(page, "/research/IN/RELIANCE", "Sales and profit, by year");
+  let errors = await open(page, "/research/IN/RELIANCE", "Key numbers");
   await answerLevel(page);
   const flags = page.locator("[data-surveillance=RELIANCE]").first();
   await expect(flags.getByText("LT-ASM 2")).toBeVisible({ timeout: 30_000 });
@@ -341,7 +343,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   if (info.project.name === "phone") await touchable(page);
   expect(await page.locator("main").innerText()).not.toMatch(/yahoo|finnhub|kite|screener/i);
 
-  await page.goto("/research/IN/TCS?view=filings");
+  await page.goto("/research/IN/TCS?view=filings&files=corporate-actions");
   const panel = page.locator("#corporate-actions");
   // the fake exchange's dates are relative to India's day, so a run that crosses midnight IST reads the list again and
   // carries the dividend under two ex-dates (CI at 00:10 IST, 24 Oct): one is enough, as in the calendar above

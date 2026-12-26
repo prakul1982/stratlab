@@ -1,0 +1,8 @@
+/* two figures a period from one line of nothing (PairBars.tsx) */
+.viz-pairs { position: relative; min-width: 0; height: 268px; touch-action: pan-y; }
+.viz-pairs > svg { display: block; position: absolute; inset: 0; overflow: visible; }
+.viz-pairs text { fill: var(--muted); font: 400 12.5px var(--sans); font-variant-numeric: tabular-nums; } .viz-pairs text.n { fill: var(--ink-2); }
+.viz-pairs .base { fill: var(--dash); fill-opacity: .62; } .viz-pairs .solo { fill: var(--ink); } .viz-pairs .kept { fill: var(--up); } .viz-pairs .loss { fill: var(--down); }
+.viz-pairs [data-on] .base { fill-opacity: 1; } .viz-pairs .zero { stroke: var(--line-2); }
+.viz-pairs .viz-tip { min-width: 150px; } .viz-pairs .viz-tip strong { font-weight: 600; color: var(--ink); }
+@media (max-width: 640px) { .viz-pairs { height: 236px; } }

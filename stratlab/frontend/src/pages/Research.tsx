@@ -1,4 +1,3 @@
-import { DocSearchLink } from "../components/DocSearchLink";
 import { openMarkets } from "../components/watch/Launcher";
 import { getLists } from "../lib/watchApi";
 import { labelOf, type WatchList } from "../lib/watch";
@@ -7,13 +6,13 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { addRecent, readRecent } from "../lib/recent";
-import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, quoteAt, safeHref, signed } from "../lib/format";
+import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, quoteAt, safeHref } from "../lib/format";
 import { HELP } from "../lib/help";
 import { marketState } from "../lib/marketHours";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
   REGION_NAME, SETTLING, atPrice, holderRowName, STARTER_TICKERS, bigMoney, canonTicker, linkLabel, settlingNow, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, useWatchlist, watchNote, withMore,
-  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem, type InsiderRow,
+  type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region, type WatchItem,
 } from "../lib/research";
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
@@ -42,19 +41,16 @@ import { AskDeck } from "../components/AskDeck";
 import { MoreMenu } from "../components/MoreMenu";
 import { suggestions, type Suggestion } from "../components/CompanyCombobox";
 import { companyName, knownName, rememberName, useDocTitle } from "../lib/title";
-import { DealsPanel } from "../components/Deals";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { SaveButton } from "../components/SavedSearches";
 import { readSnap } from "../lib/savedSnap";
-import { BizUpdatesPanel } from "../components/BizUpdates";
-import { NamedHoldersPanel } from "../components/NamedHolders";
-import { FundMovesPanel } from "../components/FundMoves";
-import { CompanyLinksCard } from "../components/CompanyLinks";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge, EtfGapDetailView } from "../components/EtfGap";
 import { typingFirst } from "../lib/typingFirst";
 import { companyRows, moodBehindNote, moodDay, moverRows, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
-import { Behind, BehindPart, CalmHead, customLabel, filterChips, FilterBar, holdsOf, HowMade, Lead, Pick } from "../components/viz";
+import { Behind, BehindPart, CalmHead, customLabel, filterChips, FilterBar, holdsOf, HowMade, Lead, partProps, PartTabs, Pick } from "../components/viz";
+import { OverviewNumbers } from "../components/company/OverviewNumbers";
+import { overviewTab } from "../lib/companyView";
 import { ownDates, periodCustom } from "../lib/periods";
 import { useViewState } from "../lib/viewState";
 import { MOOD_INDEX, moodLead } from "../lib/moodDays";
@@ -62,14 +58,11 @@ import { MOOD_ALLOWED, MOOD_OVER, MOOD_SEC, MOOD_VIEW, MOOD_WAYS, MOOD_WORLD, Mo
 import { BreadthTable, calendarRows, CalendarTable, FlowsTable, GlobalTable, HeadlinesTable, HotTable, IndexTable, MoodCard, moodSectorCols, MoodSkeleton, moodOldTime, MoversTable, RiskTable, SectorsTable, ThemesTable, TopicsTable, usePulseMood } from "./PulseMood";
 import { FoBadges } from "../components/FoBadges";
 import { IndexBadges } from "../components/IndexBadges";
-import { FilingsPanel } from "../components/Filings";
-import { UsFilingsCards } from "../components/UsFilings";
-import { filerName } from "../lib/themeFormat";
-import { CompanyActions } from "../components/CorpActions";
-import { CompanyTables } from "../components/CompanyTables";
+import { CompanyFilings } from "../components/company/CompanyFilings";
+import { CompanyYears } from "../components/company/CompanyYears";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Signed, Skeleton, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Skeleton, StockPicker,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
@@ -275,8 +268,8 @@ export function CompanyPage() {
 const DeepPart = lazy(() => importWithRetry(() => import("./DeepDive")).then((m) => ({ default: m.DeepPart })));
 const COMPANY_VIEWS = ["overview", "analysis", "filings", "dcf"] as const;
 /** rel219: the view a link into one part of the page opens ("…/TCS#filings" from Market Watch, "#co-peers" from the public page). */
-const PART_VIEW: Record<string, (typeof COMPANY_VIEWS)[number]> = { "co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis", filings: "filings",
-  "business-updates": "filings", "named-holders": "filings", "fund-moves": "filings", deals: "filings", "corporate-actions": "filings", "us-owners": "filings" };
+const PART_VIEW: Record<string, (typeof COMPANY_VIEWS)[number]> = { "co-years": "analysis", "co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis", filings: "filings",
+  "business-updates": "filings", "named-holders": "filings", "fund-moves": "filings", deals: "filings", "corporate-actions": "filings", "us-owners": "filings", insiders: "filings", "customers-suppliers": "filings" };
 /** Its own table, or a section of the full analysis by its id ("#te-peers": components/theme/usePieces goes there). */
 const partView = (part: string) => PART_VIEW[part] ?? (part.startsWith("te-") ? "analysis" as const : undefined);
 
@@ -296,23 +289,29 @@ function CompanyView() {
   const [tries, setTries] = useState(0);
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
-  const part = useLocation().hash.slice(1);
+  // the part a link names (#filings) stays named after a filter or an opened row has written the address anew, which drops the #; the reader's own pick of a view ends it
+  const hash = useLocation().hash.slice(1), [kept, keep] = useState(hash), part = hash || kept;
+  useEffect(() => { if (hash) keep(hash); }, [hash]);
   const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? partView(part) ?? "overview";
   const [web, setWeb] = useState<WebState | "wait">("wait");
   // a view's own reads start when it is first opened (opening the full analysis is what the plan counts), and it stays as it was left
   const [opened, setOpened] = useState<Record<string, boolean>>({});
-  useEffect(() => { setOpened({}); }, [sym, region]);
+  useEffect(() => { setOpened({}); keep(window.location.hash.slice(1)); }, [sym, region]);
   useEffect(() => { setOpened((o) => (o[view] ? o : { ...o, [view]: true })); }, [view, sym, region]);
-  useEffect(() => { if (part && PART_VIEW[part]) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (part && (PART_VIEW[part] || part.startsWith("co-"))) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
   // F6: the analysis is drawn in pieces (components/theme/usePieces); the figures under it come once its last section is in, so nothing the reader
   // sees is pushed down. A link to one of them, or an analysis that is still being made or isn't there, has them drawn at once; drawn, they stay
   const [whole, setWhole] = useState(false);
   const [below, setBelow] = useState(false);
   useEffect(() => { setBelow(false); setWhole(false); }, [sym, region]);
   useEffect(() => { if (opened.analysis && ((web !== "page" && web !== "wait") || whole || PART_VIEW[part] === "analysis")) setBelow(true); }, [opened.analysis, web, whole, part, sym, region]);
-  const setView = (v: string) => setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true });
-  /** To a view from the foot of the overview: its tabs come back into sight with it. */
-  const goView = (v: string) => { setView(v); window.requestAnimationFrame(() => document.querySelector(".inv-actions")?.scrollIntoView({ block: "start" })); };
+  const setView = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true }); };
+  // the overview's own parts, one at a time (lib/companyView): the one a link names, else the one in the address, else the key numbers
+  const tab = overviewTab(part, params.get("part"));
+  const setTab = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "numbers") q.delete("part"); else q.set("part", v); return q; }, { replace: true, preventScrollReset: true }); };
+  const [charted, setCharted] = useState(false);
+  useEffect(() => { setCharted(false); }, [sym, region]);
+  useEffect(() => { if (view === "overview" && tab === "chart") setCharted(true); }, [view, tab, sym, region]);
   useEffect(() => { if (moved) nav(`/research/${region}/${encodeURIComponent(sym)}${window.location.search}`, { replace: true }); }, [moved, region, sym, nav]);
   const share = useShareCompany(region, sym);
   // the name and the symbol (R8O-009), as the first frame gives them: "Reliance Industries (RELIANCE) · StratLab", one pattern
@@ -392,9 +391,6 @@ function CompanyView() {
   const deepTo = `/research/${region}/${encodeURIComponent(c.symbol)}?view=analysis`;
   const lead = focus === "invest" || !c.testable ? "deep" : "test";
   const deep = (cls: string) => <Link className={`btn ${cls} sm`} to={deepTo} title="Ten years in charts, its industry's measures, peers, valuation, checks and what management promised">Full analysis</Link>;
-  const wrap = (title: string, id: string, info: string) => (body: React.ReactNode, right?: React.ReactNode) => (
-    <Card id={id}><CardHead title={title} info={info} actions={right} />{body}</Card>
-  );
   const trend = c.trend ? (() => {   // Indian figures are in crore; large, exact-enough charts read in lakh crore (see scaleFor)
     const t = c.trend, inr = /cr/i.test(t.unit);
     // one unit for the two charts side by side (sales and profit), so their labels never read in different units
@@ -403,6 +399,46 @@ function CompanyView() {
       (s && s.k > 1 ? { points: ps.map((p) => ({ ...p, v: p.v / s.k })), unit: s.unit } : { points: ps, unit: t.unit });
     return { t, rev: pick(t.revenue), prof: pick(t.profit) };
   })() : null;
+  // the overview's parts, each written once: under its own tab, or one under the other for a company that no longer trades
+  const gaps = region === "IN" && <EtfGapDetailView symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} quiet />;
+  const byYear = trend && (
+    <ReportScope section="Sales and profit, by year" source="The company's reported annual results">
+    <ChartFrame id="co-trend" title="Sales and profit, by year"
+      table={{ label: "Sales and profit by year", rows: trend.rev.points.map((p) => ({ y: p.y, sales: p.v, profit: trend.prof.points.find((q) => q.y === p.y)?.v ?? null })), rowKey: (x) => x.y,
+        columns: [{ key: "y", header: "Year", rowHeader: true, cell: (x) => x.y },
+          { key: "s", header: `${trend.t.revenue_label} (${trend.rev.unit})`, numeric: true, cell: (x) => trendValue(x.sales, trend.rev.unit) },
+          { key: "p", header: `${trend.t.profit_label} (${trend.prof.unit})`, numeric: true, cell: (x) => (x.profit == null ? "–" : trendValue(x.profit, trend.prof.unit)) }] }}>
+      <div className="k-cols">
+        <TrendBars points={trend.rev.points} label={trend.t.revenue_label} unit={trend.rev.unit} />
+        <TrendBars points={trend.prof.points} label={trend.t.profit_label} unit={trend.prof.unit}
+          baseSales={trend.rev.points.find((p) => p.y === trend.prof.points[0]?.y)?.v ?? null} />
+      </div>
+      {/* bars written "10.56L" are lakh crore under a title that says crore: said once under both charts (LIVE1A-063) */}
+      {[trend.rev, trend.prof].some((x) => /cr/i.test(x.unit) && !/lakh/i.test(x.unit) && x.points.some((p) => trendValue(p.v, x.unit).length > 7)) && <p className="k-note" data-testid="trend-lakh">A figure written with L is in lakh crore (1 lakh crore is 1,00,000 crore).</p>}
+    </ChartFrame>
+    </ReportScope>
+  );
+  // (the facts: not the market cap, which has its own place, nor where it is listed, which the heading says)
+  const about = (wiki || c.about.profile) ? (
+    <Card id="co-about">
+      <CardHead title="What they do" info="From an encyclopedia entry and the company's own profile: facts, not AI." />
+      {/* the one-line description ("Indian multinational conglomerate") and then the entry's first sentence, which says it again; and "Listed: NSE ·
+          RELIANCE" under a page headed "NSE · RELIANCE" (VR4-013): each is said once */}
+      {wiki?.description && !(wiki.extract && wiki.extract.toLowerCase().includes(wiki.description.toLowerCase())) && <p className="k-sub">{wiki.description}</p>}
+      <p className="k-small">{wiki?.extract || c.about.profile}</p>
+      {wiki && c.about.profile && <p className="k-small k-muted">{c.about.profile}</p>}
+      {shownFacts.length > 0 && <DataTable label="Facts about the company" rows={shownFacts} rowKey={(f) => f.label} stack={false}
+        columns={[{ key: "f", header: "Fact", rowHeader: true, cell: (f) => f.label }, { key: "v", header: "Value", cell: (f) => f.value }]} />}
+      {wiki && <a className="link k-small" href={safeHref(wiki.url)} target="_blank" rel="noopener noreferrer">Read the full entry ↗</a>}
+    </Card>
+  ) : null;
+  const saleGoes = c.margins && c.margins.gross != null ? <Card><CardHead title="Where a sale goes" info={HELP.researchMargins} /><MarginCascade {...c.margins} /></Card> : null;
+  // the results against the estimates are a compact table of their own (owner, 5 Nov: a bar chart beside the insider trades left a hole under it)
+  const expected = c.earnings.length > 1 && <Card><CardHead title="Results versus expectations" info={HELP.researchEarnings} /><EarningsBars rows={c.earnings} basis={c.earnings_basis} filed={c.earnings_filed} /></Card>;
+  const similar = <Card><CardHead title="Similar companies" info="Companies in the same industry. Tap one to open it." /><QuoteTable region={region} symbols={c.peers} label="Similar companies" /></Card>;
+  const news = <Card id="co-news"><CardHead title="Latest news" />{c.lazy?.length ? <Skeleton label="Loading the latest news" lines={2} />
+    : c.news_failed && !c.news.length ? <p className="k-small k-muted" data-testid="news-failed">The news couldn't be loaded just now. It is read again when you open the page.</p>
+    : <NewsList items={c.news} />}</Card>;
   return (
     <div className="k-page">
       {/* Release 241 (the owner's pick, 26 Dec): the name and what it does with the page's buttons beside them, its dates and badges in one line, then one card:
@@ -469,147 +505,70 @@ function CompanyView() {
         { value: "filings", label: "Filings and deals", short: "Filings" }, { value: "dcf", label: "Value it yourself (DCF)", short: "DCF" }]} />}
       {!c.delisted && (
         <div className="k-view" hidden={view !== "analysis"} data-testid="view-analysis">
+          {opened.analysis && <CompanyYears region={region} symbol={c.symbol} />}
           <div className="co-full" data-below={web === "locked" || web === "none" ? "" : undefined}>
             <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb}
               show={!!opened.analysis} onWhole={setWhole} /></div>
             {below && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
               <DeepPart region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} figures={web === "locked" || web === "none" || web === "ask"} /></Suspense>}
-            {below && <CompanyTables region={region} symbol={c.symbol} />}
           </div>
         </div>
       )}
       {!c.delisted && view === "dcf" && <DcfCard region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
       {(c.delisted || opened.filings) && (
         <div className="k-view" hidden={!c.delisted && view !== "filings"} data-testid="view-filings">
-          {!c.delisted && <PageNav items={[...(region === "US" ? [{ id: "us-owners", label: "Holders above 5%" }, { id: "filings", label: "Filings" }]      // in the page's own order
-            : [{ id: "filings", label: "Filings" }, { id: "business-updates", label: "Business updates" }, { id: "named-holders", label: "Named holders" }, { id: "fund-moves", label: "Mutual funds" }, { id: "deals", label: "Deals" }]),
-            { id: "corporate-actions", label: "Corporate actions" }]} />}
-          {region === "US" && !c.delisted && <UsFilingsCards symbol={c.symbol} />}
-
-          {region === "IN" && <Card id="filings"><CardHead title="Filings and red flags" actions={<DocSearchLink region="IN" symbol={c.symbol} />}
-            info="What the company told the exchange: fund raises (QIP, preferential, rights), pledges, resignations, defaults, regulator action, rating changes, results and calls." /><FilingsPanel symbol={c.symbol} /></Card>}
-
-          {region === "IN" && <BizUpdatesPanel symbol={c.symbol} wrap={wrap("Business updates", "business-updates",
-            "Monthly or quarterly numbers the company files between results (sales volumes, deposits and advances, and the like), copied from its own filing with the line and page each comes from.")} />}
-
-          {region === "IN" && <NamedHoldersPanel symbol={c.symbol} wrap={wrap("Named holders", "named-holders",
-            "From the latest quarterly shareholding pattern: the promoter group's members and every public holder above 1%, with the change since the quarter before.")} />}
-
-          {/* feat207mf: the mutual funds read that hold it, and which added shares or cut them last month */}
-          {region === "IN" && !c.delisted && <FundMovesPanel symbol={c.symbol} wrap={wrap("Mutual funds that added or cut it", "fund-moves",
-            "From the fund houses' monthly portfolios StratLab reads: each fund's stake at the last month-end, and the change in shares since the month before.")} />}
-
-          {region === "IN" && <Card id="deals"><CardHead title="Deals and insider trades"
-            info="Who bought or sold, from exchange disclosures: promoters', directors' and key staff's own trades and pledges, holders crossing 5% and moving 2% at a time (substantial acquisitions), and bulk and block deals with the named client." /><DealsPanel symbol={c.symbol} /></Card>}
-
-          {c.insider && c.insider.rows.length > 0 && (
-            <Card>
-              <CardHead title="Insider trades" info="Shares bought or sold by the company's own directors and officers, from filings." />
-              {/* the net is the sum of exactly the rows below, grouped as the company's market writes numbers */}
-              {/* Release 225: only market purchases and sales count in it */}
-              <p className="k-small k-muted">{c.insider.trades === 0 ? "None of the changes below was a purchase or sale in the market."
-                : <>Net <Signed value={c.insider.net} fmt={(v) => signed(Math.round(v), 0, region)} /> shares {c.insider.trades == null ? `over the ${c.insider.rows.length} filing${c.insider.rows.length === 1 ? "" : "s"} below`
-                  : `from the ${c.insider.trades} market purchase${c.insider.trades === 1 ? "" : "s"} or sale${c.insider.trades === 1 ? "" : "s"} among the ${c.insider.rows.length} changes below`}</>}</p>
-              <DataTable label="Insider trades" rows={c.insider.rows} rowKey={(t) => `${t.name}-${t.date}-${t.change}`}
-                columns={[{ key: "n", header: "Name", rowHeader: true, wrap: true, cell: (t) => filerName(t.name) },
-                  ...(c.insider.rows.some((t) => t.what) ? [{ key: "w", header: "What", wrap: true, cell: (t: InsiderRow) => t.what ?? "–" }] : []),
-                  { key: "c", header: "Shares", numeric: true, cell: (t) => <Signed value={t.change} fmt={(v) => signed(v, 0, region)} /> },
-                  ...(c.insider.rows.some((t) => t.price) ? [{ key: "p", header: "Price", numeric: true, cell: (t: InsiderRow) => (t.price ? price(t.price, ccy) : "–") }] : []),
-                  { key: "d", header: "Date", numeric: true, cell: (t) => (t.date ? fmtDate(t.date) : "–") }]} />
-            </Card>
-          )}
-
-          <Card id="corporate-actions"><CardHead title="Corporate actions"
-            info="Dividends, bonus issues, splits, buybacks and rights issues, with ex-dates and record dates, as the company announced them." /><CompanyActions region={region} symbol={c.symbol} /></Card>
-
-          {!c.delisted && <CompanyLinksCard region={region} symbol={c.symbol} />}
+          {/* the owner's pick 44: what the company files and who moved in it, its parts one at a time (components/company/CompanyFilings) */}
+          <CompanyFilings c={c} region={region} part={PART_VIEW[part] === "filings" ? part : ""} />
         </div>
       )}
-      <div className="k-view" hidden={!c.delisted && view !== "overview"} data-testid="view-overview">
-      <PageNav items={[...(c.delisted ? [] : [{ id: "co-chart", label: "Price chart" }]), { id: "co-numbers", label: "Key numbers" },
-        ...(c.trend ? [{ id: "co-trend", label: "Sales and profit" }] : []), ...(wiki || c.about.profile ? [{ id: "co-about", label: "What they do" }] : []),
-        ...(c.shareholding && c.shareholding.rows.length > 0 ? [{ id: "co-owners", label: "Who owns it" }] : []),
-        ...(c.quarters && c.quarters.cols.length > 0 ? [{ id: "co-quarters", label: "Last quarters" }] : []),
-        ...(c.delisted ? [{ id: "co-statements", label: "Statements" }] : []), { id: "co-news", label: "News" }]} />
-      {!c.delisted && <Card id="co-chart"><PriceChart region={region} symbol={c.symbol} currency={ccy} price={c.quote?.price} asOf={c.as_of} /></Card>}
-      {region === "IN" && <EtfGapDetailView symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} quiet />}
-      {c.metrics.length > 0 && (
-        <Card id="co-numbers">
-          <CardHead title="Key numbers" info={HELP.researchMetrics} actions={<Link className="btn quiet sm" to={deepTo}>10 years in the full analysis →</Link>} />
-          <ReportScope section="Key numbers" source={`The company's reported figures and the latest price${c.numbers_at ? `, worked out ${fmtDate(c.numbers_at)}` : ""}`}>
-          <MetricsGrid groups={c.metrics} currency={ccy} industry={c.industry ?? (c.bank ? "bank" : null)} />
-          </ReportScope>   {/* India's pages have no industry name: a lender is still a bank's spans (LIVE4-013) */}
-        </Card>
-      )}
-
-      {trend && (
-        <ReportScope section="Sales and profit, by year" source="The company's reported annual results">
-        <ChartFrame id="co-trend" title="Sales and profit, by year"
-          table={{ label: "Sales and profit by year", rows: trend.rev.points.map((p) => ({ y: p.y, sales: p.v, profit: trend.prof.points.find((q) => q.y === p.y)?.v ?? null })), rowKey: (x) => x.y,
-            columns: [{ key: "y", header: "Year", rowHeader: true, cell: (x) => x.y },
-              { key: "s", header: `${trend.t.revenue_label} (${trend.rev.unit})`, numeric: true, cell: (x) => trendValue(x.sales, trend.rev.unit) },
-              { key: "p", header: `${trend.t.profit_label} (${trend.prof.unit})`, numeric: true, cell: (x) => (x.profit == null ? "–" : trendValue(x.profit, trend.prof.unit)) }] }}>
-          <div className="k-cols">
-            <TrendBars points={trend.rev.points} label={trend.t.revenue_label} unit={trend.rev.unit} />
-            <TrendBars points={trend.prof.points} label={trend.t.profit_label} unit={trend.prof.unit}
-              baseSales={trend.rev.points.find((p) => p.y === trend.prof.points[0]?.y)?.v ?? null} />
-          </div>
-          {/* bars written "10.56L" are lakh crore under a title that says crore: said once under both charts (LIVE1A-063) */}
-          {[trend.rev, trend.prof].some((x) => /cr/i.test(x.unit) && !/lakh/i.test(x.unit) && x.points.some((p) => trendValue(p.v, x.unit).length > 7)) && <p className="k-note" data-testid="trend-lakh">A figure written with L is in lakh crore (1 lakh crore is 1,00,000 crore).</p>}
-        </ChartFrame>
-        </ReportScope>
-      )}
-
-      {/* the description comes after the figures: it sat between the chart and the key numbers (LIVE1A-062; owner pattern 14: the visual, the figures, then the words) */}
-      {/* (the facts under "What they do": not the market cap, which has its own place, nor where it is listed, which the heading says) */}
-      <div className={c.margins && c.margins.gross != null && (wiki || c.about.profile) ? "k-cols" : "k-stack"}>
-        {(wiki || c.about.profile) && (
-          <Card id="co-about">
-            <CardHead title="What they do" info="From an encyclopedia entry and the company's own profile: facts, not AI." />
-            {/* the one-line description ("Indian multinational conglomerate") and then the entry's first sentence, which says it again; and "Listed: NSE ·
-                RELIANCE" under a page headed "NSE · RELIANCE" (VR4-013): each is said once */}
-            {wiki?.description && !(wiki.extract && wiki.extract.toLowerCase().includes(wiki.description.toLowerCase())) && <p className="k-sub">{wiki.description}</p>}
-            <p className="k-small">{wiki?.extract || c.about.profile}</p>
-            {wiki && c.about.profile && <p className="k-small k-muted">{c.about.profile}</p>}
-            {shownFacts.length > 0 && <DataTable label="Facts about the company" rows={shownFacts} rowKey={(f) => f.label} stack={false}
-              columns={[{ key: "f", header: "Fact", rowHeader: true, cell: (f) => f.label }, { key: "v", header: "Value", cell: (f) => f.value }]} />}
-            {wiki && <a className="link k-small" href={safeHref(wiki.url)} target="_blank" rel="noopener noreferrer">Read the full entry ↗</a>}
-          </Card>
-        )}
-        {c.margins && c.margins.gross != null && <Card><CardHead title="Where a sale goes" info={HELP.researchMargins} /><MarginCascade {...c.margins} /></Card>}
-      </div>
-
-      {/* the results against the estimates are a compact table of their own across the page (owner, 5 Nov: a bar chart beside the insider trades
-          left a hole under it); who owns it and the insider trades side by side under it, or one across the page when there is one */}
-      {c.earnings.length > 1 && <Card><CardHead title="Results versus expectations" info={HELP.researchEarnings} /><EarningsBars rows={c.earnings} basis={c.earnings_basis} filed={c.earnings_filed} /></Card>}
-      {c.shareholding && c.shareholding.rows.length > 0 && <Card id="co-owners"><CardHead title="Who owns it" info={HELP.researchHolding} /><Shareholding s={c.shareholding} /></Card>}
-
-      {c.quarters && c.quarters.cols.length > 0 && <Card id="co-quarters"><CardHead title="Last quarters" /><QuarterTable q={c.quarters} bank={!!c.bank} /></Card>}
-
-      {c.delisted && <CompanyTables region={region} symbol={c.symbol} delisted />}
-
-      <AIRead region={region} symbol={c.symbol} onTest={(i) => test(c, i)} />
-
-      {/* CK-2 (R1): one card under the other: the news list is shorter than the peers' tiles, so side by side it left 120px of blank beside it */}
-      <div className="k-stack">
-        {c.peers.length > 0 && <Card><CardHead title="Similar companies" info="Companies in the same industry. Tap one to open it." /><QuoteTable region={region} symbols={c.peers} label="Similar companies" /></Card>}
-        <Card id="co-news"><CardHead title="Latest news" />{c.lazy?.length ? <Skeleton label="Loading the latest news" lines={2} />
-          : c.news_failed && !c.news.length ? <p className="k-small k-muted" data-testid="news-failed">The news couldn't be loaded just now. It is read again when you open the page.</p>
-          : <NewsList items={c.news} />}</Card>
-      </div>
+      {/* the owner's pick 42 (26 Dec): the overview is its parts one at a time under one line of tabs, the key numbers with their pictures first; the price chart is one press
+          away and is drawn when it is first opened, then kept as it was left. A company that no longer trades has one short page: its parts under one another */}
       {!c.delisted && (
-        <Card testId="co-deeper">
-          <CardHead title={`More on ${c.name}`} />
-          <div className="k-row">
-            <button type="button" className="btn sm" onClick={() => goView("analysis")}>Full analysis →</button>
-            <button type="button" className="btn quiet sm" onClick={() => goView("filings")}>Filings and deals →</button>
-            <button type="button" className="btn quiet sm" onClick={() => goView("dcf")}>Value it yourself →</button>
+        <div className="k-view" hidden={view !== "overview"} data-testid="view-overview">
+          <div className="k-stack">
+            <PartTabs id="co" label={`${c.name}: overview`} value={tab} onChange={setTab} items={[{ value: "chart", label: "Price chart", short: "Chart" }, { value: "numbers", label: "Key numbers", short: "Numbers" },
+              { value: "trend", label: "Sales and profit", short: "Sales" }, { value: "about", label: "What they do", short: "About" }, { value: "news", label: "News" }]} />
+            {charted && <div className="viz-tabpart" hidden={tab !== "chart"} {...(tab === "chart" ? partProps("co", "chart") : {})}>
+              <Card id="co-chart"><PriceChart region={region} symbol={c.symbol} currency={ccy} price={c.quote?.price} asOf={c.as_of} /></Card>
+              {gaps}</div>}
+            {tab !== "chart" && <div className="viz-tabpart" {...partProps("co", tab)}>
+              {tab === "numbers" && <OverviewNumbers key={`${region}:${c.symbol}`} c={c} region={region} deepTo={deepTo} read={() => <AIRead region={region} symbol={c.symbol} onTest={(i) => test(c, i)} />} />}
+              {tab === "trend" && <>
+                {byYear ?? <Card id="co-trend"><p className="k-small k-muted">No yearly sales and profit are stored for this company yet.</p></Card>}
+                <Behind page="company-trend" rows={[
+                  c.earnings.length > 1 && { id: "co-expected", name: "Results versus expectations", count: c.earnings.length, what: "Each quarter's earnings a share beside what analysts expected", body: () => <BehindPart label="Results versus expectations">{expected}</BehindPart> },
+                  !!saleGoes && { id: "co-sale", name: "Where a sale goes", what: "What is left of every 100 in sales after each layer of costs", body: () => <BehindPart label="Where a sale goes">{saleGoes}</BehindPart> },
+                ]} /></>}
+              {tab === "about" && <>
+                {about ?? <Card id="co-about"><CardHead title="What they do" />{c.lazy?.length ? <Skeleton label="Reading what they do" lines={3} /> : <p className="k-small k-muted">No description is stored for this company yet.</p>}</Card>}
+                <Behind page="company-about" title="Beside it" rows={[c.peers.length > 0 && { id: "co-peers-list", name: "Similar companies", count: c.peers.length, what: "Companies in the same industry, with the day's price and change", body: () => <BehindPart label="Similar companies">{similar}</BehindPart> }]} /></>}
+              {tab === "news" && news}
+            </div>}
           </div>
-          <p className="k-small k-muted">Ten years in charts, its industry's measures, peers, valuation, rule checks and what management promised; then what it files and who buys and sells.</p>
-        </Card>
+        </div>
       )}
-      <p className="k-note">AI text is written from the numbers above and may contain mistakes. Facts, not advice.</p>
-      </div>
+      {c.delisted && (
+        <div className="k-view" data-testid="view-overview">
+          <PageNav items={[{ id: "co-numbers", label: "Key numbers" }, ...(c.trend ? [{ id: "co-trend", label: "Sales and profit" }] : []), ...(about ? [{ id: "co-about", label: "What they do" }] : []),
+            ...(c.shareholding && c.shareholding.rows.length > 0 ? [{ id: "co-owners", label: "Who owns it" }] : []), ...(c.quarters && c.quarters.cols.length > 0 ? [{ id: "co-quarters", label: "Last quarters" }] : []),
+            { id: "co-statements", label: "Statements" }, { id: "co-news", label: "News" }]} />
+          {gaps}
+          {c.metrics.length > 0 && <Card id="co-numbers"><CardHead title="Key numbers" info={HELP.researchMetrics} />
+            <ReportScope section="Key numbers" source={`The company's reported figures and the latest price${c.numbers_at ? `, worked out ${fmtDate(c.numbers_at)}` : ""}`}>
+              <MetricsGrid groups={c.metrics} currency={ccy} industry={c.industry ?? (c.bank ? "bank" : null)} />   {/* India's pages have no industry name: a lender is still a bank's spans (LIVE4-013) */}
+            </ReportScope></Card>}
+          {byYear}
+          <div className={saleGoes && about ? "k-cols" : "k-stack"}>{about}{saleGoes}</div>
+          {expected}
+          {c.shareholding && c.shareholding.rows.length > 0 && <Card id="co-owners"><CardHead title="Who owns it" info={HELP.researchHolding} /><Shareholding s={c.shareholding} /></Card>}
+          {c.quarters && c.quarters.cols.length > 0 && <Card id="co-quarters"><CardHead title="Last quarters" /><QuarterTable q={c.quarters} bank={!!c.bank} /></Card>}
+          <CompanyYears region={region} symbol={c.symbol} delisted />
+          <AIRead region={region} symbol={c.symbol} onTest={(i) => test(c, i)} />
+          {c.peers.length > 0 && similar}
+          {news}
+        </div>
+      )}
+      <p className="k-note" hidden={!c.delisted && view !== "overview"}>AI text is written from the numbers above and may contain mistakes. Facts, not advice.</p>
     </div>
   );
 }

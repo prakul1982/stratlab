@@ -80,9 +80,10 @@ test("RC2A-024 (MOOD-1): the mood never quotes a level, so the cards and the sen
 });
 
 test("RC2A-027: a US company's page has holders above 5% and its flagged filings", () => {
-  const r = read("src/pages/Research.tsx"), u = read("src/components/UsFilings.tsx");
-  assert.match(r, /region === "US" && !c\.delisted && <UsFilingsCards symbol=\{c\.symbol\} \/>/);
-  assert.match(r, /\{ id: "us-owners", label: "Holders above 5%" \}/);
+  const r = read("src/components/company/CompanyFilings.tsx"), u = read("src/components/UsFilings.tsx");      // (web246: a tab, and the flagged filings a row of the view)
+  assert.match(r, /<UsOwnersCard symbol=\{c\.symbol\} \/>/);
+  assert.match(r, /\{ value: "us-owners", label: "Holders above 5%"/);
+  assert.match(r, /testId: india \? undefined : "us-filings"/);
   assert.match(u, /\/research\/us-company\//);
 });
 

@@ -11,7 +11,7 @@ import "./companyTables.css";
 /* Peers (lane c-f2): the companies of the same industry nearest in market value, with the company's own row in bold and the median of the
  * peers shown under them. Free: the three nearest; Basic: up to ten, sortable; Pro: CSV. The server trims what a plan doesn't include. */
 
-export function PeersCard({ region, symbol, id = "co-peers" }: { region: Region; symbol: string; id?: string }) {
+export function PeersCard({ region, symbol }: { region: Region; symbol: string }) {
   const { fail } = useApp();
   const [v, setV] = useState<Peers | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +40,9 @@ export function PeersCard({ region, symbol, id = "co-peers" }: { region: Region;
   const head = (actions?: React.ReactNode) => <CardHead title="Peers" actions={actions}
     info="Listed companies of the same industry (its sector when the industry has too few) with a market value between 1/20 of the company's own and 20 times it, nearest first. Sales growth is compounded over 3 years; EBITDA margin, net margin and the return are of the latest reported year; P/E at the last close. A lender is compared on return on equity." />;
 
-  if (error) return <Card id={id}>{head()}<ErrorState title="The peers couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
-  if (!v) return <Card id={id}>{head()}<Skeleton label="Reading the peers" lines={4} /></Card>;
-  if (!v.total) return <Card id={id}>{head()}<EmptyState title="No peers to compare yet">{`${v.basis_words[0].toUpperCase()}${v.basis_words.slice(1)}.`}</EmptyState></Card>;
+  if (error) return <Card>{head()}<ErrorState title="The peers couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></Card>;
+  if (!v) return <Card>{head()}<Skeleton label="Reading the peers" lines={4} /></Card>;
+  if (!v.total) return <Card>{head()}<EmptyState title="No peers to compare yet">{`${v.basis_words[0].toUpperCase()}${v.basis_words.slice(1)}.`}</EmptyState></Card>;
 
   const peers = sort ? sortPeers(v.rows, sort.key, sort.desc) : v.rows;
   const rows: PeerRow[] = v.own ? [v.own, ...peers] : peers;
@@ -75,7 +75,7 @@ export function PeersCard({ region, symbol, id = "co-peers" }: { region: Region;
   </> : null;
   const download = v.can_export ? <button type="button" className="btn quiet sm" disabled={getting} onClick={() => void csv()}>{getting ? "Preparing…" : "Download CSV"}</button> : null;
   return (
-    <Card id={id}>
+    <Card>
       {head(phoneSort || download ? <>{phoneSort}{download}</> : undefined)}
       <div className="ct-peers">
         {/* on a phone the company and its five nearest, then "Show more" (LIVE8B-012: eleven stacked cards ran 2,400 px) */}

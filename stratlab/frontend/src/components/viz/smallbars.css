@@ -1,0 +1,19 @@
+/* small charts side by side, one measure in each (SmallBars.tsx): hairlines between the boxes, none round the card's edge */
+.viz-small { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--line); overflow: hidden; }
+.viz-small > li { display: grid; gap: 10px; min-width: 0; padding: 16px 20px 12px; background: var(--card); }
+@media (min-width: 861px) {
+  .viz-small > li:nth-child(3n + 1) { padding-left: 0; } .viz-small > li:nth-child(3n) { padding-right: 0; } .viz-small > li:nth-child(-n + 3) { padding-top: 4px; }
+  /* the last row's empty places stay the card's own colour */
+  .viz-small > li:last-child:nth-child(3n + 1) { grid-column: 1 / -1; padding-right: 66.7%; } .viz-small > li:last-child:nth-child(3n + 2) { grid-column: 2 / -1; padding-right: 50%; }
+}
+.viz-small-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; font-size: 13px; } .viz-small-h span { min-width: 0; color: var(--ink-2); } .viz-small-h sup { color: var(--muted); line-height: 0; }
+.viz-small-h b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.viz-small-p { position: relative; height: 98px; min-width: 0; touch-action: pan-y; } .viz-small-p > svg { position: absolute; inset: 0; display: block; }
+.viz-small-p text { fill: var(--muted); font: 400 12px var(--sans); } .viz-small-p text.on { fill: var(--ink); } .viz-small-p line { stroke: var(--line-2); }
+.viz-small-p [data-c=was] { fill: var(--blue); } .viz-small-p [data-c=now] { fill: var(--ink); } .viz-small-p [data-c=loss] { fill: var(--down); } .viz-small-p [data-c=plain] { fill: var(--dash); } .viz-small-p [data-on] { stroke: var(--ink); stroke-width: 1.5; }
+@media (max-width: 860px) {
+  .viz-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .viz-small > li { padding: 12px 14px 10px; } .viz-small > li:nth-child(odd) { padding-left: 0; } .viz-small > li:nth-child(even) { padding-right: 0; }
+  .viz-small > li:last-child:nth-child(odd) { grid-column: 1 / -1; padding-right: 0; }
+  .viz-small-h { flex-direction: column; gap: 2px; } .viz-small-p { height: 86px; }
+}

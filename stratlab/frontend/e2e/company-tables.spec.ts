@@ -42,13 +42,22 @@ async function sane(page: Page, errors: string[], scope: string) {
   expect(text).not.toMatch(PROVIDERS);
 }
 
+/** (changed on purpose, web246: the three tables are closed rows under the picture of the years; each is opened by its row) */
+async function openRow(page: Page, id: string, name: string) {
+  const row = page.locator(`#${id}`);
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  const press = row.getByRole("button", { name: new RegExp(`^${name}`) }).first();
+  if ((await press.getAttribute("aria-expanded")) !== "true") await press.click();
+  await row.scrollIntoViewIfNeeded();
+}
+
 const who = (base: number, phone: boolean) => base + (phone ? 4 : 0);
 
 test("Free: three peers and the company's own row, three years of profit and loss, the latest quarter, each lock naming Basic", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(0, phone));
   const peers = page.locator("#co-peers");
-  await peers.scrollIntoViewIfNeeded();
+  await openRow(page, "co-peers", "Peers");
   const table = peers.getByRole("table", { name: "TATASTEEL and its peers" });
   await expect(table).toBeVisible({ timeout: 20_000 });
   await expect(table.locator("tbody tr")).toHaveCount(4);                       // its own row and three peers
@@ -65,21 +74,21 @@ test("Free: three peers and the company's own row, three years of profit and los
   await sane(page, errors, "#co-peers");
 
   const st = page.locator("#co-statements");
-  await st.scrollIntoViewIfNeeded();
+  await openRow(page, "co-statements", "Financial statements");
   const pl = st.getByRole("table", { name: /Profit and loss/ });
   await expect(pl).toBeVisible({ timeout: 20_000 });
   // (updated on purpose, LIVE12B-017: on a phone the window holds the periods that fit the card, two at 412 px, with Earlier for the third;
   // three there were wider than the card and the first was out of view sideways)
   if (phone) {
     await expect(pl.locator("thead th")).toHaveCount(3);
-    await expect(st.getByTestId("ct-window").getByRole("button", { name: "← Earlier" })).toBeEnabled();
+    await expect(st.getByTestId("ct-window").getByRole("button", { name: "Earlier" })).toBeEnabled();
   } else await expect(pl.locator("thead th")).toHaveCount(4);                   // the row names and three years
-  await expect(st.getByRole("radio", { name: "Balance sheet" })).toHaveCount(0);
+  await expect(st.getByRole("combobox", { name: "Statement" })).toHaveCount(0);
   await expect(st.getByText(/years of profit and loss, the balance sheet, cash flow, ratios and the last \d+ quarters/)).toBeVisible();
   await sane(page, errors, "#co-statements");
 
   const sh = page.locator("#co-holding-history");
-  await sh.scrollIntoViewIfNeeded();
+  await openRow(page, "co-holding-history", "Shareholding history");
   const holding = sh.getByRole("table", { name: "TATASTEEL shareholding by quarter" });
   await expect(holding).toBeVisible({ timeout: 20_000 });
   await expect(holding.locator("tbody tr")).toHaveCount(1);
@@ -97,7 +106,7 @@ test("Basic: every peer and sorting, every statement and the quarters, twelve qu
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(8, phone));
   const peers = page.locator("#co-peers");
-  await peers.scrollIntoViewIfNeeded();
+  await openRow(page, "co-peers", "Peers");
   const table = peers.getByRole("table", { name: "TATASTEEL and its peers" });
   // (updated on purpose, LIVE8B-012: on a phone the company and its five nearest come first, then "Show more")
   // (updated on purpose, rel1 item 7: peers are within 1/20 to 20 times the company's market value, so the made-up Orion Polymers, ₹8,400 cr beside Tata Steel's ₹2.06 lakh cr, is no longer its peer: five peers, not six): the company and its five fit a phone's first view, with no "Show more"
@@ -127,10 +136,10 @@ test("Basic: every peer and sorting, every statement and the quarters, twelve qu
   await sane(page, errors, "#co-peers");
 
   const st = page.locator("#co-statements");
-  await st.scrollIntoViewIfNeeded();
+  await openRow(page, "co-statements", "Financial statements");
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 20_000 });
   for (const name of ["Balance sheet", "Cash flow", "Ratios", "Quarters"]) {
-    await st.getByRole("button", { name, exact: true }).or(st.getByRole("radio", { name, exact: true })).first().click();
+    await st.getByRole("combobox", { name: "Statement" }).selectOption({ label: name });
     await expect(st.getByRole("table", { name: new RegExp(name) })).toBeVisible();
     // the fundamentals page holds fewer years of cash flow than of profit and loss: "–" there, with its note
     if (name === "Cash flow") {
@@ -141,7 +150,7 @@ test("Basic: every peer and sorting, every statement and the quarters, twelve qu
   await sane(page, errors, "#co-statements");
 
   const sh = page.locator("#co-holding-history");
-  await sh.scrollIntoViewIfNeeded();
+  await openRow(page, "co-holding-history", "Shareholding history");
   await expect(sh.getByRole("img", { name: /Who owns it, quarter by quarter/ })).toBeVisible({ timeout: 20_000 });
   expect(await sh.getByRole("table", { name: "TATASTEEL shareholding by quarter" }).locator("tbody tr").count()).toBeGreaterThan(1);
   await expect(sh.getByText(/on the Basic plan/)).toHaveCount(0);
@@ -157,14 +166,14 @@ test("Pro: the peers download as CSV and the statements as Excel", async ({ page
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(16, phone));
   const peers = page.locator("#co-peers");
-  await peers.scrollIntoViewIfNeeded();
+  await openRow(page, "co-peers", "Peers");
   // (updated on purpose, LIVE8B-012: a phone shows the company and its five nearest first)
   await expect(peers.getByRole("table", { name: "TATASTEEL and its peers" }).locator("tbody tr")).toHaveCount(6, { timeout: 20_000 });      // (updated on purpose, rel1 item 7: peers are within 1/20 to 20 times the company's market value, so the made-up Orion Polymers, ₹8,400 cr beside Tata Steel's ₹2.06 lakh cr, is no longer its peer: five peers, not six)
   const csv = page.waitForEvent("download");
   await peers.getByRole("button", { name: "Download CSV" }).click();
   expect((await csv).suggestedFilename()).toBe("stratlab-TATASTEEL-peers.csv");
   const st = page.locator("#co-statements");
-  await st.scrollIntoViewIfNeeded();
+  await openRow(page, "co-statements", "Financial statements");
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 20_000 });
   const xlsx = page.waitForEvent("download");
   await st.getByRole("button", { name: "Excel" }).click();
@@ -176,11 +185,11 @@ test("a US company: its SEC statements, and a note in place of a shareholding pa
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/US/AAPL?view=analysis", "Apple", who(9, phone));
   const st = page.locator("#co-statements");
-  await st.scrollIntoViewIfNeeded();
+  await openRow(page, "co-statements", "Financial statements");
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 30_000 });
   await expect(st.getByText(/figures in \$ million/)).toBeVisible();
   const sh = page.locator("#co-holding-history");
-  await sh.scrollIntoViewIfNeeded();
+  await openRow(page, "co-holding-history", "Shareholding history");
   await expect(sh.getByTestId("holding-note")).toContainText("don't file a quarterly shareholding pattern");
   await sane(page, errors, "#co-holding-history");
 });
@@ -192,7 +201,11 @@ test("the deep dive's address opens the company page's full analysis, which hold
   const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist", who(10, phone));
   await expect(page).toHaveURL(/\/research\/IN\/RELIANCE\?view=analysis$/);
   const all = page.getByTestId("view-analysis");
-  for (const h of ["Peers", "Financial statements", "Shareholding history"]) await expect(all.getByRole("heading", { name: h, exact: true })).toHaveCount(1);
+  for (const [id, h] of [["co-peers", "Peers"], ["co-statements", "Financial statements"], ["co-holding-history", "Shareholding history"]]) {
+    await expect(all.locator(`#${id}`)).toHaveCount(1);
+    await openRow(page, id, h);
+    await expect(all.locator(`#${id}`).getByRole("table").or(all.locator(`#${id}`).locator(".k-small")).first()).toBeVisible({ timeout: 20_000 });
+  }
   for (const h of ["Business updates", "How it's valued"]) await expect(all.getByRole("heading", { name: h, exact: true })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "The last eight quarters" })).toHaveCount(0);
   await sane(page, errors, "[data-testid=view-analysis] #co-statements");
@@ -202,7 +215,7 @@ test("LIVE8B-003: a statements table wider than its card opens on the latest yea
   const phone = info.project.name === "phone";
   const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Tata Steel", who(11, phone));
   const st = page.locator("#co-statements");
-  await st.scrollIntoViewIfNeeded();
+  await openRow(page, "co-statements", "Financial statements");
   const pl = st.getByRole("table", { name: /Profit and loss/ });
   await expect(pl).toBeVisible({ timeout: 20_000 });
   const wrap = st.locator(".k-tbl-wrap").first();

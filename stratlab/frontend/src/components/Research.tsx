@@ -146,7 +146,7 @@ export function MarginCascade({ gross, operating, net }: { gross: number | null;
 
 /* ---------- metrics with context rails ---------- */
 /** The short names in Key numbers, in plain words, for anyone who doesn't read balance sheets for a living. */
-const TERMS: Record<string, string> = {
+export const TERMS: Record<string, string> = {
   "P/E": "Price to earnings: the share price divided by earnings per share over the last four reported quarters. A loss has no P/E.",
   "P/B": "Price to book: the share price divided by the company's net assets per share.",
   "Div yield": "The regular dividends with an ex-date in the last 12 months, as a share of the price. A special dividend is a one-off: it is left out and shown apart with its amount and date.",
@@ -168,7 +168,7 @@ const TERMS: Record<string, string> = {
 const LONG_NOTE = 60;
 
 /** A figure of a range in the measure's own unit, short: "12", "0.5", "25%" (no ".0"). */
-function rangeFig(v: number, unit: string | null | undefined): string {
+export function rangeFig(v: number, unit: string | null | undefined): string {
   const n = Math.abs(v) >= 10 ? Math.round(v).toString() : (Math.round(v * 10) / 10).toString();
   return `${n.replace("-", "−")}${unit === "%" || unit === "%±" ? "%" : ""}`;
 }

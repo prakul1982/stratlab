@@ -1,0 +1,7 @@
+/* what happened, a row of marks a kind, under the line it may have moved (EventLanes.tsx) */
+.viz-lanes { position: relative; min-width: 0; touch-action: pan-y; } .viz-lanes > svg { position: absolute; inset: 0; display: block; }
+.viz-lanes path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; } .viz-lanes line { stroke: var(--line); }
+.viz-lanes text { fill: var(--muted); font: 400 12.5px var(--sans); font-variant-numeric: tabular-nums; } .viz-lanes text.n { fill: var(--ink-2); } .viz-lanes tspan.s { fill: var(--muted); }
+.viz-lanes circle { stroke: var(--card); stroke-width: 1; } .viz-lanes circle[data-on] { stroke: var(--ink); stroke-width: 2; }
+.viz-lanes circle[data-tone="flat"] { fill: var(--muted); } .viz-lanes circle[data-tone="gold"] { fill: var(--q-weakening); } .viz-lanes circle[data-tone="down"] { fill: var(--down); } .viz-lanes circle[data-tone="up"] { fill: var(--up); }
+.viz-lanes .viz-tip { max-width: 290px; white-space: normal; } .viz-lanes .viz-tip[data-kept] { pointer-events: auto; }

@@ -185,7 +185,7 @@ test("a company page asks for its chart's candles beside its first call", async 
   let release!: () => void;
   const held = new Promise<void>((ok) => { release = ok; });
   await page.route(/\/research\/company\/IN\/TCS\?lean/, async (r) => { await held; await r.continue(); });
-  await page.goto("/research/IN/TCS");
+  await page.goto("/research/IN/TCS?part=chart");
   await expect.poll(() => asked.some((u) => u.startsWith("chart/IN/TCS?tf=1d&range=1y")), { timeout: 30_000 }).toBe(true);
   expect(asked.some((u) => u.startsWith("company/IN/TCS/more")), "the page's own answer is still held").toBe(false);
   release();
@@ -202,7 +202,7 @@ test("the analytics question waits until the page's calls are back", async ({ pa
   const held = new Promise<void>((ok) => { release = ok; });
   // the chart's candles slow (live: 9.5-11.3 s), past the shell's 6 s cap on waiting for the page's calls, after which the question came in
   await page.route(/\/research\/chart\/IN\/TCS\?tf=1d&range=1y$/, async (r) => { await held; await r.continue(); });
-  await page.goto("/research/IN/TCS");
+  await page.goto("/research/IN/TCS?part=chart");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(8500);
   await expect(page.getByTestId("consent")).toHaveCount(0);

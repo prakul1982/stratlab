@@ -57,8 +57,7 @@ test("the page is reachable: its route, the menu, the palette's \"Search filings
   assert.match(read("src/main.tsx"), /<Route path="\/research\/search" element={<DocSearchPage \/>} \/>/);
   assert.match(read("src/lib/nav.ts"), /page\("\/research\/search", "Search filings"[^\n]*flag: "doc_search" }/);
   assert.match(read("src/components/SearchPalette.tsx"), /Search filings for “/);
-  assert.match(read("src/pages/Research.tsx"), /actions={<DocSearchLink region="IN" symbol={c\.symbol} \/>}/);
-  assert.match(read("src/components/UsFilings.tsx"), /<DocSearchLink region="US" symbol={symbol} \/>/);
+  assert.match(read("src/components/company/CompanyFilings.tsx"), /<DocSearchLink region={region} symbol={c\.symbol} \/>/);      // (web246: one filings view for both markets)
   assert.match(read("src/lib/gates.ts"), /"\/research\/search": { feature: "doc_search", whole: false }/);
 });
 
