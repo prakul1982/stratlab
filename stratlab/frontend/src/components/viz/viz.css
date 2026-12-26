@@ -87,7 +87,7 @@
 .k-card.viz-hero { padding: 0; gap: 0; overflow: hidden; }
 .viz-hero-top { display: grid; grid-template-columns: 290px minmax(0, 1fr); }
 .viz-hero-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 24px 22px 18px; border-right: 1px solid var(--line); }
-.viz-hero-side .viz-returns { margin-top: auto; }
+.viz-hero-side .viz-returns { flex: 1 1 auto; }
 .viz-hero-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 26px 14px; }
 .viz-hero-main > .viz-year, .viz-hero-main > .viz-swarm { flex: 1 1 auto; min-height: 290px; }
 .viz-hero-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s4); }
