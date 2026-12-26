@@ -217,7 +217,7 @@ test("R4-021: a lending title does not repeat its field, the ETF placeholder fit
   await page.goto("/invest/etf-gaps");
   const etf = page.getByLabel("Find an ETF");
   await expect(etf).toBeVisible({ timeout: 30_000 });
-  await expect(etf).toHaveAttribute("placeholder", "e.g. NIFTYBEES");
+  await expect(etf).toHaveAttribute("placeholder", "Find an ETF");      // (changed on purpose, Release 241: the shared search box of every filter row says its own label)
   const fits = await etf.evaluate((el: HTMLInputElement) => { const s = document.createElement("span"); s.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`; s.textContent = el.placeholder; document.body.append(s); const w = s.offsetWidth; s.remove(); return w <= el.clientWidth - 28; });
   expect(fits, "the placeholder is cut").toBe(true);
   await page.goto("/money/calendar");

@@ -124,7 +124,8 @@ test("a rule under a box shows after interaction; titles don't repeat their fiel
   const lending = read("pages/StockLendingPage.tsx");
   assert.doesNotMatch(lending, /CardHead title="Look up a stock"/);
   assert.match(lending, /Field label="Look up a stock"/);
-  assert.match(read("pages/EtfGapsPage.tsx"), /placeholder="e\.g\. NIFTYBEES"/);
+  // (changed on purpose, Release 241: the search box is the shared one of every filter row, its words its own label)
+  assert.match(read("pages/EtfGapsPage.tsx"), /<FindBox label="Find an ETF"/);
   const css = read("styles.css");
   assert.match(css, /\.k-chipset \.k-chip\[aria-pressed="true"\]::before \{ content: "✓"/);
   // (changed on purpose, site87, owner: dashed chips "look like empty placeholders, not choices": an off chip is solid and quiet)

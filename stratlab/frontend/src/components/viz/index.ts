@@ -30,3 +30,4 @@ export { SideBars } from "./SideBars";
 export { BehindPart, HowMade } from "./BehindPart";
 export { BlockMap, type Block } from "./BlockMap";
 export { cutSpan, isSpan, SpanPick, spanName } from "./Span";
+export { Tiles, type Tile } from "./Tiles";

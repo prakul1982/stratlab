@@ -66,7 +66,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
               </g>
             );
           })}
-          {put.filter((p) => p.call).map((p) => { const half = p.call!.length * 3.7, x = Math.max(half, Math.min(w - half, p.x)); return <text key={`c-${p.id}`} className="viz-strong call" x={x} y={Math.max(11, p.y - p.r - 6)} textAnchor="middle">{p.call}</text>; })}
+          {put.filter((p) => p.call).map((p) => { const half = p.call!.length * 4.3, x = Math.max(half, Math.min(w - half, p.x)); return <text key={`c-${p.id}`} className="viz-strong call" x={x} y={Math.max(11, p.y - p.r - 6)} textAnchor="middle">{p.call}</text>; })}
           {fitTicks(ticks, X, cw).map((t) => <text key={t.text} x={left + t.x} y={deep + 19} textAnchor={t.anchor}>{t.text}</text>)}
         </svg>
       )}

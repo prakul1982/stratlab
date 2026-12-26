@@ -283,3 +283,27 @@ test("business groups: the filters, a company's name finding its group, and the 
   assert.deepEqual(left({ conf: "medium" }), ["Adani"]);
   assert.equal(g.mostOf(rows, (r) => r.change["1y"]).name, "Adani");
 });
+
+test("ETF prices: the gap drawn and filtered is the one chosen, the scale stretches near nothing, and the title counts what is drawn", async () => {
+  const E = await import("../src/lib/etfView.ts");
+  const row = (symbol, gap, days, more = {}) => ({ symbol, name: `${symbol} fund`, underlying: "Nifty 50", fund: "equity", price: 120, price_day: "2026-10-01", gap, days, ...more });
+  const rows = [row("AAA", 0.2, { avg: -2, low: -6, high: 1 }), row("BBB", 40, { avg: 30, low: 12, high: 44 }), row("CCC", -0.4, null, { fund: "gold", underlying: null, price: 60, price_day: "2026-09-30" }), row("DDD", null, null)];
+  assert.deepEqual(["last", "avg", "far"].map((by) => E.gapBy(rows[0], by)), [0.2, -2, -6]);
+  const keep = (f) => E.filterEtfs(rows, { ...E.ETF_VIEW, ...f }, "2026-10-01").map((r) => r.symbol).join(" ");
+  assert.equal(keep({}), "AAA BBB CCC DDD");
+  assert.equal(keep({ gap: "near" }), "AAA CCC");                       // one with no gap passes no gap filter
+  assert.equal(keep({ gap: "10" }), "BBB");
+  assert.equal(keep({ gap: "c:-3..-1", by: "avg" }), "AAA");            // a typed range, on the gap the page draws
+  assert.equal(keep({ gap: "below" }), "CCC");
+  assert.equal(keep({ trade: "old" }), "CCC");
+  assert.equal(keep({ px: "c:..100" }), "CCC");
+  assert.equal(keep({ q: "nifty 50" }), "AAA BBB DDD");                 // the index it follows is searched too
+  assert.deepEqual(["wide", "above", "below"].map((s) => E.orderEtfs(rows, "last", s).map((r) => r.symbol).join(" ")), ["BBB CCC AAA DDD", "BBB AAA CCC DDD", "CCC AAA BBB DDD"]);
+  assert.equal(E.daysOf("20"), 20); assert.equal(E.daysOf("c:43"), 43);
+  assert.deepEqual(E.gapEnds([-0.4, 0.2, 40]), { min: -1, max: 100 });
+  assert.deepEqual(E.gapEnds([]), { min: -1, max: 1 });
+  assert.ok(E.stretch(1) - E.stretch(0) > E.stretch(100) - E.stretch(99)); assert.equal(E.stretch(-1), -E.stretch(1));
+  assert.deepEqual(E.gapMarks({ min: -1, max: 100 }).map((t) => t.text), ["1% below", "Same", "1% above", "10% above", "100% above"]);
+  assert.equal(E.etfHeadline([0.1, 40]), "1 ETF costs far more than it holds");
+  assert.equal(E.etfHeadline([0.1, -0.9, 6]), "2 of 3 ETFs trade within 1% of their NAV");
+});

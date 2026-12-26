@@ -325,3 +325,19 @@ def test_alert_on_a_non_etf_saved_before_the_list_never_fires(w, monkeypatch):
     ist = timezone(timedelta(hours=5, minutes=30))
     chk.tick(datetime(2026, 10, 2, 11, 0, tzinfo=ist).astimezone(timezone.utc))
     assert sent == []
+
+
+def test_the_range_over_any_number_of_days_held(w):
+    """Release 241, "Custom…": the list's range over as many trading days as a person types, up to what is kept for every ETF."""
+    FE.seed_history(DAY, 34)
+    c, h = w["client"], headers("free-token")
+    d = c.get("/invest/etf-gaps", headers=h).json()
+    held, silver = d["days_held"], lambda b: next(r for r in b["rows"] if r["symbol"] == "SILVERBEES")["days"]
+    assert held == len(E._days()) >= 34 and d["span"] == 30
+    ten = c.get("/invest/etf-gaps?days=10", headers=h).json()
+    assert ten["span"] == 10 and silver(ten)["stored"] == 10 and silver(ten) == E.summary(E.history("SILVERBEES", keep=10))
+    assert silver(c.get(f"/invest/etf-gaps?days={held}", headers=h).json())["stored"] > silver(d)["stored"] == 30
+    assert silver(c.get("/invest/etf-gaps", headers=h).json()) == silver(d)          # the 30-day list is its own
+    r = c.get(f"/invest/etf-gaps?days={held + 1}", headers=h)
+    assert r.status_code == 400 and f"held for {held} trading days" in r.json()["detail"]["message"]
+    assert c.get("/invest/etf-gaps?days=0", headers=h).status_code == 400

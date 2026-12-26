@@ -515,3 +515,53 @@ test("10 Business groups: every group by what it is worth, more periods and type
   await expect(page.getByTestId("group-table").getByRole("table")).toContainText("This financial year");
   await sane(page, errors);
 });
+
+test("19 ETF prices: every ETF a dot a press opens, the gap and its days as typed, the list closed until asked for with its whole file", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", who = basic(phone);
+  const get = async (q = "") => (await request.get(`${API}/invest/etf-gaps${q}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const d = await get(), withGap = d.rows.filter((r: { gap: number | null }) => r.gap != null);
+  const errors = await open(page, "/invest/etf-gaps", who);
+  const pic = page.getByTestId("etf-picture"), dots = pic.locator(".viz-spread g[data-id]"), behind = page.getByTestId("behind");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/ETFs? (trade within 1%|costs? far more)/);
+  await expect(dots).toHaveCount(withGap.length);
+  await expect(page.locator("main table")).toHaveCount(0);
+  // the four furthest, by the order chosen
+  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("SILVERBEES");
+  await pick(page, "Order").selectOption("below");
+  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("GOLDBEES");
+  await pick(page, "Order").selectOption("wide");
+  // a typed gap filters the dots and the list alike
+  await pick(page, "Gap").selectOption("custom");
+  const gap = page.getByRole("form", { name: "Gap, custom" });
+  await gap.getByRole("textbox").first().fill("5");
+  await gap.getByRole("button", { name: "Apply" }).click();
+  await expect(dots).toHaveCount(withGap.filter((r: { gap: number }) => r.gap >= 5).length);
+  await expect(behind.getByRole("button", { name: /^The ETFs these filters leave/ })).toContainText(String(withGap.filter((r: { gap: number }) => r.gap >= 5).length));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // the ranges over a typed number of trading days; more than are held is answered in words
+  await pick(page, "Range over").selectOption("custom");
+  const days = page.getByRole("form", { name: "Range over, custom" });
+  await days.getByRole("textbox").fill(String(d.days_held + 5));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(days.getByRole("alert")).toBeVisible();
+  await days.getByRole("textbox").fill("7");
+  await days.getByRole("button", { name: "Apply" }).click();
+  await behind.getByRole("button", { name: /^Every ETF, by gap to its NAV/ }).click();
+  const table = page.getByRole("table", { name: "ETFs by gap to NAV" });
+  await expect(table.locator("tbody tr")).toHaveCount(d.rows.length);
+  await expect(table).toContainText("Up to 7 trading days");
+  await expect(table.locator('[data-etf="SILVERBEES"]')).toContainText("7 days");
+  expect((await get("?days=7")).rows.find((r: { symbol: string }) => r.symbol === "SILVERBEES").days.stored).toBe(7);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("behind-etfs").getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(d.rows.length);
+  for (const h of ["Kind", "Follows", "Average gap, up to 7 days (%)", "Lowest gap, up to 7 days (%)"]) expect(csv[0]).toContain(h);
+  await sane(page, errors);
+  // a dot opens that ETF's own view, and the chip's cross closes it
+  await page.getByTestId("etf-far").getByRole("button", { name: /^GOLDBEES/ }).click();
+  await expect(page).toHaveURL(/etf=GOLDBEES/);
+  await expect(page.locator("#etf-gap")).toBeVisible();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Its own view" }).click();
+  await expect(page.locator("#etf-gap")).toHaveCount(0);
+  await sane(page, errors);
+});
