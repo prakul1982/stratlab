@@ -66,6 +66,16 @@ def w(monkeypatch):
         I.forget()
 
 
+def own_words(body: dict) -> str:
+    """What the app says in its own words: the risks and sentences it quotes from the offer document, as printed, are the document's
+    ("our ability to sell our products"). Release 241 quotes every risk, not only the ones with a blank line under them."""
+    body = json.loads(json.dumps(body))
+    facts = body.get("facts") or {}
+    for r in [*(facts.get("risks") or []), *(facts.get("says") or [])]:
+        assert r.pop("text")
+    return json.dumps(body)
+
+
 def read_all(w, now=NOW, perf=True):
     job = I.Job(sleep=lambda s: None)
     job.read("IN", now, perf=perf)
@@ -481,7 +491,7 @@ def test_an_issue_page_shows_its_facts_to_everyone_and_the_summary_to_basic(docs
     c.post("/invest/ipos/in-bonfig/summary", headers=headers("pro-token"))
     assert len(docs["fetched"]) == n                                                           # written once for everyone: no second download or AI call
     text = json.dumps(r.json())
-    assert not ADVICE.search(text.replace("OUR PROMOTERS", "")) and not PROVIDERS.search(text)
+    assert not ADVICE.search(own_words(r.json()).replace("OUR PROMOTERS", "")) and not PROVIDERS.search(text)
 
 
 def test_a_us_issue_page_and_its_summary(docs, monkeypatch):
@@ -555,10 +565,11 @@ def test_nothing_shown_names_a_data_vendor_or_gives_advice(docs, monkeypatch):
     c = docs["client"]
     c.post("/invest/ipos/in-bonfig/summary", headers=headers("basic-token"))
     for url in ("/invest/ipos?market=IN", "/invest/ipos?market=US", "/invest/ipos/in-bonfig", "/invest/ipos/us-1273626-119431", "/invest/ipos/alerts"):
-        text = re.sub(r"https://[^\"\s]+", "", json.dumps(c.get(url, headers=headers("basic-token")).json()))
+        body = c.get(url, headers=headers("basic-token")).json()
+        text = re.sub(r"https://[^\"\s]+", "", json.dumps(body))
         assert not PROVIDERS.search(text), (url, PROVIDERS.search(text).group())
         assert not re.search(r"yahoo|finnhub|screener|kite|zerodha|nasdaq data|edgar", text, re.I), url
-        scrubbed = re.sub(r"OUR PROMOTERS[^\"]*|Facts, not advice\.", "", text)
+        scrubbed = re.sub(r"OUR PROMOTERS[^\"]*|Facts, not advice\.", "", re.sub(r"https://[^\"\s]+", "", own_words(body)))
         assert not ADVICE.search(scrubbed), (url, ADVICE.search(scrubbed).group())
 
 

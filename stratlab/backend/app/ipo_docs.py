@@ -31,8 +31,9 @@ HOSTS = (*nse_archive.HOSTS, "www.sebi.gov.in", "www.sec.gov")   # .in: the exch
 MAX_BYTES = 40 * 1024 * 1024          # a red herring prospectus with its annexures runs to 15 MB, a US prospectus to 60 MB of pictures
 HTML_HEAD = 3_600_000                 # the first part of a US prospectus holds everything read here (the summary, the risks, the proceeds)
 MAX_PAGES = 230                       # pages of an Indian offer document read (the summary tables, the objects and the business are in them)
-READER = 3                            # how the documents are read: raise it to read them again (2: the proceeds table, the first risk factors, the KPIs, the shareholding and the peer ratios, O7;
-                                      # 3: every holder-table layout and the promoter/public split, LO1-2)
+READER = 4                            # how the documents are read: raise it to read them again (2: the proceeds table, the first risk factors, the KPIs, the shareholding and the peer ratios, O7;
+                                      # 3: every holder-table layout and the promoter/public split, LO1-2;
+                                      # 4: every risk the document lists, and the facts of ipo_more.py, Release 241)
 READER_KEPT = 2                       # facts an older reader made still show until the document is read again (LO1-2: no IPO page goes blank meanwhile)
 SUMMARY_READER = 2                    # (2: the business and its segments only: the rest is read by rules into tables)
 
@@ -263,11 +264,16 @@ MONTH_END = re.compile(r"(January|February|March|April|May|June|July|August|Sept
 # "31 March 2026" / "30 June, 2026" (day first), which several documents write instead
 MONTH_END_DM = re.compile(r"(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December),?\s*(\d{4})")
 
+# "31.03.2026" / "31-03-2026"
+MONTH_END_DOTS = re.compile(r"(?<!\d)(\d{2})[./-](0[1-9]|1[0-2])[./-](20\d\d)(?!\d)")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
 
 def _year_ends(head: str) -> list[tuple[str, int, int]]:
     """The dates a table's header names, in the order it names them, as (month, day, year): "March 31, 2026" and "31 March 2026" both."""
     found = [(m.start(), m.group(1), int(m.group(2)), int(m.group(3))) for m in MONTH_END.finditer(head)]
     found += [(m.start(), m.group(2), int(m.group(1)), int(m.group(3))) for m in MONTH_END_DM.finditer(head)]
+    found += [(m.start(), MONTHS[int(m.group(2)) - 1], int(m.group(1)), int(m.group(3))) for m in MONTH_END_DOTS.finditer(head)]
     return [(mn, d, y) for _, mn, d, y in sorted(found)]
 TO_CRORE = {"million": 0.1, "mn": 0.1, "lakh": 0.01, "lakhs": 0.01, "crore": 1.0, "crores": 1.0}
 UNIT = re.compile(r"(?:₹|Rs\.?|INR)\s*(?:in\s*)?(million|mn|lakhs?|crores?)|\bin\s+(?:₹|Rs\.?\s*)?(million|mn|lakhs?|crores?)\b|\b(million|lakhs?|crores?)\b", re.I)
@@ -430,10 +436,12 @@ def _utilisation_at(body: str) -> dict | None:
     return {"unit": "₹ crore", "rows": rows[:12]} if len(rows) >= 2 else None
 
 
+# the heading's lines run to the first line that ends in a full stop; many documents leave no blank line before the risk's own text
+RISK_BLOCK = re.compile(r"(?m)^[ \t]*(\d{1,3})\.[ \t]+([A-Z₹“][^\n]*(?:\n(?![ \t]*\d{1,3}\.\s)[^\n]+){0,7}?\.)[^\S\n]*$")
 RISK_HEAD = re.compile(r"(?ms)^[ \t]*(\d{1,3})\.\s+([A-Z][^\n]*(?:\n(?![ \t]*\n)[^\n]+){0,6}?\.)[ \t]*\n[ \t]*\n")
 
 
-def risk_headings(pages: list[str], limit: int = 12) -> list[dict]:
+def risk_headings(pages: list[str], limit: int = 120) -> list[dict]:
     """The risk factors the document lists first, as it words them: [{"n", "page", "text"}]. The section's risks are numbered, each a
     heading sentence then its text, and a prospectus orders them from the most material down, so the first are the ones it
     puts first. Numbers that don't follow on (a numbered list inside a risk's text) are left out."""
@@ -441,18 +449,21 @@ def risk_headings(pages: list[str], limit: int = 12) -> list[dict]:
                   and not re.search(r"\.{4,}", pg[:400]) and not HEAD_SKIP.search(pg[:200])), None)
     if start is None:
         return []
-    out, want = [], 1
-    for i in range(start, min(len(pages), start + 70)):
-        for m in RISK_HEAD.finditer(pages[i]):
-            n = int(m.group(1))
-            text = _flat(m.group(2))
-            if n < want or n > want + 3 or not 30 <= len(text) <= 460:
-                continue
-            want = n + 1
-            out.append({"n": n, "page": i + 1, "text": text})
-            if len(out) >= limit:
-                return out
-    return out
+    end = next((j for j in range(start + 1, min(len(pages), start + 90)) if re.search(r"^\s*(?:SECTION I[IVX]*\s*[–:-]\s*(?:INTRODUCTION|GENERAL)?\s*$|THE (?:ISSUE|OFFER)\s*$)", pages[j][:400], re.M)), start + 70)
+    best: list[dict] = []
+    for pat, most in ((RISK_HEAD, 460), (RISK_BLOCK, 700)):
+        out, want = [], 1
+        for i in range(start, min(len(pages), end)):
+            for m in pat.finditer(pages[i]):
+                n = int(m.group(1))
+                text = _flat(m.group(2))
+                if n < want or n > want + 3 or not 30 <= len(text) <= most:
+                    continue
+                want = n + 1
+                out.append({"n": n, "page": i + 1, "text": text})
+        if len(out) > len(best):
+            best = out
+    return best[:limit]
 
 
 KPI_ROWS = (("revenue", re.compile(r"^Revenue from Operations", re.I), "crore"), ("ebitda", re.compile(r"^Operating EBITDA(?!\s*Margin)|^EBITDA(?!\s*Margin)", re.I), "crore"),
@@ -825,7 +836,9 @@ def us_facts(text: str) -> dict:
                   r"(?:[^.“\"]{0,40}symbol (?:“|\")?([A-Z][A-Z.]{0,5}))?", cover)
     out["listing"] = _flat(m.group(1)) if m else None
     out["symbol"] = m.group(2).rstrip(".") if m and m.group(2) else None
-    block = us_cut(text, r"Use of proceeds", 1300, 6000)
+    # the words under the heading, not the line of the contents that has the same name (a list of titles and page numbers)
+    block = next((b for m in re.finditer(r"(?im)^\s*Use of proceeds\s*$", text) if m.start() > 6000
+                  and re.search(r"\bproceeds\b", (b := _flat(text[m.end(): m.end() + 1300]))[:500]) and not re.match(r"\d", b)), "")
     if block:
         out["proceeds"] = re.split(r"\s+(?:Directed share program|Risk factors|Dividend policy|Lock-up|Conflicts of interest|Material U\.S\.)", block, maxsplit=1)[0][:900].rstrip(" ,;")
     return {k: v for k, v in out.items() if v not in (None, "")}

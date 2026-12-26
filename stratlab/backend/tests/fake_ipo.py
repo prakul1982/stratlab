@@ -147,7 +147,7 @@ def seed(today: date | None = None):
     offer documents (one Indian, one US). Dates follow `today`, so an issue is open whenever the tests run."""
     from datetime import datetime, timedelta, timezone
     from app import db, ipo
-    from app import ipo_docs as D
+    from app import ipo_docs as D, ipo_more
     today = today or date.today()
     fresh = datetime.now(timezone.utc).isoformat(timespec="seconds")       # (a stored price read is fresh for an hour: the page does not read prices again)
     d = lambda n: (today + timedelta(days=n)).isoformat()      # noqa: E731
@@ -215,6 +215,7 @@ def seed(today: date | None = None):
         facts = {"kind": "RHP", "url": doc["url"], "pages_read": len(doc_pages), "promoters": D.promoters(doc_pages), "selling": D.selling_holders(doc_pages), "objects": D.objects(doc_pages),
                  "financials": D.financials(doc_pages), "utilisation": D.utilisation(doc_pages), "risks": D.risk_headings(doc_pages), "kpis": D.kpis(doc_pages),
                  "holding": D.shareholding(doc_pages), "peers": D.peer_table(doc_pages), "eps": D.eps_rows(doc_pages)}
+        facts.update(ipo_more.read(doc_pages, facts["financials"], [*facts["promoters"], *(x["name"] for x in facts["selling"])]))
         db.set_setting(D.FACTS_KEY + ipo.doc_key(doc), json.dumps({**{k: v for k, v in facts.items() if v not in (None, [], {})}, "reader": D.READER, "read_at": f"{today}T05:00:00+00:00",
                                                                       "excerpt": D.india_excerpt(doc_pages)}, ensure_ascii=False))
         db.set_setting(D.SUM_KEY + ipo.doc_key(doc), json.dumps({"reader": D.SUMMARY_READER, "at": f"{today}T05:00:00+00:00", "doc": doc["url"], "problem": None, "items": items}, ensure_ascii=False))
@@ -229,6 +230,7 @@ def seed(today: date | None = None):
     iam = rows_us[1]
     doc = ipo.doc_to_read(iam)
     text = D.html_text(gzip.open(DIR / "iambic_424b4_head.htm.gz").read())
-    db.set_setting(D.FACTS_KEY + ipo.doc_key(doc), json.dumps({"kind": "424B4", "url": doc["url"], "us": D.us_facts(text), "reader": D.READER,
+    more = ipo_more.us_read(text)
+    db.set_setting(D.FACTS_KEY + ipo.doc_key(doc), json.dumps({"kind": "424B4", "url": doc["url"], **more, "us": {**D.us_facts(text), **more["us"]}, "reader": D.READER,
                                                               "read_at": f"{today}T05:00:00+00:00", "excerpt": D.us_excerpt(text)}, ensure_ascii=False))
     ipo.forget()

@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, job_status, leader, memguard, official_close
+from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, ipo_more, job_status, leader, memguard, official_close
 from . import ai_providers as AI
 from .ai_providers import AIError
 from .auth import current_profile
@@ -1461,6 +1461,8 @@ def _read_doc(row: dict, d: dict, url: str, sebi=None) -> dict:
     if row["market"] == "US":
         text = D.html_text(D.download(url, head=D.HTML_HEAD))
         facts = {"kind": d.get("form") or d.get("kind"), "url": url, "us": D.us_facts(text)}
+        more = ipo_more.us_read(text)
+        facts = {**facts, **more, "us": {**facts["us"], **more.get("us", {})}}
         excerpt = D.us_excerpt(text)
     else:
         pdf_url = url
@@ -1475,6 +1477,9 @@ def _read_doc(row: dict, d: dict, url: str, sebi=None) -> dict:
                  # listed peers', the holders before the offer, the peers' ratios and the earnings per share
                  "utilisation": D.utilisation(pages), "risks": D.risk_headings(pages), "kpis": D.kpis(pages), "holding": D.shareholding(pages),
                  "peers": D.peer_table(pages), "eps": D.eps_rows(pages)}
+        # Release 241: the split of the offer, what the promoters paid, the balance sheet and cash flows, the cases, the managers and
+        # the document's own sentences, from the same pages
+        facts.update(ipo_more.read(pages, facts["financials"], [*facts["promoters"], *(x["name"] for x in facts["selling"])]))
         excerpt = D.india_excerpt(pages)
     out = {**{k: v for k, v in facts.items() if v not in (None, [], {})}, "reader": D.READER, "read_at": _now().isoformat(timespec="seconds"), "excerpt": excerpt[:34000]}
     db.set_setting(D.FACTS_KEY + doc_key(d), json.dumps(out, separators=(",", ":"), ensure_ascii=False))
@@ -2183,7 +2188,8 @@ def facts_view(row: dict) -> dict:
         return {"state": "none"}
     if not f:
         return {"state": "pending", "kind": d.get("kind")}
-    out = {k: f[k] for k in ("promoters", "selling", "objects", "financials", "us", "pages_read", "utilisation", "risks", "kpis", "holding", "peers", "eps") if k in f}
+    out = {k: f[k] for k in ("promoters", "selling", "objects", "financials", "us", "pages_read", "utilisation", "risks", "kpis", "holding", "peers", "eps",
+                             "split", "cost", "statements", "contingent", "cases", "handlers", "says") if k in f}
     if out.get("objects"):
         out["objects"] = D.objects_view(out["objects"])
     if "us" not in f and not out.get("holding") and not facts_stale(f):
