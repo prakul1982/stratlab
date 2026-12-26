@@ -149,7 +149,7 @@ export function LibraryPage() {
             <Pick label="Trades made" value={view.made} fallback="" onChange={(v) => set({ made: v })} options={picks(LIB_MADE)} custom={{ kind: "range", unit: "trades", step: 1, ...holdsOf(all.map(madeTrades)) }} />
             <Pick label="Tested over" value={view.years} fallback="" onChange={(v) => set({ years: v })} options={picks(LIB_YEARS)} custom={{ kind: "range", unit: "years", ...holdsOf(all.map(yearsTested)) }} /></> },
         ]}>
-        <FindBox label="Search the library" value={q} onChange={setQ} placeholder="RSI, BANKNIFTY…" />
+        <FindBox label="Search the library" value={q} onChange={setQ} />
         {/* only the markets that have strategies, each with how many (MO-5b) */}
         <Pick label="Market" value={market} fallback="" onChange={(v) => set({ market: v })} options={choices} />
         <Pick label="Result" value={verdict} fallback="" onChange={(v) => set({ verdict: v })} options={picks(VERDICTS)} />
