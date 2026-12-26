@@ -18,7 +18,7 @@ The rules, in order (POST /ask-deck):
   left, or the AI says the lines can't answer it, the answer is that the deck does not hold it.
 
 Every question that reaches the AI counts (an answer or "the deck does not hold that"); a refusal, an error or a refused cap never does.
-Admin -> Decks and engines -> Ask this analysis (frontend AskDeckPanel) shows the switch, the caps and the day's use (questions by plan, what was left out, the AI's cost)."""
+Admin -> Decks and library -> Ask this analysis (frontend AskDeckPanel) shows the switch, the caps and the day's use (questions by plan, what was left out, the AI's cost)."""
 from __future__ import annotations
 
 import json

@@ -38,19 +38,19 @@ IST = timezone(timedelta(hours=5, minutes=30))
 # key: (label, what it feeds, whether only the owner can fix it, Admin page)
 KNOWN: dict[str, tuple[str, str, bool, str]] = {
     # the day's login itself is the Broker data light's (Services), with the owner's step when it is needed; this row is its reads
-    "broker": ("Zerodha (broker data)", "Indian prices, candles and the option chains", False, "/admin/data"),
+    "broker": ("Zerodha (broker data)", "Indian prices, candles and the option chains", False, "/admin/data/broker"),
     "nse-archive": ("Exchange file archive (NSE)", "the list of companies, official closes, F&O, ban, lot-size, participant and lending files",
-                    False, "/admin/data"),
-    "nse-feed": ("Exchange announcements (NSE)", "company filings, insider trades and deals", False, "/admin/data"),
-    "bse": ("BSE", "the filings of companies listed only on BSE", False, "/admin/data"),
-    "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data"),
-    "us-calendar": ("US market calendar", "US IPO dates, results days and dividends going ex", False, "/admin/data"),
-    "scans": ("Scanned PDF reader", "the text of filings that are pictures of pages", False, "/admin/data"),
-    "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system"),
-    "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money"),
+                    False, "/admin/data/sources"),
+    "nse-feed": ("Exchange announcements (NSE)", "company filings, insider trades and deals", False, "/admin/data/sources"),
+    "bse": ("BSE", "the filings of companies listed only on BSE", False, "/admin/data/sources"),
+    "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data/sources"),
+    "us-calendar": ("US market calendar", "US IPO dates, results days and dividends going ex", False, "/admin/data/sources"),
+    "scans": ("Scanned PDF reader", "the text of filings that are pictures of pages", False, "/admin/data/sources"),
+    "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system/services"),
+    "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money/payments"),
     # social103: the daily theme post; a post that fails its one retry is the owner's to look at (a sign-in turned down, a key)
-    "x": ("X (daily post)", "the daily theme post on X", True, "/admin/social"),
-    "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/social"),
+    "x": ("X (daily post)", "the daily theme post on X", True, "/admin/posts/linkedin"),
+    "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/posts/linkedin"),
 }
 # a research source's own name (intel.net.Source.name) -> its key here
 NAMES = {"The SEC": "sec", "The US market calendar": "us-calendar"}
@@ -193,24 +193,24 @@ def owner_action(k: str, error: str | None) -> str:
             return ("In Brevo, open your name (top right) → Security → Authorized IPs and turn IP blocking off, then press Send a test email "
                     "in Admin → System.")
         if re.search(r"\b(401|403)\b|unauthori|invalid|key", e):
-            return "The email service turned the server's key down: put a working key in Railway → Variables, then press Send a test email in Admin → System."
-        return "Press Send a test email in Admin → System: if it fails too, the error there says what to change in the email service."
+            return "The email service turned the server's key down: put a working key in Railway → Variables, then press Send a test email in Admin → System → Services."
+        return "Press Send a test email in Admin → System → Services: if it fails too, the error there says what to change in the email service."
     if k == "payments":
         if re.search(r"\b(401|403)\b|authentication|unauthori|invalid|key", e):
-            return "Razorpay turned the server's keys down: check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway, then press Check payments setup in Admin → Money."
-        return "Press Check payments setup in Admin → Money: it says what Razorpay answers."
+            return "Razorpay turned the server's keys down: check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway, then press Check the setup in Admin → Money → Payments."
+        return "Press Check the setup in Admin → Money → Payments: it says what Razorpay answers."
     if k in ("x", "linkedin"):
         name = "X" if k == "x" else "LinkedIn"
         if re.search(r"\b(401|403)\b|turned the stored sign-in down|run out|reconnect|connect", e):
-            return f"Open Admin → Social and press Connect {name} again, then Post now to check."
-        return f"Open Admin → Social: the last posts say what {name} answered; Post now tries again."
+            return f"Open Admin → Emails and posts → LinkedIn and press Connect {name} again, then Post now to check."
+        return f"Open Admin → Emails and posts → LinkedIn: the last posts say what {name} answered; Post now tries again."
     return "Open Admin to see what failed."
 
 
 def judge(k: str, row: dict, now: float | None = None) -> dict:
     """One source's row: its light (ok, warn, bad), a word, the line that says what is true, and whether the owner must act."""
     now = time.time() if now is None else now
-    label, what, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data"))
+    label, what, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data/sources"))
     ok_at, fail_at = row.get("ok_at"), row.get("fail_at")
     fails = int(row.get("fails") or 0)
     base = {"key": k, "label": label, "what": what, "to": to, "last_ok": _when(ok_at), "last_fail": _when(fail_at),
@@ -312,7 +312,7 @@ def mail_checks() -> list:
     problem = (None if r["state"] == "ok" else f"{_bare(row.get('error'))}" if r["state"] == "bad" else
                f"your emails are going by {row['via']}, because the first service doesn't take them: {_bare(row.get('refused'))}")
     return [autofix.Check(id="email-service", name="Email service", problem=problem, owner_only=True,
-                          to="/admin/system", action=r["action"] or "")]
+                          to="/admin/system/services", action=r["action"] or "")]
 
 
 PRICE_DOWN = 3 * 3600         # the prices' source failing for this long, with no good answer between: the owner is told once
@@ -333,7 +333,7 @@ def down_checks() -> list:
     out = []
     for k in [*PRICE_SOURCES, *sorted(set(st) - set(PRICE_SOURCES))]:
         row = st.get(k) or {}
-        label, feeds, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data"))
+        label, feeds, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data/sources"))
         if owner_fix or k in OWN_ALARM:
             continue
         price = PRICE_SOURCES.get(k)

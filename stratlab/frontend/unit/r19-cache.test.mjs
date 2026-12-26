@@ -50,11 +50,11 @@ test("R19: every stored shared read shows the one stamp and note, never its own 
   assert.doesNotMatch(stamp, /\.message/);                             // never a raw error
 });
 
-test("R19: Settings has 'Your usage' and Admin has a Library tab, both on the shared pieces", () => {
+test("R19: Settings has 'Your usage' and Admin has the library's pages, both on the shared pieces", () => {
   const settings = read("src/pages/SettingsPage.tsx");
   assert.match(settings, /value: "usage", label: "Your usage"/);
   assert.match(settings, /<UsageTable \/>/);
-  assert.match(read("src/pages/admin/AdminContext.tsx"), /path: "library", label: "Library"/);
+  for (const p of ["kept", "files", "strangers", "results"]) assert.match(read("src/pages/AdminPage.tsx"), new RegExp(`"decks/${p}": load\\(kept, `), p);
   const lib = read("src/pages/admin/LibrarySection.tsx");
   assert.match(lib, /\/admin\/stored/);
   assert.match(lib, /Refresh now/);

@@ -160,7 +160,7 @@ export function PaymentsPage() {
         <Pick label="Plan" value={view.plan} fallback="all" options={PLANS} onChange={(plan) => set({ plan })} />
         <Pick label="State" value={view.state} fallback="all" options={STATES} onChange={(state) => set({ state })} />
         <Pick label="Period" value={view.period} fallback="6m" options={PERIODS} custom={custom} onChange={(period) => set({ period })} />
-        <FindBox label="Find a person or payment" value={q} onChange={setQ} />
+        <FindBox label="Find a person" value={q} onChange={setQ} />
       </FilterBar>
       {check && (
         <Card label="Payments setup" testId="billing-check">

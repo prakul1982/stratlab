@@ -1,4 +1,4 @@
-/* feat207cal: the exit survey, one optional question, "What stopped you?" (backend/app/exit_survey.py keeps the answers; Admin → Feedback shows
+/* feat207cal: the exit survey, one optional question, "What stopped you?" (backend/app/exit_survey.py keeps the answers; Admin → People → Feedback shows
  * them). Asked:
  *  - after a paid plan is cancelled (Account, under Plan and usage): the cancel has already gone through;
  *  - after the account is deleted (the page that says so): with the one-hour ticket the delete hands back, as the account is gone;

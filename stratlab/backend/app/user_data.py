@@ -1,6 +1,6 @@
 """Erase one user's app data: the one place that knows every store a person's data lives in.
 
-Used by Admin -> Users, "Delete this user's data", by Account -> "Delete all my data" and, with close_account below, by
+Used by Admin -> People -> Users, "Delete this user's data", by Account -> "Delete all my data" and, with close_account below, by
 Account -> "Delete my account" (RC2B-031). It removes what the app keeps for the person (drawings, Connect
 records with their sealed tokens, inbox address and statement password, holdings, net worth, notebooks, alerts,
 preferences and the like). It does not delete the sign-in account or the billing record: those stay with the auth

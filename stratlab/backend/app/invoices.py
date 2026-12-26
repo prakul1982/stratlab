@@ -1,6 +1,6 @@
 """Tax invoices for subscription payments, under India's GST rules, one per payment.
 
-- The seller's details (legal name, address, state, GSTIN, LUT ARN) are set in Admin → Invoices.
+- The seller's details (legal name, address, state, GSTIN, LUT ARN) are set in Admin → Money → Invoices.
 - Rupee plan prices include GST, so the 18% is backed out of the amount paid (₹499 is ₹422.88 + ₹76.12 GST). In India
   it is split CGST 9% + SGST 9% when the buyer is in the seller's state (or hasn't given a state: the seller's location
   is then the place of supply), and IGST 18% otherwise.

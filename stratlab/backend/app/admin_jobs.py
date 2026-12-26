@@ -1,4 +1,4 @@
-"""Admin -> Data and jobs: one read of every background job (what it is, when it last ran, when it runs next, how the last
+"""Admin -> Data -> Jobs: one read of every background job (what it is, when it last ran, when it runs next, how the last
 run went) and the routes that run one now. GET /admin/jobs lists them; each row carries `run`, the admin routes that
 start it (empty for a job with no manual trigger). Facts only: the schedule text says when the job's own clock runs it."""
 from __future__ import annotations
@@ -706,7 +706,7 @@ def _job_action(row: dict) -> str:
     if err.startswith("Stuck"):
         return ("A run is stuck and the automatic re-runs couldn't take over. Restart the server in Railway (the service → Deployments → "
                 "the latest → Restart); the job runs again at its next turn.")
-    return (f"Open Admin → Data and jobs → {row['name']} and press Log: it says which source failed. When that source's own site is down "
+    return (f"Open Admin → Data → Jobs → {row['name']} and press Log: it says which source failed. When that source's own site is down "
             "there is nothing to do (it is read again at the next run); when the site works, the reader needs a developer's look.")
 
 
@@ -721,13 +721,13 @@ def job_checks() -> list[autofix.Check]:
         if r.get("loop"):              # the job itself stopped, whatever it does: its loop is started again, and the owner told when that fails
             up = job_watch.can_restart(r["loop"])
             out.append(autofix.Check(id=f"job:{r['id']}", name=r["name"], problem=r["error"], fix=(lambda s=r["loop"]: job_watch.restart(s)) if up else None,
-                                     fix_text="started the job again" if up else "waited for it to come round", to="/admin/data",
+                                     fix_text="started the job again" if up else "waited for it to come round", to=f"/admin/data/jobs?job={r['id']}",
                                      action="Restart the server in Railway (the service → Deployments → the latest → Restart): every job starts again with it."))
             continue
         failing = r["state"] == "bad" or (r["state"] == "warn" and bool(r.get("error")) and not r.get("running"))
         paths = [] if r["id"] in NO_AUTO else remedy_paths(r)
         out.append(autofix.Check(id=f"job:{r['id']}", name=r["name"], problem=r.get("error") if failing else None,
                                  fix=(lambda ps=tuple(paths): [autofix.call_route(x) for x in ps]) if paths else None,
-                                 fix_text="re-ran the job" if paths else "waited for its own next run", action=_job_action(r), to="/admin/data",
+                                 fix_text="re-ran the job" if paths else "waited for its own next run", action=_job_action(r), to=f"/admin/data/jobs?job={r['id']}",
                                  mail=r["id"] not in NO_AUTO))      # a job that mails users is listed for the owner, never mailed about
     return out

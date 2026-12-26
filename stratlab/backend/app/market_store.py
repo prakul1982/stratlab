@@ -158,7 +158,7 @@ class Store:
                                               (_like(prefix), list(patterns), limit), fetch=True)]
 
     def prefix_stats(self, prefix: str) -> dict:
-        """How many settings a prefix holds, their total size in bytes and the oldest and newest change (Admin → Library)."""
+        """How many settings a prefix holds, their total size in bytes and the oldest and newest change (Admin → Decks and library)."""
         rows = self._run("select count(*), coalesce(sum(octet_length(value)), 0), min(updated_at), max(updated_at) from app_settings "
                          "where key like %s escape '\\'", (_like(prefix),), fetch=True)
         n, size, lo, hi = rows[0] if rows else (0, 0, None, None)

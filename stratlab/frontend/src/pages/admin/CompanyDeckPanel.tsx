@@ -6,7 +6,7 @@ import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type
 import { CompanyFlagHolds } from "./CompanyFlagHolds";
 import { MODES, auditText, findingsText, gradeText, modeText, servedText, shownMode, type SwitchGrade } from "./engines";
 
-/* Admin → Decks and engines → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
+/* Admin → Decks and library → Company decks (company plan 6.1 and 6.4, app/company_engine/switch.py): how a company's download is served.
  * int198 (rm199 retired v1, the old deck, and shadow): the modes are "v2", said as Newest (the company engine's build, the default everywhere) and
  * "last_good" (the last passing build only: nothing is built or read). Each row shows the engine's grade, the clean streak and the
  * version served. Rollback serves a company, or every company, its last passing build only at once. Every change is the owner's and

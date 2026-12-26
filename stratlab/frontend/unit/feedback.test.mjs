@@ -63,10 +63,10 @@ test("Feedback in the account menu beside Help (owner, 5 Nov), Help, the public 
 });
 
 test("Admin has the Feedback inbox, and new reports are in Needs your attention", () => {
-  assert.match(read("src/pages/admin/AdminContext.tsx"), /\{ path: "feedback", label: "Feedback"/);
-  // (changed on purpose, admin209: the routes are made from SECTIONS, each section's page named in VIEWS)
-  assert.match(read("src/pages/AdminPage.tsx"), /feedback: load\(\(\) => import\("\.\/admin\/FeedbackSection"\), "FeedbackSection"\)/);
-  assert.match(read("src/pages/admin/attention.ts"), /if \(sv\.feedback_new\) out\.push\(\{ text: `\$\{plural\(sv\.feedback_new, "new feedback report"\)\} from users\.`, to: "\/admin\/feedback"/);
+  // (Release 245: the routes are made from places.ts, each page named in VIEWS)
+  assert.match(read("src/pages/admin/places.ts"), /P\("people", "feedback", "Feedback"/);
+  assert.match(read("src/pages/AdminPage.tsx"), /"people\/feedback": load\(\(\) => import\("\.\/admin\/FeedbackSection"\), "FeedbackSection"\)/);
+  assert.match(read("src/pages/admin/attention.ts"), /if \(sv\.feedback_new\) out\.push\(\{ text: `\$\{plural\(sv\.feedback_new, "new feedback report"\)\} from users\.`, \.\.\.on\("people\/feedback"\)/);
   const inbox = read("src/pages/admin/FeedbackSection.tsx");
   for (const h of ["When", "Type", "What they wrote", "Page", "Plan", "Reply wanted", "Status"]) assert.ok(inbox.includes(`header: "${h}"`), h);
 });

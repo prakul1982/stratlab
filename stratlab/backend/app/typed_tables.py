@@ -29,7 +29,7 @@ def sp500(today: date) -> tuple[str | None, str]:
     doc = universes.sp500_doc()
     age = (today - date.fromisoformat(doc["as_of"])).days
     return (f"the list is of {_d(doc['as_of'])}, {age} days old: the weekly read of it hasn't worked since." if age > SP500_OLD else None,
-            "Open Admin → Data and jobs → Daily read of rates and funds and press Run now; its lines say why the list wasn't taken. " + IN_CODE)
+            "Open Admin → Data → Jobs → Daily read of rates and funds and press Run now; its lines say why the list wasn't taken. " + IN_CODE)
 
 
 def small_savings(today: date) -> tuple[str | None, str]:
@@ -37,7 +37,7 @@ def small_savings(today: date) -> tuple[str | None, str]:
     end = date.fromisoformat(F.SMALL_SAVINGS["to"])
     late = (today - end).days
     return (f"the rates in use are for {F.SMALL_SAVINGS['quarter']}, which ended on {_d(end)}: the new quarter's couldn't be read." if late > RATES_LATE else None,
-            "Look for the quarter's rates in the finance ministry's notice, then open Admin → Quality → Rates and rules and press Read the sources now. " + IN_CODE)
+            "Look for the quarter's rates in the finance ministry's notice, then open Admin → Checks → Rates and rules and press Read the sources now. " + IN_CODE)
 
 
 def epf(today: date) -> tuple[str | None, str]:
@@ -47,7 +47,7 @@ def epf(today: date) -> tuple[str | None, str]:
     now = owner_rates.ITEMS["epf"]["now"]()
     due = today.year - 1 if today >= date(today.year, 6, 1) else today.year - 2
     return (f"the rate in use ({now['rate']:g}%) was declared for FY {owner_rates.fy_label(now['fy'])}; FY {owner_rates.fy_label(due)}'s should be out." if now["fy"] < due else None,
-            "Check the labour ministry's release for the year's EPF rate; if it changed, open Admin → Quality → Rates and rules. " + IN_CODE)
+            "Check the labour ministry's release for the year's EPF rate; if it changed, open Admin → Checks → Rates and rules. " + IN_CODE)
 
 
 def tax_rules(today: date) -> tuple[str | None, str]:
@@ -85,18 +85,18 @@ def rules_review(today: date) -> tuple[str | None, str]:
     from . import rules
     due = [r for r in rules.review_status(today) if r["due"]]
     return ("due for a check against their official sources: " + ", ".join(r["label"].lower() if r["label"] != "Income tax" else "income tax" for r in due) + "." if due else None,
-            "Admin → Quality → Rates and rules lists every rule with its source and the day it was last checked. " + IN_CODE)
+            "Admin → Checks → Rates and rules lists every rule with its source and the day it was last checked. " + IN_CODE)
 
 
 TABLES = {
-    "sp500": ("S&P 500 list", sp500, "/admin/data"),
-    "small-savings": ("Small savings rates", small_savings, "/admin/quality"),
-    "epf": ("EPF rate", epf, "/admin/quality"),
-    "tax-rules": ("Tax rules for the next year", tax_rules, "/admin/quality"),
-    "market-times": ("Market hours and contract rules", market_times, "/admin/quality"),
-    "holiday-package": ("Holidays of the other markets", holidays_package, "/admin/data"),
-    "groups": ("Ready-made groups", groups, "/admin/quality"),
-    "rules-review": ("Rates and rules", rules_review, "/admin/quality"),
+    "sp500": ("S&P 500 list", sp500, "/admin/data/jobs?job=daily-reads"),
+    "small-savings": ("Small savings rates", small_savings, "/admin/checks/rules"),
+    "epf": ("EPF rate", epf, "/admin/checks/rules"),
+    "tax-rules": ("Tax rules for the next year", tax_rules, "/admin/checks/rules"),
+    "market-times": ("Market hours and contract rules", market_times, "/admin/checks/rules"),
+    "holiday-package": ("Holidays of the other markets", holidays_package, "/admin/data/holidays"),
+    "groups": ("Ready-made groups", groups, "/admin/checks/rules"),
+    "rules-review": ("Rates and rules", rules_review, "/admin/checks/rules"),
 }
 
 

@@ -8,7 +8,7 @@ import { useAdmin } from "./AdminContext";
 import { DAY_SHORT, LIMIT, RESULT, STATUS, connectWord, isPage, netState, pageSteps, type SocialNet, type SocialPost, type SocialState } from "./socialState";
 export type { SocialNet, SocialPost, SocialState } from "./socialState";
 
-/* Admin → Social (social103, owner 28 Nov: "daily posting on X and LinkedIn fully automated; I have no time to post"): connect each account
+/* Admin → Emails and posts → LinkedIn (social103, owner 28 Nov: "daily posting on X and LinkedIn fully automated; I have no time to post"): connect each account
  * (the network's own sign-in, done by the server: no token ever reaches this page), switch its posts on, see the next post and the last
  * ones, and send one now to test.
  * social104 (owner 2 Dec: "its posting on my personal ac … dont post from my ac"): LinkedIn posts only as the StratLab Company Page. Until

@@ -25,7 +25,7 @@ export function MemoryPage() {
   const c = m.collections, caches = m.census?.caches ?? [];
   return (
     <>
-      <Card label="Memory now" className="pay-card">
+      <Card label="Memory now" className="adm-figs">
         <FigureStrip label="Memory now" figures={[
           { label: "Held by the server", value: mb(m.rss_mb), note: "restart it above 2 GB" },
           { label: "Kept to answer faster", value: mb(m.cache_mb), note: `of ${mb(m.cache_budget_mb)} allowed` },

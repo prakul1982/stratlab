@@ -86,8 +86,8 @@ test("R20-018: the after-tax rate says what it leaves out", () => {
   assert.match(r, /this rate is worked out from that report/);          // (changed on purpose, Release 225: the trade files count now, through the whole tax report)
 });
 
-test("R20-019: the launch offer's end in Admin Users is in IST like the rest of the site", async () => {
-  assert.match(read("src/pages/admin/UsersSection.tsx"), /<b>\{endsAt\(until\)\}<\/b>/);
+test("R20-019: the launch offer's end in Admin is in IST like the rest of the site", async () => {
+  assert.match(read("src/pages/admin/LaunchOfferPanel.tsx"), /<b>\{endsAt\(until\)\}<\/b>/);
   const { endsAt } = await import("../src/lib/offer.ts");
   assert.equal(endsAt("2026-10-22T11:50:59Z"), "Thu 22 Oct at 5:20 pm IST");
 });

@@ -228,7 +228,7 @@ export function UsersSection() {
   return (
     <>
       <Card label="Users">
-        <CardHead title="Users" info="Experiments and AI builds are for this month; Invited is everyone who signed up through the user's invite link, ever; Free months are the months of Basic they earned from invites. The newest 200 users are loaded; search by email to find others. The … button on a row changes the plan, deletes the user's data or deletes the user. Test accounts (the +sl- addresses made for reviewers) are left out of the list and of every count on Overview unless shown."
+        <CardHead title="Users" info="Experiments and AI builds are for this month; Invited is everyone who signed up through the user's invite link, ever; Free months are the months of Basic they earned from invites. The newest 200 users are loaded; search by email to find others. The … button on a row changes the plan, deletes the user's data or deletes the user. Test accounts (the +sl- addresses made for reviewers) are left out of the list and of every count on Home unless shown."
           actions={<>
             <CheckField label={`Show test accounts${ov?.stats.test_accounts ? ` (${ov.stats.test_accounts})` : ""}`} checked={showTest} onChange={setShowTest} />
             {more.toggle}

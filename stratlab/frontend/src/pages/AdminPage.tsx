@@ -82,9 +82,9 @@ function Frame() {
   if (to) return <Navigate to={to + hash} replace />;           // an address from before Release 245
   const here = placeAt(pathname), key = here && `${here.group}/${here.path}`;
   return (
-    <div className="adm">
+    <div className="adm">{/* each page is one job: its cards are not closed or moved */}
       <AdminMenu />
-      <div className="adm-main k-page" data-page={key ?? "home"}>
+      <div className="adm-main k-page" data-arrange="off" data-page={key ?? "home"}>
         {here && !OWN_HEAD.has(key!) && <CalmHead title={here.label} lede={here.lede}><RefreshButton /></CalmHead>}
         <Suspense fallback={<Card label="Loading"><Opening label={`Opening ${here?.label ?? "Admin"}`} /></Card>}>
           <Routes>

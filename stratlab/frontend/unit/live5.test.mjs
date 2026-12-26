@@ -121,7 +121,7 @@ test("LIVE5-008: rotation's gaps over the benchmark are points, and its chart an
   assert.match(scans, /<Delta value=\{r\.ret\[k\]!\}>\{ptsText\(r\.ret\[k\]!\)\}<\/Delta>/);
   assert.match(scans, /<Skeleton label="Comparing each one with the market" lines=\{4\} page \/>/);
   assert.match(scans, /asOfPending=\{!out && !failed\}/);
-  assert.match(readFileSync(new URL("../src/pages/admin/DataSection.tsx", import.meta.url), "utf8"), /<Skeleton label="Loading the jobs" page \/>/);
+  assert.match(readFileSync(new URL("../src/pages/admin/JobsPage.tsx", import.meta.url), "utf8"), /<Skeleton label="Loading the jobs" page \/>/);
   const ptsText = (v) => { const t = Math.abs(v).toFixed(2); return /[1-9]/.test(t) ? `${v > 0 ? "+" : "−"}${t}` : t; };
   assert.match(scans, /export const ptsText = \(v: number\): string => \{ const t = Math\.abs\(v\)\.toFixed\(2\); return \/\[1-9\]\/\.test\(t\) \? `\$\{v > 0 \? "\+" : "−"\}\$\{t\}` : t; \};/);
   assert.equal(ptsText(3.274), "+3.27");

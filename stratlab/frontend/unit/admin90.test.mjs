@@ -28,13 +28,13 @@ test("the research run's line names each post and result once, with how many", a
   assert.doesNotMatch(line, /theme unchanged, theme unchanged/);
 });
 
-test("every Users header sorts, by its value; Overview's counts say when they were read", async () => {
+test("every Users header sorts, by its value; Home's counts say when they were read", async () => {
   const { PLAN_RANK } = await import("../src/pages/admin/users.ts");
   assert.ok(PLAN_RANK.pro > PLAN_RANK.basic && PLAN_RANK.basic > PLAN_RANK.free);
   const users = read("src/pages/admin/UsersSection.tsx");
   assert.doesNotMatch(users, /<DataTable label="Users"[^\n]*sort=/);     // the table's own sort: every column with a header
   for (const key of ["email", "plan", "joined", "active"]) assert.match(users, new RegExp(`key: "${key}", header: "[^"]+",[^\\n]*sortValue:`));
-  const ov = read("src/pages/admin/OverviewSection.tsx");
-  assert.match(ov, /st\.counted_at \? `Counted \$\{fmtDateTime\(st\.counted_at/);
+  const ov = read("src/pages/admin/HomePage.tsx");
+  assert.match(ov, /st\.counted_at \? `counted \$\{fmtDateTime\(st\.counted_at/);
   assert.match(ov, /revenueText\(st\.revenue_30d\.by_currency, inr\)/);
 });

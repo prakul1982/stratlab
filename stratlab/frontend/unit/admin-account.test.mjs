@@ -76,7 +76,7 @@ test("alert email: one wording everywhere, naming the service in use or every wa
   assert.match(mail.fix, /RESEND_API_KEY/);
   assert.match(mail.fix, /BREVO_API_KEY/);
   assert.match(mail.fix, /SMTP_HOST, SMTP_USER and SMTP_PASSWORD/);
-  const todo = attention(off, null, []).find((t) => t.label === "System" && /email/i.test(t.text));
+  const todo = attention(off, null, []).find((t) => t.to === "/admin/system/services" && /email/i.test(t.text));
   assert.match(todo.text, /no email service \(Resend, Brevo or SMTP\)/);
   assert.doesNotMatch(todo.text, /SMTP\) settings are missing/);
   const on = service(ov({ admin_alerts: { email_ready: true, via: "Resend", to: ["owner@example.com"] } }), "mail");
@@ -147,11 +147,11 @@ test("Invite: plain words, and a paying user is never offered a month of Basic n
   assert.equal(Object.fromEntries(inviteRows({ ...v, free_basic_until: "2026-11-01T00:00:00Z" }, "free"))["Free Basic"], "Until 1 Nov 2026");
 });
 
-test("signing out clears the owner's \"View as\" and Overview says AI reads apart from builds", async () => {
+test("signing out clears the owner's \"View as\" and Home says AI reads apart from builds", async () => {
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../src/lib/app.tsx", import.meta.url), "utf8");
   assert.match(app, /"SIGNED_OUT"\) \{ writeViewAs\(null\)/);
-  assert.match(readFileSync(new URL("../src/pages/admin/OverviewSection.tsx", import.meta.url), "utf8"), /AI reads/);
+  assert.match(readFileSync(new URL("../src/pages/admin/HomePage.tsx", import.meta.url), "utf8"), /AI reads/);
 });
 
 test("a raw connection error reads as one plain line, the raw text kept for the tooltip (R18-010)", async () => {

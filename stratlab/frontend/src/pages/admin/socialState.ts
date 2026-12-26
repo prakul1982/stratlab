@@ -1,7 +1,7 @@
 import type { HealthState } from "../../components/kit";
 import { fmtDate, IST } from "../../lib/format";
 
-/* Admin → Social's words and states, apart from the page so the unit tests read them (social103; social104: the StratLab Company Page). */
+/* Admin → Emails and posts → LinkedIn's words and states, apart from the page so the unit tests read them (social103; social104: the StratLab Company Page). */
 
 export type SocialNet = {
   key: "x" | "linkedin"; name: string; configured: boolean; connected: boolean; enabled: boolean; expires_at: string | null; days_left: number | null;

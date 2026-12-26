@@ -5,7 +5,7 @@ import { reconnectAt } from "../../lib/dataBack";
 import type { AIRow, AutofixStatus, InvoiceSeller, JobRow, Overview, Reported, SocialRow, SourceRow } from "./AdminContext";
 import { moved, placeAt } from "./places";
 
-/* One reading of the server's status for all of Admin: Overview's lights and "Needs your attention", the rows on Data and
+/* One reading of the server's status for all of Admin: Home's lights and "Needs your attention", the rows on Data and
  * jobs and on System all come from services() below, so two pages can never tell the same fact two ways. */
 
 export type Attention = { text: string; to: string; label: string; bad: boolean; /** the whole text, when `text` was cut to one line */ full?: string };
@@ -38,7 +38,7 @@ export function shortLinks(text: string | null | undefined, max = 48): { text: s
   return cut === flat ? { text: flat } : { text: cut, full: flat };
 }
 export type Light = { key: string; label: string; state: HealthState; detail: string; to?: string };
-/** A service: its light, and `fix`, the longer words for the page where it's set up (System, Data and jobs). */
+/** A service: its light, and `fix`, the longer words for the page where it's set up (Services, Jobs). */
 export type Service = Light & { fix?: string };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -257,11 +257,19 @@ export const CLAUDE_NEAR = 0.9;
 /** One source's row from the server (admin100), by its key. */
 export const sourceRow = (sv: Overview["server"], key: string): SourceRow | undefined => (sv.sources ?? []).find((r) => r.key === key);
 
-/** A source with nothing wrong whose word isn't "OK" has not been asked since the server started. */
-export const answering = (r: SourceRow): boolean => r.state === "ok" && r.word !== "Retrying" && r.word !== "Fix";
+/** A source that has not been asked since the server started: neither answering nor failing. */
+export const unasked = (r: SourceRow): boolean => r.word === "Not asked yet";
+export const answering = (r: SourceRow): boolean => r.state === "ok" && r.word !== "Retrying" && r.word !== "Fix" && !unasked(r);
+/** A source's dot. */
+export const sourceDot = (r: SourceRow): "ok" | "warn" | "bad" | "idle" => (answering(r) ? "ok" : unasked(r) ? "idle" : r.state === "bad" ? "bad" : "warn");
+/** "13 of 13 answering", and how many nobody has asked since the server started. */
+export function sourcesLine(all: SourceRow[]): string {
+  const idle = all.filter(unasked).length, asked = all.length - idle;
+  return `${all.filter(answering).length} of ${asked} answering${idle ? `, ${idle} not asked yet` : ""}`;
+}
 
 
-/** Overview's two lists (owner, 26 Nov, Release 93: "in overview … just put things there which I need to fix manually"):
+/** Home's two lists (owner, 26 Nov, Release 93: "in overview … just put things there which I need to fix manually"):
  * `owner`, what only the owner can do (log the broker in, a key, a setting, a payment detail, a report to read, what the self-healing
  * gave up on), worst first; `auto`, what StratLab is handling or a developer looks at (a feed being retried, a source not answering,
  * server errors, the audit's mismatches), listed apart under "nothing for you to do". Each item says where it is, in the same words as
@@ -331,11 +339,11 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   // feeds on "Check": being retried, never run, or only partly read (R5O-016). Each read again by itself: listed apart (admin100). A job
   // switched off on purpose isn't listed.
   const waiting = (jobs ?? []).filter((j) => j.state === "warn" && j.schedule !== "Off" && !holidaysDown(j));
-  // each feed's words as Data and jobs writes them, not lowercased (DJ-007: "not read: index provider:")
+  // each feed's words as Jobs writes them, not lowercased (DJ-007: "not read: index provider:")
   if (waiting.length) auto.push({ text: `${plural(waiting.length, "data feed")} on Check: ${waiting.map((j) => `${j.name} (${jobDetail(j)})`).join("; ")}.`,
     to: `${jobsAt}?state=look`, label: "Jobs", bad: false });
   // said once: when the holidays job's line above already speaks for them, not again here (R45A-017). Pasting the exchange's list is
-  // the owner's (Data and jobs → Exchange holidays)
+  // the owner's (Data → Holidays)
   const holidaysSaid = [...out, ...auto].some((o) => o.text.startsWith("Exchange holidays"));
   if (!holidaysSaid && s.cal && s.cal.state !== "ok" && (sv.calendar?.days_left ?? 0) < 60) out.push({ text: `Exchange holidays are only known for ${sv.calendar!.days_left} more days.`, ...on("data/holidays"), bad: false });
   // official rate and rule sources: one unread for days is the reader's (a developer's), a change waiting for a look the owner's review
@@ -410,7 +418,7 @@ export function paidUsers(st: Overview["stats"]): { label: string; value: number
     note: [paying ? `${st.paying.basic} Basic · ${st.paying.pro} Pro` : "", given ? `${given} on a plan you gave, not paying` : ""].filter(Boolean).join(" · ") || "No paid plans" };
 }
 
-/** A job's line on Overview: its problem, or when it last ran; "Running" first while it runs, as Data and jobs says it
+/** A job's line on Home: its problem, or when it last ran; "Running" first while it runs, as Jobs says it
  * (R7O-006: "Running" on one page and "OK" on the other for the same breadth run). */
 const jobDetail = (j: JobRow): string => {
   const base = j.error ? plainDates(plainError(j.error).text) : j.last_run ? `Last finished run ${ago(j.last_run)}` : j.schedule === "Off" ? "Off" : "Not run yet";

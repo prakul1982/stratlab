@@ -7,7 +7,7 @@ import { deckStaleText, keptSpan } from "./library";
 import { bytesText, hoursText } from "../../lib/usageText";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, Field, Select, Skeleton, Working, type Column, ScrollList } from "../../components/kit";
 
-/* Admin → Library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data"): everything kept once for every user.
+/* Admin → Decks and library (R19, owner 7 Nov: "make a tab in admin too where i can see all the data"): everything kept once for every user.
  * The shared store's kinds with their counts, sizes, hits, refreshes and the work the hits saved; the theme library row by row with
  * Refresh now and Remove; the other shared data the app keeps (company pages, analyses, results ...); people's saved searches as counts. */
 
@@ -217,7 +217,7 @@ function Library({ part }: { part: Part }) {
             : <DataTable label="Themes in the library" rows={view.themes} rowKey={(t) => t.id} columns={themeCols} stack />}
       </Card>
       )}
-      {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) moved to Decks and engines */}
+      {/* admin209: how each theme and company is served (the engines' switches, grades and roll-up) are pages of their own */}
       {part === "themes" && !!view?.flagged?.length && (
         <Card label="Flagged placements">
           <CardHead title={`Flagged placements (${view.flagged.length})`} info="Companies the AI map placed in a layer whose name the company's own business words don't match (a navigation-device maker as a space launch company). Each is kept out of its layer's figures until the theme is re-mapped. Re-map writes the theme's map again, the same as Refresh now on its row above. Nothing has to be done here: the figures already leave them out." />

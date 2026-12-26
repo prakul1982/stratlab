@@ -243,7 +243,7 @@ LOOPS: tuple[Loop, ...] = (
          schedule="Every hour from 8 AM to 9 PM IST", status=_st("lifecycle_job"), again=_tick("lifecycle_job"), say=_count("Emails sent in the last hour's run", "sent")),
     Loop("weekly-summary", ("weekly-summary",), "weekly-summary", marks=(Mark("week", "weekly-summary-week"),), name="Your weekly summary",
          schedule="Monday 9:00 AM IST", status=lambda m: {}, again=lambda m: m.send_weekly_summary(datetime.now(IST))),
-    Loop("social.job", ("social",), "social-posts", name="Daily social post", schedule="Once a day at the time set in Admin, Social, when a network is on",
+    Loop("social.job", ("social",), "social-posts", name="Daily social post", schedule="Once a day at the time set in Admin → Emails and posts → LinkedIn, when a network is on",
          status=_social, on=_social_on),
 
     # ---------- data ----------

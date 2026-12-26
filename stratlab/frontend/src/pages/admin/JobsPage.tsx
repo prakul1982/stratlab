@@ -191,7 +191,7 @@ export function JobsPage() {
           <div className="jobs-scroll" role="group" aria-label="Each job's day" tabIndex={0}>
             <div className="jobs-axis" aria-hidden="true"><span /><div ref={box}>{w > 0 && (
               <svg width={w} height={20}>{weeks ? [...days].reverse().map((d, i) => (w > 480 || i % 3 === 1) && <text key={d} x={(i + .5) * (w / days.length)} y="14" textAnchor="middle">{Number(d.slice(8))}{(i === 0 || d.endsWith("-01")) && w > 480 ? ` ${fmtDate(d).split(" ")[1]}` : ""}</text>)
-                : (w > 520 ? [0, 180, 360, 540, 720, 900, 1080, 1260, 1440] : [0, 360, 720, 1080]).map((m) => <text key={m} x={(m / 1440) * w} y="14" textAnchor={!m ? "start" : m === 1440 ? "end" : "middle"}>{m % 1440 === 0 ? (w > 520 ? "midnight" : "12 am") : m === 720 ? "noon" : `${(m / 60) % 12} ${m < 720 ? "am" : "pm"}`}</text>)}</svg>)}</div></div>
+                : (w > 440 ? [0, 180, 360, 540, 720, 900, 1080, 1260, 1440] : [0, 360, 720, 1080]).map((m) => <text key={m} x={(m / 1440) * w} y="14" textAnchor={!m ? "start" : m === 1440 ? "end" : "middle"}>{m % 1440 === 0 ? (w > 440 ? "midnight" : "12 am") : m === 720 ? "noon" : `${(m / 60) % 12} ${m < 720 ? "am" : "pm"}`}</text>)}</svg>)}</div></div>
             <ul>{lines.map(({ j, head, marks, cells }) => (
               <li key={j.id}>
                 {head && <h3>{head}</h3>}
@@ -207,7 +207,7 @@ export function JobsPage() {
       {trouble.length > 0 && (
         <Card label="Jobs in trouble" className="adm-need-card" testId="jobs-trouble">
           <ul className="adm-need-list">{trouble.map((j, i) => (
-            <li key={j.id}><i className={`jobs-dot ${j.state}`} aria-hidden="true" /><div><b>{j.name}</b><p title={j.error ? plainError(j.error).full : undefined}>{j.error ? plainDates(plainError(j.error).text) : "It needs a look: open its log."}</p></div>
+            <li key={j.id}><i className={`jobs-dot ${j.state}`} aria-hidden="true" /><div><b>{j.name}</b><p title={j.error ? plainError(j.error).full : undefined}>{j.error ? plainDates(plainError(j.error).text) : j.last_run ? "It needs a look: open its log." : "It hasn't run yet since it was set up."}</p></div>
               <span className="k-row">{logButton(j)}{j.run[0] && <button type="button" className={`btn sm${i ? " outline" : ""}`} disabled={j.running || busy === `${j.id}:${j.run[0].path}`} onClick={() => runJob(j, j.run[0].label, j.run[0].path)} aria-label={`${j.run[0].label}: ${j.name}`}>{busy === `${j.id}:${j.run[0].path}` ? "Running…" : j.run[0].label}</button>}</span></li>))}</ul>
         </Card>)}
       <Behind page="admin-jobs" title="The lists behind it" rows={[

@@ -2465,7 +2465,7 @@ def dive_of(r: str, theme: str, m: dict, refresh: bool = False, by: str | None =
                                                "dups": dups, **({"pub": pub} if pub else {}),
                                                **({"flagged": [{k: x.get(k) for k in ("symbol", "name", "layer", "why")} for x in (hit.get("off_layer") or [])[:20]]}
                                                   if hit.get("off_layer") else {}),
-                                               # deck119 (LIVE20A-011): the must-consider companies the map lacks, for Admin → Library
+                                               # deck119 (LIVE20A-011): the must-consider companies the map lacks, for Admin → Decks and library
                                                **({"missing": [{k: x.get(k) for k in ("symbol", "name", "source", "why")} for x in (hit.get("must_missing") or [])[:20]]}
                                                   if hit.get("must_missing") else {})}) is None:
             keep_unkept(key, value)          # e80: not kept (the store refused it): served from here, never the older dive, until it is
@@ -2812,7 +2812,7 @@ def engine_drawn(r: str, theme: str, m: dict, dive: dict) -> tuple:
 
 
 def engine_gate(dive: dict) -> dict:
-    """polish171: the gate kept with an engine-drawn deck (the shape v1's publication gate keeps, read by Admin -> Library and the sample
+    """polish171: the gate kept with an engine-drawn deck (the shape v1's publication gate keeps, read by Admin -> Decks and library and the sample
     deck's choice): the engine's grade of the version served, and whether it has known issues."""
     ki = dive.get("known_issues") or {}
     items = [{"id": "engine", "label": f"Drawn by the theme engine from the version graded {dive.get('engine_grade') or '-'}", "ok": True},
@@ -3143,7 +3143,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
         key = key + ("made-with",)
     body = DECK_CACHE.get(key)
     if body is None:
-        # R20: kept in the shared store too (a restart or a deploy doesn't redraw it), with its gate for Admin -> Library and the sample
+        # R20: kept in the shared store too (a restart or a deploy doesn't redraw it), with its gate for Admin -> Decks and library and the sample
         # deck; R29: not while it still waits for filed figures; price102: a Free plan's marked file in memory only
         return _file_behind(key, lambda: drawn_file("analysis", key, f"{theme} ({format.upper()}, {today.isoformat()})", r, theme, m, dive, profile,
                                                     format, marked, keep=not marked and not waiting), wait, theme)

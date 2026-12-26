@@ -50,7 +50,7 @@ EMAILS = {
     "receipt": ("Payment receipt", True),
     "plan_ended": ("Plan changed to Free", True),
     "invite_reward": ("Invite reward: free Basic time", True),
-    # auto105: built, and sent only once the owner turns on Admin → Users → Growth loops → "New lifecycle emails" (growth flag
+    # auto105: built, and sent only once the owner turns on Admin → Emails and posts → Growth and sign-up emails → "New lifecycle emails" (growth flag
     # "emails") after approving the words ("no mail without my OK"); until then the welcome and day-2 emails above go as before
     "growth_welcome": ("Welcome, new wording (off until you approve it)", False),
     "growth_day2": ("Day 2: your first test, new wording (off until you approve it)", False),
@@ -553,7 +553,7 @@ def sample(kind: str, now: datetime | None = None) -> dict:
 
 def sample_invoice(now: datetime) -> dict:
     """A made-up invoice shaped as invoices.make stores one, with its GST worked out by the invoices' own rules: the
-    seller set in Admin → Invoices and a buyer in the same state. While that has no GSTIN the sample is the plain invoice a
+    seller set in Admin → Money → Invoices and a buyer in the same state. While that has no GSTIN the sample is the plain invoice a
     real payment gets today (no GST lines, "not registered under GST"), never one with made-up GST details (R9P-003)."""
     from . import invoices
     s = invoices.seller()
@@ -688,7 +688,7 @@ def seen(profile: dict, now: datetime | None = None) -> bool:
 
 
 def growth_on() -> bool:
-    """auto105: the owner turned on the new emails (Admin → Users → Growth loops) after approving their words."""
+    """auto105: the owner turned on the new emails (Admin → Emails and posts → Growth and sign-up emails) after approving their words."""
     try:
         from . import growth
         return growth.on("emails")

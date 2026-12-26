@@ -10,7 +10,7 @@ import { Behind, CalmHead } from "../../components/viz";
 import { useAdmin } from "./AdminContext";
 import { RefreshButton, useNeeds } from "./AdminMenu";
 import { FixesTable, FIX_COLUMNS } from "./Fixes";
-import { answering, errorCounts, fixRows, lights, paidUsers, quotaLine, revenueText, triage, withUsd, type Attention } from "./attention";
+import { answering, errorCounts, sourceDot, sourcesLine, fixRows, lights, paidUsers, quotaLine, revenueText, triage, withUsd, type Attention } from "./attention";
 import { KINDS, kindOf } from "./jobsView";
 import { aiSpendLine, failingLine, freshLine, usersNote, weeksLine } from "./keyNumbers";
 import { weeksOf } from "./money";
@@ -19,6 +19,7 @@ import "./jobs.css";
 import "./home.css";
 
 type InvoiceRow = { date: string; total: number; currency: string };
+const ORDER = { bad: 0, warn: 1, ok: 2, idle: 3 };
 const COUNT = ["Nothing needs", "One thing needs", "Two things need", "Three things need", "Four things need", "Five things need", "Six things need", "Seven things need", "Eight things need", "Nine things need"];
 /** "Two things need you", for Home's title. */
 export const needsTitle = (n: number): string => `${COUNT[n] ?? `${n} things need`} you`;
@@ -70,7 +71,7 @@ export function HomePage() {
   const weeks = weeksLine(st.signups_weeks), spend = aiSpendLine(st.ai_spend), fresh = freshLine(sv.sources, jobs), failing = failingLine(jobs);
   const days = invoices?.map((i) => ({ ...i, date: i.date.slice(0, 10) })) ?? [];
   const left = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate() - Number(today.slice(8));
-  const fine = jobs?.filter((j) => j.state === "ok").length ?? 0, up = sources.filter(answering).length;
+  const fine = jobs?.filter((j) => j.state === "ok").length ?? 0;
   const tested = st.test_accounts ? (showTest ? `${st.test_accounts} test accounts counted` : `${st.test_accounts} test accounts left out`) : "";
   const four: { key: string; to: string; label: string; value: ReactNode; note: ReactNode; pic: ReactNode }[] = [
     { key: "users", to: "people/users", label: "People", value: st.users.toLocaleString("en-IN"), note: weeks ? `${weeks.value} joined this week` : usersNote(st), pic: weeks && <WeekBars counts={weeks.counts} tone="blue" what="Sign-ups" /> },
@@ -102,9 +103,9 @@ export function HomePage() {
             <li key={k.id}><Link to={`/admin/data/jobs?kind=${k.id}`}>{k.label}</Link><span>{own.map((j) => <Link key={j.id} className={j.running ? "running" : j.state} to={`/admin/data/jobs?job=${j.id}`} title={`${j.name}: ${j.state === "ok" ? "fine" : "needs a look"}`} aria-label={`${j.name}: ${j.state === "ok" ? "fine" : "needs a look"}`} />)}</span></li>); })}</ul>
         </section>
         <section aria-label="Where the data comes from">
-          <div className="viz-headline"><h2><Link to="/admin/data/sources">Where the data comes from</Link></h2><span className="k-note" data-testid="sources-summary">{up} of {sources.length} answering</span></div>
-          <ul className="home-sources">{[...sources].sort((a, b) => Number(answering(a)) - Number(answering(b))).slice(0, 10).map((r) => (
-            <li key={r.key}><i className={`jobs-dot ${answering(r) ? "ok" : r.state === "ok" ? "warn" : r.state}`} aria-hidden="true" /><span title={r.detail}><b>{r.label}</b> {r.what}</span><small>{answering(r) ? (r.last_ok ? ago(r.last_ok) : r.word) : r.word}</small></li>))}</ul>
+          <div className="viz-headline"><h2><Link to="/admin/data/sources">Where the data comes from</Link></h2><span className="k-note" data-testid="sources-summary">{sourcesLine(sources)}</span></div>
+          <ul className="home-sources">{[...sources].sort((a, b) => ORDER[sourceDot(a)] - ORDER[sourceDot(b)]).slice(0, 10).map((r) => (
+            <li key={r.key}><i className={`jobs-dot ${sourceDot(r)}`} aria-hidden="true" /><span title={r.detail}><b>{r.label}</b> {r.what}</span><small>{answering(r) ? (r.last_ok ? ago(r.last_ok) : r.word) : r.word}</small></li>))}</ul>
           {sources.length > 10 && <Link className="link" to="/admin/data/sources">All {sources.length} sources</Link>}
         </section>
       </Card>

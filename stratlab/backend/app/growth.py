@@ -10,7 +10,7 @@ or an existing daily job: nothing here starts a thread or a loop of its own (Rai
    month (plans._limit adds them). Once per invited account, from the referral record referrals.record keeps (a new account, not the
    inviter's own mailbox, counted once); the inviter's bonuses capped at MONTH_CAP a month; an invite the admin must review (more than 5
    sign-ups through one link in a day, invite_rewards) or turned down gives none. The free months of invite_rewards.py are unchanged.
-4. Flags the owner turns on in Admin → Users → Growth loops (FLAGS): the lifecycle emails' new wording and their two new emails
+4. Flags the owner turns on in Admin → Emails and posts → Growth and sign-up emails (FLAGS): the lifecycle emails' new wording and their two new emails
    (lifecycle.py, off until he approves the words: "no mail without my OK"), and the weekly theme articles in search (weekly_article.py,
    noindex until he approves the format).
 
@@ -241,7 +241,7 @@ def release_guest_save(uid: str) -> None:
 
 # ---------- Admin ----------
 def admin_view(now: datetime | None = None) -> dict:
-    """Admin → Users → Growth loops: the switches, invites, the invite bonus, guest tests saved and visits from shared links."""
+    """Admin → Emails and posts → Growth and sign-up emails: the switches, invites, the invite bonus, guest tests saved and visits from shared links."""
     from . import referrals
     now = now or datetime.now(timezone.utc)
     m = month(now)

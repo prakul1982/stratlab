@@ -22,16 +22,16 @@ test("LIVE1C-003: Needs your attention holds what must be done; what resets by i
   assert.match(services(ov).find((s) => s.key === "ai").detail, /2 failing|1 out of credit/);          // the rest is said on the light
 });
 
-test("LIVE1C-004, LIVE1C-024: the link sits under the sentence, never in a column of its own", () => {
-  assert.match(read("src/pages/admin/OverviewSection.tsx"), /<span className="adm-todo-body"><span title=\{x\.full\}>\{x\.text\}<\/span><Link className="link" to=\{x\.to\}>Open \{x\.label\} →<\/Link><\/span>/);
+test("LIVE1C-004, LIVE1C-024: what needs the owner breaks inside its row, its button beside it and under it on a phone", () => {
+  assert.match(read("src/pages/admin/HomePage.tsx"), /<ul className="adm-need-list">/);
   const css = read("src/pages/admin/admin.css");
-  assert.match(css, /\.adm-todo-body \{ display: flex; flex-direction: column; align-items: flex-start/);
-  assert.match(css, /\.adm-todo-body > \.link \{ white-space: nowrap; \}/);
+  assert.match(css, /\.adm-need-list b \{[^}]*overflow-wrap: anywhere; \} \.adm-need-list p \{[^}]*overflow-wrap: anywhere/);
+  assert.match(css, /@media \(max-width: 640px\) \{[^@]*\.adm-need-list > li \{ grid-template-columns: auto minmax\(0, 1fr\)/);
 });
 
-test("LIVE1C-005: this month's counts sit in Money, use and limits; a row of feed tiles fills its width", () => {
-  const src = read("src/pages/admin/OverviewSection.tsx");
-  assert.doesNotMatch(src, /<Card label="This month">/);
+test("LIVE1C-005: this month's counts sit in one table on Home; a row of feed tiles fills its width", () => {
+  const src = read("src/pages/admin/HomePage.tsx");
+  assert.match(src, /<FigureTable label="Today and this month"/);
   assert.match(src, /label: "Experiments this month"/);
   assert.match(src, /label: "AI builds this month"/);
   assert.match(src, /data-testid="posthog-dashboard"/);
@@ -43,10 +43,10 @@ test("LIVE1C-007: subscriptions say how many started, were paid and failed; unpa
   const open = Array.from({ length: 25 }, () => ({ status: "created", paid_count: 0 }));
   assert.equal(subsSummary({ subscriptions: open, failed: [{}] }), "25 started, 0 paid, 1 failed payment; 25 checkouts were opened and never paid.");
   assert.equal(subsSummary({ subscriptions: [{ status: "active", paid_count: 2 }], failed: [] }), "1 started, 1 paid, 0 failed payments.");
-  const src = read("src/pages/admin/MoneySection.tsx");
+  const src = read("src/pages/admin/PaymentsPage.tsx");
   assert.match(src, /header: "User", rowHeader: true/);
   assert.match(src, /header: "Amount"/);
-  assert.match(src, /testId="subs-unpaid"/);
+  assert.match(src, /testId: "subs-unpaid"/);
 });
 
 test("LIVE1C-008: live keys that never got a payment event are a Check on Services and in the list", async () => {
@@ -69,16 +69,16 @@ test("LIVE1C-009: the prices table marks only what differs, and one picker opens
 
 test("LIVE1C-011, LIVE1C-012: the sessions follow the test switch; empty invite tables are one line", () => {
   const src = read("src/pages/admin/UsersSection.tsx");
-  assert.match(src, /\/admin\/sessions\$\{showTest \? "\?test=1" : ""\}/);
+  assert.match(read("src/pages/admin/LivePanel.tsx"), /\/admin\/sessions\$\{showTest \? "\?test=1" : ""\}/);
   assert.match(src, /data-testid="rewards-none"/);
-  assert.match(src, /className="btn outline sm">Start now<\/button>/);          // the launch offer is not the loudest button
+  assert.match(read("src/pages/admin/LaunchOfferPanel.tsx"), /className="btn outline sm">Start now<\/button>/);          // the launch offer is not the loudest button
 });
 
 test("LIVE1C-014, LIVE1C-015: a job's next run is a time with the schedule behind an (i); a card has no stray label", () => {
-  const src = read("src/pages/admin/DataSection.tsx");
+  const src = read("src/pages/admin/JobsPage.tsx");
   assert.match(src, /Next run: \{j\.next\}/);
   assert.match(src, /<Info label=\{`Schedule of \$\{j\.name\}`\}>\{j\.schedule\}<\/Info>/);
-  assert.match(src, /columns=\{cols\} stack \/>/);       // (changed on purpose, site87: no phone paging; every job, the table a block sized to the screen)
+  assert.match(src, /<DataTable label="Background jobs"[^\n]*columns=\{cols\} stack/);       // (changed on purpose, site87: no phone paging; every job, the table a block sized to the screen)
   assert.match(read("src/styles.css"), /td\.k-act\[data-label\]::before \{ display: none; \}/);
 });
 
@@ -118,9 +118,11 @@ test("LIVE1C-022, LIVE1C-024: a server error is two lines with its program text 
   assert.doesNotMatch(read("src/pages/admin/attention.ts"), /\(\$\{quota\.text\}\)/);          // no brackets inside brackets
 });
 
-test("LIVE1C-023: on a phone the long section names lose their tail visually and keep it for screen readers", () => {
-  assert.match(read("src/pages/AdminPage.tsx"), /<span className="adm-tail">/);
-  assert.match(read("src/pages/admin/admin.css"), /\.adm-tail \{ position: absolute; width: 1px/);
+test("LIVE1C-023: on a phone no group's name is cut: the groups wrap, and a group's pages are one box", () => {
+  const css = read("src/pages/admin/admin.css");
+  assert.match(css, /\.adm-groups \{ flex-flow: row wrap/);
+  assert.match(css, /\.adm-phone-pages \{ display: block; \}/);
+  assert.match(read("src/pages/admin/AdminMenu.tsx"), /className="adm-phone-pages"/);
 });
 
 test("LIVE1C-038, LIVE1C-039: the email list says what StratLab does not send; the sample mark sits above the email", () => {

@@ -71,7 +71,7 @@ export function ServicesPage() {
   }, []);
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } catch (e) { fail(e); } finally { setBusy(null); } };
   const sv = ov?.server;
-  const co = service(ov, "co"), mail = service(ov, "mail");     // the same lights and words as Overview's
+  const co = service(ov, "co"), mail = service(ov, "mail");     // the same lights and words as Home's
   const testEmail = () => run("mail", async () => {
     const r = await api<{ sent_to: string }>("/admin/alerts/test", { method: "POST" });
     // said on the card too, not only in a toast that can go before it's read (R52-005)
@@ -123,7 +123,7 @@ export function ServicesPage() {
               word={filing ? undefined : auto ? (auto.check.state === "pass" ? "Pass" : auto.check.state === "warn" ? "Check" : "Fail") : "Not checked"} label={`Exchange filings${filing ? ` (${filing.symbol})` : ""}`}
               detail={!filing ? (auto ? `In the check ${ago(auto.at)}: ${auto.check.detail} Press the button to ask again now.` : "Press the button to ask the exchange for a company's filings.") : filing.ok
                 ? `${filing.count} filings in the last year. Latest: ${(filing.latest ?? []).map((l) => `${l.at.slice(0, 10)} ${l.label}`).join("; ") || "none"}`
-                : `${filing.error} The exchange sometimes turns cloud servers away for a while: that is its side, StratLab asks again by itself, and Overview → Data sources says since when. Nothing to do.`}
+                : `${filing.error} The exchange sometimes turns cloud servers away for a while: that is its side, StratLab asks again by itself, and Admin → Data → Sources says since when. Nothing to do.`}
               actions={<button type="button" className="btn quiet sm" disabled={busy === "filings"} onClick={checkFilings}>{busy === "filings" ? "Asking the exchange…" : "Check filings feed"}</button>} />
             {filing?.ok && <StatusRow state={filing.document?.ok ? "ok" : "warn"} label="Company documents (full analysis)"
               detail={!filing.document ? `No presentation or call transcript among ${filing.symbol}'s filings to try.`

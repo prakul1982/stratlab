@@ -9,7 +9,7 @@ import { useAdmin } from "./AdminContext";
 const TYPE_NAME = Object.fromEntries(ADMIN_TYPES) as Record<string, string>;
 const STATUS: [FeedbackRow["status"], string][] = [["new", "New"], ["seen", "Seen"], ["fixed", "Fixed"]];
 
-/** Admin → Feedback: every Help & feedback report, newest first, filtered by type and status, each one's status set here
+/** Admin → People → Feedback: every Help & feedback report, newest first, filtered by type and status, each one's status set here
  * (owner, 4 Nov). The reply address shows only where the person asked for a reply. */
 export function FeedbackSection() {
   const { fail } = useApp();

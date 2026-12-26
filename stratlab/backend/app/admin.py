@@ -222,7 +222,7 @@ def stray_rows() -> list[dict]:
 
 
 def remove_stray_profiles() -> int:
-    """Delete the stray profile rows (Admin → Users and growth, owner-pressed, at most 1000 a press). Nothing else is touched: a stray
+    """Delete the stray profile rows (Admin → People → Users and growth, owner-pressed, at most 1000 a press). Nothing else is touched: a stray
     row has no sign-in account, plan or data of its own."""
     ids = [r["id"] for r in stray_rows()]
     for i in range(0, len(ids), 100):

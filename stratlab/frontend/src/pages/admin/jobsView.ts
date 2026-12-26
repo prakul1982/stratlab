@@ -91,9 +91,11 @@ export function nextToday(job: JobRow, now: number): number {
   return Math.min(...times, ...spans, 1e6);
 }
 
-/** "63 jobs run by themselves. Two are having trouble and are trying again." */
+const COUNT = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+/** "63 jobs run by themselves. Two are having trouble and are trying again." A job that has not run since it was set up is counted apart. */
 export function jobsLine(jobs: JobRow[]): string {
-  const n = jobs.length, look = jobs.filter((j) => j.state !== "ok").length;
-  const count = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][look] ?? String(look);
-  return `${n} job${n === 1 ? " runs" : "s run"} by themselves. ${!look ? "Every one of them is fine." : `${count} ${look === 1 ? "is having trouble and is trying" : "are having trouble and are trying"} again.`}`.replace("1 job runs by themselves", "1 job runs by itself");
+  const look = jobs.filter((j) => j.state !== "ok"), wait = look.filter((j) => !j.last_run && !j.error).length, bad = look.length - wait, n = (v: number) => COUNT[v] ?? String(v);
+  return [jobs.length === 1 ? "1 job runs by itself." : `${jobs.length} jobs run by themselves.`,
+    bad ? `${n(bad)} ${bad === 1 ? "is having trouble and is trying" : "are having trouble and are trying"} again.` : "", wait ? `${n(wait)} ${wait === 1 ? "hasn't" : "haven't"} run yet.` : "",
+    look.length ? "" : "Every one of them is fine."].filter(Boolean).join(" ");
 }

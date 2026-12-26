@@ -297,7 +297,7 @@ def _kite_cancelled(msg: str) -> None:
 
 
 kite.on_invalid = _kite_cancelled
-newsletter_job = news.Job("newsletters")      # its status is kept for Admin → Data and jobs
+newsletter_job = news.Job("newsletters")      # its status is kept for Admin → Data → Jobs
 # the results calendar reads the feeds at call time, so the tests' fakes (and sec_feed, made further down) are used
 deals_job = deals.Job(lambda: filings_feed, lambda rows, now: stock_alerts.fire_events(rows, now, _alert_limit))
 results_job = results_calendar.Job(lambda: {"in": filings_feed, "us": research_hub.finnhub, "cal": us_market_calendar, "sec": sec_feed})
@@ -627,7 +627,7 @@ app.include_router(market_events_routes.router)  # /trade/events
 from . import email_previews as _email_previews  # noqa: E402
 app.include_router(_email_previews.router)       # /admin/email-previews
 from . import admin_jobs as _admin_jobs  # noqa: E402
-app.include_router(_admin_jobs.router)           # /admin/jobs: every background job, for Admin -> Data and jobs
+app.include_router(_admin_jobs.router)           # /admin/jobs: every background job, for Admin -> Data -> Jobs
 app.include_router(job_watch.router)             # /admin/jobs/run: one more pass of a job, or its loop started again
 autofix.attach(app)                              # the self-healing sweep re-runs a failed job through its own Run now route
 app.include_router(chart_routes.router)       # /chart: candles and drawings for the price chart
@@ -1276,7 +1276,7 @@ def admin_offer_plans(req: OfferPlansReq, who=Depends(admin.admin_profile)):
 @app.post("/admin/offers/razorpay-plans")
 def admin_make_offer_plans(who=Depends(admin.admin_profile)):
     """price102: make the three offer plans at Razorpay with the app's own key, in rupees, every year (as "Make the currency plans" does),
-    and store their IDs. A plan already set is kept. Pressed by the owner in Admin → Prices; nothing calls it by itself."""
+    and store their IDs. A plan already set is kept. Pressed by the owner in Admin → Money → Prices outside India; nothing calls it by itself."""
     made, error, have = {}, None, offers.plan_ids()
     for field in offers.FIELDS:
         if have[field]:
@@ -1878,7 +1878,7 @@ WHERE_EMAILS = "in Settings → Notifications"       # where a reader changes th
 @app.get("/unsubscribe", response_class=HTMLResponse)
 def unsubscribe_page(t: str = ""):
     """Asks before unsubscribing: mail scanners open every link in an email, and shouldn't unsubscribe anyone."""
-    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Emails: what it does for a reader, nothing changed
+    if t == email_kit.PREVIEW_TOKEN:          # the link in Admin → Emails and posts: what it does for a reader, nothing changed
         return mail_page("Unsubscribe (preview)", "In a real email this link opens a page with one Unsubscribe button: no "
                          "sign-in, and that one email type is turned off. This is a preview, so nothing was changed.")
     name = _unsubscribe(t, act=False)
@@ -6591,7 +6591,7 @@ def admin_save_maker(req: MakerReq, who=Depends(admin.admin_profile)):
 
 @app.get("/admin/growth")
 def admin_growth(_=Depends(admin.admin_profile)):
-    """auto105: Admin → Users → Growth loops: the switches, invites and the invite bonus, guest tests saved, visits from shared links,
+    """auto105: Admin → Emails and posts → Growth and sign-up emails: the switches, invites and the invite bonus, guest tests saved, visits from shared links,
     and the weekly theme articles."""
     from . import weekly_article
     return {**growth.admin_view(), "articles": weekly_article.admin_rows()}
@@ -6815,7 +6815,7 @@ def public_company(region: str, symbol: str):
 @app.get("/public/business")
 def public_business():
     """Who runs the site, for the Contact, Terms and Refund pages: the seller's legal name, address and email as set in
-    Admin → Invoices (they already print on every invoice). Blank fields stay blank; the pages fall back to config.js."""
+    Admin → Money → Invoices (they already print on every invoice). Blank fields stay blank; the pages fall back to config.js."""
     s = invoices.seller()
     return {k: (s.get(k) or "").strip() for k in ("legal_name", "address", "email")}
 
@@ -8348,7 +8348,7 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
 
 @app.get("/admin/decks")
 def admin_decks(_=Depends(admin.admin_profile)):
-    """admin209: Admin -> Decks and engines -> Decks this month: how many theme decks, company decks and comparisons people opened or
+    """admin209: Admin -> Decks and library -> Decks this month: how many theme decks, company decks and comparisons people opened or
     downloaded since the month began (India time). A person's deck counts once a month, whatever its format (check_deep's marks), so this is
     decks, not downloads. Counts only: nobody's list."""
     since = month_start_iso()
@@ -8687,8 +8687,8 @@ def holiday_checks() -> list:
     short = [r for r in trading_calendar.all_coverage(datetime.now(IST).date()) if r["market"] in trading_calendar.LISTED and r["state"] == "warn"]
     problem = ("holidays known only until " + ", ".join(f"{r['known_until'] or 'none'} for {r['name']}" for r in short)) if short else None
     return [autofix.Check(id="holidays", name="Exchange holidays", problem=problem, fix=lambda: admin_holidays_refresh(None),
-                          fix_text="read the exchange's holiday list again", to="/admin/data", backoff=(6 * 3600, 12 * 3600, 24 * 3600),
-                          action="If the exchange has published next year's holidays (NSE's circular), paste them in Admin → Data and jobs → "
+                          fix_text="read the exchange's holiday list again", to="/admin/data/holidays", backoff=(6 * 3600, 12 * 3600, 24 * 3600),
+                          action="If the exchange has published next year's holidays (NSE's circular), paste them in Admin → Data → Jobs → "
                                  "Exchange holidays; if it hasn't yet, nothing to do: the daily read adds them when it does.")]
 
 
@@ -9647,8 +9647,8 @@ def platform_issue(out: dict | None, before: list[str] | None = None) -> "autofi
     bad = [r for r in failing if r["name"] in keep and not source_fault(r.get("detail")) and not before_login(out, r.get("detail"))]
     problem = (f"{len(bad)} check{'s' if len(bad) > 1 else ''} failing after a retry: "
                + "; ".join(f"{r['name']} ({str(r.get('detail') or '')[:140]})" for r in bad[:6])) if bad else None
-    return autofix.Check(id="platform", name="Feature check", problem=problem, owner_only=True, to="/admin/system",
-                         action="Open Admin → System → Check every feature: each failing line says what is wrong. A source's own fault "
+    return autofix.Check(id="platform", name="Feature check", problem=problem, owner_only=True, to="/admin/checks/features",
+                         action="Open Admin → Checks → Every feature: each failing line says what is wrong. A source's own fault "
                                 "clears by itself at the next daily check; anything else needs a developer's look.")
 
 

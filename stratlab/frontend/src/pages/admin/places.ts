@@ -27,7 +27,7 @@ export const PLACES: Place[] = [
   P("money", "prices", "Prices outside India", "What each plan costs in every other currency.", "currency dollar euro plans"),
   P("money", "invoices", "Invoices", "Every invoice, and the seller's details printed on them.", "gst seller pan address tax"),
 
-  P("posts", "emails", "Every email", "Every email StratLab sends, as a reader gets it.", "preview newsletter brief template", ":kind"),
+  P("posts", "emails", "Every email", "Every email StratLab sends, as a reader gets it. The market briefs are the newest real issues; the rest use made-up details.", "preview newsletter brief template", ":kind"),
   P("posts", "follows", "Follow emails", "Emails about the companies and themes people follow: the switch and the daily limit.", "follow cap"),
   P("posts", "signup", "Growth and sign-up emails", "The emails after sign-up, the weekly index article, shared pages and guest saves.", "welcome loops weekly index share"),
   P("posts", "linkedin", "LinkedIn", "The daily theme post on the StratLab page: connect it, switch it on, see the next one and the last ones.", "social post x twitter"),

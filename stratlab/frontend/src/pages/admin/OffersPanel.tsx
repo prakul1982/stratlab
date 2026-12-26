@@ -84,7 +84,7 @@ export function OffersPanel() {
   );
 }
 
-/** Admin → Users: student requests for Basic at the student price. Approve at the price (their Basic yearly checkout is at it), give Basic for
+/** Admin → People → Users: student requests for Basic at the student price. Approve at the price (their Basic yearly checkout is at it), give Basic for
  * a year by hand, or turn it down. */
 export function StudentRequests() {
   const { fail, notify } = useApp();
@@ -118,7 +118,7 @@ export function StudentRequests() {
       : r.mode === "grant" ? "Basic given for a year" : `Approved at ${rupee(price)}` },
     { key: "do", header: <span className="sr-only">Decide</span>, action: true, cell: (r) => r.status !== "pending" ? null : (
       <span className="k-row">
-        <button type="button" className="btn quiet sm" disabled={busy === r.uid || !priced} title={priced ? undefined : "Set the student plan in Admin → Money first"} onClick={() => decide(r, "price")}>Approve at {rupee(price)}</button>
+        <button type="button" className="btn quiet sm" disabled={busy === r.uid || !priced} title={priced ? undefined : "Set the student plan in the founding price box above first"} onClick={() => decide(r, "price")}>Approve at {rupee(price)}</button>
         <button type="button" className="btn quiet sm" disabled={busy === r.uid} onClick={() => decide(r, "grant")}>Give Basic for a year</button>
         <button type="button" className="btn quiet sm danger" disabled={busy === r.uid} onClick={() => decide(r, "reject")}>Turn down</button>
       </span>) },
@@ -129,7 +129,7 @@ export function StudentRequests() {
         actions={<span className="k-small k-muted">{pending.length} waiting</span>} />
       {!rows.length ? <p className="k-small k-muted" data-testid="students-none">No student requests yet.</p>
         : <DataTable label="Student requests" rows={rows.slice(0, 100)} rowKey={(r) => r.uid} columns={cols} />}
-      {!priced && <p className="k-note k-muted">The student plan isn't set yet (Admin → Money), so approving at the price is off; giving Basic for a year by hand works.</p>}
+      {!priced && <p className="k-note k-muted">The student plan isn't set yet (in the founding price box above), so approving at the price is off; giving Basic for a year by hand works.</p>}
     </Card>
   );
 }
