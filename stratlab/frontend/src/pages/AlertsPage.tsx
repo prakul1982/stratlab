@@ -4,7 +4,7 @@ import { useApp } from "../lib/app";
 import { ago, fmtDate, pct, price } from "../lib/format";
 import { CHANNEL_NAME, CONDITIONS, alertsApi, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
 import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestLine, daysText, filterAlerts, goText, isNear, lineOf, most, nextAlertSort, sortAlerts,
-  type AlertLine, type AlertQuote, type Levels } from "../lib/alertPage";
+  type AlertLine } from "../lib/alertPage";
 import { AlertForm } from "../components/AlertForm";
 import { AlertPicture } from "../components/AlertPicture";
 import { Bell, Pencil, Trash } from "../components/Icons";
@@ -13,10 +13,8 @@ import { Earlier, LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
 import { Badge, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
 import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
 import { limitLine, planIdOf } from "../lib/lockText";
-import { quotesInBatches } from "../lib/investUi";
-import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
+import { useAlertReads } from "../lib/alertReads";
 import { planOf } from "../lib/plans";
-import { researchApi, type Region } from "../lib/research";
 import { ruleLine } from "../lib/ruleAlert";
 import { changeDay } from "../lib/freeChange";
 import { useViewState } from "../lib/viewState";
@@ -38,26 +36,11 @@ export function AlertsPage() {
   const [editing, setEditing] = useState<StockAlert | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [asking, setAsking] = useState<AnyAlert | null>(null);       // the alert waiting for "Delete alert"
-  const [levels, setLevels] = useState<Levels | "failed" | null>(null);
-  const [quotes, setQuotes] = useState<Record<string, AlertQuote | null> | null>(null);
 
   const load = useCallback(() => { setError(null); return alertsApi.list().then((p) => { setPage(p); }).catch((e) => setError((e as Error).message)); }, []);
   useEffect(() => { load(); }, [load]);
 
-  // what each level is worked out from: the prices now, and the stored closes and ranges. An alert added or removed keeps what is there while the rest is read
-  const watched = useMemo(() => [...new Set((page?.active ?? []).map((a) => `${a.region}:${a.symbol}`))].sort().join(","), [page]);
-  const readQuotes = useCallback((live: () => boolean) => Promise.all((["IN", "US"] as Region[]).map((r) => {
-    const syms = watched.split(",").filter((x) => x.startsWith(`${r}:`)).map((x) => x.slice(3));
-    return syms.length ? quotesInBatches((s) => researchApi.quotes(r, s), syms, (soFar) => setQuotes((now) => ({ ...now, ...Object.fromEntries(Object.entries(soFar).flatMap(([s, q]) => (q?.price == null && now?.[`${r}:${s}`] ? [] : [[`${r}:${s}`, q]]))) })), live) : null;
-  })), [watched]);
-  useEffect(() => {
-    if (!watched) return;
-    let live = true;
-    void readQuotes(() => live);
-    alertsApi.levels().then((x) => { if (live) setLevels(x); }).catch(() => { if (live) setLevels("failed"); });
-    return () => { live = false; };
-  }, [watched, readQuotes]);
-  useLiveRefresh(!!quotes && Object.values(quotes).some((q) => liveQuote(q?.at)), () => { void readQuotes(() => true); });
+  const { levels, quotes, wait } = useAlertReads(page?.active);
 
   const remove = async (a: AnyAlert) => {
     setAsking(null);
@@ -72,7 +55,7 @@ export function AlertsPage() {
   // the one lock wording (DP2-022, DP1-018): the plan and its count, what the next plan gives; the note adds the price
   const plan = planIdOf(me?.plan);
   const limit = page ? limitLine(plan, "stock_alerts", `Your ${me?.plan_info.name ?? "plan"} plan has ${page.limit} alert${page.limit === 1 ? "" : "s"} on at a time. Delete one to add another`, "alerts") : null;
-  const today = dayIn(new Date().toISOString(), LOCAL_TZ), known = levels && levels !== "failed" ? levels : null, wait = !!watched && (levels === null || !quotes || watched.split(",").some((k) => !(k in quotes)));
+  const today = dayIn(new Date().toISOString(), LOCAL_TZ), known = levels && levels !== "failed" ? levels : null;
   // closest first can't be told before the prices: the rows wait for them (three seconds at the most) rather than change places under the pointer
   const [late, setLate] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLate(true), 3000); return () => clearTimeout(t); }, []);

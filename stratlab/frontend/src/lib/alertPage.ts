@@ -141,3 +141,6 @@ export function closestLine(rows: AlertLine[]): string {
   const r = sortAlerts(rows.filter((x) => x.go != null && !x.past), "near")[0];
   return r ? `${r.a.symbol} is closest: ${Math.abs(r.go!).toFixed(1)}% to go.` : "";
 }
+
+/** What a level is, in the fewest words ("200-day", "4% down"). */
+export const whatShort = (what: string | null): string => (what ? what.replace(" average", "").replace(" on the day", "") : "");

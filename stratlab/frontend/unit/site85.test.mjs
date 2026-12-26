@@ -112,7 +112,7 @@ test("LIVE21B-003: /mine lists the watchlist in its own order, and Coming up has
   assert.doesNotMatch(mine, /Math\.abs\(b\.q\.change_pct \?\? 0\) - Math\.abs\(a\.q\.change_pct \?\? 0\)/);
   // (replaced on purpose, site86: the cards are the same height and the longer list scrolls; no row count is shared between them)
   assert.doesNotMatch(mine, /comingShown|setWatchRows/);
-  assert.match(mine, /coming: <ComingCard rows=\{coming\} retry=\{comingAgain\} \/>, watch: <WatchCard \/>,/);
+  assert.match(mine, /coming: <ComingCard rows=\{coming\} retry=\{comingAgain\} \/>, watch: <WatchCard later=\{later\} \/>,/);
 });
 
 test("owner, 20 Nov: the phone's billing choice reads \"Yearly\", the saving on each yearly card", () => {

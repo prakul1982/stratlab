@@ -1,0 +1,30 @@
+/* My space (MineHome.tsx, Release 246): one board, its cards parted by a line. Each card's place and width are styles.css's .mine-slot */
+.mine .mine-grid { gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: clip; }
+.mine .mine-slot { box-shadow: 1px 0 0 0 var(--line), 0 1px 0 0 var(--line); }
+.mine .mine-slot > .k-card { border: 0; border-radius: 0; box-shadow: none; background: none; }
+.mine-first { min-height: 640px; }
+.mine .k-card-title { font-family: var(--sans); font-size: 16px; letter-spacing: 0; }
+.mine .mine-slot .k-card-head { min-height: 34px; align-items: center; } .mine .mine-slot .k-card-head > .k-card-actions { height: auto; }
+.mine-chart { height: 180px; display: grid; } .mine-chart .viz-lines { height: 172px; } .mine-chart > p { place-self: center; margin: 0; } .mine-chart > * { min-width: 0; min-height: 0; }
+.mine-slot .k-stat-d b { font-weight: 600; white-space: nowrap; } .mine-say { margin: 0; }
+[data-testid="mine-moved"] .viz-axis { --viz-name: 150px; --viz-val: 84px; } [data-testid="mine-moved"] .viz-axis li { min-height: 30px; }
+.mine .mine-markets { gap: 0; } .mine .mine-mkt { border: 0; border-radius: 0; padding: var(--s1) var(--s2); }
+.mine-near { list-style: none; margin: 0; padding: 0; } .mine-near li { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; gap: var(--s3); align-items: center; min-height: 40px; border-top: 1px solid var(--line); }
+.mine-near li:first-child { border-top: 0; } .mine-near li > a > b { display: block; overflow: hidden; text-overflow: ellipsis; } .mine-near li > a { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mine-near li > a:hover { text-decoration: underline; } .mine-near li > b { text-align: right; }
+.mine-figs { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: var(--s3); justify-content: space-between; } .mine-figs .k-stat-v { font-size: 20px; }
+[data-testid="mine-watch"] { container-type: inline-size; }
+.mine .mine-movers li, .mine-mv-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 66px 66px; gap: var(--s2); align-items: center; }
+.mine-mv-head { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.3; text-align: right; } .mine-movers :is(.px, .mv, li > .k-note) { text-align: right; } .mine-movers .mv { font-weight: 500; }
+@container (max-width: 440px) { .mine .mine-movers li, .mine-mv-head { grid-template-columns: minmax(0, 1fr) 84px 62px 62px; } .mine-movers .sp, .mine-mv-head .sp { display: none; } }
+.mine .mine-tl-i { grid-template-columns: 58px minmax(0, 1fr); padding: 7px 0; } .mine .mine-tl-i .dt { align-items: flex-start; } .mine .mine-tl-i .dt b { font-size: var(--t-body); } .mine-tl-i .dt.warn b { color: var(--orange-ink); }
+.mine-custom-end { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); } .mine-larger[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+#mine-customise > .k-note { margin: 0 0 var(--s1); }
+@media (max-width: 1100px) { .mine .mine-slot { box-shadow: 0 1px 0 0 var(--line); } }
+@media (max-width: 640px) { .mine-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-testid="mine-moved"] .viz-axis { --viz-name: 104px; --viz-val: 76px; } .mine-larger { display: none; } }
+.mine-movers li > a { flex-direction: row; gap: 8px; align-items: baseline; min-width: 0; } .mine-movers li > a > b { flex: none; } .mine-movers li > [data-testid="mine-mover-day"] { grid-column: 1 / -1; text-align: left; margin-top: -8px; }
+.mine [data-testid="mine-watch"], .mine [data-testid="mine-markets"], .mine [data-testid="mine-moved"], .mine [data-testid="mine-alerts"] { gap: var(--s2); } .mine [data-testid="mine-markets"] > p { margin: 0; }
+[data-testid="mine-moved"] .viz-axis:only-of-type:not(:has(li:nth-child(5))) li { min-height: 52px; } [data-testid="mine-moved"]:has(.mine-since) .viz-axis:not(:has(li:nth-child(5))) li { min-height: 34px; } .mine-since { margin: var(--s2) 0 0; }
+@container (max-width: 440px) { .mine-movers li > a > .k-stat-d { display: none; } }
+.space-home .mine-slot .k-card-head:has(> .k-card-actions > a:only-child), .space-home .mine-slot .k-card-head:has(> .k-card-actions > a.link:only-child) { align-items: center; } .mine .mine-movers li { min-height: 44px; }
+.mine-none { min-height: 244px; } .mine .calm-head .k-lede { max-width: none; }
+@media (max-width: 640px) { .mine-none { min-height: 238px; } }

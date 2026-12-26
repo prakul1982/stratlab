@@ -78,9 +78,10 @@ test("DI-004: a phone gets a close button in search and no Ctrl K hint in the me
 });
 
 test("DI-005: My space's cards are drawn in the chosen order, each row filled", () => {
-  assert.deepEqual(slotSpans(["networth", "pnl", "paper", "markets", "coming", "watch"]), { networth: 4, pnl: 4, paper: 4, markets: 12, coming: 7, watch: 5 });
+  // (changed on purpose, Release 246: one board of halves and whole rows; three thirds stood in the first row before)
+  assert.deepEqual(slotSpans(["networth", "pnl", "paper", "markets", "coming", "watch"]), { networth: 6, pnl: 6, paper: 12, markets: 12, coming: 6, watch: 6 });
   // Markets moved up twice: Net worth gets the first row, Markets the next, and P&L and Paper share one
-  assert.deepEqual(slotSpans(["networth", "markets", "pnl", "paper", "coming", "watch"]), { networth: 12, markets: 12, pnl: 6, paper: 6, coming: 7, watch: 5 });
+  assert.deepEqual(slotSpans(["networth", "markets", "pnl", "paper", "coming", "watch"]), { networth: 12, markets: 12, pnl: 6, paper: 6, coming: 6, watch: 6 });
   for (const order of [["watch", "networth", "coming"], ["pnl"], ["coming", "pnl", "paper", "networth"]]) {
     const s = slotSpans(order);
     let row = 0;
@@ -102,7 +103,7 @@ test("DI-006: the layout is kept on the account", () => {
   assert.match(mine, /void savePrefs\(\{ mine: next \}, true\)\.then\(\(ok\) => \{/);
   assert.match(mine, /cleanLayout\(pending \? raw : \(saved \?\? raw\)\)/);
   assert.match(mine, /It is kept with your account, so your phone and laptop show the same My space\./);
-  assert.deepEqual(cleanLayout({ order: ["markets", "x"], hidden: ["watch"] }).order.slice(0, 2), ["markets", "networth"]);
+  assert.deepEqual(cleanLayout({ order: ["markets", "x"], hidden: ["watch"] }).order.slice(0, 2), ["markets", "pnl"]);        // (Release 246: the holdings lead the order a new account sees)
 });
 
 test("DI-007: the holdings tile says the prices are missing when the buy prices are there", () => {

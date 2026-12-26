@@ -65,8 +65,9 @@ for (const width of [1280, 1440]) {
   test(`SCROLL: /mine at ${width}: every watchlist stock and every date inside its card, the cards level, the page no taller with more`, async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "a desktop width");
     await page.setViewportSize({ width, height: 900 });
-    await world(page, { watch: 18, dates: 30 });
-    await ready(page, 18);
+    // (changed on purpose, Release 246: the rows are 44px, so 18 stocks fit a 900px screen whole and 24 are what scroll)
+    await world(page, { watch: 24, dates: 30 });
+    await ready(page, 24);
     const a = await measure(page);
     if (SHOTS) await page.getByTestId("mine-coming").screenshot({ path: `${SHOTS}/after-desktop-${width}-coming.png` }).catch(() => undefined);
     if (SHOTS) await page.locator(".mine-grid").screenshot({ path: `${SHOTS}/after-desktop-${width}.png` });
@@ -97,9 +98,9 @@ for (const width of [1280, 1440]) {
     const end = await wl.evaluate((el) => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight, more: el.hasAttribute("data-more") }));
     expect(end.top).toBeGreaterThanOrEqual(end.max - 1);
     expect(end.more, "the fade is gone at the end").toBe(false);
-    await expect(wl.getByRole("link", { name: /^POWERGRID/ })).toBeInViewport();
-    // each of the 18 in turn, scrolled to inside the card
-    for (const s of SYMS.slice(0, 18)) {
+    await expect(wl.getByRole("link", { name: /^NESTLEIND/ })).toBeInViewport();
+    // each of the 24 in turn, scrolled to inside the card
+    for (const s of SYMS.slice(0, 24)) {
       const link = wl.getByRole("link", { name: new RegExp(`^${s}`) });
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeInViewport();
@@ -117,7 +118,7 @@ for (const width of [1280, 1440]) {
     await ready(page, 30);
     const b = await measure(page);
     expect(Math.abs(b.coming.h - b.watch.h)).toBeLessThanOrEqual(2);
-    expect(Math.abs(b.page - a.page), `the page was ${a.page}px with 18 stocks, ${b.page}px with 30`).toBeLessThanOrEqual(2);
+    expect(Math.abs(b.page - a.page), `the page was ${a.page}px with 24 stocks, ${b.page}px with 30`).toBeLessThanOrEqual(2);
     // the calendar link stays
     // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): "See calendar" opens the one Calendar
     await expect(page.getByTestId("mine-coming").getByRole("link", { name: /^See calendar/ })).toHaveAttribute("href", "/calendar");   // (changed on purpose, site115 LIVE20B-015)
@@ -163,12 +164,11 @@ test("SCROLL: phone 390: a list moves with the page, no scroll of its own; one t
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await world(page, { watch: 18, dates: 90 });
   await ready(page, 18);
-  const order = await page.evaluate(() => { const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top; return y("mine-coming") < y("mine-watch") ? ["mine-coming", "mine-watch"] : ["mine-watch", "mine-coming"]; });
+  // (changed on purpose, Release 246: the watchlist comes before the dates now, and the alerts are what stands under them)
+  const under = await page.evaluate(() => { const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top; return y("mine-alerts") > y("mine-coming"); });
+  expect(under, "the long list has another card under it").toBe(true);
   const b = await measure(page);
-  if (order[0] === "mine-coming") {
-    expect(b.cl.over, "90 dates above the watchlist scroll in their card").toBe(true);
-    expect(await wholeRows(page, "mine-coming-list")).toBe(true);
-    await expect(page.getByTestId("mine-coming").getByTestId("k-scroll-note")).toContainText("in view. Scroll inside the list for the rest.");
-  }
-  expect(order[0], "the long list has the other card under it").toBe("mine-coming");
+  expect(b.cl.over, "90 dates above the alerts scroll in their card").toBe(true);
+  expect(await wholeRows(page, "mine-coming-list")).toBe(true);
+  await expect(page.getByTestId("mine-coming").getByTestId("k-scroll-note")).toContainText("in view. Scroll inside the list for the rest.");
 });

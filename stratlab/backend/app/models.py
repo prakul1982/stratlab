@@ -455,6 +455,7 @@ class MineLayoutReq(BaseModel):
     """My space's cards in the person's order, and the ones hidden (the app keeps only the cards it knows)."""
     order: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=24)
     hidden: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=24)
+    wide: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=24)      # the ones given a whole row (Release 246)
 
 
 class PrefsReq(BaseModel):

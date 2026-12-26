@@ -1,10 +1,9 @@
 import { AxisBars, Pick, PictureWait, ViewControls } from "./viz";
 import { usePhone } from "./kit";
 import { fmtDate, pct, price } from "../lib/format";
-import { ALERT_BY, ALERT_DRAW, ALERT_GROUPS, ALERT_NEAR, daysText, drawnAlerts, edgeOf, goText, isNear, levelText, most, type AlertLine, type AlertView } from "../lib/alertPage";
+import { ALERT_BY, ALERT_DRAW, ALERT_GROUPS, ALERT_NEAR, daysText, drawnAlerts, edgeOf, goText, isNear, levelText, most, whatShort, type AlertLine, type AlertView } from "../lib/alertPage";
 
 const PRICED = new Set(["price", "ma", "move", "high52", "low52"]);
-const short = (what: string | null) => (what ? what.replace(" average", "").replace(" on the day", "") : "");
 
 /** How far each price has to move before its alert fires, closest first (Release 246): the price now is the line, a dot where the level stands. */
 export function AlertPicture({ rows, view: f, set, wait }: { rows: AlertLine[]; view: AlertView; set: (p: Partial<AlertView>) => void; wait: boolean }) {
@@ -13,7 +12,7 @@ export function AlertPicture({ rows, view: f, set, wait }: { rows: AlertLine[]; 
   const past = drawn.filter((r) => r.past).length, cut = edge ? scale.filter((v) => Math.abs(v) > edge).length : 0;
   // the room the marks take while they are read
   const room = Math.max(1, Math.min(rows.filter((r) => PRICED.has(r.a.kind)).length, most(f.draw) ?? 100)) * (phone ? 32 : 30) + 23 + (f.group ? 60 : 0);
-  const text = (r: AlertLine) => { const how = days ? `${r.days! < 0 ? "−" : "+"}${Math.abs(r.days!).toFixed(1)}` : goText(r); return <>{!phone && r.what && <span className="alert-what">{short(r.what)} </span>}<span className="alert-at">{levelText(r)}</span> <b>{how}</b></>; };
+  const text = (r: AlertLine) => { const how = days ? `${r.days! < 0 ? "−" : "+"}${Math.abs(r.days!).toFixed(1)}` : goText(r); return <>{!phone && r.what && <span className="alert-what">{whatShort(r.what)} </span>}<span className="alert-at">{levelText(r)}</span> <b>{how}</b></>; };
   const tip = (id: string) => {
     const r = drawn.find((x) => x.id === id)!, cur = r.a.region === "IN" ? "INR" : "USD";
     return <><b>{r.name}</b><span>{r.a.text}</span><span>Price now <strong>{price(r.price!, cur)}</strong></span><span>{r.what ? r.what[0].toUpperCase() + r.what.slice(1) : "Its level"} <strong>{levelText(r)}</strong></span>
