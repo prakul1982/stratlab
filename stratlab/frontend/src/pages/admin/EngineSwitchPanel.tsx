@@ -5,7 +5,7 @@ import { fmtDateTime, IST } from "../../lib/format";
 import { Badge, Card, CardHead, ConfirmDialog, DataTable, Select, Skeleton, type Column } from "../../components/kit";
 import { MODES, auditText, buildText, findingsText, globalLine, gradeText, modeText, servedText, shownMode, whyText, type KnownIssueRow, type KnownIssues, type SwitchAudit, type SwitchRow, type Switches } from "./engines";
 
-/* Admin → Decks and engines → Themes (theme engine release 3, app/theme_engine/switch.py): how each theme is served and the engine's
+/* Admin → Decks and library → Theme decks (theme engine release 3, app/theme_engine/switch.py): how each theme is served and the engine's
  * grade (the whole gate), and the owner's switches: a theme's mode, the mode for every theme and one-click rollback, for a theme or for
  * all. int198 (rm199 retired v1, shadow and v2 figures): the modes are "v2", said as Newest (the engine's build, the default everywhere) and "last_good"
  * (the last passing build only: nothing is built or read); a rollback serves the last passing build only. Every change is the owner's

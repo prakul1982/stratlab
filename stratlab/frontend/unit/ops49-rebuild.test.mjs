@@ -22,9 +22,8 @@ test("A market's rebuild line says N of M pages at the current facts version, th
   assert.match(none.note, /facts version 10/);
 });
 
-test("Data and jobs shows the rebuild panel, read from its own admin route", () => {
-  const data = read("src/pages/admin/DataSection.tsx");
-  assert.ok(data.includes("<PagesRebuildPanel />"));
+test("Decks and library shows the rebuild panel, read from its own admin route", () => {
+  assert.match(read("src/pages/AdminPage.tsx"), /"decks\/rebuild": load\(\(\) => import\("\.\/admin\/PagesRebuildPanel"\), "PagesRebuildPanel"\)/);
   assert.ok(read("src/pages/admin/PagesRebuildPanel.tsx").includes('"/admin/stock-pages/rebuild"'));
 });
 

@@ -96,7 +96,7 @@ test("screenshots: the kit page and Margin funding, wide and phone, light and da
   for (const [w, h] of [[1300, 900], [400, 800]]) {
     for (const theme of ["light", "dark"] as const) {
       await shoot(browser, request, "dev-kit", admin, "/dev/kit", "One look, everywhere", w, h, theme);
-      await shoot(browser, request, "margin-funding", load(292), "/invest/margin-funding", "The market's MTF book", w, h, theme, 292);
+      await shoot(browser, request, "margin-funding", load(292), "/invest/margin-funding", "Money lent by brokers to buy shares", w, h, theme, 292);
     }
   }
 });

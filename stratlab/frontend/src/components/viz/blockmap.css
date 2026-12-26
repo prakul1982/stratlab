@@ -1,0 +1,9 @@
+/* BlockMap.tsx: what is worth more is larger, each block with its name, its figures and its colour. The colours are the heatmap's own (chart/treemap.css, .hm-page). */
+.blocks { position: relative; width: 100%; min-width: 0; }
+.blocks a { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; padding: 7px 9px; border-radius: 4px; overflow: hidden; text-decoration: none; text-align: left; font-size: 12px; line-height: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.blocks a[data-bare] { padding: 0; border-radius: 3px; }
+.blocks a b { font-weight: 600; line-height: 1.3; }
+.blocks a > :last-child:not(b, .blocks-line) { margin-top: auto; }
+.blocks a:hover, .blocks a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 2; text-decoration: none; color: var(--heat-ink); }
+.blocks a:is(.hm-d3, .hm-u3):hover, .blocks a:is(.hm-d3, .hm-u3):focus-visible { color: var(--heat-on); }
+.blocks a[data-off] { opacity: .22; }

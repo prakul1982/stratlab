@@ -50,7 +50,7 @@ test("DF-005/006/007/008: the last trade's own day, a closed day's NAV, no iNAV 
 test("DF-014/015: business-update tables are cards on a phone, and an empty My stocks is one line with real links", () => {
   const page = read("src/pages/BizUpdatesPage.tsx");
   assert.match(page, /<DataTable stack label="My stocks' latest business updates"/);
-  assert.match(page, /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack label=\{d\.label\}/);
+  assert.match(page, /<DataTable stack label=\{listName\}/);                // (Release 241: one table for a kind of update or your own stocks; its CSV is on its row)
   assert.match(page, /k-swipe-hint/);
   assert.doesNotMatch(page, /star companies in Research/);                // there's no "Research" in the menu
   assert.match(page, /to="\/holdings">My Holdings<\/Link> or your <Link className="link" to="\/research\/watchlist">watchlist/);
@@ -107,8 +107,10 @@ test("DF-021: the axis is in crore", async () => {
 
 test("DF-022: lending across the market for anyone, and the lending facts as headings over prose", () => {
   const page = read("src/pages/StockLendingPage.tsx");
-  assert.match(page, /Lending across the market on \$\{dayText\(m\.day\)\}/);
-  assert.match(page, /\{ value: "fee", label: "Highest fee" \}/);
+  // (changed on purpose, Release 241: the whole market is the page's picture and its own closed list, over the newest day or any days kept; the orders are in lib/lendView.ts)
+  assert.match(page, /`Every share lent on \$\{name\}`/);
+  assert.match(page, /m \? dayText\(m\.day\)/);
+  assert.match(read("src/lib/lendView.ts"), /\{ value: "fee", label: "Highest fee" \}/);
   assert.match(page, /<FactTable label="How the lending fee works" itemHead="Point" figureHead="What it says"/);          // (O7 tables: the facts are a table of points)
   assert.match(read("src/styles.css"), /\.k-dl\.prose dd \{ font-weight: 400;/);
 });
@@ -121,7 +123,9 @@ test("DF-023: Invest home's first steps in one line, the next expiry in Coming u
   // VR1-010/011 replaced the two equal-height pairs: the watchlist beside Coming up and Results today stacked
   // (VR6-011: with nothing watched the three stack across the page instead; the pair stays as it was when there is a watchlist)
   // (changed on purpose, inv96: Invest's Coming up is InvestComing, the person's own stocks' dates; the same place and stacking)
-  assert.match(home, /<WatchPanel region=\{region\} \/>\s*\{fewWatched \? <><InvestComing region=\{region\} \/><ResultsToday region=\{region\} \/><\/> : \(\s*<div className="space-col">\s*<InvestComing region=\{region\} \/>\s*<ResultsToday region=\{region\} \/>/);
+  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  const ids = [...home.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
   assert.match(read("src/components/FirstSteps.tsx"), /if \(compact\) return line\(view, false\);/);   // (updated on purpose, LIVE12B-022: the row is one function, drawn held or live)
   assert.match(read("src/styles.css"), /\.space-panels\.even \{ align-items: stretch; \}/);
 });

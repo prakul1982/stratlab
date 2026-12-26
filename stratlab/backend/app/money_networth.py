@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from . import family
 from pydantic import BaseModel, Field
 
-from . import db, leader, run_marks
+from . import db, job_status, leader, run_marks
 from . import holdings
 from .holdings import pct_split  # noqa: F401  (largest-remainder shares, shared with My Holdings)
 from .last_session import on_or_before
@@ -1112,12 +1112,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("net worth snapshots:", type(e).__name__)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("net-worth", lambda: self.tick(datetime.now(timezone.utc)), self.status, "net worth")
             time.sleep(1800)
 
     def tick(self, now: datetime) -> int:

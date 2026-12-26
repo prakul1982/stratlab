@@ -101,7 +101,9 @@ test("CK-2 (R1, R13, R2): no card is stretched beside a taller one with its note
     "* R29 StrategyMarketAfter costsBuy and holdvs", "* R29 StockCloseDay %StageSupertrendSince",
     // (changed on purpose, site87: the owner's level-pairs rule now counts a card beside a column of cards, and his screen rule caps the
     // screener's results at the screen: the long filters form beside them is accepted, with its reason)
-    "/research/screens R30 screens-filters"]);
+    "/research/screens R30 screens-filters",
+    // (Release 241: a new rule, R32, finds a button that is on a page twice; the front page's sign-in is, on purpose, with its reason)
+    "/ R32 Continue with Google"]);
   // the company page: the peers' tiles in equal rows, the news under them
   assert.match(read("src/pages/Research.tsx"), /<div className="k-stack">\s*\{c\.peers\.length > 0 && <Card><CardHead title="Similar companies"/);
   assert.match(read("src/pages/Research.tsx"), /<QuoteTable region=\{region\} symbols=\{c\.peers\} label="Similar companies" \/>/);      // (UI-CO: the peers are a table, not tiles)
@@ -129,7 +131,7 @@ test("CK-2 (R19, R20): tags that fit on a line, actions that follow their text",
   assert.match(css, /@media \(max-width: 520px\) \{ \.lp-illus \{ border-radius: 14px; \} \}/);
   assert.match(css, /\.nw-snaps li \{ justify-content: flex-start;/);
   assert.match(read("src/styles-invest.css"), /\.ai-read-off \{ justify-content: flex-start; \}/);
-  // the admin's rows: the link to get a key ends the line about the variable; "Open Money" ends the sentence it belongs to
+  // the admin's rows: the link to get a key ends the line about the variable; what needs the owner is a name, its words and one button
   assert.match(read("src/pages/admin/AIPanel.tsx"), /<span className="k-row">\s*<span className="k-small k-muted">Set <span className="adm-mono">[^]*<a className="btn quiet sm" href=\{safeHref\(p\.key_url\)\}/);
-  assert.match(read("src/pages/admin/OverviewSection.tsx"), /<span title=\{x\.full\}>\{x\.text\}<\/span><Link className="link" to=\{x\.to\}>Open \{x\.label\} →<\/Link>/);
+  assert.match(read("src/pages/admin/HomePage.tsx"), /<div title=\{x\.full\}><b>\{name\}<\/b>\{rest && <p>\{rest\}<\/p>\}<\/div>\s*<Link className=/);
 });

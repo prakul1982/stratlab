@@ -22,27 +22,25 @@ async function open(page: Page, path: string, ready: string) {
   return errors;
 }
 
-test("admin100 Overview: only the owner's fixes need attention; the rest is apart; every source has its row", async ({ page }) => {
-  const errors = await open(page, "/admin", "Needs your attention");
+test("admin100 Home: only the owner's fixes need attention; the rest is apart; every source has its row", async ({ page }) => {
+  const errors = await open(page, "/admin", "Everything in Admin");
   const card = page.getByRole("region", { name: "Needs your attention" });
   // the feeds still waiting are listed apart, never as an item that needs the owner
-  await expect(page.getByText("Data feeds", { exact: true }).first()).toBeVisible();
-  const todo = (await card.locator(".adm-todo-body").allInnerTexts()).join("\n");
+  const todo = (await card.getByRole("listitem").allInnerTexts()).join("\n");
   expect(todo).not.toMatch(/data feeds? on Check|server errors? since the last restart|Live price feed:/);
   const apart = page.getByTestId("self-fixing");
   await expect(apart).toBeVisible();
-  await expect(apart).toContainText(/StratLab is handling itself: nothing for you to do/);
-  await apart.locator("summary").click();
+  await expect(apart).toContainText(/Being handled by itself\s*\d+\s*nothing for you to do/);
+  await apart.getByRole("button", { expanded: false }).click();
   await expect(apart.getByRole("list", { name: "Handled by StratLab" })).toContainText(/data feeds? on Check/);
   // the menu's count is the owner's items only
-  const items = await card.locator(".adm-todo-body").count();
-  await expect(page.locator(".adm-count")).toHaveText(String(items));
+  const items = await card.getByRole("listitem").count();
   // Data sources: every known source by name, with a summary of words
-  const sources = page.getByTestId("data-sources");
-  await expect(sources).toBeVisible();
-  await expect(page.getByTestId("sources-summary")).toHaveText(/^\d+ [A-Z][\w ]+( · \d+ [A-Z][\w ]+)*$/);
-  const ok = page.getByTestId("sources-ok");
-  if (await ok.count()) await ok.locator("summary").click();
+  await expect(page.getByTestId("sources-summary")).toHaveText(/\d/);
+  await page.goto("/admin/data/sources");
+  await expect(page.getByRole("navigation", { name: "Admin pages" }).getByRole("link", { name: /^Home/ })).toHaveText(items ? `Home${items}` : "Home", { timeout: 30_000 });      // counted in the menu on every other page
+  await expect(page.getByRole("heading", { level: 1, name: "Sources" })).toBeVisible({ timeout: 30_000 });
+  const sources = page.locator("main");
   for (const name of ["Zerodha (broker data)", "Exchange file archive (NSE)", "Exchange announcements (NSE)", "BSE", "The SEC (EDGAR)", "Email service", "Razorpay"]) {
     await expect(sources.getByText(name, { exact: true })).toBeVisible();
   }
@@ -52,8 +50,8 @@ test("admin100 Overview: only the owner's fixes need attention; the rest is apar
   expect(errors).toEqual([]);
 });
 
-test("admin100 Data and jobs: a job switched off on purpose is OK, not a Check", async ({ page }) => {
-  const errors = await open(page, "/admin/data", "Background jobs");
+test("admin100 Jobs: a job switched off on purpose is OK, not a Check", async ({ page }) => {
+  const errors = await open(page, "/admin/data/jobs?open=all-jobs", "All jobs");
   const table = page.getByRole("table", { name: "Background jobs" });
   const row = table.getByRole("row").filter({ hasText: "Customer and supplier map" });
   if (await table.count()) {

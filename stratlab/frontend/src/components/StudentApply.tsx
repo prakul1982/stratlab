@@ -12,7 +12,7 @@ export function studentLine(price = STUDENT_PRICE): string {
   return `Student? Basic is ₹${price.toLocaleString("en-IN")} a year for students, approved by hand: send your college email or a note about your student ID.`;
 }
 
-/** price102 (owner, 28 Nov, GTM P3): "Student? Apply" on Plans. The request goes to the owner (Admin → Users, Student requests), who checks
+/** price102 (owner, 28 Nov, GTM P3): "Student? Apply" on Plans. The request goes to the owner (Admin → People → Users, Student requests), who checks
  * the college email or the ID note by hand and approves Basic at the student price, or gives Basic for a year. Signed in only. */
 export function StudentApply() {
   const { me, refreshMe, notify } = useApp();
@@ -43,7 +43,8 @@ export function StudentApply() {
       const out = await api<{ student: StudentState | null }>("/student/apply", { method: "POST", body: { college, college_email: email, note } });
       setSent(out.student);
       setOpen(false);
-      notify("Request sent. We check it by hand and tell you when it's approved.");
+      // Release 242: signed in with a proved college address, it is approved at once
+      notify(out.student?.status === "approved" ? "Approved: the student price is yours." : "Request sent. We check it by hand and tell you when it's approved.");
       await refreshMe();
     } catch (x) { setError((x as Error).message || "The request couldn't be sent. Try again."); }
     finally { setBusy(false); }

@@ -35,7 +35,8 @@ for (const width of [390, 1440]) {
         new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources?: { node?: Element; previousRect: DOMRect; currentRect: DOMRect }[] }[]) if (!e.hadRecentInput) w.__shift.push({ v: e.value, n: (e.sources ?? []).map((x) => `${(x.node as Element | undefined)?.className ?? x.node?.nodeName} ${Math.round(x.previousRect.y)}->${Math.round(x.currentRect.y)}`) }); }).observe({ type: "layout-shift", buffered: true });
       }, FREE);
       await p.goto(path);
-      await expect(p.locator("main .plan-note").first()).toBeVisible({ timeout: 30_000 });     // the page's own plan note: the page has loaded
+      // the page's own plan note: the page has loaded (changed on purpose, Release 241: the IPO alert's note is in the box under its button, so there the picture says it)
+      await expect(path === "/invest/ipos" ? p.getByTestId("ipo-picture") : p.locator("main .plan-note").first()).toBeVisible({ timeout: 30_000 });
       await p.waitForTimeout(2500);
       const shifts = await p.evaluate(() => (window as unknown as { __shift: { v: number; n: string[] }[] }).__shift);
       const cls = shifts.reduce((a, x) => a + x.v, 0);
@@ -48,29 +49,16 @@ for (const width of [390, 1440]) {
 }
 
 // LIVE6-019: on a phone the heatmap's settings filled the first screen and the map began about 1,150px down
-test("on a phone the heatmap's settings fold into one row and the map starts on the first screen (LIVE6-019)", async ({ page }, info) => {
+// (updated on purpose, Release 241: the settings are the site's one row of drop-downs, so there is nothing to fold)
+test("on a phone the heatmap's map starts on the first screen, under its row of filters (LIVE6-019)", async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await open(page, "/invest/heatmap?region=IN", "Closes of");
-  const fold = page.getByTestId("hm-fold");
-  await expect(fold).toBeVisible();
-  await expect(fold).toContainText("India");
-  await expect(page.getByRole("group", { name: "Colour by" }).first()).toBeHidden();
-  await expect(page.getByRole("group", { name: "Period" }).first()).toBeVisible();                      // the period stays out
+  await expect(page.getByTestId("hm-period")).toBeAttached();
   const map = (await page.getByTestId("heatmap").boundingBox())!;
-  expect(map.y, "the map's card starts on the first screen").toBeLessThan(844);
-  await shot(page, "heatmap-folded", info);
-  await fold.getByRole("button", { name: "Options" }).click();
-  await expect(page.getByRole("group", { name: "Colour by" }).first()).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Colour by" }).getByRole("radio", { name: "Volume" }).click();
-  await expect(page).toHaveURL(/c=volume/);
-  await expect(fold).toContainText("Volume");
-  await fold.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("group", { name: "Colour by" }).first()).toBeHidden();
-  // a wide window never shows the row: every setting is out as before
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(fold).toBeHidden();
-  await expect(page.getByRole("group", { name: "Colour by" }).first()).toBeVisible();
+  expect(map.y, "the map's card starts on the first screen").toBeLessThan(844 - 200);
   await shot(page, "heatmap", info);
+  await page.getByTestId("hm-color").selectOption("volume");
+  await expect(page).toHaveURL(/c=volume/);
   await sane(page, errors);
 });
 

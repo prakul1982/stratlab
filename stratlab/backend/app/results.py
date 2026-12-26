@@ -18,7 +18,7 @@ import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import alerts, db, leader, results_react, run_marks
+from . import alerts, db, job_status, leader, results_react, run_marks
 from .intel.net import SourceError
 
 REGIONS = ("IN", "US")
@@ -853,12 +853,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("results calendar:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("results", lambda: self.tick(datetime.now(ZoneInfo("UTC"))), self.status, "results calendar")
             time.sleep(300)
 
     def due(self, name: str, now: datetime, region: str, at: str, stamp: str = "%Y-%m-%d", commit: bool = True) -> date | None:
@@ -1227,7 +1223,7 @@ def _today_dates(day: str | None, today: date) -> str | None:
 
 def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | None = None, limit: int = DAY_ROWS,
          day: str | None = None, *, size=(), sector: str = "", index: str = "", fo: bool = False, purpose: str = "", on: str = "",
-         sort: str = "cap", desc: bool | None = None, day_rows: int | None = None) -> dict:
+         sort: str = "cap", desc: bool | None = None, day_rows: int | None = None, later_rows: int = LATER_ROWS) -> dict:
     """This week and next, Monday to Sunday: the user's own stocks, or every company in the calendar, day by day, narrowed by
     company size, sector, index, F&O and the meeting's purpose, and sorted. Every day is listed with how many companies it has;
     on "All companies" a day shows its first `limit` rows (the user's own first) and says how many more it has, and `day` (ISO)
@@ -1308,7 +1304,7 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
     after = [r for r in (rich(r) for r in cal["rows"] if r["date"] > last.isoformat() and (scope == "all" or r["symbol"] in mine)
                          and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())) if keep(r)]
     after.sort(key=lambda r: (r["date"], -(r["cap"] or 0), r["symbol"]))
-    later = {"total": len(after), "rows": [{k: r.get(k) for k in ("symbol", "name", "date", "when", "purpose", "url", "mine")} for r in after[:LATER_ROWS]]}
+    later = {"total": len(after), "rows": [{k: r.get(k) for k in ("symbol", "name", "date", "when", "purpose", "url", "mine")} for r in after[:max(0, min(later_rows, MAX_ROWS))]]}
     unknown = sum(1 for r in window if r["band"] is None)       # said whatever the filters (CX2: sizes adding to 9 under "10 companies")
     return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks, "later": later,
             "more": more, "day_rows": limit, "mine_count": len(mine), "alerts": alerts_on(uid), "note": NOTE,

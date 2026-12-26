@@ -38,7 +38,7 @@ async function smallTargets(page: Page) {
     .map((b) => `${b.tagName.toLowerCase()}.${String(b.className).split(" ").slice(0, 3).join(".")} "${(b.innerText || b.getAttribute("aria-label") || "").trim().slice(0, 30)}" ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`));
 }
 
-for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/invest/holders", "h1"], ["/research/rotation", "h1"], ["/admin/quality", "h1"]] as const) {
+for (const [path, ready] of [["/features", "h1"], ["/trade/events", "h1"], ["/invest/holders", "h1"], ["/research/rotation", "h1"], ["/admin", "h1"], ["/admin/checks/market", "h1"], ["/admin/checks/rules", "h1"], ["/admin/data/jobs?open=all-jobs", "h1"], ["/admin/money/payments", "h1"], ["/admin/people/users", "h1"]] as const) {
   test(`phone: every tap target on ${path} is at least 32 px (R7O-010)`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the phone's widths");
     await page.setViewportSize({ width: 400, height: 860 });
@@ -63,7 +63,7 @@ test("The Invest home breadth card follows India even with an old S&P 500 pick r
     localStorage.setItem("stratlab.breadth", JSON.stringify({ group: "sp500", range: "1y" }));
     localStorage.setItem("stratlab.research.region", "US");
   });
-  const errors = await open(page, "/invest");
+  const errors = await open(page, "/invest?open=breadth");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const card = page.getByTestId("breadth-card").or(page.getByText(/The first counts for/)).first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).not.toContainText("S&P 500");
@@ -80,18 +80,15 @@ test("Pages keep one h1 on a desktop: My space, Options, Plans (R7O-010)", async
   }
 });
 
-test("The Breadth time-range chips keep + Custom inside the card on a phone (R7O-010)", async ({ page }, info) => {
+// (changed on purpose, Release 241, owner: the range is a drop-down ending with "Custom…", as every length of time; what R7O-010 asks holds for its box)
+test("The Breadth time range keeps its Custom box inside the screen on a phone (R7O-010)", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "a phone's width");
   await page.setViewportSize({ width: 400, height: 860 });
   await open(page, "/invest/breadth");
-  const add = page.getByRole("button", { name: "+ Custom" }).first();
-  await expect(add).toBeVisible({ timeout: 30_000 });
-  const fits = await add.evaluate((el) => {
-    const card = (el.closest(".k-card") ?? el.closest("main")) as HTMLElement;
-    const a = el.getBoundingClientRect(), b = card.getBoundingClientRect();
-    return a.right <= b.right + 0.5 && a.left >= b.left - 0.5 && a.right <= window.innerWidth;
-  });
-  expect(fits, "+ Custom is cut off at the card's edge").toBe(true);
+  await expect(page.getByTestId("bx-range")).toBeEnabled({ timeout: 30_000 });
+  await page.getByTestId("bx-range").selectOption({ label: "Custom…" });
+  const cut = await page.locator(".viz-custom").evaluate((box) => [box, ...box.querySelectorAll("input, button")].filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth; }).length);
+  expect(cut, "Custom is cut off at the screen's edge").toBe(0);
 });
 
 test("Net worth: one snapshot is removed from the history after a confirm; the entries stay (R7O-013)", async ({ page, request }, info) => {
@@ -107,8 +104,10 @@ test("Net worth: one snapshot is removed from the history after a confirm; the e
     await welcome.getByRole("button", { name: /^All of it/ }).click();
     await page.goto("/money/net-worth");
   }
-  // R15 #3 (changed on purpose): the snapshots open from the totals card's History button, not a "History: N snapshots" fold at its foot
-  await page.getByRole("button", { name: "History · 1 snapshot" }).click({ timeout: 30_000 });
+  // (changed on purpose, Release 241, the owner's calm rule: the snapshots open from the History row, which says how many there are)
+  const history = page.locator("#history .behind-open");
+  await expect(history).toHaveText(/^History\s*1\D/, { timeout: 30_000 });
+  await history.click();
   const snaps = page.getByTestId("nw-snapshots");
   await expect(snaps).toBeVisible();
   await snaps.getByRole("button", { name: /^Remove the snapshot of/ }).first().click();
@@ -117,6 +116,7 @@ test("Net worth: one snapshot is removed from the history after a confirm; the e
   await dialog.getByRole("button", { name: "Remove this snapshot" }).click();
   await expect(page.getByText("Snapshot removed.")).toBeVisible();
   await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
+  await page.locator("#assets .behind-open").click();
   await expect(page.locator("main")).toContainText("Savings account");
   expect(errors).toEqual([]);
   await request.delete(`${API}/money/net-worth`, { headers: auth });
@@ -140,37 +140,39 @@ test.describe("on a month's first day, the market shut", () => {
       await welcome.getByRole("button", { name: /^All of it/ }).click();
       await page.goto("/money/net-worth");
     }
-    // R15 #3 (changed on purpose): opened from the totals card's History button
-    await page.getByRole("button", { name: "History · 2 snapshots" }).click({ timeout: 30_000 });
+    // (changed on purpose, Release 241, the owner's calm rule: opened from the History row, which says how many there are)
+    const history = page.locator("#history .behind-open");
+    await expect(history).toHaveText(/^History\s*2\D/, { timeout: 30_000 });
+    await history.click();
     const snaps = page.getByTestId("nw-snapshots");
     await expect(snaps.getByRole("row", { name: /1 Nov 2026/ })).toContainText("taken when an entry changed");
     await expect(snaps.getByRole("row", { name: /30 Oct 2026/ })).toContainText("monthly");
     await snaps.getByRole("button", { name: "Remove the snapshot of 30 Oct 2026" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove this snapshot" }).click();
     await expect(page.getByText("Snapshot removed.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "History · 1 snapshot" })).toBeVisible();
+    await expect(history).toHaveText(/^History\s*1\D/);
     await expect(page.getByTestId("nw-snapshots").getByRole("row", { name: /1 Nov 2026/ })).toBeVisible();
+    await page.locator("#assets .behind-open").click();
     await expect(page.locator("main")).toContainText("Savings account");
     expect(errors).toEqual([]);
     await request.delete(`${api}/money/net-worth`, { headers: auth });
   });
 });
 
-test("A phone's breadth range row shows its chosen chip clear of the fade, and the custom unit's arrow clears its word (R92-003)", async ({ page }, info) => {
+// (changed on purpose, Release 241: the scrolling row of chips, whose fade could cover the chosen one, is a drop-down now: the chosen range is always readable, and its arrow clears its word)
+test("A phone's breadth range says the chosen one whole, and its arrow clears its word (R92-003)", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "a phone's width");
   await page.setViewportSize({ width: 400, height: 860 });
   await open(page, "/invest/breadth");
-  const bar = page.locator(".k-chipbar").first();
-  await expect(bar).toBeVisible({ timeout: 30_000 });
-  const chosen = bar.locator('[aria-pressed="true"]');
-  await expect(chosen).toHaveCount(1);
-  const clear = await chosen.evaluate((el) => {
-    const b = el.parentElement!, r = b.getBoundingClientRect(), c = el.getBoundingClientRect();
-    const end = b.scrollWidth - b.clientWidth - b.scrollLeft < 2;
-    return c.left >= r.left - 0.5 && (end || c.right <= r.right - 28);
+  const range = page.getByTestId("bx-range");
+  await expect(range).toBeEnabled({ timeout: 30_000 });
+  // the drop-down draws its own words and arrow (the browser's select lies over them, unseen)
+  const at = await range.evaluate((el) => {
+    const box = el.closest(".viz-pick")!, word = box.querySelector("b, .viz-pick-v")!, arrow = box.querySelector("svg")!, w = word.getBoundingClientRect(), r = box.getBoundingClientRect();
+    return { said: word.textContent!.trim(), cut: word.scrollWidth - word.clientWidth, gap: arrow.getBoundingClientRect().left - w.right, inside: r.left >= 0 && r.right <= window.innerWidth };
   });
-  expect(clear, "the chosen chip sits under the row's fade").toBe(true);
-  await page.getByRole("button", { name: "+ Custom" }).first().click();
-  const pad = await page.getByLabel("Unit").first().evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
-  expect(pad).toBeGreaterThanOrEqual(32);
+  expect(at.said).not.toBe("");
+  expect(at.cut, "the chosen range is cut").toBeLessThanOrEqual(1);
+  expect(at.gap, "the arrow sits on the word").toBeGreaterThanOrEqual(2);
+  expect(at.inside).toBe(true);
 });

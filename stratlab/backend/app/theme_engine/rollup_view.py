@@ -1,4 +1,4 @@
-"""Admin → Library → Theme roll-up (cdeck4a, company plan 5.4, phase 4): a kept theme's "which companies in this theme carry these" and
+"""Admin → Decks and library → A theme's companies (cdeck4a, company plan 5.4, phase 4): a kept theme's "which companies in this theme carry these" and
 its hidden trends, for COMPANY_FLAGS_AUDIENCE (admin only until the owner widens it after a lawyer's read). Nothing is published,
 switched or kept here, and no served document changes: users' theme decks and pages are built from the model alone, as before.
 

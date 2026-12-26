@@ -1,4 +1,4 @@
-/* Admin → Data and jobs → Mutual fund houses (admin209): GET /admin/funds as the panel's rows. No React here, so the unit tests read it. */
+/* Admin → Data → Fund houses (admin209): GET /admin/funds as the panel's rows. No React here, so the unit tests read it. */
 import { monthLong } from "../../lib/format";
 
 export type FundsStatus = {
@@ -18,7 +18,7 @@ export function plainFundError(text: string): string {
     const code = /\b([45]\d\d) [A-Z]/.exec(raw)?.[1];
     const said = code ? `the house's site answered with an error (${code})` : /Timeout|ConnectError|ReadError|timed out/i.test(part) ? "the house's site didn't answer"
       : raw || "the file couldn't be read";
-    return m ? `${monthLong(m[1])}: ${said}` : `${said[0].toUpperCase()}${said.slice(1)}`;
+    return m ? `${monthLong(m[1])}: ${said}` : /^https?:/i.test(said) ? said : `${said[0].toUpperCase()}${said.slice(1)}`;
   }).join("; ");
 }
 

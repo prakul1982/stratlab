@@ -168,6 +168,8 @@ export const signed = (v: number | null | undefined) => (v == null ? "–" : `${
 /** ₹ crore, signed for a net figure. */
 export const crore = (v: number | null | undefined, sign = false) =>
   v == null ? "–" : `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })} cr`;
+/** A net figure in words, for a note or a sentence: "net sold ₹2,810 cr". The word says the way, so the figure carries no sign. */
+export const netWords = (v: number): string => (v ? `net ${v < 0 ? "sold" : "bought"} ${crore(Math.abs(v))}` : `net ${crore(0)}`);
 /** A share in percent: 21.8%. */
 // one precision for every share: "61.0% / 39.0%" beside "65.9% / 34.1%", never "61% / 39%" (LIVE8B-021)
 export const pct = (v: number | null | undefined) => (v == null ? "–" : `${v.toFixed(1)}%`);
@@ -258,3 +260,30 @@ export function vixIvNote(strikeAt: number | null | undefined, chain: string, fm
   if (rolled) return `${base}. The IV of the next expiry's options, as today's expire today. India VIX measures the next 30 days, so the two differ.`;
   return `${base}. The IV of the nearest expiry's options. India VIX measures the next 30 days, so the two differ, most of all near expiry.`;
 }
+
+/* ---------- the picture (Release 241) ---------- */
+export type PosOf = "fut" | "call" | "put";
+/** A participant's stored figure for one kind of contract: the share of what it holds that is bought, or its net contracts. */
+export const posKey = (seg: "idx" | "stk", of: PosOf, show: "share" | "net") => `${of === "fut" ? `fut_${seg}` : `opt_${seg}_${of}`}_${show === "share" ? "long_pct" : "net"}`;
+export const OF_WORD: Record<PosOf, string> = { fut: "futures", call: "calls", put: "puts" };
+
+/** The day in one line, from the foreign funds' own share: "Foreign funds: 3.3 sold for every 1 bought", and the ordinary clients beside it. Null without the figure. */
+export function posHeadline(rows: PRow[], seg: "idx" | "stk", of: PosOf): { title: string; sub: string } | null {
+  const share = (id: PRow["id"]) => { const v = rows.find((r) => r.id === id)?.[posKey(seg, of, "share")]; return typeof v === "number" ? v : null; };
+  const f = share("fii"), c = share("client");
+  if (f == null) return null;
+  const what = `${seg === "idx" ? "index" : "stock"} ${OF_WORD[of]}`;
+  const lean = (v: number) => (v === 50 ? "as many bought as sold" : v === 0 ? "every contract sold" : v === 100 ? "every contract bought"
+    : v < 50 ? `${((100 - v) / v).toFixed(1)} sold for every 1 bought` : `${(v / (100 - v)).toFixed(1)} bought for every 1 sold`);
+  const most = (v: number) => (v < 50 ? `${(100 - v).toFixed(1)}% are sold` : `${v.toFixed(1)}% are bought`);
+  const other = c == null ? "" : (f < 50) !== (c < 50) ? ` Ordinary clients are the other way round: ${most(c).replace(" are", "")}.` : ` Of the ordinary clients', ${most(c)}.`;
+  return { title: `Foreign funds: ${lean(f)}`, sub: `Of the ${what} foreign funds have open, ${most(f)}.${other}` };
+}
+
+/** Whose money a line or a bar is, in one colour wherever it is drawn (Flows, Positioning): foreign funds orange, Indian funds blue; ordinary clients and brokers'
+ * own desks take the two colours left. `tone`: a bar's or a day line's; `line`: a line picture's (viz Lines); `color`: a chart's. */
+export const WHO_COLOUR = {
+  fii: { tone: "orange", line: "s2", color: "var(--series-2)" }, dii: { tone: "blue", line: "s1", color: "var(--series-1)" },
+  client: { tone: null, line: "s4", color: "var(--series-4)" }, pro: { tone: null, line: "s3", color: "var(--series-3)" },
+} as const;
+export const whoColour = (id: string): string => (WHO_COLOUR as Record<string, { color: string }>)[id]?.color ?? "var(--ink)";

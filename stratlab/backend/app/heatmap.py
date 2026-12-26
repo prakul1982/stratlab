@@ -137,8 +137,9 @@ def index_row(closes_by_day: dict[str, float] | None) -> list[float | None] | No
 
 
 # ---------- the stored rows ----------
-def save(region: str, day: str, stocks: dict[str, list], index: dict[str, list] | None = None) -> None:
-    doc = {"day": day, "at": int(time.time()), "stocks": stocks, "index": {g: r for g, r in (index or {}).items() if r}}
+def save(region: str, day: str, stocks: dict[str, list], index: dict[str, list] | None = None, held: list[str] | None = None) -> None:
+    """`held`: the first and last day of the daily closes stored with them (closes.py), the days a reader's own period can be of."""
+    doc = {"day": day, "at": int(time.time()), "stocks": stocks, "index": {g: r for g, r in (index or {}).items() if r}, **({"held": held} if held else {})}
     db.set_setting(KEY + region, json.dumps(doc, separators=(",", ":")))
     _views.clear()
 
@@ -158,7 +159,8 @@ def load(region: str) -> dict:
     stocks = raw.get("stocks") if isinstance(raw.get("stocks"), dict) else {}
     uns = raw.get("unsettled") if isinstance(raw.get("unsettled"), list) else []
     return {"day": raw.get("day"), "stocks": {s: r for s, r in stocks.items() if isinstance(r, list) and len(r) == len(PERIODS) + 3},
-            "index": raw.get("index") if isinstance(raw.get("index"), dict) else {}, "unsettled": [str(x) for x in uns][:20]}
+            "index": raw.get("index") if isinstance(raw.get("index"), dict) else {}, "unsettled": [str(x) for x in uns][:20],
+            "held": raw["held"] if isinstance(raw.get("held"), list) and len(raw["held"]) == 2 else None}
 
 
 def mark_unsettled(region: str, symbols: list[str]) -> None:
@@ -374,7 +376,7 @@ def tile(symbol: str, row: list, f: dict | None, sector: str | None, region: str
             "tv": round(close * vol) if close and vol else None}
 
 
-def view(region: str, universe: str | None = None, min_cap: float | None = None, symbols: list[str] | None = None) -> dict:
+def view(region: str, universe: str | None = None, min_cap: float | None = None, symbols: list[str] | None = None, max_cap: float | None = None) -> dict:
     """A group's tiles (or, with `symbols`, those companies'), the largest by market value first, at most MAX_TILES of them, with the
     group's index over the same periods. `pending` is true until the daily run has stored the market's rows once. With `symbols`, a
     company without a stored row is read on demand (read_missing; a group's own, behind the answer: group_missing), else drawn at its stored last price with no change (`price_only`
@@ -388,6 +390,7 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
            "universes": universes(region), "periods": list(PERIODS), "as_of": doc.get("day"), "cap_unit": CAP_UNIT[region],
            "index": {"name": g["index_name"], "r": index.get(group)}, "pending": not stocks, "unsettled": bool(doc.get("unsettled")),
            "live": {k: v for k, v in live.items() if k != "quoted"} if live else None, "behind": not live and behind(region, doc.get("day")),
+           "held": doc.get("held"),
            "min_cap": min_cap, "tiles": [], "members": 0, "with_prices": 0, "price_only": 0, "matching": 0, "shown": 0}
     if not stocks:
         return out
@@ -417,6 +420,8 @@ def view(region: str, universe: str | None = None, min_cap: float | None = None,
     out["members"] = len(want)
     if min_cap:
         tiles = [t for t in tiles if t["cap"] is not None and t["cap"] >= min_cap]
+    if max_cap:                              # the reader's own range under "Custom…": both ends count
+        tiles = [t for t in tiles if t["cap"] is not None and t["cap"] <= max_cap]
     tiles.sort(key=lambda t: (-(t["cap"] or 0), t["s"]))
     out["matching"] = len(tiles)
     out["tiles"] = tiles[:MAX_TILES]
@@ -431,23 +436,43 @@ MAX_CAP = 1e9                         # a smallest market value beyond this is a
 
 @router.get("/invest/heatmap")
 def heatmap(market: str = "IN", universe: str | None = None, min_cap: float | None = None, symbols: str | None = None,
-            profile=Depends(current_profile)):
+            max_cap: float | None = None, profile=Depends(current_profile)):
     """The heatmap's tiles for a group of a market (India or the US), or for a list of symbols (a theme's companies). Every plan."""
     region = (market or "").upper()
     if region not in UNIVERSES:
         err(400, "bad_market", "Pick India or the US.")
     if universe is not None and universe not in UNIVERSES[region]:
         err(404, "not_found", "Pick a group of stocks from the list.")
-    if min_cap is not None and not (math.isfinite(min_cap) and 0 <= min_cap <= MAX_CAP):
-        err(400, "bad_min_cap", "The smallest market value isn't a number the page offers.")
+    if any(x is not None and not (math.isfinite(x) and 0 <= x <= MAX_CAP) for x in (min_cap, max_cap)):
+        err(400, "bad_min_cap", "The market value isn't a number the page offers.")
     if symbols is not None:
         want = [s.strip().upper() for s in symbols.split(",") if s.strip()]
         if not want or len(want) > MAX_SYMBOLS or any(len(s) > 20 for s in want):
             err(400, "bad_symbols", f"Give 1 to {MAX_SYMBOLS} symbols.")
-        return ok(view(region, None, min_cap or None, want))
-    key = (region, universe or DEFAULT[region], min_cap or None)
+        return ok(view(region, None, min_cap or None, want, max_cap or None))
+    key = (region, universe or DEFAULT[region], min_cap or None, max_cap or None)
     hit = _views.get(key)
     if hit is None:
-        hit = view(region, universe, min_cap or None)
+        hit = view(region, universe, min_cap or None, max_cap=max_cap or None)
         _views.set(key, hit, VIEW_FOR)
     return ok(hit)
+
+
+@router.get("/invest/moves")
+def moves(market: str = "IN", start: str = "", end: str = "", profile=Depends(current_profile)):
+    """Every company's move between two days the reader typed (Release 241, "Custom…" on the pictures of many companies), from the stored daily
+    closes: {"from", "to", "stocks": {symbol: percent}, "index": {group: percent}}. Every plan, as the six fixed periods are."""
+    from . import closes
+    region = (market or "").upper()
+    if region not in UNIVERSES:
+        err(400, "bad_market", "Pick India or the US.")
+    try:
+        a, b = date.fromisoformat(start).isoformat(), date.fromisoformat(end).isoformat()
+    except ValueError:
+        err(400, "bad_days", "Give two days, the first and the last.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    try:
+        return ok(closes.moves(region, a, b))
+    except closes.Unheld as e:
+        err(400, "not_held", str(e))

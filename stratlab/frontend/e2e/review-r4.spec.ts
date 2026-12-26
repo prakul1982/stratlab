@@ -211,13 +211,14 @@ test("R4-021: the symbol box is full width, and a rule shows once the person has
 
 test("R4-021: a lending title does not repeat its field, the ETF placeholder fits, chips show on and off", async ({ page }, info) => {
   const errors = await open(page, "/invest/stock-lending");
-  const lookup = page.locator("#slb-lookup");
-  await expect(lookup.getByRole("heading", { level: 2 })).not.toHaveText("Look up a stock", { timeout: 30_000 });
-  await expect(lookup.getByLabel("Look up a stock", { exact: true })).toBeVisible();
+  // (changed on purpose, Release 241: the look-up is the first box of the page's one row of filters, with no card and heading of its own)
+  const lookup = page.getByTestId("filter-bar");
+  await expect(lookup.getByLabel("Look up a stock", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Look up a stock" })).toHaveCount(0);
   await page.goto("/invest/etf-gaps");
   const etf = page.getByLabel("Find an ETF");
   await expect(etf).toBeVisible({ timeout: 30_000 });
-  await expect(etf).toHaveAttribute("placeholder", "e.g. NIFTYBEES");
+  await expect(etf).toHaveAttribute("placeholder", "Find an ETF");      // (changed on purpose, Release 241: the shared search box of every filter row says its own label)
   const fits = await etf.evaluate((el: HTMLInputElement) => { const s = document.createElement("span"); s.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`; s.textContent = el.placeholder; document.body.append(s); const w = s.offsetWidth; s.remove(); return w <= el.clientWidth - 28; });
   expect(fits, "the placeholder is cut").toBe(true);
   await page.goto("/money/calendar");
@@ -233,11 +234,14 @@ test("R4-021: a lending title does not repeat its field, the ETF placeholder fit
   if (info.project.name === "phone") {
     await page.goto("/options");
     const vw = page.viewportSize()!.width;
-    const unders = page.getByRole("group", { name: "Underlying" }).getByRole("button");
-    await expect(unders.first()).toBeVisible({ timeout: 30_000 });
-    for (const b of await unders.all()) { const r = (await b.boundingBox())!; expect(r.x + r.width, "an underlying chip runs off the screen").toBeLessThanOrEqual(vw); }
+    // (Release 241, one row of controls: every underlying is in one box, on the screen whole)
+    const under = page.getByTestId("filter-bar").getByLabel("Options on", { exact: true });
+    await expect(under).toBeVisible({ timeout: 30_000 });
+    const u = (await under.boundingBox())!;
+    expect(u.x, "the underlyings' box runs off the screen").toBeGreaterThanOrEqual(0);
+    expect(u.x + u.width, "the underlyings' box runs off the screen").toBeLessThanOrEqual(vw);
     await page.goto("/admin");
-    const tabs = page.getByRole("navigation", { name: "Admin sections" }).getByRole("link");
+    const tabs = page.getByRole("navigation", { name: "Admin pages" }).getByRole("link");
     await expect(tabs.first()).toBeVisible({ timeout: 30_000 });
     for (const t of await tabs.all()) { const r = (await t.boundingBox())!; expect(r.x + r.width, "an admin tab runs off the screen").toBeLessThanOrEqual(vw); }
     await noSideways(page);

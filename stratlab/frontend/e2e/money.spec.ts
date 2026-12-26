@@ -136,7 +136,9 @@ test("money calendar: reachable from the menu (IA-1: Money's Calendar entry open
   await expect(page).toHaveURL(/\/money\/calendar$/);
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): the Calendar's filter "My money dates", picked in its row of filters (no tabs)
   await expect(page.getByRole("heading", { name: "My money dates", level: 1 })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Which dates" }).getByRole("button", { name: "My money dates" })).toHaveAttribute("aria-pressed", "true");
+  // (changed on purpose, Release 241, the owner: "Filters are always on show, look like drop-downs": on a phone "Which dates" is a drop-down in the Calendar's filter row)
+  if (info.project.name === "phone") await expect(page.getByRole("combobox", { name: "Which dates" }).locator("option:checked")).toHaveText("My money dates");
+  else await expect(page.getByRole("group", { name: "Which dates" }).getByRole("button", { name: "My money dates" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("hub-tabs")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

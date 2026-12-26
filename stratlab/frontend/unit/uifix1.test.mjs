@@ -35,14 +35,15 @@ test("UI-FIX-1 (R9): the stat rows, form grids, health grids and tile grids use 
 test("UI-FIX-1 (R1): the Invest home pairs short cards with short cards, and the notebook's checks are two columns of their own", () => {
   const home = read("src/pages/SpaceHomes.tsx");
   assert.ok(home.indexOf("<NextEvents region={region} />") < home.indexOf("<ResultsToday region={region} />"));
-  assert.ok(home.indexOf("<WatchPanel region={region} />") < home.indexOf("<RedFlags region={region} />"));
-  assert.match(home, /<RedFlags region=\{region\} \/>\s*<BreadthCard region=\{region\} \/>/);      // VR1-010/011: the red flags across the page, the two short cards stacked
+  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  const ids = [...home.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
   assert.match(read("src/pages/ExperimentPage.tsx"), /className="k-checks-col"/);
   assert.match(read("src/pages/trade/trade.css"), /\.k-checks-col \{ display: flex; flex-direction: column;/);
 });
 
 test("UI-FIX-1 (R2): lists spread over the card instead of one narrow column", () => {
-  assert.match(read("src/pages/CorpActionsPage.tsx"), /className="k-stack">\{\[\.\.\.new Set\(rows\.map\(\(r\) => r\.ex_date\)\)\]/);     // one table under another, full width (RES-1): two columns of tables cut every one at its right edge
+  assert.match(read("src/pages/CorpActionsPage.tsx"), /const table = \(part: Part, name: string\) => \{/);     // (Release 241: one table a list, full width in its row; it was one a day, one under another)
   assert.match(read("src/components/CorpActions.tsx"), /<DataTable label="Corporate actions: ahead, and the past three years, newest first"/);   // (UI-CO item 1: one table, no two columns of chips)
   assert.match(read("src/pages/HoldingsPage.tsx"), /className="h-filings"/);
   assert.match(read("src/pages/AccountPage.tsx"), /className="k-dl spread"/);

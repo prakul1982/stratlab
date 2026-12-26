@@ -72,6 +72,9 @@
 // Owner, 24 Dec ("some places this India and US are not proper UI"):
 //   R31 switch not filled                    a switch (a row of choices in one box) whose choices sit off its middle: the space over and under
 //                                            them differs by > 2px, or the two sides' does
+// Owner, 26 Dec ("why do we have two buttons? ... check for these buttons in every page"):
+//   R32 a button twice                       two buttons with the same words on one page that are not one per row of a list; two filled buttons in
+//                                            one card, form or page head
 export interface Violation { rule: string; element: string; key: string; detail: string }
 export interface LintOpts { phone: boolean; mark: boolean }
 export interface PageFrame { h1Top: number; h1Left: number; right: number }
@@ -342,7 +345,8 @@ export function lintPage(opts: LintOpts): LintResult {
     };
     for (const l of all) {
       if (!l.matches("tbody, ul, ol") || !shown(l) || l.closest(OUT) || scrolls(l)) continue;
-      if (l.parentElement?.closest("tbody, ul, ol")) continue;             // a list inside a row is the row's
+      if (l.matches(".behind > ul")) continue;                             // the closed rows are sections, not a list's items; each list inside one is measured as its own
+      if (l.parentElement?.closest("tbody, ul:not(.behind > ul), ol")) continue;             // a list inside a row is the row's
       const rowsL = Array.from(l.children).filter((c) => R(c).height >= 16);
       if (rowsL.length < 4) continue;
       const lr = R(l);
@@ -731,6 +735,30 @@ export function lintPage(opts: LintOpts): LintResult {
     else if (Math.abs(left - right) > 2) add("R31", seg, `its choices sit ${Math.round(left)}px from the left and ${Math.round(right)}px from the right`);
   }
 
+  // ---- R32 a button twice ----------------------------------------------------------------------------------------------------
+  {
+    const btns = all.filter((e) => e.matches("main .btn, body > :not(main) .btn, body > .btn") && !e.closest("nav, aside, dialog, .modal, [role=dialog], header.topbar, footer") && textOf(e).length >= 3 && shown(e));
+    // one per row of a list: the two hang under one parent through children made alike (rows, cards, plans)
+    const perRow = (a: Element, b: Element) => {
+      let p = a.parentElement;
+      while (p && !p.contains(b)) p = p.parentElement;
+      const under = (x: Element) => { let c = x; while (c.parentElement && c.parentElement !== p) c = c.parentElement; return c; };
+      const [x, y] = [under(a), under(b)];
+      return x !== a && y !== b && keyOf(x) === keyOf(y);
+    };
+    btns.forEach((b, i) => {
+      // named apart for a screen reader ("Get a key: Groq"): one per thing, whatever box each stands in
+      const twin = btns.slice(0, i).find((a) => textOf(a).toLowerCase() === textOf(b).toLowerCase() && a.getAttribute("aria-label") === b.getAttribute("aria-label") && !perRow(a, b));
+      if (twin) add("R32", b, `"${textOf(b).slice(0, 40)}" is on this page twice`);
+    });
+    const filled = btns.filter((b) => !b.matches(".quiet, .outline, .danger, :disabled"));
+    filled.forEach((b, i) => {
+      const box = b.closest(".calm-head, form, .k-card");
+      const other = box && filled.slice(0, i).find((a) => a.closest(".calm-head, form, .k-card") === box && !perRow(a, b));
+      if (other) add("R32", b, `filled beside "${textOf(other).slice(0, 30)}", also filled`);
+    });
+  }
+
   // ---- R16 uneven stat row (G4) ----------------------------------------------------------------------------------------------
   {
     const groups = new Map<Element, Element[]>();
@@ -843,7 +871,9 @@ export function lintPage(opts: LintOpts): LintResult {
     if (lead.some((x) => !x)) continue;
     // the rows stand one under the other (a flex row of items is not a list of rows)
     if (new Set(rows.map((r) => Math.round(R(r).top))).size < rows.length) continue;
-    const xs = (lead as { r: Element; t: Element }[]).map(({ t }) => { const nx = t.nextElementSibling && shown(t.nextElementSibling) ? R(t.nextElementSibling).left : null; return nx; });
+    const xs = (lead as { r: Element; t: Element }[]).map(({ t }) => { const n = t.nextElementSibling;
+      // (Release 244: a badge's own (i) button is not the row's name: it stands right beside its badge, whatever the badge's width)
+      return n && shown(n) && !n.matches(".info") ? R(n).left : null; });
     if (xs.some((x) => x === null)) continue;
     const v = xs as number[];
     if (Math.max(...v) - Math.min(...v) > 4) add("R22", rows[0], `${rows.length} rows start their name at x = ${Math.round(Math.min(...v))}..${Math.round(Math.max(...v))}px (the tags before them differ in width)`);
@@ -1110,7 +1140,7 @@ export function lintPage(opts: LintOpts): LintResult {
     if (counts[f.rule] <= 25) violations.push({ rule: f.rule, element: f.el === document.body ? "body" : labelOf(f.el), key: f.el === document.body ? "body" : keyOf(f.el), detail: f.detail });
   }
   if (opts.mark) {
-    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff" };
+    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33" };
     const st = document.createElement("style");
     st.textContent = Object.entries(colour).map(([r, c]) => `[data-uilint~="${r}"]{outline:3px solid ${c} !important;outline-offset:-2px !important}`).join("\n");
     document.head.appendChild(st);

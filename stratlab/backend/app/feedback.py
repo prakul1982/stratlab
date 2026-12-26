@@ -13,7 +13,7 @@ many did. Mail is sent after the report is saved, off the request, and a failure
 "Report an error in this figure" (owner, 12 Nov): a signed-in person flags one figure from the control beside it in the app's
 tables and key-number cards. It is a report like any other, of the type "data_error", kept in the same store with the figure
 it was sent from (the page's section, the figure's name, its value, period and source as the page showed them) and listed in
-Admin → Feedback as a data error. Throttled per person (FIGURE_HOUR an hour, FIGURE_DAY a day). When the admin marks it fixed
+Admin → People → Feedback as a data error. Throttled per person (FIGURE_HOUR an hour, FIGURE_DAY a day). When the admin marks it fixed
 the reporter gets a one-line note in the app (NOTE_KEY<uid>, the last NOTES_KEPT, read with /me), and an email only through
 the alert emails they already get (an alert address set in Settings and alert emails on)."""
 import json
@@ -125,7 +125,7 @@ def mail_text(r: dict) -> tuple[str, str]:
     figure = [f"Figure: {figure_line(r)}"] + ([f"Source: {f['source']}"] if f.get("source") else []) if f else []
     body = "\n".join([f"Type: {TYPES[r['type']]}", *figure, f"Page: {r['path']}", f"Plan: {r['plan']}",
                       f"Signed in: {'yes' if r['signed_in'] else 'no'}", f"Reply wanted: {'yes' if r['reply'] else 'no'}", "",
-                      r["text"], "", "Every report is in Admin → Feedback."])
+                      r["text"], "", "Every report is in Admin → People → Feedback."])
     return subject, body
 
 
@@ -155,7 +155,7 @@ def _mail(r: dict) -> None:
             db.set_setting(MAIL_KEY, json.dumps(st))
         subject, body = mail_text(r)
         if carried:     # the day's summary of the ones past yesterday's cap, in the first email of the day
-            body += f"\n\n{carried} more report{'' if carried == 1 else 's'} came in yesterday after the day's {settings.FEEDBACK_EMAILS_PER_DAY} emails: see Admin → Feedback."
+            body += f"\n\n{carried} more report{'' if carried == 1 else 's'} came in yesterday after the day's {settings.FEEDBACK_EMAILS_PER_DAY} emails: see Admin → People → Feedback."
         for addr in to:
             try:
                 alerts.send_email(addr, subject, body)

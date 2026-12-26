@@ -67,7 +67,7 @@ const SHIFT_PAGES: [string, boolean, number][] = [
   ["/library", true, 1440], ["/research/pulse", true, 390], ["/research/pulse", true, 1440], ["/research/screens", true, 390], ["/research/screens", true, 1440],
   ["/tour", true, 390], ["/trade", true, 1440], ["/research", true, 390],
   // LIVE5-008: sector rotation moved by 0.25 (the chart and the header's date arriving) and Admin's Data by 0.34 (the jobs' table under a short placeholder)
-  ["/research/rotation", true, 1440], ["/admin/data", true, 1440], ["/research/results", true, 1440],
+  ["/research/rotation", true, 1440], ["/research/rotation?view=map", true, 1440], ["/admin/data/jobs", true, 1440], ["/research/results", true, 1440],
 ];
 test("pages hold still while they load: layout shift under 0.1 on every page the review measured, phone and desktop (LIVE3-012)", async ({ page }) => {
   test.setTimeout(400_000);
@@ -180,7 +180,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
   }));
   for (const w of [390, 1440]) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
-    await open(page, "/invest", who, w);
+    await open(page, "/invest?open=watch,coming,results,flags,breadth", who, w);          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
     const watch = page.getByRole("table", { name: "Your watchlist" });
     await expect(watch.locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
     if (w > 640) for (const h of ["Stock", "Price", "Change"]) await expect(watch.getByRole("columnheader", { name: h })).toBeVisible();      // a card a row on a phone

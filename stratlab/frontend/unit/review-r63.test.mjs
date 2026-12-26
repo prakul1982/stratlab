@@ -46,6 +46,6 @@ test("R63-003, R63-008, R63-009: the watchlist fits a phone; breadth's range nam
   const src = read("src/pages/Research.tsx");
   assert.doesNotMatch(src, /header: "Flags"/);
   assert.match(src, /<span className="k-sub-line"><SurvBadges region=\{region\} symbol=\{w\.symbol\} \/>/);
-  assert.match(read("src/pages/BreadthPage.tsx"), /<ChipBar label="History charts' range"/);
+  assert.match(read("src/pages/BreadthPage.tsx"), /<SpanPick label="History charts' range"/);
   assert.match(read("src/pages/MarginFundingPage.tsx"), /publishes each trading day's figures on the next trading day/);
 });

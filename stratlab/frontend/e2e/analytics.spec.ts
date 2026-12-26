@@ -80,7 +80,9 @@ test.describe("analytics in the app", () => {
     test.setTimeout(120_000);      // two full pages, the deep dive the heaviest, on a busy CI runner
     const rs = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
     await page.goto("/admin");
-    await expect(page.getByText("Needs your attention")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Everything in Admin")).toBeVisible({ timeout: 30_000 });
+    await page.locator("#bills").getByRole("button").click();
+    await expect(page.getByTestId("cost-links").getByRole("link", { name: /^Railway/ })).toBeVisible();
     await page.waitForTimeout(2500);
     expect(toPostHog(rs).map((r) => r.url())).toEqual([]);
     expect(rs.filter((r) => /module\.slim|posthog/i.test(r.url())).map((r) => r.url()), "the analytics code was downloaded").toEqual([]);
@@ -116,13 +118,14 @@ test.describe("analytics in the app", () => {
     expect(sent).not.toMatch(/\$snapshot|\$autocapture|\$rageclick/);
   });
 
-  test("the owner's way in to the numbers, on Admin → Overview; the owner's own visits send nothing", async ({ page }) => {
+  test("the owner's way in to the numbers, on Admin → Home; the owner's own visits send nothing", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
       Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
       Object.defineProperty(Navigator.prototype, "userAgent", { get: () => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36" });
     });
-    const rs = await open(page, "/admin", "Needs your attention", "phc_test");
+    const rs = await open(page, "/admin", "Everything in Admin", "phc_test");
+    await page.locator("#bills").getByRole("button").click();
     await expect(page.getByTestId("posthog-dashboard")).toHaveAttribute("href", /^https:\/\/us\.posthog\.com\/?$/);   // safeHref normalises the address
     await page.waitForTimeout(3000);
     expect(events(rs).map((e) => e.event)).toEqual([]);

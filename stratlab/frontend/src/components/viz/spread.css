@@ -1,0 +1,49 @@
+/* a list's own spread (Spread.tsx) and the legend and search box that go with a picture */
+.viz-spread { position: relative; min-width: 0; touch-action: pan-y; }
+.viz-spread > svg { display: block; overflow: visible; }
+.viz-spread text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.viz-spread text.viz-strong { fill: var(--ink); font-weight: 600; }
+.viz-spread text.call { pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+.viz-spread-mark { stroke: var(--dash); stroke-width: 1.5; }
+.viz-spread-rule { stroke: var(--line); }
+.viz-spread g[data-tone] { cursor: pointer; }
+.viz-spread g[data-tone] circle { fill: var(--c); fill-opacity: .8; }
+.viz-spread g[data-tone] circle.viz-spread-touch { fill: transparent; }
+.viz-spread g[data-tone].on circle:first-child { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
+.viz-spread g[data-tone] text.in { fill: var(--on-ink); font-weight: 600; pointer-events: none; }
+.viz-spread .viz-tip { min-width: 150px; max-width: min(260px, 72%); }
+.viz-spread [data-tone="up"], .viz-legend [data-tone="up"], .viz-card [data-tone="up"] { --c: var(--up); } .viz-spread [data-tone="down"], .viz-legend [data-tone="down"], .viz-card [data-tone="down"] { --c: var(--down); }
+:where(.viz-spread, .viz-legend, .viz-card) [data-tone="flat"] { --c: var(--dash); } :where(.viz-spread, .viz-legend, .viz-card) [data-tone="blue"] { --c: var(--blue); } :where(.viz-spread, .viz-legend, .viz-card) [data-tone="orange"] { --c: var(--orange); }
+:where(.viz-spread, .viz-legend, .viz-card) [data-tone="gold"] { --c: var(--q-weakening); } :where(.viz-spread, .viz-legend, .viz-card) [data-tone="pink"] { --c: var(--q-lagging); }
+:where(.viz-spread, .viz-legend, .viz-card) [data-tone="sand"] { --c: var(--muted); } :where(.viz-spread, .viz-legend, .viz-card) [data-tone="ink"] { --c: var(--ink); }
+
+/* what the colours mean, in words, in one line */
+.viz-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.viz-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.viz-legend [data-tone="muted"] { --c: var(--muted); }
+.viz-legend i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.viz-legend i[data-shape="bar"] { width: 16px; height: 8px; border-radius: 3px; } .viz-legend i[data-shape="mark"] { transform: rotate(45deg); border-radius: 1px; width: 9px; height: 9px; } .viz-legend i[data-shape="ring"] { background: none; border: 2px solid var(--c); }
+
+
+/* a card that is a picture is plot.css's own rule; here only the place it holds while it is read */
+.viz-card-wait { min-height: var(--wait, 420px); }
+
+
+
+/* the site's own stock picker inside a filter row: its label is for a screen reader, the placeholder says it on screen */
+.viz-filters > .k-field { position: relative; flex: 1 1 200px; max-width: 320px; min-width: 0; gap: 0; }
+.viz-filters > .k-field > .k-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.viz-filters > .k-field .k-input { min-height: 36px; height: 36px; border-radius: 9px; font-size: 13.5px; }
+@media (max-width: 640px) { .viz-filters > .k-field { flex: 1 1 100%; max-width: none; } .viz-filters > .k-field .k-input { min-height: 44px; height: 44px; font-size: 16px; } }
+
+/* a part that scrolls inside its own height (Scroller.tsx) */
+.viz-scroll { min-width: 0; overflow-y: auto; scrollbar-width: thin; }
+.viz-scroll[data-cut] { mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); }
+.viz-filters > .k-field .lens { top: 50%; margin-top: -9px; }
+
+/* a bar with a mark for what it is held against (VsBar.tsx) */
+.viz-vsbar { position: relative; display: block; width: 100%; min-width: 74px; height: 8px; margin: 3px 0 4px; border-radius: 3px; background: var(--chip); }
+.viz-vsbar[data-tone="up"] { --c: var(--up); } .viz-vsbar[data-tone="down"] { --c: var(--down); } .viz-vsbar[data-tone="flat"] { --c: var(--dash); }
+.viz-vsbar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--c); }
+.viz-vsbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--card); }
+

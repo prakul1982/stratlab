@@ -18,7 +18,7 @@ import {
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
 import {
-  AIRead, aiLimited, aiReason, Change, EarningsBars, MarginCascade, MetricsGrid, NewsList, PriceChart, QuarterTable, QuoteTable, Rail52, RegionSwitch,
+  AIRead, aiLimited, aiReason, EarningsBars, MarginCascade, MetricsGrid, NewsList, PriceChart, QuarterTable, QuoteTable, RegionSwitch,
   Shareholding, SourcesNote, StarButton, TrendBars,
 } from "../components/Research";
 import { prefetchCompanyChart, preloadPriceChart } from "../charts/price/lazy";
@@ -29,6 +29,7 @@ import { AlertButton } from "../components/AlertForm";
 import { FollowButton } from "../components/FollowCompany";
 import { CompanyDownloads } from "../components/CompanyDownloads";
 import { comparePage } from "../lib/compareDeck";
+import { CompanyCard } from "../components/company/CompanyCard";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { DcfCard } from "../components/company/DcfCard";
 import { alertsApi } from "../lib/alerts";
@@ -52,8 +53,13 @@ import { CompanyLinksCard } from "../components/CompanyLinks";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge, EtfGapDetailView } from "../components/EtfGap";
 import { typingFirst } from "../lib/typingFirst";
-import { companyRows, moodBehindNote, moodDay, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
-import { BreadthTable, CalendarTable, FlowsTable, GlobalTable, HeadlinesTable, HotTable, IndexTable, MoodCard, MoodSkeleton, moodOldTime, MoversTable, Pair, RiskTable, SectorsTable, ThemesTable, TopicsTable, usePulseMood } from "./PulseMood";
+import { companyRows, moodBehindNote, moodDay, moverRows, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
+import { Behind, BehindPart, CalmHead, customLabel, filterChips, FilterBar, holdsOf, HowMade, Lead, Pick } from "../components/viz";
+import { ownDates, periodCustom } from "../lib/periods";
+import { useViewState } from "../lib/viewState";
+import { MOOD_INDEX, moodLead } from "../lib/moodDays";
+import { MOOD_ALLOWED, MOOD_OVER, MOOD_SEC, MOOD_VIEW, MOOD_WAYS, MOOD_WORLD, MoodPicture, overCustom, sectorKept, sectorMove, useSectorsOver } from "./MoodPicture";
+import { BreadthTable, calendarRows, CalendarTable, FlowsTable, GlobalTable, HeadlinesTable, HotTable, IndexTable, MoodCard, moodSectorCols, MoodSkeleton, moodOldTime, MoversTable, RiskTable, SectorsTable, ThemesTable, TopicsTable, usePulseMood } from "./PulseMood";
 import { FoBadges } from "../components/FoBadges";
 import { IndexBadges } from "../components/IndexBadges";
 import { FilingsPanel } from "../components/Filings";
@@ -63,7 +69,7 @@ import { CompanyActions } from "../components/CorpActions";
 import { CompanyTables } from "../components/CompanyTables";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Signed, Skeleton, Stat, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, PlanNote, Seg, Signed, Skeleton, StockPicker,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
@@ -366,14 +372,17 @@ function CompanyView() {
       </Card>
     </div>
   );
-  // the wait holds the header's final shape: the name this device last saw (or the symbol), a line where "NSE · TCS" goes and the
-  // two date chips' places, unseen; the page no longer drops 70 px when they arrive (LIVE9B-001: CLS 0.3 desktop, 0.65 phone)
+  // the wait holds the page's final shape: the name this device last saw (or the symbol), the line where "TCS on NSE" goes, the row of buttons, the date
+  // chips' places and the first card, each at its own height; nothing drops when they arrive (LIVE9B-001: CLS 0.3 desktop, 0.65 phone)
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
-      <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<span className="k-meta-wait">{sym}</span>}
-        actions={<><span className="k-meta-wait" aria-hidden="true"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
-          <span className="k-meta-wait" aria-hidden="true"><Badge>Latest results: quarter to Sep 2026</Badge></span></>} />
-      <Card><Skeleton label={`Pulling live data for ${sym}`} lines={5} onRetry={() => setTries((n) => n + 1)} page /></Card>
+      <div className="viz-title co-title">
+        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span><span className="co-what co-what-wait" aria-hidden="true" /></>} />
+        <div className="inv-actions-wait" aria-hidden="true" />
+        <div className="viz-title-foot" aria-hidden="true"><span className="k-meta-wait"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
+          <span className="k-meta-wait"><Badge>Latest results: quarter to Sep 2026</Badge></span></div>
+      </div>
+      <CompanyCard c={null} region={region} symbol={sym} onRetry={() => setTries((n) => n + 1)} />
     </div>
   );
 
@@ -382,7 +391,7 @@ function CompanyView() {
   const shownFacts = c.facts.filter((f) => !/market cap/i.test(f.label) && !(/^listed$/i.test(f.label) && f.value.includes(c.symbol)));
   const deepTo = `/research/${region}/${encodeURIComponent(c.symbol)}?view=analysis`;
   const lead = focus === "invest" || !c.testable ? "deep" : "test";
-  const deep = (cls: string) => <Link className={`btn ${cls} sm`} to={deepTo} title="Ten years in charts, its industry's measures, peers, valuation, checks and what management promised">Full analysis →</Link>;
+  const deep = (cls: string) => <Link className={`btn ${cls} sm`} to={deepTo} title="Ten years in charts, its industry's measures, peers, valuation, checks and what management promised">Full analysis</Link>;
   const wrap = (title: string, id: string, info: string) => (body: React.ReactNode, right?: React.ReactNode) => (
     <Card id={id}><CardHead title={title} info={info} actions={right} />{body}</Card>
   );
@@ -396,75 +405,61 @@ function CompanyView() {
   })() : null;
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.exchange || REGION_NAME[region]} · ${c.symbol}${c.industry ? ` · ${c.industry}` : ""}`}{c.what && <span className="co-what" data-testid="co-what">{c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>}
-        asOf={c.as_of} asOfLabel={c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} asOfTz={marketTz(region)} actions={c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : undefined} />
-      <Card>
-        {/* UI-CO item 4: one balanced block, three equal-weight columns on a wide page (the price and its move, with the close it moves from; the market value; the
-            52-week bar and the results day), then the badges, then the actions row; one column on a phone in the same order */}
-        <div className="inv-head">
-          <div className="k-stack inv-head-quote">
-            <Change q={c.quote} currency={ccy} closed={c.market_open === false} preOpen={c.phase === "pre_open"} settling={c.phase === "settling"}
-              quoteDay={c.quote_day} today={dayIn(new Date(), marketTz(region)) ?? undefined} />
-          </div>
-          <div className="k-stack inv-head-cap">
-            {c.market_cap != null && <Stat label="Market value" value={bigMoney(c.market_cap, ccy)} />}
-            {c.market_cap == null && c.cap_note && <p className="k-small k-muted" data-cap-check>{c.cap_note}</p>}
-            {c.figures_kept && <p className="k-small k-muted" data-figures-kept>{typeof c.figures_kept === "string" ? `Figures as of ${fmtDate(c.figures_kept.slice(0, 10))}` : "Last stored figures"}; the latest couldn't be read just now.</p>}
-          </div>
-          <div className="k-stack inv-head-price">
-            <Rail52 q={c.quote} low={c.range52.low} high={c.range52.high} since={c.range52.since} tradedFrom={c.range52.traded_from} currency={ccy} compact />
-            {/* the next results day is a fact about the company: a line with a link, not another button */}
-            {/* a US results day comes from a calendar that carries projected days too, so it says "expected"; an Indian one is the board
-                meeting the company told the exchange of (LIVE8B-023: "Results on Wed 27 Jan" before Apple had announced a date) */}
-            {nextResults && <Link className="link k-small" to={`/research/results?region=${region}`}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>}
+      {/* Release 241 (the owner's pick, 26 Dec): the name and what it does with the page's buttons beside them, its dates and badges in one line, then one card:
+          the price and its returns, its year, six figures and its files */}
+      <div className="viz-title co-title">
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what && <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>} />
+        {/* the page's two main paths first (the one this person came for solid), then questions, the watchlist, an alert, comparing, following by email; the rest under More */}
+        <div className="k-row inv-actions">
+          {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol}</button>)}
+          {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
+          {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); its place is held (AskDeck) */}
+          {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
+          {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
+          {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
+          {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
+          {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
+          {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
+          {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
+          <MoreMenu items={[
+              { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
+              ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
+              ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
+              ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
+            ]} />
+        </div>
+        <div className="viz-title-foot">
+          {c.as_of && <Badge>{c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} {asOf(c.as_of, { tz: marketTz(region) })}</Badge>}
+          {c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : null}
+          <SurvBadges region={region} symbol={c.symbol} />
+              {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
+              <FoBadges region={region} symbol={c.symbol} />
+              <IndexBadges region={region} symbol={c.symbol} />
+          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
+          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
+            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
+        </div>
+        {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
+        {c.delisted && <p className="k-small viz-title-foot" role="status" data-testid="delisted">{delistedLine(c.name, c.delisted, (d) => fmtDate(d))}
+              {c.delisted.into_symbol && <> <Link className="link" to={`/research/${region}/${encodeURIComponent(c.delisted.into_symbol)}`}>{c.delisted.into ?? c.delisted.into_symbol} →</Link></>}</p>}
+      </div>
+      <CompanyCard c={c} region={region} symbol={c.symbol}
+        dates={<>
+          {/* the next results day is a fact about the company: a line with a link, not another button. A US day comes from a calendar that carries projected
+              days too, so it says "expected"; an Indian one is the board meeting the company told the exchange of (LIVE8B-023) */}
+          {nextResults && <Link className="link k-small" to={`/research/results?region=${region}`}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>}
             {filedNow && (results?.next?.out?.url
               ? <a className="link k-small" href={safeHref(results.next.out.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(results.next.out.at)} ↗</a>
               : <Link className="link k-small" to={`/research/results?region=${region}`}>Results filed {resultDay(nextDay!)}{latestQuarter ? ` · quarter to ${latestQuarter}` : ""}</Link>)}
             {!nextResults && !filedNow && results?.last?.out && (results.last.out.url
               ? <a className="link k-small" href={safeHref(results.last.out.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(results.last.out.at)} ↗</a>
               : <Link className="link k-small" to={`/research/results?region=${region}`}>Results filed {resultDay(results.last.out.at)}</Link>)}
-          </div>
-          <div className="k-stack inv-head-more">
-            <div className="inv-badges">
-              <SurvBadges region={region} symbol={c.symbol} />
-              {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
-              <FoBadges region={region} symbol={c.symbol} />
-              <IndexBadges region={region} symbol={c.symbol} />
-            </div>
-            {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
-            {c.delisted && <p className="k-small" role="status" data-testid="delisted">{delistedLine(c.name, c.delisted, (d) => fmtDate(d))}
-              {c.delisted.into_symbol && <> <Link className="link" to={`/research/${region}/${encodeURIComponent(c.delisted.into_symbol)}`}>{c.delisted.into ?? c.delisted.into_symbol} →</Link></>}</p>}
-          </div>
-          {/* one main action (what this person came for), Watch and an alert; the rest under More. Inside the head, under the
-              market value, so the left side has no empty block while the price column runs on (DD-019) */}
-          <div className="k-row inv-actions">
-            {/* the page's two main paths are both buttons: the one this person came for first and solid, the other beside it */}
-            {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol} →</button>)}
-            {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
-            {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
-            {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
-            {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
-            {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
-            {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
-            {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-            <MoreMenu items={[
-              { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
-              ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
-              ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
-              ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
-            ]} />
-            {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); last in the row (Release 226), so
-                nothing moves when the server's answer takes it away */}
-            {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
-          </div>
-          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
-          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
-            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
-          {/* cdeck2b (company plan 6.1): the whole deck for the company, one click away (the reads it needs start with the click); Release 231: its files
-              named on the page, not behind a Download button */}
-          {!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-        </div>
-      </Card>
+        </>}
+        notes={(c.market_cap == null && c.cap_note) || c.figures_kept ? <div className="viz-hero-note">
+          {c.market_cap == null && c.cap_note && <p className="k-small k-muted" data-cap-check>{c.cap_note}</p>}
+          {c.figures_kept && <p className="k-small k-muted" data-figures-kept>{typeof c.figures_kept === "string" ? `Figures as of ${fmtDate(c.figures_kept.slice(0, 10))}` : "Last stored figures"}; the latest couldn't be read just now.</p>}
+        </div> : undefined}
+        files={!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />} />
       <SourcesNote sources={c.sources} />
       {/* R211 (the owner, 24 Dec: the deck's part loaded late and pushed every block under it down): each view in its own place. The full
           analysis is asked for as the page opens and waits behind its tab, so it is ready when opened and never moves the overview.
@@ -666,52 +661,89 @@ export function PulsePage() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai]);
+  const { view: v, set, reset } = useViewState(`mood.${region}`, MOOD_VIEW, MOOD_ALLOWED);
+  const { rows: secRows, why } = useSectorsOver(region, mood?.sectors, v.sec);
+  // the picture and the sectors' table keep the same rows
+  const kept = useMemo(() => secRows?.filter((r) => sectorKept(r, v)) ?? null, [secRows, v]);
+  const moves = useMemo(() => holdsOf((secRows ?? []).map((r) => sectorMove(r, v.sec)), 0.1), [secRows, v.sec]);
+  const oldAt = moodOldTime(mood, region), closed = pulseClosedDay(data?.indices), closedDay = moodDay(mood, closed), today = dayIn(new Date(), marketTz(region));
+  const moodSays = mood ? moodLead(mood, oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${fmtDate(mood.session, { year: false })}` : "At the last close") : null;
   const aiNothing = !!ai && !ai.tone && !ai.hot.length && !ai.flows.length && !ai.themes.length;
+  const ix = MOOD_INDEX[region].some((i) => i.symbol === v.ix) ? v.ix : "", ixes = MOOD_INDEX[region].map((i, n) => ({ value: n ? i.symbol : "", label: i.name }));
+  const drop = (k: keyof typeof MOOD_VIEW) => () => set({ [k]: MOOD_VIEW[k] });
+  const chips = filterChips([{ label: "Index", value: ix, options: ixes, onRemove: drop("ix") }, { label: "Its days", value: v.over, fallback: "12", options: MOOD_OVER, onRemove: drop("over") },
+    { label: "Sectors over", value: v.sec, fallback: "d", options: MOOD_SEC, onRemove: drop("sec") }, { label: "Sectors", value: v.way, fallback: "all", options: MOOD_WAYS, unit: "%", onRemove: drop("way") },
+    { label: "Around the world", value: v.wo, fallback: "all", options: MOOD_WORLD, onRemove: drop("wo") }]);
+  const aiCard = (
+    <Card>
+      <CardHead title="What the headlines say" info={HELP.researchPulse}
+        actions={ai && !aiErr ? <StoredStamp at={ai.generated_at} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refreshAI} counted={false} /> : undefined} />
+      {ai && !aiErr && <StoredNote busy={rf.busy} state={rf.state} at={ai.generated_at} tz={marketTz(region)} counted={false} />}
+      {aiErr ? (
+        <div className="k-row ai-read-off" role="status">
+          <span className="k-small k-muted">No AI read of the headlines right now{aiReason(aiErr)} The tables below don't depend on it.</span>
+          {!aiLimited(aiErr) && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => loadAI(true)}>{busy ? "Asking…" : "Ask again"}</button>}
+        </div>
+      ) : !ai ? <Skeleton label="Reading the headlines" lines={2} />
+        : aiNothing ? <p className="k-small k-muted" data-testid="pulse-ai-none">Nothing in today's headlines held up against the market's figures, so there is no AI summary.</p>
+        : (
+          <>
+            {ai.tone ? <p className="inv-summary" data-testid="pulse-tone">{ai.tone}</p>
+              // LIVE7A-016: a read with no reason for the day's move left the card with a head and no body: it says so, and where the rest is
+              : <p className="k-small" data-testid="pulse-tone-none">{ai.story_line || "No headline gives a reason for the day's move."} The companies, topics and themes the headlines name are in the tables below.</p>}
+            {ai.updating && <p className="k-note" data-testid="pulse-ai-updating">{PULSE_UPDATING_NOTE}</p>}
+            {/* the FII/DII source line goes under the FII table (LIVE4-006); without that table it stays here */}
+            {ai.flows_source && !mood?.flows && <p className="k-note" data-testid="pulse-flows-source">{ai.flows_source}</p>}
+          </>
+        )}
+    </Card>
+  );
+  const ownSec = ownDates(v.sec) ? customLabel(v.sec) : null, hot = ai ? companyRows(ai.hot) : [];
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/pulse")} title={PULSE_TITLE}
-        lede={pulseLede((() => { const d = pulseClosedDay(data?.indices); return d ? fmtDate(d, { year: false }) : null; })(), !!data?.indices.some((i) => i.settling), (() => { const t = pulseDelayedAt(data?.indices); return t ? fmtTime(t, { tz: marketTz(region), zone: true }) : null; })())}
-        asOf={data?.indices.map((i) => i.at).filter(Boolean).sort().pop() ?? undefined} asOfPending={!data} asOfLabel="Prices as of" asOfTz={marketTz(region)} />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>
-      <Card><CardHead title={`${REGION_NAME[region]} index levels`} /><PulseLevels p={levels} /></Card>
+      <CalmHead eyebrow={eyebrowOf("/research/pulse")} title={PULSE_TITLE}
+        info={pulseLede((() => { const d = pulseClosedDay(data?.indices); return d ? fmtDate(d, { year: false }) : null; })(), !!data?.indices.some((i) => i.settling), (() => { const t = pulseDelayedAt(data?.indices); return t ? fmtTime(t, { tz: marketTz(region), zone: true }) : null; })())} infoLabel="What this page shows"
+        asOf={data?.indices.map((i) => i.at).filter(Boolean).sort().pop() ?? undefined} asOfPending={!data} asOfLabel="Prices as of" asOfTz={marketTz(region)}>
+        <RegionSwitch region={region} setRegion={setRegion} />
+      </CalmHead>
+      {/* Release 241: the day in a picture and its filters; everything the page always had is a closed row under it (the owner's calm rule) */}
+      <Lead testId="mood-lead" ready={!!mood || !!moodErr}>{moodSays}</Lead>
+      <FilterBar label="What to show" onReset={() => reset(["over", "ix", "sec", "way", "wo"])} chips={chips}>
+        <Pick label="Index" value={ix} fallback="" options={ixes} onChange={(to) => set({ ix: to })} testId="mood-ix" />
+        <Pick label="Its days" value={v.over} fallback="12" options={MOOD_OVER} custom={overCustom()} onChange={(over) => set({ over })} testId="mood-over" />
+        <Pick label="Sectors over" value={v.sec} fallback="d" options={MOOD_SEC} custom={periodCustom(mood?.sectors?.held)} onChange={(sec) => set({ sec })} testId="mood-sec" />
+        <Pick label="Sectors" value={v.way} fallback="all" options={MOOD_WAYS} custom={{ kind: "range", unit: "%", ...moves }} onChange={(way) => set({ way })} testId="mood-way" />
+        <Pick label="Around the world" value={v.wo} fallback="all" options={MOOD_WORLD} onChange={(wo) => set({ wo })} testId="mood-wo" />
+      </FilterBar>
+      {why && <p className="k-note" role="status">{why}</p>}
+      <MoodPicture mood={mood} sectors={secRows} indices={data?.indices ?? null} region={region} view={v} set={set} off={!!moodErr && !mood} />
       {/* the mood and every table under it come from one read of the figures (mood.py): a line and its table cannot disagree (MOOD-1) */}
-      {mood ? <MoodCard m={mood} region={region} updating={moodUpdating} behindNote={moodBehindNote(mood, pulseClosedDay(data?.indices), (d) => fmtDate(d, { year: false }))} /> : moodErr
-        ? <Card><ErrorState title="The market's figures couldn't be read" action={{ label: "Try again", onClick: moodRetry }}>{moodErr}</ErrorState></Card> : <MoodSkeleton />}
-      {/* R15 #17 (owner, 7 Nov): what the headlines say sits with the mood, at the top, not under every table */}
-      <Card>
-        <CardHead title="What the headlines say" info={HELP.researchPulse}
-          actions={ai && !aiErr ? <StoredStamp at={ai.generated_at} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refreshAI} counted={false} /> : undefined} />
-        {ai && !aiErr && <StoredNote busy={rf.busy} state={rf.state} at={ai.generated_at} tz={marketTz(region)} counted={false} />}
-        {aiErr ? (
-          <div className="k-row ai-read-off" role="status">
-            <span className="k-small k-muted">No AI read of the headlines right now{aiReason(aiErr)} The tables below don't depend on it.</span>
-            {!aiLimited(aiErr) && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => loadAI(true)}>{busy ? "Asking…" : "Ask again"}</button>}
-          </div>
-        ) : !ai ? <Skeleton label="Reading the headlines" lines={2} />
-          : aiNothing ? <p className="k-small k-muted" data-testid="pulse-ai-none">Nothing in today's headlines held up against the market's figures, so there is no AI summary.</p>
-          : (
-            <>
-              {ai.tone ? <p className="inv-summary" data-testid="pulse-tone">{ai.tone}</p>
-                // LIVE7A-016: a read with no reason for the day's move left the card with a head and no body: it says so, and where the rest is
-                : <p className="k-small" data-testid="pulse-tone-none">{ai.story_line || "No headline gives a reason for the day's move."} The companies, topics and themes the headlines name are in the tables below.</p>}
-              {ai.updating && <p className="k-note" data-testid="pulse-ai-updating">{PULSE_UPDATING_NOTE}</p>}
-              {/* the FII/DII source line goes under the FII table (LIVE4-006); without that table it stays here */}
-              {ai.flows_source && !mood?.flows && <p className="k-note" data-testid="pulse-flows-source">{ai.flows_source}</p>}
-            </>
-          )}
-      </Card>
-      {/* each block is labelled with the session its figures are of, never the new day's date before Mood's read of it (LIVE7A-001) */}
-      {mood?.breadth && <BreadthTable b={mood.breadth} open={mood.is_open !== false} behind={!!moodBehindNote(mood, pulseClosedDay(data?.indices), String)} />}
-      {mood?.sectors && <SectorsTable s={mood.sectors} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />}
-      {mood?.movers?.map((m) => <MoversTable key={m.index} m={m} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />)}
-      {mood && <Pair nl={mood.flows?.rows.length ? mood.flows.rows.length + 1 : 0} nr={mood.risk?.rows.length ?? 0}
-        left={mood.flows ? <FlowsTable f={mood.flows} source={ai?.flows_source} /> : null} right={mood.risk ? <RiskTable r={mood.risk} /> : null} />}
-      {mood?.global && <GlobalTable g={mood.global} region={region} today={dayIn(new Date(), marketTz(region))} />}
-      {mood?.calendar && <CalendarTable c={mood.calendar} today={dayIn(new Date(), marketTz(region))} region={region} />}
-      {ai && companyRows(ai.hot).length > 0 && <HotTable ai={ai} region={region} />}
-      {ai && ai.flows.length > 0 && <TopicsTable ai={ai} />}
-      {ai && ai.themes.length > 0 && <ThemesTable ai={ai} region={region} />}
-      {data && <Card><CardHead title="Headlines" /><HeadlinesTable items={data.headlines} ai={ai} /></Card>}
+      {!mood && moodErr && <Card><ErrorState title="The market's figures couldn't be read" action={{ label: "Try again", onClick: moodRetry }}>{moodErr}</ErrorState></Card>}
+      <Behind page="mood" rows={[
+        // R15 #17 (owner, 7 Nov): what the headlines say sits with the mood, at the top, not under every table
+        !(moodErr && !mood) && { id: "mood", name: "The mood in words", what: "the day in one line, then a line for each thing that moved it", body: () => <BehindPart titled label="The mood in words">{mood ? <MoodCard m={mood} region={region} updating={moodUpdating} behindNote={moodBehindNote(mood, closed, (d) => fmtDate(d, { year: false }))} /> : <MoodSkeleton />}</BehindPart> },
+        { id: "read", name: "What the headlines say", what: "a short AI read of today's headlines", body: () => <BehindPart label="What the headlines say">{aiCard}</BehindPart> },
+        { id: "levels", name: `${REGION_NAME[region]} index levels`, count: data?.indices.length, what: "each index's level, change and place against its 52-week high", body: () => <BehindPart label="Index levels"><PulseLevels p={levels} /></BehindPart> },
+        // each block is labelled with the session its figures are of, never the new day's date before Mood's read of it (LIVE7A-001)
+        !!mood?.breadth && { id: "breadth", name: "How many stocks took part", count: mood.breadth.rows.length, what: `rises, falls, 52-week highs and lows and averages of ${mood.breadth.group}`, body: () => <BehindPart label="How many stocks took part"><BreadthTable b={mood.breadth!} open={mood.is_open !== false} behind={!!moodBehindNote(mood, closed, String)} /></BehindPart> },
+        !!mood?.sectors && { id: "sectors", name: "Sectors", count: kept?.length ?? 0, what: "each sector index over the day, a week and a month, and what moved it", csv: { name: "sector indices", label: "Sector indices", columns: moodSectorCols(ownSec, closedDay, oldAt), rows: kept ?? [] }, body: () => <BehindPart label="Sectors"><SectorsTable s={mood.sectors!} rows={kept ?? undefined} own={ownSec} closedDay={closedDay} oldAt={oldAt} /></BehindPart> },
+        ...(mood?.movers ?? []).map((m, i) => ({ id: i ? `movers-${i + 1}` : "movers", name: `What moved the ${m.index}`, count: moverRows(m).length, what: "the companies that added and took the most points", body: () => <BehindPart label={`What moved the ${m.index}`}><MoversTable m={m} closedDay={closedDay} oldAt={oldAt} /></BehindPart> })),
+        !!mood?.flows && { id: "flows", name: "FII and DII, cash market", count: mood.flows.rows.length, what: "what each bought and sold, net, on the last days", body: () => <BehindPart label="FII and DII, cash market"><FlowsTable f={mood.flows!} source={ai?.flows_source} /></BehindPart> },
+        !!mood?.risk && { id: "risk", name: "Volatility, currencies and rates", count: mood.risk.rows.length, what: "each one's level and its move", body: () => <BehindPart label="Volatility, currencies and rates"><RiskTable r={mood.risk!} /></BehindPart> },
+        !!mood?.global && { id: "world", name: region === "IN" ? "Other markets" : "Markets overseas", count: mood.global.rows.length, what: "the latest session of each", body: () => <BehindPart label="Other markets"><GlobalTable g={mood.global!} region={region} today={today} /></BehindPart> },
+        !!mood?.calendar && calendarRows(mood.calendar, today, region).length > 0 && { id: "coming", name: "Coming up", count: calendarRows(mood.calendar, today, region).length, what: "results, IPOs and events of the week", body: () => <BehindPart label="Coming up"><CalendarTable c={mood.calendar!} today={today} region={region} /></BehindPart> },
+        hot.length > 0 && { id: "companies", name: "Companies in today's headlines", count: hot.length, body: () => <BehindPart label="Companies in today's headlines"><HotTable ai={ai!} region={region} /></BehindPart> },
+        !!ai && ai.flows.length > 0 && { id: "topics", name: "Money and markets in the headlines", count: ai.flows.length, body: () => <BehindPart label="Money and markets in the headlines"><TopicsTable ai={ai} /></BehindPart> },
+        !!ai && ai.themes.length > 0 && { id: "themes", name: "Themes in play", count: ai.themes.length, body: () => <BehindPart label="Themes in play"><ThemesTable ai={ai} region={region} /></BehindPart> },
+        !!data && { id: "headlines", name: "Headlines", count: data.headlines.length, what: "today's, newest first, with the source and time", body: () => <BehindPart label="Headlines"><HeadlinesTable items={data.headlines} ai={ai} /></BehindPart> },
+        { id: "made", name: "How these figures are made", what: "where each comes from and when it is read", body: () => (
+          <HowMade>
+            <p>The words, the picture and every table come from one read of the figures, with one rounding, so a line and its table cannot disagree.</p>
+            <p>The index's days are its daily closes, each day's move from the close before it. A sector's week and month are over its last 5 and 21 sessions; days you type run from the last close on or before the first to the last close on or before the second.</p>
+            <p>What the headlines say is written by AI from today's headlines and may contain mistakes.</p>
+          </HowMade>) },
+      ]} />
+      <p className="k-note">Facts about what happened, not a forecast.</p>
     </div>
   );
 }
@@ -864,7 +896,7 @@ export function ComparePage() {
                 { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (c) => <span className="cmp-cell"><Link className="link" to={`/research/${region}/${encodeURIComponent(c.symbol)}`}><b>{c.name}</b></Link><span className="k-note">{c.symbol}</span></span> },
                 { key: "p", header: "Price", numeric: true, cell: (c) => (
                   <span className="cmp-cell end"><b>{c.quote?.price != null ? price(c.quote.price, c.currency) : "–"}</b>
-                    <span className="k-note">{priceLabel(c, today, dayText).label ?? ""}{priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}</span></span>) },
+                    <span className="k-note">{c.quote?.kept ? priceLabel({ ...c, kept: true }, today, dayText).label : `${priceLabel(c, today, dayText).label ?? ""}${priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}`}</span></span>) },
                 { key: "d", header: "Change", numeric: true, cell: (c) => (c.quote?.change_pct != null ? <Delta value={c.quote.change_pct}>{pct(c.quote.change_pct, 2)}</Delta> : "–") },
                 { key: "m", header: "Market value", numeric: true, cell: (c) => bigMoney(c.market_cap, c.currency) },
                 { key: "w", header: "", action: true, cell: (c) => <StarButton region={region} symbol={c.symbol} name={c.name} /> },
@@ -1049,13 +1081,14 @@ export function WatchlistPage() {
                 // LIVE20B-006: once the market has shut the price is the session's close: "Close", not the time it was last read ("15:59 IST"
                 // under a close made at 15:30); its day is on the change's line
                 const at = shut ? "Close" : quoteAt(q.at, marketTz(region));
+                const kept = q.kept ? `Last price we have, ${q.at ? fmtDate(q.at, { year: false }) : "no date"}` : null;       // Release 242: its source isn't answering
                 // out of hours the change is the last completed session's, and says its day (R41A): "today" only of today's
                 // a quote from an earlier day in the market's own time zone (a US quote on a Saturday) is that session's
                 // too, though the server needn't say so: its change is already the session's (R42-004: "Today" over Friday)
                 const x = q.change_pct, d = sessionOf(q, marketTz(region));
                 return <>{price(q.price, region === "IN" ? "INR" : "USD")}
                   {x != null && <span className="k-sub-line"><Delta value={x}>{pct(x, 2)}</Delta>{d && <span data-testid="watch-change-day"> · {fmtDate(d, { weekday: true, year: false })}</span>}</span>}
-                  {at && <span className="k-sub-line">{at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
+                  {(kept ?? at) && <span className="k-sub-line">{kept ?? at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
               } },
               // on a phone card Remove sits at the card's top right, not alone on a last row of its own (VR3-006)
               { key: "r", header: "", action: true, corner: true, cell: (w) => <button className="btn quiet sm icon-only" aria-label={`Remove ${w.symbol} from your watchlist`} title="Remove" onClick={() => remove(w)}><Trash size={16} /></button> },

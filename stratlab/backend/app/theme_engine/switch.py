@@ -505,7 +505,7 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
         name = rec.get("theme") or tid
         text = (f"The theme engine's build of {name} ({r}) failed its checks and so did its stricter rebuild (industry layers only), "
                 f"so the theme's last passing build is served, or \"not ready\" when it has none. {why}. Grade {v2s.get('grade')} "
-                f"(score {v2s.get('score')}). Admin -> Library -> Engine comparison shows the findings.")
+                f"(score {v2s.get('score')}). Admin → Decks and library → Theme decks shows the findings.")
         try:
             (alert or _alert)(f"Theme engine: {name} ({r}) did not pass its checks", text)
         except Exception as e:
@@ -553,7 +553,7 @@ def known_issues_list(env: dict | None = None) -> dict:
     return {"themes": sorted(served, key=worst)}
 
 
-# ---------- Admin -> Library ----------
+# ---------- Admin -> Decks and library ----------
 def row(k: str, rec: dict | None, cfg: dict, env: dict | None = None, st: dict | None = None) -> dict:
     from .serve import shadow_status
     r, _, tid = k.partition(":")

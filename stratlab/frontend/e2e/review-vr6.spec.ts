@@ -92,7 +92,7 @@ test("VR6-013, R11: the plan cards are level, five short lines and one button ea
 
 // (changed on purpose, site87, owner: no "Show 12 more": every row is drawn on a phone and a desktop alike, the table a block sized to the screen)
 test("VR6-024: a phone and a desktop draw every strategy row, with no Show 12 more", async ({ page }) => {
-  await open(page, "/library", ADMIN, 390);
+  await open(page, "/library?show=list", ADMIN, 390);          // (Release 241: a picture or the list, the address asks for the list)
   await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
   const total = await page.getByText(/^\d+ strategies$/).innerText().then((t) => Number(t.split(" ")[0]));
   expect(total).toBeGreaterThan(12);
@@ -119,7 +119,7 @@ test("VR6-010 and VR6-011: with nothing on the watchlist, My space and the Inves
     const w = await page.evaluate(() => ["coming", "watch"].map((id) => Math.round(document.querySelector(`[data-card="${id}"]`)!.getBoundingClientRect().width)));
     expect(Math.abs(w[0] - w[1]), `widths ${w}`).toBeLessThan(2);                         // both the page's width: neither stands beside the other
     expect(w[1]).toBeGreaterThan(900);
-    await page.goto("/invest");
+    await page.goto("/invest?open=watch,coming,results");      // (changed on purpose, Release 241, owner: the home's cards are closed rows; the address opens them)
     await expect(page.getByRole("heading", { name: "Your watchlist" })).toBeVisible({ timeout: 30_000 });
     const cards = () => page.evaluate(() => ["Your watchlist", "Coming up", "Results today"].map((t) => {
       const c = Array.from(document.querySelectorAll(".k-card")).find((e) => e.querySelector("h2, h3")?.textContent?.trim() === t);

@@ -78,7 +78,7 @@ test("4 and 5: Admin's two switches say what each does, and both start off", () 
   assert.match(p, /emails: \{ name: "New lifecycle emails"/);
   assert.match(p, /weekly_index: \{ name: "Weekly articles in search"/);
   assert.match(p, /api<Growth>\("\/admin\/growth\/flags", \{ method: "PUT", body: \{ name: ask, on: !g\.flags\[ask\] \} \}\)/);
-  assert.match(read("src/pages/admin/UsersSection.tsx"), /<GrowthPanel \/>/);
+  assert.match(read("src/pages/AdminPage.tsx"), /"posts\/signup": load\(\(\) => import\("\.\/admin\/GrowthPanel"\), "GrowthPanel"\)/);
 });
 
 test("the Pro trial in words: Account, the sidebar chip and an honest prompt with the founding prices", async () => {

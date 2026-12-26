@@ -64,7 +64,7 @@ test("R20-012: the option chain says live only while the exchange trades, else w
   assert.equal(chainStamp({ market: IN, times, now: new Date("2026-10-15T05:00:00Z") }), "live");                    // 10:30 IST, open
   assert.equal(chainStamp({ market: IN, times: [], now: new Date("2026-10-14T21:55:00Z") }), "last prices (market closed)");
   assert.equal(chainStamp({ market: null, times, now: new Date("2026-10-14T21:55:00Z") }), "live");               // no market to judge by
-  assert.match(read("src/pages/OptionsPage.tsx"), /bid \/ ask, IV and Greeks, \{chain \? stamp : offline \? "from the last recorded close" : stamp === "live" \? "live" : "market closed"\}/);
+  assert.match(read("src/pages/OptionsPage.tsx"), /Bid and ask, IV and Greeks\{chain \? `, \$\{stamp\}` : ""\}/);      // (Release 241: said once the chain is read, in its own row)
 });
 
 test("R20-013: the journal's badge is the newest trade's date, not today's", () => {
@@ -86,8 +86,8 @@ test("R20-018: the after-tax rate says what it leaves out", () => {
   assert.match(r, /this rate is worked out from that report/);          // (changed on purpose, Release 225: the trade files count now, through the whole tax report)
 });
 
-test("R20-019: the launch offer's end in Admin Users is in IST like the rest of the site", async () => {
-  assert.match(read("src/pages/admin/UsersSection.tsx"), /<b>\{endsAt\(until\)\}<\/b>/);
+test("R20-019: the launch offer's end in Admin is in IST like the rest of the site", async () => {
+  assert.match(read("src/pages/admin/LaunchOfferPanel.tsx"), /<b>\{endsAt\(until\)\}<\/b>/);
   const { endsAt } = await import("../src/lib/offer.ts");
   assert.equal(endsAt("2026-10-22T11:50:59Z"), "Thu 22 Oct at 5:20 pm IST");
 });

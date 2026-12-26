@@ -65,7 +65,7 @@ test("R5C-002: a price's day decides \"today\": an earlier session's says its da
   assert.deepEqual(priceLabel({ market_open: false, quote_day: null }, "2026-10-09", day), { label: "Last close", since: "on the day" });
   assert.deepEqual(priceLabel({ market_open: true }), { label: null, since: "today" });           // an answer without the field, as before
   const page = read("src/pages/Research.tsx");
-  assert.match(page, /quoteDay=\{c\.quote_day\} today=\{dayIn\(new Date\(\), marketTz\(region\)\) \?\? undefined\}/);
+  assert.match(read("src/components/company/CompanyCard.tsx"), /quoteDay=\{c\.quote_day\} today=\{dayIn\(new Date\(\), marketTz\(region\)\) \?\? undefined\}/);
   assert.match(page, /priceLabel\(c, today, dayText\)/);                                        // the compare page too
   const change = fn(read("src/components/Research.tsx"), "Change");
   assert.match(change, /quote_day: quoteDay \}/);
@@ -317,6 +317,7 @@ test("R5C-018: \"Find a company by name\" is said only where there is a box to f
     if (p.endsWith("ResultsPage.tsx")) assert.match(src, /more load on their own as you scroll each day's list, or find a company by name/, p);
     // (changed on purpose, site89b: the corporate actions list comes a page at a time and the rest load as you scroll; no "And N more" cut)
     else { assert.doesNotMatch(src, /And \{data\.more\} more/, p); assert.match(src, /noun: "actions"/, p); }
-    assert.match(src, /\{scope === "all" && \(\n\s*<Field key=\{region\} label="Find a company">/, p);
+    // (Release 241: the corporate actions page has the shared box of the filter row)
+    assert.match(src, p.endsWith("ResultsPage.tsx") ? /\{scope === "all" && \(\n\s*<Field key=\{region\} label="Find a company">/ : /\{scope === "all" && <FindBox key=\{region\} label="Find a company"/, p);
   }
 });

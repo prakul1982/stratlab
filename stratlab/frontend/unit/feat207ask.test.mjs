@@ -70,9 +70,9 @@ test("the box sits on the company's full analysis and on a theme's engine page, 
   assert.match(read("src/pages/Research.tsx"), /\{!c\.delisted && <AskDeck kind="company"[^>]*subject=\{c\.symbol\}[^>]*ready=\{web === "page" \? true : /);
   assert.match(read("src/components/company/CompanyWebPage.tsx"), /onState\?\.\(stands\)/);
   const th = read("src/pages/ThemesPage.tsx");
-  assert.match(th, /\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}\n\s+<\/div>/);
-  // (changed on purpose, admin209: the panel moved from System to Decks and engines, beside the decks it answers from)
-  assert.match(read("src/pages/admin/EnginesSection.tsx"), /<CompanyDeckPanel \/>\n\s+<AskDeckPanel \/>/);
+  assert.match(th, /data-testid="theme-actions">\n\s+\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}/);
+  // (changed on purpose, Release 245: a page of its own beside the decks it answers from)
+  assert.match(read("src/pages/AdminPage.tsx"), /"decks\/ask": load\(\(\) => import\("\.\/admin\/AskDeckPanel"\), "AskDeckPanel"\)/);
   const card = read("src/components/AskDeck.tsx");
   assert.match(card, /<Dialog title="Ask this analysis"/);
   assert.match(card, /if \(!askShown\(status\)\) return null;/);

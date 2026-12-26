@@ -402,7 +402,7 @@ def test_a_positioning_run_is_written_in_words():
 
 def test_the_jobs_table_shows_positioning_as_check_while_a_file_is_missing(w):
     from app import main
-    main.positioning_job.status.update(last_run="2026-10-09T18:45:00+05:30", last_result={"participants": "missing", "cash": "ok", "chains": 5},
+    main.positioning_job.status.update(last_run=datetime.now(timezone.utc).isoformat(), last_result={"participants": "missing", "cash": "ok", "chains": 5},
                                        last_error=None)
     try:
         row = next(j for j in w["client"].get("/admin/jobs", headers=ADMIN).json()["jobs"] if j["id"] == "positioning")

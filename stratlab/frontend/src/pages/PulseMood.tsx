@@ -5,7 +5,7 @@ import { changeDir, fmtDate, fmtTime, marketTz, pct, safeHref } from "../lib/for
 import { newsWhen } from "../lib/researchFormat";
 import { researchApi, type MoodBreadthRow, type NewsItem, type PulseAI, type PulseMood, type Region } from "../lib/research";
 import { keepMood, keptMood, moodOldAt, moodStale } from "../lib/moodCache";
-import { companyRows, crore, fromHighText, moverRows, movedBy, pairable, quoteMove, riskLevel, sectorCount, sessionHeader, sessionWord, signedPoints, signedPts, signedWhole, storyOf, whole } from "../lib/pulseMood";
+import { companyRows, crore, fromHighText, moverRows, movedBy, quoteMove, riskLevel, sectorCount, sessionHeader, sessionWord, signedPoints, signedPts, signedWhole, storyOf, whole } from "../lib/pulseMood";
 import { Card, CardHead, DataTable, Delta, EmptyState, Signed, Skeleton, Working, type Column } from "../components/kit";
 import { sparseNotes } from "../components/kit/DataTable";
 
@@ -108,22 +108,26 @@ export function BreadthTable({ b: given, open = true, behind = false }: { b: Non
   );
 }
 
-export function SectorsTable({ s, closedDay, oldAt }: { s: NonNullable<PulseMood["sectors"]>; closedDay?: string | null;
+type SectorRow = NonNullable<PulseMood["sectors"]>["rows"][number];
+/** The sector table's columns, the CSV's on its row too. `own`: the reader's own two days in words, a column of their own; `oldAt` (LIVE15A-002): the time of a
+ * session read over 20 minutes old, which heads the day's column, never "Today". */
+export const moodSectorCols = (own?: string | null, closedDay?: string | null, oldAt?: string | null): Column<SectorRow>[] => [
+  { key: "n", header: "Sector index", rowHeader: true, cell: (r) => r.label },
+  { key: "d", header: !closedDay && oldAt ? `At ${oldAt}` : sessionHeader(closedDay, day), numeric: true, brief: true, cell: (r) => chg(r.change_pct) },
+  { key: "w", header: "1 week", numeric: true, cell: (r) => chg(r.w1) },
+  { key: "m", header: "1 month", numeric: true, cell: (r) => chg(r.m1) },
+  ...(own ? [{ key: "own", header: own, numeric: true, cell: (r: SectorRow) => chg(r.own) }] : []),
+  { key: "by", header: "Moved by", wrap: true, phone: false, cell: (r) => (r.movers.length ? movedBy(r.movers, (v) => pct(v, 2)) : "–") },
+];
+
+export function SectorsTable({ s, rows = s.rows, own, closedDay, oldAt }: { /** the reader's own two days in words, a column of their own */ own?: string | null; s: NonNullable<PulseMood["sectors"]>; /** the ones the page's filter keeps (Release 241); the count above them is every one's */ rows?: NonNullable<PulseMood["sectors"]>["rows"]; closedDay?: string | null;
   /** LIVE15A-002: the time of a session read over 20 minutes old: the day's column is headed with it, never "Today" */
   oldAt?: string | null }) {
-  type Row = (typeof s.rows)[number];
-  const cols: Column<Row>[] = [
-    { key: "n", header: "Sector index", rowHeader: true, cell: (r) => r.label },
-    { key: "d", header: !closedDay && oldAt ? `At ${oldAt}` : sessionHeader(closedDay, day), numeric: true, brief: true, cell: (r) => chg(r.change_pct) },
-    { key: "w", header: "1 week", numeric: true, cell: (r) => chg(r.w1) },
-    { key: "m", header: "1 month", numeric: true, cell: (r) => chg(r.m1) },
-    { key: "by", header: "Moved by", wrap: true, phone: false, cell: (r) => (r.movers.length ? movedBy(r.movers, (v) => pct(v, 2)) : "–") },
-  ];
   return (
     <Card testId="pulse-sectors">
       <CardHead title="Sectors" info="Each sector index's move today, over the last 5 and 21 sessions (against today's level), and the two of its largest companies that moved it most in the direction it moved, from their size (free-float market value in India, market value in the US) and today's move." />
-      <p className="k-small" data-testid="pulse-sector-count">{sectorCount(s)}.</p>
-      <DataTable csv="sector indices" stack compact label="Sector indices, best first" columns={cols} rows={s.rows} rowKey={(r) => r.name} />
+      <p className="k-small" data-testid="pulse-sector-count">{sectorCount(s)}.{rows.length < s.rows.length ? ` Shown: ${rows.length}, as the filter above asks.` : ""}</p>
+      <DataTable stack compact label="Sector indices, best first" columns={moodSectorCols(own, closedDay, oldAt)} rows={rows} rowKey={(r) => r.name} empty="No sector index matches the filter above." />
     </Card>
   );
 }
@@ -207,17 +211,20 @@ export function GlobalTable({ g, region, today }: { g: NonNullable<PulseMood["gl
   );
 }
 
-export function CalendarTable({ c, today, region = "IN" }: { c: NonNullable<PulseMood["calendar"]>; region?: Region;
-  /** the market's date now: a result or event dated before it is over, never "coming up" (LIVE9A-002: "13 Nov Results" on 16 Nov) */
-  today?: string | null }) {
-  type Row = { key: string; when: string; kind: string; what: ReactNode };
+type ComingRow = { key: string; when: string; kind: string; what: ReactNode };
+/** The week's results, IPOs and events, one row each. `today`: the market's date now: a result or event dated before it is over, never "coming up"
+ * (LIVE9A-002: "13 Nov Results" on 16 Nov). */
+export function calendarRows(c: NonNullable<PulseMood["calendar"]>, today: string | null | undefined, region: Region): ComingRow[] {
   const ahead = <T,>(xs: T[], at: (x: T) => string | null | undefined) => xs.filter((x) => { const d = at(x); return !today || !d || d.slice(0, 10) >= today; });
-  const rows: Row[] = [
+  return [
     ...ahead(c.results, (r) => r.date).map((r) => ({ key: `r-${r.symbol}-${r.date}`, when: day(r.date), kind: "Results", what: <>{r.name}{r.purpose ? <span className="k-sub-line">{r.purpose}</span> : null}</> })),
     ...ahead(c.ipos, (i) => i.close).map((i) => ({ key: `i-${i.name}`, when: i.close ? `closes ${day(i.close)}` : "open", kind: "IPO open", what: <>{i.name}{i.low != null && i.high != null ? <span className="k-sub-line">Price band {region === "US" ? "$" : "₹"}{i.low}–{i.high}</span> : null}</> })),
     ...ahead(c.events, (e) => e.date).map((e) => ({ key: `e-${e.date}-${e.title}`, when: `${day(e.date)}${e.time ? `, ${e.time}` : ""}`, kind: "Event", what: e.title })),
   ];
-  const cols: Column<Row>[] = [
+}
+export function CalendarTable({ c, today, region = "IN" }: { c: NonNullable<PulseMood["calendar"]>; region?: Region; today?: string | null }) {
+  const rows = calendarRows(c, today, region);
+  const cols: Column<ComingRow>[] = [
     { key: "w", header: "When", rowHeader: true, cell: (r) => r.when },
     { key: "k", header: "Type", brief: true, cell: (r) => r.kind },
     { key: "d", header: "Details", wrap: true, cell: (r) => r.what },
@@ -229,13 +236,6 @@ export function CalendarTable({ c, today, region = "IN" }: { c: NonNullable<Puls
       <DataTable stack compact label="Results, IPOs and events this week" columns={cols} rows={rows} rowKey={(r) => r.key} />
     </Card>
   );
-}
-
-/** Two tables side by side only when their rows are as many; otherwise one above the other. */
-export function Pair({ left, right, nl, nr }: { left: ReactNode; right: ReactNode; nl: number; nr: number }) {
-  // the two cards side by side are one height (R15 #16: one ended 50px above the other)
-  if (pairable(nl, nr)) return <div className="k-cols k-cols-even">{left}{right}</div>;
-  return <>{left}{right}</>;
 }
 
 /** The index levels, as a table (they were four tiles each with its own small line). */

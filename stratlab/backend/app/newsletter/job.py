@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from .. import alerts, db, email_kit as kit, leader, newsletter_prefs, run_marks
+from .. import alerts, db, email_kit as kit, job_status, leader, newsletter_prefs, run_marks
 from ..plans import allows, plan_of
 from . import content, write
 
@@ -636,7 +636,7 @@ def teaser(profile: dict, issue: dict):
     alerts.notify(quiet, issue["subject"], f"{issue['subject']}\n{first}".strip(), url=kit.news_path(issue["id"]))
 
 
-# why a reader didn't get an issue, in the words Admin → Data and jobs uses (R7M-005)
+# why a reader didn't get an issue, in the words Admin → Data → Jobs uses (R7M-005)
 WHY = {"unconfirmed": "email address not confirmed", "no_address": "no email address", "email_off": "email isn't set up on the server",
        "error": "the email failed to send", "profile": "the account couldn't be read", "nothing_new": "nothing changed for their stocks",
        # chose Daily, but their plan has the weekly edition only: they get Saturday's digest instead (R23-002: said as
@@ -773,7 +773,6 @@ class Job:
     """Checks every five minutes what is due; each run is marked in the database before sending, so it runs once."""
 
     def __init__(self, status_key: str | None = None):
-        from .. import job_status
         if status_key:
             self.status_key = status_key
         self.last: dict[str, str] = {}
@@ -911,12 +910,9 @@ class Job:
                     self.check_closes(datetime.now(ZoneInfo("UTC")))
             except Exception as e:
                 print("newsletters: closes check:", str(e)[:160])
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("newsletters:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass(self.job_key or self.status_key or threading.current_thread().name, lambda: self.tick(datetime.now(ZoneInfo("UTC"))),
+                                    self.status, "newsletters" if type(self) is Job else None)
             try:
                 if leader.leading():
                     self.check_late(datetime.now(ZoneInfo("UTC")))
@@ -967,7 +963,7 @@ class Job:
             err = ((self.status.get("regions") or {}).get(region) or {}).get("error") or self.status.get("last_error")
             text = (f"The {where} Market Brief for {day} was due at {local_at} ({tz}) and still hasn't started sending, "
                     f"{minutes} minutes later." + (f" Last error: {str(err)[:200]}." if err else "")
-                    + " It is tried again every five minutes; see Admin → Data and jobs.")
+                    + " It is tried again every five minutes; see Admin → Data → Jobs.")
             self.alerted.add((region, day))
             alerts.tell_admins(f"{where} Market Brief is late ({day})", text, label="Admin alert")
             told.append(region)
@@ -997,6 +993,7 @@ class Job:
 
     # the key Admin keeps this job's status under across restarts (job_status); None: not kept
     status_key: str | None = None
+    job_key: str | None = None               # how its passes are counted (job_status.one_pass) when that isn't its status key
 
     def mark(self, name: str, day: date):
         self.last[name] = day.isoformat()
@@ -1012,7 +1009,6 @@ class Job:
 
     def keep(self):
         if self.status_key:
-            from .. import job_status
             job_status.keep(self.status_key, self)           # Admin shows its last run after a restart too
 
     def begin(self, name: str, day: date):
@@ -1231,7 +1227,7 @@ class Job:
         return total
 
     def _report(self, key: str, rep: dict) -> None:
-        """Remember how a send went, per region, for Admin → Data and jobs (kept across restarts with the job's status).
+        """Remember how a send went, per region, for Admin → Data → Jobs (kept across restarts with the job's status).
         After a restart the status in memory starts empty: the regions kept from before it are taken up first, so the
         US run after a deploy no longer wipes out how that day's India run went (R23-002: Admin said nothing of it)."""
         regions = self.status.get("regions")

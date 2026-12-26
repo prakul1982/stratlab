@@ -49,9 +49,10 @@ test("VR1-101, VR1-103, VR1-104: the scan page says things once; the screener's 
   const s = read("src/pages/ResearchScans.tsx");
   assert.doesNotMatch(s, /<p className="k-small k-muted">Pick a scan and a group/);
   assert.doesNotMatch(s, /: "A match says the rule held on the date shown/);
-  assert.match(read("src/pages/Screens.tsx"), /className="k-stack screens-main"/);
-  assert.match(css, /\.screens-main > \.screens-save \{ order: -1; \}/);
-  assert.match(css, /\.screens-table th\[scope="row"\] \{ min-width: 200px; \}/);
+  assert.match(read("src/pages/Screens.tsx"), /label="Companies that match" className="screens-main"/);
+  // (changed on purpose, Release 241: Save is one button by the page's title, its name and weekly email in a small box under it; the name wraps beside seven figures)
+  assert.match(read("src/pages/Screens.tsx"), /<PopButton key=\{`save\$\{saves\}`\} filled[\s\S]*<Field label="Name"[\s\S]*Weekly email of new matches/);
+  assert.match(read("src/components/screenpic.css"), /\.screens-table \.k-tbl-wrap \.k-table tbody th > a:first-child[^{]*\{ white-space: normal; \}/);
   // (changed on purpose, clean209: .inv-bounds is used by no page; its rules went)
 });
 
@@ -74,8 +75,8 @@ test("VR1-110, VR1-112, VR1-113: a chart's Table button stays beside a long titl
   assert.match(read("src/components/kit/ChartFrame.tsx"), /className=\{rangeBar \|\| actions \? undefined : "k-chart-plain"\}/);
   assert.match(css, /\.k-chart-plain > \.k-card-head \{ flex-wrap: nowrap;/);
   assert.match(read("src/components/BreadthAlert.tsx"), /<FormGrid label="New breadth alert" onSubmit=\{add\} inline>/);       // MOOD-1: in the row's dialog
-  assert.match(read("src/pages/BreadthPage.tsx"), /<div className="k-toolbar breadth-bar" role="group" aria-label="What to show">/);
-  assert.match(read("src/pages/ResearchScans.tsx"), /<FormGrid label="What to show" inline>/);
+  assert.match(read("src/pages/BreadthPage.tsx"), /<div className="breadth-bar">\s*<FilterBar label="What to show"/);   // (updated on purpose, Release 241: the shared filter bar, a group of the same name)
+  assert.match(read("src/pages/ResearchScans.tsx"), /<FilterBar label="What to show"/);                                  // (updated on purpose, Release 241, the owner's calm rule: the rotation's choices in the same bar)
   assert.match(read("src/components/kit/Form.tsx"), /k-form-inline/);
   assert.match(css, /\.k-form\.k-form-inline \{ display: flex; flex-wrap: wrap; align-items: flex-end;/);
 });
@@ -87,10 +88,15 @@ test("VR1-114: a right-aligned header's (i) has its gap on the side facing the w
 test("VR1-115, VR1-116: no caption under a dash; page intros are one line with the rest behind the (i)", () => {
   assert.match(read("src/pages/StockLendingPage.tsx"), /r\.summaries\[0\]\.ann_low != null \?/);
   const etf = read("src/pages/EtfGapsPage.tsx");
-  assert.match(etf, /lede="How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below\. Facts with their dates, not a view on any fund\."/);
+  // (changed on purpose, Release 241, the calm rule: the title says what is far off, the intro is the first line behind its (i) and the "not a view" line stands at the foot)
+  assert.match(etf, /info=\{<>How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below\./);
+  assert.match(etf, /Facts with their dates, not a view on any fund\.<\/p>/);
   assert.match(etf, /Each row shows two prices: the last trade, and the official close the gap uses/);
-  assert.match(read("src/pages/MarginFundingPage.tsx"), /lede="How much of the market is bought with money brokers lend under the margin trading facility \(MTF\), and what your own position costs\."/);
-  assert.match(read("src/pages/IposPage.tsx"), /lede="India's and the US's public offerings in their stages, from the exchanges' and regulators' own pages\. Facts, not advice\."/);
+  // (changed on purpose, Release 241, the calm rule: the title says how much is borrowed, the intro is the first line behind its (i))
+  assert.match(read("src/pages/MarginFundingPage.tsx"), /info=\{<>How much of the market is bought with money brokers lend under the margin trading facility \(MTF\), and what your own position costs\./);
+  // (changed on purpose, Release 241, the calm rule: the title says what is next, the intro is behind its (i) and the "not advice" line stands at the page's foot)
+  assert.match(read("src/pages/IposPage.tsx"), /info="India's and the US's public offerings in their stages, from the exchanges' and regulators' own pages: /);
+  assert.match(read("src/pages/IposPage.tsx"), /not advice\.<\/p>/);
 });
 
 test("VR1-120: an unchecked box has an edge in the muted text colour", () => {
@@ -140,7 +146,7 @@ test("VR1-141, VR1-142, VR1-143: Net worth has one quick add, a plain History fo
   assert.doesNotMatch(n, /<summary className="k-small">The history's snapshots/);
   assert.match(n, /aria-label=\{`Remove the snapshot of \$\{dateOnly\(h\.d\)\}`\}/);
   assert.match(n, /!oneDay && <span className="k-sub-line">as of/);
-  assert.match(n, /All as of \{day\(view\.assets\[0\]\.as_of\)\}/);
+  assert.match(n, /oneDay \? `all as of \$\{day\(view\.assets\[0\]\.as_of\)\}`/);          // (changed on purpose, Release 241, the owner's calm rule: said on the Assets row's own line)
 });
 
 test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax controls", () => {
@@ -179,7 +185,8 @@ test("VR1-171, VR1-173, VR1-180, VR1-181: the library's width, count line, level
   const p = read("src/pages/PublicLibrary.tsx");
   assert.match(p, /shown\.length !== rows\.length &&/);
   assert.match(p, /<ChipBar label="Market" options=\{markets\} value=\{market\} onChange=\{setMarket\} wrap \/>/);
-  assert.match(read("src/pages/LibraryPage.tsx"), /<ChipBar label="Market" options=\{choices\} value=\{market\} onChange=\{setMarket\} wrap \/>/);
+  // Release 241: the signed-in library's market choice is a drop-down in its filter bar, so there are no chips to cut off
+  assert.match(read("src/pages/LibraryPage.tsx"), /<Pick label="Market" value=\{market\}/);
   assert.match(read("src/components/LibraryBits.tsx"), /<DataTable label=\{label\} rows=\{sorted\}/);   // the cards' title alignment is moot: one table (owner, 4 Nov)
   assert.match(read("src/pages/admin/admin.css"), /\.adm-plan \{ align-items: flex-start; justify-content: center; gap: 2px; min-height: 48px; \}/);
 });

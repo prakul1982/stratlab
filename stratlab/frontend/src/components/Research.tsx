@@ -8,7 +8,7 @@ import { aiLimited, aiReason } from "../lib/aiReason";
 import { stageMeaning } from "../lib/stageNote";
 import { fmtDate, marketTz, monthLong, num, pct, price, safeHref, signCls, signedMove } from "../lib/format";
 import {
-  SETTLING, bandPosition, metricText, holderRowName, missingLine, monthsOld, newsWhen, ordinal, plausibleRange, priceLabel, researchApi, staleQuarter, trendValue, useWatchlist, watchNote,
+  SETTLING, bandPosition, metricText, holderRowName, missingLine, monthsOld, newsWhen, priceLabel, researchApi, staleQuarter, trendValue, useWatchlist, watchNote,
   type Company, type CompanyAI, type Idea, type MetricGroup, type MetricItem, type NewsItem, type Quote, type Region, type SeriesPoint,
   metricFoots,
 } from "../lib/research";
@@ -31,9 +31,9 @@ export { CompanySearch } from "./CompanySearch";
 /** The India / United States switch at the top of a research page. The pages of Invest no longer have a row of tabs: the
  * breadcrumb at the top of every page and the sidebar are the menu. A page that has only one market passes no `setRegion`
  * and shows nothing here. */
-export function RegionSwitch({ region, setRegion }: { region: Region; setRegion?: (r: Region) => void }) {
+export function RegionSwitch({ region, setRegion, short }: { region: Region; setRegion?: (r: Region) => void; /** "India" and "US": beside a headline and its buttons, so they fit one line */ short?: boolean }) {
   if (!setRegion) return null;
-  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />;
+  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: short ? "India" : "₹ India" }, { value: "US", label: short ? "US" : "$ United States" }]} />;
 }
 
 /* ---------- small pieces ---------- */
@@ -77,8 +77,9 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
   if (!q || q.price == null) return null;
   // before India's 09:15 open the price is the pre-open auction's: indicative, never a close (R7T-004); between the US
   // close and its settle point it is the day's last prints, not yet the close (R13-005)
-  const closed = shut && !preOpen && !settling;
-  const { label, since } = priceLabel({ market_open: !shut, phase: preOpen ? "pre_open" : settling ? "settling" : null, quote_day: quoteDay },
+  if (q.kept) preOpen = settling = false;           // the last price read, whatever the session is doing now
+  const closed = shut && !preOpen && !settling && !q.kept;
+  const { label, since } = priceLabel({ market_open: !shut, phase: preOpen ? "pre_open" : settling ? "settling" : null, kept: q.kept, quote_day: quoteDay },
     today, (d) => fmtDate(d, { year: false }));
   return (
     <div className="k-stat inv-quote" data-testid="company-price" data-phase={preOpen ? "pre_open" : settling ? "settling" : undefined}>
@@ -95,6 +96,7 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
           <Delta value={q.change_pct}>{q.change != null ? `${signedMove(q.change, 2)} (${pct(q.change_pct, 2)})` : pct(q.change_pct, 2)}</Delta> <span className="nowrap">{closed && (q.change_day || quoteDay) ? `on ${fmtDate((q.change_day || quoteDay)!, { year: false })}` : since}</span>{/* "on 16 Oct" never splits (R53-008); a US quote has no change_day, so its own session's day (R90-008: AAPL "on the day" beside RELIANCE "on 23 Oct") */}
         </span>
       )}
+      {q.delayed && !shut && !q.kept && <span className="k-note" data-testid="price-delayed">Delayed: this price can be up to 15 minutes behind the market.</span>}
       {/* the close the move is from, while it trades and after its close too (R71-006: "$216.31 ▲ +2.18 (+1.02%) today"
           with no previous close; R89-005: none after the close either, so the base couldn't be checked) */}
       {/* a new listing's first session is against its issue price, said so (DD-010) */}
@@ -121,46 +123,6 @@ export function PriceChart({ region, symbol, currency, price: shown, asOf: shown
     <PriceChartView symbol={symbol} storageKey={`${region}:${symbol}`} currency={currency} load={load} marketOpen={open} market={region}
       timeframes={["5m", "15m", "1h", "1d", "1w", "1mo"]} compareLoad={compare} compareHint={region === "IN" ? "e.g. TCS" : "e.g. MSFT"} compareWith={compareWith}
       note={`Prices adjusted for splits${region === "US" ? "" : " and bonus issues"}, not for regular dividends. Intraday candles cover recent weeks.`} />
-  );
-}
-
-/* ---------- 52-week rail ---------- */
-export function Rail52({ q, low, high, currency, compact, since, tradedFrom }: { q: Quote | null; low: number | null; high: number | null; currency: string; compact?: boolean;
-  /** a share listed within the year: its first day of trading, and the range is since then, not 52 weeks (DD-011) */ since?: string | null;
-  /** an older share whose prices on record begin within the year (relisted, or long without trades): the range is since then (SECMEM 6) */
-  tradedFrom?: string | null }) {
-  const px = q?.price;
-  const from = since ?? tradedFrom ?? null;
-  const span = since ? "range since listing" : tradedFrom ? "range since its first price on record" : "52-week range";
-  // a range that can't be this share's (another class's, another listing's) is never drawn under its price (R7T-001)
-  if (px == null || low == null || high == null || high <= low || !plausibleRange(px, low, high)) return null;
-  const at = (v: number) => Math.max(0, Math.min(100, ((v - low) / (high - low)) * 100));
-  const p = at(px);
-  const band = q?.low != null && q?.high != null && q.high > q.low ? [at(q.low), at(q.high)] : null;
-  // in a company's header: the rail and its two ends, under the price (the percentile is in the rail's label)
-  if (compact) return (
-    <div className="inv-rail52" title={`${ordinal(Math.round(p))} percentile of its ${span}${band ? "; the shaded band is today's range" : ""}`}>
-      <svg className="inv-rail" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={`${since ? "Range since listing" : tradedFrom ? "Range since its first price on record" : "52-week range"} ${price(low, currency)} to ${price(high, currency)}; today's price sits at the ${ordinal(Math.round(p))} percentile`}>
-        <rect className="track" x="0" y="3" width="100" height="4" rx="2" />
-        {band && <rect className="band" x={band[0]} y="1" width={Math.max(band[1] - band[0], 0.8)} height="8" />}
-        <rect className="mark" x={Math.min(98.8, Math.max(0, p - 0.6))} y="0" width="1.2" height="10" />
-      </svg>
-      <div className="k-spread k-note"><span>{since ? `Since listing (${fmtDate(since, { year: false })}): low` : from ? `Prices on record from ${fmtDate(from, { year: false })}: low` : "52-wk low"} {price(low, currency)}</span><span>high {price(high, currency)}</span></div>
-    </div>
-  );
-  return (
-    <div className="k-stack">
-      <svg className="inv-rail" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={`Today's price sits at ${ordinal(Math.round(p))} percentile of its ${span}`}>
-        <rect className="track" x="0" y="3" width="100" height="4" rx="2" />
-        {band && <rect className="band" x={band[0]} y="1" width={Math.max(band[1] - band[0], 0.8)} height="8" />}
-        <rect className="mark" x={Math.min(98.8, Math.max(0, p - 0.6))} y="0" width="1.2" height="10" />
-      </svg>
-      <div className="k-spread k-small">
-        <span className="k-muted">Low <b className="inv-ink">{price(low, currency)}</b></span>
-        <span className="k-muted">High <b className="inv-ink">{price(high, currency)}</b></span>
-      </div>
-      <p className="k-small">Trading in the <b>{ordinal(Math.round(p))} percentile</b> of its {span}{band ? ". The shaded band is today's range." : "."}</p>
-    </div>
   );
 }
 
@@ -425,10 +387,11 @@ export function NewsList({ items }: { items: NewsItem[] }) {
 }
 
 /** Companies as small tiles that open them: the symbol, its name, the price and the day's change (a neutral pill). */
+export interface WatchFile { name: string; label: string; columns: Column<string>[]; rows: string[] }
 /** The Invest home's watchlist as a table (LIVE3-015: tiles two across left an empty cell beside an odd one, and "Tables
  * everywhere"): the stock with its name and any exchange or F&O note under it, its price and the day's change; each opens the
  * company (its F&O lot changes are on the watchlist page). The prices are asked again each minute while they are live, each row kept until its new price comes (LIVE-1). */
-export function WatchTable({ region, symbols, names, label = "Your watchlist" }: { region: Region; symbols: string[]; names?: Record<string, string | null>; label?: string }) {
+export function WatchTable({ region, symbols, names, label = "Your watchlist", onCsv }: { region: Region; symbols: string[]; names?: Record<string, string | null>; label?: string; /** the table as a file, handed to the row it opens in, whose CSV button it is (the calm rule) */ onCsv: (f: WatchFile | null) => void }) {
   const [q, setQ] = useState<Record<string, Quote | null> | null>(null);
   const key = symbols.join(",");
   useEffect(() => {
@@ -443,23 +406,28 @@ export function WatchTable({ region, symbols, names, label = "Your watchlist" }:
     researchApi.quotesAll(region, symbols).then((r) => setQ((cur) => ({ ...cur, ...Object.fromEntries(Object.entries(r).filter(([, x]) => x?.price != null)) }))).catch(() => undefined);
   });
   const ccy = region === "IN" ? "INR" : "USD";
+  const columns: Column<string>[] = [
+      { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (s) => (
+        <>
+          <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}><b>{s}</b></Link>
+          {names?.[s] && <span className="k-sub-line">{names[s]}</span>}
+          {/* the exchange's surveillance note only: an F&O lot change is the watchlist page's and the company's (LIVE2-015: derivatives
+              jargon on the home's summary, and a two-line pill that pushed the Change column off a phone) */}
+          <span className="watch-notes"><SurvBadges region={region} symbol={s} /></span>
+        </>) },
+      { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
+      { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : q == null ? "" : "–") },
+  ];
+  const say = useRef(onCsv);
+  say.current = onCsv;
+  useEffect(() => { say.current(symbols.length ? { name: `watchlist ${label}`, label, columns, rows: symbols } : null); }, [q, region, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => say.current(null), []);
   return (
     <>
       {/* on a phone a card a row (the app's phone pattern): beside a stock's name and its surveillance note the Change column ran off
-          a 390px screen. site87 (owner): the CSV is in the card's "⋯" menu, and the card is the table's frame (no box inside it) */}
-      <DataTable csv={`watchlist ${label}`} csvInMenu label={label} rows={symbols} rowKey={(s) => s} stack
-        columns={[
-          { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (s) => (
-            <>
-              <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}><b>{s}</b></Link>
-              {names?.[s] && <span className="k-sub-line">{names[s]}</span>}
-              {/* the exchange's surveillance note only: an F&O lot change is the watchlist page's and the company's (LIVE2-015: derivatives
-                  jargon on the home's summary, and a two-line pill that pushed the Change column off a phone) */}
-              <span className="watch-notes"><SurvBadges region={region} symbol={s} /></span>
-            </>) },
-          { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
-          { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : q == null ? "" : "–") },
-        ]} />
+          a 390px screen. site87 (owner): the card is the table's frame (no box inside it); the CSV is on its row (Release 241) */}
+      <DataTable label={label} rows={symbols} rowKey={(s) => s} stack
+        columns={columns} />
     </>
   );
 }

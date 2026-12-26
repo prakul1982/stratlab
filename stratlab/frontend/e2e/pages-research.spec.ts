@@ -1,5 +1,5 @@
 import { worldDate, expect, test } from "@playwright/test";
-import { sessionAs, open, sane, touchable, seeUnfolded, barsAroundZero, API, settle, answerLevel, watchSharing, sharedLink } from "./pages-kit";
+import { sessionAs, open, sane, touchable, seeUnfolded, barsAroundZero, API, settle, answerLevel, watchSharing, sharedLink, screenGroup, screenLimit, screenList } from "./pages-kit";
 
 // The company pages, the deep dive, the public company pages, fact cards, screens, deals, surveillance flags and corporate
 // actions, drawn against the fake world.
@@ -135,15 +135,20 @@ test("screens: filter by plain facts, sort by a column, save one; no provider na
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Prices as of \d+ \w+ \d{4}/)).toBeVisible();              // read today, like the rest of the app
   const table = page.locator(".screens-table");
+  await screenList(page);                                                               // (Release 241: the matches are a picture first, a list one press away)
   await expect(table.locator("tbody tr").first()).toContainText("Reliance Industries Ltd");   // the largest market value first (R5O-012), the listed name
-  if (phone) await page.getByRole("button", { name: /Show filters/ }).click();
-  // (changed on purpose, site87, owner: the sectors are one drop-down of tick boxes, not four rows of chips)
-  await page.locator("summary.k-multi-btn").first().click();
-  await page.getByRole("checkbox", { name: "Energy", exact: true }).check();
+  // (changed on purpose, Release 241, the calm rule: the filters are in a row of subjects, one open at a time; they were a column of tick boxes)
+  await screenGroup(page, "Sector, size and price");
+  await page.getByTestId("filter-bar").getByRole("button", { name: /^Sector Every/ }).click();
+  await page.getByRole("dialog", { name: "Sector" }).getByRole("checkbox", { name: "Energy", exact: true }).check();
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/3 of 20 companies match/)).toBeVisible();                 // RELIANCE, ONGC, COALINDIA
+  await screenGroup(page, "Debt");
   await page.getByRole("button", { name: "What is Debt to equity?" }).click();
   await expect(page.getByRole("note")).toContainText("Borrowings divided by shareholders' equity");
-  await page.getByLabel("P/E (price to earnings): at most").fill("abc");
+  await page.keyboard.press("Escape");
+  await screenGroup(page, "Valuation");
+  await screenLimit(page, "P/E (price to earnings)", "at most", "abc");
   await expect(page.getByText("Enter a plain number, like 15 or -10.")).toBeVisible();
   await page.getByLabel("P/E (price to earnings): at most").fill("1");
   await expect(page.getByText("No company meets every condition.", { exact: false })).toBeVisible();
@@ -155,15 +160,21 @@ test("screens: filter by plain facts, sort by a column, save one; no provider na
   await page.getByRole("button", { name: /Low to high/ }).click();
   await expect(table.locator("th[aria-sort=descending]")).toContainText("P/E");
   if (phone) await touchable(page);
+  await page.getByTestId("screens-save").click();                                       // one Save, by the title: its name and weekly email in a small box under it
   await page.getByLabel("Name").fill(tag);
   await page.getByLabel("Weekly email of new matches").check();
   await page.getByRole("button", { name: "Save screen" }).click();
   const saved = page.getByRole("button", { name: `${tag} · weekly` });
+  await expect(page.getByLabel("Name")).toHaveCount(0);                                  // the box shuts once it is saved
+  await page.getByTestId("your-screens").click();
   await expect(saved).toBeVisible();
-  await page.getByRole("button", { name: "Clear" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible();
+  await page.getByTestId("your-screens").click();
   await saved.click();                                                                  // a saved screen opens its conditions
   await expect(page.getByText(/3 of 20 companies match/)).toBeVisible();
+  await page.getByTestId("your-screens").click();
   await page.getByRole("button", { name: `Delete ${tag}` }).click();
   // asks first (R62-011)
   await page.getByRole("dialog", { name: `Delete “${tag}”?` }).getByRole("button", { name: "Delete this screen" }).click();
@@ -218,24 +229,35 @@ test("screens: promoter or insider bought in the last N days", async ({ page }, 
   const errors = await open(page, "/research/screens?region=IN", "Screener");
   await answerLevel(page);
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
-  if (info.project.name === "phone") await page.getByRole("button", { name: /Show filters/ }).click();
-  const group = page.getByRole("radiogroup", { name: "Promoter or insider bought" });
-  await group.getByRole("radio", { name: "Yes" }).click();
+  // (changed on purpose, Release 241: a drop-down under Ownership, on a phone too, with its explanation on top)
+  await screenGroup(page, "Ownership");
+  const pick = async (name: string) => {
+    await page.getByTestId("filter-bar").getByRole("button", { name: /^Promoter or insider bought/ }).click();
+    await page.getByRole("dialog", { name: "Promoter or insider bought" }).getByRole("radio", { name, exact: true }).check();
+    await page.keyboard.press("Escape");
+  };
+  await pick("Yes");
   await expect(page.getByText(/5 of 20 companies match/)).toBeVisible();
   await expect(page.getByTestId("screens-insider-note")).toHaveCount(0);                 // the stored dates cover 90 days
-  await page.getByLabel("Promoter or insider bought: in the last").selectOption("365");
+  await page.getByLabel("On the open market, in the last").selectOption("365");
   await expect(page.getByText(/10 of 20 companies match/)).toBeVisible();
   // the demo's stored purchases reach back 120 days (RC3M-009): a year is said to be wider than that, and "No" shows nobody
   await expect(page.getByTestId("screens-insider-note")).toContainText("are stored only from");
-  await group.getByRole("radio", { name: "No" }).click();
+  await pick("No");
   await expect(page.getByText(/0 of 20 companies match/)).toBeVisible();
   await expect(page.getByTestId("screens-insider-note")).toContainText("no company can be shown as having had none");
-  await page.getByLabel("Promoter or insider bought: in the last").selectOption("90");
+  await page.getByLabel("On the open market, in the last").selectOption("90");
   await expect(page.getByText(/15 of 20 companies match/)).toBeVisible();
   await expect(page.getByTestId("screens-insider-note")).toHaveCount(0);
+  // any number of days, not only the four steps ("Custom…")
+  await pick("Yes");
+  await page.getByLabel("On the open market, in the last", { exact: true }).selectOption("custom");
+  await page.getByLabel("On the open market, in the last, days (days)").fill("5");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText(/0 of 20 companies match/)).toBeVisible();                  // the demo's purchases are 10 days old
   if (info.project.name === "phone") await touchable(page);
-  await page.getByRole("button", { name: "What is Promoter or insider bought?" }).click();
-  await expect(page.getByRole("note")).toContainText("insider-trading disclosures");
+  await page.getByTestId("filter-bar").getByRole("button", { name: /^Promoter or insider bought/ }).click();
+  await expect(page.getByRole("dialog", { name: "Promoter or insider bought" })).toContainText("insider-trading disclosures");
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/kite|zerodha|yahoo|screener\.in|finnhub/i);
   expect(text).not.toMatch(/\b(buy|sell|signal|score)\b/i);
@@ -266,14 +288,21 @@ test("surveillance flags: badges with what each measure is on the company page, 
   errors = await open(page, "/research/screens?region=IN", "Screener");
   await answerLevel(page);
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
-  if (info.project.name === "phone") await page.getByRole("button", { name: /Show filters/ }).click();
-  await page.getByRole("radiogroup", { name: "Exchange surveillance" }).getByRole("radio", { name: "On a list" }).click();
+  // (changed on purpose, Release 241: drop-downs under Red flags; the badges are in the list)
+  await screenList(page);
+  await screenGroup(page, "Red flags");
+  const choose = async (menu: string, name: string, role: "radio" | "checkbox" = "radio") => {
+    await page.getByTestId("filter-bar").getByRole("button", { name: new RegExp(`^${menu}`) }).click();
+    await page.getByRole("dialog", { name: menu }).getByRole(role, { name, exact: true }).check();
+    await page.keyboard.press("Escape");
+  };
+  await choose("Exchange surveillance", "On a list");
   await expect(page.getByText(/4 of 20 companies match/)).toBeVisible();
-  await page.getByRole("button", { name: "ASM (long or short term)", exact: true }).click();
+  await choose("Surveillance lists", "ASM (long or short term)", "checkbox");
   await expect(page.getByText(/2 of 20 companies match/)).toBeVisible();
   const rows = page.locator(".screens-table");
   await expect(rows.getByText("ST-ASM 1")).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Exchange surveillance" }).getByRole("radio", { name: "On none" }).click();
+  await choose("Exchange surveillance", "On none");
   await expect(page.getByText(/18 of 20 companies match/)).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
@@ -291,18 +320,19 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
     data: { filename: "holdings.csv", data: csv, mode: "replace" } })).ok()).toBeTruthy();
   const who = sessionAs(token, id, email);
 
-  let errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "Dividends, bonuses and splits", who);
+  let errors = await open(page, "/research/corporate-actions?region=IN&scope=all", "The figures behind it", who);
   await settle(page);
-  // ex-dates gone by sit under "Last two weeks", folded below the ones coming up
-  const past = page.locator("details.earlier", { hasText: "Last two weeks" });
-  if (await past.count()) await expect(past).not.toHaveAttribute("open", "");
+  // (changed on purpose, Release 241, the calm rule: both lists are closed rows under the picture, the ones coming up first)
+  const past = page.getByTestId("behind-gone"), soon = page.getByTestId("behind-ahead");
+  await expect(past).toContainText("Last two weeks");
+  for (const row of [soon, past]) { await expect(row).not.toHaveAttribute("data-open", ""); await row.locator(".behind-open").click(); }
   await seeUnfolded(page, page.getByRole("link", { name: "TCS" }).first());
   // each action is a row of a table (RES-1): the kind, its figure in its own column, and what the figure does not say under the kind
   await expect(page.getByRole("row", { name: /TCS.*Bonus 1:1/ }).first()).toContainText("1 new share for every 1 held");
   await expect(page.getByRole("row", { name: /TCS.*Interim dividend/ }).first()).toContainText("₹11");
   await expect(page.getByText("Annual General Meeting")).toHaveCount(0);           // a meeting isn't an action
-  if (info.project.name === "phone") await page.getByRole("button", { name: /^Filters/ }).click();       // the filters sit behind a button on a phone
-  await page.getByRole("combobox", { name: "Kind of action" }).selectOption("bonus");
+  // (changed on purpose, Release 241: every filter is a drop-down on show on a phone too, no button in front of them)
+  await page.getByRole("combobox", { name: "Kind", exact: true }).selectOption("bonus");
   await expect(page.getByText(/Dividend - Rs|₹5.50 a share/)).toHaveCount(0);
   await seeUnfolded(page, page.getByText("1 new share for every 1 held").first());
   await page.getByRole("radio", { name: "My stocks" }).click();

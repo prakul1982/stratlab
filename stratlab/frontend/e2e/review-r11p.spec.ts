@@ -61,13 +61,13 @@ test("Admin: holidays that all came from the exchange are not 'added by you' (R1
     ...j, server: { ...j.server, calendar: { ...(j.server?.calendar ?? {}), known_until: "2026-12-31", covered_until: "2027-12-31", days_left: 448,
       added: Array.from({ length: 20 }, (_, i) => `2027-${String((i % 12) + 1).padStart(2, "0")}-${String(10 + Math.floor(i / 12)).padStart(2, "0")}`),
       by_hand: byHand, auto: { at: "2026-10-09T10:00:00+00:00", tried_at: "2026-10-09T10:00:00+00:00", error: null, count: 20 } } } }));
-  let errors = await open(page, "/admin/data", [[/\/admin\/overview/, calendar([])]]);
+  let errors = await open(page, "/admin/data/holidays", [[/\/admin\/overview/, calendar([])]]);
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Exchange holidays" }) });
   await expect(panel).toContainText("20 saved, all from the exchange.", { timeout: 30_000 });
   await expect(panel).not.toContainText("added by you");
   expect(errors).toEqual([]);
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  errors = await open(page, "/admin/data", [[/\/admin\/overview/, calendar(["2027-03-22", "2027-03-23"])]]);
+  errors = await open(page, "/admin/data/holidays", [[/\/admin\/overview/, calendar(["2027-03-22", "2027-03-23"])]]);
   await expect(panel).toContainText("20 saved: 18 from the exchange, 2 added by you.", { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
@@ -93,7 +93,7 @@ test("Admin System: a provider out of credit is marked and last in 'Who is asked
       { provider: "huggingface", label: "Hugging Face", model: "some/model", ready: true, out_of_credit: true }] } },
     cache: { entries: 0, hits: 0, misses: 0 }, rerank_every_hours: 6, last_failure: null,
   };
-  const errors = await open(page, "/admin/system", [[/\/admin\/ai$/, view]]);
+  const errors = await open(page, "/admin/system/ai", [[/\/admin\/ai$/, view]]);
   const panel = page.locator("section[aria-label='AI']");
   await expect(panel.getByText(/Groq · llama-3.3-70b-versatile → Hugging Face · some\/model \(out of credit\)/)).toBeVisible({ timeout: 30_000 });
   const hf = panel.locator(".ai-provider", { hasText: "Hugging Face" });

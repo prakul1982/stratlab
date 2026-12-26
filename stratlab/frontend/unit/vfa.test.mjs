@@ -57,8 +57,9 @@ test("VR1-010, VR1-011, VR1-012, VR1-013, VR1-014: Invest home's panels, tiles, 
   const homes = read("src/pages/SpaceHomes.tsx");
   const inv = homes.slice(homes.indexOf("export function InvestHome"), homes.indexOf("/** The next few market events"));
   // (changed on purpose, inv96: Invest's Coming up is InvestComing, the person's own stocks' dates; the same place and stacking)
-  assert.match(inv, /<WatchPanel region=\{region\} \/>\s*\{fewWatched \? <><InvestComing region=\{region\} \/><ResultsToday region=\{region\} \/><\/> : \(\s*<div className="space-col">\s*<InvestComing region=\{region\} \/>\s*<ResultsToday region=\{region\} \/>\s*<\/div>\s*\)\}/);   // (VR6-011: stacked when nothing is watched)
-  assert.match(inv, /<\/div>\s*<RedFlags region=\{region\} \/>/);
+  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  const ids = [...inv.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
   assert.doesNotMatch(inv, /space-panels even/);
   assert.doesNotMatch(css, /\.space-panels \.inv-tiles \{ align-items: start; \}/);   // VR2-002: the tiles of a row are as tall as each other
   assert.match(css, /\.space-home \.k-card-head:has\(> \.k-card-actions > a\.link:only-child\) \{ flex-wrap: nowrap;/);
@@ -178,8 +179,9 @@ test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Jour
   assert.match(paper, /<Badge tone="plain" dot=\{false\}>\{sub\}<\/Badge>\}<Info label="About paper trading">\{HELP\.paper\}<\/Info>/);
   assert.match(paper, /"Your equity curve starts after the first closed candle\."/);
   const o = read("src/pages/trade/options.css");
-  assert.match(o, /\.legs-box > summary > span:first-of-type \{ flex: 1;/);
-  assert.match(o, /\.k-struct \.k-row > select\.k-input \{ width: auto; min-width: 260px;/);
+  // (updated on purpose, Release 241, the calm layout: the legs are a closed row, their sentence right after the name; every underlying is one box of the bar)
+  assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", name: "Legs", count: s\.legs\.length, what: legsText/);
+  assert.match(o, /\.k-disclosure-body \{ min-width: 0; max-width: 100%; \}/);
   const j = read("src/pages/trade/JournalPage.tsx");
   assert.match(j, /\{!\(!has && taxTrades > 0 && j\.show !== "practice"\) && <button type="button" className="btn outline"/);
   assert.match(read("src/pages/trade/journal.css"), /\[data-testid="j-how"\] \.k-disclosure-body \{ padding-left: 0; max-width: 72ch; \}/);

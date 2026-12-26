@@ -195,12 +195,13 @@ test("net worth on Free: the button's row is there from the first frame, and not
   await expect(page.getByText("Adding up your net worth")).toBeVisible();
   const first = await page.evaluate(() => {
     const card = [...document.querySelectorAll(".k-card")].find((e) => /Adding up your net worth/.test(e.textContent || ""));
-    const add = [...document.querySelectorAll(".k-page-head .k-meta button")].some((b) => /Add an entry/.test(b.textContent || ""));
+    const add = [...document.querySelectorAll(".calm-head button")].some((b) => /Add an entry/.test(b.textContent || ""));
     return { add, top: card ? Math.round(card.getBoundingClientRect().top + scrollY) : null };
   });
   expect(first.add, "the Add an entry row with the first frame").toBe(true);
-  await expect(page.getByText("Where you stand")).toBeVisible({ timeout: 15_000 });
-  const after = await page.locator(".k-card").filter({ hasText: "Where you stand" }).first().evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  // (changed on purpose, Release 241, the owner's calm rule: the picture stands where the totals card stood, and takes its placeholder's place)
+  await expect(page.getByTestId("nw-title")).toBeVisible({ timeout: 15_000 });
+  const after = await page.locator(".k-card").filter({ hasText: "You are worth" }).first().evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
   expect(Math.abs(after - (first.top ?? -99)), `the totals card at ${after} px, its placeholder at ${first.top} px`).toBeLessThanOrEqual(1);
 
   await expect(page.getByText(/Prices as of/)).toBeVisible();

@@ -82,7 +82,7 @@ test("a failed /me shows Retry, and Retry brings the account back (R5O-002)", as
 
 test("library cards say the return beside buy and hold, in facts (R5O-014)", async ({ page }, info) => {
   await signedIn(page, info.project.name === "phone" ? 143 : 134);
-  await page.goto("/library");
+  await page.goto("/library?show=list");
   await dismissWelcome(page);
   const cards = page.locator(".lib-table tbody tr:not(.k-detail-row)");
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });

@@ -21,7 +21,7 @@ const SHEETS: Column<UnusedSheet>[] = [
   { key: "w", header: "Why it isn't used", wrap: true, cell: (r) => <span className="adm-break">{r.why}</span> },
 ];
 
-/** Admin → Data and jobs → Mutual fund houses (admin209; backend app/mf_portfolio.py, GET /admin/funds): each house's monthly portfolios:
+/** Admin → Data → Fund houses (admin209; backend app/mf_portfolio.py, GET /admin/funds): each house's monthly portfolios:
  * the months kept, the funds read in the newest, the sheets not used and why, and what went wrong; with AMFI's own two lists. */
 export function FundHousesPanel() {
   const { fail, notify } = useApp();

@@ -1,4 +1,4 @@
-"""Admin -> Data and jobs: one read of every background job (what it is, when it last ran, when it runs next, how the last
+"""Admin -> Data -> Jobs: one read of every background job (what it is, when it last ran, when it runs next, how the last
 run went) and the routes that run one now. GET /admin/jobs lists them; each row carries `run`, the admin routes that
 start it (empty for a job with no manual trigger). Facts only: the schedule text says when the job's own clock runs it."""
 from __future__ import annotations
@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 
-from . import admin, autofix, job_status, leader
+from . import admin, autofix, job_clock, job_runs, job_status, job_watch, leader
 from .connect.redact import redact_ids
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -77,53 +77,13 @@ def missing_words(problem: str, effects: dict[str, str] | None, next_run: str | 
     return f" {effect}.{fault}{f'; it is tried again at {next_run}' if next_run else ''}."
 
 
-_CLOCK = re.compile(r"(\d{1,2}):(\d{2})(?:\s*(AM|PM))?\s*(IST|New York(?: time)?|ET)?", re.I)
-
-
 def next_run_label(schedule: str | None, now: datetime | None = None) -> str | None:
-    """The next time a job's schedule sentence names, as "Thu 29 Oct, 7:15 AM IST" (LIVE1C-014: "Next run" was a seven-line
-    sentence). The clocks in it are read with their zone ("US 8:30 AM" and "New York time" are New York; the rest India), a
-    clause about something that happens "every" so often is left out, and nothing is said when no clock is named, so the page
-    keeps the sentence. Days off (weekends, holidays) are not known here: the label says when the clock next strikes."""
-    from datetime import timedelta
-    from zoneinfo import ZoneInfo
-    full = schedule or ""
-    text = re.sub(r"\bevery\b[^;]*", "", full, flags=re.I)
-    if re.search(r"\b(?:off|never)\b", text, re.I) and not _CLOCK.search(text):
-        return None
-    ist, ny = ZoneInfo("Asia/Kolkata"), ZoneInfo("America/New_York")
-    now = now or datetime.now(timezone.utc)
-    best = None
-    # a clock written without AM/PM after one with it is in the same half of the day ("from 3:14 to 3:40 PM IST; the day is stored
-    # after 3:40" is 3:40 PM: Admin said "Next run: Thu 5 Nov, 3:40 AM IST", owner 4 Nov): the meridiem carries over from the clock
-    # before it in the whole sentence, the "every" clause included
-    skip = [m.span() for m in re.finditer(r"\bevery\b[^;]*", full, flags=re.I)]
-    last_ap = ""
-    for m in _CLOCK.finditer(full):
-        last_ap = (m.group(3) or "").upper() or last_ap
-        if any(a <= m.start() < b for a, b in skip):
-            continue
-        h, mi = int(m.group(1)), int(m.group(2))
-        ap = (m.group(3) or "").upper() or (last_ap if h <= 12 and not m.group(1).startswith("0") else "")
-        if ap == "PM" and h < 12:
-            h += 12
-        elif ap == "AM" and h == 12:
-            h = 0
-        if h > 23 or mi > 59:
-            continue
-        # the zone named after the time, else the market word before it ("US 8:30 AM"), else India's
-        zone_word = (m.group(4) or "").lower()
-        before = full[max(0, m.start() - 24):m.start()]
-        tz = ny if zone_word.startswith(("new york", "et")) else ist if zone_word == "ist" else ny if re.search(r"\bUS\b[^,;]*$", before) else ist
-        local = now.astimezone(tz)
-        t = local.replace(hour=h, minute=mi, second=0, microsecond=0)
-        if t <= local:
-            t += timedelta(days=1)
-        if best is None or t < best:
-            best = t
+    """The next time a job's schedule sentence names, as "Thu 29 Oct, 7:15 AM IST" (LIVE1C-014: "Next run" was a seven-line sentence), on the days the sentence says
+    (job_clock: a job of trading days said "Sat 26 Dec" over Christmas). Nothing is said when no clock is named, so the page keeps the sentence."""
+    best = job_clock.next_run(schedule, now)
     if best is None:
         return None
-    t = best.astimezone(ist)
+    t = best.astimezone(IST)
     return f"{t:%a} {t.day} {t:%b}, {clock(t.strftime('%H:%M'))} IST"
 
 
@@ -156,7 +116,7 @@ def _row(id: str, name: str, schedule: str, last_run: str | None, error: str | N
         error = (f"Stuck: running for {_span(time.time() - since)} (since {datetime.fromtimestamp(since, IST):%d %b %H:%M} IST), longer than any "
                  "run takes. A new run takes over from it at the job's next turn.")
     # a provider's own error text can carry an account identifier: Admin shows it hidden (R29B-022)
-    return {"id": id, "name": name, "schedule": schedule, "next": next_run_label(schedule), "last_run": last_run, "error": redact_ids(error), "state": state,
+    return {"id": id, "name": name, "schedule": schedule, "next": next_run_label(schedule), "plan": job_clock.day_plan(schedule), "last_run": last_run, "error": redact_ids(error), "state": state,
             "running": bool(running), "running_since": datetime.fromtimestamp(since, timezone.utc).isoformat(timespec="seconds") if since else None, "log": [redact_ids(str(x)[:240]) for x in (log or []) if x][:8], "run": run or [], "note": note}
 
 
@@ -324,7 +284,7 @@ def rows() -> list[dict]:
     # every kept status in one database read, not one per job (R6O-023: Overview still "Loading the data feeds" at 5 s)
     try:
         from . import db
-        db.prefetch_settings([f"jobstatus:{k}" for k in KEPT])
+        db.prefetch_settings([f"jobstatus:{k}" for k in KEPT] + job_watch.prefetch_keys())
     except Exception:
         pass
 
@@ -432,7 +392,7 @@ def rows() -> list[dict]:
 
     def ter():
         s = m.money_mf_ter.status()
-        return _row("ter", "Fund costs (TER)", "Every 12 hours when someone opens the page", _iso(s.get("last_ok")), s.get("error"),
+        return _row("ter", "Fund costs (TER)", "Every day, and every 12 hours when someone opens the page", _iso(s.get("last_ok")), s.get("error"),
                     [f"{s.get('schemes', 0)} schemes for {s.get('month')}" if s.get("last_ok") else "",
                      f"{s.get('stored', 0)} schemes stored over {s.get('months', 0)} months"],
                     [{"label": "Read now", "path": "/admin/ter/read"}], running=bool(s.get("running")))
@@ -449,10 +409,17 @@ def rows() -> list[dict]:
         log += [f"{h['name']}: " + (", ".join(f"{m} ({h['schemes'].get(m, 0)} funds, {len(h['skipped'].get(m) or [])} sheets not used)"
                                              for m in h.get("months") or []) or "no month stored") for h in houses.values()]
         err = s.get("perf_error") or (bad[0] if bad else None)
-        return _row("funds", "Mutual fund schemes and portfolios", "Every 20 hours (AMFI) and 12 hours (fund houses) when someone opens a fund page",
+        return _row("funds", "Mutual fund schemes and portfolios", "Every day; AMFI again after 20 hours and the fund houses after 12 when someone opens a fund page",
                     _iso(s.get("perf_at")), err, log + bad, [{"label": "Read now", "path": "/admin/funds/read"}],
                     running=bool(s.get("running") or p.get("running")))
     add("Mutual fund schemes and portfolios", funds)
+
+    def dollar():
+        d = m.daily_reads.dollar_rate()
+        return _row("dollar-rate", "Dollar rate for tax", "Every day", d["at"], d["error"],
+                    [f"₹{d['rate']:.2f} a dollar on {m.daily_reads._day(d['newest'])} (State Bank of India)" if d["rate"] else "",
+                     f"{d['days']} days stored" if d["days"] else ""], [{"label": "Read now", "path": "/admin/dollar-rate/refresh"}])
+    add("Dollar rate for tax", dollar)
 
     def holidays():
         cal = m.calendar_status()
@@ -484,7 +451,7 @@ def rows() -> list[dict]:
         at, why = _ran(st, "last_run", data=lambda: max(filter(None, (corp_actions.load(r).get("at") for r in corp_actions.REGIONS)), default=None))
         return _row("corp", "Corporate actions", corp_schedule(corp_actions), at,
                     st.get("last_error"), _problems(st) + why, [{"label": "Run now", "path": "/admin/corp-actions/refresh"},
-                                                           {"label": "Read the whole US universe", "path": "/admin/corp-actions/refresh?universe=true"}],
+                                                           {"label": "Read every US stock", "path": "/admin/corp-actions/refresh?universe=true"}],
                     running=bool(getattr(m.corp_job, "universe_running", False)),
                     note="The US list covers the S&P 500 and StratLab's own groups, read from price histories at 6:20 AM New York time (several minutes).")
     add("Corporate actions", corp)
@@ -667,6 +634,9 @@ def rows() -> list[dict]:
         from . import storage_clean
         return storage_clean.admin_row()
     add("Storage cleaner", storage_cleaner)
+    # every other job that runs by itself, from the one list of them (Release 242): a job is added there, never here
+    for x in job_watch.shown(m):
+        add(x.name, lambda x=x: job_watch.row(x, m))
 
     import contextvars
     from concurrent.futures import ThreadPoolExecutor
@@ -680,7 +650,7 @@ def rows() -> list[dict]:
         # each read in a copy of this request's context, so the settings read once above are shared
         futures = [pool.submit(contextvars.copy_context().run, one, name, build) for name, build in builds]
         out = [f.result() for f in futures]
-    return out
+    return job_watch.watch(out, m)               # a loop that stopped, or work not done, on the job's own row
 
 
 @router.get("/admin/jobs")
@@ -688,7 +658,15 @@ def admin_jobs(_=Depends(admin.admin_profile)):
     """Every background job: when it last ran, its schedule, how the last run went, and the routes that run it now."""
     # which container runs the jobs (a deploy overlaps two for a minute) and until when its lease holds; each row with what the
     # self-healing is doing about it (being retried: a Check; tries used up: a Problem)
-    return {"jobs": autofix.annotate(rows(), unwatched=OWN_CHECK), "leader": leader.current.status()}
+    got = rows()
+    job_runs.note(got)
+    return {"jobs": autofix.annotate(got, unwatched=OWN_CHECK), "leader": leader.current.status()}
+
+
+@router.get("/admin/jobs/runs")
+def admin_job_runs(_=Depends(admin.admin_profile)):
+    """When each job ran in the last two weeks, and what went wrong (job_runs): what Admin's day of jobs is drawn from."""
+    return job_runs.view()
 
 
 @router.get("/admin/stock-pages/rebuild")
@@ -728,21 +706,28 @@ def _job_action(row: dict) -> str:
     if err.startswith("Stuck"):
         return ("A run is stuck and the automatic re-runs couldn't take over. Restart the server in Railway (the service → Deployments → "
                 "the latest → Restart); the job runs again at its next turn.")
-    return (f"Open Admin → Data and jobs → {row['name']} and press Log: it says which source failed. When that source's own site is down "
+    return (f"Open Admin → Data → Jobs → {row['name']} and press Log: it says which source failed. When that source's own site is down "
             "there is nothing to do (it is read again at the next run); when the site works, the reader needs a developer's look.")
 
 
 @autofix.source
 def job_checks() -> list[autofix.Check]:
     """A check per job: its problem when it failed, is stuck, or read only some of its sources; the remedy re-runs it."""
-    out = []
-    for r in rows():
-        if r["id"] in OWN_CHECK:
+    out, got = [], rows()
+    job_runs.note(got)
+    for r in got:
+        if r["id"] in OWN_CHECK and not r.get("loop"):
+            continue
+        if r.get("loop"):              # the job itself stopped, whatever it does: its loop is started again, and the owner told when that fails
+            up = job_watch.can_restart(r["loop"])
+            out.append(autofix.Check(id=f"job:{r['id']}", name=r["name"], problem=r["error"], fix=(lambda s=r["loop"]: job_watch.restart(s)) if up else None,
+                                     fix_text="started the job again" if up else "waited for it to come round", to=f"/admin/data/jobs?job={r['id']}",
+                                     action="Restart the server in Railway (the service → Deployments → the latest → Restart): every job starts again with it."))
             continue
         failing = r["state"] == "bad" or (r["state"] == "warn" and bool(r.get("error")) and not r.get("running"))
         paths = [] if r["id"] in NO_AUTO else remedy_paths(r)
         out.append(autofix.Check(id=f"job:{r['id']}", name=r["name"], problem=r.get("error") if failing else None,
                                  fix=(lambda ps=tuple(paths): [autofix.call_route(x) for x in ps]) if paths else None,
-                                 fix_text="re-ran the job" if paths else "waited for its own next run", action=_job_action(r), to="/admin/data",
+                                 fix_text="re-ran the job" if paths else "waited for its own next run", action=_job_action(r), to=f"/admin/data/jobs?job={r['id']}",
                                  mail=r["id"] not in NO_AUTO))      # a job that mails users is listed for the owner, never mailed about
     return out

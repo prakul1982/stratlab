@@ -46,7 +46,7 @@ test("it opens on the dates for where you are", () => {
 });
 
 test("the filter is the address: its own, the two old addresses, and the older ?type= and ?scope= links", () => {
-  assert.deepEqual(CAL_SHOWS.map((s) => s.label), ["All", "My stocks", "Market events & expiries", "Results", "Dividends & splits", "IPOs", "My money dates"]);
+  assert.deepEqual(CAL_SHOWS.map((s) => s.label), ["All", "My stocks", "Market events & expiries", "Results", "Dividends & splits", "IPOs", "Company calls", "My money dates"]);   // (changed on purpose, Release 241: company calls are a kind of date too)
   for (const { value } of CAL_SHOWS) { const href = calHref(value); assert.equal(askedShow(href.split("?")[0], href.includes("?") ? `?${href.split("?")[1]}` : ""), value, value); }
   assert.equal(askedShow("/trade/events", "?space=money"), "events");
   assert.equal(askedShow("/money/calendar/", ""), "money");

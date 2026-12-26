@@ -681,3 +681,10 @@ def test_the_recorded_current_chain_skips_an_expiry_already_past(monkeypatch):
     assert P.recorded_chain("NIFTY", "current", today)["expiry"] == "2026-10-20"
     assert P.recorded_chain("NIFTY", "next", today)["expiry"] == "2026-10-27"
     assert P.recorded_chain("NIFTY", "month", today)["expiry"] == "2026-10-27"
+
+
+def test_a_whole_year_of_one_family_is_kept():
+    """Release 244: a value may be a quarter of its cache; by December a year of participants' positions is 5.3 MB (live), which an 8 MB cache
+    refused, so every ask of the page read and unpacked the year again."""
+    from app import positioning as P
+    assert P._cache.max_bytes // 4 >= 8 * 1024 * 1024

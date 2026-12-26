@@ -42,7 +42,7 @@ async function open(page: Page, path: string, ready: string, mock?: () => unknow
 }
 
 test("social104: until the page's own LinkedIn app is set up, the card lists the owner's steps and nothing can post", async ({ page }) => {
-  const errors = await open(page, "/admin/social", "Last posts");
+  const errors = await open(page, "/admin/posts/linkedin", "Last posts");
   const card = page.getByTestId("social-linkedin");
   await expect(card).toContainText("LinkedIn posts go out only as the StratLab Company Page");
   const steps = page.getByTestId("social-page-steps");
@@ -60,7 +60,7 @@ test("social104: until the page's own LinkedIn app is set up, the card lists the
 });
 
 test("social104: signed in with several pages, the owner picks StratLab's; the old personal sign-in shows as not used; the next post shows its image", async ({ page }) => {
-  const errors = await open(page, "/admin/social", "Last posts", signedIn);
+  const errors = await open(page, "/admin/posts/linkedin", "Last posts", signedIn);
   const card = page.getByTestId("social-linkedin");
   await expect(card).toContainText("Pick the page");
   await expect(card).toContainText("Nothing posts until one is picked");

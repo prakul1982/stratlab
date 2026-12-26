@@ -102,13 +102,13 @@ test("options builder on a phone: the underlyings list and the expiry row hold t
   await countShifts(page);
   await held(page, /\/options\/underlyings/, 2500);
   await page.goto("/options");
-  const other = page.getByRole("combobox", { name: "Other underlyings" });
+  // (Release 241, one row of controls: every underlying in one box, the expiries in another, both drawn at once)
+  const other = page.getByTestId("filter-bar").getByLabel("Options on", { exact: true });
   await expect(other).toBeVisible({ timeout: 30_000 });
-  await expect(other).toBeDisabled();
-  await expect(other).toBeEnabled({ timeout: 30_000 });
+  const at = (await other.boundingBox())!;
   await expect(page.getByTestId("opt-expiry-note")).toBeVisible();
-  const ex = await box(page, ".k-expiry > .k-seg button");
-  expect(new Set(ex.map((b) => b.w)).size, "the expiry choices are one width, one under another").toBe(1);
+  await expect(page.getByTestId("filter-bar").getByLabel("Ends", { exact: true })).toBeVisible();
+  expect((await other.boundingBox())!.y, "the underlyings' box stays where it was").toBe(at.y);
   await page.waitForTimeout(600);
   expect(await shifts(page), "nothing moved when the underlyings came").toBeLessThan(0.01);
 });

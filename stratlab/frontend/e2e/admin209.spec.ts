@@ -30,46 +30,23 @@ async function sane(page: Page, errors: string[]) {
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\bInfinity\b/]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
 }
 
-test("admin209: Overview opens on what needs you, then eight key numbers, two rows of four on a desktop and two across on a phone", async ({ page }, info) => {
-  const errors = await open(page, "/admin", "Key numbers");
-  const key = page.getByRole("list", { name: "Key numbers" });
-  const tiles = key.getByRole("listitem");
-  await expect(tiles).toHaveCount(8);
-  // what needs the owner today comes first, then the key numbers
-  const [keyTop, needTop] = await Promise.all([page.getByRole("region", { name: "Key numbers" }), page.getByRole("region", { name: "Needs your attention" })]
-    .map((l) => l.evaluate((el) => el.getBoundingClientRect().top)));
-  expect(needTop).toBeLessThan(keyTop);
-  await expect(page.getByTestId("key-weeks").getByRole("img", { name: /^Sign-ups by week, oldest first: (\d+, ){7}\d+$/ })).toBeVisible();
-  await expect(page.getByTestId("key-failing")).toContainText(/^Jobs failing\s*\d+/, { timeout: 30_000 });
-  // the tiles sit in rows of equal count: four across on a desktop, two on a phone
-  const tops = await tiles.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  const rows = new Map<number, number>();
-  for (const t of tops) rows.set(t, (rows.get(t) ?? 0) + 1);
-  expect([...rows.values()]).toEqual(info.project.name === "phone" ? [2, 2, 2, 2] : [4, 4]);
-  await sane(page, errors);
-});
-
-test("admin209: the menu names its groups on a desktop; a phone's pills go without them", async ({ page }, info) => {
-  const errors = await open(page, "/admin", "Key numbers");
-  const menu = page.getByRole("navigation", { name: "Admin sections" });
-  const groups = menu.locator(".adm-group");
-  if (info.project.name === "phone") await expect(groups.first()).toBeHidden();
-  else await expect(groups).toHaveText(["Customers", "Outreach", "Data and decks", "Site"]);
-  await expect(menu.getByRole("link", { name: /^Decks/ })).toHaveAttribute("href", "/admin/engines");
-  await sane(page, errors);
-});
-
-test("admin209: Decks and engines holds the themes' and companies' switches; Library keeps what is stored", async ({ page }) => {
-  const errors = await open(page, "/admin/engines", "Themes: how each is served");
-  await expect(page.getByRole("heading", { level: 1, name: "Decks and engines" })).toBeVisible();
-  await expect(page.getByTestId("engine-switch-global")).toContainText(/^Every theme/, { timeout: 30_000 });
-  await expect(page.getByTestId("company-decks-global")).toContainText(/^Every company: (Newest|Last good)/, { timeout: 30_000 });
+// (the key numbers' own row and the menu's groups are held by admin.spec.ts since the Admin redesign, 26 Dec 2026)
+test("admin209: Theme decks and Company decks hold their switches; Kept results keeps what is stored", async ({ page }) => {
+  const errors = await open(page, "/admin/decks/themes", "Themes: how each is served");
+  await expect(page.getByRole("heading", { level: 1, name: "Theme decks" })).toBeVisible();
   // the retired parts are gone: the automatic promotion menu and switch, the comparison with v1
   const main = page.locator("main");
-  for (const gone of [/Automatic promotion/i, /automatic switch/i, /Engine comparison/, /\bv1\b/]) await expect(main).not.toContainText(gone);
-  await expect(page.getByLabel("Automatic promotion")).toHaveCount(0);
+  const none = async () => {
+    for (const gone of [/Automatic promotion/i, /automatic switch/i, /Engine comparison/, /\bv1\b/]) await expect(main).not.toContainText(gone);
+    await expect(page.getByLabel("Automatic promotion")).toHaveCount(0);
+  };
+  await expect(page.getByTestId("engine-switch-global")).toContainText(/^Every theme/, { timeout: 30_000 });
+  await none();
+  await page.goto("/admin/decks/companies");
+  await expect(page.getByTestId("company-decks-global")).toContainText(/^Every company: (Newest|Last good)/, { timeout: 30_000 });
+  await none();
   await sane(page, errors);
-  const lib = await open(page, "/admin/library", "Kept for everyone");
+  const lib = await open(page, "/admin/decks/results", "Kept for everyone");
   for (const moved of ["Themes: how each is served", "Company decks", "Engine comparison", "Engine switch-over"])
     await expect(page.getByRole("region", { name: moved })).toHaveCount(0);
   await sane(page, lib);
@@ -106,7 +83,7 @@ test("admin209: a kind no longer used is named, asked about and removed in batch
         retired: "No longer used: each build works these out itself, in a few milliseconds a company" })] : [])] }));
   });
   // (open's own catch-all is added after this route, and falls back to it)
-  const errors = await open(page, "/admin/library", "Kept for everyone");
+  const errors = await open(page, "/admin/decks/results", "Kept for everyone");
   const row = page.getByTestId("retired-kind");
   await expect(row).toContainText("No longer used");
   await expect(page.getByRole("button", { name: /^Remove all/ })).toHaveCount(1);          // only the kind that is no longer used
@@ -131,7 +108,7 @@ test("admin209: the fund houses say their months, funds read, sheets not used an
   await page.route(`${API}/admin/funds`, (r) => r.fulfill(json({ schemes: { running: false, report: "27-Oct-2026", funds_in_table: 1712, schemes_in_list: 8421 }, check: {},
     portfolios: { running: false, sources: { ppfas: house("PPFAS", ["2026-08-31", "2026-09-30"], 6, []), dsp: house("DSP", ["2026-08-31", "2026-09-30"], 61, [["Overnight Fund", "no holdings table on the sheet"], ["DSP Notes", "no fund of this house by that name in AMFI's lists"]]),
       mirae: house("Mirae Asset", ["2026-08-31"], 48, [], "2026-09-30: HTTPStatusError: Client error '404 Not Found' for url"), invesco: house("Invesco", [], 0, [], "ValueError: no monthly portfolio link found on the page") } } })));
-  const errors = await open(page, "/admin/data", "Mutual fund houses");
+  const errors = await open(page, "/admin/data/funds", "Mutual fund houses");
   const card = page.getByTestId("fund-houses");
   await expect(card.getByTestId("fund-lists")).toContainText("1,712 funds in its performance table of 27-Oct-2026");
   await expect(card).toContainText("Sep 2026");
@@ -150,19 +127,21 @@ test("admin209: a theme's row says what its last build took, and the decks peopl
     themes: [row("Defence", "defence", { last_build: { at: 1, outcome: "built", line: "built in 94s (companies 61s, waiting, saving and grading 21s, model 9s): model sha256:0a1b2c3d4e5f, graded B (91): passed; streak 3" } }), row("Private banks", "private-banks")],
     audit: [{ at: "2026-10-26T05:00:00+00:00", by: "owner@example.com", action: "lift_rollback", scope: "all", reason: "checked" }] })));
   await page.route(`${API}/admin/decks`, (r) => r.fulfill(json({ since: "2026-10-01T00:00:00+05:30", theme: 41, company: 128, compare: 9 })));
-  const errors = await open(page, "/admin/engines", "Themes: how each is served");
+  const errors = await open(page, "/admin/decks/month", "Decks this month");
   await expect(page.getByTestId("decks-compare")).toContainText(/Comparisons\s*9/);
+  await shot(page, "decks-month", '[data-testid="decks-month"]', info.project.name);
+  await page.goto("/admin/decks/themes");
   await expect(page.getByTestId("last-build")).toHaveText("Built in 94s (companies 61s, waiting, saving and grading 21s, model 9s): graded B (91): passed");
   await expect(page.getByTestId("engine-switch")).toContainText("Rollback lifted: all");
-  await expect(page.getByTestId("admin-ask-deck")).toContainText("Free 2 · Basic 15 · Pro 40 a day each");
   for (const code of [/\bv2\b/, /\bP0\b/, /\bshadow\b/i, /sha256/, /lift_rollback/]) await expect(page.locator("main")).not.toContainText(code);
   await shot(page, "engines-filled", '[data-testid="engine-switch"]', info.project.name);
-  await shot(page, "decks-month", '[data-testid="decks-month"]', info.project.name);
   await sane(page, errors);
+  await page.goto("/admin/decks/ask");
+  await expect(page.getByTestId("admin-ask-deck")).toContainText("Free 2 · Basic 15 · Pro 40 a day each", { timeout: 30_000 });
 });
 
 test("admin209: a job's buttons stay inside its row, a row's menu shows its whole choice", async ({ page }) => {
-  const errors = await open(page, "/admin/data", "Background jobs");
+  const errors = await open(page, "/admin/data/jobs?open=all-jobs", "All jobs");
   const jobs = page.locator(".adm-jobs");
   await expect(jobs.getByRole("button", { name: /^Run now: IPOs/ })).toBeVisible({ timeout: 30_000 });
   const out = await jobs.evaluate((el) => { const box = el.getBoundingClientRect();
@@ -172,10 +151,10 @@ test("admin209: a job's buttons stay inside its row, a row's menu shows its whol
 });
 
 test("admin209: follow emails sit with the emails; the holidays are said by year", async ({ page }) => {
-  let errors = await open(page, "/admin/emails", "Confirm your email");
+  let errors = await open(page, "/admin/posts/follows", "Follow emails");
   await expect(page.getByTestId("admin-follows")).toContainText("Companies followed");
   await sane(page, errors);
-  errors = await open(page, "/admin/data", "Exchange holidays");
+  errors = await open(page, "/admin/data/holidays", "Exchange holidays");
   const years = page.getByRole("table", { name: /holidays by year/ });
   await expect(years).toContainText("2026");
   await expect(years).toContainText("2027");

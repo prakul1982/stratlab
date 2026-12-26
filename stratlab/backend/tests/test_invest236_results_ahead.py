@@ -52,3 +52,11 @@ def test_the_public_calendar_lists_it_too(monkeypatch):
     monkeypatch.setattr(daily_pages, "today", lambda: TODAY)
     body = " ".join(daily_pages.results_week().body)
     assert "Announced for later" in body and "HDFCX" in body and body.index("AAA") < body.index("Announced for later")
+
+
+def test_the_calendars_weeks_ask_for_every_company_announced_for_later(monkeypatch):
+    """Release 241: the Calendar draws two or four weeks, so it asks for all of them, not the page's first LATER_ROWS."""
+    _filled(monkeypatch)
+    few = R.view("IN", "u", scope="all", today=TODAY, later_rows=1)["later"]
+    every = R.view("IN", "u", scope="all", today=TODAY, later_rows=R.MAX_ROWS)["later"]
+    assert len(few["rows"]) == min(1, every["total"]) and len(every["rows"]) == every["total"] == few["total"] > 1

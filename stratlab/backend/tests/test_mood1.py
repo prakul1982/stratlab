@@ -396,6 +396,41 @@ def test_the_daily_closes_of_a_past_day_are_forgotten_so_the_cache_does_not_grow
     assert isinstance(m.closes, Snapshot) and len(m.closes.keys()) == 1
 
 
+def test_the_sectors_move_between_two_typed_days_is_from_the_closes_the_week_and_month_stand_on():
+    """Release 241, "Custom…": from the last close on or before each day, no read of their own, and days that aren't held are said in words."""
+    asked = []
+
+    class Hub:
+        def chart(self, region, sym, rng, tf):
+            asked.append(sym)
+            return {"candles": [{"t": f"2026-10-{d:02d}", "c": 100.0 + d} for d in (1, 2, 5, 6, 7, 8, 9)]}
+    m = mood.Mood(Hub())
+    with time_machine.travel(datetime(2026, 10, 9, 6, 0, tzinfo=timezone.utc), tick=False):
+        assert m.sectors_held("IN") is None and not asked                                   # nothing read for the page's own sake
+        got = m.sectors_over("IN", "2026-10-04", "2026-10-08")                              # a Sunday: Friday's close
+        n = len(m.sector_names("IN"))
+        assert len(asked) == n and got["sectors"]["NIFTY BANK"] == round((108 / 102 - 1) * 100, 2) and len(got["sectors"]) == n
+        assert m.sectors_held("IN") == ["2026-10-01", "2026-10-08"]                         # the session still trading is left out
+        for a, b, why in (("2026-09-01", "2026-10-08", "start on 1 Oct 2026"), ("2026-10-01", "2026-10-09", "newest day held is 8 Oct 2026"),
+                          ("2026-10-02", "2026-10-04", "no trading day")):
+            with pytest.raises(ValueError, match=why):
+                m.sectors_over("IN", a, b)
+        assert len(asked) == n
+
+
+def test_the_typed_days_route_gives_them_and_refuses_the_rest_in_words(world):
+    with time_machine.travel(DAY, tick=False):
+        c = world["client"]
+        for region in ("IN", "US"):
+            s = c.get(f"/research/pulse/mood?region={region}", headers=H).json()["sectors"]
+            a, b = s["held"]
+            got = c.get(f"/research/pulse/sectors?region={region}&start={a}&end={b}", headers=H).json()
+            assert set(got["sectors"]) == {r["name"] for r in s["rows"]}
+            assert c.get(f"/research/pulse/sectors?region={region}&start=2020-01-01&end={b}", headers=H).status_code == 400
+        assert c.get("/research/pulse/sectors?region=IN&start=x&end=y", headers=H).status_code == 400
+        assert c.get("/research/pulse/sectors?region=IN&start=2026-10-02&end=2026-10-01", headers=H).status_code == 400
+
+
 def test_a_copy_from_before_the_close_is_not_served_as_live_after_it(monkeypatch):
     # the first visit after a quiet spell got the market-hours copy ("is_open": true, live breadth) at 17:13 IST, 1 h 40 after the
     # close (owner's live check, 5 Nov); a kept copy from the other side of the open or the close waits for the fresh read

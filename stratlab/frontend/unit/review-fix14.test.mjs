@@ -42,7 +42,8 @@ test("LIVE11B-005: Nearest = Monthly is explained from the expiry calendar, neve
   assert.equal(sameExpiryNote("X", ["2026-11-24", "2026-12-29"], [], fmt), "The nearest expiry, 24 Nov, is also the month's last, so Nearest and Monthly are the same day.");
   // Nearest and Monthly differ: no line
   assert.equal(sameExpiryNote("NIFTY", ["2026-11-17", "2026-11-24", "2026-12-01"], [], fmt), null);
-  assert.match(read("src/pages/OptionsPage.tsx"), /\{sameExpiry && <span className="k-note" data-testid="opt-expiry-same">\{sameExpiry\}<\/span>\}/);
+  // (updated on purpose, Release 241, the calm layout: said in two words, the calendar's own sentence behind the "i" beside them)
+  assert.match(read("src/pages/OptionsPage.tsx"), /\{sameExpiry && <span className="k-note" data-testid="opt-expiry-same">Nearest = monthly<Info label="Nearest and Monthly">\{sameExpiry\}<\/Info><\/span>\}/);
 });
 
 test("LIVE11B-002: the signed-out view of an app page is drawn in /login's frame, and names both ways in when email sign-in is on", () => {

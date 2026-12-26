@@ -14,7 +14,7 @@ const server = (extra = {}) => ({ server: { kite_ready: true, kite_token_day: nu
   auto_login: { at: null, ok: true, message: "ok" }, auto_login_configured: true, billing_enabled: true, ai: [], research: { finnhub: true },
   recent_errors: [], server_started_at: "2026-10-09T01:00:00+05:30", ...extra }, stats: {} });
 
-test("Invoice seller details empty: a warning on Overview and Money; the Plans words follow the invoice (R7M-001)", async () => {
+test("Invoice seller details empty: a warning on Home and Payments; the Plans words follow the invoice (R7M-001)", async () => {
   const { attention, invoiceWarning } = await import("../src/pages/admin/attention.ts");
   const empty = { complete: false, missing: ["legal name", "address", "state", "GSTIN"], gst: false };
   const warning = invoiceWarning(empty);
@@ -24,13 +24,13 @@ test("Invoice seller details empty: a warning on Overview and Money; the Plans w
   assert.match(invoiceWarning({ complete: false, missing: ["legal name", "address"], gst: true }), /missing the legal name, address\. Invoices carry GST, but are incomplete/);
   const items = attention(server({ invoice_seller: empty }), null, []);
   const item = items.find((x) => x.text === warning);
-  assert.ok(item && item.to === "/admin/money" && item.bad, "Overview lists it as something to fix while payments are on");
+  assert.ok(item && item.to === "/admin/money/invoices" && item.bad, "Home lists it as something to fix while payments are on");
   assert.equal(attention(server({ invoice_seller: empty, billing_enabled: false }), null, []).find((x) => x.text === warning).bad, false);
   assert.ok(!attention(server({ invoice_seller: { complete: true, missing: [], gst: true } }), null, []).some((x) => /invoice seller/.test(x.text)));
-  const money = read("src/pages/admin/MoneySection.tsx");
+  const money = read("src/pages/admin/PaymentsPage.tsx");
   assert.match(money, /invoiceWarning\(ov\?\.server\.invoice_seller\)/);
   assert.match(money, /<Notice tone="warn"[^>]*label="Invoice seller details"/);
-  assert.match(read("src/pages/admin/InvoiceAdminPanel.tsx"), /notify\("Invoice details saved\."\); void reload\(\)/);   // Overview learns of the save
+  assert.match(read("src/pages/admin/InvoiceAdminPanel.tsx"), /notify\("Invoice details saved\."\); void reload\(\)/);   // Home learns of the save
 });
 
 test("Plans and the confirm step say nothing of GST while the invoice carries none, and the stale window sentence is gone (R7M-001, R6V-009)", async () => {
@@ -148,12 +148,13 @@ test("Trade journal: why its numbers differ from the tax report, and no promise 
 test("Net worth: a leftover snapshot is said and can be removed with nothing entered (R7M-012)", () => {
   const page = read("src/pages/money/NetWorthPage.tsx");
   assert.match(page, /\{empty && view\.history_allowed && hist\.length > 0 && \(\s*<Notice tone="warn" role="status" label="Kept history">/);
-  assert.match(page, /data-testid="nw-snapshots" open=\{empty \|\| undefined\}/);
+  // (changed on purpose, Release 241, the owner's calm rule: with nothing entered the snapshots are drawn open under the notice, with no fold)
+  assert.match(page, /\{empty && view\.history_allowed && hist\.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
 });
 
 test("Email previews say the briefs are real; the unsubscribe page and the newsletter note point at Settings (R7M-004, R7M-005)", () => {
-  const ctx = read("src/pages/admin/AdminContext.tsx");
-  assert.match(ctx, /every email StratLab sends as a reader gets it\. The market briefs are the newest real issues; the rest use made-up details\./);
+  const ctx = read("src/pages/admin/places.ts") + read("src/pages/admin/EmailSection.tsx");
+  assert.match(ctx, /Every email StratLab sends, as a reader gets it\. The market briefs are the newest real issues; the rest use made-up details\./);
   assert.doesNotMatch(ctx, /Every email StratLab sends, with made-up details/);
   assert.match(read("src/pages/admin/EmailSection.tsx"), /The market briefs show the newest issue actually built/);
   assert.match(read("src/components/NewslettersCard.tsx"), /If you turn one on after that, the first one comes after the next close\./);

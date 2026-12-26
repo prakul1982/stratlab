@@ -20,7 +20,7 @@ function barPath(x0: number, x1: number, y: number, h: number): string {
   return `M${x0},${y}H${xe}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${xe},${y + h}H${x0}Z`;
 }
 
-export function StrikeChart({ rows, mode, spot, label, unit = "contracts" }: { rows: StrikeRow[]; mode: "oi" | "chg"; spot?: number | null; label: string; unit?: "contracts" | "shares" }) {
+export function StrikeChart({ rows, mode, spot, label, unit = "contracts" }: { rows: StrikeRow[]; mode: "oi" | "chg" | "vol"; spot?: number | null; label: string; unit?: "contracts" | "shares" }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(720);
   const [hover, setHover] = useState<number | null>(null);
@@ -34,11 +34,11 @@ export function StrikeChart({ rows, mode, spot, label, unit = "contracts" }: { r
   const H = TOP + list.length * ROW + BOTTOM;
   const half = (W - MID) / 2 - 4;
   const cx0 = half, cx1 = half + MID;            // the strike column sits between these
-  const val = (r: StrikeRow, side: "call" | "put") => (mode === "oi" ? r[`${side}_oi`] : r[`${side}_chg`]) ?? null;
+  const val = (r: StrikeRow, side: "call" | "put") => r[`${side}_${mode}`] ?? null;
   const max = Math.max(1, ...list.flatMap((r) => [Math.abs(val(r, "call") ?? 0), Math.abs(val(r, "put") ?? 0)]));
   // where each side's zero is, and how far a value reaches from it
-  const span = mode === "oi" ? half - 2 : half / 2 - 2;
-  const zero = { call: mode === "oi" ? cx0 : cx0 - half / 2, put: mode === "oi" ? cx1 : cx1 + half / 2 };
+  const span = mode !== "chg" ? half - 2 : half / 2 - 2;
+  const zero = { call: mode !== "chg" ? cx0 : cx0 - half / 2, put: mode !== "chg" ? cx1 : cx1 + half / 2 };
   const reach = (side: "call" | "put", v: number) => zero[side] + (side === "call" ? -1 : 1) * (v / max) * span;
   const nearest = spot != null && list.length ? list.reduce((b, r) => (Math.abs(r.strike - spot) < Math.abs(b.strike - spot) ? r : b)).strike : null;
   const y = (i: number) => TOP + i * ROW;
@@ -47,8 +47,8 @@ export function StrikeChart({ rows, mode, spot, label, unit = "contracts" }: { r
   return (
     <div ref={wrap} className="strike-chart k-strike-chart">
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label} onPointerLeave={() => setHover(null)}>
-        <text x={cx0 - 4} y={14} textAnchor="end" fontFamily="var(--sans)" fontSize={12} fill="var(--muted)">Calls{mode === "chg" ? ": change" : ""}</text>
-        <text x={cx1 + 4} y={14} fontFamily="var(--sans)" fontSize={12} fill="var(--muted)">Puts{mode === "chg" ? ": change" : ""}</text>
+        <text x={cx0 - 4} y={14} textAnchor="end" fontFamily="var(--sans)" fontSize={12} fill="var(--muted)">Calls{mode === "chg" ? ": change" : mode === "vol" ? ": traded" : ""}</text>
+        <text x={cx1 + 4} y={14} fontFamily="var(--sans)" fontSize={12} fill="var(--muted)">Puts{mode === "chg" ? ": change" : mode === "vol" ? ": traded" : ""}</text>
         <text x={(cx0 + cx1) / 2} y={14} textAnchor="middle" fontFamily="var(--sans)" fontSize={12} fill="var(--muted)">Strike</text>
         {mode === "chg" && (["call", "put"] as const).map((s) => (
           <line key={s} x1={zero[s]} x2={zero[s]} y1={TOP - 4} y2={H - BOTTOM} stroke="var(--line-2)" strokeWidth={1} />
@@ -74,8 +74,8 @@ export function StrikeChart({ rows, mode, spot, label, unit = "contracts" }: { r
       {h && (
         <div className="strike-tip ch-num" role="status" style={{ top: Math.min(y(hover!) + ROW + 4, H - 70), left: "50%" }}>
           <div className="muted">Strike {strikeText(h.strike)}{h.strike === nearest ? " · nearest the spot" : ""}</div>
-          <div className="k-row"><span className="key-line call" /><b>{contracts(h.call_oi)}</b> calls <span className="muted">(<Signed value={h.call_chg} fmt={signed} />)</span></div>
-          <div className="k-row"><span className="key-line put" /><b>{contracts(h.put_oi)}</b> puts <span className="muted">(<Signed value={h.put_chg} fmt={signed} />)</span></div>
+          <div className="k-row"><span className="key-line call" /><b>{contracts(h.call_oi)}</b> calls{mode === "vol" && `, ${contracts(h.call_vol)} traded`} <span className="muted">(<Signed value={h.call_chg} fmt={signed} />)</span></div>
+          <div className="k-row"><span className="key-line put" /><b>{contracts(h.put_oi)}</b> puts{mode === "vol" && `, ${contracts(h.put_vol)} traded`} <span className="muted">(<Signed value={h.put_chg} fmt={signed} />)</span></div>
         </div>
       )}
       <p className="k-note">

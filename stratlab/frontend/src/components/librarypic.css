@@ -1,0 +1,36 @@
+/* The strategy library's picture (Release 241): one row a rule, its return, holding's, and the gap between them on one scale */
+.lib-pic > .lib-table { margin: 0 -16px; }
+.lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); } .lib-tools > .lib-n { flex: 1 1 auto; }
+.lib-pic { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 22px 24px 16px; }
+.lib-pic > p { margin: 0; }
+.lib-pic-head { display: grid; gap: 4px; } .lib-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .lib-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; }
+.lib-key span { display: inline-flex; align-items: center; gap: 6px; }
+.lib-rows { max-height: 620px; overflow-y: auto; min-width: 0; }
+.lib-rows > ul { margin: 0; padding: 0; list-style: none; }
+.lib-axis { position: sticky; top: 0; z-index: 1; height: 24px; background: var(--card); }
+.lib-axis, .lib-row > button { display: grid; grid-template-columns: 210px minmax(0, 1fr) 120px 190px; align-items: center; column-gap: 24px; }
+.lib-axis .lib-track { grid-column: 2; height: 20px; }
+.lib-axis i { position: absolute; top: 0; transform: translateX(-50%); font: 400 12.5px var(--sans); font-style: normal; color: var(--muted); white-space: nowrap; }
+.lib-row { border-top: 1px solid var(--line); }
+.lib-row > button { width: 100%; min-height: 42px; padding: 0; border: 0; background: none; font-family: var(--sans); color: var(--ink-2); text-align: left; cursor: pointer; }
+.lib-row > button:hover { background: var(--paper-2); }
+.lib-row > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.lib-who { display: grid; min-width: 0; line-height: 1.3; } .lib-who b { font-size: 13.5px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .lib-who span { font-size: 12.5px; color: var(--muted); }
+.lib-track { position: relative; display: block; align-self: stretch; min-width: 0; margin: 0 14px; }
+.lib-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); } .lib-line.zero { background: var(--line-2); }
+.lib-gap { position: absolute; top: calc(50% - 1.5px); height: 3px; opacity: .55; } .lib-gap.up { background: var(--up); } .lib-gap.down { background: var(--down); }
+.lib-dot, .lib-ring { box-sizing: border-box; width: 13px; height: 13px; border-radius: 50%; }
+.lib-ring { background: var(--card); border: 2px solid var(--muted); } .lib-dot.up { background: var(--up); } .lib-dot.down { background: var(--down); }
+.lib-track .lib-dot, .lib-track .lib-ring { position: absolute; top: calc(50% - 6.5px); margin-left: -6.5px; }
+.lib-key .lib-ring { background: var(--card); } .lib-key .lib-dot + .lib-dot { margin-left: -2px; } .lib-key .lib-dot, .lib-key .lib-ring { width: 11px; height: 11px; }
+.lib-fall { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.lib-says { font-size: 13px; font-weight: 600; text-align: right; line-height: 1.3; color: var(--ink-2); } .lib-says:is(.luck, .no_edge) { color: var(--orange-ink); } .lib-says.edge { color: var(--blue-ink); }
+.lib-tip { max-width: 260px; width: 260px; pointer-events: none; } .lib-tip strong { font-weight: 600; }
+@media (max-width: 1100px) { .lib-axis, .lib-row > button { grid-template-columns: 170px minmax(0, 1fr) 150px; column-gap: 14px; } .lib-fall { display: none; } }
+@media (max-width: 640px) {
+  .lib-tools > .viz-pick, .lib-tools > .k-seg { flex: 1 0 100%; order: 1; }
+  .lib-pic { padding: 16px; } .lib-pic > .lib-table { margin: 0; } .lib-pic-head h2 { font-size: 22px; } .lib-rows { max-height: none; overflow: visible; }
+  .lib-axis { grid-template-columns: minmax(0, 1fr); } .lib-axis .lib-track { grid-column: 1; }
+  .lib-row > button { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: 8px 0 6px; } .lib-row .lib-track { grid-row: 2; grid-column: 1 / -1; height: 24px; }
+  .lib-says { max-width: 44vw; }
+}

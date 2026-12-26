@@ -1,4 +1,4 @@
-/* Admin → Overview → Key numbers (admin209, owner 23 Dec: "update everything to latest"): the figures the owner reads first, in one row of
+/* Admin → Home → Key numbers (admin209, owner 23 Dec: "update everything to latest"): the figures the owner reads first, in one row of
  * tiles: users, sign-ups by week, paying users, money in the last 30 days, Claude's spend against its budget, how fresh the data is and
  * the jobs failing. Each figure is one the server counted (Overview's stats and status, the jobs list); none is worked out here beyond a
  * count or a sum. No React here, so the unit tests read it as it is. */

@@ -15,7 +15,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import alerts, db, leader
+from . import alerts, db, job_status, leader
 from . import email_kit as kit
 from .plans import IST, PLANS, _dt, access_plan, effective_plan, free_basic_until, promo_active, promo_until, trial_end
 
@@ -50,7 +50,7 @@ EMAILS = {
     "receipt": ("Payment receipt", True),
     "plan_ended": ("Plan changed to Free", True),
     "invite_reward": ("Invite reward: free Basic time", True),
-    # auto105: built, and sent only once the owner turns on Admin → Users → Growth loops → "New lifecycle emails" (growth flag
+    # auto105: built, and sent only once the owner turns on Admin → Emails and posts → Growth and sign-up emails → "New lifecycle emails" (growth flag
     # "emails") after approving the words ("no mail without my OK"); until then the welcome and day-2 emails above go as before
     "growth_welcome": ("Welcome, new wording (off until you approve it)", False),
     "growth_day2": ("Day 2: your first test, new wording (off until you approve it)", False),
@@ -553,7 +553,7 @@ def sample(kind: str, now: datetime | None = None) -> dict:
 
 def sample_invoice(now: datetime) -> dict:
     """A made-up invoice shaped as invoices.make stores one, with its GST worked out by the invoices' own rules: the
-    seller set in Admin → Invoices and a buyer in the same state. While that has no GSTIN the sample is the plain invoice a
+    seller set in Admin → Money → Invoices and a buyer in the same state. While that has no GSTIN the sample is the plain invoice a
     real payment gets today (no GST lines, "not registered under GST"), never one with made-up GST details (R9P-003)."""
     from . import invoices
     s = invoices.seller()
@@ -688,7 +688,7 @@ def seen(profile: dict, now: datetime | None = None) -> bool:
 
 
 def growth_on() -> bool:
-    """auto105: the owner turned on the new emails (Admin → Users → Growth loops) after approving their words."""
+    """auto105: the owner turned on the new emails (Admin → Emails and posts → Growth and sign-up emails) after approving their words."""
     try:
         from . import growth
         return growth.on("emails")
@@ -867,12 +867,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("lifecycle emails:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("lifecycle", lambda: self.tick(datetime.now(timezone.utc)), self.status, "lifecycle")
             time.sleep(300)
 
     def due(self, now: datetime) -> str | None:

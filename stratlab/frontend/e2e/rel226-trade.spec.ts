@@ -152,6 +152,7 @@ test("6, 14 and 19: the builder says same-day only and reads 0 as no stop; the b
   const errors = await open(page, "/options");
   await expect(page.getByTestId("opt-same-day")).toContainText("Same-day only", { timeout: 30_000 });
   await expect(page.getByTestId("opt-words")).toContainText("stopping out if the loss reaches 30% of the premium");
+  await page.locator("#opt-when .behind-open").click();          // (Release 241, the calm layout: a closed row)
   await page.getByRole("spinbutton", { name: "Stop value" }).fill("0");
   await expect(page.getByTestId("opt-words")).not.toContainText("stopping out");
   await expect(page.getByTestId("stop-off")).toContainText("0 is no stop");

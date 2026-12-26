@@ -38,20 +38,22 @@ IST = timezone(timedelta(hours=5, minutes=30))
 # key: (label, what it feeds, whether only the owner can fix it, Admin page)
 KNOWN: dict[str, tuple[str, str, bool, str]] = {
     # the day's login itself is the Broker data light's (Services), with the owner's step when it is needed; this row is its reads
-    "broker": ("Zerodha (broker data)", "Indian prices, candles and the option chains", False, "/admin/data"),
+    "broker": ("Zerodha (broker data)", "Indian prices, candles and the option chains", False, "/admin/data/broker"),
     "nse-archive": ("Exchange file archive (NSE)", "the list of companies, official closes, F&O, ban, lot-size, participant and lending files",
-                    False, "/admin/data"),
-    "nse-feed": ("Exchange announcements (NSE)", "company filings, insider trades and deals", False, "/admin/data"),
-    "bse": ("BSE", "the filings of companies listed only on BSE", False, "/admin/data"),
-    "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data"),
-    "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system"),
-    "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money"),
+                    False, "/admin/data/sources"),
+    "nse-feed": ("Exchange announcements (NSE)", "company filings, insider trades and deals", False, "/admin/data/sources"),
+    "bse": ("BSE", "the filings of companies listed only on BSE", False, "/admin/data/sources"),
+    "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data/sources"),
+    "us-calendar": ("US market calendar", "US IPO dates, results days and dividends going ex", False, "/admin/data/sources"),
+    "scans": ("Scanned PDF reader", "the text of filings that are pictures of pages", False, "/admin/data/sources"),
+    "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system/services"),
+    "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money/payments"),
     # social103: the daily theme post; a post that fails its one retry is the owner's to look at (a sign-in turned down, a key)
-    "x": ("X (daily post)", "the daily theme post on X", True, "/admin/social"),
-    "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/social"),
+    "x": ("X (daily post)", "the daily theme post on X", True, "/admin/posts/linkedin"),
+    "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/posts/linkedin"),
 }
 # a research source's own name (intel.net.Source.name) -> its key here
-NAMES = {"The SEC": "sec"}
+NAMES = {"The SEC": "sec", "The US market calendar": "us-calendar"}
 
 _st: dict[str, dict] = {}
 _lock = threading.Lock()
@@ -81,9 +83,9 @@ def _clean(text) -> str | None:
 
 
 def record(name: str, ok: bool, error: str | None = None, via: str | None = None, refused: str | None = None,
-           label: str | None = None, now: float | None = None) -> None:
+           label: str | None = None, now: float | None = None, by: str | None = None) -> None:
     """How one read of `name` went. `via`: the host that served it when it wasn't the first asked (a mirror); `refused`: what the first
-    host said then ("nsearchives.nseindia.com refused (403)"). `label`: a display name for a source not in KNOWN. Never raises."""
+    host said then ("nsearchives.nseindia.com refused (403)"). `label`: a display name for a source not in KNOWN. `by`: for email, the service that sent it. Never raises."""
     try:
         k = key_of(name)
         t = time.time() if now is None else now
@@ -98,8 +100,10 @@ def record(name: str, ok: bool, error: str | None = None, via: str | None = None
                 row.update(ok_at=t, fails=0, since=None)
                 if via:
                     row.update(via=via, via_at=t, refused=_clean(refused))
-                elif row.get("via_at") and t - row["via_at"] > NOTE_FOR:
-                    row.pop("via", None)
+                elif row.get("via_at") and (by or t - row["via_at"] > NOTE_FOR):
+                    row.pop("via", None)               # an email the first service sent again: the second is no longer standing in
+                if by:
+                    row["by"] = by
             else:
                 row.update(fail_at=t, error=_clean(error) or "no answer", fails=int(row.get("fails") or 0) + 1)
                 row["since"] = row.get("since") or t
@@ -189,24 +193,24 @@ def owner_action(k: str, error: str | None) -> str:
             return ("In Brevo, open your name (top right) → Security → Authorized IPs and turn IP blocking off, then press Send a test email "
                     "in Admin → System.")
         if re.search(r"\b(401|403)\b|unauthori|invalid|key", e):
-            return "The email service turned the server's key down: put a working key in Railway → Variables, then press Send a test email in Admin → System."
-        return "Press Send a test email in Admin → System: if it fails too, the error there says what to change in the email service."
+            return "The email service turned the server's key down: put a working key in Railway → Variables, then press Send a test email in Admin → System → Services."
+        return "Press Send a test email in Admin → System → Services: if it fails too, the error there says what to change in the email service."
     if k == "payments":
         if re.search(r"\b(401|403)\b|authentication|unauthori|invalid|key", e):
-            return "Razorpay turned the server's keys down: check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway, then press Check payments setup in Admin → Money."
-        return "Press Check payments setup in Admin → Money: it says what Razorpay answers."
+            return "Razorpay turned the server's keys down: check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway, then press Check the setup in Admin → Money → Payments."
+        return "Press Check the setup in Admin → Money → Payments: it says what Razorpay answers."
     if k in ("x", "linkedin"):
         name = "X" if k == "x" else "LinkedIn"
         if re.search(r"\b(401|403)\b|turned the stored sign-in down|run out|reconnect|connect", e):
-            return f"Open Admin → Social and press Connect {name} again, then Post now to check."
-        return f"Open Admin → Social: the last posts say what {name} answered; Post now tries again."
+            return f"Open Admin → Emails and posts → LinkedIn and press Connect {name} again, then Post now to check."
+        return f"Open Admin → Emails and posts → LinkedIn: the last posts say what {name} answered; Post now tries again."
     return "Open Admin to see what failed."
 
 
 def judge(k: str, row: dict, now: float | None = None) -> dict:
     """One source's row: its light (ok, warn, bad), a word, the line that says what is true, and whether the owner must act."""
     now = time.time() if now is None else now
-    label, what, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data"))
+    label, what, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data/sources"))
     ok_at, fail_at = row.get("ok_at"), row.get("fail_at")
     fails = int(row.get("fails") or 0)
     base = {"key": k, "label": label, "what": what, "to": to, "last_ok": _when(ok_at), "last_fail": _when(fail_at),
@@ -218,8 +222,13 @@ def judge(k: str, row: dict, now: float | None = None) -> dict:
                 "payments": "Not read since the server started: Money's lists, the setup check and Razorpay's payment events read it."}
         return {**base, "state": "ok", "word": "Not asked yet", "detail": idle.get(k, "Not asked since the server started; it is read when a page or job needs it.")}
     failing = bool(fail_at) and (not ok_at or fail_at > ok_at) and fails > 0
+    if not failing and k == "mail" and row.get("via"):
+        # the second email service stands in: everything still goes out, and the first one's fault is the owner's to fix before the
+        # second one's free limit is met (Release 242)
+        return {**base, "state": "warn", "word": "Second service", "owner": True, "action": owner_action(k, row.get("refused")),
+                "detail": f"The last email went by {row['via']} ({_clock(row['via_at'])}), because the first service didn't take it: {_bare(row.get('refused'))}."}
     if not failing:
-        notes = []
+        notes = [f"Sent by {row['by']}."] if row.get("by") else []
         if row.get("via") and row.get("via_at") and now - row["via_at"] <= NOTE_FOR:
             notes.append(f"Served by {row['via']}" + (f" after {row['refused']}" if row.get("refused") else " after the first host refused")
                          + ": the same files come from the other host, so nothing to do.")
@@ -289,3 +298,63 @@ def watch(name: str, fn, label: str | None = None):
         raise
     record(name, True, label=label)
     return out
+
+
+def mail_checks() -> list:
+    """The self-fixer's check on the email service (Release 242): the second service standing in for the first is told to the owner once,
+    by that second service. With neither sending no mail could say so: Admin's Email service row and light do."""
+    from . import autofix
+    _load()
+    with _lock:
+        row = dict(_st.get("mail") or {})
+    r = judge("mail", row)
+    # in words that stay the same while the fault does (no clock times), so it is one issue and one mail
+    problem = (None if r["state"] == "ok" else f"{_bare(row.get('error'))}" if r["state"] == "bad" else
+               f"your emails are going by {row['via']}, because the first service doesn't take them: {_bare(row.get('refused'))}")
+    return [autofix.Check(id="email-service", name="Email service", problem=problem, owner_only=True,
+                          to="/admin/system/services", action=r["action"] or "")]
+
+
+PRICE_DOWN = 3 * 3600         # the prices' source failing for this long, with no good answer between: the owner is told once
+PRICE_SOURCES = {"src:yahoo-finance": ("US, UK, European and Japanese prices, currencies and commodities",
+                                       "Pages show the last price StratLab read, with its date, until it answers.")}
+OWN_ALARM = {"broker"}        # its login has a light and a mail of its own (Services: Broker data)
+REMIND = 14                   # days between two mails about the same source
+
+
+def down_checks() -> list:
+    """The self-fixer's check on every outside source nobody in Admin can fix (Release 242: one could be Down for a week as a row on a card,
+    with no mail). One that gave no good answer for DOWN_AFTER, or a price source for PRICE_DOWN, is one mail in REMIND days: it says what
+    pages show meanwhile, and that nothing is asked for now. Measured to the last failed read, as judge() does, so a quiet weekend is none."""
+    from . import autofix
+    _load()
+    with _lock:
+        st = {k: dict(v) for k, v in _st.items()}
+    out = []
+    for k in [*PRICE_SOURCES, *sorted(set(st) - set(PRICE_SOURCES))]:
+        row = st.get(k) or {}
+        label, feeds, owner_fix, to = KNOWN.get(k, (row.get("label") or k, "", False, "/admin/data/sources"))
+        if owner_fix or k in OWN_ALARM:
+            continue
+        price = PRICE_SOURCES.get(k)
+        fails, fail_at = int(row.get("fails") or 0), row.get("fail_at") or 0
+        since = row.get("since") or fail_at
+        down = fails >= FAILS_LASTING and (fail_at - since >= PRICE_DOWN if price else fail_at - since >= DOWN_AFTER)
+        # no error text or hours: the same fault stays one issue whatever the source answers each time
+        what = (f"{price[0]} haven't come for over {PRICE_DOWN // 3600} hours: their source doesn't answer." if price else
+                f"no good answer for over a day{f'. It feeds {feeds}' if feeds else ''}.")
+        meanwhile = price[1] if price else "Pages that need it show their last good copy."
+        out.append(autofix.Check(id=f"source-down:{k}", name="Price source" if price else label, owner_only=True, to=to, remind=REMIND,
+                                 problem=what if down else None,
+                                 action=f"{meanwhile} StratLab keeps asking, and this clears by itself with the next good answer. If it lasts for "
+                                        "days, ask for another source in the next work session."))
+    return out
+
+
+def _register() -> None:
+    from . import autofix
+    autofix.source(mail_checks)
+    autofix.source(down_checks)
+
+
+_register()

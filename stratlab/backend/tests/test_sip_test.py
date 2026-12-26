@@ -141,6 +141,15 @@ def test_deepest_fall_and_underwater():
     assert S.underwater(days, [100, 100, 100, 100], [100, 100, 100, 100])[0] == 0
 
 
+def test_the_days_in_loss_are_counted_over_every_trading_day():
+    """Release 241: the picture says how many trading days closed with the pot below the money put in, not of the thinned points it draws."""
+    days = weekdays("2023-01-02", 260)
+    r = S.simulate([leg(path_with_a_dip(days))], plan(), days[0], days[-1])
+    assert r["days"] == 260 and 0 < r["days_below"] < 260 and len(r["series"]) == 260
+    up = S.simulate([leg({d: 100.0 * 1.01 ** i for i, d in enumerate(days)})], plan(), days[0], days[-1])
+    assert up["days_below"] <= 1                                           # only the first day's own charges
+
+
 def test_recent_high_is_the_rolling_max():
     days = weekdays("2024-01-01", 6)
     closes = dict(zip(days, [5, 9, 7, 6, 8, 4]))
@@ -209,7 +218,9 @@ def test_bad_input_is_a_4xx(w):
     assert post({"legs": [{"inst_id": a, "weight": 50}, {"inst_id": b, "weight": 20}]}).status_code == 400
     assert post({"legs": [{"inst_id": a}], "amount": -5}).status_code == 422
     assert post({"legs": [{"inst_id": a}], "freq": "yearly"}).status_code == 422
-    assert post({"legs": [{"inst_id": a}], "lookback": 7, "rule": "only_dips"}).status_code == 400
+    assert post({"legs": [{"inst_id": a}], "lookback": 4, "rule": "only_dips"}).status_code == 400     # (Release 241: any 5 to 1,000 days; it was one of four)
+    assert post({"legs": [{"inst_id": a}], "lookback": 1001, "rule": "only_dips"}).status_code == 400
+    assert post({"legs": [{"inst_id": a}], "lookback": 45, "rule": "only_dips"}).status_code == 200
     assert post({"legs": [{"inst_id": a}], "mode": "qty", "rule": "only_dips"}).status_code == 400
     assert post({"legs": [{"inst_id": "IN:999999999"}]}).status_code == 404
     assert post({"legs": [{"inst_id": a}], "start": "2099-01-01"}).status_code == 400

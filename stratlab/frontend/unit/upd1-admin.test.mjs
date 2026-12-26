@@ -32,6 +32,6 @@ test("A kept deck that is no longer served says why; one that is served says not
 test("The blog list notes a theme post with figures from older rules and a post the site doesn't show", () => {
   const panel = read("src/pages/admin/BlogPanel.tsx");
   assert.ok(panel.includes("p.stale_figures") && panel.includes("p.not_shown"));
-  const ov = read("src/pages/admin/OverviewSection.tsx");
-  assert.ok(ov.includes("signed in, or ran an experiment, an AI build or an AI read"));
+  const ov = read("src/pages/admin/HomePage.tsx");
+  assert.ok(ov.includes("Signed in, or ran an experiment, an AI build or an AI read"));
 });

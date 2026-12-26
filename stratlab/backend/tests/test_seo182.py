@@ -227,3 +227,20 @@ def test_the_list_by_size_is_safe_while_the_price_job_changes_rows(monkeypatch):
         t.join()
         stock_pages._SIZED.clear(), stock_pages._VIEWS.clear()
     assert not errors
+
+
+def test_a_first_holder_opened_reads_the_index_once_and_a_failed_read_is_not_kept(store, monkeypatch):
+    # Release 244: with nothing in memory, the read that works the names out also answers the holder (it was read twice)
+    got = shareholders.holdings(["vijay kedia"])
+    assert store["reads"]["all"] == 1 and {r["symbol"] for r in got["rows"]} == {"A", "C", "E"}
+    kept = {}
+    monkeypatch.setattr(shareholders._cache, "set", lambda k, v, *a, **kw: kept.__setitem__(k, v))
+    whole = shareholders.db.all_settings_with_prefix
+
+    def down(prefix):
+        raise RuntimeError("storage down")
+    monkeypatch.setattr(shareholders.db, "all_settings_with_prefix", down)
+    shareholders._all_keys()
+    assert shareholders.popular() == [] and "keys" not in kept and "popular" not in kept
+    monkeypatch.setattr(shareholders.db, "all_settings_with_prefix", whole)
+    assert "VIJAY KEDIA" in shareholders._all_keys() and "keys" in kept

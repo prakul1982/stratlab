@@ -493,3 +493,48 @@ def test_unadjusted_note_on_an_index_is_empty_not_an_error(w):
     c, h = w["client"], headers("pro-token")
     r = c.get("/research/corp-actions/IN/NIFTY%2050/unadjusted?start=2025-01-01&end=2026-01-01", headers=h)
     assert r.status_code == 200 and r.json()["rows"] == []
+
+
+# ---------- Release 241: one company's whole record, and any two days ----------
+def test_a_companys_whole_record_holds_every_action_the_exchange_lists(w):
+    old = [nse("OLD", f"Dividend - Rs {n} Per Share", TODAY - timedelta(days=365 * n)) for n in range(1, 41)]
+    feed = FakeIndia(history={"OLD": [*old, nse("OLD", "Bonus 1:1", TODAY - timedelta(days=365 * 8 + 30))]})
+    card = C.company("IN", "OLD", {"in": feed}, TODAY)
+    assert [r["amount"] for r in card["past"]] == [1.0, 2.0, 3.0] and "record" not in card            # the company page's card is as it was: three years
+    got = C.company("IN", "OLD", {"in": feed}, TODAY, whole=True)
+    assert len(got["past"]) == 41 and got["record"] == {"all": True, "first": None} and feed.asked == ["OLD"]       # no read of its own
+    ten = next(r for r in got["past"] if r["amount"] == 10.0)
+    assert ten["now_amount"] == 5.0 and next(r for r in got["past"] if r["amount"] == 8.0).get("now_amount") is None      # declared before the bonus, and after it
+    assert got["dividends_12m"] == card["dividends_12m"]
+    assert [r["ex_date"] for r in got["past"]] == sorted((r["ex_date"] for r in got["past"]), reverse=True)
+
+
+def test_a_history_stored_before_the_whole_list_was_kept_is_read_once_more(w):
+    C.hist_save("IN", "OLD", C.india_rows([nse("OLD", "Dividend - Rs 1 Per Share", TODAY - timedelta(days=20))]))
+    feed = FakeIndia(history={"OLD": [nse("OLD", "Dividend - Rs 1 Per Share", TODAY - timedelta(days=20)), nse("OLD", "Dividend - Rs 9 Per Share", TODAY - timedelta(days=3000))]})
+    assert [r["amount"] for r in C.company("IN", "OLD", {"in": feed}, TODAY, whole=True)["past"]] == [1.0, 9.0]
+    C.company("IN", "OLD", {"in": feed}, TODAY, whole=True)
+    assert feed.asked == ["OLD"]
+    # the list down: what is kept, and it says it is not all of it
+    C.hist_save("IN", "NEW", C.india_rows([nse("NEW", "Dividend - Rs 2 Per Share", TODAY - timedelta(days=20))]))
+    down = C.company("IN", "NEW", {"in": FakeIndia(down=True)}, TODAY, whole=True)
+    assert [r["amount"] for r in down["past"]] == [2.0] and down["record"]["all"] is False and down["record"]["first"]
+
+
+def test_the_us_record_says_it_goes_back_three_years(w):
+    us = FakeUS({"KO": {"dividends": [{"date": (TODAY - timedelta(days=30)).isoformat(), "amount": 0.5}], "splits": []}})
+    got = C.company("US", "KO", {"us": us}, TODAY, whole=True)
+    assert [r["amount"] for r in got["past"]] == [0.5] and got["record"] == {"all": False, "first": (TODAY - timedelta(days=C.HIST_DAYS)).isoformat()}
+
+
+def test_the_page_keeps_any_two_days_the_calendar_holds_and_a_range_of_yields(w):
+    day = lambda n: TODAY + timedelta(days=n)      # noqa: E731
+    C.save("IN", C.india_rows([nse("A", "Dividend - Rs 1 Per Share", day(-25)), nse("B", "Dividend - Rs 2 Per Share", day(-3)), nse("CC", "Dividend - Rs 3 Per Share", day(4)), nse("D", "Bonus 1:1", day(30))]))
+    see = lambda **k: C.view("IN", "u-nobody", scope="all", today=TODAY, **k)      # noqa: E731
+    syms = lambda v: [r["symbol"] for r in [*v["ahead"], *v["recent"]]]      # noqa: E731
+    usual = see()
+    assert syms(usual) == ["CC", "D", "B"] and usual["holds"] == {"from": day(-25).isoformat(), "to": day(30).isoformat()}
+    assert syms(see(frm=day(-26).isoformat(), to=day(4).isoformat())) == ["CC", "B", "A"]                # further back than the usual two weeks
+    assert syms(see(frm=day(1).isoformat(), to=day(5).isoformat())) == ["CC"]
+    assert syms(see(frm="rubbish", to="x")) == syms(usual)
+    assert syms(see(yield_max=100)) == [r["symbol"] for r in [*usual["ahead"], *usual["recent"]] if r["yield_pct"] is not None]

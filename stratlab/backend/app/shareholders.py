@@ -28,7 +28,7 @@ from xml.etree import ElementTree
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import db, leader, memguard
+from . import db, job_status, leader, memguard
 from .auth import current_profile
 from .intel import nse_archive
 from .intel.net import SourceError, TTLCache
@@ -782,7 +782,8 @@ def _all_keys() -> dict[str, dict]:
                 spelt.setdefault(r["key"], {})[r["name"]] = spelt.get(r["key"], {}).get(r["name"], 0) + 1
     for key, k in keys.items():                        # the spelling filed most often names the key ("Corpn" once is not it)
         k["name"] = min(spelt[key].items(), key=lambda kv: (-kv[1], kv[0]))[0]
-    _cache.set("keys", keys, INDEX_TTL)
+    if keys:                                           # a failed read is no list of nobody: read again the next time
+        _cache.set("keys", keys, INDEX_TTL)
     return keys
 
 
@@ -835,7 +836,8 @@ def popular(limit: int = POPULAR, wait: bool = True) -> list[dict]:
     out = [{"label": g["label"], "companies": g["companies"]} for g in _groups(keys)]
     out.sort(key=lambda g: (-g["companies"], g["label"].upper()))
     out = out[:limit]
-    _cache.set("popular", out, INDEX_TTL)
+    if out:
+        _cache.set("popular", out, INDEX_TTL)
     try:
         if out and db.json_value(db.get_setting(POPULAR_KEY), []) != out:
             db.set_setting(POPULAR_KEY, json.dumps(out))
@@ -844,12 +846,30 @@ def popular(limit: int = POPULAR, wait: bool = True) -> list[dict]:
     return out
 
 
+def _naming(want: set[str]) -> dict[str, dict]:
+    """The index of the companies whose two latest quarters name one of `want`, from the name keys the search keeps (Release 244: the whole
+    index is larger than _cache keeps, so opening one holder read every stored company again, about 3 s live). The whole index when it is
+    held, or when the few companies can't be read."""
+    if _pinned.get() is None and _cache.get("index") is None:
+        if _cache.get("keys") is None:                 # the names are worked out from the whole index: that one read answers this too
+            whole = _index()
+            with pinned(whole):
+                _all_keys()
+            return whole
+        try:
+            every = _all_keys()
+            return index_of(set().union(*(every[k]["companies"] for k in want if k in every)))
+        except Exception as e:
+            print("holders: read whole:", type(e).__name__, str(e)[:100])
+    return _index()
+
+
 def holdings(keys: list[str]) -> dict:
     """Every company where one of the holder's spellings appears, alphabetical by company: the latest quarter's shares
     and percent, the quarter before, and what changed ("new", "up", "down", "same", or "dropped" below 1%)."""
     want = {norm(k) for k in keys if norm(k)}
     rows = []
-    for sym, co in _index().items():
+    for sym, co in _naming(want).items():
         qs = sorted(co["q"])
         latest, prev = co["q"][qs[-1]], (co["q"][qs[-2]] if len(qs) > 1 else None)
         now, before, renamed = pair(_rows(latest), _rows(prev), want, prev is not None)
@@ -1034,12 +1054,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("named holders:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("named-holders", lambda: self.tick(datetime.now(timezone.utc)), self.status, "holders")
             time.sleep(300)
 
     def list_due(self, now: datetime) -> date | None:

@@ -84,7 +84,8 @@ test("the banner says which plan, that the real plan is unchanged, and offers Tu
 
 test("the banner is on every page, and the control is in the user menu and in Admin", () => {
   assert.match(src("main.tsx"), /<ViewAsBanner \/>/, "mounted inside the app shell, above every page");
-  assert.match(src("pages/admin/OverviewSection.tsx"), /<ViewAsCard \/>/, "Admin");
+  assert.match(src("pages/AdminPage.tsx"), /"people\/view-as": load\(small, "ViewAsPage"\)/);
+  assert.match(src("pages/admin/pages.tsx"), /ViewAsPage = \(\) => <ViewAsCard \/>/, "Admin");
   const menu = src("components/SideMenus.tsx");
   assert.match(menu, /me\?\.is_admin && \(\s*<div className="acct-viewas"/, "the user menu shows it to the owner only");
   assert.match(menu, /VIEW_AS_CHOICES\.map/);
@@ -98,7 +99,7 @@ test("only the server's word shows it: the banner and menu read me.view_as, and 
 });
 
 test("the new files follow the kit: no inline style, no confirm()", () => {
-  for (const p of ["components/ViewAs.tsx", "components/SideMenus.tsx", "pages/admin/OverviewSection.tsx"]) {
+  for (const p of ["components/ViewAs.tsx", "components/SideMenus.tsx", "pages/admin/HomePage.tsx", "pages/admin/pages.tsx"]) {
     const t = src(p);
     assert.doesNotMatch(t, /style=\{\{/, p);
     assert.doesNotMatch(t, /(^|[^\w.$])(window\.)?confirm\(\s*[^)\s]/m, p);

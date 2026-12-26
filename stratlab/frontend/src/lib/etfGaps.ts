@@ -25,7 +25,7 @@ export interface EtfGap {
 }
 export interface EtfGaps {
   rows: EtfGap[]; as_of: string | null; read: string | null; nav_as_of: string | null; count: number; with_gap: number;
-  note: string; alerts: boolean;
+  note: string; alerts: boolean; /** the trading days `days` is over, and the most held for the whole list */ span?: number; days_held?: number;
 }
 export interface GapDay { day: string; close: number | null; nav: number | null; gap: number | null; doubtful?: boolean; mismatch?: boolean }
 export interface EtfGapDetail { row: EtfGap; history: GapDay[]; days: GapSummary | null; note: string; alerts: boolean }
@@ -55,6 +55,8 @@ export function useEtfGaps(on = true): EtfGaps | null {
 }
 
 export const etfGapApi = {
+  /** the list with each range over another number of trading days */
+  over: (days: number) => api<EtfGaps>(`/invest/etf-gaps?days=${days}`),
   detail: (symbol: string) => api<EtfGapDetail>(`/invest/etf-gaps/${encodeURIComponent(symbol)}`),
 };
 

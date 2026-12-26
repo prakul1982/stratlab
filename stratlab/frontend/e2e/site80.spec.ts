@@ -121,7 +121,8 @@ test("Movers on a phone: the settings hold their rows when the lists arrive", as
   await signedIn(page, "basic-token");
   await countShifts(page);
   await page.goto("/invest/movers?market=US");
-  await expect(page.getByTestId("mv-facts")).toBeVisible({ timeout: 30_000 });
+  // (updated on purpose, Release 241: the count is in the picture's title; the facts line is in the closed table)
+  await expect(page.getByTestId("mv-count")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
   expect(await shifts(page)).toBeLessThan(0.01);
 });
@@ -158,7 +159,7 @@ test("Money home on a phone: each card's title is one line, its link under it", 
 test("Positioning on a phone: the long/short shares stay inside their cards and the head's controls are one width", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "the phone's two-across participant cards");
   await signedIn(page, "pro-token");
-  await page.goto("/trade/positioning");
+  await page.goto("/trade/positioning?open=pos-part");
   // the long/short shares are the participant table's extra column ("More columns", as the reviewer had it open)
   await page.locator("#pos-part").getByRole("button", { name: /^More columns/ }).click({ timeout: 30_000 });
   await expect(page.locator(".pos-split").first()).toBeVisible({ timeout: 30_000 });
@@ -169,7 +170,7 @@ test("Positioning on a phone: the long/short shares stay inside their cards and 
     return r.right > box.right + 0.5 || r.right > window.innerWidth;
   }).length);
   expect(out).toBe(0);
-  const widths = await page.locator("#pos-part > .k-card-head > .k-card-actions > *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  const widths = await page.locator("#pos-part .k-card-head > .k-card-actions > *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   expect(new Set(widths).size, `one width (${widths.join(", ")})`).toBe(1);
 });
 

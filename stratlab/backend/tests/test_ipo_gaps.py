@@ -282,6 +282,49 @@ def test_a_first_offering_the_calendar_never_listed_gets_a_row(w):
     assert len(iam) == 1 and iam[0]["id"] == "us-sec-1997038" and iam[0]["priced"] == "2026-10-15" and I.stage_of(iam[0], NOW) == "listed"
 
 
+class SlowCalendar:
+    """The real reader's rest after three failures in a row, on a clock that only `sleep` moves; `down(asked)` says whether the source answers."""
+
+    def __init__(self, ipos, down):
+        self.real, self.down, self.asked, self.fails, self.until, self.clock = ipos, down, [], 0, 0.0, 0.0
+
+    def ipos(self, m):
+        from app.intel.net import Source
+        if self.clock < self.until:
+            raise SourceError("cal", "The US market calendar isn't answering right now.", busy=True)
+        self.asked.append(f"{m:%b}")
+        if self.down(self.asked):
+            self.fails += 1
+            if self.fails >= Source.BREAK_AFTER:
+                self.until, self.fails = self.clock + Source.BREAK_FOR, 0
+            raise SourceError("cal", "Couldn't reach the US market calendar (ReadTimeout).", busy=True)
+        self.fails = 0
+        return self.real(m)
+
+    def sleep(self, s):
+        self.clock += s
+
+
+def test_a_slow_calendar_is_asked_for_the_coming_months_first_and_again_after_its_rest(w):
+    """26 Dec: the tries went on the two oldest months, the source then counted as down, and December and January were never asked."""
+    whole, _ = I.refresh_us(w["cal"], w["edgar"], TODAY, NOW)
+    cal = SlowCalendar(w["cal"].ipos, down=lambda asked: len(asked) <= 3)
+    rows, problems = I.refresh_us(cal, w["edgar"], TODAY, NOW, sleep=cal.sleep)
+    assert cal.asked[:2] == [f"{m:%b}" for m in I._calendar_months(TODAY)[2:]] and problems == []
+    assert {r["id"]: r for r in rows} == {r["id"]: r for r in whole}                  # every month in the end, and the same rows
+
+
+def test_a_calendar_that_stays_down_still_lets_the_sec_price_an_offering_and_loses_no_row(w):
+    before, _ = I.refresh_us(w["cal"], w["edgar"], TODAY, NOW)
+    kept = [r for r in before if r["nkey"] != "iambictherapeutics"]
+    I.save("US", kept, {})
+    cal, failed = SlowCalendar(w["cal"].ipos, down=lambda asked: True), []
+    rows, problems = I.refresh_us(cal, w["edgar"], TODAY, NOW, months_failed=failed, sleep=cal.sleep)
+    assert len(cal.asked) == 4 and len(failed) == 4 and len(problems) == 4             # three, the rest, one more: given up there
+    assert {r["nkey"] for r in kept} <= {r["nkey"] for r in rows}
+    assert next(r for r in rows if r["nkey"] == "iambictherapeutics")["priced_from"] == "sec"
+
+
 def test_a_deal_the_calendar_lists_as_priced_and_as_filed_is_priced(w):
     rows, _ = I.refresh_us(w["cal"], w["edgar"], TODAY, NOW)
     got = {r["nkey"]: r for r in rows}

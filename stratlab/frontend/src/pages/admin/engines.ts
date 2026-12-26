@@ -1,4 +1,4 @@
-/* Admin → Decks and engines: how the theme engine's and the company engine's switches are said (app/theme_engine/switch.py,
+/* Admin → Decks and library: how the theme engine's and the company engine's switches are said (app/theme_engine/switch.py,
  * app/company_engine/switch.py, theme_engine/best.py). No React here, so the unit tests read it as it is.
  * admin209: rm199 retired v1's deck, shadow and the automatic promotion out of it, so a row has the engine's grade only, and no
  * promotion target; the side-by-side comparison with v1 (engineCompare.ts, ThemeComparePanel) went with them. */

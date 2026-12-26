@@ -128,7 +128,7 @@ def check() -> dict:
         raise RuntimeError("Couldn't read the database's size: " + r["error"])
     if r.get("missing"):
         return {"name": "Database space", "area": "Server", "state": "warn", "seconds": None,
-                "detail": "The size check isn't set up: copy the SQL from Admin → Data and jobs → Storage into Supabase's SQL editor once."}
+                "detail": "The size check isn't set up: copy the SQL from Admin → System → Storage into Supabase's SQL editor once."}
     state, parts, high = "pass", [], None
     for d in r["databases"]:
         if d.get("used") is None:
@@ -144,8 +144,8 @@ def check() -> dict:
             high = d["name"]
     detail = " ".join(parts)
     if high == "Supabase" and r["main"] == "supabase":
-        detail += (" Move the market data to the second database: Admin → Data and jobs → Storage." if r["market"]["enabled"]
-                   else " Add a Postgres on Railway and set MARKET_DATABASE_URL, then move the market data (Admin → Data and jobs → Storage).")
+        detail += (" Move the market data to the second database: Admin → System → Storage." if r["market"]["enabled"]
+                   else " Add a Postgres on Railway and set MARKET_DATABASE_URL, then move the market data (Admin → System → Storage).")
     elif high:
         detail += f" {high} is getting full: see its own dashboard."
     if r["market"].get("error"):

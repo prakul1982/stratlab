@@ -10,10 +10,10 @@ Pro's alone. The Razorpay plan made for it (founding_basic_year, ₹4,999) is th
 people who subscribed on it as founding members keep renewing on the same plan at the same price.
 
 Students (P3): Basic at ₹2,499 a year, given by hand. A signed-in person sends a request (a college email or a note about their ID);
-the owner approves it in Admin → Users, either at the student price (checkout then uses the student plan) or by giving Basic for a year
+the owner approves it in Admin → People → Users, either at the student price (checkout then uses the student plan) or by giving Basic for a year
 by hand (admin.set_plan, as Admin's Change plan does), or turns it down.
 
-The three plans are made once, in rupees and yearly, with the app's own Razorpay key (Admin → Prices, "Make the offer plans") or in the
+The three plans are made once, in rupees and yearly, with the app's own Razorpay key (Admin → Money → Prices outside India, "Make the offer plans") or in the
 Razorpay dashboard and pasted in Admin; a Railway variable works too (config.RAZORPAY_PLAN_*_FOUNDING/_STUDENT). Until the founding
 Pro plan is set, the founding price is never shown: no page offers a price that checkout couldn't charge."""
 import json
@@ -32,7 +32,7 @@ FOUNDING_PRICE = {"pro": 14999}                                 # rupees a year,
 BASIC_YEAR = PLANS["basic"]["price_year"]                       # price210: Basic's yearly price, on the plan first made for its founding members
 STUDENT_PRICE = {"basic": 2499}
 
-PLANS_KEY = "offer-plans"            # {field: Razorpay plan id}, set in Admin → Prices
+PLANS_KEY = "offer-plans"            # {field: Razorpay plan id}, set in Admin → Money → Prices outside India
 CLOSED_KEY = "founding:closed"       # {"at", "why": "seats"}: once the 100th paying customer is counted the offer stays closed
 STUDENT_KEY = "student:"             # student:<uid>: the request and the owner's decision
 FIELDS = ("founding_basic_year", "founding_pro_year", "student_basic_year")
@@ -245,6 +245,18 @@ def student_public(uid: str) -> dict | None:
 EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}")
 
 
+# domains only colleges and universities are given: India's (ERNET registers them), the US's (Educause), the UK's
+COLLEGE_DOMAIN = re.compile(r"[a-z0-9.-]+\.(ac\.in|edu\.in|edu|ac\.uk)")
+
+
+def proved_student(profile: dict, college_email: str) -> bool:
+    """Release 242: the college email is the address this person signs in with, proved at this sign-in (Google, or a code sent to it), on a
+    domain only colleges get. A college email merely typed proves nothing: anybody could type one, so that request waits for the owner."""
+    own = (profile.get("email") or "").strip().lower()
+    return bool(own) and college_email.strip().lower() == own and (profile.get("_email_verified") is True or profile.get("_email_proven") is True) \
+        and bool(COLLEGE_DOMAIN.fullmatch(own.rpartition("@")[2]))
+
+
 def apply(profile: dict, college: str, college_email: str, note: str, now: datetime | None = None) -> dict:
     """A student's request: the college, and a college email or a note about their student ID (one of the two). A pending or approved
     request is not sent again; a refused one can be."""
@@ -261,6 +273,8 @@ def apply(profile: dict, college: str, college_email: str, note: str, now: datet
     row = {"uid": profile["id"], "email": profile.get("email"), "college": college, "college_email": college_email, "note": note,
            "at": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"), "status": "pending"}
     db.set_setting(STUDENT_KEY + profile["id"], json.dumps(row))
+    if proved_student(profile, college_email) and plan_ids()["student_basic_year"]:
+        return decide(profile["id"], "price", "automatic: signed in with a college email address", now)
     return row
 
 
@@ -284,7 +298,7 @@ def decide(uid: str, decision: str, who: str | None = None, now: datetime | None
     if decision not in ("price", "grant", "reject"):
         raise ValueError("Approve at the student price, give Basic for a year by hand, or turn it down.")
     if decision == "price" and not plan_ids()["student_basic_year"]:
-        raise ValueError("The student plan isn't set in Admin → Prices yet: make or paste it there first, or give Basic for a year by hand.")
+        raise ValueError("The student plan isn't set in Admin → Money → Offers and students yet: make or paste it there first, or give Basic for a year by hand.")
     if decision == "grant":
         from . import admin
         admin.set_plan(uid, "basic", 365)
@@ -311,7 +325,7 @@ def checkout_plan(profile: dict, plan: str, period: str, charged: str, now: date
 
 
 def admin_view(now: datetime | None = None) -> dict:
-    """Admin → Prices' offer box and Users' student requests: the plans, the deadline, the count against the 100, and why it is closed."""
+    """Admin → Money → Prices outside India' offer box and Users' student requests: the plans, the deadline, the count against the 100, and why it is closed."""
     from . import billing
     ids = plan_ids()
     return {"plans": [{"field": f, "label": LABEL[f], "id": ids[f], "amount": AMOUNT[f]} for f in FIELDS],

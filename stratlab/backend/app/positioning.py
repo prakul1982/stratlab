@@ -73,7 +73,7 @@ SOURCE = "the exchange's daily participant-wise open interest and volume files, 
          "numbers, and StratLab's own recordings of the option chains"
 NOTE = ("Exchange data as published, and arithmetic on recorded option chains. These numbers describe positions that "
         "were open; they say nothing about what anyone will do next.")
-_cache = TTLCache(max_items=200, max_bytes=8 * 1024 * 1024)
+_cache = TTLCache(max_items=200, max_bytes=32 * 1024 * 1024)      # a value may be a quarter of it: a year of one family is 5.3 MB by December
 _lock = threading.Lock()
 
 

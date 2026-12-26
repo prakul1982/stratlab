@@ -20,7 +20,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
-from . import ai_spend, leader
+from . import ai_spend, job_status, leader
 from .ai_catalog import PROVIDERS, TASKS, configured, model_setting, size_b, strength, thinks, unusable
 from .ai_clients import CallError, client
 from .ai_reply import BadReply, check, extract_json, remaining
@@ -820,19 +820,18 @@ class RerankJob:
 
     def __init__(self, first_wait: float = 90, every: float = 600):
         self.first_wait, self.every, self.started = first_wait, every, False
+        self.thread: threading.Thread | None = None
 
     def start(self):
-        if self.started or not AUTO:
+        if (self.started and self.thread and self.thread.is_alive()) or not AUTO:       # a loop that ended can be started again
             return
         self.started = True
-        threading.Thread(target=self.loop, daemon=True, name="ai-rerank-job").start()
+        self.thread = threading.Thread(target=self.loop, daemon=True, name="ai-rerank-job")
+        self.thread.start()
 
     def loop(self):
         time.sleep(self.first_wait)
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    rerank_many([n for n in PROVIDERS if stale(n)], auto=True)
-            except Exception:  # noqa: BLE001  (a bug here must not end the loop)
-                pass
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("ai-models", lambda: rerank_many([n for n in PROVIDERS if stale(n)], auto=True), None, "ai models")
             time.sleep(self.every)

@@ -338,7 +338,7 @@ class Job(news_job.Job):
     AT = ("Asia/Kolkata", "20:40")
 
     def __init__(self, feed_fn, fire):
-        super().__init__()
+        super().__init__("deal-alerts")             # its last run is kept across a restart, for Admin's row
         self.feed_fn, self.fire = feed_fn, fire
         self.status.update(rows=0, problems=[], backfill_to=None)
 
@@ -352,6 +352,8 @@ class Job(news_job.Job):
             try:
                 if backfill_step(self.feed_fn(), ist_now().date()):
                     self.status["backfill_to"] = buys_state().get("from")
+                if str(self.status.get("last_error") or "").startswith("history:"):
+                    self.status["last_error"] = None            # the history answers again
             except Exception as e:                  # busy or down: next time
                 self.status["last_error"] = f"history: {str(e)[:160]}"
             return 0

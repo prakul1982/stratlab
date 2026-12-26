@@ -66,12 +66,12 @@ test("Razorpay turning the server down is the owner's; Payments says when the la
   assert.match(service(ov({ billing_hook: { mode: "live", last_at: recent } }), "pay").detail, /^Connected · last payment event 2 h ago$/);
 });
 
-test("Overview draws the two lists and the Data sources card; the menu counts the owner's only", () => {
-  const page = read("src/pages/admin/OverviewSection.tsx");
+test("Home draws the two lists and the sources with their lights; the menu counts the owner's only", () => {
+  const page = read("src/pages/admin/HomePage.tsx");
   assert.match(page, /const \{ owner: todo, auto \} = triage\(ov, reported, jobs\);/);
-  assert.match(page, /StratLab is handling itself: nothing for you to do/);
-  assert.match(page, /<Card label="Data sources" testId="data-sources">/);
-  assert.match(read("src/pages/AdminPage.tsx"), /const n = attention\(ov, reported, jobs\)\.length;/);
+  assert.match(page, /name: "Being handled by itself", count: auto\.length, what: "nothing for you to do"/);
+  assert.match(page, /<Link to="\/admin\/data\/sources">Where the data comes from<\/Link>/);
+  assert.match(read("src/pages/admin/AdminMenu.tsx"), /attention\(ov, reported, jobs\)/);
 });
 
 test("System, AI: each provider says its last answer and its last failure", async () => {

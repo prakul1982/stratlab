@@ -36,10 +36,11 @@ async function ipad(browser: Browser) {
 }
 
 // ---------- R13S-002 and R13S-003: the Invest home's red flags card ----------
+// (changed on purpose, Release 241, owner: the home's cards start closed; the address opens this one)
 const FEED_DOWN = { rows: [], problems: ["TCS: The exchange feed isn't answering right now. Try again in a minute."], days: 90, alerts: false, send_at: "18:30" };
 
 test("R13S-002: when the filings feed doesn't answer, the card says it couldn't read the company, never 'you hold none'", async ({ page }) => {
-  const errors = await open(page, "/invest", [[/\/research\/filings$/, FEED_DOWN]]);
+  const errors = await open(page, "/invest?open=flags", [[/\/research\/filings$/, FEED_DOWN]]);
   const card = page.getByTestId("invest-redflags-failed");
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("Couldn't read TCS's filings right now.");
@@ -49,7 +50,7 @@ test("R13S-002: when the filings feed doesn't answer, the card says it couldn't 
 
 test("R13S-002: a failed request says the same, and the card tries again when asked", async ({ page }) => {
   let calls = 0;
-  const errors = await open(page, "/invest", [[/\/research\/filings$/, async (r: Route) => {
+  const errors = await open(page, "/invest?open=flags", [[/\/research\/filings$/, async (r: Route) => {
     calls += 1;
     if (calls === 1) return r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ detail: { code: "filings_unavailable", message: "The exchange is not answering." } }) });
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ rows: [], problems: [], days: 90, alerts: false, send_at: "18:30" }) });
@@ -64,7 +65,7 @@ test("R13S-002: a failed request says the same, and the card tries again when as
 
 test("R13S-003: until the plan is known the card shows its skeleton, never the Basic-plan note", async ({ page }) => {
   const seen: string[] = [];
-  const errors = await open(page, "/invest", [
+  const errors = await open(page, "/invest?open=flags", [
     [/\/me$/, async (r: Route) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.fallback(); }],
     [/\/research\/filings$/, { rows: [], problems: [], days: 90, alerts: false, send_at: "18:30" }],
   ]);
@@ -159,7 +160,7 @@ test("R13S-011: on an iPad the price chart's buttons, the screener's sort header
     .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.height < 43.5; })
     .map((el) => `${el.className || el.tagName} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}" ${Math.round(el.getBoundingClientRect().height)}px`));
   expect(await small(), "chart controls under 44px").toEqual([]);
-  await page.goto("/research/screens");
+  await page.goto("/research/screens?show=list");
   await expect(page.locator(".k-th-sort").first()).toBeVisible({ timeout: 45_000 });
   expect(await small(), "screener controls under 44px").toEqual([]);
   await ctx.close();
@@ -167,7 +168,7 @@ test("R13S-011: on an iPad the price chart's buttons, the screener's sort header
 
 // ---------- R13S-009: dates in words ----------
 test("R13S-009: the screener's 'About this data' writes when the list was gathered in words, in India's time", async ({ page }) => {
-  const errors = await open(page, "/research/screens", [[/\/research\/screens\/(run|meta)/, async (r: Route) => {
+  const errors = await open(page, "/research/screens?show=list", [[/\/research\/screens\/(run|meta)/, async (r: Route) => {
     const res = await r.fetch();
     return r.fulfill({ response: res, json: { ...(await res.json()), index_at: "2026-10-09T20:58:22+00:00" } });
   }]]);

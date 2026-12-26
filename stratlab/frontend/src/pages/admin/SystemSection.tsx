@@ -5,9 +5,7 @@ import { useApp } from "../../lib/app";
 import { fmtDateTime } from "../../lib/format";
 import { Card, CardHead, DataTable, Disclosure, EmptyState, Skeleton, StatusList, StatusRow, type Column } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
-import { AIPanel } from "./AIPanel";
 import { errorBuild, errorCounts, groupErrors, mailFix, service, type ErrorGroup } from "./attention";
-import { PlatformPanel } from "./PlatformPanel";
 import { sendErrorLine, sentryTestLine } from "./testSend";
 import { APP_BUILD, buildLine } from "../../lib/buildInfo";
 import { IST, ago, when } from "../../lib/format";
@@ -37,14 +35,30 @@ export function sameBuild(a: string | null | undefined, b: string | null | undef
   return n >= 7 ? a.slice(0, n).toLowerCase() === b.slice(0, n).toLowerCase() : null;
 }
 
-/** Admin → System: server errors, the other services, AI providers, the feature check, and real prices for the tests. */
-export function SystemSection() {
-  const { notify, fail, me } = useApp();
+/** Admin → System → Server errors: crashes since the server started, and the last ones kept from before it. */
+export function ErrorsPage() {
   const { ov, reload } = useAdmin();
+  const sv = ov?.server;
+  const errors = groupErrors(sv?.recent_errors ?? []);
+  const counted = errorCounts(sv ?? {});
+  return (
+      <Card label="Server errors">
+        {/* until the status has arrived there is nothing to count: a "0 errors, nothing has crashed" then would be false comfort (R7M-007) */}
+        <CardHead title={sv ? `Server errors (${counted.since} since the last restart${counted.before ? `, ${counted.before} kept from before it` : ""})` : "Server errors"}
+          info="Crashes newest first: those since the server last started, and the last ones from before it, which are kept across a restart. Users see the ref code in the error message." />
+        {!sv ? <Skeleton label="Loading the server errors" lines={2} onRetry={() => { void reload(); }} /> : !errors.length ? <EmptyState title="No server errors">Nothing has crashed since the server last started, and none were kept from before it.</EmptyState>
+          : <DataTable label="Server errors" rows={errors} rowKey={(x) => x.key} columns={errorColumns(sv?.build?.short)} stack />}
+      </Card>
+  );
+}
+
+/** Admin → System → Services: email, alerts, error reports and the exchange's filings, each with a test. */
+export function ServicesPage() {
+  const { notify, fail, me } = useApp();
+  const { ov } = useAdmin();
   const chans = me?.alerts.channels;      // which ways of sending an alert the server has (the user's Settings shows only those)
   const [busy, setBusy] = useState<string | null>(null);
   const [filing, setFiling] = useState<FilingCheck | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [sentryNote, setSentryNote] = useState<string | null>(null);
   // the last automatic check's own filings result, so the row isn't "Not checked" beside a Pass made hours before (DJ-033)
@@ -57,7 +71,7 @@ export function SystemSection() {
   }, []);
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } catch (e) { fail(e); } finally { setBusy(null); } };
   const sv = ov?.server;
-  const co = service(ov, "co"), mail = service(ov, "mail");     // the same lights and words as Overview's
+  const co = service(ov, "co"), mail = service(ov, "mail");     // the same lights and words as Home's
   const testEmail = () => run("mail", async () => {
     const r = await api<{ sent_to: string }>("/admin/alerts/test", { method: "POST" });
     // said on the card too, not only in a toast that can go before it's read (R52-005)
@@ -81,26 +95,7 @@ export function SystemSection() {
     } catch (e) { setSentryNote(sendErrorLine(e, new Date(), "The test error couldn't be sent. Try again.")); }
   });
   const checkFilings = () => run("filings", async () => { setFiling(await api<FilingCheck>("/admin/filings/check", { method: "POST" })); });
-  const saveFixture = () => run("fixture", async () => {
-    setNote("Collecting about two years of prices. This takes a minute or two…");
-    const r = await api<Response>("/admin/fixture/prices", { method: "POST", raw: true });
-    const blob = await r.blob();
-    download(blob, "real_prices.json.gz");
-    setNote(`Saved real_prices.json.gz: ${r.headers.get("X-Instruments") ?? "?"} instruments, ${Math.round(blob.size / 1024)} KB${Number(r.headers.get("X-Problems")) ? `, ${r.headers.get("X-Problems")} skipped` : ""}. Upload it to GitHub at stratlab/backend/tests/fixtures/real_prices.json.gz.`);
-  });
-  const errors = groupErrors(sv?.recent_errors ?? []);
-  const counted = errorCounts(sv ?? {});
-
   return (
-    <>
-      <Card label="Server errors">
-        {/* until the status has arrived there is nothing to count: a "0 errors, nothing has crashed" then would be false comfort (R7M-007) */}
-        <CardHead title={sv ? `Server errors (${counted.since} since the last restart${counted.before ? `, ${counted.before} kept from before it` : ""})` : "Server errors"}
-          info="Crashes newest first: those since the server last started, and the last ones from before it, which are kept across a restart. Users see the ref code in the error message." />
-        {!sv ? <Skeleton label="Loading the server errors" lines={2} onRetry={() => { void reload(); }} /> : !errors.length ? <EmptyState title="No server errors">Nothing has crashed since the server last started, and none were kept from before it.</EmptyState>
-          : <DataTable label="Server errors" rows={errors} rowKey={(x) => x.key} columns={errorColumns(sv?.build?.short)} stack />}
-      </Card>
-
       <Card label="Other services">
         <CardHead title="Other services" />
         {sv && (
@@ -128,7 +123,7 @@ export function SystemSection() {
               word={filing ? undefined : auto ? (auto.check.state === "pass" ? "Pass" : auto.check.state === "warn" ? "Check" : "Fail") : "Not checked"} label={`Exchange filings${filing ? ` (${filing.symbol})` : ""}`}
               detail={!filing ? (auto ? `In the check ${ago(auto.at)}: ${auto.check.detail} Press the button to ask again now.` : "Press the button to ask the exchange for a company's filings.") : filing.ok
                 ? `${filing.count} filings in the last year. Latest: ${(filing.latest ?? []).map((l) => `${l.at.slice(0, 10)} ${l.label}`).join("; ") || "none"}`
-                : `${filing.error} The exchange sometimes turns cloud servers away for a while: that is its side, StratLab asks again by itself, and Overview → Data sources says since when. Nothing to do.`}
+                : `${filing.error} The exchange sometimes turns cloud servers away for a while: that is its side, StratLab asks again by itself, and Admin → Data → Sources says since when. Nothing to do.`}
               actions={<button type="button" className="btn quiet sm" disabled={busy === "filings"} onClick={checkFilings}>{busy === "filings" ? "Asking the exchange…" : "Check filings feed"}</button>} />
             {filing?.ok && <StatusRow state={filing.document?.ok ? "ok" : "warn"} label="Company documents (full analysis)"
               detail={!filing.document ? `No presentation or call transcript among ${filing.symbol}'s filings to try.`
@@ -137,10 +132,26 @@ export function SystemSection() {
           </StatusList>
         )}
       </Card>
+  );
+}
 
-      <AIPanel />
-      <PlatformPanel />
-
+/** Admin → System → Build: which code is running, and the real prices the tests are run on. */
+export function BuildPage() {
+  const { fail } = useApp();
+  const { ov } = useAdmin();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } catch (e) { fail(e); } finally { setBusy(null); } };
+  const saveFixture = () => run("fixture", async () => {
+    setNote("Collecting about two years of prices. This takes a minute or two…");
+    const r = await api<Response>("/admin/fixture/prices", { method: "POST", raw: true });
+    const blob = await r.blob();
+    download(blob, "real_prices.json.gz");
+    setNote(`Saved real_prices.json.gz: ${r.headers.get("X-Instruments") ?? "?"} instruments, ${Math.round(blob.size / 1024)} KB${Number(r.headers.get("X-Problems")) ? `, ${r.headers.get("X-Problems")} skipped` : ""}. Upload it to GitHub at stratlab/backend/tests/fixtures/real_prices.json.gz.`);
+  });
+  const sv = ov?.server;
+  return (
+    <>
       <Card label="Build">
         <CardHead title="Build" info="Which code is running: the commit and branch each host deployed, when it was built if the host says, and when the server last started." />
         <StatusList label="Build">

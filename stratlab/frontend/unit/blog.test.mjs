@@ -51,9 +51,9 @@ test("robots.txt allows /blog, and the API's robots.txt says the same", () => {
   assert.match(read("../backend/app/stock_pages.py"), /User-agent: \*\\nAllow: \/\\nAllow: \/blog\\nDisallow: \/admin/);
 });
 
-test("Admin → Data and jobs has a Blog panel that lists posts, hides and shows them, adds the stored briefs and writes the research posts", () => {
+test("Admin → Emails and posts → Blog lists posts, hides and shows them, adds the stored briefs and writes the research posts", () => {
   const panel = read("src/pages/admin/BlogPanel.tsx");
-  assert.match(read("src/pages/admin/DataSection.tsx"), /<BlogPanel \/>/);
+  assert.match(read("src/pages/AdminPage.tsx"), /"posts\/blog": load\(\(\) => import\("\.\/admin\/BlogPanel"\), "BlogPanel"\)/);
   for (const url of ['"/admin/blog"', "/admin/blog/research", "/admin/blog/briefs", "/admin/blog/posts/${encodeURIComponent(p.slug)}/published"]) assert.ok(panel.includes(url), url);
   assert.match(panel, /<DataTable label="Blog posts"/);
   assert.match(panel, /\{p\.published \? "Hide" : "Publish"\}/);

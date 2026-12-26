@@ -143,3 +143,19 @@ def test_admin_can_start_the_universe_read(w, monkeypatch):
         assert c.post("/admin/corp-actions/refresh?universe=true").json()["universe_started"] is True and started == [True]
     finally:
         main.app.dependency_overrides.pop(admin.admin_profile, None)
+
+
+def test_the_first_page_names_every_action_for_the_timeline_and_a_least_yield_narrows_it(w):
+    """Release 241: `marks` holds every matching action in day order whatever the page size, only on the first page; `yield_min` keeps the
+    dividends that pay at least that share of the last close, in the lists, the marks and the days alike."""
+    C.refresh_universe({"us": FakeUS(EVENTS)}, today=TODAY, symbols=list(EVENTS), pace=0, sleep=lambda s: None)
+    v = C.view("US", "u-nobody", scope="all", today=TODAY, limit=1)
+    assert len(v["recent"]) == 1 and [m["symbol"] for m in v["marks"]] == ["MSFT", "NVDA", "AAPL"]      # oldest ex-date first, all three
+    assert set(v["marks"][0]) == set(C.MARK)
+    assert "marks" not in C.view("US", "u-nobody", scope="all", today=TODAY, part="recent", offset=1, limit=1)
+    paid = {r["symbol"]: r["yield_pct"] for r in C.view("US", "u-nobody", scope="all", today=TODAY)["recent"]}
+    for least in (0.01, 1, 50):
+        n = C.view("US", "u-nobody", scope="all", today=TODAY, yield_min=least)
+        want = [s for s, y in paid.items() if y is not None and y >= least]
+        assert [r["symbol"] for r in n["recent"]] == want and {m["symbol"] for m in n["marks"]} == set(want)
+        assert n["days"] == sorted({r["ex_date"] for r in n["recent"]})

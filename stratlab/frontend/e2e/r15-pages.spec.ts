@@ -40,9 +40,10 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
   await sane(page, errors);
 });
 
-test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; History opens the snapshots", async ({ page }, info) => {
-  const errors = await open(page, "/money/net-worth", "Where you stand");
-  const card = page.getByRole("region", { name: "Totals" });
+test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; the History row opens the snapshots", async ({ page }, info) => {
+  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are closed rows; the address opens the totals read here)
+  const errors = await open(page, "/money/net-worth?open=stand", "Where you stand");
+  const card = page.getByRole("group", { name: "Totals" });
   const head = card.getByTestId("nw-headline");
   await expect(head.getByTestId("nw-figure")).toHaveText(/^₹[\d,]+$/);
   const table = card.getByRole("table", { name: "Where you stand" });
@@ -56,19 +57,19 @@ test("R15 #3: Where you stand is the headline figure beside a small own / owe / 
     expect(t!.x).toBeGreaterThan(c!.x + c!.width / 2 - 40);
     expect(t!.x + t!.width).toBeGreaterThan(c!.x + c!.width - 60);
   }
-  // no "History: N snapshots" line at the card's foot: the header's History button opens them
-  await expect(card.locator("summary", { hasText: /^History:/ })).toHaveCount(0);
-  const btn = card.getByRole("button", { name: /^History · \d+ snapshots?$/ });
-  await expect(card.getByTestId("nw-snapshots")).toHaveCount(0);
-  await btn.click();
-  await expect(card.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
-  await btn.click();
-  await expect(card.getByTestId("nw-snapshots")).toHaveCount(0);
+  // the history has a row of its own: how many snapshots there are, and a press opens and shuts them
+  const history = page.locator("#history");
+  await expect(history.locator(".behind-open")).toHaveText(/^History\s*\d+/);
+  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
+  await history.locator(".behind-open").click();
+  await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
+  await history.locator(".behind-open").click();
+  await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await sane(page, errors);
 });
 
 test("R15 #12: the breadth table is in the kit's colours on the Invest home and the Breadth page", async ({ page }) => {
-  let errors = await open(page, "/invest", "Market breadth");
+  let errors = await open(page, "/invest?open=breadth", "Market breadth");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const card = page.getByTestId("breadth-card");
   const rose = card.getByRole("row").filter({ hasText: "Rose / fell" }).first();
   await expect(rose.locator(".k-up").first()).toBeVisible({ timeout: 30_000 });
@@ -81,7 +82,7 @@ test("R15 #12: the breadth table is in the kit's colours on the Invest home and 
   const v = parseFloat((await share.innerText()).replace(/[^\d.]/g, ""));
   await expect(share).toHaveClass(v > 50 ? /k-up/ : /k-down/);
   await sane(page, errors);
-  errors = await open(page, "/invest/breadth", "Above 50-day average");
+  errors = await open(page, "/invest/breadth?open=today", "Above 50-day average");
   const row = page.getByRole("row").filter({ hasText: "Above 50-day average" }).first();
   // (updated on purpose (R61, owner: "share above the 50-day average coloured on both pages"): the share itself is green above half and red
   // below on the Breadth page too, by the home card's rule; fix9 had drawn it plain)
@@ -113,7 +114,7 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
     }
     await r.fulfill({ response: res, json: d });
   });
-  const errors = await open(page, "/research/pulse", "FII and DII, cash market");
+  const errors = await open(page, "/research/pulse?open=mood,read,flows,risk", "FII and DII, cash market");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   // #17: "What the headlines say" right after the mood card, before the tables
   const order = await page.locator("main h2").allInnerTexts();
   const said = order.findIndex((t) => t.startsWith("What the headlines say"));
@@ -128,10 +129,13 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
   }
   const total = page.getByTestId("pulse-flows").locator("tfoot td").first();
   expect(Number(await total.evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(600);
+  // (changed on purpose, Release 241, owner: every table is a row of one card and opens in place, one under the other, so the two no longer stand side by side at one height;
+  // each has the card's whole width instead)
   if (info.project.name === "desktop") {
     const [a, b] = [await page.getByTestId("pulse-flows").boundingBox(), await page.getByTestId("pulse-risk").boundingBox()];
-    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
-    expect(Math.abs(a!.height - b!.height)).toBeLessThan(2);
+    expect(Math.abs(a!.x - b!.x)).toBeLessThan(2);
+    expect(Math.abs(a!.width - b!.width)).toBeLessThan(2);
+    expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
   }
   await sane(page, errors);
   // the mood is read again behind the page (stale-while-revalidate): a read still in flight when the test ends is let go, not failed on

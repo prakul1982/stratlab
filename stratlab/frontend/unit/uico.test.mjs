@@ -59,15 +59,11 @@ test("item 3: the AI read's numbers are one table (area | figures) with the valu
   assert.match(r, /data-testid="notable-figures"/);
 });
 
-test("item 4: the price header is one block: price and change, market value, the 52-week bar, then badges, then the buttons", () => {
+test("item 4, changed on purpose (Release 241): the name and buttons, the badges, then one card: price and returns, the year, the figures, the files", () => {
+  const order = (src, marks) => { const at = marks.map((t) => { const k = src.indexOf(t); assert.ok(k > 0, t); return k; }); assert.deepEqual(at, [...at].sort((a, b) => a - b)); };
   const p = read("src/pages/Research.tsx");
-  const i = (t) => { const k = p.indexOf(t); assert.ok(k > 0, t); return k; };
-  assert.ok(i('className="k-stack inv-head-quote"') < i('className="k-stack inv-head-cap"'));
-  assert.ok(i('className="k-stack inv-head-cap"') < i('className="k-stack inv-head-price"'));
-  assert.ok(i('className="k-stack inv-head-price"') < i('className="k-stack inv-head-more"'));
-  assert.ok(i('className="k-stack inv-head-more"') < i('className="k-row inv-actions"'));
-  const css = read("src/styles-invest.css");
-  assert.match(css, /@media \(max-width: 560px\) \{ \.inv-head \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  order(p, ['className="k-row inv-actions"', "<SurvBadges region={region} symbol={c.symbol}", "<CompanyCard c={c}", "<SourcesNote sources={c.sources}"]);
+  order(read("src/components/company/CompanyCard.tsx"), ["<Change q={q}", "<Returns", "<YearLine points", 'data-testid="day-facts"', "<FigureStrip", "{files}"]);
 });
 
 test("item 5: the investor checklist is a table a group (Check with its rule under it | Value | Result), one under the other", () => {
@@ -112,14 +108,15 @@ test("item 11: Compare shows its two companies as one table; a link with no mark
   assert.match(r, /if \(!params\.get\("region"\) && !t\.tried\)/);                                              // LIVE2-021
 });
 
-test("item 9: the Screener's numeric filters are a table; one Filters (n) bar on a phone; results before Save", () => {
-  const s = read("src/pages/Screens.tsx");
-  assert.match(s, /<DataTable label="Filters on figures: at least and at most"/);
-  assert.match(s, /className="k-input-unit"/);                                                              // the unit inside the box, whatever it is
-  assert.match(s, /title=\{n \? `Filters \(\$\{n\}\)` : "Filters"\}/);
-  assert.match(s, /className=\{`screens-save\$\{showFilters \? "" : " folded"\}`\}/);
-  const css = read("src/styles.css");
-  assert.match(css, /\.screens-main > \.screens-save\.folded \{ display: none; \}/);
+test("item 9: the Screener's numeric filters are sliders with two boxes each, a subject at a time; one bar that says how many are set; one Save", () => {
+  // (changed on purpose, Release 241, owner: "every filter in plain view": each measure is a picture of where the companies sit, its two handles and the same two boxes)
+  const s = read("src/pages/Screens.tsx"), f = read("src/components/ScreenPicture.tsx");
+  // (changed again, the calm rule, owner: "the screener is again very cluttered … why do we have two buttons?": by subject, one open at a time; Save is one button with its form under it)
+  assert.match(f, /role="group" aria-label=\{`\$\{title\}: at least and at most`\}/);
+  assert.match(f, /className="k-input-unit"/);                                                              // the unit inside the box, whatever it is
+  assert.match(f, /g\.set > 0 && <span className="scr-n">\{g\.set\}/);
+  assert.equal((s.match(/testId="screens-save"/g) ?? []).length, 1);
+  assert.doesNotMatch(s, /<Card[^>]*label="Save this screen"/, "no second Save at the foot of the page");
 });
 
 test("item 12 (LIVE2-020): the Screener's filters that can't load say so with a Try again", () => {

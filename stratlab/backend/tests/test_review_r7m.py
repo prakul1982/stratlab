@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+import time_machine
 
 from app import main  # noqa: F401, I001  (first: the app loads the newsletter job before the modules built on it)
 from app import ai_providers as P, ai_rank as R, alerts, db, email_kit, invoices, job_status, mail_tokens, money_networth, newsletter_prefs, pricing
@@ -294,7 +295,8 @@ def test_admin_data_and_jobs_has_a_newsletters_row_with_who_got_what(w, outbox, 
     reader("u-pro", "pro@example.com", confirmed=False, market_in="daily")
     reader("u-basic", "basic@example.com", plan="basic", market_in="daily")
     main.newsletter_job.tick(AFTER_IN_CLOSE)
-    rows = {r["id"]: r for r in w["client"].get("/admin/jobs", headers=ADMIN).json()["jobs"]}
+    with time_machine.travel(AFTER_IN_CLOSE, tick=True):          # Admin read that evening: weeks later the row is rightly late (Release 242)
+        rows = {r["id"]: r for r in w["client"].get("/admin/jobs", headers=ADMIN).json()["jobs"]}
     row = rows["newsletters"]
     assert row["name"] == "Newsletters" and row["last_run"] and row["state"] == "ok" and row["error"] is None
     assert any(x.startswith("India, 2026-10-01: sent to 1 of 2 readers") and "1 email address not confirmed" in x for x in row["log"]), row["log"]

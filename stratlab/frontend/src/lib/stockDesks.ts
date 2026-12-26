@@ -26,13 +26,16 @@ export type LendSummary = { days: number; traded_days: number; shares: number; l
   ann_high: number | null; ann_avg: number | null; last: { day: string; series: string; expiry: string; fee: number | null; ann: number | null } | null };
 export type LendTrade = { day: string; price: number | null; series: string; expiry: string; fee: number | null; ann: number | null; shares: number; trades: number };
 export type LendRow = { symbol: string; eligible: boolean | null; eligible_as_of: string | null; as_of: string | null; summaries: LendSummary[];
-  trades?: LendTrade[]; held?: boolean; watched?: boolean;
+  trades?: LendTrade[]; held?: boolean; watched?: boolean; /** how many the reader holds (My Holdings) */ qty?: number | null;
+  /** the same summary over the two days a reader chose */ own?: Omit<LendSummary, "days">;
   /** each day with trades, for as long as it is stored: the share-weighted fee a year (% of the price), shares lent, fee paid */
   history?: { day: string; ann: number | null; shares: number; fee_paid: number }[] };
 /** The whole segment on its newest day: each stock with lending trades (DF-022). */
-export type LendMarketRow = { symbol: string; shares: number; fee_paid: number; trades: number; series: number; price: number | null; ann: number | null };
+export type LendMarketRow = { symbol: string; shares: number; fee_paid: number; trades: number; series: number; price: number | null; ann: number | null;
+  /** what the shares lent were worth at each day's close */ value?: number | null;
+  /** over more than one day: the days with trades, the lowest and the highest fee a year */ days?: number; ann_low?: number | null; ann_high?: number | null };
 export type LendTable = { rows: LendRow[]; status: DeskStatus; note: string; source: string; facts: { title: string; text: string }[];
-  windows: number[]; coverage: { days: number; first: string | null }; market?: { day: string; rows: LendMarketRow[]; stocks: number } | null };
+  windows: number[]; coverage: { days: number; first: string | null }; market?: { day: string; rows: LendMarketRow[]; stocks: number; /** the first day, and how many trading days, when it is over more than one */ from?: string; trading_days?: number } | null };
 
 export type MtfChange = { from: string; shares: number; crore: number; pct: number | null } | null;
 export type MtfRow = { symbol: string; as_of: string | null; funded: boolean; shares?: number; crore?: number; close?: number | null;
@@ -51,8 +54,9 @@ export type CostOut = { value: number; funded: number; own: number; interest: nu
 export const desksApi = {
   futures: () => api<FutTable>("/trade/stock-futures"),
   future: (s: string, range = "6m") => api<FutDetail>(`/trade/stock-futures/${encodeURIComponent(s)}?range=${range}`),
-  lending: () => api<LendTable>("/invest/stock-lending"),
-  lend: (s: string) => api<LendRow & { status: DeskStatus; note: string }>(`/invest/stock-lending/${encodeURIComponent(s)}`),
+  /** between two days when they are given: the market and the reader's own stocks over them */
+  lending: (d?: { from: string; to: string } | null) => api<LendTable>(`/invest/stock-lending${d ? `?start=${d.from}&end=${d.to}` : ""}`),
+  lend: (s: string, d?: { from: string; to: string } | null) => api<LendRow & { status: DeskStatus; note: string }>(`/invest/stock-lending/${encodeURIComponent(s)}${d ? `?start=${d.from}&end=${d.to}` : ""}`),
   mtf: () => api<MtfPage>("/invest/margin-funding"),
   mtfOne: (s: string, range = "all") => api<MtfOne>(`/invest/margin-funding/${encodeURIComponent(s)}?range=${range}`),
   cost: (b: CostIn) => api<CostOut>("/invest/margin-funding/cost", { method: "POST", body: b }),

@@ -28,7 +28,7 @@ MAX_LEGS = 10
 MAX_YEARS = 10
 HISTORY_DAYS = 3650             # the daily closes read: ten years, the most the market data keeps
 MAX_STARTS = 120                # start months in the spread (every month up to ten years)
-LOOKBACKS = (20, 60, 125, 252)  # trading days for the "recent high" of a dip rule
+LOOKBACK = (5, 1000)            # trading days for the "recent high" of a dip rule: any whole number between (Release 241; it was one of four)
 RULES = ("plain", "only_dips", "extra_on_dips")
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 
@@ -237,6 +237,8 @@ def simulate(legs: list[dict], plan: dict, start: str, end: str, keep: bool = Tr
     out = {"start": first, "end": days[-1], "instalments": len(flows), "invested": round(invested, 2), "value": round(value, 2),
            "gain": round(value - invested, 2), "gain_pct": round((value - invested) / invested * 100, 2), "xirr": x,
            "deepest_fall_pct": round(drawdown(index) * 100, 2), "underwater_days": uw, "underwater_from": uw_a, "underwater_to": uw_b,
+           # every trading day of the run, and those that closed with the pot below the money put in so far (Release 241)
+           "days": len(days), "days_below": sum(v < i - 1e-6 for v, i in zip(values, put_in)),
            "charges": round(charges, 2), "stamp": round(stamp, 2), "cash_waiting": round(sum(pots), 2)}
     if keep:
         out["legs"] = [{"symbol": leg["symbol"], "weight": round(leg["weight"] * 100, 2), "units": units[j], "buys": buys[j],
@@ -388,6 +390,7 @@ class SipReq(BaseModel):
     step_up: float = Field(0, ge=0, le=50)                  # % a year
     years: int = Field(5, ge=1, le=MAX_YEARS)
     start: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    end: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")          # with a start: any window typed, in place of `years`
     rule: str = Field("plain", pattern="^(plain|only_dips|extra_on_dips)$")
     dip: float = Field(10, gt=0, le=60)                      # % below the recent high
     lookback: int = Field(252)
@@ -450,8 +453,8 @@ def run(req: SipReq, profile: dict) -> dict:
         _m().upgrade(f"Dip rules are on the {PLANS[FEATURE_PLAN['sip_luck']]['name']} plan.")
     if req.mode == "qty" and req.rule != "plain":
         err(400, "bad_rule", "Dip rules work with an amount each time, not a number of shares.")
-    if req.lookback not in LOOKBACKS:
-        err(400, "bad_lookback", "Pick 20, 60, 125 or 252 trading days for the recent high.")
+    if not LOOKBACK[0] <= req.lookback <= LOOKBACK[1]:
+        err(400, "bad_lookback", f"Type {LOOKBACK[0]} to {LOOKBACK[1]:,} trading days for the recent high.")
     ids = [leg.inst_id for leg in req.legs]
     if len(set(ids)) != len(ids):
         err(400, "duplicate", "Each stock or ETF can be in the split once.")
@@ -477,7 +480,7 @@ def run(req: SipReq, profile: dict) -> dict:
         start = max(req.start, first_day)
     else:
         start = max(first_day, _add_years(last_day, -req.years))
-    end = min(last_day, _add_years(start, req.years))
+    end = min(last_day, req.end if req.start and req.end else _add_years(start, req.years))
     if start >= end:
         err(400, "bad_dates", "There's no price history in that window. Pick an earlier start.")
     plan = {"mode": req.mode, "amount": req.amount, "qty": req.qty, "freq": req.freq, "dom": req.dom, "weekday": req.weekday,

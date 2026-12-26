@@ -3,7 +3,8 @@ import { api } from "../../lib/api";
 import { asOf as asOfText, dateOnly, inr, pctPlain } from "../../lib/format";
 import { expectedNote, nextResetNote } from "../../lib/networth";
 import { Info } from "../../components/ui";
-import { Card, CardHead, DataTable, Disclosure, EmptyState, FigureTable, Notes, PlanNote, type Column } from "../../components/kit";
+import { BehindPart } from "../../components/viz";
+import { DataTable, Disclosure, EmptyState, FigureTable, Notes, PlanNote, Skeleton, type Column } from "../../components/kit";
 
 /* Floating-rate loan check, under the loans in Net worth: is each floating loan's rate following its benchmark? For a
  * repo-linked loan, the rate expected after the last reset beside the rate on the user's statement, with any gap; for
@@ -41,17 +42,16 @@ const changeCols: Column<Change>[] = [
 ];
 
 export function LoanCheck({ version }: { version: string }) {
-  const [d, setD] = useState<Reply | null>(null);
+  const [d, setD] = useState<Reply | null>(null), [bad, setBad] = useState(false);
   useEffect(() => {
     let live = true;
-    api<Reply>("/money/loans/check").then((r) => { if (live) setD(r); }).catch(() => undefined);
+    api<Reply>("/money/loans/check").then((r) => { if (live) { setD(r); setBad(false); } }).catch(() => { if (live) setBad(true); });
     return () => { live = false; };
   }, [version]);
-  if (!d) return null;
+  if (!d) return bad ? <p className="k-note">The loan check couldn't be read just now. Close this row and open it again.</p> : <Skeleton label="Checking your loans" lines={4} />;
 
   return (
-    <Card label="Floating-rate loan check">
-      <CardHead title="Is your rate following its benchmark?" info={`For floating-rate loans: the rate expected after each reset, beside the rate on your statement, and what each change did. The repo rate is ${pct(d.repo.now)}.`} />
+    <BehindPart label="Floating-rate loan check" info={`For floating-rate loans: the rate expected after each reset, beside the rate on your statement, and what each change did. The repo rate is ${pct(d.repo.now)}.`}>
       {d.floating === 0 && <EmptyState title="No floating-rate loan">None of your loans is marked floating. Edit a loan and pick its rate type (repo-linked, T-bill-linked, MCLR or another rate) to check it.</EmptyState>}
       {!d.full && d.floating > 0 && <PlanNote>The check of your floating-rate loans against their benchmark is on the {d.plan} plan.</PlanNote>}
       {d.checks.map((c) => (
@@ -85,6 +85,6 @@ export function LoanCheck({ version }: { version: string }) {
         <p className="k-note">{d.disclaimer}</p>
       </Disclosure>
       {d.repo.read_at && <p className="k-note">Repo rate read {asOfText(d.repo.read_at)}.</p>}
-    </Card>
+    </BehindPart>
   );
 }

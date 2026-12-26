@@ -249,7 +249,7 @@ test("every Tab stop shows where focus is, and Tab never gets stuck", async ({ p
         const e = document.activeElement as HTMLElement | null;
         if (!e || e === document.body) return null;
         const mark = (el: Element) => { const cs = getComputedStyle(el); return (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1) || cs.boxShadow !== "none"; };
-        const wrap = e.closest(".search-box, .k-search");                 // a bare input inside a search box: the box around it shows the focus
+        const wrap = e.closest(".search-box, .k-search, .viz-find");                 // a bare input inside a search box: the box around it shows the focus
         return { id: `${e.tagName}.${e.className}|${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().slice(0, 24)}|${Math.round(e.getBoundingClientRect().top + scrollY)}`, shows: mark(e) || (!!wrap && mark(wrap)) };
       });
       if (!s) break;                                                      // focus left the page: the loop is complete

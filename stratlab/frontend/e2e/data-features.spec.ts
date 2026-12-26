@@ -214,10 +214,11 @@ test("US holders above 5%: the latest 13D and 13G filings, by company and by kin
 });
 
 test("US corporate actions: every company's dividends and splits for the last four weeks, with the source's limit in the (i)", async ({ page }, info) => {
-  const errors = await open(page, "/research/corporate-actions?region=US&scope=all", "Dividends, bonuses and splits", user(info));
-  const fold = page.locator("details.earlier", { hasText: "Last four weeks" });
-  await expect(fold).toBeVisible();
-  if (!(await fold.evaluate((el) => (el as HTMLDetailsElement).open))) await fold.locator("summary").click();       // it opens by itself when nothing is ahead
+  // (changed on purpose, Release 241, the calm rule: what has gone ex is a closed row under the picture)
+  const errors = await open(page, "/research/corporate-actions?region=US&scope=all", "The figures behind it", user(info));
+  const fold = page.getByTestId("behind-gone");
+  await expect(fold).toContainText("Last four weeks");
+  await fold.locator(".behind-open").click();
   await expect(fold).toContainText("MSFT");
   await expect(fold).toContainText("Dividend");
   await expect(fold).toContainText(/\$\d+\.\d+/);                 // a dividend's amount, in its own column

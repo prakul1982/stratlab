@@ -107,9 +107,10 @@ export function ScrollNote({ cut }: { cut: Scrolled | null }) {
  * pair ends level. Never for fewer than three hidden rows: then every row shows. `box`: the element whose top and bottom count as the list's
  * (ScrollList's wrapper). `onEnd`: called when the reader nears the end of the rows drawn (a list whose server sends more; `pending`: it still
  * has some, said apart where `onEnd` is held back while a part is on its way). Returns whether
- * it scrolls now. `off`: leave the box as it is. */
-export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, items = listRows, off = false, onEnd, pending }:
-  { box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; onEnd?: () => void; pending?: boolean } = {}): Scrolled | null {
+ * it scrolls now. `off`: leave the box as it is. `shape`: how its rows are drawn (a table's rows as cards on a phone): when that changes they are
+ * measured before the page is painted, not a frame later (Release 242: a long table stood at its full height for a moment and the page jumped). */
+export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, items = listRows, off = false, shape, onEnd, pending }:
+  { box?: RefObject<HTMLElement | null>; items?: (el: HTMLElement) => HTMLElement[]; off?: boolean; shape?: unknown; onEnd?: () => void; pending?: boolean } = {}): Scrolled | null {
   const [over, setOver] = useState<Scrolled | null>(null);
   const end = useRef(onEnd);
   end.current = onEnd;
@@ -157,13 +158,17 @@ export function useScrollRows(scroller: RefObject<HTMLElement | null>, { box, it
     // its own card (a note that opens under the list), and the row it stands in only while something can stand beside it
     const card = (wrap ?? el).closest(".k-card"), row = card?.parentElement ?? null;
     const inRow = () => { if (card && besideOthers(card)) run(); };
+    // a phone: what comes after the list often arrives after it, so whether it is the page's last is asked again as the page grows
+    const page = (wrap ?? el).closest(".modal, dialog, main");
+    const grown = () => { if (last !== null && lastOnPage(wrap ?? el) !== last) run(); };
     const stops = [watchSize(el, run), ...(content ? [watchSize(content, run)] : []), ...(card ? [watchSize(card, run)] : []),
+      ...(page ? [watchSize(page, grown)] : []),
       ...(row ? [watchSize(row, inRow)] : []), ...(row?.parentElement ? [watchSize(row.parentElement, inRow)] : [])];
     el.addEventListener("scroll", more, { passive: true });
     window.addEventListener("resize", run);
     window.addEventListener("scroll", near, { passive: true });
     return () => { stops.forEach((s) => s()); el.removeEventListener("scroll", more); window.removeEventListener("resize", run); window.removeEventListener("scroll", near); };
-  }, [scroller, box, items, off]);
+  }, [scroller, box, items, off, shape]);
   return over;
 }
 

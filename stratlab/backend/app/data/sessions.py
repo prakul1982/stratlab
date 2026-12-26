@@ -65,6 +65,11 @@ TIMES = [
 ]
 CAS_FROM = next((r.since for r in TIMES if r.auction), None)          # the first day of the closing auction
 CURRENT = TIMES[-1]                                                   # mkt147: the timetable in force from its own day (the rules register)
+# changes already announced that nothing here models yet: (first day, what changes). The owner is reminded before the day (typed_tables.py);
+# take a row out once the code has it
+COMING = [
+    ("2027-02-08", "limit orders left unexecuted at 3:30 PM are carried into the closing auction; paper trading and backtests carry none"),
+]
 SOURCES = {
     "sebi": "https://www.sebi.gov.in/legal/circulars/jan-2026/introduction-of-closing-auction-session-cas-in-the-equity-cash-segment-and-certain-modifications-in-the-pre-open-auction-session_99122.html",
     "nse_cash": "https://nsearchives.nseindia.com/content/circulars/CMTR74466.zip",

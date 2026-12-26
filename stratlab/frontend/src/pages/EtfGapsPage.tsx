@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { asOf, dayIn, fmtDate, price, dateOnceIn } from "../lib/format";
+import { asOf, dayIn, fmtDate, pct, price, dateOnceIn } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { useMarketRefresh } from "../lib/marketLive";
-import { FUND_NAME, dayCount, gapAtLastTrade, gapShort, loadEtfGaps, type EtfGap, type EtfGaps, type Fund } from "../lib/etfGaps";
+import { dayCount, etfGapApi, FUND_NAME, gapAtLastTrade, gapShort, loadEtfGaps, type EtfGap, type EtfGaps, type GapSummary } from "../lib/etfGaps";
+import { DAYS, daysOf, ETF_FILTERS, ETF_VIEW, etfHeadline, filterEtfs, gapBy, gapEnds, gapMarks, GAPS, KINDS, orderEtfs, PRICES, SORTS, stretch, TRADES, WHICH, type Sort } from "../lib/etfView";
+import { TYPED, useViewState } from "../lib/viewState";
+import { AlertButton } from "../components/AlertForm";
 import { EtfGapDetailView } from "../components/EtfGap";
-import { Badge, Card, CardHead, ChipBar, DataTable, ErrorState, Field, FieldGroup, FormGrid, PageHeader, Select, Skeleton, StockPicker, type Column } from "../components/kit";
+import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, HowMade, Pick, PictureWait, shownColumns, Spread, Tiles, ViewControls, type SpreadItem } from "../components/viz";
+import { Badge, Card, DataTable, EmptyState, ErrorState, usePhone, type Column } from "../components/kit";
 
-/* Indian ETFs' price against their NAV: every ETF on the exchange's list, the widest gap first, with each one's 30-day
- * range. Picking one opens its own view (the gap now and each day's close against that day's NAV). Facts only. */
+/* Indian ETFs' price against their NAV (the picture leads since Release 241): every ETF on the exchange's list as a dot by how far its close stands from what one
+ * unit holds, a lane a kind, the furthest named under it, and the whole list with each one's range closed below. Picking one opens its own view (the gap now and
+ * each day's close against that day's NAV). Facts only. */
 
-type Sort = "wide" | "above" | "below";
-const SORTS: { value: Sort; label: string }[] = [{ value: "wide", label: "Widest gap" }, { value: "above", label: "Most above" }, { value: "below", label: "Most below" }];
-const FUNDS: (Fund | "all")[] = ["all", "equity", "gold", "silver", "debt", "intl"];
+/** Columns the table can add. */
+const EXTRA = ["kind", "follows", "avg", "low", "high"];
 
 /** The last trade's own day as a date (2026-10-26), when it is known. */
 function tradeDayOf(r: EtfGap): string | null {
@@ -28,15 +32,14 @@ function lastTradeDay(r: EtfGap): string {
 }
 
 export function EtfGapsPage() {
-  const [params, setParams] = useSearchParams();
-  const pick = (params.get("etf") ?? "").toUpperCase();
-  const [data, setData] = useState<EtfGaps | null>(null);
+  const [params, setParams] = useSearchParams(), phone = usePhone();
+  const { view: f, set, reset } = useViewState("etf", ETF_VIEW, { kind: ["", ...KINDS.map((k) => k.id)], gap: [...GAPS.map((o) => o.value), TYPED], trade: TRADES.map((o) => o.value), px: [...PRICES.map((o) => o.value), TYPED],
+    by: WHICH.map((o) => o.value), days: [...DAYS.map((o) => o.value), TYPED], sort: SORTS.map((o) => o.value) }, ["etf", "q"]);
+  const pick = f.etf.toUpperCase();
+  const [got, setData] = useState<EtfGaps | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [fund, setFund] = useState<Fund | "all">("all");
-  const [sort, setSort] = useState<Sort>("wide");
-  const [q, setQ] = useState("");
   const [tries, setTries] = useState(0);
-  // the widest gaps first, a page of them: all 350-odd made a 38,000 px page on a phone (R5O-017)
+  const [ranges, setRanges] = useState<{ n: number; by: Map<string, GapSummary | null>; why: string | null } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -46,26 +49,30 @@ export function EtfGapsPage() {
   }, [tries]);
 
   // the prices, gaps and their times again each minute while India trades, in place; the list keeps what it has when a read fails (LIVE-1)
-  useMarketRefresh(["IN"], () => { void loadEtfGaps(true).then((x) => { if (x) setData(x); }); }, !!data);
+  useMarketRefresh(["IN"], () => { void loadEtfGaps(true).then((x) => { if (x) setData(x); }); }, !!got);
 
-  const rows = useMemo(() => {
-    const t = q.trim().toUpperCase();
-    const out = (data?.rows ?? []).filter((r) => (fund === "all" || r.fund === fund) && (!t || r.symbol.includes(t) || r.name.toUpperCase().includes(t)));
-    const key = (g: number | null) => (g == null ? -Infinity : sort === "wide" ? Math.abs(g) : sort === "above" ? g : -g);
-    return [...out].sort((a, b) => key(b.gap) - key(a.gap) || a.symbol.localeCompare(b.symbol));
-  }, [data, fund, sort, q]);
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: data?.rows.length ?? 0 };
-    for (const r of data?.rows ?? []) c[r.fund] = (c[r.fund] ?? 0) + 1;
-    return c;
-  }, [data]);
+  // the list's ranges are over 30 trading days; over any other number they are asked for on their own
+  const held = got?.days_held ?? 30, want = daysOf(f.days), other = want !== 30 && !!got;
+  useEffect(() => {
+    if (!other) return;
+    let live = true;
+    etfGapApi.over(want).then((x) => live && setRanges({ n: want, by: new Map(x.rows.map((r) => [r.symbol, r.days ?? null])), why: null }))
+      .catch((e) => live && setRanges({ n: want, by: new Map(), why: (e as Error).message || "The gaps over those days couldn't be read just now." }));
+    return () => { live = false; };
+  }, [want, other]);
+  const mine = other && ranges?.n === want ? ranges : null, why = mine?.why ?? null, span = mine && !why ? want : 30;
+  const data = useMemo(() => (got && mine && !mine.why ? { ...got, rows: got.rows.map((r) => ({ ...r, days: mine.by.get(r.symbol) ?? null })) } : got), [got, mine]);
+
+  const latest = useMemo(() => (data?.rows ?? []).reduce<string | null>((a, r) => (r.price_day && (!a || r.price_day > a) ? r.price_day : a), null), [data]);
+  const rows = useMemo(() => orderEtfs(filterEtfs(data?.rows ?? [], f, latest), f.by, f.sort as Sort), [data, f, latest]);
+  const counts = useMemo(() => { const c: Record<string, number> = {}; for (const r of data?.rows ?? []) c[r.fund] = (c[r.fund] ?? 0) + 1; return c; }, [data]);
   // an indicative NAV shows only when the list has one: the exchange's list gives the last published NAV
   const hasInav = useMemo(() => (data?.rows ?? []).some((r) => r.inav != null), [data]);
-  const open = (sym: string | null) => { const p = new URLSearchParams(params); if (sym) p.set("etf", sym); else p.delete("etf"); setParams(p, { replace: false }); };
+  const open = (sym: string) => { setParams((was) => { const p = new URLSearchParams(was); p.set("etf", sym); return p; }, { replace: false }); window.scrollTo({ top: 0 }); };
 
-  const columns: Column<EtfGap>[] = [
+  const all: Column<EtfGap>[] = [
     { key: "etf", header: "ETF", rowHeader: true, wrap: true, cell: (r) => (
-      <><Link className="link" to={`/invest/etf-gaps?etf=${encodeURIComponent(r.symbol)}`} onClick={(e) => { e.preventDefault(); open(r.symbol); window.scrollTo({ top: 0 }); }}><b>{r.symbol}</b></Link>
+      <><Link className="link" to={`/invest/etf-gaps?etf=${encodeURIComponent(r.symbol)}`} onClick={(e) => { e.preventDefault(); open(r.symbol); }}><b>{r.symbol}</b></Link>
         {" "}<Badge tone="plain" dot={false}>{r.fund_label}</Badge>
         <span className="k-sub-line">{r.name}</span></>) },
     // the price with its day, so it is never read against the close the gap uses (R6O-018)
@@ -93,37 +100,85 @@ export function EtfGapsPage() {
       : r.nav_mismatch ? <>–<span className="k-sub-line">left out: the price is 3 or more times the NAV, a NAV of another unit</span></>
       : r.nav_waiting && r.nav_date ? <>–<span className="k-sub-line">no close of {fmtDate(r.nav_date, { year: false })}</span></> : "–") },
     // the days really used, never a promised 30 (DF-003: the most kept was 14)
-    { key: "d30", header: "Up to 30 trading days", numeric: true, wrap: true, cell: (r) => (r.days
+    { key: "d30", header: "Up to 30 trading days", ...(span !== 30 ? { header: `Up to ${span} trading days` } : {}), numeric: true, wrap: true, cell: (r) => (r.days
       ? <>{r.days.low === r.days.high ? gapShort(r.days.low) : <>{gapShort(r.days.low)} to {gapShort(r.days.high)}</>}<span className="k-sub-line">avg {gapShort(r.days.avg)} · {dayCount(r.days)}</span></> : "–") },
+    { key: "kind", header: "Kind", cell: (r) => FUND_NAME[r.fund] },
+    { key: "follows", header: "Follows", wrap: true, cell: (r) => r.underlying ?? "–" },
+    ...(["avg", "low", "high"] as const).map((k): Column<EtfGap> => ({ key: k, header: { avg: "Average gap", low: "Lowest gap", high: "Highest gap" }[k], numeric: true, cell: (r) => (r.days ? gapShort(r.days[k]) : "–"), sortValue: (r) => r.days?.[k] ?? null,
+      csv: (r) => r.days?.[k] ?? null, csvHeader: `${{ avg: "Average gap", low: "Lowest gap", high: "Highest gap" }[k]}, up to ${span} days (%)` })),
   ];
+
+
+  const over = f.by === "last" ? "at the last close" : `${f.by === "avg" ? "on average" : "at its widest"} over up to ${span} trading days`;
+  const gaps = rows.map((r) => gapBy(r, f.by)).filter((g): g is number => g != null), ends = gapEnds(gaps), far = gaps.filter((g) => Math.abs(g) > 10).length, near = gaps.filter((g) => Math.abs(g) <= 1).length;
+  const first = rows.find((r) => gapBy(r, f.by) != null), firstGap = first && gapBy(first, f.by);
+  const here = params.toString();
+  const items = useMemo((): SpreadItem[] => rows.flatMap((r) => {
+    const g = gapBy(r, f.by), to = new URLSearchParams(here);
+    if (g == null) return [];
+    to.set("etf", r.symbol);
+    return [{ id: r.symbol, at: stretch(g), size: 1, name: `${r.symbol}, ${r.name}`, tone: KINDS.find((k) => k.id === r.fund)!.tone, row: r.fund, href: `/invest/etf-gaps?${to}`, ...(r === first && Math.abs(g) > 10 ? { call: `${r.symbol} ${pct(g, 0)}` } : {}),
+      facts: [`${gapShort(g)} its NAV${f.by === "last" ? "" : `, ${over}`}`, ...(r.nav_price != null && r.nav != null ? [`${price(r.nav_price, "INR")} for ${price(r.nav, "INR")}, ${fmtDate(r.nav_price_day!, { year: false })}`] : []),
+        ...(r.days ? [`${gapShort(r.days.low)} to ${gapShort(r.days.high)} over ${dayCount(r.days)}`] : []), ...(r.underlying ? [`Follows ${r.underlying}`] : [])] }];
+  }), [rows, f.by, here, span]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lanes = KINDS.filter((k) => items.some((x) => x.row === k.id)).map((k) => { const n = items.filter((x) => x.row === k.id).length; return { id: k.id, name: k.name, note: `${n} fund${n === 1 ? "" : "s"}`, height: n > 120 ? (phone ? 190 : 124) : n > 30 ? 80 : 54 }; });
+  const kinds = [{ value: "", label: `All ${data?.rows.length ?? ""}`.trim() }, ...KINDS.filter((k) => counts[k.id]).map((k) => ({ value: k.id as string, label: `${k.name} ${counts[k.id]}` }))];
+  const off = (k: (typeof ETF_FILTERS)[number]) => () => set({ [k]: "" }), clear = () => reset([...ETF_FILTERS]);
+  const chips = filterChips([{ label: "Its own view", value: pick, onRemove: off("etf") }, { label: "Find", value: f.q, onRemove: off("q") }, { label: "Kind", value: f.kind, options: KINDS.map((k) => ({ value: k.id, label: k.name })), onRemove: off("kind") }, { label: "Gap", value: f.gap, options: GAPS, unit: "%", onRemove: off("gap") },
+    { label: "Last trade", value: f.trade, options: TRADES, onRemove: off("trade") }, { label: "Unit price", value: f.px, options: PRICES, unit: "₹", onRemove: off("px") }]);
+  const holds = { gap: holdsOf((data?.rows ?? []).map((r) => gapBy(r, f.by))), px: holdsOf((data?.rows ?? []).map((r) => r.price)) };
+  const steps = DAYS.filter((d) => Number(d.value) <= held || d.value === "30");
 
   return (
     <div className="k-page etf-gaps">
-      <PageHeader eyebrow={eyebrowOf("/invest/etf-gaps")} title="ETF price against NAV" asOf={dateOnceIn(data ?? error, data?.as_of)} asOfLabel="Prices as of"
-        info={<>Through the day the gap is the last close's, as the new NAV comes out each evening. Each row shows two prices: the last trade, and the official close the gap uses, which the exchange works out from the session's final trades.{!hasInav && data ? " An indicative NAV (the fund house's estimate through the day) isn't shown: the exchange's list doesn't carry one." : ""}{data ? <> {data.nav_as_of ? `NAVs of ${asOf(data.nav_as_of)}. ` : ""}{data.count} ETFs. {data.note}</> : null}</>} infoLabel="What the numbers are"
-        lede="How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below. Facts with their dates, not a view on any fund."   // the rest is behind the (i) (VR1-116)
-      />
+      <CalmHead eyebrow={eyebrowOf("/invest/etf-gaps")} title={data ? etfHeadline(gaps) : "ETF price against NAV"} label="ETF price against NAV" asOf={dateOnceIn(data ?? error, data?.as_of)} asOfLabel="Prices as of"
+        info={<>How far each ETF's close is from what one unit holds: that day's published NAV, as a percent above or below. Through the day the gap is the last close's, as the new NAV comes out each evening. Each row shows two prices: the last trade, and the official close the gap uses, which the exchange works out from the session's final trades.{!hasInav && data ? " An indicative NAV (the fund house's estimate through the day) isn't shown: the exchange's list doesn't carry one." : ""}{data?.nav_as_of ? ` NAVs of ${asOf(data.nav_as_of)}.` : ""}</>} infoLabel="What the numbers are">
+        {data && data.rows.length > 0 && (data.alerts ? <AlertButton region="IN" choices={rows.map((r) => ({ region: "IN" as const, symbol: r.symbol }))} label="Alert me" condition="etfgap_either" /> : <Link className="btn quiet sm" to="/plans">Alerts: Basic plan</Link>)}
+      </CalmHead>
 
+      <FilterBar onReset={clear} chips={chips} moreSet={[f.trade, f.px].filter(Boolean).length} more={[
+        { name: "Its price", children: <><Pick label="Unit price" value={f.px} fallback="" onChange={(x) => set({ px: x })} options={PRICES} custom={{ kind: "range", unit: "₹", ...holds.px }} /><Pick label="Last trade" value={f.trade} fallback="" onChange={(x) => set({ trade: x })} options={TRADES} /></> }]}>
+        <FindBox label="Find an ETF" value={f.q} onChange={(q) => set({ q })} />
+        <Pick label="Kind" value={f.kind} fallback="" onChange={(x) => set({ kind: x })} options={kinds} />
+        <Pick label="Gap" value={f.gap} fallback="" onChange={(x) => set({ gap: x })} options={GAPS} custom={{ kind: "range", unit: "%", ...holds.gap }} />
+        <Pick label="Which gap" value={f.by} fallback="last" onChange={(x) => set({ by: x })} options={WHICH} />
+        <Pick label="Range over" value={f.days} fallback="30" onChange={(x) => set({ days: x })} options={steps} custom={{ kind: "days", unit: "days", min: 1, max: held }} />
+      </FilterBar>
+      {/* under the row whose chip names it and closes it */}
       {pick && <EtfGapDetailView key={pick} symbol={pick} />}
+      {why && <p className="k-note" role="status">{why}</p>}
 
-      {!data && !error ? <Card><Skeleton label="Reading the ETF list" lines={4} /></Card> : !data ? <ErrorState title="The ETF list couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState> : (
-        <Card>
-          <CardHead title="Every ETF, by gap to its NAV" />
-          <FormGrid label="Filter the ETFs">
-            <FieldGroup label="Kind of ETF" wide>
-              <ChipBar label="Kind of ETF" value={fund} onChange={(v) => setFund(v as Fund | "all")}
-                options={FUNDS.filter((f) => f === "all" || counts[f]).map((f) => ({ value: f, label: `${f === "all" ? "All" : FUND_NAME[f]} ${counts[f] ?? 0}` }))} />
-            </FieldGroup>
-            <Field label="Order">{(id) => <Select id={id} value={sort} onChange={(v) => setSort(v as Sort)} options={SORTS} />}</Field>
-            <Field label="Find an ETF">{(id) => <StockPicker id={id} placeholder="e.g. NIFTYBEES" onText={setQ} onPick={(s) => { setQ(""); open(s); }} />}</Field>
-          </FormGrid>
-          {/* stack: on a phone each ETF is a card with every figure labelled, instead of columns cut off at the edge */}
-          <DataTable csv={{ name: "ETF gaps to NAV", rows }} label="ETFs by gap to NAV" rows={rows} rowKey={(r) => r.symbol} stack empty="No ETF matches that."
-            rowAttrs={(r) => ({ "data-etf": r.symbol, className: pick === r.symbol ? "on" : "" })} columns={columns} />
-          <p className="k-note">{data.alerts ? <>Set an alert on a gap from an ETF's view, or on the <Link className="link" to="/alerts">Alerts page</Link>.</>
-            : <>Alerts when a gap passes a level you set are on the <Link className="link" to="/plans">Basic plan</Link>.</>}</p>
-        </Card>
-      )}
+      {!data && !error ? <Card className="viz-card"><div className="viz-part"><PictureWait high={phone ? 560 : 520} label="Reading the ETF list" /></div></Card>
+        : !data ? <ErrorState title="The ETF list couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>
+        : !rows.length ? <Card><EmptyState title="No ETF matches these filters" action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>Try a wider gap, or another word.</EmptyState></Card>
+        : (
+          <Card className="viz-card" label="Every ETF by its gap to NAV" testId="etf-picture">
+            <div className="viz-part">
+              <p className="k-note">Every ETF by how far its price is from the value of what it holds, {over}. {near} of {gaps.length} {gaps.length === 1 ? "is" : "are"} within 1%{far > 0 ? `, ${far} more than 10% away` : ""}. The scale stretches near zero.{gaps.length < rows.length ? ` ${rows.length - gaps.length} more ha${rows.length - gaps.length === 1 ? "s" : "ve"} no gap yet and ${rows.length - gaps.length === 1 ? "is" : "are"} in the list only.` : ""}</p>
+              {items.length > 0 && <Spread items={items} rows={lanes} min={stretch(ends.min)} max={stretch(ends.max)} ticks={gapMarks(ends, phone)} mark={{ at: 0 }} big={phone ? 3.6 : 4.6} small={2.4} label={`${items.length} ETFs by gap to NAV, a lane for each kind. The list below has every one.`} />}
+            </div>
+            {firstGap != null && (
+              <div className="viz-part">
+                <div className="viz-headline"><h2>{f.sort === "wide" ? "Widest gaps" : f.sort === "above" ? "Furthest above" : "Furthest below"}</h2>
+                  <ViewControls label="Which are named, and the list's order"><Pick label="Order" value={f.sort} fallback="wide" onChange={(x) => set({ sort: x })} options={SORTS} /></ViewControls></div>
+                <Tiles testId="etf-far" tiles={rows.filter((r) => gapBy(r, f.by) != null).slice(0, 4).map((r) => ({ id: r.symbol, name: r.symbol, sub: r.name, figure: pct(gapBy(r, f.by)!, 1), onOpen: () => open(r.symbol),
+                  line: f.by === "last" && r.nav_price != null && r.nav != null ? <><i>{price(r.nav_price, "INR")}</i> for <i>{price(r.nav, "INR")}</i></> : undefined }))} />
+              </div>)}
+          </Card>)}
+
+      {data && <Behind page="etf" rows={[
+        rows.length > 0 && { id: "etfs", testId: "behind-etfs", name: chips.length > (pick ? 1 : 0) ? "The ETFs these filters leave" : "Every ETF, by gap to its NAV", count: rows.length, what: `last trade, last NAV, close against NAV, the range over up to ${span} days`,
+          csv: { name: "ETF gaps to NAV", label: "ETFs by gap to NAV", columns: all, rows }, body: () => (
+            <BehindPart label="Every ETF, by gap to its NAV" tools={<ColumnPick all={all} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} />}>
+              {/* stack: on a phone each ETF is a card with every figure labelled, instead of columns cut off at the edge */}
+              <DataTable label="ETFs by gap to NAV" rows={rows} rowKey={(r) => r.symbol} stack empty="No ETF matches that."
+                rowAttrs={(r) => ({ "data-etf": r.symbol, className: pick === r.symbol ? "on" : "" })} columns={shownColumns(all, f.cols, EXTRA)} />
+            </BehindPart>) },
+        { id: "made", name: "How these figures are made", what: "which price, which NAV, and when a gap is left out", body: () => (
+          <HowMade><p className="k-note">{data.note}</p><p className="k-note">Closes and NAVs of the whole list are held for {held} trading days, so a range can be over any number up to that; an ETF's own view goes back years.</p>
+            <p className="k-note">{data.alerts ? <>Set an alert on a gap with Alert me, from an ETF's view, or on the <Link className="link" to="/alerts">Alerts page</Link>.</>
+              : <>Alerts when a gap passes a level you set are on the <Link className="link" to="/plans">Basic plan</Link>.</>}</p></HowMade>) }]} />}
+      <p className="k-note">Facts with their dates, not a view on any fund.</p>
     </div>
   );
 }

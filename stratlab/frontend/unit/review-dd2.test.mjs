@@ -26,7 +26,7 @@ test("DD-001 (MOOD-1): the mood card leads with the headline from the tables' fi
 
 test("DD-002: one Invest home, no second company search box; Look up a company is the search", () => {
   const homes = read("src/pages/SpaceHomes.tsx");
-  assert.match(homes, /<Head eyebrow="Invest · companies and markets" title="Invest home">/);
+  assert.match(homes, /<CalmHead eyebrow="Invest · companies and markets" title="Invest home">/);
   assert.doesNotMatch(homes, /<CompanySearch|Jump to a company|Your research desk/);
   assert.match(homes, /<Link to=\{`\/research\?region=\$\{region\}`\} className="link">Look up a company<\/Link>/);
   const lookup = read("src/pages/Research.tsx");
@@ -55,11 +55,12 @@ test("DD-006, DC-002, DP2-036: the weekend line says when the market opens, on o
   assert.match(read("src/styles.css"), /\.banner\.data-banner \{ padding: 6px 14px; font-size: 13\.5px; margin-bottom: 14px; flex-wrap: nowrap; \}/);
 });
 
-test("DD-019 (UI-CO item 4): the company card is one block: price, market value and 52-week bar in three columns, then the buttons across the width", () => {
-  const css = read("src/styles-invest.css");
-  assert.match(css, /\.inv-head \{ display: grid; grid-template-columns: minmax\(0, 1\.1fr\) minmax\(0, 1\.2fr\) minmax\(0, 1\.1fr\);/);
-  assert.match(css, /\.inv-head > \.inv-head-more, \.inv-head > \.inv-actions \{ grid-column: 1 \/ -1; \}/);
-  assert.match(read("src/pages/Research.tsx"), /<div className="k-row inv-actions">/);
+test("DD-019 (UI-CO item 4), changed on purpose (Release 241, the owner's pick, 26 Dec): the name with its buttons, then one card for the price", () => {
+  const css = read("src/components/viz/viz.css"), page = read("src/pages/Research.tsx");
+  assert.match(css, /\.viz-title \{ display: grid; grid-template-columns:/);
+  assert.match(css, /\.viz-hero-top \{ display: grid; grid-template-columns:/);
+  assert.match(page, /<div className="k-row inv-actions">/);
+  assert.doesNotMatch(page, /inv-head/);
 });
 
 test("DD-020, DD-054: a bar's figure that won't fit is written short for the whole chart; the latest bars share a colour", () => {

@@ -690,6 +690,20 @@ def stock_desks_history(mp):
     mp.setattr(stock_desks.job, "start", lambda: None)
 
 
+def still_jobs():
+    """Release 242: Admin says a job whose thread ended has stopped. The jobs this world holds still on purpose (their start does nothing,
+    so the stored figures stay as they are) have no thread, and are noted as not started here rather than as stopped."""
+    import threading
+    from app import job_watch
+    noted = job_watch.started
+
+    def started(name, fn, error=None):
+        x = job_watch.entry(name)
+        if error or not x or not x.thread or any(t.name == x.thread for t in threading.enumerate()):
+            noted(name, fn, error)
+    job_watch.started = started
+
+
 def screen_index():
     """The stock screens' index, as the background job would gather it from stored company pages (written straight to
     the index, so the public company pages still build from the fake sources): each company's price, market value and
@@ -751,6 +765,26 @@ def screen_index():
         # the peers and the screens drew no market value (ci60)
         with screens._mem_lock:
             screens._mem.pop(region, None)
+        # Release 241: the price changes the Screener filters and draws by, as the daily breadth run stores them (the last close, a day, a week, a month,
+        # three months, the year so far, a year, the last day's volume and its 20-day average); one company has no year yet
+        from app import heatmap
+        have = heatmap.load(region)["stocks"]
+        mv = random.Random(241)
+        # ...and the daily closes behind them, for a price change over any days a reader types
+        from app import closes
+        walk, keep = random.Random(2410), closes.Keeper(end.date().isoformat())
+        for i, r in enumerate(rows):
+            level, bars = float(r["price"] or 100), []
+            for n in range(closes.KEEP_DAYS if i != 3 else 120):          # one was listed four months ago
+                day = end.date() - timedelta(days=n)
+                if day.weekday() < 5:
+                    bars.append({"t": day.isoformat(), "c": round(level, 2)})
+                    level /= 1 + walk.gauss(0.0004, 0.017)
+            keep.add(r["symbol"], bars)
+        held = closes.save(region, keep, end.date().isoformat())
+        heatmap.save(region, end.date().isoformat(), {**{r["symbol"]: [r["price"], round(mv.uniform(-3, 3), 2), round(mv.uniform(-6, 6), 2), round(mv.uniform(-12, 14), 2), round(mv.uniform(-20, 28), 2),
+                                                                         round(mv.uniform(-30, 40), 2), None if i == 3 else round(mv.uniform(-35, 70), 2), round(mv.uniform(2e5, 9e6)), 2e6]
+                                                         for i, r in enumerate(rows)}, **have}, held=held)
 
 
 def company_tables_world(mp):
@@ -912,6 +946,7 @@ if __name__ == "__main__":
     follow_parent()
     build()
     e2e_routes()
+    still_jobs()
     # idle connections kept well past uvicorn's 5 s: a test's request client reusing one just as the server closed it got
     # "read ECONNRESET" mid-test (the price chart's drawings check, PR 292)
     uvicorn.run(main.app, host="127.0.0.1", port=PORT, log_level="warning", timeout_keep_alive=120)

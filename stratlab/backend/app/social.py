@@ -1,8 +1,8 @@
-"""Admin → Social: the theme post on LinkedIn (and X, off), posted by the server (social103, owner 28 Nov: "daily posting on X and LinkedIn
+"""Admin → Emails and posts → LinkedIn: the theme post on LinkedIn (and X, off), posted by the server (social103, owner 28 Nov: "daily posting on X and LinkedIn
 fully automated; I have no time to post"). social104 (owner 2 Dec: "its posting on my personal ac from which i made the page not on the
 stratlab page … dont post from my ac"): LinkedIn posts go out ONLY as the StratLab Company Page, never as a person.
 
-Connecting: the owner presses Connect in Admin → Social. The server makes a one-time state (and, for X, a PKCE verifier), keeps them sealed
+Connecting: the owner presses Connect in Admin → Emails and posts → LinkedIn. The server makes a one-time state (and, for X, a PKCE verifier), keeps them sealed
 for STATE_TTL seconds, and sends the browser to the network's own sign-in page; the network sends it back to
 {PUBLIC_API_URL}/admin/social/<x|linkedin-page>/callback (the Kite login's pattern: the backend's own address, as the site's host serves
 /admin as the app), where the state is checked and used up, the code is exchanged for tokens server-side, and the tokens are stored
@@ -27,7 +27,7 @@ Saturday), when the network is connected and switched on (each is off until the 
 on until a page is connected). The job (Job) sleeps until the next run time and does one bounded run: it picks the next theme
 (social_post.pick), claims the day's slot in the post log with a compare-and-set (two runs, two containers or a restart never post twice),
 sends, and writes what happened. A failure the network answered is tried once more RETRY_AFTER later; a second failure stays failed and
-shows in Admin → Social, in Needs your attention and as the network's row under Data sources (source_health). A send cut off without an
+shows in Admin → Emails and posts → LinkedIn, in Needs your attention and as the network's row under Data sources (source_health). A send cut off without an
 answer (a timeout, a restart mid-send) is "unknown" and never tried again by itself: it may have gone out.
 
 X is behind SOCIAL_X (owner, 28 Nov: LinkedIn only for now, as X charges per post): off, Admin shows LinkedIn only and X never connects
@@ -54,7 +54,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
-from . import admin, db, leader, social_card, social_post
+from . import admin, db, job_status, leader, social_card, social_post
 from .config import settings
 from .connect import vault
 from .responses import err
@@ -601,7 +601,7 @@ def refresh_linkedin(a: dict) -> dict:
 def access_token(net: str) -> tuple[str, dict]:
     a = auth(net)
     if not a.get("access"):
-        raise SocialError(f"{NAMES[net]} isn't connected: press Connect {NAMES[net]} in Admin → Social.", reconnect=True)
+        raise SocialError(f"{NAMES[net]} isn't connected: press Connect {NAMES[net]} in Admin → Emails and posts → LinkedIn.", reconnect=True)
     if a.get("broken"):
         raise SocialError(f"{NAMES[net]} turned the stored sign-in down: press Connect {NAMES[net]} again.", reconnect=True)
     if net == "x" and float(a.get("expires_at") or 0) - _now() <= REFRESH_BEFORE:
@@ -610,7 +610,7 @@ def access_token(net: str) -> tuple[str, dict]:
             and float(a.get("refresh_expires_at") or 0) > _now():
         a = refresh_linkedin(a)
     if net == "linkedin" and float(a.get("expires_at") or 0) <= _now():
-        raise SocialError("LinkedIn's sign-in has run out (it lasts about 60 days): press Reconnect LinkedIn in Admin → Social.", reconnect=True)
+        raise SocialError("LinkedIn's sign-in has run out (it lasts about 60 days): press Reconnect LinkedIn in Admin → Emails and posts → LinkedIn.", reconnect=True)
     tok = vault.unseal(a.get("access"))
     if not tok:
         raise SocialError(f"The stored {NAMES[net]} sign-in can't be opened (CONNECT_SECRET_KEY changed?): press Connect {NAMES[net]} again.",
@@ -698,7 +698,7 @@ def send_linkedin(text: str, png: bytes | None = None, alt: str = "") -> str:
     tok, a = access_token("linkedin")
     page = page_of(a)
     if not page:
-        raise SocialError("No Company Page is chosen for LinkedIn: pick the StratLab page in Admin → Social.", reconnect=True)
+        raise SocialError("No Company Page is chosen for LinkedIn: pick the StratLab page in Admin → Emails and posts → LinkedIn.", reconnect=True)
     author = f"urn:li:organization:{page['id']}"
     if not ORG_URN.fullmatch(author):
         raise SocialError("Refused: a LinkedIn post goes out only as the StratLab Company Page.")
@@ -936,10 +936,10 @@ def daily(net: str, today: date) -> dict | None:
     settle_stale()
     mine = next((r for r in rows() if r.get("net") == net and r.get("kind") == "daily" and r.get("day") == day), None)
     if mine is None:
-        if net == "x" and x_capped(today):               # the month's cap: paused until the 1st (Admin → Social says so)
+        if net == "x" and x_capped(today):               # the month's cap: paused until the 1st (Admin → Emails and posts → LinkedIn says so)
             return None
         post = next_post(net, today, fresh=True)
-        if not post:                                     # nothing for the owner to do: Admin → Social's preview says why
+        if not post:                                     # nothing for the owner to do: Admin → Emails and posts → LinkedIn's preview says why
             return None
         row = claim_daily(net, day, post)
         return deliver(row) if row else None
@@ -1028,8 +1028,9 @@ class Job:
             try:
                 if leader.leading():
                     self.tick(now)
+                    job_status.pass_ended("social", None, self.status)
             except Exception as e:
-                self.status["last_error"] = clean(e)
+                job_status.pass_ended("social", clean(e), self.status)
             now = datetime.now(timezone.utc)
             wait = 300.0 if in_window(now) else (next_run(now) - now).total_seconds() + 5
             time.sleep(max(60.0, min(wait, 3600.0)))
@@ -1105,7 +1106,7 @@ def _public_row(r: dict) -> dict:
 
 
 def admin_view() -> dict:
-    """Admin → Social: each network (set up, connected as whom, until when, on or off, the next post) and the last SHOW posts."""
+    """Admin → Emails and posts → LinkedIn: each network (set up, connected as whom, until when, on or off, the next post) and the last SHOW posts."""
     now = datetime.now(timezone.utc)
     cards = []
     s = {x["key"]: x for x in summary()}
@@ -1245,7 +1246,7 @@ def _back(net: str, result: str) -> RedirectResponse:
 
 
 # The networks send the owner back here (the address set in each app). Protected by the one-time state from start(), which only an admin
-# can make (Admin → Social → Connect); the code is exchanged here and never reaches the browser's next page.
+# can make (Admin → Emails and posts → LinkedIn → Connect); the code is exchanged here and never reaches the browser's next page.
 @router.get("/admin/social/x/callback", include_in_schema=False)
 def x_callback(code: str = "", state: str = "", error: str = ""):
     return _back("x", finish("x", code, state, error))

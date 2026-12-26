@@ -28,10 +28,10 @@ test("the lock line names how many links and the plan; the facts line and CSV sa
   assert.deepEqual(csv[0].slice(0, 3), ["Names as customers", "Bharat Electronics Limited", ""]);
 });
 
-test("the card is on the company page, the theme panel on a theme, the queue on Admin's Data page; the plan copy names both features", () => {
+test("the card is on the company page, the theme panel on a theme, the queue on a page of Admin's Data; the plan copy names both features", () => {
   assert.match(read("src/pages/Research.tsx"), /<CompanyLinksCard region=\{region\} symbol=\{c\.symbol\} \/>/);
   assert.match(read("src/pages/ThemesPage.tsx"), /<ThemeLinksCard region=\{dive\.region\} theme=\{q\} \/>/);
-  assert.match(read("src/pages/admin/DataSection.tsx"), /<SupplyQueuePanel \/>/);
+  assert.match(read("src/pages/AdminPage.tsx"), /"data\/customers": load\(\(\) => import\("\.\/admin\/SupplyQueuePanel"\), "SupplyQueuePanel"\)/);
   const card = read("src/components/CompanyLinks.tsx");
   assert.match(card, /PlanNote plan="basic"/);
   assert.match(card, /v\.csv &&/);                                    // the CSV only when the server says the plan has it

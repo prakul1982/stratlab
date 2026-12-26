@@ -359,11 +359,8 @@ class Job:
     def _loop(self):
         time.sleep(900)
         while True:
-            try:
-                if leader.leading():
-                    self.tick(datetime.now(timezone.utc))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
+            if leader.leading():
+                job_status.one_pass("supply-links", lambda: self.tick(datetime.now(timezone.utc)), self.status, "supply links")
             time.sleep(300)
 
     def tick(self, now: datetime) -> dict | None:
@@ -660,7 +657,7 @@ def admin_run(_=Depends(admin_profile)):
 
 
 def admin_row() -> dict:
-    """The job's row on Admin -> Data and jobs (admin_jobs.rows)."""
+    """The job's row on Admin -> Data -> Jobs (admin_jobs.rows)."""
     from .admin_jobs import _row
     st = job_status.kept("supplylinks", dict(job.status))
     on = enabled()
