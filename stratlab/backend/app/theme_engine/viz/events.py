@@ -17,6 +17,7 @@ from ..layout.grid import Box
 from .base import Label, drop, frame, legend, legend_height, note, place_labels, show, span_domain, y_axis
 
 MIN_POINTS = 2
+MONTH_GAP = 45           # rel247: days between two points of a month-end line past which a month is missing between them
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -86,9 +87,10 @@ def mark_keys(marks: list[tuple[float, str, str]], size: float) -> list[tuple[fl
 
 def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | None = None, band: dict | None = None,
                  markers: list[dict] | None = None, unit: str = "", dp: int = 1, title: str = "", line_name: str = "",
-                 index_name: str = "", how: str = "", vid: str = "price_events"):
+                 index_name: str = "", how: str = "", vid: str = "price_events", monthly: bool = False):
     """line, index: [{"date", "value", "display"}] in time order; band: {"lo", "hi", "median"} each {"value", "display"} (any may be
-    missing); markers: [{"date", "key" (one letter), "name" (what the letter means), "tip"}]."""
+    missing); markers: [{"date", "key" (one letter), "name" (what the letter means), "tip"}]. `monthly`: a point a
+    month, so where a month or more is left out the line stops and starts again (rel247), never a stroke across months that have no figure."""
     how = how or "The line is the figure over time, oldest on the left; the bold figure is the latest."
     sc, box = frame("price_events", w, h, title, how, vid)
     pts = [p for p in line or [] if p.get("value") is not None and _day(p.get("date"))]
@@ -174,10 +176,11 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
     for series, col, width, role in ((idx, tk.C["bar_soft"], 1.2, "series"), (pts, tk.category(0), 1.8, "cat:0")):
         prev = None
         for p in series:
-            x, y = X(_day(p["date"])), Y(p["value"])
-            if prev is not None:
+            day = _day(p["date"])
+            x, y = X(day), Y(p["value"])
+            if prev is not None and not (monthly and (day - prev[2]).days > MONTH_GAP):
                 sc.line(prev[0], prev[1], x, y, col, width, role="series")
-            prev = (x, y)
+            prev = (x, y, day)
     if idx:
         li = idx[-1]
         x, y = X(_day(li["date"])), Y(li["value"])

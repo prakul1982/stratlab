@@ -119,3 +119,20 @@ test("on Free the whole fund is still drawn: five shares by name, the rest and e
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
+
+test("a fund with no direct plan (an ETF) shows its one plan's returns, never a blank plan's", async ({ page }, info) => {
+  await page.route((u) => u.pathname === "/invest/funds/parag-parikh-flexi-cap-fund", async (r) => {
+    if (r.request().resourceType() === "document") return r.continue();
+    const res = await r.fetch(), d = await res.json();
+    await r.fulfill({ response: res, json: { ...d, one_plan: true, plans: d.plans.filter((p: { plan: string }) => p.plan === "regular"),
+      returns: d.returns.map((x: object) => ({ ...x, direct: null, vs_bench_direct: null, vs_cat_direct: null })) } });
+  });
+  const errors = await open(page, PRO + 40 + (info.project.name === "phone" ? PHONE : 0));
+  const drawn = page.locator("#fund-returns-picture");
+  await expect(drawn).toBeVisible();
+  await expect(drawn).not.toContainText("No figure");
+  await expect(drawn.getByText("Direct plan")).toHaveCount(0);
+  await expect(page.locator(".viz-figures").first()).toContainText("Yearly cost");
+  await expect(page.locator(".viz-figures").first()).not.toContainText(/Yearly cost, direct|NAV, /);
+  expect(errors).toEqual([]);
+});

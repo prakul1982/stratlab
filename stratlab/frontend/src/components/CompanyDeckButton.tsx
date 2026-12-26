@@ -6,7 +6,7 @@ import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
 import { companyDeckLock } from "../lib/account";
 import { companyDeckOpen, passAnswers } from "../lib/deckPass";
 import { download } from "../lib/share";
-import { Working } from "./kit";
+import { DownloadNote, Working } from "./kit";
 import { DeckPassDialog, DeckPassRecovery, useDeckPass } from "./DeckPass";
 import { Download } from "./Icons";
 
@@ -47,8 +47,7 @@ export function CompanyDeckButton({ region, symbol, name, format = "pdf" }: { re
       </button>
       {format === "pdf" && <DeckPassRecovery region={region} symbol={symbol} />}
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_deck" why={offer} onClose={() => setOffer(null)} />}
-      {preparing && <Working small label={preparing} />}
-      {error && <span className="k-small k-muted" role="status">{error}</span>}
+      {(preparing || error) && <DownloadNote>{preparing && <Working small label={preparing} />}{error && <span className="k-small k-muted" role="status">{error}</span>}</DownloadNote>}
     </>
   );
 }

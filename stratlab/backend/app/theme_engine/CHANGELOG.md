@@ -3,6 +3,13 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel247 (the owner, 26 Dec: the Private banks deck's IndusInd Bank and IDFC First Bank slides on old small charts)
+
+- 2026-12-26: docspec 22. A company of the largest ones with no kept closes, among others whose price is drawn, has its filed years drawn (its revenue as a stair, its net profit or loss under
+  it) in place of small charts; its filed years stay in the table behind, as the others' do.
+- 2026-12-26: layout 17. Ten drawings for the company deck (viz/bold_account.py), one of which that page uses. The figures of a waterfall and of a chart of
+  whole days are drawn as the company engine's changelog says under the same release.
+
 ## rel241 (the owner, 25 Dec: the approved pictures of the decks, "just check every data point is present there")
 
 - 2026-12-25: docspec 21. The analysis deck and the industry guide lead with large pictures drawn from their own figures (docs/sections/pictures.py):

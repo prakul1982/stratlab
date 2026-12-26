@@ -166,7 +166,7 @@ export function FundsPage() {
       {data && rows.length > 0 && <Behind page="funds" rows={[
         { id: "funds", testId: "behind-funds", name: listName, count: data.total, what: "size, 1, 3 and 5 years beside its index, riskometer, NAV", csv: { name: "Mutual funds", label: "Mutual funds", columns: allColumns, rows, all: every }, body: table },
         { id: "made", name: "How these figures are made", what: "direct plans, a year's rate, sizes and dates", body: () => <HowMade>
-          <p className="k-note">Returns are the direct plan's; a regular plan returns less by about its distributor's commission, and each fund's page has both. {data.nav_read ? `NAVs read ${fmtDate(data.nav_read)}. ` : ""}Fund sizes are each fund's assets on the table's day, in rupees{rate ? " with the dollar figure at today's rate" : ""}.</p>
+          <p className="k-note">Returns are the direct plan's; a regular plan returns less by about its distributor's commission, and each fund's page has both. An ETF has one plan, so its figures are that plan's. {data.nav_read ? `NAVs read ${fmtDate(data.nav_read)}. ` : ""}Fund sizes are each fund's assets on the table's day, in rupees{rate ? " with the dollar figure at today's rate" : ""}.</p>
           <p className="k-note">The industry body's table gives each fund's return and its index's over 1, 3 and 5 years, so those are the periods here. Points ahead are the fund's return less its index's.</p>
           <p className="k-note">{data.disclaimer}</p></HowMade> },
       ]} />}

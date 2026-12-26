@@ -463,16 +463,28 @@ def ter_of(name: str) -> dict | None:
             "history": [{"date": p[0], "regular": p[1], "direct": p[2] if len(p) > 2 else None} for p in h[-24:]]}
 
 
+def one_plan(f: dict) -> bool:
+    """True for a fund with no direct plan (every ETF): AMFI's table has its one plan's figures under "regular". Its returns are those, never
+    a blank in the direct plan's place (26 Dec: every ETF had no return in the list, and its page opened on "No figure")."""
+    if not f["perf"] or any(p["plan"] == "direct" for p in f["plans"]):
+        return False
+    rets, n = f["perf"][9], len(PERIODS) * 3
+    direct = [*rets[1:n:3], rets[n + 1]]
+    return all(v is None for v in direct) and any(v is not None for v in [*rets[0:n:3], rets[n]])
+
+
 def row_view(f: dict, fs: dict, with_ter: dict | None = None) -> dict:
     """One fund as a line of the funds list."""
     p = f["perf"]
     rets = p[9] if p else [None] * RET_LEN
+    only = one_plan(f)
+    own = 0 if only else 1                     # the plan the list goes by: the direct one, or a fund's only plan
     sub = fs["subs"][f["sub"]] if p and f["sub"] is not None and f["sub"] < len(fs["subs"]) else None
     return {"id": f["id"], "name": f["name"], "amc": f["amc"], "category": f["category"] or (" – ".join(sub) if sub else ""),
             "sub": sub[1] if sub else None, "aum_cr": p[7] if p else None, "benchmark": p[1] if p else None,
             "risk": p[2] if p else None, "nav_date": p[4] if p else None,
-            "r1y": rets[1], "r3y": rets[4], "r5y": rets[7], "r1y_bm": rets[2], "r3y_bm": rets[5], "r5y_bm": rets[8],
-            "plans": len(f["plans"]),
+            "r1y": rets[own], "r3y": rets[3 + own], "r5y": rets[6 + own], "r1y_bm": rets[2], "r3y_bm": rets[5], "r5y_bm": rets[8],
+            "plans": len(f["plans"]), **({"one_plan": True} if only else {}),
             **({"ter_direct": with_ter.get("direct"), "ter_regular": with_ter.get("regular")} if with_ter else {})}
 
 
@@ -482,7 +494,7 @@ SORTS = ("aum", "name", "r1", "r3", "r5", "d1", "d3", "d5")
 
 
 def ahead_by(r: dict, years: str) -> float | None:
-    """The points a year a fund's direct plan is ahead of its own benchmark over 1, 3 or 5 years; None without both figures."""
+    """The points a year a fund's direct plan (or its only plan) is ahead of its own benchmark over 1, 3 or 5 years; None without both figures."""
     a, b = (r[k] for k in YEARS[years])
     return round(a - b, 4) if a is not None and b is not None else None
 
@@ -578,7 +590,7 @@ def view(fid: str) -> dict | None:
             "benchmark": p[1] if p else None, "risk": p[2] if p else None, "risk_benchmark": p[3] if p else None,
             "aum_cr": p[7] if p else None, "perf_date": p[4] if p else None,
             "nav_table": {"regular": p[5], "direct": p[6]} if p else None,
-            "plans": f["plans"], "returns": returns_table(f, avg), "ter": ter,
+            "plans": f["plans"], "one_plan": one_plan(f), "returns": returns_table(f, avg), "ter": ter,
             "report": fs["report"], "nav_read": fs["nav_read"], "in_table": p is not None, "reading": reading(),
             "source": SOURCE_PAGE, "method": METHOD, "disclaimer": DISCLAIMER}
 

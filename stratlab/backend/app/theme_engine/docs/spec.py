@@ -34,6 +34,7 @@ VISUAL_KINDS = frozenset({
     "waterfall", "ownership_bars", "valuation_dots", "icons", "lanes", "nodes", "event_line", "small_multiples", "scorecard", "treemap",
     "price_events",                     # cdeck2b (company plan section 4, additive): a dated line with its index, band and markers
     "value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial",     # deck241: viz/bold.py
+    "parts_map", "coins_over", "ground", "tracks", "cash_flow", "towers", "day_squares", "seats", "hundred_shares", "dated_line",      # rel247: viz/bold_account
     "coins", "face_bars",               # deck241 (the approved deck pictures): a hundred coins of sales; a comparison's measures face to face
     "flag_strip"})                      # cdeck3b (company plan section 4, page 19, additive): a check a row against the family's p10-p90
 NO_LEAD_VISUAL = frozenset({"appendix"})
@@ -171,11 +172,13 @@ def visual(kind: str, bid: str, title: str, meta: dict, how_to_read: str, exclud
 
 def web_sections(sections: list) -> list:
     """deck241: the web page's sections of a deck's: the pictures drawn for the deck alone (meta "deck_only") left out, a section left with
-    nothing with them; a page whose title the deck's own picture took (its lead's meta "web_headline") keeps the title it had."""
+    nothing with them; a page whose title the deck's own picture took (its lead's meta "web_headline") keeps the title it had. rel247: a chart
+    the deck draws another way, every figure of it on the drawing (meta "web_only"), is the page's and not the deck's (bridge.a_spec)."""
     out = []
     for s in sections:
         head = next((b.meta["web_headline"] for b in s.blocks if b.meta.get("web_headline")), None)
-        kept = [b.model_copy(update={"meta": {k: v for k, v in b.meta.items() if k != "web_headline"}}) if b.meta.get("web_headline") else b
+        kept = [b.model_copy(update={"meta": {k: v for k, v in b.meta.items() if k not in ("web_headline", "web_only")}})
+                if b.meta.get("web_headline") or b.meta.get("web_only") else b
                 for b in s.blocks if not b.meta.get("deck_only")]
         if not kept:
             continue
@@ -463,7 +466,9 @@ C7_EXEMPT = frozenset({"kpi_tiles", "waterfall", "money_flow", "value_chain", "i
                        # deck241: a large picture sets a measure beside another on purpose: sales against margin, a price over a profit
                        "value_map", "profit_pool", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial", "year_bubbles",
                        # deck241: the coins are the parts of one amount; each row of the facing bars is its own scale and says so
-                       "coins", "face_bars"})
+                       "coins", "face_bars",
+                       # rel247: sales over the profit they left, a year's cash by where it went, a row a measure on its own scale
+                       "parts_map", "coins_over", "ground", "tracks", "cash_flow", "towers", "day_squares", "seats", "hundred_shares", "dated_line"})
 C7_OWN_PANEL = frozenset({"groups"})       # small multiples: each panel is its own chart (a profile's revenue beside its margin)
 
 

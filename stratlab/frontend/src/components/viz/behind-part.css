@@ -5,5 +5,6 @@
 .behind-part .k-card { padding: 0; border: 0; background: none; box-shadow: none; }
 .behind-part .k-card { gap: var(--s2); } .behind-part .k-card-head { margin: 0 0 var(--s2); }
 .behind-part .k-chart-plain > .k-card-head { align-items: center; } .behind-part .k-chart-plain > .k-card-head > .k-card-actions { height: auto; }
-.behind-part .k-card-title { font: 600 14px/1.4 var(--sans); }
+.behind-part .k-card-title { font: 600 14px/1.4 var(--sans); } .behind-part .k-card-head > .k-card-actions { --t-card: 13.07px; }   /* that title's line is 19.6px (1.5 of this), and a control beside it is centred on it */
+.behind-part .k-card-head > .k-card-actions:has(> :only-child) { flex-wrap: nowrap; }   /* a wrapping row starts a tall link at the line's top instead of centring it */
 @media (max-width: 640px) { .behind-tools { justify-content: flex-start; } }

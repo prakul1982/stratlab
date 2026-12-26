@@ -212,7 +212,7 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     qs = with_filed(qs, filed)
     price, g_pr = P.price(inputs)
     valuation, g_vh = VAL.history_and_assumes(valuation, inputs, price.closes_month_end, st, qs.quarters, ratios, peers, fp.family, lender,
-                                              lens.valuation_basis)
+                                              lens.valuation_basis, newest)
     # phase 2: every measure over its stored periods with the family's median in each, and a lender's or insurer's own inputs
     peer_in = S.peer_inputs(peers.members, fp.family, readers.peer_sector, peer_facts, region) if readers else {}
     lens = S.with_history(lens, inputs, row, st, ratios, valuation, fye, peer_in, lender, work, other)

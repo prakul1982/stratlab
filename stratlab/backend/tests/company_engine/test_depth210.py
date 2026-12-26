@@ -338,8 +338,9 @@ def test_a_grade_of_older_checks_never_keeps_an_older_build_served():
     old = {"id": "good", "grade": "A", "score": 100, "counts": {"P0": 0}}                     # kept before W8 existed
     new = {"id": "new", "grade": "B", "score": 94, "counts": {"P0": 0}, "gates_v": 9}
     got = best.choose([new, old])
-    assert got["served"] == "new" and "the newest checks' grade" in got["why"]
-    assert best.choose([new, {**old, "gates_v": 9}])["served"] == "good"                     # of one version: the higher score, as before
+    assert got["served"] == "new" and "is the newest data" in got["why"]
+    # (changed on purpose, rel247): of one version, the new build too
+    assert best.choose([new, {**old, "gates_v": 9}])["served"] == "new"
     assert best.choose([{**new, "counts": {"P0": 1}}, old])["served"] == "good"              # never one with a P0
     from app.company_engine import switch, versions
     assert switch.summary(run.docs(_autos(7), deck.build(_autos(7)), laid=False))["gates_v"] == versions.version("gates")

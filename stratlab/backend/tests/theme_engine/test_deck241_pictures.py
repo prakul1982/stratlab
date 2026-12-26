@@ -154,6 +154,26 @@ def test_the_deck_draws_the_approved_pictures(slug):
     assert made(slug, "analysis", "priced")[1][1].meta["section"] == "cover"          # the map is the first page after the cover
 
 
+def test_a_company_with_no_kept_closes_has_its_filed_years_drawn():
+    """rel247 (the owner: IndusInd Bank and IDFC First Bank on old small charts, beside pages with the picture): those pages lead with the companies'
+    filed years; every page of the largest companies then has a drawing, and the gates find nothing in it."""
+    model, _p, about, primer = theme("private-banks")
+    gone = ("INDUSINDBK", "IDFCFIRSTB")
+
+    def some(region, counted, drawn):
+        out = made_prices(model)(region, counted, drawn)
+        return {**out, "px": {s: v for s, v in out["px"].items() if s not in gone}}
+    priced = market.priced(model, some)
+    doc = files.document(priced, "analysis", about, primer)
+    lead = {s["id"].split(":")[1]: s["blocks"][0] for s in doc["sections"] if s["id"].startswith("profile:")}
+    assert set(gone) < set(lead) and {b["kind"] for b in lead.values()} == {"price_profit"}
+    assert {k for k, b in lead.items() if b["id"].startswith("years_profit:")} == set(gone)
+    said = printed([p for p in files.pages_of(doc) if p.meta["section"].startswith("profile")])
+    assert "₹46,251 cr" in said and "₹889 cr" in said          # IndusInd Bank's latest year
+    was = {(f.code, f.subject) for f in run.run_docs(model, {"analysis": made("private-banks", "analysis", "old")[0]}).findings}
+    assert [(f.code, f.message) for f in run.run_docs(priced, {"analysis": doc}).findings if (f.code, f.subject) not in was and f.severity in ("P0", "P1")] == []
+
+
 def test_the_guide_draws_its_two_pictures():
     guide = made("defence", "guide", "plain")[0]
     assert blocks(guide, "hundred_note") and blocks(guide, "year_dial")

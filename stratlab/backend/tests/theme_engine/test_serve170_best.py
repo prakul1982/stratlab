@@ -31,7 +31,12 @@ def cand(id_, score=90, p0=0, grade=None, key=""):
 # ---------- the rule ----------
 def test_the_candidate_with_no_p0_and_the_highest_score_is_served_and_v1_is_never_a_candidate():
     # (changed on purpose, rm199: v1's deck is gone; a "v1" candidate is not one any more)
-    assert best.choose([cand("new", 88), cand("good", 97), cand("v1", 60)])["served"] == "good"
+    # (changed on purpose, rel247, the owner's IndiGo deck of 26 Dec: a kept build of the day before, with no market value, was served over
+    # the fresh one): the new build is served whatever a kept one scores, unless it has a P0
+    got = best.choose([cand("new", 88), cand("good", 97), cand("v1", 60)])
+    assert got["served"] == "new" and "is the newest data" in got["why"]
+    assert best.choose([cand("new", 60), cand("good", 97)])["served"] == "new"
+    assert best.choose([cand("good", 97)])["served"] == "good"                              # the new build crashed: the kept one
     assert best.choose([cand("new", 97), cand("good", 97)])["served"] == "new"              # equal scores: the newer build
     got = best.choose([cand("new", 91), cand("v1", 98)])
     assert got["served"] == "new" and not got["urgent"] and "v1" not in got["why"]

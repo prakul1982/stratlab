@@ -146,9 +146,13 @@ def statement_measures(st: Statements, ratios, lender: bool = False) -> dict[str
             conv = R.ratio(sum(p.value for p in c5), sum(p.value for p in p5))
             neg = [c.label for c, p in zip(c5, p5) if c.value < 0 < p.value]
             det = {"negative_years": neg}
+            if any(p.value < 0 for p in p5):          # rel247: a loss among the years makes their sum small and the percentage says nothing
+                det["amounts_5y"] = (sum(p.value for p in c5), sum(p.value for p in p5))
             c10, p10 = _last(cfo, 10), _last(profit, 10)
             if c10 and p10 and sum(p.value for p in p10) > 0:
                 det.update(conv_10y=R.ratio(sum(p.value for p in c10), sum(p.value for p in p10)), start_10y=c10[0].label)
+                if any(p.value < 0 for p in p10):
+                    det["amounts_10y"] = (sum(p.value for p in c10), sum(p.value for p in p10))
             out["cfo_to_profit_5y"] = Measure(conv, "%", c5[0].label, c5[-1].label, c5[-1].end, det)
         sales = series(st, "sales")
         for line, mid in (("receivable_days", "receivable_days_change_3y"), ("inventory_days", "inventory_days_change_3y")):
@@ -272,12 +276,16 @@ def _c_cfo(rule, model, ms, **_):
     src = statement_source(st, m.start, m.end)
     neg = m.detail.get("negative_years") or []
     low = m.value < th["conversion_below"]
-    facts = [_fact("cfo_to_profit.low" if low else "cfo_to_profit.cumulative", {"conv": m.value, "n": 5, "end": m.end}, src)]
+    def added(n, conv, key, tid, src):
+        """The years added up as a percentage, or as their two amounts where a loss is among them."""
+        two = m.detail.get(key)
+        return _fact("cfo_to_profit.amounts", {"cfo": two[0], "profit": two[1], "n": n, "end": m.end}, src) if two and not (low and n == 5) else \
+            _fact(tid, {"conv": conv, "n": n, "end": m.end}, src)
+    facts = [added(5, m.value, "amounts_5y", "cfo_to_profit.low" if low else "cfo_to_profit.cumulative", src)]
     if len(neg) >= th["negative_years"]:
         facts.append(_fact("cfo_to_profit.negative", {"k": len(neg), "years": neg}, src))
     if m.detail.get("conv_10y") is not None:
-        facts.append(_fact("cfo_to_profit.longer", {"n": 10, "end": m.end, "conv": m.detail["conv_10y"]},
-                           statement_source(st, m.detail["start_10y"], m.end)))
+        facts.append(added(10, m.detail["conv_10y"], "amounts_10y", "cfo_to_profit.longer", statement_source(st, m.detail["start_10y"], m.end)))
     return Result(_fv("cfo_to_profit_5y", m.value, "%", f"5 years to {m.end}", m.end_date, st.source, st.basis), Period(label=m.end, end=m.end_date),
                   facts, compare_value=m.value, compare_end=m.end_date)
 

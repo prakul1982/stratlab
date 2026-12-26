@@ -9,7 +9,7 @@ export interface Dot { id: string; name: string; x: number; y: number; /** sizes
 export interface Axis { label: string; fmt: (v: number) => string; log?: boolean; /** the axis always holds zero */ zero?: boolean; /** a level drawn across the picture ("The market's average") */ mark?: { value: number; label: string } | null }
 
 /** Where a mark's card stands: beside it, on the side with room. */
-export const beside = (at: { x: number; y: number; r: number }, w: number, h: number): CSSProperties => ({ ...(at.x > w / 2 ? { right: w - at.x + at.r + 8 } : { left: at.x + at.r + 8 }), ...(at.y > h / 2 ? { bottom: Math.max(0, h - at.y - 20) } : { top: Math.max(0, at.y - 20) }) });
+export const beside = (at: { x: number; y: number; r: number }, w: number, h: number): CSSProperties => ({ ...(at.x > w / 2 ? { right: w - at.x + at.r + 8 } : { left: at.x + at.r + 8 }), ...(at.y > h / 2 ? { top: "auto", bottom: Math.max(0, h - at.y - 20) } : { top: Math.max(0, at.y - 20) }) });
 
 /** Every one of a list as a circle, placed by two of its figures. The names go where they fit; each circle says all its facts when pointed at or tapped, and opens its page
  * on a click (a second tap on a phone). The box's height is the page's. */

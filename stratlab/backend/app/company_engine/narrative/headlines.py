@@ -45,6 +45,20 @@ class Grew:
     id: str
 
 
+@dataclass(frozen=True)
+class Made:
+    """rel247 (the live IndiGo deck: "Interglobe Aviation earned −₹2,394 cr", "against net profit of −₹2,394 cr"): the words before a profit and the
+    profit, or, for a loss, the words that say it is one and its size ("lost ₹2,394 cr"): `gain` and `loss` are those words."""
+    gain: str
+    id: str
+    loss: str
+
+
+def lost(model, ref: str) -> bool:
+    """Whether a profit prints below nil."""
+    return R.usable(model, ref) and str(R.display(model, ref)).startswith("−")
+
+
 def falls(model, ref: str) -> bool:
     """Whether a growth prints below nil."""
     v = R.value(model, ref)
@@ -76,6 +90,16 @@ def spans(model, parts) -> list[dict] | None:
                 return None
             down = falls(model, p.id)
             out.append({"text": f"{p.noun} {'fell' if down else 'grew'} "})
+            out.append({**cell(model, p.id + R.SIZE), "lead": cell(model, p.id)} if down else cell(model, p.id))
+        elif isinstance(p, Made):
+            if not R.usable(model, p.id):
+                return None
+            down = lost(model, p.id)
+            t = p.loss if down else p.gain
+            if out and set(out[-1]) == {"text"}:
+                out[-1] = {"text": out[-1]["text"] + t}
+            else:
+                out.append({"text": t})
             out.append({**cell(model, p.id + R.SIZE), "lead": cell(model, p.id)} if down else cell(model, p.id))
         elif isinstance(p, Count):
             if not R.usable(model, p.id):
@@ -142,7 +166,7 @@ def plain(text: str) -> list[dict]:
 # ---------- the wordings each page tries, in order (parts lists; Y the latest year's label, Q the latest quarter's) ----------
 def cover(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
-                 [Name(sym), " earned ", Ref(f"st:profit@{Y}"), " on sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
+                 [Name(sym), Made(" earned ", f"st:profit@{Y}", " lost "), " on sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), " at the close of ", Ref("header:prices_as_of")])
 
@@ -152,7 +176,7 @@ def growth(model, sym: str, Y: str) -> list[dict] | None:
                  [Grew("Sales", f"co:{sym}:sales_cagr_10y"), " a year over ten years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
                  [Grew("Sales", f"co:{sym}:sales_cagr_5y"), " a year over five years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
                  [Grew("Sales", f"co:{sym}:sales_cagr_3y"), " a year over three years, to ", Ref(f"st:sales@{Y}"), " in ", Y],
-                 ["Sales were ", Ref(f"st:sales@{Y}"), " in the year to ", Y, " and net profit ", Ref(f"st:profit@{Y}")])
+                 ["Sales were ", Ref(f"st:sales@{Y}"), " in the year to ", Y, Made(" and net profit ", f"st:profit@{Y}", " and the net loss ")])
 
 
 def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
@@ -179,7 +203,7 @@ def cash(model, sym: str, Y: str, Y0: str | None = None, drawn: bool = True) -> 
                  ["Cash from operations was ", Ref(f"rs:cfo_to_profit@{Y}"), of + " in ", Y, ", from ", Ref(f"rs:cfo_to_profit@{Y0}"),
                   " in ", Y0] if drawn and Y0 and Y0 != Y else None,
                  ["Cash from operations was ", Ref(f"rs:cfo_to_profit@{Y}"), of + " in the year to ", Y] if drawn else None,
-                 ["Cash from operations was ", Ref(f"st:cfo@{Y}"), " in ", Y, " against net profit of ", Ref(f"st:profit@{Y}")])
+                 ["Cash from operations was ", Ref(f"st:cfo@{Y}"), " in ", Y, Made(" against net profit of ", f"st:profit@{Y}", " against a net loss of ")])
 
 
 def working_capital(model, sym: str, Y: str, Y0: str) -> list[dict] | None:
@@ -200,7 +224,7 @@ def balance(model, sym: str, Y: str) -> list[dict] | None:
 def quarters(model, sym: str, Q: str) -> list[dict] | None:
     return first(model,
                  ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"],
-                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), " and net profit ", Ref(f"q:profit@{Q}")])
+                 ["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), Made(" and net profit ", f"q:profit@{Q}", " and the net loss ")])
 
 
 def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[str, str]] | None = None) -> list[dict] | None:
@@ -256,17 +280,19 @@ def method(model, sym: str) -> list[dict] | None:
 def business(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
                  ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
-                  ", and profit before tax was ", Ref(f"st:pbt@{Y}")],
+                  Made(", and profit before tax was ", f"st:pbt@{Y}", ", and the loss before tax was ")],
+                 ["On ", Ref(f"st:sales@{Y}"), " of sales in ", Y, Made("", f"st:pbt@{Y}", " the loss before tax was ")] if lost(model, f"st:pbt@{Y}") else
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"],
                  # us211: a US account (figures/us_account): its costs against its sales, and what was left
                  ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
-                  ", and net profit was ", Ref(f"st:profit@{Y}")],
+                  Made(", and net profit was ", f"st:profit@{Y}", ", and the net loss was ")],
                  # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
+                 None if lost(model, f"st:ebitda@{Y}") else
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:ebitda@{Y}"), " was operating profit before depreciation of ",
                   Ref(f"st:dep@{Y}")],
-                 ["Operating profit (EBITDA) was ", Ref(f"st:ebitda@{Y}"), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")],
+                 [Made("Operating profit (EBITDA) was ", f"st:ebitda@{Y}", "The operating loss (EBITDA) was "), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")],
                  # deep206deck: a filer whose account is stored as its top line and net profit alone (a US bank's page) still has a finding
-                 ["Net profit kept ", Ref(f"rs:net_margin@{Y}"), " of the year's sales in ", Y])
+                 [Made("Net profit kept ", f"rs:net_margin@{Y}", "The net loss was "), " of the year's sales in ", Y])
 
 
 def coins(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:
@@ -274,6 +300,32 @@ def coins(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:
     # a lender's or an insurer's top line is what it earns, not what it bills
     return first(model, ["Of every ", Ref(f"per100:all@{Y}"), *([" of revenue, ", Name(sym)] if fin else [" ", Name(sym), " bills, it"]), " keeps ",
                          Ref(f"per100:profit@{Y}")])
+
+
+def spent(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:
+    """rel247: a loss year's coins: what the company spends for each hundred of its sales (docs/per100.spent)."""
+    return first(model, ["For every ", Ref(f"per100:all@{Y}"), " of revenue, " if fin else " ", Name(sym), *([" spends "] if fin else [" bills, it spends "]),
+                         Ref(f"per100:spent@{Y}")])
+
+
+def margin_years(model, groups: list[dict]) -> list[dict] | None:
+    """rel247: the page of the margins' years, behind the one that sets the latest year's beside the peers': the net margin's first year and last (the
+    first measure's, with no net margin)."""
+    g = next((g for g in groups if g["key"] == "rs:net_margin"), groups[0])
+    a, b = g["points"][0], g["points"][-1]
+    name = "The net margin" if g["key"] == "rs:net_margin" else g["name"]
+    return first(model, [name + " was ", Ref(f"{g['key']}@{b['label']}"), " in ", b["label"], ", from ", Ref(f"{g['key']}@{a['label']}"), " in ", a["label"]])
+
+
+def moved_most(model, Q: str, Q0: str, skip: str) -> list[dict] | None:
+    """rel247: the page behind the hundred shares: the holders, other than the ones its title is on (`skip`), whose share moved the most."""
+    names = {"promoter": "Promoters", "fii": "Foreign investors", "dii": "Domestic institutions", "public": "The public", "govt": "The government"}
+    vals = {k: (R.value(model, f"hold:{Q}@{k}"), R.value(model, f"hold:{Q0}@{k}")) for k in names
+            if k != skip and R.usable(model, f"hold:{Q}@{k}") and R.usable(model, f"hold:{Q0}@{k}")}
+    if not vals or Q == Q0:
+        return None
+    k = max(vals, key=lambda k: abs(vals[k][0] - vals[k][1]))
+    return first(model, [names[k], " held ", Ref(f"hold:{Q}@{k}"), " in ", Q, ", against ", Ref(f"hold:{Q0}@{k}"), " in ", Q0])
 
 
 # a return's or a margin's words: the most of the companies drawn, the least, more than some of them
@@ -285,6 +337,9 @@ STANDS = {"roce": ("earns the most on its capital", "earns the least on its capi
           "net_margin": ("keeps the most of its sales as profit", "keeps the least of its sales as profit", "keeps more of its sales as profit"),
           "sales_cagr_5y": ("grew its sales the fastest over five years", "grew its sales the slowest over five years",
                             "grew its sales faster over five years")}
+# rel247: a return or a margin below nil is a loss, never something it earns or keeps
+LOSES = {"roce": "lost money on its capital", "roe": "lost money on its equity", "roa": "lost money on its assets",
+         "ebitda_margin": "made an operating loss on its sales", "net_margin": "made a loss on its sales"}
 PRICED = frozenset({"pe", "pb", "ev_ebitda", "p_ev"})
 
 
@@ -307,7 +362,9 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     if n > 12:                    # past the words for small counts
         return None
 
-    if not more and less:
+    if val[sym, x] < 0 and x in LOSES:
+        a, high = " " + LOSES[x], False
+    elif not more and less:
         a, high = " " + STANDS[x][0], True
     elif not less and more:
         a, high = " " + STANDS[x][1], False

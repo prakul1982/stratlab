@@ -4427,6 +4427,31 @@
     "title": "KpiMedian",
     "type": "object"
    },
+   "LeftOut": {
+    "additionalProperties": false,
+    "description": "rel247: a run of month ends left out of a multiple's history, by its first and last month (\"Jun 2022\"), and why: \"nil\" (no profit, book value or\nEBITDA to set the price against) or \"far\" (far beyond the rest: model/valuation.far_from).",
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "last": {
+      "title": "Last",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "first",
+     "last",
+     "why"
+    ],
+    "title": "LeftOut",
+    "type": "object"
+   },
    "LensKpi": {
     "additionalProperties": false,
     "properties": {
@@ -7686,6 +7711,14 @@
       "default": 0,
       "title": "Excluded",
       "type": "integer"
+     },
+     "left_out": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/LeftOut"
+      },
+      "title": "Left Out",
+      "type": "array"
      },
      "median": {
       "anyOf": [
@@ -18018,6 +18051,31 @@
     "title": "FigureValue",
     "type": "object"
    },
+   "LeftOut": {
+    "additionalProperties": false,
+    "description": "rel247: a run of month ends left out of a multiple's history, by its first and last month (\"Jun 2022\"), and why: \"nil\" (no profit, book value or\nEBITDA to set the price against) or \"far\" (far beyond the rest: model/valuation.far_from).",
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "last": {
+      "title": "Last",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "first",
+     "last",
+     "why"
+    ],
+    "title": "LeftOut",
+    "type": "object"
+   },
    "Period": {
     "additionalProperties": false,
     "properties": {
@@ -18114,6 +18172,14 @@
       "default": 0,
       "title": "Excluded",
       "type": "integer"
+     },
+     "left_out": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/LeftOut"
+      },
+      "title": "Left Out",
+      "type": "array"
      },
      "median": {
       "anyOf": [
@@ -18413,6 +18479,31 @@
     "title": "FigureValue",
     "type": "object"
    },
+   "LeftOut": {
+    "additionalProperties": false,
+    "description": "rel247: a run of month ends left out of a multiple's history, by its first and last month (\"Jun 2022\"), and why: \"nil\" (no profit, book value or\nEBITDA to set the price against) or \"far\" (far beyond the rest: model/valuation.far_from).",
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "last": {
+      "title": "Last",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "first",
+     "last",
+     "why"
+    ],
+    "title": "LeftOut",
+    "type": "object"
+   },
    "Period": {
     "additionalProperties": false,
     "properties": {
@@ -18509,6 +18600,14 @@
     "default": 0,
     "title": "Excluded",
     "type": "integer"
+   },
+   "left_out": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/LeftOut"
+    },
+    "title": "Left Out",
+    "type": "array"
    },
    "median": {
     "anyOf": [

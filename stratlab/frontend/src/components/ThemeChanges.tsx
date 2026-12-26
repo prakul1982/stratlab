@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PlanNote, Working } from "./kit";
+import { DownloadNote, PlanNote, Working } from "./kit";
 import { Download } from "./Icons";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -42,8 +42,8 @@ export function WorkbookButton({ region, theme, dive, locked: shown, onLock }: {
         title="This theme as an Excel workbook, with the deck's own figures: every company counted, each part's totals and medians as live formulas, valuation, balance sheets, five years with charts, the industry's own measures, and the sources and method">
         <Download size={16} />{making ? "Making…" : "Excel"}
       </button>
-      {preparing && <Working small label={preparing} />}
-      {locked && <div id="theme-workbook-lock" className="theme-wb-lock" data-testid="theme-workbook-lock"><PlanNote plan="basic">A theme's workbook (Excel) is on the Basic plan; it counts as the theme's deck of the month.</PlanNote></div>}
+      {(preparing || locked) && <DownloadNote>{preparing && <Working small label={preparing} />}
+      {locked && <div id="theme-workbook-lock" className="theme-wb-lock" data-testid="theme-workbook-lock"><PlanNote plan="basic">A theme's workbook (Excel) is on the Basic plan; it counts as the theme's deck of the month.</PlanNote></div>}</DownloadNote>}
     </>
   );
 }
@@ -73,7 +73,7 @@ export function ThemeCsvButton({ region, theme, dive, locked: shown, onLock }: {
         data-csv="theme companies" aria-label="CSV: every company in this theme" title="Every company in this theme as a CSV file, to open in a spreadsheet">
         <Download size={16} />{making ? "Making…" : "CSV"}
       </button>
-      {locked && <div id="theme-csv-lock" className="theme-wb-lock" data-testid="theme-csv-lock"><PlanNote plan="basic">Downloading a theme's companies as a CSV is on the Basic plan; every company is listed on this page.</PlanNote></div>}
+      {locked && <DownloadNote><div id="theme-csv-lock" className="theme-wb-lock" data-testid="theme-csv-lock"><PlanNote plan="basic">Downloading a theme's companies as a CSV is on the Basic plan; every company is listed on this page.</PlanNote></div></DownloadNote>}
     </>
   );
 }
