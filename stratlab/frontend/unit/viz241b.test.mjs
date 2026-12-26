@@ -104,6 +104,14 @@ test("the Calendar covers two or four full weeks from today, and from Monday whe
   assert.deepEqual(W.windowOf("2026-12-28", 2), { from: "2026-12-28", to: "2027-01-10" });        // that Monday
   assert.deepEqual(W.windowOf("2026-12-30", 4), { from: "2026-12-30", to: "2027-01-26" });
 });
+test("two days typed are covered as typed, and a run past two months leaves out the weeks with nothing on file", () => {
+  assert.deepEqual(W.windowOf("2026-12-26", "c:2026-12-30..2027-01-14"), { from: "2026-12-30", to: "2027-01-14" });
+  assert.deepEqual(W.windowOf("2026-12-31", "c:2026-12-30..2027-01-14"), { from: "2026-12-31", to: "2027-01-14" });      // a kept day gone by is today
+  assert.equal(W.spanTitle("2026-12-26", "2"), "The next two weeks");
+  assert.equal(W.spanTitle("2026-12-26", "c:2026-12-30..2027-01-14"), "30 Dec 2026 to 14 Jan 2027");
+  const g = W.weeksGrid([at("2026-12-29", "event", "A"), at("2027-03-10", "event", "B")], "2026-12-28", "c:2026-12-28..2027-03-28", "kind");
+  assert.deepEqual([g.left, g.cells.length, g.cells.reduce((n, c) => n + c.count, 0)], [11, 10, 2]);
+});
 test("a cell a weekday, a weekend's column only when it has a date, and a weekend before the first week on its own line", () => {
   const rows = [at("2026-12-28", "results", "B"), at("2026-12-28", "event", "A"), at("2026-12-28", "results", "A co", { mine: true })];
   let g = W.weeksGrid(rows, "2026-12-26", 2, "kind", { "2026-12-29": 5 });

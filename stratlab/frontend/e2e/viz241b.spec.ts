@@ -138,7 +138,7 @@ test("6 IPOs: each stage under its heading with its count, every name, bar and c
   await sane(page, errors);
 });
 
-test("7 Calendar: a cell a day with every date in it, the filters on the picture and the table, company calls, two weeks or four", async ({ page }, info) => {
+test("7 Calendar: a cell a day with every date in it, the filters on the picture and the table, company calls, a week to eight or any two days", async ({ page }, info) => {
   test.setTimeout(120_000);
   const phone = info.project.name === "phone";
   const errors = await open(page, "/calendar?show=all", basic(phone));
@@ -153,11 +153,16 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   const first = pic.locator(".cal-day ul > li a").first();
   await expect(first).toHaveAttribute("title", /: /);
   if (phone) await expect(pic.locator(".cal-day small").first()).toBeVisible();
-  // the table and its download stay, and a filter moves both
-  if (!phone) await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
+  // the table is a closed row with its download beside it, and a filter moves both
+  await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
+  await expect(table.locator("tbody tr")).toHaveCount(0);
+  await expect(table.locator(".behind-n")).toHaveText((await total()).toLocaleString("en-IN"));
+  await table.locator(".behind-open").click();
+  await expect(page).toHaveURL(/open=dates/);
   const before = await total();
+  await expect(page.getByRole("heading", { level: 1, name: "The next two weeks" })).toBeVisible();
   await pick(page, "Days").selectOption("4");
-  await expect(page.getByTestId("cal-picture").getByRole("heading", { name: "The next four weeks" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "The next four weeks" })).toBeVisible();
   await expect(pic).toBeVisible({ timeout: 30_000 });
   expect(await total()).toBeGreaterThanOrEqual(before);
   await expect(page).toHaveURL(/span=4/);
@@ -166,13 +171,40 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li .n").allInnerTexts())].every((t) => t.includes(name.split(" ")[0])), { timeout: 20_000 }).toBe(true);
   await expect(table).toContainText(name);
   await expect.poll(total).toBeLessThan(before + 1);
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  const clear = () => page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await clear();
   await expect(page).not.toHaveURL(/span=4|q=/);
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  // two days typed: the picture covers those days and no others
+  const start = Date.parse(`${await pic.locator(".cal-day").first().getAttribute("data-day")}T00:00:00Z`);       // the world's own days, not this machine's
+  const iso = (n: number) => new Date(start + n * 864e5).toISOString().slice(0, 10), shown = (d: string) => d.split("-").reverse().join("/");
+  await pick(page, "Days").selectOption("custom");
+  const two = page.getByRole("form", { name: "Days, custom" });
+  const boxes = two.locator("input");
+  const put = async (k: number, d: string) => { const type = await boxes.nth(k).getAttribute("type"); await boxes.nth(k).fill(type === "date" ? d : shown(d)); await boxes.nth(k).blur(); };
+  await put(0, iso(3)); await put(1, iso(400));
+  await two.getByRole("button", { name: "Apply" }).click();
+  await expect(two.getByRole("alert")).toContainText("Pick a day up to");
+  await put(1, iso(12));
+  await two.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(new RegExp(`span=c(%3A|:)${iso(3)}\\.\\.${iso(12)}`));
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  expect((await pic.locator(".cal-day").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.day!))).every((d) => d >= iso(3) && d <= iso(12))).toBe(true);
+  expect(await inPicture()).toBe(await total());
+  await clear();
+  await expect(pic).toBeVisible({ timeout: 30_000 });
+  // one kind of several, and Clear puts them all back
+  await page.getByTestId("cal-kinds").locator("summary").click();
+  await page.getByTestId("cal-kinds").getByLabel("IPO dates").check();
+  await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li[data-tone]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.tone)))]).toEqual(["up"]);
+  await expect(page.getByTestId("filter-chips")).toContainText("IPO dates");
+  await page.keyboard.press("Escape");
+  await clear();
   await expect(pic).toBeVisible({ timeout: 30_000 });
   await pick(page, "Company size").selectOption("large,mid");
   await expect(page).toHaveURL(/size=large%2Cmid/);
   await expect(page.getByTestId("cal-count")).toContainText("narrow the companies'", { timeout: 30_000 });
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await clear();
   // company calls are a kind of date of their own
   if (phone) await pick(page, "Which dates").selectOption("calls"); else await page.getByRole("group", { name: "Which dates" }).getByRole("button", { name: "Company calls" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Company calls" })).toBeVisible();

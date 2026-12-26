@@ -99,6 +99,7 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   // All: one table, a header row, every type of date the fake world has this week and next, in date order
   await page.goto("/calendar?show=all");
   const all = page.getByTestId("cal-all");
+  await all.locator(".behind-open").click({ timeout: 30_000 });               // (Release 241, the calm rule: the table starts closed under the picture; opened once, it stays open here)
   await expect(all.getByRole("row").nth(1)).toBeVisible({ timeout: 30_000 });
   await shows(page, phone, "All");
   await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /);
@@ -109,7 +110,7 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await expect(page.getByRole("combobox", { name: "Company size" })).toBeVisible({ timeout: 30_000 });   // (a drop-down since Release 241)
   // a filter narrows it, and is the address: IPOs only, linking to the IPOs table
   await choose(page, phone, "IPOs");
-  await expect(page).toHaveURL(/\/calendar\?show=ipos$/);
+  await expect(page).toHaveURL(/\/calendar\?show=ipos(&open=dates)?$/);
   await expect(page.getByRole("heading", { level: 1, name: "IPO dates" })).toBeVisible();
   if (!phone) await expect.poll(async () => [...new Set(await all.locator("tbody tr td:nth-child(2)").allInnerTexts())]).toEqual(["IPO"]);
   await expect(page.getByTestId("cal-count").getByRole("link", { name: "IPOs" })).toHaveAttribute("href", "/invest/ipos");
@@ -119,7 +120,7 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await page.goBack();
   // My stocks: your companies' dates, no size or sector
   await choose(page, phone, "My stocks");
-  await expect(page).toHaveURL(/\/calendar\?show=mine$/);
+  await expect(page).toHaveURL(/\/calendar\?show=mine(&open=dates)?$/);
   await expect(page.getByRole("heading", { level: 1, name: "My stocks' dates" })).toBeVisible();
   await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /, { timeout: 30_000 });
   await expect(page.getByRole("combobox", { name: "Company size" })).toHaveCount(0);

@@ -18,18 +18,19 @@ import { EventsPage } from "./trade/EventsPage";
 import { MoneyCalendarPage } from "./money/MoneyCalendarPage";
 import { indexChoices, SIZE_NAME, type Facets } from "../components/CalendarFilters";
 import { Card, ChipBar, DataTable, ErrorState, PageHeader, Skeleton, usePhone, type Column } from "../components/kit";
-import { FilterBar, FindBox, Pick, PictureWait, ViewControls } from "../components/viz";
+import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, HowMade, Lead, Pick, PickMany, PictureWait } from "../components/viz";
 import { WeeksPicture } from "../components/viz/WeeksPicture";
-import { CAL_ORDER, CAL_VIEW, sizeChoices, windowOf } from "../lib/calendarWeeks";
-import { useViewState } from "../lib/viewState";
+import { CAL_AHEAD, CAL_FILTERS, CAL_ORDER, CAL_SPANS, CAL_VIEW, sizeChoices, spanTitle, windowOf } from "../lib/calendarWeeks";
+import { dayIso, dayNo } from "../lib/ipoView";
+import { TYPED, useViewState } from "../lib/viewState";
 import { callTime, type CallRow } from "./EarningsCallsPage";
 
 /* The one Calendar (IA-1 item 3; cal94, owner 26 Nov: one Calendar, fixed in the sidebar). One row of filters switches what it shows:
  * every date, your stocks' results and ex-dates, the market's events and F&O expiries, results days, dividends and splits, IPO dates,
  * or the person's own money dates. It opens on the dates for where you are (lib/calendarShow); the filter is the address, and the last
  * one picked in each space is kept on this device. The market events and money dates are those pages' own full views (reminders, your
- * own dates, the calendar feed), at their old addresses; the others are one picture (Release 241: a cell a day, two weeks or four) and
- * one table of the same dates under it, read from the same answers as the research tables (Results, Corporate actions, IPOs), so the two never disagree. */
+ * own dates, the calendar feed), at their old addresses; the others are one picture (Release 241: a cell a day, a week to eight or any two days) and
+ * one closed table of the same dates under it, read from the same answers as the research tables (Results, Corporate actions, IPOs), so the two never disagree. */
 
 type ResultsView = { weeks: { from: string; to: string; rows: ResultRow[]; days?: ResultDay[] }[]; facets: Facets; today: string; later?: { total: number; rows: Later[] }; filters?: { sector: string; index: string } };
 /** a company announced for after next week: its day and what the notice says */
@@ -49,6 +50,8 @@ const VIEWS: Record<Exclude<CalShow, "events" | "money">, { types: CalType[]; ti
   ipos: { types: ["ipo"], title: "IPO dates", lede: "IPO openings, closings, allotments and listings, India's or the US's.", full: ["/invest/ipos", "IPOs"] },
   calls: { types: ["call"], title: "Company calls", lede: "Results calls and meetings with analysts or investors, from the companies' own notices.", full: ["/research/earnings-calls", "Earnings calls"] },
 };
+
+const KIND_LONG: Record<CalType, string> = { results: "Results", action: "Dividends and splits", ipo: "IPO dates", call: "Company calls", event: "Market events", money: "My money dates" };
 
 export function CalendarPage() {
   const space = useMenuSpace();
@@ -71,7 +74,7 @@ export function CalendarPage() {
   // on a phone the choices are a drop-down among the filters (Release 241: on show, not behind a Filters button, and the first dates still on the first screen)
   const phone = usePhone();
   const chips = phone ? <Pick label="Which dates" value={show ?? "all"} options={CAL_SHOWS} onChange={pick} /> : <ChipBar label="Which dates" value={show ?? ""} onChange={pick} wrap options={CAL_SHOWS} />;
-  const row = <Card label="Which dates" className="cal-show" testId="cal-show">{chips}</Card>;
+  const row = <div className="cal-show" data-testid="cal-show">{chips}</div>;
   if (show === "events") return <EventsPage top={row} eyebrow={eyebrow} />;
   if (show === "money") return <MoneyCalendarPage top={row} eyebrow={eyebrow} />;
   if (!show) return <div className="k-page"><PageHeader eyebrow={eyebrow} title="Calendar" />{row}<Card><Skeleton label="Reading the calendars" /></Card></div>;
@@ -96,7 +99,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
   const want = (t: CalType) => types.includes(t);
   const [region, setRegionKept] = useRegion();
   const scope = show === "mine" ? "mine" : "all";
-  const { view: f, set, reset, changed } = useViewState("calendar", CAL_VIEW, { span: ["2", "4"], order: CAL_ORDER.map((o) => o.value), fo: ["", "1"] }, ["q"]);
+  const { view: f, set, reset } = useViewState("calendar", CAL_VIEW, { span: [...CAL_SPANS.map((o) => o.value), TYPED], order: CAL_ORDER.map((o) => o.value), fo: ["", "1"] }, ["q"]);
   // a sector or an index of one market is not the other's
   const setRegion = (r: Region) => { if (f.sector || f.index || f.fo) set({ sector: "", index: "", fo: "" }); setRegionKept(r, (p) => { for (const k of ["sector", "index", "fo"]) p.delete(k); }); };
   // AUTO-LOAD (site87, owner: no "Show all N on <day>"): a day of "every company" with more results than the first answer holds is read in
@@ -121,10 +124,10 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
     return p.toString();
   };
   const asked = qs();
-  // the days: from today (Monday, on a weekend), two weeks or four; each filter reads only its own kinds of date, up to the last of them
+  // the days: from today (Monday, on a weekend) for the weeks picked, or the two days typed; each filter reads only its own kinds of date, up to the last of them
   const guess = istToday();
   const today = res && res !== "error" ? res.today : guess;
-  const weeks = Number(f.span), { to: until } = windowOf(today, weeks);
+  const { from: since, to: until } = windowOf(today, f.span), typed = f.span.startsWith("c:"), long = dayNo(until) - dayNo(today) > 21;
   const gen = useRef(0);
   useEffect(() => {
     let live = true;
@@ -133,7 +136,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
     setRes(null); setCorp(null); setCalls(null); setFullDays({});
     // the results calendar always, as it says the market's own day; past next week it gives every company it has announced
     api<ResultsView>(`/research/results?${qs({ later: want("results") ? "3000" : "0" })}`).then((x) => live && setRes(x)).catch(() => live && setRes("error"));
-    const far = windowOf(guess, weeks).to;
+    const far = windowOf(guess, f.span).to;
     if (want("action")) api<CorpView>(`/research/corp-actions?${asked}`)
       .then(async (x) => ({ ...x, ahead: await untilDay(x.ahead, (x.ahead_total ?? 0) > x.ahead.length, (r) => r.ex_date, far, (o) => api<CorpView>(`/research/corp-actions?${qs({ part: "ahead", offset: String(o) })}`).then((y) => y.ahead)) }))
       .then((x) => live && setCorp(x)).catch(() => live && setCorp("error"));
@@ -146,7 +149,7 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
         .then((x) => { if (live && ticket === gen.current) setCalls(scope === "mine" ? { ...x, rows: x.rows.filter((r) => r.mine) } : x); }).catch(() => live && setCalls("error"));
     }
     return () => { live = false; };
-  }, [asked, weeks, tries]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [asked, f.span, tries]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!want("ipo")) return;
     let live = true;
@@ -185,16 +188,17 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
       id: `ev:${e.id}`, date: e.date, type: "event" as const, name: e.title, to: "/trade/events", tag: e.time ?? undefined, detail: [e.time ? `${e.time} ${region === "US" ? "ET" : "IST"}` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })).filter(named));
     if (ok(money)) parts.push(money.events.filter((e) => e.date >= today && e.date <= until && (region !== "US" || e.cat !== "tax")).map((e) => ({
       id: `money:${e.id}`, date: e.date, type: "money" as const, name: e.title, to: "/money/calendar", detail: e.detail })).filter(named));
-    return mergeRows(parts).filter((r) => types.includes(r.type));
-  }, [res, corp, ipos, ev, calls, money, types, today, until, region, fullDays, q]);
+    const kinds = f.kinds.split(",").filter(Boolean);
+    return mergeRows(parts).filter((r) => types.includes(r.type) && (!kinds.length || types.length < 2 || kinds.includes(r.type)) && (!typed || r.date >= since) && r.date <= until);
+  }, [res, corp, ipos, ev, calls, money, types, today, since, until, typed, region, fullDays, q, f.kinds]);
 
   const failed = ([[res, "results"], [corp, "corporate actions"], [ipos, "IPOs"], [calls, "company calls"], [ev, "market events"], [money, "your money dates"]] as const).filter(([v]) => v === "error").map(([, w]) => w);
   const loading = res === null || (want("action") && corp === null) || (want("call") && region === "IN" && calls === null) || (want("ipo") && ipos === null) || (want("event") && ev === null) || (want("money") && money === null);
   // size, sector, index and F&O narrow the companies' own dates (results, corporate actions, calls), on every company
   const narrows = scope === "all" && (want("results") || want("action") || want("call"));
   // a day of "every company" that has more results than came in this answer is read in full as the reader nears the end (DE-026)
-  const cut = res && res !== "error" && scope === "all" && want("results") ? res.weeks.flatMap((w) => w.days ?? []).filter((d) => d.date >= today && d.count > d.shown && !fullDays[d.date]) : [];
-  const waiting = useMemo(() => Object.fromEntries(cut.map((d) => [d.date, d.count - d.shown])), [res, fullDays, scope, today]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const cut = res && res !== "error" && scope === "all" && want("results") && (!f.kinds || f.kinds.split(",").includes("results")) ? res.weeks.flatMap((w) => w.days ?? []).filter((d) => d.date >= (typed ? since : today) && d.date <= until && d.count > d.shown && !fullDays[d.date]) : [];
+  const waiting = useMemo(() => Object.fromEntries(cut.map((d) => [d.date, d.count - d.shown])), [res, fullDays, scope, today, since, until, f.kinds]);   // eslint-disable-line react-hooks/exhaustive-deps
   const loadDay = (date = cut[0]?.date) => {
     if (!date || dayBusy.current || !cut.some((d) => d.date === date)) return;
     dayBusy.current = date; setBusy(true);
@@ -219,51 +223,59 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
   const day = (iso: string) => fmtDate(iso, { weekday: true, year: false });
   const sectors = facets?.sectors ?? [];
   const callsCut = want("call") && calls && calls !== "error" && !calls.full ? calls.plan_needed : null;
+  const one = (k: keyof typeof CAL_VIEW) => () => set({ [k]: CAL_VIEW[k] }), sizes = sizeChoices(SIZE_NAME), sectorName = region === "IN" ? "Sector" : "Industry division";
+  const sectorOptions = [{ value: "", label: "All" }, ...sectors.map((s) => ({ value: s.name, label: s.name })), ...(f.sector && !sectors.some((s) => s.name === f.sector) ? [{ value: f.sector, label: f.sector }] : [])];
+  const indices = [{ value: "", label: "Any" }, ...indexChoices(facets?.indices ?? [], f.index).map((i) => ({ value: i.id, label: i.name }))], fos = [{ value: "", label: "All stocks" }, { value: "1", label: "F&O stocks only" }];
+  const kindsHere = types.filter((t) => t !== "call" || region === "IN").map((t) => ({ value: t, label: KIND_LONG[t] })), kindsOn = f.kinds.split(",").filter((k) => kindsHere.some((o) => o.value === k)), several = kindsHere.length > 1;
+  const title = show === "all" ? spanTitle(today, f.span) : view.title;
+  const chipsSet = filterChips([{ label: "Find", value: f.q, onRemove: one("q") }, { label: "Days", value: f.span, fallback: "2", options: CAL_SPANS, onRemove: one("span") },
+    several && { label: "Kinds", value: kindsOn, options: kindsHere, onRemove: one("kinds") },
+    narrows && { label: "Company size", value: f.size, options: sizes, onRemove: one("size") }, narrows && { label: sectorName, value: f.sector, options: sectorOptions, onRemove: one("sector") },
+    narrows && { label: "Index", value: f.index, options: indices, onRemove: one("index") }, narrows && region === "IN" && { label: "F&O", value: f.fo, options: fos, onRemove: one("fo") }]);
+  const table = { label: `Every date, ${title.replace(/^The/, "the")}`, name: "Every date" };
   return (
     <div className="k-page">
-      <div className="viz-title">
-        <PageHeader eyebrow={eyebrow} title={view.title} lede={view.lede} />
-        <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} />
-          <Link className="btn quiet sm" to="/money/calendar#feed" data-testid="cal-phone">Add to my phone's calendar</Link></div>
-      </div>
-      {!phone && <Card label="Which dates" className="cal-show" testId="cal-show">{chips}</Card>}
-      <FilterBar changed={changed - (f.order !== CAL_VIEW.order ? 1 : 0)} onReset={reset} count={loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"}`}>
+      <CalmHead eyebrow={eyebrow} title={title} label="Calendar" info={view.lede} infoLabel="What these dates are">
+        <RegionSwitch region={region} setRegion={setRegion} />
+        <Link className="btn quiet sm" to="/money/calendar#feed" data-testid="cal-phone">Add to my phone's calendar</Link>
+      </CalmHead>
+      <Lead ready={!loading}><span data-testid="cal-count">
+        {loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"} from ${day(since > today && typed ? since : today)} to ${day(until)}.`}
+        {narrows && (f.size || f.sector || f.index || f.fo) && show === "all" ? " Size, sector, index and F&O narrow the companies' dates, not the market's or yours." : ""}
+        {callsCut && <> Company calls after this week are on the <Link className="link" to="/plans">{callsCut} plan</Link>.</>}
+        {view.full && <> Each company's figures and every filter are on the <Link className="link" to={view.full[0]}>{view.full[1]}</Link> page.</>}
+      </span></Lead>
+      {!phone && <div className="cal-show" data-testid="cal-show">{chips}</div>}
+      <FilterBar onReset={() => reset([...CAL_FILTERS])} chips={chipsSet} moreSet={narrows ? [f.index, f.fo].filter(Boolean).length : 0}
+        more={narrows ? [{ name: "The company", children: <>
+          <Pick label="Index" value={f.index} fallback="" onChange={(v) => set({ index: v })} options={indices} />
+          {region === "IN" && <Pick label="F&O" value={f.fo} fallback="" onChange={(v) => set({ fo: v })} options={fos} />}</> }] : undefined}>
         {phone && <span data-testid="cal-show">{chips}</span>}
         <FindBox label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" />
-        <Pick label="Days" value={f.span} fallback="2" onChange={(v) => set({ span: v })} options={[{ value: "2", label: "Two weeks" }, { value: "4", label: "Four weeks" }]} />
+        <Pick label="Days" value={f.span} fallback="2" onChange={(v) => set({ span: v })} options={CAL_SPANS} custom={{ kind: "dates", min: today, max: dayIso(dayNo(today) + CAL_AHEAD) }} />
+        {several && <PickMany label="Kinds" options={kindsHere} on={kindsOn} onChange={(on) => set({ kinds: on.length === kindsHere.length ? "" : on.join(",") })} testId="cal-kinds" />}
         {narrows && <>
-          <Pick label="Company size" value={f.size} fallback="" onChange={(v) => set({ size: v })} options={sizeChoices(SIZE_NAME)} />
-          <Pick label={region === "IN" ? "Sector" : "Industry division"} value={f.sector} fallback="" onChange={(v) => set({ sector: v })}
-            options={[{ value: "", label: "All" }, ...sectors.map((s) => ({ value: s.name, label: s.name })), ...(f.sector && !sectors.some((s) => s.name === f.sector) ? [{ value: f.sector, label: f.sector }] : [])]} />
-          <Pick label="Index" value={f.index} fallback="" onChange={(v) => set({ index: v })} options={[{ value: "", label: "Any" }, ...indexChoices(facets?.indices ?? [], f.index).map((i) => ({ value: i.id, label: i.name }))]} />
-          {region === "IN" && <Pick label="F&O" value={f.fo} fallback="" onChange={(v) => set({ fo: v })} options={[{ value: "", label: "All stocks" }, { value: "1", label: "F&O stocks only" }]} />}
+          <Pick label="Company size" value={f.size} fallback="" onChange={(v) => set({ size: v })} options={sizes} />
+          <Pick label={sectorName} value={f.sector} fallback="" onChange={(v) => set({ sector: v })} options={sectorOptions} />
         </>}
       </FilterBar>
       {failed.length > 0 && <ErrorState title={`Some dates couldn't be read: ${failed.join(", ")}`} action={{ label: "Try again", onClick: () => setTries((x) => x + 1) }}>The rest are below.</ErrorState>}
-      <Card label="The next weeks" className="viz-card" testId="cal-picture">
-        <div className="viz-part">
-          <div className="viz-headline"><h2>{weeks === 2 ? "The next two weeks" : "The next four weeks"}</h2>
-            <ViewControls><Pick label="Order in a day" value={f.order} fallback="kind" onChange={(v) => set({ order: v })} options={CAL_ORDER} /></ViewControls></div>
-          <p className="k-note" data-testid="cal-count">
-            {loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"} from ${day(today)} to ${day(until)}`}
-            {scope === "mine" ? ". Results, corporate actions and calls for your holdings, watchlist, notebooks and paper sessions." : "."}
-            {narrows && (f.size || f.sector || f.index || f.fo) && show === "all" ? " Size, sector, index and F&O narrow the companies' results, corporate actions and calls." : ""}
-            {region === "US" && weeks === 4 && want("results") ? " US results days are read three weeks ahead." : ""}
-            {callsCut && <> Company calls after this week are on the <Link className="link" to="/plans">{callsCut} plan</Link>.</>}
-            {view.full && <> Each company's figures and every filter are on the <Link className="link" to={view.full[0]}>{view.full[1]}</Link> table.</>}
-          </p>
-        </div>
+      <Card label="The days ahead" className="viz-card" testId="cal-picture">
         {/* LIVE13A-011: the list is drawn once, when every calendar has answered (drawn as each came, rows were added and taken away) */}
         {loading ? <PictureWait high={phone ? 900 : 480} label="Reading the calendars" />
-          : <WeeksPicture rows={rows} today={today} weeks={weeks} order={f.order} types={types.filter((t) => t !== "call" || region === "IN")} waiting={waiting} onNear={loadDay} />}
+          : <WeeksPicture rows={rows} today={today} span={f.span} order={f.order} onOrder={(v) => set({ order: v })} types={types.filter((t) => t !== "call" || region === "IN")} waiting={waiting} onNear={loadDay} />}
       </Card>
-      {loading ? <Card><Skeleton label="Reading the calendars" /></Card> : (
-        <Card label="Dates" testId="cal-all">
-          <DataTable csv="money calendar" stack label={weeks === 2 ? "Every date, the next two weeks" : "Every date, the next four weeks"} columns={cols} rows={rows} rowKey={(r) => r.id}
+      {!loading && <Behind page="calendar" rows={[
+        { id: "dates", testId: "cal-all", name: table.name, count: total, what: "the day, the kind, the company or event, and what is due", csv: { name: "money calendar", label: table.label, columns: cols, rows },
+          body: () => <BehindPart label={table.label}><DataTable stack label={table.label} columns={cols} rows={rows} rowKey={(r) => r.id}
             more={hiddenResults > 0 ? { total, load: () => loadDay(), busy, noun: "dates" } : undefined}
-            empty={show === "mine" ? "Nothing dated for your stocks in these weeks." : "Nothing dated in these weeks for this choice."} />
-        </Card>
-      )}
+            empty={show === "mine" ? "Nothing dated for your stocks in these days." : "Nothing dated in these days for this choice."} /></BehindPart> },
+        { id: "made", name: "How these dates are made", what: "where each kind comes from, and how far ahead", body: () => <HowMade>
+          <p className="k-note">{view.lede}</p>
+          {scope === "mine" && <p className="k-note">Your stocks are your holdings, watchlist, notebooks and paper sessions.</p>}
+          <p className="k-note">Results days and company calls are from the companies' own notices to the exchanges; ex-dates, IPO dates, expiries and holidays from the exchanges; your money dates from what you entered.{narrows ? " Size, sector, index and F&O narrow the companies' results, corporate actions and calls." : ""}</p>
+          <p className="k-note">A date further out is fuller as it comes nearer: most companies announce a results day one to three weeks before it.{region === "US" && long && want("results") ? " US results days are read three weeks ahead." : ""}</p></HowMade> },
+      ]} />}
     </div>
   );
 }

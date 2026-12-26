@@ -1,10 +1,10 @@
 import { useMemo, useState, type UIEvent } from "react";
 import { Link } from "react-router-dom";
 import { TYPE_NAME, type CalRow } from "../../lib/calendarRows";
-import { KIND, weeksGrid, type DayCell } from "../../lib/calendarWeeks";
+import { CAL_ORDER, KIND, weeksGrid, type DayCell } from "../../lib/calendarWeeks";
 import { fmtDate } from "../../lib/format";
 import { shortName } from "../../lib/ipoView";
-import { Key, type SpreadTone } from "./index";
+import { Key, Pick, type SpreadTone } from "./index";
 import "./weeksPicture.css";
 
 export const KIND_TONE: Record<CalRow["type"], SpreadTone> = { event: "gold", action: "pink", results: "blue", ipo: "up", call: "flat", money: "orange" };
@@ -13,14 +13,16 @@ const DOTS = 36;                                                    // more date
 
 /** The Calendar as a picture (Release 241): a cell a day, a dot a date in its kind's colour, and every date by name; a day with more than its cell holds
  * scrolls inside it. The pointer says a date's facts (on a phone they stand under its name); a press opens it. */
-export function WeeksPicture({ rows, today, weeks, order, types, waiting, onNear }: { rows: CalRow[]; today: string; weeks: number; order: string; /** the kinds this view can hold, for the legend */ types: CalRow["type"][];
+export function WeeksPicture({ rows, today, span, order, onOrder, types, waiting, onNear }: { rows: CalRow[]; today: string; span: string; order: string; onOrder: (v: string) => void; /** the kinds this view can hold, for the legend */ types: CalRow["type"][];
   /** how many of a day's dates are still to be read */ waiting: Record<string, number>; /** a day whose list has been scrolled near its end */ onNear: (day: string) => void }) {
-  const grid = useMemo(() => weeksGrid(rows, today, weeks, order, waiting), [rows, today, weeks, order, waiting]);
+  const grid = useMemo(() => weeksGrid(rows, today, span, order, waiting), [rows, today, span, order, waiting]);
   return (
     <div className="cal-weeks" data-testid="cal-weeks">
-      <Key items={KIND.filter((k) => types.includes(k)).map((k) => ({ tone: KIND_TONE[k], text: KIND_KEY[k] }))} />
+      <div className="cal-top"><Key items={KIND.filter((k) => types.includes(k)).map((k) => ({ tone: KIND_TONE[k], text: KIND_KEY[k] }))} />
+        <Pick label="Order in a day" value={order} fallback="kind" onChange={onOrder} options={CAL_ORDER} /></div>
       {grid.lead.length > 0 && <ol className="cal-lead">{grid.lead.map((c) => <Day key={c.date} c={c} today={today} onNear={onNear} />)}</ol>}
       <ol className="cal-grid" style={{ ["--cols" as string]: grid.cols }}>{grid.cells.map((c) => <Day key={c.date} c={c} today={today} onNear={onNear} />)}</ol>
+      {grid.left > 0 && <p className="k-note cal-left">{grid.left} week{grid.left === 1 ? "" : "s"} with nothing on file {grid.left === 1 ? "is" : "are"} left out.</p>}
     </div>
   );
 }

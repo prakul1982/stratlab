@@ -49,6 +49,8 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   if (info.project.name === "phone") await expect(page.getByRole("combobox", { name: "Which dates" }).locator("option:checked")).toHaveText("My stocks", { timeout: 30_000 });
   else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
   // the Calendar lists the card's first company too
+  // (Release 241, the calm rule: the table of the same dates starts closed under the picture)
+  await page.getByTestId("cal-all").locator(".behind-open").click({ timeout: 30_000 });
   await expect(page.getByTestId("cal-all").locator(`a[href="${rows[0].to}"]`).first()).toBeVisible({ timeout: 30_000 });
 });
 
