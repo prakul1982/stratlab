@@ -449,4 +449,4 @@ companies in one read, positioning's cache is 32 MB (the memory build-up of 25-2
 **Release 245 (branch viz241, being made ready):** (1) Admin in seven groups, 51 pages, one list (`frontend/src/pages/admin/places.ts`) behind the menu, the search box and Home; old
 addresses and mailed links land on the page that took over (`moved`); jobs drawn on a clock (`backend/app/job_clock.py`) with two weeks of runs kept (`job_runs.py`, setting `job-runs`);
 Payments lists every payment (`/admin/billing/activity` `payments`). (2) The US IPO list reads its calendar in small steps with a pause (`ipo.read_calendar`), with a source row
-"US market calendar": the live list was last read on 17 Dec. (3) Heatmap to the calm rule with Custom. Then web241c's and web241b's pages, each merged into viz241 when its builder reports.
+"US market calendar": the live list was last read on 17 Dec. (3) Heatmap to the calm rule with Custom. (4) web241b's pages 6, 7, 8, 9, 23 and web241c's 11, 12, 15 to 18, 21, 22, 24, merged. Next: web241b 10, 19, 25, 20 and the issue price of new listings; web241d 53, 55, 71, 73.

@@ -6,7 +6,7 @@ What shipped, newest first, grouped by month.
 
 One line per release, newest first, from each release's merge.
 
-- **Release 245** (26 Dec): Admin in seven groups with a page for each job, a search box and every figure it holds; the US IPO list read in small steps so it never stops; the heatmap with any period, size or move typed in.
+- **Release 245** (26 Dec): fifteen more pages redesigned, a picture first and every table kept in a closed row: IPOs by stage, Calendar, Dividends and splits, Mutual funds, Business updates, Heatmap, Screener, Compare, Positioning, Strategy library, Options builder, Trade home, Rates, Test a SIP and Net worth, with "Custom…" on numbers, dates and periods; Admin in seven groups with a page for each job, a search box and every figure it holds; the US IPO list read in small steps so it never stops.
 - **Release 244** (26 Dec): the first redesigned pages, a picture first and every table kept in a closed row: the company and theme cards, Invest home, Movers, Breadth, Sector rotation, Flows and Market mood, with "Custom…" dates and numbers.
 - **Release 243** (26 Dec): one IPO is one row however the regulator's list writes its name.
 - **Release 242** (26 Dec): jobs that watch themselves, prices that never go blank, official rates read daily, memory given back.
