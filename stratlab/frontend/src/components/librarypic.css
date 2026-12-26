@@ -1,10 +1,12 @@
 /* The strategy library's picture (Release 241): one row a rule, its return, holding's, and the gap between them on one scale */
-.lib-search { flex: 1 1 240px; max-width: 320px; }
-.lib-pic { position: relative; display: grid; gap: var(--s3); min-width: 0; padding: 22px 24px 16px; }
+.lib-pic > .lib-table { margin: 0 -16px; }
+.lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); } .lib-tools > .lib-n { flex: 1 1 auto; }
+.lib-pic { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 22px 24px 16px; }
 .lib-pic > p { margin: 0; }
 .lib-pic-head { display: grid; gap: 4px; } .lib-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .lib-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; }
 .lib-key span { display: inline-flex; align-items: center; gap: 6px; }
 .lib-rows { max-height: 620px; overflow-y: auto; min-width: 0; }
+.lib-rows > ul { margin: 0; padding: 0; list-style: none; }
 .lib-axis { position: sticky; top: 0; z-index: 1; height: 24px; background: var(--card); }
 .lib-axis, .lib-row > button { display: grid; grid-template-columns: 210px minmax(0, 1fr) 120px 190px; align-items: center; column-gap: 24px; }
 .lib-axis .lib-track { grid-column: 2; height: 20px; }
@@ -26,8 +28,8 @@
 .lib-tip { max-width: 260px; width: 260px; pointer-events: none; } .lib-tip strong { font-weight: 600; }
 @media (max-width: 1100px) { .lib-axis, .lib-row > button { grid-template-columns: 170px minmax(0, 1fr) 150px; column-gap: 14px; } .lib-fall { display: none; } }
 @media (max-width: 640px) {
-  .lib-search { flex-basis: 100%; max-width: none; }
-  .lib-pic { padding: 16px; } .lib-pic-head h2 { font-size: 22px; } .lib-rows { max-height: none; overflow: visible; }
+  .lib-tools > .viz-pick, .lib-tools > .k-seg { flex: 1 0 100%; order: 1; }
+  .lib-pic { padding: 16px; } .lib-pic > .lib-table { margin: 0; } .lib-pic-head h2 { font-size: 22px; } .lib-rows { max-height: none; overflow: visible; }
   .lib-axis { grid-template-columns: minmax(0, 1fr); } .lib-axis .lib-track { grid-column: 1; }
   .lib-row > button { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: 8px 0 6px; } .lib-row .lib-track { grid-row: 2; grid-column: 1 / -1; height: 24px; }
   .lib-says { max-width: 44vw; }

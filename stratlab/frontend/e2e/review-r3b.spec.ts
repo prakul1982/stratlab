@@ -94,7 +94,7 @@ async function showAllCards(page: import("@playwright/test").Page) {
 }
 
 test("Library: groups say what they hold and ST S2 is spelled out (R3-014)", async ({ page }) => {
-  const errors = await open(page, "/library");
+  const errors = await open(page, "/library?show=list");          // (Release 241: a picture or the list, the address asks for the list)
   // (changed on purpose, Release 241: the filters are drop-downs in one bar, on a phone too; StratLab's own is what it opens on)
   await expect(page.getByTestId("filter-bar").getByLabel("Whose")).toHaveValue("official");
   const cards = page.locator(".lib-table tbody tr:not(.k-detail-row)");        // one table since TABLES EVERYWHERE (owner, 4 Nov)

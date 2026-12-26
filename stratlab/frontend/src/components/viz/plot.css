@@ -40,8 +40,8 @@
 .viz-sides > .viz-part + .viz-part { border-left: 1px solid var(--line); }
 .viz-card > * + .viz-part, .viz-card > * + .viz-sides { border-top: 1px solid var(--line); }
 .viz-key { display: inline-flex; align-items: center; gap: 6px; } .viz-key + .viz-key { margin-left: 12px; }
-.viz-key::before { content: ""; width: 12px; height: 3px; border-radius: 2px; background: currentColor; } .viz-key.box::before { width: 9px; height: 9px; }
-.viz-key.blue::before { background: var(--blue); } .viz-key.orange::before { background: var(--orange); } .viz-key.up::before { background: var(--up); } .viz-key.down::before { background: var(--down); }
+span.viz-key::before { content: ""; width: 12px; height: 3px; border-radius: 2px; background: currentColor; } span.viz-key.box::before { width: 9px; height: 9px; }
+span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::before { background: var(--orange); } span.viz-key.up::before { background: var(--up); } span.viz-key.down::before { background: var(--down); }
 
 /* names with a bar and a figure: the most up, the most down */
 .viz-bars { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }

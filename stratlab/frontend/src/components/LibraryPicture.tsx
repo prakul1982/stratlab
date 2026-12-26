@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { num, pct } from "../lib/format";
 import { libFacts, ruleMarks, ruleScale, type RuleMark } from "../lib/libraryPicture";
 import { testedRange } from "../lib/libraryText";
@@ -36,18 +36,14 @@ function RuleFacts({ m: { e, ret, hold, gap }, at }: { m: RuleMark; at: CSSPrope
   );
 }
 
-/** The library's first card: every rule's return after costs against holding, as a dot, a ring and the gap between them. Press a row for its place in the table. */
-export function LibraryPicture({ rows, own }: { rows: LibEntry[]; /** StratLab's own rules, or the ones people published */ own: boolean }) {
+/** The library's card: every rule's return after costs against holding, as a dot, a ring and the gap between them. Press a row for its place in the list. The list
+ * (`children`) takes the picture's place under the same words when it is picked. */
+export function LibraryPicture({ rows, own, onRule, tools, children }: { rows: LibEntry[]; /** StratLab's own rules, or the ones people published */ own: boolean; onRule: (id: string) => void; tools: ReactNode; children?: ReactNode }) {
   const [on, setOn] = useState<{ m: RuleMark; top: number; left: number } | null>(null);
   const [root, { w }] = useSize<HTMLElement>();
   const wide = w > 640;
   const marks = useMemo(() => ruleMarks(rows), [rows]), scale = useMemo(() => ruleScale(marks, wide ? 6 : 3), [marks, wide]), f = useMemo(() => libFacts(rows), [rows]);
   const X = (v: number) => Math.max(0, Math.min(1, placeOn(scale, v))), undrawn = rows.length - marks.length;
-  const go = (id: string) => {
-    const row = document.querySelector<HTMLElement>(`[data-lib="${CSS.escape(id)}"]`);
-    row?.scrollIntoView({ block: "center" });
-    row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-  };
   /** the figures of the row pointed at, beside it but outside the scrolling block, which would cut them off */
   const point = (m: RuleMark, el: HTMLElement) => {
     const a = el.getBoundingClientRect(), b = root.current?.getBoundingClientRect(), track = el.querySelector(".lib-track")?.getBoundingClientRect();
@@ -70,13 +66,14 @@ export function LibraryPicture({ rows, own }: { rows: LibEntry[]; /** StratLab's
           <h2>{f.compared ? (f.ahead ? `${f.ahead} of ${f.compared} ${what} beat simply holding` : f.compared === 1 ? "This rule didn't beat simply holding" : `None of the ${f.compared} ${what} beat simply holding`) : "No results to draw"}</h2>
           <p>Each rule after costs, against buying the same things on day one and doing nothing. Copy any of them and change it.</p>
         </div>
-        <p className="viz-key lib-key"><span><i className="lib-dot up" /><i className="lib-dot down" /> The rule</span><span><i className="lib-ring" /> Buy and hold</span><span>The bar is the gap between them</span></p>
+        {tools}
+        {children ?? <><p className="viz-key lib-key"><span><i className="lib-dot up" /><i className="lib-dot down" /> The rule</span><span><i className="lib-ring" /> Buy and hold</span><span>The bar is the gap between them</span></p>
         {marks.length > 0 && (
-          <div className="lib-rows" role="list" aria-label="Each rule against buy and hold" data-testid="lib-rows" data-n={marks.length} onPointerLeave={() => setOn(null)} onScroll={() => setOn(null)}>
+          <div className="lib-rows" data-testid="lib-rows" data-n={marks.length} onPointerLeave={() => setOn(null)} onScroll={() => setOn(null)}>
             <div className="lib-axis" aria-hidden="true"><span className="lib-track">{scale.ticks.map((t) => <i key={t} style={left(X(t))}>{whole(t)}</i>)}</span></div>
-            {marks.map((m) => { const { e, ret, hold, gap } = m, good = gap != null && gap > 0, st = shownStats(e); return (
-              <div key={e.id} role="listitem" className="lib-row">
-                <button type="button" aria-label={said(m)} onClick={() => go(e.id)} onPointerEnter={(ev) => point(m, ev.currentTarget)} onFocus={(ev) => point(m, ev.currentTarget)} onBlur={() => setOn(null)} data-id={e.id}>
+            <ul aria-label="Each rule against buy and hold">{marks.map((m) => { const { e, ret, hold, gap } = m, good = gap != null && gap > 0, st = shownStats(e); return (
+              <li key={e.id} className="lib-row">
+                <button type="button" aria-label={said(m)} onClick={() => onRule(e.id)} onPointerEnter={(ev) => point(m, ev.currentTarget)} onFocus={(ev) => point(m, ev.currentTarget)} onBlur={() => setOn(null)} data-id={e.id}>
                   <span className="lib-who"><b>{strategyName(e)}</b><span>{marketName(e.market)}{e.side === "both" ? ", long and short" : ""}</span></span>
                   <span className="lib-track" aria-hidden="true">
                     {scale.ticks.map((t) => <i key={t} className={t === 0 ? "lib-line zero" : "lib-line"} style={left(X(t))} />)}
@@ -87,12 +84,12 @@ export function LibraryPicture({ rows, own }: { rows: LibEntry[]; /** StratLab's
                   <span className="lib-fall">{st.mdd == null ? "" : `worst fall ${pct(st.mdd, 0)}`}</span>
                   <span className={`lib-says ${headTone(e)}`}>{e.verdict.label ?? ""}</span>
                 </button>
-              </div>); })}
+              </li>); })}</ul>
           </div>)}
         {on && <RuleFacts m={on.m} at={{ top: on.top, left: on.left }} />}
-        <p className="k-note">Press a rule for its row in the table, with its rules and the Copy button.{scale.over || scale.under ? " A result past the edge is drawn at it." : ""}{undrawn ? ` ${undrawn} that never traded ${undrawn === 1 ? "isn't" : "aren't"} drawn.` : ""}</p>
+        <p className="k-note">Press a rule for its row in the list, with its rules and the Copy button.{scale.over || scale.under ? " A result past the edge is drawn at it." : ""}{undrawn ? ` ${undrawn} that never traded ${undrawn === 1 ? "isn't" : "aren't"} drawn.` : ""}</p></>}
       </section>
-      {marks.length > 0 && <FigureStrip figures={figures} label="What the rules add up to" />}
+      {!children && marks.length > 0 && <FigureStrip figures={figures} label="What the rules add up to" />}
     </Card>
   );
 }

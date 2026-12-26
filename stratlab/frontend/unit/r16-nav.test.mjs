@@ -33,7 +33,7 @@ test("R16 (owner, 7 Nov: \"remove the all option\"): the library's Whose filter 
   const lib = read("src/pages/LibraryPage.tsx");
   // Release 241: the filters are drop-downs in one bar (owner: "filters look like drop-downs, always on show"); the default and the two choices are the same
   assert.match(lib, /const LIB_VIEW = \{[^}]*whose: "official"/);
-  assert.match(lib, /<Pick label="Whose"[^\n]*options=\{\[\{ value: "official", label: "StratLab's own" \}, \{ value: "users", label: "Everyone's" \}\]\}/);
+  assert.match(lib, /const WHOSE = \[\{ value: "official", label: "StratLab's own" \}, \{ value: "users", label: "Everyone's" \}\];[\s\S]*<Pick label="Whose"[^\n]*options=\{WHOSE\}/);
   assert.doesNotMatch(lib, /label: "All"|"all"/);
   // every request names whose strategies it wants, so the API's "both" (no whose) is never shown
   assert.match(lib, /new URLSearchParams\(\{ q, market, verdict, sort, whose \}\)/);

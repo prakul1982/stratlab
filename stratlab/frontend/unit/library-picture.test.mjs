@@ -33,3 +33,14 @@ test("the page's own filters: against holding, long or short, the candles", () =
   assert.deepEqual(ids({ side: "both" }), ["c"]);
   assert.deepEqual(ids({ tf: "5m" }), ["c"]);
 });
+
+test("any worst fall, any number of trades, any length of test and any gap typed under Custom", () => {
+  const long = e("e", 20, 10, { rest: { range: { from: "2016-01-01", to: "2026-01-01" } }, stats: { trades: 240 } }), all = [...rows, long];
+  const ids = (f) => sift(all, { hold: "", side: "", tf: "", ...f }).map((x) => x.id);
+  assert.deepEqual(ids({ fall: "20" }), ["a", "b", "e"]);
+  assert.deepEqual(ids({ fall: "c:30..45" }), ["c"]);
+  assert.deepEqual(ids({ made: "100" }), ["e"]);
+  assert.deepEqual(ids({ made: "c:..12" }), ["a", "b", "c"]);            // one that never traded has no number of trades to be few
+  assert.deepEqual(ids({ years: "10" }), ["e"]);
+  assert.deepEqual(ids({ hold: "c:-15..12" }), ["b", "e"]);
+});

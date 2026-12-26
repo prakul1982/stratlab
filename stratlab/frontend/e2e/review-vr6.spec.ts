@@ -92,7 +92,7 @@ test("VR6-013, R11: the plan cards are level, five short lines and one button ea
 
 // (changed on purpose, site87, owner: no "Show 12 more": every row is drawn on a phone and a desktop alike, the table a block sized to the screen)
 test("VR6-024: a phone and a desktop draw every strategy row, with no Show 12 more", async ({ page }) => {
-  await open(page, "/library", ADMIN, 390);
+  await open(page, "/library?show=list", ADMIN, 390);          // (Release 241: a picture or the list, the address asks for the list)
   await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
   const total = await page.getByText(/^\d+ strategies$/).innerText().then((t) => Number(t.split(" ")[0]));
   expect(total).toBeGreaterThan(12);

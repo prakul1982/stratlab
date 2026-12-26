@@ -155,8 +155,9 @@ const libBar = (page: import("@playwright/test").Page) => page.getByTestId("filt
 
 test("strategy library: StratLab's own strategies, each with the verdict it earned", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/library", "Strategy library", phone ? 292 : 289);
-  await expect(libBar(page).getByLabel("Whose")).toHaveValue("official");
+  // (Release 241, the calm rule: the card is a picture or the list; the address asks for the list)
+  const errors = await open(page, "/library?show=list", "Strategy library", phone ? 292 : 289);
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("official");
   const cards = libRows(page);
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   await showAllCards(page);
@@ -178,26 +179,26 @@ test("strategy library: StratLab's own strategies, each with the verdict it earn
   await sane(page, errors);
   // R15 (owner: "in everyone don't show stratlab ones"): Everyone's is what people published, none of StratLab's own.
   // R16 changed this on purpose (owner, 7 Nov: "remove the all option"): two choices, StratLab's own first
-  await expect(libBar(page).getByLabel("Whose").locator("option")).toHaveText(["StratLab's own", "Everyone's"]);
-  await libBar(page).getByLabel("Whose").selectOption({ label: "Everyone's" });
+  await expect(libBar(page).getByLabel("Whose", { exact: true }).locator("option")).toHaveText(["StratLab's own", "Everyone's"]);
+  await libBar(page).getByLabel("Whose", { exact: true }).selectOption({ label: "Everyone's" });
   await expect(page.getByText("By StratLab", { exact: true })).toHaveCount(0, { timeout: 20_000 });
   // (changed on purpose, Release 241, owner: a filter chosen is kept for the next visit, with one Reset): the reload keeps Everyone's, Reset is StratLab's own again
   await page.reload();
-  await expect(libBar(page).getByLabel("Whose")).toHaveValue("users", { timeout: 30_000 });
-  await libBar(page).getByRole("button", { name: "Reset" }).click();
-  await expect(libBar(page).getByLabel("Whose")).toHaveValue("official");
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("users", { timeout: 30_000 });
+  await libBar(page).getByRole("button", { name: "Clear" }).click();
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("official");
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("By StratLab", { exact: true }).first()).toBeVisible();
 });
 
 test("strategy library: one table, the same facts once, sortable columns, and a market filter with samples for every market (MO-5)", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/library", "Strategy library", phone ? 296 : 295);
-  await expect(libBar(page).getByLabel("Whose")).toHaveValue("official");
+  const errors = await open(page, "/library?show=list", "Strategy library", phone ? 296 : 295);
+  await expect(libBar(page).getByLabel("Whose", { exact: true })).toHaveValue("official");
   const cards = libRows(page);
   await expect(cards.first()).toBeVisible({ timeout: 20_000 });
   // the market filter lists only markets that have samples, each with its count, and every market the backtester reads has some
-  const filter = libBar(page).getByLabel("Market");
+  const filter = libBar(page).getByLabel("Market", { exact: true });
   await showAllCards(page);
   const all = await cards.count();
   await expect(filter).toHaveValue("");
