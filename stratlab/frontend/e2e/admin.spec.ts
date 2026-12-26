@@ -435,8 +435,10 @@ test("admin payments: what Razorpay gave is drawn by month and listed in full, a
   await expect(now).toContainText(/Checkouts not paid\s*1/);
   const behind = page.getByTestId("behind");
   for (const [row, words] of [["Payments", "ravi@example.com"], ["Subscriptions", "asha@example.com"], ["Unpaid checkouts", "meena@example.com"], ["Failed payments", "The bank said no"], ["Refunds", "pay_9"], ["Money by month", "₹5,098"]]) {
-    if (await behind.getByRole("combobox", { name: "More figures" }).isVisible()) await behind.getByRole("combobox", { name: "More figures" }).selectOption({ label: await behind.locator("option").filter({ hasText: new RegExp(`^${row}`) }).innerText() });
-    else if (await behind.getByRole("tab", { name: new RegExp(`^${row}`) }).count()) await behind.getByRole("tab", { name: new RegExp(`^${row}`) }).click();
+    // (an important part is a card that is always open; another is a tab, on a phone a choice in one drop-down)
+    const name = new RegExp(`^${row}`), pick = behind.getByRole("combobox", { name: "More figures" }), option = behind.locator("option").filter({ hasText: name }), tab = behind.getByRole("tab", { name });
+    if (await pick.isVisible()) { if (await option.count()) await pick.selectOption({ label: await option.innerText() }); }
+    else if (await tab.count()) await tab.click();
     await expect(behind).toContainText(words);
   }
   // one plan alone, as it is in the address
