@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // web246, page 46: under a theme's card every company it counts stands in its part's row, with filters over the picture and its table and the view saved with the theme.
 // What the page had below its card is still there, below this.
@@ -33,7 +34,7 @@ test("every company stands in its part's row; the filters act on the picture and
   await box.getByRole("textbox", { name: "To" }).fill("210000"); await page.keyboard.press("Enter");
   expect(await names(page)).toEqual(["SAIL", "TATASTEEL"]);
   // the table behind it holds the same companies, with the columns the reader picks
-  await box.getByRole("button", { name: /^The companies these filters leave/ }).click();
+  await openRow(page, "theme-companies");
   const table = box.getByRole("table", { name: "The theme's companies and their figures" });
   await expect(table.locator("tbody tr")).toHaveCount(2);
   await expect(table.locator("tbody tr").first()).toContainText("Tata Steel");
@@ -73,6 +74,6 @@ test("a Free account sees the picture and the table; the list as a file stays th
   await open(page, THEME, "free");
   const box = page.getByTestId("theme-parts");
   await expect(box.getByTestId("theme-parts-spread")).toBeVisible();
-  await expect(box.getByRole("button", { name: /^Every company, with its figures/ })).toBeVisible();
+  await expect(await openRow(page, "theme-companies")).toContainText("Every company, with its figures");
   await expect(box.locator("[data-csv]")).toHaveCount(0);
 });

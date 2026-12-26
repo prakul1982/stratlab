@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { openRow } from "./calm-kit";
 
 // R211 (the owner, 24 Dec): the company page in three views, so the deck's part never pushes the overview about as it loads; and a cash flow
 // calculator on the filed figures, every assumption the reader's, that opens on today's price. The figures are Maruti Suzuki's as filed.
@@ -75,7 +76,7 @@ test("the full calculator opens on today's price too, follows its own inputs, an
   await card.getByRole("radiogroup", { name: "The years after year ten" }).getByRole("radio", { name: "Exit multiple" }).click();
   await expect(card.getByRole("textbox", { name: "EV/EBITDA at year ten, x" })).toBeVisible();
   await expect(card.getByRole("table", { name: /Value a share by discount rate/ })).toHaveCount(0);
-  await card.getByRole("button", { name: /^Year by year/ }).click();      // (web246: a closed row)
+  await openRow(page, "dcf-years");      // (web246: under the picture)
   await expect(card.getByRole("table", { name: /ten years of the full sum/ }).getByRole("row")).toHaveCount(11);
   await expect(card).not.toContainText(/undervalued|overvalued|fair value|cheap/i);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/dcf-full-changed-${info.project.name}.png`, fullPage: true });

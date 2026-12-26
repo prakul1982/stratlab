@@ -141,7 +141,7 @@ test("a phone's cards sort by a small Sort by select", async ({ page }, info) =>
   expect(errors).toEqual([]);
 });
 
-test("a holder's spellings: one folded line opening a compact table", async ({ page }) => {
+test("a holder's spellings: a tab of its own with a compact table", async ({ page }) => {
   const LONG = "ASHISH RAMESHCHANDRA KACHOLIA JOINTLY WITH RASHMI ASHISH KACHOLIA AS TRUSTEES OF THE FAMILY BENEFICIARY TRUST";
   await page.route((u) => u.href.startsWith(API) && u.pathname === "/invest/holders" && u.searchParams.get("q") === "kacholia", async (r) => {
     const res = await r.fetch();
@@ -151,12 +151,13 @@ test("a holder's spellings: one folded line opening a compact table", async ({ p
     await r.fulfill({ response: res, json: body });
   });
   const errors = await open(page, "/invest/holders?q=kacholia", "Named holders", 206);
-  // (changed on purpose, web246: the fold is one of the page's closed rows, its count in the row's own line)
+  // (changed on purpose, web246: the fold is one of the page's tabs, its count a line over the table)
   const fold = page.getByTestId("holder-spellings");
-  await expect(fold).toContainText(/\d+ spellings counted as this holder/);
-  const n = Number((await fold.innerText()).match(/(\d+) spellings counted/)![1]);
+  await expect(page.locator("#companies")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("table", { name: "Spellings counted as this holder" })).toBeHidden();
   await openRow(page, "spellings");
+  await expect(fold).toContainText(/\d+ spellings counted as this holder/);
+  const n = Number((await fold.innerText()).match(/(\d+) spellings counted/)![1]);
   const table = page.getByRole("table", { name: "Spellings counted as this holder" });
   await expect(table).toBeVisible();
   await expect(table.locator("tbody tr")).toHaveCount(n);

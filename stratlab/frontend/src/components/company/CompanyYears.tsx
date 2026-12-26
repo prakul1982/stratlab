@@ -79,10 +79,10 @@ export function CompanyYears({ region, symbol, delisted = false }: { region: Reg
         </div>}
       </Card>
       <Behind page="company-years" rows={[
-        { id: "co-statements", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
+        { id: "co-statements", open: "wide", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
           body: () => <BehindPart label="Financial statements"><StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /></BehindPart> },
         !delisted && { id: "co-peers", name: "Peers", what: "Companies in the same line of business nearest in size, side by side", body: () => <BehindPart label="Peers"><PeersCard region={region} symbol={symbol} /></BehindPart> },
-        { id: "co-holding-history", name: "Shareholding history", what: india ? "Each owner group's share and the number of shareholders, quarter by quarter" : "What a US company files about its owners, and where to find it", body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> },
+        { id: "co-holding-history", tab: "Shareholding", name: "Shareholding history", what: india ? "Each owner group's share and the number of shareholders, quarter by quarter" : "What a US company files about its owners, and where to find it", body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> },
         { id: "co-years-made", name: "How these figures are made", what: "Where they come from and what the marks mean", body: () => (
           <HowMade>
             <p><b>Every box.</b> One line of the company's own reported statements, as filed, with the same periods in each box so they can be read across. A period with no stored figure is left empty.</p>

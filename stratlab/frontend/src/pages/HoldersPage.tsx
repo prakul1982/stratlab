@@ -264,7 +264,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
             </Card>)}
 
           {ans && <Behind page="holders" rows={[
-            !!group && !!hold && { id: "companies", testId: "holder-companies", name: "Companies", count: rows.length, what: "every company that names this holder, with its stake and the filing",
+            !!group && !!hold && { id: "companies", testId: "holder-companies", open: "wide", name: "Companies", count: rows.length, what: "every company that names this holder, with its stake and the filing",
               csv: rows.length ? { name: "companies where the holder is named", label: "Companies where the holder is named", columns: shownColumns(cols, f.cols, EXTRA), rows } : null,
               body: () => <BehindPart label="Companies where the holder is named" tools={<ColumnPick all={cols} value={f.cols} onChange={(v) => set({ cols: v })} extra={EXTRA} />}>
                 <DataTable stack label="Companies where the holder is named" rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-company": r.symbol })} columns={shownColumns(cols, f.cols, EXTRA)} empty="No company matches these filters." />
@@ -274,8 +274,8 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
               body: () => <BehindPart label="Names found"><DataTable stack label="Holders found" rows={ans.groups} rowKey={(g) => g.label} rowAttrs={(g) => ({ "data-holder-group": g.label })} columns={nameCols} empty="No holder found." /></BehindPart> },
             // site88 (owner: "what is this UI": one tick box a row and "N companies" wrapping in a narrow column): one closed line, "N spellings counted as this holder", opening a
             // compact table: a tick box column, the spelling on one line (cut with …, the whole of it on hover) and its companies at the right
-            !!group && n > 1 && { id: "spellings", testId: "holder-spellings", name: "Spellings", count: n, what: on === n ? `${n} spellings counted as this holder` : `${on} of ${n} spellings counted as this holder`,
-              body: () => <BehindPart label="Spellings counted as this holder"><div className="holder-spellings"><p className="k-note">Untick any spelling that's someone else.</p>
+            !!group && n > 1 && { id: "spellings", testId: "holder-spellings", name: "Spellings", count: n, what: "every way the filings write this holder’s name",
+              body: () => <BehindPart label="Spellings counted as this holder"><div className="holder-spellings"><p className="k-note">{on === n ? `${n} spellings counted as this holder` : `${on} of ${n} spellings counted as this holder`}. Untick any that's someone else.</p>
                 <DataTable label="Spellings counted as this holder" stack={false} rows={group.names} rowKey={(x) => x.key} rowAttrs={(x) => ({ "data-spelling": x.key })}
                   selectAll={{ on: on === n ? true : on === 0 ? false : "mixed", set: (every) => setPicked(every ? group.names.map((x) => x.key) : []), label: "Count every spelling" }}
                   columns={[
@@ -284,7 +284,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                     { key: "s", header: "Spelling", rowHeader: true, cell: (x) => <span className="holder-spelling" title={x.name}>{x.name}</span> },
                     { key: "c", header: "Companies", numeric: true, cell: (x) => (x.companies > 0 ? x.companies.toLocaleString("en-IN") : "–") },
                   ]} /></div></BehindPart> },
-            asks && follows.length > 0 && { id: "follows", testId: "holder-follows", name: "Holders you follow", count: follows.length, what: "open one, or stop following it", body: () => <BehindPart label="Holders you follow">{followed}</BehindPart> },
+            asks && follows.length > 0 && { id: "follows", testId: "holder-follows", name: "Holders you follow", tab: "You follow", count: follows.length, what: "open one, or stop following it", body: () => <BehindPart label="Holders you follow">{followed}</BehindPart> },
             { id: "made", name: "How these figures are made", what: "where the names come from, and what is counted", body: () => <HowMade>
               <p className="k-note">{ans.note}</p>
               <p className="k-note">{ans.coverage.companies.toLocaleString("en-IN")} companies read{ans.coverage.queued > 0 ? `; ${ans.coverage.queued.toLocaleString("en-IN")} more filings being read` : ""}. Names that look like one holder are counted together; the spellings can be unticked one by one.</p>

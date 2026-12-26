@@ -50,8 +50,8 @@ test("the company AI read shows plain numbers, never 0-100 scores", async ({ pag
   };
   await page.route("**/research/company/IN/RELIANCE/ai*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(read) }));
   const errors = await open(page, "/research/IN/RELIANCE", "Key numbers");
-  // (changed on purpose, web246: the read is a closed row under the key numbers, asked for when it is opened)
-  await page.getByTestId("ai-row").getByRole("button", { name: /^AI read/ }).click();
+  // (changed on purpose, web246: the read is a tab under the key numbers, asked for when it is opened)
+  await openRow(page, "co-ai");
   const ai = page.locator(".ai-read");
   for (const t of ["Growth", "Price trend", "Debt and cash", "Margins and returns", "11.6% a year", "1.5% below", "6.1x", "ROCE"])
     await expect(ai.getByText(t, { exact: false }).first()).toBeVisible();

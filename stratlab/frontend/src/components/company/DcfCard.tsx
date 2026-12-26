@@ -98,10 +98,10 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
       </Card>
       <Behind page="company-dcf" rows={[
         isFull && all && show && { id: "dcf-years", name: "Year by year", count: all.rows.length, what: `From sales to free cash flow, and what it is worth today, ${f.unit}`, csv: { name: `${f.symbol}-dcf-full`, label: "Year by year", columns: fullCols, rows: all.rows }, body: () => (
-          <BehindPart label="Year by year" tools={<ColumnPick all={fullCols} value={view.dcols} onChange={(v) => look({ dcols: v })} />}>
+          <BehindPart label="Year by year" info={`In ${f.unit}.`} tools={<ColumnPick all={fullCols} value={view.dcols} onChange={(v) => look({ dcols: v })} />}>
             <DataTable label={`The ten years of the full sum, ${f.unit}`} stack={false} rows={all.rows} rowKey={(r) => String(r.n)} columns={shownColumns(fullCols, view.dcols)} /></BehindPart>) },
         !isFull && out && show && { id: "dcf-years", name: "Year by year", count: out.rows.length, what: `Sales, free cash flow and what it is worth today, ${f.unit}`, csv: { name: `${f.symbol}-dcf`, label: "Year by year", columns: basicCols, rows: out.rows }, body: () => (
-          <BehindPart label="Year by year"><DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={basicCols} /></BehindPart>) },
+          <BehindPart label="Year by year" info={`In ${f.unit}.`}><DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={basicCols} /></BehindPart>) },
         { id: "dcf-made", name: "How these figures are made", what: "The sum, what it opens at and what the filed figures are", body: () => (
           <HowMade>
             <p><b>The sum.</b> A discounted cash flow sum on {name}'s filed figures: ten years of free cash flow, then the years after them, brought back to today at the rate you choose. Every assumption is yours. Basic takes free cash flow as one share of sales. Full builds it from margin, tax, capital spending and working capital, and the rate from its parts.</p>
@@ -157,7 +157,7 @@ function Book({ f, name }: { f: BookFacts; name: string }) {
       </Card>
       <Behind page="company-dcf" rows={[
         out && show && { id: "dcf-years", name: "Year by year", count: out.rows.length, what: `Book value, profit and what it earns above the return you want, ${f.unit}`, csv: { name: `${f.symbol}-book-value`, label: "Year by year", columns: cols, rows: out.rows }, body: () => (
-          <BehindPart label="Year by year"><DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={cols} /></BehindPart>) },
+          <BehindPart label="Year by year" info={`In ${f.unit}.`}><DataTable label="The ten years of the sum" stack={false} rows={out.rows} rowKey={(r) => String(r.n)} columns={cols} /></BehindPart>) },
         { id: "dcf-made", name: "How these figures are made", what: "The sum and what it opens at", body: () => (
           <HowMade>
             <p><b>The sum.</b> {name} is a bank, a lender or an insurer, so it isn't valued on free cash flow: its cash moves with its loans, deposits and policies. This sum starts from its book value (what shareholders own on its balance sheet) and adds what the book earns above the return you want, for ten years and after them, brought back to today. Every assumption is yours.</p>

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // web246, pages 42 and 43: a company's overview is one part at a time under a line of tabs, the price chart behind its own; its full analysis opens on every line of the
-// statements as a small chart. Nothing the page had is lost: each table is in a closed row, and every old link still lands on what it names.
+// statements as a small chart. Nothing the page had is lost: each table is under the picture, and every old link still lands on what it names.
 const API = `http://127.0.0.1:${process.env.E2E_API_PORT || 9400}`;
 
 async function open(page: Page, path: string, who = "admin") {
@@ -26,11 +27,9 @@ test("the overview opens on the key numbers: a picture of the quarters, who owns
   await expect(page.getByRole("list", { name: "Each owner's share" })).toContainText("Promoters");
   const table = page.getByRole("table", { name: "Key numbers" });
   await expect(table.getByRole("row").filter({ hasText: "P/E" }).first()).toContainText(/\d+x? to \d+/);
-  // the closed rows hold every number, the owners, the quarters and the written read
-  for (const [row, holds] of [["Every key number", "10 years in the full analysis"], ["Who owns it", "Promoter"], ["Last quarters", "Net profit"]]) {
-    await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
-    await expect(page.locator(".behind-body").filter({ hasText: holds }).first()).toBeVisible();
-  }
+  // under it the owners and the quarters are always open, and every number and the written read are tabs; the read is asked for only when its tab is
+  for (const [id, holds] of [["co-quarters", "Net profit"], ["co-owners", "Promoter"], ["co-every", "10 years in the full analysis"]]) await expect(await openRow(page, id)).toContainText(holds);
+  await expect(page.getByTestId("ai-row")).toHaveCount(0);
   // a number of quarters of the reader's own, kept in the address
   const how = page.getByRole("combobox", { name: "Quarters", exact: true });
   await how.selectOption({ label: "Custom…" });
@@ -125,7 +124,7 @@ test("the full analysis: every line of the statements as a small chart, by the r
   expect(errors).toEqual([]);
 });
 
-test("filings and deals: a year of marks under the price, each saying itself, the reader's own filters, and every filing in the closed row", async ({ page }, info) => {
+test("filings and deals: a year of marks under the price, each saying itself, the reader's own filters, and every filing in the table under it", async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors = await open(page, "/research/IN/RELIANCE?view=filings"), year = page.getByTestId("filings-year");
   await expect(year.getByRole("img")).toHaveAttribute("aria-label", /A year of filings and deals, under the share price: 3 filings, \d+ purchases and sales/, { timeout: 45_000 });
@@ -140,7 +139,7 @@ test("filings and deals: a year of marks under the price, each saying itself, th
   // the filters act on the marks and the table together
   await page.getByRole("combobox", { name: "How serious" }).selectOption({ label: "Red flags" });
   await expect(year.getByRole("img")).toHaveAttribute("aria-label", /: 1 filing,/);
-  await page.locator("#filings").getByRole("button", { name: /^Filings/ }).click();
+  await openRow(page, "filings");
   const table = page.getByRole("table", { name: "Filings" });
   await expect(table.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("button", { name: "Clear" }).click();
@@ -161,9 +160,9 @@ for (const [hash, name] of [["business-updates", "Business updates"], ["named-ho
   });
 }
 for (const [hash, name] of [["filings", "Filings"], ["customers-suppliers", "Customers and suppliers"], ["co-peers", "Peers"]] as const) {
-  test(`an old link to #${hash} opens its row, and the view stays when the address is written anew`, async ({ page }) => {
+  test(`an old link to #${hash} opens its part, and the view stays when the address is written anew`, async ({ page }) => {
     const errors = await open(page, `/research/IN/RELIANCE#${hash}`), row = page.locator(`#${hash}`);
-    await expect(row.getByRole("button", { name: new RegExp(`^${name}`) })).toHaveAttribute("aria-expanded", "true", { timeout: 60_000 });
+    await expect(row, name).toHaveAttribute("data-open", "", { timeout: 60_000 });
     await expect(row).toBeInViewport({ timeout: 20_000 });
     expect(errors).toEqual([]);
   });

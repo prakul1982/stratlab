@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Round 10 review of the owner's pages (9 Oct 2026): what the app draws, on the reviewer's examples. Every answer a test depends
 // on is fixed here (the fake world's background jobs can't change it), and the clock is a fixed instant.
@@ -94,8 +95,8 @@ test("the company page shows its header, price and tables while the news and the
 test("a bank's quarters table leaves the financing margin out when none of it can be shown, and keeps it when it can (R10O-011)", async ({ page }) => {
   const bank = (opm: (number | null)[]) => edited((j) => ({ ...j, bank: true, quarters: { cols: ["Dec 2025", "Mar 2026", "Jun 2026"], sales: [50000, 51000, 52241], profit: [15000, 15500, 16276], opm } }));
   const errors = await open(page, "/research/IN/TCS", [[/\/research\/company\/IN\/TCS(\?lean=1)?$/, bank([null, null, null])]]);
-  // (changed on purpose, web246: the table is a closed row under the picture of the quarters)
-  await page.getByRole("button", { name: /^Last quarters/ }).click({ timeout: 30_000 });
+  // (changed on purpose, web246: the table stands under the picture of the quarters)
+  await openRow(page, "co-quarters");
   const quarters = page.getByRole("region", { name: /The last quarters/ });
   await expect(quarters).toBeVisible({ timeout: 30_000 });
   await expect(quarters).toContainText("Net profit");

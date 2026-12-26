@@ -200,7 +200,7 @@ function FilingsYear({ c, region }: { c: Company; region: Region }) {
       </Card>
 
       <Behind page="company-filings" rows={[
-        { id: "filings", name: india ? "Filings" : "Flagged filings", count: main === "wait" ? null : shown.length, what: india ? "Every filing in the days picked, newest first, with its document" : "Form 8-K items worth a look, newest first, with the filing", testId: india ? undefined : "us-filings",
+        { id: "filings", open: "wide", name: india ? "Filings" : "Flagged filings", count: main === "wait" ? null : shown.length, what: india ? "Every filing in the days picked, newest first, with its document" : "Form 8-K items worth a look, newest first, with the filing", testId: india ? undefined : "us-filings",
           csv: { name: `${c.symbol}-filings`, label: "Filings", columns: all, rows: shown },
           body: () => (
             <BehindPart label="Filings" tools={<ColumnPick all={all} extra={["h"]} value={view.fcols} onChange={(v) => set({ fcols: v })} />}

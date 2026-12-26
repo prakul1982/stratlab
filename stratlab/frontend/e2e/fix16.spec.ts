@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // fix16: LIVE12B findings proved on the pages as drawn, on the desktop and phone projects.
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
@@ -174,8 +175,8 @@ test("a phone's statements end no row name in a dot and write EPS in rupees (LIV
   await watchShifts(page, own(8, info.project.name === "phone"));
   await page.goto("/research/IN/TATASTEEL?view=analysis");
   const st = page.locator("#co-statements");
-  // (changed on purpose, web246: the statements are a closed row under the picture of the years, and which one is a drop-down)
-  await st.getByRole("button", { name: /^Financial statements/ }).click({ timeout: 30_000 });
+  // (changed on purpose, web246: the statements stand under the picture of the years, and which one is a drop-down)
+  await openRow(page, "co-statements");
   await st.scrollIntoViewIfNeeded();
   await expect(st.getByTestId("ct-window")).toBeVisible({ timeout: 30_000 });
   for (const name of ["Profit and loss", "Ratios"]) {

@@ -453,9 +453,9 @@ export function ResultsPage() {
           <WeekCircles days={cells} today={today} label="Results days, Monday to Sunday" onNear={(d) => loadDay(d, cells.find((c) => c.date === d)?.rows.length ?? 0)} />
         </Card>)}
       {data && <Behind page="results" rows={[
-        ...(empty ? [] : weeks.map((w) => ({ id: w.label === "This week" ? "this-week" : w.label === "Next week" ? "next-week" : `week-${w.from}`, testId: "results-week", name: w.label, count: tally([w], today).all,
+        ...(empty ? [] : weeks.map((w) => ({ id: w.label === "This week" ? "this-week" : w.label === "Next week" ? "next-week" : `week-${w.from}`, testId: "results-week", name: w.label, ...(w === weeks[0] ? { open: "wide" as const } : {}), count: tally([w], today).all,
           what: `${resultDay(w.from)} to ${resultDay(w.to)}: a table a day with the price now, the latest quarter and the usual move`, body: () => <WeekTables key={region} w={w} today={today} region={region} scope={scope} n={n} dayMore={dayMore} dayEnd={dayEnd} dayBusy={dayBusy} loadDay={loadDay} onMoves={setMvNone} /> }))),
-        data.later && data.later.rows.length > 0 && { id: "later", testId: "results-later", name: "Announced for later", count: data.later.total, what: `after ${resultDay(data.weeks[data.weeks.length - 1]?.to ?? data.today)}`, csv: { name: "results-later", label: "Results dates announced for later", columns: LATER(region), rows: data.later.rows },
+        data.later && data.later.rows.length > 0 && { id: "later", testId: "results-later", name: "Announced for later", tab: "Later", count: data.later.total, what: `after ${resultDay(data.weeks[data.weeks.length - 1]?.to ?? data.today)}`, csv: { name: "results-later", label: "Results dates announced for later", columns: LATER(region), rows: data.later.rows },
           body: () => <BehindPart label="Announced for later">
             <DataTable label="Results dates announced for later" rows={data.later!.rows} rowKey={(r) => `${r.symbol}-${r.date}`} columns={LATER(region)} />
             {data.later!.total > data.later!.rows.length && <p className="k-note">The nearest {data.later!.rows.length} of {data.later!.total.toLocaleString("en-IN")}. Find a company by name to see its date.</p>}

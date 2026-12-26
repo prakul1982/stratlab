@@ -267,15 +267,15 @@ export function FilingsPage() {
             </div>
           </Card>)}
       {pro && data && <Behind page="filings" rows={[
-        !nobody && { id: "filings", testId: "filings-list", name: mine ? "Your stocks' red flags" : "Red flags across companies", count: data.total, what: "every filing, newest first, with its document",
+        !nobody && { id: "filings", testId: "filings-list", open: "wide", name: mine ? "Your stocks' red flags" : "Red flags across companies", count: data.total, what: "every filing, newest first, with its document",
           csv: items.length ? { name: "red-flag filings", label: "Red-flag filings", columns: shownColumns(cols, f.cols, EXTRA), rows: items, all: every } : null,
           body: () => <BehindPart label={mine ? "Your stocks' red flags" : "Red flags across companies"} tools={<ColumnPick all={cols} value={f.cols} onChange={(v) => set({ cols: v })} extra={EXTRA} />}>
             <DataTable stack label="Red-flag filings, newest first" rows={items} rowKey={(r) => r.id} empty="Nothing matches these filters." columns={shownColumns(cols, f.cols, EXTRA)}
               more={{ total: data.pages > pageAt ? Math.max(data.total, items.length + 1) : items.length, load: loadMore, busy: loadingMore, noun: "filings" }} /></BehindPart> },
-        mine && IN && { id: "one-by-one", testId: "filings-one-by-one", name: "Your companies, one by one", count: own.data?.rows.length ?? null,
+        mine && IN && { id: "one-by-one", testId: "filings-one-by-one", name: "Your companies, one by one", tab: "One by one", count: own.data?.rows.length ?? null,
           what: own.error ? "couldn't be read just now" : !own.data ? "being read from the exchange" : late && late.left.length ? `${late.left.length} couldn't be read just now` : late ? "some from the evening's read" : `each one's last ${own.data.days} days, read just now`,
           body: () => <OneByOne w={own} /> },
-        !!saved.items?.length && { id: "saved", testId: "filings-saved", name: "Your saved filters", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="filings" id="saved-filings" title="Your saved filters" bare /> },
+        !!saved.items?.length && { id: "saved", testId: "filings-saved", name: "Your saved filters", tab: "Saved", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="filings" id="saved-filings" title="Your saved filters" bare /> },
         { id: "made", name: "How these flags are made", what: "what counts, when it is read, and what a label means", body: () => <HowMade>
           <p className="k-note">{what} {counts}</p>
           <p className="k-note">{data.covers}. {data.as_of ? `Read through ${asOf(data.as_of, { tz: marketTz(region) })}. ` : ""}Filings are read once a day in the evening, so today's may not be in yet. They are kept from {asOf(data.holds_from)}.</p>

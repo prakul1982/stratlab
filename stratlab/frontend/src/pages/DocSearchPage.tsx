@@ -254,7 +254,7 @@ export function DocSearchPage() {
         </>
       )}
       <Behind page="docs" rows={[
-        found && who.length > TOP && { id: "who", testId: "ds-who-row", name: "Every company that says it", count: who.length, what: "how often, in how many documents, and when last",
+        found && who.length > TOP && { id: "who", testId: "ds-who-row", open: "wide", name: "Every company that says it", count: who.length, what: "how often, in how many documents, and when last",
           csv: canExport ? { name: "companies that say it", label: "Companies that say it", columns: whoCols, rows: who } : null,
           body: () => <BehindPart label="Every company that says it"><DataTable stack label="Companies that say it, most first" rows={who} rowKey={(r) => r.symbol} columns={whoCols} empty="No company." /></BehindPart> },
         !!saved.items?.length && { id: "saved", testId: "ds-saved", name: "Your saved searches", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="docs" id="saved-docs" title="Your saved searches" bare /> },

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { screenGroup, screenLimit, screenList } from "./pages-kit";
+import { openRow } from "./calm-kit";
 
 // UI-CO (29 Oct 2026): the owner's company-page, Compare and Screener fixes: blocks of figures are tables with a header row and aligned columns.
 // Desktop and phone. The fake world holds a deep-dive read and a management report card for RELIANCE (backend/tests/visual_server.py deep_reads):
@@ -49,7 +50,7 @@ test("company page: corporate actions, key numbers and the AI read are tables wi
   await expect(page.locator("#corporate-actions").getByText(/Dividends with an ex-date in the last 12 months/)).toBeVisible();      // the total stays a line above the table
   await page.getByRole("radio", { name: "Overview" }).click();      // (changed on purpose, rel219: what a company files has its own view)
   // Key numbers: a table a group, all of one width, each with Value and Basis columns
-  await page.getByTestId("every-number").getByRole("button").first().click();      // (changed on purpose, web246: every number is a closed row)
+  await openRow(page, "co-every");      // (changed on purpose, web246: every number is a tab under the picture)
   const val = page.getByRole("table", { name: "Key numbers: Valuation" });
   await expect(val.getByRole("columnheader")).toHaveText(["Valuation", "Value", "Basis", "Usual range"]);
   const widths = await page.locator(".inv-metrics .inv-mt").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));

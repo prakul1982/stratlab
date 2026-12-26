@@ -10,7 +10,7 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 .behind-i { display: inline-flex; } .behind-i:empty { display: none; } .behind-i .info { margin-left: 0; }
 .behind-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; min-width: 0; margin-left: auto; } .behind-slot:empty { display: none; }
 /* a table of many columns: its headers take two lines before a column runs off the edge */
-@media (min-width: 641px) { .behind-body .k-tbl-wrap.stack.compact :is(th[scope="col"], th[scope="col"] button) { white-space: normal; text-align: inherit; } }
+@media (min-width: 641px) { .behind-body .k-tbl-wrap.stack.compact :is(th[scope="col"], th[scope="col"] button) { white-space: normal; } .behind-body .k-tbl-wrap.stack.compact th[scope="col"] button { text-align: inherit; } }
 /* the CSV of what shows: its icon alone at the right, named for a screen reader and on hover */
 .behind-bar > .btn { flex: none; margin: 0 -8px 0 auto; min-height: 34px; width: 34px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--muted); }
 .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: 0; }

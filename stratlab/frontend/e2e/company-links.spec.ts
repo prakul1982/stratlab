@@ -46,7 +46,7 @@ test("company card: Free sees the latest three links and a Basic lock", async ({
   const errors = await open(page, "/research/IN/RELIANCE?view=filings&open=customers-suppliers", "Reliance", load(info.project.name === "phone" ? 243 : 240));
   const card = page.locator("#customers-suppliers");
   await card.scrollIntoViewIfNeeded();
-  await expect(card.getByRole("button", { name: /^Customers and suppliers/ })).toHaveAttribute("aria-expanded", "true", { timeout: 20_000 });      // (changed on purpose, web246: a closed row of the view)
+  await expect(card).toHaveAttribute("data-open", "", { timeout: 20_000 });      // (changed on purpose, web246: a part under the view's picture)
   await expect(card.getByRole("heading", { name: "Names as customers" })).toBeVisible();
   await expect(card.locator("li[data-link]")).toHaveCount(3);
   await expect(card.getByRole("link", { name: "Tata Steel Limited" })).toHaveAttribute("href", "/research/IN/TATASTEEL");

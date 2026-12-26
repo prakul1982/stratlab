@@ -537,8 +537,8 @@ function CompanyView() {
               {tab === "trend" && <>
                 {byYear ?? <Card id="co-trend"><p className="k-small k-muted">No yearly sales and profit are stored for this company yet.</p></Card>}
                 <Behind page="company-trend" rows={[
-                  c.earnings.length > 1 && { id: "co-expected", name: "Results versus expectations", count: c.earnings.length, what: "Each quarter's earnings a share beside what analysts expected", body: () => <BehindPart label="Results versus expectations">{expected}</BehindPart> },
-                  !!saleGoes && { id: "co-sale", name: "Where a sale goes", what: "What is left of every 100 in sales after each layer of costs", body: () => <BehindPart label="Where a sale goes">{saleGoes}</BehindPart> },
+                  c.earnings.length > 1 && { id: "co-expected", open: "main", name: "Results versus expectations", count: c.earnings.length, what: "Each quarter's earnings a share beside what analysts expected", body: () => <BehindPart label="Results versus expectations">{expected}</BehindPart> },
+                  !!saleGoes && { id: "co-sale", open: "side", name: "Where a sale goes", what: "What is left of every 100 in sales after each layer of costs", body: () => <BehindPart label="Where a sale goes">{saleGoes}</BehindPart> },
                 ]} /></>}
               {tab === "about" && <>
                 {about ?? <Card id="co-about"><CardHead title="What they do" />{c.lazy?.length ? <Skeleton label="Reading what they do" lines={3} /> : <p className="k-small k-muted">No description is stored for this company yet.</p>}</Card>}
