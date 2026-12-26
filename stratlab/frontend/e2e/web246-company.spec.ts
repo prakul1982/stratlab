@@ -34,7 +34,7 @@ test("the overview opens on the key numbers: a picture of the quarters, who owns
   // a number of quarters of the reader's own, kept in the address
   const how = page.getByRole("combobox", { name: "Quarters", exact: true });
   await how.selectOption({ label: "Custom…" });
-  await page.getByRole("textbox", { name: /^Number/ }).fill("3");
+  await page.getByRole("textbox", { name: /, number/ }).fill("3");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("co-bars")).toHaveAttribute("data-n", "3");
   await expect(page).toHaveURL(/n=c%3A3|n=c:3/);

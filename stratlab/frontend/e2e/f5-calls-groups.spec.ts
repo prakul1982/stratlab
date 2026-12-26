@@ -52,9 +52,15 @@ async function shot(page: Page, name: string, phone: boolean, dark: boolean) {
 for (const dark of [false, true]) {
   test(`earnings calls on Basic: the calendar, its links and its filters (${dark ? "dark" : "light"})`, async ({ page }, info) => {
     const phone = info.project.name === "phone";
-    const errors = await open(page, "/research/earnings-calls?region=IN&scope=all", "Tata Consultancy Services Limited", who(phone, "basic"), dark);
+    const errors = await open(page, "/research/earnings-calls?region=IN&scope=all&open=calls", "Tata Consultancy Services Limited", who(phone, "basic"), dark);
     await expect(page.getByRole("heading", { name: "Earnings calls", level: 1 })).toBeVisible();
+    // (changed on purpose, web246: the days stand first, the time of day down; the list is a row under them, opened here by the address)
+    const picture = page.getByTestId("day-times"), day = picture.getByRole("region", { name: /29 Oct/ });
+    await expect(day.getByRole("link", { name: /INFY/ })).toContainText("06:30");              // 09:00 in Singapore, at its hour in India; the list keeps it as filed
+    await expect(day.getByRole("link", { name: /MARUTI/ })).toHaveAttribute("href", "/research/IN/MARUTI");
+    if (!phone) await expect(picture.getByText("No time given").first()).toBeVisible();
     const table = page.getByTestId("calls-table");
+    await expect(table.getByText("09:00 SGT")).toBeVisible();
     await expect(table.getByText("16:00 IST").first()).toBeVisible();
     await expect(table.getByRole("link", { name: /Webcast or dial-in/ }).first()).toHaveAttribute("target", "_blank");
     await expect(table.getByText("Analyst or investor meet").first()).toBeVisible();
@@ -68,6 +74,16 @@ for (const dark of [false, true]) {
     await shot(page, "calls-held", phone, dark);
     // my stocks: the watchlist's calls only
     await page.getByRole("radio", { name: "Coming up" }).click();
+    // the filters narrow the picture and the list together, two typed days too
+    await page.getByRole("combobox", { name: "Kind" }).selectOption("meet");
+    await expect(page.getByTestId("calls-count")).toContainText("3 calls and meetings");
+    await expect(picture.getByRole("link")).toHaveCount(3);
+    await page.getByRole("combobox", { name: "Kind" }).selectOption("all");
+    await page.getByRole("combobox", { name: "Days" }).selectOption({ label: "Custom…" });
+    await page.getByRole("textbox", { name: /^Days, from/ }).fill("29 Oct 2026"); await page.getByRole("textbox", { name: /^Days, to/ }).fill("30 Oct 2026");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("calls-count")).toHaveText("3 calls and meetings from Thu 29 Oct to Fri 30 Oct.");
+    await page.getByTestId("filter-bar").getByRole("button", { name: /^(Reset|Clear)/ }).first().click();
     await page.getByRole("radio", { name: "My stocks" }).click();
     await expect(table.getByRole("link", { name: "Maruti Suzuki India Limited", exact: true })).toBeVisible();
     await expect(table.getByRole("link", { name: "Infosys Limited", exact: true })).toHaveCount(0);
@@ -77,9 +93,11 @@ for (const dark of [false, true]) {
 
 test("earnings calls on Free: this week's calls, their notice and webcast link, and the lock on the rest", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/earnings-calls?region=IN", "Tata Consultancy Services Limited", who(phone, "free"));
+  const errors = await open(page, "/research/earnings-calls?region=IN&open=calls", "Tata Consultancy Services Limited", who(phone, "free"));
   await expect(page.getByTestId("calls-locked")).toContainText("Basic plan");
   await expect(page.getByRole("radio", { name: "Held" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Kind" })).toBeDisabled();
+  await expect(page.getByTestId("day-times").getByRole("link", { name: /TCS/ })).toBeVisible();
   await expect(page.getByText("ITC Limited")).toHaveCount(0);                // twelve days ahead: past this week
   await sane(page, errors);
   await shot(page, "calls-free", phone, false);

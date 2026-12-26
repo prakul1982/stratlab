@@ -113,7 +113,7 @@ test("PAGING: the earnings calls list asks the server for its next page as the r
       matching: rows.length, rows: rows.slice(off, off + 50), offset: off, more: Math.max(0, rows.length - off - 50), counts: { call: 0, meet: 0, results: rows.length },
       note: "", pending: false, full: true, plan_needed: null, mine_count: 0 } });
   });
-  await page.goto("/research/earnings-calls?region=US");
+  await page.goto("/research/earnings-calls?region=US&open=calls");       // (web246: the list is a row under the picture)
   const loaded = page.getByTestId("calls-table").getByTestId("k-loaded");
   await expect(loaded).toContainText("Loaded 50 of 130", { timeout: 20_000 });
   expect(asked).toEqual([0]);

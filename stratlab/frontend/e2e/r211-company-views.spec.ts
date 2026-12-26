@@ -36,7 +36,7 @@ test("a company's page: three views, and the calculator opens on today's price a
   await expect(page.getByTestId("cash-ahead").getByRole("img")).toHaveAttribute("aria-label", /Filed: ’22 −₹1,200 cr.*Ahead, worth today: ’27 .*Every year after year ten: ₹/);
   await expect(page.getByTestId("viz-steps").getByRole("listitem")).toHaveText([/^First ten years₹/, /^Every year after₹/, /^Less borrowings−₹102 cr/, /^Plus cash₹3,200 cr/, /^All the shares₹.* each$/]);
   await card.getByRole("combobox", { name: "Years drawn" }).selectOption({ label: "Custom…" });
-  await card.getByRole("textbox", { name: /^Number/ }).fill("12"); await page.keyboard.press("Enter");
+  await card.getByRole("textbox", { name: /, number/ }).fill("12"); await page.keyboard.press("Enter");
   await expect(page.getByTestId("cash-ahead")).toHaveAttribute("data-n", "12");
   // a number typed, then a slider moved: the value follows, and is only set against the price in figures
   const rate = card.getByRole("textbox", { name: "Discount rate, %" });
