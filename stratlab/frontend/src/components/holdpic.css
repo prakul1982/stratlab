@@ -16,3 +16,7 @@
 .hold-box .hold-add > .k-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hold-box .hold-add > .k-form > .k-field:first-child { grid-column: 1 / -1; }
 .behind-part .h-filings { grid-template-columns: minmax(0, 1fr); }
 @container (max-width: 560px) { #h-positions .k-table .k-clip { max-width: 140px; } #h-positions .has-narrow .k-table :is(th, td) { padding-inline: 6px; } }      /* a 901 px screen beside the menu: the list keeps the day's change in view */
+/* Tax tools: the figure and its few lines stand in the middle of the height the columns take */
+.viz-part.tools-side { align-content: center; }
+/* one table in a box of its own under its figure (TDS and TCS, Tax already paid): no line over it, and a title of the box's size */
+.pop-box > .tp-part { border: 0; padding: 0; margin: 0; } .pop-box > .tp-part h2 { font: 600 15.5px/1.4 var(--sans); letter-spacing: 0; }

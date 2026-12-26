@@ -12,7 +12,7 @@ export type SideLine = { label: string; value: ReactNode; tone?: "up" | "down" }
 /** The big figure beside a picture and the lines that make it. */
 function Beside({ title, value, note, lines, label }: { title: ReactNode; value: ReactNode; note?: ReactNode; lines: SideLine[]; label: string }) {
   return (
-    <div className="viz-part hold-side">
+    <div className="viz-part hold-side tools-side">
       <div><p className="k-small k-muted">{title}</p><p className="viz-big">{value}</p>{note && <p className="k-note">{note}</p>}</div>
       <table className="viz-returns" aria-label={label}><tbody>{lines.map((l) => <tr key={l.label}><th scope="row">{l.label}</th><td className={l.tone ? `k-${l.tone}` : undefined}>{l.value}</td></tr>)}</tbody></table>
     </div>);
@@ -29,8 +29,10 @@ export function AdvancePicture({ label, rows, part, view: f, set, side, now, exe
         <div className="viz-part">
           <div className="viz-headline"><h2>{part ? "Due by each date, and what was paid" : "Your tax's share by each date"}</h2>
             <ViewControls><Pick label="Show" testId="tools-show" value={f.show} fallback="total" options={ADVANCE_SHOW} onChange={(show) => set({ show })} /></ViewControls></div>
-          <FillColumns label={`Advance tax by date, ${label}`} testId="tools-dates" columns={cols.map((c) => ({ ...c, wholeText: inr(c.whole), part: part ? c.part : null, partText: inr(c.part), say: part ? c.say : c.say.replace(/, [^,]* paid.*$/, "") }))} />
-          <Key items={[{ tone: "flat", text: f.show === "each" ? "Due on the date" : "Due by then", shape: "bar" }, ...(part ? [{ tone: "blue" as const, text: f.show === "each" ? "Paid since the date before" : "Paid by then", shape: "bar" as const }] : [])]} />
+          {cols.some((c) => c.whole > 0 || c.part > 0) ? <>
+            <FillColumns label={`Advance tax by date, ${label}`} testId="tools-dates" columns={cols.map((c) => ({ ...c, wholeText: inr(c.whole), part: part ? c.part : null, partText: inr(c.part), say: part ? c.say : c.say.replace(/, [^,]* paid.*$/, "") }))} />
+            <Key items={[{ tone: "flat", text: f.show === "each" ? "Due on the date" : "Due by then", shape: "bar" }, ...(part ? [{ tone: "blue" as const, text: f.show === "each" ? "Paid since the date before" : "Paid by then", shape: "bar" as const }] : [])]} />
+          </> : <EmptyState title="Nothing due on any date">The tax for {label} is {inr(0)} on what is entered so far, so there is no instalment to draw.</EmptyState>}
         </div>
         <Beside {...side} />
       </div>

@@ -33,8 +33,8 @@ export function NothingYet({ fy, label }: { fy: number; label: string }) {
 }
 
 /** The headline: still to pay, refund due or nothing, and how it is worked out. */
-export function StandingBlock({ st, label }: { st: Standing; label: string }) {
-  if (st.status === "empty") return <NothingYet fy={st.fy} label={label} />;
+export function StandingBlock({ st, label, plain }: { st: Standing; label: string; /** the page says what to add above it already */ plain?: boolean }) {
+  if (st.status === "empty") return plain ? <p className="k-small k-muted">Nothing is entered for {label} yet, so what you owe isn't known.</p> : <NothingYet fy={st.fy} label={label} />;
   const head = st.status === "to_pay" ? "Still to pay" : st.status === "refund" ? "Refund due" : "Still to pay";
   return (
     <div className="k-stack" data-testid="tax-standing">
@@ -103,7 +103,7 @@ export function TaxesPaid({ v, onSaved, apart }: { v: PaidView; onSaved: (next: 
       {v.tds_ask && <TdsAsk ask={v.tds_ask} label={v.label} busy={saving}
         onCut={() => void save([...lines, { kind: "TDS", section: fy >= 2026 ? "392" : "192", who: "Employer, tax on salary", amount: v.tds_ask!.tax, src: "manual" }], paid, "TDS on your salary added. Still to pay is updated.")}
         onNone={() => void save(lines, paid, "Noted: no TDS on your salary.", true)} />}
-      {v.standing ? <StandingBlock st={v.standing} label={v.label} /> : <Skeleton label="Working out still to pay" lines={3} />}
+      {v.standing ? <StandingBlock st={v.standing} label={v.label} plain={apart} /> : <Skeleton label="Working out still to pay" lines={3} />}
       {!apart && <PaymentsTable fy={fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} />}
       {!apart && <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} />}
       <StatementRead fy={fy} label={v.label} onUse={(r) => save(mergeRead(lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
@@ -115,7 +115,7 @@ export function TaxesPaid({ v, onSaved, apart }: { v: PaidView; onSaved: (next: 
 type PayDraft = { i: number | null; d: string; amount: string; kind: "advance" | "self"; bsr: string; challan: string };
 const emptyPay: PayDraft = { i: null, d: "", amount: "", kind: "advance", bsr: "", challan: "" };
 
-export function PaymentsTable({ fy, rows, busy, onChange }: { fy: number; rows: PaidRow[]; busy: boolean; onChange: (rows: PaidRow[], said: string) => Promise<boolean> }) {
+export function PaymentsTable({ fy, rows, busy, onChange, level = 3 }: { /** the heading in its own box is the first there */ level?: 2 | 3; fy: number; rows: PaidRow[]; busy: boolean; onChange: (rows: PaidRow[], said: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<PayDraft>(emptyPay);
   const amount = num(draft.amount);
   const late = draft.kind === "advance" && draft.d > `${fy + 1}-03-31`;
@@ -143,7 +143,7 @@ export function PaymentsTable({ fy, rows, busy, onChange }: { fy: number; rows: 
   const adv = list.filter((r) => r.k === "advance"), sat = list.filter((r) => r.k === "self");
   return (
     <section className="k-stack tp-part" aria-label="Advance and self-assessment tax paid">
-      <CardHead title={`Advance and self-assessment tax paid, ${fyText(fy)}`} level={3}
+      <CardHead title={`Advance and self-assessment tax paid, ${fyText(fy)}`} level={level}
         info="Each challan: its date, the amount, and the BSR code and serial number printed on it. Paid by 31 March, it is advance tax for the year; after that, self-assessment tax. The dates are what sections 234B and 234C interest is worked out from." />
       <DataTable label="Tax payments" rows={list} rowKey={(r) => String(r.i)} columns={cols} empty="None entered yet. Add each payment below, with its date."
         foot={list.length ? { d: "Total", kind: `${adv.length} advance, ${sat.length} self-assessment`, amount: inr(total(list)) } : undefined} />
@@ -169,7 +169,7 @@ export function PaymentsTable({ fy, rows, busy, onChange }: { fy: number; rows: 
 type LineDraft = { i: number | null; kind: "TDS" | "TCS"; section: string; who: string; tan: string; amount: string };
 const emptyLine: LineDraft = { i: null, kind: "TDS", section: "", who: "", tan: "", amount: "" };
 
-export function LinesTable({ rows, busy, dividendTds, onChange }: { rows: TdsLine[]; busy: boolean; dividendTds?: number; onChange: (rows: TdsLine[], said: string) => Promise<boolean> }) {
+export function LinesTable({ rows, busy, dividendTds, onChange, level = 3 }: { /** the heading in its own box is the first there */ level?: 2 | 3; rows: TdsLine[]; busy: boolean; dividendTds?: number; onChange: (rows: TdsLine[], said: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<LineDraft>(emptyLine);
   const amount = num(draft.amount);
   const ok = amount > 0;
@@ -195,7 +195,7 @@ export function LinesTable({ rows, busy, dividendTds, onChange }: { rows: TdsLin
   const tds = list.filter((r) => r.kind === "TDS"), tcs = list.filter((r) => r.kind === "TCS");
   return (
     <section className="k-stack tp-part" aria-label="TDS and TCS">
-      <CardHead title="TDS and TCS" level={3}
+      <CardHead title="TDS and TCS" level={level}
         info={<>Tax deducted at source (TDS) and collected at source (TCS) for the year, one line per deductor and section, as Form 26AS or the AIS lists them: 192 salary, 194 dividends, 194A interest, 195 on a non-resident's payments (an NRI's broker), 206C TCS. Both come off the tax.{dividendTds ? ` The TDS expected on your dividends is ${inr(dividendTds)}.` : ""}</>} />
       <DataTable label="TDS and TCS lines" rows={list} rowKey={(r) => String(r.i)} columns={cols} empty="None entered yet. Add each line below, or read them from your AIS or Form 26AS."
         foot={list.length ? { who: "Total", kind: tcs.length ? `TDS ${inr(total(tds))} · TCS ${inr(total(tcs))}` : "TDS", amount: inr(total(list)) } : undefined} />

@@ -117,7 +117,7 @@ function TaxToolsPageInner() {
     // the third); the dividend detail is Basic, the amounts and lots Pro, so one page note can't say both
     <div className="k-page" data-plan-notes="own">
       <CalmHead eyebrow="Money · Tax" title="Tax tools"
-        lede="Worked out from your own trades and income."
+        lede="Worked out from your own trades."
         info={<>The dividends you received and the TDS on them, the advance tax due by each date, and how much of this year's long-term gains exemption is used. Built on your <Link className="link" to="/tax-report">tax report</Link> and <Link className="link" to="/holdings">holdings</Link>. Only you can see these figures.</>} infoLabel="What these tools cover">
         <Seg label="Tax tools" options={TABS.map(([value, label, short]) => ({ value, label, short }))} value={tab} onChange={(t) => go(t as Tab)} />
         <span className="calm-slot" ref={setSlot} />
@@ -254,11 +254,11 @@ function DividendsTab({ at }: { at: HTMLElement | null }) {
       {(!y || y.source === "none") && <Card label="Dividends for the year"><EmptyState title={y ? `No dividends in ${y.label}` : "No dividends yet"}>No dividends in your files or holdings{y ? " for the year" : ""}. Upload a dividend statement above to add them.</EmptyState></Card>}
       <EstimateOnly />
       <Behind page="tax-dividends" rows={[
-        companies.length > 0 && { id: "div-companies", name: `Dividends by company, ${y!.label}`, open: ahead ? "wide" : "main", count: left.length, csv: { name: "dividends by company", columns: cols, rows: left }, body: () => (
+        companies.length > 0 && { id: "div-companies", name: `Dividends by company, ${y!.label}`, open: "wide", count: left.length, csv: { name: "dividends by company", columns: cols, rows: left }, body: () => (
           <BehindPart label="Dividends by company">
             {left.length ? <DataTable label="Dividends by company" columns={cols} rows={left} rowKey={(c, i) => `${c.country}:${c.symbol}:${i}`} /> : <p className="k-small k-muted">No company matches the filters above.</p>}
           </BehindPart>) },
-        y && y.source !== "none" && { id: "div-year", name: `Dividends, ${y.label}`, open: ahead ? "main" : companies.length > 0 ? "side" : "wide", body: () => (
+        y && y.source !== "none" && { id: "div-year", name: `Dividends, ${y.label}`, open: ahead ? "main" : "wide", body: () => (
           <BehindPart label="Dividends for the year">
             {y.source !== "none" && y.taxed && (
               <FieldGroup label="In the total tax estimate" info="Whether this year's dividends are counted as income in the total tax estimate on the tax report.">
@@ -310,9 +310,9 @@ function PaidPicks({ v, onSaved }: { v: Advance & { inputs: PaidYear; schedule: 
   return (
     <>
       <PopButton label="TDS and TCS" text="TDS and TCS" value={inr(s.tds + (s.tcs ?? 0))} wide="form" testId="tools-tds">
-        <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} /></PopButton>
+        <LinesTable level={2} rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} /></PopButton>
       <PopButton label="Tax already paid" text="Tax already paid" value={inr(sum)} wide="form" testId="tools-paid">
-        <PaymentsTable fy={v.fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} /></PopButton>
+        <PaymentsTable level={2} fy={v.fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} /></PopButton>
     </>);
 }
 
@@ -379,7 +379,7 @@ function AdvanceTab({ at }: { at: HTMLElement | null }) {
   const s = v.schedule;
   const cols: Column<Instalment>[] = [
     { key: "by", header: "By", rowHeader: true, cell: (r) => <><b>{r.label}</b><span className="k-note"> {r.status === "passed" ? "passed" : r.status === "next" ? "next" : "ahead"}</span></> },
-    { key: "share", header: "Share", numeric: true, cell: (r) => `${Math.round(r.pct * 100)}%` },
+    { key: "share", header: "Share", numeric: true, tight: false, cell: (r) => `${Math.round(r.pct * 100)}%` },
     { key: "req", header: "Due by then", numeric: true, cell: (r) => inr(r.required) },
     { key: "paid", header: "Paid by then", numeric: true, cell: (r) => inr(r.paid) },
     { key: "short", header: "Short", numeric: true, cell: (r) => <><span className={r.short > 0 ? "k-down" : undefined}>{r.short > 0 ? inr(r.short) : "–"}</span>{r.tolerated && <span className="k-sub-line">within {r.n === 0 ? "12%" : "36%"}</span>}</> },
@@ -448,8 +448,8 @@ function AdvanceTab({ at }: { at: HTMLElement | null }) {
               : <DataTable label="Due dates" rows={v.dates} rowKey={(d) => String(d.n)} rowAttrs={(d): Record<string, string> => (d.date < today ? { "data-passed": "" } : {})} columns={dateCols} />}
             <p className="k-note">Each date counts what was paid before it{plain ? "; the amounts are of the tax report's figure before TDS" : ""}. Advance tax is due when the year's tax less TDS is {inr(v.threshold)} or more (section 208; section 404 of the Income-tax Act, 2025 from FY 2026-27).</p>
           </BehindPart>) },
-        s && v.payable && { id: "payable-now", name: `Payable now, ${v.payable.label}`, open: "main", body: () => <BehindPart label="Payable now"><PayableCard p={v.payable!} /></BehindPart> },
-        s && !v.empty && { id: "what-due", name: "What is due", open: v.payable ? undefined : "main", body: () => (
+        s && v.payable && { id: "payable-now", name: `Payable now, ${v.payable.label}`, open: "wide", body: () => <BehindPart label="Payable now"><PayableCard p={v.payable!} /></BehindPart> },
+        s && !v.empty && { id: "what-due", name: "What is due", open: v.payable ? undefined : "wide", body: () => (
           <BehindPart label="Advance tax amounts">
             <FigureTable label="What is due" header={v.label} valueHeader="Amount" rows={[
               { key: "tax", label: "Tax for the year (estimate)", value: <span aria-label="Tax for the year">{inr(s.tax)}</span>,
@@ -463,7 +463,7 @@ function AdvanceTab({ at }: { at: HTMLElement | null }) {
             <Notes label="How the advance tax is worked out" items={v.tds_ask ? s.steps.slice(0, 1) : s.steps} />
           </BehindPart>) },
         // tax106: the AIS or Form 26AS read, and still to pay; the TDS lines and the payments are in the row over the picture
-        s && v.inputs && { id: "tax-paid-tools", name: `Taxes paid and still to pay, ${v.label}`, open: v.empty ? "wide" : "side", body: () => (
+        s && v.inputs && { id: "tax-paid-tools", name: `Taxes paid and still to pay, ${v.label}`, open: "wide", body: () => (
           <BehindPart label="Taxes paid" info="Add or change the lines under TDS and TCS, and the payments under Tax already paid, at the top of the page.">
             <Card>
               <CardHead title={`Taxes paid and still to pay, ${v.label}`} info="The year's estimated tax less the TDS, TCS, advance tax and self-assessment tax already paid, with interest under sections 234A, 234B and 234C worked out from the dates you enter. An estimate, not tax advice; check with a CA." />
