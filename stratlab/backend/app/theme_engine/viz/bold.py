@@ -275,12 +275,45 @@ def profit_pool(parts: list[dict], *, w: float, h: float, title: str = "", how: 
     ytop = box.y + lab + 0.12
     W = sum(p["s"] for p in ps)
     wide = [max(p["s"] / W * (x1 - x0), 0.0) for p in ps]
-    # the blocks too narrow for their own words are said, with every figure, in lines under the axis
-    small = [p for p, pw in zip(ps, wide) if pw < 85 * U or not fits(p["name"], pw - 0.26, 3 * ms.lh(12), (12.0, SMALL), lines=3)]
-    keyed = [f"{p['name']}: {said(p['profit'])}, {said(p['share'])} of all; keeps {said(p['margin'])} of its {said(p['sales'])} of sales" for p in small]
-    key = ("The narrow blocks, from the left: " if len(small) > 1 else "The narrow block: ") + ". ".join(keyed) + "." if small else ""
-    key_h = ms.text_height([key], SMALL, box.w) + tk.S1 if key else 0.0
-    y0 = box.bottom - key_h - 2 * lab - 0.12
+
+    def words_of(p, pw, y0):
+        """A block's words: (name's size and lines, amount's size, small lines, height, whether they stand inside), or None with no room for
+        them inside the block or over it."""
+        mw = pw - 0.26
+        words = [f"{said(p['share'])} of all", f"keeps {said(p['margin'])}"]
+        if pw < 85 * U or any(ms.width(q, SMALL) > mw for q in words):
+            return None
+        fit = fits(p["name"], mw, 3 * ms.lh(12), (12.0, SMALL), lines=3)
+        if not fit:
+            return None
+        z, ls = fit
+        big = pw > 180 * U
+        amt = next((q for q in ((22, 20, 18, 16, 14, 12) if big else (15, 14, 12, 11)) if ms.width(said(p["profit"]), q, head=True) <= mw), 11)
+        tall = p["m"] / hi * (y0 - ytop)
+
+        def need():
+            return 0.12 + len(ls) * ms.lh(z) + 0.06 + ms.lh(amt) + len(words) * lab + 0.06
+        if tall < need() and ms.width(", ".join(words), SMALL) <= mw:       # a low, wide block: the two small lines are one
+            words = [", ".join(words)]
+            if big:
+                full = amt
+                amt = next((q for q in (22, 20, 18, 16) if q <= full and need() - ms.lh(full) + ms.lh(q) <= tall), full)
+        inside = tall >= need()
+        if not inside and y0 - tall - (need() - 0.1) < ytop - lab - 0.05:
+            return None
+        return z, ls, amt, words, need(), inside
+    # the blocks too narrow for their own words, or with no room for them, are said, with every figure, in lines under the axis
+    small: list[dict] = []
+    while True:
+        keyed = [f"{p['name']}: {said(p['profit'])}, {said(p['share'])} of all; keeps {said(p['margin'])} of its {said(p['sales'])} of sales" for p in small]
+        key = ("The narrow blocks, from the left: " if len(small) > 1 else "The narrow block: ") + ". ".join(keyed) + "." if small else ""
+        key_h = ms.text_height([key], SMALL, box.w) + tk.S1 if key else 0.0
+        y0 = box.bottom - key_h - 2 * lab - 0.12
+        put_in = {id(p): words_of(p, pw, y0) for p, pw in zip(ps, wide)}
+        more = [p for p in ps if put_in[id(p)] is None or any(p is q for q in small)]
+        if len(more) == len(small) or y0 - ytop < 1.2:
+            break
+        small = more
     if y0 - ytop < 1.2:
         sc.overflow.append(f"{sc.id}: {y0 - ytop:.2f} in for the blocks")
         return sc
@@ -303,18 +336,13 @@ def profit_pool(parts: list[dict], *, w: float, h: float, title: str = "", how: 
         bw = max(pw - 2 * edge, 0.01)
         sc.rect(min(x + edge, x1 - bw), t, bw, y0 - t, fill, radius=min(0.035, bw / 3), role="block", tip=f"{p['name']} {said(p['profit'])}")
         if id(p) not in at_small:
-            z, ls = fits(p["name"], pw - 0.26, 3 * ms.lh(12), (12.0, SMALL), lines=3)
-            big = pw > 180 * U
-            mw = pw - 0.26
-            amt = next((q for q in ((22, 20, 18, 16, 14, 12) if big else (15, 14, 12, 11)) if ms.width(said(p["profit"]), q, head=True) <= mw), 11)
-            nh = len(ls) * ms.lh(z)
-            words = [f"{said(p['share'])} of all", f"keeps {said(p['margin'])}"]
-            need = 0.12 + nh + 0.06 + ms.lh(amt) + 2 * lab + 0.06
-            inside = y0 - t >= need and all(ms.width(s, SMALL) <= mw for s in words)
+            z, ls, amt, words, need, inside = put_in[id(p)]
+            mw, nh = pw - 0.26, len(ls) * ms.lh(z)
             yy = t + 0.1 if inside else t - (need - 0.1)
             tc = ink if inside else tk.C["ink"]
-            if not inside and yy < ytop - lab - 0.05:           # a wide block too low for its words, and no room over it: they start at the top
-                yy = ytop
+            if not inside:                                      # no line of the scale runs through the words over a block
+                tw = max([ms.width(l, z, bold=True) for l in ls] + [ms.width(said(p["profit"]), amt, head=True)] + [ms.width(s, SMALL) for s in words])
+                sc.rect(x + 0.09, yy - 0.02, min(tw + 0.08, pw - 0.1), min(need - 0.1, t - yy - 0.01), tk.C["paper"], role="behind")
             sc.text(x + 0.13, yy, mw, p["name"], z, bold=True, color=tc, role="part")
             yy += nh + 0.05
             put(sc, x + 0.13, yy, said(p["profit"]), amt, head=True, color=tc, role="amount")

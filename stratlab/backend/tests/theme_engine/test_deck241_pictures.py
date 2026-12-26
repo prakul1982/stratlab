@@ -344,3 +344,30 @@ def test_powerpoint_draws_flat():
     shapes = [e for s in prs.slides for e in s.shapes._spTree.iter() if e.tag.endswith(("}sp", "}cxnSp"))]
     assert len(shapes) > 50
     assert not [e for e in shapes for c in e if c.tag.endswith("}style")]
+
+
+def test_a_blocks_words_stand_inside_it_or_over_it():
+    """The profit pool (slide 28): words never run across the top of their block, and no line of the scale runs through them; a block with no
+    room for its words is said in full under the axis."""
+    def part(name, sales, margin):
+        e = sales * margin / 100
+        return {"name": name, "sales": {"value": sales, "text": f"₹{sales:,} cr"}, "margin": {"value": margin, "text": f"{margin}%"},
+                "profit": {"value": e, "text": f"₹{e:,.0f} cr"}, "share": {"value": 9.8, "text": "9.8%"}}
+    sets = [[part("Large hospital networks", 65604, 20.2), part("Regional hospital groups", 20433, 21.7), part("Speciality hospitals", 9171, 23.5),
+             part("Diagnostic lab chains", 8732, 24.6)],
+            [part("Chip design", 430, 43.2), part("Memory chips", 153, 78.9), part("Analog", 70, 30.7)],
+            [part("Aluminium and copper mining and smelting", 365, 19.0), part("Zinc", 40, 54.1), part("Primary steel", 439, 14.0)]]
+    for parts in sets:
+        for h in (2.6, 3.2, 4.0, 5.0):
+            sc = bold.profit_pool(parts, w=12.1, h=h)
+            assert not sc.overflow
+            items = [i for i, *_ in sc.walk()]
+            blocks, behind = [i for i in items if i.role == "block"], [i for i in items if i.role == "behind"]
+            for t in (i for i in items if i.role in ("part", "amount", "share")):
+                b = next(b for b in blocks if b.x - 0.05 <= t.x <= b.x + b.w)
+                assert t.y >= b.y or t.y + t.h <= b.y + 0.02, (h, t.lines)
+                if t.y < b.y:
+                    assert any(r.y <= t.y + 0.01 and r.x <= t.x and t.y + t.h <= r.y + r.h + 0.03 for r in behind), (h, t.lines)
+            assert clean(sc) == []
+            whole = words(sc)
+            assert all(p["name"] in whole and p["margin"]["text"] in whole and p["sales"]["text"] in whole for p in parts)
