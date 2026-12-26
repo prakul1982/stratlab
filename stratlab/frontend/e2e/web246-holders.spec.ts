@@ -90,3 +90,13 @@ test("a Free account: one plan note and what the page holds, no filter or list; 
   await expect(page.getByTestId("us-holders-count")).toContainText("for MSFT");
   await expect(page.getByTestId("behind")).toBeVisible();
 });
+
+test("the line under a short title keeps its own row, however wide the page", async ({ page }) => {
+  await open(page, "/invest/holders");
+  await expect(page.locator(".calm-head .k-lede")).toBeVisible();
+  for (const width of [390, 1080, 1280, 1440, 1720, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [h1, lede] = await page.evaluate(() => [".calm-head .k-h1", ".calm-head .k-lede"].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+    expect(lede.top, `at ${width}`).toBeGreaterThanOrEqual(h1.bottom);
+  }
+});
