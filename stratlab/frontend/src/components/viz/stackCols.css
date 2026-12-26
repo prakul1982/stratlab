@@ -8,9 +8,10 @@
 .viz-namebars { display: grid; align-content: start; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
 .viz-namebars :is(button, div) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 27%) minmax(24px, auto); align-items: center; gap: 12px; width: 100%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: 400 14px/18px var(--sans); text-align: left; }
 .viz-namebars button { cursor: pointer; } .viz-namebars button:hover, .viz-namebars button[aria-pressed="true"] { background: var(--chip); color: var(--ink); }
-.viz-namebars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .viz-namebars i { height: 9px; } .viz-namebars em { display: block; height: 100%; border-radius: 2px; background: var(--blue); }
+.viz-namebars span { overflow-wrap: break-word; }   /* a name whole, on a second line where one has no room (two funds of one house were cut to the same words on a phone) */
+.viz-namebars i { height: 9px; } .viz-namebars em { display: block; height: 100%; border-radius: 2px; background: var(--blue); }
 .viz-namebars b { font-weight: 600; text-align: right; color: var(--ink); }
-@media (max-width: 640px) { .viz-namebars :is(button, div) { min-height: 40px; } .viz-stacks { height: 210px; } }
+@media (max-width: 640px) { .viz-namebars :is(button, div) { min-height: 40px; padding-block: 5px; grid-template-columns: minmax(0, 1fr) minmax(48px, 20%) minmax(24px, auto); } .viz-stacks { height: 210px; } }
 @media (max-width: 480px) { .viz-stacks-n { font-size: 11.5px; } .viz-stacks[data-many] > li:nth-last-child(even) .viz-stacks-n { visibility: hidden; } }
 /* beside a taller picture the lines stand further apart, so the list ends nearer to where the picture does */
 @media (min-width: 861px) { .viz-sides > .viz-part:has(> .viz-namebars) { grid-template-rows: auto minmax(0, 1fr); } .viz-sides > .viz-part > .viz-namebars { align-content: stretch; grid-auto-rows: minmax(32px, 56px); } .viz-sides > .viz-part > .viz-namebars li { display: grid; } }
