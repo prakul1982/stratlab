@@ -175,6 +175,8 @@ def test_the_coins_page_is_followed_by_the_bridge_under_its_own_title():
     biz = next(s for s in page.sections if s.id == "business")
     assert biz.blocks[0].id == "where_sales_went" and biz.headline.startswith("Operating costs took")
     assert not any(b.meta.get("deck_only") for s in page.sections for b in s.blocks)
+    # Release 246: a section's own title is said once on the web page, never again by the block the deck gives a page behind the picture
+    assert not [s.id for s in page.sections for b in s.blocks if s.headline_spans and b.meta.get("headline_spans") == s.headline_spans]
 
 
 # ---------- 35: the peers ----------

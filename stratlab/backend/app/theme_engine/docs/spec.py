@@ -179,6 +179,9 @@ def web_sections(sections: list) -> list:
                 for b in s.blocks if not b.meta.get("deck_only")]
         if not kept:
             continue
+        if head:                # Release 246: the deck's page behind carries that title too; on the web it is the section's, said once
+            kept = [b.model_copy(update={"meta": {k: v for k, v in b.meta.items() if k != "headline_spans"}}) if b.meta.get("headline_spans") == head else b
+                    for b in kept]
         if head or len(kept) != len(s.blocks):
             from ..narrative.text import joined
             s = s.model_copy(update={"blocks": kept, **({"headline_spans": head, "headline": joined(head)} if head else {})})
