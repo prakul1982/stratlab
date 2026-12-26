@@ -1,5 +1,6 @@
 import { worldDate, expect, test, type Page } from "@playwright/test";
 import { GROUPS, PLACES, placePath, placesOf } from "../src/pages/admin/places";
+import { openRow } from "./calm-kit";
 
 // Admin as an area: its own left menu, a page per job at /admin/..., the old ?tab= links still working, a health light with
 // a word for every service and feed, "Run now" and a log for every job, a confirm box in the page (never the browser's),
@@ -152,23 +153,21 @@ test("admin home: what needs you, four key numbers, every job and source at a gl
   const jobs = page.getByRole("region", { name: "Jobs that run by themselves" }), of = Number((await page.getByTestId("feeds-summary").innerText()).match(/of (\d+)/)![1]);
   await expect(jobs.locator('a[href*="?job="]')).toHaveCount(of);
   await expect(page.getByRole("region", { name: "Where the data comes from" }).getByRole("listitem")).toHaveCount(10);
-  // the rest of the numbers, a line each until opened
-  const fold = async (id: string) => { const b = page.locator(`#${id}`).getByRole("button", { expanded: false }); await b.click(); };
-  await fold("numbers");
+  // the rest of the numbers: the figures are always open, the lights are tabs
   const table = page.getByLabel("Today and this month");
   for (const row of ["Money today", "Joined today", "Joined this week", "Active in 7 days", "On Free, Basic and Pro", "Experiments this month", "AI builds this month", "AI reads this month", "Emails sent today", "Paper trading sessions now",
     "Server errors since the restart", "Jobs and sources that are fine", "Jobs failing", "AI spend"]) await expect(table.getByRole("rowheader").filter({ hasText: new RegExp(`^${row}`) }).first()).toBeVisible();      // on a phone its note is in the same cell
-  await fold("services");
-  await fold("feeds");
   const services = page.getByRole("list", { name: "Services" }), feeds = page.getByRole("list", { name: "Every job" });
-  for (const list of [services, feeds]) {
+  for (const [id, list] of [["services", services], ["feeds", feeds]] as const) {
+    await openRow(page, id);
     const items = await list.getByRole("listitem").all();
     expect(items.length).toBeGreaterThan(3);
     for (const item of items) await expect(item, "every light carries its word").toContainText(/(OK|Check|Problem)/);
   }
   for (const feed of ["Market breadth", "ETF price against NAV", "Fund costs (TER)", "Exchange holidays"]) await expect(feeds.getByText(feed)).toBeVisible();
+  await expect(page).toHaveURL(/open=feeds/);
+  await openRow(page, "services");
   await expect(services.getByText("AI providers")).toBeVisible();
-  await expect(page).toHaveURL(/open=numbers(%2C|,)services(%2C|,)feeds/);
   await expect(page.getByRole("navigation", { name: "Admin pages" })).toBeVisible();
   await sane(page, errors);
   await shot(page, "admin-home", info);
@@ -436,7 +435,10 @@ test("admin payments: what Razorpay gave is drawn by month and listed in full, a
   await expect(now).toContainText(/Checkouts not paid\s*1/);
   const behind = page.getByTestId("behind");
   for (const [row, words] of [["Payments", "ravi@example.com"], ["Subscriptions", "asha@example.com"], ["Unpaid checkouts", "meena@example.com"], ["Failed payments", "The bank said no"], ["Refunds", "pay_9"], ["Money by month", "₹5,098"]]) {
-    await behind.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+    // (an important part is a card that is always open; another is a tab, on a phone a choice in one drop-down)
+    const name = new RegExp(`^${row}`), pick = behind.getByRole("combobox", { name: "More figures" }), option = behind.locator("option").filter({ hasText: name }), tab = behind.getByRole("tab", { name });
+    if (await pick.isVisible()) { if (await option.count()) await pick.selectOption({ label: await option.innerText() }); }
+    else if (await tab.count()) await tab.click();
     await expect(behind).toContainText(words);
   }
   // one plan alone, as it is in the address

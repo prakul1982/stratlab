@@ -36,7 +36,7 @@ async function ipad(browser: Browser) {
 }
 
 // ---------- R13S-002 and R13S-003: the Invest home's red flags card ----------
-// (changed on purpose, Release 241, owner: the home's cards start closed; the address opens this one)
+// (changed on purpose, Release 241, owner: the home's cards are parts under the picture; the address opens this one)
 const FEED_DOWN = { rows: [], problems: ["TCS: The exchange feed isn't answering right now. Try again in a minute."], days: 90, alerts: false, send_at: "18:30" };
 
 test("R13S-002: when the filings feed doesn't answer, the card says it couldn't read the company, never 'you hold none'", async ({ page }) => {

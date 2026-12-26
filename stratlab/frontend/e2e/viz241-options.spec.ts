@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { openAll, openRow } from "./calm-kit";
 
 // Release 241, the options builder: every structure as a shape, the one picked drawn on the index's last kept chain, and everything the builder had below it.
 test("each structure is drawn before anything is priced, and every setting is still on the page", async ({ page }, info) => {
@@ -34,7 +35,7 @@ test("each structure is drawn before anything is priced, and every setting is st
   await bar.getByLabel("How many", { exact: true }).selectOption("3");
   await expect(card).toContainText("3 lots");
   // everything below: the legs, times, stop, target, sizing, the price button and the start
-  for (const id of ["opt-legs", "opt-when", "opt-more"]) { await expect(page.locator(`#${id}`)).not.toHaveAttribute("data-open"); await page.locator(`#${id} .behind-open`).click(); }
+  await openAll(page);
   await expect(page.getByRole("table", { name: "Legs" })).toBeVisible();
   for (const t of [/^Enter at/, /^Exit at/, /^Exit sooner at a loss of/, /^Or at a gain of/, /Enter only while India VIX/]) await expect(page.locator("#opt-when").getByText(t).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Price it now/ })).toBeVisible();
@@ -53,9 +54,10 @@ test("each structure is drawn before anything is priced, and every setting is st
   await expect(bar.getByLabel("How many", { exact: true })).toHaveValue("1");
   // an expiry by its own date, under the ones that move on by themselves
   await expect(bar.getByLabel("Ends", { exact: true }).locator("optgroup option").first()).toBeAttached();
-  // legs of your own: picking them opens the legs
-  await page.locator("#opt-legs .behind-open").click();
-  await expect(page.locator("#opt-legs")).not.toHaveAttribute("data-open");
+  // legs of your own: they are always open under the picture
+  await page.getByRole("button", { name: "Back to tabs" }).click();
+  await openRow(page, "opt-when");
+  await expect(page.locator("#opt-legs")).toHaveAttribute("data-open", "");
   await shapes.filter({ hasText: "Custom legs" }).click();
   await expect(page.getByRole("table", { name: "Legs" })).toBeVisible();
   await sane(page, errors);

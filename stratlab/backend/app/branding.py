@@ -4,6 +4,8 @@ StratLab's data partners are fine with being used but not named publicly, so eve
 payload that leaves the API goes through here. Admin-only pages and logs keep the real names."""
 import re
 
+from . import news_links
+
 # research "sources" rows and chart sources: provider name -> what the page shows
 LABELS = {
     "Kite": "Live prices", "Yahoo Finance": "Market data", "Screener.in": "Fundamentals", "Finnhub": "Company data",
@@ -66,6 +68,10 @@ def public_research(obj):
         elif k == "links" and isinstance(v, list):
             out[k] = [{**l, "label": LABELS.get(l.get("label"), l.get("label"))} if isinstance(l, dict) else l for l in v
                       if not (isinstance(l, dict) and any(h in str(l.get("url", "")) for h in HIDDEN_LINKS))]
+        elif k == "url" and isinstance(v, str):
+            out[k] = news_links.ours(v)          # a headline kept before the feed's links became ours (26 Dec)
+        elif k == "logo" and isinstance(v, str) and any(h in v for h in HIDDEN_LINKS):
+            out[k] = None                        # a picture on a provider's own site
         elif k == "source" and isinstance(v, str) and v in LABELS and "candles" in obj:
             out[k] = LABELS[v]       # a chart's source; a news item's "source" is the publisher and stays
         elif k == "source" and isinstance(v, str) and "headline" in obj and _PROVIDER_PUBLISHER.search(v):

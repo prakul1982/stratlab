@@ -53,6 +53,8 @@ MIN_FILL = 0.60
 MAX_PAGES = {"analysis": 32, "guide": 24}          # guide201: 24 (the explainer's pages)          # (round 1; kept for reference)
 BODY_PAGES = {"analysis": (22, 30), "guide": (12, 22)}   # round 2 (the coordinator): body pages only; the appendix keeps every company
 BODY_PAGES["company"] = (16, 26)    # cdeck0 (company plan 3.2 and section 4, additive): a company deck's body; its appendix keeps every statement
+# deck241 (the owner's approved decks): one picture a part and one a company, page after page, so that the parts are read against one another
+SERIES_LEADS = frozenset({"part share", "price profit"})
 NO_FINDING_OK = frozenset({"appendix"})
 
 
@@ -82,7 +84,7 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
                 out.append(_f("D17", subj, "the tiles' caption speaks of a line no tile draws"))
             if _drawn(g, "range") and not _drawn(g, "tick"):
                 out.append(_f("D18", subj, f"{g.id or g.kind}: ranges drawn with no labelled value axis"))
-        if any(g.kind == "seasonality" for g in scs) and any(g.kind in ("table", "share_bars", "layer_bars", "scatter", "treemap",
+        if any(g.kind in ("seasonality", "year_dial") for g in scs) and any(g.kind in ("table", "share_bars", "layer_bars", "scatter", "treemap",
                                                                             "segment_mix", "matrix", "valuation_dots") for g in scs):
             out.append(_f("D20", subj, "the seasons share their page with another finding's picture or table"))
         lead = None
@@ -90,7 +92,7 @@ def page_checks(kind: str, pages: list, pg) -> list[Finding]:
             b = pg.blocks.get(plan.placements[0].block)
             if b is not None and b.kind in ("visual", "tiles"):
                 lead = _visual_kind(b)
-        if lead and lead == prev:
+        if lead and lead == prev and lead not in SERIES_LEADS:
             out.append(_f("D3", subj, f"leads with a {lead}, as the page before it does"))
         prev = lead if plan.kind == "section" else None
     lo, hi = BODY_PAGES.get(kind, (0, 0))

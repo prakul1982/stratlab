@@ -24,10 +24,10 @@ test("LIVE10A-010: the headlines card asks again while the read shown is the ses
 
 test("LIVE10A-027: Breadth on a phone folds its later measures, the sectors and the last 20 days under their headings (nothing removed)", () => {
   const page = read("src/pages/BreadthPage.tsx");
-  // (updated on purpose, Release 241, the owner's calm rule: on every screen the charts, the sectors and the last 20 days are closed rows of one card)
+  // (updated on purpose, Release 241, the owner's calm rule: on every screen the charts, the sectors and the last 20 days are parts of one page)
   assert.match(page, /id: "charts", testId: "breadth-charts", name: "Charts over time", count: 10/);
-  assert.match(page, /id: "sectors", testId: "breadth-sectors"/);
-  assert.match(page, /id: "recent", testId: "breadth-recent", name: RECENT_TITLE/);
+  assert.match(page, /id: "sectors",[^\n]* testId: "breadth-sectors"/);
+  assert.match(page, /id: "recent",[^\n]* testId: "breadth-recent", name: RECENT_TITLE/);
   // every chart is still drawn, all ten in the one row
   const charts = page.slice(page.indexOf("function Charts("));
   assert.equal((charts.match(/<Box title=/g) || []).length, 10);

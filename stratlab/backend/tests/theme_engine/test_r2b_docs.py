@@ -48,7 +48,11 @@ def test_every_synthetic_theme_shows_every_section_and_passes_every_check(i):
     want = {"cover", "value_chain", "sector_lens", "economics", "size_valuation", "quarter", "balance", "price", "ownership", "claims", "events",
             "appendix"} | ({"layer"} if any(len(x.members) >= OWN_MIN for x in model.layers) else set())
     assert want <= kinds, (name, docs["analysis"].omitted)
-    assert "findings" in {b.id for b in docs["analysis"].sections[0].blocks}
+    # (changed on purpose, deck241: the deck opens on the map of its companies' value, each finding beside the page it is about; the web
+    # page opens on the findings as before, and the deck prints every one of them)
+    assert {b.id for b in docs["analysis"].sections[0].blocks} == {"value_map"}
+    assert "findings" in {b.id for b in docs["web"].sections[0].blocks}
+    assert any(b.id.startswith("finding:") for s in docs["analysis"].sections for b in s.blocks), name
     # (changed on purpose, design, 13 Dec, round 2: the guide at 12-15 chart-led pages: the rules are on the drivers' page, the glossary
     # on the questions' page, each still shown)
     assert {"cover", "money_flow", "lanes", "earns", "numbers", "costs", "drivers", "industry_figures", "claims", "questions"} <= \

@@ -191,7 +191,7 @@ function recordedLine(name: string, r: Span | undefined): string {
 
 const REREAD = 4;
 
-/** Each index's put-call ratio, read once for the page (its closed row says how many there are and has their file). */
+/** Each index's put-call ratio, read once for the page (its part says how many there are and has their file). */
 function usePcr() {
   const [rows, setRows] = useState<PcrRow[] | null | "error">(null);
   const [again, setAgain] = useState(0);
@@ -523,7 +523,7 @@ export function PositioningPage() {
   const chain = c && c !== "error" && c.source ? c : null, partRows = s ? (kind === "oi" ? s.participants.oi : s.participants.vol ?? []) : [], byDay = drawnDays(v);
   return (
     <div className="k-page">
-      {/* the calm rule (Release 241): one row of filters over the picture, every table and chart the page has a closed row under it, each with its file */}
+      {/* the calm rule (Release 241): one row of filters over the picture, every table and chart the page has a part under it, each with its file */}
       <CalmHead eyebrow="Trade · F&O desk" title="Positioning" infoLabel="About positioning"
         info="Who holds index and stock futures and options, FII and DII cash flows, India VIX, and what the index option chains show. The exchange's numbers as published: facts, not advice."><PosTabs /></CalmHead>
       {error ? <ErrorState title="The positioning numbers couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
@@ -547,12 +547,12 @@ export function PositioningPage() {
                 body: () => <BehindPart label="Participant-wise open interest"><Participants s={s} seg={seg} kind={kind} onSeg={(x) => set({ seg: x })} onKind={(x) => set({ kind: x })} /></BehindPart> },
               s.full && { id: "pos-days", name: "The days drawn", count: drawn.length || null, what: "the lines above as figures, every day of them", csv: { name: "participants by day", label: "The days drawn", columns: byDay, rows: drawn },
                 body: () => <BehindPart label="The days drawn"><DataTable label="The days drawn" columns={byDay} rows={[...drawn].reverse()} rowKey={(p) => p.day} empty="No stored day in this period." /></BehindPart> },
-              { id: "pos-chain", name: `Option chain facts: ${index}`, count: chain?.rows.length ?? null, what: "every strike's figures, max pain, PCR and implied volatility",
+              { id: "pos-chain", tab: "Option chain", name: `Option chain facts: ${index}`, count: chain?.rows.length ?? null, what: "every strike's figures, max pain, PCR and implied volatility",
                 csv: chain && { name: `option chain ${index}`, label: "Option chain facts", columns: CHAIN_COLS, rows: [...chain.rows].reverse() },
                 body: () => <BehindPart label="Option chain facts"><Chain c={c} retry={retry} names={s.names} name={index!} expiry={view.expiry} mode={at} set={set} full={s.full} plan={s.plan_needed} /></BehindPart> },
-              { id: "pos-cash", name: "FII and DII cash market", what: "what each side bought and sold in shares, the latest day", csv: { name: "FII DII cash market", label: "FII and DII cash market", columns: CASH_COLS, rows: cashRows(s.cash) },
+              { id: "pos-cash", tab: "FII and DII", name: "FII and DII cash market", what: "what each side bought and sold in shares, the latest day", csv: { name: "FII DII cash market", label: "FII and DII cash market", columns: CASH_COLS, rows: cashRows(s.cash) },
                 body: () => <BehindPart label="FII and DII cash market"><Cash s={s} /></BehindPart> },
-              { id: "pos-pcr", name: "Put-call ratio by index", count: Array.isArray(pcr.rows) ? pcr.rows.length : null, what: "each index's nearest expiry, by open interest and by volume",
+              { id: "pos-pcr", tab: "Put-call ratio", name: "Put-call ratio by index", count: Array.isArray(pcr.rows) ? pcr.rows.length : null, what: "each index's nearest expiry, by open interest and by volume",
                 csv: Array.isArray(pcr.rows) ? { name: "put-call ratio", label: "Put-call ratio by index", columns: PCR_COLS, rows: pcr.rows } : null, body: () => <BehindPart label="Put-call ratio by index"><PcrTable {...pcr} coverage={s.coverage} /></BehindPart> },
               { id: "india-vix", name: "India VIX", what: "now, the day's range and line, its place in the past year, and NIFTY's own IV beside it", body: () => <BehindPart label="India VIX"><VixPanel {...vix} /></BehindPart> },
               s.full ? { id: "pos-history", name: "History", what: "positions, long shares, cash flows, PCR and implied volatility by day, as charts", body: () => <BehindPart label="History"><History names={s.names} coverage={s.coverage} partsH={partsH} index={index!} /></BehindPart> }

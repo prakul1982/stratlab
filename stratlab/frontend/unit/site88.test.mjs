@@ -66,7 +66,7 @@ test("the kit table sorts every column by default: a header button with aria-sor
   assert.match(t, /sort\?: \{ key: string; desc: boolean; onSort: \(key: string\) => void \} \| false;/);
   assert.match(t, /const autoOn = sort === undefined && !grid && !scrollEnd && rows\.length > 1;/);
   assert.match(t, /aria-sort=\{by \? \(on \? \(by\.desc \? "descending" : "ascending"\) : "none"\) : undefined\}/);
-  assert.match(t, /<button type="button" className="k-th-hit" data-sort-key=\{c\.key\} aria-label=\{`Sort \$\{headText\(c\)\}`\} onClick=\{\(\) => onSort\(c\)\} \/>/);
+  assert.match(t, /<button type="button" className="k-th-hit" data-sort-key=\{c\.key\} aria-label=\{page \? headText\(c\) : `Sort \$\{headText\(c\)\}`\} onClick=\{\(\) => onSort\(c\)\} \/>/);
   assert.match(t, /<span>Sort the table by<\/span>/);
   assert.match(t, /const sortCols = phone && !page && rows\.length >= 8 \? columns\.filter\(canSort\) : \[\];/);      // only a long list, only a phone
   assert.match(t, /import\("\.\.\/\.\.\/lib\/tableSort"\)/);      // loaded on the first sort, not with a page
@@ -76,7 +76,7 @@ test("the kit table sorts every column by default: a header button with aria-sor
   // the opt-outs: where the order is the meaning
   for (const [p, re] of [["src/pages/trade/SignalsPage.tsx", /<DataTable sort=\{false\} label="Signal log"/], ["src/pages/money/NetWorthPage.tsx", /<DataTable sort=\{false\} label="The history's snapshots"/],
     ["src/pages/trade/EventsPage.tsx", /<DataTable label="The next seven days" sort=\{false\}/], ["src/components/ThemeDive.tsx", /<DataTable sort=\{false\} label="The theme's biggest companies by market value"/],
-    ["src/pages/IpoPage.tsx", /<DataTable stack sort=\{false\} label=\{label\}/]]) assert.match(read(p), re, p);
+    /* (changed on purpose, Release 241: the risks are one table, its label with its columns) */ ["src/pages/IpoPage.tsx", /label="Every risk the document names"><DataTable stack sort=\{false\} \{\.\.\.t\}/]]) assert.match(read(p), re, p);
 });
 
 test("the holder's spellings: a one-line fold opening a compact table, not a list of tick boxes", () => {

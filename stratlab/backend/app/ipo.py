@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, job_status, leader, memguard, official_close
+from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, ipo_more, job_status, leader, memguard, official_close
 from . import ai_providers as AI
 from .ai_providers import AIError
 from .auth import current_profile
@@ -38,7 +38,7 @@ IST = ZoneInfo("Asia/Kolkata")
 NY = ZoneInfo("America/New_York")
 ROWS_KEY = "ipo:rows:"                # ipo:rows:<IN|US> = {"as_of", "rows": [row], "checked": {...}}
 STATE_KEY = "ipo:state"               # the job's last reads and problems
-USER_KEY = "ipo:user:"                # ipo:user:<uid> = {"on", "events", "markets", "sme", "sent"}
+USER_KEY = "ipo:user:"                # ipo:user:<uid> = {"on", "events", "markets", "sme", "sent", "issues"}
 LIST_MAX = 400                        # the most issues a tab is given with: every one it counts (Release 241: "Recently listed 171" over a table of 120)
 KEEP_LISTED_DAYS = 120                # a listed issue stays on the list this long
 KEEP_FILED_DAYS = 150                 # a filing with no dates yet stays this long after it was filed
@@ -53,6 +53,7 @@ RETRY_AFTER = 20 * 60                 # a read that met a busy source is read ag
 RETRIES = 2
 FINAL_AT = "19:20"                    # the exchange completes a day's bid figures about 19:00: read the final ones after it
 MAX_SENT = 600
+MAX_ISSUES = 60                       # single issues a user asked to be reminded of
 SEBI_KEY = "ipo:sebi:"                # ipo:sebi:<draft|red_herring> = {"entries": [...], "next": page, "done": bool, "at"}: SEBI's list as read so far
 SEBI_BACK_DAYS = 400                  # how far back SEBI's draft list is read (a draft is linked to its red herring prospectus up to a year later)
 SEBI_BACKFILL = 4                     # older pages of it read per run until it reaches that far back
@@ -1528,6 +1529,8 @@ def _read_doc(row: dict, d: dict, url: str, sebi=None) -> dict:
     if row["market"] == "US":
         text = D.html_text(D.download(url, head=D.HTML_HEAD))
         facts = {"kind": d.get("form") or d.get("kind"), "url": url, "us": D.us_facts(text)}
+        more = ipo_more.us_read(text)
+        facts = {**facts, **more, "us": {**facts["us"], **more.get("us", {})}}
         excerpt = D.us_excerpt(text)
     else:
         pdf_url = url
@@ -1542,6 +1545,9 @@ def _read_doc(row: dict, d: dict, url: str, sebi=None) -> dict:
                  # listed peers', the holders before the offer, the peers' ratios and the earnings per share
                  "utilisation": D.utilisation(pages), "risks": D.risk_headings(pages), "kpis": D.kpis(pages), "holding": D.shareholding(pages),
                  "peers": D.peer_table(pages), "eps": D.eps_rows(pages)}
+        # Release 241: the split of the offer, what the promoters paid, the balance sheet and cash flows, the cases, the managers and
+        # the document's own sentences, from the same pages
+        facts.update(ipo_more.read(pages, facts["financials"], [*facts["promoters"], *(x["name"] for x in facts["selling"])]))
         excerpt = D.india_excerpt(pages)
     out = {**{k: v for k, v in facts.items() if v not in (None, [], {})}, "reader": D.READER, "read_at": _now().isoformat(timespec="seconds"), "excerpt": excerpt[:34000]}
     db.set_setting(D.FACTS_KEY + doc_key(d), json.dumps(out, separators=(",", ":"), ensure_ascii=False))
@@ -1639,11 +1645,12 @@ def prefs(uid: str) -> dict:
     events = [e for e in row.get("events") or [] if e in EVENTS] if isinstance(row.get("events"), list) else list(EVENTS)
     markets = [m for m in row.get("markets") or [] if m in ("IN", "US")] if isinstance(row.get("markets"), list) else ["IN"]
     return {"on": bool(row.get("on")), "events": events, "markets": markets, "sme": bool(row.get("sme")),
+            "issues": [x for x in row.get("issues") or [] if isinstance(x, str)][-MAX_ISSUES:],
             "sent": [x for x in row.get("sent") or [] if isinstance(x, str)][-MAX_SENT:]}
 
 
 def save_prefs(uid: str, p: dict) -> dict:
-    db.set_setting(USER_KEY + uid, json.dumps({k: p[k] for k in ("on", "events", "markets", "sme", "sent")}, separators=(",", ":")))
+    db.set_setting(USER_KEY + uid, json.dumps({k: p[k] for k in ("on", "events", "markets", "sme", "sent", "issues")}, separators=(",", ":")))
     return p
 
 
@@ -1715,7 +1722,8 @@ def _send(profile: dict, subject: str, text: str) -> list[str]:
 
 def send_alerts(market: str, day: date, now: datetime | None = None, send=None, profile=None) -> int:
     """One message to each user with IPO alerts on (and a plan that has them): the events falling on `day` for the markets and
-    kinds they picked, that weren't sent before. Returns how many messages went."""
+    kinds they picked, that weren't sent before; and every event of the single issues they asked to be reminded of on an issue's own page,
+    whatever the alerts are set to. Returns how many messages went."""
     now, send, profile = now or _now(), send or _send, profile or db.cached_profile
     rows = load(market)["rows"]
     todays = events_on(rows, market, day, now)
@@ -1725,10 +1733,11 @@ def send_alerts(market: str, day: date, now: datetime | None = None, send=None, 
     for key, raw in db.all_settings_with_prefix(USER_KEY):
         uid = key[len(USER_KEY):]
         row = db.json_value(raw, {})
-        if not uid or not isinstance(row, dict) or not row.get("on"):
+        if not uid or not isinstance(row, dict) or not (row.get("on") or row.get("issues")):
             continue
         pr = prefs(uid)
-        if market not in pr["markets"]:
+        every, mine = pr["on"] and market in pr["markets"], set(pr["issues"])
+        if not every and not any(i["row"].get("id") in mine for i in todays):
             continue
         try:
             p = profile(uid)
@@ -1737,7 +1746,8 @@ def send_alerts(market: str, day: date, now: datetime | None = None, send=None, 
         except Exception:
             continue
         done = set(pr["sent"])
-        hits = [i for i in todays if i["kind"] in pr["events"] and i["id"] not in done and (pr["sme"] or i["row"].get("segment") != "sme")]
+        hits = [i for i in todays if i["id"] not in done and (i["row"].get("id") in mine
+                or (every and i["kind"] in pr["events"] and (pr["sme"] or i["row"].get("segment") != "sme")))]
         if not hits:
             continue
         subject = f"StratLab IPOs: {hits[0]['row']['name'][:60]}" + (f" and {len(hits) - 1} more" if len(hits) > 1 else "")
@@ -2157,7 +2167,7 @@ def channels_of(profile: dict) -> list[str]:
 
 def prefs_view(profile: dict) -> dict:
     p = prefs(profile["id"])
-    return {"on": p["on"], "events": p["events"], "markets": p["markets"], "sme": p["sme"], "allowed": allows(profile["_plan"], "ipo_alerts"),
+    return {"on": p["on"], "events": p["events"], "markets": p["markets"], "sme": p["sme"], "issues": p["issues"], "allowed": allows(profile["_plan"], "ipo_alerts"),
             "plan": PLANS[FEATURE_PLAN["ipo_alerts"]]["name"], "channels": channels_of(profile), "event_names": EVENTS}
 
 
@@ -2250,7 +2260,8 @@ def facts_view(row: dict) -> dict:
         return {"state": "none"}
     if not f:
         return {"state": "pending", "kind": d.get("kind")}
-    out = {k: f[k] for k in ("promoters", "selling", "objects", "financials", "us", "pages_read", "utilisation", "risks", "kpis", "holding", "peers", "eps") if k in f}
+    out = {k: f[k] for k in ("promoters", "selling", "objects", "financials", "us", "pages_read", "utilisation", "risks", "kpis", "holding", "peers", "eps",
+                             "split", "cost", "statements", "contingent", "cases", "handlers", "says") if k in f}
     if out.get("objects"):
         out["objects"] = D.objects_view(out["objects"])
     if "us" not in f and not out.get("holding") and not facts_stale(f):
@@ -2284,19 +2295,24 @@ class AlertReq(BaseModel):
     events: list[str] = Field(default_factory=lambda: list(EVENTS), max_length=len(EVENTS))
     markets: list[str] = Field(default_factory=lambda: ["IN"], max_length=2)
     sme: bool = False
+    issues: list[str] | None = Field(default=None, max_length=MAX_ISSUES)        # the single issues to be reminded of; left out, they stay as they are
 
 
 @router.put("/invest/ipos/alerts")
 def ipos_alerts_put(req: AlertReq, profile=Depends(current_profile)):
-    """Your IPO alert settings: which events, which markets, and whether SME issues count. Turning alerts on is Basic and up."""
-    if req.on and not allows(profile["_plan"], "ipo_alerts"):
+    """Your IPO alert settings: which events, which markets, whether SME issues count, and the single issues to be reminded of. Turning
+    alerts on is Basic and up."""
+    p = prefs(profile["id"])
+    if (req.on or set(req.issues or ()) - set(p["issues"])) and not allows(profile["_plan"], "ipo_alerts"):
         err(402, "upgrade_required", f"IPO alerts are on the {PLANS[FEATURE_PLAN['ipo_alerts']]['name']} plan.")
     events = [e for e in dict.fromkeys(req.events) if e in EVENTS]
     markets = [m for m in dict.fromkeys(req.markets) if m in ("IN", "US")]
     if req.on and (not events or not markets):
         err(400, "nothing_picked", "Pick at least one kind of event and one market to be alerted about.")
-    p = prefs(profile["id"])
     p.update(on=req.on, events=events, markets=markets, sme=req.sme)
+    if req.issues is not None:
+        known = {r["id"] for m in ("IN", "US") for r in load(m)["rows"]}
+        p["issues"] = [i for i in dict.fromkeys(req.issues) if i in known]
     save_prefs(profile["id"], p)
     return ok(prefs_view(profile))
 

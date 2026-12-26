@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { cardOf, openAll, openRow } from "./calm-kit";
 
 // Release 241, Positioning: who is bought and who is sold over every stored day, and the nearest options, over everything the page had. One bar of filters drives the picture and the tables.
 test("the picture draws the days and the strikes, and the filters drive it and the tables below", async ({ page }) => {
@@ -11,7 +12,7 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   await expect(pic.getByTestId("figure-strip")).toHaveCount(2);
   await expect(pic).toContainText("Max pain");
   // the contracts the page is about: the participant table under the picture follows the same filter, and the other way round
-  await page.getByRole("button", { name: /^Participant-wise open interest/ }).click();          // the page's tables are closed rows under the picture; the filters drive them all the same
+  await openRow(page, "pos-part");          // the page's tables are under the picture; the filters drive them all the same
   await bar.getByLabel("Contracts", { exact: true }).selectOption("stk fut");
   await expect(pic).toContainText(/Stock futures/);
   await expect(page.getByRole("radio", { name: "Stock F&O" })).toBeChecked();
@@ -24,7 +25,7 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   // the option chain and what is drawn at each strike: the picture and the chain's own card together
   await bar.getByLabel("Option chain", { exact: true }).selectOption("BANKNIFTY");
   await expect(strikes).toHaveAttribute("data-name", "BANKNIFTY", { timeout: 30_000 });
-  await page.getByRole("button", { name: /^Option chain facts/ }).click();
+  await openRow(page, "pos-chain");
   await expect(page.getByTestId("chain-facts")).toContainText(/spot 5[45],\d{3}/, { timeout: 30_000 });
   await bar.getByLabel("At each strike").selectOption("vol");
   await expect(page.getByTestId("chain-facts").getByRole("radio", { name: "Volume" })).toBeChecked();
@@ -46,12 +47,13 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   await expect(page.getByTestId("filter-chips")).toContainText(/Period .* to /);
   await expect.poll(async () => Number(await lines.getAttribute("data-n"))).toBeLessThan(n);
   const kept = Number(await lines.getAttribute("data-n"));
-  await page.getByRole("button", { name: /^The days drawn/ }).click();
+  await openRow(page, "pos-days");
   await expect(page.getByRole("table", { name: "The days drawn" }).locator("tbody tr")).toHaveCount(kept);
-  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#pos-days").getByRole("button", { name: /CSV|Download/ }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "pos-days").getByRole("button", { name: /CSV|Download/ }).click()]);
   expect(file.suggestedFilename()).toMatch(/^stratlab-.*\.csv$/);
-  // every card the page had, a row each
-  for (const t of ["India VIX", "FII and DII cash market", "Put-call ratio by index", "History"]) await page.getByTestId("behind").getByRole("button", { name: new RegExp(`^${t}`) }).click();
+  // every card the page had, a part each
+  await openAll(page);
+  for (const t of ["India VIX", "FII and DII cash market", "Put-call ratio by index", "History"]) await expect(page.getByTestId("behind").getByRole("heading", { level: 2, name: t, exact: true })).toBeVisible();
   await expect(page.getByTestId("vix-figs")).toBeVisible();
   await expect(page.getByTestId("cash-status")).toBeVisible();
   for (const id of ["part-table", "pcr-table", "chain-facts", "history-source", "chain-history-source"]) await expect(page.getByTestId(id).first()).toBeVisible({ timeout: 30_000 });

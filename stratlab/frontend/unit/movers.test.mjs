@@ -48,7 +48,7 @@ test("the page is a lazy route in Market today beside the Heatmap, with a deep l
   const page = read("src/pages/MoversPage.tsx");
   // (updated on purpose, LIVE12A-005: the CSV button moved from over the list into the card's head; still none on the teaser)
   // (updated on purpose, Release 241: the card's head also has the table's columns, and the filters are the shared drop-downs, off while locked)
-  // (updated on purpose, Release 241, the calm rule: the lists are a closed row under the picture, whose CSV is the row's own; still none on the teaser)
+  // (updated on purpose, Release 241, the calm rule: the lists are under the picture, whose CSV is the row's own; still none on the teaser)
   assert.match(page, /csv: locked \? null : \{ name: `movers /);
   assert.match(page, /const off = locked \|\| !view;/);                     // nor the filters
   assert.ok((page.match(/disabled=\{off/g) ?? []).length >= 7);

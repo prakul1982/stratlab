@@ -201,10 +201,11 @@ test("Admin: the email previews say the briefs are real, and Jobs has a Newslett
   for (let i = 0; i < 10 && (await more.count()); i++) await more.first().click();
   const row = page.getByRole("table", { name: "Background jobs" }).getByText("Newsletters", { exact: true }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
-  // R13-003 changed this on purpose: the US brief goes once the closing prints have settled, at 16:50 New York time.
+  // R13-003 changed this on purpose: the US brief goes once the closing prints have settled, at 16:50 New York time;
+  // Release 246 again: it waits up to 25 minutes more for the day's run of every stock, whose figures its pictures are drawn from.
   // LIVE1C-014: the row shows the next time; the schedule sentence is behind its (i)
   await page.getByRole("button", { name: "Schedule of Newsletters" }).click();
-  await expect(page.getByRole("note").filter({ hasText: "India 4:15 PM IST and US 4:50 PM New York time" })).toBeVisible();
+  await expect(page.getByRole("note").filter({ hasText: "India 4:15 PM IST and US by 5:15 PM New York time on trading days" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

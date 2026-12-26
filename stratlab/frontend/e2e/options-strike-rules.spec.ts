@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Picking option strikes by rule (closest delta, a delta range, premium, a share of the ATM straddle) in the Options
 // builder, and the India VIX entry filter; then a session's page with the rule's reason in the order log and the lines
@@ -78,14 +79,14 @@ async function noSideScroll(page: Page) {
 
 test("options builder: legs picked by delta and premium, and the India VIX entry filter", async ({ page }, info) => {
   const { errors, previews } = await open(page, "/options");
-  await page.locator("#opt-legs .behind-open").click();          // (Release 241, the calm layout: the legs and the times are closed rows)
-  await page.locator("#opt-when .behind-open").click();
+  await openRow(page, "opt-legs");          // (Release 241, the calm layout: the legs and the times are parts under the picture)
+  await openRow(page, "opt-when");
   // leg 1: the call nearest 0.20 delta; leg 2: the put nearest a ₹50 premium
   await page.getByLabel("Leg 1 strike by").selectOption("delta");
   await expect(page.getByLabel("Leg 1 delta")).toHaveValue("0.2");
   await page.getByLabel("Leg 2 strike by").selectOption("premium");
   await page.getByLabel("Leg 2 premium", { exact: true }).fill("50");
-  await expect(page.locator("#opt-legs .behind-what")).toContainText("Sell Δ 0.20 CE · Sell ≈ ₹50 PE");
+  await expect(page.locator("#opt-legs")).toContainText("Sell Δ 0.20 CE · Sell ≈ ₹50 PE");
   await expect(page.getByText("A rule picks its strike from the live quotes when the session enters")).toBeVisible();
   // a delta range needs both ends
   await page.getByLabel("Leg 1 strike by").selectOption("delta_range");

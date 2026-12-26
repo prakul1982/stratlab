@@ -1,16 +1,32 @@
 import { expect, type Page } from "@playwright/test";
 
-// The calm rule on the picture pages (Release 241): a page's tables are closed rows in "The figures behind it", the filters used less are behind "More
+// The calm rule on the picture pages (Release 241): a page's important figures are cards that are always open and the rest are tabs, the filters used less are behind "More
 // filters", each filter set is a chip, and a choice with fixed steps ends with "Custom…". What the specs of those pages press.
 
-/** Opens one row of "The figures behind it" (its id), if it is shut, and gives the row. */
+/** One part under the picture (its id), shown: an important one is always open, another is a tab (on a phone, where there are many, a choice in one drop-down) and how
+ * the figures are made is a link at the foot. Gives the part. */
 export async function openRow(page: Page, id: string) {
-  const row = page.getByTestId("behind").locator(`li[id="${id}"]`);
-  await expect(row).toBeVisible();
-  if ((await row.getAttribute("data-open")) == null) await row.locator(".behind-open").click();
-  await expect(row).toHaveAttribute("data-open", "");
-  return row;
+  const under = page.getByTestId("behind"), part = under.locator(`[id="${id}"]`), way = under.locator(`[data-row="${id}"]`);
+  await expect(part.or(way).first()).toBeAttached({ timeout: 30_000 });
+  if (!(await part.count())) {
+    if (await way.isVisible()) await way.click();
+    else await under.getByRole("combobox", { name: "More figures" }).selectOption(id);
+  }
+  await expect(part).toHaveAttribute("data-open", "");
+  return part;
 }
+/** Every part under the picture at once, one under the other: "Show every part" (a page with no tabs shows them already), with how they are made. */
+export async function openAll(page: Page) {
+  const under = page.getByTestId("behind");
+  await expect(under.first()).toBeVisible({ timeout: 30_000 });
+  const every = under.getByRole("button", { name: "Show every part" });          // (a page of two sets, a SIP's form and its results, shows both by one press)
+  if (await every.count()) { await every.first().click(); await expect(under.getByRole("button", { name: "Back to tabs" }).first()).toBeVisible(); }
+  else for (const f of await under.locator(".behind-foot [aria-expanded=false]").all()) await f.click();
+}
+/** The whole card a part stands in, its line of names and its CSV button with it (a tab's CSV is on the tabs' line, over the part). */
+export const cardOf = (page: Page, id: string) => page.getByTestId("behind").locator(`.behind-card[id="${id}"], .behind-card:has([id="${id}"][role=tabpanel])`);
+/** How many lines a part says it has: beside its name, in its title or on its tab. */
+export const rowCount = (page: Page, id: string) => page.getByTestId("behind").locator(`[id="${id}"] > .behind-bar .behind-n, [data-row="${id}"] .behind-n`);
 /** Opens the panel of the filters used less, if it is shut. */
 export async function moreFilters(page: Page) {
   if (await page.getByTestId("more-filters").count()) return;

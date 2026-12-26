@@ -209,7 +209,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
   }));
   for (const w of [390, 1440]) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
-    await open(page, "/invest?open=watch,coming,results,flags,breadth", who, w);          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+    await open(page, "/invest?open=all", who, w);          // (changed on purpose, Release 241, owner: the address picks the part read here)
     const watch = page.getByRole("table", { name: "Your watchlist" });
     await expect(watch.locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
     if (w > 640) for (const h of ["Stock", "Price", "Change"]) await expect(watch.getByRole("columnheader", { name: h })).toBeVisible();      // a card a row on a phone

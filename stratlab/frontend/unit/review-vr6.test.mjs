@@ -29,7 +29,7 @@ test("VR6-011: the Invest home stacks its three cards when nothing is watched, i
   const src = read("src/pages/SpaceHomes.tsx");
   // (LIVE1C-090: one or two stocks stack the cards as none do; LIVE19B-011: three too) (updated on purpose: a three-row card ended ~150px above
   // the two dated cards beside it)
-  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  // (updated on purpose, Release 241, the owner's calm rule: each is a part of its own, in the same order, so no pair can stand uneven)
   const ids = [...src.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
 });

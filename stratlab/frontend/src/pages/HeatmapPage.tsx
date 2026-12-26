@@ -38,7 +38,7 @@ const MAX_CAP = 1e9;
 const GROUPS: { value: GroupBy; label: string }[] = [{ value: "sector", label: "Sector" }, { value: "industry", label: "Industry" }, { value: "none", label: "None" }];
 const THEME_GROUPS: { value: GroupBy; label: string }[] = [{ value: "layer", label: "Layer" }, { value: "sector", label: "Sector" }, { value: "none", label: "None" }];
 const FILTERS = ["u", "p", "min", "sec", "mv", "q"] as const;
-const DEFAULTS = { u: "", p: "1d", min: "", sec: "", mv: "", q: "", c: "change", s: "cap", g: "" };
+const DEFAULTS = { u: "", p: "1d", min: "", sec: "", mv: "", q: "", c: "change", s: "cap", g: "", cols: "" };
 const values = (o: { value: string }[]) => o.map((x) => x.value);
 const ALLOWED = { p: PERIOD_ALLOWED, mv: [...values(MOVES), TYPED], c: values(COLORS), s: values(SIZES), g: ["", ...values(GROUPS), "layer"] };
 /** Rows of the list drawn at a time, a computer's and a phone's; the next come as it is scrolled. */
@@ -75,7 +75,7 @@ export function HeatmapPage() {
   const [again, setAgain] = useState(0);
   const [sort, setSort] = useState<{ key: string; desc: boolean }>({ key: "cap", desc: true });
   const seq = useRef(0);
-  // a link from before the list was a closed row under the map (?view=table) opens it
+  // a link from before the list was a part under the map (?view=table) opens it
   useEffect(() => {
     if (params.get("view") === "table") setParams((q) => { const n = new URLSearchParams(q); n.delete("view"); n.set("open", "companies"); return n; }, { replace: true, preventScrollReset: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -174,9 +174,12 @@ export function HeatmapPage() {
       cell: (t) => { const x = colorValue(t, "vs", over, index); return <Signed value={x}>{figureText(x, "vs")}</Signed>; } },
     { key: "cap", header: "Market value", numeric: true, sortable: true, get: (t) => t.cap, csv: (t) => t.cap, csvHeader: `Market value (${view?.cap_unit ?? ""})`, cell: (t) => capText(t.cap) },
     { key: "tv", header: "Value traded", numeric: true, sortable: true, get: (t) => t.tv, csv: (t) => t.tv, csvHeader: `Value traded (${ccy})`, cell: (t) => (t.tv == null ? "–" : bigMoney(t.tv, ccy)) },
-    { key: "vol", header: "Volume vs average", numeric: true, sortable: true, tight: false, get: (t) => t.vx, csv: (t) => t.vx, csvHeader: "Volume vs 20-day average (×)", cell: (t) => figureText(t.vx, "volume") },
+    { key: "vol", header: "Volume vs average", numeric: true, sortable: true, get: (t) => t.vx, csv: (t) => t.vx, csvHeader: "Volume vs 20-day average (×)", cell: (t) => figureText(t.vx, "volume") },
     ...names.map((_, i) => i).filter((i) => i !== pi).map(change),
   ];
+  // the columns drawn: the usual ones fit a laptop's width, the rest are picked under Columns; the file always has every one
+  const choice = cols.filter((c) => c.key !== "n" && !c.csvOnly), usualCols = [cos ? "lay" : "g", "px", "d0", "vs", "d1", "d2", "d5", "vol", "cap", `d${pi}`];
+  const onCols = choice.filter((c) => (v.cols ? v.cols.split(".") : usualCols).includes(c.key) || c.key === `d${pi}`).map((c) => c.key), drawnCols = cols.filter((c) => c.key === "n" || onCols.includes(c.key));
   const by = cols.find((c) => c.key === sort.key) ?? cols.find((c) => c.key === "cap")!;
   const rows = tiles.filter((t) => matches(t, v.q)).sort((a, b) => {
     const x = by.get(a), y = by.get(b);
@@ -256,11 +259,11 @@ export function HeatmapPage() {
               { id: "companies", testId: "hm-list", name: "Every company on the map", count: rows.length, what: "its price, its move over every period, against the index, its market value and its volume",
                 csv: { name: `heatmap ${name} ${said}`, label: `${name}: every company`, columns: cols, rows },
                 body: () => (
-                  <BehindPart label="Every company on the map">
+                  <BehindPart label="Every company on the map" tools={phone ? undefined : <PickMany whole label="Columns" options={choice.map((c) => ({ value: c.key, label: String(c.header) }))} on={onCols} onChange={(k) => set({ cols: k.join(".") })} testId="hm-cols" />}>
                     {phone && <div className="viz-filters"><Pick label="Sort by" value={`${by.key}:${sort.desc ? "d" : "a"}`} onChange={(x) => { const [key, d] = x.split(":"); setSort({ key, desc: d === "d" }); }} testId="hm-sort"
                       options={cols.filter((c) => c.sortable).flatMap((c) => [true, false].map((d) => ({ value: `${c.key}:${d ? "d" : "a"}`, label: `${String(c.header)}, ${c.numeric ? (d ? "high to low" : "low to high") : d ? "Z to A" : "A to Z"}` })))} /></div>}
                     <ReportScope section={`Heatmap: ${name}`} source={view.live && line ? `Daily closing prices brought to the ${line.source}` : `Daily closing prices${asOf ? `, the latest ${asOf}` : ""}`}>
-                      <DataTable label={`${name}: every company`} columns={cols} rows={rows.slice(0, drawn)} rowKey={(t) => t.s} stack compact
+                      <DataTable label={`${name}: every company`} columns={phone ? cols : drawnCols} rows={rows.slice(0, drawn)} rowKey={(t) => t.s} stack compact
                         sort={{ key: by.key, desc: sort.desc, onSort: (k) => setSort((s) => ({ key: k, desc: s.key === k ? !s.desc : !!cols.find((c) => c.key === k)?.numeric })) }}
                         more={rows.length > STEP ? { total: rows.length, load: () => setDrawn((n) => n + STEP), noun: "companies" } : undefined}
                         empty="No company matches what you typed." />

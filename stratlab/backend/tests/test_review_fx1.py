@@ -92,7 +92,8 @@ def test_bidding_times_are_read_from_the_issue_page():
     got = {k: S.nse_detail(F.file(f"nse_detail_{k}.json")) for k in ("JPL", "MKSONS", "RAVITA")}
     assert (got["JPL"]["close_time"], got["JPL"]["open_time"]) == ("19:00", "09:00") and "7:00 pm" in got["JPL"]["hours"]
     assert (got["MKSONS"]["close_time"], got["MKSONS"]["open_time"]) == ("17:00", "10:00")
-    assert "Bidding Timings on Issue Closure upto 4:00 P.M." in got["RAVITA"]["hours"]
+    # (updated on purpose, Release 241: the last day's own time in that note is the closing time; it was read as 5 PM, an hour after the last bids are taken)
+    assert "Bidding Timings on Issue Closure upto 4:00 P.M." in got["RAVITA"]["hours"] and got["RAVITA"]["close_time"] == "16:00"
     assert S.nse_detail({"issueInfo": {"dataList": [{"title": "Symbol", "value": "ABC"}, {"title": "Issue Period", "value": "21-Oct-2026 to 23-Oct-2026"}]}})["close_time"] is None
 
 

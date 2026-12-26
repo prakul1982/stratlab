@@ -129,6 +129,11 @@ def economics(ctx: Ctx) -> DocSection | None:
     blocks.insert(1, S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
                              "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
                              priority=_tprio(ctx)))
+    from . import pictures as P
+    if (got := P.profit_pool(ctx)) is not None:      # deck241: who makes the profit; the margins, part by part, in a table right behind it
+        head, pool = got
+        return S.section("economics", "economics", "How the parts earn", head,
+                         [pool] + [b for b in blocks if b.id == "margin_years"] + [P.economics_table(ctx, blocks[1])])
     return S.section("economics", "economics", "How the parts earn", H.for_section("economics", m), blocks)
 
 
@@ -189,7 +194,8 @@ def size_valuation(ctx: Ctx) -> DocSection | None:
         first = b0.excluded_note.strip()
         first = first + "." if first and first[-1] not in ".!?" else first        # round 4: "no median P/E The market value ..." ran on
         blocks[0] = b0.model_copy(update={"excluded_note": (first + " " + note).strip()})
-    return S.section("size_valuation", "size_valuation", "Size and valuation", H.for_section("size_valuation", m), blocks)
+    return S.section("size_valuation", "size_valuation", "Size and valuation",
+                     H.for_section("size_valuation_mapped" if ctx.mapped else "size_valuation", m), blocks)
 
 
 def balance(ctx: Ctx) -> DocSection | None:
@@ -220,6 +226,9 @@ def balance(ctx: Ctx) -> DocSection | None:
 def price(ctx: Ctx) -> DocSection | None:
     """Closes only: the model holds each company's latest close, not a price history, so the section is a valuation scatter of the parts'
     leaders at that close, or omitted."""
+    from . import pictures as P
+    if (got := P.year(ctx)) is not None:             # deck241: the past year of every company, when the server keeps its prices
+        return got
     m = ctx.model
     counted = sorted(set(counted_members(ctx)))
     rows = [S.row(s, {"name": S.name_cell(m, s), "close": S.ref_cell(m, f"co:{s}:close"), "on": S.ref_cell(m, f"co:{s}:close_date"),

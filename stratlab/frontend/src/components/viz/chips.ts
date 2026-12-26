@@ -25,7 +25,7 @@ export function filterChips(specs: (FilterSpec | null | false | undefined)[]): F
 }
 
 /** The button's words: how many of the filters behind it are set. */
-export const moreFiltersLabel = (set = 0): string => (set > 0 ? `More filters, ${set} set` : "More filters");
+export const moreFiltersLabel = (set = 0, name = "More filters"): string => (set > 0 ? `${name}, ${set} set` : name);
 
 /* ---------- "Custom…" (the owner, 26 Dec: "everywhere there should be a custom option … people can input whatever they want to") ----------
  * A choice with fixed steps of a number, a date or a length of time ends with it. What was typed is one string, for the address and for this device:

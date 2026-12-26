@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cardOf } from "./calm-kit";
 
 // inv96 (owner, 26 Nov: "ok go ahead"): the Invest home's Coming up lists the person's own stocks' next dates (results, ex-dates with
 // the record date, bonuses, splits), Date · Company · What, each company a link to its page; "See calendar" opens the Calendar on My
@@ -31,7 +32,7 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   const n = own(0, info.project.name === "phone");
   await request.put(`${API}/research/watchlist`, { headers: { Authorization: `Bearer inv96-${n}` }, data: { items: ["RELIANCE", "TCS", "ITC"].map((symbol) => ({ region: "IN", symbol })) } });
   await signIn(page, n);
-  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const card = page.getByTestId("invest-events");
   const table = card.getByRole("table", { name: "Coming up" });
   await expect(table.locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
@@ -44,13 +45,11 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   // every column on screen, on a phone too (ui-lint R18)
   expect(await table.evaluate((t) => { const b = t.closest(".k-tbl-wrap") as HTMLElement; return b.scrollWidth <= b.clientWidth + 1; })).toBe(true);
   await page.screenshot({ path: `test-results/inv96-mine-${info.project.name}.png`, fullPage: true });
-  await card.getByTestId("see-calendar").click();
+  await cardOf(page, "coming").getByTestId("see-calendar").click();
   // (changed on purpose, Release 241, the owner: "Filters are always on show, look like drop-downs": on a phone "Which dates" is a drop-down in the Calendar's filter row)
   if (info.project.name === "phone") await expect(page.getByRole("combobox", { name: "Which dates" }).locator("option:checked")).toHaveText("My stocks", { timeout: 30_000 });
   else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
   // the Calendar lists the card's first company too
-  // (Release 241, the calm rule: the table of the same dates starts closed under the picture)
-  await page.getByTestId("cal-all").locator(".behind-open").click({ timeout: 30_000 });
   await expect(page.getByTestId("cal-all").locator(`a[href="${rows[0].to}"]`).first()).toBeVisible({ timeout: 30_000 });
 });
 

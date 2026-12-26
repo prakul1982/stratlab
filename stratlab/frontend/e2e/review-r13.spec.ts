@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Round 13 review: the US close and the US brief, watched live on Fri 9 Oct 2026. What the app draws, on the reviewer's
 // examples. Every answer a test depends on is fixed here, or the fake world's own answer edited, so none waits on a job.
@@ -70,7 +71,7 @@ test("options: USDINR with no bid, no ask and nothing traded says 'No live quote
   const errors = await open(page, "/options", [[/\/options\/underlyings/, UNDERLYINGS], [/\/options\/preview/, preview]]);
   await expect(page.getByRole("button", { name: "Price it now" })).toBeEnabled({ timeout: 30_000 });
   await page.getByTestId("filter-bar").getByLabel("Options on", { exact: true }).selectOption({ label: "USDINR" });          // (Release 241, the calm layout: every underlying in one box)
-  await page.locator("#opt-legs .behind-open").click();
+  await openRow(page, "opt-legs");
   await page.getByRole("button", { name: "Price it now" }).click();
   await expect(page.locator(".opt-no-live")).toContainText("No live quote");
   await expect(page.getByTestId("opt-spot-line")).toContainText("USDINR ₹96.7600 (the spot rate: the future has no live quote)");

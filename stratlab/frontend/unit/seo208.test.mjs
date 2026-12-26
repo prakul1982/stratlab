@@ -46,7 +46,7 @@ test("the public footers link the IPOs and the market data pages, the app's and 
 });
 
 test("the app's IPO page offers the issue's public page to share, when it has one", () => {
-  const page = read("src/pages/IpoPage.tsx");
-  assert.match(page, /\{d\.public_page && <p className="k-small" data-testid="ipo-public-page">To share this issue: <a className="link" href=\{d\.public_page\}>its public page<\/a>/);
+  const page = read("src/components/ipo/IpoCard.tsx");      // (changed on purpose, Release 241: the line is the picture's foot, beside the company page's link)
+  assert.match(page, /\{d\.public_page && <span data-testid="ipo-public-page">To share this issue: <a className="link" href=\{d\.public_page\}>its public page<\/a>/);
   assert.match(read("src/lib/ipo.ts"), /public_page\?: string \| null;/);
 });

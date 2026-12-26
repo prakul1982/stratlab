@@ -19,7 +19,7 @@ import { DataTable, DateField, Field, FieldGroup, FormActions, FormGrid, PlanNot
 /* /money/sip-test: test a stock or ETF SIP before setting one up: a fixed amount (or number of shares) every day, week or
  * month into one Indian stock or ETF or a split across up to 10, with a yearly step-up and an optional dip rule, on past
  * closes with real charges. The same money as a lump sum beside it, and (Basic) the same SIP from every start month.
- * The calm rule (Release 241): the picture leads with one row of settings over it; the whole form is one closed row and the results the others, all kept.
+ * The calm rule (Release 241): the picture leads with one row of settings over it; the whole form is under the picture and the results the others, all kept.
  * History of the user's own rule: never a "best" setting. Built from the kit (components/kit). */
 
 type Leg = { symbol: string; weight: number; units: number; buys: number; spent: number; avg_price: number | null; last: number | null; value: number; cash_waiting: number };
@@ -225,7 +225,7 @@ export function SipTestPage() {
     { key: "g", header: "Gain", numeric: true, sortValue: (x) => x.value - x.invested, csv: (x) => Math.round((x.value - x.invested) * 100) / 100, cell: (x) => <Signed value={x.value - x.invested}>{inr(x.value - x.invested)}</Signed> }];
   const legsRow = r?.legs ?? [];
   const results: (BehindRow | false | undefined | null)[] = !res || !r ? [] : [
-    { id: "did", name: "What this SIP did", what: `${inr(r.value)} from ${inr(r.invested)}`, body: () => <BehindPart label="What this SIP did">
+    { id: "did", open: "wide", name: "What this SIP did", what: `${inr(r.value)} from ${inr(r.invested)}`, body: () => <BehindPart label="What this SIP did">
             <p className="k-small k-muted">{dateOnly(r.start)} to {dateOnly(r.end)}: {r.instalments} instalment{r.instalments === 1 ? "" : "s"}{res.legs.length > 1 ? ` into ${res.legs.map((l) => `${l.weight}% ${l.symbol}`).join(", ")}` : ` into ${res.legs[0].symbol}`}.</p>
             <FigureTable label="What this SIP did" header="Result" valueHeader="Figure" noteHeader="Against" rows={[
               { key: "in", label: "Put in", value: inr(r.invested) },
@@ -238,13 +238,13 @@ export function SipTestPage() {
             ]} />
             {r.cash_waiting > 1 && <p className="k-small">{inr(r.cash_waiting)} was still waiting as cash at the end{res.plain ? ", for a dip that hadn't come" : ", short of a whole share"}; it is counted in the value.</p>}
         </BehindPart> },
-    byDate.length > 0 && { id: "days", name: "The value and the money put in, by date", count: byDate.length, what: `${dateOnly(r.start)} to ${dateOnly(r.end)}`, csv: { name: "sip-by-date", label: "The value by date", columns: dayCols, rows: byDate },
+    byDate.length > 0 && { id: "days", tab: "By date", name: "The value and the money put in, by date", count: byDate.length, what: `${dateOnly(r.start)} to ${dateOnly(r.end)}`, csv: { name: "sip-by-date", label: "The value by date", columns: dayCols, rows: byDate },
       body: () => <BehindPart label="The value and the money put in, by date"><DataTable grid label="The SIP's value and the money put in, by date" rows={byDate} rowKey={(x) => String(x.i)} columns={dayCols} /></BehindPart> },
-    { id: "side", name: "Side by side", count: sideBySide.length, what: res.lump_sum ? `${rate(r.xirr)} a year, ${rate(res.lump_sum.xirr)} for all of it on day one` : undefined, csv: { name: "sip-side-by-side", label: "Side by side", columns: sideCols, rows: sideBySide },
+    { id: "side", open: "wide", name: "Side by side", count: sideBySide.length, what: res.lump_sum ? `${rate(r.xirr)} a year, ${rate(res.lump_sum.xirr)} for all of it on day one` : undefined, csv: { name: "sip-side-by-side", label: "Side by side", columns: sideCols, rows: sideBySide },
       body: () => <BehindPart label="Side by side"><DataTable label="Side by side" columns={sideCols} rows={sideBySide} rowKey={(x) => x.key} /></BehindPart> },
     legsRow.length > 0 && { id: "each", name: "Each stock or ETF", count: legsRow.length, what: "shares, purchases, average cost and value", csv: { name: "sip-each-stock", label: "Each stock or ETF", columns: legCols, rows: legsRow },
       body: () => <BehindPart label="Each stock or ETF"><DataTable label="Each stock or ETF" columns={legCols} rows={legsRow} rowKey={(l) => l.symbol} /></BehindPart> },
-    spread && { id: "starts", name: "The same SIP from every start month", count: spread.count, what: `${rate(spread.worst.xirr)} to ${rate(spread.best.xirr)} a year, ${rate(spread.median)} in the middle`, csv: { name: "sip-every-start-month", label: "Every start month", columns: spreadCols, rows: spread.runs },
+    spread && { id: "starts", tab: "Every start month", name: "The same SIP from every start month", count: spread.count, what: `${rate(spread.worst.xirr)} to ${rate(spread.best.xirr)} a year, ${rate(spread.median)} in the middle`, csv: { name: "sip-every-start-month", label: "Every start month", columns: spreadCols, rows: spread.runs },
       body: () => <BehindPart label="Every start month" info="How much the answer depends on when you began.">
                 <p className="k-small k-muted">{spread.count} runs of {spread.years} year{spread.years === 1 ? "" : "s"} each, starting {spread.every_months > 1 ? `every ${spread.every_months} months` : "every month"} from {month(spread.runs[0].start)}.</p>
                 <FigureTable label="Every start month, in figures" header="Across the runs" valueHeader="Figure" noteHeader="Start" rows={[
@@ -263,7 +263,7 @@ export function SipTestPage() {
               )}
               <DataTable grid label="XIRR by start month" columns={spreadCols} rows={spread.runs} rowKey={(x) => x.start} />
         </BehindPart> },
-    { id: "rule", name: "Your rule in plain words", what: "to copy into a broker's SIP form", body: () => <BehindPart label="Your rule in plain words" tools={<>
+    { id: "rule", tab: "Your rule in words", name: "Your rule in plain words", what: "to copy into a broker's SIP form", body: () => <BehindPart label="Your rule in plain words" tools={<>
         <button type="button" className="btn quiet sm" onClick={() => { navigator.clipboard?.writeText(res.words).then(() => setCopied(true)).catch(() => setCopied(false)); }}>Copy the rule</button>
         {copied && <span className="k-note" role="status">Copied.</span>}</>}><p className="k-small" data-testid="sip-words">{res.words}</p></BehindPart> },
     { id: "how", name: "How this is worked out", body: () => <HowMade><p>Prices from {dateOnly(res.history.from)} to {dateOnly(res.history.to)}.</p><Notes label="Assumptions" items={res.assumptions} /></HowMade> },
@@ -299,7 +299,7 @@ export function SipTestPage() {
           <Choice label="In" value={view.unit} fallback="money" onChange={(v) => keep({ unit: v })} options={UNITS} />
         </ViewControls>} />
 
-      <Behind page="sip" title="Set the SIP" rows={[{ id: "sip-form", name: "Stocks, dates, charges and dip rule", count: picks.length > 1 ? picks.length : undefined, what: sipSettings({ rule, dip, high: lookback, extra, fee: brokerage, freq, dom, day: weekday }),
+      <Behind page="sip" title="Set the SIP" rows={[{ id: "sip-form", name: "Stocks, dates, charges and dip rule", count: picks.length > 1 ? picks.length : undefined, now: sipSettings({ rule, dip, high: lookback, extra, fee: brokerage, freq, dom, day: weekday }),
         body: () => <BehindPart label="Your SIP">
         <FieldGroup label="Stocks or ETFs" info="Up to 10. With more than one, the shares split evenly at first and must add up to 100%." wide><InstrumentSearch market={INDIA} compact onPick={add} kinds={SIP_KINDS} placeholder="Search a stock or ETF: RELIANCE, NIFTYBEES" label="Search a stock or ETF" /></FieldGroup>
         {picks.length > 0 && (

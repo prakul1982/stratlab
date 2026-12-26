@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { cleanProps, maskPath, track } from "../src/lib/analytics";
+import { openRow } from "./calm-kit";
 
 // Usage analytics (PostHog): completely off without a key, nothing personal when on, and the CSP lets in only its host.
 const session = { access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
@@ -81,7 +82,7 @@ test.describe("analytics in the app", () => {
     const rs = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
     await page.goto("/admin");
     await expect(page.getByText("Everything in Admin")).toBeVisible({ timeout: 30_000 });
-    await page.locator("#bills").getByRole("button").click();
+    await openRow(page, "bills");
     await expect(page.getByTestId("cost-links").getByRole("link", { name: /^Railway/ })).toBeVisible();
     await page.waitForTimeout(2500);
     expect(toPostHog(rs).map((r) => r.url())).toEqual([]);
@@ -125,7 +126,7 @@ test.describe("analytics in the app", () => {
       Object.defineProperty(Navigator.prototype, "userAgent", { get: () => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36" });
     });
     const rs = await open(page, "/admin", "Everything in Admin", "phc_test");
-    await page.locator("#bills").getByRole("button").click();
+    await openRow(page, "bills");
     await expect(page.getByTestId("posthog-dashboard")).toHaveAttribute("href", /^https:\/\/us\.posthog\.com\/?$/);   // safeHref normalises the address
     await page.waitForTimeout(3000);
     expect(events(rs).map((e) => e.event)).toEqual([]);

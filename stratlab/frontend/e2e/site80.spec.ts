@@ -173,7 +173,7 @@ test("Positioning on a phone: the long/short shares stay inside their cards and 
     return r.right > box.right + 0.5 || r.right > window.innerWidth;
   }).length);
   expect(out).toBe(0);
-  const widths = await page.locator("#pos-part .k-card-head > .k-card-actions > *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  const widths = await page.locator("#pos-part .behind-bar .k-card-actions > *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   expect(new Set(widths).size, `one width (${widths.join(", ")})`).toBe(1);
 });
 

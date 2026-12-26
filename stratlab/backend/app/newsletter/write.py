@@ -492,6 +492,7 @@ def summary(f: dict) -> dict:
     per region and day and shared by every reader; My Stocks uses the template, never a per-reader AI call."""
     if f["kind"] != "market":
         return {"text": template(f), "ai": False}
+    f = {k: v for k, v in f.items() if k != "pics"}      # what the pictures draw isn't part of what is written, or of its key
     # the facts are part of the key, so a preview built before the close never stands in for the real issue
     key = (f["kind"], f["region"], f["day"], f["weekly"], hashlib.sha1(json.dumps(f, sort_keys=True, default=str).encode(),
                                                                           usedforsecurity=False).hexdigest())
@@ -747,7 +748,22 @@ def render(issue: dict) -> tuple[str, str]:
             sec = {**sec, "items": items}
         secs.append(sec)
     listed = [sec for sec in secs if isinstance(sec, dict) and sec.get("items")]
-    for t, sec in zip(tables.of({**issue, "sections": secs}), listed):
+    drawn = {**issue, "kind": kind, "sections": secs}
+    tabs = tables.of(drawn)
+    # Release 241: the pictures first, the same parts in the same order as the Briefs page draws them, then the tables behind them, as an email can't
+    # open and close one. A table its picture shows whole (every column of it) isn't printed twice
+    from . import draw_email, pictures
+    try:
+        parts = pictures.of(drawn, tabs)
+        blocks += draw_email.blocks(parts)
+        shown = pictures.shown_whole(parts)
+    except Exception as e:                         # a picture that can't be drawn never stops a send: the tables hold every figure
+        print("newsletter pictures left out:", issue.get("id"), str(e)[:120])
+        parts, shown = [], set()
+    left = [(t, sec) for t, sec in zip(tabs, listed) if t["title"] not in shown]
+    if parts and left:
+        blocks.append(kit.behind("The figures behind it"))
+    for t, sec in left:
         if t["kind"] == "table":
             blocks.append(kit.grid(t["title"], t["head"], t["rows"], t["align"], t.get("note"),
                                    (t["link"]["a"], t["link"]["href"]) if t.get("link") else None))
@@ -766,6 +782,6 @@ def render(issue: dict) -> tuple[str, str]:
         why=f"You get this {'weekly' if weekly else 'daily'} because you chose the {what} in StratLab.",
         frequency=("Switch to daily" if weekly else "Switch to weekly", kit.MANAGE_NEWSLETTERS),
         unsubscribe=f"Unsubscribe from {name}", legal=FOOTER, manage=kit.MANAGE_NEWSLETTERS)
-    cta = (("Read the full brief" if kind == "market" else "See what changed"), view) if view else None
+    cta = (("Open the brief" if kind == "market" else "See what changed"), view) if view else None
     return kit.render(title, blocks, footer, label=label, date=day, summary=issue.get("summary") or None, cta=cta,
                       subject=issue["subject"], preheader=kit.short_line(issue.get("summary") or title))

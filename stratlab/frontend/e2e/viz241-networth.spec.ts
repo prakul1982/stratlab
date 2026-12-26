@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open, sane, sessionAs } from "./pages-kit";
+import { openAll, openRow } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -40,13 +41,11 @@ test("own and owe are drawn to one scale, the filters move the picture and the t
   await expect(page).toHaveURL(/least=c%3A350000\.\.500000/);
   await bar.getByRole("button", { name: /^Remove Worth/ }).click();
   await expect(rows).toHaveCount(3);
-  // a pressed block opens the closed table at its row
-  await page.locator("#assets .behind-open").click();
-  await expect(rows).toHaveCount(0);
+  // a pressed block shows its row in the table, which is always open
   await own.getByRole("button", { name: /^Deposits/ }).click();
   await expect(page.locator("tr[data-nw]").filter({ hasText: "Bank FD" })).toBeInViewport();
-  // what the page had: a row each, closed until pressed
-  for (const id of ["stand", "class", "history", "loans", "loan-check", "yours", "how"]) await page.locator(`#${id} .behind-open`).click();
+  // what the page had: a part each
+  await openAll(page);
   await expect(page.getByRole("group", { name: "Totals" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Assets by class" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Loans" }).getByRole("button", { name: /^Prepay/ })).toBeAttached();

@@ -7,7 +7,7 @@ L3 (P0) numbers never wrap; names take at most 2 lines. R217 (P1): no word is ev
 L4 (P1) pages are at least 45% full (the appendix included).
 L5 (P0) no label collisions (text over text, and collisions a visual reported); round 4: no label over a dot, no leader line through
         another label and no two leader lines crossing.
-L6 (P1) every section page has a headline and leads with a visual.
+L6 (P1) every section page has a headline and leads with a visual (deck241: the page right behind a section's picture may be its figures' table).
 L7 (P1) consistent precision: numbers that share a group (a table column, an axis) and a unit form print the same number of decimals.
         The formatter's own rules make different unit forms ("₹4,512 cr" below a lakh crore, "₹2.34 lakh cr" from it; $ m and $ bn), so
         each form is compared within itself (an amount under 10, "₹9.5 cr", is a form of its own); a cell the formatter prints whole on
@@ -119,6 +119,7 @@ def check(pages: list[Scene], pagination=None, required: list[str] | tuple = ())
     if not rep["ok"]:
         out.append(_f("L9", "tokens", f"categorical palette fails: {rep}"))
     seen: set[str] = set()
+    drawn = ""                                          # the section of the page before, when that page leads with a visual
     for n, sc in enumerate(pages, 1):
         subj = f"page {n}"
         out.extend(check_scene(sc, subj))
@@ -129,8 +130,10 @@ def check(pages: list[Scene], pagination=None, required: list[str] | tuple = ())
         if meta.get("page_kind") == "section":
             if not str(meta.get("headline") or "").strip():
                 out.append(_f("L6", subj, "no headline"))
-            if not meta.get("lead_visual"):
+            behind = meta.get("own_page") and drawn and drawn == meta.get("section")
+            if not meta.get("lead_visual") and not behind:
                 out.append(_f("L6", subj, "does not lead with a visual"))
+        drawn = meta.get("section", "") if meta.get("page_kind") == "section" and meta.get("lead_visual") else ""
     if pagination is not None:
         for p in pagination.problems:
             out.append(_f(p["code"], f"page {p['page'] + 1}", f"{p['block']}: {p['why']}"))

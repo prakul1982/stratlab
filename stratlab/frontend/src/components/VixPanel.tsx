@@ -19,7 +19,7 @@ const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const vixTime = (iso: string | null | undefined): string | null => asOf(iso, { tz: IST, year: false });
 const short = (d: string) => fmtDate(d);
 
-/** India VIX as the page reads it: once, for its picture's figure and for the panel in its closed row. */
+/** India VIX as the page reads it: once, for its picture's figure and for the panel in its part. */
 export function useVix() {
   const [v, setV] = useState<Vix | null>(null);
   const [error, setError] = useState<string | null>(null);

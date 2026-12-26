@@ -96,7 +96,7 @@ def test_the_guide_with_its_primer_is_led_by_charts_at_12_to_15_body_pages():
     body = [p for p in pg.pages if p.kind != "appendix"]
     assert 12 <= len(body) <= 22, len(body)     # (changed on purpose, guide201: 15 before the explainer's pages; the words to know a page)
     secs = {s["id"]: s for s in docs["guide"]["sections"]}
-    assert secs["costs"]["blocks"][0]["kind"] == "waterfall"
+    assert secs["costs"]["blocks"][0]["kind"] == "hundred_note"        # (changed on purpose, deck241: the approved note cut in three, the same figures)
     assert secs["drivers"]["blocks"][0]["kind"] == "small_multiples"
     assert "glossary" in {b["id"] for b in secs["glossary"]["blocks"]}      # (changed on purpose, guide201: the words to know, a page)
     assert not [f for f in GL.check_doc("guide", docs["guide"]) if f.code.startswith("D") or f.severity == "P0"]

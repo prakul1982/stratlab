@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { openRow } from "./calm-kit";
 
 // Release 241, the Trade home: an idea to write first, today's market, the rules already tested as dots, and everything the page had.
 test("an idea is written on the Trade home and carried to a new notebook", async ({ page }) => {
@@ -30,11 +31,10 @@ test("the rules already tested are dots, and the tools, dates and notebooks are 
   // what the page had: the four market figures, the four tools, the dates ahead, the way to Positioning
   await expect(page.getByTestId("trade-market").getByRole("link")).toHaveCount(4);
   await expect(page.getByRole("navigation", { name: "Trade tools" }).getByRole("link")).toHaveCount(4);
-  await expect(page.locator("#dates .behind-what")).toContainText("next:");
-  await page.locator("#dates .behind-open").click();
+  await openRow(page, "dates");
   await expect(page.getByTestId("trade-coming").getByRole("table").locator("tbody tr").first()).toBeVisible();
   // every dot's figures as a table, and one button to test an idea
-  await page.locator("#rules .behind-open").click();
+  await openRow(page, "rules");
   await expect(page.getByRole("table", { name: "The rules StratLab tested" }).locator("tbody tr").first()).toBeVisible();
   await expect(page.locator("#rules").getByRole("button", { name: /CSV/ })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: "Test a new idea" })).toHaveCount(0);

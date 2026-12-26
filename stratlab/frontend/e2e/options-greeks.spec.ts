@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { greeks, scenario, type GreekModel, type ModelLeg } from "../src/lib/greeks";
 import { payoff } from "../src/lib/options";
+import { openRow } from "./calm-kit";
 
 // The pricing model in the Options builder and on an options session's page: each leg's IV and Greeks with the net,
 // the payoff today beside the one at expiry, the what-if sliders that re-price it in the browser, the roll preview, and
@@ -196,7 +197,7 @@ test("options builder: Greeks, the payoff today, what-if sliders and the roll pr
 
 test("options chain: IV and Greeks for every strike, labelled as model estimates", async ({ page }, info) => {
   const { errors } = await open(page, "/options");
-  await page.locator("#opt-chain .behind-open").click();          // (Release 241, the calm layout: a closed row)
+  await openRow(page, "opt-chain");          // (Release 241, the calm layout: a part)
   await page.getByRole("radio", { name: "IV and Greeks" }).click();
   const t = page.getByTestId("chain-greeks");
   await expect(t.locator("tbody tr")).toHaveCount(11);

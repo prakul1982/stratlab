@@ -269,6 +269,65 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                  ["Net profit kept ", Ref(f"rs:net_margin@{Y}"), " of the year's sales in ", Y])
 
 
+def coins(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:
+    """deck241: what the company keeps of a hundred of its sales (docs/per100)."""
+    # a lender's or an insurer's top line is what it earns, not what it bills
+    return first(model, ["Of every ", Ref(f"per100:all@{Y}"), *([" of revenue, ", Name(sym)] if fin else [" ", Name(sym), " bills, it"]), " keeps ",
+                         Ref(f"per100:profit@{Y}")])
+
+
+# a return's or a margin's words: the most of the companies drawn, the least, more than some of them
+STANDS = {"roce": ("earns the most on its capital", "earns the least on its capital", "earns more on its capital"),
+          "roe": ("earns the most on its equity", "earns the least on its equity", "earns more on its equity"),
+          "roa": ("earns the most on its assets", "earns the least on its assets", "earns more on its assets"),
+          "ebitda_margin": ("keeps the most of its sales as operating profit", "keeps the least of its sales as operating profit",
+                            "keeps more of its sales as operating profit"),
+          "net_margin": ("keeps the most of its sales as profit", "keeps the least of its sales as profit", "keeps more of its sales as profit"),
+          "sales_cagr_5y": ("grew its sales the fastest over five years", "grew its sales the slowest over five years",
+                            "grew its sales faster over five years")}
+PRICED = frozenset({"pe", "pb", "ev_ebitda", "p_ev"})
+
+
+def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict] | None:
+    """deck241: where the company stands among the peers drawn: how many of them earn more, how many are priced lower, counted from the same
+    figures the circles stand on. None when the company has no circle or the axes are not a return (a margin, a growth) and a price."""
+    from ...theme_engine.narrative.text import number_word
+    if x not in STANDS or y not in PRICED or len(peers_) < 2 or not all(R.usable(model, f"co:{sym}:{k}") for k in (x, y)):
+        return None
+    # two figures that print the same are the same
+    shown = {(s, k): R.display(model, f"co:{s}:{k}") for s in [sym, *peers_] for k in (x, y)}
+    val = {(s, k): float(R.value(model, f"co:{s}:{k}")) for s in [sym, *peers_] for k in (x, y)}
+
+    def below(k):
+        return sum(1 for p in peers_ if val[p, k] < val[sym, k] and shown[p, k] != shown[sym, k])
+
+    def above(k):
+        return sum(1 for p in peers_ if val[p, k] > val[sym, k] and shown[p, k] != shown[sym, k])
+    n, more, less, lower, higher = len(peers_), above(x), below(x), below(y), above(y)
+    if n > 12:                    # past the words for small counts
+        return None
+
+    if not more and less:
+        a, high = " " + STANDS[x][0], True
+    elif not less and more:
+        a, high = " " + STANDS[x][1], False
+    elif less:
+        a, high = f" {STANDS[x][2]} than {number_word(less)} of its {number_word(n)} peers", less * 2 >= n
+    else:
+        return None
+    if not lower and higher:
+        b, low = "every peer is priced higher", True
+    elif not higher and lower:
+        b, low = "every peer is priced lower", False
+    elif lower * 2 <= n:
+        b, low = (f"only {number_word(lower)} {'peer is' if lower == 1 else 'peers are'} priced lower", True) if lower else (None, True)
+    else:
+        b, low = f"{number_word(lower)} peers are priced lower", False
+    if not b:
+        return None
+    return spans(model, [Name(sym), a + (", yet " if high == low else ", and ") + b])
+
+
 def findings_title(model, sym: str) -> list[dict] | None:
     return first(model,
                  [Name(sym), " against the median of its ", Count("co:peers:roce#n", " peer with figures", " peers with figures")],

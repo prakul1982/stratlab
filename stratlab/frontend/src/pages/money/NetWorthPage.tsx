@@ -426,7 +426,7 @@ function NetWorthPageInner() {
 
   // R15 #3 (owner, 7 Nov, picked from two designs): "Where you stand" is a headline (the figure large, its change beside it) on the left
   // half and what you own, owe and are worth as a small table on the right, so the card is balanced edge to edge. (Release 241, the calm
-  // rule: it is a closed row under the picture, and the history has a row of its own.)
+  // rule: it is under the picture, and the history has a row of its own.)
   const changeOf = move && <span className="nw-head-change"><Delta value={move.change}>{signedInrCompact(move.change)}</Delta> <span className="k-muted">{sinceNote(move, day, inrCompact)}</span></span>;
   const restated = t && !move ? restatedNote(hist, view?.valuation, day) : null;
   const standHead = () => {
@@ -583,12 +583,12 @@ function NetWorthPageInner() {
           {empty && view.history_allowed && hist.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">{snapsTable}</div>}
 
           <Behind page="networth" rows={[
-            { id: "stand", name: "Where you stand", what: `own ${inrCompact(t.assets)}, owe ${inrCompact(t.liabilities)}`, body: () => <BehindPart label="Totals" info={t.oldest_as_of ? `The oldest value you entered is as of ${day(t.oldest_as_of)}.` : undefined}>
+            { id: "stand", open: "wide", name: "Where you stand", what: `own ${inrCompact(t.assets)}, owe ${inrCompact(t.liabilities)}`, body: () => <BehindPart label="Totals" info={t.oldest_as_of ? `The oldest value you entered is as of ${day(t.oldest_as_of)}.` : undefined}>
               {standHead()}
               {t.notes && t.notes.length > 0 && <Notes testId="nw-notes" items={t.notes} />}
             </BehindPart> },
             // a single class is a bar at 100% that says nothing the table does not (LIVE1C-056)
-            view.allocation.length > 1 && { id: "class", name: "By asset class", count: view.allocation.length, what: `${view.allocation[0].label} the largest`, csv: { name: "net-worth-by-class", label: "By asset class", columns: classCols, rows: view.allocation }, body: () => <BehindPart label="By asset class">
+            view.allocation.length > 1 && { id: "class", open: "wide", name: "By asset class", count: view.allocation.length, what: `${view.allocation[0].label} the largest`, csv: { name: "net-worth-by-class", label: "By asset class", columns: classCols, rows: view.allocation }, body: () => <BehindPart label="By asset class">
               {/* TABLE-SWEEP: a table of the classes, their amount and their share, with the total under them (it was a list of bars) */}
               {/* LIVE12B-010: with nothing owed, all assets are the net worth the headline says (and "What you own" beside it): no third time */}
               <ShareTable label="Assets by class" head="Asset class"
@@ -609,16 +609,16 @@ function NetWorthPageInner() {
               {hist.length >= 3 && <div className="nw-hist-foot"><p className="k-note">All {hist.length} snapshots are listed below, the last from {day(last.d)}{nowPt ? "; the line ends today at the total above" : ""}.{marked.length > 0 && " Marked points are partial: something wasn't counted that day (named in the list)."}</p></div>}
               {hist.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">{snapsTable}</div>}
             </BehindPart> },
-            view.assets.length > 0 && { id: "assets", name: "Assets", count: drawn.length, what: oneDay ? `all as of ${day(view.assets[0].as_of)}` : "each value, how it's worked out and its date", csv: { name: "net-worth-assets", label: "Assets", columns: noAct(assetCols), rows: drawn }, body: () => <BehindPart label="Your assets"
+            view.assets.length > 0 && { id: "assets", open: "wide", name: "Assets", count: drawn.length, what: oneDay ? `all as of ${day(view.assets[0].as_of)}` : "each value, how it's worked out and its date", csv: { name: "net-worth-assets", label: "Assets", columns: noAct(assetCols), rows: drawn }, body: () => <BehindPart label="Your assets"
               info={view.gold_price ? `Gold at ${inr(view.gold_price.per_g)} a gram (24 carat), from the front-month gold future on the commodity exchange, as of ${day(view.gold_price.as_of)}.` : undefined}>
               <DataTable label="Assets" columns={assetCols} rows={drawn} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} empty="No asset matches the filters at the top." stack />
             </BehindPart> },
-            view.liabilities.length > 0 && { id: "loans", name: "Loans", count: view.liabilities.length, what: "owed today, EMI, interest and end date; prepay here", csv: { name: "net-worth-loans", label: "Loans", columns: noAct(loanCols), rows: view.liabilities }, body: () => <BehindPart label="Your loans"
+            view.liabilities.length > 0 && { id: "loans", open: "wide", name: "Loans", count: view.liabilities.length, what: "owed today, EMI, interest and end date; prepay here", csv: { name: "net-worth-loans", label: "Loans", columns: noAct(loanCols), rows: view.liabilities }, body: () => <BehindPart label="Your loans"
               info={`Balances owed as of ${day(view.as_of)}, worked out from the amount, rate, tenure and start date you entered (reducing balance, monthly EMIs). Your lender's statement is the final word.`}>
               <DataTable label="Loans" columns={loanCols} rows={view.liabilities} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-nw": r.id })} stack />
             </BehindPart> },
-            view.liabilities.length > 0 && { id: "loan-check", name: "Is your rate following its benchmark?", what: "a floating loan's rate against the repo or T-bill rate", body: () => <LoanCheck version={`${view.count}|${view.liabilities.map((l) => JSON.stringify(l.entry)).join("|")}`} /> },
-            view.insurance.policies.length > 0 && { id: "policies", name: "Insurance policies", count: view.insurance.policies.length, what: <>Premiums a year: {inr(view.insurance.yearly_premium)}</>, csv: { name: "insurance-policies", label: "Insurance policies", columns: noAct(policyCols), rows: view.insurance.policies }, body: () => <BehindPart label="Your policies"
+            view.liabilities.length > 0 && { id: "loan-check", tab: "Rate check", name: "Is your rate following its benchmark?", what: "a floating loan's rate against the repo or T-bill rate", body: () => <LoanCheck version={`${view.count}|${view.liabilities.map((l) => JSON.stringify(l.entry)).join("|")}`} /> },
+            view.insurance.policies.length > 0 && { id: "policies", tab: "Insurance", name: "Insurance policies", count: view.insurance.policies.length, now: <>Premiums a year: {inr(view.insurance.yearly_premium)}</>, csv: { name: "insurance-policies", label: "Insurance policies", columns: noAct(policyCols), rows: view.insurance.policies }, body: () => <BehindPart label="Your policies"
               info="A due date that has passed moves on by the payment period. Policies aren't counted in net worth.">
               <DataTable label="Insurance policies" columns={policyCols} rows={view.insurance.policies} rowKey={(p) => p.id} stack />
             </BehindPart> },

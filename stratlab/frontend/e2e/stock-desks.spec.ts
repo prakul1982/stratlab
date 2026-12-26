@@ -89,8 +89,8 @@ test("stock lending fees: your holdings and watchlist, and one stock day by day"
   const phone = info.project.name === "phone";
   const n = phone ? 292 : 289;
   await mine(request, n);
-  // (changed on purpose, Release 241: the picture leads; the reader's own table and the explanations start closed, and a link can open them)
-  const errors = await open(page, "/invest/stock-lending?open=mine,how", "Days with trades", n);
+  // (changed on purpose, Release 241: the picture leads; the reader's own table and the explanations are parts under the picture, and a link can open them)
+  const errors = await open(page, "/invest/stock-lending?open=all", "Days with trades", n);
   const table = page.getByRole("table", { name: "Lending fees for your stocks" });
   await expect(table.locator("tr[data-stock=SBIN]")).toContainText("You hold it");
   await expect(table.locator("tr[data-stock=RELIANCE]")).toContainText("Watchlist");
@@ -112,7 +112,7 @@ test("margin funding: the market's book, your stocks, one stock and your own MTF
   const phone = info.project.name === "phone";
   const n = phone ? 298 : 295;
   await mine(request, n);
-  // (changed on purpose, Release 241, the calm rule: the title says how much is borrowed, and the reader's own list is a closed row, opened here by its address)
+  // (changed on purpose, Release 241, the calm rule: the title says how much is borrowed, and the reader's own list is under the picture, opened here by its address)
   const errors = await open(page, "/invest/margin-funding?open=mine", "Money lent by brokers to buy shares", n);
   await expect(page.getByRole("heading", { name: /^₹[\d,.]+ (lakh )?cr of borrowed money$/, level: 1 })).toBeVisible();
   await expect(page.getByText(/Data up to/)).toBeVisible();

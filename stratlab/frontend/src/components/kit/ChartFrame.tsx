@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Card, CardHead } from "./Card";
+import { Card, CardHead, textOf } from "./Card";
 import { ChipBar } from "./ChipBar";
 import { RangeChips } from "./RangeChips";
 import { DataTable, type Column } from "./DataTable";
@@ -30,7 +30,7 @@ export function ChartFrame<R>({ title, info, infoLabel, id, label, ranges, range
     <Card id={id} label={label} className={rangeBar || actions ? undefined : "k-chart-plain"}>
       <CardHead title={title} info={info} infoLabel={infoLabel} actions={<>
         {rangeBar}
-        {table && <button type="button" className="btn quiet sm" aria-pressed={asTable} onClick={() => setAsTable((x) => !x)}>Table</button>}
+        {table && <button type="button" className="btn quiet sm" aria-label={textOf(title) ? `Table: ${textOf(title)}` : undefined} aria-pressed={asTable} onClick={() => setAsTable((x) => !x)}>Table</button>}
         {actions}
       </>} />
       {stats}

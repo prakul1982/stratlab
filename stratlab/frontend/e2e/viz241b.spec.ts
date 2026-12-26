@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { cardOf, openRow, rowCount } from "./calm-kit";
 
 // Release 241: the pictures that lead nine Invest pages (IPOs, the Calendar, corporate actions, mutual funds, business updates, business groups, ETF
 // prices, stock lending fees, margin funding). One test a page: the picture draws from the page's own figures, every filter, table and download the page had is
@@ -55,11 +56,11 @@ test("6 IPOs: each stage under its heading with its count, every name, bar and c
   for (const [part, name, row] of [["upcoming", "Upcoming", "Upcoming"], ["open", "Open now", "Open now"], ["closed", "Closed", "Closed, waiting to list"]] as const) {
     await expect(pic.locator(`[data-part=${part}] h2`)).toHaveText(`${row} ${held[name]}`);
     await expect(pic.locator(`[data-part=${part}] .ipo-rows > li`)).toHaveCount(held[name]);
-    await expect(behind.locator(`#${part} .behind-n`)).toHaveText(String(held[name]));
+    await expect(rowCount(page, part)).toHaveText(String(held[name]));
   }
   const newest = pic.getByTestId("ipo-newest").locator(".ipo-rows > li");
   await expect(newest).toHaveCount(held.Listed);
-  await expect(behind.locator("#listed .behind-n")).toHaveText(String(held.Listed));
+  await expect(rowCount(page, "listed")).toHaveText(String(held.Listed));
   const placed = await circles(pic.getByTestId("ipo-spread"));
   expect(placed).toBeGreaterThan(1);
   await expect(pic.getByTestId("ipo-since-line")).toContainText(`of ${placed} trade above their issue price`);      // the sentence counts the circles, and says where the rest are
@@ -81,14 +82,14 @@ test("6 IPOs: each stage under its heading with its count, every name, bar and c
   await expect(page).toHaveURL(/\/invest\/ipos\/in-tonbo$/); await back();
   await newest.first().getByRole("link").click();
   await expect(page).toHaveURL(/\/invest\/ipos\/in-/); await back();
-  // the tables start closed; one opens in its place, with its columns to pick, its download, and stays in the address
-  await expect(page.locator("tr[data-ipo], tbody tr")).toHaveCount(0);
-  await behind.locator("#listed .behind-open").click();
+  // what is open for bidding is always shown; another stage is a tab, with its columns to pick, its download, and stays in the address
+  await expect(page.locator("#open")).toHaveAttribute("data-open", "");
+  await openRow(page, "listed");
   await expect(page.locator("[data-ipo=in-tonbo]").filter({ visible: true }).first()).toContainText("₹1,160");
   await expect(page).toHaveURL(/open=listed/);
-  await expect(behind.locator("#listed").getByRole("button", { name: /Download CSV/ }).first()).toBeVisible();
+  await expect(cardOf(page, "listed").getByRole("button", { name: /Download CSV/ }).first()).toBeVisible();
   await expect(behind.locator("#listed").getByTestId("column-pick")).toBeVisible();
-  for (const id of ["filed", "aside", "made"]) await behind.locator(`#${id} .behind-open`).click();
+  await openRow(page, "made"); await openRow(page, "filed"); await openRow(page, "aside");
   for (const id of ["ipo-withdrawn", "ipo-social"]) await expect(page.getByTestId(id)).toBeVisible();
   await expect(page.getByTestId("ipo-note")).toContainText("Facts, not advice");
   // a filter moves the picture, the counts and the table together, stands in the address with a chip, and Clear takes it off
@@ -97,7 +98,7 @@ test("6 IPOs: each stage under its heading with its count, every name, bar and c
   await expect(page.locator("tr[data-ipo=in-tonbo], [data-row=in-tonbo], [data-id=in-tonbo]")).toHaveCount(0);
   await expect(newest.filter({ hasText: "Zetwerk" })).toHaveCount(1);
   await expect(page).toHaveURL(/since=below/);
-  await expect(behind.locator("#listed .behind-n")).toHaveText(String(await newest.count()));
+  await expect(rowCount(page, "listed")).toHaveText(String(await newest.count()));
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   await expect(newest).toHaveCount(held.Listed);
   // Custom: any size within what the lists hold; one outside it is answered in words and never changed
@@ -156,12 +157,10 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   // names wrap rather than being cut, and a day's list either shows all its dates or scrolls over three and more
   expect(await pic.locator(".cal-day ul > li .n").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
   await expect.poll(async () => pic.locator(".cal-day ul").evaluateAll((els) => els.filter((b) => { const foot = b.getBoundingClientRect().bottom, n = [...b.children].filter((x) => x.getBoundingClientRect().bottom > foot + 4).length; return n === 1 || n === 2; }).length)).toBe(0);
-  // the table is a closed row with its download beside it, and a filter moves both
+  // the table is always open under it with its download beside its name, and a filter moves both
   await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
-  await expect(table.locator("tbody tr")).toHaveCount(0);
+  await expect(table).toHaveAttribute("data-open", "");
   await expect(table.locator(".behind-n")).toHaveText((await total()).toLocaleString("en-IN"));
-  await table.locator(".behind-open").click();
-  await expect(page).toHaveURL(/open=dates/);
   const before = await total();
   await expect(page.getByRole("heading", { level: 1, name: "The next two weeks" })).toBeVisible();
   await pick(page, "Days").selectOption("4");
@@ -235,13 +234,13 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   await expect(line.locator("circle")).toHaveCount(truth.ahead_total + truth.recent_total);
   await expect(page.getByTestId("act-cards").getByRole("listitem")).toHaveCount(truth.ahead.length);
   for (const r of truth.ahead.slice(0, 4)) await expect(page.getByTestId("act-cards")).toContainText(r.text);       // the terms in the server's own words, never rounded
-  // the tables start closed, each with its count; opened, each row has the exact figure
+  // what is coming is always open and what has gone is a tab, each with its count; each row has the exact figure
   const ahead = page.getByTestId("behind-ahead"), gone = page.getByTestId("behind-gone");
-  await expect(ahead.locator(".behind-n")).toHaveText(String(truth.ahead_total));
-  await expect(gone.locator(".behind-n")).toHaveText(String(truth.recent_total));
-  await expect(page.locator("main").getByRole("table")).toHaveCount(0);
-  await ahead.locator(".behind-open").click(); await gone.locator(".behind-open").click();
-  await expect(gone).toContainText("Last two weeks");
+  await expect(rowCount(page, "ahead")).toHaveText(String(truth.ahead_total));
+  await expect(rowCount(page, "gone")).toHaveText(String(truth.recent_total));
+  await expect(ahead).toHaveAttribute("data-open", "");
+  await openRow(page, "gone");
+  await expect(gone).toHaveAccessibleName("Last two weeks");
   for (const [box, rows] of [[ahead, truth.ahead], [gone, truth.recent]] as const) for (const r of rows.slice(0, 4)) await expect(box).toContainText(r.amount ? (Number.isInteger(r.amount) ? String(r.amount) : r.amount.toFixed(2)) : r.symbol);
   await expect(page.getByTestId("actions-prices")).toContainText("The yield is one payment over the price now");
   await page.getByRole("button", { name: /^How these figures are made/ }).click();
@@ -286,7 +285,7 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   expect(text[0]).toContain("Ex-date"); expect(text[0]).toContain("Amount a share");
   expect(text.length - 1).toBe(truth.ahead_total + truth.recent_total);
   for (const r of truth.ahead.slice(0, 5)) expect(text.some((l) => l.includes(r.ex_date) && l.includes(r.symbol) && (!r.amount || l.includes(`,${r.amount},`))), r.id).toBeTruthy();
-  expect((await lines(() => ahead.getByRole("button", { name: /Download CSV/ }).click())).length - 1).toBe(truth.ahead_total);
+  expect((await lines(() => cardOf(page, "ahead").getByRole("button", { name: /Download CSV/ }).click())).length - 1).toBe(truth.ahead_total);
   await sane(page, errors);
   // one company's whole record: the server's own list, a financial year of it, and its file
   await page.goto("/research/corporate-actions?region=IN&scope=all&open=record");
@@ -296,11 +295,11 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   await typed.fill("TCS"); await page.getByRole("option", { name: /TCS/ }).first().click();
   await expect(page).toHaveURL(/co=TCS/);
   const one = await (await request.get(`${API}/research/corp-actions/IN/TCS?whole=true`, { headers })).json(), all = [...one.ahead, ...one.past];
-  await expect(box.locator(".behind-n")).toHaveText(String(all.length), { timeout: 30_000 });
+  await expect(rowCount(page, "record")).toHaveText(String(all.length), { timeout: 30_000 });
   const paid = all.filter((r: { kind: string; amount: number }) => r.kind === "dividend" && r.amount), sum = paid.reduce((t: number, r: { amount: number }) => t + r.amount, 0);
   await expect(page.getByTestId("record-sum")).toContainText(`${paid.length} dividend`);
   await expect(page.getByTestId("record-sum")).toContainText(`₹${sum.toFixed(2)}`);
-  const file = await lines(() => box.getByRole("button", { name: /Download CSV/ }).click());
+  const file = await lines(() => cardOf(page, "record").getByRole("button", { name: /Download CSV/ }).click());
   expect(file.length - 1).toBe(all.length);
   for (const r of all.slice(0, 5)) expect(file.some((l) => l.startsWith(r.ex_date) && l.includes("TCS")), r.id).toBeTruthy();
   const year = pick(page, "Financial year"), newest = await year.locator("option").nth(1).getAttribute("value");
@@ -327,15 +326,12 @@ test("8 Mutual funds: each fund against its own index, the list closed until ope
   const heading = async (d: { against: Record<string, { ahead: number; of: number }> }, y: string) => expect(title).toHaveText(d.against[y].of ? `${d.against[y].ahead} of ${d.against[y].of} flexi cap funds beat their index` : /^No flexi cap fund/);
   await heading(flexi, "5");
   await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(flexi.against["5"].of);
-  await expect(page.locator("main table")).toHaveCount(0);
   await expect(row.locator(".behind-n")).toHaveText(String(flexi.total));
   await pick(page, "Over").selectOption("1");
   await expect(page).toHaveURL(/years=1/);
   await heading(flexi, "1");
   await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(flexi.against["1"].of);
-  // the list, opened: the figures with the index beside them, the riskometer, the notes
-  await row.locator(".behind-open").click();
-  await expect(page).toHaveURL(/open=funds/);
+  // the list, always open: the figures with the index beside them, the riskometer, the notes
   await expect(rows).toHaveCount(flexi.total);
   await expect(rows.first()).toContainText(/index [+−]/);
   await expect(table).toContainText("Very High");
@@ -430,10 +426,7 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   await expect(first.locator(".upd-bars > span")).toHaveCount(9);
   await expect(page).toHaveURL(/span=c%3A9|span=c:9/);
   await expect(page.getByTestId("filter-chips")).toContainText("9 months");
-  // no table until it is asked for; the choice stays in the address
-  await expect(page.locator("main table")).toHaveCount(0);
-  await behind.getByRole("button", { name: /^Every company's latest figure/ }).click();
-  await expect(page).toHaveURL(/open=latest/);
+  await openRow(page, "latest");
   await expect(page.getByRole("table", { name: d.label, exact: true }).locator("[data-company]")).toHaveCount(filed.length);
   // the filters act on both, each with its chip
   await page.getByRole("searchbox", { name: "Find a company" }).fill(filed[0].name.slice(0, 6));
@@ -441,14 +434,14 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   await expect(page.getByRole("table", { name: d.label, exact: true }).locator("[data-company]")).toHaveCount(await pic.locator("[data-company]").count());
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   await expect(pic.locator("[data-company]")).toHaveCount(filed.length);
-  await behind.getByRole("button", { name: /^How these figures are made/ }).click();
+  await openRow(page, "how");
   await expect(behind).toContainText("Each filing is read once");
   await sane(page, errors);
   // your own stocks, and a link to a row opens its table
   await page.getByRole("radio", { name: "My stocks" }).click();
   await expect(page).toHaveURL(/whose=mine/);
   await page.goto("/invest/business-updates#months");
-  await expect(page.locator("#months [aria-expanded]")).toHaveAttribute("aria-expanded", "true", { timeout: 20_000 });
+  await expect(page.locator("#months")).toHaveAttribute("data-open", "", { timeout: 20_000 });
   await sane(page, errors);
 });
 
@@ -478,9 +471,7 @@ test("10 Business groups: every group by what it is worth, more periods and type
   await expect(page).toHaveURL(new RegExp(`p=c(%3A|:)${first}..2026-03-02`));
   const own = (await get(`?start=${first}&end=2026-03-02`)).groups.find((g: { slug: string }) => g.slug === largest.slug).change.own;
   await expect(block).toHaveAttribute("aria-label", new RegExp(words(own).replace("+", "\\+")));
-  // the table is closed until it is asked for; the typed period is a column of it and of its file
-  await expect(page.locator("main table")).toHaveCount(0);
-  await behind.getByRole("button", { name: /^Every group/ }).click();
+  // the table is always open under the map; the typed period is a column of it and of its file
   const table = page.getByRole("table", { name: "Business groups by combined market value" });
   await expect(table.locator("[data-group]")).toHaveCount(d.groups.length);
   await expect(table.locator(`[data-group="${largest.slug}"]`)).toContainText(words(own));
@@ -501,7 +492,7 @@ test("10 Business groups: every group by what it is worth, more periods and type
   await n.getByRole("button", { name: "Apply" }).click();
   await expect(map.locator("[data-block]")).toHaveCount(d.groups.filter((g: { companies: number }) => g.companies >= 4).length);
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
-  await behind.getByRole("button", { name: /^How the groups are made out/ }).click();
+  await openRow(page, "made");
   await expect(page.getByTestId("groups-rule").locator("li")).toHaveCount(d.rule.length);
   await sane(page, errors);
   // a group's own page: its companies drawn the same way, the period the reader chose, every company listed under it
@@ -510,7 +501,7 @@ test("10 Business groups: every group by what it is worth, more periods and type
   await expect(page.getByTestId("group-map").locator("[data-block]")).toHaveCount(group.companies.length);
   await pick(page, "Period", page.getByTestId("group-map")).selectOption("fy");
   await expect(page.getByTestId("group-map").getByTestId("figure-strip")).toContainText("This financial year");
-  await page.getByTestId("group-table").getByRole("button", { name: /^Every company of the group/ }).click();
+  await openRow(page, "companies");
   await expect(page.getByTestId("group-table").locator("[data-company]")).toHaveCount(group.companies.length);
   await expect(page.getByTestId("group-table").getByRole("table")).toContainText("This financial year");
   await sane(page, errors);
@@ -524,7 +515,6 @@ test("19 ETF prices: every ETF a dot a press opens, the gap and its days as type
   const pic = page.getByTestId("etf-picture"), dots = pic.locator(".viz-spread g[data-id]"), behind = page.getByTestId("behind");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/ETFs? (trade within 1%|costs? far more)/);
   await expect(dots).toHaveCount(withGap.length);
-  await expect(page.locator("main table")).toHaveCount(0);
   // the four furthest, by the order chosen
   await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("SILVERBEES");
   await pick(page, "Order").selectOption("below");
@@ -536,7 +526,7 @@ test("19 ETF prices: every ETF a dot a press opens, the gap and its days as type
   await gap.getByRole("textbox").first().fill("5");
   await gap.getByRole("button", { name: "Apply" }).click();
   await expect(dots).toHaveCount(withGap.filter((r: { gap: number }) => r.gap >= 5).length);
-  await expect(behind.getByRole("button", { name: /^The ETFs these filters leave/ })).toContainText(String(withGap.filter((r: { gap: number }) => r.gap >= 5).length));
+  await expect(rowCount(page, "etfs")).toHaveText(String(withGap.filter((r: { gap: number }) => r.gap >= 5).length));
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   // the ranges over a typed number of trading days; more than are held is answered in words
   await pick(page, "Range over").selectOption("custom");
@@ -546,7 +536,7 @@ test("19 ETF prices: every ETF a dot a press opens, the gap and its days as type
   await expect(days.getByRole("alert")).toBeVisible();
   await days.getByRole("textbox").fill("7");
   await days.getByRole("button", { name: "Apply" }).click();
-  await behind.getByRole("button", { name: /^Every ETF, by gap to its NAV/ }).click();
+  await openRow(page, "etfs");
   const table = page.getByRole("table", { name: "ETFs by gap to NAV" });
   await expect(table.locator("tbody tr")).toHaveCount(d.rows.length);
   await expect(table).toContainText("Up to 7 trading days");
@@ -576,14 +566,13 @@ test("25 Stock lending fees: every share lent by its fee, the reader's own marke
   const errors = await open(page, "/invest/stock-lending", who);
   const pic = page.getByTestId("slb-market"), dots = pic.locator(".viz-spread g[data-id]"), behind = page.getByTestId("behind"), yours = page.getByTestId("slb-yours");
   await expect(dots).toHaveCount(drawn.length);
-  await expect(page.locator("main table")).toHaveCount(0);
   await expect(pic.locator('.viz-spread g[data-id="RELIANCE"]')).toHaveAttribute("data-tone", "gold");      // the reader's own
   await expect(yours.locator("[data-id=RELIANCE]")).toContainText("a year");
   // whose: only the reader's, in the picture and the list alike
   const own = d.rows.map((r: { symbol: string }) => r.symbol), mine = d.market.rows.filter((r: { symbol: string }) => own.includes(r.symbol)).length;
   await pick(page, "Whose").selectOption("mine");
   await expect(dots).toHaveCount(mine);
-  await expect(behind.getByRole("button", { name: mine < d.market.rows.length ? /^The shares these filters leave/ : /^Every share lent on/ })).toContainText(String(mine));
+  await expect(rowCount(page, "market")).toHaveText(String(mine));
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
   // a typed fee
   await pick(page, "Fee").selectOption("custom");
@@ -606,15 +595,15 @@ test("25 Stock lending fees: every share lent by its fee, the reader's own marke
   const span = (await get(`?start=${back}&end=${last}`)).market;
   expect(span.trading_days).toBeGreaterThan(5);
   await expect(dots).toHaveCount(span.rows.filter((r: { ann: number | null }) => r.ann != null).length);
-  await behind.getByRole("button", { name: /^Every share lent/ }).click();
+  await openRow(page, "market");
   const list = page.getByTestId("slb-list");
   await expect(list.locator("tr[data-stock], [data-stock]").first()).toBeVisible();
-  const [file] = await Promise.all([page.waitForEvent("download"), list.getByRole("button", { name: /Download CSV/ }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "market").getByRole("button", { name: /Download CSV/ }).click()]);
   const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
   expect(csv.length - 1).toBe(span.rows.length);
   for (const h of ["Stock", "Shares lent", "Worth at the close (₹)", "Fee a year (% of the price)", "Fee paid (₹)", "Trades", "Days with trades", "Lowest fee a year (%)", "Highest fee a year (%)", "Yours"]) expect(csv[0]).toContain(h);
   // the reader's own list, with the days they typed as a column
-  await behind.getByRole("button", { name: /^Your holdings and watchlist/ }).click();
+  await openRow(page, "mine");
   await expect(page.getByRole("table", { name: "Lending fees for your stocks" }).locator("[data-stock=RELIANCE]")).toContainText("Watchlist");
   await expect(page.getByTestId("slb-mine")).toContainText("of 30 days");
   await sane(page, errors);
@@ -634,11 +623,11 @@ test("20 Margin funding: the market's book over any days, by week or month, the 
   expect((await request.put(`${API}/research/watchlist`, { headers: auth, data: { items: [{ region: "IN", symbol: "RELIANCE" }, { region: "IN", symbol: "TCS" }] } })).ok()).toBeTruthy();
   const d = await (await request.get(`${API}/invest/margin-funding`, { headers: auth })).json(), hist: { day: string; end: number; fresh: number; liquidated: number }[] = d.market.history;
   const errors = await open(page, "/invest/margin-funding", who);
-  const pic = page.getByTestId("mtf-market"), behind = page.getByTestId("behind"), row = behind.getByRole("button", { name: /^The market's book by/ });
+  const pic = page.getByTestId("mtf-market"), behind = page.getByTestId("behind"), row = rowCount(page, "book");
   await expect(page.locator("main h1")).toHaveText(/^₹[\d,.]+ (lakh )?cr of borrowed money$/);
   await expect(pic.getByRole("img", { name: /^Money lent by brokers to buy shares, by day/ })).toBeVisible();
-  await expect(row).toContainText(String(hist.length));
-  await expect(page.getByRole("table", { name: "The market's margin-funded book by day" })).toHaveCount(0);        // closed until asked for
+  await openRow(page, "book");
+  await expect(row).toHaveText(String(hist.length));
   // two typed days, on the picture, in the list and in its file
   const from = hist[3].day, to = hist[hist.length - 2].day, dm = (x: string) => x.split("-").reverse().join("/");
   await pick(page, "Period").selectOption("custom");
@@ -650,18 +639,18 @@ test("20 Margin funding: the market's book over any days, by week or month, the 
   await days.getByRole("textbox").nth(0).fill(dm(from));
   await days.getByRole("button", { name: "Apply" }).click();
   await expect(page).toHaveURL(new RegExp(`range=c(%3A|:)${from}..${to}`));
-  await expect(row).toContainText(String(hist.length - 4));
+  await expect(row).toHaveText(String(hist.length - 4));
   await pick(page, "Show").selectOption("net");
   await expect(pic.getByRole("img", { name: /^New lending less what was paid back, by day/ })).toBeVisible();
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("mtf-book").getByRole("button", { name: /Download CSV/ }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "book").getByRole("button", { name: /Download CSV/ }).click()]);
   const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
   expect(csv.length - 1).toBe(hist.length - 4);
   for (const h of ["Day", "Funded (₹ cr)", "New (₹ cr)", "Closed (₹ cr)", "New less closed (₹ cr)"]) expect(csv[0]).toContain(h);
   expect(csv[1]).toContain(String(hist[hist.length - 2].end));
   await pick(page, "By").selectOption("month");
-  await expect(row).toContainText(String(new Set(hist.slice(3, -1).map((x) => x.day.slice(0, 7))).size));
+  await expect(row).toHaveText(String(new Set(hist.slice(3, -1).map((x) => x.day.slice(0, 7))).size));
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
-  await expect(row).toContainText(String(hist.length));
+  await expect(row).toHaveText(String(hist.length));
   // the reader's own: a tile for each funded one, narrowed under More filters, and the list with every column
   const yours = page.getByTestId("mtf-yours"), funded = d.rows.filter((r: { funded: boolean }) => r.funded);
   await expect(yours.locator("li[data-id], [data-id]")).toHaveCount(funded.length);

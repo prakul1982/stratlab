@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { cardOf, openRow } from "./calm-kit";
 import { ALL_PAGES, NAV } from "../src/lib/nav";
 
 // IA-1 (owner, 29 Oct): 42 menu entries became 14, each a page of tabs, nothing removed. Every address the menu had opens its
@@ -99,7 +99,6 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   // All: one table, a header row, every type of date the fake world has this week and next, in date order
   await page.goto("/calendar?show=all");
   const all = page.getByTestId("cal-all");
-  await all.locator(".behind-open").click({ timeout: 30_000 });               // (Release 241, the calm rule: the table starts closed under the picture; opened once, it stays open here)
   await expect(all.getByRole("row").nth(1)).toBeVisible({ timeout: 30_000 });
   await shows(page, phone, "All");
   await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /);
@@ -161,13 +160,15 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   const errors = await open(page, "/trade");
   // (changed on purpose, inv96: Invest's card lists the person's own stocks' dates, so its link opens the Calendar on My stocks, in the
   // market picked on the home)
-  // (changed on purpose, Release 241, owner: Trade's dates are a closed row too)
+  // (changed on purpose, Release 241, owner: Trade's dates are under the picture too)
   for (const [home, card, to] of [["/trade?open=dates", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
-    await expect(c.getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
-    await expect(c.getByTestId("see-calendar"), home).toHaveAttribute("href", to);
-    await expect(c.getByTestId("see-calendar")).toContainText("See calendar");
+    await expect((/open=/.test(home) ? page.locator(".behind-card", { has: c }) : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
+    // (a part under the picture has its link on its own title line, beside its name)
+    const link = /open=/.test(home) ? page.locator(".behind-card", { has: c }).getByTestId("see-calendar") : c.getByTestId("see-calendar");
+    await expect(link, home).toHaveAttribute("href", to);
+    await expect(link).toContainText("See calendar");
   }
   // following Money's lands on the money dates, inside Money's menu
   await page.getByTestId("mine-coming").getByTestId("see-calendar").click();
@@ -177,8 +178,8 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   await expect(page).toHaveURL(/\/money\/calendar$/);
   await shows(page, phone, "My money dates");
   // inv96: following Invest's lands on My stocks
-  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
-  await page.getByTestId("invest-events").getByTestId("see-calendar").click();
+  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: the address picks the part read here)
+  await cardOf(page, "coming").getByTestId("see-calendar").click();
   await shows(page, phone, "My stocks");
   expect(errors).toEqual([]);
 });
@@ -193,7 +194,7 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
   } else await page.getByRole("navigation", { name: "Market today" }).getByRole("link", { name: "Flows" }).click();
   await expect(page).toHaveURL(/\/invest\/flows$/);
   await expect(page.getByRole("heading", { level: 1, name: "Flows" })).toBeVisible({ timeout: 30_000 });
-  // (changed on purpose, Release 241, owner: both tables start closed; opened here from their rows)
+  // (changed on purpose, Release 241, owner: both tables are parts under the picture; opened here from their rows)
   await openRow(page, "latest"); await openRow(page, "days");
   const latest = page.getByTestId("flows-latest");
   await expect(latest.getByRole("columnheader")).toHaveText(["Who", "Bought", "Sold", "Net"]);

@@ -64,7 +64,7 @@ test("compare fills both companies, with units, and says when there's no AI comp
 test("the market read never fails a request, and sends no empty focus (R3-010)", async ({ page }) => {
   const failed: string[] = [], asked: string[] = [];
   page.on("response", (r) => { if (r.url().includes("/research/pulse")) { asked.push(r.url()); if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); } });
-  const errors = await open(page, "/research/pulse?open=read", "index levels");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  const errors = await open(page, "/research/pulse?open=read", "The mood in words");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   await expect(page.getByText(/No AI read of the headlines right now|Last updated |Nothing in today's headlines held up/).first()).toBeVisible({ timeout: 30_000 });
   expect(failed).toEqual([]);
   expect(asked.some((u) => /focus=(&|$)/.test(u))).toBeFalsy();

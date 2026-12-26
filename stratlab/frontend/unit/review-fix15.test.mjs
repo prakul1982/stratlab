@@ -39,7 +39,7 @@ test("LIVE12A-005: Movers on a phone: the Stocks field is drawn while the lists 
   assert.match(s, /const off = locked \|\| !view;/);
   assert.match(s, /<Pick label="Stocks" [^\n]* disabled=\{off\} [^\n]*label: region === "IN" \? "NIFTY 500" : "S&P 500" \}\]\} \/>/);
   assert.match(s, /<Card className="mv-wait"><Working label="Reading the market's closes" \/><\/Card>/);
-  // (updated on purpose, Release 241: the list is a closed row, so what waits is its opened row and the picture holds the page's height)
+  // (updated on purpose, Release 241: the list is under the picture, so what waits is its opened row and the picture holds the page's height)
   assert.match(read("src/pages/movers.css"), /\.mv-wait \{ min-height: 180px; \}/);
   // (updated on purpose, Release 241, the owner's calm rule: the CSV is on the table's own row)
   assert.match(s, /csv: locked \? null : \{ name: `movers \$\{name\} \$\{meta\.label\}`/);
