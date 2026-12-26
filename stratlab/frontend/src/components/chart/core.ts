@@ -13,6 +13,7 @@ export function useWidth<T extends HTMLElement>(initial = 720, min = 260) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.dataset.sized = "";                    // until it is drawn again the chart is no wider than its box (styles.css)
     const measure = () => { const w = el.getBoundingClientRect().width; if (w) setW(Math.max(min, Math.round(w))); return w; };
     if (!measure()) setW(Math.max(min, initial));
     // not laid out yet (a card still being drawn): measured again on the next frames as well as by the observer, so a

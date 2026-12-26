@@ -3,7 +3,7 @@ import { openRow } from "./calm-kit";
 
 // web246, page 52: a holder's companies are drawn first, by the stake held and what the share did over a year; the lists stay behind it. The US tab draws the
 // 13D and 13G filings by month and who files most.
-const API = `http://127.0.0.1:${process.env.E2E_API_PORT || 9400}`;
+const API = process.env.E2E_API!;
 async function open(page: Page, path: string, who = "admin", h1: RegExp = /^Named holders$/) {
   const errors: string[] = [], id = who === "admin" ? "u-admin" : `u-${who}`;
   page.on("pageerror", (e) => errors.push(e.message));

@@ -3,7 +3,7 @@ import { openRow } from "./calm-kit";
 
 // web246, page 46: under a theme's card every company it counts stands in its part's row, with filters over the picture and its table and the view saved with the theme.
 // What the page had below its card is still there, below this.
-const API = `http://127.0.0.1:${process.env.E2E_API_PORT || 9400}`, THEME = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
+const API = process.env.E2E_API!, THEME = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
 
 async function open(page: Page, path: string, who = "admin") {
   const errors: string[] = [], id = who === "admin" ? "u-admin" : `u-${who}`;

@@ -1530,6 +1530,8 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 :root[data-theme="dark"] { --series-1: #6A8EE4; --series-2: #D9773A; --series-3: #2FA877; --series-4: #9479E0; --heat-floor: 50%; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --series-1: #6A8EE4; --series-2: #D9773A; --series-3: #2FA877; --series-4: #9479E0; --heat-floor: 50%; } }
 .ch { position: relative; min-width: 0; max-width: 100%; }
+/* a picture drawn at its box's own width (useSize, useWidth): the moment the box gets narrower than the drawing, the drawing gives way, not the page */
+[data-sized] svg { max-width: 100%; }
 .ch-plot { position: relative; border-radius: 6px; }
 .ch-plot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ch-svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none; }

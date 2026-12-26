@@ -3,7 +3,7 @@ import { openRow } from "./calm-kit";
 
 // web246, pages 42 and 43: a company's overview is one part at a time under a line of tabs, the price chart behind its own; its full analysis opens on every line of the
 // statements as a small chart. Nothing the page had is lost: each table is under the picture, and every old link still lands on what it names.
-const API = `http://127.0.0.1:${process.env.E2E_API_PORT || 9400}`;
+const API = process.env.E2E_API!;
 
 async function open(page: Page, path: string, who = "admin") {
   const errors: string[] = [], id = who === "admin" ? "u-admin" : `u-${who}`;

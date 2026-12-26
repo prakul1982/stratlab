@@ -81,6 +81,21 @@ test("company page: the name with its buttons, then one card: the price beside i
   await sane(page, errors);
 });
 
+// CI caught the one frame between a window growing and its pictures being drawn again: a drawing kept its old 720px inside a third of the row and the page scrolled
+// sideways. With the measuring held still, that frame lasts: no picture may be wider than its box.
+test("company page: a window that grows never leaves a picture wider than its column", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a window grows on a computer");
+  await page.addInitScript(() => { const Real = window.ResizeObserver; window.ResizeObserver = class extends Real { constructor(cb: ResizeObserverCallback) { super((e, o) => { if (!(window as unknown as { still?: boolean }).still) cb(e, o); }); } }; });
+  await page.setViewportSize({ width: 768, height: 900 });
+  await open(page, "/research/IN/RELIANCE", "Market value");
+  await expect(page.getByTestId("company-card").locator(".viz-year svg")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("view-overview").locator("svg").first()).toBeVisible();
+  await page.waitForTimeout(3200);                                   // the charts' last look at their own width (chart/core)
+  await page.evaluate(() => { (window as unknown as { still?: boolean }).still = true; });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
 test("deep dive: the report card is a table with the quote under each target, and what can't be checked says why", async ({ page }) => {
   const errors = await open(page, "/research/IN/RELIANCE/deep", "Management report card");
   const card = page.getByRole("table", { name: "Management targets and how they turned out" });
