@@ -98,7 +98,7 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
       <footer className="behind-foot">
         <div>{tabs.length > 0 && <button type="button" className="link" aria-pressed={every} onClick={() => write(toggled(open, "all"))}>{every ? "Back to tabs" : "Show every part"}</button>}
           {!every && feet.map((f) => <button key={f.id} type="button" className="link" aria-expanded={open.has(f.id)} aria-controls={f.id} data-row={f.id} onClick={() => write(toggled(open, f.id))}>{f.name}</button>)}</div>
-        {feet.filter((f) => every || open.has(f.id)).map((f) => <section key={f.id} id={f.id} className="k-card behind-card" data-open="" data-testid={f.testId} aria-label={f.name}><div className="behind-body" id={`${f.id}-table`}>{f.body()}</div></section>)}
+        {feet.filter((f) => every || open.has(f.id)).map((f) => <section key={f.id} id={f.id} className="k-card behind-card" data-open="" data-testid={f.testId} aria-label={f.name}>{every && <div className="behind-bar"><h2 className="behind-name">{f.name}</h2></div>}<div className="behind-body" id={`${f.id}-table`}>{f.body()}</div></section>)}
       </footer>
     </section>
   );

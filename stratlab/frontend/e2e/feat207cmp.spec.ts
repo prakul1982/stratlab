@@ -32,7 +32,7 @@ for (const set of SETS) {
     const errors = await compared(page, set.q);
     const web = page.getByTestId("compare-web");
     for (const title of ["At a glance", "Size and growth", "Margins", "Returns", "Valuation now and against its own history", "Method and sources"]) {
-      await expect(web.getByRole("button", { name: new RegExp(`^${title}`), expanded: true })).toBeVisible();        // its row, open
+      await expect(web.getByRole("heading", { name: new RegExp(`^${title}`) }).first()).toBeVisible();        // its part, shown
     }
     const figs = await page.locator("[data-testid=compare-web] figure.te-visual").evaluateAll((els) => els.map((el) => ({
       id: (el as HTMLElement).dataset.scene ?? "", native: (el as HTMLElement).dataset.native ?? "", fallback: (el as HTMLElement).dataset.fallback != null })));
