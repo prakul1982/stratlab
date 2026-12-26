@@ -113,7 +113,7 @@ test("named holders: search a name, see each company alphabetically, follow", as
 test("business updates: automakers side by side, alphabetical", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/business-updates", "Automakers' monthly sales", phone ? 292 : 289);
-  // (Release 241: the picture leads and each table starts closed, on its own row)
+  // (Release 241: the picture leads and each table are parts under the picture, on its own row)
   await page.getByRole("button", { name: /^Every company's latest figure/ }).click();
   await page.getByRole("button", { name: /^Month by month/ }).click();
   await page.getByRole("button", { name: /^How these figures are made/ }).click();

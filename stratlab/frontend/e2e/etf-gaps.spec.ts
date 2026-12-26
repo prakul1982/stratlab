@@ -63,7 +63,7 @@ async function touchable(page: Page) {
 
 test("ETF vs NAV: the widest gap first, filters, and one ETF's own view", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  // (changed on purpose, Release 241: the picture leads and the list starts closed; a link can open it. The kinds and the order are drop-downs)
+  // (changed on purpose, Release 241: the picture leads and the list are parts under the picture; a link can open it. The kinds and the order are drop-downs)
   const errors = await open(page, "/invest/etf-gaps?open=etfs", "trade within 1% of their NAV", phone ? 265 : 262);
   const table = page.getByRole("table", { name: "ETFs by gap to NAV" });
   const rows = table.locator("tbody tr");

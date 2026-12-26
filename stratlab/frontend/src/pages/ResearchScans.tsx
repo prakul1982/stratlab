@@ -630,7 +630,7 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
           </div>
         </ChartFrame>
       )}
-      {/* the chart first (owner, 31 Oct: "the map should be up"), then the table of every one, a closed row with the same ticks (MOOD-1, the calm rule) */}
+      {/* the chart first (owner, 31 Oct: "the map should be up"), then the table of every one, a part with the same ticks (MOOD-1, the calm rule) */}
       {out && <Behind page="rotation" rows={[
         all.length > 0 && { id: "table", testId: "rot-table", name: isIndex ? "Every index" : "Every stock", count: all.length, what: "its quadrant, strength, momentum and its return against the benchmark; the ticks choose what the chart draws",
           csv: { name: "sector rotation", label: "Where each one stands", columns: cols, rows: rowsShown },

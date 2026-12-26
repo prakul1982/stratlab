@@ -142,7 +142,7 @@ test("PAGING: the corporate actions list loads its next page as its table's end 
       ahead_note: null, universe: null, total: ahead.length, matching: ahead.length, unknown_size: 0, filters: { size: [], sector: "", index: "", fo: false, on: "", sort: "date" },
       facets: { sizes: [], sectors: [], indices: [], fo: null } } });
   });
-  // (Release 241, the calm rule: one table a list, in a row that starts closed; the picture's cards load by the same pages)
+  // (Release 241, the calm rule: one table a list, in a row that are parts under the picture; the picture's cards load by the same pages)
   await page.goto("/research/corporate-actions?region=IN&open=ahead");
   await expect(page.getByTestId("k-loaded")).toContainText("Loaded 50 of 120", { timeout: 20_000 });
   // the day filter lists every ex-date, not only those of the first page (a phone folds the filters)

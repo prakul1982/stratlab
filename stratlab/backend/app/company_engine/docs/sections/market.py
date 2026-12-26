@@ -79,6 +79,8 @@ def peers(ctx: Ctx):
         if usable(ctx, f"co:{s}:{x}") and usable(ctx, f"co:{s}:{y}"):
             pts.append({"name": H.short_name(m, s), "symbol": s, "x": raw(ctx, f"co:{s}:{x}"), "y": raw(ctx, f"co:{s}:{y}"),
                         "cells": {"x": cell(ctx, f"co:{s}:{x}"), "y": cell(ctx, f"co:{s}:{y}")},
+                        # deck241: the deck draws it as a circle, its area the market value (printed in the table behind it)
+                        **({"size": raw(ctx, f"co:{s}:cap")} if usable(ctx, f"co:{s}:cap") else {}), **({"me": True} if s == sym else {}),
                         "group": H.short_name(m, sym) if s == sym else "Peers"})
         else:
             dropped.append({"member": s, "why": f"no {_label(x, ctx)} or {_label(y, ctx)} stored"})
@@ -90,7 +92,8 @@ def peers(ctx: Ctx):
         blocks.append(S.visual("scatter", "peer_scatter", f"{yl} against {xl}", {"points": pts, "x_label": _axis(ctx, x, xl),
                                                                                     "y_label": _axis(ctx, y, yl), "unit": "",
                                                                                     "label": [p["name"] for p in pts], "table": "peer_table",
-                                                                                    "members": [p["symbol"] for p in pts], "dropped": dropped},
+                                                                                    "members": [p["symbol"] for p in pts], "dropped": dropped,
+                                                                                    "circles": _circles(ctx, pts, dropped, x, y)},
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
                                f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
@@ -133,7 +136,53 @@ def peers(ctx: Ctx):
         # cfix193: no multiple of its own at the close: its market value at the dated close (D5, S4)
         [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:cap"), " at the close of ", H.Ref("header:prices_as_of"),
          "; its peers are compared below"])
+    if blocks[0].id == "peer_scatter":
+        # deck241 (the approved deck pictures): the circles take a page, titled by where the company stands among them; the table behind them
+        # is a page of its own under the title this page had. The web page keeps its scatter, its table and that title together
+        drawn = H.peers_drawn(m, sym, x, y, [p["symbol"] for p in pts if p["symbol"] != sym])
+        behind = head if drawn else [{"text": H.short_name(m, sym), "name": sym}, {"text": " and its peers, figure by figure"}]
+        table = blocks[1]
+        blocks[1] = table.model_copy(update={"meta": {**table.meta, "own_page": True, "headline_spans": behind or [{"text": "The company and its peers"}]}})
+        if drawn:
+            lead = blocks[0]
+            blocks[0] = lead.model_copy(update={"meta": {**lead.meta, "web_headline": head or [{"text": "Peers and valuation"}]}})
+            head = drawn
     return section("peers", "peers", "Peers and valuation", head, blocks)
+
+
+UP_WORDS = {"pe": "profit", "pb": "book value", "ev_ebitda": "operating profit", "p_ev": "embedded value"}
+FULL = {"roce": "Return on capital employed", "roe": "Return on equity"}
+ACROSS_WORDS = {"roce": "earns more on the money in the business", "roe": "earns more on its shareholders' money", "roa": "earns more on its assets",
+                "sales_cagr_5y": "grew its sales faster", "net_margin": "keeps more of its sales as profit", "ebitda_margin": "keeps more of its sales as operating profit"}
+
+
+def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> dict:
+    """deck241: what the peers' circles print beside the points: how to read the two ways and the size, the multiple's short name, the unit of
+    the return, and who is not drawn and why."""
+    coin = "dollar" if ctx.model.header.region == "US" else "rupee"
+    xl, yl = _label(x, ctx), _label(y, ctx)
+    up = f"Higher up costs more for each {coin} of {UP_WORDS[y]}." if y in UP_WORDS else f"Higher up has the higher {yl}."
+    across = f"Further right {top_line(ctx, ACROSS_WORDS[x])}." if x in ACROSS_WORDS else f"Further right has the higher {xl}."
+    sized = sum(1 for p in pts if p.get("size")) == len(pts)
+    size = " A bigger circle is worth more." if sized else " A bigger circle is worth more; the smallest have no market value stored." if any(
+        p.get("size") for p in pts) else ""
+    missing: list[dict] = []
+    gone = [d["member"] for d in dropped]
+    if gone:
+        missing.append({"text": f"Not drawn, with no {xl} or {yl} stored: "})
+        for i, s in enumerate(gone):
+            missing += [{"text": " and " if i == len(gone) - 1 else ", "}] if i else []
+            missing.append({"text": H.short_name(ctx.model, s), "name": s})
+        missing.append({"text": "."})
+    own = R.kind_of_figure(x, getattr(_own(ctx, x), "unit", "") or "")
+    return {"x_label": top_line(ctx, FULL[x]) if x in FULL else xl, "y_label": yl, "sub": f"{up} {across}{size}", "y_word": yl, "unit": AXIS_UNIT.get(own, ""), "missing": missing}
+
+
+def _own(ctx: Ctx, k: str):
+    try:
+        return R.own_figure(ctx.model, k)
+    except R.UnknownRef:
+        return None
 
 
 def _short_of(ctx: Ctx, b: str, cols: list, n: int) -> str:

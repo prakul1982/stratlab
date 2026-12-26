@@ -2,16 +2,19 @@
 block and Admin's view of the reads.
 
 Plans (plans.py "mf_portfolios"): every plan sees the funds list, each fund's facts (category, AUM, TER, returns against the
-benchmark and the category average, its plans' NAVs), the largest FREE_ROWS holdings of a fund and, on a company page, how
+benchmark and the category average, its plans' NAVs), the largest FREE_ROWS holdings of a fund, how
+its money is split between shares, bonds, cash and the rest, and, on a company page, how
 many funds read held it and changed it, with the FREE_ROWS largest. Basic and Pro see every holding with its change since
 the month before and the funds that left it, and every fund on a company's block. The same split as Named holders: each
 company's facts for everyone, the full lists for paid plans."""
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 
+from . import mf_nav_range as navs
 from . import mf_portfolio as port
 from . import mf_schemes as schemes
 from . import pricing
@@ -66,11 +69,15 @@ def funds_list(q: str = Query("", max_length=80), sub: str = Query("", max_lengt
 
 
 @router.get("/invest/funds/{fid}")
-def fund_page(fid: str, profile=Depends(current_profile)):
+def fund_page(fid: str, month: str = Query("", max_length=10), profile=Depends(current_profile)):
     """One fund: its facts and plans (everyone), and the stocks it holds from its house's monthly portfolio: the largest
-    FREE_ROWS on every plan, every holding with the month's change on Basic and Pro."""
+    FREE_ROWS on every plan, every holding with the month's change on Basic and Pro. "book" is everything else that file gives:
+    each instrument group's share and the scheme's own facts for everyone, the lines and positions on Basic and Pro. `month` is an
+    earlier month-end that is stored ("months" lists them); one that isn't gives the latest."""
     if not FUND_ID.match(fid or ""):
         err(400, "bad_fund", "That isn't a fund's address.")
+    if month and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", month):
+        err(400, "bad_month", "That isn't a month's end.")
     v = schemes.view(fid)
     if v is None:
         if schemes.reading():
@@ -79,8 +86,14 @@ def fund_page(fid: str, profile=Depends(current_profile)):
     port.start()
     full = _full(profile)
     f = schemes.funds()["by_id"][fid]
-    h = port.fund_holdings(f["key"])
+    h = port.fund_holdings(f["key"], month or None) or port.fund_holdings(f["key"])
+    b = port.fund_book(f["key"], h["month"] if h else month or None) or (None if h else port.fund_book(f["key"]))
+    months = port.months_with(f["key"], b)
     symbol_of = _isin_of["symbol_of"]
+    src = (h or b or {}).get("source")
+    if h and b and b.get("url") and b["month"] == h["month"]:
+        h["url"] = b["url"]                    # a house with one file a scheme: this fund's own
+    files = port.fund_files(src, f["key"], (h or b or {}).get("url")) if src else []
     if h:
         for r in h["rows"] + h["exited"]:
             r["symbol"] = symbol_of(r["isin"])
@@ -88,8 +101,31 @@ def fund_page(fid: str, profile=Depends(current_profile)):
         if not full:
             h["rows"] = [{k: r[k] for k in ("isin", "name", "industry", "pct", "symbol")} for r in h["rows"][:FREE_ROWS]]
             h["exited"], h["counts"] = [], None
-    return ok({**v, "holdings": h, "coverage": port.coverage(), "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS,
+    if b:
+        b["total_lines"], b["total_positions"] = len(b["lines"]), len(b["positions"])
+        if not full:
+            b["lines"], b["positions"] = [], []
+    return ok({**v, "holdings": h, "book": b, "months": months, "files": files, "page": port.SOURCES[src]["page"] if src else None, "coverage": port.coverage(), "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS,
                "usd_inr": _rate()})
+
+
+@router.get("/invest/funds/{fid}/nav")
+def fund_nav(fid: str, code: str = Query("", max_length=12), start: str = Query("", max_length=10), end: str = Query("", max_length=10), _=Depends(current_profile)):
+    """One plan's daily NAVs between two days, for the return line (everyone): read from AMFI's public history the first time any page asks
+    for those days, in the background ("reading" until then), and kept."""
+    f = schemes.funds()["by_id"].get(fid) if FUND_ID.match(fid or "") else None
+    if f is None:
+        err(404, "no_fund", "No open-ended fund by that name in AMFI's lists.")
+    plan = next((p for p in f["plans"] if str(p["code"]) == code), None)
+    if plan is None:
+        err(400, "bad_plan", "That isn't one of this fund's plans.")
+    try:
+        a, b = date.fromisoformat(start), date.fromisoformat(end)
+    except ValueError:
+        err(400, "bad_days", "Give both days as year-month-day.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    return ok(navs.between(code, a.isoformat(), b.isoformat(), plan.get("launch"), plan.get("date")))
 
 
 @router.get("/research/fund-moves/{symbol}")

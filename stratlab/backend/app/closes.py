@@ -114,6 +114,22 @@ def load(region: str) -> dict:
     return got
 
 
+def series(region: str, symbol: str, through: str, n: int) -> list[tuple[str, float]]:
+    """A stock's last `n` closes held on or before `through`, oldest first: [(day, close)]. Empty when none is held."""
+    doc = load(region)
+    days, line = doc.get("days") or [], (doc.get("s") or {}).get(symbol)
+    if not line:
+        return []
+    scale, _, body = line.partition("|")
+    out, was = [], 0
+    for d, x in zip(days, body.split(",")):
+        if x:
+            was += int(x)
+            if d <= through:
+                out.append((d, was / int(scale)))
+    return out[-n:]
+
+
 class Unheld(ValueError):
     """The days asked for aren't held; the message says which are."""
 

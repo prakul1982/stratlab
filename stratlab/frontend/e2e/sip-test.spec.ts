@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openAll, openRow } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -65,7 +66,7 @@ test("test a SIP: from a company page, a split, the spread over start months and
   await page.getByRole("menuitem", { name: "Test a SIP" }).click();
   await expect(page).toHaveURL(/\/money\/sip-test\?symbol=INFY/);
   await expect(page.getByRole("heading", { name: "Test a SIP" })).toBeVisible();
-  await page.locator("#sip-form .behind-open").click();              // (changed on purpose, Release 241: the form is a closed row under the picture)
+  await openRow(page, "sip-form");              // (changed on purpose, Release 241: the form is a part under the picture)
   const list = page.getByRole("list", { name: "In this SIP" });
   await expect(list.getByText("INFY", { exact: true })).toBeVisible({ timeout: 15_000 });
 
@@ -83,8 +84,8 @@ test("test a SIP: from a company page, a split, the spread over start months and
 
   const res = page.getByRole("region", { name: "What the SIP did" });
   await expect(page.getByTestId("sip-picture")).toContainText("70% INFY, 30% TCS", { timeout: 60_000 });
-  // (changed on purpose, Release 241: each result is a closed row that a press opens)
-  for (const id of ["did", "days", "side", "each", "starts", "rule", "how"]) await page.locator(`#${id} .behind-open`).click();
+  // (changed on purpose, Release 241: each result is a part under the picture)
+  await openAll(page);
   await expect(res.getByText(/instalments into 70% INFY, 30% TCS/)).toBeVisible();
   await expect(res.getByRole("table", { name: "Side by side" }).getByText(/All of it on/)).toBeVisible();
   await expect(res.getByRole("table", { name: "Each stock or ETF" }).getByText("TCS", { exact: true })).toBeVisible();
@@ -126,7 +127,7 @@ test("test as a SIP: from the new-notebook flow, with the instrument and setting
   await page.locator(".results button", { hasText: "INFY" }).first().click();
   await page.getByRole("link", { name: "Test as a SIP instead" }).click();
   await expect(page).toHaveURL(/\/money\/sip-test\?symbol=INFY/);
-  await page.locator("#sip-form .behind-open").click();
+  await openRow(page, "sip-form");
   await expect(page.getByRole("list", { name: "In this SIP" }).getByText("INFY", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel("Amount each time (₹)")).toHaveValue("10000");        // nothing else asked for: the defaults
 

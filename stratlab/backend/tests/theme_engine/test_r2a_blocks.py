@@ -79,6 +79,16 @@ BLOCKS = {
     "treemap": Block(kind="treemap", id="tree", visual=True, span=6,
                      rows=[{"name": n, "value": cellv(v, f"{v:.0f}%")} for n, v in (("Rooms", 44.0), ("Pharmacy", 21.0), ("Diagnostics", 14.0),
                                                                                     ("Clinics", 11.0), ("Other", 10.0))]),
+    # deck241: a hundred of sales in coins, the peers' circles, a comparison's measures face to face (each a page of its own)
+    "coins": Block(kind="coins", id="coins", visual=True, how_to_read="A hundred coins.", rows=[{**x, "value": cellv(x["value"], x["display"])} for x in fx.COINS],
+                   meta={"sign": "₹", "sub": "Each coin stands for one rupee in a hundred.", "kept": "Its net profit in the year"}),
+    "peer_circles": Block(kind="peer_circles", id="circles", visual=True, how_to_read="A circle a company.",
+                          rows=[{"name": x["name"], "x": cellv(x["x"], x["display_x"]), "y": cellv(x["y"], x["display_y"]), "size": x["size"],
+                                 "me": bool(x.get("me"))} for x in fx.CIRCLES if x["x"] is not None],
+                          meta={"x_label": "Return on capital employed", "y_label": "P/E", "unit": "%", "y_word": "P/E"}),
+    "face_bars": Block(kind="face_bars", id="faces", visual=True, how_to_read="A row a measure.",
+                       rows=[{"name": x["name"], "cells": [cellv(c["value"], c["display"]) for c in x["cells"]]} for x in fx.FACES],
+                       meta={"names": ["Alpha", "Beta"], "sub": "Each pair of bars is on its own scale."}),
     "table": Block(kind="table", id="companies", splittable=True, priority=2,
                    columns=[{"id": "name", "label": "Company", "numeric": False}, {"id": "rev", "label": "Revenue ₹ cr", "numeric": True},
                             {"id": "m", "label": "EBITDA margin", "numeric": True}],
@@ -87,6 +97,18 @@ BLOCKS = {
                    excluded_note="Two members have no filed figures.", meta={"short": {"Company 1 Limited": "Co 1"}}),
     "text": Block(kind="text", id="prose", priority=3, rows=[{"text": "The theme's members make room ACs and their parts."}]),
 }
+
+
+def _picture(kind: str) -> Block:
+    """deck241: a large picture's block from its library fixture: its rows, and what it reads by name in the meta."""
+    made = fx.VISUALS[kind]
+    meta = {"lead": "What the picture shows, in a line.", **made.keywords}
+    if kind == "price_profit":
+        meta["line"] = made.args[0]
+    return Block(kind=kind, id=f"big_{kind}", priority=1, how_to_read="How the picture reads.", rows=[dict(r) for r in made.args[-1]], meta=meta)
+
+
+BLOCKS |= {k: _picture(k) for k in ("value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial")}
 
 
 def test_every_visual_kind_is_mapped():

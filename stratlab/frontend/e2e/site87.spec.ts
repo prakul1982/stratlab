@@ -44,8 +44,7 @@ const shot = async (page: Page, name: string, sel?: string) => {
   else await page.screenshot({ path: `${SHOTS}/${TAG}-${name}.png`, fullPage: false }).catch(() => undefined);
 };
 
-/** Invest home's watchlist, measured in its opened row. (Changed on purpose, Release 241, owner: the home's cards are closed rows of one card, each opening over the page's whole width, so there
- * is no column beside the watchlist to end level with; what site87 asks of the card itself, every stock in it, no See all, no box in a box, its CSV in its menu, is checked as before.) */
+/** Invest home's watchlist, measured in its opened row. (Changed on purpose, Release 246, owner: the important cards are always open and the rest are tabs; what site87 asks of the card itself, every stock in it, no See all, no box in a box, its CSV in its menu, is checked as before.) */
 const investWatch = (page: Page) => page.evaluate(() => {
   const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
   const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
@@ -60,7 +59,7 @@ for (const width of [1280, 1440, 1700]) {
       test.skip(info.project.name !== "desktop", "a desktop width");
       await page.setViewportSize({ width, height: 900 });
       await watchWorld(page, watch);
-      await page.goto("/invest?open=watch,coming");
+      await page.goto("/invest?open=all");
       const row = page.getByTestId("invest-watch-row");
       await expect(row.locator(".k-card").first().locator("tbody tr")).toHaveCount(watch, { timeout: 30_000 });
       await expect(page.getByTestId("invest-events")).toBeVisible({ timeout: 30_000 });
@@ -76,7 +75,7 @@ for (const width of [1280, 1440, 1700]) {
       if (m.over) expect(m.boxSh - m.boxH, "a scroll hides at least three rows").toBeGreaterThan(80);
       // (changed on purpose, Release 241: a table's CSV is on its own row, at the right; it was in the card's ⋯ menu)
       const dl = page.waitForEvent("download");
-      await row.locator(".behind-row").getByRole("button", { name: /CSV/ }).click();
+      await row.locator(".behind-bar").getByRole("button", { name: /CSV/ }).click();
       expect((await dl).suggestedFilename()).toMatch(/^stratlab-watchlist-/);
     });
   }
@@ -105,7 +104,7 @@ test("SCREEN: Mood's 16 sectors are drawn whole at 1440x900 and scroll inside th
   });
   const sel = '[aria-label="Sector indices, best first, scrolls sideways"]';
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/research/pulse?open=sectors");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  await page.goto("/research/pulse?open=sectors");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   await expect(page.locator(sel).locator("tbody tr")).toHaveCount(16, { timeout: 30_000 });
   await page.waitForTimeout(500);
   const big = await blockOf(page, sel);
@@ -133,7 +132,7 @@ test("SCREEN: Movers' table (the owner's reference): the block fits the screen, 
   test.skip(info.project.name !== "desktop", "desktop sizes");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/invest/movers?open=lists");          // (updated on purpose, Release 241: the table is a closed row under the picture)
+  await page.goto("/invest/movers?open=lists");          // (updated on purpose, Release 241: the table is under the picture)
   const sel = '[data-testid="movers"] .k-tbl-wrap';
   await expect(page.locator(sel).locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);

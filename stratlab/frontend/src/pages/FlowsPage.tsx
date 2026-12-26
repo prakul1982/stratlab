@@ -84,7 +84,7 @@ export function FlowsPage() {
         : !s || !c ? <Card><Skeleton label="Reading the newest flows" /></Card>
         : (
           <>
-            {/* Release 241: the picture and its filters first; every table the page has is a closed row under it (the calm rule). Foreign funds are FII/FPI, Indian funds DII */}
+            {/* Release 241: the picture and its filters first; every table the page has is a part under it (the calm rule). Foreign funds are FII/FPI, Indian funds DII */}
             {days ? <Lead testId="fl-lead" ready={!wait}>{flowsLead(kept, picked)}</Lead> : <Lead testId="fl-day" ready>{latestLead(c)}</Lead>}
             {full && (
               <FilterBar label="What to show" onReset={() => { rng.pick(usual); reset(["kind", "min", "range"]); }} chips={chips}>
@@ -97,7 +97,13 @@ export function FlowsPage() {
                 arrived after the figures, moving the page: CLS 0.277) */}
             {!full && <div data-testid="flows-locked"><PlanNote>Each recorded day's FII and DII net buying, as a table and a chart, is on the {s.plan_needed} plan, as on Positioning. The latest day above is on every plan.</PlanNote></div>}
             <Behind page="flows" rows={[
-              full && { id: "days", testId: "flows-days", name: `Every recorded ${by}`, count: wait || hist === "error" ? null : rows.length, what: "each side's net on a chart and in a table, both together, and added up",
+              { id: "latest", open: "wide", testId: "flows-latest", name: c.as_of ? `The latest day: ${dayName(c.as_of)}` : "The latest day", what: "what each side bought and sold, and the net",
+                csv: { name: "FII DII latest day", label: "FII and DII cash market, the latest day", columns: dayCols, rows: day },
+                body: () => (
+                  <BehindPart label="The latest day">
+                    {day.length ? <DataTable label="FII and DII cash market, the latest day" rows={day} rowKey={(r) => r.id} columns={dayCols} /> : <p className="k-small k-muted">{statusLine(c, "cash numbers")}</p>}
+                  </BehindPart>) },
+              full && { id: "days", open: "wide", testId: "flows-days", name: `Every recorded ${by}`, count: wait || hist === "error" ? null : rows.length, what: "each side's net on a chart and in a table, both together, and added up",
                 csv: { name: "FII DII flows by day", label: "FII and DII net buying by day", columns: cols, rows },
                 body: () => (
                   <BehindPart label="Every recorded day" info={`The exchange shows only its latest day, so the days start when StratLab began reading them${s.coverage?.cash ? `: ${spanLine(s.coverage.cash)}` : ""}.`}>
@@ -116,12 +122,6 @@ export function FlowsPage() {
                             foot={{ d: `${rows.length} ${by}${rows.length === 1 ? "" : "s"}, total`, f: <Net v={total("fii")} />, i: <Net v={total("dii")} />, b: <Net v={total("both")} /> }} />
                         </>
                       )}
-                  </BehindPart>) },
-              { id: "latest", testId: "flows-latest", name: c.as_of ? `The latest day: ${dayName(c.as_of)}` : "The latest day", what: "what each side bought and sold, and the net",
-                csv: { name: "FII DII latest day", label: "FII and DII cash market, the latest day", columns: dayCols, rows: day },
-                body: () => (
-                  <BehindPart label="The latest day">
-                    {day.length ? <DataTable label="FII and DII cash market, the latest day" rows={day} rowKey={(r) => r.id} columns={dayCols} /> : <p className="k-small k-muted">{statusLine(c, "cash numbers")}</p>}
                   </BehindPart>) },
               { id: "made", name: "How these figures are made", what: "provisional figures, and who the two sides are", body: () => (
                 <HowMade>

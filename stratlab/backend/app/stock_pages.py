@@ -4981,6 +4981,14 @@ def not_found(region: str | None, symbol: str) -> str:
     return _page(_head(title, "No listed company has that symbol.", site + "/stocks", robots="noindex,follow"), None, body)
 
 
+def article_gone() -> str:
+    """A news link (news_links) whose article can't be found any more."""
+    site = settings.PUBLIC_SITE_URL
+    body = ("<h1>This article can't be opened</h1>"
+            '<p class="muted">Its publisher may have moved it or taken it down. The company\'s page has the newest headlines.</p>' + _find_form(None))
+    return _page(_head(page_title("Article not available"), "This news link no longer opens.", site + "/stocks", robots="noindex,follow"), None, body)
+
+
 BUSY_REFRESH = 30          # seconds before a "being prepared" page asks again by itself
 
 

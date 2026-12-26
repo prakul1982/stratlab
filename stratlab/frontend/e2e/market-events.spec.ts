@@ -105,7 +105,7 @@ test("Market events: the dated list, filters, reminders, the Money calendar and 
   await page.goto("/research/IN/RELIANCE");
   await expect(page.locator("[data-index-badges=RELIANCE]").getByText(/Joins NIFTY 100 from/)).toBeVisible({ timeout: 30_000 });
 
-  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   await expect(page.getByTestId("invest-events").getByText("RBI policy decision (MPC)")).toBeVisible({ timeout: 20_000 });
   await sane(page, errors);
   await page.screenshot({ path: `test-results/market-events-${info.project.name}.png`, fullPage: true });

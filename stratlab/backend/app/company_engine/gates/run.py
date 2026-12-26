@@ -98,8 +98,11 @@ def narrative_checks(model, spec: dict, kind: str = DOC) -> list[Finding]:
             base = f"{kind}:{sid}.{b.get('id') or b.get('kind')}"
             for t in (b.get("title"), b.get("how_to_read"), b.get("excluded_note")):
                 look(base, t or "", True)
-            for name in ("rows", "meta"):
-                for w, t in S._span_texts(b.get(name), f"{base}.{name}"):         # a list of spans is read whole, its figures left out
+            meta = dict(b.get("meta") or {})
+            for k in ("headline_spans", "web_headline"):           # deck241: a page's title kept on its block is read as a section's is, whole
+                look(f"{base}.{k}", S.joined_text(meta.pop(k, None) or []), True)
+            for name, x in (("rows", b.get("rows")), ("meta", meta)):
+                for w, t in S._span_texts(x, f"{base}.{name}"):         # a list of spans is read whole, its figures left out
                     look(w, t, len(t.split()) >= 6 and t[-1:] in ".?!")
             got: list = []
             _ai(b, got)
@@ -169,6 +172,16 @@ def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
 PARITY_KINDS = ("company", "company_web")
 
 
+def _shared(d: dict) -> dict:
+    """A deck's JSON less the pictures drawn for the deck alone and the titles they brought (theme docs/spec.web_sections, over JSON)."""
+    out = []
+    for s in d.get("sections") or []:
+        bs = s.get("blocks") or []
+        own = any((b.get("meta") or {}).get("web_headline") for b in bs)
+        out.append({**s, **({"headline_spans": [], "headline": ""} if own else {}), "blocks": [b for b in bs if not (b.get("meta") or {}).get("deck_only")]})
+    return {**d, "sections": out}
+
+
 def parity(model, docs: dict) -> list[Finding]:
     """P1 between the deck ("company") and the web page ("company_web") one model makes (theme gates/parity.p1's rule over these kinds):
     - (P0) an id both print prints the same string in both, and a count both print is the same number;
@@ -183,13 +196,16 @@ def parity(model, docs: dict) -> list[Finding]:
             continue
         for p in printed(_json(docs[kind])):
             by_ref[p.ref].setdefault(kind, {}).setdefault(p.text, p.where)
+    # deck241: a picture drawn for the deck alone (meta "deck_only") and the title it brings hold ids of their own (a hundredth part of sales):
+    # what is missing from the page is read from the deck's other blocks, what differs from all of them
+    shared = {p.ref for p in printed(_shared(_json(docs["company"])))} if docs.get("company") is not None else set()
     out = []
     for ref, kinds in sorted(by_ref.items()):
         texts = {t for by in kinds.values() for t in by}
         if len(kinds) >= 2 and len(texts) > 1:
             said = "; ".join(f"{k} '{t}' ({w})" for k in PARITY_KINDS if k in kinds for t, w in sorted(kinds[k].items()))
             out.append(_f("P1", "P0", ref, f"{ref} differs between the deck and the web page: {said}"))
-        elif docs.get("company_web") is not None and "company" in kinds and "company_web" not in kinds:
+        elif docs.get("company_web") is not None and "company" in kinds and "company_web" not in kinds and ref in shared:
             w = next(iter(kinds["company"].values()))
             out.append(_f("P1", "P1", ref, f"{ref} is printed in the deck ({w}) and not on the web page: a parity gap"))
     counts: dict[str, dict[str, int]] = defaultdict(dict)

@@ -83,9 +83,9 @@ test("item 3: a company's update filings are one clean list, repeats folded (own
 test("item 2: a long intro is one sentence with More, and a card's notes are a closed fold (owner, 18 Nov)", async ({ page }) => {
   // (updated on purpose, fix18: an intro is cut only at a sentence's end; Flows' first sentence is long, so it shows whole, and the
   // screener's two sentences show the first with More)
-  // (changed on purpose, Release 241, owner: Flows' intro is in its last closed row, "How these figures are made", whole)
+  // (changed on purpose, Release 241, owner: Flows' intro is under the link "How these figures are made", whole)
   let errors = await open(page, "/invest/flows?open=made", "Flows");
-  await expect(page.locator("li#made")).toContainText("the exchange's provisional figures, published each trading evening");
+  await expect(page.locator("#made")).toContainText("the exchange's provisional figures, published each trading evening");
   await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
   // (changed on purpose, Release 241, the calm rule: the screener's intro is behind the (i) by its title)
   errors = errors.concat(await open(page, "/research/screens", "companies match"));

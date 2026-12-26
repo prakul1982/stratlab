@@ -196,8 +196,6 @@
 .inv-heat-cell.heat7 { background: color-mix(in srgb, var(--bx-a) 35%, transparent); } .inv-heat-cell.heat8 { background: color-mix(in srgb, var(--bx-a) 40%, transparent); }
 .inv-heat-cell.heat9 { background: color-mix(in srgb, var(--bx-a) 45%, transparent); }
 
-/* the news reader: the issues beside the one you are reading (the grid itself is .news-grid) */
-.inv-issues { display: flex; flex-direction: column; gap: 2px; }
 /* the filters scroll with the page, like everything else: no box of their own */
 .inv-sticky { position: static; }
 .inv-toggle { display: none; }

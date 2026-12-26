@@ -70,6 +70,12 @@ def blk(s: dict, bid: str) -> dict:
     return next(b for b in s["blocks"] if b["id"] == bid)
 
 
+def dated_title(s: dict) -> str:
+    """The title that states the multiple at its close. (Changed on purpose, deck241: where the company has a circle, the picture's page says where
+    it stands among its peers, and this title is the one of the table right behind it.)"""
+    return "".join(x["text"] for x in blk(s, "peer_table")["meta"]["headline_spans"])
+
+
 def test_gensol_has_no_multiple_of_its_own_while_its_peers_do(built):
     m, sym = built.model, built.model.header.symbol
     assert not any(RF.usable(m, f"co:{sym}:{k}") for k in ("pe", "pb", "ev_ebitda"))
@@ -113,7 +119,8 @@ def test_the_scatter_moves_to_a_multiple_the_company_has(built):
     b = blk(s, "peer_scatter")
     assert (b["meta"]["x_label"], b["meta"]["y_label"]) == ("ROCE (%)", "EV/EBITDA (x)")
     assert m.header.symbol in [p["symbol"] for p in b["meta"]["points"]] and b["how_to_read"].endswith("The company is marked.")
-    assert "at the close of" in s["headline"]
+    assert "at the close of" in dated_title(s)
+    assert s["headline"] == "Gensol Engineering earns the least on its capital, and every peer is priced higher"       # (deck241)
 
 
 def test_a_company_with_its_multiple_keeps_its_wording_and_axes(built):
@@ -122,7 +129,7 @@ def test_a_company_with_its_multiple_keeps_its_wording_and_axes(built):
     pe = m.valuation.pe.model_copy(update={"value": 20.0, "state": "ok"})
     m2 = m.model_copy(update={"valuation": m.valuation.model_copy(update={"pe": pe})})
     s = sec(to_json(deck.build(m2)), "peers")
-    assert "x earnings against a peer median of" in s["headline"] and "at the close of" in s["headline"]
+    assert "x earnings against a peer median of" in dated_title(s) and "at the close of" in dated_title(s)
     b = blk(s, "peer_scatter")
     assert b["meta"]["y_label"] == "P/E (x)" and b["how_to_read"].endswith("The company is marked.")
 

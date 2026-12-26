@@ -267,7 +267,7 @@ def clocks(text) -> list[str]:
 
 def bid_times(info: dict, hours: list[str], close: str | None) -> dict:
     """When bidding runs, as the exchange's own issue page states it (RC2A-004: Jio Platforms' bidding ran to 7 PM; it was shown as 5 PM):
-    `close_time`, the last day's time ("23-Oct-2026 (upto 7:00 PM)" in the UPI mandate cut-off, else the end of that day's line of the
+    `close_time`, the last day's time (the note's own for the closing day, else "23-Oct-2026 (upto 7:00 PM)" in the UPI mandate cut-off, else the end of that day's line of the
     bidding hours); `open_time`, the start of the bidding hours; `hours`, the exchange's bidding-hours text word for word (with its note
     on the closing day, "Bidding Timings on Issue Closure upto 4:00 P.M."). Each is None when the page does not give it: no time is guessed."""
     out = {"close_time": None, "open_time": None, "hours": None}
@@ -276,8 +276,13 @@ def bid_times(info: dict, hours: list[str], close: str | None) -> dict:
         out["hours"] = "; ".join(lines)[:300]
         first = clocks(re.sub(r"\(.*?\)", " ", lines[0]))
         out["open_time"] = first[0] if first else None
+    # Release 241: the note names the closing day's own time ("Bidding Timings on Issue Closure upto 4:00 P.M."), an hour before the UPI
+    # mandates' cut-off: the page said "closes 5 PM" of an issue whose last bids are taken at 4
+    said = next((clocks(m.group(1)) for m in (re.search(r"on issue clos\w*\s*up\s*to\s*([^)]*)", l, re.I) for l in lines) if m), None)
     cut = re.search(r"(\d{1,2}-[A-Za-z]{3}-\d{4})\s*\(\s*up\s*to\s*([^)]*)\)", info.get("cut-off time for upi mandate confirmation", ""), re.I)
-    if cut and clocks(cut.group(2)) and (not close or iso(day_of(cut.group(1))) == close):
+    if said:
+        out["close_time"] = said[0]
+    elif cut and clocks(cut.group(2)) and (not close or iso(day_of(cut.group(1))) == close):
         out["close_time"] = clocks(cut.group(2))[0]
     elif lines:
         # the closing day's own line ("October 23, 2026  9:00 am - 7:00 pm"), else a single line that gives the hours of every day

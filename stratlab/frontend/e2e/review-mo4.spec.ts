@@ -101,8 +101,8 @@ test("MO-4a: the notebook is centred like every page, and the Lab notes float, o
 });
 
 test("MO-4b: Positioning's cash and put-call cards are one under the other, with no empty half-row", async ({ page }) => {
-  // (Release 241, the calm rule: the page's tables are closed rows under its picture; the address opens them)
-  const errors = await open(page, "/trade/positioning?open=pos-cash,pos-pcr");
+  // (Release 241, the calm rule: the page's tables are under its picture; the address opens them)
+  const errors = await open(page, "/trade/positioning?open=all");
   const cash = page.getByRole("region", { name: "FII and DII cash market" });
   const pcr = page.getByRole("region", { name: "Put-call ratio by index" });
   await expect(cash).toBeVisible({ timeout: 30_000 });

@@ -31,6 +31,8 @@ APPENDIX_STYLES = ((tk.SMALL, 0.09), (tk.SMALL, 0.07))     # an appendix table k
 TILES_GROW = 0.6           # the most a row of tiles with lines grows by (their figures and lines larger)
 TILES_GROW_PLAIN = 0.25    # and a row of tiles with figures only (a larger figure, no empty card)
 DENSE_PAD = 0.02           # ui197 round 2: an appendix table's row padding when that keeps it on one page
+AIR = 0.1                  # deck241: the room a page with a large picture keeps over the foot's rule
+PICTURES = frozenset({"value_map", "profit_pool", "year_bubbles", "part_share", "price_profit", "parts_flow", "hundred_note", "year_dial"})      # viz/bold.py
 SHORT = 0.5                # ui197 round 2: a page whose blocks need under half the content height is short (merge_short)
 TIGHT_GAP = tk.S3          # rows on a page that has to hold one more block (compress): 12 pt apart instead of 16
 
@@ -55,7 +57,9 @@ class LayoutBlock:
     ok: Callable[[float, float], bool] | None = None   # visuals: whether it draws whole at (w, h) (a layout may change with height)
     two_up: bool = False                   # an appendix table laid out two parts to a page, side by side (design round 1)
     up: int = 2                            # how many parts side by side (two, or three narrower ones)
+    own_page: bool = False                 # deck241: a table that opens the page behind its section's picture when it does not fit under it
     headline: str = ""                     # a block that may open a page of its own carries that page's action title (design round 1)
+    kicker: str = ""                       # deck241: the small line over the title of the page it opens, where the section's own name is too narrow
     vkind: str = ""                        # a visual's kind (share_bars, scatter, ...), for the design gate (gates/design D3)
     spark: bool = False                    # ui197 round 2: tiles that draw a line under their figures (they may grow more: breathe)
 
@@ -171,6 +175,7 @@ class _Paginator:
     def place_row(self, page: PagePlan, row, hs, tables=None, parts=None, short=None):
         if page.kind == "continuation" and not page.placements and row[0].headline and not (parts and parts[0]):
             page.kind, page.headline = "section", row[0].headline       # a page of its own with its own finding, not a continuation
+            page.title = row[0].kicker or page.title
         y = page.bottom() + (ROW_GAP if page.placements else 0.0)
         for k, (blk, (c0, n), h) in enumerate(zip(row, _widths(row), hs)):
             c = columns(c0, n)
@@ -198,6 +203,8 @@ class _Paginator:
         for p in self.pages:            # ui197 round 2: an appendix page's tables take the room left (more air in each row, size kept)
             if p.kind == "appendix":
                 self.breathe(p, appendix=True)
+            else:
+                self.lift(p)
         return Pagination(self.pages, self.moves, self.blocks, self.problems)
 
     # ---------- tel183: no two pages in a row lead with the same kind of picture; no thin appendix page ----------
@@ -496,7 +503,7 @@ class _Paginator:
             # design round 1 (no "continued" pages): a table, or a secondary block (priority 3), that does not fit what is left of a page
             # holding the section's picture goes to the appendix whole, never on to a page of its own; a line of priority 4 or more (a dates
             # line) still folds onto a page near it
-            if page.placements and all((b.kind == "table" or b.priority == 3) and b.appendix_ok for b in row) and not st.get("part"):
+            if page.placements and all((b.kind == "table" or b.priority == 3) and b.appendix_ok and not b.own_page for b in row) and not st.get("part"):
                 for b, t in zip(row, tables):
                     self.appendix.append((b, t))
                     self.moves.append({"action": "appendix", "block": b.id, "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
@@ -724,7 +731,7 @@ class _Paginator:
             lead_a = lead_kind(self.blocks.get(a.placements[0].block)) if a.placements else None
             lead_b = lead_kind(self.blocks.get(b.placements[0].block)) if b.placements else None
             if (min(ha, hb) > SHORT * CONTENT.h or ha + ROW_GAP + hb > CONTENT.h + 1e-6
-                    or any(getattr(self.blocks.get(pl.block), "vkind", "") == "seasonality" for pl in a.placements + b.placements)):
+                    or any(getattr(self.blocks.get(pl.block), "vkind", "") in ("seasonality", "year_dial") for pl in a.placements + b.placements)):
                 # the seasons stand on a page of their own (D20)
                 i += 1
                 continue
@@ -755,6 +762,25 @@ class _Paginator:
             self.moves.append({"action": "merge_short", "pages": [i, i + 1], "why": "two short pages share one"})
             del self.pages[i + 1]
             self.grow(a)
+
+    def lower(self, page: PagePlan, by: float) -> bool:
+        """deck241: a page's large picture made `by` shorter, where it still draws whole (a dial fills its page: a line of notes from the page
+        before stands under it, as it did under the seasons' columns)."""
+        pl = next((p for p in page.placements if self.blocks[p.block].vkind in PICTURES), None)
+        if pl is None or not self.blocks[pl.block].draws(pl.box.w, pl.box.h - by):
+            return False
+        return self._resize(page, pl, pl.box.h - by, apply=True)
+
+    def lift(self, page: PagePlan):
+        """deck241: a large picture a little shorter where its page is full to the foot's rule, so nothing stands on it."""
+        less = AIR - (CONTENT.bottom - page.bottom())
+        if less <= 0.01 or self.lower(page, less) or not any(self.blocks[p.block].vkind in PICTURES for p in page.placements):
+            return
+        up = min(ROW_GAP - TIGHT_GAP, less / max(1, len(page.rows) - 1))          # it is as short as it draws: the rows stand a little closer
+        for i, ids in enumerate(page.rows[1:], 1):
+            for pl in page.placements:
+                if pl.block in ids:
+                    pl.box = Box(pl.box.x, pl.box.y - i * up, pl.box.w, pl.box.h)
 
     def breathe(self, page: PagePlan, appendix: bool = False):
         """ui197 round 2 ("the space is not properly used and filled"): a body page with room left under its blocks sets its tables
@@ -844,7 +870,7 @@ class _Paginator:
                     continue
                 q = self.pages[j]
                 room = CONTENT.bottom - q.bottom() - (ROW_GAP if q.placements else 0.0)
-                if h_p > room + 1e-6 and not (where == "back" and self.compress(q, h_p - room)):
+                if h_p > room + 1e-6 and not (self.compress(q, h_p - room) if where == "back" else self.lower(q, h_p - room)):
                     continue
                 y0 = q.bottom() + (ROW_GAP if q.placements else 0.0)
                 dy = y0 - min(pl.box.y for pl in p.placements)
@@ -1178,6 +1204,7 @@ KICKER_ICONS = {
     "layer": "factory", "profile": "building", "money_flow": "rupee", "value_chain": "truck", "economics": "percent", "bridge": "coins",
     "balance": "scale", "growth_margin": "chart", "trend_margin": "chart", "trend_revenue": "chart", "size_valuation": "pie", "price": "tag",
     "quarter": "calendar", "scorecard": "bars", "sector_lens": "meter", "claims": "bulb",
+    "peers": "pie", "face": "scale",
     "business": "factory", "events": "calendar", "financials": "bars", "findings": "bulb", "lenders_capital": "shield",
     "lenders_funding": "bank", "lenders_quality": "shield", "lens": "meter", "management": "people", "margins": "percent", "ownership": "pie",
     "quarters": "calendar", "risks": "question", "segments": "box", "stakes": "coins", "valuation": "tag",
@@ -1269,7 +1296,8 @@ def compose(pg: Pagination, footer: str = SOURCE, extra: int = 0, subject: str =
         first = pg.blocks[page.placements[0].block] if page.placements else None
         spans = [[pg.blocks[i].span for i in r] for r in page.rows]
         sc.meta.update({"page_kind": page.kind, "section": page.section, "sections": page.sections, "headline": page.headline,
-                        "lead_visual": bool(first and first.kind in ("visual", "tiles")), "fill": round(page.fill(), 3),
+                        "lead_visual": bool(first and first.kind in ("visual", "tiles")), "own_page": bool(first and first.own_page),
+                        "fill": round(page.fill(), 3),
                         "template": page_template(spans, [[pg.blocks[i].kind for i in r] for r in page.rows], page.kind == "appendix")
                         if spans else "full"})
         out.append(sc)

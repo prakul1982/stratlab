@@ -278,11 +278,12 @@ def test_my_stocks_issues_are_private(w):
     assert c.get("/news/my_stocks.u-pro.2026-10-01", headers=headers("free-token")).status_code == 404
     assert c.get("/news", params={"kind": "my_stocks"}, headers=headers("free-token")).json() == {"issues": []}
     mine = c.get("/news/my_stocks.u-pro.2026-10-01", headers=headers("pro-token")).json()
-    assert set(mine) == {"id", "kind", "region", "day", "weekly", "subject", "summary", "sections", "tables", "html", "at"}
+    assert set(mine) == {"id", "kind", "region", "day", "weekly", "subject", "summary", "sections", "tables", "parts", "html", "at"}      # parts: what the page and the email draw (Release 241)
     assert "{unsubscribe_url}" not in mine["html"]
     listed = c.get("/news", params={"kind": "my_stocks"}, headers=headers("pro-token")).json()["issues"]
     assert listed == [{"id": "my_stocks.u-pro.2026-10-01", "kind": "my_stocks", "region": None, "day": "2026-10-01", "weekly": False,
-                       "subject": "My Stocks", "preview": "1 of your stocks had something new on Thu 1 Oct."}]   # read after its day (R90-007)
+                       "subject": "My Stocks", "preview": "1 of your stocks had something new on Thu 1 Oct.",
+                       "move": None, "close_day": None}]   # read after its day (R90-007)
     for bad in ("nope", "market.IN.x", "../etc", "my_stocks.u-free.2026-10-01"):
         assert c.get(f"/news/{bad}", headers=headers("pro-token")).status_code == 404
     assert c.get("/news").status_code == 401
@@ -767,7 +768,8 @@ def test_r23_006_my_stocks_prices_have_their_currency_sign():
                     {"symbol": "AAPL", "region": "US", "price": 341.27, "change_pct": -0.5}]}
     html, text = write.render({"id": "my_stocks.u.2026-10-15", "kind": "my_stocks", "subject": "My Stocks", "summary": "x",
                                "sections": write.sections(f)})
-    assert re.search(r"TATAMOTORS.*  ₹925.40  ▲ \+3.40%", text) and re.search(r"AAPL.*  \$341.27  ▼ −0.50%", text)      # a row of the stocks table (O5)
+    # changed on purpose, Release 241: the email draws "What changed for your stocks" as its picture, whose rows hold all the table did, so the table isn't printed again
+    assert re.search(r"TATAMOTORS.*₹925.40 \+3.40%", text) and re.search(r"AAPL.*\$341.27 −0.50%", text)
     assert "₹925.40" in html and "$341.27" in html
 
 

@@ -18,7 +18,8 @@ Ids (what a cell's or span's "ref" holds):
   source (lens/claims over model.claims, judged on the build day, C4);
 - "header:built_at": the day the documents are made for;
 - "claim:<tailwinds|risks>:<i>:at": the date of the dated source of the i-th claim shown;
-- "lens:seasonality:Q1".."Q4", "lens:seasonality:n", "lens:capex_intensity".
+- "lens:seasonality:Q1".."Q4", "lens:seasonality:n", "lens:capex_intensity";
+- "pic:..." and "mkt:...": the large pictures' arithmetic over these figures and the attached prices (docs/derived.py).
 `resolve` reads only the model (and claims.select, itself pure), so a reproduce check is: display(model, ref) == the printed text."""
 from __future__ import annotations
 
@@ -110,6 +111,9 @@ def _agg(model: ThemeModel, ref: str) -> Resolved:
 
 
 def resolve(model: ThemeModel, ref: str) -> Resolved:
+    if ref.startswith(("pic:", "mkt:")):         # deck241: a large picture's own arithmetic over the model's figures (docs/derived.py)
+        from . import derived
+        return derived.resolve(model, ref)
     if "@" in ref:
         sid, _, lab = ref.partition("@")
         s = model.series.get(sid)

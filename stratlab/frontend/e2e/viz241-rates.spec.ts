@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { openRow } from "./calm-kit";
 
-// Release 241, Rates: what is kept of each rate after tax, on top; the filters drive the picture and the three tables, each a closed row that a press opens.
+// Release 241, Rates: what is kept of each rate after tax, on top; the filters drive the picture and the three tables, each a part that a press opens.
 test("what you keep of each rate is drawn, and the filters move the picture and the tables together", async ({ page }) => {
   const errors = await open(page, "/money/rates", "Rates and your yield after tax");
   const bars = page.getByTestId("rates-bars"), bar = page.getByTestId("filter-bar");
@@ -11,13 +12,13 @@ test("what you keep of each rate is drawn, and the filters move the picture and 
   await expect(bars.getByRole("listitem")).toHaveCount(n);
   for (const f of ["Your tax rate", "Kind", "Tax on it", "Quoted", "Order"]) await expect(bar.getByLabel(f, { exact: true })).toBeAttached();
   const market = page.getByRole("table", { name: "Market rates" }), small = page.getByRole("table", { name: "Small savings rates" });
-  await expect(market).toHaveCount(0);
-  await expect(page.locator("#market .behind-what")).toContainText("%");
-  // a bar opens its own row's table
+  await expect(market).toBeVisible();
+  await expect(small).toBeVisible();
+  // a bar goes to its own row
   await bars.locator('[data-key^="gs"]').first().click();
   await expect(market).toBeVisible();
   await expect(page).toHaveURL(/open=market/);
-  await page.locator("#small .behind-open").click();
+  await openRow(page, "small");
   await expect(small).toBeVisible();
   // a higher tax rate keeps less of a taxed rate, in the picture and in the table
   await bar.getByLabel("Your tax rate", { exact: true }).selectOption("0");
@@ -47,8 +48,8 @@ test("what you keep of each rate is drawn, and the filters move the picture and 
   await expect.poll(async () => Number(await bars.getAttribute("data-n"))).toBeLessThan(n);
   await bar.getByRole("button", { name: "Clear" }).click();
   // the rest of the page
-  await page.locator("#deposits .behind-open").click();
-  await page.locator("#how .behind-open").click();
+  await openRow(page, "deposits");
+  await openRow(page, "how");
   await expect(page.locator("#how")).toContainText("TDS");
   for (const t of ["Treasury bills, government bonds and the repo rate", "Small savings"]) await expect(page.locator("main").getByText(t).first()).toBeAttached();
   await sane(page, errors);

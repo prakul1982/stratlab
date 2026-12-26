@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { asOf, fmtDate, latestDue, marketTz, pct, price, ratio } from "../lib/format";
@@ -95,24 +95,27 @@ function rememberLoaded(key: string, n: number) {
  * by market value (the largest first) or by the column they choose. */
 // feat108: the formula view, loaded only when it is opened (the Screener's own first load doesn't carry it)
 const FormulaScreen = lazy(() => import("./FormulaScreen"));
-const VIEWS = [{ value: "figures", label: "Filters" }, { value: "formula", label: "Formula" }];
+const VIEWS = [{ value: "figures", label: "Filters" }, { value: "formula", label: "Formula" }, { value: "backtest", label: "Backtest" }];
 
-/** The Screener: the fixed filters (Figures), or a formula (feat108), picked by ?view= so a link opens either. */
+/** The Screener: the fixed filters (Figures), a formula (feat108), or what the formula would have done (picture 73), picked by ?view= so a link opens any. */
 export function ScreensPage() {
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "formula" ? "formula" : "figures";
-  const pickView = (v: string) => setParams(v === "formula" ? new URLSearchParams({ view: "formula" }) : new URLSearchParams(), { replace: false });
+  const asked = params.get("view"), view = asked === "formula" || asked === "backtest" ? asked : "figures";
+  // Backtest from the filters takes them along, written as a formula: the filters say how (toTest); with none set it opens on the starting formula
+  const toTest = useRef<(() => boolean) | null>(null);
+  if (view !== "figures") toTest.current = null;
+  const pickView = (v: string) => { if (v === "backtest" && toTest.current?.()) return; setParams(v === "figures" ? new URLSearchParams() : new URLSearchParams({ view: v }), { replace: false }); };
   const viewSwitch = <Seg label="Screen with" value={view} onChange={pickView} options={VIEWS} />;
-  return view === "formula" ? <FormulaView viewSwitch={viewSwitch} /> : <FiguresScreen viewSwitch={viewSwitch} />;
+  return view === "figures" ? <FiguresScreen viewSwitch={viewSwitch} toTest={toTest} /> : <FormulaView viewSwitch={viewSwitch} view={view} />;
 }
 
-function FormulaView({ viewSwitch }: { viewSwitch: ReactNode }) {
+function FormulaView({ viewSwitch, view }: { viewSwitch: ReactNode; view: "formula" | "backtest" }) {
   const [region, setRegion] = useRegion();
   const switches = <>{viewSwitch}<RegionSwitch short region={region} setRegion={setRegion} /></>;
   return (
     <div className="k-page">
-      <Suspense fallback={<><CalmHead eyebrow="Invest · Screener" title="Screen with a formula">{switches}</CalmHead><Card><Skeleton label="Opening the formula screener" lines={4} /></Card></>}>
-        <FormulaScreen region={region} switches={switches} />
+      <Suspense fallback={<><CalmHead eyebrow="Invest · Screener" title={view === "backtest" ? "What this screen would have done" : "Screen with a formula"} lede={view === "backtest" ? <>&nbsp;</> : undefined}>{switches}</CalmHead><Card><Skeleton label="Opening the formula screener" lines={4} /></Card></>}>
+        <FormulaScreen region={region} switches={switches} view={view} />
       </Suspense>
     </div>
   );
@@ -121,7 +124,7 @@ function FormulaView({ viewSwitch }: { viewSwitch: ReactNode }) {
 const SHOW = [{ value: "picture", label: "Picture" }, { value: "list", label: "List" }];
 const PIC_ALLOWED = { show: ["picture", "list"], group: ["", "more", ...FILTER_GROUPS.map((g) => g.id)] };
 
-function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
+function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: MutableRefObject<(() => boolean) | null> }) {
   const { fail, notify, me } = useApp();
   const nav = useNavigate();
   const [region, setRegion] = useRegion();
@@ -156,6 +159,8 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   const owns = useMemo(() => ownList(own), [own]);
   const meta = useMemo(() => read && { ...read, ranges: [...read.ranges, ...owns.map((id) => ({ id, label: ownName(id), unit: "%" as const, help: "The last close by the end of those days against the last close by their start, from the daily closes StratLab keeps. A stock listed later, or with no recent closes, has none." }))] }, [read, owns]);
   const [spreads, setSpreads] = useState<Partial<Record<RangeId, Spread>> | null>(null);
+  /** the reader's own periods the spreads above were asked with: one added since is still on its way, not without a picture */
+  const [spreadsOf, setSpreadsOf] = useState("");
   const seq = useRef(0);
 
   const { ranges, bad } = useMemo(() => fromDraft(draft), [draft]);
@@ -178,7 +183,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   }, [region, metaTries]);
   useEffect(() => {
     let on = true;            // without it the boxes still filter
-    screensApi.spread(region, own ? own.split(",") : []).then((x) => { if (on) setSpreads(x.measures); }).catch(() => { if (on && own) setSpreads((was) => was ?? {}); });
+    screensApi.spread(region, own ? own.split(",") : []).then((x) => { if (on) { setSpreads(x.measures); setSpreadsOf(own); } }).catch(() => { if (on && own) { setSpreads((was) => was ?? {}); setSpreadsOf(own); } });
     return () => { on = false; };
   }, [region, metaTries, own]);
   useEffect(() => { screensApi.saved().then(setSaved).catch(() => undefined); }, []);
@@ -332,10 +337,11 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
     ...owns.filter((id) => !draft[id]?.min && !draft[id]?.max).map((id) => ({ label: ownName(id), value: "shown, no limit", onRemove: () => dropOwn(id) })),
   ]);
   // the backtest runs a formula: these filters are written as one, and what it has no field for is said there
-  const backtest = () => {
+  toTest.current = () => {
     const { formula, left } = asFormula(current, sectorName);
-    if (!formula) { notify(left.length ? `A backtest can't use ${left.join(" or ")} alone. Add a filter on a figure first.` : "Set a filter first: the backtest runs your conditions through past years."); return; }
-    nav(`/research/screens?view=formula&region=${region}`, { state: { formula, left, backtest: true } });
+    if (!formula) { if (left.length) notify(`A backtest can't use ${left.join(" or ")} alone. Add a filter on a figure first.`); return left.length > 0; }
+    nav(`/research/screens?view=backtest&region=${region}`, { state: { formula, left } });
+    return true;
   };
   const list = pic.view.show === "list";
   const compare = pickable.length > 0 && (pickable.length >= 2
@@ -358,7 +364,6 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
                 </div>
               ))}
             </PopButton>)}
-          <button type="button" className="btn quiet" onClick={backtest} data-testid="screens-backtest">Backtest it</button>
           {/* one Save for the page, its form in a small box under it (the owner: "why do we have two buttons?") */}
           <PopButton key={`save${saves}`} filled icon={<Star size={17} />} text="Save" label={open ? `Screen: ${open.name}` : "Save this screen"} testId="screens-save">
             <h3>{open ? `Screen: ${open.name}` : "Save this screen"}</h3>
@@ -386,7 +391,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
             : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, set: g.ranges.filter((id) => ranges[id]).length + g.choices.reduce((n, c) => n + isSet(c), 0) }))}>
               {group && <>
                 {group.choices.some((c) => choices[c]) && <div className="scr-choices">{group.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
-                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
+                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} coming={owns.filter((id) => !ownList(spreadsOf).includes(id))} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
               </>}
             </FilterGroups></FilterBar>}
       </Card>

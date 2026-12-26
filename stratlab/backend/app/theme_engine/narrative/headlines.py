@@ -53,6 +53,10 @@ TEMPLATES: dict[str, list[str]] = {
                   "Median EBITDA margin {agg:theme:ebitda:median}",
                   "Median net margin {agg:theme:net:median}",
                   "How the parts earn: margins and returns, part by part"],
+    # deck241: the map of every company's market value (docs/sections/pictures)
+    "value_map": ["The three largest companies hold {agg:theme:cap:top3} of the market value of {theme}",
+                  "Where the market value of {theme} sits: {agg:pic:capn|company|companies}, {agg:theme:cap:sum} together",
+                  "Where the market value of {theme} sits: {agg:pic:capn|company|companies} by size"],
     "size_valuation": ["The three largest companies hold {agg:theme:cap:top3} of the {agg:theme:cap:sum} market value; the "
                        "{agg:theme:pe:median#n|company|companies} with a P/E have a median of {agg:theme:pe:median}",
                        "Market value {agg:theme:cap:sum}; the three largest hold {agg:theme:cap:top3} of it; median P/E "
@@ -62,6 +66,11 @@ TEMPLATES: dict[str, list[str]] = {
                        "The three largest companies hold {agg:theme:cap:top3} of the {agg:theme:cap:sum} market value",
                        "Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
                        "Size and valuation, part by part"],
+    # deck241: after the map of the market value, whose title is who holds most of it (never the same finding on two pages)
+    "size_valuation_mapped": ["Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one; the companies "
+                              "counted are worth {agg:theme:cap:sum} together",
+                              "Median P/E {agg:theme:pe:median} of the {agg:theme:pe:median#n|company|companies} with one",
+                              "The companies counted are worth {agg:theme:cap:sum} together", "Size and valuation, part by part"],
     "quarter": ["Revenue of the same companies was {agg:theme:quarter_sales:series@<LAST>} in the quarter to <LAST>",
                 "The latest quarters of the same companies"],
     "sector_lens": ["The busiest quarter is <MONTHS>, with {agg:lens:seasonality:<Q>} of a year's revenue for the median of "

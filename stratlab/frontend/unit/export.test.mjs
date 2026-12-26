@@ -105,14 +105,14 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV, the deck
 test("the audit as a class: every page whose main content is a table offers its CSV (or a server file), through the one mechanism", () => {
   // page → what it offers; a page added to the app with a main table belongs in this list
   const CSV = {
-    "src/pages/Screens.tsx": 1, "src/pages/BreadthPage.tsx": 4, "src/pages/IposPage.tsx": 4, "src/pages/IpoPage.tsx": 3, "src/pages/PositioningPage.tsx": 3,
+    "src/pages/Screens.tsx": 1, "src/pages/BreadthPage.tsx": 4, "src/pages/IposPage.tsx": 4, /* (updated on purpose, Release 241: every row of the page is built by one helper that gives it its CSV) */ "src/pages/IpoPage.tsx": 1, "src/pages/PositioningPage.tsx": 3,
     "src/pages/trade/StockFuturesPage.tsx": 1, "src/pages/CorpActionsPage.tsx": 1, "src/pages/ResultsPage.tsx": 1, "src/pages/CalendarPage.tsx": 1,
     "src/pages/trade/EventsPage.tsx": 1, "src/pages/OptionsSession.tsx": 1, "src/components/GroupSession.tsx": 2, "src/pages/EtfGapsPage.tsx": 1,
     "src/pages/FlowsPage.tsx": 1, "src/pages/HoldersPage.tsx": 2, "src/pages/BizUpdatesPage.tsx": 1, "src/pages/MarginFundingPage.tsx": 1,
     "src/pages/StockLendingPage.tsx": 1, "src/pages/trade/ClosingAuctionPage.tsx": 1, "src/pages/ResearchScans.tsx": 3, "src/pages/FilingsPage.tsx": 1, "src/pages/DocSearchPage.tsx": 1,      /* (web246: the red flags are a page of their own; the words of a search have the companies that say them) */
      "src/pages/CompareExperiments.tsx": 1,
     "src/pages/trade/JournalPage.tsx": 1, "src/pages/money/MutualFundsPage.tsx": 3, "src/pages/money/TaxToolsPage.tsx": 2, "src/pages/HoldingsPage.tsx": 1,
-    /* (updated on purpose, Release 241: Mood's sectors CSV is on the table's closed row, in Research.tsx) */ "src/pages/money/UsTaxPage.tsx": 1, "src/pages/DeepDive.tsx": 3,      /* (updated on purpose, owner 18 Nov: the last eight quarters are the company page's) */ "src/pages/Research.tsx": 2, "src/components/Research.tsx": 1,      /* (updated on purpose, Release 241: the watchlist's CSV is on its row of the Invest home, checked in site87) */
+    /* (updated on purpose, Release 241: Mood's sectors CSV is on the table's part, in Research.tsx) */ "src/pages/money/UsTaxPage.tsx": 1, "src/pages/DeepDive.tsx": 3,      /* (updated on purpose, owner 18 Nov: the last eight quarters are the company page's) */ "src/pages/Research.tsx": 2, "src/components/Research.tsx": 1,      /* (updated on purpose, Release 241: the watchlist's CSV is on its row of the Invest home, checked in site87) */
     "src/components/watch/WatchPanel.tsx": 1,
     // (updated on purpose, Release 43) the theme's companies CSV is a server file now (Basic and up), checked with the others below
   };

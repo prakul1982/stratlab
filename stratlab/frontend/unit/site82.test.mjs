@@ -53,7 +53,7 @@ test("LIVE19B-009: a whole page's plan note waits for the page's title, so the s
 });
 
 test("LIVE19B-011: three watched stocks stack the Invest home's cards across the page", () => {
-  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  // (updated on purpose, Release 241, the owner's calm rule: each is a part of its own, in the same order, so no pair can stand uneven)
   const ids = [...read("src/pages/SpaceHomes.tsx").matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
 });

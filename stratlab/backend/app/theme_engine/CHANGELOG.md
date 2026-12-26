@@ -3,6 +3,22 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## rel241 (the owner, 25 Dec: the approved pictures of the decks, "just check every data point is present there")
+
+- 2026-12-25: docspec 21. The analysis deck and the industry guide lead with large pictures drawn from their own figures (docs/sections/pictures.py):
+  where the market value sits, what each part sells, each part's largest company beside its companies' figures, the profit pool, the past year of
+  every company and a company's price over its profit (both only from prices the server already keeps, theme_engine/market.py), the guide's note of
+  100 and its dial of the year. The figures they add are ids of their own (docs/derived.py, "pic:" and "mkt:"). Every figure the pages printed before is still
+  printed, beside the picture, in a table on the page right behind it (pictures.tables_behind: the parts' earnings, the largest companies' closes,
+  the filed years) or, where a table does not fill a page or is longer than one, in the full lists at the back; a part's page also carries the
+  measures its old chart set against one another. The page of size and valuation has a title of its own where the map already says how much the
+  three largest hold. A picture whose figures are missing leaves the page as it was. The web's document is unchanged.
+- 2026-12-26 (docspec 21 as well): a part's five years are drawn only when the companies that report every year have at least half of the part's
+  latest revenue (US Memory chip makers ended at $244 m, without Micron); the guide's lane of the smaller parts no longer says they have no revenue.
+- 2026-12-25: layout 16. Eight new visuals (viz/bold.py) with their shades in tokens.json's "picture", and a cover per kind of deck (files.COVERS): a
+  city with a building a company for the analysis and the guide. A table may open the page behind its section's picture (LayoutBlock.own_page), with
+  its own small line over the title. In PowerPoint no shape or line carries the template's shadow (render/pptx.flat).
+
 ## rel236 (the customer review of 25 Dec)
 
 - 2026-12-25: membership 14. A company's main business must be the theme's (intel/theme_kinds.outside, one rule for the map, this engine and the

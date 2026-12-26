@@ -13,7 +13,7 @@ import { Card, DataTable, EmptyState, ErrorState, PlanNote, Skeleton, type Colum
 /* /money/rates: fixed-income rates and the yield after your tax: T-bill cut-offs, G-sec yields and the repo rate from the
  * Reserve Bank, this quarter's small savings rates with their tax treatment, the RBI floating rate bond, and your own
  * deposits from Net worth. Rates and arithmetic with their dates: never a ranking or a "best" deposit.
- * The calm rule (Release 241): the picture leads, the tables are closed rows under it.
+ * The calm rule (Release 241): the picture leads, the tables are under the picture under it.
  * Built from the kit (components/kit), amounts from lib/format. */
 
 type Row = RateLine;
@@ -148,7 +148,7 @@ export function RatesPage() {
           {!d.full && <PlanNote>After-tax yields at the rate from your own tax estimate (rebate, surcharge and cess included) are on the {d.plan} plan.</PlanNote>}</>} />
 
         <Behind page="rates" rows={[
-          { id: "market", name: "Treasury bills, government bonds and the repo rate", count: d.market_available ? market.length : undefined, what: d.market_available ? span(market) : "couldn't be read just now",
+          { id: "market", open: "wide", name: "Treasury bills, government bonds and the repo rate", count: d.market_available ? market.length : undefined, what: d.market_available ? span(market) : "couldn't be read just now",
             csv: { name: "market-rates", label: "Market rates", columns: marketCols, rows: market },
             body: () => <BehindPart label="Market rates" info={d.market_read_at ? `Read from the Reserve Bank on ${asOfText(d.market_read_at)}.` : undefined}>
               {d.market_available ? <DataTable label="Market rates" columns={marketCols} rows={market} rowKey={(r) => r.key} rowAttrs={rowOf} empty={NONE} />
@@ -156,12 +156,12 @@ export function RatesPage() {
               {d.market_available && d.tbill_note && <p className="k-note" data-testid="tbill-note">{d.tbill_note}</p>}
             </BehindPart> },
           // RC2B-024: the floating rate bond is a row of this table, under a heading that names it, not a second table with its own header
-          { id: "small", name: `Small savings, ${d.small_savings.quarter}, and the RBI floating rate bond`, count: small.length, what: span(small),
+          { id: "small", open: "wide", name: `Small savings, ${d.small_savings.quarter}, and the RBI floating rate bond`, count: small.length, what: span(small),
             csv: { name: "small-savings-rates", label: "Small savings rates", columns: smallCols, rows: small },
             body: () => <BehindPart label="Small savings" info={`Small savings rates for ${dateOnly(d.small_savings.from)} to ${dateOnly(d.small_savings.to)}, notified on ${dateOnly(d.small_savings.notified)}. Source: ${d.small_savings.source}. Reset every quarter. The floating rate bond's rate is reset every six months.`}>
               <DataTable label="Small savings rates" columns={smallCols} rows={small} rowKey={(r) => r.key} rowAttrs={rowOf} empty={NONE} />
             </BehindPart> },
-          { id: "deposits", name: "Your deposits", count: d.deposits.length ? own.length : undefined, what: d.deposits.length ? span(own) : "none yet: add them in Net worth",
+          { id: "deposits", open: "wide", name: "Your deposits", count: d.deposits.length ? own.length : undefined, what: d.deposits.length ? span(own) : "none yet: add them in Net worth",
             csv: { name: "your-deposits", label: "Your deposits", columns: depCols, rows: own },
             body: () => <BehindPart label="Your deposits">
               {d.deposits.length === 0

@@ -58,6 +58,9 @@ test("mood: the day in a sentence, its day always said", () => {
   assert.equal(moodLead(m, "On 24 Dec"), "On 24 Dec, one of the three indices rose and two fell; 5 of 16 sector indices rose.");
   assert.equal(moodLead({ ...m, is_open: true }, "At 11:05 IST"), "At 11:05 IST, one of the three indices is up and two are down; 5 of 16 sector indices are up.");
   assert.equal(moodLead({ moves: [] }, "x"), null);
+  // levels still on their way, or none at all: no figure, never a bare dash (the strip waits for them at its full size)
+  assert.deepEqual(indexFigures(null, "US"), []);
+  assert.deepEqual(indexFigures([], "US"), []);
   assert.deepEqual(indexFigures([{ name: "NIFTY 50", price: 25280.4, change_pct: -0.96, from_high_pct: -4.14 }], "IN"), [{ label: "NIFTY 50", value: "25,280.40", note: "−0.96%, 4.1% below its high", tone: "down" }]);
 });
 

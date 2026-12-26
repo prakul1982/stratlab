@@ -35,6 +35,7 @@ def sources(monkeypatch):
     store: dict[str, str] = {}
     monkeypatch.setattr(db, "get_setting", lambda k: store.get(k))
     monkeypatch.setattr(db, "set_setting", lambda k, v: store.__setitem__(k, v))
+    monkeypatch.setattr(db, "get_settings", lambda ks: {k: store[k] for k in ks if k in store})
     monkeypatch.setattr(N, "fetch_text", lambda url: (FIX / "navall.txt").read_text())
     monkeypatch.setattr(N, "MIN_SCHEMES", 1)
     monkeypatch.setattr(M, "post_json", fake_post)

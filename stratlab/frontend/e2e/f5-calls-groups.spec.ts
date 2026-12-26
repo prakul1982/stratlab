@@ -125,7 +125,7 @@ for (const dark of [false, true]) {
     await page.getByTestId("groups-map").getByRole("link", { name: GROUP }).click();
     await expect(page.getByRole("heading", { name: new RegExp(`${GROUP} group`), level: 1 })).toBeVisible();
     await expect(page.getByTestId("group-map")).toBeVisible();
-    // (the companies' table and the rule start closed under the picture since Release 241)
+    // (the companies' table and the rule are parts under the picture since Release 241)
     await page.getByTestId("group-table").getByRole("button", { name: /^Every company of the group/ }).click();
     await expect(page.getByTestId("group-table").getByRole("table").getByText("Promoters").first()).toBeVisible();
     await page.getByRole("button", { name: /^How the group is made out/ }).click();

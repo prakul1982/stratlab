@@ -298,7 +298,7 @@ test("admin: the whole-market audit starts, pauses, resets, re-checks one compan
 });
 
 test("market breadth: today's numbers, small charts, sectors, groups and ranges; facts only, no provider names", async ({ page }, info) => {
-  const errors = await open(page, "/invest/breadth?open=today,charts,sectors,recent", "Rose / fell");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  const errors = await open(page, "/invest/breadth?open=all", "Rose / fell");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const today = page.getByTestId("breadth-today");
   // MOOD-1: the figures are one table: a measure, its day, the day before, the change (with ▲/▼ and a sign)
   await expect(today.getByRole("rowheader", { name: /Above 50-day average/ })).toBeVisible();
@@ -306,7 +306,7 @@ test("market breadth: today's numbers, small charts, sectors, groups and ranges;
   await expect(today.locator(".k-delta").first()).toContainText(/[▲▼]/);
   const charts = page.getByTestId("breadth-charts");
   await expect(charts.getByRole("heading", { name: "Advance/decline line" })).toBeVisible();
-  // (changed on purpose, Release 241: the phone's own folds of these went into the one card of closed rows, on every screen; the same charts and tables are all there)
+  // (changed on purpose, Release 241: the phone's own folds of these went into the parts under the picture, on every screen; the same charts and tables are all there)
   for (const name of ["Share above averages" /* (updated on purpose, LIVE9A-016) */, "New 52-week highs and lows", "McClellan oscillator", "Stocks up 4% or more and down 4% or more, each day",
     "Breadth thrust measure", "TRIN"]) await expect(charts.getByRole("heading", { name })).toBeVisible();
   // the index is its own small chart: no chart has a second scale
@@ -376,8 +376,8 @@ test("market breadth on the Free plan: today's numbers, and the charts behind Ba
 });
 
 test("positioning: participants, cash flows, PCR, the chain by strike and the history; facts only", async ({ page }, info) => {
-  // (Release 241, the calm rule: the page's tables are closed rows under its picture; the address opens them)
-  const errors = await open(page, "/trade/positioning?open=pos-part,pos-chain,pos-cash,pos-pcr,india-vix,pos-history", "Participant-wise open interest");
+  // (Release 241, the calm rule: the page's tables are under its picture; the address opens them)
+  const errors = await open(page, "/trade/positioning?open=all", "Participant-wise open interest");
   const main = page.locator("main");
   await expect(main.getByTestId("part-status")).toContainText("As of");
   for (const who of ["client", "dii", "fii", "pro", "total"]) await expect(main.locator(`tr[data-participant="${who}"]`)).toBeVisible();

@@ -139,7 +139,9 @@ test("LIVE11B: a Coming-up row is its link's target, at least 44px tall, not the
 });
 
 test("LIVE11B-015: the briefs list holds the screen while it is read", () => {
-  assert.match(read("src/pages/NewsPage.tsx"), /<Skeleton label="Loading the issues" lines=\{6\} page \/>/);
+  // (Release 241: one brief at a time, held at about its own height)
+  assert.match(read("src/pages/NewsPage.tsx"), /<Card className="brief-wait"><Skeleton label="Opening the brief" lines=\{6\} page \/><\/Card>/);
+  assert.match(read("src/components/brief/brief.css"), /\.brief-wait \{ min-height: 980px; \}/);
 });
 
 test("LIVE11B-013: an offline market with stored daily closes is searchable for a daily test, and says so", async () => {

@@ -42,8 +42,8 @@ export interface MoreGroup { name: string; children: ReactNode }
  * the page does with the result (save, alert, download).
  * The calm rule: the row holds at most five drop-downs, the ones used most; `more` is the rest, by subject, in a panel one press opens in place under the row, and
  * `moreSet` is how many of those are set. `chips` (filterChips) says every filter that is set, each with its own cross, and one Clear (`onReset`). */
-export function FilterBar({ label = "Filters", children, count, changed = 0, onReset, end, more, moreSet, chips }: { label?: string; children: ReactNode; count?: ReactNode; changed?: number; onReset?: () => void; end?: ReactNode;
-  more?: MoreGroup[]; moreSet?: number; chips?: FilterChip[] }) {
+export function FilterBar({ label = "Filters", children, count, changed = 0, onReset, end, more, moreSet, moreName, act, chips }: { label?: string; children: ReactNode; count?: ReactNode; changed?: number; onReset?: () => void; end?: ReactNode;
+  more?: MoreGroup[]; moreSet?: number; /** the panel's name when it holds settings, not filters */ moreName?: string; /** what the settings are for (Run again, Reset), right after the last of them */ act?: ReactNode; chips?: FilterChip[] }) {
   const [open, setOpen] = useState(false);
   const id = useId(), btn = useRef<HTMLButtonElement>(null), bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -61,7 +61,8 @@ export function FilterBar({ label = "Filters", children, count, changed = 0, onR
   const row = (
     <>
       {children}
-      {more && more.length > 0 && <button ref={btn} type="button" className="viz-more" aria-expanded={open} aria-controls={open ? id : undefined} data-on={moreSet ? "" : undefined} onClick={() => setOpen(!open)}>{moreFiltersLabel(moreSet)}</button>}
+      {more && more.length > 0 && <button ref={btn} type="button" className="viz-more" aria-expanded={open} aria-controls={open ? id : undefined} data-on={moreSet ? "" : undefined} onClick={() => setOpen(!open)}>{moreFiltersLabel(moreSet, moreName)}</button>}
+      {act}
       {!chips && onReset && changed > 0 && <button type="button" className="viz-reset" onClick={onReset}>Reset</button>}
       {(count || end) && <span className="viz-filters-end">{count && <span className="k-note" role="status">{count}</span>}{end}</span>}
     </>
@@ -71,7 +72,7 @@ export function FilterBar({ label = "Filters", children, count, changed = 0, onR
     <div ref={bar} className="viz-bar" role="group" aria-label={label} data-testid="filter-bar">
       <div className="viz-filters">{row}</div>
       {open && more && (
-        <div id={id} className="viz-more-panel" role="group" aria-label="More filters" data-testid="more-filters">
+        <div id={id} className="viz-more-panel" role="group" aria-label={moreName ?? "More filters"} data-testid="more-filters">
           {more.map((g) => <div key={g.name} role="group" aria-label={g.name}><span className="viz-more-n" aria-hidden="true">{g.name}</span><div className="viz-filters">{g.children}</div></div>)}
         </div>)}
       {chips && chips.length > 0 && (

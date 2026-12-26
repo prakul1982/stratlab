@@ -93,7 +93,7 @@ test("sorting by a number, a word and a day: a holder's companies", async ({ pag
 
 test("sorting by a number, a word and a day on another page: corporate actions", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "desktop headers");
-  const errors = await open(page, "/research/corporate-actions?scope=all&open=ahead,gone", "Corporate actions", 179);
+  const errors = await open(page, "/research/corporate-actions?scope=all&open=all", "Corporate actions", 179);
   // (Release 241, the calm rule: one table a list, the ex-date in its own column)
   const tables = page.getByRole("table", { name: /^Corporate actions, / });
   await expect(tables.first()).toBeVisible();

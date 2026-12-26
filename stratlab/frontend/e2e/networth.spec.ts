@@ -56,7 +56,7 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   const n = info.project.name === "phone" ? 172 : 171;
   const who = sessionFor(n);
   expect((await request.delete(`${API}/money/net-worth`, { headers: { Authorization: `Bearer load-${n}` } })).ok()).toBeTruthy();
-  const errors = await open(page, "/money/net-worth?open=stand,class,assets,loans,policies,yours", "Nothing added yet", who);          // (changed on purpose, Release 241, the owner's calm rule: the tables start closed; the address opens the ones read here)
+  const errors = await open(page, "/money/net-worth?open=all", "Nothing added yet", who);          // (changed on purpose, Release 241, the owner's calm rule: the tables are parts under the picture; the address opens the ones read here)
   if (info.project.name === "desktop") await expect(page.getByRole("link", { name: "Net worth" }).first()).toBeVisible();   // in the menu
 
   // adding is a pop-up (R1-055): open it, pick what it is, then fill in its boxes

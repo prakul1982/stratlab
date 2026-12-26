@@ -5,6 +5,8 @@ from app.theme_engine.layout.paginate import LayoutBlock, SectionSpec
 from app.theme_engine.layout.table import TableSpec
 from app.theme_engine.viz import (
     bars,
+    bold,
+    bold_company,
     diagram,
     flow,
     lines,
@@ -65,6 +67,44 @@ LANES = [{"title": "Brands", "sub": "Voltas, Blue Star", "steps": [{"title": "Bu
          {"title": "Contract makers", "steps": [{"title": "Win orders", "text": "From brands"}, {"title": "Build", "text": "At scale, thin margin"}]},
          {"title": "Retail", "steps": [{"title": "Stock", "text": "Before summer"}, {"title": "Sell", "text": "With EMI offers"}]}]
 
+# deck241: the approved deck's pictures (viz/bold.py)
+def _f(v, text=None) -> dict:
+    return {"value": v, "text": text or (f"{v:g}" if v is not None else "")}
+
+
+MAP = [{"name": f"Part {'ABCDE'[g]}", "share": f"{s}%", "items": [{"name": f"{'ABCDE'[g]}{i} Industries", "value": 900 / (g + 1) / (i + 1),
+                                                                "display": f"₹{900 / (g + 1) / (i + 1):.0f} cr"} for i in range(9 - g)]}
+       for g, s in enumerate((44, 23, 16, 11, 6))]
+POOL = [{"name": n, "sales": _f(s, f"₹{s:g} cr"), "margin": _f(m, f"{m:g}%"), "profit": _f(s * m / 100, f"₹{s * m / 100:.0f} cr"), "share": _f(1, "20.0%")}
+        for n, s, m in (("Shipyards", 900, 24.0), ("Electronics", 700, 18.0), ("Explosives", 300, 9.0), ("Loss makers", 200, -6.0), ("Services", 40, 12.0))]
+YEAR = [{"name": f"Company {i}", "value": v, "display": f"{v:+.1f}%", "size": 40000 / (i + 1)}
+        for i, v in enumerate((12.0, 48.5, -9.3, 77.0, 5.1, -31.0, 240.0, 22.0, 18.0, -55.0, 9.0, 33.0))]
+PART = [{"name": f"Company {i} Industries", "sales": _f(900 / (i + 1), f"₹{900 / (i + 1):.0f} cr"), "share": f"{40 / (i + 1):.1f}%",
+         "does": "Makes radars and other electronics for ships and aircraft.", "cells": {"ebitda_margin": _f(m, f"{m:g}%"), "pe": _f(30 + i, f"{30 + i}.0x")}}
+        for i, m in enumerate((24.0, 11.0, -4.0, 18.0, 9.0))]
+PART_COLS = [{"id": "ebitda_margin", "label": "EBITDA margin", "bar": True}, {"id": "pe", "label": "P/E"}]
+PRICE = [{"date": f"20{22 + m // 12}-{m % 12 + 1:02d}-28", "value": 100 + m * 3 + 14 * (m % 5)} for m in range(50)]
+PROFITS = [{"label": f"Mar 20{y}", "end": f"20{y}-03-31", "value": v, "display": f"₹{v} cr"} for y, v in ((22, 120), (23, -35), (24, 160), (25, 210), (26, 260))]
+FLOW_PARTS = [{"name": f"Part {c}", "text": "3 companies. Largest: Alpha Industries, Beta Works.", "value": v, "display": f"₹{v:,} cr"}
+              for c, v in zip("ABCDE", (9000, 4200, 2600, 900, 300))] + [{"name": "Part F", "text": "1 company.", "value": None, "display": ""}]
+CUTS = [{"name": "Running costs", "value": 77.0, "display": "₹77.0"}, {"name": "Wear, interest and tax", "value": 9.0, "display": "₹9.0"},
+        {"name": "Net profit", "value": 14.0, "display": "₹14.0"}]
+DIAL = [{"label": n, "value": v, "display": f"{v}%"} for n, v in (("April to June", 18.4), ("July to September", 22.9), ("October to December", 24.1),
+                                                              ("January to March", 34.6))]
+
+COINS = [{"key": "costs", "name": "Running costs, less other income", "value": 72.9, "display": "₹72.90"},
+         {"key": "tax", "name": "Tax", "value": 6.0, "display": "₹6.00"},
+         {"key": "wear", "name": "Wear of equipment, and interest", "value": 2.6, "display": "₹2.60"},
+         {"key": "profit", "name": "Profit kept", "value": 18.5, "display": "₹18.50"}]          # deck241: a hundred of sales
+CIRCLES = [{"name": "Alpha", "x": 63.0, "y": 17.8, "display_x": "63.0%", "display_y": "17.8x", "size": 919000.0, "me": True},
+           {"name": "Beta Technologies", "x": 30.4, "y": 20.6, "display_x": "30.4%", "display_y": "20.6x", "size": 378000.0},
+           {"name": "Gamma", "x": 29.6, "y": 23.3, "display_x": "29.6%", "display_y": "23.3x", "size": 122000.0},
+           {"name": "Delta Systems", "x": 34.4, "y": 52.8, "display_x": "34.4%", "display_y": "52.8x", "size": 95353.0},
+           {"name": "No Return Ltd", "x": None, "y": 12.0, "size": 1000.0}]
+FACES = [{"name": n, "cells": [{"value": a, "display": da}, {"value": b, "display": db}]} for n, a, da, b, db in (
+    ("Market value", 382000.0, "₹3.82 lakh cr", 512000.0, "₹5.12 lakh cr"), ("Sales in a year", 78868.0, "₹78,868 cr", 64468.0, "₹64,468 cr"),
+    ("Net profit", 21018.0, "₹21,018 cr", -159.0, "−₹159 cr"), ("Return on equity", 29.0, "29.0%", None, "n.a."),
+    ("Price to book value", 5.4, "5.4x", 10.4, "10.4x"), ("Dividend yield", 4.8, "4.8%", 4.8, "4.8%"))]
 VISUALS = {
     "share_bars": partial(bars.share_bars, SHARES),
     "layer_bars": partial(bars.layer_bars, LAYERS),
@@ -83,12 +123,30 @@ VISUALS = {
     "icons": partial(diagram.icons, ITEMS),
     "lanes": partial(diagram.lanes, LANES),
     "nodes": partial(diagram.nodes, ITEMS),
+    "value_map": partial(bold.value_map, MAP, lead="All the companies with a market value. A bigger box is worth more."),
+    "profit_pool": partial(bold.profit_pool, POOL, lead="The wider a block, the more its companies sell."),
+    "year_bubbles": partial(bold.year_bubbles, YEAR, bench=_f(5.1, "+5.1%"), bench_name="NIFTY 500", lead="A bigger circle is worth more."),
+    "part_share": partial(bold.part_share, PART, cols=PART_COLS, whole=_f(2250, "₹2,250 cr"), others="Light ring: the other 6 companies"),
+    "price_profit": partial(bold.price_profit, PRICE, PROFITS, last={"text": "₹247.00", "on": "28 Feb 2026"}, high={"text": "₹303.00", "date": "2026-01-28"}),
+    "parts_flow": partial(bold.parts_flow, FLOW_PARTS, total=_f(17000, "₹17,000 cr"), count="21 companies"),
+    "hundred_note": partial(bold.hundred_note, CUTS, left="₹14.0"),
+    "year_dial": partial(bold.year_dial, DIAL, level=_f(25, "25%")),
+    "coins": partial(bold_company.hundred_coins, COINS, sub="Each coin stands for one rupee in a hundred of what it billed in the year.",
+                     kept="Its net profit in the year", peer="The middle one of its peers keeps less", peers="The peers: Alpha, Beta and Gamma.",
+                     how="A hundred coins, coloured by where each went."),
+    "peer_circles": partial(bold_company.peer_circles, CIRCLES, x_label="Return on capital employed", y_label="P/E", unit="%", y_word="P/E",
+                            sub="Higher up costs more. Further right earns more.", how="A circle a company; its area is its market value."),
+    "face_bars": partial(bold_company.face_bars, FACES, ["Alpha", "Beta"], sub="Each pair of bars is on its own scale.",
+                         how="A row a measure, a bar a company, each row on its own scale."),
 }
 DROPS = {"share_bars": ["Quiet Ltd"], "layer_bars": ["Empty"], "seasonality": ["Q4 FY25"], "kpi_tiles": ["Net cash"], "value_chain": ["nameless"],
          "money_flow": [], "segment_mix": ["Voltas: Services", "Quiet Ltd"], "treemap": [], "ownership": ["Unfiled Ltd"],
          "margin_growth": ["No Growth Ltd"], "valuation": ["Lossy Ltd", "Unlisted"], "time_lines": ["P/E FY25", "Stub"],
          "waterfall": ["Exceptional items"], "who_sells_what": ["Nothing Ltd", "Water heaters"], "icons": ["item 5"], "lanes": [],
-         "nodes": ["item 5"]}
+         "nodes": ["item 5"],
+         "value_map": [], "profit_pool": ["Loss makers"], "year_bubbles": [], "part_share": [], "price_profit": [], "parts_flow": [], "hundred_note": [],
+         "year_dial": [],
+         "coins": [], "peer_circles": ["No Return Ltd"], "face_bars": []}
 
 
 def table(n: int, short: bool = False, name: str = "Company number {i} Limited") -> TableSpec:

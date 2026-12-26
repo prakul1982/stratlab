@@ -147,7 +147,7 @@ def seed(today: date | None = None):
     offer documents (one Indian, one US). Dates follow `today`, so an issue is open whenever the tests run."""
     from datetime import datetime, timedelta, timezone
     from app import db, ipo
-    from app import ipo_docs as D
+    from app import ipo_docs as D, ipo_more
     today = today or date.today()
     fresh = datetime.now(timezone.utc).isoformat(timespec="seconds")       # (a stored price read is fresh for an hour: the page does not read prices again)
     d = lambda n: (today + timedelta(days=n)).isoformat()      # noqa: E731
@@ -174,7 +174,8 @@ def seed(today: date | None = None):
         {**base, "id": "in-blspoly", "name": "BLS Polymers Limited", "symbol": "BLSPOLY", "nkey": "blspolymers", "open": d(7), "close": d(9), "low": 142.0, "high": 150.0, "lot": 100,
          "fresh": 17000000, "size_shares": 11900000, "issue_text": "The issue includes a reservation for anchor investors of 5,100,000 equity shares"},
         {**base, "id": "in-bse-4907", "name": "Wiscon Industries Limited", "symbol": None, "series": None, "segment": "sme", "exchanges": ["BSE"], "nkey": "wiscon", "open": d(4), "close": d(6),
-         "low": 194.0, "high": 204.0, "size_shares": 5392200, "bse_code": "4907"},
+         "low": 194.0, "high": 204.0, "size_shares": 5392200, "bse_code": "4907",
+         "docs": [{"kind": "RHP", "label": "Wiscon Industries Limited – RHP", "url": "https://www.sebi.gov.in/filings/public-issues/oct-2026/wiscon-industries-limited-rhp_105399.html", "date": d(-2), "source": "sebi"}]},
         {**base, "id": "in-bse-4902", "name": "Core4 Engineers Limited", "symbol": None, "series": None, "segment": "sme", "exchanges": ["BSE"], "nkey": "core4", "open": d(-6), "close": d(-3),
          "low": 88.0, "high": 93.0, "size_shares": 4350000, "bse_code": "4902"},
         {**base, "id": "in-zetwerk", "name": "Zetwerk Manufacturing Businesses Limited", "symbol": "ZETWERK", "nkey": "zetwerk", "open": d(-14), "close": d(-11), "listing": d(-8), "low": 143.0, "high": 151.0,
@@ -219,6 +220,7 @@ def seed(today: date | None = None):
         facts = {"kind": "RHP", "url": doc["url"], "pages_read": len(doc_pages), "promoters": D.promoters(doc_pages), "selling": D.selling_holders(doc_pages), "objects": D.objects(doc_pages),
                  "financials": D.financials(doc_pages), "utilisation": D.utilisation(doc_pages), "risks": D.risk_headings(doc_pages), "kpis": D.kpis(doc_pages),
                  "holding": D.shareholding(doc_pages), "peers": D.peer_table(doc_pages), "eps": D.eps_rows(doc_pages)}
+        facts.update(ipo_more.read(doc_pages, facts["financials"], [*facts["promoters"], *(x["name"] for x in facts["selling"])]))
         db.set_setting(D.FACTS_KEY + ipo.doc_key(doc), json.dumps({**{k: v for k, v in facts.items() if v not in (None, [], {})}, "reader": D.READER, "read_at": f"{today}T05:00:00+00:00",
                                                                       "excerpt": D.india_excerpt(doc_pages)}, ensure_ascii=False))
         db.set_setting(D.SUM_KEY + ipo.doc_key(doc), json.dumps({"reader": D.SUMMARY_READER, "at": f"{today}T05:00:00+00:00", "doc": doc["url"], "problem": None, "items": items}, ensure_ascii=False))
@@ -230,9 +232,13 @@ def seed(today: date | None = None):
         "segments": [{"text": "The promoters are Sonia Bonfiglioli, Luciano Bonfiglioli, Luisa Lusardi, Bon-Fi S.r.l. and Bonfiglioli S.p.A.", "quote": q}]})
     sfc = next(r for r in rows_in if r["id"] == "in-sfctech")
     keep(sfc, pages_of("sfc_rhp"), {"business": None, "segments": []})
+    # a small company's whole set of facts (Release 241: the split, the owners' cost, the cases, the possible dues, its own sentences): Conceptia Technologies' real pages
+    more_pages = json.loads(gzip.open(DIR / "rhp_more_pages.json.gz").read())["conceptia"]
+    keep(next(r for r in rows_in if r["id"] == "in-bse-4907"), [more_pages["pages"].get(str(i), "") for i in range(more_pages["count"])], {"business": None, "segments": []})
     iam = rows_us[1]
     doc = ipo.doc_to_read(iam)
     text = D.html_text(gzip.open(DIR / "iambic_424b4_head.htm.gz").read())
-    db.set_setting(D.FACTS_KEY + ipo.doc_key(doc), json.dumps({"kind": "424B4", "url": doc["url"], "us": D.us_facts(text), "reader": D.READER,
+    more = ipo_more.us_read(text)
+    db.set_setting(D.FACTS_KEY + ipo.doc_key(doc), json.dumps({"kind": "424B4", "url": doc["url"], **more, "us": {**D.us_facts(text), **more["us"]}, "reader": D.READER,
                                                               "read_at": f"{today}T05:00:00+00:00", "excerpt": D.us_excerpt(text)}, ensure_ascii=False))
     ipo.forget()

@@ -1,4 +1,5 @@
 import { worldDate, expect, test, type Page } from "@playwright/test";
+import { openAll } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -70,8 +71,8 @@ test("rates: the Reserve Bank's rates, small savings and a deposit after tax, at
   const errors = await open(page, "/money/rates", "Rates and your yield after tax", n);
   // your own estimate: ₹20 lakh of salary is in the 20% slab, 20.8% with cess
   await expect(page.getByText(/After-tax figures use 20.8%: the tax on the next ₹10,000 of interest/)).toBeVisible({ timeout: 30_000 });
-  // (changed on purpose, Release 241: the tables are closed rows under the picture)
-  for (const id of ["market", "small", "deposits"]) await page.locator(`#${id} .behind-open`).click();
+  // (changed on purpose, Release 241: the tables are under the picture)
+  await openAll(page);
   const market = page.getByRole("table", { name: "Market rates" });
   await expect(market.getByText("91-day Treasury bill")).toBeVisible();
   await expect(market.getByText("5.52%")).toBeVisible();

@@ -59,7 +59,7 @@ test("R9R-007: US breadth during the US session is the latest close, with when t
 test("R9R-008: the Invest home's United States tab shows the S&P 500 and US cards, and says what has no US version", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => asked.push(new URL(r.url()).pathname + new URL(r.url()).search));
-  const errors = await open(page, "/invest?open=flags,breadth,results,coming", [[/\/invest\/breadth\?/, sp500()]]);
+  const errors = await open(page, "/invest?open=all", [[/\/invest\/breadth\?/, sp500()]]);
   await expect(page.getByText("Red flags in your holdings and watchlist")).toBeVisible({ timeout: 30_000 });   // India first
   await page.getByRole("radio", { name: "$ United States" }).click();
   const card = page.getByTestId("breadth-card");

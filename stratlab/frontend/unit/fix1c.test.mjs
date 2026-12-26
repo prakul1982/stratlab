@@ -153,7 +153,7 @@ test("LIVE1C-056: no repeated totals on Net worth, and the tax report's working 
   const nw = read("src/pages/money/NetWorthPage.tsx");
   // R15 #3 (owner, 7 Nov, changed on purpose): "Where you stand" is the headline beside a small table of what you own, owe and are worth
   assert.match(nw, /\{ id: "assets", k: "What you own", v: inr\(t\.assets\) \},\n\s*\{ id: "loans", k: "What you owe", v: inr\(t\.liabilities\) \}/);
-  // (changed on purpose, Release 241, the owner's calm rule: the table of classes is a closed row; still only with more than one class)
+  // (changed on purpose, Release 241, the owner's calm rule: the table of classes is under the picture; still only with more than one class)
   assert.match(nw, /view\.allocation\.length > 1 && \{ id: "class"/);
   const tax = read("src/pages/TaxReportPage.tsx");
   assert.match(tax, /<Disclosure summary="The same working in words">/);
@@ -216,8 +216,8 @@ test("LIVE1C-077: the foot of a page keeps the cookie question's height free", (
 test("LIVE1C-090, LIVE1C-091: few watched stocks stack the Invest cards and fill the row; Coming up is shorter beside a short watchlist and reads date and title together", () => {
   const inv = read("src/pages/SpaceHomes.tsx");
   // (updated on purpose, LIVE19B-011: three stocks stack too; a three-row card ended ~150px above the two dated cards beside it)
-  // (updated on purpose, Release 241, the owner's calm rule: the watchlist, Coming up and Results today are closed rows of one card, so none stands beside a taller one)
-  assert.match(inv, /id: "watch", testId: "invest-watch-row", name: "Your watchlist", count: mine/);
+  // (updated on purpose, Release 241, the owner's calm rule: the watchlist, Coming up and Results today are parts of one page, so none stands beside a taller one)
+  assert.match(inv, /id: "watch", open: \(mine \?\? 0\) >= 3 \? "main" : "wide", testId: "invest-watch-row", name: "Your watchlist", count: mine/);
   // LIVE3-015: the watchlist is a table across the card's width (one or two stocks no longer leave tiles a third wide); its F&O note still wraps
   // LIVE3-015 / LIVE2-015: the F&O note is left to the watchlist page (it was derivatives jargon here and wrapped off a phone's table)
   assert.doesNotMatch(read("src/components/Research.tsx"), /<FoBadges/);

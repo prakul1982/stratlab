@@ -45,12 +45,13 @@ test("R13-002: a currency option with no live quote isn't priced, and the spot r
   assert.match(page, /outside = \(v: number \| null, x: number\) => v != null && \(x < lo \|\| x > hi\) \? levelText\(x, p\.tick\)/);
 });
 
-test("R13-003: a Market Brief's stamp is its close, and the US brief's promised time is 4:50 PM", async () => {
+test("R13-003: a Market Brief's stamp is its close, and the US brief's promised time is by 5:15 PM", async () => {
   const { issueStamp } = await import("../src/lib/news.ts");
   assert.equal(issueStamp({ kind: "market", region: "US", day: "2026-10-09" }, "9 Oct 2026, 16:32 ET"), "the 16:00 ET close of 9 Oct 2026");
   assert.equal(issueStamp({ kind: "market", region: "IN", day: "2026-10-09" }, "9 Oct 2026, 16:15 IST"), "the 15:30 IST close of 9 Oct 2026");
   assert.equal(issueStamp({ kind: "my_stocks", region: null, day: "2026-10-09" }, "9 Oct 2026, 16:16 IST"), "9 Oct 2026, 16:16 IST");
-  assert.match(read("src/components/NewslettersCard.tsx"), /the US about 4:50 PM New York time once the closing prices have settled/);
+  // (changed on purpose, Release 241: it waits past 4:50 PM for the day's run of every stock, which its pictures draw, and never past 5:15)
+  assert.match(read("src/components/NewslettersCard.tsx"), /the US by 5:15 PM New York time, once the closing prices have settled and every stock is counted/);
   const vercel = JSON.parse(read("vercel.json"));
   assert.ok(vercel.rewrites.some((r) => r.source === "/news-link/:issue/:n" && /\/news-link\/:issue\/:n$/.test(r.destination)));
 });
@@ -70,8 +71,9 @@ test("R13-004: the US tab never shows India's brief, and its own issue is open a
   assert.equal(issueToShow("US", us, "market.US.2026-10-07", true), "market.US.2026-10-07");   // a pick of this tab's stands
   const page = read("src/pages/NewsPage.tsx");
   assert.match(page, /const rows = list && list\.tab === tab \? list\.rows : null;/);
-  assert.match(page, /aria-current=\{shown === r\.id \? "true" : undefined\}/);
-  assert.match(page, /<IssueView id=\{shown\} \/>/);
+  // (Release 241: the tile of the brief shown is marked, and a brief read for another tab or day is never drawn under this one's)
+  assert.match(page, /<PastTile r=\{r\} on=\{r\.id === shown\}/);
+  assert.match(page, /return got && got\.id === id \?/);
 });
 
 test("R13-005: a US price between the close and its settle point says it is still settling, everywhere", async () => {

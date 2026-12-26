@@ -1,0 +1,43 @@
+/* a screen's backtest (ScreenBacktest.tsx, Release 241, picture 73) */
+.bt-card h2 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); letter-spacing: 0; } .bt-card ul { margin: 0; padding: 0; list-style: none; } .bt-card p { margin: 0; }
+.bt-chart .viz-lines { height: 320px; }
+/* the settings: the run and its Reset stand right after the last of them, as high as they are */
+.bt-acts { display: inline-flex; align-items: center; gap: 4px; }
+.bt-acts > .btn { min-height: 36px; padding: 0 16px; border-radius: 9px; font: 600 13.5px var(--sans); }
+.bt-acts > .viz-reset { padding: 0 10px; }
+.bt-said { min-height: 21px; margin: 0; }
+.bt-wait { display: grid; align-content: center; justify-items: center; text-align: center; min-height: 420px; padding: 24px; gap: 6px; } .bt-wait > b { font-weight: 600; }
+.bt-bar { width: min(320px, 80%); height: 6px; margin-top: 8px; border-radius: 3px; background: var(--chip); overflow: hidden; } .bt-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--blue); }
+.bt-card .bt-verdict { font: 400 26px/1.25 var(--serif); letter-spacing: -.01em; }
+.bt-say { max-width: 92ch; color: var(--ink-2); }
+.bt-checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; padding-top: 4px !important; }
+.bt-checks > li { display: grid; gap: 6px; align-content: start; min-width: 0; font-size: 14px; line-height: 1.5; } .bt-checks > li + li { padding-left: 24px; border-left: 1px solid var(--line); }
+.bt-checks > li > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .bt-checks h3 { margin: 0; font: 600 14px/1.4 var(--sans); letter-spacing: 0; }
+.bt-years { display: grid; align-content: start; font-variant-numeric: tabular-nums; }
+.bt-years > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 66px 66px; align-items: center; gap: 12px; min-height: 32px; font-size: 14px; } .bt-years > li + li { border-top: 1px solid var(--line); }
+.bt-years > li > span:first-child { white-space: nowrap; } .bt-years b { font-weight: 600; text-align: right; } .bt-years small { font-size: 13px; color: var(--muted); text-align: right; }
+.bt-keep { display: grid; gap: 12px; align-content: start; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bt-keep > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; } .bt-keep b { font-weight: 600; } .bt-keep [data-b] > span, .bt-keep > [data-b] > span { font-weight: 600; }
+.bt-keep i { grid-column: 1 / -1; height: 9px; border-radius: 3px; background: var(--chip); overflow: hidden; } .bt-keep em { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--dash)); }
+.bt-keep i[data-tone="orange"] { --c: var(--orange); }
+.bt-foot { padding: 12px 24px 16px; border-top: 1px solid var(--line); max-width: none; }
+.bt-tools-find { flex: 0 1 220px; }
+.bt-names { white-space: normal; min-width: 260px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; } .bt-names mark { background: none; color: var(--ink); font-weight: 600; }
+.bt-detail { display: grid; gap: 8px; }
+/* what it held */
+.held { max-height: 458px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 6px; } .held:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.held-in { display: grid; }
+.held-corner { position: sticky; top: 0; left: 0; z-index: 3; background: var(--card); } .held-dates { position: sticky; top: 0; z-index: 2; display: block; background: var(--card); overflow: visible; } .held-dates text { font: 400 12.5px var(--sans); fill: var(--muted); }
+.held-names { position: sticky; left: 0; z-index: 1; background: var(--card); } .held-names > li { height: 27px; padding-right: 10px; } .held-names a { display: block; line-height: 27px; font-size: 13px; color: var(--ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.held-names a:hover, .held-names [data-on] a { color: var(--blue-ink); }
+.held-body { position: relative; } .held-body > svg { display: block; touch-action: pan-x pan-y; }
+.held-track { fill: var(--chip); opacity: .55; } .held-on { fill: var(--series-1); } .held-gap { fill: var(--card); } .held-at { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.held-body .viz-tip { z-index: 4; width: max-content; max-width: 240px; pointer-events: none; }
+@media (max-width: 900px) { .bt-checks { grid-template-columns: minmax(0, 1fr); gap: 14px; } .bt-checks > li + li { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) { .bt-chart .viz-lines { height: 260px; } .bt-foot { padding: 12px 16px 14px; } .bt-years > li { grid-template-columns: 40px minmax(0, 1fr) 60px 60px; gap: 8px; } .bt-tools-find { flex-basis: 100%; } .bt-acts > .btn { min-height: 40px; } }
+@media (pointer: coarse) { .bt-acts > .btn { min-height: 44px; } }
+.bt-chart .viz-l.muted { stroke: var(--muted); } .bt-chart .viz-lend.muted { fill: var(--muted); }
+.bt-years .viz-vsbar { --c: var(--series-1); }      /* one colour: the figure beside it says whether the year rose, the mark whether the index did better */
+.bt-costs { display: grid; gap: 6px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; } .bt-costs > p, .bt-costs li { display: flex; justify-content: space-between; gap: 12px; } .bt-costs > p { font-weight: 600; } .bt-costs b { font-weight: 600; }
+.bt-costs > ul { display: grid; gap: 4px; color: var(--muted); }
+@media (min-width: 1000px) and (max-width: 1360px) { .bt-set .viz-filters { column-gap: 6px; } .bt-set .viz-filters :is(.viz-pick, .btn) { padding-inline: 9px; } .bt-acts { gap: 2px; } }      /* the longest dates, Run again and Reset still in one row on a small laptop */

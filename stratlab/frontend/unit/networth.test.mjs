@@ -48,7 +48,7 @@ test("B2: a partial total reads against the latest snapshot that left out exactl
 test("net worth hides Download CSV until there is an entry; the journal says buy/sell plainly", async () => {
   const { readFileSync } = await import("node:fs");
   const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
-  // (changed on purpose, Release 241, the owner's calm rule: the button is in the closed row "Your data", which is itself drawn only with an entry)
+  // (changed on purpose, Release 241, the owner's calm rule: the button is in the part "Your data", which is itself drawn only with an entry)
   assert.match(src("pages/money/NetWorthPage.tsx"), /!empty && \{ id: "yours"/);
   assert.match(src("pages/money/NetWorthPage.tsx"), /\{!empty && <button type="button" className="btn quiet" onClick=\{download\}>/);
   // (updated on purpose, LIVE9B-024: a side the file doesn't give is said once over the trades, not on every row)
