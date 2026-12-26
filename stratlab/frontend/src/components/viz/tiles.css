@@ -7,4 +7,9 @@
 .viz-tiles span { font-size: var(--t-note); color: var(--muted); overflow-wrap: anywhere; }
 .viz-tiles span i { font-style: normal; color: var(--ink); }
 .viz-tiles .viz-tile-g { font: 600 22px/1.3 var(--serif); color: var(--ink); grid-row: 4; }
-@media (max-width: 760px) { .viz-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-tiles li:nth-child(n+3) { margin-top: var(--s3); } }
+/* five or six never leave one alone on a second line */
+.viz-tiles:is([data-n="5"], [data-n="6"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 1361px) { .viz-tiles[data-n="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 761px) { .viz-tiles:not([data-n="5"], [data-n="6"]) li:nth-child(n+5), .viz-tiles[data-n="6"] li:nth-child(n+4) { margin-top: var(--s3); } }
+@media (min-width: 761px) and (max-width: 1360px) { .viz-tiles[data-n="5"] li:nth-child(n+4) { margin-top: var(--s3); } }
+@media (max-width: 760px) { .viz-tiles, .viz-tiles:is([data-n="5"], [data-n="6"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-tiles li:nth-child(n+3) { margin-top: var(--s3); } }

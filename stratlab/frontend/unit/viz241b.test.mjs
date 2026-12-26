@@ -329,3 +329,32 @@ test("stock lending: the days a period stands for, whose a share is, and a scale
   assert.equal(L.lendHeadline(rows, "on 24 Dec 2026"), "1 share costs 20% a year or more to borrow");
   assert.equal(L.lendHeadline(rows.slice(0, 1), "on 24 Dec 2026"), "1 share was lent on 24 Dec 2026");
 });
+
+test("margin funding: the book by week and month, how it compares, and what a price move does to the reader's own money", async () => {
+  const { against, bookRows, filterOwn, MARGIN_VIEW, moneyAfter } = await import("../src/lib/marginView.ts");
+  const p = (day, end, fresh, liquidated) => ({ day, end, fresh, liquidated });
+  const days = [p("2026-11-27", 100, 10, 4), p("2026-11-30", 103, 5, 2), p("2026-12-01", 101, 1, 3), p("2026-12-04", 110, null, 1), p("2026-12-07", 111, 2, 1)];
+  assert.deepEqual(bookRows(days, "day").map((r) => r.net), [6, 3, -2, null, 1]);
+  const weeks = bookRows(days, "week");
+  assert.deepEqual(weeks.map((r) => [r.from, r.day, r.days, r.end]), [["2026-11-27", "2026-11-27", 1, 100], ["2026-11-30", "2026-12-04", 3, 110], ["2026-12-07", "2026-12-07", 1, 111]]);
+  assert.equal(weeks[1].fresh, null);                                    // a day without the figure: no sum is made up for its week
+  assert.equal(weeks[1].liquidated, 6);
+  assert.deepEqual(bookRows(days, "month").map((r) => [r.day, r.end, r.liquidated]), [["2026-11-30", 103, 6], ["2026-12-07", 111, 5]]);
+  assert.equal(against(30080, 152725.99), "5.1 times what it was");
+  assert.equal(against(100, 114), "14% more than");
+  assert.equal(against(100, 92), "8% less than");
+  assert.equal(against(100, 100.2), "about the same as");
+  assert.equal(against(null, 5), null);
+  // the server's own answer for 100 shares at ₹1,000, a quarter their own money, 15% a year, 30 days (mtf.cost): ₹924.66; at a price now of ₹1,100 it says 36.3% up
+  const after = moneyAfter({ value: 100000, own: 25000, costs: 924.66 }, 10);
+  assert.deepEqual(after.map((m) => m.move), [-20, -10, 0, 10, 20]);
+  assert.deepEqual(after.map((m) => Number(m.pct.toFixed(1))), [-83.7, -43.7, -3.7, 36.3, 76.3]);
+  assert.equal(Math.round(after[3].rupees * 100) / 100, 9075.34);
+  const rows = [{ symbol: "A", funded: true, held: true, crore: 900, pct_shares: 1.2, d30: { pct: -5 } }, { symbol: "B", funded: true, watched: true, crore: 50, pct_shares: 0.1, d30: { pct: 12 } }, { symbol: "C", funded: false, held: true }];
+  const left = (f) => filterOwn(rows, { ...MARGIN_VIEW, ...f }).map((r) => r.symbol).join("");
+  assert.equal(left({}), "ABC");
+  assert.equal(left({ who: "held" }), "AC");
+  assert.equal(left({ part: "c:1.." }), "A");
+  assert.equal(left({ d30: "c:-10..0" }), "A");
+  assert.equal(left({ lent: "c:..100" }), "B");
+});

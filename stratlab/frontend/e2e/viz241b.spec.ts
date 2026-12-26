@@ -627,3 +627,68 @@ test("25 Stock lending fees: every share lent by its fee, the reader's own marke
   await expect(one).toHaveCount(0);
   await sane(page, errors);
 });
+
+test("20 Margin funding: the market's book over any days, by week or month, the reader's own under it, and what a price move does to their money", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", who = phone ? 292 : 289, auth = { Authorization: `Bearer load-${who}` };
+  expect((await request.post(`${API}/holdings/import`, { headers: auth, data: { filename: "zerodha_kite_holdings.csv", data: readFileSync("../backend/tests/fixtures/holdings/zerodha_kite_holdings.csv").toString("base64"), mode: "replace" } })).ok()).toBeTruthy();
+  expect((await request.put(`${API}/research/watchlist`, { headers: auth, data: { items: [{ region: "IN", symbol: "RELIANCE" }, { region: "IN", symbol: "TCS" }] } })).ok()).toBeTruthy();
+  const d = await (await request.get(`${API}/invest/margin-funding`, { headers: auth })).json(), hist: { day: string; end: number; fresh: number; liquidated: number }[] = d.market.history;
+  const errors = await open(page, "/invest/margin-funding", who);
+  const pic = page.getByTestId("mtf-market"), behind = page.getByTestId("behind"), row = behind.getByRole("button", { name: /^The market's book by/ });
+  await expect(page.locator("main h1")).toHaveText(/^₹[\d,.]+ (lakh )?cr of borrowed money$/);
+  await expect(pic.getByRole("img", { name: /^Money lent by brokers to buy shares, by day/ })).toBeVisible();
+  await expect(row).toContainText(String(hist.length));
+  await expect(page.getByRole("table", { name: "The market's margin-funded book by day" })).toHaveCount(0);        // closed until asked for
+  // two typed days, on the picture, in the list and in its file
+  const from = hist[3].day, to = hist[hist.length - 2].day, dm = (x: string) => x.split("-").reverse().join("/");
+  await pick(page, "Period").selectOption("custom");
+  const days = page.getByRole("form", { name: "Period, custom" });
+  await days.getByRole("textbox").nth(0).fill("01/01/2001");
+  await days.getByRole("textbox").nth(1).fill(dm(to));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(days.getByRole("alert")).toContainText("Pick a day from");
+  await days.getByRole("textbox").nth(0).fill(dm(from));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(new RegExp(`range=c(%3A|:)${from}..${to}`));
+  await expect(row).toContainText(String(hist.length - 4));
+  await pick(page, "Show").selectOption("net");
+  await expect(pic.getByRole("img", { name: /^New lending less what was paid back, by day/ })).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("mtf-book").getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(hist.length - 4);
+  for (const h of ["Day", "Funded (₹ cr)", "New (₹ cr)", "Closed (₹ cr)", "New less closed (₹ cr)"]) expect(csv[0]).toContain(h);
+  expect(csv[1]).toContain(String(hist[hist.length - 2].end));
+  await pick(page, "By").selectOption("month");
+  await expect(row).toContainText(String(new Set(hist.slice(3, -1).map((x) => x.day.slice(0, 7))).size));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await expect(row).toContainText(String(hist.length));
+  // the reader's own: a tile for each funded one, narrowed under More filters, and the list with every column
+  const yours = page.getByTestId("mtf-yours"), funded = d.rows.filter((r: { funded: boolean }) => r.funded);
+  await expect(yours.locator("li[data-id], [data-id]")).toHaveCount(funded.length);
+  await page.getByRole("button", { name: "More filters" }).click();
+  await pick(page, "Whose").selectOption("held");
+  await expect(yours.locator("[data-id]")).toHaveCount(funded.filter((r: { held: boolean }) => r.held).length);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // the calculator: the columns agree with the server's own answer for a price now, at a step typed by hand
+  const calc = page.locator("#mtf-cost"), moves = page.getByTestId("mtf-moves");
+  await expect(moves.locator("li")).toHaveCount(5);
+  await pick(page, "Price steps").selectOption("custom");
+  const step = page.getByRole("form", { name: "Price steps, custom" });
+  await step.getByRole("textbox").fill("15");
+  await step.getByRole("button", { name: "Apply" }).click();
+  const said = await (await request.post(`${API}/invest/margin-funding/cost`, { headers: auth, data: { buy: 1000, qty: 100, margin_pct: 25, rate_pct: 15, days: 30, charges: 0, price: 1150, maint_pct: 0 } })).json();
+  await expect(moves.locator('[data-id="15"]')).toContainText(`+${Math.round(said.pnl_pct_own)}%`);
+  await expect(moves.locator('[data-id="30"]')).toContainText("Share +30%");
+  await calc.getByRole("textbox", { name: /^Shares/ }).fill("50");
+  await expect(moves).toHaveCount(0);                                   // the old answer goes with the old figures
+  await calc.getByRole("button", { name: "Work it out" }).click();
+  await expect(moves.locator("li")).toHaveCount(5);
+  await sane(page, errors);
+  // one stock's own view, from its tile; the chip's cross closes it
+  await yours.getByRole("button", { name: /^RELIANCE/ }).click();
+  await expect(page.locator("#mtf-one").getByRole("heading", { name: "RELIANCE: margin funded" })).toBeVisible();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Its own view" }).click();
+  await expect(page.locator("#mtf-one")).toHaveCount(0);
+  await sane(page, errors);
+});

@@ -112,8 +112,9 @@ test("margin funding: the market's book, your stocks, one stock and your own MTF
   const phone = info.project.name === "phone";
   const n = phone ? 298 : 295;
   await mine(request, n);
-  const errors = await open(page, "/invest/margin-funding", "The market's MTF book", n);
-  await expect(page.getByRole("heading", { name: "Margin funding", level: 1 })).toBeVisible();
+  // (changed on purpose, Release 241, the calm rule: the title says how much is borrowed, and the reader's own list is a closed row, opened here by its address)
+  const errors = await open(page, "/invest/margin-funding?open=mine", "Money lent by brokers to buy shares", n);
+  await expect(page.getByRole("heading", { name: /^₹[\d,.]+ (lakh )?cr of borrowed money$/, level: 1 })).toBeVisible();
   await expect(page.getByText(/Data up to/)).toBeVisible();
   await expect(page.getByText(/^Funded on \d/).first()).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/crore\b/);        // Indian units: lakh cr and cr, never "crore" spelled out or "k cr"
