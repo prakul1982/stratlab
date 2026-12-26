@@ -334,8 +334,45 @@ def _seed(a: dict, quote: dict | None) -> dict:
     """Where a price alert starts: on which side of its level the price is now."""
     p = (quote or {}).get("price")
     if a["kind"] == "price" and _finite(p):
-        return {"side": _side(p, a["value"])}
+        at = (quote or {}).get("at")
+        return {"side": _side(p, a["value"]), **({"at": at} if _time(at) else {})}
     return {}
+
+
+# ---------- a price's own time (Release 242) ----------
+# India's live feed can be down while a delayed price answers. An alert goes on from it, says so, and never takes it for news: a crossing is
+# judged in the order of the trades, so a delayed price older than the last one judged is passed over (it fired "crossed above" on a price
+# from before the fall that had just been seen live).
+def _time(at) -> datetime | None:
+    try:
+        t = datetime.fromisoformat(str(at).replace("Z", "+00:00")) if at else None
+    except ValueError:
+        return None
+    return t.replace(tzinfo=timezone.utc) if t and t.tzinfo is None else t
+
+
+def as_of(q: dict | None, region: str, today: str | None = None) -> str | None:
+    """"price delayed, as of 10:32 am" for a quote that isn't live (with its day when that isn't today), else None."""
+    if not (q or {}).get("delayed"):
+        return None
+    t = _time(q.get("at"))
+    if not t:
+        return "price delayed"
+    t = t.astimezone(ZoneInfo(BY_ID[region]["tz"]))
+    today = today or datetime.now(t.tzinfo).date().isoformat()
+    day = "" if t.date().isoformat() == today else f" on {t.day} {t:%b}"
+    return f"price delayed, as of {t.strftime('%I:%M').lstrip('0')} {t.strftime('%p').lower()}{day}"
+
+
+def judgeable(snap: dict, *seen) -> bool:
+    """Whether an alert may be judged on this price: never one kept from before, never a delayed one of an earlier session or of no known
+    time, and never one that traded before the last price already judged (`seen`: times of those, live or delayed)."""
+    if snap.get("kept"):
+        return False
+    t = _time(snap.get("at"))
+    if snap.get("delayed") and (not t or _day(snap["at"], snap.get("tz") or "UTC") != snap["today"]):
+        return False
+    return not any(t and s and t < s for s in map(_time, seen))
 
 
 # ---------- the conditions ----------
@@ -391,7 +428,7 @@ def evaluate(a: dict, snap: dict) -> tuple[str | None, dict]:
     date) and tz."""
     st = dict(a.get("state") or {})
     p, region, sym = snap.get("price"), a["region"], a["symbol"]
-    if not _finite(p) or p <= 0:
+    if not _finite(p) or p <= 0 or not judgeable(snap, st.get("at")):
         return None, st
     today = snap["today"]
     now = money(p, region)
@@ -453,6 +490,10 @@ def evaluate(a: dict, snap: dict) -> tuple[str | None, dict]:
         text = None                     # a repeating alert fires at most once a day (its crossings still count)
     if text:
         st["day"] = today
+        if late := as_of(snap, region, today):
+            text = f"{text.replace('(now ', '(')}, {late}"
+    if st != (a.get("state") or {}) and _time(snap.get("at")):
+        st["at"] = snap["at"]           # the trade this state was judged on (written only with a change, not each minute)
     return text, st
 
 
@@ -556,6 +597,7 @@ class Checker:
         self.quotes, self.bars, self.limit, self.send = quotes, bars, limit, send
         self.gaps, self.kind_ok = gaps or (lambda s, p: None), kind_ok or (lambda p, k: True)
         self.profile = profile or db.cached_profile
+        self.judged: dict[tuple, str] = {}           # (market, stock) -> the time of the last price judged, for the stocks checked last
         self.status = {"last_run": None, "checked": 0, "fired": 0, "sent": 0, "last_error": None}
 
     def _quotes(self, region: str, syms: list[str]) -> dict:
@@ -604,6 +646,13 @@ class Checker:
             if not syms:
                 continue
             quotes = self._quotes(region, syms)
+            before = self.judged
+            for sym, q in quotes.items():
+                # an older trade than the one judged a minute ago (the live feed dropped, a delayed price came): no news in it
+                if q and not judgeable({**q, "today": today, "tz": BY_ID[region]["tz"]}, before.get((region, sym))):
+                    quotes[sym] = None
+            self.judged = {**{k: v for k, v in before.items() if k[0] != region or k[1] in syms},
+                           **{(region, s): q["at"] for s, q in quotes.items() if q and _time(q.get("at"))}}
             bars: dict[str, list] = {}
             for sym in sorted({a["symbol"] for _, a in mine if a["kind"] in NEEDS_BARS}):
                 if (quotes.get(sym) or {}).get("price") is None:
@@ -616,7 +665,7 @@ class Checker:
             for uid, a in mine:
                 q = quotes.get(a["symbol"]) or {}
                 snap = {"price": q.get("price"), "change_pct": q.get("change_pct"), "bars": bars.get(a["symbol"]),
-                        "today": today, "tz": tz}
+                        "today": today, "tz": tz, "at": q.get("at"), "delayed": q.get("delayed")}
                 if a["kind"] == "etfgap":
                     snap["gap"] = self.gaps(a["symbol"], q.get("price"))
                 try:

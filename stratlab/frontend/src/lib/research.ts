@@ -17,7 +17,9 @@ export interface NewsItem { headline: string; url: string; source: string; at: s
 export interface Quote { price: number | null; change?: number | null; change_pct?: number | null; open?: number | null;
   high?: number | null; low?: number | null; prev_close?: number | null; volume?: number | null; at?: string | null;
   /** the session the change is of, when the market hasn't traded today (the last completed one) */ change_day?: string | null;
-  /** "issue": a new listing's first session, changed against its issue price, not a previous close (DD-010) */ ref?: "issue" | null }
+  /** "issue": a new listing's first session, changed against its issue price, not a previous close (DD-010) */ ref?: "issue" | null;
+  /** the source didn't answer: the last price StratLab read, of the day in `at` (Release 242) */ kept?: boolean;
+  /** from the delayed source, the live feed not answering */ delayed?: boolean }
 export interface SourceStatus { source: string; ok: boolean; error: string | null; /** what the source was for ("prices", "news"), said without its name */ what?: string[] }
 export interface SeriesPoint { y: string; v: number }
 
@@ -194,7 +196,9 @@ export const plausibleRange = (px: number, low: number, high: number) => low > 0
 
 /** What a company's price is called and what its change is against: "Pre-open (indicative)" before India's 09:15 open (a
  * price from the pre-open auction, never a close, R7T-004), "Last close" while the market is shut, else the live price. */
-export function priceLabel(c: Pick<Company, "market_open" | "phase" | "quote_day">, today?: string, dayText: (iso: string) => string = (d) => d): { label: string | null; since: string } {
+export function priceLabel(c: Pick<Company, "market_open" | "phase" | "quote_day"> & { kept?: boolean }, today?: string, dayText: (iso: string) => string = (d) => d): { label: string | null; since: string } {
+  // the source isn't answering: the last price read, by its day, never "last close" or "today" (Release 242)
+  if (c.kept) return { label: c.quote_day ? `Last price we have, ${dayText(c.quote_day)}` : "Last price we have", since: c.quote_day ? `on ${dayText(c.quote_day)}` : "" };
   if (c.phase === "pre_open") return { label: "Pre-open (indicative)", since: "against the last close" };
   // between the US close and its settle point the price is the day's last prints, not yet its close (R13-005)
   if (c.phase === "settling") return { label: SETTLING, since: "on the day" };

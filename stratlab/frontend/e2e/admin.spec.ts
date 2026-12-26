@@ -142,7 +142,7 @@ test("admin data and jobs: last run, next run, Run now and a log for each job; t
   const table = page.getByRole("table", { name: "Background jobs" });
   await allJobs(page);
   await expect(table.getByRole("columnheader", { name: "Last finished run" })).toBeVisible();      // (LIVE3-006: not the running run's time)
-  await expect(table.getByText(/Next run: Every 12 hours/)).toBeVisible();
+  await expect(table.getByText(/Next run: Every day, and every 12 hours/)).toBeVisible();      // (Release 242: read each day, not only on a visit)
   for (const job of ["Market breadth", "Positioning", "ETF price against NAV", "Fund costs (TER)", "Exchange holidays", "Results calendar", "Corporate actions", "F&O contract changes"])
     await expect(table.getByRole("rowheader", { name: new RegExp(`^${job.replace(/[()&]/g, "\\$&")}`) })).toBeVisible();
   const etf = table.getByRole("row", { name: /ETF price against NAV/ });

@@ -18,7 +18,7 @@ import time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import alerts, db, leader, results_react, run_marks
+from . import alerts, db, job_status, leader, results_react, run_marks
 from .intel.net import SourceError
 
 REGIONS = ("IN", "US")
@@ -853,12 +853,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("results calendar:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("results", lambda: self.tick(datetime.now(ZoneInfo("UTC"))), self.status, "results calendar")
             time.sleep(300)
 
     def due(self, name: str, now: datetime, region: str, at: str, stamp: str = "%Y-%m-%d", commit: bool = True) -> date | None:

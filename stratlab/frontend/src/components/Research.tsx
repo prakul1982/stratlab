@@ -77,8 +77,9 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
   if (!q || q.price == null) return null;
   // before India's 09:15 open the price is the pre-open auction's: indicative, never a close (R7T-004); between the US
   // close and its settle point it is the day's last prints, not yet the close (R13-005)
-  const closed = shut && !preOpen && !settling;
-  const { label, since } = priceLabel({ market_open: !shut, phase: preOpen ? "pre_open" : settling ? "settling" : null, quote_day: quoteDay },
+  if (q.kept) preOpen = settling = false;           // the last price read, whatever the session is doing now
+  const closed = shut && !preOpen && !settling && !q.kept;
+  const { label, since } = priceLabel({ market_open: !shut, phase: preOpen ? "pre_open" : settling ? "settling" : null, kept: q.kept, quote_day: quoteDay },
     today, (d) => fmtDate(d, { year: false }));
   return (
     <div className="k-stat inv-quote" data-testid="company-price" data-phase={preOpen ? "pre_open" : settling ? "settling" : undefined}>
@@ -95,6 +96,7 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
           <Delta value={q.change_pct}>{q.change != null ? `${signedMove(q.change, 2)} (${pct(q.change_pct, 2)})` : pct(q.change_pct, 2)}</Delta> <span className="nowrap">{closed && (q.change_day || quoteDay) ? `on ${fmtDate((q.change_day || quoteDay)!, { year: false })}` : since}</span>{/* "on 16 Oct" never splits (R53-008); a US quote has no change_day, so its own session's day (R90-008: AAPL "on the day" beside RELIANCE "on 23 Oct") */}
         </span>
       )}
+      {q.delayed && !shut && !q.kept && <span className="k-note" data-testid="price-delayed">Delayed: this price can be up to 15 minutes behind the market.</span>}
       {/* the close the move is from, while it trades and after its close too (R71-006: "$216.31 ▲ +2.18 (+1.02%) today"
           with no previous close; R89-005: none after the close either, so the base couldn't be checked) */}
       {/* a new listing's first session is against its issue price, said so (DD-010) */}

@@ -854,7 +854,7 @@ export function ComparePage() {
                 { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (c) => <span className="cmp-cell"><Link className="link" to={`/research/${region}/${encodeURIComponent(c.symbol)}`}><b>{c.name}</b></Link><span className="k-note">{c.symbol}</span></span> },
                 { key: "p", header: "Price", numeric: true, cell: (c) => (
                   <span className="cmp-cell end"><b>{c.quote?.price != null ? price(c.quote.price, c.currency) : "–"}</b>
-                    <span className="k-note">{priceLabel(c, today, dayText).label ?? ""}{priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}</span></span>) },
+                    <span className="k-note">{c.quote?.kept ? priceLabel({ ...c, kept: true }, today, dayText).label : `${priceLabel(c, today, dayText).label ?? ""}${priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}`}</span></span>) },
                 { key: "d", header: "Change", numeric: true, cell: (c) => (c.quote?.change_pct != null ? <Delta value={c.quote.change_pct}>{pct(c.quote.change_pct, 2)}</Delta> : "–") },
                 { key: "m", header: "Market value", numeric: true, cell: (c) => bigMoney(c.market_cap, c.currency) },
                 { key: "w", header: "", action: true, cell: (c) => <StarButton region={region} symbol={c.symbol} name={c.name} /> },
@@ -1039,13 +1039,14 @@ export function WatchlistPage() {
                 // LIVE20B-006: once the market has shut the price is the session's close: "Close", not the time it was last read ("15:59 IST"
                 // under a close made at 15:30); its day is on the change's line
                 const at = shut ? "Close" : quoteAt(q.at, marketTz(region));
+                const kept = q.kept ? `Last price we have, ${q.at ? fmtDate(q.at, { year: false }) : "no date"}` : null;       // Release 242: its source isn't answering
                 // out of hours the change is the last completed session's, and says its day (R41A): "today" only of today's
                 // a quote from an earlier day in the market's own time zone (a US quote on a Saturday) is that session's
                 // too, though the server needn't say so: its change is already the session's (R42-004: "Today" over Friday)
                 const x = q.change_pct, d = sessionOf(q, marketTz(region));
                 return <>{price(q.price, region === "IN" ? "INR" : "USD")}
                   {x != null && <span className="k-sub-line"><Delta value={x}>{pct(x, 2)}</Delta>{d && <span data-testid="watch-change-day"> · {fmtDate(d, { weekday: true, year: false })}</span>}</span>}
-                  {at && <span className="k-sub-line">{at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
+                  {(kept ?? at) && <span className="k-sub-line">{kept ?? at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
               } },
               // on a phone card Remove sits at the card's top right, not alone on a last row of its own (VR3-006)
               { key: "r", header: "", action: true, corner: true, cell: (w) => <button className="btn quiet sm icon-only" aria-label={`Remove ${w.symbol} from your watchlist`} title="Remove" onClick={() => remove(w)}><Trash size={16} /></button> },

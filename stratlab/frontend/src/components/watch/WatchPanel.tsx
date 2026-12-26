@@ -24,7 +24,7 @@ import { istToday } from "../../lib/format";
 import { useApp } from "../../lib/app";
 import { lastTradingDay, readInSession } from "../../lib/marketDay";
 import { marketState } from "../../lib/marketHours";
-import { signCls, currencySymbol } from "../../lib/format";
+import { fmtDate, signCls, currencySymbol } from "../../lib/format";
 import { getSparks, live } from "../../lib/watchApi";
 import { keepQuotes, keptQuotes } from "../../lib/watchQuotes";
 import type { LiveSub } from "../../lib/watchLive";
@@ -143,8 +143,10 @@ export default function WatchPanel({ layout, patch, vw, vh, onClose }: { layout:
   const asOf = asOfLine([...Object.values(quotes).map((q) => q?.at), allShut ? null : tickAt], allShut ? tzOf : undefined, allShut, lastDay);
   // "Closed" is said on a row only while another market on the list is trading: with all of them shut the foot says it once
   // a shut market's price is its last price, never "Delayed" (LIVE10A-014: a US row said "Delayed $12.31", the last close, while NYSE was shut)
-  const noteOf = (it: WatchItem): "Delayed" | "Closed" | null => (open[it.market] === false ? (allShut ? null : "Closed") : quotes[it.id]?.delayed ? "Delayed" : null);
+  // Release 242: the source isn't answering: the row is the last price read, by its day
+  const noteOf = (it: WatchItem): "Delayed" | "Closed" | `Last read${string}` | null => (quotes[it.id]?.kept && ticks[it.id] == null ? `Last read${quotes[it.id]!.at ? ` ${fmtDate(quotes[it.id]!.at!, { year: false })}` : ""}` : open[it.market] === false ? (allShut ? null : "Closed") : quotes[it.id]?.delayed ? "Delayed" : null);
   const notes = new Set(list?.items.map(noteOf));
+  const keptRows = [...notes].some((n) => n?.startsWith("Last read"));
   const changeAbsFor = (it: WatchItem) => changeAbsOf(quotes[it.id] ?? undefined, ticks[it.id]);
 
   // ---------- the rows in order, and dragging them ----------
@@ -414,9 +416,10 @@ export default function WatchPanel({ layout, patch, vw, vh, onClose }: { layout:
               : <span className="mw-foot-note">{list ? countSaid(used) : ""}
                 {list && asOf && <span data-testid="mw-as-of"> · {asOf}</span>}</span>}
             {/* a narrow panel marks a delayed or shut row with a dot beside its symbol: what the dots are */}
-            {!search.active && (notes.has("Delayed") || notes.has("Closed")) && (
+            {!search.active && (notes.has("Delayed") || notes.has("Closed") || keptRows) && (
               <span className="mw-legend">
                 {notes.has("Delayed") && <span><i className="mw-dot delayed" aria-hidden="true" />Delayed, up to 15 minutes</span>}
+                {keptRows && <span><i className="mw-dot delayed" aria-hidden="true" />{notes.has("Delayed") ? "or the last price we read" : "The last price we read"}</span>}
                 {notes.has("Closed") && <span><i className="mw-dot" aria-hidden="true" />Market closed</span>}
               </span>
             )}

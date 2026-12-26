@@ -45,6 +45,7 @@ class Slot:
     tz: ZoneInfo
     at: str                        # "HH:MM"
     market: str | None = None      # "IN" or "US": only that market's trading days; None: every day
+    early: bool = False            # the job moves with a half day's earlier close (calendar.shifted), so its due time does too
 
 
 @dataclass
@@ -193,7 +194,7 @@ def datasets() -> list[Dataset]:
     out = []
     for r in ("IN", "US"):
         where = MARKET[r]
-        run = daily(r, [breadth.RUN_AT[r]])
+        run = [Slot(TZ_OF[breadth.RUN_AT[r][0]], breadth.RUN_AT[r][1], r, early=True)]     # breadth.py runs at the shifted time on a half day
         out.append(Dataset(f"closes-{r.lower()}", f"{where} closing prices", r, prices,
                            "Each stock's daily close: the heatmap, the market movers and the trend scans",
                            lambda r=r: _heat(r), run, grace=150 if r == "IN" else 90))
@@ -243,15 +244,27 @@ def _trading(market: str | None, day: date) -> bool:
         return day.weekday() < 5
 
 
+def _at(s: Slot, day: date) -> str:
+    """The slot's clock time on a day. 26 Dec 2026: the US closed at 1 PM on 24 Dec, breadth ran at its shifted time, and the page, which
+    expected 5 PM, called that day's data Late."""
+    if not (s.early and s.market):
+        return s.at
+    from .data import calendar
+    try:
+        return calendar.shifted(s.market, day, s.at)
+    except Exception:
+        return s.at
+
+
 def _times(slots: list[Slot], now: datetime, back: int = 8, ahead: int = 10):
     """Every due time of these slots from `back` days before `now` to `ahead` days after, oldest first."""
     out = []
     for s in slots:
-        h, m = (int(x) for x in s.at.split(":"))
         today = now.astimezone(s.tz).date()
         for k in range(-back, ahead + 1):
             d = today + timedelta(days=k)
             if _trading(s.market, d):
+                h, m = (int(x) for x in _at(s, d).split(":"))
                 out.append(datetime(d.year, d.month, d.day, h, m, tzinfo=s.tz))
     return sorted(out)
 

@@ -419,6 +419,7 @@ def build(monkeypatch, real_clock: bool = False) -> dict:
     main._corp_asked.clear()                    # a company's history another test asked for and didn't get
     main._results.clear()                      # shared scan and rotation answers from an earlier test
     main._bse_map.clear()                       # the BSE-only list another test loaded
+    main.suggester.clear()                      # the search list another test built from its own companies (the SIP test found no INFY)
     main._twins.update(day=None, map={})        # the BSE codes of NSE companies another test read (DD-003)
     from app import stock_pages
     stock_pages._companies.clear()              # public company pages: the list and built pages another test made

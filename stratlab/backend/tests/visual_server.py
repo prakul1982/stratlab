@@ -690,6 +690,20 @@ def stock_desks_history(mp):
     mp.setattr(stock_desks.job, "start", lambda: None)
 
 
+def still_jobs():
+    """Release 242: Admin says a job whose thread ended has stopped. The jobs this world holds still on purpose (their start does nothing,
+    so the stored figures stay as they are) have no thread, and are noted as not started here rather than as stopped."""
+    import threading
+    from app import job_watch
+    noted = job_watch.started
+
+    def started(name, fn, error=None):
+        x = job_watch.entry(name)
+        if error or not x or not x.thread or any(t.name == x.thread for t in threading.enumerate()):
+            noted(name, fn, error)
+    job_watch.started = started
+
+
 def screen_index():
     """The stock screens' index, as the background job would gather it from stored company pages (written straight to
     the index, so the public company pages still build from the fake sources): each company's price, market value and
@@ -912,6 +926,7 @@ if __name__ == "__main__":
     follow_parent()
     build()
     e2e_routes()
+    still_jobs()
     # idle connections kept well past uvicorn's 5 s: a test's request client reusing one just as the server closed it got
     # "read ECONNRESET" mid-test (the price chart's drawings check, PR 292)
     uvicorn.run(main.app, host="127.0.0.1", port=PORT, log_level="warning", timeout_keep_alive=120)

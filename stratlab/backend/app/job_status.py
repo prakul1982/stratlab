@@ -133,3 +133,59 @@ def bounded(fn, seconds: float, what: str):
     if "err" in box:
         raise box["err"]
     return box.get("out")
+
+
+# ---------- one pass of a job's own loop (Release 242) ----------
+# Every job's loop caught its own failure into `last_error` and only the day's finished run took it out again, so a database that didn't
+# answer once at 10 AM stood as a failed job until the evening, and the jobs that kept no status said nothing at all. Every loop now runs
+# its pass through one_pass: how the passes go is kept here by the job's key, a pass that works clears what a failed pass left, and
+# job_watch (Admin's rows and the self-fixer) reads it.
+_passes: dict[str, dict] = {}          # key -> {"fails": passes failed in a row, "error": the last one's, "ok_at": epoch of the last good one}
+_turns: dict[str, threading.Lock] = {}
+PASSES_MAX = 120                       # keys kept (one a job; the jobs are a fixed list)
+
+
+def _pass_row(key: str) -> dict:
+    with _lock:
+        if key not in _passes and len(_passes) >= PASSES_MAX:
+            return {}
+        return _passes.setdefault(key, {"fails": 0, "error": None, "ok_at": None})
+
+
+def passes(key: str) -> dict:
+    """How a job's passes have gone since this server started: {"fails", "error", "ok_at"}."""
+    return dict(_passes.get(key) or {"fails": 0, "error": None, "ok_at": None})
+
+
+def pass_ended(key: str, error: str | None = None, status: dict | None = None) -> None:
+    """One pass ended: well (error None) or not. `status`: the job's own, whose last_error follows the passes."""
+    row = _pass_row(key)
+    if error is None:
+        if status is not None and row.get("error") and status.get("last_error") == row["error"]:
+            status["last_error"] = None
+        row.update(fails=0, error=None, ok_at=time.time())
+        return
+    error = " ".join(str(error).split())[:200] or "failed"
+    row.update(fails=int(row.get("fails") or 0) + 1, error=error)
+    if status is not None:
+        status["last_error"] = error
+
+
+def one_pass(key: str, fn, status: dict | None = None, what: str | None = None, private: bool = False):
+    """fn() (one pass of a job), never raising: how it went is kept under `key` and in the job's `status`. A pass already going (the
+    self-fixer's own, or the loop's) is not doubled: this one is skipped. `private`: only the error's kind is said (people's money entries)."""
+    with _lock:
+        turn = _turns.setdefault(key, threading.Lock()) if key in _turns or len(_turns) < PASSES_MAX else threading.Lock()
+    if not turn.acquire(blocking=False):
+        return None
+    try:
+        out = fn()
+    except Exception as e:
+        said = e.__class__.__name__ if private else str(e)[:200] or e.__class__.__name__
+        pass_ended(key, said, status)
+        print(f"{what or key}:", said)
+        return None
+    finally:
+        turn.release()
+    pass_ended(key, None, status)
+    return out
