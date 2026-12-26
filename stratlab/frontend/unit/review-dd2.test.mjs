@@ -108,10 +108,10 @@ test("DD-024: the alert form offers only the kinds that fit the instrument", asy
 });
 
 test("DD-025: a removed company comes back with Undo, where it was", () => {
-  const page = read("src/pages/Research.tsx");
+  const page = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(page, /notify\(`\$\{w\.symbol\} removed from your watchlist\.`, \{ label: "Undo", run: \(\) => \{/);
-  assert.match(page, /save\(\(cur\) => \(cur\.some\(same\) \? cur : \[\.\.\.cur\.slice\(0, at\), w, \.\.\.cur\.slice\(at\)\]\)\)/);
-  assert.match(page, /onClick=\{\(\) => remove\(w\)\}><Trash size=\{16\} \/><\/button>/);
+  assert.match(page, /save\(\(now\) => \(now\.some\(same\) \? now : \[\.\.\.now\.slice\(0, at\), w, \.\.\.now\.slice\(at\)\]\)\)/);
+  assert.match(page, /onClick=\{\(\) => remove\(r\.symbol\)\}><Trash size=\{16\} \/><\/button>/);
 });
 
 test("DD-040: each indicator pane adds height; the candles start under the legend", () => {
@@ -199,8 +199,8 @@ test("DD-060, DD-061: compare lines its columns up, draws both prices, shows who
 });
 
 test("DD-072: the watchlist list says the P/E, the 52-week position and the alerts on each company", () => {
-  const page = read("src/pages/Research.tsx");
+  const page = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(page, /\/research\/watchlist\/facts\?region=\$\{region\}&symbols=/);
   assert.match(page, /data-testid="watch-facts"/);
-  assert.match(page, /alert\{alertCount\[w\.symbol\] === 1 \? "" : "s"\} on/);
+  assert.match(page, /alert\{alertCount\[r\.symbol\] === 1 \? "" : "s"\} on/);
 });

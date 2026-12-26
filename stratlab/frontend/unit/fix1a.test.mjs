@@ -130,7 +130,7 @@ test("LIVE1A-048..050/062/063/064: company and compare pages", async () => {
   const r = read("src/pages/Research.tsx");
   assert.ok(r.indexOf('title="Key numbers"') < r.indexOf('<CardHead title="What they do"'));        // the figures before the description
   assert.match(r, /data-testid="trend-lakh"/);
-  assert.match(r, /P\/E \$\{f\.pe\.toFixed\(2\)\}/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /header: "P\/E"[^\n]*r\.pe\.toFixed\(2\)/);   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(read("src/components/Research.tsx"), /data-testid="metric-notes"/);
   const { tidyTitle } = await import("../src/lib/biz.ts");
   assert.equal(tidyTitle('Surrey announce their partnership in The Hundred."'), "Surrey announce their partnership in The Hundred.");

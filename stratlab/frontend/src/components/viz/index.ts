@@ -43,3 +43,5 @@ export { Dumbbells, type Pair } from "./Dumbbells";
 export { FillColumns, type FillColumn } from "./FillColumns";
 export { SplitBars, type SplitBar } from "./SplitBars";
 export { Lanes, type Lane, type LaneTick } from "./Lanes";
+export { AddBox } from "./AddBox";
+export { RangeMark } from "./RangeMark";

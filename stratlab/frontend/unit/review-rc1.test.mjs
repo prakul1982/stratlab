@@ -21,7 +21,7 @@ test("RC1-003: the watchlist's box doesn't promise that an exact symbol works", 
   assert.match(picker, /listedOnly\?: boolean/);
   assert.match(picker, /No listed company matches\. Pick one from the list\./);
   assert.match(picker, /else if \(!listedOnly\) exact\(\)/);
-  assert.match(read("src/pages/Research.tsx"), /<StockPicker id=\{id\} market=\{region\} clearOnPick listedOnly onPick=\{add\}/);
+  assert.match(read("src/components/viz/AddBox.tsx"), /<StockPicker market=\{market\} clearOnPick listedOnly onPick=\{onAdd\}/);
 });
 
 test("RC1-004: a symbol the prices never heard of is told apart from prices that can't be read", () => {

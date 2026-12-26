@@ -176,6 +176,7 @@ def test_the_watchlist_facts_come_from_the_screeners_index(w, monkeypatch):
     monkeypatch.setattr(screens, "load_index", lambda region: {"region": region, "rows": rows, "at": "2026-10-23T12:00:00+00:00"})
     h = world.headers("pro-token")
     got = w["client"].get("/research/watchlist/facts?region=IN&symbols=TCS,itc,NOPE", headers=h).json()
-    assert got["facts"] == {"TCS": {"pe": 22.41, "from_high": -18.3, "price_at": "2026-10-23"},
-                            "ITC": {"pe": None, "from_high": -0.2, "price_at": None}}
+    # (updated on purpose, Release 246: the watchlist's picture and columns read more of the same stored row, tests/test_watch_facts.py)
+    assert {s: {k: f[k] for k in ("pe", "from_high", "price_at")} for s, f in got["facts"].items()} == {
+        "TCS": {"pe": 22.41, "from_high": -18.3, "price_at": "2026-10-23"}, "ITC": {"pe": None, "from_high": -0.2, "price_at": None}}
     assert got["as_of"] == "2026-10-23"

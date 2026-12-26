@@ -1460,19 +1460,14 @@ known_symbol = None      # (region, symbol) -> True, False (no such listed instr
 
 @router.get("/watchlist/facts")
 def watchlist_facts(region: str = "IN", symbols: str = "", profile=Depends(current_profile)):
-    """P/E and the distance below the 52-week high for the watchlist's list view (DD-072: only the price and the day's
-    change), from the screener's daily index as its page shows them: a symbol not in the index has none. Nothing is read
-    from a market-data source here."""
+    """What the watchlist page draws and lists beside each price (watch_facts.py): the screener's stored figures (DD-072 had the P/E and the
+    distance below the 52-week high alone), a year of stored closes and the dates ahead. A symbol the stores don't have is left out. Nothing is
+    read from a market-data source here."""
+    from .. import watch_facts
+    from ..results import local_today
     r = region_of(region)
     asked = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))[:100]
-    try:
-        from .. import screens
-        idx = screens.load_index(r)
-    except Exception:
-        idx = {"rows": []}
-    rows = {x["symbol"]: x for x in idx.get("rows") or [] if x.get("symbol") in asked}
-    out = {s: {"pe": rows[s].get("pe"), "from_high": rows[s].get("from_high"), "price_at": rows[s].get("price_at")} for s in asked if s in rows}
-    return ok({"facts": out, "as_of": screens.as_of(idx) if rows else None})
+    return ok(watch_facts.facts(r, asked, local_today(r)))
 
 
 @router.get("/watchlist")

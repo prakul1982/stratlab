@@ -70,7 +70,7 @@ test("the watchlist is never saved over a list that was not read", () => {
   assert.match(src, /const toggle = async \(item: WatchItem, want: boolean\): Promise<boolean> => \{\s*let changed = false;\s*await save\(\(cur\) =>/);
   assert.doesNotMatch(src, /\(items \?\? \[\]\)/);
   assert.match(src, /return \{ items, has, toggle, save, failed: failed && items === null, retry:/);
-  for (const f of ["src/pages/Research.tsx", "src/pages/MineHome.tsx", "src/pages/SpaceHomes.tsx"]) {
+  for (const f of ["src/pages/WatchlistPage.tsx", "src/pages/MineHome.tsx", "src/pages/SpaceHomes.tsx"]) {
     const page = read(f);
     assert.match(page, /useWatchlist\(\);/);
     assert.match(page, /Try again/, `${f} offers Try again when the watchlist can't be opened`);

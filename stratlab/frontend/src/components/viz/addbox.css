@@ -1,0 +1,6 @@
+/* AddBox.tsx and RangeMark.tsx: a company search in the row of filters, and a price between two others */
+.viz-add { flex: 1 1 210px; min-width: 0; max-width: 320px; } .viz-add .k-picker .k-input { min-height: 36px; height: 36px; padding: 0 11px 0 32px; border-radius: 9px; font: 500 13.5px var(--sans); }
+.viz-add .k-picker .k-input::placeholder { font-weight: 400; } .viz-add .k-picker .lens { left: 11px; top: 10px; width: 15px; height: 15px; } .viz-add .k-suggest { min-width: 300px; }
+.viz-range { position: relative; display: block; width: 100%; min-width: 96px; height: 14px; } .viz-range::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 4px; border-radius: 2px; background: var(--line-2); }
+.viz-range u { position: absolute; top: 1px; bottom: 1px; width: 2px; margin-left: -1px; background: var(--muted); } .viz-range i { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); }
+@media (max-width: 640px) { .viz-add { flex-basis: 100%; max-width: none; } .viz-add .k-picker .k-input { min-height: 44px; height: 44px; font-size: 16px; } .viz-add .k-picker .lens { top: 14px; } .viz-add .k-suggest { min-width: 0; } }

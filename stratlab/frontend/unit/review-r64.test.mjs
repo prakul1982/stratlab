@@ -6,12 +6,13 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("R64-001: the watchlist has three columns on a phone: company, price with its change, and a bin", () => {
-  const src = read("src/pages/Research.tsx");
-  const table = src.slice(src.indexOf('label="Your watchlist"'), src.indexOf("</Card>", src.indexOf('label="Your watchlist"')));
-  assert.deepEqual([...table.matchAll(/\{ key: "(\w+)"/g)].map((m) => m[1]), ["s", "p", "r"]);
-  assert.match(table, /header: `Price · \$\{/);
-  assert.match(table, /className="btn quiet sm icon-only" aria-label=\{`Remove \$\{w\.symbol\} from your watchlist`\} title="Remove"/);
+test("R64-001: on a phone the watchlist's row is the company, its year, and the price with its change; the rest, with its buttons, opens under it", () => {
+  // (updated on purpose, Release 246: more columns on a computer; the ones a phone's row has no room for are marked, and open with More)
+  const src = read("src/pages/WatchlistPage.tsx"), cols = src.slice(src.indexOf("const cols: Column<WatchRow>[]"), src.indexOf("const shown = shownColumns"));
+  const on = cols.split("\n").filter((l) => /\{ key: "/.test(l) && !/phone: false|csvOnly|phone \? \[\]/.test(l)).map((l) => l.match(/\{ key: "(\w+)"/)[1]);
+  assert.deepEqual(on, ["name", "spark", "price"]);
+  assert.match(cols, /\{phone && <span className="k-sub-line">\{change\(r\)\}<\/span>\}/);
+  assert.match(src, /columns=\{phone \? cols\.filter\(\(c\) => c\.phone !== false\) : shown\} detail=\{phone \?/);
 });
 
 test("R64-002: an expiring chain's IV says so, and the missing percentile says why in a whole sentence", () => {

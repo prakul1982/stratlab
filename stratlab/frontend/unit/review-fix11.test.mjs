@@ -36,9 +36,9 @@ test("LIVE10A-031/014: the Markets panel fades a price still from this device's 
 });
 
 test("LIVE10A-014: the Watchlist page names the lists made in the Markets panel, each opening the panel on that list", () => {
-  const page = read("src/pages/Research.tsx");
+  const page = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(page, /getLists\(\)\.then\(\(a\) => \{ if \(live\) setOthers\(a\.lists\.filter\(\(l\) => !l\.default\)\); \}\)/);
-  assert.match(page, /<Card testId="watch-other-lists">/);
+  assert.match(page, /testId: "watch-other-lists", name: "Your other lists"/);
   assert.match(page, /onClick=\{\(\) => openMarkets\(\{ open: true, list: l\.id \}\)\}>Open in the Markets panel<\/button>/);
   assert.match(read("src/components/watch/Launcher.tsx"), /d\.list \? \{ list: d\.list, chart: null \} : \{\}/);
 });

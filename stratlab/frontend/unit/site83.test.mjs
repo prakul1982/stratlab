@@ -111,5 +111,5 @@ test("LIVE20B-012 / 006: the no-JS plans words say a dollar figure, not today's 
   const seo = read("src/content/seo.ts");
   assert.match(seo, /"Prices are in Indian rupees, with a dollar figure beside each, and the payment is charged in rupees\./);
   assert.doesNotMatch(seo, /beside each at today's rate/);
-  assert.match(read("src/pages/Research.tsx"), /const at = shut \? "Close" : quoteAt\(q\.at, marketTz\(region\)\);/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /const at = shut \? "Close" : quoteAt\(q\.at, tz\);/);
 });

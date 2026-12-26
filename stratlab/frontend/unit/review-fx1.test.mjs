@@ -140,7 +140,7 @@ test("RC2A-040, 041, 038, 039: events, the account chip, Trade home and the watc
   assert.match(read("src/components/SideMenus.tsx"), /<span className="acct-name">Account<\/span>/);
   const home = read("src/pages/SpaceHomes.tsx");
   assert.ok(home.indexOf("<MarketStrip />") < home.indexOf("<Top onSteps"), "today's market comes before the first-steps card");
-  assert.match(read("src/pages/Research.tsx"), /<Card compact className="watch-add">/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /<AddBox key=\{region\} market=\{region\} onAdd=\{add\}/);
 });
 
 test("RC2A-042: the chosen segment is filled in dark, as the chosen pills are", () => {

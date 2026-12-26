@@ -19,7 +19,7 @@ test("each watchlist price carries the time it was traded, in the market's zone 
   assert.equal(quoteAt("2026-10-08", IST, now), "8 Oct");              // a daily candle: its day only
   assert.equal(quoteAt(null, IST, now), "");
   // both tabs show it, from the same quotes
-  assert.match(read("src/pages/Research.tsx"), /quoteAt\(q\.at, marketTz\(region\)\)/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /tz = marketTz\(region\)[\s\S]*quoteAt\(q\.at, tz\)/);
   assert.match(read("src/pages/InvestorHome.tsx"), /quoteAt\(r\.price_at, marketTz\(region\)\)/);
 });
 

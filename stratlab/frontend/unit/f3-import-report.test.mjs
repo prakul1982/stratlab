@@ -55,7 +55,7 @@ test("the import opens from Market Watch and the watchlist page; a file is Basic
   const panel = read("src/components/watch/WatchPanel.tsx");
   assert.match(panel, /aria-label="Import symbols into a list"/);
   assert.match(panel, /import\("\.\/ImportWatchlist"\)/);                      // downloaded only when opened
-  assert.match(read("src/pages/Research.tsx"), /Import a watchlist<\/button>/);
+  assert.match(read("src/pages/WatchlistPage.tsx"), /Import a watchlist<\/button>/);   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   const dlg = read("src/components/watch/ImportWatchlist.tsx");
   assert.match(dlg, /\/watch\/import\/resolve/);
   assert.match(dlg, /\/watch\/import\/file/);
