@@ -156,6 +156,8 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   const owns = useMemo(() => ownList(own), [own]);
   const meta = useMemo(() => read && { ...read, ranges: [...read.ranges, ...owns.map((id) => ({ id, label: ownName(id), unit: "%" as const, help: "The last close by the end of those days against the last close by their start, from the daily closes StratLab keeps. A stock listed later, or with no recent closes, has none." }))] }, [read, owns]);
   const [spreads, setSpreads] = useState<Partial<Record<RangeId, Spread>> | null>(null);
+  /** the reader's own periods the spreads above were asked with: one added since is still on its way, not without a picture */
+  const [spreadsOf, setSpreadsOf] = useState("");
   const seq = useRef(0);
 
   const { ranges, bad } = useMemo(() => fromDraft(draft), [draft]);
@@ -178,7 +180,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
   }, [region, metaTries]);
   useEffect(() => {
     let on = true;            // without it the boxes still filter
-    screensApi.spread(region, own ? own.split(",") : []).then((x) => { if (on) setSpreads(x.measures); }).catch(() => { if (on && own) setSpreads((was) => was ?? {}); });
+    screensApi.spread(region, own ? own.split(",") : []).then((x) => { if (on) { setSpreads(x.measures); setSpreadsOf(own); } }).catch(() => { if (on && own) { setSpreads((was) => was ?? {}); setSpreadsOf(own); } });
     return () => { on = false; };
   }, [region, metaTries, own]);
   useEffect(() => { screensApi.saved().then(setSaved).catch(() => undefined); }, []);
@@ -386,7 +388,7 @@ function FiguresScreen({ viewSwitch }: { viewSwitch: ReactNode }) {
             : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, set: g.ranges.filter((id) => ranges[id]).length + g.choices.reduce((n, c) => n + isSet(c), 0) }))}>
               {group && <>
                 {group.choices.some((c) => choices[c]) && <div className="scr-choices">{group.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
-                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
+                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} coming={owns.filter((id) => !ownList(spreadsOf).includes(id))} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
               </>}
             </FilterGroups></FilterBar>}
       </Card>
