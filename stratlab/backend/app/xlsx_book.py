@@ -19,6 +19,9 @@ rel217 (additive, a company's DCF sheets): SUMPRODUCT, a total's border (a thin 
 when a cell says them (`Sheet.flags`), a footer on every printed page (`Sheet.footer`), and `shown`: a number as its format prints it, so a
 column's width is set by the longest figure in it.
 
+val248 (additive, a company's valuation models): QUARTILE and TEXT, and a chart of floating bars (`Chart("range")`): each row's bar from its low
+to its high, stacked on a first series that is not drawn.
+
 Coordinates are Excel's own: rows and columns from 1 (`ref(5, 3)` is "C5")."""
 from __future__ import annotations
 
@@ -119,6 +122,7 @@ class Chart:
     size: tuple[int, int] = (560, 300)
     fmt: str = "General"
     legend: bool = False
+    # val248: "range" (sideways floating bars): `series` are stacked, one with no colour is not drawn (it only pushes the next to its start)
 
 
 @dataclass
@@ -288,22 +292,59 @@ def _labels(code: str) -> str:
             f'<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/>{off}</c:dLbls>')
 
 
+def _points(cats: str, vals: str, fmt: str, ev: "Evaluator", here: str) -> str:
+    """A series' names and values: its ranges, and their points kept beside them."""
+    cv, vv = ev.rng(cats, here), ev.rng(vals, here)
+    return (f'<c:cat><c:strRef><c:f>{escape(cats)}</c:f><c:strCache><c:ptCount val="{len(cv)}"/>'
+            + "".join(f'<c:pt idx="{j}"><c:v>{_text(_join(v))}</c:v></c:pt>' for j, v in enumerate(cv) if v is not None) + "</c:strCache></c:strRef></c:cat>"
+            f'<c:val><c:numRef><c:f>{escape(vals)}</c:f><c:numCache><c:formatCode>{escape(fmt)}</c:formatCode><c:ptCount val="{len(vv)}"/>'
+            + "".join(f'<c:pt idx="{j}"><c:v>{float(v)!r}</c:v></c:pt>' for j, v in enumerate(vv)
+                      if isinstance(v, (int, float)) and not isinstance(v, bool)) + "</c:numCache></c:numRef></c:val>")
+
+
+def _title_xml(c: Chart) -> str:
+    return (f'<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1">'
+            f'<a:solidFill><a:srgbClr val="1F3A5F"/></a:solidFill></a:rPr><a:t>{_text(c.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>')
+
+
+def _range_xml(c: Chart, ev: "Evaluator", here: str) -> str:
+    """val248: sideways floating bars (a valuation's football field, a one-at-a-time table's tornado): one stack a row on one pair of axes, which every
+    spreadsheet program draws the same (a line laid over sideways bars, or a second pair of axes, is drawn differently by each). A mark on every row,
+    such as today's price, is a thin piece of the stack."""
+    grid = f'<a:ln w="6350"><a:solidFill><a:srgbClr val="{CHART_GRID}"/></a:solidFill></a:ln>'
+    sers = []
+    for i, (name, cats, vals, color, _w) in enumerate(c.series):
+        look = f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>' if color else "<a:noFill/>"
+        sers.append(f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/><c:tx><c:v>{_text(name)}</c:v></c:tx><c:spPr>{look}<a:ln><a:noFill/></a:ln></c:spPr>'
+                    f'<c:invertIfNegative val="0"/>{_points(cats, vals, c.fmt, ev, here)}</c:ser>')
+    plot = (f'<c:barChart><c:barDir val="bar"/><c:grouping val="stacked"/><c:varyColors val="0"/>{"".join(sers)}<c:gapWidth val="40"/><c:overlap val="100"/>'
+            '<c:axId val="1"/><c:axId val="2"/></c:barChart>')
+    axes = ('<c:catAx><c:axId val="1"/><c:scaling><c:orientation val="maxMin"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>'
+            '<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>'
+            f'<c:spPr>{grid}</c:spPr>{_tx_pr(9)}<c:crossAx val="2"/><c:crosses val="autoZero"/><c:auto val="0"/><c:lblAlgn val="ctr"/>'
+            '<c:lblOffset val="100"/><c:noMultiLvlLbl val="1"/></c:catAx>'
+            '<c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/><c:min val="0"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>'
+            f'<c:majorGridlines><c:spPr>{grid}</c:spPr></c:majorGridlines><c:numFmt formatCode="{escape(c.fmt, {chr(34): "&quot;"})}" sourceLinked="0"/>'
+            '<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>'
+            f'{_tx_pr(9)}<c:crossAx val="1"/><c:crosses val="max"/><c:crossBetween val="between"/></c:valAx>')
+    return (f'<c:chartSpace xmlns:c="{_DML}/chart" xmlns:a="{_DML}/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            f'<c:roundedCorners val="0"/><c:chart>{_title_xml(c)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>{plot}{axes}</c:plotArea>'
+            '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart>'
+            f'<c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>{grid}</c:spPr></c:chartSpace>')
+
+
 def _chart_xml(c: Chart, ev: "Evaluator", here: str) -> str:
     """One chart: thin marks, one value axis from zero for columns and bars, a light grid, its points kept beside its ranges."""
+    if c.kind == "range":
+        return _range_xml(c, ev, here)
     line = c.kind == "line"
     sers = []
     for i, (name, cats, vals, color, width) in enumerate(c.series):
-        cv, vv = ev.rng(cats, here), ev.rng(vals, here)
-        cat = (f'<c:cat><c:strRef><c:f>{escape(cats)}</c:f><c:strCache><c:ptCount val="{len(cv)}"/>'
-               + "".join(f'<c:pt idx="{j}"><c:v>{_text(_join(v))}</c:v></c:pt>' for j, v in enumerate(cv) if v is not None) + "</c:strCache></c:strRef></c:cat>")
-        val = (f'<c:val><c:numRef><c:f>{escape(vals)}</c:f><c:numCache><c:formatCode>{escape(c.fmt)}</c:formatCode><c:ptCount val="{len(vv)}"/>'
-               + "".join(f'<c:pt idx="{j}"><c:v>{float(v)!r}</c:v></c:pt>' for j, v in enumerate(vv)
-                         if isinstance(v, (int, float)) and not isinstance(v, bool)) + "</c:numCache></c:numRef></c:val>")
         fill = f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
         look = (f'<c:spPr><a:ln w="{int((width or 2) * 12700)}" cap="rnd">{fill}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/>'
                 f'<c:spPr>{fill}<a:ln w="9525"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:marker>' if line
                 else f'<c:spPr>{fill}</c:spPr><c:invertIfNegative val="0"/>{_labels(c.fmt)}')
-        sers.append(f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/><c:tx><c:v>{_text(name)}</c:v></c:tx>{look}{cat}{val}'
+        sers.append(f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/><c:tx><c:v>{_text(name)}</c:v></c:tx>{look}{_points(cats, vals, c.fmt, ev, here)}'
                     + ('<c:smooth val="0"/>' if line else "") + "</c:ser>")
     if line:
         plot = f'<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>{"".join(sers)}<c:marker val="1"/><c:axId val="1"/><c:axId val="2"/></c:lineChart>'
@@ -323,14 +364,12 @@ def _chart_xml(c: Chart, ev: "Evaluator", here: str) -> str:
               + (f'<c:majorGridlines><c:spPr>{grid}</c:spPr></c:majorGridlines>' if line else "") + f'<c:numFmt formatCode="{escape(c.fmt, {chr(34): "&quot;"})}" sourceLinked="0"/>'
               f'<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>{_tx_pr(9)}'
               f'<c:crossAx val="1"/><c:crosses val="{"max" if side else "autoZero"}"/><c:crossBetween val="between"/></c:valAx>')
-    title = (f'<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1">'
-             f'<a:solidFill><a:srgbClr val="1F3A5F"/></a:solidFill></a:rPr><a:t>{_text(c.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>')
     # sideways bars leave room at the right for the longest one's value
     room = ('<c:layout><c:manualLayout><c:layoutTarget val="outer"/><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.01"/><c:y val="0.13"/>'
             '<c:w val="0.88"/><c:h val="0.84"/></c:manualLayout></c:layout>') if side else "<c:layout/>"
     legend = f'<c:legend><c:legendPos val="b"/><c:overlay val="0"/>{_tx_pr(9)}</c:legend>' if c.legend else ""
     return (f'<c:chartSpace xmlns:c="{_DML}/chart" xmlns:a="{_DML}/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            f'<c:roundedCorners val="0"/><c:chart>{title}<c:autoTitleDeleted val="0"/><c:plotArea>{room}{plot}{cat_ax}{val_ax}</c:plotArea>{legend}'
+            f'<c:roundedCorners val="0"/><c:chart>{_title_xml(c)}<c:autoTitleDeleted val="0"/><c:plotArea>{room}{plot}{cat_ax}{val_ax}</c:plotArea>{legend}'
             '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart>'
             f'<c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="{CHART_GRID}"/></a:solidFill></a:ln></c:spPr>'
             "</c:chartSpace>")
@@ -973,6 +1012,22 @@ class Evaluator:
             if err is not None:
                 return err
             return float(sorted(vals, reverse=True)[int(k) - 1]) if 1 <= int(k) <= len(vals) else XErr("#NUM!")
+        if name == "QUARTILE":                            # val248: between two figures as Excel's QUARTILE (QUARTILE.INC) has it
+            vals, k = self._flat(args[:1], here), _num(self.ev(args[1], here))
+            err = next((v for v in [k, *vals] if isinstance(v, XErr)), None)
+            if err is not None:
+                return err
+            if not vals or not 0 <= int(k) <= 4:
+                return XErr("#NUM!")
+            xs, at = sorted(vals), (len(vals) - 1) * int(k) / 4
+            low = int(at)
+            return float(xs[low] + (xs[min(low + 1, len(xs) - 1)] - xs[low]) * (at - low))
+        if name == "TEXT":                                # val248: a number in words, in one of this app's number formats
+            v, code = _num(self.ev(args[0], here)), self.ev(args[1], here)
+            if isinstance(v, XErr):
+                return v
+            m = re.search(r"\.([0#]+)", str(code))
+            return shown(_round(v, (len(m.group(1)) if m else 0) + (2 if "%" in str(code) else 0)), str(code))
         if name in ("SUMIFS", "COUNTIFS"):
             head = 1 if name == "SUMIFS" else 0
             keep = None
