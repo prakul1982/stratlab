@@ -10,8 +10,8 @@ export interface LineOf { id: string; /** its name in the card that follows the 
 
 /** Several lines over the same days, each named on itself. `base`: a level drawn across ("Half bought, half sold"). The box's height is the page's; pointing or pressing
  * shows a day's figures. */
-export function Lines({ days, lines, base, fmt, mark, label, zero, facts, testId = "lines", dayText = fmtDate }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
-  /** the scale's own marks, when they aren't `fmt` */ mark?: (v: number) => string; label: string; /** the scale always holds zero */ zero?: boolean; /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; testId?: string; dayText?: (d: string) => string }) {
+export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade, testId = "lines", dayText = fmtDate }: { days: string[]; lines: LineOf[]; base?: { value: number; label?: string }; fmt: (v: number) => string;
+  /** the scale's own marks, when they aren't `fmt` */ mark?: (v: number) => string; label: string; /** the scale always holds zero */ zero?: boolean; /** more of a day's facts for the card */ facts?: (i: number) => ReactNode; /** the days from here on stand on a tint, named at its top ("Unseen part") */ shade?: { from: number; label: string }; testId?: string; dayText?: (d: string) => string }) {
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const uid = useId();
@@ -49,6 +49,7 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, testId
         {d && (
           <svg width={w} height={h} role="img" aria-label={`${label}, ${dayText(days[0])} to ${dayText(days[last])}. ${lines.map((l) => { const v = [...l.values].reverse().find((x) => x != null); return `${l.name}: ${v == null ? "no figure" : fmt(v)}`; }).join(". ")}.`}
             onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
+            {shade && shade.from > 0 && shade.from < last && <g className="viz-shade"><rect x={d.X(shade.from)} y={0} width={Math.max(0, d.X(last) - d.X(shade.from))} height={h - d.foot} />{d.X(last) - d.X(shade.from) > shade.label.length * 7 + 8 && <text x={d.X(shade.from) + 8} y={15}>{shade.label}</text>}</g>}
             {d.ticks.map((t) => <g key={t}><line className="viz-grid" x1={d.left} x2={w} y1={d.Y(t)} y2={d.Y(t)} /><text x={d.left - 8} y={d.Y(t) + 4} textAnchor="end">{d.say(t)}</text></g>)}
             {base && <><line className="viz-avg" x1={d.left} x2={w} y1={d.Y(base.value)} y2={d.Y(base.value)} />{base.label && <text x={d.left} y={d.Y(base.value) - 6}>{base.label}</text>}</>}
             {lines.map((l, k) => l.fill && <path key={`${uid}${l.id}`} className={`viz-lfill ${l.tone}`} d={d.fill(d.ys[k])} />)}

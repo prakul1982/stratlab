@@ -24,6 +24,15 @@ class PptxRenderer(Canvas):
         from pptx.dml.color import RGBColor
         return RGBColor.from_string(h.lstrip("#").upper())
 
+    @staticmethod
+    def flat(shp):
+        """No shadow: python-pptx gives every shape and line the template theme's style, whose effect is one (deck241: each rule of a table and
+        each grid line was a blurred grey band). Fill, line and width are all set on the shape itself, so nothing else came from the style."""
+        from pptx.oxml.ns import qn
+        style = shp._element.find(qn("p:style"))
+        if style is not None:
+            shp._element.remove(style)
+
     def page(self, w, h, bg):
         from pptx.util import Inches
         self.prs.slide_width, self.prs.slide_height = Inches(w), Inches(h)
@@ -49,7 +58,7 @@ class PptxRenderer(Canvas):
             shp.line.width = Pt(stroke_w)
         else:
             shp.line.fill.background()
-        shp.shadow.inherit = False
+        self.flat(shp)
         return shp
 
     def line(self, x1, y1, x2, y2, color, width=0.75, dash=None):
@@ -61,6 +70,7 @@ class PptxRenderer(Canvas):
         c.line.width = Pt(width)
         if dash:
             c.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+        self.flat(c)
 
     def poly(self, pts, fill):
         from pptx.util import Emu
@@ -71,7 +81,7 @@ class PptxRenderer(Canvas):
         shp.fill.solid()
         shp.fill.fore_color.rgb = self.rgb(fill)
         shp.line.fill.background()
-        shp.shadow.inherit = False
+        self.flat(shp)
 
     def circle(self, cx, cy, r, fill, stroke=None, tip=""):
         from pptx.enum.shapes import MSO_SHAPE
@@ -83,7 +93,7 @@ class PptxRenderer(Canvas):
             shp.line.color.rgb = self.rgb(stroke)
         else:
             shp.line.fill.background()
-        shp.shadow.inherit = False
+        self.flat(shp)
 
     def text_line(self, ax, baseline, top, line_h, text, size, color, bold, head, anchor, width):
         from pptx.enum.text import MSO_AUTO_SIZE, PP_ALIGN

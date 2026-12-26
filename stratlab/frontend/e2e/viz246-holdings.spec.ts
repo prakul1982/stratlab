@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { typeCustom } from "./calm-kit";
+import { openRow, typeCustom } from "./calm-kit";
 import { API, HOLDINGS_FILES, open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 246, My Holdings: the value against the money put in, what it is made of and the sectors lead; the list is one press away and the other tables are
@@ -79,7 +79,7 @@ test("everything the page had is a press away, and an answer to a file is said o
   await page.getByTestId("holdings-add").click();
   await expect(page.getByRole("group", { name: "Add a stock by hand" }).getByLabel("Quantity")).toBeVisible();
   await page.keyboard.press("Escape");
-  for (const id of ["h-summary", "h-sectors", "h-made"]) await page.locator(`#${id} .behind-open`).click();
+  for (const id of ["h-summary", "h-sectors", "h-made"]) await openRow(page, id);
   await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Holdings by sector" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete my holdings" })).toBeVisible();

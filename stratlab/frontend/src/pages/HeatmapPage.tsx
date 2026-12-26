@@ -75,7 +75,7 @@ export function HeatmapPage() {
   const [again, setAgain] = useState(0);
   const [sort, setSort] = useState<{ key: string; desc: boolean }>({ key: "cap", desc: true });
   const seq = useRef(0);
-  // a link from before the list was a closed row under the map (?view=table) opens it
+  // a link from before the list was a part under the map (?view=table) opens it
   useEffect(() => {
     if (params.get("view") === "table") setParams((q) => { const n = new URLSearchParams(q); n.delete("view"); n.set("open", "companies"); return n; }, { replace: true, preventScrollReset: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

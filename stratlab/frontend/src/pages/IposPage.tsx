@@ -21,7 +21,7 @@ import "./ipo.css";
  * page (IpoPage). Free for everyone; alerts (open, close, allotment, listing) are on Basic. Dates, prices and sizes from the
  * exchanges' and regulators' own pages; an allotment or listing date SEBI's timetable gives is marked expected.
  * Release 241, by the calm rule: the title says what is next, the picture shows each stage under its own heading with its count, and every table the page
- * had is a closed row under it. Every count is of the issues drawn or listed under it. The filters act on the picture and the tables together. */
+ * had is a part under it. Every count is of the issues drawn or listed under it. The filters act on the picture and the tables together. */
 
 const EVENT_ORDER: EventKind[] = ["open", "close", "allotment", "listing"];
 const US_EVENT: Partial<Record<EventKind, string>> = { listing: "Pricing and first trading day" };
@@ -348,7 +348,7 @@ export function IposPage() {
           <Behind page="ipos" rows={[
             ...tabs.map((t) => {
               const [title, what] = ROW_NAME[market][t.value]!, k = COLS[t.value as keyof typeof COLS], rows = kept[t.value];
-              return { id: t.value, name: title, count: rows.length, what, csv: { name: `IPOs ${t.value} ${market}`, label: `${title} IPOs, ${name}`, columns: shownColumns(columns(market, t.value, newestOf(rows)), view[k], extraKeys(market, t.value)), rows },
+              return { id: t.value, ...(t.value === (kept.open?.length ? "open" : "upcoming") ? { open: "wide" as const } : {}), name: title, count: rows.length, what, csv: { name: `IPOs ${t.value} ${market}`, label: `${title} IPOs, ${name}`, columns: shownColumns(columns(market, t.value, newestOf(rows)), view[k], extraKeys(market, t.value)), rows },
                 body: () => <StageTable rows={rows} m={market} tab={t.value} today={d.today} label={`${title} IPOs, ${name}`} cols={view[k]} setCols={(v) => set({ [k]: v })} /> };
             }),
             kept.filed.length > 0 && { id: "filed", testId: "ipo-filed", name: FILED[market].name, count: kept.filed.length, what: "each one's page links to its documents", csv: { name: `IPOs ${FILED[market].name}`, label: FILED[market].name, columns: filedColumns(market), rows: kept.filed },

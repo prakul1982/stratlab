@@ -212,8 +212,9 @@ def lanes(ctx: Ctx) -> DocSection | None:
                        **({"revenue": S.ref_cell(m, rref)} if usable(ctx, rref) else {"why": S.text_cell(size_why(ctx, x.def_.id))})})
     if rest:                # the smaller parts as one last lane: each named, with its count
         lanes_.append({"key": "rest", "name": "The smaller parts", "text": S.text_cell(""),
-                       "items": [[S.layer_cell(m, x.def_.id), {"text": " ("}] + count_spans(ctx, f"layer:{x.def_.id}:members:count", "company",
-                                                                                            "companies") + [{"text": ")"}] for x in rest],
+                       "items": [[S.layer_cell(m, x.def_.id), {"text": " ("}] + count_spans(ctx, f"layer:{x.def_.id}:members:count", "company", "companies") + [{"text": ")"}] for x in rest],
+                       # Release 246: the lane said "no revenue total" beside parts that each have one
+                       "why": S.text_cell("each smaller than the parts above"),
                        "sub": []})
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
@@ -386,6 +387,10 @@ def costs(ctx: Ctx) -> DocSection | None:
                                        "how_to_read": f"The companies counted together, each weighted by its revenue: of each {unit} they take, "
                                                       "running costs leave what is left after running costs (EBITDA); the wear of plant "
                                                       "(depreciation), interest and tax leave the profit kept. Every step is a share of revenue."})
+    from . import pictures as P
+    drawn = P.note(ctx, unit) if fall is not None else None
+    if drawn is not None:            # deck241: the bridge as a note of 100 cut in three, the same figures
+        fall = drawn[1]
     cards = None
     if xs and fall is None:
         # no bridge (a lenders' theme): the cost lines drawn as the money's way out, an icon a line, the largest first (a flow, not a page
@@ -415,6 +420,7 @@ def costs(ctx: Ctx) -> DocSection | None:
              "(depreciation), interest and tax"}
     head = ([{**x, "text": plain.get(x.get("text"), x.get("text"))} if "ref" not in x else x for x in bridge_headline(ctx)] if fall
             else primer_headline(lead, _names(xs, 1), tail))
+    head = drawn[0] if drawn is not None else head
     return S.section("costs", "costs", f"Where each {unit} of revenue goes", head, [b for b in (fall, cards) if b is not None])
 
 

@@ -42,7 +42,7 @@ test("two companies face each other figure by figure, with their prices, the dow
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page).toHaveURL(/over=c(:|%3A)\d{4}-\d\d-\d\d\.\.\d{4}/);
   await expect(card.getByRole("heading", { name: /from the same start/ })).toContainText(" to ");
-  // the picture's tables are closed rows: every figure, and every close drawn
+  // the picture's tables are under the picture: every figure, and every close drawn
   const closes = page.getByRole("button", { name: /^Share prices, day by day/ });
   await closes.click();
   const n2 = await page.getByRole("table", { name: "Share prices, day by day" }).locator("tbody tr").count();

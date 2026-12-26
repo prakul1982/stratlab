@@ -106,7 +106,7 @@ export function MoodPicture({ mood, sectors, indices, region, view, set, off }: 
         {got === "error" || (moves && moves.length < (own ? 1 : 20)) ? <p className="k-note mood-days">{own && got !== "error" ? `The ${ix.name} has no trading day between those two days: give two days further apart.` : `The ${ix.name}'s past days couldn't be read just now.`}</p>
           : <DayCounts testId="mood-days" className="mood-days" bins={bins} last={mark} tip={tip} fmt={(v) => pct(v, Number.isInteger(v) ? 0 : 1)} label={`The ${ix.name}'s days ${over} counted by their move${far && last ? `. The latest, ${day(last.day)}, moved ${pct(last.v, 2)}: ${far.n} of ${far.of} days went as far or further the same way` : ""}`} />}
       </div>
-      <FigureStrip figures={figures} label="The day's figures" wait={wait ? 6 : 0} />
+      <FigureStrip figures={figures} label="The day's figures" wait={wait || !indices ? 6 : 0} />
       {(wait || s || world.length > 0) && <div className="viz-sides even">
         {(wait || s) && <div className="viz-part">
           <div className="viz-headline"><h2>Sectors {secWords(view.sec)}</h2><ViewControls><Pick label="Order" value={view.so} fallback="best" options={SO} onChange={(so) => set({ so })} testId="mood-so" /></ViewControls></div>

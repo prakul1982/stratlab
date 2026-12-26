@@ -597,7 +597,7 @@ function HoldingsPageInner() {
             </>} />
         ) : <Card className="viz-card"><div className="viz-part">{nothing}</div></Card>}
         <Behind page="holdings" rows={[
-          { id: "h-summary", name: "Where your stocks stand", count: t!.count, what: "the totals, where they were imported from, and what is left out of them", csv: { name: "holdings totals", columns: totalCols, rows: [t!] }, body: stand },
+          { id: "h-summary", open: "wide", name: "Where your stocks stand", count: t!.count, what: "the totals, where they were imported from, and what is left out of them", csv: { name: "holdings totals", columns: totalCols, rows: [t!] }, body: stand },
           { id: "h-sectors", name: "By sector", count: share.length, what: "each sector's value, share and holdings", csv: { name: "holdings by sector", columns: shareCols, rows: share }, body: () => (
             <BehindPart label="By sector">
             {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}

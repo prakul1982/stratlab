@@ -123,7 +123,7 @@ export async function seedWorld(request: APIRequestContext): Promise<World> {
     // feat207mf: a fund's own page (the funds list is in the menu)
     "/invest/funds/parag-parikh-flexi-cap-fund", "/invest/funds/hdfc-flexi-cap-fund",
     "/plans", "/account", "/settings", "/settings#experience", "/settings#accounts", "/settings#check", "/settings#usage", "/assistant", "/invite",
-    "/admin", ...PLACES.map(placePath), "/admin?open=numbers,services,feeds", "/admin/data/jobs?open=all-jobs,runs", "/admin/money/payments?open=payments,subscriptions", "/help#feedback"];
+    "/admin", ...PLACES.map(placePath), "/admin?open=all", "/admin/data/jobs?open=all", "/admin/money/payments?open=all", "/help#feedback"];
   if (nb?.id) app.push(`/n/${nb.id}`, `/n/${nb.id}/market`, `/n/${nb.id}/compare`, `/n/${nb.id}/e/1`);
   if (nb2?.id) app.push(`/n/${nb2.id}`);
   if (nb3?.id) app.push(`/n/${nb3.id}`);

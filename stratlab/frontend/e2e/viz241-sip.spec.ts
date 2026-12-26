@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
+import { openAll } from "./calm-kit";
 
 // Release 241, Test a SIP: the page opens with a SIP worked out and drawn, its settings over it as drop-downs that run it again, the whole form in one
-// closed row and every result table in another.
+// part and every result table in another.
 test("a SIP is drawn on opening, a setting over it runs it again, and the form and results are below", async ({ page }) => {
   test.setTimeout(150_000);
   const errors = await open(page, "/money/sip-test", "Test a SIP");
@@ -32,7 +33,7 @@ test("a SIP is drawn on opening, a setting over it runs it again, and the form a
   await bar.getByRole("button", { name: "Remove Each time" }).click();
   await expect(title).toContainText("₹10,000 a month", { timeout: 60_000 });
   // the results, whole
-  for (const id of ["days", "side", "each", "starts", "rule", "how"]) await page.locator(`#${id} .behind-open`).click();
+  await openAll(page);
   const res = page.getByRole("region", { name: "What the SIP did" });
   for (const t of ["Side by side", "Each stock or ETF", "The SIP's value and the money put in, by date"]) await expect(res.getByRole("table", { name: t })).toBeVisible();
   await expect(res.getByRole("group", { name: "Every start month" }).getByText("Lowest XIRR")).toBeVisible();

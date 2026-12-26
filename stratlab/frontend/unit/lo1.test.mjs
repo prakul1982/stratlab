@@ -16,8 +16,9 @@ test("LO1-1: on a phone undo, redo and the shortcuts (i) move from the chart's t
 test("LO1-2: the holder card shows the promoter/public split and says plainly when the table couldn't be read", () => {
   const page = read("src/pages/IpoPage.tsx");
   assert.match(page, /testId="ipo-holding">\s*<CardHead level=\{2\} title="Who holds the shares" \/>\s*<p className="k-small k-muted" data-testid="ipo-holding-unread">/);
-  assert.match(page, /label="Promoters and public, before the offer"/);
-  assert.match(page, /\{\(any \|\| !f\.holding_unread\) && <Holding f=\{f\} \/>\}/);
+  // (changed on purpose, Release 241: the two sides are the first rows of the one holders' table, and the page's picture draws them)
+  assert.match(page, /name: "Promoters and promoter group", total: true/); assert.match(page, /name: "Public and other holders", total: true/);
+  assert.match(page, /\(holdingTab\(f\) \|\| \(own && f\.holding_unread\)\) &&/);
   assert.match(read("src/lib/ipo.ts"), /holding_unread\?: boolean;/);
 });
 

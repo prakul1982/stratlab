@@ -369,9 +369,13 @@ class ScreenBacktestReq(BaseModel):
     """feat118: a screen (a formula) to backtest as a rebalanced equal-weight basket; screen_backtest.clean reads the rest."""
     region: Literal["IN", "US"] = "IN"
     formula: str = Field(..., min_length=1, max_length=2000)
-    every: Literal["month", "quarter"] = "month"
-    cap: int = Field(30, ge=1, le=50)
+    every: Literal["week", "month", "quarter", "half", "year", "days"] = "month"
+    gap: Optional[int] = Field(None, ge=1, le=3650)          # with every="days": the days between two rebalances
+    shift: Optional[int] = Field(None, ge=0, le=15)          # trading days after the period's first one
+    cap: int = Field(30, ge=1, le=150)
     years: Optional[int] = Field(None, ge=1, le=20)
+    from_day: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")      # a typed period, in place of years
+    to_day: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     rank_by: Optional[str] = Field(None, max_length=30)
     rank_desc: bool = True
     capital: Optional[float] = Field(None, ge=0, le=1e10)

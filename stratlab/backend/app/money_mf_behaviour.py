@@ -129,6 +129,17 @@ def stored(code: str) -> dict | None:
     return got
 
 
+def drop(code: str) -> None:
+    """Forget one scheme's copy in memory (its stored row was let go)."""
+    with _lock:
+        _mem.pop(code, None)
+
+
+def waiting() -> int:
+    with _lock:
+        return len(_queue)
+
+
 def covers(h: dict | None, start: str, end: str) -> bool:
     return bool(h) and h["from"] <= start and h["to"] >= end
 

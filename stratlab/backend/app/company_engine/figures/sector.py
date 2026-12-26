@@ -45,6 +45,18 @@ SOURCE_WORDS = {"page": "the stored page", "sector_metrics": "the filed sector f
                 "monthly_filing": "the monthly sales filings (business updates)", "regulator": "the regulator's data",
                 "sec_filing": "the SEC filings", "accounts": "the stored page's filed accounts",
                 "release": "its latest earnings release"}
+SEVERAL = {"sector_metrics", "sector_ops", "results", "monthly_filing", "sec_filing", "accounts"}      # the sources whose words are many
+
+
+def not_kept(kind: str) -> str:
+    """"the SEC filings are not stored for the company": one source or several, in its own number (Release 246: "The SEC filings is not…")."""
+    return f"{SOURCE_WORDS.get(kind, 'its source')} {'are' if kind in SEVERAL else 'is'} not stored for the company"
+
+
+def not_held(kind: str) -> str:
+    return f"{SOURCE_WORDS.get(kind, 'its source')} {'do' if kind in SEVERAL else 'does'} not hold it"
+
+
 # a lens source kind -> the words sector_reads.checked_in says when that source was looked in (the monthly sales filings are the business
 # updates): a KPI whose own source is not among those looked in is "not stored yet", never "not disclosed"
 WHOLE_GROUP = ("results_xbrl", "deepdive", "page")      # depth210: where a figure is the whole group's, never one business's own
@@ -194,7 +206,7 @@ def _why(fv: FigureValue | None, kpi: lens.KPI, asked: frozenset = frozenset()) 
     """(gap, flags) for a KPI whose figure has no value. `asked`: the measures the collector asked the company's own document for."""
     flags = list(fv.flags) if fv is not None else []
     if fv is None:
-        return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} is not stored for the company"]
+        return "not_read_yet", [f"{NOT_STORED}: {not_kept(kpi.source_kind)}"]
     if fv.state == "n.a.":
         return "source_unavailable", flags or ["does not apply to the company"]
     first = flags[0] if flags else ""
@@ -204,14 +216,14 @@ def _why(fv: FigureValue | None, kpi: lens.KPI, asked: frozenset = frozenset()) 
     if first.startswith("not disclosed") and own and own not in first:
         # gold196 (the recaptured MARUTI, 19 Dec: its document read and segment split now stored, the month's units sold, read only from
         # the monthly sales filings, printed "not disclosed"): looked for in other sources while its own is not stored is not stored yet
-        return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} is not stored for the company; "
+        return "not_read_yet", [f"{NOT_STORED}: {not_kept(kpi.source_kind)}; "
                                 f"{first[len('not disclosed: '):]}", *flags[1:]]
     if first.startswith("not disclosed") and kpi.source_kind in ASKED_SOURCES and not {f.key for f in kpi.figure} & asked:
         return "not_read_yet", [f"{NOT_STORED}: its latest presentation or results report has not been read for it; "
                                 f"{first[len('not disclosed: '):]}", *flags[1:]]
     if first.startswith("not disclosed"):
         return "not_disclosed", flags
-    return "not_read_yet", [f"{NOT_STORED}: {SOURCE_WORDS.get(kpi.source_kind, 'its source')} does not hold it", *flags]
+    return "not_read_yet", [f"{NOT_STORED}: {not_held(kpi.source_kind)}", *flags]
 
 
 def collector_notes(inputs: dict) -> dict[str, tuple[str, str]]:

@@ -17,7 +17,7 @@ import { Badge, Card, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, S
 
 /* /invest/groups and /invest/groups/:slug (f5; the picture leads since Release 241): India's business groups, made out of the promoters each listed company names in its
  * own quarterly shareholding filing (backend groups.py: one rule for every company, no hand list; the rule and how sure it is are in
- * the last closed row). The index draws every group by what its companies are worth together, coloured by how that moved over any period the stored closes reach; a group's
+ * the foot link). The index draws every group by what its companies are worth together, coloured by how that moved over any period the stored closes reach; a group's
  * page draws its companies the same way, with their last close, moves and promoter holding. Free: the groups, their members, market value and the day's change;
  * Basic: the longer changes, the promoter holding and the members' map (plans.py group_figures). Facts only. */
 

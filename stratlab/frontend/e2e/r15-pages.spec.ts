@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { HOLDINGS_FILES, MF, open, sane, sessionAs } from "./pages-kit";
-import { holdingsBox } from "./calm-kit";
+import { holdingsBox, openRow, rowCount } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -42,7 +42,7 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
 });
 
 test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; the History row opens the snapshots", async ({ page }, info) => {
-  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are closed rows; the address opens the totals read here)
+  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are under the picture; the address opens the totals read here)
   const errors = await open(page, "/money/net-worth?open=stand", "Where you stand");
   const card = page.getByRole("group", { name: "Totals" });
   const head = card.getByTestId("nw-headline");
@@ -58,19 +58,19 @@ test("R15 #3: Where you stand is the headline figure beside a small own / owe / 
     expect(t!.x).toBeGreaterThan(c!.x + c!.width / 2 - 40);
     expect(t!.x + t!.width).toBeGreaterThan(c!.x + c!.width - 60);
   }
-  // the history has a row of its own: how many snapshots there are, and a press opens and shuts them
+  // the history has a tab of its own, with how many snapshots there are
   const history = page.locator("#history");
-  await expect(history.locator(".behind-open")).toHaveText(/^History\s*\d+/);
+  await expect(rowCount(page, "history")).toHaveText(/^\d+$/);
   await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
-  await history.locator(".behind-open").click();
+  await openRow(page, "history");
   await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
-  await history.locator(".behind-open").click();
+  await openRow(page, "earned");
   await expect(page.getByTestId("nw-snapshots")).toHaveCount(0);
   await sane(page, errors);
 });
 
 test("R15 #12: the breadth table is in the kit's colours on the Invest home and the Breadth page", async ({ page }) => {
-  let errors = await open(page, "/invest?open=breadth", "Market breadth");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  let errors = await open(page, "/invest?open=breadth", "Market breadth");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const card = page.getByTestId("breadth-card");
   const rose = card.getByRole("row").filter({ hasText: "Rose / fell" }).first();
   await expect(rose.locator(".k-up").first()).toBeVisible({ timeout: 30_000 });
@@ -115,7 +115,7 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
     }
     await r.fulfill({ response: res, json: d });
   });
-  const errors = await open(page, "/research/pulse?open=mood,read,flows,risk", "FII and DII, cash market");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  const errors = await open(page, "/research/pulse?open=all", "FII and DII, cash market");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   // #17: "What the headlines say" right after the mood card, before the tables
   const order = await page.locator("main h2").allInnerTexts();
   const said = order.findIndex((t) => t.startsWith("What the headlines say"));

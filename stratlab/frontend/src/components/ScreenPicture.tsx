@@ -117,7 +117,8 @@ export function limitText(id: RangeId, b: Bound | undefined, region: Region): st
 export const rangeName = (id: string, label?: string) => LABEL[id] ?? (isOwn(id) ? ownName(id) : label ?? id);
 
 /** One subject's number filters, each a picture of where the companies sit with its two handles; the value at its right opens the two boxes to type in. */
-export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, region, onSet, onRemove }: { title: string; ids: RangeId[]; meta: ScreenMeta; spreads: Partial<Record<RangeId, Spread>> | null; draft: Draft;
+export function RangeFilters({ title, ids, meta, spreads, coming = [], draft, bounds, bad, region, onSet, onRemove }: { title: string; ids: RangeId[]; meta: ScreenMeta; spreads: Partial<Record<RangeId, Spread>> | null;
+  /** figures whose picture is still being read: their place is kept, and their boxes don't open by themselves only to go when it lands */ coming?: string[]; draft: Draft;
   bounds: Partial<Record<RangeId, Bound>>; bad: Set<string>; region: Region; onSet: (k: RangeId, side: "min" | "max", v: string) => void; /** takes one of the reader's own periods away again */ onRemove?: (id: OwnPeriod) => void }) {
   const [typing, setTyping] = useState<Set<RangeId>>(() => new Set());
   const rows = ids.map((id) => meta.ranges.find((r) => r.id === id)).filter((r) => r !== undefined);
@@ -125,16 +126,16 @@ export function RangeFilters({ title, ids, meta, spreads, draft, bounds, bad, re
   return (
     <div className="screens-ranges" role="group" aria-label={`${title}: at least and at most`}>
       {rows.map((r) => {
-        const s = spreads?.[r.id], b = bounds[r.id], unit = r.unit === "%" ? "%" : r.unit === "x" ? "×" : region === "IN" ? "₹ cr" : "$ m";
+        const s = spreads?.[r.id], wait = !spreads || coming.includes(r.id), b = bounds[r.id], unit = r.unit === "%" ? "%" : r.unit === "x" ? "×" : region === "IN" ? "₹ cr" : "$ m";
         // a stock with no picture of its spread has only the boxes, and one that says something is wrong stays open
-        const wrong = ["min", "max", "order"].some((x) => bad.has(`${r.id}.${x}`)), boxes = typing.has(r.id) || wrong || (!!spreads && !s);
+        const wrong = ["min", "max", "order"].some((x) => bad.has(`${r.id}.${x}`)), boxes = typing.has(r.id) || wrong || (!wait && !s);
         return (
           <div key={r.id} className="scr-range" data-range={r.id} data-on={b ? "" : undefined}>
             <div className="scr-range-head"><span className="screens-fname"><span>{isOwn(r.id) ? ownName(r.id) : r.label}</span><Info label={`What is ${r.label}?`}>{r.help}</Info>
               {isOwn(r.id) && onRemove && <button type="button" className="scr-range-drop" aria-label={`Remove ${ownName(r.id)}`} title="Remove" onClick={() => onRemove(r.id as OwnPeriod)}><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>}</span>
               <button type="button" className="scr-range-said" aria-expanded={boxes} aria-label={`${r.label}: ${limitText(r.id, b, region)}. Type the limits`} onClick={() => setTyping((t) => { const n = new Set(t); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })}>{limitText(r.id, b, region).replace(/^u/, "U")}</button></div>
             {s ? <SpreadSlider label={r.label} spread={s} min={b?.min ?? null} max={b?.max ?? null} fmt={(v) => measureText(r.id, v, region)} onChange={(side, v) => onSet(r.id, side, v == null ? "" : String(v))} />
-              : !spreads && <div className="viz-slide" aria-hidden="true" />}
+              : wait && <div className="viz-slide" aria-hidden="true" />}
             {boxes && <div className="scr-range-boxes">
               {(["min", "max"] as const).map((side) => (
                 <span key={side} className="k-input-unit">

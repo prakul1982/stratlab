@@ -103,10 +103,11 @@ for (const late of ["pulse", "pulse/mood"]) test(`the day's figures keep their p
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await page.route((u) => u.pathname === `/research/${late}`, async (r) => { await new Promise((done) => setTimeout(done, 2500)); await r.fallback().catch(() => undefined); });
     await page.addInitScript(() => {
-      const w = window as unknown as { __cells: string[] };
+      const w = window as unknown as { __cells: string[]; __dash?: boolean };
       w.__cells = [];
       const tick = () => {
         const s = document.querySelector('[data-testid="figure-strip"]');
+        if ([...document.querySelectorAll(".viz-figures .k-stat-v")].some((v) => /^\s*[-–—]\s*$/.test(v.textContent ?? ""))) w.__dash = true;   // a figure still being read is blank, never a bare dash
         if (s) { const b = s.getBoundingClientRect(), now = `${s.children.length} ${Math.round(b.height)} ${[...s.children].map((e) => Math.round(e.getBoundingClientRect().left)).join(",")}`; if (now !== w.__cells[w.__cells.length - 1]) w.__cells.push(now); }
         requestAnimationFrame(tick);
       };
@@ -117,6 +118,7 @@ for (const late of ["pulse", "pulse/mood"]) test(`the day's figures keep their p
     await expect(page.getByTestId("figure-strip"), path).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(3500);
     const seen = await page.evaluate(() => (window as unknown as { __cells: string[] }).__cells);
+    expect(await page.evaluate(() => !!(window as unknown as { __dash?: boolean }).__dash), `${path} ${w}: no bare dash while ${late} is read`).toBe(false);
     expect(new Set(seen.map((x) => x.split(" ").filter((_, i) => i !== 1).join(" "))).size, `${path} ${w}: ${seen.join(" | ")}`).toBe(1);
   }
 });
@@ -208,7 +210,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
   }));
   for (const w of [390, 1440]) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
-    await open(page, "/invest?open=watch,coming,results,flags,breadth", who, w);          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+    await open(page, "/invest?open=all", who, w);          // (changed on purpose, Release 241, owner: the address picks the part read here)
     const watch = page.getByRole("table", { name: "Your watchlist" });
     await expect(watch.locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
     if (w > 640) for (const h of ["Stock", "Price", "Change"]) await expect(watch.getByRole("columnheader", { name: h })).toBeVisible();      // a card a row on a phone

@@ -8,3 +8,5 @@
 .formula-acts > select { flex: 1 1 auto; min-width: 0; min-height: var(--ctl, 44px); }
 .formula-describe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2, 8px); margin: 0 0 var(--s3, 12px); }
 .formula-describe > .k-field { flex: 1 1 280px; min-width: 0; margin: 0; }
+.k-lede:has(> .bt-formula) { max-width: none; }
+.bt-formula { font-size: 15px;  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; } .bt-formula code { font-size: 14px; overflow-wrap: anywhere; }

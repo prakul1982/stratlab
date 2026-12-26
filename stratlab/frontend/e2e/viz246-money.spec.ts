@@ -83,6 +83,8 @@ test("an empty account: each part says what to add, no figure is made up, and Ad
   await expect(page.getByTestId("money-more")).toContainText("Nothing sold yet");
   await expect(pic.getByLabel("Period", { exact: true })).toBeDisabled();
   await expect(pic).not.toContainText("₹");
+  // no box about nothing: with no holdings and no sales only the dates stand under the picture
+  await expect(page.getByTestId("behind").getByRole("heading", { level: 2 })).toHaveText(["Dates ahead"]);
   await sane(page, errors);
   await page.getByTestId("money-add").click();
   await expect(page.getByRole("group", { name: "Add what you own" }).getByRole("link")).toHaveCount(6);

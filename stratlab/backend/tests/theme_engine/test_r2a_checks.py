@@ -87,3 +87,12 @@ def test_paginator_problems_reach_the_gate():
     assert "L1" in codes(compose(pg), pagination=pg)
     pg = paginate(stress_sections(12))
     assert codes(compose(pg), pagination=pg) == []
+
+
+def test_l6_a_table_may_stand_only_right_behind_its_sections_picture():
+    """deck241: the page behind a drawn slide holds every figure of it in a table. Anywhere else a page still leads with a visual."""
+    def behind(**meta):
+        return _page(lead_visual=False, own_page=True, **meta)
+    assert codes([_page(), behind()]) == []
+    assert codes([behind()]) == ["L6"] and codes([_page(section="t"), behind()]) == ["L6"]
+    assert codes([_page(), behind(), behind()]) == ["L6"] and codes([_page(), _page(lead_visual=False)]) == ["L6"]

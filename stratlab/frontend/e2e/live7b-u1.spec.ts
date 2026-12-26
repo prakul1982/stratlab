@@ -168,7 +168,7 @@ test("Net worth's history is placed by date, names its negative side, ends today
     real.totals = { ...real.totals, net: -650_000 };
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(real) });
   });
-  const errors = await open(page, "/money/net-worth?open=history", "Where you stand");          // (changed on purpose, Release 241, the owner's calm rule: the chart is a closed row; the address opens it)
+  const errors = await open(page, "/money/net-worth?open=history", "Where you stand");          // (changed on purpose, Release 241, the owner's calm rule: the chart is under the picture; the address opens it)
   const chart = page.getByTestId("networth-chart");
   await chart.scrollIntoViewIfNeeded();
   await expect(chart).toBeVisible({ timeout: 30_000 });

@@ -36,7 +36,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
-from ..viz import bars, diagram, events, flow, lines, matrix, mix, multiples, points, strip, tiles, waterfall
+from ..viz import bars, bold_company, diagram, events, flow, lines, matrix, mix, multiples, points, strip, tiles, waterfall
 from . import measure as ms
 from . import tokens as tk
 from .paginate import LayoutBlock, SectionSpec
@@ -236,6 +236,30 @@ def _steps(rows, meta, b):
     return illustrate.step_flow, ([flat(r) for r in rows],), {}
 
 
+def _bold(name: str, *names: str) -> Callable:
+    """deck241: a large picture (viz/bold.py): its rows as the bridge shaped them, and the meta it reads by name."""
+    def adapter(rows, meta, b):
+        from ..viz import bold
+        kw = _opts(meta, "lead", *names)
+        if name == "price_profit":
+            return bold.price_profit, (list(meta.get("line") or []), [dict(r) for r in rows]), kw
+        return getattr(bold, name), ([dict(r) for r in rows],), kw
+    return adapter
+
+
+def _coins(rows, meta, b):
+    return bold_company.hundred_coins, ([flat(r) for r in rows],), _opts(meta, "sign", "sub", "kept", "peer", "peers")
+
+
+def _circles(rows, meta, b):
+    return bold_company.peer_circles, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "y_word", "sub", "missing")
+
+
+def _faces(rows, meta, b):
+    ms_ = [{"name": r.get("name"), "cells": [{"value": v, "display": d or "–"} for v, d in (cell(c) for c in r.get("cells") or [])]} for r in rows]
+    return bold_company.face_bars, (ms_, list(meta.get("names") or [])), _opts(meta, "sub")
+
+
 # kind -> (adapter, LayoutBlock kind, min height, height per row, ideal height, max height)
 VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "share_bars": (_share, "visual", 1.4, ROW_H, 3.5, 4.6),
@@ -260,6 +284,19 @@ VISUALS: dict[str, tuple[Callable, str, float, float, float, float]] = {
     "small_multiples": (_multiples, "visual", 2.4, 0.0, 3.8, 5.2),
     "scorecard": (_scorecard, "visual", 1.6, 0.32, 3.6, 5.2),
     "treemap": (_treemap, "visual", 2.4, 0.0, 3.6, 4.8),
+    # deck241: the large pictures, a page each (viz/bold.py)
+    "value_map": (_bold("value_map"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "profit_pool": (_bold("profit_pool", "foot"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "year_bubbles": (_bold("year_bubbles", "bench", "bench_name"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "part_share": (_bold("part_share", "cols", "whole", "others", "foot", "must", "noun"), "visual", 3.2, 0.0, 4.9, 5.4),
+    "price_profit": (_bold("price_profit", "last", "high", "foot"), "visual", 3.4, 0.0, 4.9, 5.4),
+    "parts_flow": (_bold("parts_flow", "total", "count", "noun"), "visual", 3.2, 0.0, 4.6, 5.4),
+    "hundred_note": (_bold("hundred_note", "left", "foot"), "visual", 2.6, 0.0, 3.4, 5.4),
+    "year_dial": (_bold("year_dial", "level", "foot"), "visual", 3.2, 0.0, 4.9, 5.4),
+    # deck241 (viz/bold_company): each takes a page of its own
+    "coins": (_coins, "visual", 4.2, 0.0, 5.2, 5.28),
+    "peer_circles": (_circles, "visual", 4.4, 0.0, 5.2, 5.28),
+    "face_bars": (_faces, "visual", 2.6, 0.45, 5.2, 5.28),
 }
 ALIASES = {"tiles": "kpi_tiles", "kpis": "kpi_tiles", "waterfall": "margin_waterfall", "valuation": "valuation_dots", "scatter": "margin_growth",
            "lines": "time_lines", "timeline": "time_lines", "matrix": "who_sells_what", "chain": "value_chain",
@@ -338,7 +375,7 @@ def table_spec(block) -> TableSpec:
     name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
     bands = [bool(isinstance(r, dict) and r.get("__band")) for r in block.rows or []]
     return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None,
-                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") else 0.05,
+                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") or meta.get("dense") else 0.05,
                      even=bool(meta.get("even")))
 
 
@@ -421,7 +458,8 @@ def to_layout_block(block) -> LayoutBlock:
     k = kind_of(block)
     meta = dict(field(block, "meta", {}))
     common = {"id": block.id or k, "priority": _priority(block.priority), "span": _span(block.span), "title": field(block, "title", ""),
-              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True)),
+              "appendix": bool(meta.get("appendix")), "appendix_ok": bool(meta.get("appendix_ok", True)), "own_page": bool(meta.get("own_page")),
+              "kicker": str(meta.get("kicker") or ""),
               "headline": "".join(str(x.get("text") or "") for x in meta.get("headline_spans") or [] if isinstance(x, dict))}
     if k in TABLES:
         return LayoutBlock(kind="table", table=table_spec(block), splittable=bool(block.splittable), min_h=float(block.min_h or 0.5),

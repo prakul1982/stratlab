@@ -157,11 +157,11 @@ export function MoneyHome() {
         </Card>
       ) : <Card label="Your money in a picture"><EmptyState title="Every card is hidden" action={{ label: "Show them again", onClick: () => setKept("") }}>Arrange cards, at the top, brings any of them back.</EmptyState></Card>}
       <Behind page="money" rows={[
-        { id: "holdings", name: "My Holdings", count: held?.rows.length ?? null, what: "the totals, what is left out of them, and how old the prices are", csv: total && held.rows.length ? { name: "money-holdings", columns: figCols, rows: [{ k: "Current value (₹)", v: total.value }, { k: "Invested (₹)", v: total.invested }, { k: "Gain or loss (₹)", v: total.pnl }, { k: "Gain or loss (%)", v: total.pnl_pct }, { k: "Last session (₹)", v: total.day }] } : null,
+        !(held && !held.rows.length) && { id: "holdings", open: "side", name: "My Holdings", count: held?.rows.length ?? null, what: "the totals, what is left out of them, and how old the prices are", csv: total && held.rows.length ? { name: "money-holdings", columns: figCols, rows: [{ k: "Current value (₹)", v: total.value }, { k: "Invested (₹)", v: total.invested }, { k: "Gain or loss (₹)", v: total.pnl }, { k: "Gain or loss (%)", v: total.pnl_pct }, { k: "Last session (₹)", v: total.day }] } : null,
           body: () => <BehindPart label="My Holdings"><HoldingsSummary h={h} markets={markets} /></BehindPart> },
-        { id: "tax", name: "Tax", count: null, what: "the year's estimate, line by line, and the tax audit where one is due", csv: year ? { name: `money-tax-${year.fy}`, columns: figCols, rows: [{ k: "Total tax estimate", v: due.value }, { k: "Short-term gains", v: year.stcg.net }, { k: "Long-term gains", v: year.ltcg.net }, { k: "F&O and other business income", v: year.total?.income?.business ?? 0 }, { k: "Intraday income", v: year.total?.income?.intraday ?? 0 }] } : null,
+        !(ok && !taxHasData(ok)) && { id: "tax", open: "main", name: "Tax", count: null, what: "the year's estimate, line by line, and the tax audit where one is due", csv: year ? { name: `money-tax-${year.fy}`, columns: figCols, rows: [{ k: "Total tax estimate", v: due.value }, { k: "Short-term gains", v: year.stcg.net }, { k: "Long-term gains", v: year.ltcg.net }, { k: "F&O and other business income", v: year.total?.income?.business ?? 0 }, { k: "Intraday income", v: year.total?.income?.intraday ?? 0 }] } : null,
           body: () => <BehindPart label="Tax"><TaxSummary t={t} year={year} from={open?.from ?? null} /></BehindPart> },
-        { id: "dates", name: "Dates ahead", count: dates && dates !== "error" ? next.length : null, what: "your tax, EMI, maturity and premium dates", csv: next.length ? { name: "money-dates", columns: dateCols, rows: next } : null,
+        { id: "dates", open: "wide", name: "Dates ahead", count: dates && dates !== "error" ? next.length : null, what: "your tax, EMI, maturity and premium dates", csv: next.length ? { name: "money-dates", columns: dateCols, rows: next } : null,
           body: () => <BehindPart label="Dates ahead">{next.length ? <DataTable label="Coming up" rows={next} rowKey={(e) => e.id} stack columns={dateCols} /> : <p className="k-note">{dates === null ? "Reading your money dates." : "Nothing dated in the days asked for."}</p>}</BehindPart> },
         { id: "made", name: "How these figures are made", what: "the year shown, the tax, and the days drawn", body: () => (
           <HowMade>
@@ -209,9 +209,8 @@ function Owned({ h, history, failed, f, set }: { h: Read<Holdings>; history: Hol
 
 /** The totals the page had as a table, with every word on what they leave out. */
 function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameters<typeof usTodayNote>[0] }) {
-  if (h === null) return <p className="k-note">Adding up your holdings.</p>;
+  if (h === null) return <PictureWait high={260} label="Adding up the totals" />;
   if (h === "error") return <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>;
-  if (!h.rows.length) return <p className="small muted">No holdings yet. Bring the holdings file your broker gives you, or add stocks by hand.</p>;
   const usNote = usTodayNote(markets, h.us, h.usd_inr);
   return (
     <div className="k-stack" data-testid="holdings-summary">
@@ -242,9 +241,8 @@ function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameter
 
 /** The year's estimate as the lines the page had, with the audit and what the year is. `from`: the year it was moved from. */
 function TaxSummary({ t, year, from }: { t: Read<Tax>; year: TaxYear | null; from: number | null }) {
-  if (t === null) return <p className="k-note">Working out this year's gains.</p>;
+  if (t === null) return <PictureWait high={260} label="Working out the estimate" />;
   if (t === "error") return <p className="small muted">The tax report couldn't be opened just now. <Link className="link" to="/tax-report">Try the page</Link>.</p>;
-  if (!taxHasData(t)) return <p className="small muted">Upload your broker's tradebooks to see each financial year's capital gains and the tax on them.</p>;
   return (
     <div className="k-stack" data-testid="tax-summary">
       <FigureTable label="Tax estimate" header="Tax" valueHeader="Amount" noteHeader={null} rows={[

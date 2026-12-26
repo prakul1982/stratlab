@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { open } from "./a11y-kit";
+import { openRow } from "./calm-kit";
 
 // LIVE10B (17 Nov 2026): the live end-to-end review of Release 60. What only a browser shows.
 
@@ -11,7 +12,7 @@ const unlabelled = (page: import("@playwright/test").Page) => page.evaluate(() =
 
 test("LIVE10B-018/022/038: the options builder's More settings, the scan view and the notification ticks are all labelled", async ({ page }) => {
   await open(page, "/options");
-  await page.locator("#opt-more .behind-open").click();          // (Release 241, the calm layout: a closed row)
+  await openRow(page, "opt-more");          // (Release 241, the calm layout: a part)
   await expect(page.getByLabel("Entries a day")).toBeVisible({ timeout: 30_000 });
   expect(await unlabelled(page)).toEqual([]);
   await open(page, "/research/scan");

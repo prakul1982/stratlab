@@ -35,7 +35,7 @@ test("UI-FIX-1 (R9): the stat rows, form grids, health grids and tile grids use 
 test("UI-FIX-1 (R1): the Invest home pairs short cards with short cards, and the notebook's checks are two columns of their own", () => {
   const home = read("src/pages/SpaceHomes.tsx");
   assert.ok(home.indexOf("<NextEvents region={region} />") < home.indexOf("<ResultsToday region={region} />"));
-  // (updated on purpose, Release 241, the owner's calm rule: each is a closed row of one card, in the same order, so no pair can stand uneven)
+  // (updated on purpose, Release 241, the owner's calm rule: each is a part of its own, in the same order, so no pair can stand uneven)
   const ids = [...home.matchAll(/\{ id: "(watch|coming|results|flags|breadth|made)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["watch", "coming", "results", "flags", "breadth", "made"]);
   assert.match(read("src/pages/ExperimentPage.tsx"), /className="k-checks-col"/);

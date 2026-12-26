@@ -48,7 +48,7 @@ test("MOOD-1: every block of the pulse that shows figures is a table; prose stay
     assert.ok(t.includes(`label="${label}`) || t.includes(`label={\`${label}`) || t.includes(label), label);
   }
   assert.doesNotMatch(p, /className="inv-themes"|className="inv-rows"/);          // the tiles and rows lists of the old page
-  // Release 241, the calm rule: each table is a closed row of one card, so no two stand side by side and the rule that paired them is gone
+  // Release 241, the calm rule: each table is a part of its own, so no two stand side by side and the rule that paired them is gone
   assert.match(p, /<Behind page="mood" rows=\{\[/);
   assert.doesNotMatch(t, /and \d+ more|\.\.\. and/);                              // no "and N more" truncation
 });

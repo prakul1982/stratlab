@@ -1,0 +1,77 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+
+// Release 241, picture 71: one IPO drawn from the exchange's row and the facts read from its offer document.
+const o = await import("../src/lib/ipoOne.ts");
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const IPO = { market: "IN", currency: "INR", stage: "upcoming", name: "Conceptia Technologies Limited", open: "2026-12-28", close: "2026-12-30", close_time: "16:00", allotment: "2026-12-31", allotment_expected: true,
+  credit: "2027-01-01", listing: "2027-01-04", listing_expected: true, low: 77, high: 81, lot: 1600, min_lots: 2, min_amount: 259200, size: 21.07, fresh: 2601600, face_value: 0.1, anchor_shares: 736000 };
+const page = (ipo, facts = {}, more = {}) => ({ ipo: { ...IPO, ...ipo }, facts: { state: "ready", kind: "RHP", ...facts }, documents: [], perf: null, subscription: null, summary: {}, ...more });
+
+test("the strip has the issue's six figures, and once it lists the prices against the issue price", () => {
+  assert.deepEqual(o.ipoFigures(page()).map((x) => [x.label, x.value]), [["Price band", "₹77 to ₹81"], ["Size of the issue", "₹21.1 cr"], ["Lot", "1,600"], ["Least you can apply for", "₹2,59,200"], ["Face value", "₹0.10"], ["Goes to anchors", "7,36,000"]]);
+  const listed = o.ipoFigures(page({ stage: "listed", price: 81 }, {}, { perf: { issue_price: 81, listing_price: 90, listing_change_pct: 11.1, latest: 72.9, change_pct: -10, latest_date: "2027-01-08" } }));
+  assert.deepEqual(listed.slice(0, 3).map((x) => [x.label, x.tone]), [["Issue price", undefined], ["First trade", "up"], ["Close on 8 Jan", "down"]]);
+  // the exchange hasn't given the issue price yet: the band is said, and no change is made up
+  const bare = o.ipoFigures(page({ stage: "listed" }, {}, { perf: { issue_price: null, listing_price: 90, latest: 91, latest_date: "2027-01-04" } }));
+  assert.equal(bare[0].label, "Price band"); assert.equal(bare[1].note, undefined);
+});
+
+test("the dates stand to scale on one line, names that would touch go one lower, and the hours are said in words", () => {
+  const w = o.ipoWhen(page().ipo, "2026-12-26");
+  assert.deepEqual(w.steps.map((s) => s.id), ["open", "close", "allotment", "credit", "listing"]);
+  assert.ok(w.scale && w.bid[1] > w.bid[0]);
+  const at = Object.fromEntries(w.steps.map((s) => [s.id, s.at]));
+  assert.ok(Math.abs((at.close - at.open) / 2 - (at.allotment - at.close)) < 0.01, "two days of bidding are twice one day");
+  assert.ok(w.steps.some((s) => s.low));
+  assert.equal(o.ipoWhen({ ...IPO, close: undefined, allotment: undefined, credit: undefined, listing: undefined }, "2026-12-26"), null);
+  assert.equal(o.hoursText("10.00 a.m. to 5.00 p.m. (Bidding Timings on Issue Closure upto 4:00 P.M.)"), "Bids 10 am to 5 pm, and until 4 pm on the last day");
+  assert.equal(o.hoursText("10.00 a.m. to 5.00 p.m."), "Bids 10 am to 5 pm");
+  assert.equal(o.nextWords(IPO, "2026-12-26"), "Opens on Monday 28 December");
+  assert.equal(o.nextWords(IPO, "2026-12-27"), "Opens tomorrow");
+  assert.equal(o.nextWords({ ...IPO, stage: "withdrawn" }, "2026-12-26"), null);
+});
+
+test("the owners after the issue add up to the whole, and nothing is drawn from a count the document doesn't give", () => {
+  const f = { holding: { page: 79, rows: [], split: { promoter_shares: 3836800, promoter_pct: 54.5, public_shares: 3203200, public_pct: 45.5, page: 79 } }, split: { page: 55, rows: [], before: 7040000, after: 9641600 } };
+  const w = o.ownedAfter(page({}, f));
+  assert.deepEqual(w.parts.map((p) => [p.key, p.value]), [["own", 3836800], ["rest", 3203200], ["new", 2601600]]);
+  assert.ok(Math.abs(w.parts.reduce((n, p) => n + p.pct, 0) - 100) < 0.01);
+  assert.equal(w.total, "96,41,600 shares");
+  assert.equal(o.ownedAfter(page({}, {})), null);
+});
+
+test("the promoters, the sellers and what each paid are one row a person", () => {
+  const rows = o.ownerRows({ promoters: ["Asha Rao", "Vikram Rao"], selling: [{ name: "ASHA RAO", kind: "Promoter selling shareholder" }], cost: { page: 48, rows: [{ name: "Asha Rao", shares: 10, cost: 2.5 }, { name: "Hill Fund", role: "Selling shareholder", shares: 4, cost: 0 }] } });
+  assert.deepEqual(rows.map((r) => [r.name, r.role, r.sells, r.cost]), [["Asha Rao", "Promoter", true, 2.5], ["Vikram Rao", "Promoter", false, undefined], ["Hill Fund", "Selling shareholder", false, 0]]);
+});
+
+test("the button opens the last word on the issue: the final prospectus, else the red herring, else the draft", () => {
+  const d = (kind) => ({ kind, label: kind, url: `https://x/${kind}`, source: "SEBI" });
+  assert.equal(o.mainDoc([d("DRHP"), d("RHP")]).kind, "RHP");
+  assert.equal(o.mainDoc([d("S-1"), d("424B4")]).kind, "424B4");
+  assert.equal(o.mainDoc([]), null);
+  assert.equal(o.firstSentence("We rely on two customers for most of our revenue. The loss of either would hurt us."), "We rely on two customers for most of our revenue.");
+});
+
+test("the page is the picture and the parts under it, with one filled button", () => {
+  const s = read("src/pages/IpoPage.tsx"), c = read("src/components/ipo/IpoCard.tsx");
+  assert.equal((s.match(/<Behind page="ipo"/g) ?? []).length, 1);
+  assert.equal((s.match(/className="btn ipo-doc-btn"/g) ?? []).length, 1);
+  assert.equal((s.match(/className="btn"/g) ?? []).length, 0);
+  assert.doesNotMatch(c, /className="btn/);
+  assert.doesNotMatch(c, /\bstyle=\{\{/);
+  for (const id of ["issue", "bids", "listing", "prospectus", "split", "owners", "years", "kpis", "peer-kpis", "peers", "risks", "cases", "words"]) assert.match(s, new RegExp(`row\\("${id}", `), id);
+});
+
+test("earnings a share go under their own year, a part year stays apart, and a sale by holders is never called a fresh issue", () => {
+  const f = { financials: { unit: "₹ crore", years: ["Mar 2026", "Mar 2025"], rows: [], page: 1 }, eps: { page: 2, rows: [{ period: "Fiscal 2026", basic: 8.29, diluted: 8.1 }, { period: "March 31, 2025", basic: 5, diluted: 5 }, { period: "Six months ended September 30, 2026", basic: 4.45, diluted: 4.45 }] } };
+  assert.equal(o.epsOf(f, "Mar 2026").basic, 8.29); assert.equal(o.epsOf(f, "Mar 2025").basic, 5);
+  assert.deepEqual(o.otherEps(f).map((x) => x.period), ["Six months ended September 30, 2026"]);
+  assert.equal(o.hasSale(page({ fresh: undefined, ofs: 86418887 })), true); assert.equal(o.hasSale(page()), false);
+});

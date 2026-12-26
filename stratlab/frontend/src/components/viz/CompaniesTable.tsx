@@ -11,7 +11,7 @@ import { Pick } from "./FilterBar";
 import { PickMany } from "./PickMany";
 
 /** The companies a picture draws, as its table (Release 241): the same rows its filters leave, sorted by any column, with the columns the reader picks, drawn as
- * the block is scrolled, and a CSV of all of them. By the calm rule it is a closed row of "The figures behind it": this gives the row, with the CSV as the open table stands. */
+ * the block is scrolled, and a CSV of all of them. By the calm rule it is under the picture of "The figures behind it": this gives the row, with the CSV as the open table stands. */
 
 const SHOWN = ["sec", "px", "d0", "d1", "d2", "d3", "d5", "vx", "cap"];
 type Col = Column<Tile> & { get: (t: Tile) => number | string | null };

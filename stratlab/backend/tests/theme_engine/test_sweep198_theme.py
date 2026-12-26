@@ -70,7 +70,10 @@ def test_a_part_under_its_floor_has_its_revenue_total_and_says_it_has_no_median(
     bare = model.model_copy(update={"aggregates": {k: v for k, v in model.aggregates.items() if k != f"layer:{lid}:revenue:sum"}})
     assert size_why(Ctx(bare, "analysis"), lid)
     docs = web.all_three(model, about)
-    stages = [st for s in docs["analysis"].sections for b in s.blocks if b.kind == "value_chain" for st in b.meta["stages"]]
+    # (deck241: the web page draws the chain; the deck draws each part's sales, the same total on its own row)
+    row = next(p for s in docs["analysis"].sections for b in s.blocks if b.kind == "parts_flow" for p in b.meta["parts"] if p["key"] == lid)
+    assert row["cell"]["ref"] == f"layer:{lid}:revenue:sum" and "too few" not in str(row)
+    stages = [st for s in docs["web"].sections for b in s.blocks if b.kind == "value_chain" for st in b.meta["stages"]]
     sub = next(st["sub"] for st in stages if st["key"] == lid)
     assert "too few" not in str(sub)
     table = next(b for s in docs["analysis"].sections for b in s.blocks if b.id == "chain_table")

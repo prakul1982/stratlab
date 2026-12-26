@@ -20,6 +20,8 @@ IPO = "India 7:40 AM and 8:10 PM IST, US 8:30 AM and 9:30 PM IST; bids every 15 
     ("Monday 9:00 AM IST", SAT, "Mon 28 Dec, 9:00 AM IST"),
     ("On the 1st of each month from 4:00 PM IST, checked every half hour", SAT, "Fri 1 Jan, 4:00 PM IST"),
     ("India 4:15 PM IST and US 4:50 PM New York time on trading days; the weekly digest on Saturday 8 AM IST", SAT, "Mon 28 Dec, 4:15 PM IST"),
+    ("India 4:15 PM IST and US by 5:15 PM New York time on trading days; the weekly digest on Saturday 8 AM IST", SAT, "Mon 28 Dec, 4:15 PM IST"),
+    ("US by 5:15 PM New York time on trading days", SAT, "Tue 29 Dec, 3:45 AM IST"),
     ("Every day at 8:30 PM IST", SAT, "Sat 26 Dec, 8:30 PM IST"),        # Admin named no next run
     ("Every day from 6:00 AM IST", SAT, "Sun 27 Dec, 6:00 AM IST"),
     ("Once a night from 4 AM IST", SAT, "Sun 27 Dec, 4:00 AM IST"),

@@ -12,6 +12,8 @@ A_KINDS = {"share_bars", "layer_bars", "seasonality", "kpi_tiles", "value_chain"
            "small_multiples", "scorecard", "treemap", "margin_waterfall",  # (changed on purpose, design, 13 Dec, round 2: five-year trends, a
 # scorecard, a treemap, the margin bridge)
            "part_steps",          # (changed on purpose, ui197: the guide's parts with their own steps, a lane a part, never one line of parts)
+           "value_map", "profit_pool", "part_share", "parts_flow", "hundred_note", "year_dial",      # (changed on purpose, deck241: the approved
+# pictures, viz/bold.py)
            "icon_cards", "step_flow"}   # (changed on purpose, guide201: the explainer's cards led by drawn icons, and its illustrated steps)
 
 

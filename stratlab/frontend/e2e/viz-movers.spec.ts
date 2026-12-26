@@ -3,7 +3,7 @@ import { clearFilters, moreFilters, openRow, typeCustom } from "./calm-kit";
 import { open, sane, sessionAs } from "./pages-kit";
 
 // Release 241, Movers: the picture of every company leads the page, and everything the page had before stays under it: the six lists, the
-// facts line, the table with its CSV (one closed row, "The figures behind it"), the market, the group and the smallest market value. Every filter works on the picture and the table
+// facts line, the table with its CSV (one part, "How these figures are made"), the market, the group and the smallest market value. Every filter works on the picture and the table
 // together, is kept in the address, shows as a chip, and one Clear takes them all off; every one with fixed steps takes a typed value too.
 const pic = (p: Page) => p.getByTestId("mv-picture").locator("svg");
 const marks = async (p: Page) => Number(await pic(p).getAttribute("data-n"));
@@ -126,7 +126,7 @@ test("\"Custom…\": any move, volume, market value and distance, and any two da
 
 test("the picture's own choices, the table's columns and its order", async ({ page }, info) => {
   const errors = await open(page, "/invest/movers?region=IN", "Closes of");
-  await expect(page.getByTestId("movers")).not.toHaveAttribute("data-open", "");        // closed until asked for
+  await expect(page.getByTestId("movers")).toHaveAttribute("data-open", "");        // always open
   for (const [id, label, words] of [["mv-y", "Value traded", "Height: the value traded"], ["mv-y", "Market value", "Height: market value"], ["mv-y", "Distance from the 52-week high", "52-week high"]] as const) {
     await page.getByTestId(id).selectOption({ label });
     await expect(page.locator(".mv-how")).toContainText(words);

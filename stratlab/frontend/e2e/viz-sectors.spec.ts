@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, moreFilters, openRow, typeCustom, typeHeld } from "./calm-kit";
+import { clearFilters, moreFilters, openAll, openRow, typeCustom, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 241, Sector rotation: every company as a circle in its sector's row leads the page; the rotation map, with everything it had, is the other
@@ -21,8 +21,7 @@ test("every company in its sector's row; the filters drive the rows and both tab
   await expect(page.getByTestId("sr-count")).toContainText("companies in");
   await expect(page.getByTestId("sr-lead")).toContainText("led over the past month");
   const table = page.getByTestId("sr-table"), cos = page.getByTestId("sr-companies");
-  await expect(page.getByTestId("behind").locator("li[data-open]")).toHaveCount(0);                // closed until asked for
-  await openRow(page, "sectors"); await openRow(page, "companies");
+  await openAll(page);
   await expect(table.locator("tbody tr")).toHaveCount(n);
   await expect(cos).toContainText(new RegExp(`Loaded \\d+ of ${all} `));                       // a long table brings its next rows as it is scrolled
   for (const c of [table, cos]) await expect(c.getByRole("button", { name: /^Download CSV/ })).toBeVisible();

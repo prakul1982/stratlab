@@ -33,9 +33,9 @@ export function MemoryPage() {
           { label: "Jobs waiting their turn", value: String(m.waiting), note: m.workers_mb.length ? `helpers hold ${m.workers_mb.map(mb).join(", ")}` : "no helper running" }]} />
       </Card>
       <Behind page="admin-memory" rows={[
-        { id: "caches", name: "What fills it", count: m.census ? caches.length : null, what: "each kept list, largest first", csv: caches.length ? { name: "memory-kept", columns: CACHES, rows: caches } : null, body: () => (m.census ? <DataTable label="What fills the memory" rows={caches} rowKey={(r) => r.name} columns={CACHES} empty="Nothing is kept now." stack />
+        { id: "caches", open: "wide", name: "What fills it", count: m.census ? caches.length : null, what: "each kept list, largest first", csv: caches.length ? { name: "memory-kept", columns: CACHES, rows: caches } : null, body: () => (m.census ? <DataTable label="What fills the memory" rows={caches} rowKey={(r) => r.name} columns={CACHES} empty="Nothing is kept now." stack />
           : <div className="k-row"><button type="button" className="btn outline sm" disabled={busy} onClick={() => void load(true)}>{busy ? "Counting…" : "Count it now"}</button><span className="k-small k-muted">It walks through everything the server holds, which takes a few seconds.</span></div>) },
-        { id: "cleaner", name: "The cleaner", what: "how long each clean-up of unused memory takes", body: () => <FigureTable label="The memory cleaner" rows={[
+        { id: "cleaner", open: "wide", name: "The cleaner", what: "how long each clean-up of unused memory takes", body: () => <FigureTable label="The memory cleaner" rows={[
           { key: "full", label: "Last whole clean-up", value: c?.full_s != null ? `${c.full_s} s` : "–", note: "Requests wait this long" }, { key: "slow", label: "Slowest one", value: c?.slowest_s != null ? `${c.slowest_s} s` : "–", note: "Since the server started" },
           { key: "deep", label: "Last deep one", value: c?.deep_s != null ? `${c.deep_s} s` : "None yet", note: "Only when memory is high" }, { key: "all", label: "Whole ones so far", value: c?.all?.n ?? "–", note: c?.all ? `${c.all.total_s} s in all` : undefined },
           ...Object.entries(m.allocators ?? {}).map(([k, v]) => ({ key: k, label: k, value: v == null ? "–" : String(v), note: "The server's own setting" }))]} /> }]} />

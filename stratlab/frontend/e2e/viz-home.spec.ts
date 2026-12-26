@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, openRow, typeCustom, typeHeld } from "./calm-kit";
+import { clearFilters, openAll, openRow, typeCustom, typeHeld } from "./calm-kit";
 import { open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 241, Invest home: every company of the market's index at its own move, the day's figures, what moved the index and the days ahead lead the
-// page; the shortcut boxes stay under them, and every card it had and the companies' table are closed rows of one card.
+// page; the shortcut boxes stay under them, and every card it had and the companies' table are parts of one page.
 const n = async (p: Page) => Number(await p.getByTestId("home-swarm").locator("svg").getAttribute("data-n"));
 
 test("the picture, the shortcut boxes and every card the page had", async ({ page }, info) => {
@@ -15,9 +15,9 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
   await expect(pic.getByRole("heading", { name: "What moved the NIFTY 50" })).toBeVisible();
   await expect(pic.getByRole("heading", { name: "The days ahead" })).toBeVisible();
   for (const t of ["Screener", "Sector rotation", "Trend scan", "Dividends"]) await expect(main.getByRole("link", { name: new RegExp(t) }).first()).toBeVisible();
-  await expect(page.getByTestId("behind").locator("li[data-open]")).toHaveCount(0);                // closed until asked for
-  for (const id of ["watch", "coming", "results", "flags", "breadth", "companies", "made"]) await openRow(page, id);
-  await expect(page.locator("li#made").getByRole("link", { name: "Look up a company" })).toBeVisible();
+  for (const id of ["watch", "coming"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");                // the important parts are always open
+  await openAll(page);
+  await expect(page.locator("#made").getByRole("link", { name: "Look up a company" })).toBeVisible();
   for (const h of ["Your watchlist", "Coming up"]) await expect(main.getByRole("heading", { name: h, exact: true })).toBeVisible();
   await expect(main.getByRole("heading", { name: /[Rr]ed flags/ }).first()).toBeVisible();
   await expect(page.getByTestId("breadth-card")).toBeVisible();

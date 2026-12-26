@@ -2,6 +2,7 @@
  * in lib/viz.ts. A page keeps its tables, filters and downloads under its picture: a picture never takes a figure away. */
 import "./viz.css";
 export { Behind, useOpenRow, type BehindRow } from "./Behind";
+export type { Open } from "../../lib/behind";
 export { AlertPop, CalmHead, PopButton } from "./Calm";
 export { FilterBar, Lead, Pick, ViewControls, type PickOption } from "./FilterBar";
 export { FigureStrip } from "./FigureStrip";

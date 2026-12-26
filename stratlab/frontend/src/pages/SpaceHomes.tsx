@@ -129,8 +129,8 @@ export function TradeHome() {
       <ToolStrip label="Trade tools" tools={tools} />
       {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
       <Behind page="trade" rows={[
-        { id: "dates", name: "Coming up", count: ahead?.length, what: ahead?.length ? `next: ${ahead[0].title}, ${evWhen(ahead[0])}` : "F&O expiries, the RBI and the Fed, data releases and holidays", body: () => <BehindPart label="Coming up"><NextEvents testId="trade-coming" region="IN" calendar="/trade/events" /></BehindPart> },
-        dots.length > 0 && { id: "rules", name: "The rules we tested", count: dots.length, what: "each one's return after costs, holding, worst fall and trades", csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
+        { id: "dates", open: "side", name: "Coming up", count: ahead?.length, what: ahead?.length ? `next: ${ahead[0].title}, ${evWhen(ahead[0])}` : "F&O expiries, the RBI and the Fed, data releases and holidays", body: () => <BehindPart label="Coming up"><NextEvents testId="trade-coming" region="IN" calendar="/trade/events" /></BehindPart> },
+        dots.length > 0 && { id: "rules", open: "main", name: "The rules we tested", count: dots.length, what: "each one's return after costs, holding, worst fall and trades", csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
           body: () => <BehindPart label="The rules we tested"><DataTable grid label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
       ]} />
       <p className="k-small k-muted" data-testid="positioning-link">FII and DII flows, futures positions, PCR and India VIX are on <Link className="link tap-link" to="/trade/positioning">Positioning</Link>. Fake money, never real orders.</p>
@@ -274,17 +274,17 @@ export function InvestHome() {
         <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
       </CalmHead>
       <Top compact />
-      {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is a closed row (the calm rule),
+      {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is under the picture (the calm rule),
           and which are open is kept on this device, so a reader who wants the watchlist every day opens it once */}
       <InvestPicture region={region} st={st} />
       <ToolStrip label="Invest tools" tools={tools} />
       <Behind page="invest" title="Your stocks, and the figures behind the picture" rows={[
-        { id: "watch", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", csv: watchCsv, body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} onCsv={setWatchCsv} /></BehindPart> },
-        { id: "coming", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
+        { id: "watch", open: (mine ?? 0) >= 3 ? "main" : "wide", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", csv: watchCsv, body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} onCsv={setWatchCsv} /></BehindPart> },
+        { id: "coming", open: (mine ?? 0) >= 3 ? "side" : "wide", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
+        companies,
         { id: "results", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
         { id: "flags", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
         { id: "breadth", name: "Market breadth", what: "how many stocks rose and fell, and how many are above their averages", body: () => <BehindPart label="Market breadth"><BreadthCard region={region} /></BehindPart> },
-        companies,
         { id: "made", name: "How this page works", what: "where its figures are from, and how to follow a company", body: () => (
           <HowMade>
             <p>What your watchlist, results days and red flags say today, and the market around them.</p>

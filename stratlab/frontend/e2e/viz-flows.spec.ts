@@ -3,7 +3,7 @@ import { clearFilters, openRow, typeCustom } from "./calm-kit";
 import { open, sane, touchable } from "./pages-kit";
 
 // Release 241, Flows: what foreign and Indian funds bought and sold, added up, and a pair of bars for each day, lead the page; the latest day's table,
-// the line of every recorded day, the days' table with its CSV and the link to Positioning stay under them, the tables as closed rows.
+// the line of every recorded day, the days' table with its CSV and the link to Positioning stay under them, the tables as parts.
 const bars = async (p: Page) => Number(await p.getByTestId("fl-bars").locator("svg").getAttribute("data-n"));
 const rows = (p: Page) => p.getByTestId("flows-days").locator("tbody tr").count();
 

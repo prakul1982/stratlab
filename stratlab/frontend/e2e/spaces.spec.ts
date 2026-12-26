@@ -232,13 +232,13 @@ test("space homes: Trade with Options first, Invest at a glance, Money with hold
   await expect(page.getByRole("heading", { name: /Start here|Pick up where you left off/ })).toBeVisible();
   await sane(page, errors, phone);
 
-  await page.goto("/invest?open=watch,coming,results,flags,breadth");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
+  await page.goto("/invest?open=all");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   await expect(page.getByRole("heading", { name: "Invest home" })).toBeVisible({ timeout: 30_000 });
   for (const t of ["Your watchlist", "Results today", "Red flags in your holdings and watchlist"]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
   await expect(page.locator(".panel-skel")).toHaveCount(0, { timeout: 30_000 });
   await sane(page, errors, phone);
 
-  // (changed on purpose, Release 246, the calm rule: the picture leads and the two tables are rows under it)
+  // (changed on purpose, Release 246: the picture leads and the two tables are parts under it)
   await page.goto("/money?open=holdings,tax,made");
   await expect(page.getByRole("heading", { name: "Your money" })).toBeVisible({ timeout: 30_000 });
   const holdings = page.getByTestId("holdings-summary");
