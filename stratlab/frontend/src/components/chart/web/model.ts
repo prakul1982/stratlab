@@ -468,7 +468,19 @@ export function stripOf(b: Block): StripRow[] {
 export type PriceLine = { times: string[]; values: (number | null)[]; texts: string[]; name: string; markers: { i: number; name: string; key: string }[];
   /** web205 (the words promise "the grey line is its index", "the shaded band ... and the dashed line is its median"): the index rebased
    *  to the line's first point, by date; the band's ends and median; the line's cell kind (a multiple counts in times, not rupees) */
-  kind: string; index: (number | null)[]; indexName: string; band: { lo: Pt; hi: Pt; median: Pt | null } | null };
+  kind: string; index: (number | null)[]; indexName: string; band: { lo: Pt; hi: Pt; median: Pt | null } | null;
+  /** a month-end line: the points it starts afresh at (monthBreaks), and each point's place by its date (ms), so months left out keep
+   *  their width; any other line has neither (its points are evenly spaced) */
+  breaks: Set<number>; at: number[] | null };
+/** rel247: a line drawn a point a month (the server's `monthly`) stops where months are left out and starts again after them, as the deck's
+ *  does: the points more than MONTH_GAP days after the one before. The one rule, on a phone and a computer; the block's note names the
+ *  months. The deck's own is app/theme_engine/viz/events.py MONTH_GAP (unit/month-gaps.test.mjs keeps the two the same). */
+export const MONTH_GAP = 45;
+const dayMs = (times: string[]) => times.map((t) => Date.parse(`${t.slice(0, 10)}T00:00:00Z`));
+export function monthBreaks(times: string[]): Set<number> {
+  const at = dayMs(times);
+  return new Set(at.flatMap((d, i) => (i > 0 && d - at[i - 1] > MONTH_GAP * 86_400_000 ? [i] : [])));
+}
 export function priceOf(b: Block): PriceLine {
   const m = meta(b);
   const line = list(m.line);
@@ -490,7 +502,8 @@ export function priceOf(b: Block): PriceLine {
   const lo = bd ? end(bd.lo, "Tenth percentile") : null, hi = bd ? end(bd.hi, "Ninetieth percentile") : null;
   return { times, values: line.map((p) => num(p.value) ?? num(p.cell)), texts: line.map((p) => txt(p.cell)), name: txt(m.line_name) || "Close", markers,
     kind: line.map((p) => kindOf(p.cell)).find(Boolean) ?? "price", index: times.map((t) => idx.get(t) ?? null), indexName: txt(m.index_name),
-    band: lo && hi ? { lo, hi, median: bd ? end(bd.median, "Median") : null } : null };
+    band: lo && hi ? { lo, hi, median: bd ? end(bd.median, "Median") : null } : null, 
+    ...(m.monthly === true ? { breaks: monthBreaks(times), at: dayMs(times) } : { breaks: new Set<number>(), at: null }) };
 }
 
 // ---------- sizes ----------

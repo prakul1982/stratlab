@@ -858,7 +858,7 @@ function Price({ block, money: page }: { block: Block; money?: string }) {
   const series = [
     ...(p.band ? [{ label: "Tenth to ninetieth percentile", values: p.values.map(() => p.band!.hi.value), color: "transparent", width: 0,
       area: { base: p.band.lo.value as number, pos: "var(--series-1)" }, inTooltip: false, inLegend: false }] : []),
-    { label: p.name, values: p.values, color: "var(--series-1)" },
+    { label: p.name, values: p.values, breaks: p.breaks, color: "var(--series-1)" },
     ...(hasIndex ? [{ label: p.indexName || "Index", values: p.index, color: "var(--muted)", width: 1.5 }] : []),
   ];
   const fmt = (v: number) => { const i = p.values.indexOf(v); return i >= 0 && p.texts[i] ? p.texts[i] : tickText(v, p.kind === "price" && !money.startsWith("$") ? "" : p.kind, money); };
@@ -872,10 +872,10 @@ function Price({ block, money: page }: { block: Block; money?: string }) {
       <div className="wc-head"><span className="wc-unit">{p.kind === "price" ? unitWords("price", money) : unitWords(p.kind, money)}</span>
         {marks.length > 0 && <span className="wc-muted wc-small">{marks.map((m) => `${m.key}: ${m.name}`).join(" · ")}</span>}
         {p.band && <span className="wc-muted wc-small">Shaded: <span className="te-num" data-ref={p.band.lo.ref}>{p.band.lo.text}</span> to <span className="te-num" data-ref={p.band.hi.ref}>{p.band.hi.text}</span>{p.band.median ? <>; dashed: median <span className="te-num" data-ref={p.band.median.ref}>{p.band.median.text}</span></> : null}</span>}</div>
-      <XYChart series={series} times={p.times} format={fmt} axisFormat={p.kind === "price" && money.startsWith("₹") ? undefined : (v) => tickText(v, p.kind, money)} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
+      <XYChart series={series} x={p.at ?? undefined} times={p.times} format={fmt} axisFormat={p.kind === "price" && money.startsWith("₹") ? undefined : (v) => tickText(v, p.kind, money)} height={heightOf("line", n, phone)} ariaLabel={block.title || "Price"} ranges={false} zoom={false}
         legend={hasIndex} include={p.band ? [p.band.lo.value, p.band.hi.value] : undefined}
         refs={p.band?.median?.value != null ? [{ v: p.band.median.value, dash: true, color: "var(--muted)" }] : []}
-        xMarkers={p.markers.map((m) => ({ x: m.i, label: m.key, dash: true }))} table={false} />
+        xMarkers={p.markers.map((m) => ({ x: p.at?.[m.i] ?? m.i, label: m.key, dash: true }))} table={false} />
     </Frame>
   );
 }

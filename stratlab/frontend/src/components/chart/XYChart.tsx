@@ -31,6 +31,8 @@ export interface Series {
   short?: string;
   tipLabel?: string;                // the words after the value in the tooltip, when they differ from the legend's
   values: (number | null)[];
+  /** Points the line starts afresh at: those before them are missing (a month left out), so nothing joins the two sides. */
+  breaks?: ReadonlySet<number>;
   color: string;                    // a CSS colour, usually a token: var(--series-1)
   width?: number;                   // line width (2 by default)
   dash?: string;                    // stroke-dasharray for a comparison or projection line
@@ -474,7 +476,7 @@ export function XYChart(p: XYChartProps) {
   }, [options]);
 
   // the lines' paths, worked out when the window, the scale or the data change, not on every pointer move
-  const paths = useMemo(() => series.map((s, k) => (hidden.has(key(s)) || s.kind === "bar" ? "" : linePath(X, vals[k], i0, i1, sx, sy))),
+  const paths = useMemo(() => series.map((s, k) => (hidden.has(key(s)) || s.kind === "bar" ? "" : linePath(X, vals[k], i0, i1, sx, sy, s.breaks))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [series, vals, hidden, i0, i1, a, b, ymin, ymax, padL, plotW, H, X]);
 
