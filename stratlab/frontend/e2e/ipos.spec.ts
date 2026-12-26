@@ -61,13 +61,17 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   const auth = { Authorization: `Bearer load-${n}` };
   expect((await request.put(`${API}/invest/ipos/alerts`, { headers: auth, data: { on: false, events: ["open", "close", "allotment", "listing"], markets: ["IN"], sme: false } })).ok()).toBeTruthy();
 
-  const errors = await open(page, "/invest/ipos", "Open 1", sessionFor(n));
-  await expect(page.getByRole("heading", { name: "IPOs", level: 1 })).toBeVisible();
-  const stage = page.getByRole("radiogroup", { name: "Stage" });
-  await expect(stage.getByRole("radio")).toHaveCount(4);
-  await expect(stage.getByRole("radio", { name: /^Open 1$/ })).toBeChecked();             // the open tab first when an issue is open
+  // (changed on purpose, Release 241, the owner's calm rule: the title says what is open or next, the stages are parts of one picture, and each stage's table is
+  // a closed row under it; every figure these tables held is still asserted, once its row is opened)
+  const errors = await open(page, "/invest/ipos", "Open now 1", sessionFor(n));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("1 IPO open for bidding");
+  const table = (id: string) => page.getByTestId("behind").locator(`#${id}`);
+  const show = async (id: string) => { await table(id).locator(".behind-open").click(); };
+  const stage = phone ? page.getByRole("combobox", { name: "Stage" }).locator("option") : page.getByRole("radiogroup", { name: "Stage" }).getByRole("radio");
+  await expect(stage).toHaveCount(5);                                                                     // all, upcoming, open, closed, listed
+  await show("open");
   await expect(page.getByTestId("ipo-tab-line")).toContainText("closing time on its last day is the one its exchange page gives");
-  const open1 = page.locator("tr[data-ipo=in-bonfig], [data-ipo=in-bonfig]").filter({ visible: true }).first();
+  const open1 = table("open").locator("[data-ipo=in-bonfig]").filter({ visible: true }).first();
   await expect(open1).toContainText("Bonfiglioli Transmissions Limited");
   await expect(open1).toContainText("5 PM IST");          // the time the issue's own page gives (RC2A-004)
   await expect(open1).toContainText("₹558 to ₹586");
@@ -77,30 +81,29 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
   await expect(page.locator(".k-badge.live").filter({ hasText: "Live" }).first()).toBeVisible();
   if (phone) await touchable(page);
 
-  await stage.getByRole("radio", { name: /^Upcoming/ }).click();
+  await show("upcoming");
   const mk = page.locator("[data-ipo=in-mksons]").filter({ visible: true }).first();
   await expect(mk).toContainText("₹153 to ₹162");
   await expect(mk).toContainText("91 shares");
   await expect(mk).toContainText("(expected)");                                              // listing by SEBI's timetable, said so
   await expect(page.locator("[data-ipo=in-bse-4907]").filter({ visible: true }).first()).toContainText("SME platform");
-  await page.getByTestId("ipo-filed").locator("summary").click();
+  await show("filed");
   await expect(page.getByTestId("ipo-filed").getByText("Hunger Pangs Limited").first()).toBeVisible();
   await expect(page.getByTestId("ipo-filed")).toContainText("DRHP");
 
-  // a Social Stock Exchange fund raise is not an IPO: in its own fold with the exchange's note off its name, never in the Closed tab
-  await page.getByTestId("ipo-social").locator("summary").click();
+  // a Social Stock Exchange fund raise is not an IPO: apart from the stages with the exchange's note off its name, never in the Closed tab
+  await show("aside");
   await expect(page.getByTestId("ipo-social").getByText("Rays of Belief Limited").first()).toBeVisible();
   await expect(page.getByTestId("ipo-social")).not.toContainText("FPSE");
-  await page.getByTestId("ipo-withdrawn").locator("summary").click();
   await expect(page.getByTestId("ipo-withdrawn").locator("[data-ipo=in-zenith]").filter({ visible: true }).first()).toContainText("Withdrawn");
   await expect(page.getByTestId("ipo-withdrawn").locator("[data-ipo=in-orbit]").filter({ visible: true }).first()).toContainText("Postponed");
 
-  await stage.getByRole("radio", { name: /^Closed/ }).click();
+  await show("closed");
   const core = page.locator("[data-ipo=in-bse-4902]").filter({ visible: true }).first();
   await expect(core).toContainText("Core4 Engineers Limited");
   await expect(core).toContainText("SME platform");
 
-  await stage.getByRole("radio", { name: /^(Recently listed|Listed)/ }).click();
+  await show("listed");
   const tonbo = page.locator("[data-ipo=in-tonbo]").filter({ visible: true }).first();
   await expect(tonbo).toContainText("₹700");                                                 // the issue price
   await expect(tonbo).toContainText("₹1,160");                                               // the listing price
@@ -112,19 +115,19 @@ test("IPO lists: every stage in India, the US without an Open tab, the open issu
 
   // the US: no Open tab, what is expected, priced and listed
   await page.getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: "US" }).click();
-  await expect(stage.getByRole("radio")).toHaveCount(3);
-  await expect(stage.getByRole("radio", { name: /^Open/ })).toHaveCount(0);
+  await expect(stage).toHaveCount(4);
+  await expect(stage.filter({ hasText: /^Open/ })).toHaveCount(0);
+  await show("made");
   await expect(page.getByTestId("ipo-us-note")).toContainText("no public bidding window");
-  await expect(page.locator("[data-ipo=us-1100000-1]").filter({ visible: true }).first()).toContainText("$14.00 to $16.00");      // the first tab with issues
-  await stage.getByRole("radio", { name: /^(Recently listed|Listed)/ }).click();
+  await expect(page.locator("[data-ipo=us-1100000-1]").filter({ visible: true }).first()).toContainText("$14.00 to $16.00");      // the rows opened for India stay open
   await expect(page.locator("[data-ipo=us-1273626-119431]").filter({ visible: true }).first()).toContainText("$19.50");
-  await stage.getByRole("radio", { name: /^Priced/ }).click();
   await expect(page.locator("[data-ipo=us-1403574-119467]").filter({ visible: true }).first()).toContainText("City Therapeutics");
   await sane(page, errors);
   await page.screenshot({ path: `${SHOTS}/ipos-us-${info.project.name}.png`, fullPage: true });
 
   // alerts: Basic can turn them on; the choice is kept
   await page.getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: "India" }).click();
+  await page.getByTestId("ipo-alert-link").click();             // its settings open under the button
   const alerts = page.getByTestId("ipo-alerts");
   const on = alerts.getByRole("checkbox", { name: /Message me when an IPO/ });
   await expect(on).not.toBeChecked();
@@ -210,7 +213,9 @@ test("An IPO's page: terms, bids, the offer document's facts and its summary (Ba
 test("A Free account sees the lists and the facts, and the summary and the alerts locked on the Basic plan", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
   const who = sessionFor(free(phone));
-  const errors = await open(page, "/invest/ipos", "Open 1", who);
+  const errors = await open(page, "/invest/ipos", "Open now 1", who);
+  await page.getByTestId("behind").locator("#open .behind-open").click();
+  await page.getByTestId("ipo-alert-link").click();
   const alerts = page.getByTestId("ipo-alerts");
   await expect(alerts.locator(".plan-note")).toContainText("IPO alerts are on the Basic plan");
   await expect(page.locator(".plan-note")).toHaveCount(1);                                                                    // one lock note on the page: the card's own

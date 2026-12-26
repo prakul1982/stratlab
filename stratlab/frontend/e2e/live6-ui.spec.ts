@@ -35,7 +35,8 @@ for (const width of [390, 1440]) {
         new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources?: { node?: Element; previousRect: DOMRect; currentRect: DOMRect }[] }[]) if (!e.hadRecentInput) w.__shift.push({ v: e.value, n: (e.sources ?? []).map((x) => `${(x.node as Element | undefined)?.className ?? x.node?.nodeName} ${Math.round(x.previousRect.y)}->${Math.round(x.currentRect.y)}`) }); }).observe({ type: "layout-shift", buffered: true });
       }, FREE);
       await p.goto(path);
-      await expect(p.locator("main .plan-note").first()).toBeVisible({ timeout: 30_000 });     // the page's own plan note: the page has loaded
+      // the page's own plan note: the page has loaded (changed on purpose, Release 241: the IPO alert's note is in the box under its button, so there the picture says it)
+      await expect(path === "/invest/ipos" ? p.getByTestId("ipo-picture") : p.locator("main .plan-note").first()).toBeVisible({ timeout: 30_000 });
       await p.waitForTimeout(2500);
       const shifts = await p.evaluate(() => (window as unknown as { __shift: { v: number; n: string[] }[] }).__shift);
       const cls = shifts.reduce((a, x) => a + x.v, 0);

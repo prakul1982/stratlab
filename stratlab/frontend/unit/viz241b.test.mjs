@@ -55,15 +55,43 @@ test("the IPO filters: each on its own fact, and a fact not known yet leaves the
   assert.equal(ipo.keepIpo(row({}), v({ size: "s4" }), "2026-12-26", false), true);              // a filing with no terms is held to its name, board and exchange only
 });
 
-test("the IPO timeline runs over every day it needs and no further, its weekends marked", () => {
-  const t = ipo.ipoTimeline([row({ id: "a", open: "2026-12-18", close: "2026-12-22", listing: "2026-12-28", size: 10 }), row({ id: "b", stage: "upcoming", open: "2026-12-28", close: "2026-12-30", listing: "2027-01-04", size: 900 }), row({ id: "c" })], "2026-12-26", "size");
-  assert.deepEqual(t.rows.map((r) => r.r.id), ["b", "a"]);                      // the largest first; an issue with no day isn't drawn
+test("the IPO timeline runs over every day it needs and no further, its weekends marked, every issue under its stage", () => {
+  const closed = [row({ id: "a", stage: "closed", open: "2026-12-18", close: "2026-12-22", listing: "2026-12-28", size: 10 }), row({ id: "c", stage: "closed" })];
+  const t = ipo.ipoTimeline({ upcoming: [row({ id: "b", stage: "upcoming", open: "2026-12-28", close: "2026-12-30", listing: "2027-01-04", size: 900 })], open: [], closed }, "2026-12-26", "size");
+  assert.deepEqual([t.parts.upcoming.map((r) => r.r.id), t.parts.open, t.parts.closed.map((r) => r.r.id)], [["b"], [], ["a", "c"]]);      // an issue with no day keeps its row, so a stage's count is its rows
   assert.equal(ipo.dayIso(t.from), "2026-12-17"); assert.equal(ipo.dayIso(t.to), "2027-01-05");
   assert.deepEqual(t.mondays.map(ipo.dayIso), ["2026-12-21", "2026-12-28", "2027-01-04"]);
   assert.deepEqual(t.weekends.map(([a, b]) => [ipo.dayIso(a), ipo.dayIso(b)]), [["2026-12-19", "2026-12-20"], ["2026-12-26", "2026-12-27"], ["2027-01-02", "2027-01-03"]]);
-  assert.equal(ipo.ipoTimeline([], "2026-12-26", "size"), null);
-  assert.equal(ipo.stageLine("IN", { open: 0, upcoming: 4, closed: 7 }), "4 open next, 7 waiting to list");
-  assert.equal(ipo.stageLine("IN", { open: 1, upcoming: 1, closed: 0 }), "1 open for bidding now, 1 opens next");
+});
+test("a scale of moves that are all falls, or one figure alone, has a handful of ticks and reaches zero", async () => {
+  const { moveScale } = await import("../src/lib/viz.ts");
+  for (const xs of [[-8.44], [-60, -8.44, -20], [5], [0], [-0.01]]) {
+    const s = moveScale(xs);
+    assert.ok(s.ticks.length >= 2 && s.ticks.length <= 8, `${xs}: ${s.ticks.length} ticks`);
+    assert.ok(s.min <= 0 && s.max >= 0 && s.min <= Math.min(...xs), String(xs));
+  }
+});
+test("the IPOs title says what is next: open now, else the day the next ones open, and how many wait to list", () => {
+  const n = (k, more = {}) => Array.from({ length: k }, () => row(more)), t = (x) => ({ open: [], upcoming: [], closed: [], listed: [], ...x }), day = "2026-12-26";
+  assert.equal(ipo.ipoHeadline("IN", t({ upcoming: n(4, { open: "2026-12-28" }), closed: n(7) }), day), "4 IPOs open on Monday, 7 wait to list");
+  assert.equal(ipo.ipoHeadline("IN", t({ upcoming: [...n(1, { open: "2026-12-28" }), ...n(2, { open: "2026-12-30" })] }), day), "1 of 3 coming IPOs opens on Monday");
+  assert.equal(ipo.ipoHeadline("IN", t({ upcoming: n(1, { open: "2027-01-04" }) }), day), "1 IPO opens on 4 January");
+  assert.equal(ipo.ipoHeadline("IN", t({ open: n(1), upcoming: n(2, { open: "2026-12-28" }), closed: n(1) }), day), "1 IPO open for bidding, 1 waits to list");
+  assert.equal(ipo.ipoHeadline("IN", t({ closed: n(3) }), day), "3 IPOs wait to list");
+  assert.equal(ipo.ipoHeadline("IN", t({}), day), "No IPO is open or on its way just now");
+  assert.equal(ipo.ipoHeadline("US", t({ upcoming: n(2), closed: n(1) }), day), "2 US IPOs expected to price, 1 trades next");
+  assert.equal(ipo.ipoHeadline("US", t({ listed: n(46) }), day), "46 US IPOs listed lately, none dated next");
+});
+test("what is typed under Custom filters the IPOs in the unit it says: crore, dollars in millions, times, percent, two days", () => {
+  const day = "2026-12-26", on = (r, x) => ipo.keepIpo(row(r), { ...ipo.IPO_VIEW, ...x }, day);
+  assert.equal(on({ size: 435 }, { size: "c:400..500" }), true); assert.equal(on({ size: 399 }, { size: "c:400..500" }), false); assert.equal(on({}, { size: "c:..500" }), false);
+  assert.equal(on({ market: "US", segment: undefined, size: 1.5e8 }, { size: "c:100..200" }), true);
+  assert.equal(on({ sub_times: 43 }, { bids: "c:40.." }), true); assert.equal(on({ sub_times: 6.5 }, { bids: "c:40.." }), false);
+  assert.equal(on({ min_amount: 14946 }, { least: "15000" }), true); assert.equal(on({ min_amount: 259200 }, { least: "15000" }), false); assert.equal(on({ min_amount: 259200 }, { least: "c:200000..300000" }), true);
+  assert.equal(on({ low: 100, high: 106 }, { px: "p2" }), true); assert.equal(on({ low: 90, high: 99.5 }, { px: "p1" }), true); assert.equal(on({ high: 106 }, { px: "c:200.." }), false);
+  const listed = { stage: "listed", listing: "2026-12-20", perf: { change_pct: -8.8 } };
+  assert.equal(on(listed, { since: "c:-10..0" }), true); assert.equal(on(listed, { since: "c:0.." }), false);
+  assert.equal(on(listed, { listed: "c:2026-12-20..2026-12-24" }), true); assert.equal(on(listed, { listed: "c:2026-12-21..2026-12-24" }), false);
 });
 
 // ---------- 7 the Calendar ----------

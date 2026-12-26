@@ -151,7 +151,7 @@ export function moveScale(values: number[], o: { cap?: number; floor?: number } 
   const q = (p: number) => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))];
   const cap = o.cap ?? 150, floor = o.floor ?? -100;
   const top = Math.min(cap, q(0.95)), low = Math.max(floor, q(0.03));
-  const span = Math.max(top - Math.min(0, low), 1e-9), pow = 10 ** Math.floor(Math.log10(span / 4));
+  const span = Math.max(Math.max(0, top) - Math.min(0, low), 1e-9), pow = 10 ** Math.floor(Math.log10(span / 4));
   const step = [1, 2, 2.5, 5, 10].map((x) => x * pow).find((x) => span / x <= 5) ?? pow * 10;
   const lo = v[0] >= 0 ? 0 : Math.max(floor, Math.min(-step, Math.floor(low / step) * step)), hi = Math.min(cap, Math.max(step, Math.ceil(top / step - 1e-9) * step));
   const ticks: number[] = [];

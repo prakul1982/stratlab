@@ -40,55 +40,100 @@ const pick = (page: Page, name: string, scope: Page | Locator = page) => scope.g
 const bar = (page: Page) => page.getByTestId("filter-bar").first();
 const circles = async (box: Locator) => Number(await box.getAttribute("data-n"));
 
-test("6 IPOs: the timeline and the listed ones over the four tabs, every filter on both, the alert by its name", async ({ page }, info) => {
+test("6 IPOs: each stage under its heading with its count, every name, bar and circle opening its own page, Custom in the filters, the alert by its name", async ({ page }, info) => {
+  test.setTimeout(150_000);
   const phone = info.project.name === "phone";
   const errors = await open(page, "/invest/ipos?m=IN", basic(phone));
-  const pic = page.getByTestId("ipo-picture");
+  const pic = page.getByTestId("ipo-picture"), behind = page.getByTestId("behind");
   await expect(pic).toBeVisible({ timeout: 30_000 });
-  // a row an issue that is open, next or waiting to list, as many as the three tabs hold
-  const stage = page.getByRole("radiogroup", { name: "Stage" });
-  const held = async (name: RegExp) => Number((await stage.getByRole("radio", { name }).innerText()).match(/\d+/)![0]);
-  const rows = pic.locator(".ipo-rows > li");
-  await expect(rows).toHaveCount(await held(/^Upcoming/) + await held(/^Open/) + await held(/^Closed/));
+  // the stages, each with its count: the count is the rows drawn under its heading, and the same in the control and in the closed tables
+  const stage = phone ? pick(page, "Stage") : page.getByRole("radiogroup", { name: "Stage" });
+  const names = phone ? await stage.locator("option").allInnerTexts() : await stage.getByRole("radio").allInnerTexts();
+  const held = Object.fromEntries(names.map((t) => [t.replace(/ \d+$/, ""), Number(t.match(/\d+$/)![0])]));
+  expect(Object.keys(held)).toEqual(["All", "Upcoming", "Open now", "Closed", "Listed"]);
+  expect(held.Upcoming + held["Open now"] + held.Closed + held.Listed).toBe(held.All);
+  for (const [part, name, row] of [["upcoming", "Upcoming", "Upcoming"], ["open", "Open now", "Open now"], ["closed", "Closed", "Closed, waiting to list"]] as const) {
+    await expect(pic.locator(`[data-part=${part}] h2`)).toHaveText(`${row} ${held[name]}`);
+    await expect(pic.locator(`[data-part=${part}] .ipo-rows > li`)).toHaveCount(held[name]);
+    await expect(behind.locator(`#${part} .behind-n`)).toHaveText(String(held[name]));
+  }
+  const newest = pic.getByTestId("ipo-newest").locator(".ipo-rows > li");
+  await expect(newest).toHaveCount(held.Listed);
+  await expect(behind.locator("#listed .behind-n")).toHaveText(String(held.Listed));
+  const placed = await circles(pic.getByTestId("ipo-spread"));
+  expect(placed).toBeGreaterThan(1);
+  await expect(pic.getByTestId("ipo-since-line")).toContainText(`of ${placed} trade above their issue price`);      // the sentence counts the circles, and says where the rest are
+  if (placed < held.Listed) await expect(pic.getByTestId("ipo-since-line")).toContainText(`The other ${held.Listed - placed} ha`);
   await expect(pic.locator('[data-row="in-bonfig"]')).toContainText("46x");
-  expect(await circles(pic.getByTestId("ipo-spread"))).toBeGreaterThan(1);
-  // the facts of a row, and of a circle, on a press or under the pointer
-  if (phone) await pic.locator('[data-row="in-bonfig"] .ipo-run').tap(); else await pic.locator('[data-row="in-bonfig"]').hover();
-  await expect(pic.locator('[data-row="in-bonfig"] .viz-tip')).toContainText("smallest bid ₹14,650");
+  if (!phone) {
+    await pic.locator('[data-row="in-bonfig"]').hover();
+    await expect(pic.locator('[data-row="in-bonfig"] .viz-tip')).toContainText("smallest bid ₹14,650");
+  }
+  // a bar opens the issue's page, a circle opens it (on a phone the first press says its figures), a name opens it
+  const back = async () => { await page.goBack(); await expect(pic).toBeVisible({ timeout: 30_000 }); };
+  const bar1 = pic.locator('[data-row="in-bonfig"] .ipo-run');
+  if (phone) await bar1.tap({ force: true }); else await bar1.click({ force: true });
+  await expect(page).toHaveURL(/\/invest\/ipos\/in-bonfig$/); await back();
   const dot = pic.locator('[data-id="in-tonbo"] circle').first();
   if (phone) await dot.tap(); else await dot.hover();
   await expect(pic.getByTestId("ipo-spread").locator(".viz-tip")).toContainText("+62.1% on the issue price now");
-  // today's page, all of it: the four tabs, their table, its download, the alert and the folds
-  await expect(stage.getByRole("radio")).toHaveCount(4);
-  await stage.getByRole("radio", { name: /^(Recently listed|Listed)/ }).click();
-  await expect(page.locator("tr[data-ipo=in-tonbo]")).toContainText("₹1,160");
-  await expect(page.getByTestId("ipo-list").getByRole("button", { name: /Download CSV/ }).first()).toBeVisible();
-  await expect(page.getByTestId("ipo-alert-link")).toHaveText(/IPO alert/);
-  await expect(page.getByTestId("ipo-alerts")).toContainText("Message me when an IPO I picked below does something");
+  if (phone) { await expect(pic.getByTestId("ipo-spread").locator(".viz-tip")).toContainText("Press it again for its page"); await dot.tap(); } else await dot.click();
+  await expect(page).toHaveURL(/\/invest\/ipos\/in-tonbo$/); await back();
+  await newest.first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/invest\/ipos\/in-/); await back();
+  // the tables start closed; one opens in its place, with its columns to pick, its download, and stays in the address
+  await expect(page.locator("tr[data-ipo], tbody tr")).toHaveCount(0);
+  await behind.locator("#listed .behind-open").click();
+  await expect(page.locator("[data-ipo=in-tonbo]").filter({ visible: true }).first()).toContainText("₹1,160");
+  await expect(page).toHaveURL(/open=listed/);
+  await expect(behind.locator("#listed").getByRole("button", { name: /Download CSV/ }).first()).toBeVisible();
+  await expect(behind.locator("#listed").getByTestId("column-pick")).toBeVisible();
+  for (const id of ["filed", "aside", "made"]) await behind.locator(`#${id} .behind-open`).click();
   for (const id of ["ipo-withdrawn", "ipo-social"]) await expect(page.getByTestId(id)).toBeVisible();
   await expect(page.getByTestId("ipo-note")).toContainText("Facts, not advice");
-  // a filter moves the picture, the tabs' counts and the table together, stands in the address, and Reset clears it
+  // a filter moves the picture, the counts and the table together, stands in the address with a chip, and Clear takes it off
+  await bar(page).getByRole("button", { name: /^More filters/ }).click();
   await pick(page, "Since listing").selectOption("below");
-  await expect(page.locator("tr[data-ipo=in-tonbo]")).toHaveCount(0);
-  await expect(page.locator("tr[data-ipo=in-zetwerk]")).toHaveCount(1);
-  await expect(pic.locator('[data-id="in-tonbo"]')).toHaveCount(0);
+  await expect(page.locator("tr[data-ipo=in-tonbo], [data-row=in-tonbo], [data-id=in-tonbo]")).toHaveCount(0);
+  await expect(newest.filter({ hasText: "Zetwerk" })).toHaveCount(1);
   await expect(page).toHaveURL(/since=below/);
-  await bar(page).getByRole("button", { name: "Reset" }).click();
-  await expect(page.locator("tr[data-ipo=in-tonbo]")).toHaveCount(1);
+  await expect(behind.locator("#listed .behind-n")).toHaveText(String(await newest.count()));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await expect(newest).toHaveCount(held.Listed);
+  // Custom: any size within what the lists hold; one outside it is answered in words and never changed
+  await pick(page, "Issue size").selectOption("custom");
+  const size = page.getByRole("form", { name: "Issue size, custom" });
+  await size.getByRole("textbox").first().fill("9000000");
+  await size.getByRole("button", { name: "Apply" }).click();
+  await expect(size.getByRole("alert")).toContainText("The largest here is ");
+  await size.getByRole("textbox").first().fill("300");
+  await size.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByTestId("filter-chips")).toContainText("₹300 cr or more");
+  await expect(page).toHaveURL(/size=c(%3A|:)300/);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Issue size" }).click();
   await page.getByTestId("ipo-find").fill("bonfig");
-  await expect(rows).toHaveCount(1);
-  await expect(bar(page)).toContainText(/^.*1 of \d+ IPOs/s);
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await expect(pic.locator(".ipo-rows > li")).toHaveCount(1);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // one stage alone
+  if (phone) await stage.selectOption("closed"); else await page.getByRole("radiogroup", { name: "Stage" }).getByRole("radio", { name: /^Closed/ }).click();
+  await expect(pic.locator(".ipo-rows > li")).toHaveCount(held.Closed);
+  await expect(page).toHaveURL(/t=closed/);
+  // the board is kept for the next visit; the search and the stage are not
   await pick(page, "Board").selectOption("sme");
-  await expect(rows.filter({ hasNotText: "SME" })).toHaveCount(0);
-  // kept for the next visit, the search never
   await page.goto("/invest/ipos?m=IN");
   await expect(pick(page, "Board")).toHaveValue("sme", { timeout: 30_000 });
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await expect(pic.locator(".ipo-rows > li").filter({ hasNotText: "SME" })).toHaveCount(0);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // the alert, by its name, its settings in the box under the button
+  await expect(page.getByTestId("ipo-alert-link")).toHaveText(/IPO alert/);
+  await page.getByTestId("ipo-alert-link").click();
+  await expect(page.getByTestId("ipo-alerts")).toContainText("Message me when an IPO I picked below does something");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("ipo-alerts")).toHaveCount(0);
   await sane(page, errors);
   await page.getByRole("radiogroup", { name: "Market" }).getByRole("radio", { name: "US" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("expected to price");
   await expect(page.getByTestId("ipo-us-note")).toBeVisible();
-  await expect(pic).toContainText("expected to price");
   await expect(pick(page, "Board")).toHaveCount(0);
   await sane(page, errors);
 });

@@ -90,7 +90,7 @@ test("the pages are built from the kit and keep the product rules", () => {
   }
   const list = read("src/pages/IposPage.tsx");
   assert.match(list, /DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?stack/); assert.match(list, /<Seg label="Market"/); assert.match(list, /useLiveRefresh/);
-  assert.match(list, /no Open tab/);
+  assert.match(list, /no Open stage/);        // (changed on purpose, Release 241: the stages are parts of one picture, not tabs)
   const one = read("src/pages/IpoPage.tsx");
   assert.match(one, /useLiveRefresh\(d\?\.ipo\.stage === "open"/);                                 // the bids move while the issue is open
   assert.match(one, /The document's words/);                                                          // each summary statement shows its quote
@@ -132,5 +132,5 @@ test("an issue listed in the last few days stays in the Recently listed table wi
   assert.deepEqual(ipo.unpricedRows(rows, "IN", "2026-11-11").map((r) => r.id), ["b"]);
   assert.deepEqual(ipo.unpricedRows([{ id: "u", market: "US", priced: "2026-11-01" }], "US", "2026-11-11").map((r) => r.id), ["u"]);
   const page = read("src/pages/IposPage.tsx");
-  assert.match(page, /unpricedRows\(all, market, d\.today\)/);
+  assert.match(page, /unpricedRows\(rows, m, today\)/);        // (changed on purpose, Release 241: each stage's table is a part of its own, StageTable)
 });

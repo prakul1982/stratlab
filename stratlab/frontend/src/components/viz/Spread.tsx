@@ -20,7 +20,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
   /** a line the circles are held against */ mark?: { at: number; text?: string } | null; rows?: SpreadRow[]; height?: number; big?: number; small?: number; testId?: string }) {
   const [box, { w }] = useSize<HTMLDivElement>();
   const [on, setOn] = useState<string | null>(null);
-  const was = useRef(false);
+  const was = useRef(false), touch = useRef(false);
   const nav = useNavigate();
   const beside = !!rows && w >= 620, left = beside ? GUTTER : 0, cw = Math.max(0, w - left);
   const lanes = useMemo(() => {
@@ -37,7 +37,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
     .map((p) => ({ ...p, x: p.x + left, y: p.y + r.top + 2 }))) : []), [items, lanes, rows, cw, left, min, max, big, small]);
   const hit = put.find((p) => p.id === on) ?? null;
   const enter = (id: string) => (e: PointerEvent) => { if (e.pointerType === "mouse") setOn(id); };
-  const down = (id: string) => (e: PointerEvent) => { was.current = e.pointerType === "mouse" || on === id; setOn(id); };
+  const down = (id: string) => (e: PointerEvent) => { touch.current = e.pointerType !== "mouse"; was.current = !touch.current || on === id; setOn(id); };
   return (
     <div className="viz-spread" ref={box} data-testid={testId} data-n={put.length} style={{ height: deep + FOOT }}
       onPointerDown={(e) => { if (e.target === e.currentTarget || (e.target as Element).tagName === "svg") setOn(null); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setOn(null); }}>
@@ -69,7 +69,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
       )}
       {hit && (
         <div className="viz-tip" role="status" style={{ ...(hit.x > w / 2 ? { right: Math.min(w - 170, w - hit.x + hit.r * 0.7 + 8) } : { left: Math.min(w - 170, hit.x + hit.r * 0.7 + 8) }), top: Math.max(0, Math.min(deep - 60, hit.y - 24)) }}>
-          <b>{hit.name}</b>{hit.facts.map((f, i) => <span key={i}>{f}</span>)}
+          <b>{hit.name}</b>{hit.facts.map((f, i) => <span key={i}>{f}</span>)}{hit.href && touch.current && <span className="viz-tip-go">Press it again for its page</span>}
         </div>
       )}
     </div>
