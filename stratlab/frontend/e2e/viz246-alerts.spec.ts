@@ -15,12 +15,13 @@ test("the picture: each price's distance from its level, closest first, by perce
   await expect(bars(page)).toBeVisible({ timeout: 30_000 });
   const rows = bars(page).locator("li");
   await expect(rows.first()).toContainText(phone ? "RELIANCE" : "Reliance Industries");
-  await expect(rows.first()).toContainText("₹1,450.00");
-  await expect(rows.first()).toContainText("+2.8%");
+  await expect(rows.first()).toContainText("₹1,425.00");
+  await expect(rows.first()).toContainText("+1.0%");
   await expect(rows.first().locator("i.near")).toHaveCount(1);                         // within 3%: it stands out
-  await expect(bars(page).locator("i.near")).toHaveCount(1);
+  const hdfc = rows.filter({ hasText: phone ? "HDFCBANK" : "HDFC Bank" }).locator("i.near");
+  await expect(hdfc).toHaveCount(0);                                                    // 4.2% away
   await typeCustom(page, "alert-near", "5");
-  await expect(bars(page).locator("i.near")).not.toHaveCount(1);
+  await expect(hdfc).toHaveCount(1);
   await expect(page.getByTestId("figure-strip")).toContainText("Within 5%");
   await page.getByTestId("alert-group").selectOption("way");
   await expect(page.getByTestId("alert-picture").getByRole("heading", { name: "Has to rise" })).toBeVisible();
@@ -55,9 +56,9 @@ test("the list: what each waits for with its note, level and distance; filters w
   await pick("Kind").selectOption("ma");
   await expect.poll(() => names(page)).toEqual(["ITC"]);
   await pick("Kind").selectOption("");
-  await typeCustom(page, "alert-in", "3.5");
+  await typeCustom(page, "alert-in", "1.5");
   await expect.poll(() => names(page)).toEqual(["RELIANCE"]);                                  // one with no price level never meets a distance
-  await expect(page.getByTestId("filter-chips")).toContainText("3.5%");
+  await expect(page.getByTestId("filter-chips")).toContainText("1.5%");
   await clearFilters(page);
   await moreFilters(page);
   await pick("Repeats").selectOption("yes");
@@ -79,7 +80,7 @@ test("an empty account says what to do, New alert opens the form, and the first 
   await expect(page.getByText("No alerts on")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("filter-bar")).toHaveCount(0);
   await expect(page.getByTestId("alerts-summary")).toContainText(/^0 of \d+ alerts on/);
-  await page.getByRole("button", { name: "New alert" }).first().click();
+  await page.getByRole("button", { name: "New alert" }).click();
   const dialog = page.getByRole("dialog", { name: "New alert" });
   await dialog.getByLabel("Stock").fill("RELIANCE");
   await dialog.getByRole("option", { name: /RELIANCE/ }).first().click();

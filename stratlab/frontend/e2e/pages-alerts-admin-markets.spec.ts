@@ -36,6 +36,7 @@ test("alerts: set one on a company page, then edit and delete it on the Alerts p
   await sane(page, errors);
 });
 
+// (the form's own Stock box is asked for inside the form since Release 246: the page has a Stock filter and an "About stock alerts" button of its own now)
 test("alerts: a new one from the Alerts page, for any stock", async ({ page }, info) => {
   const tag = `e2e-new ${info.project.name} ${Date.now()}`;
   // a Pro user per project: run side by side (this file opens both projects at once), the owner's list refused the second as a twin
@@ -44,10 +45,10 @@ test("alerts: a new one from the Alerts page, for any stock", async ({ page }, i
   await page.getByRole("button", { name: "New alert" }).click();
   // "Where alerts go" is offered once, and the Stock box takes the whole row, not a 190px sliver
   await expect(page.getByRole("link", { name: /Where alerts go/ }).or(page.getByRole("button", { name: /Where alerts go/ }))).toHaveCount(1);
-  const stock = await page.getByLabel("Stock").evaluate((el) => ({ box: el.getBoundingClientRect().width, form: (el.closest("form") as HTMLElement).getBoundingClientRect().width }));
+  const stock = await page.getByRole("dialog").getByLabel("Stock").evaluate((el) => ({ box: el.getBoundingClientRect().width, form: (el.closest("form") as HTMLElement).getBoundingClientRect().width }));
   expect(stock.box, "the Stock box is narrow").toBeGreaterThan(stock.form * 0.9);
-  expect(await page.getByLabel("Stock").evaluate((el) => (el as HTMLInputElement).scrollWidth <= (el as HTMLInputElement).clientWidth), "its placeholder is clipped").toBe(true);
-  await page.getByLabel("Stock").fill("TCS");
+  expect(await page.getByRole("dialog").getByLabel("Stock").evaluate((el) => (el as HTMLInputElement).scrollWidth <= (el as HTMLInputElement).clientWidth), "its placeholder is clipped").toBe(true);
+  await page.getByRole("dialog").getByLabel("Stock").fill("TCS");
   await page.getByLabel("Alert me when").selectOption("move_either");
   await page.getByLabel("Move in a day (%)").fill("4");
   await page.getByLabel("Note for yourself").fill(tag);
@@ -99,7 +100,7 @@ test("alerts: one on bulk or block deals, India only", async ({ page }, info) =>
   const errors = await open(page, "/alerts", "Your stock alerts", ownUser(info, 188, 194));      // its own users, as above
   await answerLevel(page);
   await page.getByRole("button", { name: "New alert" }).click();
-  await page.getByLabel("Stock").fill("RELIANCE");
+  await page.getByRole("dialog").getByLabel("Stock").fill("RELIANCE");
   await page.getByLabel("Alert me when").selectOption("deal");
   await expect(page.getByText("Checked once each evening against that day's exchange disclosures.", { exact: false })).toBeVisible();
   await page.getByLabel("Note for yourself").fill(tag);
@@ -121,7 +122,7 @@ test("alerts: one on a stock entering or leaving a surveillance list, India only
   const errors = await open(page, "/alerts", "Your stock alerts", ownUser(info, 197, 203));      // its own users, as above
   await answerLevel(page);
   await page.getByRole("button", { name: "New alert" }).click();
-  await page.getByLabel("Stock").fill("INFY");
+  await page.getByRole("dialog").getByLabel("Stock").fill("INFY");
   await page.getByLabel("Alert me when").selectOption("surveillance");
   await expect(page.getByText("Checked twice each trading day against the exchange's surveillance lists", { exact: false })).toBeVisible();
   await page.getByLabel("Note for yourself").fill(tag);

@@ -1,8 +1,9 @@
 import { AxisBars, Pick, PictureWait, ViewControls } from "./viz";
 import { usePhone } from "./kit";
 import { fmtDate, pct, price } from "../lib/format";
-import { ALERT_BY, ALERT_DRAW, ALERT_GROUPS, ALERT_NEAR, daysText, drawnAlerts, edgeOf, goText, isNear, levelText, type AlertLine, type AlertView } from "../lib/alertPage";
+import { ALERT_BY, ALERT_DRAW, ALERT_GROUPS, ALERT_NEAR, daysText, drawnAlerts, edgeOf, goText, isNear, levelText, most, type AlertLine, type AlertView } from "../lib/alertPage";
 
+const PRICED = new Set(["price", "ma", "move", "high52", "low52"]);
 const short = (what: string | null) => (what ? what.replace(" average", "").replace(" on the day", "") : "");
 
 /** How far each price has to move before its alert fires, closest first (Release 246): the price now is the line, a dot where the level stands. */
@@ -10,6 +11,8 @@ export function AlertPicture({ rows, view: f, set, wait }: { rows: AlertLine[]; 
   const phone = usePhone(), days = f.by === "days", val = (r: AlertLine) => (days ? r.days! : r.go!);
   const { groups, of, none } = drawnAlerts(rows, f), drawn = groups.flatMap((g) => g.rows), scale = drawn.map(val), edge = edgeOf(scale), n = drawn.length, near = f.near === "way" ? null : f.near;
   const past = drawn.filter((r) => r.past).length, cut = edge ? scale.filter((v) => Math.abs(v) > edge).length : 0;
+  // the room the marks take while they are read
+  const room = Math.max(1, Math.min(rows.filter((r) => PRICED.has(r.a.kind)).length, most(f.draw) ?? 100)) * (phone ? 32 : 30) + 23 + (f.group ? 60 : 0);
   const text = (r: AlertLine) => { const how = days ? `${r.days! < 0 ? "−" : "+"}${Math.abs(r.days!).toFixed(1)}` : goText(r); return <>{!phone && r.what && <span className="alert-what">{short(r.what)} </span>}<span className="alert-at">{levelText(r)}</span> <b>{how}</b></>; };
   const tip = (id: string) => {
     const r = drawn.find((x) => x.id === id)!, cur = r.a.region === "IN" ? "INR" : "USD";
@@ -26,7 +29,7 @@ export function AlertPicture({ rows, view: f, set, wait }: { rows: AlertLine[]; 
           <Pick label="Colour by" value={f.near} fallback="3" options={ALERT_NEAR} custom={{ kind: "number", unit: "%", min: 0.1, max: 100, step: 0.1 }} onChange={(v) => set({ near: v })} testId="alert-near" />
           <Pick label="Draw" value={f.draw} fallback="12" options={ALERT_DRAW} custom={{ kind: "number", unit: "alerts", min: 1, max: 100, step: 1 }} onChange={(draw) => set({ draw })} testId="alert-draw" />
         </ViewControls></div>
-      {wait ? <PictureWait high={Math.max(3, Math.min(rows.length, 12)) * (phone ? 32 : 30) + 24} label="Reading each price and its level" />
+      {wait ? <PictureWait high={room} label="Reading each price and its level" />
         : n === 0 ? <p className="k-note alert-none" data-testid="alert-undrawn">{rows.length === 1 ? "This alert waits" : "These alerts wait"} for something other than a price, or no price is stored for {rows.length === 1 ? "it" : "them"}. {rows.length === 1 ? "It is" : "They are"} in the list below.</p>
         : groups.map((g, i) => (
           <div key={g.key} className="alert-group">{g.name && <h3 className="k-sub">{g.name}</h3>}

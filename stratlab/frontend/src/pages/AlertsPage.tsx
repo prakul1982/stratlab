@@ -72,7 +72,11 @@ export function AlertsPage() {
   // the one lock wording (DP2-022, DP1-018): the plan and its count, what the next plan gives; the note adds the price
   const plan = planIdOf(me?.plan);
   const limit = page ? limitLine(plan, "stock_alerts", `Your ${me?.plan_info.name ?? "plan"} plan has ${page.limit} alert${page.limit === 1 ? "" : "s"} on at a time. Delete one to add another`, "alerts") : null;
-  const today = dayIn(new Date().toISOString(), LOCAL_TZ), known = levels && levels !== "failed" ? levels : null, wait = !!watched && (levels === null || !quotes);
+  const today = dayIn(new Date().toISOString(), LOCAL_TZ), known = levels && levels !== "failed" ? levels : null, wait = !!watched && (levels === null || !quotes || watched.split(",").some((k) => !(k in quotes)));
+  // closest first can't be told before the prices: the rows wait for them (three seconds at the most) rather than change places under the pointer
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), 3000); return () => clearTimeout(t); }, []);
+  const held = wait && !late && !["new", "-new", "old", "name", "-name"].includes(f.sort);
   const line = useCallback((a: AnyAlert) => lineOf(a, known, quotes?.[`${a.region}:${a.symbol}`]), [known, quotes]);
   const all = useMemo(() => (page?.active ?? []).map(line), [page, line]);
   const left = useMemo(() => sortAlerts(filterAlerts(all, wait ? { ...f, in: "" } : f, today), f.sort), [all, f, wait, today]);
@@ -86,7 +90,7 @@ export function AlertsPage() {
   const sentBy = page?.channels.map((c) => CHANNEL_NAME[c] ?? c).join(", ") || "This page only";
 
   const who = (a: AnyAlert, name?: string) => <><Link className="link" to={`/research/${a.region}/${encodeURIComponent(a.symbol)}`}><b>{a.symbol}</b></Link>{" "}<span className="alert-tags"><Badge tone="plain" dot={false}>{a.region === "IN" ? "India" : "US"}</Badge>
-    {a.repeat && <Badge tone="ok" dot={false}>Repeats</Badge>}{a.status === "triggered" && <Badge tone="plain">Fired</Badge>}</span>{name && name !== a.symbol && <span className="k-sub-line k-clip alert-name">{name}</span>}</>;
+    {a.repeat && <Badge tone="ok" dot={false}>Repeats</Badge>}{a.status === "triggered" && <Badge tone="plain">Fired</Badge>}</span>{name && (name !== a.symbol || wait) && <span className="k-sub-line k-clip alert-name">{name === a.symbol ? "\u00a0" : name}</span>}</>;
   const words = (a: AnyAlert) => <>{a.text}
     {/* an alert on a notebook's own rules shows each rule as it reads (Release 240) */}
     {a.kind === "rule" && a.rule.lines.map((l) => <span key={l.side} className="k-sub-line k-any">{ruleLine(l)}</span>)}
@@ -102,7 +106,7 @@ export function AlertsPage() {
     { key: "name", header: "Company", rowHeader: true, wrap: true, sortable: true, csv: (r) => r.a.symbol, cell: (r) => who(r.a, r.name) },
     { key: "text", header: "Tell me when", wrap: true, sortable: false, csv: (r) => r.a.text, cell: (r) => <span className="alert-words">{words(r.a)}</span> },
     { key: "level", header: "Level", numeric: true, tight: false, sortable: true, csv: (r) => (r.level == null ? null : Math.round(r.level * 100) / 100), cell: (r) => (r.level != null ? <>{price(r.level, cur(r))}{r.what && <span className="k-sub-line">{r.what}</span>}</> : r.now ? <span className="k-muted">{r.now}</span> : ask) },
-    { key: "price", header: "Price now", numeric: true, sortable: true, csv: (r) => r.price, cell: (r) => (r.price == null ? ask : price(r.price, cur(r))) },
+    { key: "price", header: "Price now", numeric: true, tight: false, sortable: true, csv: (r) => r.price, cell: (r) => (r.price == null ? ask : price(r.price, cur(r))) },
     { key: "go", header: "To go", numeric: true, sortable: true, csvHeader: "To go (%)", csv: (r) => (r.go == null ? null : Math.round(r.go * 100) / 100), cell: (r) => (r.go == null ? (r.past ? <span className="k-sub-line">Past it now</span> : ask) : <><span className={isNear(r, near) ? "alert-near" : undefined}>{goText(r)}</span>{r.past && <span className="k-sub-line">Past it now</span>}</>) },
     { key: "days", header: "In usual days", numeric: true, sortable: true, csvHeader: "To go (usual days' moves)", csv: (r) => (r.days == null ? null : Math.round(Math.abs(r.days) * 10) / 10), cell: (r) => daysText(r) ?? ask },
     { key: "spark", header: "Past year", narrow: false, sortable: false, csv: null, cell: (r) => (r.line.length > 20 ? <span className="hold-year"><Spark values={r.line} height={24} tone={r.line[r.line.length - 1] >= r.line[0] ? "up" : "down"} label={`${r.a.symbol}, the past year: ${pct((r.line[r.line.length - 1] / r.line[0] - 1) * 100)}`} /></span> : ask) },
@@ -144,7 +148,7 @@ export function AlertsPage() {
         </FilterBar>}
         <Card className="viz-card" label="Your alerts">
           {page.active.length === 0
-            ? <EmptyState title="No alerts on" action={{ label: "New alert", onClick: () => setAdding(true) }}>Set one here, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
+            ? <EmptyState title="No alerts on">Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
             : left.length === 0 ? <EmptyState title="No alert meets these filters" action={{ label: "Clear filters", onClick: wipe }}>{page.active.length} {page.active.length === 1 ? "alert is" : "alerts are"} on; none meets every filter{f.q ? `, and no alert on matches "${f.q.trim()}"` : ""}.</EmptyState>
             : <AlertPicture rows={left} view={f} set={set} wait={wait} />}
           {page.active.length > 0 && <FigureStrip label="Your alerts in figures" wait={wait ? 4 : 0} figures={[
@@ -178,7 +182,7 @@ export function AlertsPage() {
           left.length > 0 && { id: "list", testId: "alerts-list", open: "wide", name: "Alerts that are on", count: left.length, what: "what each waits for, its level and how far it is", csv: { name: "stock alerts", label: "Your alerts", columns: shown, rows: left },
             body: () => <BehindPart label="Alerts that are on" tools={<ViewControls label="The list's order and columns"><Pick label="Sort" value={f.sort} fallback="near" options={ALERT_SORTS.some((o) => o.value === f.sort) ? ALERT_SORTS : [...ALERT_SORTS, { value: f.sort, label: `${cols.find((c) => c.key === f.sort.replace("-", ""))?.header ?? ""}${f.sort.startsWith("-") ? ", turned round" : ""}` }]} onChange={(sort) => set({ sort })} testId="alert-sort" />
               {!phone && <ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} />}</ViewControls>}>
-              <DataTable label="Alerts that are on" stack rows={left} rowKey={(r) => r.id} columns={shown} rowAttrs={row} sort={{ key: f.sort.replace("-", ""), desc: alertSortDown(f.sort), onSort: (k) => set({ sort: nextAlertSort(f.sort, k) }) }} />
+              <div className={held ? "alert-held" : undefined} aria-busy={held || undefined}><DataTable label="Alerts that are on" stack rows={left} rowKey={(r) => r.id} columns={shown} rowAttrs={row} sort={{ key: f.sort.replace("-", ""), desc: alertSortDown(f.sort), onSort: (k) => set({ sort: nextAlertSort(f.sort, k) }) }} /></div>
             </BehindPart> },
           firedAll.length > 0 && { id: "fired", testId: "alerts-fired", open: "wide", name: "Fired today", count: firedNow, what: "the ones that went off, and when", csv: { name: "fired alerts", label: "Fired alerts", columns: firedCols, rows: firedAll },
             body: () => <BehindPart label="Fired today" tools={<button className="btn quiet sm" disabled={busy === "clear"} onClick={clear}>Clear the list</button>}>
