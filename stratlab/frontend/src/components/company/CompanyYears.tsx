@@ -52,8 +52,10 @@ export function CompanyYears({ region, symbol, delisted = false }: { region: Reg
     const b = boxes.find((x) => x.id === id)!, s = shownAs(b, how, sales, cols);
     if (!s || s.values.slice(from).filter((x) => x != null).length < (how === "amount" ? 1 : 2)) return [];
     const values = s.values.slice(from), says = values.map((x) => say(b, x, s.unit, region, (n) => bigMoney(n * (india ? CRORE : 1e6), ccy).replace("-", "−"), how, ccy)), last = values.reduce<number>((m, x, i) => (x == null ? m : i), -1);
-    return [{ id: b.id, name: b.name, tone: b.tone, mark: b.worked ? "*" : undefined, values, says, now: says[last] ?? "" }];
+    return [{ id: b.id, name: b.name, tone: b.tone, values, says, now: says[last] ?? "" }];
   });
+  // the lines worked out here and drawn, named in the note
+  const worked = boxes.filter((b) => b.worked && drawn.some((d) => d.id === b.id)).map((b) => b.name);
   const missing = on.length - drawn.length, steps = (per === "quarters" ? [4, 8] : [3, 5, 10]).filter((n) => n < cols.length), shownCols = cols.slice(from);
   const lines = v ? v.sections.reduce((n, s) => n + s.rows.length, 0) + (v.quarters?.rows.length ?? 0) : null;
 
@@ -74,7 +76,7 @@ export function CompanyYears({ region, symbol, delisted = false }: { region: Reg
           {!v ? <PictureWait high={500} label="Reading the statements" lines={6} />
             : drawn.length ? <SmallBars boxes={drawn} cols={shownCols} label={boxesTitle(shownCols.length, per)} testId="year-boxes" />
             : <p className="k-small k-muted" role="status">{boxes.length ? "None of these measures can be shown this way. Pick others, or show amounts." : "No statements with two years of figures are stored for this company yet."}</p>}
-          {v && drawn.length > 0 && <p className="k-note">{BASIS[v.basis] ?? v.basis} figures{v.basis_note ? `. ${v.basis_note}` : "."}{drawn.some((b) => b.mark) ? " * Worked out from two figures of the same period." : ""}{missing > 0 ? ` ${missing} of the measures picked can't be shown this way.` : ""}</p>}
+          {v && drawn.length > 0 && <p className="k-note">{BASIS[v.basis] ?? v.basis} figures{v.basis_note ? `. ${v.basis_note}` : "."}{worked.length ? ` ${worked.length > 1 ? `${worked.slice(0, -1).map((x, i) => (i ? x.toLowerCase() : x)).join(", ")} and ${worked[worked.length - 1]!.toLowerCase()} are` : `${worked[0]} is`} worked out from two figures of the same period.` : ""}{missing > 0 ? ` ${missing} of the measures picked can't be shown this way.` : ""}</p>}
           {v?.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}
         </div>}
       </Card>
@@ -87,7 +89,7 @@ export function CompanyYears({ region, symbol, delisted = false }: { region: Reg
           <HowMade>
             <p><b>Every box.</b> One line of the company's own reported statements, as filed, with the same periods in each box so they can be read across. A period with no stored figure is left empty.</p>
             <p><b>Colours.</b> Red is below nothing. Grey is a measure where more is neither better nor worse, such as borrowings or days of working capital.</p>
-            <p><b>Worked out.</b> A star marks a line worked out from two filed ones: free cash flow is cash from operations less capital spending, a margin is a profit over sales.</p>
+            <p><b>Worked out.</b> A line can be worked out from two filed ones, and the note under the boxes names each that is: free cash flow is cash from operations less capital spending, a margin is a profit over sales.</p>
             <p><b>Change on the year before.</b> Against the same period a year earlier; a ratio by its points. After a loss there is no per cent, so that bar is left out.</p>
             {v?.profit_note && <p><b>{lineName("Net Profit")}.</b> {v.profit_note}</p>}
           </HowMade>) },

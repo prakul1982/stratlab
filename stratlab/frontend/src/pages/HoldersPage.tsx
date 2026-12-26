@@ -255,12 +255,11 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                   <NameBars testId="holder-names" label="Names found, by how many companies name them" onPick={(label) => choose(ans.groups.find((g) => g.label === label)!)}
                     rows={ans.groups.slice(0, 12).map((g) => ({ id: g.label, name: g.label, n: g.companies, title: `${g.label}: ${companies(g.companies)}${g.names.length > 1 ? `, ${g.names.length} spellings` : ""}` }))} /></div></Card>)
             : null}
-          {!wait && ans && (popular.length > 0 || (!asks && follows.length > 0)) && (
+          {!wait && ans && !asks && (popular.length > 0 || follows.length > 0) && (
             <Card className="viz-card" label="Holders to open">
-              {!asks && follows.length > 0 && <section className="viz-part" aria-label="Holders you follow"><h2 className="hold-h">Holders you follow</h2>{followed}</section>}
+              {follows.length > 0 && <section className="viz-part" aria-label="Holders you follow"><h2 className="hold-h">Holders you follow</h2>{followed}</section>}
               {popular.length > 0 && <div className="viz-part"><h2 className="hold-h">Named in the most companies</h2>
-                {asks ? <div className="hold-popular">{popular.map((p) => <button key={p.label} type="button" className="chip" title={p.label} onClick={() => seek(p.label)}><span className="chip-name">{p.label}</span> <span className="k-muted">{p.companies.toLocaleString("en-IN")}</span></button>)}</div>
-                  : <NameBars testId="holder-popular" label="Named in the most companies" onPick={seek} rows={popular.map((p) => ({ id: p.label, name: p.label, n: p.companies, title: `${p.label}: ${companies(p.companies)}` }))} />}</div>}
+                <NameBars testId="holder-popular" label="Named in the most companies" onPick={seek} rows={popular.map((p) => ({ id: p.label, name: p.label, n: p.companies, title: `${p.label}: ${companies(p.companies)}` }))} /></div>}
             </Card>)}
 
           {ans && <Behind page="holders" rows={[
@@ -284,6 +283,8 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                     { key: "s", header: "Spelling", rowHeader: true, cell: (x) => <span className="holder-spelling" title={x.name}>{x.name}</span> },
                     { key: "c", header: "Companies", numeric: true, cell: (x) => (x.companies > 0 ? x.companies.toLocaleString("en-IN") : "–") },
                   ]} /></div></BehindPart> },
+            asks && popular.length > 0 && { id: "popular", testId: "holder-popular", name: "Named in the most companies", tab: "Most named", count: popular.length, what: "a press searches the name",
+              body: () => <BehindPart label="Named in the most companies"><div className="hold-popular">{popular.map((p) => <button key={p.label} type="button" className="chip" title={p.label} onClick={() => seek(p.label)}><span className="chip-name">{p.label}</span> <span className="k-muted">{p.companies.toLocaleString("en-IN")}</span></button>)}</div></BehindPart> },
             asks && follows.length > 0 && { id: "follows", testId: "holder-follows", name: "Holders you follow", tab: "You follow", count: follows.length, what: "open one, or stop following it", body: () => <BehindPart label="Holders you follow">{followed}</BehindPart> },
             { id: "made", name: "How these figures are made", what: "where the names come from, and what is counted", body: () => <HowMade>
               <p className="k-note">{ans.note}</p>

@@ -99,7 +99,9 @@ test("the full analysis: every line of the statements as a small chart, by the r
   const errors = await open(page, "/research/US/AAPL?view=analysis");
   const boxes = page.getByTestId("year-boxes");
   await expect(boxes.locator("li")).toHaveCount(9, { timeout: 45_000 });
-  await expect(boxes.locator('[data-box="Free cash flow"]')).toContainText("*");
+  // what is worked out is named in words under the boxes, with no mark beside a figure
+  await expect(boxes.locator('[data-box="Free cash flow"]')).not.toContainText("*");
+  await expect(page.locator("#co-years")).toContainText(/free cash flow .*worked out from two figures of the same period/i);
   if (info.project.name === "desktop") {
     // pointing at one year in a box says that year's figure in all of them
     const first = boxes.locator("li").first(); await first.scrollIntoViewIfNeeded();

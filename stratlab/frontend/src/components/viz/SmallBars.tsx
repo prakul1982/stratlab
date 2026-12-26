@@ -2,7 +2,7 @@ import { useMemo, useState, type PointerEvent } from "react";
 import { useSize } from "./useSize";
 import "./smallbars.css";
 
-export interface SmallBox { id: string; name: string; /** the newest figure, in words */ now: string; /** "plain": more of it is neither better nor worse */ tone?: "good" | "plain"; mark?: string;
+export interface SmallBox { id: string; name: string; /** the newest figure, in words */ now: string; /** "plain": more of it is neither better nor worse */ tone?: "good" | "plain";
   values: (number | null)[]; /** each bar's figure in words, for the pointer */ says: string[] }
 
 /** Small charts side by side, one measure in each box, a bar a period and the same periods in every box: the newest in the page's ink, one below nothing in red, hanging from
@@ -13,7 +13,7 @@ export function SmallBars({ boxes, cols, label, testId = "small-bars" }: { boxes
     <ul className="viz-small" aria-label={label} data-testid={testId} onPointerLeave={() => setAt(null)}>
       {boxes.map((b) => (
         <li key={b.id} data-box={b.id}>
-          <div className="viz-small-h"><span>{b.name}{b.mark && <sup>{b.mark}</sup>}</span><b>{at == null ? b.now : b.says[at]}</b></div>
+          <div className="viz-small-h"><span>{b.name}</span><b>{at == null ? b.now : b.says[at]}</b></div>
           <One box={b} cols={cols} at={at} onAt={setAt} />
         </li>))}
     </ul>

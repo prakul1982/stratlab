@@ -58,6 +58,8 @@ test("a holder's companies: the filters act on the picture and the table, a stak
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear", exact: true }).click();
   await page.getByRole("combobox", { name: "Up", exact: true }).selectOption({ label: "Change in the stake" });
   await expect.poll(async () => (await drawn(page)).length).toBe(6);
+  // the names most companies name stay beside a search too, a tab away
+  await expect((await openRow(page, "popular")).getByRole("button", { name: /Ashish Kacholia/ })).toBeVisible();
   await fits(page);
   expect(errors).toEqual([]);
 });
