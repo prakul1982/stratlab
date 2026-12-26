@@ -151,10 +151,9 @@ test("Money home on a phone: each card's title is one line, its link under it", 
     // an account with holdings has two of the first: its picture's, and its table's behind it
     const all = page.getByRole("heading", { name });
     await expect(all.first()).toBeVisible({ timeout: 30_000 });
-    for (const h of await all.all()) {
-      const lines = await h.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
-      expect(lines, `${name} on one line`).toBe(1);
-    }
+    // every heading of that name, read in one go: one at a time, a card still loading was replaced between two reads
+    await expect.poll(() => all.evaluateAll((hs) => hs.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; })
+      .filter((n) => n !== 1)), { message: `${name} on one line` }).toEqual([]);
   }
   const link = await page.locator('[data-money="/holdings"]').boundingBox();
   const head = await page.getByRole("heading", { name: /^My Holdings$/ }).first().boundingBox();
