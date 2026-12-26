@@ -257,12 +257,15 @@
    the page's usual move and implied move, which share what is left) */
 @media (min-width: 900px) {
   .res-days .k-table { table-layout: fixed; width: 100%; }
-  .res-days .k-table thead th:nth-child(1) { width: 32%; }
-  .res-days .k-table thead th:nth-child(2) { width: 12%; }
-  .res-days .k-table thead th:nth-child(3) { width: 11%; }
-  .res-days .k-table thead th:nth-child(4) { width: 9%; }
-  .res-days .k-table thead th:nth-child(5) { width: 17%; }
-  .res-days .res-q .k-note { white-space: normal; }
+  .res-days .k-table thead th:nth-child(1) { width: 25%; }
+  .res-days .k-table thead th:nth-child(2) { width: 11%; }
+  .res-days .k-table thead th:nth-child(3) { width: 10%; }
+  .res-days .k-table thead th:nth-child(4) { width: 8%; }
+  .res-days .k-table thead th:nth-child(5) { width: 22%; }
+  /* the usual move and its "i" on one line; what is left is the implied move's */
+  .res-days .k-table thead th:nth-child(6) { width: 13.5%; } .res-days .k-table thead th { white-space: nowrap; }
+  /* the quarter in two lines: both growths, then the quarter they are of */
+  .res-days .res-q { grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; } .res-days .res-q .k-note { grid-column: 1 / -1; }
   .res-days .res-co { min-width: 0; max-width: none; }
 }
 

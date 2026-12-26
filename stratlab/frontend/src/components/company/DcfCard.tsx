@@ -87,13 +87,14 @@ function Dcf({ f, name }: { f: DcfFacts; name: string }) {
             {isFull ? <Answer f={f} share={all?.share ?? null} tailPct={all?.tailPct ?? 0} waiting={!show} bad="The discount rate must be above the growth forever." opens={opensAt(wide.priced, wide.inputs.g1, "growth and margin")}
               more={all ? [["Discount rate", pct(all.rate)], [`The business (${f.unit})`, amount(all.business)], ["Less borrowings, plus cash", amount(y.cash - y.debt)]] : []} />
               : <Answer f={f} share={out?.share ?? null} tailPct={out?.tailPct ?? 0} waiting={!show} bad="The discount rate must be above the growth forever." opens={opensAt(open.priced, open.inputs.g1, "growth and margin")} />}
-            {isFull ? <FullIn f={f} open={wide} x={y} setX={setY} out={all} filed={filed} /> : <BasicIn f={f} open={open} x={x} setX={setX} filed={filed} />}
+            {isFull ? <FullIn part="sales" f={f} open={wide} x={y} setX={setY} out={all} filed={filed} /> : <BasicIn f={f} open={open} x={x} setX={setX} filed={filed} />}
           </div>
           <div className="viz-part dcf-main">
             <CashPart years={sum ? cashYears(f, sum.rows, most) : []} later={sum?.tail ?? 0} waiting={!show || !sum} say={say} name="Free cash flow" title="Free cash flow, then and ahead" />
             {show && sum && near && <Around f={f} near={near} label="Value a share by discount rate and growth forever" />}
           </div>
         </div>
+        {isFull && <FullIn part="rates" f={f} open={wide} x={y} setX={setY} out={all} filed={filed} />}
         {show && sum && parts && <AddsUp f={f} rows={parts} />}
       </Card>
       <Behind page="company-dcf" rows={[
@@ -259,12 +260,14 @@ function BasicIn({ f, open, x, setX, filed }: { f: DcfFacts; open: ReturnType<ty
   );
 }
 
-function FullIn({ f, open, x, setX, out, filed }: { f: DcfFacts; open: ReturnType<typeof fullOpening>; x: FullInputs; setX: (u: (o: FullInputs) => FullInputs) => void; out: ReturnType<typeof full>; filed: boolean }) {
+/** The full sum's inputs in two places: the sales beside the answer, the rates and the years after under both (all of them down one side left the picture
+ * beside them with half a screen of nothing). */
+function FullIn({ part, f, open, x, setX, out, filed }: { part: "sales" | "rates"; f: DcfFacts; open: ReturnType<typeof fullOpening>; x: FullInputs; setX: (u: (o: FullInputs) => FullInputs) => void; out: ReturnType<typeof full>; filed: boolean }) {
   type Num = { [K in keyof FullInputs]: FullInputs[K] extends number ? K : never }[keyof FullInputs];
   const set = (k: Num) => (v: number) => setX((o) => ({ ...o, [k]: v }));
   const from = open.from, s0 = open.inputs.sales;
   const row = (k: Num, name: string, min: number, max: number, hint?: string) => <InputRow name={name} unit="%" value={x[k]} min={min} max={max} step={0.1} onChange={set(k)} hint={hint} />;
-  return (
+  if (part === "sales") return (
       <div className="cw-tool-inputs">
         <h3 className="k-sub">Sales and what is left of them</h3>
         {row("g1", "Sales growth a year, years 1 to 5", GROWTH.min, GROWTH.max)}
@@ -277,21 +280,30 @@ function FullIn({ f, open, x, setX, out, filed }: { f: DcfFacts; open: ReturnTyp
           {row("capexEnd", "Capital spending by year ten", 0, 80, "Starts at depreciation and a fifth more")}
           {row("wc", "Working capital, share of each year's new sales", -40, 60, from.wc)}
         </Disclosure>
+      </div>
+  );
+  return (
+    <div className="viz-part dcf-rates" data-testid="dcf-rates">
+      <div className="cw-tool-inputs wide">
         <h3 className="k-sub">The discount rate: {out ? pct(out.rate) : "–"}</h3>
         {row("rf", "Risk-free rate", 0, 15, "A round number: government bonds")}
         <InputRow name="Beta" unit="x" value={x.beta} min={0} max={3} step={0.1} onChange={set("beta")} hint="1 moves with the market" />
         {row("erp", "Extra return asked of shares", 0, 15, `A round number. Cost of equity: ${out ? pct(out.coe) : "–"}`)}
         {row("kd", "Cost of borrowing, before tax", 0, 25, from.kd)}
+      </div>
+      <div className="cw-tool-inputs">
         <h3 className="k-sub">The years after year ten</h3>
         <Seg label="The years after year ten" value={x.after} onChange={(v) => setX((o) => ({ ...o, after: v as FullInputs["after"] }))} options={[{ value: "growth", label: "Growth forever" }, { value: "exit", label: "Exit multiple" }]} />
         {x.after === "growth" ? row("forever", "Growth forever after", 0, 10, "Below the discount rate")
           : <InputRow name="EV/EBITDA at year ten" unit="x" value={x.multiple} min={0} max={Math.max(60, open.inputs.multiple)} step={0.1} onChange={set("multiple")} hint="Starts at today's, on its filed figures" />}
         <Seg label="Each year's cash counted at" value={x.timing} onChange={(v) => setX((o) => ({ ...o, timing: v as FullInputs["timing"] }))} options={[{ value: "end", label: "Cash at year end" }, { value: "mid", label: "Mid-year" }]} />
-        {filed && <>
+      </div>
+        {filed && <div className="cw-tool-inputs all">
+          <h3 className="k-sub">The filed figures</h3>
           <InputRow name={`Sales, ${startSales(f).of}`} unit={f.unit} value={x.sales} min={s0 * 0.5} max={s0 * 2} step={1} free onChange={set("sales")} />
           <InputRow name="Borrowings" unit={f.unit} value={x.debt} min={0} max={Math.max(open.inputs.debt * 2, s0)} step={1} free onChange={set("debt")} hint={f.debt == null ? "Not stored: nil" : undefined} />
           <InputRow name="Cash" unit={f.unit} value={x.cash} min={0} max={Math.max(open.inputs.cash * 2, s0)} step={1} free onChange={set("cash")} hint={f.cash == null ? "Not stored: nil" : cashWords(f)} />
-        </>}
-      </div>
+        </div>}
+    </div>
   );
 }
