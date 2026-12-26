@@ -451,3 +451,244 @@ test("9 Business updates: a small chart a company, kind, month and years as drop
   await expect(page.locator("#months [aria-expanded]")).toHaveAttribute("aria-expanded", "true", { timeout: 20_000 });
   await sane(page, errors);
 });
+
+test("10 Business groups: every group by what it is worth, more periods and typed days, filters on the map and the list alike", async ({ page, request }, info) => {
+  test.setTimeout(120_000);
+  const who = basic(info.project.name === "phone"), get = async (q = "") => (await request.get(`${API}/invest/groups${q}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const d = await get(), largest = d.groups[0], [first, last] = d.held as string[];
+  const errors = await open(page, "/invest/groups", who);
+  const map = page.getByTestId("groups-map"), behind = page.getByTestId("behind"), block = map.locator(`[data-block="${largest.slug}"]`);
+  await expect(map.locator("[data-block]")).toHaveCount(d.groups.length, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${largest.name} is the largest of India's ${d.groups.length} business groups`);
+  const words = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
+  await expect(block).toHaveAttribute("aria-label", new RegExp(`1 year ${words(largest.change["1y"]).replace("+", "\\+")}`));
+  // more periods than the six, as far back as closes are held, each worked out on the server
+  const six = (() => { const x = new Date(`${last}T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() - 6); return x.toISOString().slice(0, 10); })();
+  const half = (await get(`?start=${six}&end=${last}`)).groups.find((g: { slug: string }) => g.slug === largest.slug).change.own;
+  await pick(page, "Period").selectOption("6m");
+  await expect(block).toHaveAttribute("aria-label", new RegExp(`6 months ${words(half).replace("+", "\\+")}`));
+  await expect(page.getByTestId("filter-chips")).toContainText("6 months");
+  // two days typed: one before the closes held is answered in words, two that are held are drawn and stay in the address
+  await pick(page, "Period").selectOption("custom");
+  const days = page.getByRole("form", { name: "Period, custom" });
+  const type = async (a: string, b: string) => { const dm = (x: string) => x.split("-").reverse().join("/"); const t = days.getByRole("textbox"); await t.nth(0).fill(dm(a)); await t.nth(1).fill(dm(b)); await days.getByRole("button", { name: "Apply" }).click(); };
+  await type("2020-01-01", last);
+  await expect(days.getByRole("alert")).toContainText("Pick a day from");
+  await type(first, "2026-03-02");
+  await expect(page).toHaveURL(new RegExp(`p=c(%3A|:)${first}..2026-03-02`));
+  const own = (await get(`?start=${first}&end=2026-03-02`)).groups.find((g: { slug: string }) => g.slug === largest.slug).change.own;
+  await expect(block).toHaveAttribute("aria-label", new RegExp(words(own).replace("+", "\\+")));
+  // the table is closed until it is asked for; the typed period is a column of it and of its file
+  await expect(page.locator("main table")).toHaveCount(0);
+  await behind.getByRole("button", { name: /^Every group/ }).click();
+  const table = page.getByRole("table", { name: "Business groups by combined market value" });
+  await expect(table.locator("[data-group]")).toHaveCount(d.groups.length);
+  await expect(table.locator(`[data-group="${largest.slug}"]`)).toContainText(words(own));
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("groups-table").getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(d.groups.length);
+  for (const h of ["Group", "Companies", "Market value (₹ crore)", "1 day (%)", "1 week (%)", "1 month (%)", "3 months (%)", "Year to date (%)", "1 year (%)", "Confidence", "Sectors", "Every company"]) expect(csv[0]).toContain(h);
+  // a company's name finds its group, on the map and in the list
+  const other = d.groups[1], member = other.members[other.members.length - 1];
+  await page.getByRole("searchbox", { name: "Group or company" }).fill(member.n);
+  await expect(map.locator("[data-block]")).toHaveCount(1);
+  await expect(table.locator("[data-group]")).toHaveCount(1);
+  await expect(map.locator(`[data-block="${other.slug}"]`)).toBeVisible();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await pick(page, "Companies").selectOption("custom");
+  const n = page.getByRole("form", { name: "Companies, custom" });
+  await n.getByRole("textbox").first().fill("4");
+  await n.getByRole("button", { name: "Apply" }).click();
+  await expect(map.locator("[data-block]")).toHaveCount(d.groups.filter((g: { companies: number }) => g.companies >= 4).length);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await behind.getByRole("button", { name: /^How the groups are made out/ }).click();
+  await expect(page.getByTestId("groups-rule").locator("li")).toHaveCount(d.rule.length);
+  await sane(page, errors);
+  // a group's own page: its companies drawn the same way, the period the reader chose, every company listed under it
+  await block.click();
+  const group = await (await request.get(`${API}/invest/groups/${largest.slug}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  await expect(page.getByTestId("group-map").locator("[data-block]")).toHaveCount(group.companies.length);
+  await pick(page, "Period", page.getByTestId("group-map")).selectOption("fy");
+  await expect(page.getByTestId("group-map").getByTestId("figure-strip")).toContainText("This financial year");
+  await page.getByTestId("group-table").getByRole("button", { name: /^Every company of the group/ }).click();
+  await expect(page.getByTestId("group-table").locator("[data-company]")).toHaveCount(group.companies.length);
+  await expect(page.getByTestId("group-table").getByRole("table")).toContainText("This financial year");
+  await sane(page, errors);
+});
+
+test("19 ETF prices: every ETF a dot a press opens, the gap and its days as typed, the list closed until asked for with its whole file", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", who = basic(phone);
+  const get = async (q = "") => (await request.get(`${API}/invest/etf-gaps${q}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
+  const d = await get(), withGap = d.rows.filter((r: { gap: number | null }) => r.gap != null);
+  const errors = await open(page, "/invest/etf-gaps", who);
+  const pic = page.getByTestId("etf-picture"), dots = pic.locator(".viz-spread g[data-id]"), behind = page.getByTestId("behind");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/ETFs? (trade within 1%|costs? far more)/);
+  await expect(dots).toHaveCount(withGap.length);
+  await expect(page.locator("main table")).toHaveCount(0);
+  // the four furthest, by the order chosen
+  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("SILVERBEES");
+  await pick(page, "Order").selectOption("below");
+  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("GOLDBEES");
+  await pick(page, "Order").selectOption("wide");
+  // a typed gap filters the dots and the list alike
+  await pick(page, "Gap").selectOption("custom");
+  const gap = page.getByRole("form", { name: "Gap, custom" });
+  await gap.getByRole("textbox").first().fill("5");
+  await gap.getByRole("button", { name: "Apply" }).click();
+  await expect(dots).toHaveCount(withGap.filter((r: { gap: number }) => r.gap >= 5).length);
+  await expect(behind.getByRole("button", { name: /^The ETFs these filters leave/ })).toContainText(String(withGap.filter((r: { gap: number }) => r.gap >= 5).length));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // the ranges over a typed number of trading days; more than are held is answered in words
+  await pick(page, "Range over").selectOption("custom");
+  const days = page.getByRole("form", { name: "Range over, custom" });
+  await days.getByRole("textbox").fill(String(d.days_held + 5));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(days.getByRole("alert")).toBeVisible();
+  await days.getByRole("textbox").fill("7");
+  await days.getByRole("button", { name: "Apply" }).click();
+  await behind.getByRole("button", { name: /^Every ETF, by gap to its NAV/ }).click();
+  const table = page.getByRole("table", { name: "ETFs by gap to NAV" });
+  await expect(table.locator("tbody tr")).toHaveCount(d.rows.length);
+  await expect(table).toContainText("Up to 7 trading days");
+  await expect(table.locator('[data-etf="SILVERBEES"]')).toContainText("7 days");
+  expect((await get("?days=7")).rows.find((r: { symbol: string }) => r.symbol === "SILVERBEES").days.stored).toBe(7);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("behind-etfs").getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(d.rows.length);
+  for (const h of ["Kind", "Follows", "Average gap, up to 7 days (%)", "Lowest gap, up to 7 days (%)"]) expect(csv[0]).toContain(h);
+  await sane(page, errors);
+  // a dot opens that ETF's own view, and the chip's cross closes it
+  await page.getByTestId("etf-far").getByRole("button", { name: /^GOLDBEES/ }).click();
+  await expect(page).toHaveURL(/etf=GOLDBEES/);
+  await expect(page.locator("#etf-gap")).toBeVisible();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Its own view" }).click();
+  await expect(page.locator("#etf-gap")).toHaveCount(0);
+  await sane(page, errors);
+});
+
+test("25 Stock lending fees: every share lent by its fee, the reader's own marked and named, any days kept, the lists closed with whole files", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", who = phone ? 292 : 289;      // the two accounts stock-desks.spec gives holdings and a watchlist
+  const auth = { Authorization: `Bearer load-${who}` };
+  expect((await request.post(`${API}/holdings/import`, { headers: auth, data: { filename: "zerodha_kite_holdings.csv", data: readFileSync("../backend/tests/fixtures/holdings/zerodha_kite_holdings.csv").toString("base64"), mode: "replace" } })).ok()).toBeTruthy();
+  expect((await request.put(`${API}/research/watchlist`, { headers: auth, data: { items: [{ region: "IN", symbol: "RELIANCE" }, { region: "IN", symbol: "TCS" }] } })).ok()).toBeTruthy();
+  const get = async (q = "") => (await request.get(`${API}/invest/stock-lending${q}`, { headers: auth })).json();
+  const d = await get(), drawn = d.market.rows.filter((r: { ann: number | null }) => r.ann != null);
+  const errors = await open(page, "/invest/stock-lending", who);
+  const pic = page.getByTestId("slb-market"), dots = pic.locator(".viz-spread g[data-id]"), behind = page.getByTestId("behind"), yours = page.getByTestId("slb-yours");
+  await expect(dots).toHaveCount(drawn.length);
+  await expect(page.locator("main table")).toHaveCount(0);
+  await expect(pic.locator('.viz-spread g[data-id="RELIANCE"]')).toHaveAttribute("data-tone", "gold");      // the reader's own
+  await expect(yours.locator("[data-id=RELIANCE]")).toContainText("a year");
+  // whose: only the reader's, in the picture and the list alike
+  const own = d.rows.map((r: { symbol: string }) => r.symbol), mine = d.market.rows.filter((r: { symbol: string }) => own.includes(r.symbol)).length;
+  await pick(page, "Whose").selectOption("mine");
+  await expect(dots).toHaveCount(mine);
+  await expect(behind.getByRole("button", { name: mine < d.market.rows.length ? /^The shares these filters leave/ : /^Every share lent on/ })).toContainText(String(mine));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // a typed fee
+  await pick(page, "Fee").selectOption("custom");
+  const fee = page.getByRole("form", { name: "Fee, custom" }), top = Math.floor(Math.max(...drawn.map((r: { ann: number }) => r.ann)));
+  await fee.getByRole("textbox").first().fill(String(top));
+  await fee.getByRole("button", { name: "Apply" }).click();
+  await expect(dots).toHaveCount(drawn.filter((r: { ann: number }) => r.ann >= top).length);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // two typed days: the server's own sums over them, in the picture's strip, the list and its file
+  const last: string = d.status.as_of, back = new Date(Date.parse(last) - 20 * 864e5).toISOString().slice(0, 10), dm = (x: string) => x.split("-").reverse().join("/");
+  await pick(page, "Period").selectOption("custom");
+  const days = page.getByRole("form", { name: "Period, custom" });
+  await days.getByRole("textbox").nth(0).fill("01/01/2020");
+  await days.getByRole("textbox").nth(1).fill(dm(last));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(days.getByRole("alert")).toContainText("Pick a day from");
+  await days.getByRole("textbox").nth(0).fill(dm(back));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(new RegExp(`p=c(%3A|:)${back}..${last}`));
+  const span = (await get(`?start=${back}&end=${last}`)).market;
+  expect(span.trading_days).toBeGreaterThan(5);
+  await expect(dots).toHaveCount(span.rows.filter((r: { ann: number | null }) => r.ann != null).length);
+  await behind.getByRole("button", { name: /^Every share lent/ }).click();
+  const list = page.getByTestId("slb-list");
+  await expect(list.locator("tr[data-stock], [data-stock]").first()).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), list.getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(span.rows.length);
+  for (const h of ["Stock", "Shares lent", "Worth at the close (₹)", "Fee a year (% of the price)", "Fee paid (₹)", "Trades", "Days with trades", "Lowest fee a year (%)", "Highest fee a year (%)", "Yours"]) expect(csv[0]).toContain(h);
+  // the reader's own list, with the days they typed as a column
+  await behind.getByRole("button", { name: /^Your holdings and watchlist/ }).click();
+  await expect(page.getByRole("table", { name: "Lending fees for your stocks" }).locator("[data-stock=RELIANCE]")).toContainText("Watchlist");
+  await expect(page.getByTestId("slb-mine")).toContainText("of 30 days");
+  await sane(page, errors);
+  // one share's own view, from its tile; the chip's cross closes it
+  await yours.getByRole("button", { name: /^RELIANCE/ }).click();
+  const one = page.locator("#slb-one");
+  await expect(one.getByRole("heading", { name: "RELIANCE: lending fees that traded" })).toBeVisible();
+  await expect(one.getByRole("table", { name: /RELIANCE's lending fee over the last days/ })).toContainText("Last 90 days");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Its own view" }).click();
+  await expect(one).toHaveCount(0);
+  await sane(page, errors);
+});
+
+test("20 Margin funding: the market's book over any days, by week or month, the reader's own under it, and what a price move does to their money", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", who = phone ? 292 : 289, auth = { Authorization: `Bearer load-${who}` };
+  expect((await request.post(`${API}/holdings/import`, { headers: auth, data: { filename: "zerodha_kite_holdings.csv", data: readFileSync("../backend/tests/fixtures/holdings/zerodha_kite_holdings.csv").toString("base64"), mode: "replace" } })).ok()).toBeTruthy();
+  expect((await request.put(`${API}/research/watchlist`, { headers: auth, data: { items: [{ region: "IN", symbol: "RELIANCE" }, { region: "IN", symbol: "TCS" }] } })).ok()).toBeTruthy();
+  const d = await (await request.get(`${API}/invest/margin-funding`, { headers: auth })).json(), hist: { day: string; end: number; fresh: number; liquidated: number }[] = d.market.history;
+  const errors = await open(page, "/invest/margin-funding", who);
+  const pic = page.getByTestId("mtf-market"), behind = page.getByTestId("behind"), row = behind.getByRole("button", { name: /^The market's book by/ });
+  await expect(page.locator("main h1")).toHaveText(/^₹[\d,.]+ (lakh )?cr of borrowed money$/);
+  await expect(pic.getByRole("img", { name: /^Money lent by brokers to buy shares, by day/ })).toBeVisible();
+  await expect(row).toContainText(String(hist.length));
+  await expect(page.getByRole("table", { name: "The market's margin-funded book by day" })).toHaveCount(0);        // closed until asked for
+  // two typed days, on the picture, in the list and in its file
+  const from = hist[3].day, to = hist[hist.length - 2].day, dm = (x: string) => x.split("-").reverse().join("/");
+  await pick(page, "Period").selectOption("custom");
+  const days = page.getByRole("form", { name: "Period, custom" });
+  await days.getByRole("textbox").nth(0).fill("01/01/2001");
+  await days.getByRole("textbox").nth(1).fill(dm(to));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(days.getByRole("alert")).toContainText("Pick a day from");
+  await days.getByRole("textbox").nth(0).fill(dm(from));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(new RegExp(`range=c(%3A|:)${from}..${to}`));
+  await expect(row).toContainText(String(hist.length - 4));
+  await pick(page, "Show").selectOption("net");
+  await expect(pic.getByRole("img", { name: /^New lending less what was paid back, by day/ })).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("mtf-book").getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(hist.length - 4);
+  for (const h of ["Day", "Funded (₹ cr)", "New (₹ cr)", "Closed (₹ cr)", "New less closed (₹ cr)"]) expect(csv[0]).toContain(h);
+  expect(csv[1]).toContain(String(hist[hist.length - 2].end));
+  await pick(page, "By").selectOption("month");
+  await expect(row).toContainText(String(new Set(hist.slice(3, -1).map((x) => x.day.slice(0, 7))).size));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  await expect(row).toContainText(String(hist.length));
+  // the reader's own: a tile for each funded one, narrowed under More filters, and the list with every column
+  const yours = page.getByTestId("mtf-yours"), funded = d.rows.filter((r: { funded: boolean }) => r.funded);
+  await expect(yours.locator("li[data-id], [data-id]")).toHaveCount(funded.length);
+  await page.getByRole("button", { name: "More filters" }).click();
+  await pick(page, "Whose").selectOption("held");
+  await expect(yours.locator("[data-id]")).toHaveCount(funded.filter((r: { held: boolean }) => r.held).length);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // the calculator: the columns agree with the server's own answer for a price now, at a step typed by hand
+  const calc = page.locator("#mtf-cost"), moves = page.getByTestId("mtf-moves");
+  await expect(moves.locator("li")).toHaveCount(5);
+  await pick(page, "Price steps").selectOption("custom");
+  const step = page.getByRole("form", { name: "Price steps, custom" });
+  await step.getByRole("textbox").fill("15");
+  await step.getByRole("button", { name: "Apply" }).click();
+  const said = await (await request.post(`${API}/invest/margin-funding/cost`, { headers: auth, data: { buy: 1000, qty: 100, margin_pct: 25, rate_pct: 15, days: 30, charges: 0, price: 1150, maint_pct: 0 } })).json();
+  await expect(moves.locator('[data-id="15"]')).toContainText(`+${Math.round(said.pnl_pct_own)}%`);
+  await expect(moves.locator('[data-id="30"]')).toContainText("Share +30%");
+  await calc.getByRole("textbox", { name: /^Shares/ }).fill("50");
+  await expect(moves).toHaveCount(0);                                   // the old answer goes with the old figures
+  await calc.getByRole("button", { name: "Work it out" }).click();
+  await expect(moves.locator("li")).toHaveCount(5);
+  await sane(page, errors);
+  // one stock's own view, from its tile; the chip's cross closes it
+  await yours.getByRole("button", { name: /^RELIANCE/ }).click();
+  await expect(page.locator("#mtf-one").getByRole("heading", { name: "RELIANCE: margin funded" })).toBeVisible();
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Its own view" }).click();
+  await expect(page.locator("#mtf-one")).toHaveCount(0);
+  await sane(page, errors);
+});

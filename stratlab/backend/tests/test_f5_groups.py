@@ -160,3 +160,35 @@ def test_the_group_routes_and_their_plan_gate(client):
     page = client.get(f"/invest/groups/{slug}").json()
     assert page["full"] is False and page["plan_needed"] == "Basic" and page["companies"][0]["change"]["1y"] is None and page["tiles"] == []
     assert page["companies"][0]["change"]["1d"] == -0.8 and page["companies"][0]["cap"] == 340000
+
+
+def test_a_groups_move_over_two_days_a_person_types(client, mem):
+    """Release 241, "Custom…": worked back from today's market values, each company's value on the last day and on the first."""
+    from app import closes
+    keep = closes.Keeper("2026-11-12")
+    days = ["2026-11-02", "2026-11-05", "2026-11-10", "2026-11-12"]
+    for sym, px in {"ALSTEEL": (100, 110, 120, 150), "ALPOWER": (400, 380, 360, 400), "ALMOTOR": (800, 820, 880, 900)}.items():
+        keep.add(sym, [{"t": d, "c": c} for d, c in zip(days, px)])
+    mem[heatmap.KEY + "IN"] = json.dumps({**json.loads(mem[heatmap.KEY + "IN"]), "held": closes.save("IN", keep, "2026-11-12")})
+    heatmap.clear()
+    idx = client.get("/invest/groups").json()
+    assert idx["held"] == ["2026-11-02", "2026-11-12"] and idx["own"] is None
+    alpha = next(g for g in idx["groups"] if g["name"] == "Alpha")
+    assert [m["s"] for m in alpha["members"]] == ["ALMOTOR", "ALSTEEL", "ALPOWER"] and "own" not in alpha["change"]
+    # to the newest day: from what each was worth on the first
+    before = 210000 * 100 / 150 + 130000 + 340000 * 800 / 900
+    got = client.get("/invest/groups?start=2026-11-02&end=2026-11-12").json()
+    assert got["own"] == {"from": "2026-11-02", "to": "2026-11-12"}
+    assert next(g for g in got["groups"] if g["name"] == "Alpha")["change"]["own"] == pytest.approx((680000 / before - 1) * 100, abs=0.02)
+    # to an earlier day (a Sunday reads the last close before it): both ends worked back from today
+    a = {"ALSTEEL": 210000 / 150, "ALPOWER": 130000 / 400, "ALMOTOR": 340000 / 900}
+    first, last = (sum(a[s] * p for s, p in ps.items()) for ps in ({"ALSTEEL": 110, "ALPOWER": 380, "ALMOTOR": 820}, {"ALSTEEL": 120, "ALPOWER": 360, "ALMOTOR": 880}))
+    page = client.get(f"/invest/groups/{alpha['slug']}?start=2026-11-08&end=2026-11-11").json()
+    assert page["own"] == {"from": "2026-11-05", "to": "2026-11-10"} and page["change"]["own"] == pytest.approx((last / first - 1) * 100, abs=0.02)
+    assert next(m for m in page["companies"] if m["symbol"] == "ALSTEEL")["change"]["own"] == 9.09
+    # days that aren't held, or make no period, are answered in words; without the plan the days are left out of the answer
+    assert "start on" in client.get("/invest/groups?start=2020-01-01&end=2026-11-12").json()["detail"]["message"]
+    assert client.get("/invest/groups?start=2026-11-12&end=2026-11-02").status_code == client.get("/invest/groups?start=x&end=y").status_code == 400
+    client.who["p"] = {"id": "u1", "plan": "free", "_plan": "free"}
+    free = client.get("/invest/groups?start=2026-11-02&end=2026-11-12").json()
+    assert free["own"] is None and "own" not in free["groups"][0]["change"]

@@ -242,3 +242,119 @@ test("a picture's card and its parts are styled in one place: no second file cha
   }
   for (const [f, t] of css) if (f !== "viz.css") assert.doesNotMatch(t, /(^|\n)[^\n{]*\.viz-headline h2[^{]*\{[^}]*font/, f);
 });
+
+test("business groups: a block says its name whole, then shorter, then its figures as far as they fit", async () => {
+  const { blockWords, nameCuts } = await import("../src/lib/blocks.ts");
+  const width = (t) => t.length * 5;                                            // 5px a letter at 10px
+  assert.deepEqual(nameCuts("Aditya Birla"), ["Aditya Birla", "Aditya…"]);
+  assert.deepEqual(nameCuts("Tata Power Company", "TATAPOWER"), ["Tata Power Company", "TATAPOWER"]);
+  assert.deepEqual(nameCuts("JSW Steel, Jindal and others")[1], "JSW Steel…");
+  assert.deepEqual(blockWords("Tata", undefined, ["₹25 lakh cr", "−11% in a year"], "18 companies", 300, 200, width), { name: "Tata", px: 17, lines: ["₹25 lakh cr", "−11% in a year"], foot: true });
+  assert.deepEqual(blockWords("Tata", undefined, ["₹25 lakh cr", "−11% in a year"], "18 companies", 120, 62, width), { name: "Tata", px: 14, lines: ["₹25 lakh cr"], foot: false });
+  assert.equal(blockWords("Cholamandalam", undefined, [], undefined, 80, 60, width).name, "Cholamanda…");
+  assert.equal(blockWords("Tata", undefined, [], undefined, 20, 20, width), null);
+});
+
+test("business groups: the longer periods are offered only as far back as closes are held, and a typed one is never changed", async () => {
+  const g = await import("../src/lib/groupsView.ts"), held = ["2025-09-12", "2026-12-24"];
+  assert.deepEqual(g.groupPeriods(held).map((p) => p.value), ["1d", "1w", "1m", "3m", "6m", "9m", "ytd", "fy", "1y", "all"]);
+  assert.deepEqual(g.groupPeriods(null).map((p) => p.value), ["1d", "1w", "1m", "3m", "ytd", "1y"]);
+  assert.deepEqual(g.groupPeriods(["2026-08-01", "2026-12-24"]).map((p) => p.value), ["1d", "1w", "1m", "3m", "ytd", "1y", "all"]);
+  assert.deepEqual(g.spanOf("6m", held), { from: "2026-06-24", to: "2026-12-24" });
+  assert.deepEqual(g.spanOf("fy", held), { from: "2026-03-31", to: "2026-12-24" });
+  assert.deepEqual(g.spanOf("fy", ["2025-01-01", "2026-02-10"]), { from: "2025-03-31", to: "2026-02-10" });
+  assert.deepEqual(g.spanOf("c:2026-03-03..2026-11-19", held), { from: "2026-03-03", to: "2026-11-19" });
+  assert.equal(g.spanOf("1y", held), null);
+  assert.equal(g.monthsBefore("2026-08-31", 6), "2026-02-28");
+});
+
+test("business groups: the filters, a company's name finding its group, and the move over the page's period", async () => {
+  const g = await import("../src/lib/groupsView.ts"), ch = (y, own) => ({ "1d": 0, "1w": 0, "1m": 0, "3m": 0, ytd: 0, "1y": y, own });
+  const row = (name, companies, cap, y, own, sec, confidence = "high") => ({ slug: name, name, companies, confidence, anchor: null, cap, change: ch(y, own), largest: [], members: [{ s: `${name}1`, n: `${name} Steel`, cap, sec }] });
+  const rows = [row("Tata", 18, 2500000, -11, 4, "IT"), row("Adani", 6, 1400000, 17, -2, "Ports", "medium"), row("Vedanta", 6, 470000, null, null, "Metals")];
+  const left = (v, p = "1y") => g.filterGroups(rows, { ...g.GROUPS_VIEW, ...v }, p).map((x) => x.name);
+  assert.deepEqual(left({ q: "adani steel" }), ["Adani"]);
+  assert.deepEqual(left({ cap: "1000000" }), ["Tata", "Adani"]);
+  assert.deepEqual(left({ n: "c:6..10" }), ["Adani", "Vedanta"]);
+  assert.deepEqual(left({ mv: "up" }), ["Adani"]);
+  assert.deepEqual(left({ mv: "up" }, "6m"), ["Tata"]);                          // the span's own move
+  assert.deepEqual(left({ mv: "c:-20..0" }), ["Tata"]);
+  assert.deepEqual(left({ sec: "Metals" }), ["Vedanta"]);
+  assert.deepEqual(left({ conf: "medium" }), ["Adani"]);
+  assert.equal(g.mostOf(rows, (r) => r.change["1y"]).name, "Adani");
+});
+
+test("ETF prices: the gap drawn and filtered is the one chosen, the scale stretches near nothing, and the title counts what is drawn", async () => {
+  const E = await import("../src/lib/etfView.ts");
+  const row = (symbol, gap, days, more = {}) => ({ symbol, name: `${symbol} fund`, underlying: "Nifty 50", fund: "equity", price: 120, price_day: "2026-10-01", gap, days, ...more });
+  const rows = [row("AAA", 0.2, { avg: -2, low: -6, high: 1 }), row("BBB", 40, { avg: 30, low: 12, high: 44 }), row("CCC", -0.4, null, { fund: "gold", underlying: null, price: 60, price_day: "2026-09-30" }), row("DDD", null, null)];
+  assert.deepEqual(["last", "avg", "far"].map((by) => E.gapBy(rows[0], by)), [0.2, -2, -6]);
+  const keep = (f) => E.filterEtfs(rows, { ...E.ETF_VIEW, ...f }, "2026-10-01").map((r) => r.symbol).join(" ");
+  assert.equal(keep({}), "AAA BBB CCC DDD");
+  assert.equal(keep({ gap: "near" }), "AAA CCC");                       // one with no gap passes no gap filter
+  assert.equal(keep({ gap: "10" }), "BBB");
+  assert.equal(keep({ gap: "c:-3..-1", by: "avg" }), "AAA");            // a typed range, on the gap the page draws
+  assert.equal(keep({ gap: "below" }), "CCC");
+  assert.equal(keep({ trade: "old" }), "CCC");
+  assert.equal(keep({ px: "c:..100" }), "CCC");
+  assert.equal(keep({ q: "nifty 50" }), "AAA BBB DDD");                 // the index it follows is searched too
+  assert.deepEqual(["wide", "above", "below"].map((s) => E.orderEtfs(rows, "last", s).map((r) => r.symbol).join(" ")), ["BBB CCC AAA DDD", "BBB AAA CCC DDD", "CCC AAA BBB DDD"]);
+  assert.equal(E.daysOf("20"), 20); assert.equal(E.daysOf("c:43"), 43);
+  assert.deepEqual(E.gapEnds([-0.4, 0.2, 40]), { min: -1, max: 100 });
+  assert.deepEqual(E.gapEnds([]), { min: -1, max: 1 });
+  assert.ok(E.stretch(1) - E.stretch(0) > E.stretch(100) - E.stretch(99)); assert.equal(E.stretch(-1), -E.stretch(1));
+  assert.deepEqual(E.gapMarks({ min: -1, max: 100 }).map((t) => t.text), ["1% below", "Same", "1% above", "10% above", "100% above"]);
+  assert.equal(E.etfHeadline([0.1, 40]), "1 ETF costs far more than it holds");
+  assert.equal(E.etfHeadline([0.1, -0.9, 6]), "2 of 3 ETFs trade within 1% of their NAV");
+});
+
+test("stock lending: the days a period stands for, whose a share is, and a scale that gives small fees room", async () => {
+  const L = await import("../src/lib/lendView.ts"), held = { first: "2026-05-15", last: "2026-12-24" };
+  assert.equal(L.lendDays("day", held), null);
+  assert.deepEqual(L.lendDays("30", held), { from: "2026-11-25", to: "2026-12-24" });      // the same thirty days the page's own "last 30 days" counts
+  assert.deepEqual(L.lendDays("all", held), { from: "2026-05-15", to: "2026-12-24" });
+  assert.deepEqual(L.lendDays("c:2026-06-01..2026-06-30", held), { from: "2026-06-01", to: "2026-06-30" });
+  assert.equal(L.lendDays("30", { first: null, last: null }), null);
+  assert.deepEqual(L.lendPeriods({ first: "2026-12-10", last: "2026-12-24" }).map((p) => p.value), ["day", "7", "all"]);
+  const row = (symbol, ann, shares, price, more = {}) => ({ symbol, ann, shares, price, value: shares * price, fee_paid: 200000, trades: 12, series: 1, ...more });
+  const rows = [row("AAA", 2, 1000, 100), row("BBB", 30, 500000, 400), row("CCC", null, 10, null, { value: null })];
+  const mine = L.mineOf([{ symbol: "AAA", held: true, watched: false, summaries: [] }, { symbol: "CCC", held: false, watched: true, summaries: [] }]);
+  const keep = (f) => L.filterLent(rows, { ...L.LEND_VIEW, ...f }, mine).map((r) => r.symbol).join(" ");
+  assert.equal(keep({}), "AAA BBB CCC"); assert.equal(keep({ who: "mine" }), "AAA CCC"); assert.equal(keep({ who: "held" }), "AAA"); assert.equal(keep({ who: "watch" }), "CCC");
+  assert.equal(keep({ fee: "c:20.." }), "BBB"); assert.equal(keep({ fee: "c:1..3" }), "AAA"); assert.equal(keep({ value: "c:10.." }), "BBB"); assert.equal(keep({ paid: "c:1.." }), "AAA BBB CCC");
+  assert.deepEqual(["shares", "fee", "value"].map((s) => L.orderLent(rows, s)[0].symbol), ["BBB", "BBB", "BBB"]);
+  assert.equal(L.worthOf({ shares: 5, price: 10 }), 50); assert.equal(L.worthOf(rows[2]), null);
+  assert.equal(L.feeEnd([0.4, 71.5]), 100); assert.equal(L.feeEnd([131]), 200); assert.equal(L.feeEnd([]), 5);
+  assert.deepEqual(L.feeTicks(100).map((t) => t.text), ["0%", "2%", "5%", "10%", "20%", "50%", "100% a year"]);
+  assert.equal(L.lendHeadline(rows, "on 24 Dec 2026"), "1 share costs 20% a year or more to borrow");
+  assert.equal(L.lendHeadline(rows.slice(0, 1), "on 24 Dec 2026"), "1 share was lent on 24 Dec 2026");
+});
+
+test("margin funding: the book by week and month, how it compares, and what a price move does to the reader's own money", async () => {
+  const { against, bookRows, filterOwn, MARGIN_VIEW, moneyAfter } = await import("../src/lib/marginView.ts");
+  const p = (day, end, fresh, liquidated) => ({ day, end, fresh, liquidated });
+  const days = [p("2026-11-27", 100, 10, 4), p("2026-11-30", 103, 5, 2), p("2026-12-01", 101, 1, 3), p("2026-12-04", 110, null, 1), p("2026-12-07", 111, 2, 1)];
+  assert.deepEqual(bookRows(days, "day").map((r) => r.net), [6, 3, -2, null, 1]);
+  const weeks = bookRows(days, "week");
+  assert.deepEqual(weeks.map((r) => [r.from, r.day, r.days, r.end]), [["2026-11-27", "2026-11-27", 1, 100], ["2026-11-30", "2026-12-04", 3, 110], ["2026-12-07", "2026-12-07", 1, 111]]);
+  assert.equal(weeks[1].fresh, null);                                    // a day without the figure: no sum is made up for its week
+  assert.equal(weeks[1].liquidated, 6);
+  assert.deepEqual(bookRows(days, "month").map((r) => [r.day, r.end, r.liquidated]), [["2026-11-30", 103, 6], ["2026-12-07", 111, 5]]);
+  assert.equal(against(30080, 152725.99), "5.1 times what it was");
+  assert.equal(against(100, 114), "14% more than");
+  assert.equal(against(100, 92), "8% less than");
+  assert.equal(against(100, 100.2), "about the same as");
+  assert.equal(against(null, 5), null);
+  // the server's own answer for 100 shares at ₹1,000, a quarter their own money, 15% a year, 30 days (mtf.cost): ₹924.66; at a price now of ₹1,100 it says 36.3% up
+  const after = moneyAfter({ value: 100000, own: 25000, costs: 924.66 }, 10);
+  assert.deepEqual(after.map((m) => m.move), [-20, -10, 0, 10, 20]);
+  assert.deepEqual(after.map((m) => Number(m.pct.toFixed(1))), [-83.7, -43.7, -3.7, 36.3, 76.3]);
+  assert.equal(Math.round(after[3].rupees * 100) / 100, 9075.34);
+  const rows = [{ symbol: "A", funded: true, held: true, crore: 900, pct_shares: 1.2, d30: { pct: -5 } }, { symbol: "B", funded: true, watched: true, crore: 50, pct_shares: 0.1, d30: { pct: 12 } }, { symbol: "C", funded: false, held: true }];
+  const left = (f) => filterOwn(rows, { ...MARGIN_VIEW, ...f }).map((r) => r.symbol).join("");
+  assert.equal(left({}), "ABC");
+  assert.equal(left({ who: "held" }), "AC");
+  assert.equal(left({ part: "c:1.." }), "A");
+  assert.equal(left({ d30: "c:-10..0" }), "A");
+  assert.equal(left({ lent: "c:..100" }), "B");
+});

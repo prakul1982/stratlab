@@ -362,7 +362,7 @@ export function IposPage() {
             { id: "made", name: "How these figures are made", what: "where the dates, bids and prices come from", body: () => <HowMade>
               <p className="k-note" data-testid="ipo-note">{d.note}</p>
               {tabs.map((t) => <p key={t.value} className="k-note"><b>{ROW_NAME[market][t.value]![0]}.</b> {TAB_LINE[market][t.value]}</p>)}
-              <p className="k-note">A listed issue is set against its issue price once the exchange has published both that price and a close. A listing stays here for four months.</p>
+              <p className="k-note">A listed issue is set against its issue price once the exchange has given both that price and a close. Where its list has no final price, the base price in its file of the first trading day is used, if it is inside the price band. A listing stays here for four months.</p>
               {!india && <p className="k-note" data-testid="ipo-us-note">A US offering has no public bidding window, so there is no Open stage: the price is set the evening before trading starts.</p>}</HowMade> },
           ]} />
           <p className="k-note">Facts from the exchanges and regulators, not advice.</p>

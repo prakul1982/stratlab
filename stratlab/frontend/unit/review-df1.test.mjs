@@ -107,8 +107,10 @@ test("DF-021: the axis is in crore", async () => {
 
 test("DF-022: lending across the market for anyone, and the lending facts as headings over prose", () => {
   const page = read("src/pages/StockLendingPage.tsx");
-  assert.match(page, /Lending across the market on \$\{dayText\(m\.day\)\}/);
-  assert.match(page, /\{ value: "fee", label: "Highest fee" \}/);
+  // (changed on purpose, Release 241: the whole market is the page's picture and its own closed list, over the newest day or any days kept; the orders are in lib/lendView.ts)
+  assert.match(page, /`Every share lent on \$\{name\}`/);
+  assert.match(page, /m \? dayText\(m\.day\)/);
+  assert.match(read("src/lib/lendView.ts"), /\{ value: "fee", label: "Highest fee" \}/);
   assert.match(page, /<FactTable label="How the lending fee works" itemHead="Point" figureHead="What it says"/);          // (O7 tables: the facts are a table of points)
   assert.match(read("src/styles.css"), /\.k-dl\.prose dd \{ font-weight: 400;/);
 });

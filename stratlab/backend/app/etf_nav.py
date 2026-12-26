@@ -725,9 +725,11 @@ def _text(sym: str, g: float | None, basis: str | None, vs_day: str | None, pric
     return f"{sym} {words(g, 'last NAV')}"
 
 
-def table() -> dict:
-    """Every ETF on the exchange's list, the widest gap first (either way), with each one's 30-day summary."""
-    hit = _cache.get("table")
+def table(keep: int = KEEP_DAYS) -> dict:
+    """Every ETF on the exchange's list, the widest gap first (either way), with each one's summary over its last `keep` trading days
+    (30 unless the reader typed another number, Release 241; `days_held` is the most there are for the whole list)."""
+    key = "table" if keep == KEEP_DAYS else f"table:{keep}"
+    hit = _cache.get(key)
     if hit is not None:
         return hit
     live = load_live()
@@ -738,14 +740,15 @@ def table() -> dict:
     rows = []
     for s, r in live["rows"].items():
         v = row_view(s, r, data, live["as_of"], official, covers)
-        v["days"] = summary(history(s, v["nav_date"] if v["nav_doubtful"] else None)) if days else None
+        v["days"] = summary(history(s, v["nav_date"] if v["nav_doubtful"] else None, keep)) if days else None
         rows.append(v)
     rows.sort(key=lambda v: (v["gap"] is None, -abs(v["gap"] or 0), v["symbol"]))
     nav_days = sorted({v["nav_date"] for v in rows if v["nav_date"]})
     out = {"rows": rows, "as_of": live["as_of"], "read": live["read"], "nav_as_of": nav_days[-1] if nav_days else None,
            "count": len(rows), "with_gap": sum(1 for v in rows if v["gap"] is not None),
+           "span": keep, "days_held": len(days),
            "note": note(any(v["inav"] is not None for v in rows))}
-    _cache.set("table", out, 60)
+    _cache.set(key, out, 60)
     return out
 
 
@@ -861,10 +864,12 @@ def _first_read():
 
 
 @router.get("")
-def etf_gaps(profile=Depends(current_profile)):
-    """Every Indian ETF's price against its iNAV and last NAV, the widest gap first, with each one's 30-day range."""
+def etf_gaps(days: int = KEEP_DAYS, profile=Depends(current_profile)):
+    """Every Indian ETF's price against its iNAV and last NAV, the widest gap first, with each one's range over its last 30 trading days, or `days` of them."""
     _first_read()
-    return ok({**table(), "alerts": allows(profile["_plan"], "etf_gaps")})
+    if days != KEEP_DAYS and not 1 <= days <= len(_days()):
+        err(400, "not_held", f"The whole list's gaps are held for {len(_days())} trading days: give a number from 1 to that.")
+    return ok({**table(days), "alerts": allows(profile["_plan"], "etf_gaps")})
 
 
 @router.get("/{symbol}")

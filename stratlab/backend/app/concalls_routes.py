@@ -49,12 +49,31 @@ def earnings_calls(region: str = "IN", scope: str = "all", when: str = "upcoming
                "plan_needed": None if full else PLANS[FEATURE_PLAN["earnings_calls"]]["name"]})
 
 
+def _own_days(full: bool, start: str, end: str) -> dict | None:
+    """The groups' moves between two days the reader typed (Release 241, "Custom…"), from the stored daily closes; None without both days or the plan."""
+    if not (full and start and end):
+        return None
+    from datetime import date
+
+    from . import closes
+    try:
+        a, b = date.fromisoformat(start).isoformat(), date.fromisoformat(end).isoformat()
+    except ValueError:
+        err(400, "bad_days", "Give two days, the first and the last.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    try:
+        return groups.own_period(a, b)
+    except closes.Unheld as e:
+        err(400, "not_held", str(e))
+
+
 @router.get("/invest/groups")
-def business_groups(profile=Depends(current_profile)):
+def business_groups(start: str = "", end: str = "", profile=Depends(current_profile)):
     """India's business groups that the promoters named in the companies' shareholding filings make out (groups.py),
     each with its listed companies' combined market value and the day's move; the longer moves on group_figures' plan."""
     full = allows(plan_of(profile), "group_figures")
-    return ok({**groups.index_view(full), "plan_needed": None if full else PLANS[FEATURE_PLAN["group_figures"]]["name"]})
+    return ok({**groups.index_view(full, _own_days(full, start, end)), "plan_needed": None if full else PLANS[FEATURE_PLAN["group_figures"]]["name"]})
 
 
 @router.get("/invest/groups/of/{symbol}")
@@ -64,12 +83,12 @@ def group_of(symbol: str, profile=Depends(current_profile)):
 
 
 @router.get("/invest/groups/{slug}")
-def business_group(slug: str, profile=Depends(current_profile)):
+def business_group(slug: str, start: str = "", end: str = "", profile=Depends(current_profile)):
     """One business group: its listed companies with their last close, moves, market value and promoter holding, and
     the promoter names that tie them together. The members, their market value and the day's change on every plan; the
     longer changes, the promoter holding and the members' heatmap on group_figures' plan."""
     full = allows(plan_of(profile), "group_figures")
-    got = groups.group_view(slug[:60], full)
+    got = groups.group_view(slug[:60], full, _own_days(full, start, end))
     if got is None:
         err(404, "not_found", "That business group isn't one the shareholding filings make out.")
     return ok({**got, "plan_needed": None if full else PLANS[FEATURE_PLAN["group_figures"]]["name"]})

@@ -99,8 +99,9 @@ def merge(old: list[dict], past: list[dict], perf: list[dict], today: date) -> l
         row["exchanges"] = sorted(set((row.get("exchanges") or []) + ["BSE"]))
         if code:
             row.setdefault("bse_code", code.group(1))
-        if not row.get("price") and p.get("issue_price"):
+        if (not row.get("price") or row.get("price_source")) and p.get("issue_price"):
             row["price"] = p["issue_price"]
+            row.pop("price_source", None)
     rows = I.dedupe_india(list(by_id.values()))
     return sorted((slim(r) for r in rows if keeps(r, today)), key=lambda r: (r["listing"], r["id"]), reverse=True)
 
