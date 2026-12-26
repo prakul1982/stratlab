@@ -141,7 +141,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
             : heat && !drawn.length ? <p className="k-note home-swarm">No company matches these filters.</p>
             : <Plot testId="home-swarm" className="home-swarm" draw={heat ? draw : null} tip={tip} label={`${heat ? groupName(heat) : "The market"}: ${drawn.length} companies by their move ${on}. ${fell} fell and ${rose} rose.`} />}
         </div>
-        {figures.length ? <FigureStrip figures={figures} label="The day's figures" /> : <div className="viz-figures home-strip" aria-hidden="true" />}
+        <FigureStrip figures={figures} label="The day's figures" wait={mood || moodOff ? 0 : 6} />
         <div className="viz-sides even home-two">
           <div className="viz-part">
             <div className="viz-headline"><h2>What moved the {mv?.index ?? (region === "IN" ? "NIFTY 50" : "S&P 500")}</h2><span className="k-note">{mv ? `Points${mv.actual != null ? `, out of ${signedPoints(mv.actual)}` : ""}` : ""}</span>
