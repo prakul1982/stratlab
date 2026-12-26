@@ -307,3 +307,25 @@ test("ETF prices: the gap drawn and filtered is the one chosen, the scale stretc
   assert.equal(E.etfHeadline([0.1, 40]), "1 ETF costs far more than it holds");
   assert.equal(E.etfHeadline([0.1, -0.9, 6]), "2 of 3 ETFs trade within 1% of their NAV");
 });
+
+test("stock lending: the days a period stands for, whose a share is, and a scale that gives small fees room", async () => {
+  const L = await import("../src/lib/lendView.ts"), held = { first: "2026-05-15", last: "2026-12-24" };
+  assert.equal(L.lendDays("day", held), null);
+  assert.deepEqual(L.lendDays("30", held), { from: "2026-11-25", to: "2026-12-24" });      // the same thirty days the page's own "last 30 days" counts
+  assert.deepEqual(L.lendDays("all", held), { from: "2026-05-15", to: "2026-12-24" });
+  assert.deepEqual(L.lendDays("c:2026-06-01..2026-06-30", held), { from: "2026-06-01", to: "2026-06-30" });
+  assert.equal(L.lendDays("30", { first: null, last: null }), null);
+  assert.deepEqual(L.lendPeriods({ first: "2026-12-10", last: "2026-12-24" }).map((p) => p.value), ["day", "7", "all"]);
+  const row = (symbol, ann, shares, price, more = {}) => ({ symbol, ann, shares, price, value: shares * price, fee_paid: 200000, trades: 12, series: 1, ...more });
+  const rows = [row("AAA", 2, 1000, 100), row("BBB", 30, 500000, 400), row("CCC", null, 10, null, { value: null })];
+  const mine = L.mineOf([{ symbol: "AAA", held: true, watched: false, summaries: [] }, { symbol: "CCC", held: false, watched: true, summaries: [] }]);
+  const keep = (f) => L.filterLent(rows, { ...L.LEND_VIEW, ...f }, mine).map((r) => r.symbol).join(" ");
+  assert.equal(keep({}), "AAA BBB CCC"); assert.equal(keep({ who: "mine" }), "AAA CCC"); assert.equal(keep({ who: "held" }), "AAA"); assert.equal(keep({ who: "watch" }), "CCC");
+  assert.equal(keep({ fee: "c:20.." }), "BBB"); assert.equal(keep({ fee: "c:1..3" }), "AAA"); assert.equal(keep({ value: "c:10.." }), "BBB"); assert.equal(keep({ paid: "c:1.." }), "AAA BBB CCC");
+  assert.deepEqual(["shares", "fee", "value"].map((s) => L.orderLent(rows, s)[0].symbol), ["BBB", "BBB", "BBB"]);
+  assert.equal(L.worthOf({ shares: 5, price: 10 }), 50); assert.equal(L.worthOf(rows[2]), null);
+  assert.equal(L.feeEnd([0.4, 71.5]), 100); assert.equal(L.feeEnd([131]), 200); assert.equal(L.feeEnd([]), 5);
+  assert.deepEqual(L.feeTicks(100).map((t) => t.text), ["0%", "2%", "5%", "10%", "20%", "50%", "100% a year"]);
+  assert.equal(L.lendHeadline(rows, "on 24 Dec 2026"), "1 share costs 20% a year or more to borrow");
+  assert.equal(L.lendHeadline(rows.slice(0, 1), "on 24 Dec 2026"), "1 share was lent on 24 Dec 2026");
+});

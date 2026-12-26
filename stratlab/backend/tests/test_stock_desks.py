@@ -368,6 +368,33 @@ def test_lending_summaries_and_eligibility(w):
     assert slb.for_symbol("ZZZZ")["eligible"] is False
 
 
+def test_lending_over_any_days_kept(w):
+    """Release 241, "Custom…": the market and the reader's own stocks over two days they typed, only inside the days kept."""
+    slb._cache.clear()
+    fill()
+    days = slb.DESK.store.days()
+    a, b = days[-10], days[-3]
+    m = slb.market_between(a, b)
+    rel = next(r for r in m["rows"] if r["symbol"] == "RELIANCE")
+    ser = [p for p in slb.DESK.store.series("RELIANCE") if a <= p[0] <= b]
+    assert m["trading_days"] == len(ser) == rel["days"] == 8
+    assert rel["shares"] == sum(ln[4] for p in ser for ln in p[2]) and rel["value"] == round(sum(p[1] * ln[4] for p in ser for ln in p[2]), 2)
+    assert rel["ann_low"] <= rel["ann"] <= rel["ann_high"] and rel["price"] == ser[-1][1]
+    one = slb.for_symbol("RELIANCE", own=(a, b))
+    assert one["own"]["shares"] == rel["shares"] and one["own"]["last"]["day"] == days[-3] and one["trades"][0]["day"] == days[-1]
+    # one day typed is that day; the newest day's list is as it was
+    last = {r["symbol"]: r for r in slb.market()["rows"]}
+    same = {r["symbol"]: r for r in slb.market_between(days[-1], days[-1])["rows"]}
+    assert set(last) == set(same) and all(last[s]["shares"] == same[s]["shares"] and last[s]["ann"] == same[s]["ann"] for s in last)
+    c, h = w["client"], headers("free-token")
+    db.set_setting("watchlist:u-free", json.dumps({"items": [{"region": "IN", "symbol": "RELIANCE"}]}))
+    got = c.get(f"/invest/stock-lending?start={a}&end={b}", headers=h).json()
+    assert got["market"] == m and got["rows"][0]["own"]["shares"] == rel["shares"] and got["rows"][0]["qty"] is None
+    for q, words in ((f"start=2001-01-01&end={b}", "pick two days inside"), (f"start={b}&end={a}", "can't be after"), ("start=x&end=y", "Give two days"), (f"start={a}", "Give two days")):
+        r = c.get(f"/invest/stock-lending?{q}", headers=h)
+        assert r.status_code == 400 and words in r.json()["detail"]["message"]
+
+
 def test_margin_funding_for_a_stock_and_the_market(w):
     import time_machine
     with time_machine.travel(datetime(2026, 10, 14, 21, 0, tzinfo=IST), tick=False):      # not across midnight (CI, 14 Oct)

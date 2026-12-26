@@ -89,13 +89,14 @@ test("stock lending fees: your holdings and watchlist, and one stock day by day"
   const phone = info.project.name === "phone";
   const n = phone ? 292 : 289;
   await mine(request, n);
-  const errors = await open(page, "/invest/stock-lending", "Days with trades", n);
+  // (changed on purpose, Release 241: the picture leads; the reader's own table and the explanations start closed, and a link can open them)
+  const errors = await open(page, "/invest/stock-lending?open=mine,how", "Days with trades", n);
   const table = page.getByRole("table", { name: "Lending fees for your stocks" });
   await expect(table.locator("tr[data-stock=SBIN]")).toContainText("You hold it");
   await expect(table.locator("tr[data-stock=RELIANCE]")).toContainText("Watchlist");
   await expect(table.locator("tr[data-stock=TCS]")).toContainText("None in 90 days");
   await expect(table.locator("tr[data-stock=WIPRO]")).toContainText("Eligible");
-  await expect(page.getByRole("heading", { name: "How lending works" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "How the lending fee works" })).toBeVisible();
   await table.getByRole("link", { name: "RELIANCE" }).click();
   const one = page.locator("#slb-one");
   await expect(one.getByRole("heading", { name: "RELIANCE: lending fees that traded" })).toBeVisible();

@@ -438,6 +438,18 @@ def mine(uid: str, limit: int = 120) -> tuple[list[str], list[str]]:
     return held, watch
 
 
+def quantities(uid: str) -> dict[str, float]:
+    """How many of each Indian share the user holds (My Holdings), by symbol: a desk's figures against their own shares."""
+    try:
+        from . import holdings
+        out: dict[str, float] = {}
+        for i in holdings.indian(holdings.load(uid)["items"]):
+            out[i["symbol"].upper()] = out.get(i["symbol"].upper(), 0) + float(i.get("qty") or 0)
+        return out
+    except Exception:
+        return {}
+
+
 # ---------- the desks and the run ----------
 class Desk:
     """One kind of daily file. A desk says where its days are kept (`store`), when the file is out (`ready_at`,

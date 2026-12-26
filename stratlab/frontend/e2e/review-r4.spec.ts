@@ -211,9 +211,10 @@ test("R4-021: the symbol box is full width, and a rule shows once the person has
 
 test("R4-021: a lending title does not repeat its field, the ETF placeholder fits, chips show on and off", async ({ page }, info) => {
   const errors = await open(page, "/invest/stock-lending");
-  const lookup = page.locator("#slb-lookup");
-  await expect(lookup.getByRole("heading", { level: 2 })).not.toHaveText("Look up a stock", { timeout: 30_000 });
-  await expect(lookup.getByLabel("Look up a stock", { exact: true })).toBeVisible();
+  // (changed on purpose, Release 241: the look-up is the first box of the page's one row of filters, with no card and heading of its own)
+  const lookup = page.getByTestId("filter-bar");
+  await expect(lookup.getByLabel("Look up a stock", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Look up a stock" })).toHaveCount(0);
   await page.goto("/invest/etf-gaps");
   const etf = page.getByLabel("Find an ETF");
   await expect(etf).toBeVisible({ timeout: 30_000 });

@@ -565,3 +565,65 @@ test("19 ETF prices: every ETF a dot a press opens, the gap and its days as type
   await expect(page.locator("#etf-gap")).toHaveCount(0);
   await sane(page, errors);
 });
+
+test("25 Stock lending fees: every share lent by its fee, the reader's own marked and named, any days kept, the lists closed with whole files", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", who = phone ? 292 : 289;      // the two accounts stock-desks.spec gives holdings and a watchlist
+  const auth = { Authorization: `Bearer load-${who}` };
+  expect((await request.post(`${API}/holdings/import`, { headers: auth, data: { filename: "zerodha_kite_holdings.csv", data: readFileSync("../backend/tests/fixtures/holdings/zerodha_kite_holdings.csv").toString("base64"), mode: "replace" } })).ok()).toBeTruthy();
+  expect((await request.put(`${API}/research/watchlist`, { headers: auth, data: { items: [{ region: "IN", symbol: "RELIANCE" }, { region: "IN", symbol: "TCS" }] } })).ok()).toBeTruthy();
+  const get = async (q = "") => (await request.get(`${API}/invest/stock-lending${q}`, { headers: auth })).json();
+  const d = await get(), drawn = d.market.rows.filter((r: { ann: number | null }) => r.ann != null);
+  const errors = await open(page, "/invest/stock-lending", who);
+  const pic = page.getByTestId("slb-market"), dots = pic.locator(".viz-spread g[data-id]"), behind = page.getByTestId("behind"), yours = page.getByTestId("slb-yours");
+  await expect(dots).toHaveCount(drawn.length);
+  await expect(page.locator("main table")).toHaveCount(0);
+  await expect(pic.locator('.viz-spread g[data-id="RELIANCE"]')).toHaveAttribute("data-tone", "gold");      // the reader's own
+  await expect(yours.locator("[data-id=RELIANCE]")).toContainText("a year");
+  // whose: only the reader's, in the picture and the list alike
+  const own = d.rows.map((r: { symbol: string }) => r.symbol), mine = d.market.rows.filter((r: { symbol: string }) => own.includes(r.symbol)).length;
+  await pick(page, "Whose").selectOption("mine");
+  await expect(dots).toHaveCount(mine);
+  await expect(behind.getByRole("button", { name: mine < d.market.rows.length ? /^The shares these filters leave/ : /^Every share lent on/ })).toContainText(String(mine));
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // a typed fee
+  await pick(page, "Fee").selectOption("custom");
+  const fee = page.getByRole("form", { name: "Fee, custom" }), top = Math.floor(Math.max(...drawn.map((r: { ann: number }) => r.ann)));
+  await fee.getByRole("textbox").first().fill(String(top));
+  await fee.getByRole("button", { name: "Apply" }).click();
+  await expect(dots).toHaveCount(drawn.filter((r: { ann: number }) => r.ann >= top).length);
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
+  // two typed days: the server's own sums over them, in the picture's strip, the list and its file
+  const last: string = d.status.as_of, back = new Date(Date.parse(last) - 20 * 864e5).toISOString().slice(0, 10), dm = (x: string) => x.split("-").reverse().join("/");
+  await pick(page, "Period").selectOption("custom");
+  const days = page.getByRole("form", { name: "Period, custom" });
+  await days.getByRole("textbox").nth(0).fill("01/01/2020");
+  await days.getByRole("textbox").nth(1).fill(dm(last));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(days.getByRole("alert")).toContainText("Pick a day from");
+  await days.getByRole("textbox").nth(0).fill(dm(back));
+  await days.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(new RegExp(`p=c(%3A|:)${back}..${last}`));
+  const span = (await get(`?start=${back}&end=${last}`)).market;
+  expect(span.trading_days).toBeGreaterThan(5);
+  await expect(dots).toHaveCount(span.rows.filter((r: { ann: number | null }) => r.ann != null).length);
+  await behind.getByRole("button", { name: /^Every share lent/ }).click();
+  const list = page.getByTestId("slb-list");
+  await expect(list.locator("tr[data-stock], [data-stock]").first()).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), list.getByRole("button", { name: /Download CSV/ }).click()]);
+  const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
+  expect(csv.length - 1).toBe(span.rows.length);
+  for (const h of ["Stock", "Shares lent", "Worth at the close (₹)", "Fee a year (% of the price)", "Fee paid (₹)", "Trades", "Days with trades", "Lowest fee a year (%)", "Highest fee a year (%)", "Yours"]) expect(csv[0]).toContain(h);
+  // the reader's own list, with the days they typed as a column
+  await behind.getByRole("button", { name: /^Your holdings and watchlist/ }).click();
+  await expect(page.getByRole("table", { name: "Lending fees for your stocks" }).locator("[data-stock=RELIANCE]")).toContainText("Watchlist");
+  await expect(page.getByTestId("slb-mine")).toContainText("of 30 days");
+  await sane(page, errors);
+  // one share's own view, from its tile; the chip's cross closes it
+  await yours.getByRole("button", { name: /^RELIANCE/ }).click();
+  const one = page.locator("#slb-one");
+  await expect(one.getByRole("heading", { name: "RELIANCE: lending fees that traded" })).toBeVisible();
+  await expect(one.getByRole("table", { name: /RELIANCE's lending fee over the last days/ })).toContainText("Last 90 days");
+  await page.getByTestId("filter-chips").getByRole("button", { name: "Remove Its own view" }).click();
+  await expect(one).toHaveCount(0);
+  await sane(page, errors);
+});
