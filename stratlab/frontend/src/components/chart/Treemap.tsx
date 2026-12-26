@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { watchSize } from "../../lib/resize";
-import { groupWords, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Period, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
+import { groupWords, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
 import "./treemap.css";
 
 /* The heatmap's drawing: a treemap of tiles, each a link to its company's page, sized and coloured by the figures the page picks
@@ -27,7 +27,7 @@ function textWidth(text: string, weight: number): number {
   return w;
 }
 export type TreemapProps = {
-  tiles: Tile[]; size: SizeBy; color: ColorBy; period: Period; group: GroupBy; index?: (number | null)[] | null;
+  tiles: Tile[]; size: SizeBy; color: ColorBy; period: Over; group: GroupBy; index?: (number | null)[] | null;
   /** what was typed in the search box: tiles that don't match fade */
   query?: string;
   /** a tile's address and its figure as text ("+1.2%") */
@@ -119,7 +119,7 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
 }
 
 /** The legend under the map: each colour step with the figure it starts at. */
-export function TreemapLegend({ color, period, title }: { color: ColorBy; period: Period; title: string }) {
+export function TreemapLegend({ color, period, title }: { color: ColorBy; period: Over; title: string }) {
   const steps = legend(color, period);
   return (
     <div className="hm-legend" role="group" aria-label={title}>
