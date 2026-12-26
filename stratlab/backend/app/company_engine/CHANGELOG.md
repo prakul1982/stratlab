@@ -29,6 +29,7 @@ and what its artifacts now hold differently. A test checks that every current ve
   negative earnings.
 - 2026-12-26: layout 13. The drawings are visual kinds of the theme engine's layout (viz/bold_account.py); a company with no closes has its yearly sales as
   a night skyline on its cover; a waterfall's two-line label no longer runs into the foot of the page, and days drawn as lines have a whole-number axis from nil.
+
 ## val248 (the owner, 26 Dec: "there should be more models like DCF ... some football field thing ... what are the top models which are used by these analysts")
 
 - The Excel model (docs/workbook_models.py, workbook.VERSION 4; no stage's artifact changes, so no stage is bumped). A football field right after Valuation:
