@@ -30,9 +30,6 @@ export function riskLevel(r: Pick<MoodQuoteRow, "label" | "tag" | "price">): str
   return n(2);
 }
 
-/** Two tables side by side only when they have the same number of rows, else one above the other: a pair of different heights
- * leaves a hole under the shorter (the owner's "dead space" rule). */
-export const pairable = (a: number, b: number): boolean => a > 0 && b > 0 && a === b;
 
 /** The movers table's rows: the most points added first, then the most taken, as one list ordered by points. */
 export function moverRows(m: NonNullable<PulseMood["movers"]>[number]): MoodMover[] {

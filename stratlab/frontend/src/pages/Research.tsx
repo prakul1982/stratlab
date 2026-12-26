@@ -53,8 +53,13 @@ import { CompanyLinksCard } from "../components/CompanyLinks";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge, EtfGapDetailView } from "../components/EtfGap";
 import { typingFirst } from "../lib/typingFirst";
-import { companyRows, moodBehindNote, moodDay, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
-import { BreadthTable, CalendarTable, FlowsTable, GlobalTable, HeadlinesTable, HotTable, IndexTable, MoodCard, MoodSkeleton, moodOldTime, MoversTable, Pair, RiskTable, SectorsTable, ThemesTable, TopicsTable, usePulseMood } from "./PulseMood";
+import { companyRows, moodBehindNote, moodDay, moverRows, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
+import { Behind, BehindPart, CalmHead, customLabel, filterChips, FilterBar, holdsOf, HowMade, Lead, Pick } from "../components/viz";
+import { ownDates, periodCustom } from "../lib/periods";
+import { useViewState } from "../lib/viewState";
+import { MOOD_INDEX, moodLead } from "../lib/moodDays";
+import { MOOD_ALLOWED, MOOD_OVER, MOOD_SEC, MOOD_VIEW, MOOD_WAYS, MOOD_WORLD, MoodPicture, overCustom, sectorKept, sectorMove, useSectorsOver } from "./MoodPicture";
+import { BreadthTable, calendarRows, CalendarTable, FlowsTable, GlobalTable, HeadlinesTable, HotTable, IndexTable, MoodCard, moodSectorCols, MoodSkeleton, moodOldTime, MoversTable, RiskTable, SectorsTable, ThemesTable, TopicsTable, usePulseMood } from "./PulseMood";
 import { FoBadges } from "../components/FoBadges";
 import { IndexBadges } from "../components/IndexBadges";
 import { FilingsPanel } from "../components/Filings";
@@ -656,52 +661,89 @@ export function PulsePage() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai]);
+  const { view: v, set, reset } = useViewState(`mood.${region}`, MOOD_VIEW, MOOD_ALLOWED);
+  const { rows: secRows, why } = useSectorsOver(region, mood?.sectors, v.sec);
+  // the picture and the sectors' table keep the same rows
+  const kept = useMemo(() => secRows?.filter((r) => sectorKept(r, v)) ?? null, [secRows, v]);
+  const moves = useMemo(() => holdsOf((secRows ?? []).map((r) => sectorMove(r, v.sec)), 0.1), [secRows, v.sec]);
+  const oldAt = moodOldTime(mood, region), closed = pulseClosedDay(data?.indices), closedDay = moodDay(mood, closed), today = dayIn(new Date(), marketTz(region));
+  const moodSays = mood ? moodLead(mood, oldAt ? `At ${oldAt}` : mood.session ? `${mood.is_open ? "So far on" : "On"} ${fmtDate(mood.session, { year: false })}` : "At the last close") : null;
   const aiNothing = !!ai && !ai.tone && !ai.hot.length && !ai.flows.length && !ai.themes.length;
+  const ix = MOOD_INDEX[region].some((i) => i.symbol === v.ix) ? v.ix : "", ixes = MOOD_INDEX[region].map((i, n) => ({ value: n ? i.symbol : "", label: i.name }));
+  const drop = (k: keyof typeof MOOD_VIEW) => () => set({ [k]: MOOD_VIEW[k] });
+  const chips = filterChips([{ label: "Index", value: ix, options: ixes, onRemove: drop("ix") }, { label: "Its days", value: v.over, fallback: "12", options: MOOD_OVER, onRemove: drop("over") },
+    { label: "Sectors over", value: v.sec, fallback: "d", options: MOOD_SEC, onRemove: drop("sec") }, { label: "Sectors", value: v.way, fallback: "all", options: MOOD_WAYS, unit: "%", onRemove: drop("way") },
+    { label: "Around the world", value: v.wo, fallback: "all", options: MOOD_WORLD, onRemove: drop("wo") }]);
+  const aiCard = (
+    <Card>
+      <CardHead title="What the headlines say" info={HELP.researchPulse}
+        actions={ai && !aiErr ? <StoredStamp at={ai.generated_at} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refreshAI} counted={false} /> : undefined} />
+      {ai && !aiErr && <StoredNote busy={rf.busy} state={rf.state} at={ai.generated_at} tz={marketTz(region)} counted={false} />}
+      {aiErr ? (
+        <div className="k-row ai-read-off" role="status">
+          <span className="k-small k-muted">No AI read of the headlines right now{aiReason(aiErr)} The tables below don't depend on it.</span>
+          {!aiLimited(aiErr) && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => loadAI(true)}>{busy ? "Asking…" : "Ask again"}</button>}
+        </div>
+      ) : !ai ? <Skeleton label="Reading the headlines" lines={2} />
+        : aiNothing ? <p className="k-small k-muted" data-testid="pulse-ai-none">Nothing in today's headlines held up against the market's figures, so there is no AI summary.</p>
+        : (
+          <>
+            {ai.tone ? <p className="inv-summary" data-testid="pulse-tone">{ai.tone}</p>
+              // LIVE7A-016: a read with no reason for the day's move left the card with a head and no body: it says so, and where the rest is
+              : <p className="k-small" data-testid="pulse-tone-none">{ai.story_line || "No headline gives a reason for the day's move."} The companies, topics and themes the headlines name are in the tables below.</p>}
+            {ai.updating && <p className="k-note" data-testid="pulse-ai-updating">{PULSE_UPDATING_NOTE}</p>}
+            {/* the FII/DII source line goes under the FII table (LIVE4-006); without that table it stays here */}
+            {ai.flows_source && !mood?.flows && <p className="k-note" data-testid="pulse-flows-source">{ai.flows_source}</p>}
+          </>
+        )}
+    </Card>
+  );
+  const ownSec = ownDates(v.sec) ? customLabel(v.sec) : null, hot = ai ? companyRows(ai.hot) : [];
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/pulse")} title={PULSE_TITLE}
-        lede={pulseLede((() => { const d = pulseClosedDay(data?.indices); return d ? fmtDate(d, { year: false }) : null; })(), !!data?.indices.some((i) => i.settling), (() => { const t = pulseDelayedAt(data?.indices); return t ? fmtTime(t, { tz: marketTz(region), zone: true }) : null; })())}
-        asOf={data?.indices.map((i) => i.at).filter(Boolean).sort().pop() ?? undefined} asOfPending={!data} asOfLabel="Prices as of" asOfTz={marketTz(region)} />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>
-      <Card><CardHead title={`${REGION_NAME[region]} index levels`} /><PulseLevels p={levels} /></Card>
+      <CalmHead eyebrow={eyebrowOf("/research/pulse")} title={PULSE_TITLE}
+        info={pulseLede((() => { const d = pulseClosedDay(data?.indices); return d ? fmtDate(d, { year: false }) : null; })(), !!data?.indices.some((i) => i.settling), (() => { const t = pulseDelayedAt(data?.indices); return t ? fmtTime(t, { tz: marketTz(region), zone: true }) : null; })())} infoLabel="What this page shows"
+        asOf={data?.indices.map((i) => i.at).filter(Boolean).sort().pop() ?? undefined} asOfPending={!data} asOfLabel="Prices as of" asOfTz={marketTz(region)}>
+        <RegionSwitch region={region} setRegion={setRegion} />
+      </CalmHead>
+      {/* Release 241: the day in a picture and its filters; everything the page always had is a closed row under it (the owner's calm rule) */}
+      <Lead testId="mood-lead" ready={!!mood || !!moodErr}>{moodSays}</Lead>
+      <FilterBar label="What to show" onReset={() => reset(["over", "ix", "sec", "way", "wo"])} chips={chips}>
+        <Pick label="Index" value={ix} fallback="" options={ixes} onChange={(to) => set({ ix: to })} testId="mood-ix" />
+        <Pick label="Its days" value={v.over} fallback="12" options={MOOD_OVER} custom={overCustom()} onChange={(over) => set({ over })} testId="mood-over" />
+        <Pick label="Sectors over" value={v.sec} fallback="d" options={MOOD_SEC} custom={periodCustom(mood?.sectors?.held)} onChange={(sec) => set({ sec })} testId="mood-sec" />
+        <Pick label="Sectors" value={v.way} fallback="all" options={MOOD_WAYS} custom={{ kind: "range", unit: "%", ...moves }} onChange={(way) => set({ way })} testId="mood-way" />
+        <Pick label="Around the world" value={v.wo} fallback="all" options={MOOD_WORLD} onChange={(wo) => set({ wo })} testId="mood-wo" />
+      </FilterBar>
+      {why && <p className="k-note" role="status">{why}</p>}
+      <MoodPicture mood={mood} sectors={secRows} indices={data?.indices ?? null} region={region} view={v} set={set} off={!!moodErr && !mood} />
       {/* the mood and every table under it come from one read of the figures (mood.py): a line and its table cannot disagree (MOOD-1) */}
-      {mood ? <MoodCard m={mood} region={region} updating={moodUpdating} behindNote={moodBehindNote(mood, pulseClosedDay(data?.indices), (d) => fmtDate(d, { year: false }))} /> : moodErr
-        ? <Card><ErrorState title="The market's figures couldn't be read" action={{ label: "Try again", onClick: moodRetry }}>{moodErr}</ErrorState></Card> : <MoodSkeleton />}
-      {/* R15 #17 (owner, 7 Nov): what the headlines say sits with the mood, at the top, not under every table */}
-      <Card>
-        <CardHead title="What the headlines say" info={HELP.researchPulse}
-          actions={ai && !aiErr ? <StoredStamp at={ai.generated_at} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refreshAI} counted={false} /> : undefined} />
-        {ai && !aiErr && <StoredNote busy={rf.busy} state={rf.state} at={ai.generated_at} tz={marketTz(region)} counted={false} />}
-        {aiErr ? (
-          <div className="k-row ai-read-off" role="status">
-            <span className="k-small k-muted">No AI read of the headlines right now{aiReason(aiErr)} The tables below don't depend on it.</span>
-            {!aiLimited(aiErr) && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => loadAI(true)}>{busy ? "Asking…" : "Ask again"}</button>}
-          </div>
-        ) : !ai ? <Skeleton label="Reading the headlines" lines={2} />
-          : aiNothing ? <p className="k-small k-muted" data-testid="pulse-ai-none">Nothing in today's headlines held up against the market's figures, so there is no AI summary.</p>
-          : (
-            <>
-              {ai.tone ? <p className="inv-summary" data-testid="pulse-tone">{ai.tone}</p>
-                // LIVE7A-016: a read with no reason for the day's move left the card with a head and no body: it says so, and where the rest is
-                : <p className="k-small" data-testid="pulse-tone-none">{ai.story_line || "No headline gives a reason for the day's move."} The companies, topics and themes the headlines name are in the tables below.</p>}
-              {ai.updating && <p className="k-note" data-testid="pulse-ai-updating">{PULSE_UPDATING_NOTE}</p>}
-              {/* the FII/DII source line goes under the FII table (LIVE4-006); without that table it stays here */}
-              {ai.flows_source && !mood?.flows && <p className="k-note" data-testid="pulse-flows-source">{ai.flows_source}</p>}
-            </>
-          )}
-      </Card>
-      {/* each block is labelled with the session its figures are of, never the new day's date before Mood's read of it (LIVE7A-001) */}
-      {mood?.breadth && <BreadthTable b={mood.breadth} open={mood.is_open !== false} behind={!!moodBehindNote(mood, pulseClosedDay(data?.indices), String)} />}
-      {mood?.sectors && <SectorsTable s={mood.sectors} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />}
-      {mood?.movers?.map((m) => <MoversTable key={m.index} m={m} closedDay={moodDay(mood, pulseClosedDay(data?.indices))} oldAt={moodOldTime(mood, region)} />)}
-      {mood && <Pair nl={mood.flows?.rows.length ? mood.flows.rows.length + 1 : 0} nr={mood.risk?.rows.length ?? 0}
-        left={mood.flows ? <FlowsTable f={mood.flows} source={ai?.flows_source} /> : null} right={mood.risk ? <RiskTable r={mood.risk} /> : null} />}
-      {mood?.global && <GlobalTable g={mood.global} region={region} today={dayIn(new Date(), marketTz(region))} />}
-      {mood?.calendar && <CalendarTable c={mood.calendar} today={dayIn(new Date(), marketTz(region))} region={region} />}
-      {ai && companyRows(ai.hot).length > 0 && <HotTable ai={ai} region={region} />}
-      {ai && ai.flows.length > 0 && <TopicsTable ai={ai} />}
-      {ai && ai.themes.length > 0 && <ThemesTable ai={ai} region={region} />}
-      {data && <Card><CardHead title="Headlines" /><HeadlinesTable items={data.headlines} ai={ai} /></Card>}
+      {!mood && moodErr && <Card><ErrorState title="The market's figures couldn't be read" action={{ label: "Try again", onClick: moodRetry }}>{moodErr}</ErrorState></Card>}
+      <Behind page="mood" rows={[
+        // R15 #17 (owner, 7 Nov): what the headlines say sits with the mood, at the top, not under every table
+        !(moodErr && !mood) && { id: "mood", name: "The mood in words", what: "the day in one line, then a line for each thing that moved it", body: () => <BehindPart titled label="The mood in words">{mood ? <MoodCard m={mood} region={region} updating={moodUpdating} behindNote={moodBehindNote(mood, closed, (d) => fmtDate(d, { year: false }))} /> : <MoodSkeleton />}</BehindPart> },
+        { id: "read", name: "What the headlines say", what: "a short AI read of today's headlines", body: () => <BehindPart label="What the headlines say">{aiCard}</BehindPart> },
+        { id: "levels", name: `${REGION_NAME[region]} index levels`, count: data?.indices.length, what: "each index's level, change and place against its 52-week high", body: () => <BehindPart label="Index levels"><PulseLevels p={levels} /></BehindPart> },
+        // each block is labelled with the session its figures are of, never the new day's date before Mood's read of it (LIVE7A-001)
+        !!mood?.breadth && { id: "breadth", name: "How many stocks took part", count: mood.breadth.rows.length, what: `rises, falls, 52-week highs and lows and averages of ${mood.breadth.group}`, body: () => <BehindPart label="How many stocks took part"><BreadthTable b={mood.breadth!} open={mood.is_open !== false} behind={!!moodBehindNote(mood, closed, String)} /></BehindPart> },
+        !!mood?.sectors && { id: "sectors", name: "Sectors", count: kept?.length ?? 0, what: "each sector index over the day, a week and a month, and what moved it", csv: { name: "sector indices", label: "Sector indices", columns: moodSectorCols(ownSec, closedDay, oldAt), rows: kept ?? [] }, body: () => <BehindPart label="Sectors"><SectorsTable s={mood.sectors!} rows={kept ?? undefined} own={ownSec} closedDay={closedDay} oldAt={oldAt} /></BehindPart> },
+        ...(mood?.movers ?? []).map((m, i) => ({ id: i ? `movers-${i + 1}` : "movers", name: `What moved the ${m.index}`, count: moverRows(m).length, what: "the companies that added and took the most points", body: () => <BehindPart label={`What moved the ${m.index}`}><MoversTable m={m} closedDay={closedDay} oldAt={oldAt} /></BehindPart> })),
+        !!mood?.flows && { id: "flows", name: "FII and DII, cash market", count: mood.flows.rows.length, what: "what each bought and sold, net, on the last days", body: () => <BehindPart label="FII and DII, cash market"><FlowsTable f={mood.flows!} source={ai?.flows_source} /></BehindPart> },
+        !!mood?.risk && { id: "risk", name: "Volatility, currencies and rates", count: mood.risk.rows.length, what: "each one's level and its move", body: () => <BehindPart label="Volatility, currencies and rates"><RiskTable r={mood.risk!} /></BehindPart> },
+        !!mood?.global && { id: "world", name: region === "IN" ? "Other markets" : "Markets overseas", count: mood.global.rows.length, what: "the latest session of each", body: () => <BehindPart label="Other markets"><GlobalTable g={mood.global!} region={region} today={today} /></BehindPart> },
+        !!mood?.calendar && calendarRows(mood.calendar, today, region).length > 0 && { id: "coming", name: "Coming up", count: calendarRows(mood.calendar, today, region).length, what: "results, IPOs and events of the week", body: () => <BehindPart label="Coming up"><CalendarTable c={mood.calendar!} today={today} region={region} /></BehindPart> },
+        hot.length > 0 && { id: "companies", name: "Companies in today's headlines", count: hot.length, body: () => <BehindPart label="Companies in today's headlines"><HotTable ai={ai!} region={region} /></BehindPart> },
+        !!ai && ai.flows.length > 0 && { id: "topics", name: "Money and markets in the headlines", count: ai.flows.length, body: () => <BehindPart label="Money and markets in the headlines"><TopicsTable ai={ai} /></BehindPart> },
+        !!ai && ai.themes.length > 0 && { id: "themes", name: "Themes in play", count: ai.themes.length, body: () => <BehindPart label="Themes in play"><ThemesTable ai={ai} region={region} /></BehindPart> },
+        !!data && { id: "headlines", name: "Headlines", count: data.headlines.length, what: "today's, newest first, with the source and time", body: () => <BehindPart label="Headlines"><HeadlinesTable items={data.headlines} ai={ai} /></BehindPart> },
+        { id: "made", name: "How these figures are made", what: "where each comes from and when it is read", body: () => (
+          <HowMade>
+            <p>The words, the picture and every table come from one read of the figures, with one rounding, so a line and its table cannot disagree.</p>
+            <p>The index's days are its daily closes, each day's move from the close before it. A sector's week and month are over its last 5 and 21 sessions; days you type run from the last close on or before the first to the last close on or before the second.</p>
+            <p>What the headlines say is written by AI from today's headlines and may contain mistakes.</p>
+          </HowMade>) },
+      ]} />
+      <p className="k-note">Facts about what happened, not a forecast.</p>
     </div>
   );
 }
@@ -854,7 +896,7 @@ export function ComparePage() {
                 { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (c) => <span className="cmp-cell"><Link className="link" to={`/research/${region}/${encodeURIComponent(c.symbol)}`}><b>{c.name}</b></Link><span className="k-note">{c.symbol}</span></span> },
                 { key: "p", header: "Price", numeric: true, cell: (c) => (
                   <span className="cmp-cell end"><b>{c.quote?.price != null ? price(c.quote.price, c.currency) : "–"}</b>
-                    <span className="k-note">{priceLabel(c, today, dayText).label ?? ""}{priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}</span></span>) },
+                    <span className="k-note">{c.quote?.kept ? priceLabel({ ...c, kept: true }, today, dayText).label : `${priceLabel(c, today, dayText).label ?? ""}${priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}`}</span></span>) },
                 { key: "d", header: "Change", numeric: true, cell: (c) => (c.quote?.change_pct != null ? <Delta value={c.quote.change_pct}>{pct(c.quote.change_pct, 2)}</Delta> : "–") },
                 { key: "m", header: "Market value", numeric: true, cell: (c) => bigMoney(c.market_cap, c.currency) },
                 { key: "w", header: "", action: true, cell: (c) => <StarButton region={region} symbol={c.symbol} name={c.name} /> },
@@ -1039,13 +1081,14 @@ export function WatchlistPage() {
                 // LIVE20B-006: once the market has shut the price is the session's close: "Close", not the time it was last read ("15:59 IST"
                 // under a close made at 15:30); its day is on the change's line
                 const at = shut ? "Close" : quoteAt(q.at, marketTz(region));
+                const kept = q.kept ? `Last price we have, ${q.at ? fmtDate(q.at, { year: false }) : "no date"}` : null;       // Release 242: its source isn't answering
                 // out of hours the change is the last completed session's, and says its day (R41A): "today" only of today's
                 // a quote from an earlier day in the market's own time zone (a US quote on a Saturday) is that session's
                 // too, though the server needn't say so: its change is already the session's (R42-004: "Today" over Friday)
                 const x = q.change_pct, d = sessionOf(q, marketTz(region));
                 return <>{price(q.price, region === "IN" ? "INR" : "USD")}
                   {x != null && <span className="k-sub-line"><Delta value={x}>{pct(x, 2)}</Delta>{d && <span data-testid="watch-change-day"> · {fmtDate(d, { weekday: true, year: false })}</span>}</span>}
-                  {at && <span className="k-sub-line">{at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
+                  {(kept ?? at) && <span className="k-sub-line">{kept ?? at}</span>}{settling && <span className="k-sub-line" data-testid="watch-settling">{SETTLING}</span>}</>;
               } },
               // on a phone card Remove sits at the card's top right, not alone on a last row of its own (VR3-006)
               { key: "r", header: "", action: true, corner: true, cell: (w) => <button className="btn quiet sm icon-only" aria-label={`Remove ${w.symbol} from your watchlist`} title="Remove" onClick={() => remove(w)}><Trash size={16} /></button> },

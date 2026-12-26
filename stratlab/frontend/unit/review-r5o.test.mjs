@@ -177,7 +177,8 @@ test("library cards: facts about the checks, buy and hold beside the return, whi
   assert.doesNotMatch(lib, /<VerdictBadge v=\{e\.verdict\.verdict\} \/>/);
   // the card pieces live in components/LibraryBits.tsx since the public library shares them; it says the same
   const bits = read("src/components/LibraryBits.tsx");
-  assert.match(bits, /<VerdictBadge v=\{e\.verdict\.verdict\} facts label=\{e\.verdict\.label\} tone=\{headTone\(e\)\} \/>/);   // one face for both (MO-5a)
+  assert.match(bits, /<VerdictBadge v=\{e\.verdict\.verdict\} facts label=\{labelParts\(e\.verdict\.label\)\.pill\} tone=\{headTone\(e\)\} \/>/);   // one face for both (MO-5a)
+  // (Release 240, on purpose: the label's first part is the pill and the rest a line under it, both the server's words; rel240.test.mjs)
   assert.match(lib, /<LibraryTable key=\{`[^`]*`\} rows=\{rows\}/);        // one table for both since TABLES EVERYWHERE (owner, 4 Nov)
   assert.match(bits, /\{ key: "gap", header: "vs hold \(pts\)"/);    // buy and hold beside the return: its own column, and the gap in points
   const pub = read("src/pages/PublicLibrary.tsx");

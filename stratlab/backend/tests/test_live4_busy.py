@@ -28,6 +28,7 @@ def _busy_sources(monkeypatch):
         raise KiteBusy("no broker turn in 4 s")
     monkeypatch.setattr(hub, "_fundamentals", scr)
     monkeypatch.setattr(hub, "_page_quote", quote)
+    monkeypatch.setattr(hub, "_listing_or_none", lambda sym: None)        # the delayed prices busy too (Release 242: they stand in for the broker's)
 
 
 def test_a_listed_company_with_every_source_busy_is_busy_not_not_found(w, monkeypatch):

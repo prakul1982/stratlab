@@ -65,7 +65,7 @@ test("R8O-002: when the day's cap is the reason, the mood says so and offers no 
   await page.route(/\/research\/pulse\/ai\?/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
     unavailable: true, code: "research_ai_limit",
     message: "You've used today's 60 fresh AI reads on your plan. Reads already written for a company or the market still open, and the count starts again at midnight India time." }) }));
-  const errors = await open(page, "/research/pulse");
+  const errors = await open(page, "/research/pulse?open=read");          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const off = page.locator(".ai-read-off").first();
   await expect(off).toContainText("today's fresh AI reads on your plan are used up", { timeout: 30_000 });
   await expect(off).toContainText("midnight India time");

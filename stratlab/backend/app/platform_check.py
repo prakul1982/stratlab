@@ -416,6 +416,65 @@ def check_company(hub, region: str, symbol: str) -> dict:
                    f"Price {price}" + (f"; sources not answering: {', '.join(down)}" if down else "; every source answered") + ".")
 
 
+# five large companies of different kinds (two of them a bank and an IT company, whose tables differ), read once a day: what a company
+# page can't do without. One company lacking a line is that company's; the same line gone from most of them is the source's page changed
+KEY_COMPANIES = ("RELIANCE", "TCS", "HDFCBANK", "ITC", "SUNPHARMA")
+KEY_RATIOS = ("Market Cap", "Stock P/E", "Book Value")
+KEY_TABLES = (("pl", "yearly results", ("Sales", "Revenue"), ("Net Profit",), ("EPS",)), ("quarters", "quarterly results", ("Sales", "Revenue"), ("Net Profit",)),
+              ("balance", "balance sheet", ("Total Liabilities", "Total Assets")), ("cashflow", "cash flow", ("Cash from Operating",)),
+              ("shareholding", "shareholding", ("Promoters", "Public", "FIIs", "DIIs")))
+
+
+def missing_figures(p: dict) -> list[str]:
+    """What a company's read lacks of the figures every page rests on, in words."""
+    out = [k for k in KEY_RATIOS if not (p.get("ratios") or {}).get(k)]
+    for key, words, *lines in KEY_TABLES:
+        t = p.get(key) or {}
+        rows = t.get("rows") or {}
+        if not t.get("cols") or not rows:
+            out.append(words)
+            continue
+        for names in lines:
+            row = next((v for k, v in rows.items() if str(k).lower().startswith(tuple(n.lower() for n in names))), None)
+            if not row or not any(v not in (None, "") for v in row):
+                out.append(f"{words}: {names[0]}")
+    return out
+
+
+def check_key_figures(source, symbols: tuple = KEY_COMPANIES) -> dict:
+    """The key figures of five Indian companies are still there (Release 242: their one source has no contract, and a changed page could
+    drop fields without a word). Fails when most of those read lack the same figure, or none could be read."""
+    name = "Company figures, India"
+    lacks: dict[str, list[str]] = {}
+    down = []
+    for sym in symbols:
+        try:
+            for what in missing_figures(source.company(sym) or {}):
+                lacks.setdefault(what, []).append(sym)
+        except Exception as e:
+            down.append(f"{sym}: {str(e)[:80] or e.__class__.__name__}")
+    read = len(symbols) - len(down)
+    if not read:
+        return _result(name, "Research", "fail", f"None of {len(symbols)} companies' figures could be read. {down[0]}.")
+    changed = [w for w, s in lacks.items() if read >= 3 and len(s) * 2 > read]          # one or two companies read say nothing of the page
+    if changed:
+        return _result(name, "Research", "fail", f"Missing for most of the {read} companies read, so the source's page looks changed: {', '.join(changed)}.")
+    notes = [f"{', '.join(s)} without {w}" for w, s in lacks.items()] + ([f"not answering for {len(down)} of {len(symbols)}"] if down else [])
+    return _result(name, "Research", "warn" if notes else "pass", f"Key figures read for {read} of {len(symbols)} companies" + (f": {'; '.join(notes[:4])}" if notes else "") + ".")
+
+
+def check_self_fixer(on: bool, stopped: str | None, last_ok: float | None, now: float | None = None) -> dict:
+    """The self-fixer can't report its own end, so the daily check does: its loop alive, and a sweep that worked in the last two hours."""
+    name, now = "Self-fixer", time.time() if now is None else now
+    if not on:
+        return _result(name, "Server", "pass", "Switched off on this server.")
+    if stopped:
+        return _result(name, "Server", "fail", f"{stopped} Restart the server in Railway: every job starts again with it.")
+    if last_ok and now - last_ok > 2 * 3600:
+        return _result(name, "Server", "fail", f"No sweep has worked for {int((now - last_ok) // 3600)} hours, so nothing that fails is tried again.")
+    return _result(name, "Server", "pass", "Running." if last_ok else "Starting: its first sweep comes a few minutes after the server.")
+
+
 def check_news(hub) -> dict:
     items = hub.headlines("IN")
     return _result("News", "Research", "pass" if items else "warn", f"{len(items)} market headlines.")

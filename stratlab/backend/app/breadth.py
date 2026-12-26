@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import db, formula_screen, heatmap, job_status, memguard, movers, official_close, rotation, scan_presets, sector_members, universes
+from . import closes, db, formula_screen, heatmap, job_status, memguard, movers, official_close, rotation, scan_presets, sector_members, universes
 from .engine.indicators import stage
 from .data import calendar
 from . import deals  # noqa: F401  (before the newsletter job, which imports it back while loading)
@@ -548,6 +548,7 @@ class Runner:
         tally, loaded, failed, streak, last_error, unlisted = Tally(), 0, 0, 0, None, 0
         bases: dict[str, list] = {}                              # each stock's finished days, for the intraday view
         heats: dict[str, list] = {}                              # each stock's changes over six periods, for the heatmap
+        day_closes = closes.Keeper(through)                           # each stock's daily closes, for a period the reader types (Release 241)
         heat_index: dict[str, list] = {}                         # group -> its index over the same periods
         marks: dict[str, list] = {}                              # each stock's last day and 52-week marks, for the market movers
         scans: dict[str, dict[str, dict | None]] = {}            # group -> {symbol: scan_presets.evaluate answer}
@@ -583,6 +584,7 @@ class Runner:
                 print("breadth heatmap:", sym, str(e)[:120])
             if heat:
                 heats[sym] = heat
+                day_closes.add(sym, bars)
             mark = movers.mark_row(flags, base)  # the market movers' 52-week marks, from the flags and base just worked out
             if mark:
                 marks[sym] = mark
@@ -623,6 +625,7 @@ class Runner:
                 continue
             index = self._index(region, GROUPS[g]["index"], days, through)
             heat_index[g] = heatmap.index_row(index)
+            day_closes.add_index(g, index)
             fresh = rows_of(tally.groups.get(g), index)
             laid = {d: r for d, r in fresh.items() if d >= keep_from}        # the days the merge lays over the stored ones
             changed = [{**r, "at": _now()} for r in revisions(stored[g], laid, through)] if stored[g] else []
@@ -645,8 +648,13 @@ class Runner:
             except Exception as e:      # the intraday view rebuilds it when it needs to
                 print("breadth base save:", region, str(e)[:120])
         if heats:
+            held = None
+            try:                        # before the rows, which say which days are held
+                held = closes.save(region, day_closes, last_trading(region, through))
+            except Exception as e:      # the pages keep their fixed periods
+                print("breadth closes save:", region, str(e)[:120])
             try:
-                heatmap.save(region, last_trading(region, through), heats, heat_index)
+                heatmap.save(region, last_trading(region, through), heats, heat_index, held)
             except Exception as e:      # the heatmap keeps the day before's rows
                 print("breadth heatmap save:", region, str(e)[:120])
         if marks:

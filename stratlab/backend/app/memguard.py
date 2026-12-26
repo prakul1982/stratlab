@@ -159,6 +159,12 @@ _release_lock = threading.Lock()
 SLOW_COLLECT_S = 0.3
 DEEP_EVERY = 6 * 3600.0         # seconds between two whole passes, taken while nobody is on the site...
 DEEP_LATEST = 24 * 3600.0       # ...or at the latest after this long (the server restarts daily after the broker's login anyway)
+# Release 242 (25 Dec, 20:36 to 22:56 UTC: 0.9 GB to 2.2 GB in a run too short for a whole pass; none had run since 23 Dec): what is set aside
+# includes whatever is being read at that moment, and a parsed page is all cycles, so each slow pass kept some 10 MB a page for good. Memory
+# grown by GROWN_MB since the last whole pass (SOFT_MB before the first) makes one due: when nobody is about, or in the end regardless.
+GROWN_MB = 300.0
+GROWN_EVERY = 30 * 60.0
+GROWN_LATEST = 2 * 3600.0
 _gc_state = {"frozen": False, "deep_at": time.monotonic(), "full_s": 0.0, "slowest_s": 0.0, "deep_s": None}
 _gc_lock = threading.Lock()
 
@@ -219,19 +225,30 @@ def collect(full: bool = True) -> float:
         return took
 
 
-def deep_collect(now: float | None = None) -> float | None:
-    """The whole pass over everything set aside, when one is due and nobody is on the site; None when it isn't."""
+def deep_due(now: float, rss: float | None) -> bool:
+    """Whether the whole pass is due: by the clock, or by how much memory has grown since the last one."""
+    since, quiet = now - _gc_state["deep_at"], now - _last_person[0] >= PEOPLE_FOR
+    grown = rss is not None and rss > _gc_state.get("deep_rss", SOFT_MB) + GROWN_MB
+    every, latest = (GROWN_EVERY, GROWN_LATEST) if grown else (DEEP_EVERY, DEEP_LATEST)
+    return _gc_state["frozen"] and since >= every and (quiet or since >= latest)
+
+
+def deep_collect(now: float | None = None, rss: float | None = None) -> float | None:
+    """The whole pass over everything set aside, when one is due (deep_due), and what it freed handed back; None when it isn't."""
     now = time.monotonic() if now is None else now
-    since = now - _gc_state["deep_at"]
-    if not _gc_state["frozen"] or since < DEEP_EVERY or (since < DEEP_LATEST and now - _last_person[0] < PEOPLE_FOR):
+    before = rss_mb() if rss is None else rss
+    if not deep_due(now, before):
         return None
     _gc_state["deep_at"] = now
     with _gc_lock:
         gc.unfreeze()
         _gc_state["frozen"] = False
     took = collect()
+    malloc_trim()
+    after = rss_mb()
     _gc_state["deep_s"] = round(took, 2)
-    print(f"memguard: the whole heap collected in {took:.1f}s, now {rss_mb()} MB")
+    _gc_state["deep_rss"] = max(SOFT_MB, after or 0.0)
+    print(f"memguard: the whole heap collected in {took:.1f}s, {before} MB to {after} MB")
     return took
 
 
@@ -511,7 +528,9 @@ def janitor(every: float = 300.0, sleep=time.sleep):
     """Every few minutes: expired cache entries out, the caches under budget, and the heap trimmed (the jobs do it after
     their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft); idle backtest workers
     shut (compute.release_idle)."""
+    from . import job_status, leader
     while True:
+        leader.beat()                        # it runs on every container, so it never asks leading()
         sleep(every)
         try:
             release_memory(force=True, full=False)
@@ -519,7 +538,9 @@ def janitor(every: float = 300.0, sleep=time.sleep):
             deep_collect()
             from . import compute
             compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
+            job_status.pass_ended("memory")
         except Exception as e:
+            job_status.pass_ended("memory", str(e) or type(e).__name__)
             print("memguard: janitor failed:", str(e)[:120])
 
 

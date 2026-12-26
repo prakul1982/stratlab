@@ -170,7 +170,9 @@ def test_us_stocks_stay_out_of_what_covers_indian_stocks(w):
 def test_without_us_prices_a_us_stock_counts_at_cost(w, monkeypatch):
     c = w["client"]
     _rate(80.0)
+    from app import last_prices
     monkeypatch.setattr(main.research_hub, "quotes", lambda region, syms: {s: None for s in syms})
+    monkeypatch.setattr(last_prices, "last", lambda *a, **k: None)          # and none read in the last two weeks (Release 242)
     monkeypatch.setattr(main, "_us_find", lambda s: {"symbol": s, "name": "Apple Inc."})
     v = c.put("/holdings", headers=PRO, json={"items": [{"symbol": "AAPL", "qty": 2, "avg": 100, "market": "US"}]}).json()["holdings"]
     assert v["rows"][0]["price"] is None and v["totals"]["value"] == 200 * 80 and v["us_prices"] is False

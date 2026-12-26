@@ -101,7 +101,9 @@ test("CK-2 (R1, R13, R2): no card is stretched beside a taller one with its note
     "* R29 StrategyMarketAfter costsBuy and holdvs", "* R29 StockCloseDay %StageSupertrendSince",
     // (changed on purpose, site87: the owner's level-pairs rule now counts a card beside a column of cards, and his screen rule caps the
     // screener's results at the screen: the long filters form beside them is accepted, with its reason)
-    "/research/screens R30 screens-filters"]);
+    "/research/screens R30 screens-filters",
+    // (Release 241: a new rule, R32, finds a button that is on a page twice; the front page's sign-in is, on purpose, with its reason)
+    "/ R32 Continue with Google"]);
   // the company page: the peers' tiles in equal rows, the news under them
   assert.match(read("src/pages/Research.tsx"), /<div className="k-stack">\s*\{c\.peers\.length > 0 && <Card><CardHead title="Similar companies"/);
   assert.match(read("src/pages/Research.tsx"), /<QuoteTable region=\{region\} symbols=\{c\.peers\} label="Similar companies" \/>/);      // (UI-CO: the peers are a table, not tiles)

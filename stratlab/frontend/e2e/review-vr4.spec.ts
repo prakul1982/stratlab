@@ -45,7 +45,7 @@ test("VR4-005 and VR4-013: a company page's update filings start their titles at
 });
 
 test("VR4-011: the Invest breadth card does not date each of its three figures with the same day", async ({ page }) => {
-  await open(page, "/invest", ADMIN);
+  await open(page, "/invest?open=breadth", ADMIN);          // (changed on purpose, Release 241, owner: a page's tables start closed; the address opens the ones read here)
   const card = page.getByTestId("breadth-card");
   await expect(card).toBeVisible({ timeout: 30_000 });
   // the day is said once (now the figures' column header, since the tiles became a table), never under each figure

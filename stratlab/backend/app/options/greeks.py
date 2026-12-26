@@ -285,6 +285,18 @@ def net(legs: list[dict], per: list[dict]) -> dict:
     return _round(out)
 
 
+def rate_now() -> float:
+    """Release 242: the yearly rate for prices of today: the newest 91-day T-bill cut-off the Reserve Bank's page gave (read once a day,
+    rbi_rates.tbill_91: never a fetch from here), else the typed RATE. Only for a live chain, a preview and a what-if; a backtest, the
+    recorded closes, a paper trade's entry by delta and anything already shared keep RATE, so a stored result never moves."""
+    from .. import rbi_rates
+    try:
+        got = rbi_rates.tbill_91()
+    except Exception:
+        got = None
+    return round(got / 100, 6) if got is not None else RATE
+
+
 def add_to_chain(chain: dict, at: datetime) -> dict:
     """IV and Greeks for every strike of a chain from OptionsData.chain, beside its quotes (ce_g, pe_g), and the
     model they share."""
@@ -292,7 +304,7 @@ def add_to_chain(chain: dict, at: datetime) -> dict:
     atm = chain.get("atm")
     row = next((r for r in rows if r["strike"] == atm), None)
     m = model(chain.get("spot"), chain["expiry"], atm, row and row.get("ce"), row and row.get("pe"), at,
-              exchange=chain.get("exchange", "NFO"), spot_ts=chain.get("spot_ts")) if chain.get("expiry") else None
+              r=rate_now(), exchange=chain.get("exchange", "NFO"), spot_ts=chain.get("spot_ts")) if chain.get("expiry") else None
     chain["model"] = public_model(m) if m else None
     for r in rows:
         r["ce_g"] = _round(option(r.get("ce"), r["strike"], "CE", m)) if m else None
@@ -309,4 +321,4 @@ def live_model(data, contracts, spot: float | None, at: datetime, spot_ts=None) 
     keys = [contracts.key("CE", atm), contracts.key("PE", atm)]
     q = data.quotes([k for k in keys if k])
     return model(spot, contracts.expiry, atm, q.get(keys[0]) if keys[0] else None, q.get(keys[1]) if keys[1] else None, at,
-                 exchange=contracts.exchange, spot_ts=spot_ts)
+                 r=rate_now(), exchange=contracts.exchange, spot_ts=spot_ts)

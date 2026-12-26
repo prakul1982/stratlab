@@ -334,3 +334,74 @@ def test_r23_001_every_kind_goes_untracked_and_always_sent_ones_name_our_manage_
     h = calls[0][1]["json"]["headers"]
     assert h["List-Unsubscribe"].startswith("<https://stratlab.studio/unsubscribe?t=") and h["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert h["X-Mailin-Track-Clicks"] == "0" and h["X-Mailin-Track-Opens"] == "0"
+
+
+# ---------- Release 242: the second email service, only when the first certainly didn't send ----------
+class Services:
+    """Both email services' answers: a status, or an error raised instead."""
+
+    def __init__(self, brevo, resend=200):
+        self.answer, self.asked = {"brevo": brevo, "resend": resend}, []
+
+    def post(self, url, **kw):
+        who = "brevo" if "brevo" in url else "resend"
+        self.asked.append(who)
+        a = self.answer[who]
+        if isinstance(a, Exception):
+            raise a
+        return httpx.Response(a, json={"message": f"{who} says no"} if a >= 400 else {"id": "1"})
+
+
+@pytest.fixture
+def two(no_email, monkeypatch):
+    from app import source_health
+    monkeypatch.setattr(settings, "BREVO_API_KEY", "br_x")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "re_x")
+    source_health.reset()
+
+    def set_up(brevo, resend=200):
+        s = Services(brevo, resend)
+        monkeypatch.setattr(httpx, "post", s.post)
+        return s
+    yield set_up
+    source_health.reset()
+
+
+def _mail_row():
+    from app import source_health
+    return next(r for r in source_health.rows() if r["key"] == "mail")
+
+
+@pytest.mark.parametrize("answer", [401, 402, 429, httpx.ConnectError("refused"), httpx.ConnectTimeout("no route")])
+def test_resend_sends_what_brevo_certainly_did_not_and_admin_says_so(two, answer):
+    s = two(answer)
+    alerts.send_email("a@b.c", "s", "b")
+    assert s.asked == ["brevo", "resend"]
+    r = _mail_row()
+    assert r["state"] == "warn" and r["owner"] and "The last email went by Resend" in r["detail"] and "Brevo" in r["detail"]
+    from app import source_health
+    c, = source_health.mail_checks()
+    assert c.problem and c.owner_only and c.action
+    s.answer["brevo"] = 201                             # the first works again: its row is good, and says who sends
+    alerts.send_email("a@b.c", "s", "b")
+    assert s.asked == ["brevo", "resend", "brevo"]
+    assert _mail_row()["state"] == "ok" and "Sent by Brevo" in _mail_row()["detail"] and source_health.mail_checks()[0].problem is None
+
+
+@pytest.mark.parametrize("answer", [500, 502, 504, 408, httpx.ReadTimeout("slow"), httpx.RemoteProtocolError("cut")])
+def test_an_email_that_may_have_gone_is_never_sent_again_by_the_other(two, answer):
+    s = two(answer)
+    with pytest.raises(Exception):
+        alerts.send_email("a@b.c", "s", "b")
+    assert s.asked == ["brevo"]
+
+
+def test_both_refusing_says_both_and_no_second_key_asks_nobody_else(two, monkeypatch):
+    s = two(401, 403)
+    with pytest.raises(RuntimeError, match="Brevo refused.*Resend refused"):
+        alerts.send_email("a@b.c", "s", "b")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "")
+    s.asked.clear()
+    with pytest.raises(RuntimeError):
+        alerts.send_email("a@b.c", "s", "b")
+    assert s.asked == ["brevo"]

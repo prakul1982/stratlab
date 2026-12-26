@@ -211,9 +211,9 @@ def test_the_sweep_lists_every_source_and_runs_end_to_end(w, monkeypatch):
     sent, send = _mailer()
     monkeypatch.setattr(autofix, "_send", send)
     ids = {c.id for c in autofix.gather()}
-    assert {"holidays", "platform", "ai:all"} <= ids and any(i.startswith("job:") for i in ids)
+    assert {"holidays", "platform", "ai:all", "email-service"} <= ids and any(i.startswith("job:") for i in ids)
     st = autofix.tick(T0)
-    assert set(st) == {"open", "history", "mail", "mailed"}
+    assert set(st) == {"open", "history", "mail", "mailed", "reminded"}
     ov = w["client"].get("/admin/overview", headers=world.headers("admin-token")).json()
     assert set(ov["server"]["autofix"]) == {"trying", "escalated", "history"}
     jobs = w["client"].get("/admin/jobs", headers=world.headers("admin-token")).json()["jobs"]
@@ -285,3 +285,29 @@ def test_the_live_app_resolves_the_ipo_remedy_to_the_ipo_refresh_endpoint():
     from app import ipo, main, route_list
     r = route_list.find(main.app, "/admin/ipos/refresh", "POST")
     assert r is not None and r.endpoint is ipo.ipos_refresh
+
+
+# ---------- Release 242: a dated thing reminds at most once in its days, whatever its words ----------
+def test_a_reminder_mails_once_in_its_days_and_again_while_still_open():
+    from datetime import datetime, timedelta, timezone
+    t0, st, sent = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc), autofix._empty(), []
+    left = {"n": 9}
+
+    def day(d, problem=True):
+        c = autofix.Check(id="table:sp500", name="S&P 500 list", problem=f"{'about to be' if left['n'] else 'is'} old ({left['n']} days left)" if problem else None,
+                          owner_only=True, remind=14, action="x")
+        autofix.sweep([c], t0 + timedelta(days=d), st, send=lambda s, t: sent.append((d, t)) or True)
+    for d in range(0, 30):
+        left["n"] = max(0, 9 - d)                       # its words change on the way, and once more it closes and opens
+        day(d, problem=d not in (5, 6))
+    assert [d for d, _ in sent] == [0, 14, 28] and "at most once in 14 days" in sent[0][1]
+
+
+def test_reminders_never_take_a_failures_place_in_the_days_mails():
+    from datetime import datetime, timezone
+    t0, st, sent = datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc), autofix._empty(), []
+    send = lambda s, t: sent.append(s) or True  # noqa: E731
+    autofix.sweep([autofix.Check(id=f"table:{i}", name=f"T{i}", problem="old", owner_only=True, remind=14) for i in range(9)], t0, st, send=send)
+    assert len(sent) == autofix.MAILS_PER_DAY // 2 and sum(1 for i in st["open"].values() if i.get("held")) == 9 - len(sent)
+    autofix.sweep([autofix.Check(id=f"key:{i}", name=f"K{i}", problem="down", owner_only=True) for i in range(9)], t0, st, send=send, partial=True)
+    assert len(sent) == autofix.MAILS_PER_DAY

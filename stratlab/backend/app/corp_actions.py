@@ -23,7 +23,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import db, leader, memguard, results, run_marks
+from . import db, job_status, leader, memguard, results, run_marks
 from .intel.net import SourceError, TTLCache
 from .results import REGIONS, TZ, dates_in, local_today, parse_day
 
@@ -898,12 +898,8 @@ class Job:
 
     def _loop(self):
         while True:
-            try:
-                if leader.leading():      # another container leads: it runs this pass
-                    self.tick(datetime.now(ZoneInfo("UTC")))
-            except Exception as e:
-                self.status["last_error"] = str(e)[:200]
-                print("corporate actions:", e)
+            if leader.leading():      # another container leads: it runs this pass
+                job_status.one_pass("corp", lambda: self.tick(datetime.now(ZoneInfo("UTC"))), self.status, "corporate actions")
             time.sleep(300)
 
     def due(self, name: str, now: datetime, region: str, at: str) -> date | None:

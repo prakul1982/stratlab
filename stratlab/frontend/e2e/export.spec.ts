@@ -157,7 +157,7 @@ const PAGES: [string, string][] = [
   ["/research/screens", "companies match"], ["/invest/breadth", "Breadth"], ["/invest/ipos", "IPO"], ["/invest/ipos/in-bonfig", "Bonfig"],
   ["/trade/positioning", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
 ["/trade/events", "Index changes"], ["/invest/etf-gaps", "ETF"], ["/invest/flows", "FII"],
-  ["/invest/stock-lending", "Lending"], ["/trade/closing-auction", "auction"], ["/research/rotation", "rotation"],
+  ["/invest/stock-lending", "Lending"], ["/trade/closing-auction", "auction"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"],          // (Release 241: the page has two views, each with its own CSV)
   ["/research/pulse", "Sector"], ["/research/IN/RELIANCE/deep", "Investor checklist"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"],
   ["/research/filings?view=all", "Red flags across companies"],
 ];

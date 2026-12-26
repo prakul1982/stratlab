@@ -68,6 +68,7 @@ export const RULES: Record<string, string> = {
   R29: "Off its row's centre (owner, 20 Nov): a table cell's contents > 2px off the cell's centre, fold-row cells side by side with centres > 2px apart or an off-centre chevron, an opened fold with unequal insets or tables not the row's width, a table wider than its box on a desktop",
   R30: "Uneven pair, hidden items or a block not sized to the screen (owner, 21 Nov; site87): two cards side by side, or a card beside a column of cards, whose heights differ by > 2px; a \"+N more\" with nothing to press; a list's rows cut off by a box that doesn't scroll; (a) a list or table taller than the screen that doesn't scroll inside its block; (b) a scroll box hiding fewer than 3 rows; (c) a scroll box taller than the screen; (d) a paging or show-more control on a list",
   R31: "Switch not filled (owner, 24 Dec): a switch whose choices sit off its middle, the space over and under them (or beside them) differing by > 2px",
+  R32: "A button twice (owner, 26 Dec): two buttons with the same words on one page that aren't one per row of a list, or two filled buttons in one card, form or page head",
 };
 
 interface Row extends Violation { page: string; label: string; width: number; theme: string; shot?: string; allowed?: string }
@@ -344,6 +345,11 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const sw31 = (h: string) => `<div class="k-seg" style="display:flex;width:max-content;height:44px;padding:3px;gap:2px;box-sizing:border-box"><button style="${h}">India</button><button style="${h}">United States</button></div>`;
   expect(await fire(sw31("height:32px;align-self:flex-start")), "R31 choices stuck to the top").toContain("R31");
   expect(await fire(sw31("min-height:32px;height:auto")), "R31 choices that fill it").not.toContain("R31");
+  // R32 (owner, 26 Dec: "why do we have two buttons?") Save above a list and Save under it; one Open per row is fine; two filled in one card
+  expect(await fire(`<main><div><button class="btn quiet">Save this screen</button></div><p>Rows</p><footer-row><button class="btn">Save this screen</button></footer-row></main>`), "R32 the same button twice").toContain("R32");
+  expect(await fire(`<main><div class="row"><button class="btn quiet">Open</button></div><div class="row"><button class="btn quiet">Open</button></div></main>`), "R32 one per row").not.toContain("R32");
+  expect(await fire(`<main><div class="k-card"><button class="btn">Save</button><button class="btn">Backtest it</button></div></main>`), "R32 two filled in one card").toContain("R32");
+  expect(await fire(`<main><div class="k-card"><button class="btn">Save</button><button class="btn quiet">Backtest it</button></div></main>`), "R32 one filled").not.toContain("R32");
   // R30 (owner, 21 Nov: "add a scroll, don't extend it") two cards side by side of different heights; "+24 more" with nothing to press
   const pair30 = (h: number) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;width:800px;align-items:start"><section class="k-card" style="border:1px solid #888;height:300px">A</section><section class="k-card" style="border:1px solid #888;height:${h}px">B</section></div>`;
   expect(await fire(pair30(360)), "R30 a card 60px taller than its neighbour").toContain("R30");

@@ -77,8 +77,9 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
   if (!q || q.price == null) return null;
   // before India's 09:15 open the price is the pre-open auction's: indicative, never a close (R7T-004); between the US
   // close and its settle point it is the day's last prints, not yet the close (R13-005)
-  const closed = shut && !preOpen && !settling;
-  const { label, since } = priceLabel({ market_open: !shut, phase: preOpen ? "pre_open" : settling ? "settling" : null, quote_day: quoteDay },
+  if (q.kept) preOpen = settling = false;           // the last price read, whatever the session is doing now
+  const closed = shut && !preOpen && !settling && !q.kept;
+  const { label, since } = priceLabel({ market_open: !shut, phase: preOpen ? "pre_open" : settling ? "settling" : null, kept: q.kept, quote_day: quoteDay },
     today, (d) => fmtDate(d, { year: false }));
   return (
     <div className="k-stat inv-quote" data-testid="company-price" data-phase={preOpen ? "pre_open" : settling ? "settling" : undefined}>
@@ -95,6 +96,7 @@ export function Change({ q, currency, closed: shut = false, preOpen = false, set
           <Delta value={q.change_pct}>{q.change != null ? `${signedMove(q.change, 2)} (${pct(q.change_pct, 2)})` : pct(q.change_pct, 2)}</Delta> <span className="nowrap">{closed && (q.change_day || quoteDay) ? `on ${fmtDate((q.change_day || quoteDay)!, { year: false })}` : since}</span>{/* "on 16 Oct" never splits (R53-008); a US quote has no change_day, so its own session's day (R90-008: AAPL "on the day" beside RELIANCE "on 23 Oct") */}
         </span>
       )}
+      {q.delayed && !shut && !q.kept && <span className="k-note" data-testid="price-delayed">Delayed: this price can be up to 15 minutes behind the market.</span>}
       {/* the close the move is from, while it trades and after its close too (R71-006: "$216.31 ▲ +2.18 (+1.02%) today"
           with no previous close; R89-005: none after the close either, so the base couldn't be checked) */}
       {/* a new listing's first session is against its issue price, said so (DD-010) */}
@@ -385,10 +387,11 @@ export function NewsList({ items }: { items: NewsItem[] }) {
 }
 
 /** Companies as small tiles that open them: the symbol, its name, the price and the day's change (a neutral pill). */
+export interface WatchFile { name: string; label: string; columns: Column<string>[]; rows: string[] }
 /** The Invest home's watchlist as a table (LIVE3-015: tiles two across left an empty cell beside an odd one, and "Tables
  * everywhere"): the stock with its name and any exchange or F&O note under it, its price and the day's change; each opens the
  * company (its F&O lot changes are on the watchlist page). The prices are asked again each minute while they are live, each row kept until its new price comes (LIVE-1). */
-export function WatchTable({ region, symbols, names, label = "Your watchlist" }: { region: Region; symbols: string[]; names?: Record<string, string | null>; label?: string }) {
+export function WatchTable({ region, symbols, names, label = "Your watchlist", onCsv }: { region: Region; symbols: string[]; names?: Record<string, string | null>; label?: string; /** the table as a file, handed to the row it opens in, whose CSV button it is (the calm rule) */ onCsv: (f: WatchFile | null) => void }) {
   const [q, setQ] = useState<Record<string, Quote | null> | null>(null);
   const key = symbols.join(",");
   useEffect(() => {
@@ -403,23 +406,28 @@ export function WatchTable({ region, symbols, names, label = "Your watchlist" }:
     researchApi.quotesAll(region, symbols).then((r) => setQ((cur) => ({ ...cur, ...Object.fromEntries(Object.entries(r).filter(([, x]) => x?.price != null)) }))).catch(() => undefined);
   });
   const ccy = region === "IN" ? "INR" : "USD";
+  const columns: Column<string>[] = [
+      { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (s) => (
+        <>
+          <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}><b>{s}</b></Link>
+          {names?.[s] && <span className="k-sub-line">{names[s]}</span>}
+          {/* the exchange's surveillance note only: an F&O lot change is the watchlist page's and the company's (LIVE2-015: derivatives
+              jargon on the home's summary, and a two-line pill that pushed the Change column off a phone) */}
+          <span className="watch-notes"><SurvBadges region={region} symbol={s} /></span>
+        </>) },
+      { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
+      { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : q == null ? "" : "–") },
+  ];
+  const say = useRef(onCsv);
+  say.current = onCsv;
+  useEffect(() => { say.current(symbols.length ? { name: `watchlist ${label}`, label, columns, rows: symbols } : null); }, [q, region, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => say.current(null), []);
   return (
     <>
       {/* on a phone a card a row (the app's phone pattern): beside a stock's name and its surveillance note the Change column ran off
-          a 390px screen. site87 (owner): the CSV is in the card's "⋯" menu, and the card is the table's frame (no box inside it) */}
-      <DataTable csv={`watchlist ${label}`} csvInMenu label={label} rows={symbols} rowKey={(s) => s} stack
-        columns={[
-          { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (s) => (
-            <>
-              <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}><b>{s}</b></Link>
-              {names?.[s] && <span className="k-sub-line">{names[s]}</span>}
-              {/* the exchange's surveillance note only: an F&O lot change is the watchlist page's and the company's (LIVE2-015: derivatives
-                  jargon on the home's summary, and a two-line pill that pushed the Change column off a phone) */}
-              <span className="watch-notes"><SurvBadges region={region} symbol={s} /></span>
-            </>) },
-          { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
-          { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : q == null ? "" : "–") },
-        ]} />
+          a 390px screen. site87 (owner): the card is the table's frame (no box inside it); the CSV is on its row (Release 241) */}
+      <DataTable label={label} rows={symbols} rowKey={(s) => s} stack
+        columns={columns} />
     </>
   );
 }

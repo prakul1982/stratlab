@@ -245,6 +245,18 @@ def student_public(uid: str) -> dict | None:
 EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}")
 
 
+# domains only colleges and universities are given: India's (ERNET registers them), the US's (Educause), the UK's
+COLLEGE_DOMAIN = re.compile(r"[a-z0-9.-]+\.(ac\.in|edu\.in|edu|ac\.uk)")
+
+
+def proved_student(profile: dict, college_email: str) -> bool:
+    """Release 242: the college email is the address this person signs in with, proved at this sign-in (Google, or a code sent to it), on a
+    domain only colleges get. A college email merely typed proves nothing: anybody could type one, so that request waits for the owner."""
+    own = (profile.get("email") or "").strip().lower()
+    return bool(own) and college_email.strip().lower() == own and (profile.get("_email_verified") is True or profile.get("_email_proven") is True) \
+        and bool(COLLEGE_DOMAIN.fullmatch(own.rpartition("@")[2]))
+
+
 def apply(profile: dict, college: str, college_email: str, note: str, now: datetime | None = None) -> dict:
     """A student's request: the college, and a college email or a note about their student ID (one of the two). A pending or approved
     request is not sent again; a refused one can be."""
@@ -261,6 +273,8 @@ def apply(profile: dict, college: str, college_email: str, note: str, now: datet
     row = {"uid": profile["id"], "email": profile.get("email"), "college": college, "college_email": college_email, "note": note,
            "at": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"), "status": "pending"}
     db.set_setting(STUDENT_KEY + profile["id"], json.dumps(row))
+    if proved_student(profile, college_email) and plan_ids()["student_basic_year"]:
+        return decide(profile["id"], "price", "automatic: signed in with a college email address", now)
     return row
 
 

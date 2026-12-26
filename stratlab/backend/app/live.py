@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from . import db
-from . import leader
+from . import job_status, leader
 from . import alerts
 from . import email_kit as kit
 from . import risk
@@ -681,8 +681,8 @@ class LiveManager:
 
     # ---------- lifecycle ----------
     def start_loop(self):
-        if not self._thread:
-            self._thread = threading.Thread(target=self._loop, daemon=True)
+        if not (self._thread and self._thread.is_alive()):
+            self._thread = threading.Thread(target=self._loop, daemon=True, name="live-loop")
             self._thread.start()
 
     def resume(self, rows: list[dict] | None = None):
@@ -897,7 +897,9 @@ class LiveManager:
             time.sleep(5)
             try:
                 self._tick()
+                job_status.pass_ended("live-loop")
             except Exception as e:  # never let one bad pass kill the loop
+                job_status.pass_ended("live-loop", str(e) or type(e).__name__)
                 print("live loop error:", e)
                 report(e, where="live loop")
 

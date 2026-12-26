@@ -3759,6 +3759,16 @@ def _squash(t: str) -> str:
     return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower())
 
 
+def _forget_us_list() -> None:
+    """A newer S&P 500 list is in use: the copies here are made again from it."""
+    global _SPELLINGS, _SP500_SECTORS
+    _SPELLINGS = _SP500_SECTORS = None
+    _us_list.cache_clear()
+
+
+universes.sp500_changed.append(_forget_us_list)
+
+
 def spellings() -> dict[str, str]:
     """R211 (the live US decks: "Nextera Energy", "Unitedhealth Group", "Coca Cola", "Delta AIR Lines"): {a word's letters: the word as the
     US market list the app keeps (data/sp500.json) writes it}, for the words a filing's capitals lose: capitals inside a word (NextEra,

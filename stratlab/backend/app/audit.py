@@ -7,7 +7,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import db, leader, memguard, sector_members, universes
+from . import db, job_status, leader, memguard, sector_members, universes
 from .kite_service import not_company
 
 KEY = "audit:last"
@@ -1473,11 +1473,7 @@ class MarketAudit:
             if not leader.leading():      # another container leads: it runs this pass
                 time.sleep(60)
                 continue
-            try:
-                did = self.step()
-            except Exception as e:
-                print("market audit step failed:", e)
-                did = None
+            did = job_status.one_pass(threading.current_thread().name, self.step, None, "market audit step")      # India's or the US's loop, by its thread
             time.sleep(self.wait_after(did))
 
     BUSY_PAUSE = 30.0          # rev140: seconds between checks while people are using the site (memguard.people_active), else `pause`

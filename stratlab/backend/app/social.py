@@ -54,7 +54,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
-from . import admin, db, leader, social_card, social_post
+from . import admin, db, job_status, leader, social_card, social_post
 from .config import settings
 from .connect import vault
 from .responses import err
@@ -1028,8 +1028,9 @@ class Job:
             try:
                 if leader.leading():
                     self.tick(now)
+                    job_status.pass_ended("social", None, self.status)
             except Exception as e:
-                self.status["last_error"] = clean(e)
+                job_status.pass_ended("social", clean(e), self.status)
             now = datetime.now(timezone.utc)
             wait = 300.0 if in_window(now) else (next_run(now) - now).total_seconds() + 5
             time.sleep(max(60.0, min(wait, 3600.0)))
