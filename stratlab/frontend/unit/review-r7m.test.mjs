@@ -142,7 +142,7 @@ test("Trade journal: why its numbers differ from the tax report, and no promise 
   assert.doesNotMatch(JOURNAL_LEDE + JOURNAL_COVERS, /Your broker's trades, equity, F&O, commodity and currency,/);
   const page = read("src/pages/trade/JournalPage.tsx");
   assert.match(page, /summary="Why these numbers differ from your tax report"/);
-  assert.match(page, /lede=\{JOURNAL_LEDE\} info=\{JOURNAL_COVERS\}/);
+  assert.match(page, /: JOURNAL_LEDE\} info=\{JOURNAL_COVERS\}/);
 });
 
 test("Net worth: a leftover snapshot is said and can be removed with nothing entered (R7M-012)", () => {

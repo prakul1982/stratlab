@@ -1,0 +1,10 @@
+/* a running result with a bar for every step of it (RunBars.tsx) */
+.viz-run { position: relative; min-width: 0; height: 330px; touch-action: pan-y; }
+.viz-run > svg { display: block; position: absolute; inset: 0; overflow: visible; }
+.viz-run text { fill: var(--muted); font: 400 12.5px var(--sans); }
+.viz-run text.viz-run-end { fill: var(--ink); font-weight: 600; font-size: 13.5px; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.viz-run-b { fill: var(--dash); } .viz-run-b.up { fill: var(--up); } .viz-run-b.down { fill: var(--down); }
+.viz-run-b.s1 { fill: var(--series-1); } .viz-run-b.s2 { fill: var(--series-2); } .viz-run-b.s3 { fill: var(--series-3); } .viz-run-b.s4 { fill: var(--series-4); }
+.viz-run-on { fill: var(--ink); fill-opacity: .07; }
+.viz-run .viz-tip strong { font-weight: 600; color: var(--ink); }
+@media (max-width: 640px) { .viz-run { height: 290px; } }

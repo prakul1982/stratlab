@@ -49,3 +49,4 @@ export { DayTimes, type TimeChip, type TimeDay } from "./DayTimes";
 export { HeatWeeks, type HeatAt, type HeatCol, type HeatRow } from "./HeatWeeks";
 export { StackCols, NameBars, type StackColumn, type NameBar } from "./StackCols";
 export { SmallLines, type LineBox } from "./SmallLines";
+export { RunBars, type RunBar } from "./RunBars";

@@ -171,19 +171,18 @@ test("VR1-080, VR1-081, VR1-082: the F&O desk", () => {
 });
 
 test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Journal, Signals", () => {
-  const risk = read("src/components/RiskOverview.tsx");
-  assert.match(risk, /value=\{c\.worst_day \? money\(c\.worst_day\.pnl, c\.currency\) : "–"\}/);
-  assert.match(risk, /: "None yet"\} \/>/);
-  assert.match(risk, /\{rows\.length > 1 && <DataTable stack label=\{`Running sessions in/);
-  const paper = read("src/pages/PaperPage.tsx");
-  assert.match(paper, /<Badge tone="plain" dot=\{false\}>\{sub\}<\/Badge>\}<Info label="About paper trading">\{HELP\.paper\}<\/Info>/);
-  assert.match(paper, /"Your equity curve starts after the first closed candle\."/);
+  // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
+  const risk = read("src/components/paper/PaperPicture.tsx");
+  assert.match(risk, /label: "Worst day", value: worst \? m\(worst\.pnl\) : "–"/);
+  assert.match(risk, /: "None yet" \}/);
+  assert.match(read("src/components/paper/PaperList.tsx"), /HELP\.paper/);
+  assert.match(read("src/components/paper/SessionPicture.tsx"), /"The line starts after the first closed candle\."/);
   const o = read("src/pages/trade/options.css");
   // (updated on purpose, Release 241, the calm layout: the legs are under the picture, their sentence right after the name; every underlying is one box of the bar)
   assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", name: "Legs", count: s\.legs\.length, now: legsText/);
   assert.match(o, /\.k-disclosure-body \{ min-width: 0; max-width: 100%; \}/);
   const j = read("src/pages/trade/JournalPage.tsx");
-  assert.match(j, /\{!\(!has && taxTrades > 0 && j\.show !== "practice"\) && <button type="button" className="btn outline"/);
+  assert.match(j, /waiting=\{!has && taxTrades > 0 && j\.show !== "practice"\}[\s\S]*\{!waiting && <button type="button" className="btn outline"/);
   assert.match(read("src/pages/trade/journal.css"), /\[data-testid="j-how"\] \.k-disclosure-body \{ padding-left: 0; max-width: 72ch; \}/);
   const sig = read("src/pages/trade/SignalsPage.tsx");
   assert.match(sig, /<div className="k-field wide"><CheckField label="Allow short positions" checked=\{short\} onChange=\{setShort\} \/><\/div>\s*<FormActions>/);       // (LIVE1A-025: the option is a box of the form, the button has its own row)

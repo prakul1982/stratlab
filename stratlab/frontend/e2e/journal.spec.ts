@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { cardOf, clearFilters, moreFilters, openRow, typeCustom } from "./calm-kit";
 
 // Trade journal (Trade space): upload a broker's tax P&L ZIP, see the round trips, the verdict's checks on the real
 // trades and the breakdowns, add a trade by hand, write a journal entry with a planned stop, and delete it all. Each
@@ -84,10 +85,14 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   await expect(page.locator("[data-check=costs]")).toContainText("charges below the STT alone");
   await expect(page.getByRole("img", { name: /Running P&L after charges over 15 trades/ })).toBeVisible();
 
+  // (updated on purpose, web249: the trades can be broken down in their own table; the picture has a bar for every trade and three lists)
+  await expect(page.getByTestId("journal-curve")).toHaveAttribute("data-n", "15");
+  for (const by of ["instrument", "weekday", "hold"]) await expect(page.getByTestId(`j-by-${by}`).locator("li").first()).toBeVisible();
   await page.getByLabel("Break the P&L down by").selectOption("segment");
   const seg = page.getByRole("table", { name: "P&L by segment" });
   await expect(seg.getByText("Options")).toBeVisible();
   await expect(seg.getByText("Commodity")).toBeVisible();
+  await page.getByLabel("Break the P&L down by").selectOption("");
 
   await page.getByRole("button", { name: "Add a trade by hand" }).click();
   const add = page.getByRole("dialog", { name: "Add a trade" });
@@ -113,12 +118,28 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   await expect(trades.getByText(/^\+1\.\d+R$/)).toBeVisible();                        // ₹1,000 less charges on ₹500 of risk
 
   // the segment filter: only the options trades, then back; the tax report's totals sit under the trades
-  const segs = page.getByRole("group", { name: "Segment" });
-  await expect(segs.getByRole("button", { name: /^Options \(/ })).toBeVisible();
-  await segs.getByRole("button", { name: /^Options \(/ }).click();
+  const segs = page.getByTestId("filter-bar").getByRole("combobox", { name: "Segment", exact: true });
+  await expect(segs.locator("option", { hasText: /^Options \(/ })).toHaveCount(1);
+  await segs.selectOption("opt");
   await expect(page.getByRole("heading", { name: /^\d+ closed trades?$/ })).not.toHaveText("16 closed trades");
   await expect(page.getByRole("table", { name: "Trades" }).locator("tbody tr").first()).toContainText("Options");
-  await segs.getByRole("button", { name: "All" }).click();
+  await segs.selectOption("all");
+  await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
+
+  // the page's own filters cut the picture, the figures and the table together; the checks stay of every trade and say so
+  await page.getByTestId("filter-bar").getByRole("combobox", { name: "Trades", exact: true }).selectOption({ label: "Won" });
+  await expect(page.getByRole("list", { name: "Figures of these trades" })).toContainText("100%");
+  await expect(page.locator("#checks")).toContainText("not only the ones the filters keep");
+  await clearFilters(page);
+  await moreFilters(page);
+  await typeCustom(page, "j-held", "0", "0");
+  await expect(page.getByRole("heading", { name: /^\d+ closed trades?$/ })).not.toHaveText("16 closed trades");
+  await expect(page.getByTestId("filter-chips")).toContainText("Days held");
+  await clearFilters(page);
+  // a period is asked of the server, so the checks are of it too: the day the trade above was added
+  await page.getByTestId("j-period").selectOption("2026");
+  await expect(page.getByRole("heading", { name: "1 closed trade" })).toBeVisible();
+  await clearFilters(page);
   await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
 
   // another market is its own set, in dollars
@@ -132,18 +153,20 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   await us.getByRole("button", { name: "Add trade" }).click();
   // the tab follows the trade just added (DB-044)
   await expect(page.getByText("Trade added to US stocks; showing US stocks.")).toBeVisible();
-  const market = page.getByRole("radiogroup", { name: "Market" });
-  await expect(market.getByRole("radio", { name: /^US stocks/ })).toBeChecked();
+  const market = page.getByTestId("filter-bar").getByRole("combobox", { name: "Market", exact: true });
+  await expect(market).toHaveValue("us");
   await expect(page.getByRole("heading", { name: "1 closed trade" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Trades" })).toContainText("$50");
   await expect(page.getByRole("table", { name: "Trades" })).not.toContainText("₹");
-  await market.getByRole("radio", { name: /^India/ }).click();
+  await market.selectOption("in");
   await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
 
   await page.getByLabel("Break the P&L down by").selectOption("tag");
   await expect(page.getByRole("table", { name: "P&L by setup" }).getByText("Breakout")).toBeVisible();
-  await expect(page.getByText(/1 of 16 trades has a planned stop/)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Paper vs real" })).toBeVisible();
+  await openRow(page, "risk");
+  await expect(cardOf(page, "risk").getByText(/1 of 16 trades has a planned stop/)).toBeVisible();
+  await openRow(page, "paper");
+  await expect(cardOf(page, "paper").getByText(/Tag|paper sessions/).first()).toBeVisible();
   if (phone) await touchable(page);
   await sane(page, errors);
 
