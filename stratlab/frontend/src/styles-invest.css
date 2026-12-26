@@ -38,7 +38,7 @@
 /* Release 244: the wait is the finished card's shape: what the company does under its name, a phone's five rows of buttons and its badges, and the price's side
    as tall as the price and its six returns. The room under the card is the page's, so the year's line is drawn at the size it stays */
 .co-what-wait { height: 3em; }
-.co-card-wait .k-skel-page { min-height: 0; } .co-wait { min-height: 1200px; } .co-card .viz-hero-side { min-height: 412px; }
+.co-card-wait > .k-skel-box.k-skel-page { min-height: 0; } .co-wait { min-height: 1200px; } .co-card .viz-hero-side { min-height: 412px; }
 @media (max-width: 900px) { .co-card .viz-hero-side { min-height: 357px; } }
 @media (max-width: 640px) { .co-what-wait { height: 4.5em; } }
 @media (max-width: 560px) { .co-title > .inv-actions-wait { height: 252px; } .co-wait .viz-title-foot { min-height: 85px; align-content: flex-start; } }
