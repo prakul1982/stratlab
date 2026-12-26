@@ -1648,7 +1648,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* site88: the spellings counted as a holder, a compact table under a one-line fold: the tick box column narrow, each spelling on one line cut with … */
 .holder-spellings .k-table th:first-child, .holder-spellings .k-table td:first-child { width: 44px; }
 .holder-spelling { display: block; max-width: min(56ch, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.holder-spellings-review { color: var(--blue); }
 .holder-tick { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
 
 /* the per-stock desks: stock futures (a Positioning tab), stock lending fees, margin funding */
@@ -3282,9 +3281,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (max-width: 640px) { .k-swipe-hint { display: block; } }
 
 /* Named holders: the name box with its button beside it, so an open list of names never hides the button (DF-019) */
-.holder-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2, 8px); margin: 0 0 var(--s2, 8px); }
-.holder-search > .k-field { flex: 1 1 260px; min-width: 0; }
-.holder-popular { flex-wrap: wrap; margin-top: var(--s2, 8px); }
 
 /* Invest home: the breadth and red-flag cards side by side at one height (DF-023) */
 .space-panels.even { align-items: stretch; }

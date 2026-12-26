@@ -82,8 +82,8 @@ test("the kit table sorts every column by default: a header button with aria-sor
 test("the holder's spellings: a one-line fold opening a compact table, not a list of tick boxes", () => {
   const p = read("src/pages/HoldersPage.tsx");
   assert.doesNotMatch(p, /k-stack holder-names|Spellings counted as this holder \(untick/);
-  assert.match(p, /<Disclosure className="holder-spellings" testId="holder-spellings"/);
-  assert.match(p, /spellings counted as this holder` : `\$\{on\} of \$\{n\} spellings counted as this holder`\} · <span className="holder-spellings-review">Review<\/span>/);
+  assert.match(p, /id: "spellings", testId: "holder-spellings", name: "Spellings"/);        // (web246: a closed row of the page's tables)
+  assert.match(p, /spellings counted as this holder` : `\$\{on\} of \$\{n\} spellings counted as this holder`/);
   assert.match(p, /<DataTable label="Spellings counted as this holder" stack=\{false\}/);
   assert.match(p, /<span className="holder-spelling" title=\{x\.name\}>/);
   const css = read("src/styles.css");

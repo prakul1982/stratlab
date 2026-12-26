@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Business updates read into numbers, and named holders above 1%, on desktop and phone. The fake world
 // (tests/visual_server.py) holds real shareholding samples (XPRO India, Safari and HDFC Bank, trimmed; Safari's list is
@@ -75,23 +76,26 @@ test("company page: business updates in numbers and the named holders", async ({
 
 test("named holders: search a name, see each company alphabetically, follow", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders across companies", phone ? 286 : 283);
+  const errors = await open(page, "/invest/holders?q=kacholia", "Named holders", phone ? 286 : 283);
   const card = page.locator("#holder");
   await expect(card.getByRole("heading", { name: "Ashish Kacholia", exact: true })).toBeVisible();
-  const rows = card.getByRole("table", { name: "Companies where the holder is named" }).locator("tbody tr");
+  // (changed on purpose, web246: the holder is a picture first; its companies are the first row of "The figures behind it", Follow a page button)
+  await expect(page.getByTestId("holder-count")).toContainText("Listed in 3 companies");
+  const list = await openRow(page, "companies");
+  const rows = list.getByRole("table", { name: "Companies where the holder is named" }).locator("tbody tr");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toHaveAttribute("data-company", "RELIANCE");
   await expect(rows.nth(1)).toHaveAttribute("data-company", "SAFARI");
   await expect(rows.nth(2)).toHaveAttribute("data-company", "XPROINDIA");
   await expect(rows.nth(2)).toContainText("3.91%");
-  await card.getByRole("button", { name: "Follow this holder" }).click();
-  await expect(page.getByRole("region", { name: "Holders you follow" })).toContainText("Ashish Kacholia");
-  await expect(card.getByText("Following", { exact: true })).toBeVisible();                 // said plainly, with its own way to stop (DF-019)
-  await expect(card.getByRole("button", { name: "Stop following" })).toBeVisible();
+  await page.getByRole("button", { name: "Follow this holder" }).click();
+  await expect(await openRow(page, "follows")).toContainText("Ashish Kacholia");
+  await expect(page.getByText("Following", { exact: true })).toBeVisible();                 // said plainly, with its own way to stop (DF-019)
+  await expect(page.getByRole("button", { name: "Stop following", exact: true })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/holders-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);
-  await card.getByRole("button", { name: "Stop following" }).click();
-  await expect(page.getByRole("region", { name: "Holders you follow" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop following", exact: true }).click();
+  await expect(page.getByTestId("holder-follows")).toHaveCount(0);
   // the page sits in Invest › Companies (IA-1: the list across companies, beside each company's own page), in the breadcrumb at the top
   const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
   await expect(crumb.getByRole("link", { name: "Companies" })).toHaveAttribute("href", "/invest/g/companies");

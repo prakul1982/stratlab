@@ -91,10 +91,10 @@ test("RC2B-034, item 34: no visitor is shown another currency first, so there is
 
 test("DF-018: the US tab opens with the holder's name, then one company's filings", () => {
   const p = read("src/pages/HoldersPage.tsx");
-  const holder = p.indexOf('<CardHead title="Search a holder" />', p.indexOf("function UsHolders"));
-  const company = p.indexOf("Or one company's filings");
+  // (web246: the search line is the holder's, the company one of the filters under it)
+  const holder = p.indexOf('aria-label="Find a holder"', p.indexOf("function UsHolders"));
+  const company = p.indexOf('<CompanyPop label="Company"');
   assert.ok(holder > 0 && company > holder);
-  assert.ok(p.indexOf('aria-label="Find a holder"') < p.indexOf('<Field label="Company" optional>'));
 });
 
 test("RC2B-031: Account has Delete my account, typed-email confirmed, and nothing says closing is done by request", () => {

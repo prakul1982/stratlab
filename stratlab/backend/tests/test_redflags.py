@@ -343,6 +343,11 @@ def test_holders_listing_filters_by_company_and_form(mem):
     page = R.holders_listing(size=2, page=2, today=TODAY)
     assert page["pages"] == 3 and len(page["items"]) == 2 and page["unread"] == 4
     assert R.holders_listing("A.B", today=TODAY)["symbol"] == "A-B"
+    # web246: every filing in short for the page's picture, only when asked, whatever page of the list is read
+    assert "picture" not in page
+    p = R.holders_listing(size=2, page=2, today=TODAY, picture=True)["picture"]
+    assert p["places"] == len(p["docs"]) == 6 and p["sectors"] == [] and {n[0] for n in p["companies"]} == {"AAA", "BBB"}
+    assert p["docs"][0][:3] == ["2026-09-01", "13D", -1] and [d[0] for d in p["docs"]] == sorted(d[0] for d in p["docs"])
 
 
 # ---------- the daily job ----------

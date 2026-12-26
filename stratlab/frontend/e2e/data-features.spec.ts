@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // The trend scan's preset rule sets, red-flag filings across every company, US holders above 5%, and the US corporate-actions
 // list, on desktop and phone. The fake world (tests/visual_server.py) holds what the evening jobs would have stored: the
@@ -179,7 +180,7 @@ test("red flags across every company: newest first, paged, filtered by type and 
   const usN = await pickKind(/^Change of auditor/);
   await expect(said).toHaveText(new RegExp(`^${usN} filings? from`));
   for (const label of await table.locator("tbody tr td:nth-child(3)").allInnerTexts()) expect(label).toContain("Change of auditor");
-  await page.locator("#made .behind-open").click();
+  await openRow(page, "made");
   await expect(page.locator("#made")).toContainText(/S&P 500.*Read through/s);
   await shot(page, "redflags-us", info);
   await sane(page, errors);
@@ -221,15 +222,17 @@ test("red flags: your stocks in the US read the same stored list", async ({ page
 
 test("US holders above 5%: the latest 13D and 13G filings, by company and by kind", async ({ page }, info) => {
   const errors = await open(page, "/invest/holders?region=US", "Holders above 5%", user(info));
+  // (changed on purpose, web246: the filings by month are drawn first; the table is the first row of "The figures behind it", the count one line)
+  await openRow(page, "filings");
   const table = page.getByRole("table", { name: "13D and 13G filings, newest first" });
   await expect(table.locator("tbody tr").first()).toBeVisible();
   await expect(table.locator("tbody tr").first()).toContainText(/Schedule 13[DG]/);
   await expect(table.locator("tbody tr").first()).toContainText(/\d+\.\d\d%/);
   await expect(page.getByRole("columnheader", { name: "Share of the class" })).toBeVisible();
-  const heading = page.getByRole("heading", { name: /\d+ filings? across companies/ });
+  const heading = page.getByTestId("us-holders-count").filter({ hasText: /\d+ filings? across companies/ });
   const total = Number((await heading.innerText()).replace(/\D.*/, "").replace(/,/g, ""));
   await shot(page, "holders-us", info);
-  await page.getByRole("radio", { name: "13D · active" }).click();
+  await page.getByLabel("Kind of filing", { exact: true }).selectOption({ label: "13D · active" });
   await expect(page).toHaveURL(/form=13D/);
   await expect(async () => {
     const t = Number((await heading.innerText()).replace(/\D.*/, "").replace(/,/g, ""));
@@ -237,23 +240,26 @@ test("US holders above 5%: the latest 13D and 13G filings, by company and by kin
     expect(t).toBeLessThan(total);
     for (const f of await table.locator("tbody tr td:nth-child(5)").allInnerTexts()) expect(f).toContain("Schedule 13D");
   }).toPass({ timeout: 10_000 });
-  await page.getByRole("radio", { name: "All", exact: true }).click();
+  await page.getByLabel("Kind of filing", { exact: true }).selectOption({ label: "13D and 13G" });
+  await expect(page).not.toHaveURL(/form=/);
+  await expect(table.locator("tbody tr").first()).toBeVisible();
   // one company
   const first = (await table.locator("tbody tr th").first().innerText()).split("\n")[0].trim();
   await page.goto(`/invest/holders?region=US&symbol=${encodeURIComponent(first)}`);
-  await expect(page.getByRole("heading", { name: new RegExp(`for ${first}$`) })).toBeVisible();
+  await expect(page.getByTestId("us-holders-count")).toContainText(`for ${first}.`);
+  await openRow(page, "filings");
   for (const c of await table.locator("tbody tr th").allInnerTexts()) expect(c).toContain(first);
   await sane(page, errors);
   // a holder across companies, not a company of that name (DF-018)
   await page.goto("/invest/holders?region=US");
   await expect(page.getByRole("heading", { name: "US holders above 5%: S&P 500 companies" })).toBeVisible();
-  await page.getByRole("textbox", { name: /^Holder/ }).fill("zzzz nobody");
-  await page.getByRole("button", { name: "Find", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Holder's name" }).fill("zzzz nobody");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/holder=zzzz/);
-  await expect(page.getByRole("heading", { name: /^0 filings across companies by holders named like/ })).toBeVisible();
+  await expect(page.getByTestId("us-holders-count")).toContainText("0 filings across companies by holders named like");
   // India is still the shareholding-pattern search
-  await page.getByRole("radio", { name: "₹ India" }).click();
-  await expect(page.getByText("Named holders across companies")).toBeVisible();
+  await page.getByRole("radio", { name: "India" }).click();
+  await expect(page.getByRole("heading", { name: "Named holders", exact: true })).toBeVisible();
 });
 
 test("US corporate actions: every company's dividends and splits for the last four weeks, with the source's limit in the (i)", async ({ page }, info) => {

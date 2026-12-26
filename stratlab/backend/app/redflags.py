@@ -561,10 +561,12 @@ def holder_matches(query: str, name: str | None) -> bool:
     return bool(want and words) and all(any(w.startswith(t) for w in words) for t in want)
 
 
-def holders_listing(symbol: str = "", form: str = "", page: int = 1, size: int = PAGE, today: date | None = None, holder: str = "") -> dict:
+def holders_listing(symbol: str = "", form: str = "", page: int = 1, size: int = PAGE, today: date | None = None, holder: str = "", picture: bool = False) -> dict:
     """13D and 13G filings: one company's (by ticker), or every S&P 500 company's, newest first by the day filed
     (whether its cover is read or not). `form` is 13D or 13G; `holder` part of the holder's name, matched on the filings
-    whose cover has been read (DF-018: "Vanguard" could only be looked up as a company, and found American Vanguard)."""
+    whose cover has been read (DF-018: "Vanguard" could only be looked up as a company, and found American Vanguard).
+    web246: `picture` adds every one of them in short, for the page to draw month by month and by holder: the companies and the holders named
+    once, and a line a filing, [filed, 13D or 13G, holder's place (-1: not read), company's place, 1, share of the class]."""
     today = today or datetime.now(ZoneInfo("America/New_York")).date()
     sym = "".join(ch for ch in (symbol or "").upper() if ch.isalnum() or ch in "-.")[:12].replace(".", "-")
     holder = " ".join(str(holder or "").split())[:60]
@@ -586,4 +588,18 @@ def holders_listing(symbol: str = "", form: str = "", page: int = 1, size: int =
             "holder": holder, "unread": unread,
             # the newest filing stored, beside the day the lists were read through: a day with no filing about an S&P 500
             # company leaves it older than that (DF-018: "21 Oct" against "read through 23 Oct")
-            "newest": newest, "covers": universes.sp500_doc()["name"]}
+            "newest": newest, "covers": universes.sp500_doc()["name"], **({"picture": _in_short(rows)} if picture else {})}
+
+
+def _in_short(rows: list[dict]) -> dict:
+    companies: dict[str, int] = {}
+    names: list[list[str]] = []
+    holders: dict[str, int] = {}
+    docs = []
+    for i in rows:
+        if i["symbol"] not in companies:
+            companies[i["symbol"]] = len(names)
+            names.append([i["symbol"], i.get("company") or i["symbol"]])
+        who = i.get("holder")
+        docs.append([str(i["at"])[:10], i["kind"], holders.setdefault(who, len(holders)) if who else -1, companies[i["symbol"]], 1, i.get("pct")])
+    return {"companies": names, "sectors": list(holders), "docs": sorted(docs, key=lambda x: x[0]), "places": len(docs)}
