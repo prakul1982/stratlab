@@ -145,7 +145,7 @@ function Tabs({ tabs, now, open, setOpen, link }: { tabs: NavTab[]; now: string;
     <>
       <button type="button" className="k-pagebar-t" aria-expanded={open === k} aria-controls={open === k ? `${id}-menu` : undefined} aria-current={has(ts) ? "true" : undefined}
         onClick={(e) => { trigger.current = e.currentTarget; setOpen(open === k ? null : k); }}>{label}<span className="more-caret" aria-hidden="true" /></button>
-      {open === k && <div className="k-pagebar-menu" id={`${id}-menu`} ref={panel}><NavList tabs={ts} link={link} className="k-navlist" bare={k !== MORE} /></div>}
+      {open === k && <div className="k-pagebar-menu" id={`${id}-menu`} ref={panel} onMouseDown={(e) => e.preventDefault()}><NavList tabs={ts} link={link} className="k-navlist" bare={k !== MORE} /></div>}
     </>
   );
   return (

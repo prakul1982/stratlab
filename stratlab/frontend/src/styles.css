@@ -231,7 +231,7 @@ a.link { margin-inline: -2px; }
 /* inv96: the Invest home's Coming up: "What" takes the room the date and the symbol leave, with no 160px floor (in the 382px column at 1280
    the floor pushed the table past its box) */
 .coming-mine .k-table td.k-wrap, .coming-mine .k-table th.k-wrap { min-width: 0; }
-.space-switch { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 8px; background: var(--chip); }
+.space-switch { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.1fr); gap: 2px; padding: 2px; border-radius: 8px; background: var(--chip); }
 .space-switch button { height: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 500 13px var(--sans); color: var(--ink-2); }
 .space-switch button:hover { color: var(--ink); }
 .space-switch button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
@@ -293,7 +293,7 @@ a.link { margin-inline: -2px; }
 /* the space's home on the menu's first row; Themes is Invest's first entry below it (owner, 18 Nov), no pill beside the home link */
 .side-home { flex-direction: row; align-items: center; gap: 6px; }
 /* the home link stays on one line (owner, 7 Nov: "Invest home" broke onto two lines in its 32px row) */
-.side-home > a:first-child { flex: 1; gap: 8px; white-space: nowrap; }
+.side-home > a:first-child { flex: 1; gap: 10px; white-space: nowrap; }
 .side-home-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nb-dot { width: 16px; display: grid; place-items: center; flex: none; }
 .nb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }   /* its hidden verdict words stay inside it (a long name put them 84px past the menu's edge) */
@@ -1890,12 +1890,13 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .18); font-size: 14px; }
 .k-dp.flip { left: auto; right: 0; }
 .k-dp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.k-dp-title { font-weight: 600; color: var(--ink); }
+.k-dp-title { flex: 1; text-align: center; font-weight: 600; color: var(--ink); }
 .k-dp-nav { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
 .k-dp-nav:hover:not(:disabled), .k-dp-nav:focus-visible { background: var(--chip); outline: none; }
 .k-dp-nav:disabled { color: var(--muted); opacity: .4; cursor: default; }
 .k-dp-arrow { width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
 .k-dp-arrow.prev { transform: translateX(1px) rotate(45deg); }
+.k-dp-arrow.two { position: relative; } .k-dp-arrow.two::after { content: ""; position: absolute; left: 3px; bottom: 3px; width: 8px; height: 8px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
 .k-dp-arrow.next { transform: translateX(-1px) rotate(-135deg); }
 .k-dp-grid { display: flex; flex-direction: column; gap: 2px; }
 .k-dp-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }

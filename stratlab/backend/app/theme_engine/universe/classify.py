@@ -397,6 +397,24 @@ def own_money(c: Cand, region: str) -> tuple[float, float | None]:
     return (rev * rate if rate else 0.0), margin
 
 
+def producers_home(verdicts: dict, cands: dict[str, Cand], ctx: Ctx) -> None:
+    """metal250: in a theme named for one metal, a company with a producer's sales leaves a part named for exploration for the producers' part whose middle
+    company is nearest in size (intel/theme_metal.producing_part)."""
+    from ...intel import theme_base as B, theme_metal as TM
+    if not TM.family(ctx.theme):
+        return
+    core = [x for x in ctx.layers if x.role == "core"]
+    money = {s: own_money(cands[s], ctx.region) for s, v in verdicts.items() if v.role in ("core", "conglomerate_segment")}
+    parts = [(x.name, [money[s][0] for s in money if verdicts[s].layer == x.id]) for x in core]
+    ids = {x.name: x.id for x in core}
+    for s, (rev, margin) in money.items():
+        x = ctx.layer(verdicts[s].layer)
+        to = TM.producing_part(x.name, rev, B.grown_sales(rev, margin), parts) if x else ""
+        if to:
+            verdicts[s].layer = ids[to]
+            verdicts[s].reasons = list(verdicts[s].reasons) + [f"its latest filed year has a producer's sales, and “{x.name}” is named for exploration: placed in “{to}”"]
+
+
 def size_halves(verdicts: dict, cands: dict[str, Cand], ctx: Ctx) -> None:
     """rel236: the companies of a part's "(larger)" and "(smaller)" halves cut by their latest year's revenue (intel/theme_kinds.halves_of, the
     map's own rule), whichever way each came to the part; a company listed with it stands on its own side of the same cut."""

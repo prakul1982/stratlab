@@ -166,7 +166,8 @@ export const themeApi = {
   dive: (r: Region, theme: string, refresh = false) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}${refresh ? "&refresh=true" : ""}`),
   /** S4 (Release 225): the same, asked beside the theme's map instead of after it; a theme that isn't mapped yet is only "preparing" here */
   diveKept: (r: Region, theme: string) => api<Dive | PartWait>(`/research/theme-dive?${q(r, theme)}&kept=true`),
-  prices: (r: Region, theme: string) => api<Prices>(`/research/theme-dive/prices?${q(r, theme)}`),
+  /** `counted`: the companies the page's totals count, whose prices are read before the rest of the theme's */
+  prices: (r: Region, theme: string, counted: string[] = []) => api<Prices>(`/research/theme-dive/prices?${q(r, theme)}${counted.length ? `&counted=${encodeURIComponent(counted.join(","))}` : ""}`),
   news: (r: Region, theme: string) => api<{ items: NewsRow[]; as_of: string; updating?: boolean }>(`/research/theme-dive/news?${q(r, theme)}`),
   listings: (r: Region, theme: string) => api<{ items: Listing[]; checked: boolean; pending?: boolean }>(`/research/theme-dive/listings?${q(r, theme)}`),
   business: (r: Region, theme: string) => api<Business>(`/research/theme-dive/business?${q(r, theme)}`),

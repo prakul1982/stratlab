@@ -162,6 +162,21 @@ def theme_part(c: Cand, f: dict) -> str:
 def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
     """The verdict checked (see the module's note); a new Verdict, the input untouched."""
     v = Verdict.from_json(v.to_json())
+    # metal250: in a theme named for one metal, a company of another metal is none of its miners, whatever mining industry it is filed under
+    from ...intel import theme_metal as TM
+    how, why = TM.stands(ctx.theme, c.name, (c.industry or [""])[-1], c.about)
+    if how == "other":
+        v.role, v.confidence, v.layer = "excluded", "medium", None
+        v.reasons.append(f"{why}: not of the theme, in no figure")
+        return v
+    if how == "unknown" and v.role in COUNTED:
+        v.role, v.confidence = "unconfirmed", "low"
+        v.reasons.append(f"{why}: listed, unconfirmed, in no figure")
+        return v
+    if how == "part" and v.role in COUNTED:
+        v.role, v.confidence = "adjacent", "medium"
+        v.reasons.append(f"{why}: listed with its layer, in no total")
+        return v
     product = next((p["said"] for p in ctx.phrases if p["of"] == "theme"), ctx.theme)
     if f.get("unsaid_why") and not any(f["unsaid_why"] in r for r in v.reasons):
         v.reasons.append(f"{f['unsaid_why']}: its placement there is no evidence")
