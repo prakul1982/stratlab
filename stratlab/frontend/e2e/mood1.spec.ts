@@ -91,7 +91,7 @@ test("breadth: the group and the range are one compact row; the figures are one 
   const bar = page.getByRole("group", { name: "What to show" });
   await expect(bar).toBeVisible({ timeout: 60_000 });
   await expect(bar.getByLabel("Group of stocks")).toBeVisible();
-  await expect(bar.getByLabel("History charts' range")).toBeVisible();
+  await expect(bar.getByLabel("History charts' range")).toBeEnabled();
   // one row on a laptop: the two drop-downs share a line (Release 241: the range is a drop-down ending with "Custom…", as every length of time)
   const [a, b] = await Promise.all([bar.getByLabel("Group of stocks").boundingBox(), bar.getByLabel("History charts' range").boundingBox()]);
   if ((page.viewportSize()?.width ?? 0) > 900) expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2))).toBeLessThan(30);

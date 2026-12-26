@@ -33,7 +33,7 @@ export function PickMany({ label, all = "All", options, on, onChange, disabled, 
         <span className="viz-pick-k">{label}</span><span className="viz-pick-v">{said}</span>
         {mark}
       </summary>
-      <div ref={pop} className="viz-many-pop" style={shift ? { transform: `translateX(${shift}px)` } : undefined} role="group" aria-label={label}>
+      <div ref={pop} className="viz-many-pop" style={shift ? { left: shift, right: "auto" } : undefined} role="group" aria-label={label}>
         {!whole && picked.length > 0 && <button type="button" className="viz-reset" onClick={() => onChange([])}>Show all</button>}
         {options.map((o) => <label key={o.value} className="k-check"><input type="checkbox" checked={on.includes(o.value)} onChange={() => toggle(o.value)} />{o.label}</label>)}
       </div>
