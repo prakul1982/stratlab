@@ -55,10 +55,12 @@ router = APIRouter(tags=["invest"])
 @router.get("/invest/funds")
 def funds_list(q: str = Query("", max_length=80), sub: str = Query("", max_length=80), house: str = Query("", max_length=80), risk: str = Query("", max_length=40),
                size: str = Query("", max_length=8), against: str = Query("", max_length=8), years: str = Query("5", max_length=2), sort: str = Query("aum", max_length=8),
-               desc: bool | None = None, offset: int = Query(0, ge=0, le=20000), profile=Depends(current_profile)):
-    """Mutual funds by SEBI sub-category or name, fund house, riskometer, size and place against the benchmark, largest first or sorted by a figure:
+               desc: bool | None = None, offset: int = Query(0, ge=0, le=20000), aum_min: float | None = None, aum_max: float | None = None,
+               gap_min: float | None = None, gap_max: float | None = None, ret_min: float | None = None, ret_max: float | None = None, profile=Depends(current_profile)):
+    """Mutual funds by SEBI sub-category or name, fund house, riskometer, size, return and place against the benchmark (each between any two figures), largest first or sorted by a figure:
     category, AUM, returns against the benchmark (everyone)."""
-    got = schemes.search(q, sub, house=house, risk=risk, size=size, against=against, years=years, sort=sort, desc=desc, offset=offset)
+    got = schemes.search(q, sub, house=house, risk=risk, size=size, against=against, years=years, sort=sort, desc=desc, offset=offset,
+                         aum=(aum_min, aum_max), gap=(gap_min, gap_max), ret=(ret_min, ret_max))
     port.start()
     return ok({**got, "coverage": port.coverage(), "usd_inr": _rate()})
 

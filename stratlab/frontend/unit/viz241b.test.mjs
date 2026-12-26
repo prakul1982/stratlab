@@ -176,6 +176,19 @@ test("a company's record: India's year runs April to March, two typed days cover
 });
 
 const funds = await import("../src/lib/fundsView.ts");
+
+test("the funds page's headline, its category in words, and what it asks for with typed values", () => {
+  assert.equal(funds.fundsHeadline({ ahead: 20, of: 27 }, "flexi cap", "5 years"), "20 of 27 flexi cap funds beat their index");
+  assert.equal(funds.fundsHeadline({ ahead: 20, of: 20 }, "flexi cap", "5 years", "ahead"), "20 flexi cap funds beat their index");
+  assert.equal(funds.fundsHeadline({ ahead: 0, of: 1 }, "", "5 years", "behind"), "1 fund fell behind its index");
+  assert.equal(funds.fundsHeadline({ ahead: 0, of: 0 }, "liquid", "3 years"), "No liquid fund has a figure over 3 years");
+  assert.deepEqual(["Flexi Cap", "ELSS", "Large & Mid Cap", "Index Funds"].map(funds.subWords), ["flexi cap", "ELSS", "large & mid cap", "index"]);
+  const ask = (x) => Object.fromEntries(new URLSearchParams(funds.fundsAsk({ ...funds.FUNDS_VIEW, ...x })));
+  assert.deepEqual(ask({}), { sub: "Flexi Cap" });
+  assert.deepEqual(ask({ sub: "all", size: "1000", against: "ahead", years: "3" }), { size: "1000", against: "ahead", years: "3" });
+  assert.deepEqual(ask({ sub: "all", size: "c:500..2500", against: "c:-2..", ret: "c:..12.5", years: "1" }), { aum_min: "500", aum_max: "2500", gap_min: "-2", ret_max: "12.5", years: "1" });
+  assert.deepEqual(ask({ q: "parag", ret: "15", sort: "name", turn: "1" }), { q: "parag", ret_min: "15", years: "5", sort: "name", desc: "true" });
+});
 test("the funds picture: points ahead of its own index, a scale that holds all but the furthest, and a fund's short name", () => {
   const r = { r1y: 1.0427, r1y_bm: 0.8099, r3y: 11.4157, r3y_bm: 8.8089, r5y: 12.4611, r5y_bm: null };
   assert.equal(funds.aheadBy(r, "3").toFixed(4), "2.6068");

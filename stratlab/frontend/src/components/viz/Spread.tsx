@@ -53,13 +53,16 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
             </g>))}
           <line className="viz-spread-rule" x1={left} x2={w} y1={deep} y2={deep} />
           {put.map((p) => {
-            const words = p.short ?? "", size = words ? Math.min(13.5, (p.r * 2 - 7) / words.length / 0.6) : 0;
+            const words = p.short ?? "", one = words ? Math.min(13.5, (p.r * 2 - 7) / words.length / 0.6) : 0;
+            // a name of two words too long for its circle goes on two lines
+            const pair = one < 10.5 && p.r > 18 ? words.split(" ") : [], two = pair.length === 2 ? Math.min(13.5, (p.r * 1.8 - 6) / Math.max(...pair.map((w) => w.length)) / 0.6) : 0, size = Math.max(one, two);
             return (
               <g key={p.id} data-id={p.id} data-tone={p.tone} className={on === p.id ? "on" : undefined} onPointerEnter={enter(p.id)} onPointerDown={down(p.id)}
                 onClick={() => { if (p.href && was.current) nav(p.href); }}>
                 <circle cx={p.x} cy={p.y} r={p.r} />
                 {p.r < 9 && <circle className="viz-spread-touch" cx={p.x} cy={p.y} r={Math.min(9, p.r + 3)} />}
-                {size >= 10.5 && <text className="in" x={p.x} y={p.y + size * 0.34} textAnchor="middle" style={{ fontSize: size }}>{words}</text>}
+                {size >= 10.5 && (two > one ? pair : [words]).map((w, i, all) => (
+                  <text key={i} className="in" x={p.x} y={p.y + size * (0.34 + (i - (all.length - 1) / 2) * 1.15)} textAnchor="middle" style={{ fontSize: size }}>{w}</text>))}
               </g>
             );
           })}

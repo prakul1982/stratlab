@@ -312,48 +312,91 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   await sane(page, errors);
 });
 
-test("8 Mutual funds: each fund against its own index, every filter on the picture and the table, sorted over the whole list, columns and file", async ({ page, request }, info) => {
+test("8 Mutual funds: each fund against its own index, the list closed until opened, every filter with a typed value, sorted over the whole list, columns and file", async ({ page, request }, info) => {
   test.setTimeout(120_000);
   const phone = info.project.name === "phone", who = basic(phone);
   const errors = await open(page, "/invest/funds", who);
-  const pic = page.getByTestId("funds-picture"), table = page.getByRole("table", { name: "Mutual funds" }), rows = table.locator("[data-fund]");
+  const pic = page.getByTestId("funds-picture"), title = page.getByRole("heading", { level: 1 }), row = page.getByTestId("behind-funds"), chips = page.getByTestId("filter-chips");
+  const table = page.getByRole("table", { name: "Mutual funds" }), rows = table.locator("[data-fund]");
   await expect(pic).toBeVisible({ timeout: 30_000 });
   const read = async (qs: string) => (await request.get(`${API}/invest/funds?${qs}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
   const flexi = await read("sub=Flexi Cap");
-  const heading = async (d: { against: Record<string, { ahead: number; of: number }> }, y: string) => expect(pic.getByRole("heading").first()).toContainText(d.against[y].of ? `${d.against[y].ahead} of ${d.against[y].of} ` : "No ");
+  const heading = async (d: { against: Record<string, { ahead: number; of: number }> }, y: string) => expect(title).toHaveText(d.against[y].of ? `${d.against[y].ahead} of ${d.against[y].of} flexi cap funds beat their index` : /^No flexi cap fund/);
   await heading(flexi, "5");
-  await expect(rows).toHaveCount(flexi.total);
   await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(flexi.against["5"].of);
+  await expect(page.locator("main table")).toHaveCount(0);
+  await expect(row.locator(".behind-n")).toHaveText(String(flexi.total));
   await pick(page, "Over").selectOption("1");
   await expect(page).toHaveURL(/years=1/);
   await heading(flexi, "1");
   await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(flexi.against["1"].of);
-  // what the page had: the category and the search, the figures with the index beside them, the riskometer, the file, the notes
+  // the list, opened: the figures with the index beside them, the riskometer, the notes
+  await row.locator(".behind-open").click();
+  await expect(page).toHaveURL(/open=funds/);
+  await expect(rows).toHaveCount(flexi.total);
   await expect(rows.first()).toContainText(/index [+−]/);
   await expect(table).toContainText("Very High");
-  if (!phone) await expect(page.getByRole("button", { name: /Download CSV: Mutual funds/ })).toBeVisible();
+  await page.getByRole("button", { name: /^How these figures are made/ }).click();
   await expect(page.getByText(/Returns are the direct plan's; a regular plan returns less/)).toBeVisible();
-  // the filters
+  // the filters, on the picture, the title and the list together
   await pick(page, "Against its index").selectOption("ahead");
   const ahead = await read("sub=Flexi Cap&against=ahead&years=1");
   await expect(rows).toHaveCount(ahead.total);
-  await expect(bar(page)).toContainText(`${ahead.total} fund`);
+  await expect(title).toHaveText(`${ahead.total} flexi cap ${ahead.total === 1 ? "fund beat its" : "funds beat their"} index`);
   await expect.poll(() => circles(pic.getByTestId("spread"))).toBe(ahead.total);
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await expect(chips).toContainText("Ahead");
+  await chips.getByRole("button", { name: "Clear" }).click();
   await expect(rows).toHaveCount(flexi.total);
+  // any two figures: the largest fund's own size and above leaves it alone, and one past the largest is explained, not changed
+  const sizes = flexi.rows.map((r: { aum_cr: number }) => r.aum_cr).sort((a: number, b: number) => b - a), least = Math.floor(sizes[1]) + 1;
+  await pick(page, "Fund size").selectOption("custom");
+  const form = page.getByRole("form", { name: "Fund size, custom" });
+  await form.getByRole("textbox").first().fill(String(Math.ceil(sizes[0]) + 5000));
+  await form.getByRole("button", { name: "Apply" }).click();
+  await expect(form.getByRole("alert")).toContainText("The largest here is");
+  await form.getByRole("textbox").first().fill(String(least));
+  await form.getByRole("button", { name: "Apply" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(chips).toContainText("cr or more");
+  await expect(page).toHaveURL(/size=c/);
+  await page.reload();
+  await expect(rows).toHaveCount(1, { timeout: 30_000 });
+  await chips.getByRole("button", { name: "Clear" }).click();
+  await expect(rows).toHaveCount(flexi.total);
+  await page.getByRole("button", { name: "More filters" }).click();
+  for (const f of ["Fund house", "Riskometer", "Return, 1 year"]) await expect(pick(page, f)).toBeVisible();
   await pick(page, "Fund house").selectOption(flexi.rows[1].amc);
   await expect(rows).toHaveCount(flexi.rows.filter((r: { amc: string }) => r.amc === flexi.rows[1].amc).length);
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  await page.keyboard.press("Escape");
+  await chips.getByRole("button", { name: "Clear" }).click();
   // sorted over the whole list, by name
-  await pick(page, "Sort by").selectOption("name");
+  await pick(page, "Order by").selectOption("name");
   await expect(rows.first()).toHaveAttribute("data-fund", (await read("sub=Flexi Cap&sort=name")).rows[0].id);
-  await page.getByTestId("column-pick").click();
+  await page.getByTestId("column-pick").locator("summary").click();
   await page.getByRole("checkbox", { name: "Its index", exact: true }).check();
   await page.getByRole("checkbox", { name: "Riskometer" }).uncheck();
   await page.keyboard.press("Escape");
   await expect(rows.first()).toContainText("TRI");
   await expect(table).not.toContainText("Very High");
-  await bar(page).getByRole("button", { name: "Reset" }).click();
+  // the file has every fund, whatever is open
+  const [file] = await Promise.all([page.waitForEvent("download"), row.getByRole("button", { name: /Download CSV: Mutual funds/ }).click()]);
+  expect(readFileSync(await file.path(), "utf8").trim().split(/\r?\n/).length - 1).toBe(flexi.total);
+  await sane(page, errors);
+});
+
+test("8 Mutual funds: a list the server sends in pages is drawn whole, and its file has every fund", async ({ page }, info) => {
+  const who = basic(info.project.name === "phone"), all = Array.from({ length: 700 }, (_, i) => ({ id: `f${i}`, name: `Fund ${i} Liquid Fund`, amc: `House ${i % 7} Mutual Fund`, category: "Debt", sub: "Liquid", aum_cr: 9000 - i * 10, benchmark: "Index",
+    risk: "Low", nav_date: "2026-10-27", r1y: 6 + (i % 9) / 4, r3y: 6, r5y: 5 + (i % 11) / 3, r1y_bm: 7, r3y_bm: 6, r5y_bm: 6.5, plans: 2 }));
+  await page.route(/\/invest\/funds\?/, (r) => {
+    const at = Number(new URL(r.request().url()).searchParams.get("offset") ?? 0), ahead = (k: "r1y" | "r3y" | "r5y") => ({ ahead: all.filter((x) => x[k] > x[`${k}_bm`]).length, of: all.length });
+    return r.fulfill({ json: { rows: all.slice(at, at + 300), total: all.length, shown: 300, offset: at, subs: [{ category: "Debt", name: "Liquid", funds: all.length }], houses: [], risks: [], against: { 1: ahead("r1y"), 3: ahead("r3y"), 5: ahead("r5y") },
+      report: "2026-10-27", nav_read: "2026-10-28", reading: false, source: "", disclaimer: "", coverage: {} } });
+  });
+  const errors = await open(page, "/invest/funds?sub=all", who);
+  await expect.poll(() => circles(page.getByTestId("spread")), { timeout: 30_000 }).toBe(700);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${all.filter((x) => x.r5y > x.r5y_bm).length} of 700 funds beat their index`);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("behind-funds").getByRole("button", { name: /Download CSV/ }).click()]);
+  expect(readFileSync(await file.path(), "utf8").trim().split(/\r?\n/).length - 1).toBe(700);
   await sane(page, errors);
 });
 

@@ -1,9 +1,13 @@
 /* The funds page's picture and filters (Release 241): how far each fund stands from its own index, and the words for it. Pure (unit/viz241b.test.mjs). */
 import type { FundRow } from "./funds";
 import type { Tick } from "./spread";
+import { parseCustom } from "../components/viz/chips";
 
-export const FUNDS_VIEW = { sub: "Flexi Cap", q: "", house: "", risk: "", size: "", against: "", years: "5", sort: "aum", turn: "", cols: "" };
+export const FUNDS_VIEW = { sub: "Flexi Cap", q: "", house: "", risk: "", size: "", against: "", ret: "", years: "5", sort: "aum", turn: "", cols: "" };
 export type FundsView = typeof FUNDS_VIEW;
+/** The choices that narrow the list, for the chips and their Clear; the period, the order and the columns are how it is looked at. */
+export const FUND_FILTERS = ["q", "sub", "house", "risk", "size", "against", "ret"] as const;
+export const FUND_RETURNS = [{ value: "", label: "Any" }, { value: "10", label: "10% or more" }, { value: "15", label: "15% or more" }, { value: "20", label: "20% or more" }];
 export const YEARS = [{ value: "1", label: "1 year" }, { value: "3", label: "3 years" }, { value: "5", label: "5 years" }];
 export const FUND_SIZES = [{ value: "", label: "Any" }, { value: "10000", label: "₹10,000 cr or more" }, { value: "1000", label: "₹1,000 to 10,000 cr" }, { value: "100", label: "₹100 to 1,000 cr" }, { value: "0", label: "Under ₹100 cr" }];
 export const FUND_SORTS = [{ value: "aum", label: "Size, largest first" }, { value: "name", label: "Name" },
@@ -39,4 +43,34 @@ export function fundShort(name: string, sub: string | null): string {
 export function barScale(rows: FundRow[], years: string): { lo: number; hi: number } {
   const all = rows.flatMap((r) => { const x = returnsOf(r, years); return [x.fund, x.index].filter((v): v is number => v != null); });
   return { lo: Math.min(0, ...all), hi: Math.max(0.1, ...all) };
+}
+
+/** What the page asks the server for: the filters, a typed value as its two ends, and the order. */
+export function fundsAsk(f: FundsView): string {
+  const qs = new URLSearchParams(), ends = (name: string, v: string) => {
+    const c = parseCustom(v);
+    if (c?.kind !== "range") return false;
+    if (c.from != null) qs.set(`${name}_min`, String(c.from));
+    if (c.to != null) qs.set(`${name}_max`, String(c.to));
+    return true;
+  };
+  if (f.q) qs.set("q", f.q); else if (f.sub !== "all") qs.set("sub", f.sub);
+  if (f.house) qs.set("house", f.house);
+  if (f.risk) qs.set("risk", f.risk);
+  if (f.size && !ends("aum", f.size)) qs.set("size", f.size);
+  if (f.against && !ends("gap", f.against)) qs.set("against", f.against);
+  if (f.ret && !ends("ret", f.ret)) qs.set("ret_min", f.ret);
+  if (f.against || f.ret) qs.set("years", f.years);
+  if (f.sort !== "aum" || f.turn) { qs.set("sort", f.sort); if (f.turn) qs.set("desc", String(f.sort === "name")); }
+  return qs.toString();
+}
+/** A category as it reads inside a sentence: "flexi cap", "ELSS", "large & mid cap". */
+export const subWords = (sub: string): string => sub.replace(/\s+funds?$/i, "").split(" ").map((w) => (/[A-Z].*[A-Z]/.test(w) ? w : w.toLowerCase())).join(" ");
+/** The page's headline: "20 of 27 flexi cap funds beat their index". `what`: the category in a sentence, or "". */
+export function fundsHeadline(t: { ahead: number; of: number }, what: string, period: string, against = ""): string {
+  const n = (x: number) => x.toLocaleString("en-IN"), w = what ? `${what} ` : "";
+  if (!t.of) return `No ${w}fund has a figure over ${period}`;
+  if (against === "ahead") return `${n(t.of)} ${w}${t.of === 1 ? "fund" : "funds"} beat ${t.of === 1 ? "its" : "their"} index`;
+  if (against === "behind") return `${n(t.of)} ${w}${t.of === 1 ? "fund" : "funds"} fell behind ${t.of === 1 ? "its" : "their"} index`;
+  return `${n(t.ahead)} of ${n(t.of)} ${w}funds beat their index`;
 }

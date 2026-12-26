@@ -487,6 +487,12 @@ def ahead_by(r: dict, years: str) -> float | None:
     return round(a - b, 4) if a is not None and b is not None else None
 
 
+def _reach(values) -> list[float] | None:
+    """The lowest and the highest of the figures there are; None for none."""
+    v = [x for x in values if x is not None]
+    return [min(v), max(v)] if v else None
+
+
 def _tally(values) -> list[dict]:
     n = {}
     for v in values:
@@ -496,10 +502,12 @@ def _tally(values) -> list[dict]:
 
 
 def search(q: str = "", sub: str = "", limit: int = 300, *, house: str = "", risk: str = "", size: str = "", against: str = "", years: str = "5",
-           sort: str = "aum", desc: bool | None = None, offset: int = 0) -> dict:
+           sort: str = "aum", desc: bool | None = None, offset: int = 0, aum: tuple = (None, None), gap: tuple = (None, None), ret: tuple = (None, None)) -> dict:
     """The funds list: by sub-category (its name) and/or words of the name, largest AUM first; `limit` lines from `offset`. Release 241: by fund house,
     riskometer, size of assets and whether the direct plan is ahead of its benchmark over `years`, sorted by any figure over the whole list (a fund without
-    the figure last). `against` in the answer counts, for each period, the funds ahead among those with both figures."""
+    the figure last). `against` in the answer counts, for each period, the funds ahead among those with both figures.
+    What a person types under "Custom": `aum` (₹ crore), `gap` (points against its benchmark) and `ret` (the direct plan's return) are each a lowest and a
+    highest, both counted, over `years` where it matters; `holds` says how far each reaches in the funds it would act on."""
     start()
     fs = funds()
     words = [w for w in re.findall(r"[a-z0-9]+", (q or "").lower()) if w not in _STOP]
@@ -521,6 +529,10 @@ def search(q: str = "", sub: str = "", limit: int = 300, *, house: str = "", ris
     lo, hi = SIZES.get(size, (None, None))
     rows = [r for r in rows if (not house or r["amc"] == house) and (not risk or r["risk"] == risk)
             and (lo is None or (r["aum_cr"] is not None and r["aum_cr"] >= lo and (hi is None or r["aum_cr"] < hi)))]
+    holds = {"aum": _reach(r["aum_cr"] for r in rows), "gap": {y: _reach(ahead_by(r, y) for r in rows) for y in YEARS}, "ret": {y: _reach(r[k[0]] for r in rows) for y, k in YEARS.items()}}
+    for (least, most), of in ((aum, lambda r: r["aum_cr"]), (gap, lambda r: ahead_by(r, years)), (ret, lambda r: r[YEARS[years][0]])):
+        if least is not None or most is not None:
+            rows = [r for r in rows if (v := of(r)) is not None and (least is None or v >= least) and (most is None or v <= most)]
     if against in ("ahead", "behind"):
         rows = [r for r in rows if (d := ahead_by(r, years)) is not None and (d > 0) == (against == "ahead")]
     sort = sort if sort in SORTS else "aum"
@@ -536,7 +548,7 @@ def search(q: str = "", sub: str = "", limit: int = 300, *, house: str = "", ris
         if f["sub"] is not None:
             subs[f["sub"]] = subs.get(f["sub"], 0) + 1
     return {"rows": rows[offset:offset + limit], "total": total, "shown": min(max(0, total - offset), limit), "offset": offset, "houses": houses, "risks": risks,
-            "against": {y: {"ahead": sum(d > 0 for d in v), "of": len(v)} for y, v in both.items()},
+            "holds": holds, "against": {y: {"ahead": sum(d > 0 for d in v), "of": len(v)} for y, v in both.items()},
             "subs": [{"category": s[0], "name": s[1], "funds": subs.get(i, 0)} for i, s in enumerate(fs["subs"]) if subs.get(i)],
             "report": fs["report"], "nav_read": fs["nav_read"], "reading": reading(), "source": SOURCE_PAGE,
             "disclaimer": DISCLAIMER}

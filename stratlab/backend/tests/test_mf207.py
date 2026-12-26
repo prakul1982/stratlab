@@ -210,6 +210,23 @@ def test_the_funds_list_is_narrowed_sorted_and_paged_over_every_fund(sources):
     assert M.search(sort="junk", size="junk", years="9", against="junk")["total"] == len(every)
 
 
+def test_any_two_figures_narrow_the_funds_list(sources):
+    """Release 241 ("Custom"): a size, a place against the benchmark and a return between any two figures, both counted; a fund without the figure is out."""
+    M.refresh()
+    every = M.search()["rows"]
+    aums = sorted(r["aum_cr"] for r in every if r["aum_cr"] is not None)
+    got = M.search(aum=(aums[1], aums[-2]))
+    assert sorted(r["aum_cr"] for r in got["rows"]) == aums[1:-1]
+    assert got["holds"]["aum"] == [aums[0], aums[-1]] == M.search()["holds"]["aum"]                   # what can be typed doesn't shrink with what was typed
+    for y, (a, _) in M.YEARS.items():
+        rets = sorted(r[a] for r in every if r[a] is not None)
+        gaps = sorted(d for r in every if (d := M.ahead_by(r, y)) is not None)
+        assert M.search()["holds"]["ret"][y] == ([rets[0], rets[-1]] if rets else None) and M.search()["holds"]["gap"][y] == ([gaps[0], gaps[-1]] if gaps else None)
+        assert M.search(ret=(rets[1], None), years=y)["total"] == sum(v >= rets[1] for v in rets)
+        assert M.search(gap=(None, gaps[0]), years=y)["total"] == sum(v <= gaps[0] for v in gaps) >= 1
+    assert M.search(aum=(aums[-1] + 1, None))["rows"] == []
+
+
 # ---------- monthly portfolios ----------
 def test_links_on_each_houses_page():
     for src in FIRST:
