@@ -90,17 +90,19 @@ export function usePhone(): boolean {
 
 /** EXPORT: the words a cell shows, for its CSV: text and numbers as they are, an element's children, and a component that draws its own words
  * from its props (a <Signed value> change, a badge) asked for them; one that needs to be drawn on the page (it uses hooks) gives nothing. Sub-lines
- * under a name are kept apart with " · ". */
-export function cellText(node: ReactNode, depth = 0): string {
+ * under a name are kept apart with " · ". `ask` false asks no component: while a table is being drawn, a component asked for its words would run its
+ * hooks as the table's own, and one row fewer then broke the page. */
+export function cellText(node: ReactNode, depth = 0, ask = true): string {
   if (node == null || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map((n) => cellText(n, depth)).filter((t) => t !== "").join("");
+  if (Array.isArray(node)) return node.map((n) => cellText(n, depth, ask)).filter((t) => t !== "").join("");
   if (!isValidElement<{ children?: ReactNode; className?: string }>(node) || depth > 12) return "";
   const { type, props } = node;
   if (props.className?.split(" ").some((c) => c === "sr-only")) return "";
   const sub = props.className?.split(" ").includes("k-sub-line");
   let inner: string;
-  if (props.children !== undefined) inner = cellText(props.children, depth + 1);
+  if (props.children !== undefined) inner = cellText(props.children, depth + 1, ask);
+  else if (!ask) return "";
   else {
     const t = type as unknown as { render?: (p: object, r: null) => ReactNode; type?: unknown } | ((p: object) => ReactNode);
     const fn = typeof t === "function" ? t : typeof t === "object" && t && typeof t.render === "function" ? (p: object) => t.render!(p, null) : null;
@@ -368,7 +370,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
             const note = rowNote?.(r);
             const k = rowKey(r, ri), isOpen = (!!detail || taps) && openRows.has(k), plain = taps && note === undefined, did = `${uid}-d-${ri}`;
             const attrs = rowAttrs?.(r) ?? {};
-            const more = plain ? <button type="button" className="k-tap-btn" aria-expanded={isOpen} aria-controls={isOpen && detail ? did : undefined} aria-label={`Every figure of ${cellText(columns.find((c) => c.rowHeader)?.cell(r)).split(" · ")[0] || "this row"}`} onClick={() => toggle(k)}><i aria-hidden="true" /></button> : detail && (
+            const more = plain ? <button type="button" className="k-tap-btn" aria-expanded={isOpen} aria-controls={isOpen && detail ? did : undefined} aria-label={`Every figure of ${cellText(columns.find((c) => c.rowHeader)?.cell(r), 0, false).split(" · ")[0] || "this row"}`} onClick={() => toggle(k)}><i aria-hidden="true" /></button> : detail && (
               <button type="button" className="k-detail-btn" aria-expanded={isOpen} aria-controls={isOpen ? did : undefined} onClick={() => toggle(k)}>
                 {detail.label}<span aria-hidden="true">{isOpen ? " ▴" : " ▾"}</span></button>);
             return (
@@ -382,7 +384,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
                   const v = minusNode(c.cell(r));
                   // TABLE-SWEEP: an empty cell is marked, so a phone card leaves it out instead of a label over nothing; a compact phone row
                   // leaves out a lone dash too, and so does any phone card's lead cell (e79, LIVE15A-014: Cement's 15 lone "–" quote lines)
-                  const blank = v == null || v === "" || v === false || (cardsNow && (!!compact || !!c.lead) && !c.rowHeader && dashOnly(cellText(v)));
+                  const blank = v == null || v === "" || v === false || (cardsNow && (!!compact || !!c.lead) && !c.rowHeader && dashOnly(cellText(v, 0, !taps)));
                   return c.rowHeader ? <th key={c.key} scope="row" role={stack ? "rowheader" : undefined} className={cls(c)}>{v}{more}{report(r, v)}</th>
                     : <td key={c.key} role={stack ? "cell" : undefined} data-label={label} data-blank={blank ? "" : undefined} className={cls(c)}>{v}</td>;
                 })}

@@ -37,5 +37,5 @@ test("LIVE15A-021: the app's map date in the market's own time, as the public pa
 });
 
 test("LIVE15A-014: a phone card leaves out a lead cell that is only a dash (no lone \"–\" quote lines)", () => {
-  assert.match(read("src/components/kit/DataTable.tsx"), /cardsNow && \(!!compact \|\| !!c\.lead\) && !c\.rowHeader && dashOnly\(cellText\(v\)\)/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /cardsNow && \(!!compact \|\| !!c\.lead\) && !c\.rowHeader && dashOnly\(cellText\(v, 0, !taps\)\)/);
 });

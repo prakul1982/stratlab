@@ -46,6 +46,7 @@ for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in vie
     const row = page.getByRole("table", { name: p.list }).locator("tbody tr").first(), more = row.getByRole("button", { name: /^Every figure of / });
     await expect(more).toHaveAttribute("aria-expanded", "false");
     if (p.hidden) await expect(row.locator(`td[data-label="${p.hidden}"]`)).toBeHidden();
+    await expect(more).not.toHaveAccessibleName(/this row/);
     await row.scrollIntoViewIfNeeded();
     await more.click();
     await expect(more).toHaveAttribute("aria-expanded", "true");

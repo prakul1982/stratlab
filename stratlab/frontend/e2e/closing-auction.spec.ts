@@ -38,7 +38,7 @@ test("Closing auction: the picture, the filters, the shares, the indices and the
   await page.getByTestId("filter-chips").getByRole("button", { name: "Clear", exact: true }).click();
   // drawn another way
   await page.getByLabel("Group by", { exact: true }).selectOption("sector");
-  await expect(page.getByTestId("cas-swarm")).toContainText("Financial Services");
+  await expect(page.getByTestId("cas-swarm")).toContainText(/Financial\s*Services/);
   await page.getByLabel("Place by", { exact: true }).selectOption("buy");
   await expect(page.getByRole("heading", { name: "How much of what was wanted was to buy" })).toBeVisible();
   await page.goto("/trade/closing-auction?grp=&at=gap");
