@@ -498,3 +498,67 @@ def test_a_stored_row_about_itself_is_left_out_of_the_listing():
     assert not U.about_itself({"url": "https://www.sec.gov/Archives/edgar/data/19617/000010290926000630/a.xml",
                                "holder": "Vanguard Group Inc", "company": "JPMorgan Chase & Co"})
     assert not U.about_itself({"url": "", "holder": None, "company": "JPMorgan Chase & Co"})
+
+
+# ---------- web246: the picture's counts, how serious, size and sector ----------
+class Ctx:
+    """results.Context as the listing uses it: AAA is a large bank, the rest small or unknown."""
+    FACTS = {"AAA": {"cap": 9e12, "band": "large", "sector": "Financial Services"}, "BBB": {"cap": 1e9, "band": "small", "sector": "Healthcare"}}
+
+    def facts(self, s):
+        return {"cap": None, "band": None, "sector": None, "indices": [], "fo": False, **self.FACTS.get(s, {})}
+
+    def passes(self, r, size=(), sector="", index="", fo=False):
+        return (not size or r["band"] in size) and (not sector or r["sector"] == sector)
+
+    def facets(self, rows):
+        from app import results
+        return results.facets("IN", rows, {}, False)
+
+
+def test_periods_are_whole_weeks_back_from_the_last_day():
+    step, w = R.periods(date(2026, 7, 8), date(2026, 10, 6))
+    assert step == "week" and len(w) == 13 and w[-1] == (date(2026, 9, 30), date(2026, 10, 6)) and all((b - a).days == 6 for a, b in w)
+    assert R.periods(date(2026, 9, 30), date(2026, 10, 6))[0] == "day" and len(R.periods(date(2026, 9, 30), date(2026, 10, 6))[1]) == 7
+    step, m = R.periods(date(2025, 10, 6), date(2026, 10, 6))
+    assert step == "month" and m[0] == (date(2025, 10, 6), date(2025, 10, 31)) and m[-1] == (date(2026, 10, 1), date(2026, 10, 6)) and len(m) == 13
+    assert R.periods(date(2026, 1, 1), date(2026, 10, 6), "day")[0] == "week"                   # more days than a picture can hold take the next step
+    assert [a for a, _ in w] == sorted(a for a, _ in w)
+
+
+def test_the_picture_counts_what_the_list_holds(stocked):
+    p = R.listing("IN", today=TODAY, by="kind", ctx=Ctx(), size=2)
+    g = p["grid"]
+    assert g["step"] == "week" and sum(c["count"] for c in g["cols"]) == p["total"] == 8 and len(p["items"]) == 2          # every filing, not the page's
+    rows = {r["id"]: r for r in g["rows"]}
+    assert set(rows) == {"auditor_resign", "default", "kmp_resign", "pledge"} and rows["kmp_resign"]["severity"] == "amber"
+    assert rows["auditor_resign"]["count"] == 5 and rows["auditor_resign"]["companies"] == 1
+    assert rows["auditor_resign"]["cells"][-1] == [5, 1, 5] and rows["kmp_resign"]["red"] == 0
+    assert all(sum(c[0] for c in r["cells"]) == r["count"] and len(r["cells"]) == len(g["cols"]) for r in g["rows"])
+    by = {r["id"]: r["count"] for r in R.listing("IN", today=TODAY, by="sector", ctx=Ctx())["grid"]["rows"]}
+    assert by == {"Financial Services": 5, "Healthcare": 1, "": 2}
+    assert {r["label"] for r in R.listing("IN", today=TODAY, by="company")["grid"]["rows"]} == {"AAA Ltd", "BBB Ltd", "CCC Ltd", "EEE Ltd"}
+    assert R.listing("IN", today=TODAY)["grid"] is None and R.listing("IN", today=TODAY, by="nonsense")["grid"] is None
+
+
+def test_a_long_list_of_companies_ends_in_one_row_for_the_rest(mem, monkeypatch):
+    monkeypatch.setattr(R, "GRID_ROWS", 3)
+    R.flags.add("IN", [flag(s, "2026-10-01T10:00", "default", "red") for s in ("AAA", "BBB", "CCC", "DDD", "EEE")])
+    rows = R.listing("IN", today=TODAY, by="company")["grid"]["rows"]
+    assert len(rows) == 3 and rows[-1]["id"] == "*" and rows[-1]["label"] == "3 others" and rows[-1]["count"] == 3
+
+
+def test_how_serious_size_and_sector_narrow_the_list(stocked):
+    amber = R.listing("IN", today=TODAY, sev="amber", ctx=Ctx())
+    assert [i["symbol"] for i in amber["items"]] == ["CCC"] and {t["id"]: t["count"] for t in amber["types"]}["default"] == 1
+    large = R.listing("IN", today=TODAY, ctx=Ctx(), sizes=["large"])
+    assert large["total"] == 5 and large["items"][0]["sector"] == "Financial Services" and large["items"][0]["cap"] == 9e12
+    assert {s["id"]: s["count"] for s in large["facets"]["sizes"]}["small"] == 1                  # the other sizes keep their counts
+    assert R.listing("IN", today=TODAY, ctx=Ctx(), sector="Healthcare")["total"] == 1
+    assert R.listing("IN", today=TODAY, sev="purple")["total"] == 8
+
+
+def test_the_page_can_ask_for_the_picture_and_the_whole_file(client):
+    _today_flags()
+    r = client.get("/research/redflags?region=IN&by=kind&step=month&sev=red&size=500")
+    assert r.status_code == 200 and r.json()["size"] == 500 and r.json()["grid"]["step"] == "month" and r.json()["facets"]["sizes"] and r.json()["total"] == 2

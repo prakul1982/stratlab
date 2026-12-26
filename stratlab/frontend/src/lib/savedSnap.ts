@@ -30,7 +30,7 @@ export function savedUrl(item: Pick<SavedItem, "kind" | "params">): string {
   const seg = (s: string | undefined) => encodeURIComponent(s ?? "");
   switch (item.kind) {
     case "theme": return `/research/themes${q(["region", "q"])}${p.view ? `&${p.view}` : ""}`;      // web246: a saved view of the theme opens as it was set
-    case "filings": return `/research/filings${q(["region", "view", "flag", "range", "frm", "to", "q"])}`;
+    case "filings": return `/research/filings${q(["region", "view", "flag", "range", "frm", "to", "q", "sev", "band", "sector"])}`;
     case "company_ai": return `/research/${seg(p.region)}/${seg(p.symbol)}`;
     case "deep_dive": return `/research/${seg(p.region)}/${seg(p.symbol)}/deep`;
     case "compare": return `/research/compare${q(["region", "a", "b"])}`;

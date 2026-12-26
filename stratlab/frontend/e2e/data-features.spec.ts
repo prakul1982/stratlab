@@ -117,12 +117,15 @@ test("trend scan: the Stage 2 + Supertrend scan of a small group keeps its colum
   await sane(page, errors);
 });
 
+// (updated on purpose, web246: each kind of flag week by week is the page, the list a row under it; the flag chips are the Kind drop-down, the date chips Dates, whose
+// "Pick dates" is "Custom…"; the counts are said under the title)
 test("red flags across every company: newest first, paged, filtered by type and dates, India and the US", async ({ page }, info) => {
-  const errors = await open(page, "/research/filings?view=all&region=IN", "Red flags across companies", user(info));
+  const errors = await open(page, "/research/filings?view=all&region=IN&open=filings", "Red flags across companies", user(info));
   const table = page.getByRole("table", { name: "Red-flag filings, newest first" });
   await expect(table.locator("tbody tr")).toHaveCount(25);
   const dates = await table.locator("tbody tr td:first-child").allInnerTexts();
-  const ms = dates.map((d) => new Date(d).getTime());
+  const ms = dates.map((d) => new Date(d.replace(/^Filed\s*/, "").replace(/\s+/g, " ").trim()).getTime());
+  expect(ms.every(Number.isFinite), "each row has its day").toBe(true);
   expect(ms, "newest first").toEqual([...ms].sort((a, b) => b - a));
   // (changed on purpose, site87, owner: "double scrolls, then next page, worst UI": no Next page; the next 25 load on their own as the reader
   // nears the end of the block, which says "Loaded N of M")
@@ -130,47 +133,87 @@ test("red flags across every company: newest first, paged, filtered by type and 
   await expect(page.getByRole("button", { name: /Next →|← Previous/ })).toHaveCount(0);
   await shot(page, "redflags-india", info);
 
-  // a type: every row is that flag, and the count in the chip matches the heading
-  const types = page.getByRole("group", { name: "Flag types", exact: true });
-  const chip = types.getByRole("button", { name: /^Auditor resigned · \d+$/ });
-  const n = Number((await chip.innerText()).match(/· (\d+)/)![1]);
-  await chip.click();
+  // a kind: every row is that flag, and the count beside its name matches the one under the title
+  const kinds = page.getByTestId("filings-kinds"), said = page.getByTestId("filings-count");
+  const pickKind = async (name: RegExp): Promise<number> => {
+    await kinds.locator("summary").click();
+    const box = kinds.locator("label", { hasText: name });
+    const n = Number((await box.innerText()).match(/\((\d+)\)\s*$/)![1]);
+    await box.click();
+    await page.keyboard.press("Escape");
+    return n;
+  };
+  const count = async () => Number((await said.innerText()).replace(/\D.*/s, "").replace(/,/g, ""));
+  const every = await count();
+  const n = await pickKind(/^Auditor resigned/);
   await expect(page).toHaveURL(/flag=auditor_resign/);
-  await expect(page.getByRole("heading", { name: new RegExp(`^${n} filings? across companies`) })).toBeVisible();
+  await expect(said).toHaveText(new RegExp(`^${n} filings? from`));
   for (const label of await table.locator("tbody tr td:nth-child(3)").allInnerTexts()) expect(label).toContain("Auditor resigned");
+  // the picture holds what the list does: that kind alone, its weeks adding up to it
+  const rows = page.getByTestId("heat-weeks").locator("tbody tr");
+  await expect(rows).toHaveCount(1);
+  const squares = (await rows.first().locator("td button").allInnerTexts()).map(Number);
+  expect(squares.reduce((a, b) => a + b, 0)).toBe(n);
   // dates: the last 7 days holds fewer than the 90 days did
-  await types.getByRole("button", { name: "All types" }).click();
-  const count = async () => Number((await page.getByRole("heading", { name: /filings? across companies/ }).innerText()).replace(/\D.*/, "").replace(/,/g, ""));
-  let all = 0;
-  await expect(async () => { all = await count(); expect(all).toBeGreaterThan(n); }).toPass({ timeout: 10_000 });
-  await page.getByRole("group", { name: "Date range", exact: true }).getByRole("button", { name: "Last 7 days" }).click();
+  await page.getByTestId("filter-bar").getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(async () => { expect(await count()).toBe(every); }).toPass({ timeout: 10_000 });
+  await page.getByRole("combobox", { name: "Dates" }).selectOption("7");
   await expect(page).toHaveURL(/range=7/);
-  await expect(async () => { expect(await count()).toBeLessThan(all); }).toPass({ timeout: 10_000 });
+  await expect(async () => { expect(await count()).toBeLessThan(every); }).toPass({ timeout: 10_000 });
   // picking dates, and finding a company
-  await page.getByRole("group", { name: "Date range", exact: true }).getByRole("button", { name: "Pick dates" }).click();
-  await expect(page.getByLabel("From")).toBeVisible();
+  await page.getByRole("combobox", { name: "Dates" }).selectOption("custom");
+  await page.getByRole("textbox", { name: /^Dates, from/ }).fill("1 Oct 2026");
+  await page.getByRole("textbox", { name: /^Dates, to/ }).fill("10 Oct 2026");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/range=custom/);
+  await expect(page).toHaveURL(/frm=2026-10-01/);
+  await expect(said).toContainText("1 Oct 2026 to 10 Oct 2026");
   await page.getByLabel("Find a company").fill("tcs");
   await expect(async () => { for (const c of await table.locator("tbody tr th").allInnerTexts()) expect(c).toContain("TCS"); }).toPass({ timeout: 10_000 });
   await sane(page, errors);
 
   // the US: 8-K items, from the SEC
-  await page.getByRole("radio", { name: "$ United States" }).click();
-  await expect(page.getByText("Form 8-K", { exact: false }).first()).toBeVisible();
+  await page.getByRole("radio", { name: "US", exact: true }).click();
+  await expect(page.getByText("Form 8-K", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   await expect(table.locator("tbody tr").first()).toContainText(/Item \d\.\d\d/);
-  await expect(types.getByRole("button", { name: /^Change of auditor · \d+$/ })).toBeVisible();
-  const usChip = types.getByRole("button", { name: /^Change of auditor · \d+$/ });
-  const usN = Number((await usChip.innerText()).match(/· (\d+)/)![1]);
-  await usChip.click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^${usN} filings? across companies`) })).toBeVisible();
+  const usN = await pickKind(/^Change of auditor/);
+  await expect(said).toHaveText(new RegExp(`^${usN} filings? from`));
   for (const label of await table.locator("tbody tr td:nth-child(3)").allInnerTexts()) expect(label).toContain("Change of auditor");
-  await expect(page.getByText(/read through|S&P 500/).first()).toBeVisible();
+  await page.locator("#made .behind-open").click();
+  await expect(page.locator("#made")).toContainText(/S&P 500.*Read through/s);
   await shot(page, "redflags-us", info);
+  await sane(page, errors);
+});
+
+test("web246: a square of the red flags' picture says its filings and shows them in the list", async ({ page }, info) => {
+  const errors = await open(page, "/research/filings?view=all&region=IN", "Red flags across companies", user(info));
+  const pic = page.getByTestId("heat-weeks"), row = pic.locator("tbody tr").first(), name = (await row.locator("th").innerText()).trim();
+  const square = row.locator("td button").last(), n = Number(await square.innerText());
+  await square.click();
+  const says = page.getByTestId("filings-cell");
+  await expect(says).toContainText(name);
+  await expect(says).toContainText(new RegExp(`${n} filings? from \\d+ compan`));
+  await says.getByRole("button", { name: /in the list/ }).click();
+  await expect(page.getByTestId("filings-count")).toHaveText(new RegExp(`^${n} filings? from`));
+  await expect(page.getByRole("table", { name: "Red-flag filings, newest first" }).locator("tbody tr")).toHaveCount(n);
+  // the arrow keys walk the squares, one stop for the whole picture
+  await page.getByTestId("filter-bar").getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(pic.locator("tbody tr")).not.toHaveCount(1);
+  await expect(pic.locator("button[tabindex='0']")).toHaveCount(1);
+  await pic.locator("button[tabindex='0']").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(pic.locator("button[tabindex='0']")).toBeFocused();
+  // sectors, sizes and companies as the rows
+  await page.getByRole("combobox", { name: "Rows" }).selectOption("company");
+  await expect(pic.locator("tbody tr", { hasText: /Tata Consultancy/ })).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Columns", exact: true }).selectOption("month");
+  await expect(page.getByRole("heading", { name: "Each company, month by month" })).toBeVisible();
   await sane(page, errors);
 });
 
 test("red flags: your stocks in the US read the same stored list", async ({ page }, info) => {
   const errors = await open(page, "/research/filings?region=US&view=mine", "Filings and red flags", user(info));
-  await expect(page.getByText(/No United States stocks yet|filings? of your stocks/).first()).toBeVisible();
+  await expect(page.getByText(/No United States stocks yet|compan(y|ies) of yours/).first()).toBeVisible();
   // one name for the tab in both markets (DE-036), the same words as every page's switch (owner, 5 Nov: every company is the default)
   await expect(page.getByRole("radio", { name: "My stocks" })).toBeChecked();
   await sane(page, errors);

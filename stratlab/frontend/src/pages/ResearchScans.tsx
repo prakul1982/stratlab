@@ -2,11 +2,9 @@ import { stageDaysText } from "../lib/stageDays";
 import { SCAN_LIST } from "../lib/scanList";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { SCOPE_OPTIONS } from "../lib/companyScope";
-import { useCompanyScope } from "../lib/useCompanyScope";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { asOf, dayIn, fmtDate, marketTz, pct, price, safeHref, dateOnceIn } from "../lib/format";
+import { asOf, dayIn, fmtDate, marketTz, pct, price, dateOnceIn } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { REGION_NAME, closeLabel, sessionClosed, useRegion, type Region } from "../lib/research";
 import { marketState, usSettling } from "../lib/marketHours";
@@ -16,7 +14,6 @@ import { SectorRows } from "./SectorRows";
 import { Behind, BehindPart, CalmHead, FilterBar, HowMade, parseCustom, Pick } from "../components/viz";
 import { RegionSwitch } from "../components/Research";
 import { rotationFromQuery, rotationQuery, withParams } from "../lib/investUi";
-import { homeRegion } from "../lib/homeMarket";
 import { scanningText } from "../lib/scanText";
 import { Info } from "../components/ui";
 import { ConditionList } from "../components/Rules";
@@ -24,14 +21,10 @@ import { buildIdea } from "../components/IdeaComposer";
 import { mkRef } from "../lib/rules";
 import type { Cond } from "../lib/types";
 import { STAGES_EXPLAINED } from "../lib/stageNote";
-import { SaveButton, SavedList } from "../components/SavedSearches";
-import { readSaved } from "../lib/saved";
-import { unreadLine, unreadSymbols } from "../lib/filingsText";
 import { MARKS, scanNotes } from "../lib/scanNotes";
-import { FilingRow, SummaryLine, type FilingItem, type FilingSummary } from "../components/Filings";
 import { QUADRANTS, QuadrantTag, RotationChart, useAnimate, type Quadrant, type RotationRow } from "../components/Rotation";
 import {
-  Badge, Card, CardHead, ChartFrame, CheckField, ChipBar, ConfirmDialog, DataTable, DateField, Delta, EmptyState, ErrorState, Field, FieldGroup, FormGrid, PageHeader, PlanNote, Seg,
+  Badge, Card, CardHead, ChartFrame, CheckField, ChipBar, ConfirmDialog, DataTable, Delta, EmptyState, ErrorState, Field, FieldGroup, PageHeader, PlanNote, Seg,
   Range, Select, Skeleton, Stat, StatRow, type Column,
 } from "../components/kit";
 
@@ -665,251 +658,6 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
           </HowMade>) },
       ]} />}
       <p className="k-note">StratLab's own calculation. Where something sits today doesn't predict where it goes next, and nothing here is investment advice.</p>
-    </div>
-  );
-}
-
-interface FilingsOverview {
-  rows: { symbol: string; summary: FilingSummary; flags: FilingItem[]; stale?: boolean; stored?: boolean; as_of?: string | null }[];
-  problems: string[]; days: number; alerts: boolean; send_at: string;
-  /** companies still being read when the answer went: asked again once, a few seconds later (DE-032) */
-  reading?: string[];
-}
-/** How long the watchlist's red flags wait before asking again for the companies still being read. */
-export const FILINGS_REREAD_MS = 6000;
-interface AllItem { id: string; symbol: string; company: string | null; at: string; category: string; label: string; severity: "red" | "amber" | "info"; subject: string; url: string | null; copies?: number }
-interface FlagType { id: string; label: string; severity: "red" | "amber"; count: number }
-interface AllOut {
-  region: Region; scope: "all" | "mine"; items: AllItem[]; total: number; page: number; pages: number; size: number; from: string; to: string; flag: string;
-  companies: number; types: FlagType[]; as_of: string | null; updated_at: string | null; covers: string; note: string; watchlist: number | null;
-}
-
-const RANGES = [{ value: "7", label: "Last 7 days" }, { value: "30", label: "Last 30 days" }, { value: "90", label: "Last 90 days" }, { value: "365", label: "Last year" }];
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const daysBack = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return isoDay(d); };
-
-/** India watchlist: each company's last 3 months in one card, with the evening message switch. */
-function WatchlistFilings({ pro }: { pro: boolean }) {
-  const { fail, notify } = useApp();
-  const [data, setData] = useState<FilingsOverview | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
-
-  const reread = useRef(false);
-  useEffect(() => {
-    if (!pro) return;
-    setBusy(true); setError(null);
-    api<FilingsOverview>("/research/filings").then(setData).catch((e) => setError((e as Error).message)).finally(() => setBusy(false));
-  }, [pro, tries]);
-  // the companies the exchange was slow on keep being read behind the answer: one more look picks them up (DE-032)
-  useEffect(() => {
-    if (!data?.reading?.length || reread.current) return;
-    reread.current = true;
-    const t = window.setTimeout(() => setTries((n) => n + 1), FILINGS_REREAD_MS);
-    return () => window.clearTimeout(t);
-  }, [data]);
-
-  const toggleAlerts = async () => {
-    if (!data) return;
-    try {
-      const r = await api<{ alerts: boolean }>("/research/filings/alerts", { method: "PUT", body: { on: !data.alerts } });
-      setData({ ...data, alerts: r.alerts });
-      notify(r.alerts ? `You'll get a message each evening (${data.send_at} IST) when a stock you hold or watch files a red flag.` : "Filing alerts off.");
-    } catch (e) { fail(e); }
-  };
-
-  return (
-    <>
-      {data && (
-        <Card>
-          <CheckField checked={data.alerts} onChange={toggleAlerts}
-            label={<>Message me each evening when a stock I hold or watch files a red flag or something to look closer at
-              <Info>{`Checked once a day at ${data.send_at} IST, for the Indian stocks in your holdings and your watchlist. Sent by phone notification, Telegram or email, whichever you set up in Settings.`}</Info></>} />
-        </Card>
-      )}
-      {busy && <Card><Skeleton label="Reading each company's filings" lines={4} /><p className="k-note">Every company is read at once and this takes a few seconds. One that is slow to answer is left out for now, and said so below.</p></Card>}
-      {error && <ErrorState title="The filings couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
-      {data && !busy && (data.rows.length === 0 && data.problems.length === 0
-        ? <Card><EmptyState title="No Indian stocks held or watched yet" action={{ label: "Find a company", to: "/research?region=IN" }}>Add your holdings, or open a company and press Watch: their filings show up here.</EmptyState></Card>
-        : (
-          <>
-            {data.rows.map((r) => (
-              <Card key={r.symbol}>
-                <CardHead title={<Link className="link" to={`/research/IN/${encodeURIComponent(r.symbol)}#filings`}>{r.symbol}</Link>}
-                  actions={<>{r.stale && <Badge tone="plain">Last read, not refreshed</Badge>}{r.stored && <Badge tone="plain">From the evening's read{r.as_of ? ` (${asOf(r.as_of)})` : ""}</Badge>}<Link className="btn quiet sm" to={`/research/IN/${encodeURIComponent(r.symbol)}/deep`}>Deep dive →</Link></>} />
-                {/* a row kept from the last good read says so before its counts: "0 red flags" under a company that was not read just now was a false all-clear (LIVE1A-039) */}
-                {r.stale && <span className="k-small k-muted" data-testid="filings-not-refreshed">Not checked just now: the exchange's list didn't answer. What follows is from the last read, and may be missing newer filings.</span>}
-                <SummaryLine s={r.summary} to={`/research/IN/${encodeURIComponent(r.symbol)}#filings`} rowsHaveFundRaise={!!r.summary.fund_raise_last && r.flags.some((i) => i.at.slice(0, 10) === r.summary.fund_raise_last!.slice(0, 10))} />
-                {r.flags.length > 0 ? <div className="inv-rows">{r.flags.map((i) => <FilingRow key={i.id} i={i} />)}</div>
-                  /* the summary above already says "0 red flags, 0 to look closer at": only a company whose list came back empty
-                   * although it counted some says it here, so a clean card is not told twice (VR3-003) */
-                  : r.summary.red + r.summary.amber > 0 && <span className="k-small k-muted">Nothing flagged in the last {data.days} days.</span>}
-              </Card>
-            ))}
-            {data.problems.length > 0 && (() => {
-              const shown = new Set(data.rows.filter((r) => r.stored).map((r) => r.symbol));
-              const left = unreadSymbols(data.problems).filter((x) => !shown.has(x));
-              return (
-                <p className="k-note" data-testid="filings-unread">
-                  {left.length > 0 && <>{unreadLine(left)} </>}
-                  {shown.size > 0 && <>{[...shown].join(", ")}: the company's own list didn't answer just now, so {shown.size === 1 ? "its row shows" : "their rows show"} the red flags from the evening's read of every company. </>}
-                  <button type="button" className="btn quiet sm" onClick={() => setTries((n) => n + 1)}>Try again</button></p>
-              );
-            })()}
-          </>
-        ))}
-    </>
-  );
-}
-
-/** The stored red-flag filings of every company (or the user's watchlist in the US), newest first, paged, with the type,
- * date and company filters. Everything in the address, so a filtered list can be shared. */
-function AllFilings({ region, scope, pro }: { region: Region; scope: "all" | "mine"; pro: boolean }) {
-  const [params, setParams] = useSearchParams();
-  const [data, setData] = useState<AllOut | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
-  const flag = params.get("flag") ?? "";
-  const range = params.get("range") ?? "90";
-  const frmP = params.get("frm") ?? "";
-  const toP = params.get("to") ?? "";
-  const qP = params.get("q") ?? "";
-  const [text, setText] = useState(qP);
-  // AUTO-LOAD (site87, owner: "why do we have double scrolls, then next page, worst UI"): one block sized to the screen, its rows scrolling
-  // inside it, the server's next 25 asked for on their own as the reader nears its end; no Next page
-  const [items, setItems] = useState<AllOut["items"]>([]);
-  const [pageAt, setPageAt] = useState(1);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  const setParam = (changes: Record<string, string | null>, keepPage = false) => {
-    const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(changes)) { if (v) p.set(k, v); else p.delete(k); }
-    if (!keepPage && !("page" in changes)) p.delete("page");
-    setParams(p, { replace: true });
-  };
-  useEffect(() => { if (!qP) setText(""); }, [qP]);          // the filters were reset (another market): so is the box
-  useEffect(() => {
-    const t = setTimeout(() => { if (text !== qP) setParam({ q: text.trim() || null }); }, 300);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
-
-  const custom = range === "custom";
-  const frm = custom ? frmP : daysBack(Number(range) || 90);
-  const to = custom ? toP : "";
-  useEffect(() => {
-    if (!pro) return;
-    let live = true;
-    setError(null);
-    const qs = new URLSearchParams({ region, scope, flag, frm, to, q: qP, page: "1", size: "25" });
-    api<AllOut>(`/research/redflags?${qs}`).then((x) => { if (live) { setData(x); setItems(x.items); setPageAt(1); } }).catch((e) => live && setError((e as Error).message));
-    return () => { live = false; };
-  }, [pro, region, scope, flag, frm, to, qP, tries]);
-  const filterKey = `${region}|${scope}|${flag}|${frm}|${to}|${qP}|${tries}`;
-  // rel104: the scroll's end can fire twice before the busy state re-renders (CI asked for page 2 twice, then had no page 3): a ref holds the
-  // load in flight and the page reached, so a second call while one runs asks for nothing
-  const inFlight = useRef(false), pageRef = useRef(pageAt);
-  pageRef.current = pageAt;
-  const loadMore = () => {
-    if (!data || inFlight.current || pageRef.current >= data.pages) return;
-    const at = filterKey, next = pageRef.current + 1;
-    inFlight.current = true;
-    setLoadingMore(true);
-    const qs = new URLSearchParams({ region, scope, flag, frm, to, q: qP, page: String(next), size: "25" });
-    api<AllOut>(`/research/redflags?${qs}`)
-      .then((x) => { if (at !== keyRef.current) return; setItems((cur) => { const seen = new Set(cur.map((r) => r.id)); return [...cur, ...x.items.filter((r) => !seen.has(r.id))]; }); pageRef.current = next; setPageAt(next); })
-      .catch(() => undefined).finally(() => { inFlight.current = false; setLoadingMore(false); });
-  };
-  const keyRef = useRef(filterKey);
-  keyRef.current = filterKey;
-
-  if (!pro) return null;
-  const noun = scope === "mine" ? "of your stocks" : "across companies";
-  // R19: the filters as the address keeps them, and a name that says what they are ("India red flags · Pledges · Last 30 days")
-  const saveParams = { region, view: scope, flag, range, frm: custom ? frmP : "", to: custom ? toP : "", q: qP.trim() };
-  const flagName = flag ? flag.split(",").map((id) => data?.types.find((t) => t.id === id)?.label ?? id).join(", ") : "All types";
-  const rangeName = custom ? `${frmP || "…"} to ${toP || "today"}` : RANGES.find((x) => x.value === range)?.label ?? `Last ${range} days`;
-  const saveName = [`${REGION_NAME[region]} red flags`, flagName, rangeName, qP.trim()].filter(Boolean).join(" · ");
-  return (
-    <>
-      <Card>
-        <CardHead title={scope === "mine" ? "Your stocks' red flags" : "Red flags across companies"}
-          info={data ? <>{data.covers}. {data.as_of ? `Read through ${asOf(data.as_of, { tz: marketTz(region) })}. ` : ""}Filings are read once a day in the evening, so today's may not be in yet.</> : undefined}
-          actions={<SaveButton kind="filings" label="Save these filters" name={saveName} params={saveParams} snap={() => readSaved({ kind: "filings", params: saveParams })} />} />
-        <FieldGroup label="Type of flag" wide>
-          <ChipBar label="Flag types" value={flag} onChange={(v) => setParam({ flag: v || null })}
-            options={[{ value: "", label: "All types" }, ...(data?.types ?? []).map((t) => ({ value: t.id, label: `${t.label} · ${t.count}` }))]} />
-        </FieldGroup>
-        <FieldGroup label="Dates" wide>
-          <ChipBar label="Date range" value={range} onChange={(v) => setParam({ range: v === "90" ? null : v, frm: null, to: null })}
-            options={[...RANGES, { value: "custom", label: "Pick dates" }]} />
-        </FieldGroup>
-        <FormGrid label="Filter the filings" onSubmit={(e) => e.preventDefault()}>
-          {custom && <DateField label="From" value={frmP} max={isoDay(new Date())} onChange={(d) => setParam({ frm: d || null })} />}
-          {custom && <DateField label="To" value={toP} max={isoDay(new Date())} onChange={(d) => setParam({ to: d || null })} />}
-          <Field label="Find a company" optional placeholder={region === "IN" ? "Like RELIANCE or Tata" : "Like AAPL or Apple"} value={text}
-            onChange={(e) => setText(e.target.value)} autoComplete="off" />
-        </FormGrid>
-      </Card>
-      {error && <ErrorState title="The red flags couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
-      {!data && !error && <Card><Skeleton label="Opening the stored filings" lines={4} /></Card>}
-      {data && (
-        scope === "mine" && data.watchlist === 0 ? (
-          <Card><EmptyState title={`No ${REGION_NAME[region]} stocks yet`} action={{ label: "Find a company", to: `/research?region=${region}` }}>Open a company and press Watch, or add your holdings: their red flags show up here.</EmptyState></Card>
-        ) : (
-          <Card>
-            <CardHead title={`${data.total.toLocaleString("en-IN")} filing${data.total === 1 ? "" : "s"} ${noun}`}
-              actions={<span className="k-small k-muted">{data.companies.toLocaleString("en-IN")} compan{data.companies === 1 ? "y" : "ies"} · {asOf(data.from)} to {asOf(data.to)}</span>} />
-            <DataTable csv="red-flag filings" stack label="Red-flag filings, newest first" rows={items} rowKey={(r) => r.id} empty="Nothing matches these filters."
-              more={{ total: data.pages > pageAt ? Math.max(data.total, items.length + 1) : items.length, load: loadMore, busy: loadingMore, noun: "filings" }}
-              columns={[
-                { key: "d", header: "Filed", cell: (r) => asOf(r.at.slice(0, 10)) ?? "–" },
-                { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (r) => (
-                  <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}#filings`}><b>{r.symbol}</b></Link>
-                    {r.company && r.company !== r.symbol && <span className="k-sub-line">{r.company}</span>}</>) },
-                { key: "f", header: "Flag", wrap: true, lead: true, cell: (r) => <Badge tone={r.severity === "red" ? "warn" : "plain"} dot={false}>{r.severity === "red" ? "⚑ " : ""}{r.label}</Badge> },
-                { key: "s", header: "The filing", wrap: true, cell: (r) => (
-                  <>{r.subject}{(r.copies ?? 1) > 1 && <span className="k-note"> · listed {r.copies} times by the exchange</span>}{r.url && <span className="k-sub-line"><a className="link" href={safeHref(r.url)} target="_blank" rel="noopener noreferrer">Open the filing ↗</a></span>}</>) },
-              ]} />
-          </Card>
-        )
-      )}
-    </>
-  );
-}
-
-export function FilingsPage() {
-  const { me } = useApp();
-  const pro = !!me?.plan_info?.features?.filings;
-  // opens on the reader's own market (India for an India reader), not the market a company was last looked up in;
-  // a market picked here stays in the address (R7O-003)
-  const [region, setRegion] = useRegion(homeRegion());
-  const [params, setParams] = useSearchParams();
-  // which companies: the page's own choice in the address, else the account's (lib/companyScope: every company unless it said otherwise)
-  const [view, setView] = useCompanyScope("view");
-  const pickView = (v: string) => setView(v, (p) => p.delete("page"));
-  const pickRegion = (r: Region) => { setRegion(r); const p = new URLSearchParams(params); p.set("region", r); for (const k of ["flag", "page", "q", "frm", "to", "range"]) p.delete(k); setParams(p, { replace: true }); };
-
-  return (
-    <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/filings")} title="Filings and red flags"
-        lede={region === "IN" ? "What companies told the exchange that is worth a closer read: fund raises, pledges, resignations, defaults." : "What S&P 500 companies told the SEC in a Form 8-K that is worth a closer read: bankruptcy, delisting, auditor and officer changes."}
-        info={region === "IN"
-          ? "Fund raises (QIP, preferential, rights, warrants), promoter pledges, auditor and director resignations, defaults, regulator action and rating downgrades. The last 3 months of the stocks you hold and watch, or the latest from every company."
-          : "Bankruptcy, a delisting notice, a change of auditor, financial statements that can no longer be relied on, and director or officer changes. Your stocks (watchlist, holdings, notebooks and paper sessions), or the latest from every S&P 500 company."} infoLabel="What counts" />
-      <div className="k-toolbar">
-        <RegionSwitch region={region} setRegion={pickRegion} />
-        <Seg label="Which companies" value={view} onChange={pickView} options={SCOPE_OPTIONS} />
-      </div>
-      {!pro && me && <PlanNote>Red flags for your whole watchlist, with an evening alert, and the latest red flags across every company are on the Basic plan. Each company's own page shows its red flags on every plan.</PlanNote>}
-      {pro && <SavedList kind="filings" id="saved-filings" title="Your saved filters" />}
-      {view === "mine" && region === "IN" ? <WatchlistFilings pro={pro} /> : <AllFilings region={region} scope={view} pro={pro} />}
-      <p className="k-note inv-text">
-        {region === "IN"
-          ? "From the companies' own filings with the exchange. Labels come from fixed keyword rules; a label is a reason to read the filing, not a verdict on the company, and nothing here is investment advice."
-          : "From the Form 8-K items companies file with the SEC. The label names the item; it is a reason to read the filing, not a verdict on the company, and nothing here is investment advice."}
-      </p>
     </div>
   );
 }

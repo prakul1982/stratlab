@@ -41,7 +41,8 @@ KINDS: dict[str, dict] = {
               "params": {"q": (80, None), "region": (2, REGION), "view": (400, None)}},
     "filings": {"label": "Red-flag filings", "path": "/research/filings", "required": ("region",),
                 "params": {"region": (2, REGION), "view": (4, ("all", "mine")), "flag": (200, None), "range": (6, None),
-                           "frm": (10, None), "to": (10, None), "q": (60, None)}},
+                           "frm": (10, None), "to": (10, None), "q": (60, None),
+                           "sev": (5, ("red", "amber")), "band": (24, None), "sector": (80, None)}},
     # AI reads (owner, 7 Nov: "they can also save their ai reads"): the read itself stays in the app's shared store; a saved one keeps where
     # it is and when it was written, and opens the stored read
     "company_ai": {"label": "Company AI read", "path": "/research/{region}/{symbol}", "required": ("region", "symbol"), "ai": True,

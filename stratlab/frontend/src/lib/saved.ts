@@ -86,7 +86,7 @@ export async function readSaved(item: Pick<SavedItem, "kind" | "params">, every 
     case "filings": {
       const custom = p.range === "custom";
       const qs = new URLSearchParams({ region, scope: p.view === "mine" ? "mine" : "all", flag: p.flag ?? "", frm: custom ? p.frm ?? "" : daysBack(Number(p.range) || 90),
-        to: custom ? p.to ?? "" : "", q: p.q ?? "", page: "1", size: "100" });
+        to: custom ? p.to ?? "" : "", q: p.q ?? "", sev: p.sev ?? "", band: p.band ?? "", sector: p.sector ?? "", page: "1", size: "100" });
       return filingsSnap(await api<FilingsOut>(`/research/redflags?${qs}`));
     }
     case "company_ai": return readSnap((await researchApi.companyAI(region, p.symbol)).generated_at);

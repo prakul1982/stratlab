@@ -45,3 +45,4 @@ export { CashAhead } from "./CashAhead";
 export { Steps } from "./Steps";
 export { WeekCircles, type CircleDay, type CircleRow } from "./WeekCircles";
 export { DayTimes, type TimeChip, type TimeDay } from "./DayTimes";
+export { HeatWeeks, type HeatAt, type HeatCol, type HeatRow } from "./HeatWeeks";

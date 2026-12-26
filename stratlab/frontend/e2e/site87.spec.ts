@@ -159,7 +159,7 @@ test("AUTO-LOAD: Filings is one block the screen's height, its rows scroll insid
     await r.fulfill({ response: res, json: { ...body, items, total: TOTAL, page: pg, pages: Math.ceil(TOTAL / SIZE), companies: 20 } });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/research/filings?region=IN&view=all");
+  await page.goto("/research/filings?region=IN&view=all&open=filings");          // (web246: the list is a row under the picture)
   const sel = '[aria-label="Red-flag filings, newest first, scrolls sideways"]';
   await expect(page.locator(sel).locator("tbody tr")).toHaveCount(SIZE, { timeout: 30_000 });
   await page.waitForTimeout(500);

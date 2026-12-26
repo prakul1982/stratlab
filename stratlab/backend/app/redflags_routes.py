@@ -25,9 +25,11 @@ def _need(profile: dict, feature: str, what: str):
 
 @router.get("/research/redflags")
 def red_flags(region: str = "IN", scope: str = "all", flag: str = "", frm: str = "", to: str = "", q: str = "", page: int = 1,
-              size: int = redflags.PAGE, profile=Depends(current_profile)):
+              size: int = redflags.PAGE, sev: str = "", band: str = "", sector: str = "", by: str = "", step: str = "",
+              profile=Depends(current_profile)):
     """The latest red-flag filings across every company (`scope=all`) or the user's own stocks (`mine`), newest first,
-    paged, with the type and date filters. Stored daily; nothing is fetched from a source here. Basic and up."""
+    paged, with the type and date filters. Stored daily; nothing is fetched from a source here. Basic and up.
+    web246: `sev` (red, amber), `band` (company sizes, comma-separated) and `sector` narrow it; `by` and `step` add the picture's counts."""
     region = "US" if region.upper() == "US" else "IN"
     _need(profile, "filings", "Red flags across companies")
     mine = None
@@ -35,7 +37,10 @@ def red_flags(region: str = "IN", scope: str = "all", flag: str = "", frm: str =
         # "your stocks", as the results and corporate-actions pages count them: watchlist, holdings, notebooks and paper
         # sessions, in both markets (DE-036: India's tab said "Your stocks", the US one "Your watchlist")
         mine = set(results.my_stocks(profile["id"], region)) | {m["symbol"] for m in scan.watchlist_members(profile["id"], region)}
-    out = redflags.listing(region, flag[:200], frm[:10], to[:10], page, size, q, mine)
+    ctx = results.Context(region)
+    sizes, sector, _ = ctx.clean([x for x in band.split(",") if x][:4], sector)
+    out = redflags.listing(region, flag[:200], frm[:10], to[:10], page, size, q, mine, sev=sev, ctx=ctx, sizes=sizes, sector=sector, by=by, step=step,
+                           most=redflags.FILE_PAGE)
     return ok({**out, "scope": "mine" if scope == "mine" else "all", "note": NOTE[region], "watchlist": None if mine is None else len(mine)})
 
 

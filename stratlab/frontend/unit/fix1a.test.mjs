@@ -118,7 +118,7 @@ test("LIVE1A-032/034/035/039/041/043: scans, rotation, screens, red flags, alert
   const sc = read("src/pages/ResearchScans.tsx");
   assert.doesNotMatch(sc, /Deep dive →<\/Link><\/>\) \},\s*\n\s*\{ key: "p", header: "Price"/);
   assert.match(sc, /data-testid="rot-default-note"/);
-  assert.match(sc, /data-testid="filings-not-refreshed"/);
+  assert.match(read("src/pages/FilingsPage.tsx"), /data-testid="filings-not-refreshed"/);
   assert.match(read("src/pages/Screens.tsx"), /className="screens-filters-wait"/);
   assert.match(read("src/components/kit/Form.tsx"), /<optgroup key=/);
   assert.match(read("src/components/AlertForm.tsx"), /group: CONDITION_GROUP\[x\.kind\]/);
