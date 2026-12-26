@@ -93,6 +93,8 @@ def fill(region: str, sym: str, nse=None, now: datetime | None = None) -> dict:
         except Exception as e:
             out["owners"] = f"not read: {type(e).__name__}: {str(e)[:80]}"
         return out
+    from . import upkeep                        # rel247: its closes and its index's here too: only a US company's were read on a click, so an Indian
+    out["closes"] = upkeep.fill_now(region, sym, now=now)      # company's deck had no price line until an idle turn reached it
     try:
         shareholders.mark_deck(sym)
         got = shareholders.deck_backfill(sym, nse)

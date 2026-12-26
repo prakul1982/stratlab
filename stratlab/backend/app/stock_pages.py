@@ -1681,6 +1681,7 @@ def figure_rule_due(f: dict | None) -> bool:
 CAP_CHECKS = 3                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
 CAP_GAP_SALES = 250.0          # ₹ crore or $ million of revenue: a business whose page should have a market value
 CAP_GAP_RETRY = 3 * 86400      # and how often one that still has none is built again first
+CAP_UNKNOWN_RETRY = 6 * 3600   # or one with none and no reason for it (an Indian page whose build found no ratios)
 
 
 def cap_gap_due(f: dict | None, age: float) -> bool:
@@ -1697,6 +1698,10 @@ def cap_gap_due(f: dict | None, age: float) -> bool:
         sales = next((v for y in reversed(f.get("years") or []) if isinstance(y, dict) and (v := _num(y.get("sales"))) is not None), None)
     if sales is None or sales < CAP_GAP_SALES:
         return False
+    if cap_missing_reason(f) == "unknown":
+        # rel247 (Karur Vysya Bank, ₹29,848 crore on its company page and nothing on its stored one, which a theme's deck reads): no market
+        # value and no reason for it, so nothing says the next build won't have it
+        return age >= CAP_UNKNOWN_RETRY
     return age >= (UNREAD_FRESH if (f.get("cap_checks") or 0) < CAP_CHECKS or f.get("ads_unread") else CAP_GAP_RETRY)
 
 
@@ -2311,6 +2316,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
             or stored["facts"].get("ads_unread") or stored["facts"].get("cover_unread") or annual_behind(stored["facts"])) \
             and now - ts >= UNREAD_FRESH:
         return False                     # built without its latest annual report, which couldn't be read then (R8V-003, R10V-002)
+    if region == "IN" and cap_missing_reason(stored["facts"]) == "unknown" and cap_gap_due(stored["facts"], now - ts):
+        return False                     # rel247: no market value and no reason for it: built again when next opened
     settled = last_close(region, datetime.fromtimestamp(now, timezone.utc))[1].timestamp() + settle(region)
     # its own build, or the price job's re-read of its price, came after the market's latest settled close
     return ts >= settled or (stored.get("price_ts") or 0) >= settled

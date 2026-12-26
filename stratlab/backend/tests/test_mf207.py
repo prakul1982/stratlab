@@ -521,3 +521,18 @@ def test_the_industry_bodys_misspelt_category_is_written_right(sources):
     got = M.search(sub="Conservative Hyrbid")
     assert got["total"] == 4 and all(r["sub"] == "Conservative Hybrid" for r in got["rows"]) and M.search(sub="conservative hybrid")["total"] == 4
     assert {"name": "Conservative Hybrid", "category": "Hybrid", "funds": 4} in got["subs"]
+
+
+def test_a_fund_with_no_direct_plan_goes_by_its_one_plan():
+    """26 Dec: every ETF had no return in the list, and its page opened on "No figure" (AMFI's table has its one plan under "regular")."""
+    rets = [-1.5373, None, -1.4889, 7.274, None, 7.3428, 9.5632, None, 9.6316, 13.5673, None, 13.6709, 12.1, None, 12.2, None]
+    perf = ["An ETF", "Nifty 50 TRI", "Very High", "Very High", "2026-12-23", 275.3, None, 229077.69, 0, rets]
+    plan = {"code": "1", "plan": "regular", "option": "IDCW"}
+    f = {"id": "an-etf", "name": "An ETF", "amc": "", "category": "", "plans": [plan], "perf": perf, "sub": None}
+    r = M.row_view(f, {"subs": []})
+    assert (r["r1y"], r["r3y"], r["r5y"], r["one_plan"]) == (-1.5373, 7.274, 9.5632, True)
+    assert M.ahead_by(r, "5") == round(9.5632 - 9.6316, 4)
+    # a fund with a direct plan too young for a figure is never given its regular plan's as if it were the direct one's
+    young = {**f, "plans": [{**plan, "code": "2", "plan": "direct"}, plan]}
+    assert M.row_view(young, {"subs": []})["r1y"] is None and not M.one_plan(young)
+    assert not M.one_plan({**f, "perf": None}) and not M.one_plan({**f, "perf": [*perf[:9], [None] * M.RET_LEN]})

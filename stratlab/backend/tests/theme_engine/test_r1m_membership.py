@@ -174,3 +174,17 @@ def test_the_golden_harness_reads_truth_and_descriptions_as_ci_does():
     assert "ON" in {c["symbol"] for c in t["companies"]}            # never YAML's true
     src = golden.GoldenSource(golden.inputs("fmcg"))
     assert all(not str(a).startswith("{") for a in src._about.values())
+
+
+def test_a_bank_of_the_theme_s_own_industry_is_counted_whole(monkeypatch):
+    """Release 247: Kotak Mahindra Bank was listed in Private banks and in no total ("its theme segment is not attributed"): its segments (retail,
+    corporate, treasury, insurance, broking) are how a bank reports, not other businesses."""
+    from app.intel import theme_data as D
+    _gold.cache_clear()
+    monkeypatch.setattr(D, "is_diversified", lambda *a, **k: True)
+    try:
+        d = _d("private-banks")
+    finally:
+        _gold.cache_clear()
+    banks = [s for s in ("KOTAKBANK", "HDFCBANK", "ICICIBANK", "AXISBANK") if s in d]
+    assert "KOTAKBANK" in banks and all(d[s].role == "core" and d[s].counted() for s in banks), {s: d[s].role for s in banks}

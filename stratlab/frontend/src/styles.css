@@ -944,6 +944,8 @@ ul.orders li { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseli
 .dl-formats > .btn { flex: 1 1 0; width: auto; min-width: max-content; min-height: 34px; padding: 0 6px; gap: 5px; justify-content: center; border: 1px solid var(--line-2); border-radius: 8px; background: var(--chip); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--ink); }
 .dl-formats > .btn svg { width: 13px; height: 13px; color: var(--muted); }
 .dl-formats > .btn:hover:not(:disabled) { border-color: var(--ink); }
+/* what a file says while it is made: a line of its own under the row of cards */
+.dl-note { min-width: 0; display: grid; gap: 6px; } .dl-note:empty { display: none; }
 /* a wide box (a company's two) and a phone's: one row, the picture, the words and the buttons all centred on one line */
 @container dl (min-width: 460px) and (max-width: 899px) { .dl-row { grid-template-columns: 1fr 1fr; } }
 @container dl (min-width: 900px) { .dl-row:not(:has(> :nth-child(3))) { & > .dl-card { grid-template: auto / 18px minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; text-align: left; } & .dl-formats { width: auto; margin: 0; } & .dl-formats > .btn { flex: none; width: 102px; } } }
