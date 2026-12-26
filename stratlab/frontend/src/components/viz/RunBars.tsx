@@ -26,15 +26,16 @@ export function RunBars({ bars, before = 0, dated = true, fmt, mark, tip, label,
     // the end's own figure stands clear of the line over its whole width: over the highest of it there, or under the lowest when there is no room above
     const words = fmt(run[run.length - 1]).length * 8.2 + 10, near = run.map((v, i) => [X(i), Y(v)]).filter(([x], i) => x > w - 8 - words - bw || i === run.length - 1).map(([, y]) => y), top = Math.min(...near), low1 = Math.max(...near);
     const endAt = top - 10 > 12 ? top - 10 : low1 + 20 < high + 8 ? low1 + 20 : 12;
-    return { endAt, run, ticks, say, left, X, Y, bw, zero, one, high, line: run.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""), marks: dated && bars.length > 1 ? dayMarks(bars.map((b) => b.day), iw) : [] };
-  }, [bars, before, dated, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
+    const free = !shade || endAt > 34 || X(shade.from) + 14 + shade.label.length * 7 < w - words;      // the tint's own name gives way to the end's figure
+    return { free, endAt, run, ticks, say, left, X, Y, bw, zero, one, high, line: run.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""), marks: dated && bars.length > 1 ? dayMarks(bars.map((b) => b.day), iw) : [] };
+  }, [bars, before, dated, w, h, shade?.from, shade?.label]); // eslint-disable-line react-hooks/exhaustive-deps
   const move = (e: PointerEvent) => { if (!d) return; const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(bars.length - 1, Math.floor((e.clientX - r.left - d.left) / d.bw)))); };
   const n = bars.length, end = d?.run[n] ?? 0, thin = d ? Math.min(d.bw * 0.22, 3) : 0;
   return (
     <div className="viz-run" ref={box} data-testid={testId} data-n={n}>
       {d && (
         <svg width={w} height={h} role="img" aria-label={label} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
-          {shade && shade.from > 0 && shade.from < n && <g className="viz-shade"><rect x={d.X(shade.from)} y={0} width={w - 4 - d.X(shade.from)} height={h - 24} /><text x={d.X(shade.from) + 8} y={14}>{shade.label}</text></g>}
+          {shade && shade.from > 0 && shade.from < n && <g className="viz-shade"><rect x={d.X(shade.from)} y={0} width={w - 4 - d.X(shade.from)} height={h - 24} />{d.free && <text x={d.X(shade.from) + 8} y={14}>{shade.label}</text>}</g>}
           {d.ticks.map((t) => <g key={t}><line className={t ? "viz-grid" : "viz-zero"} x1={d.left} x2={w} y1={d.Y(t)} y2={d.Y(t)} /><text x={d.left - 8} y={d.Y(t) + 4} textAnchor="end">{d.say(t)}</text></g>)}
           <line className="viz-zero" x1={d.left} x2={w} y1={d.zero} y2={d.zero} />
           {at != null && <rect className="viz-run-on" x={d.X(at)} y={0} width={Math.max(1, d.bw)} height={h - 24} />}

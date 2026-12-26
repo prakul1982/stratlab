@@ -33,14 +33,6 @@
 .k-choice-btn .k-note { font-weight: 400; }
 .k-amount { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .more-pop.right { left: auto; right: 0; }
-.k-verdict-hero { display: flex; gap: var(--s6); align-items: flex-end; flex-wrap: wrap; padding-bottom: var(--s5); border-bottom: 1px solid var(--line-2); }
-.k-verdict-hero > .k-stack { flex: 1 1 520px; }
-.k-verdict-hero > .k-card { flex: none; width: 290px; }   /* VR1-063: 250px wrapped "Strength of evidence" onto two lines with its (i) floating between them */
-/* VR1-063: the (i) follows the headline's last word, not a box edge 300px away, vertically between its two lines */
-.k-verdict-hero .k-card-titlerow { display: block; }
-.k-verdict-hero .k-card-titlerow > .verdict-head { display: inline; margin: 0; }
-.k-verdict-hero .k-card-titlerow > .info { display: inline-block; margin-left: 12px; vertical-align: .55em; }
-@media (max-width: 640px) { .k-verdict-hero > .k-card { width: 100%; } }
 .k-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: start; }
 .k-checks-col { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
 @media (max-width: 700px) { .k-checks { display: flex; flex-direction: column; } .k-checks-col { display: contents; } }

@@ -237,6 +237,7 @@ def test_held_to_expiry_settles_and_charges_stt_on_exercise():
     out = B.Run([d1, d2, d3], r.strategy, r.entry, 0, 0).go()
     t = out["trades"][0]
     assert t["exit_t"] == "2026-01-08" and t["settle"] == 24100.0 and t["why"].startswith("Held to expiry")
+    assert t["move"] == round((24100.0 / t["forward"] - 1) * 100, 2)      # how far the underlying went while it was held (web249: the page draws it)
     assert [lg["exit"] for lg in t["legs"]] == [100.0, 0.0]
     assert t["cost_items"]["stt_exercise"] == pytest.approx(C.IN_OPTIONS_EXERCISE * 100 * 75) == pytest.approx(11.25)
     assert t["cost_items"]["brokerage"] == 40                     # the two opening orders only

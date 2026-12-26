@@ -66,7 +66,7 @@ test("every page that shows a result's headline shows its demerger note", () => 
   assert.ok(page.indexOf("<DemergerNote") > page.indexOf('aria-label="The verdict"') && page.indexOf("<DemergerNote") < page.indexOf("<RunPicture"));
   // a page that prints a verdict's headline large is on the list, or shows no share's own prices (an options test, the person's own trades)
   const heads = files("src").filter((f) => f.endsWith(".tsx") && /className=\{`verdict-head /.test(read(f)));
-  assert.deepEqual(heads.filter((f) => !shown.includes(f)).sort(), ["src/pages/OptionsBacktest.tsx", "src/pages/trade/JournalPage.tsx"]);
+  assert.deepEqual(heads.filter((f) => !shown.includes(f)).sort(), ["src/components/test/OptPicture.tsx", "src/pages/trade/JournalPage.tsx"]);
 });
 
 // ---- point 4: paper options are same-day only, said wherever they are offered ----
