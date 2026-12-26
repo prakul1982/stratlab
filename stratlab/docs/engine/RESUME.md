@@ -340,3 +340,104 @@ file's git history before clean225.
 - Design brief: `stratlab/docs/engine/design-brief.md`.
 - Reports: `scratchpad/lanes20/*-report.md` (design, vet, ops, data, f4).
 - v2 sample decks: `scratchpad/v2deck/round6/` (fmcg, it-services, private-banks), built from live captures.
+
+### 0e. Release 241, the graphics round (owner, 26 Dec 2026, about 1:30 am IST)
+
+**ORDER OF WORK (owner, 26 Dec, about 3:45 am IST: "segment all this work and do it one by one. Don't do everything together, else it will just fuck the limits"). At most two builders at once.**
+1. Release 240 (PR 597, branch rel240, worktree /home/user/wt240): green, merge, check live.
+2. Automation and weak spots (branch auto242, worktree /home/user/wt242): every row of the data list's "Weak spots" and "Needs a person" the code can do; own release, before 241.
+3. Pages already started, one builder at a time, to the calm rule + "Custom…": web241a (1-5, 14), web241b (6, 7, 23, 8, 9, 10, 19, 25, 20), web241c (12, 15, 24, 17, 11, 18, 21, 22, 16), web241d (53 half done, then 55 + email, 71, 73).
+4. Admin (drawings 79-81 approved: "nice work… just give me as many data points in admin as you can, every data point of everything").
+5. Remaining approved pages 42-52, 54, 56-70, 72, 74-78, public company page 83 (approved).
+6. Decks: deck241theme (3 red tests, tables right behind their slide, 13 themes' quality check left), then deck241company (done, 1,664 passed; conflicts in 5 files with the theme branch).
+7. The final numbered set of photos of the real build for the owner's yes; only then Release 241 merges.
+
+**Owner, 26 Dec, about 3:55 am IST, before going to sleep:** no small questions ("don't ask me for small things like custom button… go ahead, do it"); pictures wait for tomorrow; "finish the work… majorly, you know what I want. If you want, you can implement it also. We can change it again tomorrow. Up to you." So finished and fully checked redesign pages may go live without waiting for the picture set; the picture set is still sent to the owner afterwards. Prices: find free second sources for the US and for India's major prices (Yahoo is fine for major Indian prices; look at what NSE and BSE offer, including any MCP server). There is no alternative to the Zerodha account for now.
+
+**Price sources, looked up 26 Dec:** NSE has official MCP servers (daily prices, and live 1 to 3 minutes late, no key), but two write-ups say its terms exclude commercial products; NSE's own page answered 503, so read its terms before any use. No official BSE one found. No free US source found whose own page clearly allows display on a commercial site. Finnhub's terms (read on its page) say its plans are for personal use unless stated otherwise, and we use it today for US company data: the owner must be told and decide. Building instead: Yahoo behind Zerodha for major Indian prices on read-only pages; our own last kept price with its date behind Yahoo.
+
+**The calm rule (owner, 26 Dec, after the first real builds):** tables start closed in one card "The figures behind it" (components/viz/Behind.tsx); one row of at most five drop-downs + "More filters" and chips (FilterBar); one button per job, page buttons top right (CalmHead, PopButton); no lone or doubled buttons on any page. **Custom everywhere:** every filter with fixed steps of a number, date or period ends with "Custom…", worked out exactly. **IPOs:** split by stage (upcoming, open, closed, listed), every name opens its own page. Approved: screener, IPOs, dividends, Admin, public company page.
+
+The owner's picks, from pictures shown first: **company first card** = price and returns on the left, the year's line on the right, six figures,
+the downloads row; **theme first card** = the middle company's year and its returns against the index on the left, every company as a circle
+(size = market value, place = 1-year move, line = the index) on the right, "What it's made of" band, six figures, the downloads row.
+"Probably we should add these kind of graphics in our deck too" and "do this to our whole website and everywhere else where it's possible".
+Order: the two cards; the decks (theme, company, comparison, guide), drawn by our code with no AI call; then the other pages, pictures in batches
+before each goes live. One shared set of graphics: `frontend/src/components/viz/` on the web, `backend/app/theme_engine/viz/` in the decks.
+Local branch `viz241`, on top of `rel240`.
+
+**Live (26 Dec, 7:05 am IST): Release 242 (PR 598, da1903118):** every job watched (`job_watch.py`), kept last prices, daily official rates with "Use this", second mail
+service, memory given back when it has grown (`memguard.deep_due`). Order from here: pages one builder at a time (web241a merged first, then web241c, web241b, web241d),
+Admin, the remaining pages, decks (deck241company + deck241theme), then the numbered picture set for the owner. Finished, fully checked pages may go live before the pictures
+(owner, 26 Dec). Finnhub's terms say personal use only: the owner decides (analyst ratings, estimates, surprises and logos have no other source).
+
+Reviewed 26 Dec, 7:15 am IST: deck241company's gate changes (L6 lets a table open the page behind its own section's picture; P1 reads what is missing from the deck's shared blocks;
+N3 reads a block's page title whole) are narrow and its moved tests guard the same faults. It merges together with deck241theme, not before.
+
+**Release 242, first morning (26 Dec, 7:57 am IST):** small savings, EPF, FINRA fee, tax news, SEBI circulars, PPF, SEC fee, NSE lots all read; BSE's notice list refuses our
+server too (403), so its row stays an error until another way is found. Memory 0.97 GB an hour after the start.
+
+**Release 243 (PR 599, claude/ipo-names-243):** an IPO SEBI's list names a little differently was a second, empty row and a false Check mailed to the owner. When web241b's IPO page
+is resumed: its counts must be read after this (3 "filed" rows fewer).
+
+**Release 240 (26 Dec, about 3:20 am IST):** draft PR 597, on its own branch (`cat /tmp/b240`, `claude/release-240-...`), because the shared branch holds the 241 work.
+Phone lists, no default stop, and "Alert me" on a notebook's own rules (`backend/app/rule_alerts.py`, `components/RuleAlertButton.tsx`). Pictures of
+the alert box were sent to the owner; it stays a draft until his yes, then mark it ready (it merges itself when green) and check it live. `rel240` is merged
+into `viz241`. Side-by-side pictures 42 to 78 were sent too.
+
+**The owner's answers on 42 to 78 (26 Dec, after 3:30 am IST): ALL APPROVED, "if everything is there"** (same rule: picture on top, every data point kept). Notes by page:
+- 42 company overview: is the price chart there? It must be. 43: the deck downloads stay as they are; the page only summarises.
+- 53 one fund: pull everything the fund house publishes each month (every holding with shares, value, weight and the rest) and link the document.
+- 55 today's brief: the emailed brief should look the same as the page.
+- 69 closing auction: is it still relevant after the rule change? Check it; remove it only if it isn't.
+- 71 one IPO: everything the DRHP and RHP give.
+- 73 backtest of a screen: everything; the Run again and Reset buttons are placed oddly, fix them.
+- 75 X-ray of holdings: on the phone too. 76 to 78: phones matter less than laptops, but nothing may be cut off and spacing must be right.
+- 240: the owner said "Put 240 live" (26 Dec, about 3:30 am IST). PR 597 is ready and merges itself when green; then check it live.
+
+**The owner's answers on pages 1 to 25 (26 Dec, about 2:30 am IST).** The rule for every page: **the new picture on top, and everything the page
+already has stays on the page below it.** No data point, filter, download, tab, formula or option is removed or hidden behind a Table button; only how
+the main data is shown changes. Expert level: "don't make them beginner friendly", every figure an expert needs. Filters are always on show, look like
+drop-downs, and act on the picture and the table together.
+
+**The gate (the owner, about 3:30 am IST): "when done, give me final designs for everything for a final yes, and then you can just make them and
+implement them."** So every page, card and slide of Release 241 is built on `viz241`, photographed from the real build (light and dark, phone and
+computer), and sent as one numbered set. **Nothing of 241 merges before that yes.** Release 240 (his four picks) doesn't wait for it.
+
+**Level (the owner, the same night):** "maximum level of filtering, maximum level of a person can personalize how he wants to see a certain type of data", but
+"don't make it so complicated that a beginner also can't use": just above intermediate. So: the first look is one clear picture with good defaults; every control
+is on show in one filter row (drop-downs that name their current choice); where a picture has a choice to make, its own small controls say Place by, Size by, Colour by; the
+table under it sorts by every column, picks its columns and exports what is shown; a person's choices are kept for their next visit and in the page's
+address, with one Reset. "As many data points as we can in a single place, not in a cluttered way, in a very visual form."
+
+| Page | Answer | Must also have |
+|---|---|---|
+| 1 Invest home | build | the shortcut boxes stay (top or bottom) |
+| 2 Market breadth | build | the full table of measures and every chart below |
+| 3 Movers | build | the filter bar, the table, CSV |
+| 4 Sectors | build | the rotation map too: a switch between the two views |
+| 5 Flows | build as drawn | everything else below |
+| 6 IPOs | build | tabs upcoming / open / closed / recently listed; the IPO alert named plainly |
+| 7 Calendar | build | its filters on show |
+| 8 Mutual funds | build | its filters on show |
+| 9 Business updates | build | kind and year as drop-downs that look like drop-downs |
+| 10 Business groups | build | more periods, or a custom one |
+| 11 Compare | build | never a ready pair: boxes to put companies in, a "?" outline until then |
+| 12 Screener | build | every filter, and the formula option in plain view |
+| 13 Map a theme | **no: leave the page as it is** | |
+| 14 Market mood | build | every data point still there |
+| 15 Positioning | build | every contract number and every filter below; expert level |
+| 16 Trade home | build | |
+| 17 Strategy library | build | the whole filter bar |
+| 18 Rates | build as drawn ("the best one") | the rest below |
+| 19 ETF prices | build | the filters on show |
+| 20 Margin funding | build | |
+| 21 Test a SIP | build | |
+| 22 Net worth | build | |
+| 23 Dividends and splits | build | every data point exactly right: people use it for tax filing |
+| 24 Options builder | build | every option, leg, time, stop, target and paper trading still there |
+| 25 Stock lending fees | build | a person can also see their own shares' lending fees |
+
+Deck slides 26 to 39: **all approved** (26 Dec, about 3 am IST: "this is how the decks should be properly looking"). Same rule: "check every data point
+is present there and no data point is left out". A figure that leaves a slide for a picture stays in the same deck, on the slide or on a full table slide
+behind it. The engine draws every deck of its kind this way, both markets, with no AI call.

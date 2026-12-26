@@ -28,7 +28,9 @@ test("LIVE7A-001: Mood's tables carry their own session's date when the read is 
   // (updated on purpose, LIVE8A-015: the session's date on every row, never "today", an overseas market's day not being the reader's)
   assert.equal(sessionWord("2026-11-12", "2026-11-12", dayText), "on 12 Nov");
   const page = read("src/pages/Research.tsx");
-  assert.match(page, /closedDay=\{moodDay\(mood, pulseClosedDay\(data\?\.indices\)\)\}/);
+  // (updated on purpose, Release 241: the day is worked out once and handed to each table)
+  assert.match(page, /closed = pulseClosedDay\(data\?\.indices\), closedDay = moodDay\(mood, closed\)/);
+  assert.equal((page.match(/closedDay=\{closedDay\} oldAt=\{oldAt\}/g) ?? []).length, 2);
   assert.match(page, /behindNote=\{moodBehindNote\(/);
   assert.match(read("src/pages/PulseMood.tsx"), /const b = behind && given\.live \? \{ \.\.\.given, live: false \} : given;/);
 });

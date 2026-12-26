@@ -121,7 +121,8 @@ test("Movers on a phone: the settings hold their rows when the lists arrive", as
   await signedIn(page, "basic-token");
   await countShifts(page);
   await page.goto("/invest/movers?market=US");
-  await expect(page.getByTestId("mv-facts")).toBeVisible({ timeout: 30_000 });
+  // (updated on purpose, Release 241: the count is in the picture's title; the facts line is in the closed table)
+  await expect(page.getByTestId("mv-count")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
   expect(await shifts(page)).toBeLessThan(0.01);
 });

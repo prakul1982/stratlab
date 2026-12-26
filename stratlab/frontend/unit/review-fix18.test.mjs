@@ -74,7 +74,7 @@ test("LIVE13A-005: Results' Usual move column needs three rows with a move; a US
 
 test("LIVE13A-015: Mood's Coming up says the price band in rupees (or dollars)", () => {
   assert.match(read("src/pages/PulseMood.tsx"), /Price band \{region === "US" \? "\$" : "₹"\}\{i\.low\}–\{i\.high\}/);
-  assert.match(read("src/pages/Research.tsx"), /<CalendarTable c=\{mood\.calendar\} today=\{dayIn\(new Date\(\), marketTz\(region\)\)\} region=\{region\} \/>/);
+  assert.match(read("src/pages/Research.tsx"), /<CalendarTable c=\{mood\.calendar!\} today=\{today\} region=\{region\} \/>/);
 });
 
 test("LIVE13A-030: Mood's breadth table and note say the count at the closing prices apart from the 15:30 round", () => {

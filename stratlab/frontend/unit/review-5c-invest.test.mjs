@@ -65,7 +65,7 @@ test("R5C-002: a price's day decides \"today\": an earlier session's says its da
   assert.deepEqual(priceLabel({ market_open: false, quote_day: null }, "2026-10-09", day), { label: "Last close", since: "on the day" });
   assert.deepEqual(priceLabel({ market_open: true }), { label: null, since: "today" });           // an answer without the field, as before
   const page = read("src/pages/Research.tsx");
-  assert.match(page, /quoteDay=\{c\.quote_day\} today=\{dayIn\(new Date\(\), marketTz\(region\)\) \?\? undefined\}/);
+  assert.match(read("src/components/company/CompanyCard.tsx"), /quoteDay=\{c\.quote_day\} today=\{dayIn\(new Date\(\), marketTz\(region\)\) \?\? undefined\}/);
   assert.match(page, /priceLabel\(c, today, dayText\)/);                                        // the compare page too
   const change = fn(read("src/components/Research.tsx"), "Change");
   assert.match(change, /quote_day: quoteDay \}/);

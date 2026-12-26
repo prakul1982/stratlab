@@ -43,7 +43,7 @@ test("R9R-007: during a session with no live count the stored day is the latest 
 
 test("R9R-008: the Invest home's US tab drives every panel and says why a card has nothing for the US", () => {
   const src = read("src/pages/SpaceHomes.tsx");
-  assert.match(src, /<WatchPanel region=\{region\} \/>/);
+  assert.match(src, /<WatchPanel region=\{region\} onCsv=/);
   assert.match(src, /<ResultsToday region=\{region\} \/>/);
   assert.match(src, /<BreadthCard region=\{region\} \/>/);
   assert.match(src, /<RedFlags region=\{region\} \/>/);

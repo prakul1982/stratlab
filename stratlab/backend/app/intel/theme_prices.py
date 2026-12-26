@@ -37,22 +37,26 @@ def months_back(d: date, months: int) -> date:
     return date(y, m + 1, min(d.day, calendar.monthrange(y, m + 1)[1]))
 
 
-def change(pairs: list[tuple[date, float]], months: int) -> float | None:
-    """The price change in percent from the last close on or before the same day `months` calendar months before the last close, to the
+def base(pairs: list[tuple[date, float]], months: int) -> tuple[date, float] | None:
+    """The close a change over `months` calendar months is counted from: the last one on or before the same day that many months before the
     last close; None when the closes don't reach back that far. `pairs`: (date, close), oldest first (a weekly line's dated points too)."""
     if len(pairs) < 2:
         return None
-    last_d, last_c = pairs[-1]
-    target = months_back(last_d, months)
+    target = months_back(pairs[-1][0], months)
     if pairs[0][0] > target:
         return None
-    base = None
+    got = None
     for d, c in pairs:
-        if d <= target:
-            base = c
-        else:
+        if d > target:
             break
-    return round((last_c / base - 1) * 100, 1) if base else None
+        got = (d, c)
+    return got
+
+
+def change(pairs: list[tuple[date, float]], months: int) -> float | None:
+    """The price change in percent from that close to the last one."""
+    b = base(pairs, months)
+    return round((pairs[-1][1] / b[1] - 1) * 100, 1) if b and b[1] else None
 
 
 def week_of(d: date) -> int:

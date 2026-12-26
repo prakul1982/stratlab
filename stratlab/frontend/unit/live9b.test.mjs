@@ -14,9 +14,11 @@ test("LIVE9B-001: a company page's wait holds the header's final shape (name, th
   const src = read("src/pages/Research.tsx");
   const wait = src.slice(src.indexOf("if (!c) return ("), src.indexOf("const ccy = c.currency"));
   assert.match(wait, /title=\{knownName\(region, sym\) \?\? sym\}/);          // the name this device last saw, not the bare symbol
-  assert.match(wait, /lede=\{<span className="k-meta-wait">/);                // the "NSE · TCS" line's place
-  assert.equal((wait.match(/className="k-meta-wait" aria-hidden="true"><Badge>/g) || []).length, 2);   // both chips' places
-  assert.match(wait, /onRetry=\{\(\) => setTries\(\(n\) => n \+ 1\)\} page \/>/);   // the footer waits below the fold
+  // (updated on purpose, Release 244) the "NSE · TCS" line's place, and under it the place of what the company does
+  assert.match(wait, /lede=\{<><span className="k-meta-wait">\{sym\}<\/span><span className="co-what co-what-wait"/);
+  assert.equal((wait.match(/className="k-meta-wait"><Badge>/g) || []).length, 2);   // both chips' places
+  assert.match(wait, /<CompanyCard c=\{null\}[^\n]*onRetry=\{\(\) => setTries\(\(n\) => n \+ 1\)\} \/>/);   // the card itself, empty (Release 241)
+  assert.match(read("src/components/company/CompanyCard.tsx"), /<Skeleton label=\{`Pulling live data for \$\{symbol\}`\} lines=\{3\} onRetry=\{onRetry\} page \/>/);   // the footer waits below the fold
 });
 
 test("LIVE9B-003: a whole-number percentage row or column is written whole, never with a fake '.0'", async () => {

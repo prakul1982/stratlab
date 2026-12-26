@@ -88,7 +88,7 @@ test("a brief's page opens with the facts line and has the AI's words under it (
 
 // ---------- R8B-008: "Latest: 8 Oct · 9 Oct due about 18:30 IST" ----------
 test("breadth on the evening of 9 Oct says the newest day and when 9 Oct's is due, never 'Today's numbers · 8 Oct' (R8B-008)", async ({ page }) => {
-  const errors = await open(page, "/invest/breadth", [[/\/invest\/breadth\?/, edited(lastDay)]]);
+  const errors = await open(page, "/invest/breadth?open=today", [[/\/invest\/breadth\?/, edited(lastDay)]]);
   const card = page.getByTestId("breadth-today");
   await expect(card).toContainText("Latest: 8 Oct · 9 Oct due about 18:30 IST", { timeout: 30_000 });
   await expect(card).not.toContainText("Today's numbers");
@@ -96,7 +96,7 @@ test("breadth on the evening of 9 Oct says the newest day and when 9 Oct's is du
 });
 
 test("the Invest card and the screener say it too (R8B-008)", async ({ page }) => {
-  const errors = await open(page, "/invest", [[/\/invest\/breadth\?/, edited(lastDay)]]);
+  const errors = await open(page, "/invest?open=breadth", [[/\/invest\/breadth\?/, edited(lastDay)]]);
   await expect(page.getByTestId("breadth-card-when")).toHaveText("Latest: 8 Oct · 9 Oct due about 18:30 IST", { timeout: 30_000 });
   await page.goto("/research/screens");
   await page.route(/\/research\/screens\/run$/, edited((j) => ({ ...j, as_of: "2026-10-08", as_of_newest: "2026-10-08", pending: PENDING })));

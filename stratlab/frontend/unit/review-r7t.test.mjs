@@ -19,7 +19,10 @@ test("R7T-001: a 52-week range from another class of shares is never drawn under
   assert.equal(plausibleRange(511.05, 698000, 806102.8), false);       // Class A's range beside BRK-B's price
   assert.equal(plausibleRange(511.05, 464.01, 537.74), true);
   assert.equal(plausibleRange(1162.1, 1160.2, 1550), true);
-  assert.match(read("src/components/Research.tsx"), /!plausibleRange\(px, low, high\)\) return null/);
+  // (moved on purpose, Release 241: the new company card draws the range; one that isn't plausible leaves both ends, its line and its figure out)
+  const card = read("src/components/company/CompanyCard.tsx");
+  assert.match(card, /ok = !!r52 && px != null && r52\.low != null && r52\.high != null && plausibleRange\(px, r52\.low, r52\.high\);/);
+  assert.match(card, /const low = ok \? r52!\.low : null, high = ok \? r52!\.high : null, line = rangeLine\(px, low, high\);/);
 });
 
 test("R7T-002: the option chain counts contracts (lots), and says so", async () => {
@@ -60,7 +63,7 @@ test("R7T-004: before 09:15 IST the price is the pre-open's, never the last clos
   assert.deepEqual(priceLabel({ market_open: false, phase: "pre_open" }), { label: "Pre-open (indicative)", since: "against the last close" });
   assert.deepEqual(priceLabel({ market_open: false, phase: null }), { label: "Last close", since: "on the day" });
   assert.deepEqual(priceLabel({ market_open: true }), { label: null, since: "today" });
-  assert.match(read("src/pages/Research.tsx"), /preOpen=\{c\.phase === "pre_open"\}/);
+  assert.match(read("src/components/company/CompanyCard.tsx"), /preOpen=\{c\.phase === "pre_open"\}/);
 });
 
 test("R7T-005: the PCR is one figure across the table, the chain panel and the history", async () => {

@@ -20,7 +20,8 @@ test("Red flags and the breadth card open on the reader's own market (R7O-003, R
   const card = read("src/components/BreadthCard.tsx");
   // changed on purpose (R9R-008): the card follows the market tab picked on the Invest home, which itself starts on the reader's own market
   assert.match(card, /const region = picked \?\? homeRegion\(\)/);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /useState<Region>\(homeRegion\)/);
+  // (updated on purpose, Release 241: ?region= in the address opens that market; without it the home still starts on the reader's own)
+  assert.match(read("src/pages/SpaceHomes.tsx"), /useState<Region>\(\(\) => \(asked === "IN" \|\| asked === "US" \? asked : homeRegion\(\)\)\)/);
   assert.doesNotMatch(card, /savedRegion/);                       // an old S&P 500 pick or a US company look-up doesn't move it
   // an old pick stored for the US never opens India's card on the S&P 500
   const store = new Map([["stratlab.breadth", JSON.stringify({ group: "sp500", range: "1y" })]]);

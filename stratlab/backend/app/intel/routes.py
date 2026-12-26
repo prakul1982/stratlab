@@ -5,7 +5,7 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
@@ -737,6 +737,28 @@ def chart(region: str, symbol: str, range: str = "1y", tf: str = "1d", before: s
     return ok(source_call(with_rate_wait(CHART_WAIT, lambda: hub.chart(r, s, range[:5], tf, (before or "")[:40]))))
 
 
+RETURN_PERIODS = (("1M", 1), ("3M", 3), ("6M", 6), ("1Y", 12), ("3Y", 36), ("5Y", 60))
+
+
+@router.get("/returns/{region}/{symbol}")
+def returns(region: str, symbol: str, profile=Depends(current_profile)):
+    """The closes a company's returns are counted from (Release 241): for each period, the last close on or before the same day that many
+    calendar months before the newest candle (theme_prices.base, the one rule the theme pages use too). The page works out the change from
+    its own price, so the returns move with it; a period older than the share's candles is null."""
+    from . import theme_prices
+    r = region_of(region)
+    s = symbol_of(symbol, r)
+    got = source_call(with_rate_wait(CHART_WAIT, lambda: hub.chart(r, s, "5y", "1d", "")))
+    pairs = theme_prices._pairs(got.get("candles") or [])
+    if not pairs:
+        return ok({"as_of": None, "base": {}, "from": None})
+    out = {}
+    for k, n in RETURN_PERIODS:
+        b = theme_prices.base(pairs, n)
+        out[k] = {"day": b[0].isoformat(), "close": b[1]} if b else None
+    return ok({"as_of": pairs[-1][0].isoformat(), "last": pairs[-1][1], "base": out, "from": pairs[0][0].isoformat()})
+
+
 @router.get("/quotes")
 def quotes(region: str = "IN", symbols: str = "", pending: bool = False, profile=Depends(current_profile)):
     """{symbol: quote} for up to 24 stocks. With `pending`, {"quotes": {...}, "pending": [...]}: the stocks whose price source
@@ -790,6 +812,23 @@ def pulse_mood(region: str = "IN", profile=Depends(current_profile)):
     if got is None:
         return ok({"pending": True})
     return ok({**got, "read_at": datetime.fromtimestamp(at, timezone.utc).isoformat(timespec="seconds") if at else None})
+
+
+@router.get("/pulse/sectors")
+def pulse_sectors(region: str = "IN", start: str = "", end: str = "", profile=Depends(current_profile)):
+    """Every sector index's move between two days the reader typed (Release 241, "Custom…" on Market mood's sectors), from the daily closes the
+    page's week and month are worked out from."""
+    r = region_of(region)
+    try:
+        a, b = date.fromisoformat(start).isoformat(), date.fromisoformat(end).isoformat()
+    except ValueError:
+        err(400, "bad_days", "Give two days, the first and the last.")
+    if a >= b:
+        err(400, "bad_days", "The first day has to be before the last one.")
+    try:
+        return ok(source_call(lambda: mood_hub().sectors_over(r, a, b)))
+    except ValueError as e:
+        err(400, "not_held", str(e))
 
 
 def _levels_now(r: str, wait: float):

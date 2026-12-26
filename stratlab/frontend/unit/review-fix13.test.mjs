@@ -59,7 +59,9 @@ test("LIVE11A-014: one plan line for the download row, no toast with it, the dec
 
 test("LIVE11A-018/024: Breadth's CSV sits beside Alert me in the card head; the index card's column is 'When'", () => {
   const b = read("src/pages/BreadthPage.tsx");
-  assert.match(b, /data-testid="breadth-today-tools">\n        \{!locked && <BreadthAlertButton group=\{group\} \/>\}\n        \{rows\.length > 0 && <CsvButton/);
+  // (updated on purpose, Release 241, the owner's calm rule: the CSV is on the table's own row, the alert at the end of the page's title)
+  assert.match(b, /csv: \{ name: `breadth \$\{t\.day\}`, label, columns: cols, rows \}/);
+  assert.match(b, /<BreadthAlertButton group=\{data\.group\} \/>/);
   assert.match(read("src/pages/PulseMood.tsx"), /\{ key: "w", header: "When", cell: \(i\) => <span data-testid="index-when"/);
 });
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Layout violations accepted on purpose. Each entry: page (a route like /holdings, or * for every page), rule (R1..R30), element (a piece of the element label shown in the report) and a reason. Only used by UI_LINT_STRICT=1 runs (npm run ui-lint) to pass; the report still lists them.",
+  "_about": "Layout violations accepted on purpose. Each entry: page (a route like /holdings, or * for every page), rule (R1..R32), element (a piece of the element label shown in the report) and a reason. Only used by UI_LINT_STRICT=1 runs (npm run ui-lint) to pass; the report still lists them.",
   "allow": [
     {
       "page": "/plans",
@@ -42,6 +42,12 @@
       "rule": "R30",
       "element": "screens-filters",
       "reason": "site87: the screener's filters are a form of about fifteen conditions (the sectors already one drop-down), and the results beside them are a block sized to the screen (the owner's rule: a list scrolls inside its block once it is taller than the screen). At 1440 the form is about a quarter of a screen longer than the results and Save; stretching the results or Save card leaves a blank band (R13), and growing the results block would make it taller than the screen (R30 c). When the results column is the longer one, the filters card stretches to it."
+    },
+    {
+      "page": "/",
+      "rule": "R32",
+      "element": "Continue with Google",
+      "reason": "The front page a visitor reads before signing in is long: the same sign-in stands at its top, at its middle and at its end, so nobody scrolls back up to start."
     }
   ]
 }
