@@ -25,10 +25,10 @@ test("No table wider than its box (owner, 20 Nov): Mutual funds' redemptions, th
   assert.match(mf, /\{ key: "held", header: "Bought, sold", numeric: true, cell: \(r\) => <>\{dateOnly\(r\.bought\)\}<span className="k-sub-line">\{dateOnly\(r\.sold\)\}<\/span><\/> \}/);
   assert.doesNotMatch(mf.slice(mf.indexOf("function SchemeSales")), /\{ key: "rate", header: "Rate"/);     // the rate is under the term now
   const tax = read("src/pages/TaxReportPage.tsx");
-  assert.match(tax, /\{salesMore\.on && <span className="k-sub-line">\{qtyText\(r\.qty\)\} \{r\.qty === 1 \? "share" : "shares"\}<\/span>\}/);
-  const sales = tax.slice(tax.indexOf("const saleCols"), tax.indexOf("const lotCols"));
-  assert.doesNotMatch(sales, /\{ key: "qty", header: "Qty"/);
-  assert.doesNotMatch(sales, /\{ key: "rate", header: "Rate"/);
+  // (changed on purpose, web246: the redesigned page, the quantity and the days held are columns, left out where the table is under 900 px)
+  const sales = tax.slice(tax.indexOf("const allSaleCols"), tax.indexOf("const lotCols"));
+  assert.match(sales, /\{ key: "qty", header: "Quantity", numeric: true, narrow: false/);
+  assert.match(sales, /\{ key: "rate", header: "Rate", csvOnly: true/);
   assert.match(read("src/components/BriefTables.tsx"), /wrap: t\.align\[k\] === "l" && k > 0 && longest\(t\.rows, k\) > WRAP_FROM/);
   assert.match(read("e2e/ui-lint-rules.ts"), /add\("R29", w, `a table \$\{he\.scrollWidth\}px wide in its \$\{he\.clientWidth\}px box`\)/);
 });

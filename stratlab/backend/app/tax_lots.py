@@ -204,7 +204,7 @@ def load(uid: str) -> dict:
 
 
 def save(uid: str, trades: list[dict], files: list[dict], fmv: dict | None = None, business: list[dict] | None = None):
-    keep = ("d", "t", "side", "qty", "price", "charges", "isin", "symbol", "name", "sym", "exchange", "tid", "fmv", "src", "stt")
+    keep = ("d", "t", "side", "qty", "price", "charges", "isin", "symbol", "name", "sym", "exchange", "tid", "fmv", "src", "stt", "bk")
     slim = [{k: t[k] for k in keep if t.get(k) not in (None, "")} for t in trades[:MAX_TRADES]]
     db.set_setting(_key(uid), json.dumps({"trades": slim, "files": files[-MAX_FILES:], "fmv": fmv or {},
                                           "business": (business or [])[-MAX_BUSINESS:],

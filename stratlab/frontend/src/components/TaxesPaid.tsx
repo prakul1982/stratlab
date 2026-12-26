@@ -278,7 +278,7 @@ export function TaxesPaidCard({ fy, stamp, onChanged }: { fy: number; stamp?: st
     return () => { live = false; };
   }, [fy, stamp, fail]);
   return (
-    <Card id="tax-paid" label="Taxes paid">
+    <Card label="Taxes paid">
       <CardHead title={`Taxes paid and still to pay, ${fyText(fy)}`} info="The year's estimated tax less the TDS, TCS, advance tax and self-assessment tax already paid, with interest under sections 234A, 234B and 234C worked out from the dates you enter. An estimate, not tax advice; check with a CA." />
       {!v ? <Skeleton label="Reading your taxes paid" lines={2} />
         : v.locked ? <PlanNote>Entering the taxes you paid, and the tax still to pay or due back, is on the Pro plan, with Tax tools' advance tax amounts.</PlanNote>

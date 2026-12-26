@@ -93,15 +93,14 @@ test("LIVE21A-003: a file stopped by a navigation, or asked after the app drew, 
 
 test("LIVE21B-012: the tax report's sales are five columns, the long name wraps to two lines, and the check covers exactly the reviewer's case", () => {
   const tax = read("src/pages/TaxReportPage.tsx");
-  const sales = tax.slice(tax.indexOf("const saleCols"), tax.indexOf("const lotCols"));
-  assert.deepEqual([...sales.matchAll(/\{ key: "(\w+)"/g)].map((m) => m[1]), ["stock", "gain", "term", "sold", "sale"]);
+  const sales = tax.slice(tax.indexOf("const allSaleCols"), tax.indexOf("const lotCols"));
+  assert.deepEqual([...sales.matchAll(/\{ key: "(\w+)"/g)].map((m) => m[1]), ["stock", "bought", "sold", "qty", "each", "price", "gain", "term", "days", "broker", "cost", "sale", "rate"]);      // (changed on purpose, web246: the redesigned page, each figure a column, as in the picture; two leave under 900 px and the last three are the file's)
   assert.match(sales, /\{ key: "stock", header: "Stock", rowHeader: true, wrap: true,/);
   assert.match(sales, /<span className="tax-name" title=\{name\(r\.key\)\}><b>\{name\(r\.key\)\}<\/b><\/span>/);
-  assert.match(sales, /\{salesMore\.on && <span className="k-sub-line">bought \{dateOnly\(r\.bought\)\}<\/span>\}/);
-  assert.match(sales, /<span className="k-sub-line">cost \{inr\(r\.cost\)\}<\/span>/);
+  assert.match(sales, /<span className="k-sub-line">\{inr\(r\.cost\)\} in all<\/span>/);
   assert.match(read("src/styles.css"), /\.tax-name \{ display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 16ch; white-space: normal; \}/);
   const align = read("e2e/site83-align.spec.ts");
-  assert.match(align, /for \(const w of \[1000, 1280, 1600\]\) \{\n      await page\.setViewportSize\(\{ width: w, height: 900 \}\);\n      for \(const on of \[false, true\]\)/);
+  assert.match(align, /for \(const w of \[1000, 1280, 1600\]\) \{\n      await page\.setViewportSize\(\{ width: w, height: 900 \}\);/);
   assert.match(align, /PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN - GROWTH/);
   assert.match(read("e2e/ui-lint-world.ts"), /const fund = "PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN - GROWTH";/);
 });

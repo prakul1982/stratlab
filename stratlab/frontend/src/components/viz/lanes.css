@@ -1,0 +1,25 @@
+/* Lengths of time, a bar a line (Lanes.tsx). */
+.viz-lanes { --lane-n: minmax(0, 190px); --lane-v: 104px; min-width: 0; container-type: inline-size; }
+.viz-lanes ul { list-style: none; margin: 0; padding: 0; }
+.viz-lanes li:not(.viz-lanes-g) { position: relative; display: grid; grid-template-columns: var(--lane-n) minmax(0, 1fr) var(--lane-v); column-gap: 18px; align-items: center; min-height: 34px; border-top: 1px solid var(--line); }
+.viz-lanes li:first-child { border-top: 0; }
+.viz-lanes-g { padding: 14px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.viz-lanes-g + li:not(.viz-lanes-g) { border-top: 0; }
+.viz-lanes-n { min-width: 0; line-height: 1.25; padding-block: 5px; } .viz-lanes-n b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .viz-lanes-n small { display: block; font-size: 12px; color: var(--muted); }
+.viz-lanes-w { position: relative; align-self: stretch; } .viz-lanes-w > i { position: absolute; }
+.viz-lanes-w > .band { top: 0; bottom: 0; background: color-mix(in srgb, var(--blue) 10%, transparent); }
+.viz-lanes-w > .grid { top: 0; bottom: 0; width: 1px; background: var(--line); }
+.viz-lanes-w > .bar { top: calc(50% - 5.5px); height: 11px; min-width: 5px; border-radius: 6px; background: var(--c); }
+.viz-lanes-w > .mark { top: calc(50% - 5.5px); height: 11px; width: 2px; margin-left: -1px; background: var(--card); }
+.viz-lanes-v { text-align: right; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.viz-lanes-v[data-dir="up"] { color: var(--up); } .viz-lanes-v[data-dir="down"] { color: var(--down); }
+.viz-lanes-foot { display: grid; grid-template-columns: var(--lane-n) minmax(0, 1fr) var(--lane-v); column-gap: 18px; height: 26px; border-top: 1px solid var(--line); }
+.viz-lanes-foot > .viz-lanes-w { grid-column: 2; overflow: hidden; }
+.viz-lanes-foot > .viz-lanes-w > span { position: absolute; top: 6px; padding-left: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* a phone, or a narrow page beside the sidebar: the name and its figure on one line, the bar the whole width under them */
+@container (max-width: 760px) {
+  .viz-lanes li:not(.viz-lanes-g) { grid-template-columns: minmax(0, 1fr) auto; padding-block: 4px 0; }
+  .viz-lanes li > .viz-lanes-w { grid-column: 1 / -1; grid-row: 2; height: 22px; } .viz-lanes li > .viz-lanes-v { grid-column: 2; grid-row: 1; }
+  .viz-lanes-foot { grid-template-columns: minmax(0, 1fr); } .viz-lanes-foot > .viz-lanes-w { grid-column: 1; }
+  .viz-lanes-foot span[data-minor] { display: none; } .viz-lanes-foot span[data-last] { left: auto !important; right: 0; }
+}

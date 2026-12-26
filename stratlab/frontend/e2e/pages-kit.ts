@@ -96,11 +96,9 @@ export const PAGES: [string, string][] = [
   ["/admin/money/payments", "Money in, by what was bought"], ["/admin/checks/rules", "Rates and rules"], ["/admin/posts/emails", "Confirm your email"],
 ];
 
-/** Open "The same working in words" under the tax estimate's table, unless it is already open. The workings are folded until asked for
- *  (LIVE1B-010), so "How we got here" is opened first. */
+/** Open "The same working in words" under the tax estimate's table, unless it is already open. (changed on purpose, web246:
+ *  "How we got here" is a part of its own, always open, so only the words are folded.) */
 export async function openWorking(total: Locator) {
-  const outer = total.locator("details", { has: total.page().locator("summary", { hasText: "How we got here" }) }).first();
-  if (!(await outer.evaluate((d) => (d as HTMLDetailsElement).open))) await outer.locator("summary", { hasText: "How we got here" }).first().click();
   const fold = total.locator("details", { has: total.page().locator("summary", { hasText: "The same working in words" }) }).last();
   if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator("summary", { hasText: "The same working in words" }).click();
 }

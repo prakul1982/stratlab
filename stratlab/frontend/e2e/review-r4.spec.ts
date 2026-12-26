@@ -72,7 +72,7 @@ test("R4-007: the owner's year being filed has no sales, so the tax card and the
   await expect(page.getByRole("heading", { name: "Tax, FY 2024-25" })).toBeVisible();
   await page.locator("[data-money=\"/tax-report\"]").filter({ hasText: "Tax report" }).click();
   await expect(page).toHaveURL(/\/tax-report\?fy=2024/);
-  await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ }).first()).toBeVisible({ timeout: 30_000 });
   // tax tools has dividends in the year being filed, so it opens there, and ITR with it
   await page.goto("/money/tax-tools?fy=2025");
   await expect(page.getByRole("heading", { name: "Dividends, FY 2025-26" })).toBeVisible({ timeout: 30_000 });
@@ -81,7 +81,7 @@ test("R4-007: the owner's year being filed has no sales, so the tax card and the
 
 test("R4-007, RC2B-002: a year asked for is that page's own; the other Money pages open on their own year", async ({ page }) => {
   const errors = await open(page, "/tax-report?fy=2024");
-  await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-moved-year")).toHaveCount(0);                 // asked for, not moved
   // Tax tools has dividends in the year being filed, so it opens there, not on the year the tax report was asked for
   await page.goto("/money/tax-tools");

@@ -1,17 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { changeDay } from "../lib/freeChange";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { aFile, ago, dateOnly, inr, price, qty as qtyText, signTone } from "../lib/format";
 import { Info } from "../components/ui";
-import { Download, Trash } from "../components/Icons";
+import { Download, Trash, Upload, Wallet } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { rupees } from "../lib/rupees";
 import { UnitsCard, type Units } from "../components/TaxUnits";
 import { UsTaxCard, type UsYear } from "../components/UsTaxCard";
-import { useMoreColumns } from "../components/MoreColumns";
-import { Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, FactTable, Field, FieldGroup, FigureTable, FormActions, FormGrid, Meter, Notice, PageHeader, PageNav, PlanNote, ScrollList, Seg, Select, Skeleton, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FieldGroup, FigureTable, FormActions, FormGrid, Meter, Notice, PlanNote, Seg, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
 import { fyLink, movedYearNote, openFy, taxYearEmpty, yearHasTrades } from "../lib/fy";
 import { useAskedFy } from "../lib/useFy";
 import { gainLabel, usSharesNote } from "../lib/usGains";
@@ -19,13 +18,19 @@ import { download as saveFile } from "../lib/share";
 import { TaxesPaidCard } from "../components/TaxesPaid";
 import { FiledReturnCard, type FiledView } from "../components/FiledReturn";
 import { MemberScope } from "../components/MemberScope";
+import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, type StripFigure } from "../components/viz";
+import { taxFigure } from "../lib/moneyHome";
+import { brokersIn, daysHeld, GAIN_SPEC, kindsIn, passes, sorted, TAX_DAYS, TAX_DRAW, TAX_FILTERS, TAX_GAINS, TAX_GROUPS, TAX_SORTS, TAX_TERMS, TAX_TONES, TAX_VIEW, usable, type TaxLook, type TaxSale } from "../lib/taxPicture";
+import { TYPED, useViewState } from "../lib/viewState";
+import { SalesPicture } from "./TaxPicture";
 
 /* /tax-report: capital gains on shares and funds from the tradebooks you upload, matched first in, first out, with the
  * exemption and set-off, F&O and intraday kept apart, and the year's total tax estimate. Estimates, never advice.
- * Built from the kit (components/kit), amounts from lib/format. */
+ * Release 246 (the calm rule): the year's figures, what its gains are taxed on and each sale from the day it was bought to the day it was sold are the picture
+ * (TaxPicture.tsx, lib/taxPicture.ts); the list of sales, the whole year's tax and the rest of the report are the parts under it. */
 
-type Bucket = { key: string; label: string; rate: number; gains: number; after_setoff: number; exempt: number; taxable: number; tax: number; slab?: boolean };
-type Sale = { key: string; bought: string; sold: string; qty: number; cost: number; sale: number; gain: number; term: "ST" | "LT"; bonus: boolean; gf: "applied" | "missing" | null; rate: number | null; mf?: boolean };
+export type Bucket = { key: string; label: string; rate: number; gains: number; after_setoff: number; exempt: number; taxable: number; tax: number; slab?: boolean };
+type Sale = TaxSale;
 type Side = { gains: number; losses: number; net: number; sales: number };
 type Leg = { pnl: number; turnover: number; trades: number };
 type Segment = {
@@ -39,7 +44,7 @@ type Total = {
   available: boolean; reason?: string; regime: "new" | "old"; inputs: Inputs; total: number;
   parts: { capital_gains: number; intraday: number; fno: number; other: number };
   slab_tax: number; special_tax: number; rebate: number; surcharge: number; surcharge_rate: number; cess: number;
-  income: { normal: number; special: number; total: number; salary: number; standard_deduction: number; deductions: number };
+  income: { normal: number; special: number; total: number; salary: number; standard_deduction: number; deductions: number; business?: number; intraday?: number };
   carry_forward: { speculative: number; business: number }; steps: string[]; lines: { label: string; amount: number; kind: string }[];
   notes?: string[]; confirmed?: boolean; source?: string | null;
   /** from FY 2026-27, the Income-tax Act, 2025's numbers for the sections it renumbers ({"111A": "196"}), LIVE9B-018 */
@@ -129,8 +134,11 @@ function bestYear(r: Report, cur: number | null, asked: number | null): { fy: nu
   return openFy(r.years.map((y) => y.fy), r.current_fy, (fy) => r.years.some((y) => y.fy === fy && hasTrades(y)), undefined, cur == null ? asked : null);
 }
 
-/** LIVE14B-008: what the report put above the upload card on this browser's last visit (the year's tax and the "Prices as of" pill), so
- * the first frame holds their place: on a phone both came in at ~5.5 s and pushed "Upload your trades" ~200 px down (CLS 0.168). With
+const vals = (o: { value: string }[], typed?: boolean) => [...o.map((x) => x.value), ...(typed ? [TYPED] : [])];
+const TAX_ALLOWED = { term: vals(TAX_TERMS), regime: ["", "new", "old"], gain: vals(TAX_GAINS, true), days: vals(TAX_DAYS, true), group: vals(TAX_GROUPS), sort: vals(TAX_SORTS), tone: vals(TAX_TONES), draw: vals(TAX_DRAW, true) };
+const SALE_EXTRA = ["broker"];
+
+/** LIVE14B-008: what the report showed on this browser's last visit (a picture, and the "Prices as of" pill), so the first frame holds their place. With
  * nothing kept the place is held (most visits are by someone with trades); a visit with none forgets it. */
 const HOLD_KEY = "stratlab.tax.hold.v1";
 export function taxHold(): { head: boolean; pill: boolean } {
@@ -156,10 +164,11 @@ function TaxReportPageInner() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ImportReply | null>(null);
   const [asking, setAsking] = useState(false);
-  // each wide table leads with what the tax works out from; the rest is a click away, so it fits a laptop
-  const salesMore = useMoreColumns("tax-sales", 3, true);       // all columns from a laptop up unless the person folded them (LIVE1B-012)
-  const lotsMore = useMoreColumns("tax-below", 3, true);
-  const [getting, setGetting] = useState<"csv" | "pdf" | null>(null);
+  const [getting, setGetting] = useState<"csv" | "xlsx" | "pdf" | null>(null);
+  const [uploading, setUploading] = useState(false), [income, setIncome] = useState(false), [saving, setSaving] = useState(false);      // the title row's boxes
+  // what was looked at once (the other regime's tax, a stock's name) isn't kept for the next visit
+  const { view: look, set, reset } = useViewState<TaxLook>("tax", TAX_VIEW, TAX_ALLOWED, ["q", "regime"]);
+  const phone = usePhone(), { hash } = useLocation();
 
   const asked = useAskedFy();         // a link's year ("?fy=2025", as in tax tools) is the year it opens on
   const open = useCallback((r: Report, cur: number | null) => {
@@ -204,17 +213,18 @@ function TaxReportPageInner() {
       }
     } catch (e) { if (!refused(e)) fail(e); } finally {
       // a later file that failed doesn't hide the files before it: those are stored, so the page shows them, then the error stands
-      if (got) { setResult(got); setRep(got.report); setFy(open(got.report, null)); setMode("add"); }
+      if (got) { setResult(got); setRep(got.report); setFy(open(got.report, null)); setMode("add"); setUploading(false); }
       setBusy(false);
     }
   };
 
-  const download = async (format: "csv" | "pdf") => {
+  const download = async (format: "csv" | "xlsx" | "pdf") => {
     if (fy == null) return;
     setGetting(format);
     try {
       const r = await api<Response>(`/tax/export?fy=${fy}&format=${format}`, { raw: true });
       saveFile(await r.blob(), `stratlab-tax-FY-${fy}-${String(fy + 1).slice(2)}.${format}`);      // MONEY-3: the one save helper
+      setSaving(false);
     } catch (e) { fail(e); } finally { setGetting(null); }
   };
 
@@ -234,7 +244,7 @@ function TaxReportPageInner() {
   };
 
   const saveInputs = async (year: number, v: Omit<Inputs, "saved">) => {
-    try { show(await api<Report>("/tax/inputs", { method: "PUT", body: { fy: year, ...v } })); notify("Saved. The estimate is updated."); track("tax inputs saved", { regime: v.regime, age: v.age, resident: v.resident }); }
+    try { show(await api<Report>("/tax/inputs", { method: "PUT", body: { fy: year, ...v } })); setIncome(false); notify("Saved. The estimate is updated."); track("tax inputs saved", { regime: v.regime, age: v.age, resident: v.resident }); }
     catch (e) { fail(e); }
   };
 
@@ -242,7 +252,14 @@ function TaxReportPageInner() {
   const name = (k: string) => rep?.names[k]?.symbol ?? k;
   const has = !!rep && (rep.trades > 0 || rep.business_lines > 0 || (rep.mf?.count ?? 0) > 0);
   const [hold] = useState(taxHold);
-  useEffect(() => { if (rep) keepTaxHold({ head: !!y, pill: !!rep.below_cost.open }); }, [rep, has, y]);
+  useEffect(() => { if (rep) keepTaxHold({ head: has, pill: !!rep.below_cost.open }); }, [rep, has, y]);
+  // a link to the income boxes ("#tax-inputs", from Tax tools too) opens them
+  useEffect(() => { if (hash === "#tax-inputs" && rep) setIncome(true); }, [hash, rep]);
+
+  const rows = useMemo(() => y?.rows ?? [], [y]), f = useMemo(() => usable(look, rows), [look, rows]);
+  const label = useCallback((k: string) => rep?.names[k]?.symbol ?? k, [rep]);
+  const left = useMemo(() => sorted(rows.filter((r) => passes(r, f, `${label(r.key)} ${rep?.names[r.key]?.name ?? ""}`)), f.sort, label), [rows, f, label, rep]);
+  const narrowed = TAX_FILTERS.some((k) => f[k] !== TAX_VIEW[k]), clear = () => reset([...TAX_FILTERS]), off = (k: (typeof TAX_FILTERS)[number]) => () => set({ [k]: "" });
 
   // DH-005: the year's losses (and those brought in) are rows too, so each column adds up to the net shown under it
   const lossRows: Bucket[] = y ? [
@@ -252,29 +269,33 @@ function TaxReportPageInner() {
   ] : [];
   const bucketCols: Column<Bucket>[] = [
     { key: "kind", header: "Kind", rowHeader: true, wrap: true, cell: (b) => b.label },     // site87: the kind wraps, so seven columns fit a 1280 screen
-    { key: "rate", header: "Rate", numeric: true, cell: (b) => (b.key.startsWith("loss_") || b.key.startsWith("bf_") ? "–" : rate(b.rate, b.slab)) },
+    { key: "rate", header: "Rate", numeric: true, tight: false, cell: (b) => (b.key.startsWith("loss_") || b.key.startsWith("bf_") ? "–" : rate(b.rate, b.slab)) },
     { key: "gains", header: "Gains", numeric: true, cell: (b) => inr(b.gains) },
-    { key: "after", header: "After set-off", numeric: true, cell: (b) => inr(b.after_setoff) },
+    { key: "after", header: "After set-off", numeric: true, tight: false, cell: (b) => inr(b.after_setoff) },
     { key: "ex", header: "Exempt", numeric: true, cell: (b) => inr(b.exempt) },
     { key: "taxable", header: "Taxable", numeric: true, cell: (b) => inr(b.taxable) },
     { key: "tax", header: "Tax", numeric: true, cell: (b) => inr(b.tax) },
   ];
-  const saleCols: Column<Sale & { i: number }>[] = [
-    // LIVE21B-012: a fund's long name ("Parag Parikh Flexi Cap Fund - Direct Plan - Growth") wraps, two lines at most on a laptop (all of it
-    // in its title and on a phone's card), so it no longer holds the column wide: the table was 738 px in a 548 px box at 1000 px
-    { key: "stock", header: "Stock", rowHeader: true, wrap: true, cell: (r) => (
+  const brokers = brokersIn(rows), kinds = kindsIn(rows);
+  const allSaleCols: Column<Sale & { i: number }>[] = [
+    // LIVE21B-012: a fund's long name wraps, two lines at most on a laptop (all of it in its title and on a phone's card), so it never holds the table wider than its card
+    { key: "stock", header: "Stock", rowHeader: true, wrap: true, csv: (r) => name(r.key), cell: (r) => (
       <><span className="tax-name" title={name(r.key)}><b>{name(r.key)}</b></span>{rep?.kinds?.[r.key] && <> <span className="badge kind-etf">{rep.kinds[r.key]}</span></>}{r.bonus && <span className="k-note"> bonus</span>}
-        {r.gf === "applied" && <span className="k-note"> grandfathered</span>}{r.gf === "missing" && <span className="k-note k-down"> 31 Jan 2018 price missing</span>}
-        {/* site83 (owner, 20 Nov: no table wider than its box): with every column shown, the quantity under the name and the rate under the
-            term, so the sales are the card's width at 1280px (Qty and Rate scrolled out of view) */}
-        {salesMore.on && <span className="k-sub-line">{qtyText(r.qty)} {r.qty === 1 ? "share" : "shares"}</span>}</>) },
-    { key: "gain", header: "Gain or loss", numeric: true, cell: (r) => <span className={tone(r.gain)}>{inr(r.gain)}</span> },
-    { key: "term", header: "Term", cell: (r) => <>{r.term === "LT" ? "Long" : "Short"}{salesMore.on && <span className="k-sub-line">{rate(r.rate)}</span>}</> },
-    // LIVE21B-012: the purchase day under the sale's (More columns), and the cost under the sale amount: five columns that fit the card at
-    // 1000, 1280 and 1600 px whichever way More columns is set ("Bought" was cut at 1280 with every column shown, "Sold" at 1000)
-    { key: "sold", header: "Sold", numeric: true, cell: (r) => <>{dateOnly(r.sold)}{salesMore.on && <span className="k-sub-line">bought {dateOnly(r.bought)}</span>}</> },
-    { key: "sale", header: "Sale and cost", numeric: true, cell: (r) => <>{inr(r.sale)}<span className="k-sub-line">cost {inr(r.cost)}</span></> },
+        {r.gf === "applied" && <span className="k-note"> grandfathered</span>}{r.gf === "missing" && <span className="k-note k-down"> 31 Jan 2018 price missing</span>}</>) },
+    { key: "bought", header: "Bought", numeric: true, tight: false, sortValue: (r) => r.bought, csv: (r) => r.bought, cell: (r) => dateOnly(r.bought) },
+    { key: "sold", header: "Sold", numeric: true, sortValue: (r) => r.sold, csv: (r) => r.sold, cell: (r) => dateOnly(r.sold) },
+    { key: "qty", header: "Quantity", numeric: true, narrow: false, sortValue: (r) => r.qty, csv: (r) => r.qty, cell: (r) => qtyText(r.qty) },
+    { key: "each", header: "Cost a share", numeric: true, sortValue: (r) => r.cost / (r.qty || 1), csvHeader: "Cost a share (₹)", csv: (r) => Math.round(r.cost / (r.qty || 1) * 100) / 100, cell: (r) => <>{price(r.cost / (r.qty || 1), "INR")}<span className="k-sub-line">{inr(r.cost)} in all</span></> },
+    { key: "price", header: "Sale price", numeric: true, tight: false, sortValue: (r) => r.sale / (r.qty || 1), csvHeader: "Sale price a share (₹)", csv: (r) => Math.round(r.sale / (r.qty || 1) * 100) / 100, cell: (r) => <>{price(r.sale / (r.qty || 1), "INR")}<span className="k-sub-line">{inr(r.sale)} in all</span></> },
+    { key: "gain", header: "Gain or loss", numeric: true, up: true, sortValue: (r) => r.gain, csvHeader: "Gain or loss (₹)", csv: (r) => r.gain, cell: (r) => <span className={tone(r.gain)}>{inr(r.gain)}</span> },
+    { key: "term", header: "Term", csv: (r) => (r.term === "LT" ? "Long-term" : "Short-term"), cell: (r) => <><span className="nowrap">{r.term === "LT" ? "Long-term" : "Short-term"}</span><span className="k-sub-line">{rate(r.rate)}{r.rate == null ? " rate" : ""}</span></> },
+    { key: "days", header: "Days held", numeric: true, narrow: false, sortValue: daysHeld, csv: daysHeld, cell: (r) => daysHeld(r).toLocaleString("en-IN") },
+    ...(brokers.length ? [{ key: "broker", header: "Broker", csv: (r: Sale) => r.broker ?? "", cell: (r: Sale) => r.broker ?? "–" }] : []),
+    { key: "cost", header: "Cost", csvOnly: true, csvHeader: "Cost with charges (₹)", csv: (r) => r.cost, cell: (r) => inr(r.cost) },
+    { key: "sale", header: "Sale", csvOnly: true, csvHeader: "Sale after charges (₹)", csv: (r) => r.sale, cell: (r) => inr(r.sale) },
+    { key: "rate", header: "Rate", csvOnly: true, csv: (r) => rate(r.rate), cell: (r) => rate(r.rate) },
   ];
+  const saleCols = shownColumns(allSaleCols, f.cols, SALE_EXTRA), listed = useMemo(() => left.map((r, i) => ({ ...r, i })), [left]);
   const lotCols: Column<Lot & { i: number }>[] = [
     { key: "stock", header: "Stock", rowHeader: true, cell: (r) => <><Link className="link" to={`/research/IN/${encodeURIComponent(r.key)}`}><b>{name(r.key)}</b></Link>{r.bonus && <span className="k-note"> bonus</span>}</> },
     { key: "loss", header: "Below cost by", numeric: true, cell: (r) => <span className="k-down">{inr(r.loss)}{r.loss_pct != null && <span className="k-note"> {r.loss_pct.toFixed(1).replace("-", "\u2212")}%</span>}</span> },
@@ -282,11 +303,9 @@ function TaxReportPageInner() {
     { key: "held", header: "Held", numeric: true, cell: (r) => `${r.days.toLocaleString("en-IN")} day${r.days === 1 ? "" : "s"}` },
     { key: "term", header: "Term today", cell: (r) => (r.term === "LT" ? "Long-term" : <>Short-term<span className="k-sub-line">long-term from {dateOnly(r.long_from)}</span></>) },
     { key: "bought", header: "Bought", numeric: true, cell: (r) => dateOnly(r.bought) },
-    ...(lotsMore.on ? [
-      { key: "qty", header: "Qty", numeric: true, cell: (r: Lot) => qtyText(r.qty) },
-      { key: "each", header: "Cost a share", numeric: true, cell: (r: Lot) => price(r.cost_each, "INR") },
-      { key: "now", header: "Price now", numeric: true, cell: (r: Lot) => price(r.price, "INR") },
-    ] : []),
+    { key: "qty", header: "Qty", numeric: true, narrow: false, cell: (r) => qtyText(r.qty) },
+    { key: "each", header: "Cost a share", numeric: true, cell: (r) => price(r.cost_each, "INR") },
+    { key: "now", header: "Price now", numeric: true, cell: (r) => price(r.price, "INR") },
   ];
   const problemCols: Column<Problem & { i: number }>[] = [
     { key: "line", header: "Line", rowHeader: true, cell: (u) => u.line ?? "–" },
@@ -294,17 +313,68 @@ function TaxReportPageInner() {
     { key: "why", header: "Why", wrap: true, cell: (u) => <span className="k-muted">{u.reason}</span> },
   ];
 
-  const yearPick = rep && <Select small label="Financial year" value={fy ?? ""} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }}
-    options={rep.years.map((x) => ({ value: x.fy, label: `${x.label}${x.fy === rep.current_fy ? " (this year)" : ""}${!has || hasTrades(x) ? "" : " · no trades"}` }))} />;
+  const years = (rep?.years ?? []).map((x) => ({ value: String(x.fy), label: `${x.label}${x.fy === rep!.current_fy ? " (this year)" : ""}${!has || hasTrades(x) ? "" : " · no trades"}` }));
+  const inputs = y && <InputsPanel key={y.fy} y={y} onSave={saveInputs} />;
+  const openIncome = useCallback(() => setIncome(true), []);
+  // (the file box itself is hidden behind its button and can't take the focus: it is opened, as a press on its button would)
+  const pickFile = () => { const el = document.querySelector<HTMLInputElement>('main input[aria-label="Tradebook or tax P&L file"]'); el?.closest("label")?.scrollIntoView({ block: "center" }); el?.click(); };
+  const uploadInfo = <>Download the equity tradebook (every trade) or the tax P&amp;L as Excel, CSV or ZIP from {BROKERS}, then upload it here. You can pick several files, from several brokers, at once (up to {MAX_MB} MB each, {FNO_MB} MB for an F&amp;O file on its own); trades already uploaded are skipped. Any other CSV works with the columns Date, Symbol (or ISIN), Type (buy or sell), Quantity and Price. F&amp;O, commodity and currency results are read from Zerodha's tax P&amp;L for now (the ZIP, or its "Tradewise Exits" files), or a P&amp;L file with the contract, exit date and profit.</>;
+  const uploadForm = (
+    <>
+      <div className="k-row">
+        <UploadButton quiet={!has} label="Upload tradebook or tax P&L" busy={busy} multiple accept=".csv,.xlsx,.xls,.txt,.zip,text/csv,application/zip,application/x-zip-compressed,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ariaLabel="Tradebook or tax P&L file" onFiles={pick} />
+        <span className="k-note">Excel, CSV or ZIP, from any broker.</span>
+      </div>
+      {has && <Seg label="What the file does" options={[{ value: "add", label: "Add to my trades" }, { value: "replace", label: "Start again with this file", short: "Start again" }]} value={mode} onChange={(m) => setMode(m as typeof mode)} />}
+      <UploadProblem problem={problem} />
+      {has && rep && rep.files.length > 0 && (
+        <p className="k-note">
+          {rep.trades.toLocaleString("en-IN")} trade{rep.trades === 1 ? "" : "s"}{rep.business_lines > 0 && ` and ${rep.business_lines.toLocaleString("en-IN")} F&O lines`} from {rep.files.length} file{rep.files.length === 1 ? "" : "s"}: {rep.files.map((f) => `${f.name} (${f.broker})`).join(", ")}{rep.updated_at ? ` · files updated ${ago(rep.updated_at)}` : ""}
+          {/* LIVE10B-034: the fund sales in the report come from the CAS on Mutual funds, not from these files: said here, with the files */}
+          {fundSalesLine(rep.mf)}
+        </p>
+      )}
+    </>
+  );
+  const what = y ? taxFigure(y, look.regime) : null, other = !!what?.both && look.regime !== "" && look.regime !== y?.total.regime;
+  const filters = !!y && rows.length > 0;
+
   // today's prices only value open lots: with none open, nothing here is at today's price, so no "Prices as of" (R64-010)
   return (
     <div className="k-page" data-plan-notes="">{/* each lock is worded where it applies (the downloads' link, Taxes paid): the page's own note, about
       downloads an account with no trades can't see, came in late above everything and pushed the page down 190 px on a phone (Release 236) */}
-      <PageHeader eyebrow="Money · Tax" title="Capital gains on your shares" asOf={rep?.below_cost.open ? rep.prices_at : undefined} asOfPending={!rep && !error && hold.pill} asOfLabel="Prices as of"
-        lede="Your tradebooks from every broker, matched first in, first out: short- and long-term gains for each financial year, with the exemption and set-off."
-        info="Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report" />
-      {/* LIVE1B-068: a year with no trades (a link to this year, or a returning visit) says so, and where the trades are, beside the
-          figure, not two screens down; LIVE1B-069: the figure comes before the estimate note */}
+      <CalmHead eyebrow="Money · Tax" title="Capital gains tax" label="Tax report" asOf={rep?.below_cost.open ? rep.prices_at : undefined} asOfPending={!rep && !error && hold.pill} asOfLabel="Prices as of"
+        lede="Every sale matched to its cost, for the tax year you pick. An estimate, not advice."
+        info="Each sale is matched to the shares bought first (first in, first out). Worked out from the files you uploaded and the income you entered, with the exemption and set-off. Add F&O and your other income for the year's total tax. Only you can see your trades." infoLabel="About the tax report">
+        {/* the report on screen is for everyone; what a Free account can't do is one link, not three dead buttons */}
+        {(has && y || !rep && !error && hold.head) && (!canExport ? <Link className="viz-pick pop-btn" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : (
+          <PopButton label="Download the year" text="Download" icon={<Download size={16} />} testId="tax-download" disabled={!y} at={[saving, setSaving]}>
+            <span className="k-small k-muted">{y?.label}: every sale with the year's figures, or a summary to print.</span>
+            <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("xlsx")}><Download size={16} />{getting === "xlsx" ? "Making the Excel file…" : "Download Excel"}</button>
+            <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("csv")}><Download size={16} />{getting === "csv" ? "Making the CSV…" : "Download CSV"}</button>
+            <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("pdf")}><Download size={16} />{getting === "pdf" ? "Making the PDF…" : "Download PDF summary"}</button>
+            {canExport && me?.free_change?.moves.some((m) => /tax report/i.test(m)) && <p className="k-small k-muted" data-testid="tax-export-moves">The CSV and PDF downloads move to Basic on {changeDay(me.free_change.on)}; the report on screen stays free.</p>}
+          </PopButton>))}
+        <PopButton label="Your income" text="Your income" icon={<Wallet size={16} />} wide="form" disabled={!y} at={[income, setIncome]} testId="tax-income"><div className="hold-box">{inputs}</div></PopButton>
+        {rep && !has ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={pickFile}><Upload size={16} />Upload trades</button>
+          : <PopButton label="Upload your trades" text="Upload trades" icon={<Upload size={16} />} wide filled disabled={!rep} at={[uploading, setUploading]} testId="tax-upload">
+              <div className="hold-box" data-arrange="off"><CardHead title="Upload your trades" info={uploadInfo} />{uploadForm}</div></PopButton>}
+      </CalmHead>
+
+      {!error && (
+        <FilterBar label="Which sales" count={narrowed && filters ? `${left.length} of ${rows.length} sales` : undefined} onReset={clear} moreSet={[f.gain, f.days].filter(Boolean).length}
+          chips={filters ? filterChips([{ label: "Stock", value: f.q, onRemove: off("q") }, { label: "Broker", value: f.broker, options: brokers, onRemove: off("broker") }, { label: "Kind", value: f.kind, options: kinds, onRemove: off("kind") }, { label: "Term", value: f.term, options: TAX_TERMS, onRemove: off("term") },
+            { label: "Gain or loss", value: f.gain, options: TAX_GAINS, unit: "₹", onRemove: off("gain") }, { label: "Days held", value: f.days, options: TAX_DAYS, unit: "days", onRemove: off("days") }]) : []}
+          more={filters ? [{ name: "The sale", children: <><Pick label="Gain or loss" testId="tax-gain" value={f.gain} fallback="" options={TAX_GAINS} onChange={(gain) => set({ gain })} custom={{ ...GAIN_SPEC, ...holdsOf(rows.map((r) => r.gain)) }} />
+            <Pick label="Days held" testId="tax-days" value={f.days} fallback="" options={TAX_DAYS} onChange={(days) => set({ days })} custom={{ kind: "range", unit: "days", step: 1, ...holdsOf(rows.map(daysHeld)) }} /></> }] : undefined}>
+          {(filters || !rep) && <FindBox label="Find a stock" value={f.q} onChange={(q) => set({ q })} />}
+          <Pick label="Tax year" testId="tax-year" value={String(fy ?? "")} options={years.length ? years : [{ value: "", label: "…" }]} disabled={!rep} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }} />
+          {filters && brokers.length > 0 && <Pick label="Broker" testId="tax-broker" value={f.broker} fallback="" options={brokers} onChange={(broker) => set({ broker })} />}
+          {filters && kinds.length > 0 && <Pick label="Kind" testId="tax-kind" value={f.kind} fallback="" options={kinds} onChange={(kind) => set({ kind })} />}
+          {(filters || !rep) && <Pick label="Term" value={f.term} fallback="" options={TAX_TERMS} onChange={(term) => set({ term })} disabled={!rep} />}
+          {(what?.both || !rep) && <Pick label="Regime" testId="tax-regime" value={what?.regime ?? "new"} fallback={y?.total.regime ?? "new"} options={[{ value: "new", label: "New" }, { value: "old", label: "Old" }]} disabled={!rep} onChange={(regime) => set({ regime: regime === y?.total.regime ? "" : regime })} />}
+        </FilterBar>)}
+
       {rep && has && y && !hasTrades(y) && (() => {
         const other = rep.years.filter((x) => x.fy !== y.fy && hasTrades(x)).sort((a, b) => b.fy - a.fy)[0];
         return other ? (
@@ -313,221 +383,184 @@ function TaxReportPageInner() {
           </Notice>
         ) : null;
       })()}
-      {/* Release 236: the same place for a year with nothing entered, which says what to add: it was left empty, so the page moved up under a thumb
-          when the report came (0.11 on a phone), and an empty year with trades in another read as a tax of ₹0 */}
-      {rep && y && <Headline y={y} payable={rep.payable?.fy === y.fy ? rep.payable : null} />}
-      {!rep && !error && hold.head && <Card compact label="The year's tax" className="tax-head-hold"><Skeleton label="Working out the year's tax" lines={1} /></Card>}
-      {/* LIVE1B-010: the note is one sentence; what the estimate covers is said once, in the total's card */}
-      <Notice label="Estimate only"><b>Estimate only.</b> An estimate from the files you uploaded and the income you entered, not tax advice. Check it with a chartered accountant (CA) before you file or pay tax.</Notice>
-
-      <Card className="tax-controls">
-        <CardHead title="Upload your trades"
-          info={<>Download the equity tradebook (every trade) or the tax P&amp;L as Excel, CSV or ZIP from {BROKERS}, then upload it here. You can pick several files, from several brokers, at once (up to {MAX_MB} MB each, {FNO_MB} MB for an F&amp;O file on its own); trades already uploaded are skipped. Any other CSV works with the columns Date, Symbol (or ISIN), Type (buy or sell), Quantity and Price. F&amp;O, commodity and currency results are read from Zerodha's tax P&amp;L for now (the ZIP, or its "Tradewise Exits" files), or a P&amp;L file with the contract, exit date and profit.</>}
-          actions={has ? <Seg label="What the file does" options={[{ value: "add", label: "Add to my trades" }, { value: "replace", label: "Start again with this file", short: "Start again" }]} value={mode} onChange={(m) => setMode(m as typeof mode)} /> : undefined} />
-        <div className="k-row">
-          <UploadButton label="Upload tradebook or tax P&L" busy={busy} multiple accept=".csv,.xlsx,.xls,.txt,.zip,text/csv,application/zip,application/x-zip-compressed,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ariaLabel="Tradebook or tax P&L file" onFiles={pick} />
-          <span className="k-note">Excel, CSV or ZIP, from any broker.</span>
-        </div>
-        <UploadProblem problem={problem} />
-        {result && (
-          <div className="k-stack" role="status">
-            <p className="k-small">
-              <b>{result.picked ? `Read ${result.picked} files` : `Read as ${aFile(result.broker, result.kind === "trades" ? "tradebook" : "tax P&L")}`}:</b>{" "}
-              {result.added} trade{result.added === 1 ? "" : "s"} added{result.duplicates > 0 && `, ${result.duplicates} already uploaded (skipped)`}.
-              {result.business.lines > 0 && (result.business.overlap && !result.business.added && !result.business.replaced && !result.business.same
-                ? ` ${result.business.lines.toLocaleString("en-IN")} F&O, commodity and currency line${result.business.lines === 1 ? "" : "s"} read but not added: the dates overlap an earlier file's (below).`
-                : ` ${result.business.lines.toLocaleString("en-IN")} F&O, commodity and currency line${result.business.lines === 1 ? "" : "s"} added up as business income${result.business.same && !result.business.added && !result.business.replaced ? " (already uploaded, unchanged)" : result.business.replaced ? " (in place of the figures from an earlier file for the same dates)" : ""}.`)}
-              {(result.report.not_counted ?? 0) > 0 && <> <b data-testid="tax-upload-not-counted">{notCounted(result.report.not_counted ?? 0)}</b></>}
-              {result.problem_count > 0 && ` ${result.problem_count} line${result.problem_count === 1 ? "" : "s"} left out (below).`}
-              {result.over_limit > 0 && ` Only the first ${rep?.max_trades.toLocaleString("en-IN")} trades are kept.`}
-            </p>
-            {result.files.length > 0 && <p className="k-note">From the ZIP: {result.files.map((f) => `${f.section} (${f.lines.toLocaleString("en-IN")} line${f.lines === 1 ? "" : "s"})`).join(", ")}.</p>}
-            {result.check.length > 0 && (
-              <ul className="k-list" aria-label="Totals checked against your broker's summary">
-                {result.check.map((c, i) => (
-                  <li key={i}>
-                    {c.ok ? <>{c.section}: {inr(c.file)} {c.what === "turnover" ? "netted per contract" : "before charges"}, the same as your broker's summary sheet.</>
-                      : c.file == null ? <span className="k-down">{c.section}: your broker's summary shows {inr(c.summary)}, but the ZIP has no tradewise file for it, so it isn't included.</span>
-                      : <span className="k-down">{c.section}: {inr(c.file)} read, but your broker's summary sheet shows {inr(c.summary)}. Check the file is complete.</span>}
-                  </li>
-                ))}
+      {rep && y && movedFrom != null && movedFrom !== y.fy && <p className="k-small k-muted" data-testid="tax-moved-year">{movedYearNote(movedFrom, y.fy, rep.current_fy, "trades")}</p>}
+      {result && <Card label="What was read" testId="tax-read">
+        <div className="k-stack" role="status">
+          <p className="k-small">
+            <b>{result.picked ? `Read ${result.picked} files` : `Read as ${aFile(result.broker, result.kind === "trades" ? "tradebook" : "tax P&L")}`}:</b>{" "}
+            {result.added} trade{result.added === 1 ? "" : "s"} added{result.duplicates > 0 && `, ${result.duplicates} already uploaded (skipped)`}.
+            {result.business.lines > 0 && (result.business.overlap && !result.business.added && !result.business.replaced && !result.business.same
+              ? ` ${result.business.lines.toLocaleString("en-IN")} F&O, commodity and currency line${result.business.lines === 1 ? "" : "s"} read but not added: the dates overlap an earlier file's (below).`
+              : ` ${result.business.lines.toLocaleString("en-IN")} F&O, commodity and currency line${result.business.lines === 1 ? "" : "s"} added up as business income${result.business.same && !result.business.added && !result.business.replaced ? " (already uploaded, unchanged)" : result.business.replaced ? " (in place of the figures from an earlier file for the same dates)" : ""}.`)}
+            {(result.report.not_counted ?? 0) > 0 && <> <b data-testid="tax-upload-not-counted">{notCounted(result.report.not_counted ?? 0)}</b></>}
+            {result.problem_count > 0 && ` ${result.problem_count} line${result.problem_count === 1 ? "" : "s"} left out (below).`}
+            {result.over_limit > 0 && ` Only the first ${rep?.max_trades.toLocaleString("en-IN")} trades are kept.`}
+          </p>
+          {result.files.length > 0 && <p className="k-note">From the ZIP: {result.files.map((f) => `${f.section} (${f.lines.toLocaleString("en-IN")} line${f.lines === 1 ? "" : "s"})`).join(", ")}.</p>}
+          {result.check.length > 0 && (
+            <ul className="k-list" aria-label="Totals checked against your broker's summary">
+              {result.check.map((c, i) => (
+                <li key={i}>
+                  {c.ok ? <>{c.section}: {inr(c.file)} {c.what === "turnover" ? "netted per contract" : "before charges"}, the same as your broker's summary sheet.</>
+                    : c.file == null ? <span className="k-down">{c.section}: your broker's summary shows {inr(c.summary)}, but the ZIP has no tradewise file for it, so it isn't included.</span>
+                    : <span className="k-down">{c.section}: {inr(c.file)} read, but your broker's summary sheet shows {inr(c.summary)}. Check the file is complete.</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {result.skipped.length > 0 && (
+            <div className="k-stack">
+              <p className="k-note">Left out of the tax report:</p>
+              <ul className="k-list muted" aria-label="Files left out">
+                {result.skipped.map((s, i) => <li key={i}><b>{s.name}</b>: {s.reason}</li>)}
               </ul>
-            )}
-            {result.skipped.length > 0 && (
-              <div className="k-stack">
-                <p className="k-note">Left out of the tax report:</p>
-                <ul className="k-list muted" aria-label="Files left out">
-                  {result.skipped.map((s, i) => <li key={i}><b>{s.name}</b>: {s.reason}</li>)}
-                </ul>
-              </div>
-            )}
-            {result.not_listed.length > 0 && <p className="k-note">No listed company matched {result.not_listed.slice(0, 8).join(", ")}{result.not_listed.length > 8 ? "…" : ""}. Their gains still count, without today's prices or bonus and split data.</p>}
-            {result.problems.length > 0 && <DataTable label="Lines left out" columns={problemCols} rows={result.problems.map((u, i) => ({ ...u, i }))} rowKey={(u) => String(u.i)} />}
-          </div>
-        )}
-        {has && rep && (rep.corp_left ?? 0) > 0 && (
-          <p className="k-note" data-testid="tax-corp-left">
-            The bonuses and splits of {rep.corp_left} {rep.corp_left === 1 ? "company" : "companies"} couldn't be read yet, so the shares you bought before one are counted as they were bought. Open the report again in a minute.
-          </p>
-        )}
-        {has && rep && rep.files.length > 0 && (
-          <p className="k-note">
-            {rep.trades.toLocaleString("en-IN")} trade{rep.trades === 1 ? "" : "s"}{rep.business_lines > 0 && ` and ${rep.business_lines.toLocaleString("en-IN")} F&O lines`} from {rep.files.length} file{rep.files.length === 1 ? "" : "s"}: {rep.files.map((f) => `${f.name} (${f.broker})`).join(", ")}{rep.updated_at ? ` · files updated ${ago(rep.updated_at)}` : ""}
-            {/* LIVE10B-034: the fund sales in the report come from the CAS on Mutual funds, not from these files: said here, with the files */}
-            {fundSalesLine(rep.mf)}
-          </p>
-        )}
-      </Card>
-
-      {rep && <FiledReturnCard filed={rep.filed} years={[...new Set([rep.current_fy - 1, ...rep.years.map((x) => x.fy).filter((x) => x < rep.current_fy)])].sort((a, b) => b - a)} onChanged={load} />}
+            </div>
+          )}
+          {result.not_listed.length > 0 && <p className="k-note">No listed company matched {result.not_listed.slice(0, 8).join(", ")}{result.not_listed.length > 8 ? "…" : ""}. Their gains still count, without today's prices or bonus and split data.</p>}
+          {result.problems.length > 0 && <DataTable label="Lines left out" columns={problemCols} rows={result.problems.map((u, i) => ({ ...u, i }))} rowKey={(u) => String(u.i)} />}
+        </div>
+      </Card>}
 
       {!rep && (error
         ? <ErrorState title="Your tax report couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
-        : <Card><Skeleton label="Opening your tax report" /></Card>)}
-      {/* Release 236: salary and other income can be entered with no trade file (there was no box for it until one was uploaded, while the rates and
-          the help sent people here to save it) */}
+        : <Card className="viz-card"><div className="viz-part"><PictureWait high={hold.head ? (phone ? 1100 : 820) : 160} label="Opening your tax report" /></div></Card>)}
+
+      {/* Release 236: a year with nothing entered says what to add; salary and other income can be entered with no trade file */}
+      {rep && y && taxYearEmpty(y) && <Headline y={y} has={has} onIncome={openIncome} />}
+      {rep && y && !taxYearEmpty(y) && (
+        <SalesPicture label={y.label} fy={y.fy} figures={yearFigures(y, rep.payable?.fy === y.fy ? rep.payable : null, other ? what : null, openIncome)} buckets={y.buckets} losses={lossRows} rows={left} all={rows.length} brokers={brokers.length > 0} view={f} set={set}
+          name={name} special={(k) => !!rep.kinds?.[k]} clear={clear} />)}
+      {rep && y && (
+        <div className="k-stack" data-testid="tax-notes">
+          <p className="k-small k-muted"><b>Estimate only.</b> An estimate from the files you uploaded and the income you entered, not tax advice. Check it with a chartered accountant (CA) before you file or pay tax.</p>
+          {!taxYearEmpty(y) && rep.payable?.fy === y.fy && !rep.payable.locked && rep.payable.return_needed === false && rep.payable.return?.text && <p className="k-small k-muted"><b>Do you have to file a return?</b> {rep.payable.return.text}</p>}
+          {rep.payable?.fy === y.fy && rep.payable.locked && <p className="k-small k-muted" data-testid="tax-payable-locked">What is still payable, with your TDS and payments taken off and the interest under sections 234A, 234B and 234C added, is in <Link className="link" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link> on the {rep.payable.plan ?? "Pro"} plan.</p>}
+          {y.count > y.rows.length && <p className="k-note">The first {y.rows.length.toLocaleString("en-IN")} of the year's {y.count.toLocaleString("en-IN")} sales are here. The download has all of them.</p>}
+          {has && (rep.corp_left ?? 0) > 0 && (
+            <p className="k-note" data-testid="tax-corp-left">
+              The bonuses and splits of {rep.corp_left} {rep.corp_left === 1 ? "company" : "companies"} couldn't be read yet, so the shares you bought before one are counted as they were bought. Open the report again in a minute.
+            </p>
+          )}
+        </div>)}
+
       {rep && !has && y && (
         <>
-          <Card compact><CardHead title="Financial year" actions={yearPick} /></Card>
-          <TotalCard y={y} onSave={saveInputs} filing={y.filing.length > 0} />
-          {!taxYearEmpty(y) && <TaxesPaidCard key={y.fy} fy={y.fy} stamp={taxStamp(y)} onChanged={load} />}
-          <EmptyState title="No trades yet">Upload a tradebook or tax P&amp;L above to see your capital gains by financial year.</EmptyState>
+          {!taxYearEmpty(y) && <EmptyState title="No trades yet">Upload a tradebook or tax P&amp;L to see each sale, its gain and its tax by financial year. Your salary and other income can go in first, under Your income.</EmptyState>}
+          <Card id="tax-first"><CardHead title="Upload your trades" info={uploadInfo} />{uploadForm}</Card>
         </>
       )}
 
-      {rep && has && y && (
-        <>
-          <Card compact className="tax-controls">
-            <CardHead title="Financial year" actions={<>
-              {yearPick}
-              {/* LIVE1B-069: the two downloads are one pair of equal buttons (two widths on a phone) */}
-              {!canExport ? <Link className="btn quiet sm" to="/plans" data-testid="tax-export-locked" title="The tax report's CSV and PDF downloads are on Basic. The report on screen stays free.">🔒 Downloads: on Basic</Link> : <span className="k-btn-pair">
-                <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("csv")}><Download size={16} />{getting === "csv" ? "Making the CSV…" : "Download CSV"}</button>
-                <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => download("pdf")}><Download size={16} />{getting === "pdf" ? "Making the PDF…" : "Download PDF summary"}</button>
-              </span>}
-            </>} />
-            {/* LIVE8B-008: an account in the Free plan's grace keeps the downloads until the change: said where they are */}
-            {canExport && me?.free_change?.moves.some((m) => /tax report/i.test(m)) && <p className="k-small k-muted" data-testid="tax-export-moves">The CSV and PDF downloads move to Basic on {changeDay(me.free_change.on)}; the report on screen stays free.</p>}
-            {movedFrom != null && movedFrom !== y.fy && <p className="k-small k-muted" data-testid="tax-moved-year">{movedYearNote(movedFrom, y.fy, rep.current_fy, "trades")}</p>}
-          </Card>
-
-          <PageNav items={[{ id: "tax-total", label: "Total tax" }, { id: "tax-paid", label: "Taxes paid" }, { id: "tax-gains", label: "Gains" }, ...(y.count > 0 ? [{ id: "tax-sales", label: "Each sale" }] : []),
-            { id: "tax-below", label: "Lots below cost" }, { id: "tax-how", label: "How it works" }]} />
-
-          <TotalCard y={y} onSave={saveInputs} filing={y.filing.length > 0} />
-          {/* Release 225 (P0-4): read again whenever the year's estimate changes: after an income was saved it kept "Estimated tax ₹0, nothing left to pay" */}
-          <TaxesPaidCard key={y.fy} fy={y.fy} stamp={taxStamp(y)} onChanged={load} />
-
-          <Card id="tax-gains">
-            <CardHead title={`Gains in ${y.label}`} />
-            <FigureTable label={`Gains in ${y.label}`} header="Gains" valueHeader="Net" noteHeader="Detail" rows={[
-              { key: "st", label: gainLabel("st", !!y.foreign), value: inr(y.stcg.net), tone: signTone(y.stcg.net), note: `${inr(y.stcg.gains)} gains · ${inr(y.stcg.losses)} losses` },
-              { key: "lt", label: gainLabel("lt", !!y.foreign), value: inr(y.ltcg.net), tone: signTone(y.ltcg.net), note: `${inr(y.ltcg.gains)} gains · ${inr(y.ltcg.losses)} losses` },
-              { key: "ex", label: "Long-term exemption used", value: inr(y.exemption.used), note: `of ${inr(y.exemption.limit)}${y.exemption.limit ? ` · ${inr(y.exemption.left)} left` : ""}` },
-            ]} />
-            {y.exemption.limit > 0 && y.exemption.used > 0 && <Meter pct={Math.max(0, Math.min(100, (y.exemption.used / y.exemption.limit) * 100))} />}
-            {y.foreign && <p className="k-small k-muted" data-testid="tax-us-apart">{usSharesNote(y.foreign.st.net, y.foreign.lt.net, inr)} Their tax is added in the year's total tax estimate; the US card below has each sale.</p>}
-          </Card>
-
-          <Card>
-            <CardHead title={`How ${y.label} adds up`} infoLabel="How the tax is estimated"
-              info="Short-term gains on listed shares are taxed at 15% for sales before 23 July 2024 and 20% from that day; long-term gains (held more than 12 months) at 10% and 12.5%, above the yearly exemption. Gains times rates, before any unused basic exemption, the 87A rebate, surcharge and the 4% cess; the total tax estimate above applies them." />
-            {y.buckets.length === 0 ? <EmptyState title={`No gains or losses in ${y.label}`}>No capital gains or losses were realised in {y.label}.</EmptyState>
-              : <DataTable stack label="Gains by rate" columns={bucketCols} rows={[...y.buckets, ...lossRows]} rowKey={(b) => b.key}
-                  foot={lossRows.length ? { kind: "Net", gains: inr(y.buckets.reduce((n, b) => n + b.gains, 0) + lossRows.reduce((n, b) => n + b.gains, 0)),
-                    after: inr(y.buckets.reduce((n, b) => n + b.after_setoff, 0) + lossRows.reduce((n, b) => n + b.after_setoff, 0)) } : undefined} />}
-            {y.steps.length > 0 && <ul className="k-list">{y.steps.map((s, i) => <li key={i}>{s}</li>)}</ul>}
-            {y.filed_return && <p className="k-note" data-testid="tax-filed-used">Losses brought forward into {y.label} come from your filed return for {y.filed_return.label} (confirmed above), in place of those your files would carry from that year and before.</p>}
-            {/* LIVE1B-009: the tax at the special rates is a step toward the total, said as that under the table, not a second headline figure */}
-            {y.buckets.length > 0 && <p className="k-note">Tax at these rates: {inr(y.tax)} ({inr(y.tax_with_cess)} with 4% cess), before the unused basic exemption, the 87A rebate and surcharge. The total tax estimate above applies them.</p>}
-            {y.exempt_old != null && <p className="k-note">Long-term results on sales before 1 April 2018 ({inr(y.exempt_old)}) were exempt under the old section 10(38), so they aren't counted.</p>}
-            {y.gf_missing > 0 && <p className="k-small"><b>{y.gf_missing} sale{y.gf_missing === 1 ? "" : "s"}</b> of shares held on 31 Jan 2018 used the actual cost, because their 31 Jan 2018 price isn't known. Grandfathering could lower that gain; enter the price below.</p>}
-            {y.gf_applied > 0 && <p className="k-note">{y.gf_applied} sale{y.gf_applied === 1 ? " was" : "s were"} grandfathered: the cost is the higher of the actual cost and the 31 Jan 2018 price (but not above the sale value).</p>}
-          </Card>
-
-          <Card>
-            <CardHead title="Intraday trades, kept apart" info="Shares bought and sold on the same day are speculative business income, taxed at your slab rate, not capital gains. They aren't in the capital gains above; they are in the total tax estimate." />
-            <p className="k-small">{y.intraday.count ? <>{y.intraday.count} same-day round trip{y.intraday.count === 1 ? "" : "s"}: purchases {inr(y.intraday.buy)}, sales {inr(y.intraday.sell)}, result <b className={tone(y.intraday.pnl)}>{inr(y.intraday.pnl)}</b>, after STT of {inr(y.intraday.stt ?? 0)}{y.intraday.stt_estimated ? " (estimated at 0.025% of sales where your file has none)" : ""}. The result is after charges. Intraday turnover is {inr(y.intraday.turnover)}: each round trip's sale less purchase before charges, every one counted as a positive amount.</> : `No intraday trades in ${y.label}.`}</p>
-          </Card>
-
-          <BusinessCard y={y} />
-          <UnitsCard units={y.units} notes={[]} name={name} label={y.label} />
-
-          <MutualFundsCard y={y} mf={rep.mf} />
-          <UsTaxCard us={y.us} label={y.label} trades={rep.us_trades} />
-
-          {y.filing.length > 0 && (
-            <Card id="tax-filing">
-              <CardHead title="Returns and tax audit" />
-              <ul className="k-list" aria-label="Returns and tax audit">{y.filing.map((f, i) => <li key={i}>{f}</li>)}</ul>
-              <p className="k-note">The Income Tax Department's own page on returns for business income (ITR-3) and audit: <a className="link" href={ITR3_URL} target="_blank" rel="noopener noreferrer">incometax.gov.in</a>.</p>
-            </Card>
-          )}
-
-          {y.count > 0 && (
-            <Card id="tax-sales">
-              <CardHead title="Each sale, matched to its purchase" actions={<><span className="k-note">{y.count} line{y.count === 1 ? "" : "s"}</span>{salesMore.toggle}</>} />
+      {rep && y && (
+        <Behind page="tax-report" rows={[
+          rows.length > 0 && { id: "tax-sales", open: "wide", name: "Each sale, matched to its purchase", count: left.length, what: "every sale with its purchase, cost, gain and term", csv: { name: "tax sales", label: "Realised sales", columns: saleCols, rows: listed }, body: () => (
+            <BehindPart label="Each sale" tools={<ColumnPick all={allSaleCols} value={f.cols} extra={SALE_EXTRA} onChange={(cols) => set({ cols })} />}
+              info="Cost includes brokerage and charges from your files; sale is after them. STT isn't deductible, so it isn't included. Each figure is rounded to the rupee and the gain is worked out from the exact amounts, so a line or a total can differ by ₹1 from subtracting the rounded figures.">
               {/* site87 (owner: no "Show all N"): every sale, the table a block sized to the screen that scrolls inside itself past that */}
-              <DataTable label="Realised sales" columns={saleCols} rows={y.rows.map((r, i) => ({ ...r, i }))} rowKey={(r) => String(r.i)} stack />
-              {y.count > y.rows.length && <p className="k-note">The CSV download has all {y.count} lines.</p>}
-              <p className="k-note">Cost includes brokerage and charges from your files; sale is after them. STT isn't deductible, so it isn't included. Each figure is rounded to the rupee and the gain is worked out from the exact amounts, so a line or a total can differ by ₹1 from subtracting the rounded figures.</p>
-            </Card>
-          )}
-
-          <Card id="tax-below">
-            <CardHead title="Open lots below cost" info="Tax-loss harvesting is a name for realising a loss on shares that are below their cost, so the loss can be set off against gains in the same financial year. India has no specific wash-sale rule today; shares bought again start a new holding period at the new price. Whether it suits anyone depends on their whole tax position, so check with a CA."
-              infoLabel="What is tax-loss harvesting?" actions={rep.below_cost.rows.length > 0 ? lotsMore.toggle : undefined} />
-            <p className="k-small k-muted">Lots still open in your files that are worth less than they cost at today's price, and how long each has been held. Facts only: this is not a suggestion to do anything.</p>
-            {rep.below_cost.rows.length === 0 ? <EmptyState title="No open lot below its cost">{rep.below_cost.open ? "No open lot is below its cost at today's price." : "Your files leave no shares open."}</EmptyState> : (
-              <>
-                <p className="k-small">Below cost now: <b className="k-down">{inr(rep.below_cost.st)}</b> on short-term lots and <b className="k-down">{inr(rep.below_cost.lt)}</b> on long-term lots.</p>
-                <DataTable stack label="Open lots below cost" columns={lotCols} rows={rep.below_cost.rows.map((r, i) => ({ ...r, i }))} rowKey={(r) => String(r.i)} />
-              </>
-            )}
-            {rep.below_cost.unpriced > 0 && <p className="k-note">{rep.below_cost.unpriced} open lot{rep.below_cost.unpriced === 1 ? " has" : "s have"} no price today{rep.prices ? " (not a listed company we could match)" : " (live prices are offline right now)"}.</p>}
-          </Card>
-
-          {(rep.holdings_check.length > 0 || rep.unmatched_sales.length > 0) && (
-            <Card id="tax-check">
-              <CardHead title="Worth checking" />
-              {rep.unmatched_sales.map((u) => (
-                <p key={u.key} className="k-small"><b>{name(u.key)}</b>: {qtyText(u.qty)} shares sold (first on {dateOnly(u.first)}) with no matching purchase in your files. They may have been bought before your earliest file, moved in from another account, or come from a bonus or split older than our data. Their gain isn't counted; upload the older tradebook to include it.</p>
-              ))}
-              {rep.holdings_check.map((h) => (
-                <p key={h.key} className="k-small"><b>{name(h.key)}</b>: your files leave {qtyText(h.files)} shares open; <Link className="link" to="/holdings">My Holdings</Link> has {qtyText(h.holdings)}.</p>
-              ))}
-            </Card>
-          )}
-
-          {rep.pre_2018.length > 0 && (
-            <Card>
-              <CardHead title="Shares held on 31 Jan 2018" info="For listed shares bought before 1 February 2018, the cost used for long-term gains is the higher of the actual cost and the share's highest price on 31 January 2018, but not more than the sale value. Gains made up to that day stay untaxed." infoLabel="What is grandfathering?" />
-              <div className="k-stack">
-                {rep.pre_2018.map((k) => <FmvRow key={k} symbol={name(k)} id={k} fmv={rep.fmv[k]} onSave={setFmv} />)}
-              </div>
-              <p className="k-note">Looked-up prices come from stored price history and are adjusted for later bonuses and splits we know of. Check them against the exchange's 31 Jan 2018 price list, and enter your own if they differ.</p>
-            </Card>
-          )}
-
-          {/* the method is there for whoever wants it, folded, so the figures come first (R1-015) */}
-          <Card id="tax-how" compact label="How this report works">
-            <Disclosure summary="The set-off rules, and how this report works">
-              <ScrollList label="The set-off rules"><ul className="k-list">{rep.rules.map((r, i) => <li key={i}>{r}</li>)}</ul></ScrollList>
+              <DataTable label="Realised sales" columns={saleCols} rows={listed} rowKey={(r) => String(r.i)} stack empty="No sale matches these filters." />
+            </BehindPart>) },
+          !taxYearEmpty(y) && { id: "tax-total", open: "main", name: `Total tax estimate, ${y.label}`, what: "the whole year's tax, where it comes from, and the gains it is on", body: () => (
+            <BehindPart label="Total tax estimate">
+              <TotalCard y={y} filing={y.filing.length > 0} />
+              <h3 className="k-sub">Gains in {y.label}</h3>
+              <FigureTable label={`Gains in ${y.label}`} header="Gains" valueHeader="Net" noteHeader="Detail" rows={[
+                { key: "st", label: gainLabel("st", !!y.foreign), value: inr(y.stcg.net), tone: signTone(y.stcg.net), note: `${inr(y.stcg.gains)} gains · ${inr(y.stcg.losses)} losses` },
+                { key: "lt", label: gainLabel("lt", !!y.foreign), value: inr(y.ltcg.net), tone: signTone(y.ltcg.net), note: `${inr(y.ltcg.gains)} gains · ${inr(y.ltcg.losses)} losses` },
+                { key: "ex", label: "Long-term exemption used", value: inr(y.exemption.used), note: `of ${inr(y.exemption.limit)}${y.exemption.limit ? ` · ${inr(y.exemption.left)} left` : ""}` },
+              ]} />
+              {y.exemption.limit > 0 && y.exemption.used > 0 && <Meter pct={Math.max(0, Math.min(100, (y.exemption.used / y.exemption.limit) * 100))} />}
+              {y.foreign && <p className="k-small k-muted" data-testid="tax-us-apart">{usSharesNote(y.foreign.st.net, y.foreign.lt.net, inr)} Their tax is added in the year's total tax estimate; the US shares part has each sale.</p>}
+            </BehindPart>) },
+          // LIVE1B-010: the working stands beside the total, open (owner, 7 Nov: "keep this open by default"); the words stay folded inside
+          !taxYearEmpty(y) && y.total.available && { id: "tax-steps", open: "side", name: "How we got here", what: "the total worked out step by step", body: () => <BehindPart label="How we got here"><Working t={y.total} /></BehindPart> },
+          has && { id: "tax-rates", name: "Gains by rate, and how they add up", tab: "By rate", count: y.buckets.length || undefined, what: "each rate's gains after set-off and the exemption, step by step", csv: { name: "tax gains by rate", label: "Gains by rate", columns: bucketCols, rows: [...y.buckets, ...lossRows] }, body: () => (
+            <BehindPart label="Gains by rate">
+              <Card>
+                <CardHead title={`How ${y.label} adds up`} infoLabel="How the tax is estimated"
+                  info="Short-term gains on listed shares are taxed at 15% for sales before 23 July 2024 and 20% from that day; long-term gains (held more than 12 months) at 10% and 12.5%, above the yearly exemption. Gains times rates, before any unused basic exemption, the 87A rebate, surcharge and the 4% cess; the total tax estimate above applies them." />
+                {y.buckets.length === 0 ? <EmptyState title={`No gains or losses in ${y.label}`}>No capital gains or losses were realised in {y.label}.</EmptyState>
+                  : <DataTable stack label="Gains by rate" columns={bucketCols} rows={[...y.buckets, ...lossRows]} rowKey={(b) => b.key}
+                      foot={lossRows.length ? { kind: "Net", gains: inr(y.buckets.reduce((n, b) => n + b.gains, 0) + lossRows.reduce((n, b) => n + b.gains, 0)),
+                        after: inr(y.buckets.reduce((n, b) => n + b.after_setoff, 0) + lossRows.reduce((n, b) => n + b.after_setoff, 0)) } : undefined} />}
+                {y.steps.length > 0 && <ul className="k-list">{y.steps.map((s, i) => <li key={i}>{s}</li>)}</ul>}
+                {y.filed_return && <p className="k-note" data-testid="tax-filed-used">Losses brought forward into {y.label} come from your filed return for {y.filed_return.label} (confirmed above), in place of those your files would carry from that year and before.</p>}
+                {/* LIVE1B-009: the tax at the special rates is a step toward the total, said as that under the table, not a second headline figure */}
+                {y.buckets.length > 0 && <p className="k-note">Tax at these rates: {inr(y.tax)} ({inr(y.tax_with_cess)} with 4% cess), before the unused basic exemption, the 87A rebate and surcharge. The total tax estimate above applies them.</p>}
+                {y.exempt_old != null && <p className="k-note">Long-term results on sales before 1 April 2018 ({inr(y.exempt_old)}) were exempt under the old section 10(38), so they aren't counted.</p>}
+                {y.gf_missing > 0 && <p className="k-small"><b>{y.gf_missing} sale{y.gf_missing === 1 ? "" : "s"}</b> of shares held on 31 Jan 2018 used the actual cost, because their 31 Jan 2018 price isn't known. Grandfathering could lower that gain; enter the price below.</p>}
+                {y.gf_applied > 0 && <p className="k-note">{y.gf_applied} sale{y.gf_applied === 1 ? " was" : "s were"} grandfathered: the cost is the higher of the actual cost and the 31 Jan 2018 price (but not above the sale value).</p>}
+              </Card>
+            </BehindPart>) },
+          /* Release 225 (P0-4): read again whenever the year's estimate changes: after an income was saved it kept "Estimated tax ₹0, nothing left to pay" */
+          !taxYearEmpty(y) && { id: "tax-paid", name: "Taxes paid and still to pay", tab: "Taxes paid", what: "advance tax, TDS and TCS paid, and what is left", body: () => <BehindPart label="Taxes paid" titled><TaxesPaidCard key={y.fy} fy={y.fy} stamp={taxStamp(y)} onChanged={load} /></BehindPart> },
+          { id: "tax-filed", name: "Losses brought forward from your filed return", tab: "Past losses", count: rep.filed?.returns.length || undefined, what: "the losses a return you filed carries into this one", body: () => (
+            <BehindPart label="Losses brought forward"><FiledReturnCard filed={rep.filed} years={[...new Set([rep.current_fy - 1, ...rep.years.map((x) => x.fy).filter((x) => x < rep.current_fy)])].sort((a, b) => b - a)} onChanged={load} /></BehindPart>) },
+          has && { id: "tax-below", name: "Open lots below cost", tab: "Below cost", count: rep.below_cost.rows.length, what: "shares still held that are worth less than they cost", csv: { name: "open lots below cost", columns: lotCols, rows: rep.below_cost.rows.map((r, i) => ({ ...r, i })) }, body: () => (
+            <BehindPart label="Open lots below cost"><Card><CardHead title="Open lots below cost" info="Tax-loss harvesting is a name for realising a loss on shares that are below their cost, so the loss can be set off against gains in the same financial year. India has no specific wash-sale rule today; shares bought again start a new holding period at the new price. Whether it suits anyone depends on their whole tax position, so check with a CA."
+              infoLabel="What is tax-loss harvesting?" />
+              <p className="k-small k-muted">Lots still open in your files that are worth less than they cost at today's price, and how long each has been held. Facts only: this is not a suggestion to do anything.</p>
+              {rep.below_cost.rows.length === 0 ? <EmptyState title="No open lot below its cost">{rep.below_cost.open ? "No open lot is below its cost at today's price." : "Your files leave no shares open."}</EmptyState> : (
+                <>
+                  <p className="k-small">Below cost now: <b className="k-down">{inr(rep.below_cost.st)}</b> on short-term lots and <b className="k-down">{inr(rep.below_cost.lt)}</b> on long-term lots.</p>
+                  <DataTable stack label="Open lots below cost" columns={lotCols} rows={rep.below_cost.rows.map((r, i) => ({ ...r, i }))} rowKey={(r) => String(r.i)} />
+                </>
+              )}
+              {rep.below_cost.unpriced > 0 && <p className="k-note">{rep.below_cost.unpriced} open lot{rep.below_cost.unpriced === 1 ? " has" : "s have"} no price today{rep.prices ? " (not a listed company we could match)" : " (live prices are offline right now)"}.</p>}
+            </Card></BehindPart>) },
+          has && { id: "tax-fno", name: "Intraday, F&O, and which return", tab: "Intraday, F&O", count: y.intraday.count + y.business.trades || undefined, what: "business income kept apart from the gains, and the return it needs", body: () => (
+            <BehindPart label="Intraday and F&O" titled>
+              {y.filing.length > 0 && (
+                <Card id="tax-filing">
+                  <CardHead title="Returns and tax audit" />
+                  <ul className="k-list" aria-label="Returns and tax audit">{y.filing.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                  <p className="k-note">The Income Tax Department's own page on returns for business income (ITR-3) and audit: <a className="link" href={ITR3_URL} target="_blank" rel="noopener noreferrer">incometax.gov.in</a>.</p>
+                </Card>
+              )}
+              <Card>
+                <CardHead title="Intraday trades, kept apart" info="Shares bought and sold on the same day are speculative business income, taxed at your slab rate, not capital gains. They aren't in the capital gains above; they are in the total tax estimate." />
+                <p className="k-small">{y.intraday.count ? <>{y.intraday.count} same-day round trip{y.intraday.count === 1 ? "" : "s"}: purchases {inr(y.intraday.buy)}, sales {inr(y.intraday.sell)}, result <b className={tone(y.intraday.pnl)}>{inr(y.intraday.pnl)}</b>, after STT of {inr(y.intraday.stt ?? 0)}{y.intraday.stt_estimated ? " (estimated at 0.025% of sales where your file has none)" : ""}. The result is after charges. Intraday turnover is {inr(y.intraday.turnover)}: each round trip's sale less purchase before charges, every one counted as a positive amount.</> : `No intraday trades in ${y.label}.`}</p>
+              </Card>
+              <BusinessCard y={y} />
+            </BehindPart>) },
+          has && { id: "tax-other", name: "Funds, ETFs and US shares", tab: "Funds, US shares", what: "sales under rules of their own", body: () => (
+            <BehindPart label="Funds, ETFs and US shares" titled>
+              <MutualFundsCard y={y} mf={rep.mf} />
+              <UnitsCard units={y.units} notes={[]} name={name} label={y.label} />
+              <UsTaxCard us={y.us} label={y.label} trades={rep.us_trades} />
+            </BehindPart>) },
+          has && rep.holdings_check.length + rep.unmatched_sales.length + rep.pre_2018.length > 0 && { id: "tax-check", name: "Worth checking", tab: "To check", count: rep.holdings_check.length + rep.unmatched_sales.length + rep.pre_2018.length,
+            what: "sales with no purchase, shares that don't match My Holdings, and the 31 Jan 2018 price of what you held then", body: () => (
+            <BehindPart label="Worth checking" titled>
+              {rep.holdings_check.length + rep.unmatched_sales.length > 0 && <div className="k-stack">
+                {rep.unmatched_sales.map((u) => (
+                  <p key={u.key} className="k-small"><b>{name(u.key)}</b>: {qtyText(u.qty)} shares sold (first on {dateOnly(u.first)}) with no matching purchase in your files. They may have been bought before your earliest file, moved in from another account, or come from a bonus or split older than our data. Their gain isn't counted; upload the older tradebook to include it.</p>
+                ))}
+                {rep.holdings_check.map((h) => (
+                  <p key={h.key} className="k-small"><b>{name(h.key)}</b>: your files leave {qtyText(h.files)} shares open; <Link className="link" to="/holdings">My Holdings</Link> has {qtyText(h.holdings)}.</p>
+                ))}
+              </div>}
+              {rep.pre_2018.length > 0 && (
+                <Card>
+                  <CardHead title="Shares held on 31 Jan 2018" info="For listed shares bought before 1 February 2018, the cost used for long-term gains is the higher of the actual cost and the share's highest price on 31 January 2018, but not more than the sale value. Gains made up to that day stay untaxed." infoLabel="What is grandfathering?" />
+                  <div className="k-stack">
+                    {rep.pre_2018.map((k) => <FmvRow key={k} symbol={name(k)} id={k} fmv={rep.fmv[k]} onSave={setFmv} />)}
+                  </div>
+                  <p className="k-note">Looked-up prices come from stored price history and are adjusted for later bonuses and splits we know of. Check them against the exchange's 31 Jan 2018 price list, and enter your own if they differ.</p>
+                </Card>
+              )}
+            </BehindPart>) },
+          { id: "tax-made", name: "How this report works", body: () => (
+            <HowMade>
+              <h3 className="k-sub">The set-off rules</h3>
+              <ul className="k-list">{rep.rules.map((r, i) => <li key={i}>{r}</li>)}</ul>
               <h3 className="k-sub">How this report works</h3>
-              <ScrollList label="Notes on how this report works"><ul className="k-list muted">{rep.notes.map((r, i) => <li key={i}>{r}</li>)}</ul></ScrollList>
+              <ul className="k-list muted">{rep.notes.map((r, i) => <li key={i}>{r}</li>)}</ul>
               {!!rep.unit_notes?.length && <><h3 className="k-sub">ETFs, REITs, InvITs and gold bonds</h3>
-                <ScrollList label="ETF, REIT, InvIT and gold bond rules"><ul className="k-list muted" aria-label="ETF, REIT, InvIT and gold bond rules">{rep.unit_notes.map((r, i) => <li key={i}>{r}</li>)}</ul></ScrollList></>}
-            </Disclosure>
-          </Card>
-        </>
-      )}
-
-      {rep && has && (
-        <section className="k-stack">
-          <p className="k-note">Your trades are stored with your account only, used for this page, and never shared. Delete them at any time.</p>
-          <button type="button" className="btn danger k-btn-end" onClick={() => setAsking(true)}><Trash size={16} />Delete my tax data</button>
-        </section>
-      )}
+                <ul className="k-list muted" aria-label="ETF, REIT, InvIT and gold bond rules">{rep.unit_notes.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
+              {has && <>
+                <p>Your trades are stored with your account only, used for this page, and never shared. Delete them at any time.</p>
+                <button type="button" className="btn danger k-btn-end" onClick={() => setAsking(true)}><Trash size={16} />Delete my tax data</button></>}
+            </HowMade>) },
+        ]} />)}
       {replacing && <ConfirmDialog title="Start again with this file?" confirmLabel="Replace my trades" onClose={() => setReplacing(null)}
         onConfirm={() => { const l = replacing; setReplacing(null); void send(l); }}>
         This replaces your {(rep?.trades ?? 0).toLocaleString("en-IN")} trade{rep?.trades === 1 ? "" : "s"} with the ones in {replacing.length === 1 ? replacing[0].name : `these ${replacing.length} files`}. To keep them and add this file's, choose Add to my trades.
@@ -549,61 +582,45 @@ export const notCounted = (n: number) => `${n.toLocaleString("en-IN")} sale${n =
 const taxStamp = (y: Year) => JSON.stringify([y.total.total, y.total.rounded, y.inputs, y.stcg, y.ltcg, y.intraday.pnl, y.business.net, y.carry_forward]);
 
 /** What the headline tax leaves out, beside it (P1-9, P2-13): a sale with no purchase, and a salary not entered. */
-function Missing({ y }: { y: Year }) {
+function Missing({ y, onIncome }: { y: Year; onIncome: () => void }) {
   const n = y.not_counted?.sales ?? 0;
   if (!n && y.inputs.saved) return null;
   return <span data-testid="tax-head-missing">{n > 0 && <><b>{notCounted(n)}</b> <a className="link" href="#tax-check">Which</a>. </>}
-    {!y.inputs.saved && <>Without your salary or other income: <a className="link" href="#tax-inputs">add it</a>. </>}</span>;
+    {!y.inputs.saved && <>Without your salary or other income: <a className="link" href="#tax-inputs" onClick={onIncome}>add it</a>. </>}</span>;
 }
 
-/** DH-006: the year's total, and what is payable with the interest, at the top of the page, not under the upload. */
-function Headline({ y, payable }: { y: Year; payable: Payable | null }) {
-  const t = y.total;
-  const phone = usePhone();
-  if (taxYearEmpty(y)) return (
-    <Card compact label="The year's tax" className="tax-head-hold">
-      <div className="k-stack" data-testid="tax-head-empty">
-        <b>Your tax for <span className="nowrap">{y.label}</span> isn't known yet</b>
-        <span className="k-small">Nothing is entered for it: <a className="link" href="#tax-inputs">add your salary and other income</a>, or upload your trades.</span>
-      </div>
-    </Card>
-  );
-  if (!t.available) return null;
-  // RC2B-004: the figure once, in the same plain style as the payable one; the rounded line only when the return rounds it to
-  // something else, and the links sit inside the notes, not on lines of their own
-  const rounds = t.rounded != null && t.rounded.tax !== Math.round(t.total);
-  const toolsLink = <Link className="link" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link>;
-  const one = !(payable && !payable.locked && payable.total != null);
-  // LIVE17B-004: one figure on a phone is the figure with its name and note, not a one-row table under a header row
-  if (phone && one) return (
-    // the placeholder's own height (tax-head-hold), so nothing under it moves when the figure comes (LIVE14B-008)
-    <Card compact label="The year's tax" className="tax-head-hold">
-      <div className="tax-head-one" data-testid="tax-head-one">
-        <span className="k-small k-muted">Estimated tax for <span className="nowrap">{y.label}</span></span>
-        <span className="tax-head-fig" aria-label="Total tax estimate">{inr(t.total)}</span>{/* a span, as on the table: the page names its total one way */}
-        <span className="k-small"><Missing y={y} />{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></span>
-      </div>
-      {payable?.locked && <p className="k-small k-muted" data-testid="tax-payable-locked">What is still payable, with your TDS and payments taken off and the interest under sections 234A, 234B and 234C added, is in <Link className="link" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link> on the {payable.plan ?? "Pro"} plan.</p>}
-    </Card>
-  );
+/** A year with nothing entered: what to add, in the figures' place. */
+function Headline({ y, has, onIncome }: { y: Year; has: boolean; onIncome: () => void }) {
   return (
     <Card compact label="The year's tax">
-      {/* RC2B-042 and TABLE-SWEEP: the year's two figures as rows of one table, each with its note beside it, not two tiles across a
-          full-width card */}
-      <FactTable label="The year's tax" itemHead="Figure" figureHead="Amount" noteHead="What it is" numeric rows={[
-        { id: "est", k: `Estimated tax for ${y.label}`, v: <span aria-label="Total tax estimate">{inr(t.total)}</span>,
-          n: <><Missing y={y} />{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></> },
-        ...(payable && !payable.locked && payable.total != null ? [{ id: "pay", k: payable.interest_held ? "Payable now, before the TDS on your salary" : "Payable now, with interest", v: <span aria-label="Payable now">{inr(payable.total)}</span>,
-          n: payable.interest_held ? <>all of your salary's tax is still in it: enter the TDS your employer cut in {toolsLink}</>
-            // Release 225: income within the exemption limit is one of the law's tests, so it is said as that, never "no return is needed"
-            : payable.return_needed === false && payable.return?.text
-            ? <>{payable.return.text}. {toolsLink}</>
-            // RC2B-003: the late fee is named beside the interest when the figure holds one
-            : <>less TDS and tax paid, plus 234A, 234B and 234C{payable.fee_234f ? " and the 234F late fee" : ""}{payable.due ? `, as if paid by ${payable.past_due ? "today" : dateOnly(payable.due)}` : ""}. {toolsLink}</> }] : []),
-      ]} />
-      {payable?.locked && <p className="k-small k-muted" data-testid="tax-payable-locked">What is still payable, with your TDS and payments taken off and the interest under sections 234A, 234B and 234C added, is in <Link className="link" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link> on the {payable.plan ?? "Pro"} plan.</p>}
+      <div className="k-stack" data-testid="tax-head-empty">
+        <b>{!has && "No trades yet. "}Your tax for <span className="nowrap">{y.label}</span> isn't known yet</b>
+        <span className="k-small">Nothing is entered for it: <a className="link" href="#tax-inputs" onClick={onIncome}>add your salary and other income</a>, or upload {has ? "your trades" : "a tradebook or tax P&L to see each sale, its gain and its tax"}.</span>
+      </div>
     </Card>
   );
+}
+
+/** The year's figures over the picture: the tax on its sales at the special rates, the whole year's estimate, what is payable with the interest where the plan has it, and the
+ * gains less the losses. `other`: the estimate under the regime the person didn't choose, asked for in the filters. */
+function yearFigures(y: Year, payable: Payable | null, other: { value: number; regime: string | null } | null, onIncome: () => void): StripFigure[] {
+  const t = y.total, rounds = t.rounded != null && t.rounded.tax !== Math.round(t.total), own = REGIME[t.regime] ?? "", net = y.stcg.net + y.ltcg.net;
+  const toolsLink = <Link className="link" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link>;
+  const total: ReactNode = other ? <>{own}, your own choice: {inr(t.total)}. Change it under <a className="link" href="#tax-inputs" onClick={onIncome}>Your income</a></>
+    // the rounded line only when the return rounds it to something else (RC2B-004)
+    : <><Missing y={y} onIncome={onIncome} />{rounds && t.rounded ? `${inr(t.rounded.tax)} as the return rounds it (sections 288A and 288B${t.sections ? " of the 1961 Act" : ""}). ` : ""}<a className="link" href="#tax-total">How it is worked out</a></>;
+  return [
+    ...(y.buckets.length > 0 ? [{ label: "Tax on these sales", value: inr(y.tax_with_cess), note: "With 4% cess, before your other income", testId: "tax-on-sales" }] : []),
+    ...(t.available ? [{ label: other ? `Estimated tax, ${(REGIME[other.regime as "new" | "old"] ?? "").toLowerCase()}` : `Estimated tax for ${y.label}`, value: inr(other ? other.value : t.total), note: total, testId: "tax-year-total" }] : []),
+    ...(payable && !payable.locked && payable.total != null ? [{ label: payable.interest_held ? "Payable now, before the TDS on your salary" : "Payable now, with interest", value: inr(payable.total), testId: "tax-payable",
+      note: payable.interest_held ? <>All of your salary's tax is still in it: enter the TDS your employer cut in {toolsLink}</>
+        // Release 225: income within the exemption limit is one of the law's tests, so it is said as that, never "no return is needed"
+        : payable.return_needed === false && payable.return?.text
+        ? <>Less TDS and tax paid. {toolsLink}</>
+        // RC2B-003: the late fee is named beside the interest when the figure holds one
+        : <>Less TDS and tax paid, plus 234A, 234B and 234C{payable.fee_234f ? " and the 234F late fee" : ""}{payable.due ? `, as if paid by ${payable.past_due ? "today" : dateOnly(payable.due)}` : ""}. {toolsLink}</> }] : []),
+    ...(y.count > 0 ? [{ label: "Gains less losses", value: inr(net), tone: signTone(net), note: `${inr(y.stcg.net)} short-term, ${inr(y.ltcg.net)} long-term${y.foreign ? ", without US shares" : ""}` }] : []),
+  ];
 }
 
 /** A line's section numbers as the year's Act numbers them: "section 196 (111A before)" from FY 2026-27, so the page names a section
@@ -613,30 +630,21 @@ export function actSections(text: string, map: Record<string, string> | null | u
   return text.replace(/\b(\d{2,3}[A-Z]{0,3})\b/g, (m) => (map[m] ? `${map[m]} (${m} before)` : m));
 }
 
-/** The year's total tax, where it comes from, the inputs it needs and, below, how it was worked out. */
-function TotalCard({ y, onSave, filing }: { y: Year; onSave: (fy: number, v: Omit<Inputs, "saved">) => Promise<void>; filing: boolean }) {
+/** The year's total tax, where it comes from and how it was worked out (what it needs from the person is Your income, in the title row). */
+function TotalCard({ y, filing }: { y: Year; filing: boolean }) {
   const t = y.total;
-  if (taxYearEmpty(y)) return (
-    <Card id="tax-total" label="Your income">
-      <CardHead title={<>Your income, <span className="nowrap">{y.label}</span></>} info="The year's total tax is worked out from this and from the trades you upload. You can save it before you upload anything." infoLabel="What it is used for" />
-      <InputsPanel key={y.fy} y={y} onSave={onSave} />
-    </Card>
-  );
   const chips: [string, number, string][] = [
     ["Tax on capital gains", t.parts?.capital_gains ?? 0, actSections("Tax on short- and long-term gains on listed shares and mutual funds, at the special rates (sections 111A, 112A and 112) or, for debt-fund gains, your slab rate, with its share of surcharge and cess.", t.sections)],
     ["Tax on intraday", t.parts?.intraday ?? 0, "Intraday results are speculative business income, taxed at your slab rate. Slab tax is split between your incomes in proportion to each."],
     ["Tax on F&O", t.parts?.fno ?? 0, "F&O, commodity and currency results, after the charges in your files, are non-speculative business income, taxed at your slab rate."],
     ["Tax on other income", t.parts?.other ?? 0, "Your salary, interest and other income as you entered it, after the standard deduction on salary."],
   ];
-  const lineCols: Column<{ i: number; label: string; amount: number; kind: string }>[] = [
-    { key: "what", header: "Step", rowHeader: true, wrap: true, cell: (l) => (l.kind === "total" || l.kind === "subtotal" ? <b>{actSections(l.label, t.sections)}</b> : <span className={l.kind === "note" ? "k-muted" : undefined}>{actSections(l.label, t.sections)}</span>) },
-    { key: "amount", header: "Amount", numeric: true, cell: (l) => (l.kind === "total" || l.kind === "subtotal" || l.kind === "rounded" ? <b>{inr(l.amount)}</b> : <span className={l.kind === "amount" ? tone(l.amount) : undefined}>{inr(l.amount)}</span>) },
-  ];
   return (
-    <Card id="tax-total" label="Total tax estimate">
+    <Card label="Total tax estimate">
       <CardHead title={<>Total tax estimate, <span className="nowrap">{y.label}</span></>} infoLabel="What the total covers"
-        info="Slab tax on your other income, intraday and F&O results, plus tax on share gains at the special rates, less the section 87A rebate where it applies, plus surcharge and 4% cess. It is worked out for an individual of the age band and residency you choose below. Advance tax and TDS already paid aren't taken off here: Taxes paid, below, takes them off." />
-      <p className="k-small k-muted">Covers only the income you enter or import here: the trades in your files and the other income you type below, for an individual of the age band and residency you choose. House property, foreign income, other capital assets and anything else left out aren't counted, and advance tax and TDS already paid aren't included. <a className="link" href="#tax-paid">Taxes paid</a> takes them off.{filing && <> <a className="link" href="#tax-filing">Which return and whether a tax audit applies</a>.</>}</p>
+        info="Slab tax on your other income, intraday and F&O results, plus tax on share gains at the special rates, less the section 87A rebate where it applies, plus surcharge and 4% cess. It is worked out for an individual of the age band and residency you choose under Your income. Advance tax and TDS already paid aren't taken off here: Taxes paid, below, takes them off." />
+      <p className="k-small k-muted">Covers only the income you enter or import here: the trades in your files and the other income you type under Your income, for an individual of the age band and residency you choose. House property, foreign income, other capital assets and anything else left out aren't counted, and advance tax and TDS already paid aren't included. <a className="link" href="#tax-paid">Taxes paid</a> takes them off.</p>
+      {filing && <p className="k-small"><a className="link" href="#tax-fno">Which return and whether a tax audit applies</a></p>}
       {(y.dividends_left_out ?? 0) > 0 && (
         <Notice tone="warn" label="Dividends left out" role="note" action={{ label: "Include them in Tax tools", to: fyLink("/money/tax-tools", y.fy) }}>
           <b>Dividends of {inr(y.dividends_left_out)} in {y.label} are not counted in this total.</b> They are taxable income; the total counts them once you include them in Tax tools.
@@ -659,21 +667,26 @@ function TotalCard({ y, onSave, filing }: { y: Year; onSave: (fy: number, v: Omi
           )}
         </>
       ) : <p className="k-small k-muted">{t.reason}</p>}
-      <InputsPanel key={y.fy} y={y} onSave={onSave} />
       {/* LIVE1B-011: the dividends, advance tax and the exemption are a line here, not a card holding one sentence and a button */}
       <p className="k-small k-muted">Dividends with their TDS, the advance tax due by each date and the long-term exemption used are in <Link className="link" to={fyLink("/money/tax-tools", y.fy)}>Tax tools</Link>.</p>
-      {/* LIVE1B-010: a fold: the steps and the table below them said the same figures twice, open, under the inputs. Open to start
-          with (owner, 7 Nov: "keep this open by default"); the words stay folded inside */}
-      {t.available && (
-        <Disclosure summary="How we got here" open>
-          {/* only what isn't said above it already: the year's rules not yet confirmed, and the Act's renumbering */}
-          {(t.notes ?? []).some((n) => /not yet confirmed|Income-tax Act, 2025/.test(n)) && <ul className="k-list muted" aria-label="Notes on the estimate">{t.notes!.filter((n) => /not yet confirmed|Income-tax Act, 2025/.test(n)).map((n) => <li key={n}>{n}</li>)}</ul>}
-          <DataTable label="Total tax breakdown" columns={lineCols} rows={t.lines.map((l, i) => ({ ...l, i }))} rowKey={(l) => String(l.i)} />
-          {/* the steps in words say what the table's lines say in figures: one fold under it, not the same working twice in full (LIVE1C-056) */}
-          <Disclosure summary="The same working in words"><ol className="k-list">{t.steps.map((s, i) => <li key={i}>{actSections(s, t.sections)}</li>)}</ol></Disclosure>
-        </Disclosure>
-      )}
     </Card>
+  );
+}
+
+/** The total worked out line by line, and the same in words. */
+function Working({ t }: { t: Total }) {
+  const lineCols: Column<{ i: number; label: string; amount: number; kind: string }>[] = [
+    { key: "what", header: "Step", rowHeader: true, wrap: true, cell: (l) => (l.kind === "total" || l.kind === "subtotal" ? <span><b>{actSections(l.label, t.sections)}</b></span> : <span className={l.kind === "note" ? "k-muted" : undefined}>{actSections(l.label, t.sections)}</span>) },
+    { key: "amount", header: "Amount", numeric: true, cell: (l) => (l.kind === "total" || l.kind === "subtotal" || l.kind === "rounded" ? <b>{inr(l.amount)}</b> : <span className={l.kind === "amount" ? tone(l.amount) : undefined}>{inr(l.amount)}</span>) },
+  ];
+  return (
+    <>
+      {/* only what isn't said above it already: the year's rules not yet confirmed, and the Act's renumbering */}
+      {(t.notes ?? []).some((n) => /not yet confirmed|Income-tax Act, 2025/.test(n)) && <ul className="k-list muted" aria-label="Notes on the estimate">{t.notes!.filter((n) => /not yet confirmed|Income-tax Act, 2025/.test(n)).map((n) => <li key={n}>{n}</li>)}</ul>}
+      <DataTable label="Total tax breakdown" columns={lineCols} rows={t.lines.map((l, i) => ({ ...l, i }))} rowKey={(l) => String(l.i)} />
+      {/* the steps in words say what the table's lines say in figures: one fold under it, not the same working twice in full (LIVE1C-056) */}
+      <Disclosure summary="The same working in words"><ol className="k-list">{t.steps.map((s, i) => <li key={i}>{actSections(s, t.sections)}</li>)}</ol></Disclosure>
+    </>
   );
 }
 
@@ -701,7 +714,7 @@ function InputsPanel({ y, onSave }: { y: Year; onSave: (fy: number, v: Omit<Inpu
   };
   return (
     <div className="k-inset" id="tax-inputs">
-      <h3 className="k-sub">Your inputs for {y.label}</h3>
+      <h2 className="k-sub">Your inputs for {y.label}</h2>
       {/* MO-3a: three columns: the three switches in the first row, the boxes (other income and its salary part, then the
           deductions under the old regime) in the second, the button under them at the left edge */}
       <FormGrid trio onSubmit={(e) => { e.preventDefault(); if (!bad && !saving) void save(); }}>

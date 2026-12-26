@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field, ValidationError
 from razorpay import errors as rz_errors
 from razorpay.errors import SignatureVerificationError
 
-from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, quote_share, tax_export, tax_lots, tax_total
+from . import closes, holdings, holdings_file, holdings_history, instrument_kinds, money_calendar, quote_share, tax_brokers, tax_export, tax_lots, tax_total
 from . import autofix, daily_reads, job_status, job_watch, source_health, typed_tables
 from . import product_analytics  # noqa: E402  (conv101: sign-up and checkout events from the server)
 from . import sitemap_cache  # noqa: E402  (seo161: the sitemaps as last built)
@@ -5189,6 +5189,7 @@ def tax_view(profile) -> dict:
                           extra=mf["rows"] + usr["rows"], dividends=div_in, more_years=set(usr["years"]), filed=i["filed"])
     rep["names"].update(mf["names"])
     rep["names"].update(usr["names"])
+    tax_brokers.name_sales(rep["years"], i["trades"], i["data"]["files"], tax_lots.lot_key)
     # RC2B-005: the 31 Jan 2018 price is asked for shares only. A fund's sale carries its own grandfathered NAV (the Money
     # page for funds asks for a missing one), so it isn't listed here as "price not known" beside its grandfathered line
     rep["pre_2018"] = [k for k in rep["pre_2018"] if k in set(i["pre"])]
@@ -5256,6 +5257,7 @@ def tax_import_file(profile, data: bytes, filename: str, mode: str) -> dict:
     except holdings_file.FileError as e:
         err(400, "bad_file", str(e))
     trades, missed = tax_match(parsed["trades"])
+    trades = tax_brokers.stamp(trades, parsed["broker"])
     try:
         div_added = money_routes.import_from_tax_file(profile, data, filename)     # a tax P&L's dividend sheet, if it has one
     except holdings_file.FileError as e:
@@ -5321,9 +5323,9 @@ def tax_delete(profile=Depends(family.person_profile)):
 
 
 @app.get("/tax/export")
-def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query("csv", pattern="^(csv|pdf)$"),
+def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query("csv", pattern="^(csv|xlsx|pdf)$"),
                     profile=Depends(family.person_profile)):
-    """One financial year's report as a CSV (every realised line) or a PDF summary. Basic and up (FREE-TIER: the report on screen is
+    """One financial year's report as a CSV or an Excel file (every realised line) or a PDF summary. Basic and up (FREE-TIER: the report on screen is
     for everyone; a Free account in the grace still downloads, plans.allows_for)."""
     if not allows_for(profile, "tax_export"):
         upgrade(f"The tax report's CSV and PDF downloads are on the {PLANS[FEATURE_PLAN['tax_export']]['name']} plan. The report on "
@@ -5345,6 +5347,9 @@ def tax_export_file(fy: int = Query(..., ge=2000, le=2100), format: str = Query(
         below = tax_lots.below_cost(c["open"], i["quotes"], i["today"]) if fy == tax_lots.fy_of(i["today"]) else None
         return Response(tax_export.to_pdf(y, c["names"], below, paid), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
+    if format == "xlsx":
+        return Response(tax_export.to_xlsx(y, y["rows"], c["names"], paid), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
     return Response(tax_export.to_csv(y, y["rows"], c["names"], paid), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 

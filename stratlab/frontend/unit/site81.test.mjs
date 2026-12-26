@@ -122,7 +122,8 @@ test("LIVE18B-002 / LIVE18A-011: a saved sign-in's early reads, from a file of t
 });
 
 test("LIVE18B-004: the tax report's switch on its own row takes the card's width on a phone", () => {
-  assert.match(read("src/styles.css"), /\.tax-controls > \.k-card-head:has\(> \.k-sec\) > \.k-card-actions \{ margin-right: -76px; max-width: none; \}/);
+  // (changed on purpose, web246: the redesigned page, the tax report has no such card any more; the journal's keeps the rule)
+  assert.match(read("src/styles.css"), /\.j-bring > \.k-card-head:has\(> \.k-sec\) > \.k-card-actions \{ margin-right: -76px; max-width: none; \}/);
 });
 
 test("LIVE18B-007: Pro's AI builds line names its cap, not 'unlimited' beside it", () => {

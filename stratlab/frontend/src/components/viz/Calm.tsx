@@ -10,20 +10,20 @@ export function CalmHead({ children, label, ...head }: ComponentProps<typeof Pag
 
 /** A button that opens a small box right under it: an alert's settings, a name to save under. Escape or a press outside closes it. */
 export function PopButton({ label, text, icon, on, children, wide, testId, filled, disabled, at }: { /** the button's words */ text: ReactNode; /** the box's own name */ label: string; icon?: ReactNode;
-  /** something in it is set */ on?: boolean; children: ReactNode; wide?: boolean; testId?: string; /** the page's one filled button (Save) */ filled?: boolean;
+  /** something in it is set */ on?: boolean; children: ReactNode; wide?: boolean | "form"; /* a form of three fields a line */ testId?: string; /** the page's one filled button (Save) */ filled?: boolean;
   /** the page isn't ready for it yet */ disabled?: boolean; /** the page opens and shuts it itself (a file was read: shut) */ at?: [boolean, (open: boolean) => void] }) {
   const own = useState(false), [open, setOpen] = at ?? own, root = useRef<HTMLDivElement>(null), id = useId();
   useEffect(() => {
     if (!open) return;
     const out = (e: Event) => { const t = e.target as Element; if (!root.current?.contains(t) && !t.closest?.("[role=dialog],[role=tooltip],[role=listbox]")) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); root.current?.querySelector("button")?.focus(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented /* a note open inside it shut first */) { setOpen(false); root.current?.querySelector("button")?.focus(); } };
     document.addEventListener("pointerdown", out); document.addEventListener("keydown", key);
     return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", key); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="pop" ref={root}>
       <button type="button" className="viz-pick pop-btn" aria-expanded={open} aria-controls={id} data-on={on ? "" : undefined} data-filled={filled ? "" : undefined} data-testid={testId} disabled={disabled} onClick={() => setOpen(!open)}>{icon}{text}</button>
-      {open && <div className="pop-box" id={id} role="group" aria-label={label} data-wide={wide ? "" : undefined}>{children}</div>}
+      {open && <div className="pop-box" id={id} role="group" aria-label={label} data-wide={wide === true ? "" : wide || undefined}>{children}</div>}
     </div>
   );
 }

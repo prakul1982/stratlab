@@ -55,7 +55,7 @@ test("RC2B-003, RC2B-004: no late fee for a year with no return; one headline fi
   // (changed on purpose, Release 225: never "no return is needed" from the income alone; the law's other tests are backend app/return_duty.py, section 139(1)'s provisos and rule 12AB)
   assert.match(src, /payable\.return\.text/); assert.doesNotMatch(src, /No return is needed/);
   assert.match(src, /plus 234A, 234B and 234C\{payable\.fee_234f \? " and the 234F late fee" : ""\}/);
-  assert.match(src, /const rounds = t\.rounded != null && t\.rounded\.tax !== Math\.round\(t\.total\);/);
+  assert.match(src, /rounds = t\.rounded != null && t\.rounded\.tax !== Math\.round\(t\.total\)/);
   assert.doesNotMatch(src, /value=\{<a className="link" href="#tax-total">\{inr\(t\.total\)\}<\/a>\}/);
   const tools = read("src/pages/money/TaxToolsPage.tsx");
   assert.match(tools, /data-testid="payable-return"/);

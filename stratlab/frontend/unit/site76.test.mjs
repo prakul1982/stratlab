@@ -94,8 +94,8 @@ test("LIVE14B-007 / LIVE14A-012: the signed-out /plans gives the sample deck its
 test("LIVE14B-008: the tax report holds the year's figure's place and the price pill's while it loads", () => {
   const page = read("src/pages/TaxReportPage.tsx");
   assert.match(page, /asOfPending=\{!rep && !error && hold\.pill\}/);
-  assert.match(page, /\{!rep && !error && hold\.head && <Card compact label="The year's tax" className="tax-head-hold">/);
-  assert.match(read("src/styles.css"), /\.tax-head-hold \{ min-height: 85px; \}\n@media \(max-width: 640px\) \{ \.tax-head-hold \{ min-height: 145px; \} \}/);
+  // (changed on purpose, web246: the redesigned page, the picture's place is held, at the height it had on the last visit: tall with trades, small with none)
+  assert.match(page, /<PictureWait high=\{hold\.head \? /);
 });
 
 test("LIVE14A-008: the theme's 'Every company' table: short header words, the long names on the phone's card, closer columns", () => {

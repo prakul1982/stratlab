@@ -118,11 +118,11 @@ export function FiledReturnCard({ filed, years, onChanged }: { filed?: FiledView
   const lossRows = kept.flatMap((r) => r.losses.map((x, i) => ({ ...x, ret: r.label, i: `${r.fy}-${i}` })));
 
   return (
-    <Card id="tax-filed" label="Last year's return">
+    <Card label="Last year's return">
       <CardHead title="Losses brought forward from your filed return" infoLabel="How to download your return's JSON"
         info={<>Upload the JSON of a return you filed (ITR-2 or ITR-3): {HOW} We read Schedule CFL (losses carried forward by year and kind), the filing date and the taxes paid, show you what we read to check, and keep only what you confirm. The file itself is never kept.</>} />
       <div className="k-row">
-        <UploadButton label="Upload your filed ITR (JSON)" busy={busy} accept=".json,application/json" ariaLabel="Filed ITR JSON file" onFiles={pick} />
+        <UploadButton quiet label="Upload your filed ITR (JSON)" busy={busy} accept=".json,application/json" ariaLabel="Filed ITR JSON file" onFiles={pick} />
         <button type="button" className="btn quiet" onClick={() => startManual(years[0] ?? new Date().getFullYear() - 1)}>Enter by hand</button>
       </div>
       <UploadProblem problem={problem} />

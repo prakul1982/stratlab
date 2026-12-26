@@ -21,7 +21,7 @@ test("the tax report with no trades: the income form is there, the year isn't ca
       .observe({ type: "layout-shift", buffered: true });
   });
   await page.route("**/tax", async (r) => { if (r.request().method() !== "GET") return r.fallback(); await new Promise((ok) => setTimeout(ok, 2500)); return r.fallback(); });
-  const errors = await open(page, "/tax-report", "Capital gains on your shares", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const errors = await open(page, "/tax-report", "Capital gains tax", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
   await expect(page.getByTestId("tax-head-empty")).toBeVisible({ timeout: 30_000 });
   for (const visit of [1, 2]) {
     await page.goto("/tax-report");
@@ -31,8 +31,7 @@ test("the tax report with no trades: the income form is there, the year isn't ca
   }
   await expect(page.locator("main")).not.toContainText(/Estimated tax ₹0|nothing left to pay/i);
   await expect(page.getByText("No trades yet")).toBeVisible();
-  const form = page.locator("#tax-inputs");
-  await expect(form).toBeAttached();
+  const form = page.locator("#tax-inputs");          // (changed on purpose, web246: the redesigned page, the income boxes are under Your income in the title row, and the link opens them)
   await page.getByTestId("tax-head-empty").getByRole("link", { name: "add your salary and other income" }).click();
   await expect(form).toBeInViewport();
   await page.screenshot({ path: info.outputPath("tax-empty.png"), fullPage: true });

@@ -72,13 +72,14 @@ test("LIVE14B-008: on a phone the tax report's figure and price pill come in wit
   // the report answers 2.5 s late, as on the live site, after the page has drawn its upload card
   await page.route("**/tax", async (r) => { if (r.request().method() !== "GET") return r.fallback(); await new Promise((ok) => setTimeout(ok, 2500)); return r.fallback(); });
   await signedIn(page, n, "/tax-report");                // answers the first-visit question; the place is held by default on this first visit
-  await expect(page.locator('[aria-label="Total tax estimate"]').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tax-picture")).toBeVisible({ timeout: 30_000 });
   for (const visit of [1, 2]) {                          // then twice more, from what the visit before kept
     await page.goto("/tax-report");
-    await expect(page.getByRole("heading", { name: "Upload your trades" })).toBeVisible();
-    const held = await page.evaluate(() => document.querySelector(".tax-head-hold")?.getBoundingClientRect().height ?? 0);
-    expect(held, "the year's tax has its place while the report loads").toBeGreaterThan(40);
-    await expect(page.locator('[aria-label="Total tax estimate"]').first()).toBeVisible({ timeout: 30_000 });
+    // (changed on purpose, web246: the redesigned page, the picture is the first thing and its place is held; the upload is a button in the title row)
+    const wait = page.locator(".viz-card", { hasText: "Opening your tax report" });
+    await expect(wait).toBeVisible();
+    expect((await wait.boundingBox())!.height, "the picture has its place while the report loads").toBeGreaterThan(600);
+    await expect(page.getByTestId("tax-picture")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(800);
     const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
     expect(cls, `layout shift on visit ${visit}`).toBeLessThan(0.05);

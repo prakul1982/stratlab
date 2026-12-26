@@ -100,8 +100,8 @@ test("US stocks tax: a sale added from the form, each sale in rupees, and Schedu
   await sane(page, errors);
 
   // the tax report shows the US sales with the Indian ones
-  const errs2 = await open(page, "/tax-report", "Capital gains on your shares", n);
-  await page.getByLabel("Financial year").selectOption({ label: "FY 2025-26" });
+  const errs2 = await open(page, "/tax-report?open=all", "Capital gains tax", n);          // (changed on purpose, web246: the redesigned page, the US sales are a part under the picture)
+  await page.getByRole("combobox", { name: "Tax year" }).selectOption({ label: "FY 2025-26" });
   const card = page.getByRole("region", { name: "US stocks" });
   await expect(card).toContainText("1 sale in FY 2025-26");
   await expect(page.getByRole("table", { name: "Gains by rate" })).toContainText("foreign shares");

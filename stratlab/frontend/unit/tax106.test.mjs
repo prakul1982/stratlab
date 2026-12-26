@@ -40,7 +40,7 @@ test("tax106: both pages carry taxes paid and the filed return; the total card p
   const report = read("src/pages/TaxReportPage.tsx");
   assert.match(report, /<TaxesPaidCard key=\{y\.fy\} fy=\{y\.fy\} stamp=\{taxStamp\(y\)\} onChanged=\{load\} \/>/);          // (changed on purpose, Release 225: read again when the estimate changes)
   assert.match(report, /<FiledReturnCard filed=\{rep\.filed\}/);
-  assert.match(report, /\{ id: "tax-paid", label: "Taxes paid" \}/);
+  assert.match(report, /\{ id: "tax-paid", name: "Taxes paid and still to pay", tab: "Taxes paid"/);      // (changed on purpose, web246: the redesigned page, a part under the picture)
   const tools = read("src/pages/money/TaxToolsPage.tsx");
   assert.match(tools, /<TaxesPaid key=\{v\.fy\} v=\{v\}/);
   assert.match(tools, /<FiledReturnLoader /);

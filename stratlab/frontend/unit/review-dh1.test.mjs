@@ -8,8 +8,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("DH-003, DH-006: the tax report leads with the year's total and what is payable with the interest", () => {
   const src = read("src/pages/TaxReportPage.tsx");
-  const head = src.indexOf("<Headline y={y}");
-  assert.ok(head > 0 && head < src.indexOf('title="Upload your trades"'));          // above the upload card
+  const head = src.indexOf("<SalesPicture label={y.label}");
+  assert.ok(head > 0 && head < src.indexOf('<Card id="tax-first">'));          // above the upload card (changed on purpose, web246: the redesigned page, the figures are the picture's own row)
   assert.match(src, /Payable now, with interest/);
   assert.match(src, /data-testid="tax-payable-locked"/);
   assert.match(src, /as the return rounds it \(sections 288A and 288B\$\{t\.sections \? " of the 1961 Act" : ""\}\)/);   // (updated on purpose, LIVE9B-018)
