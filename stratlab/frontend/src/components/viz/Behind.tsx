@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { CsvButton, type Column } from "../kit";
 import { PartBar, type Bar } from "../kit/barSlot";
 import { usePersisted } from "../../lib/persist";
-import { laid, openIds, picked, tabOf, toggled, type Open } from "../../lib/behind";
+import { afterFoot, laid, openIds, picked, tabOf, toggled, type Open } from "../../lib/behind";
 import "./behind.css";
 
 /** One part under a page's picture: its name, how many lines, its CSV, and the part itself. */
@@ -37,19 +37,19 @@ function useBar(head?: string): [Bar, (el: HTMLElement | null) => void, (el: HTM
 }
 const Now = ({ r }: { r: BehindRow }) => (r.now ? <p className="k-note behind-now">{r.now}</p> : null);
 /** An important part: its name, its (i), its own controls and its CSV on one line, and the part under it. */
-function Part({ r, at }: { r: BehindRow; at: Open }) {
+function Part({ r, at, after }: { r: BehindRow; at: Open; after?: boolean }) {
   const [bar, setInfo, setTools] = useBar(r.name);
   return (
-    <section id={r.id} className="k-card behind-card" data-at={at} data-open="" data-testid={r.testId} aria-label={r.name}>
+    <section id={r.id} className="k-card behind-card" data-at={at} data-open="" data-after={after ? "" : undefined} data-testid={r.testId} aria-label={r.name}>
       <header className="behind-bar"><h2 className="behind-name" title={typeof r.what === "string" ? r.what : undefined}>{r.name}</h2><Count n={r.count} /><span className="behind-i" ref={setInfo} /><div className="behind-slot" ref={setTools} /><Csv r={r} /></header>
       <div className="behind-body" id={`${r.id}-table`}><Now r={r} /><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
     </section>);
 }
 /** The tabs and the part that shows: its (i) and its CSV stand on the tabs' line, its controls on a line over it. */
-function Tabbed({ r, many, children }: { r: BehindRow; many: boolean; children: ReactNode }) {
+function Tabbed({ r, many, after, children }: { r: BehindRow; many: boolean; after?: boolean; children: ReactNode }) {
   const [bar, setInfo, setTools] = useBar();
   return (
-    <section className="k-card behind-card behind-more" data-at="wide">
+    <section className="k-card behind-card behind-more" data-at="wide" data-after={after ? "" : undefined}>
       <div className="behind-bar" data-many={many ? "" : undefined}>{children}<span className="behind-i" ref={setInfo} /><Csv r={r} /></div>
       <div key={r.id} id={r.id} role="tabpanel" aria-label={r.name} data-open="" data-testid={r.testId}>
         <div className="behind-body" id={`${r.id}-table`}><div className="behind-slot" ref={setTools} /><Now r={r} /><PartBar.Provider value={bar}>{r.body()}</PartBar.Provider></div>
@@ -79,11 +79,12 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
     if (to < 0) return;
     e.preventDefault(); write(picked(open, ids[to], ids)); document.getElementById(`${ids[to]}-tab`)?.focus({ preventScroll: true });
   };
+  const late = new Set(afterFoot([...cards.map((c) => c.row), ...(every ? tabs : on ? [on] : [])]));
   return (
     <section className="behind" aria-label={title} data-testid="behind">
-      {cards.map((c) => <Part key={c.row.id} r={c.row} at={c.at} />)}
-      {every ? tabs.map((t) => <Part key={t.id} r={t} at="wide" />) : on && (
-        <Tabbed r={on} many={tabs.length > 4}>
+      {cards.map((c) => <Part key={c.row.id} r={c.row} at={c.at} after={late.has(c.row.id)} />)}
+      {every ? tabs.map((t) => <Part key={t.id} r={t} at="wide" after={late.has(t.id)} />) : on && (
+        <Tabbed r={on} many={tabs.length > 4} after={late.has(on.id)}>
           {/* more names than a phone has room for: there they are one drop-down */}
           {tabs.length > 4 && <label className="behind-pick"><span>Show</span><select className="k-input" aria-label="More figures" value={on.id} onChange={(e) => write(picked(open, e.target.value, ids))}>
             {tabs.map((t) => <option key={t.id} value={t.id}>{t.tab ?? t.name}{t.count == null ? "" : ` (${t.count.toLocaleString("en-IN")})`}</option>)}</select></label>}

@@ -40,6 +40,8 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 @media (max-width: 1360px) { .behind-body { padding-inline: 20px; } .behind-body .k-tbl-wrap.stack.compact.k-fit .k-table :is(th, td) { padding-inline: 6px; } .k-tbl-wrap.k-fit .move-under { display: block; } .behind-bar, .behind-more > .behind-bar { padding-inline: 20px; } }
 @media (max-width: 1080px) { .behind-card[data-at="main"], .behind-card[data-at="side"] { grid-column: 1 / -1; } }
 @media (max-width: 640px) {
+  /* a long list runs down the whole page here: the foot's links stand over the first one, not thousands of pixels under it */
+  .behind > .behind-foot { order: 1; } .behind > [data-after] { order: 2; }
   .behind-bar { padding: 8px 16px 2px; } .behind-body { padding: 6px 16px 16px; } .behind-more > .behind-bar { padding: 0 16px; } .behind-bar > .btn { min-height: 44px; width: 44px; margin-right: -12px; } .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: auto; }
   /* the controls on a line of their own under the name */
   .behind-bar > .behind-slot { order: 2; flex: 1 1 100%; justify-content: flex-start; margin: 0; }

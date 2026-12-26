@@ -24,3 +24,21 @@ test("a card's (i) is on the line of its title's last word, at every phone width
   }
   expect(seen).toBeGreaterThan(6);
 });
+
+test("on a phone the foot's links stand over the first long list, and at the foot where every part is short", async ({ page }) => {
+  await page.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" })));
+  await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, session);
+  let long = 0;
+  for (const path of ["/market/movers", "/research/ipos", "/research/scans", "/market/heatmap", "/research/etf-gaps", "/research/corporate-actions", "/research/sectors"]) {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(path);
+    const behind = page.getByTestId("behind").first();
+    if (!(await behind.waitFor({ timeout: 15_000 }).then(() => true, () => false))) continue;
+    await page.waitForTimeout(500);
+    const at = await behind.evaluate((el) => { const y = (x: Element) => x.getBoundingClientRect().top, foot = el.querySelector(":scope > .behind-foot")!, cards = [...el.querySelectorAll(":scope > .behind-card")];
+      return { late: cards.filter((c) => c.hasAttribute("data-after")).map((c) => y(c) > y(foot)), early: cards.filter((c) => !c.hasAttribute("data-after")).map((c) => y(c) < y(foot)) }; });
+    long += at.late.length;
+    expect([...at.late, ...at.early], path).not.toContain(false);
+  }
+  console.log(`long lists seen: ${long}`);
+});
