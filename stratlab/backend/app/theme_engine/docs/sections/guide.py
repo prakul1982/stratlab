@@ -510,17 +510,17 @@ def questions(ctx: Ctx) -> DocSection | None:
     p = ctx.primer or {}
     checks = p.get("checks") or []
     if checks:
-        qs = [{"key": f"check:{i}", "badge": "?", "title": S.text_cell(c["question"], ai=True),
+        qs = [{"key": f"check:{i}", "title": S.text_cell(c["question"], ai=True),
                "text": [{"text": "What good looks like: "}, S.text_cell(c["good"], ai=True)],
                **({"sub": got} if (got := _stored(ctx, c.get("figure") or "")) else {})} for i, c in enumerate(checks[:QUESTIONS_MAX])]
     else:
-        qs = [{"key": f"primer:{i}", "badge": "?", "text": [S.text_cell(q, ai=True)]} for i, q in enumerate(p.get("questions") or [])]
+        qs = [{"key": f"primer:{i}", "title": [S.text_cell(q, ai=True)]} for i, q in enumerate(p.get("questions") or [])]
         if qs:
             qs += [i for i in (_insight_item(ctx, x) for x in ctx.insights if x.question) if i]
     if not qs:          # design round 1: the figures' own questions are with the tailwinds and risks
         ctx.omit("questions", "the primer holds no question (the figures' questions are with the tailwinds and risks)")
         return None
-    blocks = [S.visual("icons", "questions", "Questions to ask about any company here", {"items": qs[:QUESTIONS_MAX], "cols": 1},
+    blocks = [S.visual("icons", "questions", "Questions to ask about any company here", {"items": qs[:QUESTIONS_MAX], "cols": 1, "asks": True},
                        "Questions that help read a company of this industry, each with what a sound answer looks like; a median is the "
                        "industry's, from the companies counted.")]
     first = checks[0]["question"] if checks else (p.get("questions") or [""])[0]

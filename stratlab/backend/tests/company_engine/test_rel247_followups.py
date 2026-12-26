@@ -126,6 +126,10 @@ def test_a_month_end_line_stops_where_months_are_left_out():
     line = [{"date": d, "value": v, "display": f"{v}x"} for d, v in (("2020-01-31", 10), ("2020-02-29", 11), ("2022-01-31", 12), ("2022-02-28", 13))]
     strokes = lambda **kw: sum(1 for p in events.price_events(line, w=10, h=4, **kw).items if getattr(p, "role", "") == "series")            # noqa: E731
     assert strokes(monthly=True) == 2 and strokes() == 3
+    # a month alone between two gaps is a dot, never left off
+    alone = [{"date": d, "value": v, "display": f"{v}x"} for d, v in (("2020-01-31", 10), ("2020-02-29", 11), ("2021-01-31", 12), ("2022-01-31", 13), ("2022-02-28", 14))]
+    dots = lambda **kw: sum(1 for p in events.price_events(alone, w=10, h=4, **kw).items if getattr(p, "role", "") == "mark")                 # noqa: E731
+    assert dots(monthly=True) == dots() + 1
 
 
 # ---------- 3. cash against profit with a loss in the years ----------

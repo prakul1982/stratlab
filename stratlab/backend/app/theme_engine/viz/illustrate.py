@@ -132,6 +132,73 @@ ROW_GAP = 0.42              # the least room between two rows of the flow (the a
 ARROW_W = 1.6
 
 
+ASK_GROW = (20.0, 18.0, 16.0, 15.0, 14.0, 13.0, 12.0, 11.0)     # a question's size, the largest at which every row fits (its answer a point under)
+ASK_SPLIT = 0.46                            # the question's share of a row; what a sound answer looks like takes the rest
+
+
+def question_rows(items: list[dict], *, w: float, h: float, title: str = "",
+                  how: str = "Each row is one question to ask and what a sound answer looks like.", vid: str = "icons") -> Scene:
+    """rel247 (the live Private banks guide's page of three questions, half of it empty): a sheet of questions, a row each across the page and as
+    tall as the page gives it: the question at the left beside its mark, what a sound answer looks like (and the industry's median) on a panel
+    at the right. items [{"icon", "title", "text", "sub"}]; a question with no answer line takes its whole row, and the narrow class stacks the two."""
+    sc, box = frame("icons", w, h, title, how, vid)
+    shown = _usable(sc, items)
+    if not shown:
+        return sc
+    shown = [it if it.get("title") else {**it, "title": it.get("text"), "text": ""} for it in shown]       # a question of the figures' own is one line
+    n, gy, pad = len(shown), tk.S2, tk.S3
+    split = not narrow(w) and any(it.get("text") for it in shown)
+    lw = box.w * ASK_SPLIT if split else box.w
+
+    def halves(it, size, d):
+        """((the question, size, width, height), [(key, words, size, height)], the answer's width) of one row."""
+        qw = (lw if it.get("text") or not split else box.w) - 2 * pad - d - tk.S3
+        aw = box.w - lw - 2 * pad if split else qw
+        q = it.get("title") or ""
+        rest = [(k, t, z, len(ms.wrap(t, z, aw, b)) * ms.lh(z)) for k, t, z, b in _words({**it, "title": ""}, size, aw)]
+        return (q, size, qw, len(ms.wrap(q, size, qw, True)) * ms.lh(size) if q else 0.0), rest, aw
+
+    def need(it, size, d):
+        q, rest, _aw = halves(it, size, d)
+        rh = sum(r[3] for r in rest) + tk.S1 * max(0, len(rest) - 1)
+        return max(d, q[3], rh) + 2 * tk.S2 if split else max(d, q[3] + (tk.S1 + rh if rest else 0.0)) + 2 * tk.S2
+    plan = None
+    for size in ASK_GROW:
+        for d in ICON_D:
+            hs = [need(it, size, d) for it in shown]
+            whole = not any(ms.cut_words(it.get("title") or "", size, halves(it, size, d)[0][2], True)
+                            or any(ms.cut_words(t, z, halves(it, size, d)[2], False) for _k, t, z, _h in halves(it, size, d)[1]) for it in shown)
+            if whole and max(hs) * n + gy * (n - 1) <= box.h + 1e-6:
+                plan = (size, d, hs)
+                break
+        if plan:
+            break
+    size, d, hs = plan or (ASK_GROW[-1], ICON_D[-1], [need(it, ASK_GROW[-1], ICON_D[-1]) for it in shown])
+    _fits(sc, vid, sum(hs) + gy * (n - 1), box)
+    if plan:                                  # every row alike, and together the height given
+        hs = [(box.h - gy * (n - 1)) / n] * n
+    y = box.y
+    for it, rh in zip(shown, hs):
+        (q, _z, qw, qh), rest, aw = halves(it, size, d)
+        sc.rect(box.x, y, box.w, rh, tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
+        ah = sum(r[3] for r in rest) + tk.S1 * max(0, len(rest) - 1)
+        body = qh if split or not rest else qh + tk.S1 + ah
+        I.draw(sc, it.get("icon") or "question", box.x + pad + d / 2, y + rh / 2, d)
+        tx, ty = box.x + pad + d + tk.S3, y + (rh - body) / 2
+        if q:
+            sc.text(tx, ty, qw, q, size, h=qh, bold=True, color=tk.C["ink"], role="label")
+        if split and rest:
+            sc.rect(box.x + lw, y, box.w - lw, rh, tk.C["chip"], radius=0.06, role="band")
+            sc.rect(box.x + lw, y, 0.1, rh, tk.C["chip"], role="band")          # its inner edge square, against the question
+        ax, ay = (box.x + lw + pad, y + (rh - ah) / 2) if split else (tx, ty + qh + tk.S1)
+        for key, t, z, hh in rest:
+            sc.text(ax, ay, aw, t, z, h=hh, color=tk.C["ink2"] if key == "text" else tk.C["muted"], role="label")
+            ay += hh + tk.S1
+        y += rh + gy
+    sc.meta["form"] = "questions"
+    return sc
+
+
 def _arrow(sc: Scene, x1, y1, x2, y2, col, head=0.085) -> None:
     sc.line(x1, y1, x2, y2, col, ARROW_W, role="arrow")
     a = math.atan2(y2 - y1, x2 - x1)

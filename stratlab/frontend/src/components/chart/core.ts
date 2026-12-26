@@ -59,9 +59,17 @@ export function nearest(xs: ArrayLike<number>, v: number): number {
 }
 
 /** Points of one series between indices i0..i1 as an SVG path, thinned to at most a few points per pixel column:
- * each column keeps its first, lowest, highest and last value, so peaks and troughs survive. Gaps (null) break the line. */
+ * each column keeps its first, lowest, highest and last value, so peaks and troughs survive. Gaps (null) break the line, and so does a
+ * point named in `breaks` (the points before it are missing, not null): the line starts afresh there, and a point alone is a dot. */
 export function linePath(xs: ArrayLike<number>, vals: (number | null)[], i0: number, i1: number,
-  sx: (v: number) => number, sy: (v: number) => number): string {
+  sx: (v: number) => number, sy: (v: number) => number, breaks?: ReadonlySet<number>): string {
+  if (breaks?.size) {
+    const at = [i0, ...[...breaks].filter((i) => i > i0 && i <= i1).sort((a, b) => a - b), i1 + 1];
+    return at.slice(1).map((end, k) => {
+      const run = linePath(xs, vals, at[k], end - 1, sx, sy);
+      return run && !run.includes("L") ? `${run}L${run.slice(1)}` : run;
+    }).join("");
+  }
   let d = "", pen = false;
   const dense = i1 - i0 > 0 && Math.abs(sx(xs[i1]) - sx(xs[i0])) * 2 < i1 - i0;
   const put = (x: number, y: number) => { d += `${pen ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; pen = true; };

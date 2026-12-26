@@ -83,7 +83,7 @@ def _figure(words: Any) -> str:
 def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
     """(builder A's kind, its rows, its meta) for builder B's visual kind and meta."""
     m = {k: v for k, v in meta.items() if k in ("top_n", "unit", "dp", "cols", "short", "headline_spans", "appendix_ok", "keep_order", "beside",
-                                                     "fallback")}
+                                                     "fallback", "asks")}
     if kind == "kpi_tiles":
         # feat207cmp (additive): a tile's company colour ("ci"), a mark on the tile
         return kind, [{"label": txt(t.get("label")), "value": t.get("value"), "sub": txt(t.get("sub")), "series": t.get("series") or [],
