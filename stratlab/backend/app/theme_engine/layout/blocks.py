@@ -375,7 +375,7 @@ def table_spec(block) -> TableSpec:
     name_col = meta.get("name_col", next((i for i, n in enumerate(numeric) if not n), 0))
     bands = [bool(isinstance(r, dict) and r.get("__band")) for r in block.rows or []]
     return TableSpec(head, rows, numeric, name_col, dict(meta.get("short") or {}), tags=tags if any(any(t) for t in tags) else None,
-                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") else 0.05,
+                     bands=bands if any(bands) else None, pad_y=DENSE_PAD if meta.get("two_up") or meta.get("appendix") or meta.get("dense") else 0.05,
                      even=bool(meta.get("even")))
 
 

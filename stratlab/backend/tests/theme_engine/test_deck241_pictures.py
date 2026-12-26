@@ -14,6 +14,7 @@ from app.theme_engine.docs import derived, refs
 from app.theme_engine.docs import spec as S
 from app.theme_engine.docs.sections import pictures
 from app.theme_engine.gates import run
+from app.theme_engine.gates.layout import laid_out
 from app.theme_engine.layout import checks
 from app.theme_engine.layout import tokens as tk
 from app.theme_engine.layout.scene import Text
@@ -298,3 +299,23 @@ def test_a_city_of_one_company_and_none():
     spec = {"kind": "analysis", "header": {"name": LONG, "region": "IN", "built_at": {"text": "11 Dec 2026"}}, "sections": []}
     facts = {"name": LONG, "tiles": [("Companies counted", "1")]}
     assert bold.skyline(spec, facts) is None          # no companies to build: the plain cover
+
+
+# ---------- the tables right behind their pictures ----------
+@pytest.mark.parametrize("slug", THEMES)
+def test_a_pictures_table_is_the_page_right_behind_it(slug):
+    """The owner: "just check every data point is present there". The margins, the largest companies' prices and the pictured companies' filed
+    years each stand on the page after their picture, under a title of their own; the list of every company's price is at the back."""
+    doc, _pages = made(slug, "analysis", "priced")
+    _sc, pg, _r, _a = laid_out(doc)
+    own = [b["id"] for s in doc["sections"] for b in s["blocks"] if b["meta"].get("own_page")]
+    assert "closes_top" in own and any(i.startswith("company_years") for i in own)
+    kinds = {b["id"]: b["kind"] for s in doc["sections"] for b in s["blocks"]}
+    for i in own:
+        at = next(k for k, p in enumerate(pg.pages) if any(x.block == i for x in p.placements))
+        page, before = pg.pages[at], pg.pages[at - 1]
+        assert page.kind == "section" and page.headline and page.placements[0].block == i and page.fill() >= 0.6, i
+        assert before.section == page.section and kinds[before.placements[0].block] in WANT[slug], i
+    rows = {b["id"]: {r["key"] for r in b["rows"]} for s in doc["sections"] for b in s["blocks"] if b["id"] in ("closes_top", "closes")}
+    assert rows["closes_top"] <= rows.get("closes", rows["closes_top"])
+    assert sum(p.kind != "appendix" for p in pg.pages) <= 30

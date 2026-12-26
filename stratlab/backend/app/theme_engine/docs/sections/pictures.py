@@ -3,10 +3,10 @@ section's builder asks for its picture first and draws what it drew before when 
 cannot draw, or a picture that does not fit its page). Decks only: the web page keeps its own blocks (`on`).
 
 The owner's rule: no figure the deck printed may go. A picture's section carries every figure the old blocks printed: on the picture, in the
-words under it, or in a table at the back of the deck (the same section's, `appendix=True`)."""
+words under it, or in a table on the page right behind it (`tables_behind`), the lists of every company at the back of the deck."""
 from __future__ import annotations
 
-from ...contracts import DocSection
+from ...contracts import DocSection, DocSpec
 from ...narrative import blurbs as BL
 from ...narrative import headlines as H
 from ...narrative import layer_text as LT
@@ -23,6 +23,9 @@ FLOW_PARTS = (2, 11)     # parts the flow draws (more, and the arrows are drawn 
 SHARE_ROWS = 7           # the companies a part's page lists at most
 SHARE_MUST = 5           # and at least, when it has them (the old table's five)
 CLOSES_MAX = 100         # companies in the table of prices at the back
+CLOSES_PAGE = (18, 8)    # the largest companies on the page of prices right behind the bubbles: as many as fill it, from most to least
+YEARS_PAGE = 3           # companies to a page of filed years
+BODY_MOST = 29           # body pages the tables behind the pictures may bring a deck to (gates/design.BODY_PAGES allows one more)
 
 
 def on(ctx: Ctx, *kinds: str) -> bool:
@@ -131,6 +134,68 @@ def place_findings(ctx: Ctx, sections: list) -> list:
     return out
 
 
+# ---------- the tables right behind the pictures ----------
+def _behind(b, head: list[dict]):
+    """A table to stand on the page right behind its section's picture, titled `head` (tables_behind says whether it can)."""
+    return b.model_copy(update={"priority": 2, "meta": {**{k: v for k, v in b.meta.items() if k != "appendix"}, "behind": True, "headline_spans": head}})
+
+
+def _own(b):
+    return b.model_copy(update={"splittable": False, "meta": {**{k: v for k, v in b.meta.items() if k != "behind"}, "own_page": True}})
+
+
+def _fills(blocks: list) -> bool:
+    """Whether the blocks fill a page together, by the paginator's own measure: one page, at least as full as a page must be, nothing over."""
+    try:
+        from types import SimpleNamespace
+
+        from ...bridge import any_block
+        from ...contracts import to_json
+        from ...layout import blocks as LB
+        from ...layout import tokens as tk
+        from ...layout.paginate import paginate
+        pg = paginate([LB.to_section(SimpleNamespace(id="s", title="S", headline="S.", blocks=[any_block(to_json(b)) for b in blocks]))])
+    except Exception as e:
+        print("deck table page not laid out:", blocks[0].id, type(e).__name__, str(e)[:120])
+        return False
+    return len(pg.pages) == 1 and pg.pages[0].kind != "appendix" and pg.pages[0].fill() >= tk.TARGET_FILL and not pg.problems
+
+
+def tables_behind(ctx: Ctx, sections: list) -> list:
+    """Each picture's table on the page right behind it, when it fills that page (with the section's own smaller picture under it when it
+    fills it only so) and the deck has room for the page; else at the back, as every full list is."""
+    from ..analysis import body_estimate
+    room = BODY_MOST - body_estimate(DocSpec(kind="analysis", theme_id=ctx.model.header.theme_id, sections=sections))
+    out = []
+    for s in sections:
+        flagged = [b for b in s.blocks if b.meta.get("behind")]
+        if not flagged:
+            out.append(s)
+            continue
+        table = flagged[0]
+        own, more = _own(table), [b for b in s.blocks if b.visual and b is not s.blocks[0]]
+        dense = own.model_copy(update={"meta": {**own.meta, "dense": True}})          # its rows as close as the lists at the back
+        page = next((p for p in ([own, *more], [own], [dense]) if room > 0 and _fills(p)), None)
+        if page is None and room > 0 and table.meta.get("least"):          # a list of the largest companies: as many as fit
+            for n in range(len(table.rows) - 1, table.meta["least"] - 1, -1):
+                if _fills([got := own.model_copy(update={"rows": table.rows[:n]})]):
+                    page = [got]
+                    break
+        rest = [b for b in s.blocks if b is not table]
+        if page is None:
+            back = [] if table.meta.get("least") else [table.model_copy(update={"priority": 3, "meta": {
+                **{k: v for k, v in table.meta.items() if k not in ("behind", "headline_spans")}, "appendix": True}})]
+            out.append(s.model_copy(update={"blocks": rest + back}))
+            continue
+        room -= 1
+        moved = page[1:]
+        whole = {r["key"] for r in page[0].rows}
+        rest = [b for b in rest if not any(b is x for x in moved)          # and no second copy at the back of a list the page has whole
+                and not (table.meta.get("least") and b.meta.get("appendix") and {r["key"] for r in b.rows} <= whole)]
+        out.append(s.model_copy(update={"blocks": [b for b in rest if not b.meta.get("appendix")] + page + [b for b in rest if b.meta.get("appendix")]}))
+    return out
+
+
 # ---------- 28: who makes the profit ----------
 def profit_pool(ctx: Ctx) -> tuple[list[dict], object] | None:
     m = ctx.model
@@ -188,9 +253,9 @@ def economics_table(ctx: Ctx, table):
     at = next((i for i, c in enumerate(cols) if c["id"] == k), 0) + 1
     cols[at:at] = [S.col("lo", "Lowest", True), S.col("hi", "Highest", True), S.col("n", "Companies", True)]
     cols = [c for c in cols if c["id"] == "part" or any(_has(r["cells"].get(c["id"])) for r in rows)]
-    return table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "priority": 3, "meta": {**table.meta, "appendix": True},
-                                    "how_to_read": f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; "
-                                                   "Together is the part's EBITDA over its revenue."})
+    words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is the part's EBITDA over its revenue."
+    return _behind(table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "how_to_read": words, "excluded_note": words}),
+                   H.for_section("economics", m))
 
 
 def _has(c) -> bool:
@@ -212,7 +277,7 @@ def year(ctx: Ctx) -> DocSection | None:
     to = [t(" to "), S.ref_cell(m, "mkt:day")] if refs.usable(m, "mkt:day") else []
     lead = [t("Of those with a year of prices"), *to, t(", the middle one returned "), S.ref_cell(m, "mkt:median"), t("; the "), S.ref_cell(m, "mkt:bench:name"), t(" returned "),
             S.ref_cell(m, "mkt:bench:ret"), t(". A bigger circle is worth more; blue did better than the index. "
-                                              + ("Each company's figure is" if len(counted) <= CLOSES_MAX else "The largest companies' figures are") + " in the table at the back.")]
+                                              + ("Each company's figure is" if len(counted) <= CLOSES_MAX else "The largest companies' figures are") + " in the tables behind.")]
     if gone:
         lead += [t(" Without a year of prices: "), *commas([S.name_cell(m, s) for s in gone[:6]]), t(" and others." if len(gone) > 6 else ".")]
     b = S.visual("year_bubbles", "year_bubbles", "The past year, company by company",
@@ -228,7 +293,11 @@ def year(ctx: Ctx) -> DocSection | None:
                     "The close and the P/E are at each company's latest close; the past year is the change of its share price over a year.",
                     priority=3, appendix=True)
     head = [S.ref_cell(m, "mkt:beat"), t(" of "), S.ref_cell(m, "mkt:n"), t(" companies beat the "), S.ref_cell(m, "mkt:bench:name"), t(" over the past year")]
-    return S.section("price", "price", "The past year", head, [b, table])
+    most, least = CLOSES_PAGE
+    top = _behind(table.model_copy(update={"id": "closes_top", "title": "Prices, the past year and P/E, the largest by market value", "rows": rows[:most]}),
+                  H.for_section("price", m))
+    top = top.model_copy(update={"meta": {**top.meta, "least": min(least, len(rows))}})
+    return S.section("price", "price", "The past year", head, [b, top, table])
 
 
 # ---------- 30: one part ----------
@@ -370,6 +439,26 @@ def _year_words(lb: str) -> str:
     return lb if not n else f"{base}, {MONTHS_SAID[n]}" if n < len(MONTHS_SAID) else f"{base}, a longer period"
 
 
+def years_behind(ctx: Ctx, sections: list) -> list:
+    """The pictured companies' filed years, YEARS_PAGE companies to a table, each table behind the last of its companies' pages."""
+    drawn = [i for i, s in enumerate(sections) if s.blocks[0].kind == "price_profit"]
+    n = max(1, -(-len(drawn) // YEARS_PAGE))
+    cuts = [round(k * len(drawn) / n) for k in range(n + 1)]
+    out = list(sections)
+    for k, (a, e) in enumerate(zip(cuts, cuts[1:])):
+        syms = [sections[i].id.split(":", 1)[1] for i in drawn[a:e]]
+        t_ = company_years(ctx, syms) if syms else None
+        if t_ is None:
+            continue
+        names = [S.name_cell(ctx.model, s) for s in syms]
+        head = (commas(names[:-1]) + [t(" and ")] if len(names) > 1 else []) + names[-1:] + [t(": the filed years behind the pictures" if len(names) > 1
+                                                                                              else ": the filed years behind the picture")]
+        t_ = _behind(t_.model_copy(update={"id": f"company_years:{k}" if k else "company_years"}), head)
+        at = drawn[e - 1]
+        out[at] = out[at].model_copy(update={"blocks": [*out[at].blocks, t_]})
+    return out
+
+
 def company_years(ctx: Ctx, syms: list[str], priority: int = 3):
     """The pictured companies' filed years, a row a year under each one's name: every year of every measure the old small charts drew."""
     m = ctx.model
@@ -396,7 +485,7 @@ def company_years(ctx: Ctx, syms: list[str], priority: int = 3):
         return None
     cols = [S.col("year", "Year to")] + [S.col(k, YEAR_LABELS[k], True) for k in YEAR_KEYS if k in used]
     return S.table("company_years", "The largest companies, their filed years", cols, rows, "Each company's own filed figures for the year ending in the month named.",
-                   priority=priority, appendix=True)
+                   priority=priority)
 
 
 # ---------- 32: the parts as one flow ----------

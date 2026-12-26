@@ -164,6 +164,9 @@ def assemble(ctx: Ctx, builders) -> "S.DocSpec":
     if ctx.findings_moved:
         from .pictures import place_findings
         sections = place_findings(ctx, sections)
+    if any(b.meta.get("behind") for s in sections for b in s.blocks):
+        from .pictures import tables_behind
+        sections = tables_behind(ctx, sections)
     sections = [with_mark_notes(ctx, sec) for sec in sections]
     if ctx.kind in ("analysis", "web", "guide"):      # design round 2: the guide too (D3 covers it)
         sections = varied(sections)

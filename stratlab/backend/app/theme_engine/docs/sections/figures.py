@@ -130,7 +130,7 @@ def economics(ctx: Ctx) -> DocSection | None:
                              "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
                              priority=_tprio(ctx)))
     from . import pictures as P
-    if (got := P.profit_pool(ctx)) is not None:      # deck241: who makes the profit; the margins, part by part, in a table at the back
+    if (got := P.profit_pool(ctx)) is not None:      # deck241: who makes the profit; the margins, part by part, in a table right behind it
         head, pool = got
         return S.section("economics", "economics", "How the parts earn", head,
                          [pool] + [b for b in blocks if b.id == "margin_years"] + [P.economics_table(ctx, blocks[1])])
