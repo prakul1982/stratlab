@@ -499,7 +499,8 @@ function HoldingsPageInner() {
   const toTab = (v: string) => { const n = new URLSearchParams(params); if (v === "xray") n.set("tab", "xray"); else n.delete("tab"); setParams(n, { replace: true }); };
   // the title row stands from the first frame: the buttons open their boxes, or with nothing held yet lead to the same forms on the page itself
   const empty = !!view && !some;
-  const goTo = (sel: string) => { const el = document.querySelector<HTMLElement>(sel); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); };
+  // (a file box itself is hidden behind its button and can't take the focus: it is opened, as a press on its button would)
+  const goTo = (sel: string) => { const el = document.querySelector<HTMLInputElement>(sel); (el?.closest("label") ?? el)?.scrollIntoView({ block: "center" }); if (el?.type === "file") el.click(); else el?.focus({ preventScroll: true }); };
   const head = (
       <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}

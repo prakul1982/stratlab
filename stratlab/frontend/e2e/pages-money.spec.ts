@@ -321,7 +321,7 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   // each project signs in as its own user (both on Pro) and starts with no funds
   const [token, id, email] = info.project.name === "phone" ? ["load-74", "u-load-74", "load74@example.com"] : ["load-71", "u-load-71", "load71@example.com"];
   expect((await request.delete(`${API}/money/mutual-funds`, { headers: { Authorization: `Bearer ${token}` } })).ok()).toBeTruthy();
-  const errors = await open(page, "/money/mutual-funds", "Your mutual funds, in one place", sessionAs(token, id, email));
+  const errors = await open(page, "/money/mutual-funds", "Your mutual funds", sessionAs(token, id, email));
   await settle(page);
   await expect(page.getByText("No funds yet")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
@@ -340,23 +340,24 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   await page.getByLabel("PDF password").fill("ABCDE1234F");
   await page.getByRole("button", { name: "Read my funds" }).click();
   await expect(page.getByText(/5 transactions and 2 stamp duty or tax lines added/)).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("Costs are being read; check back shortly.")).toBeVisible();
+  // (changed on purpose, web246: the schemes are drawn first and their list is always open under the picture; the totals, the costs and the year's gains are its tabs)
+  const costs1 = await openRow(page, "mf-costs");
+  await expect(costs1.getByText("Costs are being read; check back shortly.")).toBeVisible();
   await expect(page.getByLabel("PDF password")).toHaveCount(0);              // the password field goes with the file
 
-  // MF-1 (RC2B-047): each scheme is one row of one list; its units, costs, return and sales are folded under it. The card is closed
-  // until asked for, its row saying how many are held and their value (owner, 5 Nov)
-  const fold = page.getByRole("button", { name: /^Your schemes/ });
-  await expect(fold).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("mf-schemes")).toContainText("2 held · ₹42,500");
-  await fold.click();
+  // MF-1 (RC2B-047): each scheme is one row of one list; its units, costs, return and sales are folded under it. (web246: how many are held is
+  // beside the list's name, their value the first figure of the picture)
+  await expect(page.getByTestId("mf-schemes").locator(".behind-n")).toHaveText("2");
+  await expect(page.getByTestId("figure-strip")).toContainText("₹42,500");
   const schemes = page.getByRole("list", { name: "Schemes" });
   const flexi = schemes.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund - Direct Plan - Growth" });
   await expect(flexi).toHaveCount(1);
   await expect(schemes.getByText("Sample Short Duration Fund - Direct Plan - Growth")).toBeVisible();
   await expect(page.getByText("₹42,500").first()).toBeVisible();             // 1,100 units at 25 and 500 at 30
-  await expect(page.getByText("Share of the current value, by each scheme's official category.")).toBeVisible();
+  await expect((await openRow(page, "mf-totals")).getByText("Share of the current value, by each scheme's official category.")).toBeVisible();
   await expect(page.getByRole("table", { name: "Schemes" }), "no second table of the same schemes").toHaveCount(0);
 
+  await openRow(page, "mf-gains");
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2025");
   await expect(page.getByRole("table", { name: "Gains by rate" }).getByText("Short-term at your slab rate (debt and other funds)")).toBeVisible();
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2024");
@@ -366,7 +367,7 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   await expect(flexi.getByRole("table", { name: "Redemptions matched to purchases" }).getByText("grandfathered")).toBeVisible();
 
   // what the funds cost: the totals once, each fund's TER and rupees a year in its row, and both plans, the TER since bought and a category change in its fold
-  await expect(page.getByRole("region", { name: "Costs and how you invested" }).getByText("₹185").first()).toBeVisible({ timeout: 30_000 });   // 143 + 42 a year
+  await expect((await openRow(page, "mf-costs")).getByText("₹185").first()).toBeVisible({ timeout: 30_000 });   // 143 + 42 a year
   await expect(flexi.getByText("₹143 a year")).toBeVisible();
   const costs = flexi.getByRole("region", { name: "What it costs" });
   await expect(costs.getByText("₹352")).toBeVisible();                       // the 1.28-point plan gap on ₹27,500
@@ -387,10 +388,8 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   await expect(page.getByRole("region", { name: "Mutual funds" }).getByText(/redemption/)).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/money/mutual-funds");
-  // R15 (owner, 7 Nov) changed this on purpose: a fold stays as it was left, so "Your schemes", opened above, is still open after the visit
-  await expect(fold).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });
   await expect(schemes.getByText("Example Flexi Cap Fund - Direct Plan - Growth")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Delete my mutual fund data" }).click();
+  await (await openRow(page, "mf-made")).getByRole("button", { name: "Delete my mutual fund data" }).click();
   await page.getByRole("dialog", { name: "Delete my mutual fund data?" }).getByRole("button", { name: "Delete my mutual fund data" }).click();
   await expect(page.getByText("Your mutual fund data is deleted.")).toBeVisible();
   await expect(page.getByText("No funds yet")).toBeVisible();

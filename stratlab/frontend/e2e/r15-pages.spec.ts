@@ -254,22 +254,23 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
   expect(added.ok(), await added.text()).toBeTruthy();
   const errors = await open(page, "/money/mutual-funds", "Your schemes", sessionAs(who.token, who.id, who.email));
   const card = page.getByTestId("mf-schemes");
-  const fold = card.getByRole("button", { name: /^Your schemes/ });
+  // (changed on purpose, web246: the list is a card that is always open, its name and its CSV on one line)
+  const fold = card.getByRole("heading", { name: "Your schemes" });
   const csv = card.getByRole("button", { name: /^Download CSV/ });
   await expect(csv).toBeVisible();
   if (info.project.name === "desktop") {
     const [a, b] = [await fold.boundingBox(), await csv.boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the CSV button is on the head row").toBeLessThan(8);
   }
-  if ((await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
   const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
   const name = flexi.locator(".mf-name");
   await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
-  expect(await name.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("nowrap");
+  // (changed on purpose, web246: a phone's card has the room for the whole name, so nothing is cut there)
+  expect(await name.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe(info.project.name === "phone" ? "normal" : "nowrap");
   // the category and anything to look at: one muted line, not a stack of lines
   await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
   await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);
-  await expect(card.getByText("What each tax kind means")).toBeVisible();
+  await expect((await openRow(page, "mf-made")).getByRole("list", { name: "What each tax kind means" })).toBeVisible();
   await sane(page, errors);
   await request.delete(`${API}/money/mutual-funds`, { headers: auth });
 });

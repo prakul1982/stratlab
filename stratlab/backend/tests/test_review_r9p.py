@@ -314,7 +314,7 @@ def test_the_pages_draw_their_shell_before_the_server_answers():
     root = Path(__file__).resolve().parents[2] / "frontend" / "src" / "pages" / "money"
     for page, label in (("NetWorthPage.tsx", "Adding up your net worth"), ("MutualFundsPage.tsx", "Opening your mutual funds")):
         src = (root / page).read_text()
-        assert re.search(r"PageHeader|CalmHead", src) and f'Skeleton label="{label}"' in src, page      # header and a skeleton while it loads
+        assert re.search(r"PageHeader|CalmHead", src) and re.search(rf'(?:Skeleton|PictureWait [^\n]*?) ?label="{label}"', src), page      # header and a skeleton (web246: or the picture's own place) while it loads
         assert src.count("useEffect(() => { load(); }, [load]);") == 1, page                          # one question on opening, not a chain of them
 
 

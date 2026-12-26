@@ -117,14 +117,13 @@ test.describe("centre alignment", () => {
     const [token, id, email] = phone ? ["site83-1", "u-site83-1", "site831@example.com"] : ["site83-0", "u-site83-0", "site830@example.com"];
     expect((await request.delete(`${API}/money/mutual-funds`, { headers: { Authorization: `Bearer ${token}` } })).ok()).toBeTruthy();
     if (!phone) await page.setViewportSize({ width: 1000, height: 900 });        // the owner's Safari window
-    await open(page, "/money/mutual-funds", "Your mutual funds, in one place", sessionAs(token, id, email));
+    await open(page, "/money/mutual-funds", "Your mutual funds", sessionAs(token, id, email));
     await settle(page);
     await page.locator("input[type=file]").setInputFiles(MF + "synthetic_cas.pdf");
     await page.getByLabel("PDF password").fill("ABCDE1234F");
     await page.getByRole("button", { name: "Read my funds" }).click();
     await expect(page.getByText(/transactions and .* stamp duty or tax lines added/)).toBeVisible({ timeout: 60_000 });
-    const fold = page.getByRole("button", { name: /^Your schemes/ });
-    if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
+    // (changed on purpose, web246: the list of schemes is always open under the picture)
     const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
     await flexi.locator("summary").click();
     await expect(flexi.getByText("What you hold")).toBeVisible();

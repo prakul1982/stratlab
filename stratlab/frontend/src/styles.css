@@ -3209,11 +3209,14 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 .k-fold-body > section { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
 .k-fold-body h3 { margin: 0; font-size: var(--t-body); font-weight: 600; }
 .k-fold-body .k-dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* a scheme's facts are five at most: one row, never 4 + 1 */
+@media (min-width: 721px) and (max-width: 1240px) { .k-fold-head, .k-fold-sum { grid-template-columns: var(--fold-less) 10px; } .k-fold-off { display: none; } }
+@media (min-width: 721px) and (max-width: 1140px) { .k-fold-head, .k-fold-sum { grid-template-columns: var(--fold-least) 10px; } .k-fold-off2 { display: none; } }   /* web246: the columns a page can spare (`narrow: false`) */
 @media (max-width: 720px) {
   .k-fold-head { display: none; }
   .k-fold-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s2); padding-inline: var(--s2) var(--s6); }
   .k-fold-sum::after { position: absolute; right: var(--s4); top: calc(50% - 5px); margin: 0; }   /* a phone's card: the chevron on its centre */
   .k-fold-name, .k-fold-wide { grid-column: 1 / -1; }
+  .k-fold-name .mf-name, .k-fold-name .mf-name-note { white-space: normal; }   /* a phone has the room for the whole name */
   .k-fold-cell.k-num { text-align: left; }
   .k-fold-k { position: static; display: block; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-size: var(--t-note); color: var(--muted); }
   .k-fold-cell:has(.k-none) { display: none; }   /* a figure it has none of takes no line on a phone */

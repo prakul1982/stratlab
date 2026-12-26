@@ -39,3 +39,4 @@ export { Tiles, type Tile } from "./Tiles";
 export { Columns, type ColumnBar } from "./Columns";
 export { ShareBars, type ShareBar } from "./ShareBars";
 export { DateLine, type DateDot } from "./DateLine";
+export { Dumbbells, type Pair } from "./Dumbbells";

@@ -143,8 +143,12 @@ test("LIVE1B-068, 069: a year with no trades says so above the figure; the note 
 test("LIVE1B-015: nothing held says so first; no empty tiles or table", () => {
   const p = read("src/pages/money/MutualFundsPage.tsx");
   assert.match(p, /<EmptyState title="Every scheme in your files has been fully redeemed">/);
-  assert.match(p, /\{held\.length > 0 && <Card className="mf-stats">/);
-  assert.match(p, /\{held\.length > 0 && <FoldTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Schemes" columns=\{schemeCols\} rows=\{held\}/);
+  // (updated on purpose, web246: the picture leads and the totals are a part under it; both are drawn only while something is held, and with nothing
+  // held the list opens on what was held, not on a table with only its headers)
+  assert.match(p, /\{held\.length > 0 && <FundsPicture /);
+  assert.match(p, /held\.length > 0 && \{ id: "mf-totals"/);
+  assert.match(p, /show: f\.show === "held" && view && !held\.length \? "past" : f\.show/);
+  assert.match(p, /\{left\.length > 0 \? <FoldTable /);
   assert.doesNotMatch(p, /<p className="k-note">Every scheme in your files has been fully redeemed\.<\/p>/);
 });
 

@@ -61,6 +61,7 @@ from . import growth, pro_pass, pro_trial, share_card  # noqa: E402  (auto105: h
 from . import money_mf_nav
 from . import money_mf_ter
 from . import money_mf_behaviour
+from . import money_mf_index
 from . import money_dividends, xray
 from . import mf_portfolio, mf_routes  # noqa: E402  (feat207mf: mutual fund schemes, their monthly portfolios and the company block)
 from . import engine_mail  # noqa: E402  (mail188: the company engine's results-day note and weekly X-ray emails)
@@ -609,6 +610,7 @@ app.include_router(exit_survey.router)       # feat207cal: /me/exit-survey, /pub
 app.include_router(money_mf_ter.router)      # /money/mutual-funds/costs
 app.include_router(money_mf_ter.admin_router)  # /admin/ter
 app.include_router(money_mf_behaviour.router)  # /money/mutual-funds/behaviour
+app.include_router(money_mf_index.router)      # /money/mutual-funds/benchmarks
 app.include_router(sip_test.router)            # /invest/sip-test
 app.include_router(blog_pages.router)          # /blog, /blog/<post>, /blog/feed.xml: the public blog's pages (BLOG-1)
 app.include_router(blog_pages.admin_router)    # /admin/blog: its posts and the research generator
