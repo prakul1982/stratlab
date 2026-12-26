@@ -44,6 +44,7 @@ KNOWN: dict[str, tuple[str, str, bool, str]] = {
     "nse-feed": ("Exchange announcements (NSE)", "company filings, insider trades and deals", False, "/admin/data"),
     "bse": ("BSE", "the filings of companies listed only on BSE", False, "/admin/data"),
     "sec": ("The SEC (EDGAR)", "US company figures and filings", False, "/admin/data"),
+    "us-calendar": ("US market calendar", "US IPO dates, results days and dividends going ex", False, "/admin/data"),
     "scans": ("Scanned PDF reader", "the text of filings that are pictures of pages", False, "/admin/data"),
     "mail": ("Email service", "alert emails, newsletters and sign-in links", True, "/admin/system"),
     "payments": ("Razorpay", "subscriptions and payment events", True, "/admin/money"),
@@ -52,7 +53,7 @@ KNOWN: dict[str, tuple[str, str, bool, str]] = {
     "linkedin": ("LinkedIn (daily post)", "the daily theme post on LinkedIn", True, "/admin/social"),
 }
 # a research source's own name (intel.net.Source.name) -> its key here
-NAMES = {"The SEC": "sec"}
+NAMES = {"The SEC": "sec", "The US market calendar": "us-calendar"}
 
 _st: dict[str, dict] = {}
 _lock = threading.Lock()

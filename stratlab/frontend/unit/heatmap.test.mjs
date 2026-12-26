@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
-import { FULL, PERIODS, colorValue, groupName, layout, legend, matches, sizeValue, squarify, step, stepClass, tileWords } from "../src/lib/heatmap.ts";
+import { FULL, PERIODS, colorValue, groupName, layout, legend, matches, sectorEnds, sizeValue, squarify, step, stepClass, tileWords } from "../src/lib/heatmap.ts";
 
 // the app's own files import each other without ".ts"
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
@@ -89,6 +89,22 @@ test("the legend names every step, the weakest in the middle, in percent, points
     const n = Number(x.label.replace("−", "-").replace("%", ""));
     assert.equal(stepClass(step(n, "change", p), "change"), x.cls, `${p} ${x.label}`);
   }
+});
+
+test("the reader's own days: the seventh place of a row, at the strength of the fixed period nearest in length", () => {
+  const own = { place: 6, full: 18 }, t = tile("A", { r: [1, 2, 3, 4, 5, 6, -9] });
+  assert.equal(colorValue(t, "change", own, null), -9);
+  assert.equal(colorValue(t, "vs", own, [0, 0, 0, 0, 0, 0, 1.5]), -10.5);
+  assert.equal(colorValue(tile("B"), "change", own, null), null);              // no close on one of the days
+  assert.equal(step(-9, "change", own), -2);
+  assert.deepEqual(legend("change", own).map((x) => x.label), legend("change", "3m").map((x) => x.label));
+});
+
+test("the sectors that did best and worst, each company counted by its market value", () => {
+  const all = [tile("A", { sec: "Banks", cap: 300, r: [2] }), tile("B", { sec: "Banks", cap: 100, r: [-2] }), tile("C", { sec: "Metals", cap: 50, r: [-1] }),
+    tile("D", { sec: "Oil", cap: null, r: [40] }), tile("E", { sec: null, r: [30] }), tile("F", { sec: "Paper", r: [null] })];
+  assert.deepEqual(sectorEnds(all, 0), { up: { name: "Banks", r: 1 }, down: { name: "Metals", r: -1 } });
+  assert.equal(sectorEnds(all.slice(0, 2), 0), null);                          // one sector: nothing to set it against
 });
 
 test("search matches the start of a symbol or any part of a name", () => {
@@ -195,7 +211,7 @@ test("the page is a lazy route with a menu entry, a deep link and a feature card
   assert.match(read("src/components/chart/Treemap.tsx"), /import "\.\/treemap\.css";/);
   assert.ok(!read("src/styles.css").includes(".hm-"), "the heatmap's CSS stays out of the first download's stylesheet");
   assert.match(page, /<Working /);                                           // loading is the kit's moving bar
-  assert.match(page, /params.get\("view"\) === "table"/);                                    // every company is also a table row
+  assert.match(page, /params\.get\("view"\) === "table"[^\n]*n\.set\("open", "companies"\)/);      // every company is also a table row, and an old link opens it
   assert.match(read("src/components/theme/ThemeCard.tsx"), /to=\{`\/invest\/heatmap\?theme=\$\{encodeURIComponent\(q\)\}&region=\$\{region\}`\}/);
   assert.match(read("src/pages/ThemesPage.tsx"), /<HeatmapLink q=\{q\} region=\{region\} \/>/);
 });

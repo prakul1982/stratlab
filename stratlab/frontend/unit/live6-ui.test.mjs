@@ -92,14 +92,11 @@ test("LIVE6-016: on the Themes page only the menu's Themes entry is highlighted;
   assert.doesNotMatch(css, /side-feature/);
 });
 
-test("LIVE6-019: on a phone the heatmap's settings fold into one row with Options; the period stays out", () => {
+// (updated on purpose, Release 241: the settings are the site's one row of drop-downs, short on a phone too; e2e/live6-ui measures the map's place)
+test("LIVE6-019: the heatmap's settings are the shared row of filters, never a tall card of their own over the map", () => {
   const page = src("pages/HeatmapPage.tsx"), css = src("components/chart/treemap.css");
-  assert.match(page, /className=\{`hm-controls\$\{opts \? "" : " folded"\}`\}/);
-  assert.match(page, /aria-expanded=\{opts\} aria-controls="hm-controls"/);
-  assert.match(css, /\.hm-fold \{ display: none; \}/);                                          // wider screens: as before
-  const phone = css.slice(css.indexOf("LIVE6-019"), css.indexOf("/* the search box in the map card's header row"));
-  assert.match(phone, /@media \(max-width: 640px\)/);
-  assert.match(phone, /\.hm-controls\.folded > \.k-field:not\(:has\(\.k-chipwrap\)\) \{ display: none; \}/);
+  assert.match(page, /<FilterBar onReset=/);
+  assert.doesNotMatch(page + css, /hm-fold|FieldGroup/);
 });
 
 test("LIVE6-020: a page with part of it on a plan gets the page's plan note only once it has loaded and has none of its own", () => {

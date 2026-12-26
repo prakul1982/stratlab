@@ -80,7 +80,7 @@ test("the report flag is in the shared table and figure components, only inside 
     ["src/pages/ResultsPage.tsx", "section={`Results on ${resultDay(d)}`}"], ["src/pages/HeatmapPage.tsx", "section={`Heatmap: ${name}`}"]]) {
     assert.ok(read(f).includes(`<ReportScope ${section}`), `${f}: ${section}`);
   }
-  assert.match(read("src/pages/HeatmapPage.tsx"), /Report it from the Table view/);
+  assert.match(read("src/pages/HeatmapPage.tsx"), /Report it from the list under the map/);
   const main = read("src/main.tsx");
   assert.match(main, /<FigureReports \/>/);
   assert.match(read("src/components/FigureReportHost.tsx"), /import\("\.\/FigureReportDialog"\)/);

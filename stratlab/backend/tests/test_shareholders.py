@@ -168,6 +168,22 @@ def test_search_and_holdings(w):
     assert len(S.holdings(["ASHISH RAMESHCHANDRA KACHOLIA"])["rows"]) == 1
 
 
+def test_holdings_read_only_the_holders_own_companies(w, monkeypatch):
+    """Release 244: live, the whole index is larger than its cache keeps, so opening one holder read every stored company again. With the name
+    keys kept, only the companies that name the holder are read, and the rows are the same."""
+    F.seed()
+    asks = [["Ashish Kacholia"], ["HSBC MUTUAL FUND - HSBC SMALL CAP FUND"], ["Invesco India Flexi Cap Fund"], ["Nobody Of This Name"]]
+    whole = [S.holdings(a) for a in asks]                         # the index is held: read from it
+    S._all_keys()
+    S._cache.pop("index")                                         # as live: the name keys are kept, the index is not
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda *a, **k: pytest.fail("read every stored company"))
+    read = []
+    get = db.get_setting
+    monkeypatch.setattr(db, "get_setting", lambda k, *a, **kw: (read.append(k), get(k, *a, **kw))[1])
+    assert [S.holdings(a) for a in asks] == whole
+    assert {k[len(S.KEY):] for k in read if k.startswith(S.KEY)} == {r["symbol"] for h in whole for r in h["rows"]}
+
+
 # ---------- following and the job ----------
 def test_follow_and_unfollow(w):
     item = S.follow("u-basic", "Ashish Kacholia", ["Ashish Kacholia", "ashish kacholia", "ASHISH RAMESHCHANDRA KACHOLIA"])

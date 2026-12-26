@@ -113,8 +113,9 @@ test("the theme page is a deep dive made of tables, with each company only where
     const order = (await every.locator("tbody tr").allInnerTexts()).map((t) => t.split(/\t|\n|₹|–/)[0].trim()).filter((n) => byCap.includes(n));
     expect([byCap.join(" | "), [...byCap].reverse().join(" | ")]).toContain(order.join(" | "));
   }).toPass({ timeout: 10_000 });
-  // no stat tiles: figures are in tables
-  expect(await page.locator(".k-stat").count()).toBe(0);
+  // no stat tiles in the page's sections: figures are in tables (changed on purpose, Release 241: the first card the owner picked has one strip of figures)
+  expect(await page.locator(".k-stat:not(.viz-figures > .k-stat)").count()).toBe(0);
+  await expect(page.locator(".viz-figures")).toHaveCount(1);
   // sane
   expect(errors, "uncaught errors in the page").toEqual([]);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));

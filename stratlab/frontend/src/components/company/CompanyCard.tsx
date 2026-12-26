@@ -66,7 +66,7 @@ export function CompanyCard({ c, region, symbol, dates, notes, files, onRetry }:
         </div>
         <div className="viz-hero-main">
           <div className="viz-headline">
-            <h3>{r52?.since ? `Since it listed on ${fmtDate(r52.since)}` : r52?.traded_from ? `Since its first price on record, ${fmtDate(r52.traded_from)}` : "The past year"}</h3>
+            <h2>{r52?.since ? `Since it listed on ${fmtDate(r52.since)}` : r52?.traded_from ? `Since its first price on record, ${fmtDate(r52.traded_from)}` : "The past year"}</h2>
             {line && <span className="k-note" data-testid="range-line">{line}</span>}
           </div>
           <YearLine points={year.points} failed={year.failed} name={c?.name ?? symbol} currency={ccy} low={low} high={high} tone={q?.change_pct ? (q.change_pct > 0 ? "up" : "down") : undefined} />

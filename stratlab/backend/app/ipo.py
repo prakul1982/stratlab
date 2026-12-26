@@ -492,9 +492,15 @@ def india_id(symbol: str | None, code: str | None, filed_id: str | None = None) 
     return f"in-f-{filed_id}"
 
 
+def _keyed(rows: list[dict]) -> list[dict]:
+    """Stored rows with their matching name worked out again: a key kept from an older rule would hold two rows of one issue apart (R243)."""
+    return [{**r, "nkey": S.name_key(r["name"])} if r.get("name") else r for r in rows]
+
+
 def merge_india(old_rows: list[dict], nse: dict, bse: list[dict], bse_perf: list[dict], sebi_draft: list[dict], sebi_rhp: list[dict], today: date) -> list[dict]:
     """The Indian rows after a read: NSE's upcoming, current and past issues and BSE's list joined by company name, SEBI's
     offer documents attached by name, and the filings with no dates (a DRHP) kept as "filed"."""
+    old_rows = _keyed(old_rows)
     by_id = {r["id"]: r for r in old_rows}
     out: dict[str, dict] = {}
 
@@ -613,6 +619,7 @@ def merge_india(old_rows: list[dict], nse: dict, bse: list[dict], bse_perf: list
 
 def merge_us(old_rows: list[dict], cal: list[dict], today: date) -> list[dict]:
     """The US rows after a read: the calendar's expected, priced, filed and withdrawn offerings by deal; withdrawn ones are dropped."""
+    old_rows = _keyed(old_rows)
     by_id = {r["id"]: r for r in old_rows}
     out: dict[str, dict] = {}
     withdrawn = {S.name_key(r["name"]) for r in cal if r["stage"] == "withdrawn"}
@@ -934,7 +941,39 @@ def _calendar_months(today: date) -> list[date]:
     return [date(today.year + (today.month + k - 1) // 12, (today.month + k - 1) % 12 + 1, 1) for k in (-2, -1, 0, 1)]
 
 
-CALENDAR_PAUSE = 5.0                   # seconds before a calendar month that didn't answer is asked once more
+# seconds before the calendar months that didn't answer are asked once more: longer than a source counts as down after three failures in a
+# row (intel.net.Source.BREAK_FOR), or the second try is answered by that rest and never reaches the source
+CALENDAR_PAUSE = 65.0
+
+
+def read_calendar(calendar, today: date, problems: list[str], sleep=time.sleep) -> tuple[list[dict], list[str]]:
+    """The US calendar's months: (offerings, the months that didn't answer). This month and the next are asked first: a calendar that
+    is slow to answer used up its tries on the oldest months, and the ones with the coming offerings were never asked (26 Dec: the live
+    list stood at 17 December). The months that didn't answer are asked once more after a rest, all of it given up at the first that fails again."""
+    said: dict[str, list[str]] = {}
+    read: dict[date, list[dict]] = {}
+
+    def ask(m: date) -> bool:
+        label, why = f"{m:%b %Y}", []
+        got = _try(why, f"{label} calendar", lambda: calendar.ipos(m))
+        if got is None:
+            said[label] = why
+            return False
+        said.pop(label, None)
+        read[m] = got
+        return True
+
+    months = _calendar_months(today)
+    left = [m for m in (*months[2:], *reversed(months[:2])) if not ask(m)]
+    if left:
+        sleep(CALENDAR_PAUSE)
+        for m in left:
+            if not ask(m):
+                break
+    failed = [f"{m:%b %Y}" for m in months if f"{m:%b %Y}" in said]
+    for label in failed:
+        problems += said[label]
+    return [r for m in months for r in read.get(m, [])], failed          # oldest month first, as merge_us reads a deal's stages
 
 
 def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookups: int = 10, check: list | None = None,
@@ -943,23 +982,14 @@ def refresh_us(calendar, edgar, today: date, now: datetime | None = None, lookup
     final prospectuses the SEC took in over the last 30 days against the rows (see add_final_prospectuses). `check`, a list, is filled
     with the IPOs that have a final prospectus and no row. `pages`, a dict, is filled with the company filing pages looked up ("read")
     and those the SEC didn't answer ("failed"): a page that didn't answer is looked up again at the next run, not two days later."""
-    # `months_failed`, a list, is filled with the calendar months that didn't answer, asked twice.
+    # `months_failed`, a list, is filled with the calendar months that didn't answer, asked twice (read_calendar).
     now = now or _now()
     problems: list[str] = []
     old = load("US")["rows"]
-    cal: list[dict] = []
-    for m in _calendar_months(today):
-        before = len(problems)
-        got = _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m))
-        if got is None:                     # R210: one more try before a month counts as not read
-            sleep(CALENDAR_PAUSE)
-            del problems[before:]
-            got = _try(problems, f"{m:%b %Y} calendar", lambda m=m: calendar.ipos(m))
-        if got is None and months_failed is not None:
-            months_failed.append(f"{m:%b %Y}")
-        cal += got or []
-    if not cal and len(problems) >= 3:
-        return old, problems
+    cal, failed = read_calendar(calendar, today, problems, sleep)
+    if months_failed is not None:
+        months_failed += failed
+    # with no month read, the rows stay as they were and the SEC's own filings still bring the offerings that priced
     rows = merge_us(old, cal, today)
     finals = _try(problems, "final prospectuses", lambda: edgar.final_prospectuses(today - timedelta(days=FINALS_DAYS), today), [])
     add_final_prospectuses(rows, finals, edgar, today, problems, check)
