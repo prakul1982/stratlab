@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { worldDate, expect, test, type Page } from "@playwright/test";
 import { GROUPS, PLACES, placePath, placesOf } from "../src/pages/admin/places";
 
 // Admin as an area: its own left menu, a page per job at /admin/..., the old ?tab= links still working, a health light with
@@ -90,6 +90,7 @@ test("admin: Find in Admin opens a page, a job or a source by its name, from the
   const box = page.getByRole("combobox", { name: "Find in Admin" });
   await page.keyboard.press("/");
   await expect(box).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);      // the site's own search doesn't open over it
   await box.fill("refund");
   await expect(page.getByRole("listbox", { name: "Found in Admin" }).getByRole("option").first()).toContainText("Refund check");
   await page.keyboard.press("Enter");
@@ -191,7 +192,7 @@ test("admin jobs: last run, next run, Run now and a log for each job; the ETF 'R
   const etf = table.getByRole("row", { name: /ETF price against NAV/ });
   await etf.getByRole("button", { name: "Read now: ETF price against NAV" }).click();
   await expect.poll(() => sent).toEqual(["POST"]);
-  await expect(page.getByRole("status").first()).toContainText("read 5 ETFs");
+  await expect(page.getByRole("status").filter({ hasText: "read 5 ETFs" })).toBeVisible();
   await etf.getByRole("button", { name: "Log of ETF price against NAV" }).click();
   const log = page.getByRole("dialog", { name: "ETF price against NAV: log" });
   await expect(log).toContainText("Next run");
@@ -256,7 +257,7 @@ test("admin users: a calm table filtered by plan, a … button per row, and dele
   await expect(table.getByRole("button", { name: /^Actions for / }).first()).toBeVisible();
   // (changed on purpose, site87, owner 21 Nov: no paging on a list; every user is in the table, which scrolls inside a block no taller
   // than the screen, its header row in view)
-  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Pages", exact: true })).toHaveCount(0);
   const usersBox = await table.evaluate((t) => { let el: HTMLElement | null = t as HTMLElement; while (el && getComputedStyle(el).overflowY !== "auto" && getComputedStyle(el).overflowY !== "scroll") el = el.parentElement; return el ? el.getBoundingClientRect().height : t.getBoundingClientRect().height; });
   expect(usersBox, "the users' block fits the screen").toBeLessThanOrEqual(page.viewportSize()!.height);
   // filter by plan, sent to the server
@@ -413,10 +414,36 @@ test("admin: the market check, services, AI, features, build and payments open w
     await sane(page, errors);
   }
   errors = await open(page, "/admin/money/payments", "Money in, by what was bought");
-  await expect(page.getByRole("region", { name: "People on each plan" }).or(page.getByRole("heading", { name: "People on each plan" })).first()).toBeVisible();
-  // what was read from Razorpay (DJ-016), a line each until opened
-  const behind = page.getByTestId("behind");
-  for (const row of ["Payments", "Subscriptions", "Refunds", "Failed payments"]) await expect(behind.getByRole("button", { name: new RegExp(`^${row}`) })).toBeVisible();
+  await expect(page.getByText("People on each plan").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Razorpay" }).or(page.getByTestId("behind")).first()).toBeVisible();     // read from Razorpay (DJ-016), or why it couldn't be
   await sane(page, errors);
   await shot(page, "admin-money", info);
+});
+
+test("admin payments: what Razorpay gave is drawn by month and listed in full, a line each until opened, and any two days can be asked for", async ({ page }) => {
+  const day = (back: number) => worldDate(-back * 864e5).toISOString().slice(0, 10), at = (back: number) => `${day(back)}T06:00:00+00:00`;
+  const sub = { plan: "basic", amount: 4999, currency: "INR", paid_count: 1, user: "asha@example.com", created_at: at(3), current_end: `${day(-4)}T06:00:00+00:00` };
+  await page.route(/\/admin\/billing\/activity/, (r) => r.fulfill({ json: { enabled: true, mode: "live", errors: {}, last_webhook: { at: at(1), event: "payment.captured" }, currency_plans: [], revenue_by_month: [],
+    payments: [{ number: "SL-2", date: day(3), email: "asha@example.com", bought: "basic", total: 4999, currency: "INR" }, { number: "SL-1", date: day(5), email: "ravi@example.com", bought: "deck_pass", total: 99, currency: "INR" }],
+    subscriptions: [{ id: "sub_1", status: "active", ...sub }, { id: "sub_2", status: "created", ...sub, user: "meena@example.com" }],
+    refunds: [{ id: "rfnd_1", payment_id: "pay_9", amount: 99, currency: "INR", status: "processed", created_at: at(4) }], failed: [{ id: "pay_8", amount: 499, currency: "INR", why: "The bank said no", created_at: at(2) }] } }));
+  const errors = await open(page, "/admin/money/payments", "Money in, by what was bought");
+  await expect(page.getByLabel("Money in, by what was bought")).toContainText("₹5,098", { timeout: 30_000 });
+  const now = page.getByLabel("Payments now");
+  await expect(now).toContainText(/Renew this week\s*1/);
+  await expect(now).toContainText(/Payment failed\s*1/);
+  await expect(now).toContainText(/Checkouts not paid\s*1/);
+  const behind = page.getByTestId("behind");
+  for (const [row, words] of [["Payments", "ravi@example.com"], ["Subscriptions", "asha@example.com"], ["Unpaid checkouts", "meena@example.com"], ["Failed payments", "The bank said no"], ["Refunds", "pay_9"], ["Money by month", "₹5,098"]]) {
+    await behind.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+    await expect(behind).toContainText(words);
+  }
+  // one plan alone, as it is in the address
+  await page.goto("/admin/money/payments?plan=deck_pass");
+  await expect(page.getByLabel("Money in, by what was bought")).toContainText("₹99", { timeout: 30_000 });
+  await expect(page.getByLabel("Money in, by what was bought")).not.toContainText("₹5,098");
+  // and two days typed: only what came in between them
+  await page.goto(`/admin/money/payments?period=${encodeURIComponent(`c:${day(4)}..${day(2)}`)}`);
+  await expect(page.getByLabel("Money in, by what was bought")).toContainText("₹4,999", { timeout: 30_000 });
+  await sane(page, errors);
 });

@@ -216,14 +216,14 @@ test("exit survey: StratLab's own account is never asked on leaving Plans", asyn
   expect(await page.evaluate(() => localStorage.getItem("stratlab.exitAsk.plans"))).toBeNull();
 });
 
-test("exit survey: Admin → Feedback shows the answers by reason by week and the recent words", async ({ page, request }, info) => {
+test("exit survey: Admin → Why people leave shows the answers by reason by week and the recent words", async ({ page, request }, info) => {
   const phone = info.project.name === "phone";
   // one answer with words, from this test's own account
   const u = who(4, phone, info.repeatEachIndex);
   const r = await request.post(`${API}/me/exit-survey`, { headers: { Authorization: `Bearer ${u.token}` }, data: { reason: "other", where: "plans", text: `A screener for SME IPOs ${info.project.name}` } });
   expect(r.ok()).toBe(true);
   const admin = { token: "admin-token", id: "u-admin", email: "owner@example.com" };
-  const errors = await signIn(page, request, admin, "/admin/people/feedback", phone ? "dark" : "light");
+  const errors = await signIn(page, request, admin, "/admin/people/leaving", phone ? "dark" : "light");
   const panel = page.getByTestId("admin-exit-survey");
   await expect(panel).toBeVisible({ timeout: 30_000 });
   await expect(panel).toContainText(/Exit survey: \d+ answers? in 12 weeks/);

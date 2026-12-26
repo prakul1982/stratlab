@@ -34,8 +34,8 @@ function Search() {
       e.preventDefault(); input.current?.focus();
     };
     const out = (e: Event) => { if (!root.current?.contains(e.target as Node)) setQ(""); };
-    document.addEventListener("keydown", slash); document.addEventListener("pointerdown", out);
-    return () => { document.removeEventListener("keydown", slash); document.removeEventListener("pointerdown", out); };
+    document.addEventListener("keydown", slash, true); document.addEventListener("pointerdown", out);      // before the site's own search, which leaves a key already taken
+    return () => { document.removeEventListener("keydown", slash, true); document.removeEventListener("pointerdown", out); };
   }, []);
   const keys = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") { setQ(""); return; }
