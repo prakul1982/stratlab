@@ -12,8 +12,8 @@
 .opt-shape:is([data-v="short_straddle"], [data-v="bear_put_spread"]) { border-left: 0; }
 .opt-shape:is([data-v="bear_put_spread"], [data-v="buy_call"], [data-v="buy_put"], [data-v="sell_call"], [data-v="sell_put"], [data-v="custom"]) { border-top: 1px solid var(--line); }
 .opt-pic { display: grid; gap: var(--s3); padding: 22px 24px 16px; min-width: 0; }
-.opt-pic > .k-note { margin: 0; }
-.opt-pic-head { display: grid; gap: 4px; } .opt-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .opt-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; }
+.opt-pic > .k-note { margin: 0; min-height: 3em; }
+.opt-pic-head { display: grid; gap: 4px; } .opt-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .opt-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; min-height: 3em; }
 .opt-payoff { position: relative; height: 300px; min-width: 0; touch-action: pan-y; }
 .opt-payoff > svg { display: block; position: absolute; inset: 0; overflow: visible; }
 .opt-payoff text { fill: var(--muted); font: 400 12.5px var(--sans); }
@@ -25,7 +25,12 @@
 .opt-even { fill: var(--ink); stroke: var(--card); stroke-width: 1.5; }
 .opt-wait svg { width: 100%; height: calc(100% - 26px); } .opt-wait path { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-dasharray: 6 6; }
 .opt-wait .k-note { position: absolute; inset: 42% 0 auto; margin: 0 auto; max-width: 52ch; padding: 6px 12px; text-align: center; background: var(--card); }
-.opt-pic-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); padding: 14px 24px; border-top: 1px solid var(--line); }
+/* the expiry's notes come with the dates: their room is held from the first frame, so nothing under them moves (LIVE19B-006, LIVE20B-007) */
+.viz-pick:has(> select[aria-label="Ends"]) { justify-content: space-between; min-width: 186px; }          /* "Nearest" gains its date when the expiries come: the boxes after it stay put */
+.opt-expiry-notes { display: flex; flex-wrap: wrap; gap: 2px var(--s4); margin-top: calc(-1 * var(--s2)); min-height: 20px; } .opt-expiry-notes > .k-note { margin: 0; }
+.opt-pic-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4); padding: 14px 24px; border-top: 1px solid var(--line); }
+.opt-pic-foot > * { grid-column: 1 / -1; margin: 0; } .opt-pic-foot > .k-plain { grid-column: 1; } .opt-pic-foot > .opt-go { grid-column: 2; }
+.opt-go { display: flex; flex-wrap: wrap; gap: var(--s2); }
 @media (max-width: 900px) {
   .opt-shapes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .opt-shape[data-v] { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
@@ -33,10 +38,11 @@
   .opt-shape:is([data-v="short_straddle"], [data-v="short_strangle"], [data-v="iron_fly"], [data-v="iron_condor"]) { border-top: 0; }
 }
 @media (max-width: 640px) {
+  .opt-pic-head p { min-height: 6em; }
   .opt-pic { padding: 16px; } .opt-pic-head h2 { font-size: 22px; } .opt-payoff { height: 270px; }
   .opt-shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .opt-shape { padding: 10px 6px; } .opt-shape .sub { display: none; }
   .opt-shape[data-v] { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
   .opt-shape:is([data-v="short_straddle"], [data-v="iron_condor"], [data-v="bear_put_spread"], [data-v="sell_call"]) { border-left: 0; }
   .opt-shape:is([data-v="short_straddle"], [data-v="short_strangle"], [data-v="iron_fly"]) { border-top: 0; }
-  .opt-pic-foot { padding: 12px 16px; } .opt-pic-foot .btn { flex: 1 1 auto; }
+  .opt-pic-foot { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; } .opt-pic-foot > .opt-go { grid-column: 1; } .opt-pic-foot .btn { flex: 1 1 auto; }
 }

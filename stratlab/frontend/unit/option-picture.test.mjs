@@ -37,7 +37,7 @@ test("the picture's bounds and break-evens are the summary's own, and the range 
 test("the words are facts: the strikes, what is collected or paid, where it ends in profit, and the limit", () => {
   const s = of("short_straddle"), p = onChain(s, chain), f = pictureSums(p);
   assert.equal(structureTitle(s, p), "Short straddle at 25,300");
-  assert.match(structureWords(s, p, f), /^Sell the at-the-money call and put\. You collect ₹[\d,]+\. Held to the end it makes money if NIFTY finishes between [\d,]+ and [\d,]+ on Tue 29 Dec\. A big move against it costs you, with no limit\.$/);
+  assert.match(structureWords(s, p, f), /^Sell the at-the-money call and put\. You are paid at the start, and that is the most it can make\. Held to the end it makes money if NIFTY finishes between [\d,]+ and [\d,]+ on Tue 29 Dec\. A big move against it costs you, with no limit\.$/);
   const c = of("bull_call_spread"), q = onChain(c, chain), h = pictureSums(q);
   assert.equal(structureTitle(c, q), "Bull call spread at 25,300 and 25,500");
   assert.match(structureWords(c, q, h), /You pay ₹[\d,]+\. .*finishes above [\d,]+ .*The most it can lose is ₹[\d,]+\./);

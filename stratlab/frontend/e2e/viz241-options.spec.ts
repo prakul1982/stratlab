@@ -20,21 +20,44 @@ test("each structure is drawn before anything is priced, and every setting is st
   await expect(card.getByTestId("figure-strip")).toContainText("Most you can lose");
   expect(live, "drawing the picture asks nothing of the live quotes").toEqual([]);
   // the picture's own choices, kept in the address
-  await card.getByLabel("Levels").selectOption("10");
+  await bar.getByLabel("Levels", { exact: true }).selectOption("10");
   await expect(page).toHaveURL(/reach=10/);
-  await card.getByLabel("Line").selectOption("today");
+  // any number of per cent, typed: the picture runs exactly that far
+  await bar.getByLabel("Levels", { exact: true }).selectOption("custom");
+  await bar.getByRole("textbox", { name: /^Levels/ }).fill("7");
+  await bar.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(/reach=c(%3A|:)7/);
+  await expect(bar.getByTestId("filter-chips")).toContainText("7% either side");
+  await bar.getByLabel("Line", { exact: true }).selectOption("today");
   await expect(card.locator("path.opt-today")).toBeAttached();
   // how many lots: the bar and the sizing field below are one setting
-  await bar.getByLabel("How many").selectOption("3");
+  await bar.getByLabel("How many", { exact: true }).selectOption("3");
   await expect(card).toContainText("3 lots");
   // everything below: the legs, times, stop, target, sizing, the price button and the start
-  await page.locator("details.legs-box > summary").click();
+  for (const id of ["opt-legs", "opt-when", "opt-more"]) { await expect(page.locator(`#${id}`)).not.toHaveAttribute("data-open"); await page.locator(`#${id} .behind-open`).click(); }
   await expect(page.getByRole("table", { name: "Legs" })).toBeVisible();
-  for (const t of [/First entry|Enter at|Entry/, /Stop/, /Target/]) await expect(page.locator("main").getByText(t).first()).toBeAttached();
+  for (const t of [/^Enter at/, /^Exit at/, /^Exit sooner at a loss of/, /^Or at a gain of/, /Enter only while India VIX/]) await expect(page.locator("#opt-when").getByText(t).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Price it now/ })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Trade it on paper" })).toBeVisible();
-  await bar.getByRole("button", { name: "Reset" }).click();
-  await expect(bar.getByLabel("How many")).toHaveValue("1");
+  await expect(page.getByLabel("Units", { exact: true }).or(page.locator("#opt-when input[type=number]")).first()).toBeAttached();
+  for (const t of ["Entries a day", "Wait after a trade", "Daily loss cap", "Paper capital", "Brokerage per order", "Extra slippage"]) await expect(page.locator("#opt-more").getByLabel(t)).toBeVisible();
+  // one button starts the paper trading and one prices it, no second pair anywhere
+  await expect(page.locator("main").getByRole("button", { name: /Start paper trading|on paper/ })).toHaveCount(1);
+  await expect(card.getByRole("button", { name: /Start paper trading/ })).toBeVisible();
+  // the name, the file and starting over, in one box at the top
+  await page.getByRole("button", { name: /^Name.*(file|import)$/ }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
+  for (const b of ["Export", "Start over"]) await expect(page.getByRole("button", { name: b, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Import a structure" })).toHaveAttribute("href", "/import");
+  await page.keyboard.press("Escape");
+  await bar.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(bar.getByLabel("How many", { exact: true })).toHaveValue("1");
+  // an expiry by its own date, under the ones that move on by themselves
+  await expect(bar.getByLabel("Ends", { exact: true }).locator("optgroup option").first()).toBeAttached();
+  // legs of your own: picking them opens the legs
+  await page.locator("#opt-legs .behind-open").click();
+  await expect(page.locator("#opt-legs")).not.toHaveAttribute("data-open");
+  await shapes.filter({ hasText: "Custom legs" }).click();
+  await expect(page.getByRole("table", { name: "Legs" })).toBeVisible();
   await sane(page, errors);
   void info;
 });

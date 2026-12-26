@@ -69,7 +69,8 @@ test("options: USDINR with no bid, no ask and nothing traded says 'No live quote
     { exchange: "NFO", name: "NIFTY", venue: "NSE", lot: 65, freeze: 1800, popular: true, index: true, expiries: ["2026-10-13"] }];
   const errors = await open(page, "/options", [[/\/options\/underlyings/, UNDERLYINGS], [/\/options\/preview/, preview]]);
   await expect(page.getByRole("button", { name: "Price it now" })).toBeEnabled({ timeout: 30_000 });
-  await page.getByRole("radio", { name: "USDINR", exact: true }).or(page.getByRole("button", { name: "USDINR", exact: true })).first().click();
+  await page.getByTestId("filter-bar").getByLabel("Options on", { exact: true }).selectOption({ label: "USDINR" });          // (Release 241, the calm layout: every underlying in one box)
+  await page.locator("#opt-legs .behind-open").click();
   await page.getByRole("button", { name: "Price it now" }).click();
   await expect(page.locator(".opt-no-live")).toContainText("No live quote");
   await expect(page.getByTestId("opt-spot-line")).toContainText("USDINR ₹96.7600 (the spot rate: the future has no live quote)");

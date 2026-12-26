@@ -40,10 +40,11 @@ export function onPreview(p: OptPreview): Pictured | null {
 }
 
 /** The picture's sums: what it makes or loses at each price, its bounds and where it breaks even. */
-export function pictureSums(p: Pictured, range: "fit" | "5" | "10" = "fit") {
+export function pictureSums(p: Pictured, range: "fit" | number | "5" | "10" = "fit") {
   const like = { spot: p.spot, units: p.units, lot: p.lot, legs: p.legs } as unknown as OptPreview;
   const f = payoff(like), held = heldLegs(like);
-  let lo = p.spot * (range === "5" ? 0.95 : 0.9), hi = p.spot * (range === "5" ? 1.05 : 1.1);
+  const side = range === "fit" ? 0.1 : Number(range) / 100;
+  let lo = p.spot * (1 - side), hi = p.spot * (1 + side);
   if (range === "fit") {          // the strikes, the break-evens and three usual moves, whichever reaches further, never past 10% either side
     const near = [...p.legs.map((l) => l.strike), ...f.breakevens, p.spot].filter((v) => Math.abs(v / p.spot - 1) <= 0.1);
     const pad = Math.max(p.move ? p.move * 0.8 : 0, (Math.max(...near) - Math.min(...near)) * 0.35, p.spot * 0.004);
@@ -75,7 +76,7 @@ export function profitZone(f: Pick<PictureSums, "breakevens" | "at">, spot: numb
 /** The structure in one plain sentence or two: what is paid or collected, where it ends in profit, and the most it can lose. Facts, no advice. */
 export function structureWords(s: Pick<OptionStrategy, "structure" | "underlying">, p: Pictured, f: PictureSums): string {
   const hint = STRUCTURES.find((x) => x.id === s.structure)?.hint, z = profitZone(f, p.spot, p.tick), on = fmtDate(p.expiry, { weekday: true, year: false });
-  return [hint ? `${hint}.` : "", `You ${f.credit >= 0 ? "collect" : "pay"} ${optMoney(Math.abs(f.credit))}.`, z ? `Held to the end it makes money if ${s.underlying} finishes ${z.text} on ${on}.` : "",
+  return [hint ? `${hint}.` : "", f.credit > 0 && f.maxProfit != null && Math.abs(f.maxProfit - f.credit) < 0.5 ? "You are paid at the start, and that is the most it can make." : `You ${f.credit >= 0 ? "collect" : "pay"} ${optMoney(Math.abs(f.credit))}.`, z ? `Held to the end it makes money if ${s.underlying} finishes ${z.text} on ${on}.` : "",
     f.maxLoss == null ? "A big move against it costs you, with no limit." : f.maxLoss < 0 ? `The most it can lose is ${optMoney(Math.abs(f.maxLoss))}.` : ""].filter(Boolean).join(" ");
 }
 

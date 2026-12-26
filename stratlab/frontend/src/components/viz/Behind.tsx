@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { CsvButton, type Column } from "../kit";
 import { usePersisted } from "../../lib/persist";
@@ -11,6 +11,17 @@ export interface BehindRow {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   csv?: { name: string; label?: string; columns: Column<any>[]; rows: any[] } | null;
   body: () => ReactNode; testId?: string;
+}
+
+/** Opens one of a page's closed rows from elsewhere on the page (Options builder: "Custom legs" opens the legs), as a press on the row would. */
+export function useOpenRow(page: string): (id: string) => void {
+  const [, setParams] = useSearchParams(), [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
+  return useCallback((id: string) => setParams((p) => {
+    const q = new URLSearchParams(p), open = openIds(q.get("open"), kept);
+    if (open.has(id)) return p;
+    const next = toggled(open, id);
+    setKept(next); q.set("open", next); return q;
+  }, { replace: true, preventScrollReset: true }), [setParams, kept, setKept]);
 }
 
 /** The calm rule (the owner, 26 Dec): a page's tables start closed, in one card under its picture, a line each; a press opens one in place. Which are open is in the

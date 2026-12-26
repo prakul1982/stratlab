@@ -233,9 +233,12 @@ test("R4-021: a lending title does not repeat its field, the ETF placeholder fit
   if (info.project.name === "phone") {
     await page.goto("/options");
     const vw = page.viewportSize()!.width;
-    const unders = page.getByRole("group", { name: "Underlying" }).getByRole("button");
-    await expect(unders.first()).toBeVisible({ timeout: 30_000 });
-    for (const b of await unders.all()) { const r = (await b.boundingBox())!; expect(r.x + r.width, "an underlying chip runs off the screen").toBeLessThanOrEqual(vw); }
+    // (Release 241, one row of controls: every underlying is in one box, on the screen whole)
+    const under = page.getByTestId("filter-bar").getByLabel("Options on", { exact: true });
+    await expect(under).toBeVisible({ timeout: 30_000 });
+    const u = (await under.boundingBox())!;
+    expect(u.x, "the underlyings' box runs off the screen").toBeGreaterThanOrEqual(0);
+    expect(u.x + u.width, "the underlyings' box runs off the screen").toBeLessThanOrEqual(vw);
     await page.goto("/admin");
     const tabs = page.getByRole("navigation", { name: "Admin sections" }).getByRole("link");
     await expect(tabs.first()).toBeVisible({ timeout: 30_000 });

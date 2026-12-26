@@ -5,10 +5,11 @@ import { IST } from "../lib/format";
 import { levelText, optMoney } from "../lib/options";
 import { pictureSums, profitZone, SHAPES, structureTitle, structureWords, type Pictured } from "../lib/optionPicture";
 import { niceStep } from "../lib/scatter";
+import { TYPED } from "../lib/viewState";
 import type { OptionStrategy } from "../lib/types";
 import type { Figure } from "../lib/viz";
 import type { TileGroup } from "./kit";
-import { FigureStrip, Pick, useSize, ViewControls } from "./viz";
+import { FigureStrip, parseCustom, useSize } from "./viz";
 import "./viz/scatter.css";
 import "./optionpic.css";
 
@@ -16,8 +17,10 @@ import "./optionpic.css";
  * index's last kept chain while nothing is priced, and on the real quotes once it is. */
 
 export const OPT_VIEW = { reach: "fit", line: "expiry" };
-export const OPT_VIEW_ALLOWED = { reach: ["fit", "5", "10"], line: ["expiry", "today"] } as const;
+export const OPT_VIEW_ALLOWED = { reach: ["fit", "5", "10", TYPED], line: ["expiry", "today"] } as const;
 export type OptView = typeof OPT_VIEW;
+/** The levels drawn: the ones that matter, or so many per cent either side of the price now, a fixed step or one typed under "Custom…" */
+const reachOf = (v: string): "fit" | number => { const c = parseCustom(v), n = c?.kind === "number" ? c.n : Number(v); return n > 0 ? Math.min(50, n) : "fit"; };
 
 /** The structures as shapes: one choice, moved by the arrow keys, each with what it is in words. */
 export function StructureShapes({ label, groups, value, onChange }: { label: string; groups: TileGroup[]; value: string | null; onChange: (v: string) => void }) {
@@ -49,7 +52,7 @@ export function StructureShapes({ label, groups, value, onChange }: { label: str
 function PayoffPicture({ p, name, view }: { p: Pictured; name: string; view: OptView }) {
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
-  const f = useMemo(() => pictureSums(p, view.reach as "fit"), [p, view.reach]);
+  const f = useMemo(() => pictureSums(p, reachOf(view.reach)), [p, view.reach]);
   const today = view.line === "today" ? f.today : null;
   const d = useMemo(() => {
     if (w < 80 || h < 80) return null;
@@ -95,8 +98,8 @@ function PayoffPicture({ p, name, view }: { p: Pictured; name: string; view: Opt
 }
 
 /** The whole first card: the filters' slot, the shapes, the sentence, the picture, its figures and what to do next. */
-export function OptionPicture({ s, p, why, waiting, margin, view, set, shapes, actions }: { s: OptionStrategy; /** the structure priced, or null with `why` in words */ p: Pictured | null; why: string | null; waiting: boolean; margin: number | null;
-  view: OptView; set: (p: Partial<OptView>) => void; shapes: ReactNode; actions: ReactNode }) {
+export function OptionPicture({ s, p, why, waiting, margin, view, shapes, actions }: { s: OptionStrategy; /** the structure priced, or null with `why` in words */ p: Pictured | null; why: string | null; waiting: boolean; margin: number | null;
+  view: OptView; shapes: ReactNode; actions: ReactNode }) {
   const f = useMemo(() => (p ? pictureSums(p) : null), [p]);
   const z = p && f ? profitZone(f, p.spot, p.tick) : null;
   const pts = p && f ? Math.abs(f.credit) / (p.lot * p.units) : 0;
@@ -105,27 +108,24 @@ export function OptionPicture({ s, p, why, waiting, margin, view, set, shapes, a
     { label: f.credit >= 0 ? "You collect" : "You pay", value: optMoney(Math.abs(f.credit)), note: `${pts < 10 ? pts.toFixed(2) : pts.toFixed(0)} points, ${p.units === 1 ? "one lot" : `${p.units} lots`} of ${p.lot}` },
     { label: "Most you can make", value: f.maxProfit == null ? "No ceiling" : optMoney(f.maxProfit), tone: "up", note: f.maxProfit == null ? "it grows with the move" : z?.inside && f.breakevens.length === 2 ? `at ${levelText(f.bestAt, p.tick)}` : "held to expiry" },
     { label: "Most you can lose", value: f.maxLoss == null ? "No limit" : f.maxLoss >= 0 ? "Nothing" : optMoney(Math.abs(f.maxLoss)), tone: f.maxLoss == null || f.maxLoss < 0 ? "down" : undefined, note: f.maxLoss == null ? "a bought leg further out would cap it" : "held to expiry" },
-    { label: "In profit", value: z?.text ?? "Nowhere", note: f.breakevens.length === 2 ? `${((f.breakevens[1] - f.breakevens[0]) / 2 / p.spot * 100).toFixed(1)}% either side of the middle` : f.breakevens.length === 1 ? `${Math.abs((f.breakevens[0] / p.spot - 1) * 100).toFixed(1)}% from now` : undefined },
+    { label: "In profit", value: z ? (z.inside ? z.text.replace(/^between (.*) and /, "$1 to ") : z.text) : "Nowhere", note: f.breakevens.length === 2 ? `${((f.breakevens[1] - f.breakevens[0]) / 2 / p.spot * 100).toFixed(1)}% either side of the middle` : f.breakevens.length === 1 ? `${Math.abs((f.breakevens[0] / p.spot - 1) * 100).toFixed(1)}% from now` : undefined },
     ...(p.move ? [{ label: "Usual move by expiry", value: `±${levelText(p.move, p.tick)} points`, note: "from the option prices, two times in three" }] : []),
     { label: "Margin needed", value: margin != null ? money(margin, "INR", 0) : "Not asked yet", note: margin != null ? "the broker's figure" : "the broker's figure, asked when you price it" },
-  ] : [];
+  ] : waiting ? [...["You collect", "Most you can make", "Most you can lose", "In profit"].map((label) => ({ label, value: "–", note: "being read" })),
+    { label: "Usual move by expiry", value: "–", note: "from the option prices, two times in three" }, { label: "Margin needed", value: "Not asked yet", note: "the broker's figure, asked when you price it" }] : [];
   const words = p && f ? structureWords(s, p, f) : "";
   return (
     <>
       {shapes}
       <section className="opt-pic">
-        <div className="opt-pic-head"><h2 data-testid="opt-picture-title">{structureTitle(s, p)}</h2>{words && <p>{words}</p>}</div>
+        <div className="opt-pic-head"><h2 data-testid="opt-picture-title">{structureTitle(s, p)}</h2><p>{words}</p></div>
         <div className="viz-headline">
           <h3>What you make or lose at expiry{p ? `, ${p.units === 1 ? "one lot" : `${p.units} lots`} of ${p.lot}` : ""}</h3>
-          <ViewControls>
-            <Pick label="Levels" value={view.reach} onChange={(v) => set({ reach: v })} options={[{ value: "fit", label: "That matter" }, { value: "5", label: "5% either side" }, { value: "10", label: "10% either side" }]} />
-            <Pick label="Line" value={view.line} onChange={(v) => set({ line: v })} options={[{ value: "expiry", label: "At expiry" }, { value: "today", label: "At expiry and today" }]} />
-          </ViewControls>
         </div>
         {p ? <PayoffPicture p={p} name={s.underlying} view={view} /> : <div className="opt-payoff opt-wait" data-testid="opt-picture-wait">
           <svg viewBox="0 0 40 28" preserveAspectRatio="none" aria-hidden="true"><path d={SHAPES[s.structure] ?? SHAPES.custom} vectorEffect="non-scaling-stroke" /></svg>
           <p className="k-note">{waiting ? "Reading the kept chain" : why}</p></div>}
-        <p className="k-note" data-testid="opt-picture-source">{p ? `${priced}, expiry ${fmtDate(p.expiry, { weekday: true, year: false })}.${p.move ? " Shaded: the usual range by expiry." : ""}${view.line === "today" ? " Dashed: worth now at each level, by StratLab's model." : ""} ` : ""}Paper trades here open and close the same day; the picture shows the end at expiry.</p>
+        <p className="k-note" data-testid="opt-picture-source"><b data-testid="opt-same-day">Same-day only: every trade opens and closes on one market day.</b> The picture shows the end at expiry.{p ? ` ${priced}, expiry ${fmtDate(p.expiry, { weekday: true, year: false })}.${p.move ? " Shaded: the usual range by expiry." : ""}${view.line === "today" ? " Dashed: worth now at each level, by StratLab's model." : ""}` : ""}</p>
       </section>
       <FigureStrip figures={figures} label="The structure's figures at expiry" />
       <div className="opt-pic-foot">{actions}</div>

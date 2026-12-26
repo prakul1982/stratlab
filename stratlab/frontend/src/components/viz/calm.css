@@ -11,6 +11,8 @@
 .viz-headline > p { flex: 1 1 0; min-width: min(100%, 320px); margin: 0; }
 .calm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s2); }
 .calm-actions > .btn, .calm-actions .viz-pick { min-height: 38px; }
+/* a plain button beside one that opens a box: the same letters, edge and height */
+.calm-actions > .btn.quiet { padding: 0 12px; border-color: var(--field-line); border-radius: 9px; font: 600 13.5px var(--sans); }
 .pop { position: relative; min-width: 0; }
 .pop-btn { font: 600 13.5px var(--sans); white-space: nowrap; } .pop-btn > svg { color: var(--ink); }
 .pop-btn[data-filled] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); } .pop-btn[data-filled] > svg { color: inherit; }
@@ -18,4 +20,4 @@
 .pop-box[data-wide] { max-width: min(560px, calc(100vw - 32px)); }
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
 @media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
-  .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions .viz-pick { min-height: 44px; } }
+  .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions > .btn, .calm-actions .viz-pick { min-height: 44px; } }

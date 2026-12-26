@@ -84,7 +84,7 @@ test("every place that sells paper options says they are same-day only", () => {
     for (const line of read(f).split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && offers.some((r) => r.test(l)) && /options (?:at set|paper)|paper options|and options/i.test(l)))
       assert.match(line, /\$\{SAME_DAY\}/, `${f}: ${line.trim().slice(0, 140)}`);
   }
-  assert.match(read("src/pages/OptionsPage.tsx"), /Same-day only: every trade opens and closes on one market day/);
+  assert.match(read("src/components/OptionPicture.tsx"), /Same-day only: every trade opens and closes on one market day/);
 });
 
 // ---- point 3: a group of shares runs three of the four checks, so no page says every test or every library strategy ran four ----
