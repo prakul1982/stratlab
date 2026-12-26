@@ -44,8 +44,9 @@ test("a handle walked one key press at a time always moves, both ways, on a plai
       let at = start, presses = 0;
       while (presses < NOTCHES + 5) {
         const v = pulledTo(s, side, at, at + d); presses++;
-        if (v == null) break;                                  // the far end: no limit
         const next = valueNotch(s, v, side);
+        // (changed on purpose, Release 247) at the far end the limit stays at its last value: it used to turn into "no limit" and the handle jumped back across
+        if (next === at) { assert.ok(v != null && (side === "min" ? at >= NOTCHES - 5 : at <= 5), `${side} stuck at ${at} (${v})`); break; }
         assert.ok((next - at) * d > 0, `${side} stuck at ${at} (${v})`);
         at = next;
       }

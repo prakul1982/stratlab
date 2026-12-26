@@ -77,6 +77,19 @@ def test_a_real_business_with_no_market_value_is_built_again_first():
     assert not stock_pages.cap_gap_due({**f, "no_numbers": "new"}, 9 * day)
 
 
+def test_no_market_value_and_no_reason_is_built_again_the_same_day():
+    """Release 247: Karur Vysya Bank's stored page, and every deck that reads it, had no market value while its company page had one."""
+    f = {"region": "IN", "price": 308.4, "market_cap": None, "years": [{"year": "Mar 2026", "sales": 11983.0}], "bank": True, "v": stock_pages.FACTS_VERSION,
+         "cap_checks": stock_pages.CAP_CHECKS, "fig_rule": stock_pages.FIGURE_RULE, "cap_rule": 99}
+    assert stock_pages.cap_missing_reason(f) == "unknown"
+    now = 1_798_290_000.0
+    assert stock_pages.cap_gap_due(f, 7 * 3600) and not stock_pages.cap_gap_due(f, 3600)
+    assert stock_pages.fresh({"ts": now - 3600, "facts": f}, "IN", now) and not stock_pages.fresh({"ts": now - 7 * 3600, "facts": f}, "IN", now)
+    has = {**f, "market_cap": 29847.7}
+    assert not stock_pages.cap_gap_due(has, 7 * 3600) and stock_pages.fresh({"ts": now - 7 * 3600, "facts": has}, "IN", now)
+    assert not stock_pages.cap_gap_due({**f, "years": [{"year": "Mar 2026", "sales": 3.0}]}, 9 * 86400)      # a shell
+
+
 def test_a_tile_without_a_page_is_named_as_the_index_names_it():
     from app import heatmap
     row = [100.0] + [0.0] * (len(heatmap.PERIODS) + 2)
