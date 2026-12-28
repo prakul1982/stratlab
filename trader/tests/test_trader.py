@@ -65,9 +65,9 @@ def test_iv_rank():
 
 
 def test_gold_size_respects_risk():
-    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot; 4000 / 420 -> 9
-    assert lots == 9 and lots * 420 <= config.MAX_RISK_PER_TRADE
-    assert GoldPetal.size(5000) == 0                   # too volatile for the limit
+    lots = GoldPetal.size(280)                         # 1.5 x 280 = 420 a lot; 8000 / 420 -> 19, at most 10
+    assert lots == 10 and lots * 420 <= config.MAX_RISK_PER_TRADE
+    assert GoldPetal.size(6000) == 0                   # too volatile for the limit
 
 
 class FakeKite:
@@ -209,9 +209,19 @@ def test_usdinr_without_gtt_watches_its_stop():
 
 
 def test_crude_sizing_uses_barrels():
-    assert CrudeMini.size(130) == 2                    # 1.5 x 130 x 10 = 1950 a lot; 4000 -> 2
-    assert CrudeMini.size(245) == 1                    # 3675 a lot (crude in Dec 2026): 1
-    assert CrudeMini.size(300) == 0                    # 4500 a lot: over the limit
+    assert CrudeMini.size(130) == 3                    # 1.5 x 130 x 10 = 1950 a lot; 8000 -> 4, at most 3
+    assert CrudeMini.size(245) == 2                    # 3675 a lot (crude in Dec 2026): 2
+    assert CrudeMini.size(600) == 0                    # 9000 a lot: over the limit
+
+
+def test_silver_micro_is_one_lot_or_none():
+    from trader.strategies import ALL_NAMES, SilverMicro
+    assert SilverMicro.size(5267) == 1 and SilverMicro.size(2000) == 1     # 7900 a lot; never more than 1
+    assert SilverMicro.size(5400) == 0                                     # 8100 a lot: over the limit
+    assert "silver_micro" in ALL_NAMES and "silver_micro" in config.STRATEGIES
+    mcx = [{"name": n, "segment": "MCX-FUT", "expiry": datetime(2027, 2, 26).date(), "tradingsymbol": n}
+           for n in ("SILVER", "SILVERM", "SILVERMIC")]
+    assert SilverMicro.pick_contract(mcx, datetime(2026, 12, 28).date())["name"] == "SILVERMIC"
 
 
 def test_kite_calls_use_ipv4_only():
@@ -557,8 +567,8 @@ def test_limits_grow_with_profits():
     risk.update_drawdown(MarginKite(130000), store)              # 30k of profit on the 1L start
     assert float(store.get("size_mult")) == pytest.approx(1.3)
     assert budget(store, "nifty_spread", 4000) == pytest.approx(5200)
-    assert risk.can_open(MarginKite(130000), store, "x", 5100, 0)          # 5,100 fits the grown 5,200 cap
-    assert not risk.can_open(MarginKite(130000), store, "x", 5300, 0)
+    assert risk.can_open(MarginKite(130000), store, "x", 10300, 0)         # fits the grown 10,400 cap
+    assert not risk.can_open(MarginKite(130000), store, "x", 10500, 0)
     risk.update_drawdown(MarginKite(500000), store)               # one odd reading changes nothing
     assert float(store.get("size_mult")) == pytest.approx(1.3) and store.get("equity_peak") == 130000
     risk.update_drawdown(MarginKite(131000), store)
@@ -658,13 +668,13 @@ def test_forecast_waits_for_the_price_then_trades():
     kite.prices = {"CRUDEOILM27JANFUT": (7440, 7441)}                  # breaks the 7450 low: confirmed
     f.step(datetime(2026, 12, 21, 11, 15), _crude_mcx())
     st = store.get("forecast_crude_dec25")
-    # stop ~7595: ~155 points x 10 = ~1550 a lot -> 2 lots under 4000; room to 7087 is 353 >= 2 x 155
-    assert st["open"] and st["stop"] == pytest.approx(7595, abs=1) and st["qty"] == 2
+    # stop ~7595: ~155 points x 10 = ~1550 a lot -> 4 lots (its max) under 8000; room to 7087 is 353 >= 2 x 155
+    assert st["open"] and st["stop"] == pytest.approx(7595, abs=1) and st["qty"] == 4
     assert st["target"] == pytest.approx(7580 * 0.935)
     kite.prices = {"CRUDEOILM27JANFUT": (7086, 7087)}                  # target reached
     f.step(datetime(2026, 12, 23, 14, 0), _crude_mcx())
     st = store.get("forecast_crude_dec25")
-    assert not st["open"] and st["last_pnl"] == pytest.approx((7440 - 7087) * 10 * 2)
+    assert not st["open"] and st["last_pnl"] == pytest.approx((7440 - 7087) * 10 * 4)
     assert store.get("stats")["forecast"]["wins"] == 1
 
 

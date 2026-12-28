@@ -22,15 +22,15 @@ DATABASE_URL = _env("DATABASE_URL")
 # For a run without StratLab (tests, a one-off): a token given directly.
 KITE_ACCESS_TOKEN = _env("KITE_ACCESS_TOKEN")
 
-# Risk limits, in rupees on a 1L base (the owner asked for more aggression on 19 Dec 2026): 4% a trade, 8% a day,
+# Risk limits, in rupees on a 1L base (the owner raised the risk per trade from 4% on 28 Dec 2026): 8% a trade, 8% a day,
 # 25% open at once, a hard stop at 75k. All but the floor grow with the account (size_mult, x1.3 at 1.3L).
-MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 4000)
+MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 8000)
 MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 8000)
 MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 25000)
 EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 75000)
 
 # Which strategies run (comma separated).
-STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,value_adjust,gold_petal,crude_mini,usdinr,forecast,crude_breakout").split(",") if s.strip()]
+STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,value_adjust,gold_petal,silver_micro,crude_mini,usdinr,forecast,crude_breakout").split(",") if s.strip()]
 
 LOOP_SECONDS = int(_num("TRADER_LOOP_SECONDS", 60))
 

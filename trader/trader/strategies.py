@@ -60,7 +60,7 @@ def _candles(kite, token: int, days: int, now: datetime, continuous: bool = Fals
     return [r for r in rows if r["date"].date() < now.date()]
 
 
-ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "value_adjust", "gold_petal", "crude_mini", "usdinr",
+ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone", "value_adjust", "gold_petal", "silver_micro", "crude_mini", "usdinr",
              "crude_breakout")
 
 
@@ -951,6 +951,16 @@ class TrendFuture:
 
 
 GoldPetal = TrendFuture
+
+
+class SilverMicro(TrendFuture):
+    """MCX Silver Micro: price per kg, one lot is 1 kg. One lot risks 7-8k at Dec 2026's volatility, so MAX_LOTS is 1.
+    Same rules on the continuous contract, 2015 to Dec 2026: 318 trades, 33% won, profit factor 1.77 (shorts 1.05),
+    but one trade made over half the profit and the worst fall was 53.7k for one lot."""
+    name = "silver_micro"
+    SYMBOL = "SILVERMIC"
+    MULT = 1
+    MAX_LOTS = 1
 
 
 class CrudeMini(TrendFuture):

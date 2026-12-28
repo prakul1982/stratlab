@@ -21,10 +21,10 @@ Derivatives only: index, stock, currency and commodity futures and options. No c
   `TRADER_SKIP_DAYS` (Budget, results, RBI). Exits at 50% of the credit, a loss of 2x the credit, or 21 days before
   expiry. Max loss per spread `TRADER_MAX_LOSS_PER_SPREAD` (₹5,000); the spread width is the real loss limit, since
   a gap can jump the stop.
-- `gold_petal` (MCX Gold Petal), `crude_mini` (MCX Crude Oil Mini), `usdinr` (NSE currency futures): trend trades,
+- `gold_petal` (MCX Gold Petal), `silver_micro` (MCX Silver Micro), `crude_mini` (MCX Crude Oil Mini), `usdinr` (NSE currency futures): trend trades,
   1.5×ATR stop kept with Zerodha as a GTT (or watched every minute where a GTT is refused) and trailed daily.
-- Semi-aggressive limits: per trade `TRADER_MAX_RISK_PER_TRADE` (₹2,500), daily loss `TRADER_MAX_DAILY_LOSS`
-  (₹5,000), open risk `TRADER_MAX_OPEN_RISK` (₹15,000). Under `TRADER_EQUITY_FLOOR` (₹75,000) it halts until a
+- Semi-aggressive limits: per trade `TRADER_MAX_RISK_PER_TRADE` (₹8,000), daily loss `TRADER_MAX_DAILY_LOSS`
+  (₹8,000), open risk `TRADER_MAX_OPEN_RISK` (₹25,000). Under `TRADER_EQUITY_FLOOR` (₹75,000) it halts until a
   person clears `halted` in `trader.state`.
 - `nifty_intraday` (daily/60m/15m agreement, ATM weekly option) runs in **shadow mode** (`TRADER_SHADOW`): simulated
   fills, logged P&L, no real orders. SEBI and the Nifty option-return literature find intraday option buying negative
