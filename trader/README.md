@@ -60,3 +60,6 @@ SHA-256 (`relay_key_made`), which goes into the server's unit as `RELAY_KEY_SHA2
 api.ipify.org only and can't read the calls. If it is down, calls go out directly and `ALERT_relay_down` is logged.
 
 Tests: `cd trader && python -m pytest -q tests`.
+
+Mac Wi-Fi: `bash trader/mac/wifi.sh` reports on the connection, stops the Mac sleeping on power and installs a
+watcher that reconnects dead Wi-Fi and opens the sign-in page of a shared one (log: ~/stratlab-trader/wifi.log).
