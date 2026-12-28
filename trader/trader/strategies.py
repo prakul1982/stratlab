@@ -67,7 +67,7 @@ ALL_NAMES = ("nifty_spread", "banknifty_spread", "nifty_intraday", "expiry_zone"
 def budget(store, strategy: str, base: float) -> float:
     """The strategy's risk budget. Research (Bailey & Lopez de Prado; equity-curve trading studies) says: size by a
     fixed risk, not by recent wins; change nothing on small samples. So: base risk, halved while the account is in a
-    drawdown of more than 10% from its peak (store 'dd_mult', set by the main loop; back to full at a new high).
+    drawdown of more than 20% from its peak (store 'dd_mult', set by the main loop; back to full at a new high).
     A strategy is benched only after 50+ trades when even the upper one-sided 95% bound of its mean R is below 0."""
     s = ((store.get("stats") or {}).get(strategy) or {})
     if s.get("benched"):

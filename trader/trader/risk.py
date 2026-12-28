@@ -101,6 +101,10 @@ def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap:
             store.put("halted", True)
             store.log("halted", strategy, equity=eq, floor=config.EQUITY_FLOOR)
         return False
+    if config.LIVE and eq - open_risk - new_risk < config.EQUITY_FLOOR:
+        store.log("blocked", strategy, reason=f"account {eq:.0f} less all stops ({open_risk + new_risk:.0f}) "
+                                              f"would be under the floor {config.EQUITY_FLOOR:.0f}")
+        return False
     return True
 
 

@@ -538,9 +538,9 @@ def test_drawdown_ignores_a_suspect_read_and_floor_does_not_halt_on_it(monkeypat
     assert not risk.can_open(MarginKite(12862.5), store, "nifty_spread", 1000, 0)
     assert not store.get("halted")
     # a real, gradual drawdown still halves the sizing and the floor still halts
-    risk.update_drawdown(MarginKite(85000), store)
+    risk.update_drawdown(MarginKite(79000), store)
     assert float(store.get("dd_mult")) == 0.5
-    assert not risk.can_open(MarginKite(70000), store, "nifty_spread", 1000, 0)
+    assert not risk.can_open(MarginKite(54000), store, "nifty_spread", 1000, 0)
     assert store.get("halted")
 
 
@@ -957,3 +957,13 @@ def test_breakout_does_not_open_beside_a_crude_trade_at_risk():
     store.put("crude_mini", {"open": True, "risk": 4000})
     s.step(datetime(2026, 12, 28, 10, 0), mcx)
     assert not store.get("crude_breakout").get("open") and store.events[-1]["kind"] == "blocked"
+
+
+def test_no_trade_that_could_break_the_floor(monkeypatch):
+    from trader import risk
+    monkeypatch.setattr(config, "LIVE", True)
+    store = Store(None, "live")
+    assert risk.can_open(MarginKite(100000), store, "x", 8000, 9000)
+    assert risk.can_open(MarginKite(72000), store, "x", 8000, 9000)            # 55,000 left with every stop hit
+    assert not risk.can_open(MarginKite(71000), store, "x", 8000, 9000)
+    assert "floor" in store.events[-1]["detail"]["reason"] and not store.get("halted")

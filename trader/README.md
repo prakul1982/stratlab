@@ -24,7 +24,8 @@ Derivatives only: index, stock, currency and commodity futures and options. No c
 - `gold_petal` (MCX Gold Petal), `silver_micro` (MCX Silver Micro), `crude_mini` (MCX Crude Oil Mini), `usdinr` (NSE currency futures): trend trades,
   1.5×ATR stop kept with Zerodha as a GTT (or watched every minute where a GTT is refused) and trailed daily.
 - Semi-aggressive limits: per trade `TRADER_MAX_RISK_PER_TRADE` (₹8,000), daily loss `TRADER_MAX_DAILY_LOSS`
-  (₹8,000), open risk `TRADER_MAX_OPEN_RISK` (₹25,000). Under `TRADER_EQUITY_FLOOR` (₹75,000) it halts until a
+  (₹12,000), open risk `TRADER_MAX_OPEN_RISK` (₹25,000). It opens nothing that could
+  take the account under `TRADER_EQUITY_FLOOR` (₹55,000) with every stop hit; under it, it halts until a
   person clears `halted` in `trader.state`.
 - `nifty_intraday` (daily/60m/15m agreement, ATM weekly option) runs in **shadow mode** (`TRADER_SHADOW`): simulated
   fills, logged P&L, no real orders. SEBI and the Nifty option-return literature find intraday option buying negative
@@ -35,7 +36,7 @@ Derivatives only: index, stock, currency and commodity futures and options. No c
 - `value_adjust` (D-13 "value adjustments" on Nifty expiry day: an OTM option on the side the market is moving, 40%+
   under its mirror option and clearly cheaper than the day's normal call/put skew; stop 20%, target the mirror price)
   runs in **shadow mode** too. Minute option history doesn't exist to backtest it.
-- Sizing is a fixed risk per trade, halved while the account is >10% below its peak. Every entry checks Zerodha's
+- Sizing is a fixed risk per trade, halved while the account is >20% below its peak. Every entry checks Zerodha's
   basket margin first (at most 40% of the account). A strategy is benched only after 50+ trades with a negative edge
   at 95% confidence. Rule changes wait for 100 trades unless they fix a bug (weekly review).
 - Everything is copied to Supabase `public.trader_events` / `public.trader_state`; the `control` row there can pause

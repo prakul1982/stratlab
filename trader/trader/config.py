@@ -22,12 +22,13 @@ DATABASE_URL = _env("DATABASE_URL")
 # For a run without StratLab (tests, a one-off): a token given directly.
 KITE_ACCESS_TOKEN = _env("KITE_ACCESS_TOKEN")
 
-# Risk limits, in rupees on a 1L base (the owner raised the risk per trade from 4% on 28 Dec 2026): 8% a trade, 8% a day,
-# 25% open at once, a hard stop at 75k. All but the floor grow with the account (size_mult, x1.3 at 1.3L).
+# Risk limits, in rupees on a 1L base (the owner raised the risk per trade from 4% on 28 Dec 2026): 8% a trade, 12% a day,
+# 25% open at once. The owner: the account must not go below 50k. So a trade opens only if the account would still
+# be at the floor (55k: 5k spare for gaps and costs) with every stop hit, its own too. All but the floor grow with the account (size_mult, x1.3 at 1.3L).
 MAX_RISK_PER_TRADE = _num("TRADER_MAX_RISK_PER_TRADE", 8000)
-MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 8000)
+MAX_DAILY_LOSS = _num("TRADER_MAX_DAILY_LOSS", 12000)
 MAX_OPEN_RISK = _num("TRADER_MAX_OPEN_RISK", 25000)
-EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 75000)
+EQUITY_FLOOR = _num("TRADER_EQUITY_FLOOR", 55000)
 
 # Which strategies run (comma separated).
 STRATEGIES = [s.strip() for s in _env("TRADER_STRATEGIES", "nifty_spread,banknifty_spread,nifty_intraday,expiry_zone,value_adjust,gold_petal,silver_micro,crude_mini,usdinr,forecast,crude_breakout").split(",") if s.strip()]
@@ -51,7 +52,7 @@ SHADOW = {x.strip() for x in _env("TRADER_SHADOW", "nifty_intraday,expiry_zone,v
 
 # Block an entry whose margin is more than this share of the account, or more than what is free.
 MAX_MARGIN_FRAC = _num("TRADER_MAX_MARGIN_FRAC", 0.60)
-DRAWDOWN_HALVE = _num("TRADER_DRAWDOWN_HALVE", 0.10)
+DRAWDOWN_HALVE = _num("TRADER_DRAWDOWN_HALVE", 0.20)
 
 # Profits are put to work: every rupee limit above scales with the account over BASE_EQUITY (1.3L -> x1.3), up to
 # MAX_GROW, re-read every 15 minutes. Below the base nothing shrinks except through the drawdown halving.
