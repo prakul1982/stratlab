@@ -32,6 +32,9 @@ Head start (29 Dec night, code and live log read; nothing changed yet):
 - Second fault, same place: each whole pass stops the whole site for 7 to 24 seconds ("the process stood still 12.6s", 29 Dec 14:47 IST). Less held
   memory shortens it; the pass should also never run while someone is on the site in market hours. Test both.
 
+- Begun (draft PR 608, branch claude/memory-252, worktree /home/user/wt252): `swr` bounded at 48 MB and in the one budget; `memguard.say_sizes` prints
+  "memguard: ... held by ..." half an hour after a start and every six hours. Next: read that line on live twice, some hours apart; fix what grew.
+
 ## Pause new payments (owner, 29 Dec: "stop accepting payment for now"): in the first release, with the memory fix
 One switch in Admin, read by the server and the pages: while it is on, no new order, subscription, tax pass, deck or trial that needs a card can
 start (the server refuses, not only the button), and every pay button on every page, phone and computer, shows one calm notice instead. Free
