@@ -187,3 +187,21 @@ def account_snapshot(kite, store) -> None:
     store.put("account_day", datetime.now(IST).date().isoformat())
     store.log("account", None, positions=rows, owner_pnl=sum(r["pnl"] for r in owner),
               bot_pnl=sum(r["pnl"] for r in rows if r["symbol"] in mine))
+
+
+def outside_orders(kite, store) -> None:
+    """Read-only: log each finished order of today that the bot didn't place, and who did: the account's own login, or
+    Zerodha (its square-offs carry another 'placed_by'). Kite lists only today's orders, so it can't be asked later."""
+    today = datetime.now(IST).date().isoformat()
+    seen = store.get("outside_orders") or {}
+    ids = seen.get("ids", []) if seen.get("day") == today else []
+    new = [o for o in kite.orders() or [] if o.get("tag") != "stratlabtrd" and o.get("status") == "COMPLETE"
+           and str(o.get("order_id")) not in ids]
+    for o in new:
+        by = o.get("placed_by")
+        store.log("outside_order", None, symbol=o.get("tradingsymbol"), side=o.get("transaction_type"),
+                  qty=o.get("filled_quantity"), avg=o.get("average_price"), at=str(o.get("order_timestamp")),
+                  by="account login" if by and by == o.get("account_id") else by, tag=o.get("tag"),
+                  note=o.get("status_message"))
+    if new:
+        store.put("outside_orders", {"day": today, "ids": ids + [str(o.get("order_id")) for o in new]})

@@ -203,6 +203,7 @@ def main() -> None:
                         risk.update_drawdown(kite, store)
                         try:
                             risk.account_snapshot(kite, store)
+                            risk.outside_orders(kite, store)
                         except Exception as e:
                             store.log("account_failed", None, error=str(e))
                     if active and config.LIVE and control.get("reset_peak") and \

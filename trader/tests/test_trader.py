@@ -1026,3 +1026,20 @@ def test_metals_are_out_before_the_delivery_period(monkeypatch):
     assert out == []
     s.manage(st, datetime(2027, 2, 20, 10, 0))
     assert out == ["expiry"]
+
+
+def test_orders_from_outside_the_bot_are_logged_once_with_who_placed_them():
+    from trader import risk
+    base = {"status": "COMPLETE", "tradingsymbol": "GOLDPETAL26DECFUT", "transaction_type": "BUY", "filled_quantity": 10,
+            "average_price": 12422.4, "account_id": "AB1234"}
+
+    class K:
+        def orders(self):
+            return [dict(base, order_id="1", tag="stratlabtrd", placed_by="AB1234"),
+                    dict(base, order_id="2", tag=None, placed_by="ADMINSQF"),
+                    dict(base, order_id="3", tag=None, placed_by="AB1234"),
+                    dict(base, order_id="4", tag=None, placed_by="AB1234", status="REJECTED")]
+    store = Store(None, "live")
+    risk.outside_orders(K(), store)
+    risk.outside_orders(K(), store)
+    assert [e["detail"]["by"] for e in store.events if e["kind"] == "outside_order"] == ["ADMINSQF", "account login"]
