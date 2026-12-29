@@ -638,7 +638,7 @@ Owner: "we have a lot of gaps", "seems fine to me", "maybe more outline and bord
 - **Net worth**: takes the whole row when it is last alone: the figure with its change, what it is made of (from the same read), and the history line (from the third date; Basic plan note stays). No empty right half.
 - **Empty cards**: one slim dashed box with its button. Two short cards side by side never leave a hole; a lone card fills its row. Arrange: "Larger" reads "Whole row".
 
-#### 14. Today's brief (drawn 29 Dec; WAITING for the owner's yes; not built)
+#### 14. Today's brief (APPROVED 29 Dec, "ok great"; not built)
 Owner: "today's brief is most good, but this heatmap block can be bigger, rest do something". `NewsPage.tsx`, `components/brief/BriefParts.tsx`, `brief.css`. Every part, filter, tab (India, US, My stocks), PDF, email button, CSV and note stays; the email and PDF keep their own look.
 - **Past briefs** as a big calendar: a row a week, Monday to Friday and The whole week in its own column, 82px tiles with the date and a large move, the open brief outlined; days to come and closed days as dashed tiles (closed only when the holiday calendar says so, else "no brief"); month names at the left; six weeks showing, the rest scroll inside.
   Above it: days the lead index rose, best day, worst day, of the ones kept. Calendar / List switch: List is today's Past briefs table with its CSV, so its row under "The figures behind it" goes. Kind, Past briefs and Find fade or drop what doesn't match, with the count. On a phone the day number and move only, the week's move on a line over its row. My stocks briefs have no lead index: plain tiles.
