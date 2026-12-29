@@ -638,6 +638,15 @@ Owner: "we have a lot of gaps", "seems fine to me", "maybe more outline and bord
 - **Net worth**: takes the whole row when it is last alone: the figure with its change, what it is made of (from the same read), and the history line (from the third date; Basic plan note stays). No empty right half.
 - **Empty cards**: one slim dashed box with its button. Two short cards side by side never leave a hole; a lone card fills its row. Arrange: "Larger" reads "Whole row".
 
+#### 14. Today's brief (drawn 29 Dec; WAITING for the owner's yes; not built)
+Owner: "today's brief is most good, but this heatmap block can be bigger, rest do something". `NewsPage.tsx`, `components/brief/BriefParts.tsx`, `brief.css`. Every part, filter, tab (India, US, My stocks), PDF, email button, CSV and note stays; the email and PDF keep their own look.
+- **Past briefs** as a big calendar: a row a week, Monday to Friday and The whole week in its own column, 82px tiles with the date and a large move, the open brief outlined; days to come and closed days as dashed tiles (closed only when the holiday calendar says so, else "no brief"); month names at the left; six weeks showing, the rest scroll inside.
+  Above it: days the lead index rose, best day, worst day, of the ones kept. Calendar / List switch: List is today's Past briefs table with its CSV, so its row under "The figures behind it" goes. Kind, Past briefs and Find fade or drop what doesn't match, with the count. On a phone the day number and move only, the week's move on a line over its row. My stocks briefs have no lead index: plain tiles.
+- **Top**: the lead index's move was said three times (title, line, box): the page leads with the words, then four outlined boxes (three indices with their 52-week line, and rose/fell of the NIFTY 500). The one-line summary stays only when it says something the boxes don't (e.g. new in Stage 2).
+- **Industries / Who moved the market**: two boxes each (rose most, fell most; added most, lost most), the largest first, bars from the left, the count or the day's % under the name so no long name wraps or is cut. Links stay.
+- **Headlines**: a box each with its time; **What is next**: one date tile a day; **Newly in Stage 2** keeps its chart rows, a slim dashed box on a day with none. A weekly, US or My stocks brief uses the same blocks for its own parts (dates, moved, paper).
+- **The figures behind it**: boxes to tap, one open at a time, full width, CSV each.
+
 #### Rule for every page in this list (29 Dec)
 **How a box opens (owner, 29 Dec, on boxes opened side by side with a hole beside them: "why so weirdly kept?"):** on every page with a row of small boxes to tap (tax, Test a SIP, Rates and the rest), one opens at a time; the tapped box gets the blue
 outline and what is in it shows under the row at the card's FULL width, never in a half column, so no empty space is left beside it. A table there is the whole table with its CSV, not a sample. Notes sit in even pairs of boxes with an icon, not loose bullets.
