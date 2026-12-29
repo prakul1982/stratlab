@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 4 approved, 0 built.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 4 approved, 0 built; 5 is asked for by the owner.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -524,3 +524,14 @@ results and tax, green dividends and splits, purple IPOs, gold the person's own 
 - **Add an entry box** (`TILES`): all 13 kinds once, outlined tiles in five groups: Cash and deposits (savings, FD, RD), Retirement (EPF, PPF, NPS), Gold, property and
   other (gold, SGB, property, crypto, other), What you owe (loan or card), Insurance (policy). A line says shares and funds come in on their own. Then the form as now.
 - Phone: the sum stacks; tiles two by two; rows put the value under the name; the add box one or two across.
+
+#### 5. X-ray: a PDF report, and more indices to compare with (owner asked, 29 Dec; not built)
+- **PDF report** ("can we make a nice pdf report than a csv and we can give a csv too"): a box on the X-ray, Download PDF first, CSV beside it (all the page's
+  tables in one file; each card keeps its own CSV). The PDF is made from the page's own figures with the deck's drawing kit, no AI: cover with the date and
+  the return beside the index, the line, the largest holdings, what it is made of, the falls, the funds and their overlap, the checks, what changed, how it is made. It
+  follows the filters picked. Private: made on request for the signed-in person, never stored or cached for anyone else; no supplier names.
+- **More indices** (`xray.INDICES`, `lib/xrayPage.XRAY_VS`; today NIFTY 50 and NIFTY 500, or the S&P 500): pick several at once, grouped: whole market (NIFTY 50,
+  SENSEX, Next 50, 500), by size (Midcap 150, Smallcap 250), by sector (Bank, IT, Auto, Pharma, FMCG, Metal), outside shares (gold, a fixed deposit at a rate, Custom),
+  US (S&P 500, Nasdaq, Dow). Each one picked joins the return list and the line at the top (at most four lines drawn, the rest in the list). CHECK FIRST how far
+  back each one's daily closes go; an index with no closes back to the first buy says from when it can be compared, never a guessed figure. Pick kept in the
+  address, on the device, in the CSV and the PDF. Bounded cache: closes are the same for everyone.
