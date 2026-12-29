@@ -613,3 +613,12 @@ switcher ("For Me"), the tax year, plan locks, the estimate-only note, empty and
 - Figures in the drawings are the test world's or invented.
 - Every box was also drawn open for the owner (29 Dec): Tax report's menus (Download, Your income, Columns, More filters) and eight boxes, Tax tools' four, US stocks tax's four, ITR export's four and one schedule. The rules and notes in those
   pictures are shortened: build with the site's full wording. The US tax credit form is Form 44 from FY 2026-27, Form 67 before (`tax_forms.py`).
+
+#### 12. Plan: Test a SIP and Rates (drawn 29 Dec; WAITING for the owner's yes; not built)
+Owner: the top of Test a SIP "is good, rest is not"; "rate is all good, just check if it needs any change". Item 11's keep-everything rule applies. Built from item 8's blocks.
+- **Test a SIP** (`SipTestPage.tsx`): title, menus, chart and figure strip stay EXACTLY as built. Below, in place of the closed rows: More settings (day, first buy, valued on, brokerage, dip rule as tiles; Change settings opens the whole form,
+  several stocks, shares or an amount, dip fields, plan note); The same money, two ways (this SIP and all on day one: worth, a year, deepest fall, average cost; a third box, the plain SIP, when a dip rule is on); What you would hold now (one box a stock,
+  longest wait below the money put in with its dates, cash waiting, charges and stamp duty); If you had started in another month (lowest, middle, highest, runs below zero, a bar per start month, the dip rule's comparison, plan lock);
+  three doors: date by date, the rule in words with Copy, how it is worked out. Every table and CSV stays.
+- **Rates** (`RatesPage.tsx`): menus, chart, words and figures stay. Three small fixes: "Kisan Vikas Patra, doubles in 115 months" and "10-year government bond" each on one line on a computer, and the note under the chart on one line. Below, in place of the
+  closed rows: Your deposits as boxes (end date tile, rate, after tax, interest, interest after tax; Add a deposit), then three doors: bonds, bills and repo (7), small savings (13), how it is worked out and TDS. A bar pressed opens its full row.
