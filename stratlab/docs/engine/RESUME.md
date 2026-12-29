@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: FINAL. All 12 below approved or asked for by the owner (29 Dec: "do all these final and add them to be done"), 0 built. The list is complete, so start without asking again; a design sent later is added at the end. Build 8 (the shared blocks) FIRST, then the pages from it. The latest pictures are the 24 sent on 29 Dec (the pictures aren't in the repo; the specs below are the record).
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: FINAL. Items 1 to 12 below approved or asked for by the owner (29 Dec: "do all these final and add them to be done"), 0 built; 13 (My space) is drawn and waits for a yes. The list is complete, so start without asking again; a design sent later is added at the end. Build 8 (the shared blocks) FIRST, then the pages from it. The latest pictures are the 24 sent on 29 Dec (the pictures aren't in the repo; the specs below are the record).
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -622,6 +622,17 @@ Owner: the top of Test a SIP "is good, rest is not"; "rate is all good, just che
   three doors: date by date, the rule in words with Copy, how it is worked out. Every table and CSV stays.
 - **Rates** (`RatesPage.tsx`): menus, chart, words and figures stay. Three small fixes: "Kisan Vikas Patra, doubles in 115 months" and "10-year government bond" each on one line on a computer, and the note under the chart on one line. Below, in place of the
   closed rows: Your deposits as boxes (end date tile, rate, after tax, interest, interest after tax; Add a deposit), then three doors: bonds, bills and repo (7), small savings (13), how it is worked out and TDS. A bar pressed opens its full row.
+
+#### 13. My space home (drawn 29 Dec, two pictures; WAITING for the owner's yes; not built)
+Owner: "we have a lot of gaps", "seems fine to me", "maybe more outline and border". Same ten cards, same order and Arrange; only how each is drawn. `MineHome.tsx`, `MineCells.tsx`, `minehome.css`, on item 8's blocks. Separate cards with a gap, in place of one board with lines.
+- **Your holdings**: three figure boxes (worth with the money put in, since bought, today), then the chart in a box as tall as the card beside it, "Prices as of" at its foot. Period and Open stay; the US part and no-buy-price notes stay.
+- **What moved your money**: two boxes, Today and Since you bought, each with its total; bars at equal rows; hover text, "N more moved by less" and the title's day when it isn't today stay.
+- **Markets**: six outlined tiles, left aligned, the month's line along the foot; gold's rupee price as a slim row; read time beside the title; kept (faded) levels and the i stay. The i says the dollar and gold stay blue, but the code colours them green or red by the day: make them blue.
+- **Your watchlist**: one outlined table; the company's name whole under its symbol (today "Relianc…"); an earlier day beside the name, not a line of its own; count in the title; scrolls inside.
+- **Coming up**: one date tile a day with that day's rows in one box (today the same date is repeated six times), an icon per kind, "You hold it" as a tag; one Calendar button in place of two links; tax dates stay orange; scrolls inside. Same height as the watchlist.
+- **Alerts**: a box each, with a bar that fills as the price nears its level. **Paper sessions**: worth together, since the first day, and a row a session saying whether it holds shares (from `/live/overview`); the paused and other-currency notes stay.
+- **Net worth**: takes the whole row when it is last alone: the figure with its change, what it is made of (from the same read), and the history line (from the third date; Basic plan note stays). No empty right half.
+- **Empty cards**: one slim dashed box with its button. Two short cards side by side never leave a hole; a lone card fills its row. Arrange: "Larger" reads "Whole row".
 
 #### Rule for every page in this list (29 Dec)
 **How a box opens (owner, 29 Dec, on boxes opened side by side with a hole beside them: "why so weirdly kept?"):** on every page with a row of small boxes to tap (tax, Test a SIP, Rates and the rest), one opens at a time; the tapped box gets the blue
