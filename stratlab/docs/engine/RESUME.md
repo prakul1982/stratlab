@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 4 approved, 0 built; 5 is asked for by the owner.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: all 8 below approved or asked for by the owner, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -535,3 +535,32 @@ results and tax, green dividends and splits, purple IPOs, gold the person's own 
   US (S&P 500, Nasdaq, Dow). Each one picked joins the return list and the line at the top (at most four lines drawn, the rest in the list). CHECK FIRST how far
   back each one's daily closes go; an index with no closes back to the first buy says from when it can be compared, never a guessed figure. Pick kept in the
   address, on the device, in the CSV and the PDF. Bounded cache: closes are the same for everyone.
+
+#### 6. Holdings, everything under the picture (approved 29 Dec; not built)
+`pages/HoldingsPage.tsx`. The top (value card, line, What you own, sector bars) stays exactly as it is. Under it, all CSVs and notes kept:
+- **What made your gain** (replaces the totals table `h-summary`, whose figures the top already has; its CSV and notes stay): a row per stock, most gained
+  first: name, bar from a middle line (green right, red left, ONE scale both sides), rupees, percent; total at the foot. No buy price: listed, no bar.
+- **By sector**: outlined box each: name, the stocks in it, value, share, bar. **Dividends**: two boxes (last 12 months; announced), 12 monthly bars, Coming
+  and Paid rows with date tiles (item 3). **Recent filings**: outlined rows: date tile, stock, kind tag, title, Open; filter tags by kind with counts.
+- **Your holdings file**: slim row: count, when imported and how old, Import again, Delete my holdings. Foot: How these figures are made.
+- More than 8 rows scroll in the card. The List view keeps its table.
+
+#### 7. X-ray, everything under the picture (approved 29 Dec; not built)
+`pages/XrayTab.tsx`, `XrayThemes.tsx`. The top stays as it is. Under it: the report box (item 5); **Your yearly return against each index** (bars, "you: +N points"
+green or "you: −N points" red, US holdings their own rows in dollars) with the picker (item 5); **Your largest holdings** (Top 5, Top 10, Largest stock, then ranked rows
+with bars, funds in purple); **What it is made of** (one split bar each: sectors, size, funds by category, themes; largest five then Others; a tap lists all, with holdings);
+**Past falls** (bars hanging down, one scale, dates and when made up); **Your funds** (two funds: circles with the shared share; three or more: a grid of
+pairs; "not available" said); **What the filings show** (a box per holding, orange tags stand out, green positives, date of the deck); **What changed**
+(date tile, tag, lines, the results filing link). A part with nothing to show keeps its one-line reason. Notes and CSVs all kept.
+
+#### 8. The same block looks the same everywhere (owner, 29 Dec: "some blocks here are same in other places too so keep everything consistent")
+Build each once in `components/kit`, use it on every page that has that block, India and US, both themes, phone and computer; delete the old one:
+- **OutlinedBox / BoxRow** (border, icon, name, line under it, value, button inside): assets, loans, policies, filings, funds, dates.
+- **SumRow** (A = B − C), **FigureTiles** (replaces `StatRow`: 13 files, incl. Options, Breadth, Journal, Replay, Investors), **ShareBoxes** and **SplitBar** (replaces `ShareTable`:
+  Holdings, Mutual funds, Net worth, and every "by sector / size / class / theme" split), **GainBars** (gain by stock: Holdings, Money home, Paper, Journal),
+  **DateList** (item 3), **FilingRow** (Holdings, company page, Red flags), **DividendBlock** (Holdings, company page, Money home),
+  **IndexBars** (you against an index: X-ray, Mutual funds, Paper, backtests), **FallBars** (X-ray, funds, backtests), **SlimRow** (your data or file, delete).
+- **One colour for one thing across the site**: deposits gold, Indian shares blue, funds purple, US shares teal; gain green, loss red, attention orange.
+- **One button per job**: other pages with a second menu repeating the main button lose it as Net worth does (check `MoreMenu` uses).
+- Wide tables that people sort and filter (screener, IPOs, movers, results) stay tables. `FactTable` pages: look at each, change only where it is a plain list of figures.
+- Before building: list every page each block is on, with a picture of before and after; nothing leaves a page. A test fails when a page draws one of these by hand.
