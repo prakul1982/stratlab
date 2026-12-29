@@ -611,3 +611,5 @@ switcher ("For Me"), the tax year, plan locks, the estimate-only note, empty and
   working; Your US trades (see all, delete one, delete all). Add US trades opens the file upload and the by-hand form.
 - **ITR export** (`ItrExportPage.tsx`): three downloads, year at a glance and See every figure, schedules as boxes (opened: the full table and its notes; empty ones dashed), doors: not in the file, where figures come from, what is assumed, last date.
 - Figures in the drawings are the test world's or invented.
+- Every box was also drawn open for the owner (29 Dec): Tax report's menus (Download, Your income, Columns, More filters) and eight boxes, Tax tools' four, US stocks tax's four, ITR export's four and one schedule. The rules and notes in those
+  pictures are shortened: build with the site's full wording. The US tax credit form is Form 44 from FY 2026-27, Form 67 before (`tax_forms.py`).
