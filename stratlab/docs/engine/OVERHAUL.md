@@ -12,6 +12,10 @@ Read on 29 Dec: get-bill says the period's use is past the plan's included amoun
 workloads go offline. Memory is about nine tenths of the cost, and the app alone about two thirds of it: it starts near 1.2 GB after a
 restart or release and climbs to 2.3 to 2.4 GB within about a day, then stays until the next one. Processor use is small (about 0.13 cores).
 1. Read get-bill again (limit, use, projection) and tell the owner in one line. The limit is the owner's to change, never ours.
+   Owner, 29 Dec: the limit stays as it is; do not ask again unless the figures get worse. So the memory fix is the first release (after
+   3:45 pm IST), use is read every morning and evening until the period ends on 4 January, other releases before then go out as one or two
+   grouped ones, and until the fix is live the app is restarted outside market hours when it holds over 1.6 GB (the app only, never the trader).
+   Reaching the limit stops every service, the trader too: if a day's reading says it will be reached, tell the owner at least a day before.
 2. Find what grows: which caches and jobs hold memory between restarts (measure on a local copy, before and after each job); one general
    rule: every cache has a size cap in bytes and is let go when idle, and memory is handed back to the system after a heavy job.
 3. Postgres (about 0.5 GB) and web (0.05 GB): check they need what they hold. The trader service belongs to another session: only report it.
