@@ -624,6 +624,10 @@ Owner: the top of Test a SIP "is good, rest is not"; "rate is all good, just che
   closed rows: Your deposits as boxes (end date tile, rate, after tax, interest, interest after tax; Add a deposit), then three doors: bonds, bills and repo (7), small savings (13), how it is worked out and TDS. A bar pressed opens its full row.
 
 #### Rule for every page in this list (29 Dec)
+**How a box opens (owner, 29 Dec, on boxes opened side by side with a hole beside them: "why so weirdly kept?"):** on every page with a row of small boxes to tap (tax, Test a SIP, Rates and the rest), one opens at a time; the tapped box gets the blue
+outline and what is in it shows under the row at the card's FULL width, never in a half column, so no empty space is left beside it. A table there is the whole table with its CSV, not a sample. Notes sit in even pairs of boxes with an icon, not loose bullets.
+On a phone it opens straight under the tapped box. The "everything opened" pictures lay many boxes on one sheet only to show them; the page never looks like that. A test opens each box and checks that nothing is left half empty.
+
 Item 11's keep-everything rule covers items 1 to 12, not only tax: before building a page, list every figure, column, filter, button, download, note and state it has today, and a test finds each one after, open or one tap away. All pages were
 compared with the code by 29 Dec (the owner asked: "do this for every so that I can see the design and everything properly") and drawn a second time with every menu and box opened; the pictures can still miss a word or a rare note, so the test above decides.
 Added in that check, all in the shared blocks of item 8:
