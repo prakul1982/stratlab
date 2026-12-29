@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 2 approved, 0 built.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 3 approved, 0 built.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -491,3 +491,15 @@ They repeated the top's figures as plain tables; every figure, note and CSV butt
   the title, its first line, the amount where there is one, and "due today" or "in N days"; a tap opens the whole detail. All dates listed, scrolling in the card.
   Wording: an instalment says "paid by 15 March", never "paid by today" (`money_routes`, the advance tax items).
 - Phone: the cards stack; stock rows keep name, value and gain with the bar under them; the climbing bars fit 390 px without a cut label.
+
+#### 3. One style for every list of coming dates (owner, 29 Dec: "what you did for calendar you have to do that everywhere"; not built)
+One shared part (`components/kit/DateList`), used by every page; no page keeps its own version. Row: date tile (day over month), title, one line, the amount,
+"today", "tomorrow" or "in N days", tap for the whole detail; grouped (This week, then by month or quarter). Tile colour: orange within a week; else blue
+results and tax, green dividends and splits, purple IPOs, gold the person's own dates; the kind is always said in words too.
+- **Simple lists**: My space home and Trade and Invest homes ("Coming up"), Invest's "The days ahead", Money home (2 above), the Calendar page's and the Money
+  calendar's List view, market events (`/trade/events`), Watchlist dates, Pulse's and Research's "Coming up", the tax calendar (tools and public page),
+  announced dividends in My Holdings.
+- **Lists with many columns** (dividends and splits, results, earnings calls, IPOs): the tile replaces the plain date column and "in N days" is added;
+  every column, sort, filter, column picker and CSV stays.
+- **Left as they are**: the calendars' Month view, the date strip (`DateLine`), and tables of past days (prices, filings, deals, trades) where the date is
+  only a label. India and US, both themes, phone and computer. A test finds any coming-dates table not using the shared part.
