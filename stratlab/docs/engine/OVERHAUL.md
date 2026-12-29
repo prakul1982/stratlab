@@ -89,6 +89,15 @@ Not without the owner: more AI spending than today's cap, `flags_expect.json`, m
 - **Services:** unused services and settings listed for the owner; server storage and old files; jobs that no longer do anything.
 Nothing a person made or can use is removed without the owner's yes.
 
+## Payment account change (owner, 29 Dec: "we will soon change it"; do nothing until the owner says the new account is ready)
+
+1. The new account passes its business check (KYC) and takes live payments; its business name matches the invoices and the legal page.
+2. Seven plans made again there at today's prices (the names `RAZORPAY_PLAN_*` in `config.py`) after the owner approves the list; founding plans only if still sold.
+3. A webhook there to our address with the events `billing.py` handles (including `order.paid`, `payment.captured`, `refund.processed`).
+4. The owner saves the new key id, key secret and webhook secret in the server's settings, never in chat.
+5. First count people with a live subscription on the old account: `billing.py` knows one account at a time, so cancelling, renewals and refunds for them break the moment the keys change. Either keep both accounts read until the last one ends (build and test that first) or, if there are none, change over directly.
+6. Change over outside market hours; the owner makes one small purchase and one refund as a test. The old account stays open until every old refund window has ended.
+
 ## Saving
 Every agent commits often; this file gets a line per finished piece under "Done". If the limit runs out, work goes on from here.
 
