@@ -7,6 +7,17 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
+## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
+Read on 29 Dec: get-bill says the period's use is past the plan's included amount and near the hard limit, and at the hard limit the
+workloads go offline. Memory is about nine tenths of the cost, and the app alone about two thirds of it: it starts near 1.2 GB after a
+restart or release and climbs to 2.3 to 2.4 GB within about a day, then stays until the next one. Processor use is small (about 0.13 cores).
+1. Read get-bill again (limit, use, projection) and tell the owner in one line. The limit is the owner's to change, never ours.
+2. Find what grows: which caches and jobs hold memory between restarts (measure on a local copy, before and after each job); one general
+   rule: every cache has a size cap in bytes and is let go when idle, and memory is handed back to the system after a heavy job.
+3. Postgres (about 0.5 GB) and web (0.05 GB): check they need what they hold. The trader service belongs to another session: only report it.
+4. Group releases: each one runs two copies for a few minutes and starts every cache cold.
+5. Done when a full day stays under 1.5 GB with no slower first view, with a test for each cap, and an Admin alert before the limit is near.
+
 ## Order and lanes (at most 5 building agents at a time: 4 CPUs, 15 GB)
 Step 0, main session alone, first: worktrees from origin/main; the shared blocks (outlined box, tile, date tile, row list, box that
 opens, tabs, menus with Custom, bars, range, table that scrolls), the movement, the colours, and the side menu, with unit tests.
