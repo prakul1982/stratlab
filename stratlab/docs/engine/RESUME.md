@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 1 to 10 approved or asked for by the owner, 11 drawn and waiting for a yes, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: all 11 below approved or asked for by the owner, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -596,7 +596,7 @@ The statement inbox EXISTS and is on live (`GET /connect` says `inbox.ready: tru
 - CHECK FIRST: one whole run with a real forwarded statement on live; only the setting is confirmed, no real email has been seen to arrive. Also check the "monthly schedule" sentence in the Settings text is true at CAMS and
   KFintech; drop it if not.
 
-#### 11. The four tax pages (drawn 29 Dec; WAITING for the owner's yes; not built)
+#### 11. The four tax pages (approved by the owner 29 Dec; not built)
 **Owner's rule, 29 Dec: "you didn't remove any feature or anything right, like we need to explain everything and have all the data."** Before building, write the list of every figure, column, filter,
 button, download, note and state on each page today; a test opens each page and finds every one of them, open or one tap away. Only the same figure said twice goes. Made from item 8's blocks. All four keep the family member
 switcher ("For Me"), the tax year, plan locks, the estimate-only note, empty and error states, "as of" chips.
