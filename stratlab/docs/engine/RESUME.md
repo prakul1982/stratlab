@@ -622,3 +622,8 @@ Owner: the top of Test a SIP "is good, rest is not"; "rate is all good, just che
   three doors: date by date, the rule in words with Copy, how it is worked out. Every table and CSV stays.
 - **Rates** (`RatesPage.tsx`): menus, chart, words and figures stay. Three small fixes: "Kisan Vikas Patra, doubles in 115 months" and "10-year government bond" each on one line on a computer, and the note under the chart on one line. Below, in place of the
   closed rows: Your deposits as boxes (end date tile, rate, after tax, interest, interest after tax; Add a deposit), then three doors: bonds, bills and repo (7), small savings (13), how it is worked out and TDS. A bar pressed opens its full row.
+
+#### Rule for every page in this list (29 Dec)
+Item 11's keep-everything rule covers items 1 to 12, not only tax: before building a page, list every figure, column, filter, button, download, note and state it has today, and a test finds each one after, open or one tap away. Only the tax pages were
+compared with the code while drawing, so expect to find things the other drawings don't show (Money home, Net worth, Holdings, X-ray, Mutual funds): add them in the same style. The drawings are the computer's dark view only: work out the phone and
+light views while building, and look at each before release, with an empty account and a full one.
