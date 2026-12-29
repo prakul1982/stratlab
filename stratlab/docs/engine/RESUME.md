@@ -709,6 +709,21 @@ Covers the menu, all of today's drawings, every Trade and Invest page, the publi
 - 32 Phone: price and picture first; one row of buttons; Screener switch in one row (India/US stays beside the title); Heatmap names only where they fit; bottom bar.
 - 33 Admin: small pages joined, shown for Themes; the site's menu as a strip; counts for invites, students and names.
 
+#### 34 to 45. The rest of Trade, drawn 29 Dec to match 21 to 25 ("they will lose consistency"), SENT, WAITING FOR A YES. Pictures `money/fin/64` to `75`, script `money/np4.py`. Example figures. Everything each page has today stays.
+- 34 Notebooks: one box per idea with its chart, five figures and four checks; not-run ideas get "Run it"; table (12 columns, CSV) and Compare as boxes that open.
+- 35 New notebook: two numbered steps (where, then say it), examples to press, classic ideas with a small picture, the 12 other tools in a box.
+- 36 Inside a notebook: last result on top, rules as sentences in three boxes (buys, sells, how much), test again; every test, lab notes, name and question, test as a SIP as boxes.
+- 37 A test's result: chart, six figures, Skill or luck as four same boxes, what you keep beside where costs went, every trade as a table, three boxes that open.
+- 38 Strategy library: five figures, one table with the gap drawn in each row; an opened row gives the rule in words and Copy.
+- 39 Import: drop or paste side by side, then the three places it can end up.
+- 40 Options backtest: same blocks as 37, the "big move" picture beside the expiries.
+- 41 Paper trading: total and chart, five figures, one box per session (Boxes or Table), Stop on each.
+- 42 Chart replay: start row in one card, the chart with the future hidden, order box beside it, practice trades.
+- 43 Stock futures: five kinds as boxes with counts and plain names (New buying = long buildup, New selling = short buildup, Sellers leaving = short covering, Buyers leaving = long unwinding; give the market's own names in the "i"), then picture and table.
+- 44 Closing auction: five figures, expiry note as one box, picture, indices, table.
+- 45 Trade journal: total and chart, three breakdowns as boxes, the four checks, every trade.
+- Not drawn, take the same blocks: one paper session, one options session, Change market, Compare two tests or notebooks, a menu group's page.
+
 #### Rule for every page in this list (29 Dec)
 **How a box opens (owner, 29 Dec, on boxes opened side by side with a hole beside them: "why so weirdly kept?"):** on every page with a row of small boxes to tap (tax, Test a SIP, Rates and the rest), one opens at a time; the tapped box gets the blue
 outline and what is in it shows under the row at the card's FULL width, never in a half column, so no empty space is left beside it. A table there is the whole table with its CSV, not a sample. Notes sit in even pairs of boxes with an icon, not loose bullets.
