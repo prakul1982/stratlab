@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 3 approved, 0 built.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 4 approved, 0 built.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -503,3 +503,24 @@ results and tax, green dividends and splits, purple IPOs, gold the person's own 
   every column, sort, filter, column picker and CSV stays.
 - **Left as they are**: the calendars' Month view, the date strip (`DateLine`), and tables of past days (prices, filings, deals, trades) where the date is
   only a label. India and US, both themes, phone and computer. A test finds any coming-dates table not using the shared part.
+
+#### 4. Net worth: the whole page, and one Add an entry (approved 29 Dec; not built)
+`frontend/src/pages/money/NetWorthPage.tsx`. Every figure, filter, note and CSV stays; nothing is said twice. Top to bottom:
+- **Header**: breadcrumb, title, "Prices as of", the "i", and ONE button, Add an entry. **Quick add goes** (`QUICK`, `MoreMenu`): all its kinds are in the box.
+- **Filters**: Show, Valued, Worth, count of assets, as now.
+- **Where you stand** (now first; replaces the "You are worth" hero and the Totals table): three outlined boxes as a sum: Net worth (blue outline, change since
+  the last snapshot) = What you own (in N places) − What you owe ("no loans entered"). Notes on NAV and the oldest value under it. The rounded headline goes.
+- **What you own**: "A block is" and "Order" pickers, CSV; one thick bar, and under it an outlined box per part (icon, name, exact value, share), so no part is
+  without a name. This is also the By asset class card (its CSV and US/other classes kept). With loans, a second bar to the same scale and their boxes.
+- **Four outlined tiles**: In shares and funds, The largest part, Loans, Entries.
+- **How soon you can use it** (narrow, left): This week, When it matures, Locked away, each with amount, bar, share. Every kind must fall in one row
+  (gold, property and other: a fourth row, "Has to be sold first", only when held), and the rows sum to what you own.
+- **Over time** (right): the history line from the third snapshot, Period, CSV; "See every date" opens the snapshots table in place (with its delete and
+  "partial" marks). Under three snapshots: the note that says when it starts. Free plan: the plan note as now.
+- **Assets**, then **Loans** and **Insurance** when held: an outlined row each: class icon in the class's colour, name, how it is worked out, value, as-of date,
+  its buttons inside the row (Open, Edit, prepay). Rate check stays by the loans. Sorting stays.
+- **Your data**: a slim row, Download and Delete all. Foot: How the values are worked out; "Arithmetic on what you enter, not advice."
+- **One colour per class everywhere on the page** (deposits gold, Indian shares blue, funds purple; the rest from the shared set).
+- **Add an entry box** (`TILES`): all 13 kinds once, outlined tiles in five groups: Cash and deposits (savings, FD, RD), Retirement (EPF, PPF, NPS), Gold, property and
+  other (gold, SGB, property, crypto, other), What you owe (loan or card), Insurance (policy). A line says shares and funds come in on their own. Then the form as now.
+- Phone: the sum stacks; tiles two by two; rows put the value under the name; the add box one or two across.
