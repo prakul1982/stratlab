@@ -8,10 +8,14 @@ import threading
 import time
 from typing import Callable
 
-_kept: dict = {}                 # key -> (time read, value)
+from .intel.net import SizedDict
+
+MAX_KEYS = 2000
+MAX_BYTES = 48 * 1024 * 1024
+# mem252: 2,000 answers with no limit in bytes sat outside the caches' one budget (memguard.CACHE_BUDGET); now they are bounded and counted in it
+_kept = SizedDict(MAX_KEYS, MAX_BYTES)       # key -> (time read, value)
 _busy: set = set()               # keys being read in the background
 _lock = threading.Lock()
-MAX_KEYS = 2000
 
 
 class Pending(Exception):
@@ -64,8 +68,7 @@ def get(key, read: Callable, fresh: float = 3600, keep: float = 86400, now: floa
 
 def _put(key, value) -> None:
     with _lock:
-        if len(_kept) >= MAX_KEYS and key not in _kept:
-            _kept.pop(min(_kept, key=lambda k: _kept[k][0]))        # the oldest goes
+        _kept.pop(key, None)                                        # read again: the newest, so the last to go
         _kept[key] = (time.time(), value)
 
 
