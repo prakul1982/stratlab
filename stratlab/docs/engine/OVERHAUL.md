@@ -1,0 +1,85 @@
+# The overhaul: plan of work from Wed 30 Dec 2026
+
+Owner, 29 Dec: update all the pages as soon as possible; use parallel agents for the other work; launch reviews to find bugs and
+fix them (text, padding, everything); check that every feature really works; use and show every data point we have; easy for
+anyone, with the power an expert needs; Admin too; and fix the engine once and for all: no new deck, company or any other, may
+print nonsense, and every deck must be fully correct.
+
+Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
+
+## Order and lanes (at most 5 building agents at a time: 4 CPUs, 15 GB)
+Step 0, main session alone, first: worktrees from origin/main; the shared blocks (outlined box, tile, date tile, row list, box that
+opens, tabs, menus with Custom, bars, range, table that scrolls), the movement, the colours, and the side menu, with unit tests.
+Commit to the integration branch `claude/overhaul`. Every page lane starts from it and never edits the shared files: it asks for the change.
+
+| Lane | Work | Owns |
+|---|---|---|
+| A | Money and tax: items 1, 2, 4 to 7, 9 to 12 | `pages/money`, tax, holdings, X-ray |
+| B | My space, account, plans, calendar, help, pop-ups: 13 to 16, 18, 19 | those pages |
+| C | Trade: 21 to 25, 27 to 45 as listed under Trade | `pages/trade`, options, paper, backtests |
+| D | Invest: 46 to 85 under Invest, with 26, 70, 71 | invest, research, company, theme, IPO, funds |
+| E | Engine and decks (below) | `theme_engine`, `company_engine`, deck, guide, Excel code |
+| F, when A or B ends | Public pages, then Admin (item 33 and all its other pages in the same blocks), moved pages for Google | public pages, `pages/admin`, sitemaps |
+| G, when C ends | The held work and the faults in 0f item 20 | per fault |
+
+Rules for every agent: own git worktree and own ports; never `git stash`; never push to main; plain commits with the trailer; one
+focused browser test at a time through a shared lock (`flock /tmp/hold/e2e.lock`), the full set in CI; test-world data only for
+Admin; production is read only; no per-company or per-theme patch, always one general rule with a test; never weaken a test;
+report: parts before, parts after, renamed, not done.
+
+## Releases
+No half-new site inside one space: a space goes live whole. Not before 3:45 pm IST on a market day, not 02:00 to 03:00 UTC. As many
+spaces as are reviewed and green go in the same evening; the rest the next evening or before 9:15 am. Before each: pictures to the
+owner with the boxes open. After each: check live on phone and computer, both themes, then real pictures. A way back: the previous
+release can be put back at once if a page fails on live.
+
+## Reviews (fresh agents that did not build the page; each finding with page, size, theme, steps and a picture)
+Per space before it goes live, then once over the whole site after the last release:
+1. **Looks:** every address, phone 390, 768, 1024, 1280, 1440, 1920, light and dark, full and empty account, every box, tab and menu open:
+   text touching or cut, uneven padding, holes beside boxes, wrapped titles, overlap, small text, sideways scroll. The automatic
+   check (ui-lint, busy-lint) gains a rule for each kind found, so it can't return.
+2. **Works:** press every button, menu, choice, form, download, link and sort; compare the result with the figures; back button,
+   refresh, shared address, signed out, Free, Basic, Pro; errors and slow answers. page-parts test for each page.
+3. **Data:** for each page list every field its answers carry and mark it shown, inside a box, or left out with the reason. A useful
+   field left out is a fault. The same figure must be the same on every page and in the deck.
+4. **Beginner:** a person who never invested does five jobs with no help; every word explained where it is used.
+5. **Expert:** a daily trader and an analyst do ten jobs each; filters, Custom, columns, export, keyboard, saved views.
+6. **Speed and access:** first view, memory under 2 GB, keyboard, screen reader names, contrast, less motion.
+Fix by general rule, then a new reviewer checks again. A space is ready when a fresh round finds no serious or medium fault.
+
+## The engine, once and for all
+1. **See it:** one server log line and an alert whenever a new build is refused or crashes (theme or company, market, codes, subject).
+2. **One door:** list every way a deck, guide, workbook, comparison, IPO deck, brief or X-ray report leaves the server (PDF, PowerPoint, Excel,
+   web), kept copies included. All pass the same final check at the moment of serving; a test fails if a new way skips it.
+3. **What the final check holds:** every printed number traces to a kept figure with its unit, period and company, and is recomputed
+   from it; totals, shares and medians add up and count the same companies everywhere (page, deck, guide, Excel); each claim is
+   backed by its source and date; each company belongs in its part by its own business; no empty slide or table, no $0, null, NaN,
+   dash-only table, half word, cut or overlapping text, tiny table, symbol like a dagger, placeholder ("No companies are placed here"),
+   or words that contradict the figures; one name and one count for the same thing; no advice; no supplier name.
+4. **When it fails:** the faulty slide is rebuilt, or left out and said so. A kept older copy is served only if it passes today's check too.
+   If neither passes, the page says the deck is being checked, no download is used up and no money is taken, and the alert goes out. Never a deck that failed.
+5. **Prove it:** replay every saved theme (both markets) and at least 150 companies over all industries (banks, insurers, loss makers, new
+   listings, holding companies, US and foreign filers), comparisons, IPOs and workbooks. Fresh agents read finished decks page by page as pictures and
+   check figures against the filings. Each fault becomes a general rule with a test. Repeat with a new sample until two rounds in a row
+   find no wrong figure and no wrong statement.
+6. **Keep it:** a nightly check of a changing sample within the present AI budget, with an alert.
+Known to start with: Gold miners US served old (cause not known); US-listed companies based abroad counted (owner's yes); hotels in Airlines;
+Adani Power under renewables; lubricant makers in Automotive; Ally Financial in small community banks; "Non-bank lenders" twice;
+the Gold miners deck's empty slides 3 and 5 and tiny slides 30 to 32; Transline IPO's double-counted shares; Infosys two yearly highs.
+Not without the owner: more AI spending than today's cap, `flags_expect.json`, mail, prices.
+
+## Held work (from the earlier reminders)
+- Turn on again: trig_01DjGNGMQJvhKubk85yEkxWe (daily deck failures) and trig_01EM7ja5RVaNqmcFUNMmsVR1 (12-hourly health).
+- Trend scan on a phone: "Filters" stays on the first line, everywhere. SKYD about $44bn, HONA, VYLR (task 64). US IPO list newer than 17 Dec.
+  8 NSE companies missing from the widest map, SENSEX 24 Dec, SBIN ROE. US on par (task 42). Slow first open of the IPO list (7 s) and filings (3 to 5 s).
+- Google: moved pages send visitors on (301), each by a general rule: renamed IPO addresses (/ipo/in/foodlink-f-and-b-holdings-india-4943,
+  sagar-defence-engineering-limite, shriram-food-industry-red-herring-prospectus), weekly posts of renamed themes
+  (/blog/weekly-airlines-and-travel-in-2026-w51, weekly-airline-and-travel-in-2026-w50), /stocks/us/PSKY to SKYD; an empty company sub-page goes to
+  the company's page (AMBIKCO/peers, 500500/results, JKIPL/peers); find the public page that links to /stocks/us/ESMR and SWDR; check TAJGVK, EMBASSY,
+  TECH, AES, KVUE, CMA are really gone. Then tell the owner to press "Validate fix".
+
+## Saving
+Every agent commits often; this file gets a line per finished piece under "Done". If the limit runs out, work goes on from here.
+
+## Done
+(nothing yet)
