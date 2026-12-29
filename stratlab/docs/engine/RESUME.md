@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 1 approved, 0 built.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 2 approved, 0 built.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -477,3 +477,17 @@ My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.
   line under it, then a small picture from the person's own data: Net worth, a bar of what it is made of (and what is owed); Mutual funds, a bar by scheme
   (the largest four, then Others); Dividends, twelve monthly bars; Sold, lots at a gain and at a loss. No data: today's words and link, no picture.
 - Phone: the Tax card's four figures and the bottom row become two by two; nothing cut off. The calm rule and the usual checks hold (both themes, 390 px).
+
+#### 2. Money home: the three lower cards (approved 29 Dec; not built)
+They repeated the top's figures as plain tables; every figure, note and CSV button stays. Same file, `Behind` rows `holdings`, `tax`, `dates`.
+- **My Holdings** (narrow, left): "N stocks" by the title; Value, Gain or loss (with %), Today in a row; then a row per stock, largest first: name, a bar
+  (blue = put in, green = gain on top, red outline = what was lost), value, gain or loss in its colour. More than 6 stocks scroll inside the card. A stock
+  with no buy price has a bar of its value and no gain. Key: Put in, Gain, Loss. The "prices as of" line and every note on what is left out stay.
+- **How your tax adds up** (wide, right): bars that climb: Income tax, Surcharge (with its rate), Cess 4%, then a solid Tax bar, Late interest (orange), a
+  solid To pay bar; a step of nothing is left out, and a rebate or tax already paid is a step down. Under it F&O and other business, Short-term, Long-term, Sales.
+  Then two small boxes: the regimes compared (which one costs less and by how much, only where the report has both) and Tax audit (section 44AB),
+  which opens in place. The year, upload and "check with your CA" lines stay. Follows the Year and Regime picked at the top.
+- **Dates ahead** (full width): in groups (This week, By 31 March, Later in the year), a row each: a date tile (orange within a week, blue tax, gold other),
+  the title, its first line, the amount where there is one, and "due today" or "in N days"; a tap opens the whole detail. All dates listed, scrolling in the card.
+  Wording: an instalment says "paid by 15 March", never "paid by today" (`money_routes`, the advance tax items).
+- Phone: the cards stack; stock rows keep name, value and gain with the bar under them; the climbing bars fit 390 px without a cut label.
