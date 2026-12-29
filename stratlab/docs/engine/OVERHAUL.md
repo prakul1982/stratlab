@@ -22,6 +22,14 @@ restart or release and climbs to 2.3 to 2.4 GB within about a day, then stays un
 4. Group releases: each one runs two copies for a few minutes and starts every cache cold.
 5. Done when a full day stays under 1.5 GB with no slower first view, with a test for each cap, and an Admin alert before the limit is near.
 
+## Pause new payments (owner, 29 Dec: "stop accepting payment for now"): in the first release, with the memory fix
+One switch in Admin, read by the server and the pages: while it is on, no new order, subscription, tax pass, deck or trial that needs a card can
+start (the server refuses, not only the button), and every pay button on every page, phone and computer, shows one calm notice instead. Free
+accounts, sign-in, existing plans, renewals already set up, refunds and the payment events stay as they are. Wording: the owner asked for
+"technical issue"; suggested instead "Payments are paused for a short while as we update our payment system. Your account and free features
+work as usual."; use the owner's choice. The founding price ends 31 December while payments are off: ask the owner whether to extend it.
+Test: each way to pay refuses with the notice; turned off again, each works. Turn off once the new payment account is live.
+
 ## Order and lanes (at most 5 building agents at a time: 4 CPUs, 15 GB)
 Step 0, main session alone, first: worktrees from origin/main; the shared blocks (outlined box, tile, date tile, row list, box that
 opens, tabs, menus with Custom, bars, range, table that scrolls), the movement, the colours, and the side menu, with unit tests.
