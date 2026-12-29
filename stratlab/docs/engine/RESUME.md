@@ -680,6 +680,12 @@ Four more sent later on 29 Dec (owner: "idk give some more idea of it"), waiting
 - **Help**: search on top, four quick boxes (Plans link stays reachable from the account menu and the page's search), tours with their progress, 22 words in four boxes, 44 explanations in their five groups, Where things are by space with old names.
 - **Pop-ups**: account menu (Account, Settings, Plan as three tiles; Admin and View as stay for admins), the tours list, a tour's step card, Help and feedback (Broken, Not working, Idea; reply switch; email box when signed out). Contents, focus order and keys unchanged.
 
+**29 Dec, later: "nah i dont like any design" after seeing A to G together: the menu stays exactly as it is today. Draw no more menu ideas unless the owner asks.**
+
+#### 19. Calendar, both pages (drawn 29 Dec because the owner asked whether every page of My space and Money was done; WAITING for a yes; not built)
+- **The next two weeks** (`/calendar`): the eight filters as boxes with their count; the same search and filters in one row; the two weeks as ten day boxes, each with its count, a bar of what kinds it holds and its first lines (a kind with many says how many); pressing a day shows it below, with a switch to all dates; market events and dividends as boxes, calls as rows with their time, "time zone assumed" said in words. India/US, Order in a day, Custom days, Kinds, Company size, Sector, More filters, CSV and Add to my phone's calendar stay. Same colours as item 3. The dates of a picked day are not cut: the block scrolls.
+- **My money dates** (`/money/calendar`): the same eight boxes; List and Month; Tax, Holdings, Money and Your events as switches; date tiles grouped by time (item 3); Add your own date in one row with every field; In your calendar app and Reminders as two equal cards; the notes, market dates and Delete my money calendar at the foot. Advance tax says "paid by 15 March", never "by today".
+
 #### Rule for every page in this list (29 Dec)
 **How a box opens (owner, 29 Dec, on boxes opened side by side with a hole beside them: "why so weirdly kept?"):** on every page with a row of small boxes to tap (tax, Test a SIP, Rates and the rest), one opens at a time; the tapped box gets the blue
 outline and what is in it shows under the row at the card's FULL width, never in a half column, so no empty space is left beside it. A table there is the whole table with its CSV, not a sample. Notes sit in even pairs of boxes with an icon, not loose bullets.
