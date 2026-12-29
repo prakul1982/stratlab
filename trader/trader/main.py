@@ -17,7 +17,7 @@ urllib3.util.connection.HAS_IPV6 = False
 from . import config, relay, risk
 from .broker import Broker
 from .store import Mirror, Store
-from .strategies import BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, NiftyCredit, NiftyIntraday, SilverMicro, UsdInr, ValueAdjust
+from .strategies import BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, NiftyCredit, NiftyIntraday, SilverMicro, UsdInr, ValueAdjust, correct_result
 from .kite_token import IST, todays_token
 
 
@@ -214,6 +214,10 @@ def main() -> None:
                         store.put("equity_ok", 0)
                         risk.update_drawdown(kite, store)
                         store.log("peak_reset", None, peak=store.get("equity_peak"), note=str(control.get("reset_peak")))
+                    fix = control.get("correct") or {}      # {"strategy", "was", "now"}: a result recorded wrongly
+                    if active and fix and store.get("correct_done") != str(fix):
+                        store.put("correct_done", str(fix))
+                        correct_result(store, fix["strategy"], float(fix["was"]), float(fix["now"]))
                     rerun = control.get("rerun") or {}       # {"date": today, "names": [...]}: decide again today
                     if rerun.get("date") == now.date().isoformat() and store.get("rerun_done") != str(rerun):
                         store.put("rerun_done", str(rerun))

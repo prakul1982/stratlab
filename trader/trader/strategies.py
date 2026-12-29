@@ -102,16 +102,20 @@ def against_3day(candles: list[dict], direction: str) -> bool:
     return last > max(c["high"] for c in prior)
 
 
-def gtt_fired(kite, gid) -> bool | None:
-    """True when Zerodha's GTT has triggered (or is gone), False while active, None when unknown (no GTT, paper, or
-    the lookup failed)."""
+def gtt_status(kite, gid) -> str | None:
+    """'active', 'triggered', or another state: Zerodha removed it (28 Dec 2026: it closed Gold Petal and deleted the
+    stop). None when unknown (no GTT, paper, or the lookup failed)."""
     if not gid or gid == "paper":
         return None
     try:
-        status = str((kite.get_gtt(gid) or {}).get("status") or "").lower()
+        return str((kite.get_gtt(gid) or {}).get("status") or "").lower() or None
     except Exception:
         return None
-    return None if not status else status != "active"
+
+
+def gtt_fired(kite, gid) -> bool | None:
+    """True when the GTT triggered, False while active, None when it can't say (unknown, or removed without firing)."""
+    return {"triggered": True, "active": False}.get(gtt_status(kite, gid))
 
 
 def position_gone(kite, st: dict, direction: str) -> bool:
@@ -129,6 +133,32 @@ def position_gone(kite, st: dict, direction: str) -> bool:
                            if isinstance(s, dict)):
             raise RuntimeError("Zerodha shows no positions but margin is in use: nothing changed")
     return True
+
+
+def exit_price(kite, inst: dict, side: str) -> float:
+    """The price of today's last filled order on the exit side (whoever placed it), else the last traded price."""
+    try:
+        done = [o for o in kite.orders() or [] if o.get("tradingsymbol") == inst["tradingsymbol"]
+                and o.get("transaction_type") == side and o.get("status") == "COMPLETE" and o.get("average_price")]
+        if done:
+            return float(done[-1]["average_price"])
+    except Exception:
+        pass
+    key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+    return float(kite.quote([key])[key]["last_price"])
+
+
+def replace_stop(kite, broker, store, name: str, st: dict, up: bool) -> None:
+    """A held trade whose GTT was removed: place the stop again, or drop the id so that the loop watches it."""
+    inst, old = st["inst"], st.get("gtt")
+    key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+    try:
+        ltp = float(kite.quote([key])[key]["last_price"])
+        st["gtt"] = broker.stop_gtt(inst, "SELL" if up else "BUY", int(st["qty"]), st["stop"], ltp, "NRML", name)
+    except Exception as e:
+        st["gtt"] = None
+        store.log("stop_watched", name, reason=f"the stop was removed and a new one was refused: {e}")
+    store.log("ALERT_stop_missing", name, old=old, new=st["gtt"], stop=st["stop"])
 
 
 def spread_frac(quote: dict) -> float:
@@ -780,6 +810,20 @@ def record_result(store, strategy: str, pnl: float, risk0: float = 0.0) -> None:
               avg_loss=round(s["loss_sum"] / max(1, s["n"] - s["wins"]), 2))
 
 
+def correct_result(store, strategy: str, was: float, now: float) -> None:
+    """Replace one recorded result that was wrong (control row 'correct')."""
+    stats = store.get("stats") or {}
+    s = stats.get(strategy)
+    if not s:
+        return
+    for pnl, sign in ((was, -1), (now, 1)):
+        s["wins"] += sign * (pnl > 0)
+        k = "win_sum" if pnl > 0 else "loss_sum"
+        s[k] = round(s[k] + sign * abs(pnl), 2)
+    store.put("stats", stats)
+    store.log("result_corrected", strategy, was=was, now=now)
+
+
 # ----------------------------------------------------------------------------------------------------------------
 class TrendFuture:
     """Trend trade on one futures contract (the nearest with MIN_DAYS left). Quantity is in lots; MULT is the rupee
@@ -796,6 +840,7 @@ class TrendFuture:
     # trading days before expiry (28 Dec 2026: Gold Petal, three days before). Out before that.
     EXIT_DAYS = 7
     MAX_LOTS = 10
+    guarded = None
 
     def __init__(self, kite, broker, store):
         self.kite, self.broker, self.store = kite, broker, store
@@ -815,6 +860,11 @@ class TrendFuture:
     def step(self, now: datetime, mcx: list[dict]) -> None:
         st = self.store.get(self.name) or {}
         today = now.date().isoformat()
+        slot = now.strftime("%Y-%m-%d %H:%M")
+        if st.get("open") and now.minute % 30 == 0 and self.WATCH[0] <= now.time() <= self.WATCH[1] and self.guarded != slot:
+            self.guarded = slot
+            if self.guard(st, now):
+                return
         if st.get("open") and not st.get("gtt") and self.WATCH[0] <= now.time() <= self.WATCH[1]:
             if self.watch_stop(st, now):
                 return
@@ -912,19 +962,33 @@ class TrendFuture:
     def closed_outside(self, st: dict, now: datetime) -> None:
         """Someone else closed the position: drop its stop, which would otherwise open a new trade, and forget it."""
         inst = st["inst"]
-        self.broker.cancel_gtt(st.get("gtt"), self.name)
-        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
-        ltp = float(self.kite.quote([key])[key]["last_price"])
-        pnl = round((ltp - st["entry"]) * (1 if st["direction"] == "up" else -1) * int(st["qty"]) * self.MULT, 2)
+        if gtt_status(self.kite, st.get("gtt")) in (None, "active"):
+            self.broker.cancel_gtt(st.get("gtt"), self.name)
+        px = exit_price(self.kite, inst, "SELL" if st["direction"] == "up" else "BUY")
+        pnl = round((px - st["entry"]) * (1 if st["direction"] == "up" else -1) * int(st["qty"]) * self.MULT, 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
         record_result(self.store, self.name, pnl, float(st.get("risk0") or 0))
         self.store.log("closed", self.name, reason="closed_outside_the_bot", pnl=pnl, estimated=True)
 
+    def guard(self, st: dict, now: datetime) -> bool:
+        """True when the trade was closed outside the bot. A trade that is still held but lost its stop gets a new one."""
+        if not config.LIVE:
+            return False
+        status = gtt_status(self.kite, st.get("gtt"))
+        if status == "triggered":
+            return False
+        if position_gone(self.kite, st, st["direction"]):
+            self.closed_outside(st, now)
+            return True
+        if status not in (None, "active"):
+            replace_stop(self.kite, self.broker, self.store, self.name, st, st["direction"] == "up")
+            self.store.put(self.name, st)
+        return False
+
     def manage(self, st: dict, now: datetime) -> None:
         inst, up = st["inst"], st["direction"] == "up"
-        if config.LIVE and gtt_fired(self.kite, st.get("gtt")) is False and position_gone(self.kite, st, st["direction"]):
-            self.closed_outside(st, now)
+        if self.guard(st, now):
             return
         if not self._still_held(st):        # the GTT stop filled
             st.update({"open": False, "closed": now.isoformat(), "risk": 0})
@@ -1256,10 +1320,16 @@ class Forecast:
                 pnl = round((st["entry"] - st["stop"]) * c["mult"] * int(st["qty"]), 2)
                 self._close(c, key, st, now, "stop_filled", pnl)
                 return
-        if config.LIVE and st.get("gtt") and gtt_fired(self.kite, st["gtt"]) is False and position_gone(self.kite, st, "down"):
-            self.broker.cancel_gtt(st["gtt"], key)
-            self._close(c, key, st, now, "closed_outside_the_bot", 0.0)
+        if config.LIVE and position_gone(self.kite, st, "down"):
+            status = gtt_status(self.kite, st.get("gtt"))
+            if status in (None, "active"):
+                self.broker.cancel_gtt(st.get("gtt"), key)
+            pnl = round((st["entry"] - exit_price(self.kite, inst, "BUY")) * c["mult"] * int(st["qty"]), 2)
+            self._close(c, key, st, now, "closed_outside_the_bot", pnl)
             return
+        if config.LIVE and gtt_status(self.kite, st.get("gtt")) not in (None, "active", "triggered"):
+            replace_stop(self.kite, self.broker, self.store, key, st, False)
+            self.store.put(key, st)
         k = f"{inst['exchange']}:{inst['tradingsymbol']}"
         q = self.kite.quote([k])[k]
         ltp = float(q["last_price"])

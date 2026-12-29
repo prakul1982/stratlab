@@ -1043,3 +1043,58 @@ def test_orders_from_outside_the_bot_are_logged_once_with_who_placed_them():
     risk.outside_orders(K(), store)
     risk.outside_orders(K(), store)
     assert [e["detail"]["by"] for e in store.events if e["kind"] == "outside_order"] == ["ADMINSQF", "account login"]
+
+
+def test_a_removed_stop_is_not_a_filled_stop(monkeypatch):
+    """29 Dec 2026: Zerodha closed Gold Petal at 12,422 and deleted its stop; the bot booked a loss at the stop price."""
+    from trader import strategies
+    monkeypatch.setattr(config, "LIVE", True)
+    monkeypatch.setattr(strategies.time, "sleep", lambda s: None)
+    net, placed = [], []
+
+    class K:
+        def get_gtt(self, gid):
+            return {"status": "deleted" if gid == 7 else "active"}
+
+        def positions(self):
+            return {"net": net}
+
+        def margins(self):
+            return {"equity": {"utilised": {"span": 0}}}
+
+        def orders(self):
+            return [{"tradingsymbol": "GOLDPETAL26DECFUT", "transaction_type": "BUY", "status": "COMPLETE", "average_price": 12422}]
+
+        def quote(self, keys):
+            return {k: {"last_price": 12450} for k in keys}
+
+    class B:
+        live = True
+
+        def cancel_gtt(self, gid, tag):
+            raise AssertionError("already gone")
+
+        def stop_gtt(self, inst, side, qty, trigger, ltp, product, tag, replace_id=None):
+            placed.append((side, qty, trigger))
+            return 8
+    store = Store(None, "live")
+    st = {"open": True, "direction": "down", "inst": {"exchange": "MCX", "tradingsymbol": "GOLDPETAL26DECFUT"}, "qty": 10,
+          "entry": 12566, "stop": 12766, "gtt": 7, "risk0": 3957, "last_day": "2026-12-29"}
+    net[:] = [{"tradingsymbol": "GOLDPETAL26DECFUT", "quantity": -10}]        # still held: it gets a new stop, in the day too
+    store.put("gold_petal", dict(st))
+    g = GoldPetal(K(), B(), store)
+    g.step(datetime(2026, 12, 29, 12, 30), [])
+    assert placed == [("BUY", 10, 12766)] and store.get("gold_petal")["gtt"] == 8 and store.get("gold_petal")["open"]
+    net.clear()                                                              # gone: closed at the real price
+    store.put("gold_petal", dict(st))
+    GoldPetal(K(), B(), store).step(datetime(2026, 12, 29, 13, 0), [])
+    assert not store.get("gold_petal")["open"] and store.events[-1]["detail"]["pnl"] == 1440
+
+
+def test_a_wrong_result_can_be_corrected():
+    from trader.strategies import correct_result, record_result
+    store = Store(None, "live")
+    record_result(store, "gold_petal", -1998.21, 3956.79)
+    correct_result(store, "gold_petal", -1998.21, 1436)
+    s = store.get("stats")["gold_petal"]
+    assert (s["n"], s["wins"], s["win_sum"], s["loss_sum"]) == (1, 1, 1436, 0)
