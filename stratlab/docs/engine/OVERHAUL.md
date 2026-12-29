@@ -20,6 +20,7 @@ Commit to the integration branch `claude/overhaul`. Every page lane starts from 
 | D | Invest: 46 to 85 under Invest, with 26, 70, 71 | invest, research, company, theme, IPO, funds |
 | E | Engine and decks (below) | `theme_engine`, `company_engine`, deck, guide, Excel code |
 | F, when A or B ends | Public pages, then Admin (item 33 and all its other pages in the same blocks), moved pages for Google | public pages, `pages/admin`, sitemaps |
+| H, last | Update and clean everything (below) | whole repository, GitHub, website texts |
 | G, when C ends | The held work and the faults in 0f item 20 | per fault |
 
 Rules for every agent: own git worktree and own ports; never `git stash`; never push to main; plain commits with the trailer; one
@@ -32,6 +33,8 @@ No half-new site inside one space: a space goes live whole. Not before 3:45 pm I
 spaces as are reviewed and green go in the same evening; the rest the next evening or before 9:15 am. Before each: pictures to the
 owner with the boxes open. After each: check live on phone and computer, both themes, then real pictures. A way back: the previous
 release can be put back at once if a page fails on live.
+
+Old reviews and what is used again: docs/audits/REVIEWS.md.
 
 ## Reviews (fresh agents that did not build the page; each finding with page, size, theme, steps and a picture)
 Per space before it goes live, then once over the whole site after the last release:
@@ -77,6 +80,14 @@ Not without the owner: more AI spending than today's cap, `flags_expect.json`, m
   (/blog/weekly-airlines-and-travel-in-2026-w51, weekly-airline-and-travel-in-2026-w50), /stocks/us/PSKY to SKYD; an empty company sub-page goes to
   the company's page (AMBIKCO/peers, 500500/results, JKIPL/peers); find the public page that links to /stocks/us/ESMR and SWDR; check TAJGVK, EMBASSY,
   TECH, AES, KVUE, CMA are really gone. Then tell the owner to press "Validate fix".
+
+## Update and clean everything (owner, 29 Dec: "we need to update everything and clean everything too, the GitHub, website and everything")
+- **Code:** old page code, styles, parts, pictures and tests of parts that no longer exist, unused functions and packages; every package on its newest safe version; one place for each block.
+- **GitHub:** README, SECURITY, FEATURES, change log and docs say the site as it is now, with new pictures; old notes put together; security alerts at zero; labels, description and topics; old
+  branches (about 17 besides main, the working branch and the trader's; the seven `backup-*` of 28 Nov too): look at each, list what is not in main, ask the owner once, then delete. Not `claude/live-trader` or `claude/nice-tesla-bpdkm1` (other sessions).
+- **Website:** help, FAQ, tours, feature list, About, plans, legal pages, blog, emails, share pictures, app pictures and names, sitemaps, page titles: all match the new pages; no dead link, no old picture, no old menu name.
+- **Services:** unused services and settings listed for the owner; server storage and old files; jobs that no longer do anything.
+Nothing a person made or can use is removed without the owner's yes.
 
 ## Saving
 Every agent commits often; this file gets a line per finished piece under "Done". If the limit runs out, work goes on from here.
