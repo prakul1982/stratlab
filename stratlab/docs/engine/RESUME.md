@@ -657,6 +657,18 @@ Owner: "now the remaining pages on my space, just check and design them, they ar
   Family: a box a person, Add form under them, permission, inbox, delete with the typed name. Connection check: a line that sums it up, then a box a check; owner's per-provider rows stay. Your usage: two cards of rows with a bar where there is a limit, orange past 80%.
 - **Connect an AI assistant** (`AssistantCard.tsx`): what it can use (six boxes) and the no-real-orders line; Make a key beside Your assistants (Revoke, revoked keys); Set it up (three boxes, one opens, Copy server address and command); What your assistants did as rows with Done / Couldn't / Refused / Too many.
 
+#### 16. Account page (owner asked 29 Dec, "leave the admin page"; drawn; WAITING for a yes; not built)
+`AccountPage`, `InvoicesCard.tsx`, `ResearchSharesCard.tsx`, `FreeChangeNotice.tsx`. Admin is not touched.
+- Profile (name, email, how you sign in, Sign out, Sign out everywhere, so Sign-in and security goes into this card; a password account keeps its password and two-step controls) beside Your plan (blue outline: renews or ends on, price, what happens on cancelling, Change plan, Cancel subscription; "Given by StratLab" and Free states as today).
+- Closest to a limit: four boxes with a bar, orange past 80%, See all usage opens Settings, Your usage. **Your usage must first carry every row Account shows today** (paper sessions running and the "not enforced" and admin wordings included), or the row stays on Account.
+- Invoices: rows with an icon and Open; Details on your invoices opens as one box under the title (name, address, country, state, GSTIN). Shared research links: rows with Turn off / Off and the month's count. Invite a friend: a slim row. Your data: six boxes that open their page, then Download everything, Delete all my data, Delete my account as three boxes (red outline on the two deletes); same confirm steps and full wording. The Free change notice and the footer links stay.
+
+#### 17. The side menu, all four spaces (owner asked 29 Dec; drawn; WAITING for a yes; not built)
+`Shell.tsx`, `SideMenus.tsx`; `lib/nav.ts` is not changed: same entries, order, names, locks and folding.
+- The space switch and the search box get an outline; the open space, and the one open page, have a blue outline (never two selected). Each entry has a small coloured icon tile, the same colour as on its page. Entries sit in outlined boxes; the open section is a box with its pages inside; the others fold with their arrow.
+- My space only: three boxes, Every day (Today's brief, Watchlist), Pinned (the "Nothing pinned yet" line stays when empty), Set up (Connected accounts, Settings, Connect an AI assistant). Pinned moves below Every day.
+- Markets now and Account at the foot are outlined, with the plan. The main button, Hide the menu, More below, notebooks under Notebooks, plan locks, the phone's drawer and the tour's pointers stay. Row heights must not make the menu longer than today's by much: at 1440x900 Invest with one section open has to fit or show More below as now.
+
 #### Rule for every page in this list (29 Dec)
 **How a box opens (owner, 29 Dec, on boxes opened side by side with a hole beside them: "why so weirdly kept?"):** on every page with a row of small boxes to tap (tax, Test a SIP, Rates and the rest), one opens at a time; the tapped box gets the blue
 outline and what is in it shows under the row at the card's FULL width, never in a half column, so no empty space is left beside it. A table there is the whole table with its CSV, not a sample. Notes sit in even pairs of boxes with an icon, not loose bullets.
