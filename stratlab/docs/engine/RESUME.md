@@ -459,3 +459,18 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 
 **NSE's own data terms, read 26 Dec 2026 (for the owner to decide, nothing changed in code):** NSE's connector for AI apps (nseindia.in/nse-mcp) says it is "not meant for real-time trading, investment advice or commercial products": not added. NSE's website terms also forbid storing, displaying or selling its content without written permission (files offered for download are treated apart in the copying line) and any use for "virtual trading or simulation". The site reads NSE files in 18 backend modules, and paper trading uses market prices: a written licence question for NSE, or a lawyer's read, before growth.
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
+
+### 0f. Money home: Tax card and bottom row (design approved by the owner, 29 Dec 2026; not built, build when the owner says)
+My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
+- **Tax card ("what you keep")**: title, Year and Regime pickers and the big figure as today. Line under it: "An estimate, on N sales." then, in the
+  orange ink, "₹X to pay now, with interest" (the same figure as the Calendar's unpaid item, `money_routes` `payable.total`; left out when nothing is unpaid).
+  Then "Out of the ₹X made in the year" over one thick bar (rounded, 4px gaps) of three parts: You keep (`--up`), Tax (`--blue`), Late interest
+  (`--orange`, only where there is any). Under it each part's name, share and exact amount. Shares add up to 100 (largest remainder).
+  Under a rule, four small figures side by side, nothing dropped: F&O and other business, Short-term gains, Long-term gains, Of that, tax-free
+  (and Intraday income where there is any). "Tax report" link at the foot, level with "Open My Holdings".
+- **Cases the bar can't show**: a year with a loss or nothing made has no bar: the four figures and one line saying why. Tax already paid or TDS: the "to pay"
+  figure is after them, the bar still shows the whole tax. The current year has no late interest until some is due. No tax due: the whole bar is You keep.
+- **Bottom row**: four boxes with a thin line between, name and arrow on top, the figure larger and in the page's sans (not the serif), the same small
+  line under it, then a small picture from the person's own data: Net worth, a bar of what it is made of (and what is owed); Mutual funds, a bar by scheme
+  (the largest four, then Others); Dividends, twelve monthly bars; Sold, lots at a gain and at a loss. No data: today's words and link, no picture.
+- Phone: the Tax card's four figures and the bottom row become two by two; nothing cut off. The calm rule and the usual checks hold (both themes, 390 px).
