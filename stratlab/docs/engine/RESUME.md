@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: all 8 below approved or asked for by the owner, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: all 9 below approved or asked for by the owner, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -564,3 +564,22 @@ Build each once in `components/kit`, use it on every page that has that block, I
 - **One button per job**: other pages with a second menu repeating the main button lose it as Net worth does (check `MoreMenu` uses).
 - Wide tables that people sort and filter (screener, IPOs, movers, results) stay tables. `FactTable` pages: look at each, change only where it is a plain list of figures.
 - Before building: list every page each block is on, with a picture of before and after; nothing leaves a page. A test fails when a page draws one of these by hand.
+
+#### 9. Mutual funds: the whole page (approved 29 Dec; not built)
+`pages/money/MutualFundsPage.tsx`, `FundsPicture.tsx`, `FundCosts.tsx`, `FundBehaviour.tsx`. Title row (date of the NAV as a chip, one filled button Upload a statement)
+and the filter row stay. The tabs go: every part is open. Made from item 8's blocks. All CSVs, notes, "i" texts, plan locks and empty states kept. In order:
+- **Where you stand**: SumRow: Worth now = You put in + Gain, then Your yearly return and Ahead of their index (N of M, over the period). The old totals table goes; its
+  notes (no known cost, waiting for a NAV) go under the row. When costs are unknown or a NAV is missing the sum doesn't hold: no "=" and "+", say what is left out.
+- **Each fund and its index**: a box per fund, two bars (the fund, its index or the average of its kind) on ONE scale, tag "ahead by N points" green or "behind by N points" red;
+  Period, Compare with, Sort stay. "Size by" goes (it only sized the dots). No index or no figure: said in the box. A loss is drawn left of a zero line.
+- **What you hold**: split bar by kind, a box per kind (schemes, class, value, share; the official categories), Direct or regular plan split.
+- **Your schemes**: an outlined box per fund: icon, name, plan tag, kind and folio, then ONE outlined strip of figures with dividers, all on one line (Value and
+  share, Put in, Gain and %, Your return, Cost a year and TER; follows the Columns pick). Opened (brighter outline): eight small outlined boxes with an icon each: Units, NAV with date and source,
+  Taxed as and why, Direct plan would cost, SIP, Your timing, Redeemed, Held longest; plus what is there today (ELSS lock-in, TER parts and since you bought, warnings, 31 Jan 2018 NAV). Buttons See redemptions, Change how it
+  is taxed. Schemes no longer held: a dashed row, Show them. More than 8 scroll in the card.
+- **What your funds cost** (total a year and average TER; regular over direct; a bar per fund, and what a regular one would cost if direct) beside **How you invested**
+  (timing in rupees, how long redeemed money was held, sold after a fall, held over 3 years, 12-month SIP strip with missed months outlined).
+- **Capital gains by year**: year picker; boxes Short-term, Long-term, Tax at special rates, Dividends; a row per rate in the same outlined strip (Gains, Exempt, Taxable, Tax); slab-rate rows say so;
+  set-off steps and the tax report link kept.
+- **Your statement**: slim row (covers up to, Delete my fund data). Foot: How these figures are made.
+- The figure strip of the schemes is a shared block too (`FigureLine`, item 8): use it for Holdings' List rows opened, loans, policies and tax rows. Phone: two figures a row inside the same outline.
