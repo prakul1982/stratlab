@@ -791,7 +791,10 @@ class TrendFuture:
     STOP_ATR = 1.5
     TRAIL_ATR = None     # distance of the trailing stop; None: the same as STOP_ATR
     MULT = 1             # Gold Petal: price is per gram and one lot is one gram
-    MIN_DAYS = 7
+    MIN_DAYS = 14
+    # Gold and silver are settled by delivery: Zerodha closes them at 22:30 on the day before the tender period, a few
+    # trading days before expiry (28 Dec 2026: Gold Petal, three days before). Out before that.
+    EXIT_DAYS = 7
     MAX_LOTS = 10
 
     def __init__(self, kite, broker, store):
@@ -937,7 +940,7 @@ class TrendFuture:
         q = self.kite.quote([key])[key]
         ltp = float(q["last_price"])
         paper_stopped = not config.LIVE and ((up and ltp <= st["stop"]) or (not up and ltp >= st["stop"]))
-        near_expiry = (_day(inst["expiry"]) - now.date()).days < 3
+        near_expiry = (_day(inst["expiry"]) - now.date()).days < self.EXIT_DAYS
         broken = direction != st["direction"]
         if paper_stopped or near_expiry or broken:
             why = "stop" if paper_stopped else "expiry" if near_expiry else "trend_broken"
@@ -1002,6 +1005,7 @@ class CrudeMini(TrendFuture):
     SYMBOL = "CRUDEOILM"
     MULT = 10
     MAX_LOTS = 3
+    MIN_DAYS, EXIT_DAYS = 7, 3      # settled in cash
 
 
 class CrudeBreakout(CrudeMini):
@@ -1079,6 +1083,7 @@ class UsdInr(TrendFuture):
     WATCH = (dtime(9, 5), dtime(16, 55))
     MULT = 1000
     MAX_LOTS = 8
+    MIN_DAYS, EXIT_DAYS = 7, 3      # settled in cash
 
 
 # ----------------------------------------------------------------------------------------------------------------

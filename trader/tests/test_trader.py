@@ -1010,3 +1010,19 @@ def test_a_position_closed_by_someone_else_is_not_closed_again(monkeypatch):
     with pytest.raises(RuntimeError):
         GoldPetal(K(), b, store).manage(dict(st), datetime(2026, 12, 29, 10, 0))
     assert b.calls == []                                    # so the stop stays
+
+
+def test_metals_are_out_before_the_delivery_period(monkeypatch):
+    from trader.strategies import SilverMicro
+    assert (GoldPetal.EXIT_DAYS, SilverMicro.EXIT_DAYS, CrudeMini.EXIT_DAYS, UsdInr.EXIT_DAYS) == (7, 7, 3, 3)
+    assert all(c.MIN_DAYS > c.EXIT_DAYS for c in (GoldPetal, SilverMicro, CrudeMini, UsdInr))
+    s, out = SilverMicro(FakeKite(), None, Store(None, "paper")), []
+    monkeypatch.setattr(s, "_signal", lambda inst, now: ("down", None, candles([100] * 60)))
+    monkeypatch.setattr(s, "_exit", lambda st, now, why, px: out.append(why))
+    monkeypatch.setattr(s.kite, "quote", lambda keys: {k: {"last_price": 100} for k in keys})
+    st = {"open": True, "direction": "down", "qty": 1, "entry": 100, "stop": 200,
+          "inst": {"exchange": "MCX", "tradingsymbol": "SILVERMIC27FEBFUT", "instrument_token": 1, "expiry": "2027-02-26"}}
+    s.manage(st, datetime(2027, 2, 19, 10, 0))
+    assert out == []
+    s.manage(st, datetime(2027, 2, 20, 10, 0))
+    assert out == ["expiry"]
