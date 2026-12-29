@@ -22,6 +22,16 @@ restart or release and climbs to 2.3 to 2.4 GB within about a day, then stays un
 4. Group releases: each one runs two copies for a few minutes and starts every cache cold.
 5. Done when a full day stays under 1.5 GB with no slower first view, with a test for each cap, and an Admin alert before the limit is near.
 
+Head start (29 Dec night, code and live log read; nothing changed yet):
+- `app/memguard.py` already collects, trims and keeps `intel.net`'s caches under CACHE_BUDGET (256 MB). So this is not missing clean-up: the log line
+  "the whole heap collected" shows each whole pass frees only 21 to 292 MB (28 Dec 22:30 UTC: 2,338 to 2,050 MB). What is left is really held, or is
+  heap that is broken up: about 0.7 GB more after a day than after the morning restart.
+- Suspects outside that budget (not proved): `swr._kept` (2,000 keys, no limit in bytes, kept a day), `xlsx_book.parse` (8,192 formula trees, all
+  reference cycles or tuples) and the one at line 731, `shareholders.entity` (65,536 names), `data/calendar.py:15` (no limit), and the 28 module-level
+  dicts named cache, memo or kept (`grep` in app). First step: a sizes line per cache (count, approximate bytes) on a local copy after a replayed day.
+- Second fault, same place: each whole pass stops the whole site for 7 to 24 seconds ("the process stood still 12.6s", 29 Dec 14:47 IST). Less held
+  memory shortens it; the pass should also never run while someone is on the site in market hours. Test both.
+
 ## Pause new payments (owner, 29 Dec: "stop accepting payment for now"): in the first release, with the memory fix
 One switch in Admin, read by the server and the pages: while it is on, no new order, subscription, tax pass, deck or trial that needs a card can
 start (the server refuses, not only the button), and every pay button on every page, phone and computer, shows one calm notice instead. Free
