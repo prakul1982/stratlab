@@ -461,7 +461,7 @@ trading day (82 of 82 known prices agree; only inside the price band; BSE-only l
 **Owner's decision, 26 Dec, about 3:15 pm IST (closes the Finnhub and NSE questions above; don't ask again):** "zerodha and dinnhub allows until their name is not shown and same with nse you can use it". Finnhub, Zerodha and NSE data all stay in use; no replacement of Finnhub. None of them is ever named as a source on a public screen, link, file or email (`app/branding.py`; `app/news_links.py` for US headlines' links; Admin may name them; NSE as the exchange a share is listed on, and a broker a person connects or uploads from, are not sources).
 
 ### 0f. New designs to build (owner, 29 Dec 2026: "keep taking note of the new design and remember to build them")
-Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: all 10 below approved or asked for by the owner, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
+Every design the owner approves in this round goes here; all are built together, after the gold miners fix. Status: 1 to 10 approved or asked for by the owner, 11 drawn and waiting for a yes, 0 built. Build 8 (the shared blocks) FIRST, then the pages from it.
 
 #### 1. Money home: Tax card and bottom row (approved 29 Dec; not built)
 My Holdings and Coming up stay as they are. Page: `frontend/src/pages/MoneyHome.tsx` (`taxes`, `more`), figures in `frontend/src/lib/moneyHome.ts`.
@@ -595,3 +595,19 @@ The statement inbox EXISTS and is on live (`GET /connect` says `inbox.ready: tru
 - Same button on Holdings (NSDL and CDSL statements) beside Import.
 - CHECK FIRST: one whole run with a real forwarded statement on live; only the setting is confirmed, no real email has been seen to arrive. Also check the "monthly schedule" sentence in the Settings text is true at CAMS and
   KFintech; drop it if not.
+
+#### 11. The four tax pages (drawn 29 Dec; WAITING for the owner's yes; not built)
+**Owner's rule, 29 Dec: "you didn't remove any feature or anything right, like we need to explain everything and have all the data."** Before building, write the list of every figure, column, filter,
+button, download, note and state on each page today; a test opens each page and finds every one of them, open or one tap away. Only the same figure said twice goes. Made from item 8's blocks. All four keep the family member
+switcher ("For Me"), the tax year, plan locks, the estimate-only note, empty and error states, "as of" chips.
+- **Tax report** (`TaxReportPage.tsx`, `TaxPicture.tsx`): title row with year and regime; Download (Excel, CSV, PDF), Your income, Upload trades. Hero: tax for the year = on income + on sales, Next to pay (date tile; opens Taxes
+  paid), regime comparison row. How your gains are taxed: long-term and short-term boxes, split bars. Your sales: ONE list in place of chart + table (name, term, from the day bought to the day sold, gain); opened: shares, both prices and
+  totals, charges, days held, rate, broker, day it turned long-term. Keep Sort, Group by, Colour by, Columns, all filters (broker, kind, term, gain, days), CSV. A row of eight doors opening in place: Step by step (with the same working in words), By rate,
+  Taxes paid, Past losses, Below cost, Intraday and F&O (turnover, which return, audit), Funds and US shares, To check (31 Jan 2018 prices, holdings check, unmatched sales). A door with something to do says so in orange; To check opens by itself when it isn't empty. Delete my tax data in the foot part.
+- **Tax tools** (`TaxToolsPage.tsx`, `TaxToolsPicture.tsx`): Advance tax: four boxes, one per date (share, due, paid, short, 234C interest, interest if not paid), Show and Columns; What is left: tax - TDS/TCS (Add) - paid (Edit) + interest = still to pay;
+  234B row; payable-now card when the year is over; doors: AIS or 26AS, a filed return, the working in words, the rules. Remind me. Dividends: figures, counted-in-the-estimate switch, by company (market, tax cut, amount, sort, columns), still coming, by year,
+  upload, delete uploaded. Tax-free gains (was Long-term exemption): meter, turning long-term (within, term, gain, columns; the 30, 60, 90-day counts), already long-term. Old `?tab=` links keep working.
+- **US stocks tax** (`UsTaxPage.tsx`): figures; each sale in rupees with both rates; dividends and credit; shares still held; Schedule FA (year, lines, CSV); shares with no purchase (Add its purchase); doors: deadlines, rules, shares from your employer, rupee rates and the
+  working; Your US trades (see all, delete one, delete all). Add US trades opens the file upload and the by-hand form.
+- **ITR export** (`ItrExportPage.tsx`): three downloads, year at a glance and See every figure, schedules as boxes (opened: the full table and its notes; empty ones dashed), doors: not in the file, where figures come from, what is assumed, last date.
+- Figures in the drawings are the test world's or invented.
