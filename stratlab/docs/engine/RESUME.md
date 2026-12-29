@@ -499,7 +499,7 @@ results and tax, green dividends and splits, purple IPOs, gold the person's own 
 - **Simple lists**: My space home and Trade and Invest homes ("Coming up"), Invest's "The days ahead", Money home (2 above), the Calendar page's and the Money
   calendar's List view, market events (`/trade/events`), Watchlist dates, Pulse's and Research's "Coming up", the tax calendar (tools and public page),
   announced dividends in My Holdings.
-- **Lists with many columns** (dividends and splits, results, earnings calls, IPOs): the tile replaces the plain date column and "in N days" is added;
+- **Lists with many columns** (dividends and splits, results, earnings calls, IPOs): the tile replaces the plain date column and "in N days" goes after the kind, under the company name;
   every column, sort, filter, column picker and CSV stays.
 - **Left as they are**: the calendars' Month view, the date strip (`DateLine`), and tables of past days (prices, filings, deals, trades) where the date is
   only a label. India and US, both themes, phone and computer. A test finds any coming-dates table not using the shared part.
