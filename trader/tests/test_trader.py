@@ -967,3 +967,46 @@ def test_no_trade_that_could_break_the_floor(monkeypatch):
     assert risk.can_open(MarginKite(72000), store, "x", 8000, 9000)            # 55,000 left with every stop hit
     assert not risk.can_open(MarginKite(71000), store, "x", 8000, 9000)
     assert "floor" in store.events[-1]["detail"]["reason"] and not store.get("halted")
+
+
+def test_a_position_closed_by_someone_else_is_not_closed_again(monkeypatch):
+    from trader import strategies
+    monkeypatch.setattr(config, "LIVE", True)
+    monkeypatch.setattr(strategies.time, "sleep", lambda s: None)
+    held, span = {"net": []}, [0]
+
+    class K:
+        def positions(self):
+            return held
+
+        def margins(self):
+            return {"equity": {"utilised": {"span": span[0]}}}
+
+        def quote(self, keys):
+            return {k: {"last_price": 12422} for k in keys}
+
+    class B:
+        live, calls = True, []
+
+        def cancel_gtt(self, gid, tag):
+            self.calls.append(("cancel", gid))
+
+        def buy(self, *a):
+            self.calls.append("buy")
+    monkeypatch.setattr(strategies, "gtt_fired", lambda kite, gid: False)
+    store, b = Store(None, "live"), B()
+    st = {"open": True, "direction": "down", "inst": {"exchange": "MCX", "tradingsymbol": "GOLDPETAL26DECFUT"}, "qty": 10,
+          "entry": 12566, "stop": 12766, "gtt": 7, "risk0": 3957}
+    GoldPetal(K(), b, store).manage(dict(st), datetime(2026, 12, 29, 10, 0))
+    assert b.calls == [("cancel", 7)]                       # the stop is dropped and nothing is bought
+    ev = store.events[-1]
+    assert ev["kind"] == "closed" and ev["detail"]["pnl"] == 1440 and not store.get("gold_petal")["open"]
+    held["net"] = [{"tradingsymbol": "GOLDPETAL26DECFUT", "quantity": -10}]
+    assert not strategies.position_gone(K(), st, "down")
+    held["net"] = [{"tradingsymbol": "GOLDPETAL26DECFUT", "quantity": 0}]
+    assert strategies.position_gone(K(), st, "down")
+    held["net"], span[0] = [], 68398                        # an empty list while margin is in use is a bad reading
+    b.calls.clear()
+    with pytest.raises(RuntimeError):
+        GoldPetal(K(), b, store).manage(dict(st), datetime(2026, 12, 29, 10, 0))
+    assert b.calls == []                                    # so the stop stays

@@ -28,6 +28,7 @@ Expiry day, accumulation zones (shadow until proven; D-10 "Big Money" idea from 
     config.MAX_RISK_PER_TRADE.
 """
 import math
+import time
 from datetime import date, datetime, time as dtime, timedelta
 
 from . import config, indicators, risk
@@ -111,6 +112,23 @@ def gtt_fired(kite, gid) -> bool | None:
     except Exception:
         return None
     return None if not status else status != "active"
+
+
+def position_gone(kite, st: dict, direction: str) -> bool:
+    """True when the account no longer holds this trade although its stop hasn't fired: the owner or Zerodha closed it
+    (28 Dec 2026, Gold Petal two days before expiry). Exiting it then would open the opposite trade."""
+    sym = st["inst"]["tradingsymbol"]
+    for i in range(2):              # two readings: one bad one must not drop the stop of a live trade
+        if i:
+            time.sleep(3)
+        net = kite.positions().get("net") or []
+        qty = sum(int(p["quantity"]) for p in net if p["tradingsymbol"] == sym)
+        if (qty > 0) if direction == "up" else (qty < 0):
+            return False
+        if not net and any(float(((s or {}).get("utilised") or {}).get("span") or 0) for s in kite.margins().values()
+                           if isinstance(s, dict)):
+            raise RuntimeError("Zerodha shows no positions but margin is in use: nothing changed")
+    return True
 
 
 def spread_frac(quote: dict) -> float:
@@ -888,8 +906,23 @@ class TrendFuture:
         net = [p for p in (self.kite.positions().get("net") or []) if p["tradingsymbol"] == sym]
         return bool(net and int(net[0]["quantity"]) != 0)
 
+    def closed_outside(self, st: dict, now: datetime) -> None:
+        """Someone else closed the position: drop its stop, which would otherwise open a new trade, and forget it."""
+        inst = st["inst"]
+        self.broker.cancel_gtt(st.get("gtt"), self.name)
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+        ltp = float(self.kite.quote([key])[key]["last_price"])
+        pnl = round((ltp - st["entry"]) * (1 if st["direction"] == "up" else -1) * int(st["qty"]) * self.MULT, 2)
+        st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
+        self.store.put(self.name, st)
+        record_result(self.store, self.name, pnl, float(st.get("risk0") or 0))
+        self.store.log("closed", self.name, reason="closed_outside_the_bot", pnl=pnl, estimated=True)
+
     def manage(self, st: dict, now: datetime) -> None:
         inst, up = st["inst"], st["direction"] == "up"
+        if config.LIVE and gtt_fired(self.kite, st.get("gtt")) is False and position_gone(self.kite, st, st["direction"]):
+            self.closed_outside(st, now)
+            return
         if not self._still_held(st):        # the GTT stop filled
             st.update({"open": False, "closed": now.isoformat(), "risk": 0})
             self.store.put(self.name, st)
@@ -1218,6 +1251,10 @@ class Forecast:
                 pnl = round((st["entry"] - st["stop"]) * c["mult"] * int(st["qty"]), 2)
                 self._close(c, key, st, now, "stop_filled", pnl)
                 return
+        if config.LIVE and st.get("gtt") and gtt_fired(self.kite, st["gtt"]) is False and position_gone(self.kite, st, "down"):
+            self.broker.cancel_gtt(st["gtt"], key)
+            self._close(c, key, st, now, "closed_outside_the_bot", 0.0)
+            return
         k = f"{inst['exchange']}:{inst['tradingsymbol']}"
         q = self.kite.quote([k])[k]
         ltp = float(q["last_price"])
