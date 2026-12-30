@@ -129,7 +129,8 @@ export function AssistantCards() {
           <p className="k-small k-muted">StratLab keeps only a fingerprint of it and can't show it again. Until you press Done it is filled in the steps under Set it up.</p>
         </Card>
       )}
-      <div className="k-two">
+      {/* side by side once there are keys enough to fill a card beside the form; with none or one, one under the other */}
+      <div className={live.length > 1 ? "k-two" : "as-stack"}>
         <Card label="Make a key">
           <CardHead title={<>Make a key <TitleNote>one for each assistant</TitleNote></>} />
           {!full ? (

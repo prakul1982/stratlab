@@ -1,6 +1,8 @@
 /* The AI assistant page (AssistantCard.tsx) */
 .as-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .as-head > b { flex: 1 1 260px; min-width: 0; font: 600 15px/1.45 var(--sans); } .as-addr { overflow-wrap: anywhere; user-select: all; }
 .as-form { display: grid; gap: 10px; min-width: 0; } .as-k { color: var(--muted); font-size: 14px; } .as-form > .btn { margin-top: 4px; }
+.as-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+@media (min-width: 901px) { .as-stack .as-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto auto auto 1fr; column-gap: 24px; } .as-stack .as-form > * { grid-column: 1; } .as-stack .as-form > .as-k { grid-column: 2; grid-row: 1; } .as-stack .as-form > .set-boxes { grid-column: 2; grid-row: 2 / span 3; } .as-stack .as-form > .k-field { grid-row: 1 / span 2; } }
 .as-by { flex: 0 1 200px; min-width: 0; color: var(--muted); font-size: 14px; overflow-wrap: break-word; } .as-at { flex: 0 0 128px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) { .k-two:has(> .k-card .as-form) { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .set-rows > li:has(> .as-by) { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; } .set-rows > li > .as-by { grid-column: 2; font-size: 13px; } .set-rows > li > .as-at { grid-column: 3; text-align: right; font-size: 13px; } .set-rows > li:has(> .as-by) > :last-child { grid-row: 1; grid-column: 3; justify-self: end; } }

@@ -4,7 +4,7 @@ import { safeHref } from "../../lib/format";
 import { inAppPath } from "../../lib/investUi";
 import { dayOfWords } from "../../lib/briefCal";
 import { kindOfDate } from "../../lib/mine";
-import { briefPlaces, type BriefPart, type BriefTone, type MoveRow } from "../../lib/news";
+import { briefColumns, type BriefPart, type BriefTone, type MoveRow } from "../../lib/news";
 import { DayList, type DayRow } from "../DayList";
 import { Spark } from "../kit/Spark";
 import { BoxRow, FigureTiles, IndexBars, RangeBar, Rows, SplitBar, EmptyBox, type FigureTile } from "../kit/blocks";
@@ -93,13 +93,13 @@ const TOP = ["indices", "breadth"];
 /** The parts in the server's order, the order its email has them in: the indices and how many rose in the top box under the brief's words, then a box each, on a computer some beside
  * each other. `lead`: those words. */
 export function BriefParts({ parts, only, near, lead, market }: { parts: BriefPart[]; only?: string[]; /** the brief's own day */ near: string; lead: ReactNode; /** a market's brief: one with nothing newly in Stage 2 says so */ market?: boolean }) {
-  const shown = only?.length ? parts.filter((p) => only.includes(p.id)) : parts, top = shown.filter((p) => TOP.includes(p.id)), rest = shown.filter((p) => !TOP.includes(p.id)), place = briefPlaces(rest);
+  const shown = only?.length ? parts.filter((p) => only.includes(p.id)) : parts, top = shown.filter((p) => TOP.includes(p.id)), rest = shown.filter((p) => !TOP.includes(p.id));
   const cells = top.reduce((n, p) => n + (p.id === "indices" ? Math.min(4, p.cells.length) : 0), 0), none = market && !parts.some((p) => p.id === "stage2") && (!only?.length || only.includes("stage2"));
-  const part = (p: BriefPart, card: boolean) => <section key={p.id} className={card ? "k-card brief-part" : "brief-part"} data-part={p.id} data-side={place[p.id]?.side} data-span={place[p.id]?.span} data-testid={`brief-${p.id}`} aria-label={p.title}>{draw(p, near)}
+  const part = (p: BriefPart, card: boolean) => <section key={p.id} className={card ? "k-card brief-part" : "brief-part"} data-part={p.id} data-testid={`brief-${p.id}`} aria-label={p.title}>{draw(p, near)}
     {none && p.id === (rest.some((x) => x.id === "next") ? "next" : rest[rest.length - 1]?.id) && noStage}</section>;
   const noStage = <EmptyBox icon="line" tint="blue" name="Newly in Stage 2">None in this brief. When a stock enters it, it shows here with its chart.</EmptyBox>;
   return <>
     <div className="k-card brief-lead">{lead}{top.length > 0 && <div className="brief-top" style={wide(cells)}>{top.map((p) => part(p, false))}</div>}</div>
-    {rest.length > 0 ? <div className="brief-parts">{rest.map((p) => part(p, true))}</div> : none && noStage}
+    {rest.length > 0 ? <div className="brief-parts">{briefColumns(rest).map(({ left, right }) => right.length ? <div key={left[0].id} className="brief-cols"><div>{left.map((p) => part(p, true))}</div><div>{right.map((p) => part(p, true))}</div></div> : part(left[0], true))}</div> : none && noStage}
   </>;
 }

@@ -6,7 +6,7 @@ import { register } from "node:module";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPABASE_ANON_KEY: "" } };
-const { briefDay, briefTitle, briefPlaces, pastBriefs, SECTIONS } = await import("../src/lib/news.ts");
+const { briefDay, briefTitle, briefColumns, pastBriefs, SECTIONS } = await import("../src/lib/news.ts");
 
 /* Release 241, picture 55: the brief's day, its past briefs and its parts. */
 const NOW = new Date(2026, 11, 26);
@@ -45,11 +45,14 @@ test("the page has a drawing and a section choice for every part the server make
 test("parts stand side by side only where the two columns are about as long, and their order never changes", () => {
   const bars = (id, n) => ({ id, title: id, rows: Array.from({ length: n }, () => ({})) });
   const heads = (n) => ({ id: "headlines", title: "", rows: Array.from({ length: n }, () => ({ text: "x".repeat(80), source: "Y" })) });
-  const next = (n) => ({ id: "next", title: "", said: [], rows: Array.from({ length: n }, () => ({ when: "", text: "Monthly expiry" })) });
+  const next = (n) => ({ id: "next", title: "", said: [], rows: Array.from({ length: n }, (_, i) => ({ when: `${i}`, text: "Monthly expiry" })) });
   const stage = (n) => ({ id: "stage2", title: "", rows: Array.from({ length: n }, () => ({})) });
-  assert.deepEqual(briefPlaces([bars("industries", 14), bars("movers", 12)]), { industries: { side: "left", span: 1 }, movers: { side: "right", span: 1 } });
-  assert.deepEqual(briefPlaces([bars("industries", 14), bars("movers", 3)]), {});                                   // three bars beside fourteen would leave half a card empty
-  assert.deepEqual(briefPlaces([stage(1), heads(6), next(5)]), { stage2: { side: "left", span: 1 }, headlines: { side: "right", span: 2 }, next: { side: "left", span: 1 } });
-  assert.deepEqual(briefPlaces([stage(3), heads(1), next(6)]), { stage2: { side: "left", span: 1 }, headlines: { side: "left", span: 1 }, next: { side: "right", span: 2 } });
-  assert.deepEqual(briefPlaces([heads(6)]), {});
+  // (changed on purpose, 30 Dec 2026, GitHub's layout check: a card beside two stood as one tall box, and its height was guessed for the old rows; now two columns, each read down)
+  const cols = (parts) => briefColumns(parts).map((c) => [c.left.map((p) => p.id).join(" "), c.right.map((p) => p.id).join(" ")]);
+  assert.deepEqual(cols([bars("industries", 14), bars("movers", 12)]), [["industries", "movers"]]);
+  assert.deepEqual(cols([bars("industries", 14), bars("movers", 3)]), [["industries", ""], ["movers", ""]]);          // three bars beside fourteen would leave half a card empty
+  assert.deepEqual(cols([stage(2), heads(1), next(4)]), [["stage2 headlines", "next"]]);
+  assert.deepEqual(cols([heads(6)]), [["headlines", ""]]);
+  for (const day of [[stage(1), heads(6), next(5)], [stage(3), heads(1), next(6)], [bars("industries", 9), bars("movers", 9), stage(2), heads(4), next(3)]])
+    assert.deepEqual(briefColumns(day).flatMap((c) => [...c.left, ...c.right]).map((p) => p.id), day.map((p) => p.id), "never another order");
 });
