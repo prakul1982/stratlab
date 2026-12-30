@@ -102,14 +102,14 @@ test("RC6-010: a holdings file that can't be read keeps its reason on the page b
   await answer(request, u, "money", "money");
   const errors = await signIn(page, u, "/holdings");
   await expect(page.locator("main h1")).toBeVisible({ timeout: 30_000 });
-  await page.getByLabel("Holdings file").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("these are not my holdings\n") });
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("these are not my holdings\n") });
   const why = page.getByTestId("upload-problem");
   await expect(why).toContainText("We couldn't find the holdings in that file", { timeout: 30_000 });
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 20_000 });          // the toast is gone; the reason is not
   await expect(why).toBeVisible();
   // a good file clears it
   const csv = "Stock Name,Quantity,Average Buy Price\nTCS,10,3200\nINFY,5,1450\n";
-  await page.getByLabel("Holdings file").setInputFiles({ name: "paytm_style.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles({ name: "paytm_style.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(page.getByText("2 stocks saved.")).toBeVisible({ timeout: 30_000 });
   await expect(why).toHaveCount(0);
   await expect(page.getByTestId("holdings-map").locator("[data-block=\"IN:TCS\"]")).toBeVisible();      // (changed on purpose, Release 246: the picture first)

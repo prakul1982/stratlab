@@ -211,7 +211,7 @@ test("R15 #4: Holdings' import is one row, the upload and a chip a connected bro
   await expect(page.getByText("Read 3 holdings from Upstox.")).toBeVisible({ timeout: 15_000 });
   await expect(up.getByTestId("cell-working")).toHaveCount(0);
   // a file picked: its name with Add (chosen) or Start again, Read and Cancel
-  await card.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
+  await card.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   const pending = card.getByTestId("holdings-pending");
   await expect(pending).toContainText("upstox_holdings.csv");
   await expect(pending.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
