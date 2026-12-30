@@ -341,7 +341,7 @@ def test_a_dropped_note_reads_as_sentences(monkeypatch):
     monkeypatch.setattr(figures, "layer_name", lambda ctx, lid: lid)
     got = figures.dropped_note(None, [{"member": "Radio", "why": "no median P/E"}, {"member": "Studios", "why": "too few companies for a median P/E"},
                                       {"member": "Games", "why": "too few companies for a median P/E"}])
-    assert got == "Radio: no median P/E. Too few companies for a median P/E: Studios and Games"
+    assert got == "Radio: no median P/E. Too few companies for a median P/E: Studios and Games."
 
 
 # ---------- round 4 ----------

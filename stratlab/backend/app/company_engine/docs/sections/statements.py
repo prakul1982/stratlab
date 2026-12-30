@@ -220,7 +220,9 @@ def balance(ctx: Ctx):
     first = _mix(ctx, "funding", f"Where the money comes from, {Y}", "One bar, split by where the money on the balance sheet comes from.",
                  "fund", FUNDING)
     if first is None:
-        ctx.omit("balance", "the latest balance sheet is not stored")
+        # ov r1 (Sequans: "is not stored" two pages after a table with its shareholders' equity): one line of it is told as one
+        some = any(usable(ctx, f"fund:{Y}@{k}") for _n, k in FUNDING)
+        ctx.omit("balance", "too few lines of the latest balance sheet are stored to draw it" if some else "the latest balance sheet is not stored")
         return None
     blocks = [first, _mix(ctx, "uses", f"What it is in, {Y}", "One bar, split by what the money is in.", "uses", USES)]
     towers = DR.lead(DR.balance(ctx, FUNDING, USES), blocks)

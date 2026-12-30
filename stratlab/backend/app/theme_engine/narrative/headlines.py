@@ -44,9 +44,9 @@ TEMPLATES: dict[str, list[str]] = {
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
               "{layer:<L>}: its companies"],
     # ov r1 (Airlines and travel: "the widest margin is in" a part at 6.5%, beside one of a single company at 38.9%): a part with too few companies for a median is not in it
-    "economics_some": ["Of the parts with companies enough for a median, {layer:<B>} has the widest EBITDA margin: {agg:layer:<B>:ebitda:median} against "
+    "economics_some": ["Of the parts with enough companies for a median, {layer:<B>} has the widest EBITDA margin: {agg:layer:<B>:ebitda:median} against "
                        "{agg:theme:ebitda:median} for the companies counted that file it",
-                       "Of the parts with companies enough for a median, {layer:<B>} has the best return on assets: {agg:layer:<B>:roa:median} against "
+                       "Of the parts with enough companies for a median, {layer:<B>} has the best return on assets: {agg:layer:<B>:roa:median} against "
                        "{agg:theme:roa:median} for the companies counted that file it"],
     "economics_one": ["In {layer:<B>}, the {agg:layer:<B>:roa:median#n|company|companies} with the figure earn a median return on assets of {agg:layer:<B>:roa:median}",
                       "How the parts earn: margins and returns, part by part"],

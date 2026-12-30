@@ -393,7 +393,7 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
         return Assumes(**base, state="not_meaningful", why=f"a year of loss has no {WORDS[metric]}")
     if now is None or not now.usable() or (now.value or 0) <= 0:
         return Assumes(**base, state="not_meaningful" if now is not None and now.usable() else "not_read_yet",
-                       why=f"today's {WORDS[metric]} is " + ("nil or negative" if now is not None and now.usable() else "not stated"))
+                       why=f"today's {WORDS[metric]} is " + ("nil or negative" if now is not None and now.usable() else "not stored"))
     if not exits:
         return Assumes(**base, state="not_read_yet", why="no exit multiple is stored: the peers' median needs 3 peers with figures, the "
                                                           f"company's own median needs {BAND_MIN_MONTHS} month ends of history")

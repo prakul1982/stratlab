@@ -306,12 +306,14 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         ids = {k["id"] for k in pick}
         cards = [k for k in rows if k["id"] in ids]
         rest = [k["name"] for k in rows if k["id"] not in ids]
-        rest_core = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True)]
+        rest_core = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and secs and shown_(k)]
+        rest_gone = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and not (secs and shown_(k))]          # ov r1 (US REITs: "On the pages before this one: Debt / EBITDA", on none of them)
         rest_ext = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
         rest_ext_shown = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and shown_(k)]
         line = " ".join(x for x in (
             # ov r1 (Public sector banks: "On the pages before this one: ..." with no measure's page before it): said only where the lens has its page
-            ((("On the pages before this one: " if secs else "Also read, and not stored for any company counted: ") + ", ".join(rest_core) + ".") if rest_core else ""),
+            ("On the pages before this one: " + ", ".join(rest_core) + ".") if rest_core else "",
+            ("Also read, and not stored for any company counted: " + ", ".join(rest_gone) + ".") if rest_gone else "",
             ("Wider measures not stored for any company counted: " + ", ".join(rest_ext) + ".") if rest_ext else "",
             ("Wider measures disclosed, with no room for a card here: " + ", ".join(rest_ext_shown) + ".") if rest_ext_shown else "") if x)
         items = []

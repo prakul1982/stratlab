@@ -202,6 +202,7 @@ class _Paginator:
         self.leads()
         self.appendix_pages()
         self.rebalance()
+        self.even_appendix()
         self.bands()
         for p in self.pages:            # ui197 round 2: an appendix page's tables take the room left (more air in each row, size kept)
             if p.kind == "appendix":
@@ -304,6 +305,16 @@ class _Paginator:
         if any(q.fill() < tk.TARGET_FILL for q in pages):
             self.repack(pages)
         self.fill_parts()
+
+    def even_appendix(self):
+        """ov r1 (Gensol Engineering: the last part of the statements 59.9% of a page, the page before it 93%, and no whole block left to move): an appendix
+        page still under the fill rule that opens on a later part of the table on the page before takes rows from it, as a section's pages do."""
+        for q, p in zip(self.pages, self.pages[1:]):
+            if q.kind == p.kind == "appendix" and p.placements and p.rows and p.fill() < tk.TARGET_FILL:
+                first = next((x for x in p.placements if p.rows[0] == [x.block] and x.part is not None), None)
+                before = next((x for x in q.placements if first is not None and x.block == first.block and x.part is not None and x.box.w == first.box.w), None)
+                if before is not None and not self.blocks[before.block].two_up:
+                    self.even_out(q, p, before)
 
     def fill_parts(self):
         """cfix192 (live APOLLOHOSP, BAJFINANCE, HDFCLIFE, HDFCBANK: a table taller than a page split into even parts a page each, every
@@ -566,6 +577,8 @@ class _Paginator:
                 for b, t in zip(row, tables):
                     self.appendix.append((b, t))
                     self.moves.append({"action": "appendix", "block": b.id, "why": f"needs {max(needs):.2f} in, the page has {room:.2f}"})
+                    if queue and len(queue[0][0]) == 1 and queue[0][0][0].id == f"{b.id}:note":          # a table's note goes with it, here too
+                        self.appendix.append((queue.pop(0)[0][0], None))
                 continue
             # nothing left: placed in the room there is and reported (L1)
             self.place_row(page, row, [room] * len(row), parts=[st.get("part")] * len(row))
@@ -994,7 +1007,11 @@ class _Paginator:
             if q_fill < tk.TARGET_FILL:
                 break
             if p_fill >= tk.TARGET_FILL:
+                up = pl.box.h - hq
                 pl.part, pl.box = (a, e - k), Box(pl.box.x, pl.box.y, pl.box.w, hq)
+                for x in q.placements:          # (what stands under the first part moves up with its end)
+                    if x is not pl and x.box.y > pl.box.y + 1e-6:
+                        x.box = Box(x.box.x, x.box.y - up, x.box.w, x.box.h)
                 for x in p.placements:
                     if x is not nx and x.box.y > nx.box.y + 1e-6:
                         x.box = Box(x.box.x, x.box.y + grow, x.box.w, x.box.h)

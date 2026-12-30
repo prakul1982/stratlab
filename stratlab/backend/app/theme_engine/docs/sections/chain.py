@@ -119,13 +119,15 @@ def chain_table(ctx: Ctx, compact: bool = False) -> "S.Block | None":
     if not shown:
         return None
     any_listed = any(x.adjacent for x in shown) and not compact
+    mk = theme_margin_key(ctx)        # design round 3: one measure down the column
+    if not any(usable(ctx, f"layer:{x.def_.id}:{mk}:median") for x in shown) and any(usable(ctx, f"layer:{x.def_.id}:net:median") for x in shown):
+        mk = "net"                    # ov r1 (US REITs: "Median EBITDA margin", seven dashes and a "few"): the margin the parts have
     cols = [S.col("part", "Part"), S.col("n", "Companies counted", True)] + \
         ([S.col("listed", "Listed, not counted", True)] if any_listed else []) + \
-        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {label(theme_margin_key(ctx))}", True)]
+        [S.col("revenue", "Revenue", True), S.col("cap", "Market value", True), S.col("margin", f"Median {label(mk)}", True)]
     rows = []
     for x in shown:
         lid = x.def_.id
-        mk = theme_margin_key(ctx)        # design round 3: one measure down the column
         cells = {"part": S.layer_cell(m, lid), "n": S.ref_cell(m, f"layer:{lid}:members:count")}
         if any_listed:
             cells["listed"] = S.ref_cell(m, f"model:listed:{lid}")
@@ -202,7 +204,7 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
     if sc is not None:
         xk, yk = sc.pop("keys")
         blocks.append(S.visual("scatter", f"stand:{lid}", f"{label(xk)} against {label(yk)}, the largest companies", sc,
-                               f"A dot a company: further right {_ABOUT[xk]}, higher {_ABOUT[yk]}; the dashed lines are the medians.",
+                               f"A dot a company: further right {_ABOUT[xk]}, higher {_ABOUT[yk]}; the dashed lines are the medians of the companies drawn.",
                                excluded_note=S.sentence("; ".join(sorted({d['why'] for d in sc['dropped']}))), span=6))
     else:
         with_rev = [s for s in top if refs.usable(m, f"co:{s}:revenue")]
@@ -242,7 +244,7 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
             if i:
                 spans.append({"text": ", "})
             spans.append(S.name_cell(m, s_))
-        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the appendix)."})
+        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the lists at the back)."})
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     return S.section(f"layer:{lid}", "layer", x.def_.name, H.for_section("layer", m, lid), blocks)

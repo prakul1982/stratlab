@@ -30,7 +30,7 @@ def dropped_note(ctx: Ctx, dropped: list[dict]) -> str:
             out.append(f"{names[0]}: {why}")
         else:
             out.append(f"{why[:1].upper() + why[1:]}: {', '.join(names[:-1])} and {names[-1]}")
-    return ". ".join(out)          # ov r1: "no median P/E; Too few companies ..."
+    return ". ".join(out) + "." if out else ""          # ov r1: "no median P/E; Too few companies ...", and its last sentence with no full stop
 
 
 def _bars(ctx: Ctx, metric_of) -> tuple[list[dict], list[str], list[dict]]:
@@ -63,7 +63,7 @@ def small_parts(ctx: Ctx) -> list[str]:
     return [x.def_.id for x in ctx.model.layers if x.def_.id not in have and x.def_.id in {y.def_.id for y in sized_layers(ctx)}]
 
 
-def _layer_table(ctx: Ctx, keys_of, layers=None) -> tuple:
+def _layer_table(ctx: Ctx, keys_of, layers=None, whole: bool = False) -> tuple:
     m = ctx.model
     rows, all_keys = [], []
     small = set(small_parts(ctx))
@@ -82,6 +82,12 @@ def _layer_table(ctx: Ctx, keys_of, layers=None) -> tuple:
     for r in rows:
         for k in all_keys:
             r["cells"].setdefault(k, S.text_cell("n.a."))
+    # ov r1 (Aerospace, Textiles: whole columns of "–" and "few" under ROCE, ROE and P/B): a column with a figure for no part is left out
+    # (`whole`: the table that ends on all the companies counted, whose own median keeps it)
+    found = lambda k: any(r["cells"][k]["text"] not in S.EMPTY_CELLS | {S.fmt.TOO_FEW} for r in rows) or whole and usable(ctx, f"theme:{k}:median")          # noqa: E731
+    all_keys = [k for k in all_keys if found(k)] or all_keys
+    for r in rows:
+        r["cells"] = {k: c for k, c in r["cells"].items() if k == "part" or k in all_keys}
     return rows, all_keys
 
 
@@ -140,7 +146,7 @@ def economics(ctx: Ctx) -> DocSection | None:
                     ("roe", f"layer:{lid}:roe:median")]
         return [("ebitda", f"layer:{lid}:ebitda:median"), ("weighted", f"layer:{lid}:ebitda:weighted"), ("net", f"layer:{lid}:net:median"),
                 ("roce", f"layer:{lid}:roce:median"), ("roe", f"layer:{lid}:roe:median")]
-    rows, ks = _layer_table(ctx, keys)
+    rows, ks = _layer_table(ctx, keys, whole=True)
     blocks.insert(1, S.table("economics_table", "Margins and returns, part by part", _cols(ks), rows,
                              "Medians of each part's companies; Together is the part's EBITDA over its revenue.", span=_span(ctx),
                              priority=_tprio(ctx)))
@@ -238,7 +244,8 @@ def balance(ctx: Ctx) -> DocSection | None:
     rows, ks = _layer_table(ctx, lambda lid: [
         ("debt_equity", f"layer:{lid}:debt_equity:median"), ("debt_ebitda", f"layer:{lid}:debt_ebitda:median"),
         ("interest_cover", f"layer:{lid}:interest_cover:median"), ("cfo_to_profit", f"layer:{lid}:cfo_to_profit:median"),
-        ("above_1", f"layer:{lid}:debt_equity_above_1:count")] if makers(lid) else [])
+        # ov r1 (Building materials: "0" companies above, in four parts with no company's debt stored): counted only where one has the figure
+        ("above_1", f"layer:{lid}:debt_equity_above_1:count" if any(usable(ctx, f"co:{s}:debt_equity") for s in next((x.members for x in m.layers if x.def_.id == lid), [])) else "")] if makers(lid) else [])
     blocks.append(S.table("balance_table", "Balance sheets, part by part", _cols(ks), rows,
                           "Medians of each part's companies; Debt above equity counts those whose debt is larger than their equity.",
                           span=_span(ctx), priority=_tprio(ctx)))

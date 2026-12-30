@@ -111,6 +111,11 @@ def finding_home(iid: str, has: set[str]) -> str:
     return next((s for s in (*order, "value_chain", "size_valuation", "economics") if s in has), "")
 
 
+def refs_first(spans: list[dict]) -> str:
+    """The first words a list of spans prints."""
+    return next((str(s.get("text")) for s in spans if str(s.get("text") or "").strip()), "").lstrip()
+
+
 def place_findings(ctx: Ctx, sections: list) -> list:
     """The findings the opening page used to list, each as words on the page it is about (the owner's cmp: "the sentences move beside the
     slides they belong to")."""
@@ -127,7 +132,9 @@ def place_findings(ctx: Ctx, sections: list) -> list:
         if got:
             spans: list[dict] = [t("What the figures show: ")]
             for i, it in enumerate(got):
-                spans += ([t("; ")] if i else []) + list(it["text"])
+                # ov r1 ("...the lowest, 5.7%; Of the four parts compared"): each finding is a sentence of its own
+                opens = str(refs_first(it["text"]))
+                spans += ([t(". " if opens[:1].isupper() or opens[:1].isdigit() else "; ")] if i else []) + list(it["text"])
             spans.append(t("."))
             s = s.model_copy(update={"blocks": list(s.blocks) + [S.words(f"finding:{s.id}", spans, priority=3)]})
         out.append(s)
@@ -320,6 +327,8 @@ def part_keys(ctx: Ctx, syms: list[str], lender: bool) -> tuple[str, ...]:
     if first is None:
         return (*base, "cap")
     rest = [k for k in dict.fromkeys((*base, *((*BAR_KEYS, "pb", "pe") if first != base[0] or lender else ()))) if k != first and have(k)]
+    # ov r1 (US hotel REITs: an "EBITDA margin" column of four dashes and one figure): a column that most of them have goes before one that few have
+    rest = [k for k in rest if half(k)] or rest[:1 if len(syms) < 3 else 0]
     return (first, *rest[:2], "cap")
 
 
@@ -396,7 +405,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
         spans.append(t((" " if spans else "") + "Listed with it but not counted: "))
         for i, s_ in enumerate(by_revenue(ctx, x.adjacent)[:LARGEST]):
             spans += ([t(", ")] if i else []) + [S.name_cell(m, s_)]
-        spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the appendix)."))
+        spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the lists at the back)."))
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     head = [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]

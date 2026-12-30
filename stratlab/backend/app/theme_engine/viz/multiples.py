@@ -101,7 +101,8 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             if len(tt) < 2 or (py1 - py0) / (len(tt) - 1) >= lab_h + 0.02:
                 ticks, lo, hi = tt, tlo, thi
                 break
-        labels = axis_text(ticks, unit_, pw, size) if ticks else []
+        # (ov r1, Automotive: "600,000" on one panel, "₹5 lakh cr" on the next): once one panel has no room for its unit, no panel's ticks carry it
+        labels = [] if not ticks else tick_text(ticks, "") if scale and is_money(unit_) else axis_text(ticks, unit_, pw, size)
         if not scale and labels and is_money(unit_) and labels == tick_text(ticks, ""):
             # ov r1 (Telecom: "450,000" beside "₹4.14 lakh cr"): ticks with no room for their unit say it once under the panels
             return small_multiples(groups, w=w, h=h, shared=shared, unit=unit, title=title, cols=cols, how=how, vid=vid, scale=f"Amounts in {unit_}")
@@ -345,8 +346,8 @@ def treemap(items: list[dict], *, w: float, h: float, title: str = "",
             vid: str = "treemap") -> Scene:
     """items: [{"name", "value", "display"}] (shares); an item with no value is dropped and named."""
     sc, box = frame("treemap", w, h, title, how, vid)
-    # round 4: "Not mapped to a segment" is no segment: it goes last, in the rest colour, never in the accent the largest segment takes
-    rest_name = lambda i: bool(re.match(r"^(?:Not mapped|Other|Others|Unallocated)\b", str(i.get("name") or ""), re.I))   # noqa: E731
+    # round 4: "Other segments", "The other parts" are no segment: they go last, in the rest colour, never in the accent the largest segment takes
+    rest_name = lambda i: bool(re.match(r"^(?:Not mapped|Other|Others|The other parts|Unallocated)\b", str(i.get("name") or ""), re.I))   # noqa: E731
     shown = sorted([i for i in items if isinstance(i.get("value"), (int, float)) and i["value"] > 0], key=lambda i: (rest_name(i), -i["value"]))
     for i in items:
         if not (isinstance(i.get("value"), (int, float)) and i["value"] > 0):

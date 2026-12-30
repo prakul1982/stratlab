@@ -60,7 +60,8 @@ def test_ov252_a_promise_says_the_period_it_was_for_or_that_none_was_named():
     from tests.company_engine.test_cdeck2b_deck import RICH
     m = RICH["cement"]()
     said = list(m.management.promises)
-    none = said[0].model_copy(update={"period": "", "result": "unchecked", "actual": "", "target": "20%"})
+    none = said[0].model_copy(update={"period": "", "result": "unchecked", "actual": "", "target": "20%",
+                                      "said_on": max(p.said_on for p in said)})          # (ov r1: the latest said come first)
     ctx = lambda ps: Ctx(m.model_copy(update={"management": m.management.model_copy(update={"promises": ps})}), audience="admin")      # noqa: E731
     t = next(b for b in MG.management(ctx([*said[1:], none])).blocks if b.id == "promises")
     assert [getattr(c, "label", None) or c["label"] for c in t.columns][:4] == ["What was said", "Said on", "What it named", "For"]

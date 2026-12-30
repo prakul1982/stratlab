@@ -50,11 +50,11 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
-    from ....theme_engine.narrative.blurbs import by_name, named, not_business, tidy, unheaded
+    from ....theme_engine.narrative.blurbs import by_name, headless, named, not_business, of_another_subject, tidy, under_which_name, unheaded
     from .base import sentences
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
     m_name = ctx.model.header.name or name
-    t = tidy(unheaded(" ".join(((s.text if s else "") or "").split())))
+    t = under_which_name(tidy(unheaded(" ".join(((s.text if s else "") or "").split()))), m_name, ctx.model.header.region == "IN")
     if t.startswith("From its own filings:"):          # ov r1: a list of its notices' titles says nothing of what it does (blurbs.candidates' rule)
         return ""
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
@@ -63,9 +63,12 @@ def _about(ctx: Ctx) -> str:
     for x in sentences(t):
         if figures_in(x) or banned_in(x):
             break
+        x = headless(x, m_name)                  # ov r1 (UltraTech: "... across globe. Market Position: UltraTech Cement, is the world's largest ...")
         if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
             continue
         if not _says(x, not kept):
+            continue
+        if not kept and ctx.model.header.region != "IN" and of_another_subject(x, m_name, ctx.sym):          # (an Indian company's text is written of the company)
             continue
         said = _IT_IS.sub(name, x) if not kept and _IT_IS.match(x) else by_name(x, m_name)
         kept += said if kept or not said else named(said, m_name) + " "          # ov r1 (Kimco: "The Company is the leading owner of ..." on its cover): first by its name
@@ -112,7 +115,8 @@ def cover(ctx: Ctx):
     tiles = [t for t in tiles if t]
     if len(tiles) < 3 and ctx.Y:  # ov252 (Wheeler REIT: a market value held and nothing else priced, so no cover and no deck; EPR: one tile across the
         said = [{"text": f"in the year to {ctx.Y}"}]     # whole page): what the year's filing says is beside the few there are
-        tiles += [t for t in (tile(ctx, f"st:sales@{ctx.Y}", top_line(ctx, "Sales"), said), tile(ctx, f"st:profit@{ctx.Y}", "Net profit", said),
+        tiles += [t for t in (tile(ctx, f"st:sales@{ctx.Y}", top_line(ctx, "Sales"), said), tile(ctx, f"st:profit@{ctx.Y}", "Net profit", said) or
+                              (None if ctx.lender or ctx.insurer else tile(ctx, f"st:ebitda@{ctx.Y}", "EBITDA", said)),
                               tile(ctx, f"rs:net_margin@{ctx.Y}", "Net margin", said)) if t]
     if not tiles:
         ctx.omit("cover", "the model has no figure for the cover")
@@ -298,7 +302,8 @@ def _year_bars(ctx: Ctx):
     if ctx.lender or ctx.insurer:
         names.update(sales="Revenue", interest="Interest paid", other_income="Other income")
     # deep206deck: a line filed as nil is no bar (an insurer's "Interest paid ₹0.0 cr" drew an empty row)
-    keys = [k for k, _n in PL_BARS if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) > 0]
+    # ov r1 (Easy Trip Planners: sales, depreciation and interest under "the loss before tax was ₹52 cr"): a loss is a bar too, left of the line
+    keys = [k for k, _n in PL_BARS if usable(ctx, f"pl:{Y}@{k}") and ((v := raw(ctx, f"pl:{Y}@{k}") or 0) > 0 or v < 0 and k in ("ebitda", "other_income", "pbt", "profit"))]
     if "expenses" in keys or ctx.lender or ctx.insurer:
         keys = [k for k in keys if k != "ebitda"]
     if ctx.lender or ctx.insurer:
@@ -308,6 +313,29 @@ def _year_bars(ctx: Ctx):
         return None
     return S.visual("share_bars", "year_lines", f"The year to {Y}, line by line", {"items": items, "keep_order": True, "top_n": len(items)},
                     "A bar a line of the year's profit and loss account, as filed, in the order the account runs.", min_h=2.8)
+
+
+AFTER_TAX = 0.1          # of the net profit: from here the stated tax rate does not explain the step from profit before tax to net profit
+
+
+def _after_tax(ctx: Ctx) -> list[dict]:
+    """ov r1 (Minda Corporation: ₹384 cr before tax, a tax rate of 28% and ₹358 cr of net profit; DLF: ₹2,932 cr, 11% and ₹4,415 cr): a net profit the stated
+    tax rate does not lead to says so beside the lines."""
+    Y = ctx.Y
+    pbt, tax, net = f"st:pbt@{Y}", f"rs:effective_tax@{Y}", f"st:profit@{Y}"
+    if not all(usable(ctx, r) for r in (pbt, tax, net)):
+        return []
+    left, got = raw(ctx, pbt) * (1 - raw(ctx, tax) / 100), raw(ctx, net)
+    if abs(got - left) <= AFTER_TAX * abs(got) or abs(got - left) <= raw(ctx, pbt) * 0.02 + 2:          # (the rate is stated in whole points, the amounts in whole crores)
+        if raw(ctx, pbt) > 0 > raw(ctx, tax) and got > raw(ctx, pbt) * 1.02:          # (Suzlon Energy: ₹2,422 cr before tax and ₹3,163 cr after it, and no word on why)
+            return [{"text": "Tax was a credit in the year, at a stated rate of "}, cell(ctx, tax), {"text": ": that is why net profit of "}, cell(ctx, net),
+                    {"text": " is above profit before tax of "}, cell(ctx, pbt), {"text": "."}]
+        return []
+    more = got > left
+    return [{"text": "Net profit of "}, cell(ctx, net), {"text": f" is {'more' if more else 'less'} than profit before tax of "}, cell(ctx, pbt),
+            {"text": " less tax at the stated "}, cell(ctx, tax),
+            {"text": ": it holds " + ("something added" if more else "something taken off") + " after tax that the stored lines do not name, such as "
+             + ("a share of the profit of companies it owns part of." if more else "a business it has closed or a share of another company's loss.")}]
 
 
 def _coins(ctx: Ctx):
@@ -365,6 +393,8 @@ def business(ctx: Ctx):
         ctx.omit("business", "too few lines of the latest year's account are stored to draw it")
         return None
     blocks = [lead]
+    if after := _after_tax(ctx):
+        blocks.append(S.words("after_tax", after, priority=2))
     biz = m.business
     rows = []
     if about := _about(ctx):

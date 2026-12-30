@@ -38,6 +38,20 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-30, round 7: the coins of ₹100 or $100 add up whole; the page read line by line keeps the statement's order and says why a line
   is missing; the bars say how many of its peers have the figure; a peer left out for its kind is not "too few peers"; the first line about
   the company stands by itself; a name's legal ending, initials and "U.S." before a name end no sentence.
+- 2026-12-30, round 8, under the same versions: the description of a renamed company says it is under its former name; circles need half of the peers when the company itself is not
+  drawn; peers left out for accounts of another kind say so; a comparison page that only one company has figures for is left out and named among what isn't compared; promises of one
+  result stand the latest first; a quote with no words of its own isn't printed; a cut line drops the tail that needs the next word; "million tonnes sold"; funds' names have their
+  letters in capitals and their short words not.
+- 2026-12-30, round 9, under the same versions: a peer whose accounts are another peer's (one filer under two symbols) is counted once and named; the tax rate stands once, with the
+  lines it belongs to, and is n.m. on a loss; a cover with no net profit stored says what the operations made; a loss is drawn as a bar in the year's bars; a net profit that the
+  stated tax rate does not lead to says so. In a comparison, companies' years that end within half a year of each other share a column, both named (Applied
+  Materials' October year was "not filed" beside KLA's June one), a page with no line to draw leads with bars, and a column with a figure for no company is
+  left out. A cut line keeps a number with its unit, a promise is told in up to 120 characters, "Other update: Updates" is "Other update", and letters a
+  PDF draws as one are read right ("efforts").
+- round 10: what a company does opens on the company: a US filing's piece on a product, a term, a person, one past event or another company
+  ("Apollo is a cloud-agnostic ...", "TPV is the total dollar amount ...") is no first line (`blurbs.of_another_subject`); a tax credit is said where net
+  profit is above the profit before tax; a missing P/E is "not stored", once. A heading inside a description ("Market Position:") goes; a promise says the span its own
+  words name ("in three to four years"), "no period" only where there is none; a comparison's multiples are drawn in the measure its title is of.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

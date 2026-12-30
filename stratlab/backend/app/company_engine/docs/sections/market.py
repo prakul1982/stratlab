@@ -101,8 +101,10 @@ def peers(ctx: Ctx):
     blocks = []
     xl, yl = _label(x, ctx), _label(y, ctx)
     # ov r1 (RenovoRx, priced on its book value with no return stored: circles of four of its ten peers and not of itself): where the company has the
-    # multiple and no circle, the bars show it beside every peer that has it
-    alone = usable(ctx, f"co:{sym}:{y}") and not any(p.get("me") for p in pts)
+    # multiple and no circle, the bars show it beside every peer that has it; nor (Embecta: three circles for its ten peers) where it has neither
+    # and fewer than half of its peers have both
+    drawn_ = any(p.get("me") for p in pts)
+    alone = not drawn_ and (usable(ctx, f"co:{sym}:{y}") or len(pts) * 2 < len(members))
     if len(pts) >= 3 and not alone:
         # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
         # chart's one default unit for both
@@ -114,7 +116,7 @@ def peers(ctx: Ctx):
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
                                f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
-        order = list(dict.fromkeys([*([y] if alone else []), b, *(k for k, _l in cols)]))          # the family's multiple, else the first measure two or more have
+        order = list(dict.fromkeys([*([y] if alone and usable(ctx, f"co:{sym}:{y}") else []), b, *(k for k, _l in cols)]))          # the family's multiple, else the first measure two or more have
         for k in _barred(order, {k: [s for s in syms if usable(ctx, f"co:{s}:{k}")] for k in order}, sym):
             items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"),
                       **({"own": True} if s == sym else {})} for s in syms
@@ -201,7 +203,7 @@ def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> 
     missing: list[dict] = []
     gone = [d["member"] for d in dropped]
     if gone:
-        missing.append({"text": f"Not drawn, with no {_in_words(xl)} or {yl} stored: "})
+        missing.append({"text": f"Not drawn, with no {_in_words(xl)} or no {yl}: "})
         for i, s in enumerate(gone):
             missing += [{"text": " and " if i == len(gone) - 1 else ", "}] if i else []
             missing.append({"text": H.short_name(ctx.model, s), "name": s})
@@ -472,7 +474,7 @@ def _same_words(a: str, b: str) -> bool:
 def card_name(label: str) -> str:
     """R211 ("Shareholder meeting: Shareholders meeting" on HDFC Bank's filings page): a kind whose subject says the kind again is the kind."""
     kind, _, subject = " ".join(str(label or "").split()).partition(": ")
-    return kind if subject and _same_words(kind, subject) else " ".join(str(label or "").split())
+    return kind if subject and (_same_words(kind, subject) or subject.strip().lower() in GENERIC) else " ".join(str(label or "").split())
 
 
 def says_nothing(label: str, t: str) -> bool:

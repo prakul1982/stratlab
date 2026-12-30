@@ -54,6 +54,12 @@ def whole_clause(text: str, limit: int) -> str:
         # sentence cut after a word that needs what follows it, and no ellipsis): such a word goes with the clause it opened
         while _DANGLING.search(t) and len(_DANGLING.sub("", t)) >= 24:
             t = _no_joiner(_DANGLING.sub("", t))
+        # ov r1 (UltraTech Cement: "to ₹3,000 crore in a 3-year [window]", "that you've announced, all [of that]"): a cut's tail that needs the next word
+        t = _TAIL.sub("", t) if len(_TAIL.sub("", t)) >= 24 else t
+        # ov r1 (TCS: "is expected to reduce margin by about 50 [basis points]", "to support the AI-led [transformation]"): a number goes with its unit
+        rest = text[len(t):] if text.startswith(t) else ""
+        if re.match(r"\s+[a-z]", rest) and len(_BARE.sub("", t)) >= 24:
+            t = _no_joiner(_BARE.sub("", t))
         return t.rstrip(" ,;:-–—(")
     least = max(24, int(limit * 0.4))
     for at in sorted({m.start() for rx in (_CLAUSE_END, _CLAUSE_LEAD) for m in rx.finditer(cut)}, reverse=True):
@@ -71,6 +77,9 @@ _DANGLING = re.compile(r"\s+(?:engaged|involved|focused|located|based|headquarte
                        r"mainly|principally|predominantly|largely|operating|is|are|was|were|being|has|have|which|that|who)$", re.I)
 
 
+_TAIL = re.compile(r"\s+(?:(?:in|over|within|by|for|of|during|under)\s+)?an?\s+[\w.]+-(?:year|month|quarter|week|day)$|,\s*(?:all|some|most|both|each|any|also|so|then)$", re.I)
+_BARE = re.compile(r"\s+(?:(?:by|to|of|at|from|over|under|above|about|around|nearly|some|approximately|up)\s+)*[₹$]?\d[\d,.]*$|"
+                   r"\s+(?:to\s+\w+\s+|(?:by|with|for|of|as|in|on|through)\s+)?(?:(?:an?|the|its)\s+)?[\w-]+-(?:led|driven|based|powered|enabled)$", re.I)
 _JOINER = re.compile(r"[\s,;:(–-]+(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|its|their|&)$", re.I)
 
 

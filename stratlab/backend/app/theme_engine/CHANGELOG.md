@@ -41,6 +41,18 @@ and what its artifacts now hold differently. A test checks that every current ve
   (never its officers, its law, its listing, another subject or an encyclopedia's article on a word), cut only at the end of a clause and
   after a whole sentence ("U.S. LNG", "Ste. Marie"); plain verbs take only deeds ("Building materials" is none); a margin not reconciled and
   beyond ±100% prints n.m.; the capitals inside a name (NextEra, MetLife, HubSpot).
+- 2026-12-30, round 8, under the same versions: the companies' margin together prints "few" where a median would (one real estate trust's 11.9% is not the theme's); a holder and
+  its operating partnership with one very revenue are counted once; a column most companies have stands before one that a few have, and net margin heads the lists where almost
+  nobody files EBITDA; a theme with none of its industry's measures found shows its mix without four tiles of "not found"; the heatmap prints "few" for a median of too few; a line
+  under a former name says so or takes today's; a filing's defined terms, a company's values and "a subsidiary through which" are no line; the four parts compared are named by
+  their family; the guide points at an earlier page only for a measure that is on it; findings under a picture are sentences of their own.
+- 2026-12-30, round 9, under the same versions: a part's name over six words is cut where a phrase ends ("eVTOL and drone makers"); a table leaves out a column with a figure for no
+  part; two parts that print one figure lead together, or another measure is titled; a mix of one kind of business is not drawn, and what is in no segment is "the other parts";
+  "L3Harris", "1st Source"; a line on accounting or on affiliates is no business; "with enough companies for a median".
+- 2026-12-30, round 10, under the same versions: a part's years rank by the growth a year where the lines are of different lengths ("over five years" stood beside a line of four);
+  "the other N companies" of a ring counts those with a revenue; a count of companies over a limit is "–" where no company of the part has the figure, never 0; a table's
+  note goes to the appendix with it; the appendix's last thin page takes rows from the part of the table before it; a company's line has no heading inside it and no comma
+  between its name and its verb.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

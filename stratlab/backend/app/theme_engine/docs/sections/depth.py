@@ -111,7 +111,7 @@ def _maker_flow(ctx: Ctx):
                                                 "tax; the median net margin is a loss, ")}]
     head = ([{"text": "Customers pay the companies "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
             (_left_of_it(ctx)
-             if usable(ctx, "theme:ebitda:weighted") and (raw(ctx, "theme:ebitda:weighted") or 0) > 0 and not _thin(ctx, "theme:ebitda:weighted") else [{"text": ", which pays suppliers, staff, lenders and the state"}]))
+             if usable(ctx, "theme:ebitda:weighted") and (raw(ctx, "theme:ebitda:weighted") or 0) > 0 and not _thin(ctx, "theme:ebitda:weighted") else [{"text": ", and the companies pay suppliers, staff, lenders and the state"}]))
     return items, flows, head
 
 
@@ -197,6 +197,15 @@ def _lower(cols: list[tuple]) -> str:
 TITLE_PREFER = ("roce", "roe", "nii_assets", "ebitda", "roa")      # vet round 2: the scorecard's title measure, in this order
 
 
+def _why_none(ctx: Ctx, ref: str) -> str:
+    """What a cell with no median prints: ov r1 (Medical devices: "–", not stored, here, and "few" for the same median two pages on): the mark the tables print."""
+    from .. import fmt
+    try:
+        return fmt.TOO_FEW if refs.resolve(ctx.model, ref).state == "too_few" else fmt.DASH
+    except refs.UnknownRef:
+        return fmt.DASH
+
+
 def scorecard(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     parts = _largest_parts(ctx, 10)
@@ -212,24 +221,31 @@ def scorecard(ctx: Ctx) -> DocSection | None:
     rows = []
     for x in parts:
         lid = x.def_.id
-        cells = {k: (S.ref_cell(m, f"layer:{lid}:{k}:{how}") if usable(ctx, f"layer:{lid}:{k}:{how}") else {"text": "–"}) for k, how, _l, _b in cols}
+        cells = {k: (S.ref_cell(m, f"layer:{lid}:{k}:{how}") if usable(ctx, f"layer:{lid}:{k}:{how}") else {"text": _why_none(ctx, f"layer:{lid}:{k}:{how}")}) for k, how, _l, _b in cols}
         rows.append({"key": lid, "name": x.def_.name, "cells": cells})
     # vet round 2 (live IT services: this page and "How the parts earn" both titled "Data centres ... 49.6%"): the title leads with a
     # measure other than the margin the parts' chart is titled with, ROCE or ROE first
     shown = theme_margin_key(ctx)
     pick = [c for c in cols if c[1] == "median" and c[0] != shown and c[0] in TITLE_PREFER]
     pick.sort(key=lambda c: TITLE_PREFER.index(c[0]))
-    key, how_, lab, _b = pick[0] if pick else (cols[1] if len(cols) > 1 else cols[0])
-    def n_of(x):
-        a = m.aggregates.get(f"layer:{x.def_.id}:{key}:{how_}")
-        return a.n if a is not None else 0
-    cand = [x for x in parts if usable(ctx, f"layer:{x.def_.id}:{key}:{how_}")]
-    # design round 3: the part a title names leads on a median of three companies or more where any part has one
-    cand = [x for x in cand if n_of(x) >= 3] or cand
-    best = max(cand, key=lambda x: raw(ctx, f"layer:{x.def_.id}:{key}:{how_}") or 0)
+    def leaders(col) -> list:
+        """The parts at the top of a column, by the figure as printed (ov r1, Quantum computing: one part "leads" at 3.9% beside another at 3.9%)."""
+        k, how, _l, _b = col
+        agg = lambda x: m.aggregates.get(f"layer:{x.def_.id}:{k}:{how}")          # noqa: E731
+        cand = [x for x in parts if usable(ctx, f"layer:{x.def_.id}:{k}:{how}")]
+        # design round 3: the part a title names leads on a median of three companies or more where any part has one
+        cand = [x for x in cand if agg(x) is not None and agg(x).n >= 3] or cand
+        text = lambda x: S.ref_cell(m, f"layer:{x.def_.id}:{k}:{how}")["text"]          # noqa: E731
+        best = max(cand, key=lambda x: raw(ctx, f"layer:{x.def_.id}:{k}:{how}") or 0)
+        return [best] + [x for x in cand if x is not best and text(x) == text(best)]
+    pick = pick or [cols[1] if len(cols) > 1 else cols[0]]
+    col = next((c for c in pick if len(leaders(c)) == 1), pick[0])
+    (key, how_, lab, _b), top = col, leaders(col)
+    best, lab = top[0], lab.lower() if not lab[:2].isupper() else lab
     theme_ref = f"theme:{key}:{how_}"
-    head = [S.layer_cell(m, best.def_.id), {"text": f" leads the parts on {lab.lower() if not lab[:2].isupper() else lab}, a median of "},
-            S.ref_cell(m, f"layer:{best.def_.id}:{key}:{how_}")]
+    head = [S.layer_cell(m, best.def_.id)] + ([{"text": " and "}, S.layer_cell(m, top[1].def_.id), {"text": f" lead the parts on {lab}, each with a median of "}]
+                                              if len(top) == 2 else [{"text": f" leads the parts on {lab}, a median of "}]) + [
+        S.ref_cell(m, f"layer:{best.def_.id}:{key}:{how_}")]
     if usable(ctx, theme_ref):
         head += [{"text": " against "}, S.ref_cell(m, theme_ref), {"text": " for the companies counted that file it"}]
     blocks = [S.visual("scorecard", "scorecard", "The parts side by side", {"rows": rows, "cols": [{"id": k, "label": l_, "better": b}
@@ -300,6 +316,29 @@ def _of_drawn(ctx: Ctx, groups: list[dict]) -> list[dict]:
     return [] if len(groups) == len(counted_layers(ctx)) else [{"text": f"Of the {T.number_word(len(groups))} parts drawn, "}]
 
 
+def _of_two(groups: list[dict], most: str, more: str) -> str:
+    """ov r1 (Renewable energy: "Of the two parts drawn, ... grew fastest"): of two, one is faster, not the fastest."""
+    return more if len(groups) == 2 else most
+
+
+def _yearly(g: dict) -> float:
+    """What a line's last figure is of its first, a year: the years its own labels span ("Dec 2022" to "Dec 2025" is three)."""
+    a, z = g["points"][0], g["points"][-1]
+    if not a["value"] or a["value"] < 0 or z["value"] < 0:
+        return 0.0
+    ys = [re.search(r"(\d{4})", str(p["label"])) for p in (a, z)]
+    n = int(ys[1][1]) - int(ys[0][1]) if all(ys) else len(g["points"]) - 1
+    return (z["value"] / a["value"]) ** (1 / max(n, 1))
+
+
+def _grew(groups: list[dict], best: dict, tail: str) -> str:
+    """ov r1 (Nuclear: "Energy Fuels grew fastest of the three companies ... over five years", with four years of enCore Energy, which grew faster a year):
+    lines are ranked by their growth a year, and the years are said only when every line has them; where all of them fell, one fell least."""
+    same = len({len(g["points"]) for g in groups}) == 1
+    word = ("grew " + _of_two(groups, "fastest", "faster")) if _yearly(best) >= 1 else "shrank " + _of_two(groups, "least", "less")
+    return f" {word}{tail}" + (f" over {T.number_word(len(best['points']))} years, " if same else " a year, ")
+
+
 def trend_revenue(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     groups, gone = _groups(ctx, "sales")
@@ -308,23 +347,21 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
         if len(cos) < 3:
             ctx.omit("trend_revenue", "fewer than two parts, or three of the largest companies, with three years of revenue")
             return None
-        best = max(cos, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
+        best = max(cos, key=_yearly)
         b = best["points"][-1]
         # ov252 (US insurance: "Guidewire grew fastest of the three largest", beside Chubb's $59 bn): the largest are named so only when they are
         biggest = {g["key"] for g in cos} == set(by_revenue(ctx, [s for s in counted_members(ctx) if usable(ctx, f"co:{s}:revenue")])[:len(cos)])
         whom = f"{T.number_word(len(cos))} largest companies" if biggest else f"{T.number_word(len(cos))} companies with yearly figures on file"
-        head = [S.name_cell(m, best["key"]), {"text": f" grew fastest of the {whom} over "
-                                                      f"{T.number_word(len(best['points']))} years, its revenue reaching "}, b["cell"],
+        head = [S.name_cell(m, best["key"]), {"text": _grew(cos, best, f" of the {whom}") + "its revenue reaching "}, b["cell"],
                 {"text": f" in {b['label']}"}]
         blocks = [S.visual("small_multiples", "trend_revenue", f"Revenue of the {'largest ' if biggest else ''}companies{'' if biggest else ' with yearly figures on file'}, year by year",
                            {"groups": cos, "shared": False, "dropped": gone},
                            "One small chart a company, each on its own scale: its own filed revenue, oldest on the left; the first and the "
                            "latest year are printed.", min_h=3.0)]
         return S.section("trend_revenue", "trend_revenue", "Five years: revenue", head, blocks)
-    best = max(groups, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
+    best = max(groups, key=_yearly)
     b = best["points"][-1]
-    head = [*_of_drawn(ctx, groups), S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, the revenue of its companies "
-                                                   "that report every year reaching "}, b["cell"],
+    head = [*_of_drawn(ctx, groups), S.layer_cell(m, best["key"]), {"text": _grew(groups, best, "") + "the revenue of its companies that report every year reaching "}, b["cell"],
             # ov r1 (Telecom: "Tower infrastructure grew fastest over five years ... with growth of +11.5% a year over the last three", another part at +13.0%
             # on the next page): the end of the line it is said of, and no other set of companies' growth
             {"text": f" in {b['label']}"}]
@@ -346,7 +383,7 @@ def trend_margin(ctx: Ctx) -> DocSection | None:
     b = best["points"][-1]
     word = "net" if metric == "net" else "EBITDA"
     some = _of_drawn(ctx, groups)
-    head = [*some, S.layer_cell(m, best["key"]), {"text": f" ends {T.number_word(len(best['points']))} years with the widest {word} margin{'' if some else ' of the parts'}, "}, b["cell"],
+    head = [*some, S.layer_cell(m, best["key"]), {"text": f" ends {T.number_word(len(best['points']))} years with the {_of_two(groups, 'widest', 'wider')} {word} margin{'' if some else ' of the parts'}, "}, b["cell"],
             {"text": f" in {b['label']}"}]
     if len("".join(s["text"] for s in head)) + 45 <= TWO_LINES:          # (a part whose companies together keep more may have one that skips a year)
         head[-1] = {"text": f" in {b['label']}, for the companies that report every year"}
@@ -383,14 +420,14 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
     fast = max(top, key=lambda p: p["x"])
     head = ([{"text": "Revenue growth of the companies together was "}, S.ref_cell(m, "theme:revenue_3y:growth"),
              {"text": " a year over three years; "}] if usable(ctx, "theme:revenue_3y:growth") else []) + \
-        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest, "},
+        [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest by revenue, "},
          S.name_cell(m, fast["key"]),
          {"text": " grew fastest, at " if fast["x"] > 0 else " shrank least, at "}, fast["cells"]["x"], {"text": " a year"}]
     meta = {"points": pts, "x_label": "Revenue growth a year, 3 years", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],
             "dropped": gone, "lead": S.name_cell(m, fast["key"])["text"]}
     blocks = [S.visual("scatter", "growth_margin", f"Revenue growth against {label(yk)}, the largest companies", meta,
                        f"A dot a company, its colour its part: further right grew faster over three years, higher earns more "
-                       f"({label(yk)}); the dashed lines are the medians; the largest and the outliers are named where there is room.",
+                       f"({label(yk)}); the dashed lines are the medians of the companies drawn; the largest are named.",
                        min_h=3.6)]
     return S.section("growth_margin", "growth_margin", "Who grows and who earns", head, blocks)
 

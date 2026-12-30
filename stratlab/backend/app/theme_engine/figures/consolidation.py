@@ -33,6 +33,8 @@ def _twins(companies: dict[str, Company], counted: set[str], figs: dict) -> dict
 
 
 SAME_SAYS = "the accounts stored for it are those of"
+ONE_REVENUE = 100.0     # revenue (crore, million) from which two companies' equal to the last digit are no chance
+NET_NEAR = 3.0          # points of net margin between a holder's accounts and its operating partnership's
 NEAR = 0.005            # two registrants' one set of accounts, each turned into dollars at its own filing's rate
 
 
@@ -58,6 +60,18 @@ def same_accounts(counted: set[str], figs: dict) -> dict[str, str]:
                 out[s] = same
             else:
                 kept.append(s)
+    # ov r1 (US REITs: Vivmark Residential and ERP Operating Ltd Partnership, $3,093.96 m each, two names and net margins 0.9 points apart, the holder's
+    # after the others' part): one very revenue to the last digit in one year, and one of the two with no market value, is one business's accounts
+    twice: dict = {}
+    for s in sorted(counted):
+        rev = val(s, "revenue") if figs.get(s) else None
+        if s not in out and rev is not None and rev >= ONE_REVENUE and rev != round(rev, -1):
+            twice.setdefault((str(figs[s].figures["revenue"].period or ""), rev), []).append(s)
+    for syms in twice.values():
+        held = [s for s in syms if val(s, "cap") is None]
+        if len(syms) > 1 and len(held) == len(syms) - 1:
+            top = next(s for s in syms if s not in held)
+            out.update({s: top for s in held if abs((val(s, "net") or 0) - (val(top, "net") or 0)) <= NET_NEAR})
     return out
 
 

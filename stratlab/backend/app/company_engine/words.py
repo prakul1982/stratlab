@@ -45,6 +45,11 @@ def _known(w: str, itself: bool = False) -> bool:
     return len(w) >= 4 and (w in known or w + "s" in known or w + "ed" in known or w + "ing" in known or w[:-1] in known and w[-1:] == "s")
 
 
+# two letters a PDF's font draws as one, as its text layer wrongly names them ("eƯorts", "acƟon")
+_LIGATURES = {"Ư": "ff", "Ɵ": "ti", "Ʃ": "tt", "ƫ": "tti", "ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"}
+_LIGATURE = re.compile("(?<=[A-Za-z])[" + "".join(_LIGATURES) + "](?=[a-z]|\\b)|[ﬀﬁﬂﬃﬄ]")
+
+
 def rejoined(t: str) -> str:
     """ov r1 (HDFC Life's calls: "as the ba se starts to kick in ... on a 2 -year CAGR basi s", "wit h our distribution partners"): a word the
     document's text broke in two is one word again where the two pieces make a word and one of them is none; a space before a comma, a full
@@ -56,7 +61,7 @@ def rejoined(t: str) -> str:
             return False
         return _known(a + b)
     out: list[str] = []
-    for w in str(t or "").split(" "):
+    for w in _LIGATURE.sub(lambda m: _LIGATURES[m.group(0)], str(t or "")).split(" "):
         bare = re.sub(r"[.,;:?!)]+$", "", w)
         if out and broken(out[-1], bare):
             out[-1] += w

@@ -77,7 +77,9 @@ def thin(model: ThemeModel, a) -> bool:
     """Whether a median is of too few companies to print: under MEDIAN_MIN_N of them (polish171), or a few that are a small part of the group
     (Release 236: model/aggregates.speaks_for_few, by revenue). The page, deck, PDF, Excel and guide all ask here."""
     from ..model.aggregates import speaks_for_few
-    if a is None or a.method != "median" or a.value is None:
+    # ov r1 (US REITs: "running costs, leaving an EBITDA margin of 11.9%" beside $244.0 bn of revenue, the margin of the one company of 196 that files
+    # its EBITDA): the companies' margin together is held to the same rule as a median
+    if a is None or a.method not in ("median", "weighted") or a.value is None:
         return False
     if 0 < int(a.n or 0) < MEDIAN_MIN_N:
         return True

@@ -83,7 +83,7 @@ def _expand(name: str) -> str:
 
 # ov r1 (company pages and decks: "Dsp Small Cap Fund", "Icici Prudential", "Fund Iv AIF"): what is letters and never a word
 _LETTERS = _ACRONYMS | {"AIF", "NPS", "SEBI", "UK", "USA", "UAE", "HUF", "ETF", "IFSC", "SPV", "FII", "DII", "GMBH", "SBICAP", "IDBI", "PNB", "LICI", "NTPC", "GMO", "TIAA", "CREF",
-                        "JPMC", "ADIA", "GIC", "NBIM", "WCM", "ICG", "KKR", "TPG", "GQG", "IFCI", "PGIM", "RBC", "ABSL"} - {"PLC"}
+                        "JPMC", "ADIA", "GIC", "NBIM", "WCM", "ICG", "KKR", "TPG", "GQG", "IFCI", "PGIM", "RBC", "ABSL", "ULIP"} - {"PLC"}
 _ROMAN = _re.compile(r"(?:II|III|IV|VI|VII|VIII|IX|XI|XII|XIII|XIV)")
 
 _FUND = _re.compile(r"\b(?:funds?|trust|series|scheme|partners|capital|holdings?|invest\w*|ltd|limited|llp|lp|aif|pte|inc|mauritius)\b", _re.I)
@@ -110,6 +110,9 @@ def letters_in_capitals(name: str | None) -> str:
     return _re.sub(r"(?<![\w'.])[A-Z][a-z]{1,5}(?![\w'])", lambda m: m.group(0).upper() if (w := m.group(0).upper()) in letters or (fund and m.start() and _ROMAN.fullmatch(w)) else m.group(0), name)
 
 
+_SHORT_WORDS = {"NEW", "ALL", "ONE", "OLD", "BIG", "TOP", "NON", "TAX", "MID", "CAP", "LOW", "AGE", "SUN", "SEA", "SKY", "RED", "OAK", "BAY", "GAS", "OIL"}
+
+
 def tidy_party(name: str | None) -> str | None:
     """A bulk or block deal's party as the exchange's list writes it, in capitals with an account code ("THE MTBJ LTD. AS TRST FOR
     GOVRNMNT PENSION INVSTMNT FUND MUTB400045794"), without the code and in title case; a name already in its own case is kept."""
@@ -123,13 +126,14 @@ def tidy_party(name: str | None) -> str | None:
         core = _re.sub(r"[^A-Z&]", "", w)
         if core in ("LTD", "PVT", "PTE", "CO", "INC", "CORP", "LLC"):
             return w.replace(core, core[0] + core[1:].lower())
-        if not core or _re.search(r"\d", w) or core in _ACRONYMS or (len(core) <= 3 and core not in _SMALL) or not _re.search(r"[AEIOUY]", core):
+        if not core or _re.search(r"\d", w) or core in _ACRONYMS or (len(core) <= 3 and core not in _SMALL | _SHORT_WORDS) or not _re.search(r"[AEIOUY]", core):
             return w
         if core in _SMALL and not first:
             return w.lower()
         i = next((k for k, ch in enumerate(w) if ch.isalpha()), 0)
         return w[:i + 1] + w[i + 1:].lower()
-    return " ".join(word(w, i == 0) for i, w in enumerate(out.split()))
+    # ov r1 (UltraTech Cement's holders: "Lici NEW Endowment Plus-secured Fund"): short words are words, a hyphen's second word has its capital, letters stay letters
+    return letters_in_capitals(" ".join("-".join(word(p, i + j == 0) for j, p in enumerate(w.split("-"))) for i, w in enumerate(out.split())))
 
 
 _FIRM = _re.compile(r"\b(?:LTD|LIMITED|LLP|LLC|INC|PLC|TRUST|TRUSTEES?|FUND|COMPANY|CORPORATION|HOLDINGS?|INVESTMENTS?|ENTERPRISES?|VENTURES?|SECURITIES|CAPITAL|FINANCE|BANK|"

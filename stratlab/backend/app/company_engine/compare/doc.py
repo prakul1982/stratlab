@@ -11,7 +11,7 @@ each company's own history; ownership and its changes; flags in the filings; wha
 company deck); method and sources. A lender's or an insurer's figures that are not measures of its business (EBITDA margin, ROCE, debt to
 equity, cash flow) are left out for it and say so; a page none of the companies has figures for is left out and named on the method page.
 
-Years are aligned by the month they end in: two companies' years ending within a quarter of each other share a column (a December year
+Years are aligned by the month they end in: two companies' years ending within half a year of each other share a column (a December year
 beside a March one, both named in the column's label, and said on the first page). A figure of "the latest year" is every company's in
 the same year (the latest year all of them filed), never one company's newer year beside another's older one. Facts only: no score, no rank, no verdict, no buy or sell words."""
 from __future__ import annotations
@@ -34,7 +34,8 @@ KIND = "compare"
 WEB_KIND = "compare_web"
 MOST, LEAST = 4, 2
 YEARS_MOST = 6                  # years a chart or a table of years shows, latest last
-QUARTER_SPAN_DAYS = 100         # two companies' years that end within a quarter of each other share a column (both named)
+QUARTER_SPAN_DAYS = 100         # two companies' quarters that end within a quarter of each other share a column (both named)
+YEAR_SPAN_DAYS = 184            # and their years when they end within half a year of each other
 KPIS_MOST = 6                   # industry measures charted (the rest are in the table)
 WORDS_N = {2: "Two", 3: "Three", 4: "Four"}
 AI_USE = ("How AI was used: none of this comparison is written by AI. Every figure is each company's own stored figure from its filings "
@@ -150,18 +151,20 @@ def _end(label: str, iso: str | None) -> date | None:
     return date(y, mi, monthrange(y, mi)[1])
 
 
-def columns(points: list[tuple[date, str, str]], most: int) -> list[dict]:
+def columns(points: list[tuple[date, str, str]], most: int, years: bool = False) -> list[dict]:
     """Columns from each company's periods [(end, symbol, its label)]: periods ending within QUARTER_SPAN_DAYS of a column's first share it
-    (one a company). A column is labelled by the month and year its periods end in, both named when they differ ("Dec 2025 / Mar 2026"),
+    (one a company); `years`: within YEAR_SPAN_DAYS, from the latest back (ov r1: Applied Materials' October year beside KLA's and Lam Research's June years
+    was "Not filed for Jun 2026" on every page, under a note that its years were set beside theirs). A column is labelled by the month and year its periods end in, both named when they differ ("Dec 2025 / Mar 2026"),
     so one period stated in two wordings ("Sep 2026", "Quarter to Sep 2026") is one column. The latest `most`."""
     cols: list[dict] = []
-    for e, s, lab in sorted(points):
+    for e, s, lab in sorted(points, reverse=years):
         c = cols[-1] if cols else None
-        if c is not None and (e - c["end"]).days <= QUARTER_SPAN_DAYS and s not in c["of"]:
+        if c is not None and abs((e - c["end"]).days) <= (YEAR_SPAN_DAYS if years else QUARTER_SPAN_DAYS) and s not in c["of"]:
             c["of"][s] = lab
             c["ends"].append(e)
             continue
         cols.append({"end": e, "ends": [e], "of": {s: lab}})
+    cols = cols[::-1] if years else cols
     for c in cols:
         labs: list[str] = []
         for e in sorted(c["ends"]):
@@ -179,7 +182,7 @@ def year_cols(cmp: Cmp, prefix: str, syms: list[str] | None = None, most: int = 
             e = _end(y.label, y.end)
             if e is not None and R.usable(cmp.cs, R.ref(s, f"{prefix}@{y.label}")):
                 pts.append((e, s, y.label))
-    return columns(pts, most)
+    return columns(pts, most, years=True)
 
 
 def gaps_note(cmp: Cmp, cols: list[dict], syms: list[str], what: str = "no figure") -> str:
@@ -278,6 +281,12 @@ def table(cmp: Cmp, bid: str, title: str, cols_def: list[tuple[str, str, object]
         rows.append(S.row(s, cells))
     if not any(c.get("ref") for r in rows for c in r["cells"].values() if isinstance(c, dict)):
         return None
+    # ov r1 (KLA, Applied Materials and Lam Research: "Not stored" down the whole of Capex and Free cash flow): a column with a figure for no company is left out
+    kept = [c for c in cols_def if any(not isinstance(r["cells"][c[0]], dict) or r["cells"][c[0]].get("text") != "Not stored" for r in rows)]
+    if len(kept) < len(cols_def):
+        cols_def = kept
+        for r in rows:
+            r["cells"] = {k: v for k, v in r["cells"].items() if k == "co" or k in {c[0] for c in kept}}
     cols = [S.col("co", "Company")] + [S.col(cid, lab, True) for cid, lab, _fn in cols_def]
     t = S.table(bid, title, cols, rows, how, priority=priority, appendix=appendix)
     # the name column as wide as the longest name, the figures sharing the rest evenly (theme layout/table: TableSpec.even)
@@ -344,6 +353,20 @@ def section(sid: str, kind: str, title: str, headline: list[dict], blocks: list)
     if not bs:
         return None
     return S.section(sid, kind, title, headline or [{"text": title}], bs)
+
+
+def compared(cmp: Cmp, sec):
+    """ov r1 (Tech Mahindra beside two companies with one year each: four pages of a table with one row of figures and two of "Not stored", "Return on
+    equity: Tech Mahindra 17.5%"): a page whose figures only one of the companies has compares nothing. It is named among what isn't compared. The market
+    value, on the first pages already, doesn't count."""
+    if sec is None:
+        return None
+    has = lambda c: isinstance(c, dict) and c.get("ref") and isinstance(c.get("value"), (int, float))          # noqa: E731
+    hold = {r["key"] for b in sec.blocks if b.kind == "table" for r in b.rows or [] for k, c in r["cells"].items() if k != "cap" and has(c)}
+    if not hold or len(hold) >= 2:
+        return sec
+    cmp.omit(sec.id, safe_words(f"only {cmp.short(next(iter(hold)))} has these figures stored", "only one of these companies has these figures stored"))
+    return None
 
 
 def figures_line(cmp: Cmp, lead: str, inner_of, syms: list[str] | None = None, tail=None) -> list[dict]:
@@ -743,6 +766,15 @@ def _lead_first(blocks: list) -> list:
     return ([vis[0]] + [b for b in bs if b is not vis[0]]) if vis else bs
 
 
+def _or_bars(blocks: list, *of) -> list:
+    """ov r1 (three US companies with one year of returns stored: a page of three short rows over white space): a page with no line to draw leads with bars
+    of the one year every company has."""
+    if any(b is not None for b in blocks):
+        return blocks
+    drawn = [b for b in (bars(*x) for x in of) if b is not None]
+    return [b.model_copy(update={"span": 6 if len(drawn) > 1 else 12}) for b in drawn]
+
+
 def returns(cmp: Cmp):
     ops = [s for s in cmp.syms if not cmp.fin(s)]
     fins = [s for s in cmp.syms if cmp.fin(s)]
@@ -755,6 +787,10 @@ def returns(cmp: Cmp):
     elif len(fins) >= 2:
         blocks.append(lines(cmp, "roa_years", "Return on assets by year", "rs:roa", "A line a company, a point a year: net profit over "
                             "total assets.", syms=fins, span=6))
+    blocks = _or_bars(blocks, (cmp, "roe_now", f"Return on equity{when(cmp, 'rs:roe')}", at_year("rs:roe", cmp), "A bar a company, every company in the same "
+                               "year: net profit over shareholders' equity."),
+                      *([(cmp, "roce_now", f"Return on capital employed{when(cmp, 'rs:roce')}", at_year("rs:roce", cmp), "A bar a company, every company in "
+                          "the same year: operating profit over the capital it uses (equity and borrowings).", ops)] if len(ops) >= 2 else []))
     blocks.append(table(cmp, "returns_now", f"Returns{when(cmp, 'rs:roe')}", [
         ("roe", "Return on equity", at_year("rs:roe", cmp)), ("roce", "Return on capital employed", at_year("rs:roce", cmp, lambda s: not cmp.fin(s))),
         ("roa", "Return on assets", at_year("rs:roa", cmp))],
@@ -765,7 +801,7 @@ def returns(cmp: Cmp):
     sec = section("returns", "returns", "Returns", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("returns", "no return is stored for these companies")
-    return sec
+    return compared(cmp, sec)
 
 
 def _kpi_end(m: CompanyModel, kid: str, lab: str) -> date | None:
@@ -895,7 +931,7 @@ def balance(cmp: Cmp):
     sec = section("balance", "balance", "Balance sheet strength", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("balance", "no balance sheet is stored for these companies")
-    return sec
+    return compared(cmp, sec)
 
 
 def cash(cmp: Cmp):
@@ -907,7 +943,9 @@ def cash(cmp: Cmp):
     blocks = [lines(cmp, "cfo_to_profit", "Cash from operations to net profit by year", "rs:cfo_to_profit",
                     "A line a company, a point a year: the year's cash from operations against its net profit.", syms=ops, span=6),
               lines(cmp, "fcf_years", "Free cash flow by year", "st:fcf", "A line a company, a point a year: cash from operations less "
-                    "capex, on one scale.", syms=ops, span=6),
+                    "capex, on one scale.", syms=ops, span=6)]
+    blocks = _or_bars(blocks, (cmp, "cfo_now", f"Cash from operations{when(cmp, 'st:cfo')}", at_year("st:cfo", cmp), "A bar a company, every company in the "
+                               "same year: the cash its business brought in.", ops)) + [
               table(cmp, "cash_now", f"Cash{when(cmp, 'st:cfo')}", [
                   ("cfo", "Cash from operations", at_year("st:cfo", cmp)), ("capex", "Capex", at_year("st:capex", cmp)),
                   ("fcf", "Free cash flow", at_year("st:fcf", cmp)), ("c5", "Cash from operations to profit, five years",
@@ -922,7 +960,7 @@ def cash(cmp: Cmp):
     sec = section("cash", "cash", "Cash flow", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("cash", "no cash flow is stored for two or more of these companies")
-    return sec
+    return compared(cmp, sec)
 
 
 def _metric(cmp: Cmp) -> str:
@@ -940,6 +978,8 @@ METRIC_WORDS = {"pe": "P/E", "pb": "P/B", "ev_ebitda": "EV/EBITDA"}
 def valuation(cmp: Cmp):
     mt = _metric(cmp)
     blocks = []
+    of_pe = first_finding(cmp, ("pe", own("pe")), ("pe_month", lambda s: "val:pe:current"))          # (asked once: a finding is a title's once in a deck)
+    of_book = None if of_pe else first_finding(cmp, ("pb", own("pb")))
     if mt:
         groups = []
         for s in cmp.syms:
@@ -963,7 +1003,10 @@ def valuation(cmp: Cmp):
         return ("text", "No P/E stored at its latest close; its latest month-end P/E is in the chart above"
                 if mt == "pe" and cmp.ok(x, "val:pe:current") else "No P/E stored at its latest close")
     if not blocks:          # (with each company's own history drawn, its P/E at the latest close is in the table: one page, no repeat)
-        blocks.append(bars(cmp, "pe_now", "P/E at the latest close", pe_now, "A bar a company: " + MULTIPLE_MEANS["pe"][:1].lower() + MULTIPLE_MEANS["pe"][1:] + "."))
+        # ov r1 (Tata Power with no P/E: "priced at the highest multiple of its book" over bars of P/E): the chart is of the title's multiple
+        k = "pb" if of_book else "pe"
+        blocks.append(bars(cmp, f"{k}_now", f"{METRIC_WORDS[k]} at the latest close", pe_now if k == "pe" else own("pb"),
+                           "A bar a company: " + MULTIPLE_MEANS[k][:1].lower() + MULTIPLE_MEANS[k][1:] + "."))
     no_pe = [x for x in cmp.syms if isinstance(pe_now(x), tuple)]
     blocks.append(table(cmp, "multiples_now", "Multiples at the latest close", [
         ("cap", "Market value", own("cap")), ("pe", "P/E", own("pe")), ("pb", "P/B", own("pb")),
@@ -978,12 +1021,11 @@ def valuation(cmp: Cmp):
             ("p10", "Own tenth percentile", lambda s: f"val:{mt}:p10"), ("p90", "Own ninetieth percentile", lambda s: f"val:{mt}:p90"),
             ("n", "Months", lambda s: f"band:{mt}#months")],
             f"Each company's month-end {w} over the months named, from its stored closes and filings.", priority=3))
-    head = first_finding(cmp, ("pe", own("pe")), ("pe_month", lambda s: "val:pe:current"), ("pb", own("pb"))) or \
-        figures_line(cmp, "P/E at the latest close", own("pe")) or figures_line(cmp, "P/B at the latest close", own("pb"))
+    head = of_pe or of_book or figures_line(cmp, "P/E at the latest close", own("pe")) or figures_line(cmp, "P/B at the latest close", own("pb"))
     sec = section("valuation", "valuation", "Valuation now and against its own history", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("valuation", "no multiple is stored for these companies")
-    return sec
+    return compared(cmp, sec)
 
 
 HOLDERS = (("promoter", "Promoters"), ("fii", "Foreign institutions"), ("dii", "Domestic institutions"), ("public", "Public"))
@@ -1166,7 +1208,7 @@ def method(cmp: Cmp, warning: str):
     blocks = [S.visual("nodes", "how_made", "How this comparison is made", {"parts": parts},
                        "From each company's stored filings to this comparison: nothing is read live and no figure is written by AI.", min_h=1.6)]
     defs = [("reading", "Reading the figures", "Growth is compound a year between the years named. Years and quarters are labelled by the month "
-             "they end in; two companies' years ending within a quarter of each other share a column, both named. Marks: n.m. not "
+             "they end in; two companies' years ending within half a year of each other share a column, both named. Marks: n.m. not "
              "meaningful (a tiny base), n.a. not a measure of the company's business, – not stored (never a zero)."),
             ("units", "Units", "Amounts in each company's own unit (in the table of the companies); percentages and multiples as filed or worked out once.")]
     # (the companies' industries are said on the first page, with what can't be compared and why: the definitions stay short, so they
@@ -1253,7 +1295,7 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
         common = max(set(months.values()), key=lambda m: list(months.values()).count(m))
         odd = [s for s in cmp.syms if months.get(s) not in (None, common)]
         out.append(("years", [{"text": "The same year-end"}], [cmp.name(s) for s in odd],
-                    "Its year ends in another month: each of its years is set beside the others' year that ends within a quarter of it, and "
+                    "Its year ends in another month: each of its years is set beside the others' year that ends within half a year of it, and "
                     "the column names both."))
     return out
 

@@ -101,6 +101,11 @@ def appendix(ctx: Ctx) -> DocSection | None:
     # ov252: US banks and insurers file no return on assets here: their net margin stands in its place, never a column of dashes
     if "roa" in keys and not any(D.fig(m, s, "roa") is not None for x in m.layers for s in x.members):
         keys = tuple("net" if k == "roa" else k for k in keys)
+    # ov r1 (US REITs: six pages with "EBITDA margin" over 195 dashes and one figure): the margin most of them file heads the column
+    every = [s for x in m.layers for s in x.members]
+    files = lambda k: sum(1 for s in every if D.fig(m, s, k) is not None)          # noqa: E731
+    if "ebitda" in keys and files("ebitda") * 10 < files("net"):
+        keys = tuple(dict.fromkeys("net" if k == "ebitda" else k for k in keys))
     rows, listed_rows, bare, valued = [], [], [], []
     for x in m.layers:
         lid = x.def_.id

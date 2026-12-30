@@ -77,7 +77,9 @@ def extended_figure(ctx: Ctx, k: dict) -> list[dict]:
 
 
 def _measure(k: dict) -> str:
-    return k["name"] if k["unit"] in PLAIN_UNITS else f"{k['name']} ({k['unit']})"
+    # ov r1 ("Receivable days (days)", "Units sold (units)"): a unit the name already says isn't said again
+    unit = str(k["unit"] or "")
+    return k["name"] if unit in PLAIN_UNITS or re.search(rf"\b{re.escape(unit)}\b", k["name"], re.I) else f"{k['name']} ({unit})"
 
 
 def _of_spans(ctx: Ctx, ref: str) -> list[dict]:
@@ -111,10 +113,13 @@ def tile_order(m, pop: list[dict]) -> list[dict]:
     return sorted(pop, key=lambda k: (not refs.usable(m, k["ref"]), not k.get("core", True)))
 
 
-def not_disclosed_note(names: list[str]) -> str:
-    """The measures no company counted has stored, in one line (named, never shown as a figure; what each is: in the appendix)."""
-    return ("Not stored for any company counted (not found in what we have read): "
-            + ", ".join(names) + ".") if names else ""
+def not_disclosed_note(names: list[str], wider: int = 0) -> str:
+    """The measures no company counted has stored, in one line (named, never shown as a figure; what each is: in the appendix). ov r1
+    (Renewable energy: "found so far: 4 of the 14", and six named as not stored): the family's wider measures not stored are counted with them."""
+    if not names:
+        return ""             # every main measure found: a line on the wider ones alone would only take a page to itself
+    more = f"{T.number_word(wider)} wider measure{'' if wider == 1 else 's'}" if wider else ""
+    return "Not stored for any company counted: " + ", ".join(names) + ((", and " if len(names) > 1 else " and ") + more if more else "") + "."
 
 
 def lens_tiles(ctx: Ctx) -> list[dict]:
@@ -170,7 +175,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of this industry means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
     nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
-    note = not_disclosed_note([_measure(k) for k in nd])
+    lost = lambda k: not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)      # noqa: E731
+    note = not_disclosed_note([_measure(k) for k in nd], sum(1 for k in kpi_rows(ctx) if not k.get("core", True) and lost(k)))
     if not out:
         return None
     return S.table(bid, f"{family_name(m.lens.family)}: the measures the companies disclose",
@@ -189,7 +195,7 @@ TREEMAP_FROM = 3         # design round 2: segments from which the mix is a tree
 
 def _seg_name(ctx: Ctx, tid: str) -> str:
     seg = next((g for g in (ctx.model.lens.segments or {}).get("taxonomy") or [] if g["id"] == tid), None)
-    return seg["name"] if seg else "Not mapped to a segment"
+    return seg["name"] if seg else "Other segments"
 
 
 TREEMAP_HOW = {"reported": "Each area is a segment's share of the revenue the companies with a split report, mapped onto the family's "
@@ -228,6 +234,13 @@ def parts_named(ctx: Ctx, x: dict) -> str:
     return " and ".join(n if not i else (n[:1].lower() + n[1:] if n[1:2].islower() else n) for i, n in enumerate(names)) if 0 < len(names) <= 2 else x["name"]
 
 
+def _area_name(ctx: Ctx, x: dict, basis: str) -> str:
+    """What an area of the mix is called; ov r1 (Aerospace: "Not mapped to a segment 45.2%"): what is placed in none of the family's segments is the others, in plain words."""
+    if x["id"] == "unmapped":
+        return "Other segments" if basis == "reported" else "The other parts"
+    return x["name"] if basis == "reported" else parts_named(ctx, x)
+
+
 def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
     """The segment mix and who sells what, each a visual; either one the model cannot show says "not disclosed" and why."""
     m = ctx.model
@@ -248,8 +261,10 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
         out.append(S.words(f"{prefix}segment_mix", [{"text": f"Segment mix: all of it is one segment, {mix[0]['name'][:1].lower() + mix[0]['name'][1:]}, so there "
                                                              "is no mix to draw."}], priority=3, span=6))
         mix = []
+    elif seg.get("basis") == "layers" and len([x for x in mix if x["id"] != "unmapped"]) < 2:
+        pass          # ov r1 (Aerospace: two parts in one box beside "Not mapped to a segment"): the parts' revenue, said better on the value chain's page
     elif seg.get("basis") in ("reported", "layers") and mix:
-        items = [{"key": x["id"], "name": x["name"] if seg["basis"] == "reported" else parts_named(ctx, x), "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),
+        items = [{"key": x["id"], "name": _area_name(ctx, x, seg["basis"]), "value": raw(ctx, x["share_ref"]), "cell": S.ref_cell(m, x["share_ref"]),
                   "amount": S.ref_cell(m, x["ref"])} for x in mix]
         how = ("Each bar is a segment's share of the revenue the companies report by segment, their segment names mapped onto the "
                "family's segments." if seg["basis"] == "reported" else
@@ -335,7 +350,7 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
     """"<segment> is the largest segment, with <share> of the family's revenue" from the mix's own cells; else the lens headline."""
     m = ctx.model
     items = (mix_block.meta.get("items") if mix_block is not None and mix_block.visual else None) or []
-    named_ = [i for i in items if not str(i.get("name") or "").lower().startswith("not mapped")]
+    named_ = [i for i in items if i.get("key") != "unmapped"]
     best = max(named_, key=lambda i: i.get("value") or 0, default=None)
     if best and best.get("cell", {}).get("ref"):
         scope = (mix_block.meta.get("coverage") or []) if mix_block is not None else []
@@ -409,7 +424,8 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
     carrying that page's own finding; every measure of the lens with its definition, period and source is in the appendix."""
     m = ctx.model
     ids = ids or LENS_IDS
-    tiles = tiles_block(ctx, ids["tiles"], f"{family_name(m.lens.family) or 'The business'}: its measures")
+    fam_ = family_name(m.lens.family)
+    tiles = tiles_block(ctx, ids["tiles"], f"{fam_}: the industry's measures" if fam_ else "The business's measures")
     season = seasonality_items(ctx)
     own_season = None
     if season and m.lens.family in LENDER_FAMILIES and not strong_season(season) and ids is not NUMBERS_IDS:
@@ -421,13 +437,18 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         ctx.omit(ids["sec"], "the model holds none of the business's own measures")
         return None
     seg = segment_blocks(ctx, ids["seg"])
-    if not season and not any(b.visual for b in seg) and not any(k["status"] == "populated" and refs.usable(m, k["ref"]) for k in core_rows(ctx)):
+    found = any(k["status"] == "populated" and refs.usable(m, k["ref"]) for k in core_rows(ctx)) or not kpi_rows(ctx)
+    if not season and not any(b.visual for b in seg) and not found:
         ctx.omit(ids["sec"], "none of the business's own measures was found")          # ov252: a page of tiles that all said "not found"
         return None
     seg_vis = [b for b in seg if b.visual]
     seg_words = [b for b in seg if not b.visual]
     # R217: what the page holds in plain words, and the season's page its own name (the contents list said "Sector lens: Telecom" twice)
-    title = title or (f"{family_name(m.lens.family)}: the measures that matter" if m.lens.family else "The measures that matter")
+    # ov r1 (US REITs: "Real estate investment trusts · Real estate investment trusts: the measures that matter"): a theme's name isn't said twice
+    title = title or (f"{fam_}: the measures that matter" if fam_ and fam_.lower() != str(m.header.name or "").lower() else "The measures that matter")
+    if not found and seg_vis:
+        # ov r1 (the same page: four tiles of "not found" over the mix, under "15 measures of its own, none of them found so far"): the mix alone, its finding above it
+        tiles, title = None, "What the industry sells"
     blocks: list[Block] = []
     if tiles is not None:
         blocks.append(tiles)
@@ -492,7 +513,7 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         blocks.insert(i + 1, words.model_copy(update={"span": 12}))
         seg_words = []
     blocks += seg_words
-    head = _lens_headline(ctx) if tiles is not None else H.season_headline(m)
+    head = _lens_headline(ctx) if tiles is not None else blocks[0].meta["headline_spans"] if seg_vis else H.season_headline(m)
     sec = S.section(ids["sec"], ids["sec"], title, head, blocks)
     return [sec] + ([own_season] if own_season is not None else [])
 

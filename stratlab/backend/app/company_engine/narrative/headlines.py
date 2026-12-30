@@ -190,6 +190,9 @@ def cover(model, sym: str, Y: str) -> list[dict] | None:
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y, "; its net profit of ", Ref(f"st:profit@{Y}"),
                   " is not from its operations alone"] if out else None,
                  [Name(sym), Made(" earned ", f"st:profit@{Y}", " lost "), " on sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
+                 # ov r1 (WeShop: "had sales of $0.5 m", its operating loss of $79 m only in the appendix): no net profit stored, so what its operations made
+                 [Name(sym), Made(" earned ", f"st:ebitda@{Y}", " lost "), " before interest, tax and depreciation on sales of ", Ref(f"st:sales@{Y}"),
+                  " in the year to ", Y],
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), " at the close of ", Ref("header:prices_as_of")])
 

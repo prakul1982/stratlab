@@ -253,6 +253,7 @@ def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bo
 
 # ---------- slots ----------
 _LEGAL_FORM = re.compile(r"[\s,]+(?:ltd|limited|inc|incorporated|plc|llc|l\.?l\.?c|pvt|private|"
+                         r"national association|"          # ov r1 ("Zions Bancorporation, National Association" on every title)
                          r"S\.?A\.?B\.?(?:\s+de\s+C\.?V)?|S\.?A\.?\s+de\s+C\.?V|(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
 _CORP_WORD = re.compile(r"[\s,]+(corporation|corp|company|co)\.?,?$", re.I)
 _SMALL = {"and", "of", "the", "for", "in", "on", "at", "to", "&"}

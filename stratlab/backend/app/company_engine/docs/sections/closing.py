@@ -83,7 +83,7 @@ def method(ctx: Ctx):
             continue
         seen.add((g.section, g.what))
         why = GAP_WORDS.get(g.why, g.why)
-        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
+        line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() or why == GAP_WORDS["not_read_yet"] and (what.endswith((" is not stated", " is not stored")) or " period stored" in what) else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
         small[line] = f"{what[:1]}{line[1:]}"
         if g.why in ("not_read_yet", "source_unavailable"):
@@ -249,7 +249,7 @@ def _peer_words(basis: str, region: str = "IN") -> str:
 PL = [("Sales", "st:sales"), ("Operating costs", "st:expenses"), ("EBITDA", "st:ebitda"), ("EBITDA margin", "rs:ebitda_margin"),
       (OTHER_INCOME, "st:other_income"), ("Interest", "st:interest"), ("Depreciation", "st:dep"), ("Operating income", "st:operating_income"),
       ("Operating margin", "rs:operating_margin"), ("Profit before tax", "st:pbt"),
-      ("Tax rate", "st:tax_pct"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
+      ("Tax rate", "rs:effective_tax"), ("Net profit", "st:profit"), ("Net profit to shareholders", "st:profit_owners"), ("Net margin", "rs:net_margin"), ("Earnings a share", "st:eps"),
       ("Dividend payout", "st:dividend_payout")]
 BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Net worth", "st:net_worth"), ("Borrowings", "st:borrowings"),
       ("Other liabilities", "st:other_liabilities"), ("Fixed assets", "st:fixed_assets"), ("Capital work in progress", "st:cwip"),
@@ -257,9 +257,10 @@ BS = [("Equity capital", "st:equity_capital"), ("Reserves", "st:reserves"), ("Ne
 CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("Cash from financing", "st:cff"), ("Capex", "st:capex"),
       ("Free cash flow", "st:fcf"), ("Receivable days", "st:receivable_days"), ("Inventory days", "st:inventory_days"),
       ("Payable days", "st:payable_days"), ("Cash conversion cycle", "st:ccc"), ("ROCE", "st:roce"), ("ROE", "rs:roe"),
+      # (the tax rate once, with the lines it belongs to: ov r1, Easy Trip Planners' "−8%" on a loss, and 28% twice on one page for the others)
       # cdeck2b: the ratios worked out once (model/ratios.py), year by year beside the lines they come from
       ("Cash from operations to net profit", "rs:cfo_to_profit"), ("Debt to equity", "rs:debt_equity"), ("Interest cover", "rs:interest_cover"),
-      ("Effective tax rate", "rs:effective_tax"), ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
+      ("Other income, share of profit before tax", "rs:other_income_share_of_pbt")]
 LENDER_OUT = {"st:ebitda", "rs:ebitda_margin", "st:operating_income", "rs:operating_margin", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
               "rs:interest_cover", "rs:cfo_to_profit", "rs:other_income_share_of_pbt"}
 CHUNK = 5

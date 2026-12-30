@@ -89,6 +89,12 @@ def _why_out(model: ThemeModel, fam: str, out: list[str]) -> str:
     return " (another line of business)" if len(out) == 1 else " (other lines of business)"
 
 
+def _of_family(fam: str) -> str:
+    """ov r1 (Automotive: "Of the four parts compared", said of seven): which parts, by the business their companies share."""
+    from ..docs.sections.lens import family_companies, family_name
+    return "of " + family_companies(fam) if family_name(fam) else "compared"
+
+
 def _family_rankings(model: ThemeModel) -> list[Insight]:
     """Layers of one family ranked on their median margin (two or more layers of the family with a median)."""
     from ..narrative.text import number_word
@@ -118,7 +124,7 @@ def _family_rankings(model: ThemeModel) -> list[Insight]:
                     # the shorter list is named: the parts compared, or the ones left out; else how many are
                     named, out_ = [f"{{layer:{x}}}" for x in ids if x in vals], [f"{{layer:{x}}}" for x in others]
                     start = ("Of " + ", ".join(named[:-1]) + " and " + named[-1] if len(named) <= NAMED else
-                             "Leaving out " + " and ".join(out_) + _why_out(model, fam, others) if len(out_) < NAMED else f"Of the {number_word(len(named))} parts compared")
+                             "Leaving out " + " and ".join(out_) + _why_out(model, fam, others) if len(out_) < NAMED else f"Of the {number_word(len(named))} parts " + _of_family(fam))
                     text = start + ", {layer:" + hi + "} has the highest median " + word + ", " + figs[0] + ", and {layer:" + lo + "} the lowest, " + figs[1]
             else:
                 text = "Of the parts with a median, {layer:" + hi + "} has the highest median " + word + ", " + figs[0] + ", and {layer:" + lo + "} the lowest, " + figs[1]
