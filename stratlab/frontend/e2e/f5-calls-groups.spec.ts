@@ -86,8 +86,10 @@ for (const dark of [false, true]) {
     await expect(page.getByTestId("calls-count")).toHaveText("3 calls and meetings from Thu 29 Oct to Fri 30 Oct.");
     await page.getByTestId("filter-bar").getByRole("button", { name: /^(Reset|Clear)/ }).first().click();
     await page.getByRole("radio", { name: "My stocks" }).click();
-    await expect(table.getByRole("link", { name: "Maruti Suzuki India Limited", exact: true })).toBeVisible();
-    await expect(table.getByRole("link", { name: "Infosys Limited", exact: true })).toHaveCount(0);
+    // (changed on purpose, 30 Dec 2026: a company's name stands without its "Limited", so none is three lines; the whole name is its tip)
+    await expect(table.getByTitle("Maruti Suzuki India Limited", { exact: true })).toBeVisible();
+    await expect(table.getByTitle("Tata Consultancy Services Limited", { exact: true })).toBeVisible();
+    await expect(table.getByTitle("Infosys Limited", { exact: true })).toHaveCount(0);
     await sane(page, errors);
   });
 }
@@ -115,7 +117,7 @@ test("earnings calls on Free: this week's calls, their notice and webcast link, 
   await expect(page.getByRole("radio", { name: "Held" })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Kind" })).toBeDisabled();
   await expect(page.getByTestId("day-times").getByRole("link", { name: /TCS/ })).toBeVisible();
-  await expect(page.getByText("ITC Limited")).toHaveCount(0);                // twelve days ahead: past this week
+  await expect(page.getByText("ITC Limited").or(page.getByTitle("ITC Limited"))).toHaveCount(0);                // twelve days ahead: past this week
   await sane(page, errors);
   await shot(page, "calls-free", phone, false);
 });
