@@ -128,7 +128,7 @@ export function compareTables(c: Comparison, syms: string[]): BehindRow[] {
     { id: "figures", name: "Every figure, side by side", count: rows.length || null, what: "all that any of them has, not only the main ones", csv: { name: `compare ${syms.join(" ")} figures`, label: "Every figure, side by side", rows, columns: figs },
       body: () => <BehindPart label="Every figure, side by side"><DataTable label="Every figure, side by side" rows={rows} rowKey={(r) => r.id} columns={figs} empty="Their figures aren't here yet." /></BehindPart> },
     { id: "closes", name: "Share prices, day by day", count: days.length || null, what: "each close, and the change since the first day drawn", csv: { name: `compare ${syms.join(" ")} closes`, label: "Share prices, day by day", rows: days, columns: cols },
-      body: () => <BehindPart label="Share prices, day by day"><DataTable label="Share prices, day by day" rows={days} rowKey={(r) => r.day} columns={cols} empty="No day that all of them traded." /></BehindPart> },
+      body: () => <BehindPart label="Share prices, day by day"><DataTable label="Share prices, day by day" rows={days} rowKey={(r) => r.day} columns={cols} empty={c.priced ? "No day that all of them traded." : "Reading their prices…"} /></BehindPart> },
   ];
 }
 

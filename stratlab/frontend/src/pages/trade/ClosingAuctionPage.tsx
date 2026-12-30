@@ -239,10 +239,10 @@ export function ClosingAuctionPage() {
       {error && !v ? <ErrorState title="The closing auction couldn't be read" action={f.day ? { label: "Show the latest auction", onClick: off("day") } : { label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState> : <>
         {(!v || all.length > 0) && <FigureTiles label="The auction in figures" cols={5} tiles={[
           { icon: "upload", tint: "green", label: higher, value: count(told.up), tone: told.up ? "up" : undefined, note: told.of ? `of ${told.of} share${told.of === 1 ? "" : "s"}` : "than the reference", testId: "cas-up" },
-          { icon: "download", tint: "red", label: lower, value: count(told.down), tone: told.down ? "down" : undefined, note: `${told.of - told.up - told.down} at the reference`, testId: "cas-down" },
+          { icon: "download", tint: "red", label: lower, value: count(told.down), tone: told.down ? "down" : undefined, note: v ? `${told.of - told.up - told.down} at the reference` : "than the reference", testId: "cas-down" },
           { icon: "scale", tint: "blue", label: "Middle gap", value: told.middle == null ? "–" : gapText(told.middle), note: "against the reference" },
-          { icon: "line", tint: "green", label: "Biggest rise", value: told.most ? gapText(told.most.gap) : "–", tone: told.most ? "up" : undefined, note: told.most?.symbol ?? "none stands higher" },
-          { icon: "fall", tint: "red", label: "Biggest fall", value: told.least ? gapText(told.least.gap) : "–", tone: told.least ? "down" : undefined, note: told.least?.symbol ?? "none stands lower" }]} />}
+          { icon: "line", tint: "green", label: "Biggest rise", value: told.most ? gapText(told.most.gap) : "–", tone: told.most ? "up" : undefined, note: told.most?.symbol ?? (v ? "none stands higher" : "against the reference") },
+          { icon: "fall", tint: "red", label: "Biggest fall", value: told.least ? gapText(told.least.gap) : "–", tone: told.least ? "down" : undefined, note: told.least?.symbol ?? (v ? "none stands lower" : "against the reference") }]} />}
         <FilterBar onReset={clear} chips={chips}>
           <FindBox label="Find a stock" value={f.q} onChange={(q) => set({ q })} />
           <Pick label="Day" value={f.day} fallback="" onChange={(x) => set({ day: x })} options={f.day && !days.some((d) => d.value === f.day) ? [...days, { value: f.day, label: fmtDate(f.day, { year: false }) }] : days} disabled={!!v && !allowed} testId="cas-day" />

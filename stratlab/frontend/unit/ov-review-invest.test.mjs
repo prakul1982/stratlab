@@ -101,3 +101,13 @@ test("a read that failed always says so with a way to ask again, and the server'
   assert.match(read("src/components/invest/YourCompanies.tsx"), /watch\.failed \|\| watch\.items\?\.length === 0/);
   assert.match(read("src/pages/FundPage.tsx"), /if \(error\) return <div className="k-page fund-page"><CalmHead title="Mutual fund">/);
 });
+
+test("figures still being read claim nothing: no \"0 at the reference\", no \"none stands higher\" before the answer", () => {
+  const p = read("src/pages/trade/ClosingAuctionPage.tsx");
+  for (const x of [/note: v \? `\$\{told\.of - told\.up - told\.down\} at the reference`/, /\(v \? "none stands higher"/, /\(v \? "none stands lower"/]) assert.match(p, x);
+});
+
+test("the page menu at the end of the trail stays on the screen of a phone", () => {
+  const b = read("src/components/kit/Breadcrumb.tsx");
+  assert.match(b, /over = el\.getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\);\n\s*if \(over > 0\) el\.style\.left/);
+});
