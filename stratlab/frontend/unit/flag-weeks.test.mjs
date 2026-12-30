@@ -4,7 +4,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-const { heatOf, ordered, ownKinds, rise, shortKind, spanName, tallyWords, typedDays, FLAGS_VIEW, FLAGS_ALLOWED } = await import("../src/lib/flagWeeks.ts");
+const { flagTotals, heatOf, ordered, ownKinds, rise, shortKind, spanName, tallyWords, typedDays, FLAGS_VIEW, FLAGS_ALLOWED } = await import("../src/lib/flagWeeks.ts");
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 
 const row = (id, severity, cells) => ({ id, label: id, severity, count: cells.reduce((a, c) => a + c[0], 0), companies: 1, red: severity === "red" ? cells.reduce((a, c) => a + c[0], 0) : 0, cells });
@@ -32,7 +32,9 @@ test("a red kind is shaded beside the red kinds, never pale beside the many resi
 
 test("days, counts and kinds in words", () => {
   assert.equal(spanName({ from: "2026-10-25", to: "2026-10-31" }), "25 to 31 Oct"); assert.equal(spanName({ from: "2026-09-28", to: "2026-10-04" }), "28 Sep to 4 Oct"); assert.equal(spanName({ from: "2026-10-04", to: "2026-10-04" }), "4 Oct");
-  assert.equal(tallyWords(17, 15, 9), "17 filings from 15 companies, 9 of them red flags"); assert.equal(tallyWords(1, 1, null), "1 filing from 1 company"); assert.equal(tallyWords(3, 2, 3), "3 filings from 2 companies, all red flags");
+  // (changed on purpose, the redesign, picture 95, 30 Dec 2026: each colour says its own number, so an amber filing is never read as a red flag)
+  assert.equal(tallyWords(17, 15, 9), "17 filings from 15 companies, 9 red flags and 8 worth a closer look"); assert.equal(tallyWords(1, 1, null), "1 filing from 1 company"); assert.equal(tallyWords(3, 2, 3), "3 filings from 2 companies, all red flags"); assert.equal(tallyWords(3, 2, 0), "3 filings from 2 companies, all worth a closer look");
+  const t = flagTotals(G); assert.equal(t.red + t.amber, t.count); assert.equal(t.red, G.cols.reduce((n, c) => n + c.red, 0)); assert.equal(t.busiest.count, Math.max(...G.cols.map((c) => c.count)));
   assert.equal(shortKind("QIP (fund raise)"), "QIP"); assert.equal(shortKind("Credit rating revised (direction not stated)"), "Credit rating revised");
   assert.equal(shortKind("Resignation filed (who isn't stated)"), "Resignation filed (who isn't stated)", "what says what the flag is stays");
 });
