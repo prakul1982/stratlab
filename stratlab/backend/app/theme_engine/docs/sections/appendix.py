@@ -6,10 +6,11 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
+from ..refs import abroad_counted
 from ...universe.roles import FLOOR_SAYS
 
 FLOOR_WHY = "adjacent, under the size and quality floor"
-from .base import NOTE_STATES, Ctx, by_revenue, is_lender_layer
+from .base import NOTE_STATES, Ctx, by_cap, by_revenue, is_lender_layer
 
 KEYS = ("revenue", "ebitda", "pe", "cap")
 LENDER_KEYS = ("revenue", "roa", "pb", "cap")
@@ -45,6 +46,12 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
         rows.append(_band("band:marked", "Figures to read with care, and why", "mark"))
         rows += [S.row(f"marked:{sym}:{k}", {"mark": {"text": f"{S.name_cell(ctx.model, sym)['text']}, {plain(S.fmt.label(k))}", "name": sym},
                                              "means": S.ref_cell(ctx.model, f"co:{sym}:{k}:note")}) for sym, k in marked]
+    if (far := by_cap(ctx, abroad_counted(ctx.model))):        # counted, their Form 20-F or 40-F figures turned into dollars
+        names = []
+        for k, sy in enumerate(far):
+            names += ([{"text": ", "}] if k else []) + [S.name_cell(ctx.model, sy)]
+        rows.append(_band("band:abroad", "Companies counted that are based abroad and listed in the US", "mark"))
+        rows.append(S.row("abroad", {"mark": S.text_cell("Figures in dollars, from the annual report they file with the SEC"), "means": names}))
     if listed:                 # the companies listed with a part, not counted: by name, a line for each part and why (design round 1)
         rows.append(_band("band:listed", "Companies listed with a part but not counted: in no total, median or chart", "mark"))
         for i, (label, syms) in enumerate(listed):
@@ -66,7 +73,7 @@ def listed_why(m, x, s: str) -> str:
         return FLOOR_WHY          # vet round 2: one compact line, after the others
     if d.role == "adjacent":      # rel225: the reason in a reader's words
         from .overview import ABROAD, PART, left_out_kind
-        said = {ABROAD: "listed in the US but based abroad", PART: "only one of their segments is the theme's business"}.get(left_out_kind(d))
+        said = {ABROAD: "based abroad, with no annual report at the SEC", PART: "only one of their segments is the theme's business"}.get(left_out_kind(d))
         if said:
             return said
     return WHY.get(d.role, d.role)

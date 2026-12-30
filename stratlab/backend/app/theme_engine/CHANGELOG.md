@@ -3,6 +3,19 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
+
+- 2026-12-30: membership 17. A company based abroad and listed in the US is counted like any other when it files a yearly report at the SEC (Form 20-F or 40-F),
+  its figures in dollars, and the deck says how many of the counted ones are based abroad. One with no yearly report there (SK hynix, Infineon) has
+  no filed figure of ours and stays listed apart; one whose industry and own words are of another family stays out (theme_data.abroad_unfiled, one rule for the
+  page and the deck; the owner said yes to the change in the US themes' counts and totals). Three rules of placement in intel/theme_kinds.py for the map, this engine and
+  the public page: an official industry that is a trade of its own is not a part of a wider theme (hotels among airlines, lubricants among car makers); a power company whose own
+  opening says coal or gas first is not of a renewables theme; a company whose official industry is no money business is no bank. A bank over four times
+  the next largest of a part named for small ones goes to the part its own words say (Ally Financial among "Small community banks"); an owner of
+  land or buildings whose words name no loan is in no part for mortgage trusts (Weyerhaeuser).
+- 2026-12-30: docspec 24. How many counted companies are based abroad stands beside the count, with their names in the notes. An amount that is not nil is never printed
+  as nil ("$0.3 m", "<$0.1 m").
+
 ## rel250 (the owner, 27 Dec: the Gold miners deck counted steel and coal companies, "this issue must be in many places")
 
 - 2026-12-26: membership 16. A metal theme counts only its own miners (intel/theme_metal.py): a miner of another metal is out, one that mines both is listed

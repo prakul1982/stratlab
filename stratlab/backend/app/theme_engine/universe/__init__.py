@@ -288,6 +288,7 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
     CL.producers_home(verdicts, cands, ctx)                      # metal250: a producing miner is never left among the explorers
     # rel236: a size word in a part's name holds for each company in it: the halves cut again by the latest year's revenue
     CL.size_halves(verdicts, cands, ctx)
+    CL.size_parts(verdicts, cands, ctx)
     # 6. decisions
     decisions = RO.decide(cands, verdicts, ctx, overrides)
     decisions = RO.size_floor(decisions, cands, region)          # f4 round 2: v1's size and quality floor (e89)

@@ -10,6 +10,7 @@ Ids (what a cell's or span's "ref" holds):
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
 - "model:layers": the layers shown; "model:layers:counted": those with a company counted; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
+  "model:abroad": the companies counted that are based abroad and listed in the US;
 - "co:<SYM>:kpi:<family>:<kpi id>": one company's value of a lens measure (design round 2);
 - "co:<SYM>:hist:<metric>:<label>": one year of its stored history (sales, profit, ebitda %, net %, debt, cfo, capex_pct_sales);
 - "co:<SYM>:event:<i>:date": the date of its i-th event (model.events); "co:<SYM>:holding:<promoter|fii|dii|period_end>": its latest
@@ -82,6 +83,13 @@ def thin(model: ThemeModel, a) -> bool:
         return False
     syms = {*a.members, *(x.symbol for x in a.excluded)}
     return speaks_for_few(a.members, syms, {s: getattr(company_figure(model, s, "revenue"), "value", None) for s in syms})
+
+
+def abroad_counted(model: ThemeModel) -> list[str]:
+    """The companies counted that are listed in the US and based abroad (their membership's reason says so: universe/roles.decide)."""
+    from ...intel.theme_data import ABROAD_COUNTED
+    return sorted({s for x in model.layers for s in x.members
+                   if any(str(r).startswith(ABROAD_COUNTED) for r in model.companies[s].decision.reasons)})
 
 
 def _agg(model: ThemeModel, ref: str) -> Resolved:
@@ -193,6 +201,8 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         return Resolved(len([x for x in model.layers if x.members]), "count")
     if ref == "model:listed":
         return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
+    if ref == "model:abroad":                   # how many of the companies counted are listed in the US and based abroad
+        return Resolved(len(abroad_counted(model)), "count")
     if ref.startswith("model:listed:"):
         lid = ref.split(":", 2)[2]
         x = next((x for x in model.layers if x.def_.id == lid), None)

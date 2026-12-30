@@ -337,6 +337,10 @@ def suggest(region: str, q: str, limit: int | None = None) -> list[dict]:
         rows.append((rank, -(e.get("hits") or 0), {"name": e.get("label") or m.get("q"), "q": m.get("q"), "region": region,
                                                    "at": m.get("generated_at"), "members": m.get("members"), "searched": e.get("hits") or 0}))
     rows.sort(key=lambda x: (x[0], x[1]))
+    # the owner, December 2026 ("Non-bank lenders" twice): two stored searches whose theme is shown under one name are one theme to a reader; the first
+    # of them stands (the one searched for, else the one searched most), and the other's search still opens its own map
+    named: set = set()
+    rows = [x for x in rows if (k := " ".join(str(x[2]["name"] or "").lower().split())) not in named and not named.add(k)]
     out = [r for _, _, r in rows[:limit]]
     for r in out:
         r["at"], r["day"] = updated_at(region, r)

@@ -71,10 +71,11 @@ def test_pb_fintech_and_a_claims_administrator_are_adjacent_in_insurance():
     assert d["MEDIASSIST"].role == "adjacent" and _layer("insurance", "MEDIASSIST") == "Distribution and aggregation"
 
 
-def test_us_listed_companies_based_abroad_are_adjacent():
+def test_us_listed_companies_based_abroad_are_counted_and_said_to_be_so():
+    """(changed on purpose, ov252: the owner's yes of 26 to 29 December 2026, they were adjacent until then)"""
     d = _d("us-semiconductors")
     for s in ("TSM", "ASML", "ARM", "ASX", "STM"):
-        assert d[s].role == "adjacent" and any("based abroad" in r for r in d[s].reasons), s
+        assert d[s].counted() and any(r.startswith("based abroad and listed in the US") for r in d[s].reasons), s
     assert d["NVDA"].counted() and d["AVGO"].counted()
 
 

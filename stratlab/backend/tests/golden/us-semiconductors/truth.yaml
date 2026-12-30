@@ -132,13 +132,14 @@ companies:
 - symbol: STM
   name: STMicroelectronics N.V.
   match: STMicroelectronics N.V.
-  role: adjacent
+  role: core
   layer: Analog and power integrated device makers
   confidence: low
   source: top30
-  why: the v1 placement, not reviewed one by one
+  why: "ov252 (the owner's yes, 26 to 29 December 2026): changed on purpose, a company listed in the US and based abroad is counted like the others"
   v1_layer: Analog and power integrated device makers
-  decided_by: r1c
+  decided_by: ov252
+  was: "adjacent / Analog and power integrated device makers (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
 - symbol: MRVL
   name: Marvell Technology, Inc.
   match: Marvell Technology, Inc.
@@ -162,14 +163,14 @@ companies:
 - symbol: GFS
   name: Globalfoundries Inc.
   match: Globalfoundries Inc.
-  role: adjacent
+  role: core
   layer: Contract wafer foundries
   confidence: low
   source: top30
-  why: "r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer"
+  why: "ov252 (the owner's yes, 26 to 29 December 2026): changed on purpose, a company listed in the US and based abroad is counted like the others"
   v1_layer: Contract wafer foundries
-  decided_by: r3m
-  was: "adjacent / Contract chip foundries (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  decided_by: ov252
+  was: "adjacent / Contract wafer foundries (top30, low, decided_by r3m): r3m (12 Dec 2026, coordinator's decision): the v1 placement, not reviewed one by one, refreshed to the captured v1 dive's layer"
 - symbol: AMKR
   name: Amkor Technology, Inc.
   match: Amkor Technology, Inc.
@@ -203,14 +204,14 @@ companies:
 - symbol: ARM
   name: Arm Holdings PLC
   match: Arm Holdings PLC
-  role: adjacent
+  role: core
   layer: Licensing and royalty companies
   confidence: low
   source: top30
-  why: "rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: the same part under the plain name it is shown by"
+  why: "ov252 (the owner's yes, 26 to 29 December 2026): changed on purpose, a company listed in the US and based abroad is counted like the others"
   v1_layer: Designs licensed for royalties
-  decided_by: r1c
-  was: "adjacent / Designs licensed for royalties (top30, low, decided_by r1c): the v1 placement, not reviewed one by one"
+  decided_by: ov252
+  was: "adjacent / Licensing and royalty companies (top30, low, decided_by r1c): rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: the same part under the plain name it is shown by"
 - symbol: Q
   name: Qnity Electronics, Inc.
   match: Qnity Electronics, Inc.
@@ -221,7 +222,7 @@ companies:
   why: "rel236 (25 Dec 2026, a customer review of the live page): changed on purpose: the same part under the plain name it is shown by; its own words: \"a major provider of materials for the semiconductor industry\""
   v1_layer: Analog and power integrated device makers
   decided_by: r3m
-  was: "core / Parts, component and ingredient makers (rel225)"
+  was: core / Parts, component and ingredient makers (rel225)
 - symbol: MCHP
   name: Microchip Technology Inc
   match: Microchip Technology Inc

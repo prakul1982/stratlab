@@ -231,9 +231,9 @@
    "medium"
   ],
   "CASTROLIND": [
-   "core",
-   "Battery, tractor and engine-part makers",
-   "high"
+   "excluded",
+   null,
+   "medium"
   ],
   "CEATLTD": [
    "core",
@@ -1101,7 +1101,7 @@
   },
   {
    "id": "battery-tractor-and-engine-part-makers",
-   "members": 6,
+   "members": 5,
    "name": "Battery, tractor and engine-part makers",
    "role": "core"
   },

@@ -106,18 +106,16 @@ def _oil(forms):
     return D.build("US", "Oil and gas", m, D.Sources(TODAY, facts=f.get))
 
 
-def test_e79_us_filers_stay_core_and_foreign_filers_adjacent_whatever_their_layer_mates_file():
+def test_e79_us_filers_and_foreign_filers_are_core_whatever_their_layer_mates_file():
     """Fails before: the layer with four 20-F filers of six was adjacent, its 10-K filers Exxon and Chevron in no total, median or ranking
-    of the theme, and Shell, TotalEnergies, BP and Equinor in the layer's own calculations."""
+    of the theme. (Changed on purpose, ov252, the owner's yes: the 20-F filers are counted as the others are.)"""
     dive = _oil([("XOM", "Exxon Mobil Corporation", "10-K", 600000), ("CVX", "Chevron Corp", "10-K", 400000),
                  ("SHEL", "Shell plc", "20-F", 270000), ("TTE", "TotalEnergies SE", "20-F", 190000), ("BP", "BP PLC", "20-F", 110000),
                  ("EQNR", "Equinor ASA", "20-F", 100000)])
     majors = next(b for b in dive["layers"] if b["layer"] == "Integrated oil majors")
     assert not majors.get("adjacent")
     calc = {c["symbol"]: D.in_calc(c) for c in majors["companies"]}
-    assert calc["XOM"] and calc["CVX"]
-    assert not any(calc[s] for s in ("SHEL", "TTE", "BP", "EQNR"))
-    assert {a["symbol"] for a in dive["adjacent"]} == {"SHEL", "TTE", "BP", "EQNR"}
+    assert all(calc[s] for s in ("XOM", "CVX", "SHEL", "TTE", "BP", "EQNR")) and not dive["adjacent"]
     assert not any(r["layer"] == "Integrated oil majors" and r.get("adjacent") for r in dive["chain"]["rows"])
     # (guard) a layer the theme's own business kind makes adjacent stays adjacent; a layer of US filers is untouched
     ep = next(b for b in dive["layers"] if b["layer"] == "Exploration and production")
@@ -125,12 +123,12 @@ def test_e79_us_filers_stay_core_and_foreign_filers_adjacent_whatever_their_laye
 
 
 def test_e79_a_us_filer_in_a_layer_of_foreign_filers_is_in_the_layers_figures():
-    """Amkor (10-K) in a packaging layer of 20-F filers: in its layer's figures and the theme's, the 20-F filers listed beside it."""
+    """Amkor (10-K) in a packaging layer of 20-F filers: all in its layer's figures and the theme's (changed on purpose, ov252)."""
     dive = _oil([("AMKR", "Amkor Technology Inc", "10-K", 9000), ("ASX", "ASE Technology Holding", "20-F", 30000),
                  ("ChipMOS", "ChipMOS Technologies", "20-F", 800)])
     lay = next(b for b in dive["layers"] if b["layer"] == "Integrated oil majors")
     calc = {c["symbol"]: D.in_calc(c) for c in lay["companies"]}
-    assert calc == {"AMKR": True, "ASX": False, "ChipMOS": False} and not lay.get("adjacent")
+    assert calc == {"AMKR": True, "ASX": True, "ChipMOS": True} and not lay.get("adjacent")
 
 
 # ---------- 3. Camden: the rebuilt page's revenue everywhere ----------

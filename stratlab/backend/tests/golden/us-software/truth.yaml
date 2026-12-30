@@ -1,7 +1,6 @@
 # gold6 truth: the adjudicated role and layer of the 30 largest by revenue in the captured dive (source: top30) and of
 # companies at the theme's edge (source: boundary), each reviewed by hand from its stored description, official
 # industry and segments (tools/golden_truth.py REVIEWED); low confidence where the stored data cannot tell.
-# The owner overrides an entry by editing it and setting decided_by: owner (kept when it is drafted again).
 theme: software
 region: US
 slug: us-software
@@ -385,13 +384,14 @@ companies:
 - symbol: CHKP
   name: Check Point Software Technologies Ltd
   match: Check Point Software Technologies Ltd
-  role: adjacent
+  role: core
   layer: Security software subscriptions
   confidence: high
   source: boundary
-  why: "security software vendor based abroad (Form 20-F): listed, never counted"
+  why: "ov252 (the owner's yes, 26 to 29 December 2026): changed on purpose, a company listed in the US and based abroad is counted like the others"
   v1_layer: Security software subscriptions
-  decided_by: r1c
+  decided_by: ov252
+  was: "adjacent / Security software subscriptions (boundary, high, decided_by r1c): security software vendor based abroad (Form 20-F): listed, never counted"
 - symbol: NTRA
   name: Natera, Inc.
   match: Natera, Inc.
@@ -445,10 +445,11 @@ companies:
 - symbol: SAP
   name: SAP SE
   match: SAP SE
-  role: adjacent
+  role: core
   layer: Enterprise application subscriptions
   confidence: high
   source: boundary
-  why: "enterprise software vendor based abroad (Form 20-F): listed, never counted"
+  why: "ov252 (the owner's yes, 26 to 29 December 2026): changed on purpose, a company listed in the US and based abroad is counted like the others"
   v1_layer: Enterprise application subscriptions
-  decided_by: r1c
+  decided_by: ov252
+  was: "adjacent / Enterprise application subscriptions (boundary, high, decided_by r1c): enterprise software vendor based abroad (Form 20-F): listed, never counted"

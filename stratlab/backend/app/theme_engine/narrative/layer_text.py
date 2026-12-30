@@ -11,19 +11,18 @@ from __future__ import annotations
 
 import re
 
+from ...intel.theme_kinds import NOT_A_PART
 from ..contracts import ThemeModel
 from . import text as T
 
 LIMIT = 220
 
 
-# round 4: a part's words that say it is empty ("No companies are placed here.", printed on a page of seven banks) or speak of one company
-# ("This company makes cement ...", on a page of four) describe no part
-_NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b", re.I)
+# round 4: a part's words that say it is empty or speak of one company describe no part (intel/theme_kinds.NOT_A_PART, the pages' rule too)
 
 
 def _ok(s: str, model: ThemeModel) -> bool:
-    return bool(s) and not _NOT_A_PART.search(s) and not T.problems(s, model, theme=model.header.name)
+    return bool(s) and not NOT_A_PART.search(s) and not T.problems(s, model, theme=model.header.name)
 
 
 def _sentences(t: str, model: ThemeModel, limit: int = LIMIT) -> str:
@@ -90,7 +89,7 @@ def role_line(model: ThemeModel, layer_id: str) -> str:
     if a is not None and a.extra.get("list_only"):
         return (f"Fewer than {T.number_word(d.min_members)} companies are counted here, so the part has totals and no median of its own: "
                 "its companies count in the theme's.")
-    if d.role == "adjacent":
+    if d.role == "adjacent" and not (a is not None and a.value):         # (one that has a company counted is no part of listed ones only)
         return "Adjacent to the theme: its companies are listed, never counted in the theme's totals."
     return "Counted in the theme's totals: confirmed members at high or medium confidence."
 

@@ -152,7 +152,7 @@
   ],
   "ARE": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "ARI": [
@@ -317,7 +317,7 @@
   ],
   "CXW": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "DEA": [
@@ -422,7 +422,7 @@
   ],
   "FPI": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "FR": [
@@ -486,13 +486,13 @@
    "medium"
   ],
   "GRTUF": [
-   "adjacent",
+   "core",
    "Industrial, cold storage and self-storage",
    "high"
   ],
   "HGIT": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "HHH": [
@@ -602,7 +602,7 @@
   ],
   "LAMR": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "LAND": [
@@ -647,7 +647,7 @@
   ],
   "MDRR": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "MFA": [
@@ -752,7 +752,7 @@
   ],
   "OUT": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "high"
   ],
   "PEB": [
@@ -862,7 +862,7 @@
   ],
   "RYN": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "high"
   ],
   "SACH": [
@@ -872,7 +872,7 @@
   ],
   "SAFE": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "SBAC": [
@@ -1042,7 +1042,7 @@
   ],
   "WY": [
    "core",
-   "Mortgage REITs",
+   "Towers, data centres and niche property",
    "medium"
   ],
   "XRN": [
@@ -1059,13 +1059,13 @@
  "layers": [
   {
    "id": "towers-data-centres-and-niche-property-owners",
-   "members": 10,
+   "members": 20,
    "name": "Towers, data centres and niche property",
    "role": "core"
   },
   {
    "id": "industrial-cold-storage-and-self-storage",
-   "members": 16,
+   "members": 17,
    "name": "Industrial, cold storage and self-storage",
    "role": "core"
   },
@@ -1095,7 +1095,7 @@
   },
   {
    "id": "mortgage-reits",
-   "members": 62,
+   "members": 52,
    "name": "Mortgage REITs",
    "role": "core"
   },

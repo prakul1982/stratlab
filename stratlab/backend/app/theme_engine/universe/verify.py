@@ -318,11 +318,12 @@ def verify(v: Verdict, c: Cand, f: dict, ctx: Ctx, must_sources=()) -> Verdict:
         moved = layer_moved_why(c, ctx, v.quote)
         if moved and moved not in v.reasons:
             v.reasons.append(moved)
-    # r1m (item 1): a company based abroad, and a member of a layer the map marks adjacent, are adjacent participants: listed, never counted
+    # r1m (item 1): a company based abroad with no annual report at the SEC (theme_data.abroad_unfiled; one that files Form 20-F or 40-F is
+    # counted like the others, the owner, December 2026, and roles.decision_of says where it is based), and a member of a layer the map marks adjacent, are adjacent participants: listed, never counted
     # rel225: one based abroad whose official industry and own words are another family's (Nippon Telegraph & Telephone listed among chip equipment
     # makers) is left out by rule 8 below, never listed as a participant of the theme
     of = f.get("other_family")
-    if v.role in COUNTED and f.get("foreign") and not (of and of.get("by") == "industry_words"):
+    if v.role in COUNTED and f.get("foreign_unfiled") and not (of and of.get("by") == "industry_words"):
         v.role = "adjacent"
         v.reasons.append(f"listed in the US but based abroad ({c.abroad}): an adjacent "
                          "participant, listed with its layer, in no total")

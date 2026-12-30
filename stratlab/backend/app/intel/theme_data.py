@@ -5383,7 +5383,7 @@ def layer_coverage(checked: dict) -> dict | None:
 # SUPPLIER_KINDS, SCOPE_KINDS, nonbank_adjacent, theme_business, own_layer_work, and the theme name they read, theme_name). Bump it, with
 # its name in POPULATION_RULE, whenever a change of them moves any company between the two; a company that moves under the same version
 # moves on its own evidence (its official industry or words as read now), and the deck names it with that evidence either way
-POPULATION = 4      # deck127 (changed on purpose, deck127): 4, a company added from another industry that runs several businesses and reports the theme's own segment at under MINOR_SEGMENT_PCT of revenue, its words naming none of the theme's work, adjacent (MINOR_KIND)
+POPULATION = 5      # 5: a US-listed company based abroad that files Form 20-F or 40-F is counted (the owner, December 2026). deck127 (changed on purpose, deck127): 4, a company added from another industry that runs several businesses and reports the theme's own segment at under MINOR_SEGMENT_PCT of revenue, its words naming none of the theme's work, adjacent (MINOR_KIND)
 POPULATION_RULE = {1: "core and adjacent by the kind of business the map's own theme name states (r68e)",
                    2: "core and adjacent by the kind of business the map's own theme name states; a US-listed company based abroad (a "
                       "Form 20-F or 40-F filer) adjacent in a US theme (r69e)",
@@ -5393,7 +5393,9 @@ POPULATION_RULE = {1: "core and adjacent by the kind of business the map's own t
                    4: "core and adjacent by the kind of business the map's own theme name states; a US-listed company based abroad adjacent in "
                       "a US theme; the companies of a layer named for the opposite of a narrowed theme name adjacent; a company from another "
                       "industry that reports the theme's own segment at under 10% of revenue, its own words naming none of the theme's work, "
-                      "adjacent (deck127)"}
+                      "adjacent (deck127)",
+                   5: "core and adjacent by the kind of business the map's own theme name states; a US-listed company based abroad counted like the "
+                      "others when it files an annual report with the SEC (Form 20-F or 40-F), its figures in dollars, and adjacent when it files none"}
 MINOR_KIND = "diversified companies with a small share in the theme"
 MINOR_SEGMENT_PCT = 10.0
 FOREIGN_KIND = "listed in the US, based abroad"
@@ -5434,6 +5436,21 @@ def abroad_why(symbol: str, facts: dict | None) -> str:
     if sec.foreign_otc(str(symbol or "")):
         return "its shares trade here as a foreign company's, and it has no annual report at the SEC"
     return ""
+
+
+ABROAD_COUNTED = "based abroad and listed in the US"       # how the reason of a counted one starts (theme_engine: said beside the count)
+
+
+def abroad_unfiled(symbol: str, facts: dict | None) -> str:
+    """Why a company based abroad is listed and not counted, "" for any other. The owner, December 2026: US themes count the companies listed in
+    the US and based abroad (Barrick, Agnico, TSMC, ASML), their figures in dollars from the Form 20-F or 40-F they file. Only one that files
+    no annual report with the SEC stays apart (SK hynix, Infineon): there is no filed figure of it here to count."""
+    f = facts or {}
+    filed = str(f.get("annual_filed") or "")[:4]
+    if str(f.get("annual_form") or "").startswith(("20-F", "40-F")):
+        stale = filed.isdigit() and date.today().year - int(filed) >= 2                    # (it has left the SEC's reporting since: its figures are of then)
+        return f"its last annual report at the SEC is of {filed}" if stale else ""
+    return abroad_why(symbol, f)
 
 
 def foreign_form(row: dict) -> str:
@@ -5780,14 +5797,13 @@ def build(region: str, theme: str, checked: dict, src: Sources) -> dict:
             a = model_layer(theme, first.get(s) or "") or services_layer(theme, first.get(s) or "")
             if a:
                 rows[s]["adjacent"] = a
-    # r69e (owner, 18 Nov: HSBC and National Grid in US themes' core figures): a company listed in the US but based abroad, one whose annual
-    # report is a foreign issuer's (Form 20-F or 40-F), is shown as such beside the theme's core and counted in none of its figures
+    # A company listed in the US but based abroad is counted like the others (the owner, December 2026; r69e kept them apart until then) when it
+    # files an annual report with the SEC (Form 20-F or 40-F); one that files none is shown beside the theme's core, in no figure (abroad_unfiled)
     if region == "US":
         for s in rows:
             if rows[s].get("adjacent"):
                 continue
-            form = foreign_form(rows[s])
-            why = f"files its annual report with the SEC on Form {form}, a foreign issuer's report" if form else abroad_why(s, facts.get(s))
+            why = "" if foreign_form(rows[s]) else abroad_unfiled(s, facts.get(s))
             if why:
                 rows[s]["adjacent"] = {"kind": FOREIGN_KIND, "theme": "companies based in the US", "where": "filing", "text": why}
     # d53 (R53): one company under two symbols with the same filed figures, merged before any median, total or list (same_company)
