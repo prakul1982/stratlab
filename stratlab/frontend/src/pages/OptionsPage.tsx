@@ -747,7 +747,7 @@ export function OptionsPage() {
               </p>}
             </>
           ) : (
-            <p className="k-sentence"><b>Enter at</b> <InTime label="Enter at" value={t.entry} onChange={(v) => setTiming({ entry: v })} /> on market days, no later than <InTime label="Last entry" value={t.lastEntry} onChange={(v) => setTiming({ lastEntry: v })} />.</p>
+            <p className="k-sentence"><b>Enter at</b> <InTime label="Enter at" value={t.entry} onChange={(v) => setTiming({ entry: v })} /> on market days, no later than <InTime label="Last entry" value={t.lastEntry} onChange={(v) => setTiming({ lastEntry: v })} /></p>
           )}
           <p className="k-sentence"><b>Exit at</b> <InTime label="Square off" value={t.squareoff} onChange={(v) => setTiming({ squareoff: v })} /> at the latest.</p>
           {timeIssues.length > 0 && <Notice tone="warn" className="opt-time-issues"><ul className="k-list">{timeIssues.map((x) => <li key={x}>{x}</li>)}</ul></Notice>}
@@ -770,8 +770,9 @@ export function OptionsPage() {
               {r.tgtType !== "none" && !r.tgt && <span className="k-note">0 is no target.</span>}
             </div>
           </div>
-          <p className="k-sentence"><b>Trade</b> <InNum label="Units" value={z.lots} min={1} max={1000} whole onChange={(v) => setZ({ lots: Math.round(v) })} /> unit{z.lots === 1 ? "" : "s"} of the structure.{lot != null ? ` A lot is ${lot} ${s.underlying}.` : ""}
-            {lot != null && und?.freeze ? ` Orders above ${und.freeze.toLocaleString("en-IN")} ${s.underlying} (${Math.floor(und.freeze / lot)} lots) go to the exchange in slices.` : ""}</p>
+          <p className="k-sentence"><b>Trade</b> <InNum label="Units" value={z.lots} min={1} max={1000} whole onChange={(v) => setZ({ lots: Math.round(v) })} /> unit{z.lots === 1 ? "" : "s"} of the structure</p>
+          {/* the words after the box are a note under it: as one sentence at the boxes' line height they were three lines far apart on a phone */}
+          {lot != null && <p className="k-note">A lot is {lot} {s.underlying}.{und?.freeze ? ` Orders above ${und.freeze.toLocaleString("en-IN")} ${s.underlying} (${Math.floor(und.freeze / lot)} lots) go to the exchange in slices.` : ""}</p>}
           <div className="k-sentence" data-testid="vix-filter">
             <CheckField label={<>Enter only while India VIX is between{!vixOk && " (Basic)"}</>} checked={!!vf} disabled={!vixOk && !vf} onChange={(on) => patch({ vix: on ? { min: 11, max: 18 } : null })} />
             {vf && <> <InNum label="Lowest (0 = none)" value={vf.min} max={100} step={0.5} onChange={(v) => patch({ vix: { ...vf, min: v } })} /> and

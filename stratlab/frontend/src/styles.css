@@ -2025,6 +2025,8 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .k-tbl-wrap.stack.compact .k-table td[data-label]::before { display: inline; margin-right: 4px; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief { font-size: var(--t-label); }
   .k-tbl-wrap.stack.compact .k-table td.k-brief::before { display: none; }
+  /* the smaller words after a line's figure start on its edge when they wrap */
+  .k-tbl-wrap.stack.compact .k-table td.k-line.k-wrap .k-sub-line { display: block; margin-left: 0; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief.k-brief-label::before { display: inline; margin-right: 4px; }
   .k-tbl-wrap.stack.compact .k-table td.k-phone-off { display: none; }
   .k-tbl-wrap.stack.compact .k-table td.k-wrap { flex: 1 1 auto; min-width: 0; white-space: normal; }   /* a column of words (an event's details) may wrap, and takes the rest of its line */
@@ -3193,6 +3195,8 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-table th .link-btn, .k-table td .link-btn { padding-block: 11px; margin-block: -11px; }
   .link-btn.small, .link-btn.k-small { min-height: 44px; display: inline-flex; align-items: center; }      /* (UI-FIX-1, R11: also on a narrow window without touch) */
   .ch-bar .ch-btn { min-height: 44px; }
+  /* the ranges, Index to 100 and Table are one run of buttons: Table had a line of its own under two half-empty ones */
+  .ch-bar .ch-tools { margin-left: 0; } .ch-bar .ch-tools > .k-chipwrap, .ch-bar .ch-tools > .k-chipwrap > * { display: contents; }
 }
 
 /* Named holders: the name box with its button beside it, so an open list of names never hides the button (DF-019) */

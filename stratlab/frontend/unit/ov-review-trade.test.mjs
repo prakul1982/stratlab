@@ -71,7 +71,7 @@ test("two lists side by side end on one line, and a page waiting for its Run is 
 
 test("on a phone a note goes under its item, and the days a chart drew are a plain table with short headings", () => {
   assert.match(src("components/kit/FactTable.tsx"), /noteUnder = true/);
-  assert.match(src("pages/PositioningPage.tsx"), /label="The days drawn" grid=\{byDay\.length < 5\}/);
+  assert.match(src("pages/PositioningPage.tsx"), /label="The days drawn" stack compact/);
   assert.match(src("components/PositionPicture.tsx"), /header: NAMES\[id\]\.name, csvHeader:/);
 });
 
@@ -91,4 +91,18 @@ test("what a forward test's session sends is on its page: when each trade opened
 test("a dialog's words may hold a list, and a figure that is not plain text still sizes its row", () => {
   assert.ok(!/<p className="k-small k-muted">\{children\}<\/p>/.test(src("components/kit/ConfirmDialog.tsx")));
   assert.match(src("components/kit/blocks/parts.tsx"), /figureEms\(list\.map\(\(t\) => textOf\(t\.value\)\)\)/);
+});
+
+test("on a phone boxes in a sentence start on their edge and don't touch, a chart's buttons are one run, and words under a line start on its edge", () => {
+  const css = src("styles.css"), opt = src("pages/trade/options.css");
+  assert.match(opt, /\.k-sentence \{ line-height: 3\.2; \} \.k-sentence \.k-seg, \.opt-legs \.k-tbl-wrap\.stack \.k-in \{ margin-inline: 0; \}/);
+  assert.match(css, /\.ch-bar \.ch-tools > \.k-chipwrap, \.ch-bar \.ch-tools > \.k-chipwrap > \* \{ display: contents; \}/);
+  assert.match(css, /td\.k-line\.k-wrap \.k-sub-line \{ display: block; margin-left: 0; \}/);
+  assert.match(css, /td\.k-brief:has\(\.k-sub-line\) \{ max-width: 50%; \}/);
+});
+
+test("a rise and a fall never share one drawing", () => {
+  const p = src("pages/trade/ClosingAuctionPage.tsx");
+  assert.match(p, /icon: "line", tint: "green", label: "Biggest rise"/);
+  assert.match(p, /icon: "fall", tint: "red", label: "Biggest fall"/);
 });

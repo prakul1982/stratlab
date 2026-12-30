@@ -563,7 +563,7 @@ export function PositioningPage() {
                 csv: { name: `positioning ${partWhat(kind, seg)}`, label: "Participant-wise open interest", columns: partCols(kind, seg, true), rows: partRows },
                 body: () => <BehindPart label="Participant-wise open interest"><Participants s={s} seg={seg} kind={kind} /></BehindPart> },
               s.full && { id: "pos-days", icon: "calendar", name: "The days drawn", count: drawn.length || null, what: "the lines above as figures, with a CSV", csv: { name: "participants by day", label: "The days drawn", columns: byDay, rows: drawn },
-                body: () => <BehindPart label="The days drawn" info={`${drawnSays(v)}.`}><DataTable label="The days drawn" grid={byDay.length < 5} columns={byDay} rows={[...drawn].reverse()} rowKey={(p) => p.day} empty="No stored day in this period." /></BehindPart> },
+                body: () => <BehindPart label="The days drawn" info={`${drawnSays(v)}.`}><DataTable label="The days drawn" stack compact columns={byDay} rows={[...drawn].reverse()} rowKey={(p) => p.day} empty="No stored day in this period." /></BehindPart> },
             ]} />} />
             <TradeBoxes page="positioning" label="More about positioning" rows={[
               { id: "pos-chain", icon: "list", tint: "blue", tab: "Option chain facts", name: `Option chain facts: ${index}`, count: chain?.rows.length ?? null, what: `every strike of ${index}, and max pain`,

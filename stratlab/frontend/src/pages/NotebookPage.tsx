@@ -525,7 +525,7 @@ function NotebookView() {
         <Info label="About the test period">{HELP.period} Add your own with + Custom: any whole number of days, weeks, months or years up to the {maxDays.toLocaleString("en-IN")} days stored for {TF_NAME[s.tf].toLowerCase()} candles here, or two dates to test between.</Info>
       </div>}>
         <form className="nb-run" aria-label="Run a test" onSubmit={(e) => { e.preventDefault(); void run(); }}>
-          <input className="k-input" aria-label="What is different this time? (optional)" maxLength={120} value={label} placeholder={nextV === 1 ? "Name this test. For example, first try" : "What is different this time? For example, a tighter stop"} onChange={(e) => setLabel(e.target.value)} />
+          <input className="k-input" aria-label="What is different this time? (optional)" maxLength={120} value={label} placeholder={nextV === 1 ? "Name this test. For example, first try" : "What is different this time?"} onChange={(e) => setLabel(e.target.value)} />
           {/* nothing chosen to test on: the button waits for a choice, as the note under it says (DP1-012) */}
           <button type="submit" className="btn" disabled={running || outOfRuns || (!inst && !group)} title={outOfRuns ? "This month's experiments are used up on your plan" : !inst && !group ? "Choose what to test it on first" : undefined}>{running ? `Running 4 honesty checks…${elapsed >= 3 ? ` ${runTime(elapsed)}` : ""}` : `Run test ${nextV}`}</button>
         </form>
@@ -553,7 +553,7 @@ function NotebookView() {
       <TradeBoxes page="notebook" label="More of this notebook" min={230} rows={[
         { id: "tests", icon: "list", tint: "blue", name: "Every test", count: experiments.length || null, what: experiments.length > 1 ? "Open one, or compare two" : experiments.length ? "One so far" : "None yet", testId: "every-test", body: () => (
           <div className="k-stack">
-            <div className="k-row"><Info label="About experiments">{HELP.experiments}</Info>{nb.experiments.length >= 2 && <Link className="link" to={`/n/${nb.id}/compare`}>Compare two tests →</Link>}</div>
+            <div className="k-row"><span className="k-note">Each run is kept as it was <Info label="About experiments">{HELP.experiments}</Info></span>{nb.experiments.length >= 2 && <Link className="btn outline sm" to={`/n/${nb.id}/compare`}>Compare two tests</Link>}</div>
             {experiments.length === 0
               ? <EmptyState title="No tests yet">Your first run shows whether the idea holds up.</EmptyState>
               : <DataTable stack tap label="Experiments" columns={cols} rows={experiments} rowKey={(e) => String(e.v)} />}
