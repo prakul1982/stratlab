@@ -206,7 +206,7 @@ export function DividendNotes({ y }: { y: DivYear }) {
 const lockedFig = (label: string): FigureTile => ({ label, value: <span aria-label={`${label}: on the Pro plan`}><Lock />–</span>, note: "On the Pro plan" });
 /** The year's exemption as one bar, used and left, then the gains realised, the lots held long enough and the ones turning. */
 export function ExemptionCard({ v }: { v: Ltcg }) {
-  const ex = v.exemption, realised = ex.realised_us_lt_net != null ? "Long-term gains realised, Indian shares and funds (net)" : "Long-term gains realised (net)";
+  const ex = v.exemption, whose = ex.realised_us_lt_net != null ? "Indian shares and funds. " : "";
   return (
     <div className="tt-left">
       <div data-testid="tools-exemption" className="tt-meter">
@@ -216,7 +216,7 @@ export function ExemptionCard({ v }: { v: Ltcg }) {
         <Part thick label={`Long-term exemption, ${v.label}`} part={ex.used} whole={ex.used + ex.left} tint="green" name="Used" rest="Left" />
       </div>
       <FigureTiles label={`Long-term gains and open lots, ${v.label}`} cols={3} tiles={[
-        { label: realised, value: inr(ex.realised_lt_net), tone: signTone(ex.realised_lt_net), note: `Short-term ${inr(ex.realised_st_net)}. Above the exemption, taxed at 12.5%` },
+        { label: "Long-term gains realised (net)", value: inr(ex.realised_lt_net), tone: signTone(ex.realised_lt_net), note: `${whose}Short-term ${inr(ex.realised_st_net)}. Above the exemption, taxed at 12.5%` },
         v.open_lt ? { label: "Open long-term lots", value: v.open_lt.lots, note: <>Unrealised gains {inr(v.open_lt.gains)}{v.open_lt.losses < 0 && <>, losses <span className="nowrap">{inr(v.open_lt.losses)}</span></>}</> } : lockedFig("Open long-term lots"),
         v.soon_counts ? { label: "Turning long-term soon", value: v.soon_counts["90"], note: `${v.soon_counts["30"]} in 30 days, ${v.soon_counts["60"]} in 60, ${v.soon_counts["90"]} in 90` } : lockedFig("Turning long-term soon"),
       ]} />
