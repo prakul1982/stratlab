@@ -123,7 +123,7 @@ test("R5C-004: compare's Ask again answers only the pair it was asked for", () =
   assert.match(cmp, /useEffect\(\(\) => \{\n    setAsking\(null\);/);
   // a market switch clears both companies
   assert.match(cmp, /p\.set\("region", r\); p\.delete\("a"\); p\.delete\("b"\); setParams\(p, \{ replace: true \}\);/);
-  assert.match(cmp, /<RegionSwitch region=\{region\} setRegion=\{setRegion\} \/>/);
+  assert.match(cmp, /<RegionSwitch region=\{region\} setRegion=\{setRegion\} short \/>/);   // (changed on purpose, 30 Dec 2026: its short names, "India" and "US", as every Invest page)
 });
 
 /* ---------- 5 and 6. the Invest home ---------- */

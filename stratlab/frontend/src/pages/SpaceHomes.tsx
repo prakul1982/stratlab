@@ -284,7 +284,7 @@ export function InvestHome() {
     <div className="space-home">
       {/* VR5-001: the eyebrow says something the crumb and the title do not (it was "Invest" over "Invest home") */}
       <CalmHead eyebrow="Invest · companies and markets" title="Invest home">
-        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
       </CalmHead>
       <Top compact />
       {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is under the picture (the calm rule),
@@ -294,7 +294,7 @@ export function InvestHome() {
       <InvestDoors region={region} />
       <Behind page="invest" title="Your stocks, and the figures behind the picture" rows={[
         { id: "watch", open: (mine ?? 0) >= 3 ? "main" : "wide", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", csv: watchCsv, body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} onCsv={setWatchCsv} /></BehindPart> },
-        { id: "coming", open: (mine ?? 0) >= 3 ? "side" : "wide", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
+        { id: "coming", open: (mine ?? 0) >= 3 ? "side" : "wide", name: "Your companies ahead", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Your companies ahead"><InvestComing region={region} /></BehindPart> },
         companies,
         { id: "results", icon: "doc", tint: "blue", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
         { id: "flags", icon: "flag", tint: "red", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
@@ -319,7 +319,7 @@ type StockResults = { today: string; mine_count: number; weeks: { to: string; ro
 type StockActions = { ahead: ActionIn[] };
 
 const COMING_KIND: Record<CalRow["type"], DatedKind> = { results: "result", action: "dividend", ipo: "ipo", event: "market", call: "call", money: "own" };
-/** The Invest home's "Coming up" (inv96, owner 26 Nov): the next five dates of the person's own stocks in the market picked at the top
+/** The Invest home's "Your companies ahead" ("Coming up" until 30 Dec 2026, beside a picture that has "The days ahead" of the whole market; inv96, owner 26 Nov): the next five dates of the person's own stocks in the market picked at the top
  * (watchlist, holdings, notebooks, paper sessions): results days, ex-dividend and record dates, bonuses, splits and the other corporate
  * actions. They are the Calendar's "My stocks" rows (lib/calendarRows myStockRows, from the same two answers), so the card is the first
  * five rows of the Calendar it links to. AGMs are not among them: the app keeps no AGM dates.
@@ -347,19 +347,19 @@ function InvestComing({ region }: { region: Region }) {
   const why = !got ? null : "error" in got ? <>Your stocks&apos; dates couldn&apos;t be read just now. Market events:</>
     : got.has ? <>Market events (nothing dated for your stocks this week or next)</> : <>Market events ({add} to see their dates)</>;
   return (
-    <Card testId="invest-events" label="Coming up" className="coming-mine coming-fit">
-      {/* cal94: "See calendar" opens the one Calendar on this home's own dates; inv96: on My stocks, in the market picked here */}
-      <CardHead title="Coming up" actions={<SeeCalendar to={withRegion(calHref("mine"), region)} />} />
+    <Card testId="invest-events" label="Your companies ahead" className="coming-mine coming-fit">
+      {/* cal94: its button opens the one Calendar on this home's own dates; inv96: on My stocks, in the market picked here */}
+      <CardHead title="Your companies ahead" actions={<SeeCalendar to={withRegion(calHref("mine"), region)} />} />
       {/* cal94: the wait holds the five-row table's height, so the card doesn't grow under what's above it moving (LIVE12B-012's CLS check) */}
       {/* a box a date (the owner's approval, 29 Dec 2026; a table before): the symbol, as the watchlist beside it names the stocks, with the full name in the link's title */}
       {mine ? (
-        <Rows label="Coming up">{mine.map((r) => <BoxRow key={r.id} testId="coming-row" lead={<DateTile date={r.date} tint={dateTint(COMING_KIND[r.type], r.date, istToday())} />} to={r.to} name={<span title={r.name}>{r.symbol ?? r.name}</span>} under={inDays(r.date, istToday())}>{r.detail || TYPE_NAME[r.type]}</BoxRow>)}</Rows>
+        <Rows label="Your companies ahead">{mine.map((r) => <BoxRow key={r.id} testId="coming-row" lead={<DateTile date={r.date} tint={dateTint(COMING_KIND[r.type], r.date, istToday())} />} to={r.to} name={<span title={r.name}>{r.symbol ?? r.name}</span>} under={inDays(r.date, istToday())}>{r.detail || TYPE_NAME[r.type]}</BoxRow>)}</Rows>
       ) : failed ? <ErrorState title="These dates couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
       : !got || !market ? <div className="coming-skel"><PanelSkel label="Reading your stocks' dates" lines={1} /></div> : (
         <>
           <p className="small muted" data-testid="invest-coming-why">{why}</p>
           {market.length ? (
-            <Rows label="Coming up">{market.map((e) => <BoxRow key={e.id} testId="coming-row" lead={<DateTile date={e.date} tint={DATED.market} />} name={e.title}>{evWhen(e)}</BoxRow>)}</Rows>
+            <Rows label="Your companies ahead">{market.map((e) => <BoxRow key={e.id} testId="coming-row" lead={<DateTile date={e.date} tint={DATED.market} />} name={e.title}>{evWhen(e)}</BoxRow>)}</Rows>
           ) : <p className="small muted">Nothing dated in the next 30 days.</p>}
         </>
       )}
@@ -500,8 +500,8 @@ function RedFlags({ region }: { region: Region }) {
   );
 }
 
-/** Every home's "Coming up" card ends its head with the way to the whole Calendar, on that home's own filter (cal94); the same size as
- *  the other cards' head links on the page (ui100: it alone was small beside "At a glance →", "Tax report →"). */
+/** Every home's "Coming up" card ends its head with the way to the whole Calendar, on that home's own filter (cal94): the outlined small
+ *  button the other cards' heads have (30 Dec 2026; a text link before, beside My space's and the Invest picture's buttons). */
 export function SeeCalendar({ to }: { to: string }) {
-  return <Link to={to} className="link" data-testid="see-calendar">See calendar →</Link>;
+  return <Link to={to} className="btn quiet sm" aria-label="Open the calendar" data-testid="see-calendar">Calendar</Link>;
 }

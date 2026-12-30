@@ -50,7 +50,7 @@ test("the year, each sale, the dividends and the lots are the server's own, and 
 
   // the foreign shares list, a line a lot
   const fa = page.getByRole("region", { name: "Schedule FA" });
-  await expect(fa.getByRole("combobox", { name: "Calendar year" })).toBeAttached();
+  await expect(fa.getByTestId("us-fa-year")).toBeAttached();
   await fa.getByRole("button", { name: /^See the/ }).click();
   const table = fa.getByRole("table", { name: "Schedule FA" });
   for (const h of ["Entity", "Acquired", "Initial value", "Peak value", "Closing balance", "Income credited", "Sale proceeds"]) await expect(table).toContainText(h);
@@ -65,7 +65,8 @@ test("the year, each sale, the dividends and the lots are the server's own, and 
     await know.locator(`[data-row="${id}"]`).click();
     for (const w of words) await expect(know).toContainText(w);
   }
-  await page.getByTestId("us-trades").getByRole("button", { name: `See all ${v.trades.length} trades` }).click();
+  // (30 Dec 2026: every trade stands in its card from the start: no "See all", as on every list)
+  await expect(page.getByTestId("us-trades").getByRole("row")).toHaveCount(v.trades.length + 1);
   await expect(page.getByRole("table", { name: "US trades", exact: true })).toContainText("GOOG");
   await expect(page.getByRole("note", { name: "Estimate only" })).toBeVisible();
   await sane(page, errors);

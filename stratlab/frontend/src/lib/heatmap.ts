@@ -200,7 +200,7 @@ export type Group = { name: string; total: number;
   value: number | null; box: Rect; head: number; tiles: Placed[] };
 export type Layout = { groups: Group[]; left_out: number };
 
-export const HEAD = 20, HEAD_TOUCH = 32;          // a group's name strip, in px; on a phone it is a button a finger can press
+export const HEAD = 20, HEAD_TOUCH = 34;          // a group's name strip, in px; on a phone it is a button a finger can press (32 of it, the gap beside its tiles taken off)
 const HEAD_MIN_W = 56, HEAD_MIN_H = 44;
 
 export function groupName(t: Tile, by: GroupBy): string {

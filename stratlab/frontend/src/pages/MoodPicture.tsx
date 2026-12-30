@@ -112,12 +112,14 @@ export function MoodPicture({ mood, sectors, indices, region, view, set, off, pi
       </div>
       {(wait || s || world.length > 0) && <div className="viz-sides even">
         {(wait || s) && <div className="viz-part">
-          <div className="viz-headline"><h2>Sectors {secWords(view.sec)}</h2><ViewControls>{picks.sec}{picks.way}<Pick label="Order" value={view.so} fallback="best" options={SO} onChange={(so) => set({ so })} testId="mood-so" /></ViewControls></div>
+          <div className="viz-headline"><h2>Sectors {secWords(view.sec)}</h2></div>
+          <ViewControls>{picks.sec}{picks.way}<Pick label="Order" value={view.so} fallback="best" options={SO} onChange={(so) => set({ so })} testId="mood-so" /></ViewControls>
           {wait ? <span className="viz-wait mood-wait" role="img" aria-label="Loading: the sectors" /> : secs.length ? <AxisBars testId="mood-sectors" label={`Sector indices ${secWords(view.sec)}`} rows={secs.map((r) => { const v = sectorMove(r, view.sec); return { id: r.name, name: secName(r.label), value: v ?? null, text: pct(v ?? null, 2) }; })}
             tip={(id) => { const r = s!.find((x) => x.name === id)!; return <><Facts name={r.label} rows={[[day(mood!.session) || "The day", pct(r.change_pct, 2)], ["1 week", pct(r.w1 ?? null, 2)], ["1 month", pct(r.m1 ?? null, 2)], ...(ownDates(view.sec) ? [[customLabel(view.sec), pct(r.own ?? null, 2)] as [string, string]] : [])]} />{r.movers.length > 0 && <span className="k-note">Moved by {movedBy(r.movers, (v) => pct(v, 2))}</span>}</>; }} /> : <p className="k-note">{view.way === "up" || view.way === "down" ? `No sector index ${view.way === "up" ? "rose" : "fell"} ${secWords(view.sec)}.` : "No sector index matches these filters."}</p>}
         </div>}
         {(wait || world.length > 0) && <div className="viz-part">
-          <div className="viz-headline"><h2>Around the world</h2><ViewControls>{picks.wo}<Pick label="Order" value={view.worder} fallback="listed" options={WORDER} onChange={(worder) => set({ worder })} testId="mood-worder" /></ViewControls></div>
+          <div className="viz-headline"><h2>Around the world</h2></div>
+          <ViewControls>{picks.wo}<Pick label="Order" value={view.worder} fallback="listed" options={WORDER} onChange={(worder) => set({ worder })} testId="mood-worder" /></ViewControls>
           {wait ? <span className="viz-wait mood-wait" role="img" aria-label="Loading: markets around the world" /> : <ul className="mood-world" data-testid="mood-world" aria-label="Markets, currencies, oil, gold and rates: the latest day of each">
             {world.map((x) => { const mv = quoteMove(x.r), [icon, tint] = worldIcon(x.r, x.risk); return (
               <li key={x.r.symbol} title={[x.risk ? null : x.r.tag, day(x.r.day)].filter(Boolean).join(", ") || undefined}><IconSquare icon={icon} tint={tint} size={34} /><span><small>{x.r.label === "USD/INR" ? "Dollar, in rupees" : x.r.label}</small><span className="mood-lv"><b>{level(x) || "–"}</b><strong className={signCls(mv.value, mv.text)}>{mv.text}</strong></span></span></li>); })}

@@ -23,7 +23,7 @@ const end = async (page: Page, info: { project: { name: string } }, errors: stri
 test("IPOs: every issue of the server's lists is on the picture or in the list, India and the US", async ({ page, request }, info) => {
   test.setTimeout(150_000);
   for (const m of ["IN", "US"]) {
-    const got = await (await request.get(`${API}/invest/ipos?market=${m}`, { headers: H })).json(), errors = await open(page, `/invest/ipos?market=${m}`, "IPO", who);
+    const got = await (await request.get(`${API}/invest/ipos?market=${m}`, { headers: H })).json(), errors = await open(page, `/invest/ipos?m=${m}`, "IPO", who);
     const ahead = ["upcoming", "open", "closed"].flatMap((k) => got.tabs[k] ?? []) as { id: string }[];
     for (const r of ahead.slice(0, 6)) await expect(page.locator(`main a[href="/invest/ipos/${r.id}"]`).first(), r.id).toBeAttached({ timeout: 30_000 });
     await end(page, info, errors);

@@ -220,7 +220,7 @@ export function HeatmapPage() {
   return (
     <div className="k-page hm-page">
       <CalmHead eyebrow={eyebrowOf("/invest/heatmap")} title={cos ? `Heatmap: ${cos.name}` : "Heatmap"}>
-        <Seg label="Market" value={region} onChange={(x) => { if (x !== region) setRegion(x as Region, (q) => { for (const k of ["u", "min", "sec"]) q.delete(k); }); }} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+        <Seg label="Market" value={region} onChange={(x) => { if (x !== region) setRegion(x as Region, (q) => { for (const k of ["u", "min", "sec"]) q.delete(k); }); }} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
       </CalmHead>
       <Lead testId="hm-lead" ready={!!error || (!!view && !mine.wait)}>{mine.wait ? null : lead}</Lead>
       {theme && <p className="k-note">Showing the companies of the theme <Link className="link" to={`/research/themes?q=${encodeURIComponent(theme)}&region=${region}`}>{cos?.name ?? theme}</Link>. <Link className="link" to={`/invest/heatmap?region=${region}`}>See the whole market</Link>.</p>}

@@ -27,12 +27,12 @@ export function PairSide({ k, region, sym, c, today, dayText, onPick }: { k: 0 |
   useEffect(() => setChanging(false), [sym]);
   const at = c ? priceLabel(c.quote?.kept ? { ...c, kept: true } : c, today, dayText) : null;
   if (!sym || changing) return (
-    <div className="pair-side" data-tint={TINT[k]} data-testid={`pair-${k ? "b" : "a"}`}>
+    <div className="pair-side pair-card" data-tint={TINT[k]} data-testid={`pair-${k ? "b" : "a"}`}>
       <Field label={`${ORDER[k]} company`}>{(id) => <StockPicker id={id} market={region} value={sym} autoFocus={changing} placeholder={sym ? `Change ${sym}…` : k ? "Name or symbol, e.g. Infosys" : "Name or symbol, e.g. TCS"} onPick={(s) => { setChanging(false); onPick(s); }} />}</Field>
       {changing && <button type="button" className="btn quiet sm" onClick={() => setChanging(false)}>Keep {sym}</button>}
     </div>);
   return (
-    <div className="pair-side" data-tint={TINT[k]} data-testid={`pair-${k ? "b" : "a"}`}>
+    <div className="pair-side pair-card" data-tint={TINT[k]} data-testid={`pair-${k ? "b" : "a"}`}>
       <span className="pair-who"><Link className="link" to={`/research/${region}/${encodeURIComponent(c?.symbol ?? sym)}`}><b>{c ? short(c.name) : sym}</b></Link><small>{[c?.symbol ?? "", c?.industry].filter(Boolean).join(", ") || <>&nbsp;</>}</small></span>
       {c && <span className="pair-px"><b>{c.quote?.price != null ? price(c.quote.price, c.currency) : "–"}</b><small>{c.quote?.change_pct != null && <Delta value={c.quote.change_pct}>{pct(c.quote.change_pct, 2)}</Delta>} {[at?.label, !c.quote?.kept && at?.since].filter(Boolean).join(" ")}</small></span>}
       <span className="pair-do">{c && <StarButton region={region} symbol={c.symbol} name={c.name} />}<button type="button" className="btn quiet sm" aria-label={`Change ${sym}`} onClick={() => setChanging(true)}>Change</button></span>

@@ -121,7 +121,7 @@ test("VR6-010 and VR6-011: with nothing on the watchlist, My space and the Inves
     expect(w[1]).toBeGreaterThan(900);
     await page.goto("/invest?open=all");      // (changed on purpose, Release 241, owner: the home's cards are under the picture; the address opens them)
     await expect(page.getByRole("heading", { name: "Your watchlist" })).toBeVisible({ timeout: 30_000 });
-    const cards = () => page.evaluate(() => ["Your watchlist", "Coming up", "Results today"].map((t) => {
+    const cards = () => page.evaluate(() => ["Your watchlist", "Your companies ahead", "Results today"].map((t) => {
       const c = Array.from(document.querySelectorAll(".k-card")).find((e) => e.querySelector("h2, h3")?.textContent?.trim() === t);
       const r = c?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(r.width)] : [0, 0];
     }));

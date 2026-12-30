@@ -38,3 +38,6 @@
   /* a filing's kind on one line of its own, from the edge of the name over it */
   #h-filings .kb-row { gap: 8px; } #h-filings .kb-row .kb-tags { display: flex; margin: 2px 0 0; } #h-filings .kb-tags .kb-tag { padding-inline: 6px; font-size: 12px; } #h-filings .kb-row .kb-tools > .btn { padding-inline: 7px; } #h-filings .kb-row .kb-date { width: 40px; }
 }
+/* a filing on a phone: Open stands level with the stock's name, so its kind has the whole line under them ("Promoter pledge or encumbrance" broke in two beside the button) */
+@media (max-width: 640px) { [data-testid="h-filing-rows"] .kb-words > b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } [data-testid="h-filing-rows"] .kb-words > b > .kb-cover { min-height: 36px; margin-right: 70px; } [data-testid="h-filing-rows"] .kb-tags { margin-left: 0; }
+  [data-testid="h-filing-rows"] .kb-row { align-items: flex-start; } [data-testid="h-filing-rows"] .kb-words { flex: 1 1 calc(100% - 60px); } [data-testid="h-filing-rows"] .kb-row > .kb-tools { position: absolute; top: 8px; right: 12px; } }

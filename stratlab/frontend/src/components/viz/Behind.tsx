@@ -4,6 +4,7 @@ import { CsvButton, type Column } from "../kit";
 import { PartBar, type Bar } from "../kit/barSlot";
 import { OpenBoxes, type IconName, type Tint } from "../kit/blocks";
 import { iconFor } from "../kit/blocks/iconFor";
+import { useEvenPairs } from "../../lib/evenPairs";
 import { usePersisted } from "../../lib/persist";
 import { afterFoot, boxOf, laid, openIds, picked, toggled, type Open } from "../../lib/behind";
 import "./behind.css";
@@ -60,6 +61,7 @@ function Inside({ r }: { r: BehindRow }) {
 /** What stands under a page's picture (lib/behind.ts): the important parts as cards that are always open, the rest as outlined boxes that open under their row, one at a time, and
  * how the figures are made at the foot, with a link that shows every part one under the other. The box opened is in the address (?open=) and kept on this device under `page`; a link to a part (#its-id) opens it. */
 export function Behind({ page, rows, title = "The figures behind it" }: { page: string; rows: (BehindRow | null | false | undefined)[]; title?: string }) {
+  useEvenPairs();   // two important parts side by side only while they are about as tall as each other, on every page
   const [params, setParams] = useSearchParams();
   const [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
   const { hash } = useLocation(), list = rows.filter(Boolean) as BehindRow[], known = list.map((r) => r.id).join(",");

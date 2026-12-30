@@ -209,7 +209,7 @@ export function StockLendingPage() {
             <div className="viz-headline"><h2>Your shares</h2><span className="k-note">{lent.length > 0 ? `${lent.length} of ${yours.length} you hold or watch had lending trades in 90 days` : "what lending them fetched"}</span></div>
             {!v?.rows.length ? <p className="k-small">No Indian stocks to show yet. Add them to <Link className="link" to="/holdings">My Holdings</Link> or <Link className="link" to="/research/watchlist">your watchlist</Link>, or look one up above.</p>
               : !lent.length ? <p className="k-small">No lending traded in {yours.length ? "your" : "those"} stocks in the last 90 days. {yours.length > 0 && "The list below has each one."}</p>
-              : <EvenGrid cols={3} label="Your shares that were lent">{[...lent.slice(0, 8).map((r) => { const l = newest(r)!; return <div className="gap-card" key={r.symbol} data-id={r.symbol}><BoxRow icon="bank" tint="blue" name={r.symbol} onOpen={() => open(r.symbol)} value={`${plainPct(l.ann, 2)} a year`} under={`${inr(l.fee, 2)} a share`}>{hold(r)}, {dayText(l.day)}</BoxRow></div>; }),
+              : <EvenGrid cols={3} label="Your shares that were lent">{[...lent.slice(0, 8).map((r) => { const l = newest(r)!; return <div className="gap-card" key={r.symbol} data-id={r.symbol}><BoxRow icon="bank" tint="blue" name={r.symbol} onOpen={() => open(r.symbol)} value={plainPct(l.ann, 2)} under="a year">{hold(r)}, {dayText(l.day)}, {inr(l.fee, 2)} a share</BoxRow></div>; }),
                 <BoxRow key="add" icon="search" tint="grey" dashed name="Add a stock" to="/research/watchlist">to your watchlist, or look one up above</BoxRow>]}</EvenGrid>}
           </div>
         </Card>)}

@@ -46,7 +46,9 @@ const PART_TINT: Record<PartOf["key"], Tint> = { own: "blue", rest: "teal", sold
 function WholeBar({ w, us, kind, info, testId }: { w: Whole; us: boolean; kind?: string; info?: string; testId?: string }) {
   const note = [w.note, page(kind, w.page) && `${page(kind, w.page)}.`].filter(Boolean).join(" "), pct = sharesOf(w.parts.map((p) => p.value));
   return (
-    <Part title={w.title} side={w.total} info={info} testId={testId}>
+    <Part title={w.title} info={info} testId={testId}>
+      {/* under the title, never beside it: two of these stand side by side, and a long total broke one's head in two */}
+      <p className="k-note ipo-total">{w.total}</p>
       <SplitBar label={w.title} parts={w.parts.map((p) => ({ id: p.name, name: p.name, value: p.value, tint: PART_TINT[p.key] }))} />
       <ul className="ipo-whole">
         {w.parts.map((p, i) => <li key={p.name}><i className="kb-dot" data-tint={PART_TINT[p.key]} aria-hidden="true" /><span>{p.name}<em>{p.words ?? p.value.toLocaleString(us ? "en-US" : "en-IN")}</em></span><b>{shareText(pct[i], p.value)}</b></li>)}
