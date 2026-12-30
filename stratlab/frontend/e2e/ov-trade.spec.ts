@@ -322,3 +322,37 @@ test("Trend scan: the eight rules and how it is made are boxes, a rule pressed i
   await sane(p2, e2);
   await free.close();
 });
+
+test("Compare two tests: the two in blue and orange, eight figures that are the server's own, and the notebook's other test put beside either", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 328 : 319, auth = { Authorization: `Bearer load-${n}` };
+  const rule = (a: number, b: number) => ({ name: "Two tests", tf: "1d", entry: [{ l: { t: "ema", p: a }, op: "xa", r: { t: "ema", p: b } }], exit: [{ l: { t: "ema", p: a }, op: "xb", r: { t: "ema", p: b } }],
+    risk: { capital: 100000, riskPct: 2, sl: 4, tgt: 0, brokerage: 0, slippage: 0.05 } });
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "NSE:RELIANCE" } })).json();
+  for (const [a, b] of [[10, 30], [8, 24], [15, 45]]) {
+    await request.put(`${API}/notebooks/${nb.id}`, { headers: auth, data: { strategy: rule(a, b) } });
+    expect((await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: auth, data: { days: 1095 } })).ok()).toBeTruthy();
+  }
+  const got = (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: auth })).json()).experiments as { v: number; stats: { ret: number; n: number; win: number } }[];
+  const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2`, "Two tests of", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const pick = page.getByRole("region", { name: "Pick two runs" }), moved = page.getByTestId("moved");
+  await expect(pick.locator(".kb-row")).toHaveCount(2);
+  await expect(page.getByTestId("what-changed")).toContainText("EMA 10 crosses above EMA 30 → EMA 8 crosses above EMA 24");
+  await expect(page.locator("main h1")).toHaveText(/^Test 2 returned (more than|less than|the same as) test 1, and fell (further|less|as far)$/);
+  await expect(moved.locator(".kb-tile")).toHaveCount(8);
+  const say = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`, of = (v: number) => got.find((e) => e.v === v)!.stats;
+  await expect(moved.locator(".kb-tile").first()).toContainText(`${say(of(1).ret)} to ${say(of(2).ret)}`);
+  await expect(moved.locator(".kb-tile").nth(2)).toContainText(`${of(1).n} to ${of(2).n}`);
+  await sane(page, errors);
+  // the third test beside the first, from its row, and the list of them all in "Change"
+  await page.getByTestId("not-compared").getByRole("button", { name: "Compare with test 1" }).click();
+  await expect(page).toHaveURL(/a=1&b=3/);
+  await expect(moved.locator(".kb-tile").first()).toContainText(`${say(of(1).ret)} to ${say(of(3).ret)}`);
+  await pick.getByRole("combobox", { name: "Before" }).selectOption("2");
+  await expect(page).toHaveURL(/a=2&b=3/);
+  const all = await openRow(page, "numbers");
+  await expect(all.locator("tbody tr")).toHaveCount(12);
+  await expect(await openRow(page, "found")).toContainText("Test 2");
+  await sane(page, errors);
+  await pick.getByRole("combobox", { name: "Before" }).selectOption("3");
+  await expect(page.getByText("Pick two different runs: test 3 is on both sides.")).toBeVisible();
+});
