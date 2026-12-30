@@ -7,7 +7,8 @@
 /* a part's one quiet line stands beside its title, its controls at the far end */
 .inv-board .viz-headline > .k-note { margin-right: auto; }
 /* figures in a picture's own card, or between two cards */
-.inv-figs { min-width: 0; } .viz-card:not(.inv-board) > .inv-figs { padding: 0 24px 20px; }
+.inv-figs { min-width: 0; } .inv-figs[aria-hidden] .kb-k { min-height: 26px; }   /* the waiting tiles hold their icon's height (Sector rotation moved by 7px) */
+ .viz-card:not(.inv-board) > .inv-figs { padding: 0 24px 20px; }
 @media (max-width: 640px) { .k-card.viz-card.inv-board, .inv-board > .viz-sides { gap: 14px; } .viz-card:not(.inv-board) > .inv-figs { padding: 0 16px 16px; } }
 
 /* the watched companies */

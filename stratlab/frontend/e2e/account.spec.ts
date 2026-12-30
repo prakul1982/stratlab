@@ -255,8 +255,22 @@ test("settings: notifications keep their settings, with the alerts, StratLab ema
   await main.getByRole("switch", { name: "Daily report" }).click();
   await expect(page.getByRole("status").filter({ hasText: "The daily report is off." })).toBeVisible();
   await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).alerts).toMatchObject({ daily_report: false });
-  await main.getByRole("button", { name: "Save", exact: true }).click();
+  // (changed on purpose, 30 Dec 2026: Save keeps the two addresses, so it is there with a box to type one in, and waits for a change; this world's server sends no mail, so
+  // the box is there once /me says it does)
+  const save = main.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toHaveCount(0);
+  await page.route(`${API}/me`, async (r) => {
+    if (r.request().method() !== "GET") return r.fallback();
+    const got = await r.fetch(), me = await got.json();
+    await r.fulfill({ response: got, json: { ...me, alerts: { ...me.alerts, channels: { ...me.alerts.channels, email: true } } } });
+  });
+  await page.reload();
+  await expect(save).toBeDisabled({ timeout: 30_000 });
+  await main.locator("#alert-form").getByLabel(/^Email/).fill("reports@example.com");
+  await save.click();
   await expect(page.getByRole("status").filter({ hasText: "Alert settings saved." })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).alerts).toMatchObject({ email: "reports@example.com", daily_report: false });
   await expect(main.getByRole("switch", { name: "Daily report" })).toHaveAttribute("aria-checked", "false");
   await expect(main.getByRole("link", { name: "Get the app" }).first()).toHaveAttribute("href", "/app");
 
