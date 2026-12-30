@@ -51,11 +51,13 @@ test("DF-014/015: business-update tables are cards on a phone, and an empty My s
   const page = read("src/pages/BizUpdatesPage.tsx");
   assert.match(page, /<DataTable stack label="My stocks' latest business updates"/);
   assert.match(page, /<DataTable stack label=\{listName\}/);                // (Release 241: one table for a kind of update or your own stocks; its CSV is on its row)
-  assert.match(page, /k-swipe-hint/);
+  // (30 Dec 2026: the month-by-month table no longer says "Swipe the table sideways": a table that doesn't fit a phone is read as cards, so nothing is
+  //  off the edge to swipe to. DataTable's own rule is held here in place of the line.)
+  assert.doesNotMatch(page, /Swipe the table|k-swipe-hint|<DataTable (?:grid|scrollEnd)[^>]*month by month/);
+  assert.match(read("src/components/kit/DataTable.tsx"), /const stack = stackProp \?\? \(!grid && !scrollEnd && \(columns\.length >= 5 \|\| spill\)\);/);
   assert.doesNotMatch(page, /star companies in Research/);                // there's no "Research" in the menu
   assert.match(page, /to="\/holdings">My Holdings<\/Link> or your <Link className="link" to="\/research\/watchlist">watchlist/);
   assert.doesNotMatch(page, /cement, airlines and airports, power, telecom/);   // nothing advertised that isn't filed (DF-013)
-  assert.match(read("src/styles.css"), /@media \(max-width: 640px\) \{ \.k-swipe-hint \{ display: block; \} \}/);
 });
 
 test("DF-016/017/019: renamed holders said so, the Search button beside its box, following said plainly", () => {
