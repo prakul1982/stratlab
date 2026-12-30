@@ -10,7 +10,7 @@ from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
 from .. import refs as R
-from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, text, top_line, usable
+from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, stated, text, top_line, usable
 from .opening import BASIS_LABEL, basis
 
 # us211: how a US company's peers are chosen (figures/us_peers), by the last step taken
@@ -70,8 +70,7 @@ def peers(ctx: Ctx):
         return None
     x, y = _scatter_axes(ctx, b, [k for k, _l in cols])
     syms = [sym] + [p.symbol for p in members]
-    rows = [S.row(s, {"name": name_cell(ctx, s), **{k: (cell(ctx, f"co:{s}:{k}") if usable(ctx, f"co:{s}:{k}") else {"text": "–"})
-                                                     for k, _l in cols}}) for s in syms]
+    rows = [S.row(s, {"name": name_cell(ctx, s), **{k: stated(ctx, f"co:{s}:{k}") for k, _l in cols}}) for s in syms]
     table = S.table("peer_table", "The company and its peers", [S.col("name", "Company")] + [S.col(k, lab, True) for k, lab in cols], rows,
                     "Market value and multiples " + _close_words(ctx) + "; other figures for each company's latest filed year.", priority=2)
     # the company's dot is its own colour, named in the key ("<its name>", "Peers"): cfix191, it was keyed "self" once the company had
@@ -119,7 +118,7 @@ def peers(ctx: Ctx):
         for k, lab in cols:
             if k == "cap" or not usable(ctx, f"co:peers:{k}"):
                 continue
-            med_rows.append(S.row(k, {"m": text(lab), "own": cell(ctx, f"co:{sym}:{k}") if usable(ctx, f"co:{sym}:{k}") else {"text": "–"},
+            med_rows.append(S.row(k, {"m": text(lab), "own": stated(ctx, f"co:{sym}:{k}"),
                                       "med": cell(ctx, f"co:peers:{k}"), "n": cell(ctx, f"co:peers:{k}#n")}))
     if med_rows:
         named = _digit_name(ctx)
@@ -426,7 +425,7 @@ EVENTS_MOST = 12
 CARDS_MOST = 6                   # cards on the page (the rest are in the appendix's list)
 CARDS_FULL = 9                   # as many when two or more of them have no second line
 CARD_WORDS = 64
-LIST_WORDS = 56
+LIST_WORDS = 90
 
 
 GENERIC = frozenset({"general", "updates", "general updates", "others", "other"})
@@ -466,6 +465,14 @@ def says_nothing(label: str, t: str) -> bool:
     return str(label or "").lower().startswith("other update") and not card_sub(label, t)
 
 
+def listed(e) -> str:
+    """ov r1: a filing in the list: its kind and its own title, as on its card ("Acquisition" alone, or "Outcome of Board Meeting" twice, didn't say of
+    what); another update is its title."""
+    name = card_name(e.label) or e.kind.replace("_", " ").capitalize()
+    sub = card_sub(name, e.text or "")
+    return sub if sub and name.lower().startswith("other update") else f"{name}: {sub}" if sub else name
+
+
 def _cut(t: str, n: int) -> str:
     """A filing's title cut at a whole word (never mid-word, never with an ellipsis: L1)."""
     from ....theme_engine.narrative.text import whole_clause
@@ -499,7 +506,7 @@ def events(ctx: Ctx):
                        {"items": [{k: v for k, v in x.items() if k not in ("on", "key")} for x in items], "cols": 2 if joined else card_cols(len(items))},
                        "Each card is one filing with the exchange: its date, what kind it is and its own title.", min_h=2.4)]
     blocks = DR.lead(DR.filings(items), blocks)          # rel247: the same filings on a line of dates
-    rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(e.text or e.label or e.kind, LIST_WORDS), "filing"),
+    rows = [S.row(f"e{i}", {"date": cell(ctx, f"event:{i}:date"), "what": quoted(_cut(listed(e), LIST_WORDS), "filing"),
                             "link": {"text": "Filing", "url": e.source.ref} if e.source and e.source.ref.startswith("http") else {"text": "–"}})
             for i, e in evs]
     blocks.append(S.table("events_table", "The filings, with links", [S.col("date", "Date"), S.col("what", "Filing"), S.col("link", "Source")],

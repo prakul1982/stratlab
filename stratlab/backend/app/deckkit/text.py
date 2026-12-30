@@ -57,6 +57,8 @@ def whole_clause(text: str, limit: int) -> str:
         return t.rstrip(" ,;:-–—(")
     least = max(24, int(limit * 0.4))
     for at in sorted({m.start() for rx in (_CLAUSE_END, _CLAUSE_LEAD) for m in rx.finditer(cut)}, reverse=True):
+        if re.match(r"\s(?:and|&)\s+[A-Z]", text[at:]) and re.search(r"[A-Z][\w'-]*$", text[:at]):
+            continue                                     # ov r1 ("... approved by the U.S. Food [and Drug Administration]"): a name is not cut at its "and"
         kept = closed(text[:at])                         # the latest place a clause ends, or a new one is joined on
         if re.match(r"\s*(?:and|or)\s", text[at:], re.I) and re.search(r"\s(?:and|or|&)\s+[A-Za-z-]+$", kept):
             kept = closed(re.sub(r"\s(?:and|or|&)\s+[A-Za-z-]+$", "", kept))      # "…properties and Management [and Hospitality…]": the pair goes together

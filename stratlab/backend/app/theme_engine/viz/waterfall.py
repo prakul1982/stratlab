@@ -106,8 +106,10 @@ def margin_waterfall(steps: list[dict], *, w: float, h: float, unit: str = "%", 
             sc.rect(cx - bw / 2, y0, bw, max(y1 - y0, 0.002), col, role=role, tip=f"{s['name']}: {texts[i]}")
             if i + 1 < len(shown) and shown[i + 1].get("kind") != "total":
                 sc.line(cx + bw / 2, Y(s["b"]), cx + slot - bw / 2, Y(s["b"]), tk.C["muted"], 0.5, dash=[0.03, 0.03], role="connector")
-            labels.append(Label(texts[i], size, (cx, y0), [(cx, y0 - lab_h - 0.01, "center"), (cx, y1 + 0.01, "center"),
-                                                            (cx, y0 - 2 * lab_h, "center")], role="value", group=f"{vid}:values"))
+            spots = [(cx, y0 - lab_h - 0.01, "center"), (cx, y1 + 0.01, "center"), (cx, y0 - 2 * lab_h, "center")]
+            if y0 - lab_h - 0.01 < Y(0) < y0 - 0.005:          # ov r1 (Bon Natural Life: "$0.4 m" struck through by the line at zero): a step just under zero has its amount below it
+                spots = [spots[1], *spots[:1], spots[2]]
+            labels.append(Label(texts[i], size, (cx, y0), spots, role="value", group=f"{vid}:values"))
         sc.meta["axis"] = ax["mode"]
         sc.meta["orientation"] = "columns"
         place_labels(sc, labels, area=box)

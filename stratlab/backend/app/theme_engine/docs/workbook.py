@@ -159,9 +159,10 @@ class _Builder:
         """A company's name as it is filed; one filed in capitals ("NVIDIA CORP") in ordinary case, as the deck prints it."""
         name = self.m.companies[s].company.name or s
         words = [w for w in name.split() if len(w) > 4]
+        from ...deckkit.text import clean_name
         from ...stock_pages import as_written
         # ov r1 ("Dreamfolks Services" on the workbook's sheets, "DreamFolks Services" in the deck): the one table of names companies write their own way
-        return text(short_name(name) if words and all(w.isupper() for w in words) else as_written(name) or name)
+        return text(short_name(name) if words and all(w.isupper() for w in words) else clean_name(as_written(name) or name))
 
     def evidence(self, s: str) -> str:
         kinds = {e.kind for e in self.m.companies[s].decision.evidence}

@@ -69,7 +69,7 @@ def extended_figure(ctx: Ctx, k: dict) -> list[dict]:
     "few"), else that no company counted has it stored."""
     m = ctx.model
     if k["status"] == "populated" and too_few(m, k):
-        return [{"text": " Disclosed by "}] + _of_spans(ctx, k["ref"]) + [{"text": ": too few for a median."}]
+        return [{"text": " Found for "}] + _of_spans(ctx, k["ref"]) + [{"text": ": too few for a median."}]
     if k["status"] == "populated" and refs.usable(m, k["ref"]):
         return [{"text": " Median "}, S.ref_cell(m, k["ref"]), {"text": ", "}] + _of_spans(ctx, k["ref"]) + \
             [{"text": f", {LIB.period_text(k).lower()}, {LIB.source_text(k).lower()}."}]

@@ -29,7 +29,7 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
-    from ....theme_engine.narrative.blurbs import by_name, not_business, tidy, unheaded
+    from ....theme_engine.narrative.blurbs import by_name, named, not_business, tidy, unheaded
     from .base import sentences
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
     m_name = ctx.model.header.name or name
@@ -42,7 +42,8 @@ def _about(ctx: Ctx) -> str:
             break
         if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
             continue
-        kept += by_name(x, m_name)
+        said = by_name(x, m_name)
+        kept += said if kept or not said else named(said, m_name) + " "          # ov r1 (Kimco: "The Company is the leading owner of ..." on its cover): first by its name
     t = whole_clause(kept.strip(), 300) if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
 
@@ -208,6 +209,8 @@ def _steps(ctx: Ctx, order: list | None = None) -> list[dict]:
                 return []
             continue
         v = raw(ctx, ref)
+        if kind == "delta" and sign < 0 and v < 0:          # ov r1 (Power Integrations: a green step up marked "−$12 m"): what the lines after it added is a gain, by its size
+            name, ref = f"{name}, a net gain", ref + R.SIZE
         out.append({"name": name, "kind": kind, "value": sign * v if kind == "delta" else v, "cell": cell(ctx, ref)})
     return out
 

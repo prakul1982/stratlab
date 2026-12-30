@@ -11,6 +11,8 @@ counted by kind, then each change as a card and as a table row with its reason a
 are "mgmt:*" ids of the model."""
 from __future__ import annotations
 
+import re
+
 from ....theme_engine.docs import spec as S
 from .. import refs as R
 from ...narrative import headlines as H
@@ -51,6 +53,15 @@ def no_reason(c) -> str:
     return "Not filed for this change" if st == "not_filed" else "No reason filed"
 
 
+_PERIODS = re.compile(r"\b(?:FY|Q[1-4]|H[12]|CY)\W?\d*\b|\b(?:19|20)\d\d\b|\b\d+(?:\s?(?:to|-|–)\s?\d+)?[ -](?:years?|months?|quarters?|weeks?|days?)\b|\b\d{1,2}(?:st|nd|rd|th)?\s(?:"
+                      r"Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*", re.I)
+
+
+def names_a_figure(what: str) -> bool:
+    """ov r1 (Apollo Hospitals: "Start-up losses of about ₹150 crore expected ...", "No figure named"): a promise's own words hold a figure that is no date."""
+    return bool(re.search(r"\d", _PERIODS.sub(" ", str(what or ""))))
+
+
 def result_words(ctx: Ctx, p) -> str:
     """R211 (Reliance's promises for the year to March 2023 still read "Can't check yet" in December 2026): a promise with no filed figure is
     waited for only while its period may still be reported; once its results have been out, the word says no filed figure settles it."""
@@ -68,7 +79,7 @@ def result_words(ctx: Ctx, p) -> str:
         today, said = date.fromisoformat(str(h.prices_as_of or h.built_at or "")[:10]), date.fromisoformat(str(p.said_on or "")[:10]) if p.said_on else None
     except ValueError:
         return RESULT_WORDS["unchecked"]
-    if not str(p.target or "").strip():
+    if not str(p.target or "").strip() and not names_a_figure(p.what):
         return NO_TARGET
     fye = h.fye_month or 3
     per = RC.parse_period(p.period, said, fye)

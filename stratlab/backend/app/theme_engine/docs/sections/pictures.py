@@ -313,10 +313,13 @@ def part_keys(ctx: Ctx, syms: list[str], lender: bool) -> tuple[str, ...]:
     "n.a." and one of dashes under "EBITDA margin" and "ROCE", and a foot that explained them), the next ones in their place."""
     have = lambda k: any(D.fig(ctx.model, s, k) is not None for s in syms)          # noqa: E731
     base = ("roa", "gnpa", "pb") if lender else ("ebitda", "roce", "pe")
-    first = next((k for k in (base[0], *BAR_KEYS) if have(k)), None)
+    # ov r1 (consumer lenders: a bar for one company of five and "No figure" four times, with the net margin of all five on file): the bars are of the
+    # first measure that half of them have
+    half = lambda k: 2 * sum(1 for s in syms if D.fig(ctx.model, s, k) is not None) >= len(syms)          # noqa: E731
+    first = next((k for k in (base[0], *BAR_KEYS) if half(k)), None) or next((k for k in (base[0], *BAR_KEYS) if have(k)), None)
     if first is None:
         return (*base, "cap")
-    rest = [k for k in dict.fromkeys((*base[1:], *((*BAR_KEYS, "pb", "pe") if first != base[0] or lender else ()))) if k != first and have(k)]
+    rest = [k for k in dict.fromkeys((*base, *((*BAR_KEYS, "pb", "pe") if first != base[0] or lender else ()))) if k != first and have(k)]
     return (first, *rest[:2], "cap")
 
 
@@ -587,14 +590,6 @@ def _with_revenue(ctx: Ctx, ref: str) -> tuple[dict, dict] | None:
     return (S.ref_cell(ctx.model, f"{ref}#n"), S.ref_cell(ctx.model, f"{ref}#of")) if a is not None and a.of and a.n < a.of else None
 
 
-def order_line(ctx: Ctx, stages: list[dict]):
-    """The parts in the order goods and services move (the arrows' order: the flow puts the largest first)."""
-    spans: list[dict] = [t("In the order goods and services move: ")]
-    for i, s in enumerate(stages):
-        spans += ([t(", then ")] if i else []) + [S.layer_cell(ctx.model, s["key"])]
-    return S.words("chain_order", spans + [t(".")], priority=3)
-
-
 # ---------- 38: the note ----------
 def note(ctx: Ctx, unit: str) -> tuple[list[dict], object] | None:
     """The margin bridge as a note of 100 cut in three (the guide's "where each rupee goes")."""
@@ -642,4 +637,4 @@ def dial(ctx: Ctx, bid: str, quarters: list[dict], priority: int = 1):
 
 
 __all__ = ["on", "fits", "streets", "value_map", "place_findings", "profit_pool", "economics_table", "year", "part", "company", "company_years", "flow",
-           "order_line", "note", "dial"]
+           "note", "dial"]

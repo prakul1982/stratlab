@@ -26,6 +26,11 @@ and what its artifacts now hold differently. A test checks that every current ve
   and never says "we"; debt and net worth are "at the end of" a year; a promise met within the card's tolerance is "Met, just under", and its return on equity is the deck's own;
   names in trades are written as names; one side of a balance sheet is a bar across the page, never one tower; names beside circles keep apart; the comparison's cash
   page has a finding from the cash from operations where no free cash flow is stored.
+- 2026-12-30, round 5, under the same versions: a filing is one event whichever stored lists hold it, and the count is of filings; the list says each one's kind and title;
+  the title's latest trade is the latest one, not the largest; a promise is no sentence of a call with two percentages in it or spoken by an analyst, a figure named on a
+  call carries its own unit (a ton, branches, million, MW) and its rupee sign, and one with a figure in its words is not said to name none (report_card, so the page too);
+  a figure with no meaning is "n.m." in the peers' table; a family's median and the peers' are told apart; a cost that was a gain is said by its size; the deck opens on
+  its company's name; a sentence is never cut inside a name.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

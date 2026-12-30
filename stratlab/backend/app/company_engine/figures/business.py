@@ -126,12 +126,12 @@ def _money(v: float) -> str:
 def _amount(v: float, unit: str, dollars: bool) -> str:
     if unit == "million" and dollars:
         return _money(v)
-    return f"{_n(v)}{'' if unit in ('%', 'x', '') else ' '}{unit}"
+    return f"{'₹' if unit == 'crore' else ''}{_n(v)}{'' if unit in ('%', 'x', '') else ' '}{unit}"
 
 
 def _n(v: float) -> str:
-    """A plain figure: 20,000 with its commas, 1.5 as it is."""
-    return f"{v:,.0f}" if float(v).is_integer() and abs(v) >= 10_000 else f"{v:g}"
+    """A plain figure: 2,000 with its commas, 1.5 as it is."""
+    return f"{v:,.0f}" if float(v).is_integer() and abs(v) >= 1_000 else f"{v:g}"
 
 
 def _target(r: dict, dollars: bool = False) -> str:
@@ -143,8 +143,12 @@ def _target(r: dict, dollars: bool = False) -> str:
     from ...report_card import in_dollars
     if in_dollars(r):                                            # ov r1: a dollar amount named by a company that files in rupees says so ("$100 mn")
         return _target(r, True)
+    from ...report_card import _DOLLARS, a_unit
+    each = a_unit(r) if not unit else ""                         # ov r1: "₹500 a ton", never "500 crore" nor a bare 500
+    sign = "₹" if unit == "crore" else ("$" if dollars or _DOLLARS.search(str(r.get("what") or "")) else "₹") if each else ""
+    unit = f"a {each}" if each else unit
     sep = " " if unit and unit not in ("%", "x") else ""
-    return f"{_n(lo)}{sep}{unit}" if hi in (None, lo) else f"{_n(lo)} to {_n(hi)}{sep}{unit}"
+    return f"{sign}{_n(lo)}{sep}{unit}" if hi in (None, lo) else f"{sign}{_n(lo)} to {_n(hi)}{sep}{unit}"
 
 
 def per_share(r: dict) -> bool:

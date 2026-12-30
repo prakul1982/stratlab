@@ -687,9 +687,11 @@ def _segments(model: ThemeModel, family: str, fams: dict, maps: dict, M) -> tupl
         whole_a = A.total(f"family:{family}:seg", "revenue", tot_by, of=len(whole))
     else:
         # the parts' basis: each counted company's revenue under the taxonomy segment its part maps onto
+        # ov r1 (non-bank lenders: "31.4% of the revenue of 304 companies" beside "303 companies"): the revenue that is in the theme's total
+        total = model.aggregates.get("theme:revenue:sum")
         for x in layers:
             tid = layer_seg(x.def_.id) or "unmapped"
-            for s in _whole(model, x.members):
+            for s in _whole(model, [s for s in x.members if total is None or s in total.members]):
                 r = _revenue(model, s)
                 if r is not None and r > 0:
                     amounts.setdefault(tid, {})[s] = r

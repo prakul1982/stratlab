@@ -83,7 +83,8 @@ def apply(figs: dict[str, FigureValue], family: str = "", history: dict | None =
     out = {}
     for k, fv in figs.items():
         fv = fv.model_copy(deep=True)
-        if fv.state == "ok" and outside(k, fv.value, family):
+        nil = fv.state == "check" and k in MULTIPLES and fv.value is not None and fv.value <= 0        # ov r1 (NextTrip's "P/B 0.0x" on its cover): held, and still no multiple
+        if nil or (fv.state == "ok" and outside(k, fv.value, family)):
             fv.state = "not_meaningful"
             _flag(fv, f"outside the {family or 'default'} bounds {bounds_for(family)[k]}")
         out[k] = fv

@@ -122,6 +122,17 @@ def safe(ctx: Ctx, ref: str) -> dict:
     return S.safe_cell(ctx.model, ref, R)
 
 
+def stated(ctx: Ctx, ref: str) -> dict:
+    """A table's cell: the figure, or the mark of why there is none. ov r1 (Nano Nuclear: a margin of minus thousands of per cent stood as "–", "not
+    stored"): one that is not meaningful or does not apply says so."""
+    if R.usable(ctx.model, ref):
+        return cell(ctx, ref)
+    try:
+        return text(said if (said := R.display(ctx.model, ref)) in ("n.m.", "n.a.") else "–")
+    except R.UnknownRef:
+        return text("–")
+
+
 def usable(ctx: Ctx, ref: str) -> bool:
     return R.usable(ctx.model, ref)
 

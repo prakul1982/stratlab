@@ -691,7 +691,8 @@ def needs_words(theme: str) -> bool:
 
 # a part's words that say it is empty ("No companies are placed here.", the live Indian banks page's line for the eight small finance banks placed there
 # after the line was written) or speak of one company ("This company makes cement ...", on a part of four) describe no part that holds companies
-NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b", re.I)
+NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b|"
+                        r"\b(?:layer|part|stage|segment|category) is (?:empty|blank)\b", re.I)
 
 
 def described(vc: list[dict]) -> list[dict]:

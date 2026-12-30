@@ -67,6 +67,7 @@ def prices_as_of(closes: list[str]) -> str | None:
     return max(held) if held else max(c, key=lambda d: (c[d], d))
 
 
+PEER_SHARES = 7          # the companies whose share of their part is kept: as many as a part's page lists (docs/sections/pictures.SHARE_ROWS)
 MEDIAN_KEYS = ("ebitda", "net", "roce", "roe", "pe", "pb", "ev_ebitda", "debt_equity", "debt_ebitda", "cfo_to_profit", "interest_cover",
                "sales_1y", "sales_3y", "sales_5y", "profit_1y", "profit_3y", "profit_5y", "div_yield")
 LENDER_MEDIANS = ("nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth")
@@ -129,10 +130,11 @@ def _sums(p: _Pool, unit: str) -> list[Aggregate]:
                                                     for s in p.seg if p.attrs[s].state != "ok"],
         extra={"netted": p.rev_notes, "attributed": {s: p.attrs[s].segment for s in p.seg if p.attrs[s].state == "ok"}})
     complete, missing = market_value.completeness(p.cap_raw, p.rev_raw)
-    cap = A.total(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, of=len(p.members), unit=unit, complete=complete,
+    said = p.scope == "theme" or market_value.speaks(p.cap_raw, p.rev_raw)
+    cap = A.total(p.scope, "cap", {s: p.cap.get(s) if said else None for s in p.members}, of=len(p.members), unit=unit, complete=complete,
                   extra={"netted": p.cap_notes, "missing_top": missing,
                          "attributed": {s: p.attrs[s].segment for s in p.seg if p.attrs[s].state == "ok"}})
-    top3 = A.top_share(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, 3, complete=complete and market_value.top_known(p.cap_raw, p.rev_raw))
+    top3 = A.top_share(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, 3, complete=complete and said and market_value.top_known(p.cap_raw, p.rev_raw))
     return [revenue, cap, top3]
 
 
@@ -274,7 +276,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
         rev = {s: all_rev.get(s) for s in next(m.members for m in model_layers if m.def_.id == x.id)}    # vet: counted revenue only
         tot = sum(v for v in rev.values() if v)
         if tot:
-            peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:5] if v]
+            peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:PEER_SHARES] if v]
     lens = Lens(family=family or "", kpis=sorted({k for s in whole if s in figs for k in figs[s].ops.kpis}),
                 seasonality=A.seasonality({s: figs[s].quarters for s in whole if s in figs}), peer_shares=peer, capex_intensity=capex.value,
                 working_capital={"state": "unavailable", "why": "not stored until release 3 keeps the Ratios table"},

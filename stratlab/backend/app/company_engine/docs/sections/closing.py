@@ -56,10 +56,13 @@ def method(ctx: Ctx):
         rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {in_family(family_word(ctx.family, h.region))} family"
                                                                           + (f", from {_evidence(ev.kind)}{_said(ev.text)}" if ev else "") + ".")}))
     if m.peers.basis:
-        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis, h.region))}))
+        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis, h.region) + (
+            # ov r1 (Hindustan Petroleum: "a family median of 31.6%" and "a peer median of 18.8%" of one measure, a page apart): the two groups
+            " A family median is of those among them whose business is of its own kind; three with the figure make one."
+            if _family_median(ctx) else ""))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named, worked out, as ratios are, before amounts are rounded. Years and quarters carry "
-        "the month they end in. Marks: n.m. not meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few for "
+        "the month they end in. Marks: n.m. not meaningful (a tiny base, or a loss above the sales), n.a. not applicable, – not stored (never a zero), few: too few for "
         "a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
     ar_row = annual_row(ctx)
@@ -223,6 +226,12 @@ def _said(text: str) -> str:
         return f", {text[9:]}"
     lead = "its own description says "
     return f", which says {text[len(lead):]}" if text.startswith(lead) else f": {text}"
+
+
+def _family_median(ctx: Ctx) -> bool:
+    """Whether one of the industry's measures prints beside its family's median."""
+    from .lens import measures
+    return not any(o.get("id") == "lens" for o in ctx.omitted) and any(m["median"] for m in measures(ctx))
 
 
 def _peer_words(basis: str, region: str = "IN") -> str:

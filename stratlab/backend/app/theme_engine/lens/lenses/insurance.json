@@ -267,7 +267,10 @@
     0,
     100
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "roe",

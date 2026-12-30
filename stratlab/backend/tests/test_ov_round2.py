@@ -489,3 +489,80 @@ def test_every_golden_theme_names_all_its_parts_and_leaves_no_cell_blank():
         price = TF.price(c)
         assert not any(b.kind == "visual" and b.visual == "valuation_dots" and not b.meta["dots"] for b in price.blocks) if price else True
     assert small_seen
+
+
+def test_a_step_just_under_zero_has_its_amount_below_it_not_through_the_line():
+    from app.theme_engine.viz import waterfall
+    steps = [{"name": n, "value": v, "kind": k, "display": d} for n, v, k, d in (
+        ("Sales", 19.0, "total", "$19 m"), ("Operating costs", -19.5, "delta", "$19 m"), ("EBITDA", -0.5, "total", "\u2212$0.5 m"),
+        ("Depreciation", -1.1, "delta", "$1.1 m"), ("Interest", -0.4, "delta", "$0.4 m"), ("Net profit", -2.0, "total", "\u2212$2.0 m"))]
+    sc = waterfall.margin_waterfall(steps, w=11, h=2.4, unit="$ m")
+    zero = next(i for i in sc.items if getattr(i, "role", "") == "zero")
+    for i in sc.items:
+        if getattr(i, "role", "") == "value":
+            b = i.ink()
+            assert not b.y + 0.02 < zero.y1 < b.bottom - 0.02, i.lines
+
+
+def test_a_held_multiple_of_nil_is_no_multiple():
+    from app.theme_engine.contracts import FigureValue
+    from app.theme_engine.figures import bounds
+    held = lambda v: bounds.apply({"pb": FigureValue(key="pb", value=v, unit="x", state="check", flags=["not_reconciled"])})["pb"].state          # noqa: E731
+    assert held(0.0) == "not_meaningful" and held(0.4) == "check"
+
+
+def test_the_two_medians_of_one_measure_are_told_apart(monkeypatch):
+    says = "A family median is of those among them whose business is of its own kind"
+    row = lambda: [r["cells"]["text"]["text"] for b in closing.method(ctx("hdfcbank")).blocks if b.kind == "table" for r in b.rows if r["key"] == "peers"][0]          # noqa: E731
+    assert says not in row()                             # no measure of the industry prints beside its family's median
+    monkeypatch.setattr(closing, "_family_median", lambda c: True)
+    assert says in row()
+
+
+# ---------- round 5 ----------
+def test_a_name_is_not_cut_at_its_and():
+    said = ("Jornay PM is a central nervous system stimulant prescription medicine that contains methylphenidate, which was approved by the U.S. Food and Drug Administration "
+            "in August for the treatment of people six years of age and older and currently the only such medicine dosed in the evening")
+    got = DT.whole_clause(said, 170)
+    assert not got.endswith("Food") and got.startswith("Jornay PM is a central")
+    assert DT.whole_clause("It makes and sells cables and wires and allied products of many kinds for homes", 45).startswith("It makes and sells cables")
+
+
+def test_every_verb_after_we_is_said_of_the_company():
+    from app.theme_engine.narrative import blurbs as B
+    assert B.rewrite("We are vertically integrated and control or manage all aspects of insurance underwriting.", "Heritage Insurance Holdings, Inc.") == \
+        "Heritage Insurance Holdings is vertically integrated and controls or manages all aspects of insurance underwriting."
+
+
+def test_a_deck_opens_on_its_company_s_name():
+    from app.company_engine.docs.sections import opening
+    c = ctx("maruti")
+    m = c.model
+    summary = m.business.summary.model_copy(update={"text": "The Company is the leading owner of open-air shopping centres. The Company has many tenants."})
+    c.model = m.model_copy(update={"business": m.business.model_copy(update={"summary": summary})})
+    assert opening._about(c).startswith(f"{opening.H.short_name(m, m.header.symbol)} is the leading owner of open-air shopping centres.")
+
+
+def test_a_figure_with_no_meaning_says_so_in_the_peers_table():
+    c = ctx("maruti")
+    ser = dict(c.model.ratios.series)
+    ser["net_margin"] = [*ser["net_margin"][:-1], ser["net_margin"][-1].model_copy(update={"value": None, "state": "not_meaningful"})]
+    ser["roce"] = [*ser["roce"][:-1], ser["roce"][-1].model_copy(update={"value": None, "state": "unavailable"})]
+    c.model = c.model.model_copy(update={"ratios": c.model.ratios.model_copy(update={"series": ser})})
+    assert base.stated(c, f"co:{c.sym}:net_margin") == {"text": "n.m."} and base.stated(c, f"co:{c.sym}:roce") == {"text": "–"}
+    assert base.stated(c, f"co:{c.sym}:roe")["ref"]
+
+
+def test_a_gain_among_the_costs_is_said_by_its_size():
+    from app.company_engine.docs.sections import opening
+    from tests.test_ov_round1 import with_lines
+    m = CF.golden("msft")
+    Y = m.statements.years[-1].label
+    c = base.Ctx(model=with_lines(m, sales=444.0, expenses=405.0, ebitda=39.0, dep=28.0, after_ebitda=-12.0, profit=23.0))
+    step = next(s for s in opening._us_steps(c) if s["name"].startswith("Interest, tax"))
+    assert step["name"].endswith(", a net gain") and step["value"] == 12.0 and "−" not in step["cell"]["text"] and step["cell"]["ref"] == f"st:after_ebitda@{Y}#size"
+
+
+def test_a_sheet_and_a_deck_write_a_bracket_in_a_name_alike():
+    from app.deckkit.text import clean_name
+    assert clean_name("First Custodian Fund(I) Ltd") == "First Custodian Fund (I) Ltd"

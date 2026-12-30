@@ -26,6 +26,12 @@ and what its artifacts now hold differently. A test checks that every current ve
   business does not have is n.a., never a blank; a part whose median prints "few" is ranked nowhere, and "few" is explained by the whole of its rule; a page of closes with no P/E has
   no chart of them; the dots' title says which parts are drawn; a family that is not all of the companies counted is named in its title, and so are the companies a share is of. One whose
   own words say it builds homes stands in a homebuilders' part (theme_kinds). Initials stand before the surname the SEC files first ("D.R. Horton").
+- 2026-12-30, round 5, under the same versions: no page says the parts stand "in the order goods and services move" (nothing held shows one sells to the next); a part's
+  market value is told, and its companies are ranked by it, only where those with one make half of its revenue; a part's page gives each company it lists its share; the bars
+  of its largest companies are of the first measure half of them have; a mix counts the companies in the theme's total; measures not found are "not found so far", never
+  undisclosed; the economics title is of the measure drawn; a part's words lose the clauses that set one part of the map apart from another ("layer" is said as "part");
+  a company's line is not cut before its figure or its place, says no word twice, takes its article and is about its business. A held multiple of nil or below is n.m.;
+  a waterfall's step just under zero has its amount below it; the UK insurers' protection share is looked for in India alone.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

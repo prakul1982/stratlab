@@ -202,8 +202,10 @@ def lanes(ctx: Ctx) -> DocSection | None:
     most = OWN_MAX if len(counted_) <= OWN_MAX else OWN_MAX - 1          # the last lane names the smaller parts
     big = {x.def_.id for x in sized_layers(ctx)[:most]}
     rest = [x for x in counted_ if x.def_.id not in big]
+    by_value = True
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
         top = with_cap(ctx, x.members or x.adjacent)[:LARGEST]
+        by_value = by_value and usable(ctx, f"co:{top[0]}:cap") if top else by_value
         rref = f"layer:{x.def_.id}:revenue:sum"
         lanes_.append({"key": x.def_.id, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(x.def_.id, "")),
                        "items": [S.name_cell(m, s) for s in top],
@@ -219,8 +221,9 @@ def lanes(ctx: Ctx) -> DocSection | None:
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
         return None
-    blocks = [S.visual("lanes", "lanes", "The parts and their largest companies by market value", {"lanes": lanes_},
-                       "Each lane is one part of the industry: what it does, and its largest companies by market value.", min_h=3.0)]
+    blocks = [S.visual("lanes", "lanes", "The parts and their largest companies" + (" by market value" if by_value else ""), {"lanes": lanes_},
+                       "Each lane is one part of the industry: what it does, and its largest companies by market value"
+                       + ("." if by_value else ", or by revenue where its largest have no market value stored."), min_h=3.0)]
 
     return S.section("lanes", "lanes", "The parts of the industry", H.for_section("lanes", m), blocks)
 

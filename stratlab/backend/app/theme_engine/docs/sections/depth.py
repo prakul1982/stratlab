@@ -439,7 +439,9 @@ def family_kpis(ctx: Ctx) -> list[DocSection] | None:
         fam_n = fam_n if T.plural(fam_n) else f"{fam_n} companies"        # round 4: never "of the software that disclose it"
         head = ([{"text": f"Of the {T.number_word(len(items))} largest, "}, S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']}, "}] if n > len(items) else
                 [S.name_cell(m, top["key"]), {"text": f" has the {word} {k['name']} of the {fam_n} with a figure for it, "}]) + \
-            [top["cell"], {"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " with a figure for it is "}, S.ref_cell(m, k["ref"])]
+            [top["cell"]]
+        if usable(ctx, k["ref"]):          # ov r1: "the median of the 7 with a figure for it is few"
+            head += [{"text": "; the median of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": " with a figure for it is "}, S.ref_cell(m, k["ref"])]
         blocks[-1] = blocks[-1].model_copy(update={"how_to_read": "Each bar is one company's value of the measure, as it discloses it: the six largest "
                                                                   "by revenue with a figure for it, the best first (the lowest where lower is better)."})
         out.append(S.section(f"family_kpis{'' if p == 0 else '_2'}", "family_kpis", f"{family_name(fam)}: their own measures", head, blocks))

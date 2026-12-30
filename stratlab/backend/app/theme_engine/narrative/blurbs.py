@@ -157,6 +157,8 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
                            r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
                            r"^(?:is|are|was) (?:the |a )?(?:publicly[- ](?:traded|listed|held) )?(?:direct |indirect |ultimate )?(?:parent|holding company) of\b|"
+                           r"^(?:has|have) (?:received|filed|applied|been (?:given|granted|awarded|conferred|notified))\b|^The (?:Ministry|Government|Govt|Reserve Bank)\b|"
+                           r"\bdoing business as\b|\bis an? (?:\w+ )+corporation\W*$|"
                            r"\bpursuant to the\b[^.]{0,40}\bAct\b|"          # ov r1 ("Warner Music Group is the direct parent of WMG Holdings Corp")
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
@@ -291,7 +293,9 @@ def weak(line: str, name: str = "") -> str:
         return "its name, listing or offices, not what it does"
     if any(_OWNED.search(_without_name(x, name).strip(" ,.")) for x in T.split_sentences(t)[:1]):
         return "only says who owns it, not what it does"
-    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e|St|(?:through|with|of|its|their|and|by|for|from|the|a|an) proprietary|to individual|its|their|the|and|of|for|with|through|from|various)\.?$", t):
+    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e|St|(?:through|with|of|its|their|and|by|for|from|the|a|an) proprietary|to individual|its|their|the|and|of|for|with|through|from|various|Rs|Re|with an? (?:\w+ )?presence)\.?$", t) \
+            or len(re.findall(r"(?<!\w)['‘](?=\w)", t)) > len(re.findall(r"(?<=[\w.])['’](?!\w)", t)):
+        # ov r1 ("has received an initial Rs.", "a diversified lender with a presence.", "given IREDA the 'Navaratna Status."): cut before its figure, its place, its closing mark
         return "cut or unfinished text"
     if re.match(r"^The\s+(?:company|group|firm|entity)\b", t, re.I) or re.match(r"^The\s+\w+\s+(?:verticals?|business(?:es)?)\s+of\s+the\s+company",
                                                                                t, re.I):
@@ -318,8 +322,16 @@ _TWICE = re.compile(r"\b(is|are|was|has|the|of|and|an|in|to|for|with|by|on)\s+\1
 
 def undoubled(text: str) -> str:
     """ov252 (Consolidated Construction Consortium: "... Limited is is an integrated ..."): a small word typed twice is printed once. Letter for letter, so
-    "in In Vitro Fertilization" stays."""
-    return _TWICE.sub(r"\1", str(text or ""))
+    "in In Vitro Fertilization" stays. ov r1: nor a verb and its own "-ing" ("offers offering diversified loans"); a "Non-" set apart from its word is
+    joined to it, and a lone short name takes its article ("is NBFC that provides gold loans")."""
+    t = re.sub(r"\b([a-z]{3,}?)(e?s)\s+\1ing\b", r"\1\2", _TWICE.sub(r"\1", str(text or "")))
+    t = re.sub(r"\b([Nn]on)-\s+(?=[A-Za-z])", r"\1-", t)
+    return re.sub(r"\b(is|are)\s+(?=([A-Z]{3,5})\s+(?:that|which|engaged|offering|providing)\b)", lambda m: f"{m.group(1)} {_an(m.group(2))} ", t)
+
+
+def _an(letters: str) -> str:
+    """The article before a short name said letter by letter ("an NBFC", "a REIT")."""
+    return "an" if letters[0] in "AEFHILMNORSX" and not re.match(r"[^AEIOU][AEIOU]", letters) else "a"
 
 
 def _before_the_list(t: str) -> str:
@@ -425,7 +437,12 @@ def blurbs(model: ThemeModel, about: dict[str, str] | None = None, ai: dict[str,
 
 
 def first_lines(cands: dict[str, list[str]]) -> dict[str, str]:
-    return {s: (got[0] if got else "") for s, got in cands.items()}
+    return {s: (opening(got[0]) if got else "") for s, got in cands.items()}
+
+
+def opening(line: str) -> str:
+    """ov r1 (Kemper's one line: "Kemper also offers life and other insurance"): a company's only line on a page adds to nothing said before it."""
+    return re.sub(r"^((?:[A-Z0-9][\w.&'’-]*\s+){1,5}(?:(?:is|are)\s+)?)also\s+(?=[a-z])", r"\1", line)
 
 
 _ABBR = re.compile(r"(?:\b(?:Dr|Mr|Mrs|Ms|Ltd|Inc|Co|Corp|No|Nos|St|Pvt|Bros|Jr|Sr|vs|approx|U\.S|e\.g|i\.e)|\b[A-Z])\.$")
@@ -584,7 +601,8 @@ _GARBLED = (
     (re.compile(r"\s[A-Z]\.$"), "ends on a person's initial"),
 )
 _OWNED = re.compile(r"(?:^|\s)(?:is|are)\s+(?:a\s+|the\s+)?(?:part|member|subsidiary|unit|division|company|flagship|associate)\s+(?:company\s+)?(?:of|in)\s+"
-                    r"(?:the\s+)?[A-Z][\w.&\- ]*(?:Group|group|Limited|Ltd|Inc|Corporation)\b\.?$|^(?:belongs|is\s+owned|is\s+promoted)\b", re.I)
+                    r"(?:the\s+)?[A-Z][\w.&\- ]*(?:Group|group|Limited|Ltd|Inc|Corporation)\b\.?$|^(?:belongs|is\s+owned|is\s+promoted)\b|"
+                    r"(?:^|\s)(?:is|are)\s+(?:a\s+)?part\s+of\s+the\s+[\w.&\- ]{2,40}\s+group(?:\s+conglomerate)?,?\s+(?:which|that)\b", re.I)
 
 
 def _common() -> frozenset:
@@ -750,8 +768,8 @@ def _third(v: str) -> str:
 
 
 # a verb said again after its first object ("acquire land and build homes"), before any word that opens a clause of its own
-_VERB_LATER = re.compile(r"^((?:(?!\b(?:that|which|who|to|help\w*|can|may|will|where|so|and)\b)[^.;,])+\s+and\s+)(build|sell|make|develop|operate|manage|provide|offer|manufacture|"
-                         r"distribute|design|own|lease|deliver|install|serve|produce|construct)\b(?=\s+[a-z])")
+_VERB_LATER = re.compile(r"^((?:(?!\b(?:that|which|who|to|help\w*|can|may|will|where|so|and)\b)[^.;,])+\s+and\s+)((?:build|sell|make|develop|operate|manage|control|provide|offer|manufacture|"
+                         r"distribute|design|own|lease|deliver|install|serve|produce|construct)(?:\s+(?:or|and)\s+(?:build|sell|operate|manage|control|own|lease|install|deliver))?)\b(?=\s+[a-z])")
 
 
 def _we(t: str, short: str) -> str:
@@ -773,7 +791,7 @@ def _we(t: str, short: str) -> str:
             return ""
         for w in cand:
             more = re.sub(rf"\b{w}\b", _third(w), more, count=1)
-    rest = _VERB_LATER.sub(lambda x: x.group(1) + _third(x.group(2)), rest)          # ov r1: "acquires and develops land and build homes"
+    rest = _VERB_LATER.sub(lambda x: x.group(1) + re.sub(r"\b(?!(?:and|or)\b)[a-z]+", lambda v: _third(v.group(0)), x.group(2)), rest)          # ov r1: "acquires and develops land and build homes"
     rest = re.sub(r"\bour\b", "its", rest)
     rest = re.sub(r"\bOur\b", "Its", rest)
     rest = re.sub(r"\bours\b", "its", rest)

@@ -21,6 +21,21 @@ LIMIT = 220
 # round 4: a part's words that say it is empty or speak of one company describe no part (intel/theme_kinds.NOT_A_PART, the pages' rule too)
 
 
+# ov r1 (Railroads and trucking: "What sets this layer apart is terminal density", "...; this layer differs from the insurance layer in selling physical equipment"): a
+# clause that tells one part of the map from another is for the map's maker, and "layer" is the map's own word: a reader's page says "part"
+_LAYER = r"(?:this|that|the|other|each)(?: other)?(?: \w+)? layers?\b(?! of)"
+_TOLD_APART = re.compile(r"\b(?:sets? (?:\w+ ){1,4}apart|(?:is|are) (?:set apart|distinguished|distinct from|separate from)|differs? (?:\w+ )?from|stands? (?:apart|out)|distinguish\w*|separates? (?:it|this|the|them)|unlike)\b", re.I)
+_CLAUSES = re.compile(r"; |,? and (?=what (?:sets|makes)\b)|, and (?=(?:this|the|it)\b(?: layer)? (?:is|are|differs?|stands?)\b)|, (?=which (?:sets|differs|separates)\b)|, (?=setting\b)|, (?=unlike\b)", re.I)
+
+
+def _said_of_it(s: str) -> str:
+    """A sentence without its clauses that set one part of the map apart from another, "layer" said as "part"; "" when nothing else is in it."""
+    if not re.search(_LAYER, s, re.I):
+        return s
+    keep = [p for p in _CLAUSES.split(s.rstrip(".")) if p and not _TOLD_APART.search(p)]
+    return re.sub(_LAYER, lambda m: re.sub("layer", "part", m.group(0)), "; ".join(keep), flags=re.I)
+
+
 def _ok(s: str, model: ThemeModel) -> bool:
     return bool(s) and not NOT_A_PART.search(s) and not T.problems(s, model, theme=model.header.name)
 
@@ -29,6 +44,9 @@ def _sentences(t: str, model: ThemeModel, limit: int = LIMIT) -> str:
     out = ""
     for s in T.split_sentences(t):
         s = s.strip()
+        s = _said_of_it(s)
+        if not s:
+            continue
         s = s if s[-1:] in ".!?" else s + "."
         s = s[:1].upper() + s[1:]
         if not _ok(s, model) or (not out and re.match(r"^(?:It|Its)\b", s)):
