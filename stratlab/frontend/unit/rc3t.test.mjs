@@ -50,7 +50,7 @@ test("leverage is part of how a run sizes its trades, by risk or by capital (RC3
 test("the numbers table does not say bold is always the larger figure (RC3T-005)", () => {
   assert.doesNotMatch(BOLD_NOTE, /the larger/);
   assert.match(BOLD_NOTE, /lower one/);
-  assert.match(src("pages/CompareExperiments.tsx"), /info=\{BOLD_NOTE\}/);
+  assert.match(src("pages/CompareExperiments.tsx"), /info=\{BOLD_NOTE\}/);      // the words stand under the table in its box now
 });
 
 // ---------- RC3T-007: the entry window ends at the last entry's minute, as the session's own clock has it ----------

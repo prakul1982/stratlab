@@ -1,0 +1,12 @@
+/* Compare two tests (CompareExperiments.tsx, picture 108): the first test is blue, the second orange, in the boxes, the chart and the figures */
+.cmp-page { --cmp-b: var(--orange); }
+.cmp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); min-width: 0; } .cmp-two > .kb-row { align-content: start; }
+.cmp-bar { flex: none; width: 8px; height: 40px; border-radius: 4px; background: var(--series-1); } .cmp-bar[data-side="b"] { background: var(--cmp-b); }
+.cmp-two .kb-words > b > small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.cmp-change { position: relative; } .cmp-change:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.cmp-change > select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; } .cmp-change option { color: var(--ink); background: var(--card); }
+.cmp-found { display: grid; gap: 8px; justify-items: start; } .cmp-found > p { margin: 0; }
+.cmp-page .kb-v > i { font-style: normal; } .cmp-page .kb-v > small { font-size: 14px; font-weight: 400; color: var(--muted); } .cmp-a { color: var(--series-1); } .cmp-b { color: var(--cmp-b); }
+.cmp-page .cmp-good { color: var(--up); } .cmp-page .cmp-bad { color: var(--down); }
+@media (max-width: 760px) { .cmp-two { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+@media (max-width: 640px) { .cmp-page [data-testid="not-compared"] .kb-tools > .btn { padding-inline: 6px; font-size: 13px; white-space: nowrap; } }

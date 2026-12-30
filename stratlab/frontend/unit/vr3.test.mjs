@@ -103,7 +103,9 @@ test("VR3-016: the plan tables do not repeat their heading as the first column's
 
 test("VR3-017, VR3-019: the two run pickers have the width of their names; the US holder company box's hint fits it", () => {
   // LIVE1A-009: the two selects fill one card's width (a pair of columns), with what changed under them
-  assert.match(read("src/pages/CompareExperiments.tsx"), /<FormGrid label="Pick two runs" pair>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: each test is a box half the width with its whole name on it, and "Change" lists them all)
+  assert.match(read("src/pages/CompareExperiments.tsx"), /className="cmp-two" aria-label="Pick two runs"/);
+  assert.match(read("src/pages/compareTests.css"), /\.cmp-two \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.k-form\.k-form-pair \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(260px, 100%\), 1fr\)\); \}/);
   assert.match(read("src/components/CompanyPop.tsx"), /placeholder=\{market === "US" \? "Like AAPL or Apple"/);
 });

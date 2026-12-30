@@ -230,7 +230,8 @@ test("R5B-010: strikes to points uses the underlying's own step: BANKNIFTY 100, 
 test("R5B-011: picking the same run on both sides keeps the pickers and says to pick two different runs", () => {
   const page = read("src/pages/CompareExperiments.tsx");
   assert.match(page, /if \(!a \|\| !b\) return \(/);
-  assert.match(page, /if \(a\.v === b\.v\) return \([\s\S]*?\{pickers\}\s*<Notice tone="warn" role="status">Pick two different runs: v\{a\.v\} is on both sides\.<\/Notice>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: "test 1" for "v1", the pickers are two boxes)
+  assert.match(page, /if \(a\.v === b\.v\) return \([\s\S]*?\{pickers\(\)\}\s*<Notice tone="warn" role="status">Pick two different runs: test \{a\.v\} is on both sides\.<\/Notice>/);
 });
 
 test("R5B-012: stops and targets in their own units, unit changes in words, money in each run's currency", () => {
