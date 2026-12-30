@@ -24,7 +24,7 @@ function Inside({ r }: { r: BehindRow }) {
  * the address (?open=) and kept on this device under `page`, as Behind keeps its own, so the two may stand on one page; three boxes or more can be shown all at once. */
 export function TradeBoxes({ page, rows, label, min }: { page: string; rows: (BehindRow | null | false | undefined)[]; label: string; min?: number }) {
   const [params, setParams] = useSearchParams(), [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, ""), { hash } = useLocation(), seen = useRef("");
-  const list = rows.filter(Boolean) as BehindRow[], ids = list.map((r) => r.id), known = ids.join(","), open = openIds(params.get("open"), kept), at = boxOf(open, ids), every = list.length > 2 && open.has("all");
+  const list = rows.filter(Boolean) as BehindRow[], ids = list.map((r) => r.id), known = ids.join(","), open = openIds(params.get("open"), kept), at = boxOf(open, ids), every = open.has("all");
   const write = (next: string) => { setKept(next); setParams((p) => { const q = new URLSearchParams(p); if (next) q.set("open", next); else q.delete("open"); return q; }, { replace: true, preventScrollReset: true }); };
   useEffect(() => {          // a link to a part (#its-id) opens it
     const id = decodeURIComponent(hash.slice(1));
