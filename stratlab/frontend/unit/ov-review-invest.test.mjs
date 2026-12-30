@@ -111,3 +111,11 @@ test("the page menu at the end of the trail stays on the screen of a phone", () 
   const b = read("src/components/kit/Breadcrumb.tsx");
   assert.match(b, /over = el\.getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\);\n\s*if \(over > 0\) el\.style\.left/);
 });
+
+test("a phone's cards keep no unseen sort button for the Tab key to stop on", () => {
+  assert.match(read("src/components/kit/DataTable.tsx"), /const by = canSort\(c\) && \(page \? !cardsNow : !phone\) \?/);
+});
+
+test("the four places on the page not found stand two by two, never three and one", () => {
+  assert.match(read("src/styles.css"), /\.gate-links \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(max\(200px, 34%\), 1fr\)\)/);
+});

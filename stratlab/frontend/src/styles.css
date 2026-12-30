@@ -2841,7 +2841,7 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 /* signed out on an app address, a page that doesn't exist, a page that isn't yours (pages/Gate.tsx) */
 .gate { max-width: 640px; }
 .gate-actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
-.gate-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s3); }
+.gate-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(200px, 34%), 1fr)); gap: var(--s3); }
 .gate-path { font-family: var(--mono); font-size: var(--t-note); overflow-wrap: anywhere; }
 .gate-actions .lp-cta svg { background: #fff; border-radius: 50%; padding: 2px; width: 22px; height: 22px; }
 

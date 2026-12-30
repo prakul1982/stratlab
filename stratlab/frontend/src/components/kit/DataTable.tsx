@@ -345,7 +345,7 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
       <table className="k-table" aria-label={label} role={stack ? "table" : undefined}>
         <thead>
           <tr role={stack ? "row" : undefined}>{columns.map((c, ci) => {
-            const by = canSort(c) && (page || !phone) ? (sortState ?? { key: "", desc: false }) : null;      // a phone sorts by its select
+            const by = canSort(c) && (page ? !cardsNow : !phone) ? (sortState ?? { key: "", desc: false }) : null;      // a phone sorts by its select; its cards hide this row, so no unseen button in it takes the Tab key
             const on = !!sortState && by?.key === c.key && (!!page || !!sortCol);
             return (
               <th key={c.key} scope="col" role={stack ? "columnheader" : undefined} className={cls(c)}
