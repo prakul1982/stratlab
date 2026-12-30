@@ -43,7 +43,8 @@ test("what is held is drawn: its days, its blocks and its sectors, and every fil
   await expect(list).toHaveCount(top.count);
   await bar.getByRole("button", { name: "Clear" }).click();
   await expect(list).toHaveCount(n);
-  // a gain typed by hand
+  // a gain typed by hand (changed on purpose, 30 Dec 2026: on a phone every filter is behind More filters)
+  if (info.project.name === "phone") await moreFilters(page);
   await bar.getByLabel("Gain or loss", { exact: true }).selectOption("custom");
   await bar.getByRole("textbox", { name: /^Gain or loss/ }).nth(1).fill("0");
   await bar.getByRole("button", { name: "Apply" }).click();

@@ -46,6 +46,6 @@ test("the mood's lines get a title from the page's own figures, in India and in 
 // The known fault: the (i) stood on a line of its own (the screener, filings at 1280, and every title of two lines on a phone)
 test("on a page of the new look the (i) stands at the end of the title and the data's day has its own line, by one rule for every page", () => {
   const css = readFileSync("src/components/viz/calm.css", "utf8");
-  assert.match(css, /\.calm-head > \.k-page-head > \.k-h1:has\(\+ \.k-meta > \.info\) \{ max-width: calc\(100% - 40px\); \}/);
+  assert.match(css, /\.calm-head > \.k-page-head > \.k-h1:has\(~ \.k-meta > \.info\) \{ max-width: calc\(100% - 40px\); \}/);   // (~, 30 Dec 2026: with a line under the title too)
   for (const f of ["ipo.css", "screens.css", "filings.css"]) { let own = ""; try { own = readFileSync(`src/pages/${f}`, "utf8"); } catch { continue; } assert.doesNotMatch(own.replace(/:has\(~ \.k-lede\)[^}]*\}/g, ""), /\.k-page-head > \.k-h1[^{]*\{[^}]*flex: 1 0 100%/, f); }
 });

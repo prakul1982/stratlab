@@ -200,7 +200,7 @@ export function SipTestPage() {
         <CardHead title={<>More settings<TitleNote>dates, charges and dip rule</TitleNote></>} actions={<button type="button" className="btn outline sm" data-row="sip-form" aria-expanded={form} aria-controls="sip-form" onClick={() => setForm(!form)}>{form ? "Hide the form" : "Change settings"}</button>} />
         <SipTiles {...sipTiles(used ?? { rule, dip, high: lookback, extra, fee: brokerage, freq, dom, day: weekday })} first={r?.start} last={r?.end} fee={Number((used?.fee ?? brokerage) || 0)} />
         {form && <div id="sip-form" role="group" aria-label="Your SIP" className="sip-form">
-        <h3 className="k-sub">What you buy</h3>
+        <h3 className="k-sub">What it goes into</h3>
         <FieldGroup label="Stocks or ETFs" info="Up to 10. With more than one, the shares split evenly at first and must add up to 100%." wide><InstrumentSearch market={INDIA} compact onPick={add} kinds={SIP_KINDS} placeholder="Search a stock or ETF: RELIANCE, NIFTYBEES" label="Search a stock or ETF" /></FieldGroup>
         {picks.length > 0 && (
           <ul className="k-picks" aria-label="In this SIP">

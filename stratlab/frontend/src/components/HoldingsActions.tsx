@@ -5,7 +5,9 @@ import { useApp } from "../lib/app";
 import { inr, istToday, price, qty as qtyText } from "../lib/format";
 import { fyLink } from "../lib/fy";
 import { CardHead, Notice, Working } from "./kit";
-import { DateList, FigureTiles, MonthBars, type DatedRow } from "./kit/blocks";
+import { BoxRow, DateList, DateTile, dateTint, FigureTiles, inDays, MonthBars, Rows, type DatedRow } from "./kit/blocks";
+import { sortRows, type SortWay } from "../lib/sortRows";
+import { Pick } from "./viz";
 import { monthsPaid } from "../lib/moneyHome";
 
 /* My Holdings: bonuses and splits since the holdings were saved (offered, never made silently), and dividend income. */
@@ -95,16 +97,21 @@ export function HoldingsNotices({ data, busy, act }: HoldingsActionsOf) {
 /** How many dividend lines there are to list: none, and the row isn't drawn. */
 export const dividendLines = (d: HoldingsActions | null): number => (d ? d.ahead.length + d.received.length : 0);
 
+/** The ways the dividends' table could be put in order; the first is by day. */
+export const PAID_WAYS: SortWay<IncomeLine>[] = [{ value: "name", label: "By company", of: (d) => d.symbol }, { value: "most", label: "Largest first", of: (d) => d.total, down: true }, { value: "share", label: "Most a share", of: (d) => d.amount, down: true }, { value: "qty", label: "Most shares", of: (d) => d.qty, down: true }];
+
 /** The dividends of what is held: announced, and paid in the last 12 months, a bar a month (laid out as kit/blocks' DividendBlock, inside this page's own card). */
 export function HoldingsDividends({ data }: { data: HoldingsActions }) {
   const row = (d: IncomeLine): DatedRow => ({ id: `${d.symbol}-${d.ex_date}-${d.label}`, date: d.ex_date, kind: "dividend", title: d.symbol, to: `/research/IN/${encodeURIComponent(d.symbol)}`, line: `${d.label}, ${perShare(d.amount)} a share on ${qtyText(Math.round(d.qty * 10000) / 10000)} shares`, amount: inr(d.total) });
   const stocks = (l: IncomeLine[]) => { const n = new Set(l.map((d) => d.symbol)).size; return `from ${n} stock${n === 1 ? "" : "s"}`; }, pays = (n: number) => `${n} payment${n === 1 ? "" : "s"}`;
   // a financial year with the same total as the last twelve months is that figure said twice (LIVE1C-058: ₹49,724 twice): one tile, which says it is both
   const years = (data.by_fy ?? []).filter((y) => y.count > 0), same = years.find((y) => Math.round(y.total) === Math.round(data.received_total)), day = data.today || istToday();
+  const [by, setBy] = useState(""), sorted = (label: string, rows: IncomeLine[], scroll: number, testId: string) => <Rows label={label} scroll={scroll} testId={testId}>{sortRows(rows, PAID_WAYS, by).map(row).map((r) => (
+    <BoxRow key={r.id} lead={<DateTile date={r.date} tint={dateTint(r.kind, r.date, day)} />} name={r.title} value={r.amount} under={inDays(r.date, day)} to={r.to}>{r.line}</BoxRow>))}</Rows>;
   return (
     <>
       <CardHead title="Dividends" info="Amount a share as the company announced it, times the shares you'd hold on the ex-date. The last 12 months assume you held today's quantity throughout (worked back through any bonus or split), so they're an estimate; amounts are before tax. Every total here places a dividend by its record date (the ex-date where none is given), as Tax tools and the ITR export do by financial year (April to March): the financial-year rows below are their figures, and the twelve months are the same payments over a rolling year."
-        actions={<Link className="link k-small" to="/research/corporate-actions?region=IN">Corporate actions calendar →</Link>} />
+        actions={<>{dividendLines(data) > 1 && <Pick label="Sort" testId="h-div-sort" value={by} fallback="" onChange={setBy} options={[{ value: "", label: "By ex-date" }, ...PAID_WAYS.map(({ value, label }) => ({ value, label }))]} />}<Link className="link k-small" to="/research/corporate-actions?region=IN">Corporate actions calendar →</Link></>} />
       <div className="hold-divs">
         <div className="hold-divs-sum">
           <FigureTiles label="Dividends in total" cols={2} tiles={[
@@ -115,8 +122,8 @@ export function HoldingsDividends({ data }: { data: HoldingsActions }) {
           <MonthBars label="Dividends by month, by record date" months={monthsPaid(data.received, day).map((m) => ({ ...m, text: inr(m.value) }))} />
         </div>
         <div className="hold-divs-list">
-          {data.ahead.length > 0 && <section aria-label="Dividends ahead"><h3 className="k-sub">Coming, by ex-date</h3><DateList label="Dividends ahead" flat today={day} scroll={250} rows={data.ahead.map(row)} testId="div-ahead" /></section>}
-          {data.received.length > 0 && <section aria-label="Dividends in the last 12 months"><h3 className="k-sub">Paid in the last 12 months, by ex-date</h3><DateList label="Dividends in the last 12 months" flat newest today={day} scroll={data.ahead.length ? 250 : 430} rows={data.received.map(row)} testId="div-paid" /></section>}
+          {data.ahead.length > 0 && <section aria-label="Dividends ahead"><h3 className="k-sub">{by ? "Coming" : "Coming, by ex-date"}</h3>{by ? sorted("Dividends ahead", data.ahead, 250, "div-ahead") : <DateList label="Dividends ahead" flat today={day} scroll={250} rows={data.ahead.map(row)} testId="div-ahead" />}</section>}
+          {data.received.length > 0 && <section aria-label="Dividends in the last 12 months"><h3 className="k-sub">{by ? "Paid in the last 12 months" : "Paid in the last 12 months, by ex-date"}</h3>{by ? sorted("Dividends in the last 12 months", data.received, data.ahead.length ? 250 : 430, "div-paid") : <DateList label="Dividends in the last 12 months" flat newest today={day} scroll={data.ahead.length ? 250 : 430} rows={data.received.map(row)} testId="div-paid" />}</section>}
         </div>
       </div>
       {data.checking > 0 && <div data-testid="ha-checking"><Working small label="Collecting the rest of your stocks' dividends…" /></div>}
