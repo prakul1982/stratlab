@@ -24,6 +24,9 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
     rolldownOptions: {
+      // (30 Dec 2026) the shared blocks have no work of their own when loaded: a page that draws a card and a tag doesn't download the calendars, the bars and the tables
+      // the same list of blocks names (their stylesheet, imported by the list itself, still comes)
+      treeshake: { moduleSideEffects: (id: string) => !/src[\\/]components[\\/]kit[\\/]blocks[\\/](?!index)[^\\/]+\.tsx?$/.test(id) },
       output: {
         // boot178: no file's name says "sentry": ad blockers and Brave stop any address with it in, and the error reporter's file was
         // stopped that way (the page never drew). Its files are named "monitor" below; this catches a name that would say it anyway
@@ -55,6 +58,9 @@ export default defineConfig({
             // the two kit pieces that read the account (a plan note, the company picker): apart from the rest of the kit, which the public pages use
             // the two the landing page uses (the billing switch and the sign-in panel), on their own so the landing page stays small
             { name: "kit-lite", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](Seg|Dialog)\.tsx|lib[\\/]focusTrap\.ts)$/ },
+            // (30 Dec 2026, the overhaul: the plain blocks, a card, a row, a tile, an icon and their sums, with nothing of the opening boxes' movement, the sections'
+            // controls or the tables behind them: a public page that draws a card downloads these alone)
+            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|icons|colours|sums|index)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
             // the kit pieces the public pages draw (the library, a shared verdict, the policies, the sign-in gate), on their
             // own: in the rest of the kit's file they brought the sign-in library and the account code with them, some
             // forty files and 100 kB a visitor's /library waited for (R8V-013); the market chips and the card's details fold are here too (MO-5)

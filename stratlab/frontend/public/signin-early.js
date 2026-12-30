@@ -28,6 +28,9 @@
   });
   d.addEventListener("input", function (ev) { if (inFrame(ev.target, "[data-boot-email]")) e.email = ev.target.value; });
   d.addEventListener("focusin", function (ev) { e.focus = !!inFrame(ev.target, "[data-boot-email] input"); });
+  // Sign in / Sign up in the frame keep what the address asks for (a plan picked on a card), as the app's own do (SignInParts.tsx)
+  var ways = d.querySelectorAll("[data-boot] .lp-in-switch a");
+  for (var k = 0; k < ways.length; k++) if (w.location.search) ways[k].setAttribute("href", ways[k].getAttribute("href") + w.location.search);
   // the frame's buttons start disabled (scripts/seoPages.mjs) until these handlers are in place: a press before them would be a plain
   // form submit that reloads the page and loses the address (seen under load in e2e/site79)
   var bs = d.querySelectorAll("[data-boot-google], [data-boot-email] button");

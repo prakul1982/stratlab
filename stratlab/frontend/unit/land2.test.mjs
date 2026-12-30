@@ -68,13 +68,13 @@ test("LAND-2: no advice wording, no data-vendor names and no made-up amounts in 
 
 test("LAND-2: the page draws the intro right under the hero, in heading order, with the three columns stacking on a phone", () => {
   const login = read("src/pages/Login.tsx");
-  const hero = login.indexOf('<section id="top" className="lp-hero ruled">'), intro = login.indexOf('className="lp-sec lp-spaces-sec"'), trade = login.indexOf('<section id="trade"');
+  const hero = login.indexOf('<section id="top" className="lp-hero ruled">'), intro = login.indexOf('className="lp-sec lp-spaces-sec"'), trade = login.indexOf('label="Everything inside StratLab"');   // (changed on purpose, 30 Dec 2026, the overhaul: Trade is one of the boxes of "Everything inside", under the intro)
   assert.ok(hero > 0 && hero < intro && intro < trade, "hero, then the intro, then Trade");
   // LIVE3-023: no section heading of its own any more: the space names and "How it works" are h2s straight under the page's h1
   assert.match(login, /<section className="lp-sec lp-spaces-sec" aria-label="Trade, Invest and Money">/);
-  assert.match(login, /\{INTRO_SPACES\.map\(\(sp\) => \(/);
-  assert.match(login, /<h2 className="serif lp-space-name">\{sp\.name\}<\/h2>/);
-  assert.match(login, /<h2 className="serif lp-h3">\{HOW_TITLE\}<\/h2>/);
+  assert.match(login, /\{INTRO_SPACES\.map\(\(sp\) => /);
+  assert.match(login, /<h2 className="lp-space-name">\{sp\.name\}/);   // (changed on purpose, 30 Dec 2026, the overhaul, picture 61: each space leads with what a person comes for, its name and line in the h2)
+  assert.match(login, /<Box title=\{HOW_TITLE\} testId="how-it-works">/);
   // what the intro replaced: the three picture cards, and Trade's own four steps (the same steps, less plainly)
   assert.doesNotMatch(login, /Three spaces, one place|function SpaceArt|Check the rules|Paper trade it/);
   const css = read("src/styles.css");

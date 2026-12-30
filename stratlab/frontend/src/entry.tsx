@@ -9,6 +9,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./styles.css";
+import "./components/pub/landing.css";       // with the site's styles: the start-up frames (scripts/seoPages.mjs) draw these pages from the HTML before their code is here
 import "./styles-invest.css";
 import { isAdVisit, isPublicForAll, publicReads, wantsAccount } from "./lib/entry";
 import { holdStartup } from "./lib/held";

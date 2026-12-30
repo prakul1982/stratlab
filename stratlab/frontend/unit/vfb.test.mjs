@@ -185,14 +185,14 @@ test("VR1-170: /help starts at the questions, with the page's one h1 on its own 
   assert.match(l, /const helpOnly = !plansOnly && slim === "faq" && heading === "Help";/);
   // (changed on purpose, ux128 B-005: /faq has no hero over its questions either)
   assert.match(l, /\{!helpOnly && !faqOnly && <section id="top" className="lp-hero ruled">/);
-  assert.match(l, /<Head eyebrow="Questions and contact" title="Help" h1>/);
+  assert.match(l, /<Head title="Help" h1>/);   // (changed on purpose, 30 Dec 2026, the overhaul: no small capitals over a page's title)
 });
 
 test("VR1-171, VR1-173, VR1-180, VR1-181: the library's width, count line, level titles and wrapped market chips; one admin row height", () => {
   assert.match(css, /\.pub:has\(\.pub-main\.lib\) \.pub-main \{ max-width: 1144px; \}/);          // from the first frame (LIVE3-012)
   const p = read("src/pages/PublicLibrary.tsx");
-  assert.match(p, /shown\.length !== rows\.length &&/);
-  assert.match(p, /<ChipBar label="Market" options=\{markets\} value=\{market\} onChange=\{setMarket\} wrap \/>/);
+  assert.match(p, /shown\.length !== rows\.length \?/);
+  assert.match(p, /<Select label="Market" value=\{market\} onChange=\{setMarket\} options=\{markets\} \/>/);   // (changed on purpose, 30 Dec 2026, the overhaul, picture 114: a menu, so no chips to wrap)
   // Release 241: the signed-in library's market choice is a drop-down in its filter bar, so there are no chips to cut off
   assert.match(read("src/pages/LibraryPage.tsx"), /<Pick label="Market" value=\{market\}/);
   assert.match(read("src/components/LibraryBits.tsx"), /<DataTable label=\{label\} rows=\{sorted\}/);   // the cards' title alignment is moot: one table (owner, 4 Nov)

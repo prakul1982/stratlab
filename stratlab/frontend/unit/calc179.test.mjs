@@ -92,7 +92,8 @@ test("never the visitor's: no tax_instant or Lead, no sign-up line and no 'full 
 test("phone first: the example's answer keeps two lines while it is asked for; the first screen's gaps give it room", () => {
   const css = read("src/pages/taxlanding.css");
   assert.match(css, /\.txl-example \{ min-height: 2\.7em;/);
-  assert.match(css, /@media \(max-width: 760px\) \{\n\s+\.txl-top \{ padding-top: 10px; padding-bottom: 10px; \}\n\s+\.txl-main \{ padding-top: 8px; \}/);
+  // (changed on purpose, 30 Dec 2026, the overhaul: the page stands in the site's own frame, whose header has its own height; the room above the calculator is still the least there is)
+  assert.match(css, /@media \(max-width: 760px\) \{\n\s+main\.txl\.pub-main \{ padding-top: 8px; padding-bottom: 20px; \}\n\s+\.txl-hero \{ gap: 8px; \}/);
   assert.match(css, /\.txl-ex-tag \{ position: absolute;/, "the tag sits in the box, not on a line of its own");
 });
 

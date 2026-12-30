@@ -14,10 +14,12 @@ import { FAQ } from "../content/faq";
 import { HOW_MONEY, HOW_STEPS, HOW_TITLE, INTRO_SPACES } from "../content/intro";
 import { Google } from "../components/IconsLite";
 import { wantsTryOut } from "../lib/entry";
-import { LegalLinks } from "../components/LegalLinks";
 import { Logo } from "../components/Logo";
-import { PUBLIC_MENU, SiteLinks } from "../components/PublicFrame";
+import { MenuLinks, SiteFoot } from "../components/PublicFrame";
 import { SkipLink } from "../components/SkipLink";
+import { Box, IconSquare, Tag, type IconName, type Tint } from "../components/kit/blocks";
+import { PubBoxes, type PubBox } from "../components/pub/PubBoxes";
+import { SignInSwitch, SignInWhy } from "../components/pub/SignInParts";
 import { Seg } from "../components/kit/Seg";
 import { publicGet } from "../lib/http";
 import { plainTerms } from "../content/seo";
@@ -83,11 +85,14 @@ const DEMOS: {
   tab: string; idea: string; rule: [string, boolean][]; meta: string; verdict: string; tone: "blue" | "orange" | "ink"; why: string; checks: [string, Status][];
   /** ux128 (B-009): the library's real verdict of the same kind of rule, when it has one: [address, words] */
   real?: [string, string]; home?: "IN" | "US";
+  /** the sample's own curve, as made up as its verdict: money over the years, the last three in ten the ones it was never tuned on */
+  curve: number[];
 }[] = [
   {
     // ux128 (C22-3): an Indian visitor's first sample is an Indian stock; a visitor in the Americas still starts with Bitcoin (see demosFor)
     tab: "RELIANCE", idea: "Buy RELIANCE when RSI(2) drops below 10, sell when it closes above its 5-day average",
     rule: [["Buy when", false], ["RSI 2", true], ["falls below", true], ["10", true], ["· sell when above", false], ["5-day average", true]],
+    curve: [10, 14, 13, 19, 24, 22, 29, 33, 30, 38, 43, 41, 48, 53, 50, 57, 62, 60, 68, 74],
     meta: "Example · RELIANCE · 52 trades", verdict: "Held up on unseen years.", tone: "blue", home: "IN",
     why: "It kept working on data it had never seen, and small changes to the settings didn't break it.",
     checks: [["Unseen data", "pass"], ["Nearby settings", "pass"], ["Bad-luck drawdown", "warn"], ["Enough trades", "pass"]],
@@ -95,6 +100,7 @@ const DEMOS: {
   {
     tab: "Bitcoin", home: "US", idea: "Buy Bitcoin when RSI drops below 30, sell when it goes back above 55",
     rule: [["Buy when", false], ["RSI 14", true], ["falls below", true], ["30", true], ["· sell when above", false], ["55", true]],
+    curve: [10, 18, 14, 25, 21, 33, 29, 38, 45, 39, 48, 55, 47, 58, 64, 56, 66, 73, 69, 78],
     meta: "Example · BTC/USD · 61 trades", verdict: "Held up on unseen years.", tone: "blue",
     why: "It kept working on data it had never seen, and small changes to the settings didn't break it.",
     checks: [["Unseen data", "pass"], ["Nearby settings", "pass"], ["Bad-luck drawdown", "warn"], ["Enough trades", "pass"]],
@@ -102,6 +108,7 @@ const DEMOS: {
   {
     tab: "NIFTY 50", idea: "Buy NIFTY 50 when the 20-day average crosses above the 50-day, with a 2% stop loss",
     rule: [["Buy when", false], ["SMA 20", true], ["crosses above", true], ["SMA 50", true], ["· stop loss", false], ["2%", true]],
+    curve: [10, 15, 21, 19, 28, 34, 40, 37, 46, 53, 58, 55, 63, 68, 60, 54, 57, 48, 42, 37],
     meta: "Example · NIFTY 50 · 38 trades", verdict: "Failed on unseen years.", tone: "orange",
     real: ["/library/seed-ema-20-50-in", "the 20/50 average cross on the NIFTY 50 stocks"],
     why: "It made money on the years it was tuned on, then lost on years it had never seen.",
@@ -110,6 +117,7 @@ const DEMOS: {
   {
     tab: "NVIDIA", idea: "Short NVDA when it falls below its 20-day low, with a 5% trailing stop",
     rule: [["Sell short when", false], ["price", true], ["falls below", true], ["20-day low", true], ["· trail the stop", false], ["5%", true]],
+    curve: [30, 30, 38, 38, 38, 33, 33, 44, 44, 44, 40, 40, 40, 49, 49, 46, 46, 46, 52, 52],
     meta: "Example · NVDA · 9 trades", verdict: "Too few trades to tell.", tone: "ink",
     why: "Nine trades in five years is too few to tell skill from chance. Try a longer period or a looser rule.",
     checks: [["Unseen data", "warn"], ["Nearby settings", "pass"], ["Bad-luck drawdown", "pass"], ["Enough trades", "fail"]],
@@ -231,19 +239,17 @@ const MARKETS: [ReactNode, string][] = [
 const REAL_COMPANIES: [string, string][] = [["/stocks/in/RELIANCE", "Reliance Industries"], ["/stocks/us/AAPL", "Apple"]];
 
 /** /help's short list: where each kind of question goes (DK-011). */
-const HELP_LINKS: [string, string][] = [["/help#words", "New to shares? The words, explained"], ["/contact", "Contact us"], ["/plans", "Plans and prices"], ["/refunds", "Cancel a plan and refunds"],
-  ["/library", "How a strategy's checks come out, in the library"], ["/privacy", "What we keep, and who sees it"]];
+const HELP_LINKS: [string, string, IconName, Tint][] = [["/help#words", "New to shares? The words, explained", "book", "blue"], ["/contact", "Contact us", "mail", "green"], ["/plans", "Plans and prices", "coins", "gold"],
+  ["/refunds", "Cancel a plan and refunds", "swap", "orange"], ["/library", "How a strategy's checks come out, in the library", "check", "purple"], ["/privacy", "What we keep, and who sees it", "lock", "teal"]];
 
 /** The header's links: the site's public pages, the same list on the landing page as on every other public page and the pages the
  * server draws (NAV3, LIVE9A-019: the landing page had its own row of section links, "Trade Invest Money Alerts Plans FAQ…"). */
-const NAV_LINKS = PUBLIC_MENU;
-
 /** A section's eyebrow, heading and one line under it. */
-function Head({ eyebrow, title, children, h1 }: { eyebrow: string; title: string; children?: ReactNode; h1?: boolean }) {
+function Head({ eyebrow, title, children, h1 }: { eyebrow?: string; title: string; children?: ReactNode; h1?: boolean }) {
   const H = h1 ? "h1" : "h2";       // /help has no hero above it, so its own heading is the page's (VR1-170)
   return (
     <div className="lp-head">
-      <span className="eyebrow">{eyebrow}</span>
+      {eyebrow && <span className="eyebrow">{eyebrow}</span>}
       <H className={h1 ? "serif lp-h2 lp-page-h1" : "serif lp-h2"}>{title}</H>
       {children && <p className="lp-p">{children}</p>}
     </div>
@@ -258,51 +264,57 @@ function PhoneFold({ label, children }: { label: string; children: ReactNode }) 
   return phone ? <details className="lp-more lp-phone-fold"><summary>{label}</summary><div className="stack g24">{children}</div></details> : <>{children}</>;
 }
 
-const faqItem = (f: (typeof FAQ)[number]) => <details key={f.q}><summary>{f.q}</summary>{f.a.map((t) => <p key={t} className="muted">{t}</p>)}</details>;
-
-/** A few tools in view, the rest one click away: the page stays short and nothing is left out. */
-function ToolList({ items, label, shown: wide = 4, phoneShown, three = false }: { items: [string, string][]; label: string; shown?: number; phoneShown?: number; three?: boolean }) {
-  // Release 102 (live5: under 9,000 px on a phone with "Try one idea now" added): a list may show fewer on a phone, the rest one click away
-  const [phone] = useState(phoneNow);
-  const shown = phone && phoneShown ? phoneShown : wide;
-  const tool = ([t, b]: [string, string]) => <div key={t} className="lp-tool"><b>{t}</b><p className="small muted">{b}</p></div>;
-  const cls = `lp-tools${three ? " lp-tools-3" : ""}`;
-  return (
-    <div className="stack">
-      <div className={cls}>{items.slice(0, shown).map(tool)}</div>
-      {items.length > shown && (
-        <details className="lp-more">
-          {/* NAV3 (CX-1): no "16 more tools" count, a plain way to the rest */}
-          <summary>Every {label}</summary>
-          <div className={cls}>{items.slice(shown).map(tool)}</div>
-        </details>
-      )}
-    </div>
-  );
-}
-
-/** Eight Money tools in view (two full rows of four), the rest one click away; on a phone four, the rest folded (LIVE5 partial). */
-function MoneyCards() {
-  const [phone] = useState(phoneNow);
-  const shown = phone ? 4 : 8, rest = PORTFOLIO.length - shown;
-  return (
-    <div className="stack">
-      <div className="lp-money">{PORTFOLIO.slice(0, shown).map(moneyCard)}</div>
-      <details className="lp-more">
-        <summary>Every Money tool</summary>
-        {/* six more in four columns left two on a second line; in three they are two full rows (VR3-013) */}
-        <div className={`lp-money${rest % 4 !== 0 && rest % 3 === 0 ? " lp-money-3" : ""}`}>{PORTFOLIO.slice(shown).map(moneyCard)}</div>
-      </details>
-    </div>
-  );
-}
-
-const moneyCard = ([t, b, tag]: [string, string, string]) => (
-  <div key={t} className="lp-card lp-beyond-card"><b>{t}</b><p className="small muted">{b}</p><span className="lp-tag">{tag}</span></div>
+/** Every tool of a kind, each in its own tile, two to a row on a phone's box and three on a wide screen: nothing is one more click away inside an open box. */
+const ToolTiles = ({ items }: { items: [string, string, string?][] }) => (
+  <ul className="lp-tiles">{items.map(([t, b, tag]) => <li key={t}><b>{t}</b><span className="small muted">{b}</span>{tag && <Tag>{tag}</Tag>}</li>)}</ul>
 );
+
+/** The three things people come for, each a box with its own way in (30 Dec 2026, the approved picture 61). The spaces' names and lines are content/intro.ts's, as crawlers read them. */
+const WAYS: Record<string, { icon: IconName; tint: Tint; title: string; to: string; label: string }> = {
+  trade: { icon: "pulse", tint: "orange", title: "Test a trading idea", to: "#try", label: "Write an idea" },
+  invest: { icon: "search", tint: "green", title: "Read a company", to: "/stocks", label: "Look up a company" },
+  money: { icon: "wallet", tint: "gold", title: "Work out my share tax", to: "/tax/advance-tax", label: "Open the tax tool" },
+};
+
+/** What a question is about says its drawing and colour. */
+const askedIcon = (q: string): [IconName, Tint] => /real trades/i.test(q) ? ["warn", "red"] : /money data|track me/i.test(q) ? ["lock", "green"] : /cost|invite/i.test(q) ? ["coins", "gold"]
+  : /tax/i.test(q) ? ["receipt", "orange"] : /backtest/i.test(q) ? ["pulse", "orange"] : /code/i.test(q) ? ["list", "grey"] : ["question", "purple"];
+/** The questions as boxes, two to a row; the line under a question is its answer's own first words, when they are few. */
+const questionBoxes = (): PubBox[] => FAQ.map((f, i) => {
+  const first = /^[^.]{2,58}\./.exec(f.a[0])?.[0], [icon, tint] = askedIcon(f.q);
+  return { id: `q${i + 1}`, icon, tint, name: f.q, what: first, body: f.a.map((t) => <p key={t}>{t}</p>) };
+});
 
 /** An address of its own that draws only its part of the landing page, not the whole of it scrolled to a section (RC2B-032:
  * /help, /faq, /about, /login each were the 14,000 px page): the questions, the three spaces, or just the way in. */
+const INSIDE: PubBox[] = [
+  { id: "trade", icon: "pulse", tint: "orange", name: "Trade tools", count: TOOLS.length, what: "Tests, paper trading, a journal", body: <>
+    <Head eyebrow="Trade · the strategy lab" title="From a sentence to a verdict.">Most backtests are tuned until the curve looks good. StratLab tests the idea on real prices after real costs, then checks whether the result holds up.</Head>
+    <ToolTiles items={TOOLS} /></> },
+  { id: "options", icon: "scale", tint: "purple", name: "Options", what: "Paper traded on live prices", body: <>
+    <h3>Paper trade option structures on live prices, same-day only.</h3>
+    <p>Straddles, strangles, condors or any structure up to eight legs, filled at the real bid and ask. See the Greeks, the payoff today beside the one at expiry, and breakevens after charges.</p></> },
+  { id: "markets", icon: "compass", tint: "teal", name: "Markets", count: MARKETS.length, what: "India, the US, crypto and more", body: <>
+    <h3>Test where you trade.</h3>
+    <p>Each market with its own hours, currency, holidays, fees and taxes.</p>
+    <div className="lp-markets">{MARKETS.map(([sym, n]) => <div key={n} className="lp-market"><span className="lp-sym" aria-hidden="true">{sym}</span><b>{n}</b></div>)}</div></> },
+  { id: "invest", icon: "building", tint: "blue", name: "Company research", count: RESEARCH.length, what: "Results, filings, screens, themes", body: <>
+    <div className="lp-split lp-split-top"><div className="stack g20">
+      <Head eyebrow="Invest · research" title="Start with any company, Indian or US.">Reported numbers, exchange filings and the company's own documents. Plain numbers, never scores, ratings or calls on the stock.</Head>
+      {/* the picture beside is made up; these are real public pages anyone can open (DK-008) */}
+      <div className="stack g6" data-testid="real-companies">
+        <b className="small">See real company pages</b>
+        <div className="row wrap g12">{REAL_COMPANIES.map(([to, label]) => <a key={to} className="btn outline sm" href={to}>{label}</a>)}<a className="btn quiet sm" href="/stocks">All companies →</a></div>
+      </div></div><ResearchMock /></div>
+    <ToolTiles items={RESEARCH} /></> },
+  { id: "money", icon: "wallet", tint: "gold", name: "What you own, and tax", count: PORTFOLIO.length, what: "Holdings, funds, net worth, tax", body: <>
+    <Head eyebrow="Money" title="What you own, and what it means at tax time.">Bring the files you already have. StratLab keeps them private and reports facts and arithmetic about what you own.</Head>
+    <ToolTiles items={PORTFOLIO} /></> },
+  { id: "alerts", icon: "bell", tint: "green", name: "Alerts", count: ALERTS.length, what: "On your phone or by email", body: <>
+    <Head eyebrow="Alerts" title="Hear about it when it happens.">On your phone or by email, including every paper trade. Alerts report what happened, never what to do about it.</Head>
+    <ToolTiles items={ALERTS} /></> },
+];
+
 export type Slim = "faq" | "about" | "login";
 
 /** `section`: scroll there first (the page was opened as /pricing, /faq…). `heading`: the address's own heading (content/seo.ts: "Plans and prices" at
@@ -373,7 +385,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
     if (e.way === "google") { e.way = undefined; go(); }
   }, [login]);     // eslint-disable-line react-hooks/exhaustive-deps
   const cta = (label = "Continue with Google", closing = false) => (
-    <button type="button" className={full && !closing ? "btn outline lp-cta-2" : "btn lp-cta"} onClick={go}><Google />{label}</button>
+    <button type="button" className={full ? `btn outline ${closing ? "lp-cta" : "lp-cta-2"}` : "btn lp-cta"} onClick={go}><Google />{label}</button>
   );
 
   return (
@@ -382,13 +394,13 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       <header className="lp-nav">
         <a href={ownMenu ? "/" : "#top"} className="brand" aria-label="StratLab home"><Logo size={46} /></a>
         <nav aria-label="Site">
-          {NAV_LINKS.map(([to, label]) => <a key={to} href={to}>{label}</a>)}
+          <MenuLinks />
         </nav>
         {/* on a phone the section links fold into a small menu (the row above hides there) */}
         <details className="lp-menu" ref={menu}>
           <summary>Menu</summary>
           <nav aria-label="Site (menu)" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) (e.currentTarget.parentElement as HTMLDetailsElement).open = false; }}>
-            {NAV_LINKS.map(([to, label]) => <a key={to} href={to}>{label}</a>)}
+            <MenuLinks />
           </nav>
         </details>
         {!login && <button type="button" className="btn outline sm" onClick={() => void startSignIn().catch(() => setError("Couldn't start sign-in. Check your connection and try again."))}>Sign in</button>}
@@ -400,13 +412,14 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       {(helpOnly || faqOnly) && error && <p className="banner lp-wrap" role="alert">{error}</p>}
       {!helpOnly && !faqOnly && <section id="top" className="lp-hero ruled">
         {/* /login and /signup: one centred column the width of the sign-in on a gated page, not a block in the left 45% (LIVE9B-012) */}
-        <div className={`lp-wrap lp-hero-grid${full ? "" : " lp-hero-solo"}${login ? " lp-hero-login" : ""}`}>
-          <div className="stack g22 lp-hero-copy">
+        <div className={`lp-wrap lp-hero-grid${full ? "" : " lp-hero-solo"}${login ? " lp-in" : ""}`}>
+          <div className={`stack g22 lp-hero-copy${login ? " lp-card lp-in-card" : ""}`}>
             {/* an address of its own (/help, /faq, /pricing, /about) leads with its own heading and line, not the home page's
                 hero under a renamed eyebrow (DI-033) */}
             {/* NAV3 (CX-1: "Test it, research it, track it" named three products and nothing said why over what people use): one promise,
                 who it is for, and what is different, in facts (content/seo.ts TAGLINE says the same to crawlers) */}
-            <span className={`eyebrow${full ? " lp-eyebrow-hero" : ""}`}>{heading ? <>Is your trading idea <em>skill</em> or luck?</> : "For traders and investors in India and the US"}</span>
+            {login ? <SignInSwitch signup={signup} />
+              : <span className={`eyebrow${full ? " lp-eyebrow-hero" : ""}`}>{heading ? <>Is your trading idea <em>skill</em> or luck?</> : "For traders and investors in India and the US"}</span>}
             {heading
               ? <h1 className="serif lp-h1 lp-own-h1">{heading}</h1>
               : <h1 className="serif lp-h1">Is your trading idea <em>skill</em> or luck?</h1>}
@@ -436,6 +449,7 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
             {login ? <p className="small muted">Google sign-in reads only your name and email address{emailSignInOn() ? "; email sign-in reads only your email address" : ""}. By continuing you agree to the <Link className="link" to="/terms">Terms</Link> and <Link className="link" to="/privacy">Privacy policy</Link>.</p> : <p className="small muted">Free to try · No sign-up needed · No card · No coding</p>}
           </div>
           {full && <HeroDemo />}
+          {login && <SignInWhy />}
         </div>
       </section>}
 
@@ -446,114 +460,42 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
           crawlers (content/seo.ts). LIVE3-023 / LIVE2-011 (owner, 4 Nov): the "What StratLab is" heading and its one sentence are cut
           (they restated the hero), so the space names and "How it works" are the section's h2s, straight under the page's h1. */}
       {(full || slim === "about") && <section className="lp-sec lp-spaces-sec" aria-label="Trade, Invest and Money">
-        <div id="about" className="lp-wrap stack g32">
+        <div id="about" className="lp-wrap lp-stack">
           <div className="lp-spaces">
-            {INTRO_SPACES.map((sp) => (
+            {INTRO_SPACES.map((sp) => { const w = WAYS[sp.id]; return (
               <div key={sp.id} className="lp-card lp-space" data-space={sp.id}>
-                <span className="eyebrow">{sp.sub}</span><h2 className="serif lp-space-name">{sp.name}</h2><p className="small muted">{sp.line}</p>
+                <div className="lp-space-top"><IconSquare icon={w.icon} tint={w.tint} size={44} /><div className="kb-words"><b>{w.title}</b><h2 className="lp-space-name">{sp.name}<span className="sr-only">:</span> <span>{sp.sub}</span></h2></div></div>
+                <p>{sp.line}</p>
                 <ul className="lp-space-list">
                   {sp.things.map(([t, b]) => <li key={t}><b>{t}</b><span className="small muted">{b}</span></li>)}
                 </ul>
-                <a href={`#${sp.id}`} className="small lp-space-go">See {sp.name} ↓</a>
+                <div className="lp-space-acts"><a className="btn outline" href={w.to}>{w.label}</a>{full && <a href={`#${sp.id}`} className="small lp-space-go">See {sp.name} ↓</a>}</div>
               </div>
-            ))}
+            ); })}
           </div>
-          <div className="stack g14">
-            <h2 className="serif lp-h3">{HOW_TITLE}</h2>
-            <PhoneFold label="The three steps">
+          {full && <RulesWhenNear />}
+          <Box title={HOW_TITLE} testId="how-it-works">
             <ol className="lp-steps lp-steps-3">
-              {HOW_STEPS.map(([t, b], k) => <li key={t} className="lp-card"><span className="lp-num">{k + 1}</span><b>{t}</b><p className="small muted">{b}</p></li>)}
+              {HOW_STEPS.map(([t, b], k) => <li key={t}><span className="lp-num">{k + 1}</span><b>{t}</b><p className="small muted">{b}</p></li>)}
             </ol>
-            <p className="small muted">{HOW_MONEY}</p>
-            </PhoneFold>
-          </div>
-        </div>
-      </section>}
-
-      {full && <>
-      <section id="trade" className="lp-sec lp-alt">
-        <div className="lp-wrap stack g36">
-          <Head eyebrow="Trade · the strategy lab" title="From a sentence to a verdict.">
-            Most backtests are tuned until the curve looks good. StratLab tests the idea on real prices after real costs, then checks whether the result holds up.
-          </Head>
-          <div id="checks" className="stack lp-anchor g18">
-            <h3 className="serif lp-h3">Four questions every strategy has to answer.</h3>
+            <p className="kb-fine">{HOW_MONEY}</p>
+          </Box>
+          {full && <Box id="checks" title="Four questions every strategy has to answer.">
             <div className="lp-checks">
               {CHECKS.map((c) => (
-                <div key={c.title} className="lp-card lp-check">
+                <div key={c.title} className="lp-check">
                   <div className="lp-art" aria-hidden="true">{c.art}</div>
-                  <b className="serif lp-check-t">{c.title}</b>
+                  <b>{c.title}</b>
                   <p className="small muted">{c.body}</p>
                 </div>
               ))}
             </div>
-          </div>
-
-          <PhoneFold label="Real verdicts, open to read"><LibraryExamples /></PhoneFold>
-
-          <PhoneFold label="Options, every Trade tool and the markets">
-          <div className="lp-card lp-travel lp-options">
-            <div className="stack g6">
-              <span className="eyebrow">Options</span>
-              <b className="serif lp-opt-title">Paper trade option structures on live prices, same-day only.</b>
-              <p className="small muted k-measure m60">Straddles, strangles, condors or any structure up to eight legs, filled at the real bid and ask. See the Greeks, the payoff today beside the one at expiry, and breakevens after charges.</p>
-            </div>
-          </div>
-
-          <ToolList items={TOOLS} label="Trade tool" />
-
-          <div id="markets" className="stack lp-anchor g14">
-            <h3 className="serif lp-h3">Test where you trade.</h3>
-            <p className="lp-p">Each market with its own hours, currency, holidays, fees and taxes.</p>
-            <div className="lp-markets">
-              {MARKETS.map(([sym, n]) => <div key={n} className="lp-market"><span className="lp-sym" aria-hidden="true">{sym}</span><b>{n}</b></div>)}
-            </div>
-          </div>
-          </PhoneFold>
+          </Box>}
+          {full && <Box title="Everything inside" note="press one to read it"><PubBoxes cols={3} label="Everything inside StratLab" start={section ?? undefined} boxes={INSIDE} /></Box>}
         </div>
-      </section>
+      </section>}
 
-      <section id="invest" className="lp-sec">
-        <div className="lp-wrap stack g36">
-          <div className="lp-split">
-            <div className="stack g20">
-              <Head eyebrow="Invest · research" title="Start with any company, Indian or US.">
-                Reported numbers, exchange filings and the company's own documents. Plain numbers, never scores, ratings or calls on the stock.
-              </Head>
-              {/* the picture beside is made up; these are real public pages anyone can open (DK-008) */}
-              <div className="stack g6" data-testid="real-companies">
-                <b className="small">See real company pages</b>
-                <div className="row wrap g12">
-                  {REAL_COMPANIES.map(([to, label]) => <a key={to} className="btn outline sm" href={to}>{label}</a>)}
-                  <a className="btn quiet sm" href="/stocks">All companies →</a>
-                </div>
-              </div>
-            </div>
-            <PhoneFold label="See a sample company page"><ResearchMock /></PhoneFold>
-          </div>
-          <ToolList items={RESEARCH} label="research tool" phoneShown={2} />
-        </div>
-      </section>
-
-      <section id="money" className="lp-sec lp-alt">
-        <div className="lp-wrap stack g32">
-          <Head eyebrow="Money" title="What you own, and what it means at tax time.">
-            Bring the files you already have. StratLab keeps them private and reports facts and arithmetic about what you own.
-          </Head>
-          {/* eight in view (two full rows of four, four of two on a phone), the rest one click away */}
-          <MoneyCards />
-        </div>
-      </section>
-
-      <section id="alerts" className="lp-sec">
-        <div className="lp-wrap stack g32">
-          <Head eyebrow="Alerts" title="Hear about it when it happens.">
-            On your phone or by email, including every paper trade. Alerts report what happened, never what to do about it.
-          </Head>
-          <ToolList items={ALERTS} label="kind of alert" shown={3} phoneShown={1} three />
-        </div>
-      </section>
-
+      {full && <>
       {/* ADS-1: the landing page's one slot, among the lower sections (not the hero, not beside a sign-in button); nothing while ads are off */}
       <div className="lp-wrap"><PublicAd /></div>
       </>}
@@ -566,39 +508,32 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
 
       {full && <MakerWhenNear />}
       {!plansOnly && <>
-      {(full || slim === "faq") && <section id="faq" className="lp-sec lp-alt">
-        <div className={`lp-wrap lp-split lp-split-top${slim === "faq" ? " lp-split-solo" : ""}`}>
-          <div className="lp-faq-head stack g18">
-            {/* /help: its own heading and the few places people ask for, above the same questions (DK-011: it was the FAQ under another name) */}
-            {heading === "Help" ? (
-              <>
-                <Head eyebrow="Questions and contact" title="Help" h1>
-                  The questions people ask first are on this page. The links below go to the rest, and the Contact page reaches a person.
-                </Head>
-                <ul className="lp-help-links" aria-label="Where to find help">
-                  {HELP_LINKS.map(([to, label]) => <li key={to}><Link className="link" to={to}>{label}</Link></li>)}
-                </ul>
-              </>
-            ) : faqOnly ? (
-              <Head eyebrow="Questions" title={heading!} h1>
-                {intro ? `${intro} ` : ""}Anything not answered here, <Link className="link" to="/contact">the Contact page</Link> reaches a person.
-              </Head>
-            ) : (
-              <Head eyebrow="Questions" title="Good to know.">
-                Anything not answered here, <Link className="link" to="/contact">the Contact page</Link> reaches a person.
-              </Head>
-            )}
-          </div>
-          <div className="lp-faq">
-            {FAQ.slice(0, 5).map(faqItem)}
-            {FAQ.length > 5 && <PhoneFold label="More questions">{FAQ.slice(5).map(faqItem)}</PhoneFold>}
+      {(full || slim === "faq") && <section id="faq" className={`lp-sec${full ? "" : " lp-sec-first"}`}>
+        <div className="lp-wrap lp-stack">
+          {/* /help: its own heading and the few places people ask for, above the same questions (DK-011: it was the FAQ under another name) */}
+          {heading === "Help" ? (
+            <>
+              <Head title="Help" h1>The questions people ask first are on this page. The links below go to the rest, and the Contact page reaches a person.</Head>
+              <ul className="lp-help-links" aria-label="Where to find help">
+                {HELP_LINKS.map(([to, label, icon, tint]) => <li key={to}><Link to={to}><IconSquare icon={icon} tint={tint} size={36} /><b>{label}</b><span className="lp-go" aria-hidden="true">›</span></Link></li>)}
+              </ul>
+            </>
+          ) : faqOnly && (
+            <Head title={heading!} h1>
+              {intro ? `${intro} ` : ""}Anything not answered here, <Link className="link" to="/contact">the Contact page</Link> reaches a person.
+            </Head>
+          )}
+          <div className="lp-card lp-questions">
+            <div className="kb-head"><h2>{full ? "Good to know." : "Questions"} <small>{FAQ.length}</small></h2></div>
+            {full && <p className="muted">Anything not answered here, <Link className="link" to="/contact">the Contact page</Link> reaches a person.</p>}
+            <PubBoxes cols={2} label="Questions" all="Open every one" boxes={questionBoxes()} heading="h3" />
           </div>
         </div>
       </section>}
 
-      {heading === "Help" && <section id="words" className="lp-sec"><div className="lp-wrap stack g18">
-        <Head eyebrow="New to shares?" title="The words, explained.">One or two plain sentences each. Facts, not advice.</Head>
-        <Suspense fallback={null}><Words /></Suspense></div></section>}
+      {heading === "Help" && <section id="words" className="lp-sec"><div className="lp-wrap lp-stack">
+        <Box title="The words, explained." note="new to shares?"><p className="muted">One or two plain sentences each. Facts, not advice.</p>
+        <Suspense fallback={null}><Words /></Suspense></Box></div></section>}
 
       {!login && <section className="lp-final ruled">
         <div className="lp-wrap stack g20 lp-center">
@@ -614,13 +549,8 @@ export function Login({ section: asked = null, heading, intro, plansOnly = false
       </main>
 
       <footer className="lp-foot">
-        <div className="lp-wrap spread wrap g16">
-          <Logo size={30} />
-          <p className="small muted k-measure">Research and paper trading on simulated money. Past results don't predict future returns. StratLab gives facts, not investment advice, and is not a SEBI-registered investment adviser or research analyst. {DATA_LINE} © {new Date().getFullYear()} StratLab.</p>
-          <div className="stack g6">
-            <SiteLinks />
-            <LegalLinks />
-          </div>
+        <div className="lp-wrap">
+          <SiteFoot>Research and paper trading on simulated money. Past results don't predict future returns. StratLab gives facts, not investment advice, and is not a SEBI-registered investment adviser or research analyst. {DATA_LINE} © {new Date().getFullYear()} StratLab.</SiteFoot>
         </div>
       </footer>
     </div>
@@ -823,7 +753,7 @@ function HeroDemo() {
     pick(to, true);
   };
   return (
-    <div className="lp-demo" role="group" aria-label="Example: an idea, its rules and its result"
+    <div className="lp-card lp-demo" role="group" aria-label="Example: an idea, its rules and its result"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       {/* the tabs and the way to stop them changing, in one row above the card: below it, the button floated alone under the
           tallest of the three examples (DK-009) */}
@@ -834,6 +764,7 @@ function HeroDemo() {
               aria-selected={k === i} tabIndex={k === i ? 0 : -1} onKeyDown={onKey} onClick={() => pick(k)}>{x.tab}</button>
           ))}
         </div>
+        <span className="lp-sample">Sample result</span>
         {/* the examples change on their own every 6 s: a plain way to stop that, not only hovering or picking one (R68-007, WCAG 2.2.2) */}
         <button type="button" className="lp-demo-pause" onClick={() => setAuto((a) => !a)}>
           {auto ? "Pause the examples" : "Play the examples"}
@@ -842,29 +773,34 @@ function HeroDemo() {
       <div className="lp-demo-stack">
         {demos.map((d, k) => (
           <div key={d.tab} role="tabpanel" id={`${base}-p${k}`} aria-labelledby={`${base}-t${k}`} className={`lp-demo-body${k === i ? " on" : " off"}`}>
-            <div className="lp-card lp-demo-idea">
-              <span className="eyebrow">You write</span>
-              <p className="serif">"{d.idea}"</p>
-            </div>
-            <div className="lp-card lp-demo-rule">
-              <span className="eyebrow">StratLab reads</span>
-              <p>{d.rule.map(([w, tok], n) => tok ? <span key={n} className="lp-tok">{w}</span> : <span key={n}> {w} </span>)}</p>
-            </div>
-            <div className="lp-card lp-demo-verdict">
-              <div className="spread g8"><span className="eyebrow">{d.meta}</span><span className="lp-sample">Sample result</span></div>
-              <span className={`serif lp-verdict tone-${d.tone}`}>{d.verdict}</span>
-              <p className="serif lp-why">{d.why}</p>
-              <div className="stack small lp-checklist">
-                {d.checks.map(([t, s]) => <div key={t} className="spread"><span>{t}</span><span className={`badge ${s}`}>{STATUS[s]}</span></div>)}
+            <p className="lp-demo-idea"><span className="sr-only">You write: </span>"{d.idea}"</p>
+            <p className="lp-demo-rule"><span className="small muted">StratLab reads</span> {d.rule.map(([w, tok], n) => tok ? <span key={n} className="lp-tok">{w}</span> : <span key={n}> {w} </span>)}</p>
+            <Curve points={d.curve} tone={d.tone} />
+            <div className="lp-demo-verdict">
+              <div className="spread g8"><span className={`serif lp-verdict tone-${d.tone}`}>{d.verdict}</span></div>
+              <p className="lp-why">{d.why}</p>
+              <div className="small lp-checklist">
+                {d.checks.map(([t, s]) => <div key={t} className="spread"><span>{t}</span><b data-status={s}>{STATUS[s]}</b></div>)}
               </div>
               {/* ux124 (R-012): the card is an illustration; the real ones, by strategy and date, are one link away */}
-              <p className="small muted lp-sample-note">An example of how a verdict reads. {d.real ? <>The real one for <Link to={d.real[0]}>{d.real[1]}</Link>, no sign-in</> : <Link to="/library">Open a real one from the library, no sign-in</Link>}</p>
+              <p className="small muted lp-sample-note">{d.meta}. An example of how a verdict reads. {d.real ? <>The real one for <Link to={d.real[0]}>{d.real[1]}</Link>, no sign-in</> : <Link to="/library">Open a real one from the library, no sign-in</Link>}</p>
             </div>
           </div>
         ))}
       </div>
     </div>
   );
+}
+
+/** A sample's curve, as made up as the sample itself: the years the rule was tuned on, then the ones it had not seen, on their own ground. */
+function Curve({ points, tone }: { points: number[]; tone: "blue" | "orange" | "ink" }) {
+  const n = points.length - 1, lo = Math.min(...points), hi = Math.max(...points), y = (v: number) => 74 - ((v - lo) / (hi - lo || 1)) * 66;
+  const d = "M" + points.map((v, i) => `${((i / n) * 300).toFixed(1)} ${y(v).toFixed(1)}`).join(" L");
+  return (
+    <figure className={`lp-curve tone-${tone}`} aria-hidden="true">
+      <svg viewBox="0 0 300 80" preserveAspectRatio="none"><rect x="210" y="0" width="90" height="80" /><path className="fill" d={`${d} L300 80 L0 80 Z`} /><path d={d} /></svg>
+      <figcaption><span>Years it was tuned on</span><span>Unseen years</span></figcaption>
+    </figure>);
 }
 
 function ResearchMock() {
@@ -916,21 +852,21 @@ function GuestTrySection() {
   }, []);
   return (
     <section id="try" className={`lp-sec lp-try${phone ? " lp-try-phone" : ""}`} aria-labelledby="try-h">
-      <div className={`lp-wrap stack ${phone ? "g12" : "g18"}`}>
+      <div className="lp-wrap"><div className="lp-card lp-try-card">
         {/* ux124 (R-015): one heading on every screen; the desktop's eyebrow no longer repeats "no sign-in" */}
-        {phone ? <h2 id="try-h" className="serif lp-h3">Try one idea now, no sign-in</h2> : (
-          <div className="lp-head">
-            <span className="eyebrow">Free to try</span>
-            <h2 id="try-h" className="serif lp-h2">Try one idea now, no sign-in</h2>
-            <p className="lp-p">Pick a well-known rule set and a stock. StratLab runs its real test on five years of prices after every charge and shows the verdict, good or bad.</p>
+        <div className="lp-try-head">
+          <div className="stack g6">
+            {!phone && <span className="eyebrow">Free to try</span>}
+            <h2 id="try-h" className="serif lp-h3">Try one idea now, no sign-in</h2>
+            {!phone && <p className="lp-p">Pick a well-known rule set and a stock. StratLab runs its real test on five years of prices after every charge and shows the verdict, good or bad.</p>}
           </div>
-        )}
-        {open ? <Suspense fallback={<div className="lp-card gt-card" aria-busy="true"><span className="lp-skel lp-skel-p" /><span className="lp-skel lp-skel-p" /></div>}><GuestTry /></Suspense>
-          : <div><button type="button" className="btn" data-testid="guest-open" onClick={() => setOpen(true)}>Try an idea, free</button></div>}
+          {!open && <button type="button" className="btn outline" data-testid="guest-open" onClick={() => setOpen(true)}>Try an idea, free</button>}
+        </div>
+        {open && <Suspense fallback={<div className="lp-card gt-card" aria-busy="true"><span className="lp-skel lp-skel-p" /><span className="lp-skel lp-skel-p" /></div>}><GuestTry /></Suspense>}
         {/* conv101 (P6): what StratLab is and isn't, in the Terms' own words, and where its figures come from, straight under the hero (the hero
             itself names no "facts": VR5-owner-2) */}
         {!phone && <p className="small muted lp-trust" data-testid="trust-line">{TRUST_LINE} {DATA_LINE}</p>}
-      </div>
+      </div></div>
     </section>
   );
 }
@@ -959,36 +895,47 @@ function HeroProof() {
     }).catch(() => undefined);
     return () => { live = false; };
   }, []);
-  return <Link className="btn quiet lp-cta-2" to={to} data-testid="hero-proof">{words}</Link>;
+  return <span className="lp-or"><span className="muted">or</span> <Link className="link" to={to} data-testid="hero-proof">{words}</Link></span>;
 }
 
-/** A few of StratLab's own library strategies with the verdict each earned: real output anyone can open without signing in. One whose checks
- * all passed and one that failed, from different markets, Indian and US stocks and crypto first (lib/landingExamples.ts; LIVE9A-019: three
- * rupee currency pairs), up to three. */
-function LibraryExamples() {
-  const [rows, setRows] = useState<LibEntry[] | null>(null);
-  const [total, setTotal] = useState(0);
+/** The rules' picture and three of the rules themselves: real output anyone can open without signing in (one whose checks all passed and one that failed, from different
+ * markets, lib/landingExamples.ts). Its code and its drawing come as a visitor nears it; its place is held, so nothing under it moves. Nothing published, or the
+ * list couldn't be read: no card. */
+const RulesCard = lazy(() => importWithRetry(() => import("../components/pub/RulesCard")).then((m) => ({ default: m.RulesCard })));
+function RulesWhenNear() {
+  const at = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const [got, setGot] = useState<{ entries: LibEntry[]; total: number } | null>(null);
   useEffect(() => {
+    const el = at.current;
+    if (near || !el) return;
+    if (!("IntersectionObserver" in window)) { setNear(true); return; }
+    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: "500px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  useEffect(() => {
+    if (!near) return;
     let live = true;
-    libraryList()
-      .then((r) => { if (!live) return; setTotal(r.total); setRows(pickExamples(r.entries)); })
-      .catch(() => { if (live) setRows([]); });
+    libraryList().then((r) => { if (live) setGot(r); }).catch(() => { if (live) setGot({ entries: [], total: 0 }); });
     return () => { live = false; };
-  }, []);
-  if (rows && rows.length === 0) return null;          // nothing published (or the list couldn't be read): no heading over an empty space
+  }, [near]);
+  if (got && !got.entries.length) return null;
+  const hold = <div className="lp-card lp-rules-wait" aria-busy="true"><span className="lp-skel lp-skel-p" /><span className="lp-skel lp-skel-card" /></div>;
+  const examples = got && pickExamples(got.entries);
   return (
-    <div id="examples" className="stack lp-anchor g14">
-      <h3 className="serif lp-h3">Real verdicts, open to read.</h3>
-      <p className="lp-p">StratLab's own strategies for every market it tests, run through the same test and up to four checks. Each shows its rules and the verdict it earned, the failures as plainly as the rest.</p>
-      {rows === null ? <div className="lp-examples lp-examples-skel" aria-busy="true"><span className="lp-skel lp-skel-card" /><span className="lp-skel lp-skel-card" /><span className="lp-skel lp-skel-card" /></div>
-        : rows.length > 0 && (
+    <div ref={at} id="examples" className="lp-anchor">
+      {!got ? hold : <Suspense fallback={hold}><RulesCard rows={got.entries}>
+        <div className="lp-real">
+          <h3>Real verdicts, open to read.</h3>
+          <p className="muted">StratLab's own strategies for every market it tests, run through the same test and up to four checks. Each shows its rules and the verdict it earned, the failures as plainly as the rest.</p>
           <div className="lp-examples">
-            {rows.map((e) => {
+            {examples!.map((e) => {
               const title = plainTerms(e.name), eyebrow = exampleEyebrow(e, title);
               return (
-              <Link key={e.id} to={`/library/${encodeURIComponent(e.id)}`} className="lp-card lp-example">
-                {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-                <b className="serif">{title}</b>
+              <Link key={e.id} to={`/library/${encodeURIComponent(e.id)}`} className="lp-example">
+                {eyebrow && <span className="small muted">{eyebrow}</span>}
+                <b>{title}</b>
                 <span className="small">{e.verdict.card_headline ?? e.verdict.fact_headline ?? e.verdict.headline}</span>
                 {/* the count once: most headlines already end with it */}
                 {cardChecks(e) && <span className="small muted">{cardChecks(e)}</span>}
@@ -997,13 +944,13 @@ function LibraryExamples() {
               );
             })}
           </div>
-        )}
-      <p><Link className="link" to="/library">{total > 1 ? `See all ${total} StratLab strategies` : "See StratLab's strategy"} and the verdict each earned</Link></p>
+          <p><Link className="link" to="/library">{got.total > 1 ? `See all ${got.total} StratLab strategies` : "See StratLab's strategy"} and the verdict each earned</Link></p>
+        </div>
+      </RulesCard></Suspense>}
     </div>
   );
 }
 
-/* small illustrations for the four checks */
 function ArtUnseen() {
   // the label is page text (readable at any size), not a drawn 8px one
   return (

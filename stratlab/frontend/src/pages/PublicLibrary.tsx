@@ -13,8 +13,7 @@ import { CONFIG } from "../lib/adsConfig";
 import { CHECK_RESULT, CHECKS_NOT_HOLD, pricesStop, checksOf, headTone, LibraryTable, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, Rules, shownStats, strategyName, libMeta, testedRange, trails, unseenLabel, verdictLead, VERDICTS, whereShown, type LibEntry } from "../components/LibraryBits";
 import { checksLead, libraryDescription, libraryTitle } from "../lib/libraryText";
 import { Badge } from "../components/kit/Badge";
-import { Card, CardHead } from "../components/kit/Card";
-import { ChipBar } from "../components/kit/ChipBar";
+import { Card } from "../components/kit/Card";
 import { Select } from "../components/kit/Form";
 import { FilterSheet } from "../components/kit/FilterSheet";
 import { usePhone } from "../components/kit/DataTable";
@@ -22,6 +21,10 @@ import { PageHeader } from "../components/kit/PageHeader";
 import { FactTable } from "../components/kit/FactTable";
 import { EmptyState, ErrorState, Skeleton } from "../components/kit/States";
 import { DemergerNote } from "../components/DemergerNote";
+import { Box, BoxRow, Rows, type IconName, type Tint } from "../components/kit/blocks";
+import { PubBoxes } from "../components/pub/PubBoxes";
+import { inOrder, ORDERS } from "../lib/ruleMarks";
+import { BesideHolding, RuleCards } from "../components/pub/RuleCards";
 import "./trade/trade.css";
 
 // ADS-1: the ad slot's code loads only when ads can draw here; with ads off (the default) the page asks for no extra file
@@ -68,6 +71,9 @@ const GoogleCopy = ({ label = "Continue with Google to copy and re-test", small 
     {!small && <EmailWay next="/library" />}</>
 );
 
+/** A check's drawing: passed, a warning, failed, or not run. */
+const checkMark = (status: string): [IconName, Tint] => status === "pass" ? ["check", "green"] : status === "fail" || status === "not_passed" ? ["warn", "red"] : status === "warn" ? ["warn", "orange"] : ["clock", "grey"];
+
 /** /library, signed out: StratLab's own strategies with their verdicts. */
 export function PublicLibrary() {
   const [rows, setRows] = useState<LibEntry[] | null>(null);
@@ -77,6 +83,7 @@ export function PublicLibrary() {
   const [q, setQ] = useState("");
   const [verdict, setVerdict] = useState("");
   const [market, setMarket] = useState("");
+  const [order, setOrder] = useState("");
   const phone = usePhone();
   // VR7-004: every strategy stays in the page (a search engine's phone browser reads it); the table shows the first twelve on a
   // phone and "Show 12 more" the next (LibraryTable)
@@ -93,39 +100,35 @@ export function PublicLibrary() {
   // the markets that have a strategy, each with how many (MO-5b)
   const markets = useMemo(() => marketChoices(counts, rows ?? [], market), [counts, rows, market]);
   const tally = useMemo(() => libraryTally(rows ?? []), [rows]);
+  const verdictPick = <Select label="Verdict" value={verdict} onChange={setVerdict} options={verdicts.map(([value, label]) => ({ value, label }))} />;
+  const marketPick = markets.length > 2 && <Select label="Market" value={market} onChange={setMarket} options={markets} />;
+  const orderPick = <Select label="Order" value={order} onChange={setOrder} options={ORDERS} />;
   return (
     <PublicFrame className="lib" action={<GoogleCopy label="Continue with Google" small />}>
       <PageHeader eyebrow="Strategy library" title="StratLab's own strategies"
         lede={phone ? "Rule sets run through up to four checks, the failures shown as plainly as the passes."   // ux124 (R-011): two lines on a phone, so the results start on the first screen
           : "Well-known rule sets that StratLab ran through its own backtest and up to four checks, each shown with the verdict it earned, the ones that failed as plainly as the ones that held up. Open one to read its rules."} />
-      <Card label="Find a strategy">
-        <div className="k-toolbar">
-          <label className="k-search"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, breakout, NIFTY" aria-label="Search the library" /></label>
-          {phone ? <FilterSheet count={(verdict ? 1 : 0) + (market ? 1 : 0)}>
-            <Select label="Verdict" value={verdict} onChange={setVerdict} options={verdicts.map(([value, label]) => ({ value, label }))} />
-            {markets.length > 2 && <ChipBar label="Market" options={markets} value={market} onChange={setMarket} wrap />}
-          </FilterSheet>
-            : <Select label="Verdict" value={verdict} onChange={setVerdict} options={verdicts.map(([value, label]) => ({ value, label }))} />}
-        </div>
-        {!phone && markets.length > 2 && <ChipBar label="Market" options={markets} value={market} onChange={setMarket} wrap />}
-      </Card>
+      <label className="k-search lib-find"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: RSI, breakout, NIFTY" aria-label="Search the library" /></label>
       {rows === null ? <Card><Skeleton label="Opening the library" page /></Card>
         : failed ? <ErrorState title="The library couldn't be opened" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>Your connection or ours dropped for a moment.</ErrorState>
-        : shown.length === 0 ? <EmptyState title={rows.length ? "Nothing matches that." : "There are no strategies to show yet."}>{rows.length ? "Clear the search or the filters to see them all." : "Check back soon."}</EmptyState>
         : (
           <>
             {/* what the list adds up to, from its data, and what the checks mean once (DK-014: every card repeated it) */}
-            <div className="k-stack k-tight">
-              <p className="k-small" data-testid="lib-frame">{LIBRARY_FRAME}</p>
-              <p className="k-small" data-testid="lib-summary"><b>{tally.line}</b></p>
+            <Box title={`${rows.length} well-known rules`} note={shown.length !== rows.length ? `${shown.length} of ${rows.length} strategies shown` : undefined} tools={phone
+              ? <FilterSheet count={(verdict ? 1 : 0) + (market ? 1 : 0) + (order ? 1 : 0)}>{verdictPick}{marketPick}{orderPick}</FilterSheet>
+              : <div className="lib-tools">{marketPick}{verdictPick}{orderPick}</div>}>
+              <div className="k-stack k-tight">
+                <p className="k-small" data-testid="lib-frame">{LIBRARY_FRAME}</p>
+                <p className="k-small" data-testid="lib-summary"><b>{tally.line}</b></p>
+              </div>
+              {shown.length === 0 ? <EmptyState title={rows.length ? "Nothing matches that." : "There are no strategies to show yet."}>{rows.length ? "Clear the search or the filters to see them all." : "Check back soon."}</EmptyState>
+                : <RuleCards key={`${q}|${verdict}|${market}|${order}`} rows={inOrder(shown, order)} />}
               <p className="k-note" data-testid="lib-checks-not-hold">{CHECKS_NOT_HOLD} Points are the gap in total return after costs, over the same dates.</p>
-              {/* only when a search or a filter narrows the list: the summary above already counts them all (VR1-171) */}
-              {shown.length !== rows.length && <span className="k-small k-muted">{shown.length} of {rows.length} strategies shown</span>}
-            </div>
-            {/* one table on every screen (TABLES EVERYWHERE, owner 4 Nov), every row in the page; the rules and the checks one by one
-                are on each strategy's own page */}
-            <LibraryTable key={`${q}|${verdict}|${market}`} rows={shown} rules={false}
-              actions={(e) => <Link className="btn sm" to={`/library/${encodeURIComponent(e.id)}`} aria-label={`Open the verdict and rules of ${strategyName(e)}, ${libMeta(e)}`}>Open</Link>} />
+            </Box>
+            {/* every figure of every rule: one table, its columns sorted by a press on their names, every row in the page (VR7-004) */}
+            {shown.length > 0 && <PubBoxes cols={1} label="Every figure" boxes={[{ id: "every-figure", icon: "list", tint: "blue", name: "Every figure in one table", what: "Worst fall, unseen years, checks and dates, sorted as you like", testId: "lib-every", body:
+              <LibraryTable key={`${q}|${verdict}|${market}`} rows={shown} rules={false}
+                actions={(e) => <Link className="btn sm" to={`/library/${encodeURIComponent(e.id)}`} aria-label={`Open the verdict and rules of ${strategyName(e)}, ${libMeta(e)}`}>Open</Link>} /> }]} />}
           </>
         )}
       <p className="k-note">{NOTE}</p>
@@ -179,50 +182,41 @@ export function PublicLibraryEntry({ id }: { id: string }) {
             <span className="k-note k-row"><Badge tone="ok" dot={false}>{e.badge ?? "StratLab"}</Badge><span data-testid="lib-tested">{e.range ? `Tested ${testedRange(e.range)}` : "Tested on past prices"}</span></span>
             {pricesStop(e.range, e.ran_at ?? e.published_at) && <p className="k-note k-warn-text" data-testid="lib-stops">{pricesStop(e.range, e.ran_at ?? e.published_at)}</p>}
           </div>
-          <Card label="Results">
-            <CardHead title="Results after costs, total over the test" actions={<span className="k-note">{checksOf(e)}</span>} />
-            {/* LIVE3-013: the headline says the result once; the figures are one table under it (they were a paragraph, a green line
-                and five tiles saying it again), and the long explanation is folded under the table */}
-            <FactTable label="Results after costs" itemHead="Measure" figureHead="Total" numeric rows={[
-              { id: "ret", k: "This strategy, after costs", v: figure(sh.ret, trails(e) ? undefined : tone(sh.ret)) },
-              { id: "hold", k: "Buy and hold, same dates", v: figure(sh.buy_hold, tone(sh.buy_hold)) },
-              { id: "unseen", k: unseenLabel(e), v: figure(sh.unseen, tone(sh.unseen)) },
-              { id: "mdd", k: "Worst fall", v: figure(sh.mdd, sh.mdd == null ? undefined : "down") },
-              ...(e.stats.hold_mdd != null ? [{ id: "hold-mdd", k: "Buy and hold's worst fall", v: figure(e.stats.hold_mdd, "down") }] : []),
-              { id: "trades", k: "Trades", v: e.stats.trades == null ? "–" : String(e.stats.trades) },
+          <Box title="Beside holding the same thing" note={checksOf(e)} label="Results">
+            <div className="rp-two">
+              <div className="rp-main">
+                <BesideHolding e={e} label="After costs and holding, over the same dates" />
+                {/* LIVE3-013: the headline says the result once; the figures are one table under it (they were a paragraph, a green line
+                    and five tiles saying it again), and the long explanation is folded under the table */}
+                <FactTable label="Results after costs" itemHead="Total over the test" figureHead="Total" numeric rows={[
+                  { id: "ret", k: "This strategy, after costs", v: figure(sh.ret, trails(e) ? undefined : tone(sh.ret)) },
+                  { id: "hold", k: "Buy and hold, same dates", v: figure(sh.buy_hold, tone(sh.buy_hold)) },
+                  { id: "unseen", k: unseenLabel(e), v: figure(sh.unseen, tone(sh.unseen)) },
+                  { id: "mdd", k: "Worst fall", v: figure(sh.mdd, sh.mdd == null ? undefined : "down") },
+                  ...(e.stats.hold_mdd != null ? [{ id: "hold-mdd", k: "Buy and hold's worst fall", v: figure(e.stats.hold_mdd, "down") }] : []),
+                  { id: "trades", k: "Trades", v: e.stats.trades == null ? "–" : String(e.stats.trades) },
+                ]} />
+                {e.group && <p className="k-small k-muted" data-testid="lib-group-basis">{GROUP_BASIS}</p>}
+              </div>
+              {!!e.verdict.checks?.length && (
+                <section className="pub-checks-rows" aria-label="The four checks">
+                  <Rows label="The four checks">{e.verdict.checks.map((c) => { const [icon, tint] = checkMark(c.status); return (
+                    <BoxRow key={c.id} icon={icon} tint={tint} name={c.id === "unseen" ? unseenLabel(e) : CHECK_NAME[c.id] ?? c.id} value={CHECK_RESULT[c.status] ?? c.status} tone={c.status === "pass" ? "up" : undefined}>{CHECK_SAYS[c.id]}</BoxRow>); })}</Rows>
+                </section>)}
+            </div>
+            <PubBoxes cols={2} label="The rule and its result" heading="h3" boxes={[
+              { id: "rules-tested", icon: "list", tint: "blue", name: "The rules that were tested", what: "In plain words", testId: "lib-rules", body: <><Rules s={e.strategy} />{e.description && <p className="k-small k-muted">{plainTerms(e.description)}</p>}</> },
+              ...((e.verdict.fact_summary ?? e.verdict.summary) ? [{ id: "result-means", icon: "info" as const, tint: "purple" as const, name: "What the result means", what: "The checks' own sentence", testId: "lib-why", body: <p className="k-small">{e.verdict.fact_summary ?? e.verdict.summary}</p> }] : []),
             ]} />
-            {e.group && <p className="k-small k-muted" data-testid="lib-group-basis">{GROUP_BASIS}</p>}
-            {(e.verdict.fact_summary ?? e.verdict.summary) && (
-              <details className="pub-why" data-testid="lib-why">
-                <summary>What the result means</summary>
-                <p className="k-small">{e.verdict.fact_summary ?? e.verdict.summary}</p>
-              </details>
-            )}
-          </Card>
-          {!!e.verdict.checks?.length && (
-            <section className="pub-checks" aria-label="The four checks">
-              {e.verdict.checks.map((c) => (
-                <Card key={c.id} label={c.id === "unseen" ? unseenLabel(e) : CHECK_NAME[c.id] ?? c.id}>
-                  <CardHead level={3} title={c.id === "unseen" ? unseenLabel(e) : CHECK_NAME[c.id] ?? c.id} actions={<Badge tone={c.status === "pass" ? "ok" : c.status === "fail" || c.status === "not_passed" ? "warn" : "plain"}>{CHECK_RESULT[c.status] ?? c.status}</Badge>} />
-                  <p className="k-small k-muted">{CHECK_SAYS[c.id]}</p>
-                </Card>
-              ))}
-            </section>
-          )}
-          <Card label="The rules">
-            <CardHead title="The rules that were tested" />
-            <Rules s={e.strategy} />
-            {e.description && <p className="k-small k-muted">{plainTerms(e.description)}</p>}
-          </Card>
-          <Card label="Copy and re-test">
-            <CardHead title="Test it yourself" />
+          </Box>
+          <Box title="Test it yourself" label="Copy and re-test">
             {/* signed in, the signed-out "needs a free account" line was wrong and there was nothing to copy with (R57-007) */}
             {signedInHere()
               ? <><p className="k-small k-muted">Copy these rules into your own notebook from the library in StratLab ("Copy and re-test", beside the strategy), then run them on your market and dates.</p>
-                <div className="k-row"><a className="btn" href="/library">Open the library in StratLab</a></div></>
+                <div className="rp-acts"><a className="btn" href="/library">Open the library in StratLab</a></div></>
               : <><p className="k-small k-muted">Copy these rules into your own notebook and run them on your market and dates. Copying needs a free account; signing in only reads your name and email from Google.</p>
-                <div className="k-row"><GoogleCopy /><Link className="btn quiet" to="/library">All StratLab strategies</Link></div></>}
-          </Card>
+                <div className="rp-acts"><GoogleCopy /><Link className="btn quiet" to="/library">All StratLab strategies</Link></div></>}
+          </Box>
           <p className="k-note">{NOTE}</p>
           <PublicAd />
         </>

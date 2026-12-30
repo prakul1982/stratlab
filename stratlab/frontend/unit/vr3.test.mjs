@@ -83,8 +83,9 @@ test("VR3-012: the Plans page says 'Basic and Pro aren't on sale yet' once (its 
 });
 
 test("VR3-013: the landing page's six extra Money tools are two rows of three (VR3-014's space pictures went with LAND-2's intro)", () => {
-  assert.match(read("src/pages/Login.tsx"), /lp-money-3/);
-  assert.match(css, /\.lp-money\.lp-money-3 \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
+  // (changed on purpose, 30 Dec 2026, the overhaul: every Money tool is a tile of one kind, three to a row, in Money's box)
+  assert.match(read("src/pages/Login.tsx"), /<ToolTiles items=\{PORTFOLIO\} \/>/);
+  assert.match(read("src/components/pub/landing.css"), /\.lp-tiles \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 280px\), 1fr\)\)/);
   assert.doesNotMatch(css, /lp-space-art|lp-space-big/);
 });
 

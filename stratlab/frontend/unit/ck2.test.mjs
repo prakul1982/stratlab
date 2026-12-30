@@ -130,7 +130,8 @@ test("CK-2 (R18): a table that would be cut on a phone is cards, a short chip ro
 
 test("CK-2 (R19, R20): tags that fit on a line, actions that follow their text", () => {
   const css = read("src/styles.css");
-  assert.match(css, /@media \(max-width: 520px\) \{ \.lp-money \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+  // (changed on purpose, 30 Dec 2026, the overhaul: the landing's Money tools are tiles that are never under 280px, so on a phone they are one to a row by the same rule)
+  assert.match(read("src/components/pub/landing.css"), /\.lp-tiles \{[^}]*repeat\(auto-fill, minmax\(min\(100%, 280px\), 1fr\)\)/);
   assert.match(css, /@media \(max-width: 520px\) \{ \.lp-illus \{ border-radius: 14px; \} \}/);
   assert.match(css, /\.nw-snaps li \{ justify-content: flex-start;/);
   assert.match(read("src/styles-invest.css"), /\.ai-read-off \{ justify-content: flex-start; \}/);
