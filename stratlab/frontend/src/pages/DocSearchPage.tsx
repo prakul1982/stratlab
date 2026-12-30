@@ -16,8 +16,10 @@ import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Key, Lea
 import { apiPath, lockedFilters, MATCHES, planLine, readQuery, snippetParts, totalLine, whereLine, writeQuery,
   type DocAnswer, type DocHit, type DocQuery, type DocRegion, type DocStatus } from "../lib/docSearch";
 import { Badge, Card, DataTable, EmptyState, ErrorState, PlanNote, ScrollList, Skeleton, Suggest, type Column, type SuggestItem } from "../components/kit";
+import { IconSquare, type IconName, type Tint } from "../components/kit/blocks";
+import { Figures } from "../components/invest/Figures";
+import { useEvenPairs } from "../lib/evenPairs";
 import "./docsearch.css";
-import "../components/invest/invest.css";
 
 /* Search inside filings and call transcripts: words or a phrase found in the companies' own documents (NIFTY 500 call
  * transcripts and investor presentations, S&P 500 annual reports and earnings releases), each hit a short extract with the
@@ -33,17 +35,19 @@ function Extract({ html }: { html: string }) {
 }
 
 function Hit({ h }: { h: DocHit }) {
+  const [icon, tint] = kindLook(`${h.kind} ${h.kind_label}`);
   return (
     <li className="ds-hit" data-hit={h.id}>
+      <IconSquare icon={icon} tint={tint} size={38} />
       <div className="ds-from">
         <Link className="link ds-co" to={`/research/${h.region}/${encodeURIComponent(h.symbol)}`}><b>{h.company}</b></Link>
         <span>{h.symbol} · {h.kind_label} · filed {fmtDate(h.filed_at)}</span>
         <span className="ds-title">{h.title}</span>
-        <span className="ds-open">{h.url ? <a className="link" href={safeHref(h.url)} target="_blank" rel="noopener noreferrer">
-          {h.page ? `Open at page ${h.page}` : "Open the filed copy"} ↗<span className="sr-only"> ({h.company}, {h.title}, opens in a new tab)</span></a> : null}
-        <span>{whereLine(h)}</span></span>
+        <span>{whereLine(h)}</span>
         {h.ocr && <Badge tone="plain" dot={false}>Read from a scan</Badge>}
       </div>
+      <span className="ds-open">{h.url ? <a className="btn quiet sm" href={safeHref(h.url)} target="_blank" rel="noopener noreferrer">
+          {h.page ? `Open at page ${h.page}` : "Open the filed copy"} ↗<span className="sr-only"> ({h.company}, {h.title}, opens in a new tab)</span></a> : null}</span>
       <blockquote className="ds-quote" aria-label={`Extract from ${h.company}'s ${h.kind_label.toLowerCase()}`}>
         {h.snippet.map((x, i) => <Extract key={i} html={x} />)}
       </blockquote>
@@ -59,7 +63,9 @@ const themeNames = (region: DocRegion) => async (q: string): Promise<SuggestItem
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const num = (n: number) => n.toLocaleString("en-IN"), many = (label: string) => `${label.toLowerCase()}s`;
 const chev = <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-const TOP = 7;
+const TOP = 10, SECTOR_TINT = ["orange", "blue", "green", "purple", "gold", "teal"] as const;
+/** A kind of document's drawing: a call is what was said, a presentation a set of pages, a report a book of figures. */
+const kindLook = (k: string): [IconName, Tint] => (/transcript|call/i.test(k) ? ["people", "blue"] : /present/i.test(k) ? ["layers", "purple"] : /annual|10-?k/i.test(k) ? ["doc", "orange"] : ["doc", "teal"]);
 
 export function DocSearchPage() {
   const { me, notify, fail } = useApp();
@@ -164,7 +170,8 @@ export function DocSearchPage() {
   const got = Object.entries(ans?.facets.kinds ?? {}), found = !!ans?.ready && ans.total > 0;
   const ofKinds = got.length > 1 ? `: ${got.map(([k, x]) => `${num(x)} ${x === 1 ? kindName(k).toLowerCase() : many(kindName(k))}`).join(", ")}` : "";
   const newest = !!ans && (ans.by_date || query.sort === "new");
-  const start = !query.q.trim();
+  const start = !query.q.trim(), last = who.reduce<WhoRow | null>((a, r) => (!a || r.newest > a.newest ? r : a), null);
+  useEvenPairs();
   return (
     <div className="k-page ds-page">
       <CalmHead eyebrow={eyebrowOf("/research/search")} title="Search inside filings" infoLabel="What is searched" info={covers ? <>{covers} {read} {status?.note}</> : undefined}
@@ -177,6 +184,7 @@ export function DocSearchPage() {
           <input type="search" aria-label="Words or a phrase" title={how} placeholder={'Words or a phrase, like "order book"'} value={words} maxLength={200} onChange={(e) => setWords(e.target.value)} /></label>
         <button className="btn ds-go" type="submit" disabled={!words.trim()}>Search</button>
       </form>
+      {!start && <div className="ds-try" role="group" aria-label="Other words to try">{EXAMPLES.filter((x) => x !== query.q.trim()).slice(0, 3).map((x) => <button key={x} type="button" className="chip" onClick={() => { setWords(x); go({ q: x }); }}>{x}</button>)}</div>}
       <FilterBar onReset={() => go(clear)} chips={allChips} moreSet={filters && query.theme ? 1 : 0} more={[{ name: "Companies of a theme", children: !filters
         ? <span className="viz-pick" data-off=""><span className="viz-pick-k">Theme</span><span className="viz-pick-v">Any</span>{chev}</span>
         : <div className="ds-theme"><Suggest key={`${query.region}${query.theme}`} label="Theme" value={query.theme} minChars={2} placeholder="Like defence or semiconductors" load={themeNames(query.region)} onPick={(x) => go({ theme: x.key })} onSubmit={(x) => go({ theme: x.trim() })} empty="No mapped theme by that name." /></div> }]}>
@@ -216,8 +224,22 @@ export function DocSearchPage() {
           <Lead ready testId="ds-count">{totalLine(ans.total, ans.more)} mention “{query.q.trim()}”{ofKinds}.{ans.floor ? ` Filed since ${fmtDate(ans.floor)}.` : ""}</Lead>
           <Card className="viz-card inv-board" label="Results" id="results" aria-busy={busy || undefined}>
             {p && t && <>
-              <div className="viz-sides">
+              {who.length > 0 && <Figures label="The search in figures" cols={4} testId="ds-figs" figures={[
+                { label: "Companies that say it", value: num(who.length), note: cov ? `of ${num(cov.companies)}` : undefined, icon: "building", tint: "blue" },
+                { label: "Places that say it", value: num(p.places), note: `in ${num(p.docs.length)} ${p.docs.length === 1 ? "document" : "documents"}`, icon: "list", tint: "purple" },
+                { label: "Says it most", value: who[0].symbol, note: `${num(n(who[0]))} ${n(who[0]) === 1 ? unit[0] : unit[1]}`, icon: "upload", tint: "orange" },
+                { label: "Newest", value: fmtDate(last!.newest), note: last!.name, icon: "calendar", tint: "green" }]} />}
+              <div className="even-pair">
                 <div className="viz-part">
+                  <div className="viz-headline"><h2>Who says it most</h2><span className="k-note">Press one to search it alone</span></div>
+                  <NameBars testId="ds-who" label="Who says it most" onPick={(s) => go({ symbols: flip(query.symbols, s).slice(0, 20) })} rows={who.slice(0, TOP).map((r) => ({ id: r.symbol, name: r.name, n: n(r), title: `${whoSay(r)}. Press to search ${query.symbols.includes(r.symbol) ? "every company" : "this company only"}.`, on: query.symbols.includes(r.symbol) }))} />
+                </div>
+                {(sectors.length > 1 || query.sectors.length > 0) && <div className="viz-part">
+                  <div className="viz-headline"><h2>By sector</h2><span className="k-note">Press one to filter</span></div>
+                  <NameBars testId="ds-by-sector" label="By sector" onPick={(x) => go({ sectors: flip(query.sectors, x) })} rows={sectors.map((x, i) => ({ id: x.name, name: x.name, n: x.n, tint: SECTOR_TINT[i] ?? "grey", title: `${x.name}: ${num(x.n)} ${x.n === 1 ? unit[0] : unit[1]}`, on: query.sectors.includes(x.name) }))} />
+                </div>}
+              </div>
+              <div className="viz-part">
                   <div className="viz-headline"><h2>{places ? `${num(p.places)} ${p.places === 1 ? "place says" : "places say"} it` : `${num(p.docs.length)} ${p.docs.length === 1 ? "document says" : "documents say"} it`}, {t.show === "month" ? "month by month" : t.show === "year" ? "year by year" : "quarter by quarter"}</h2>
                     <ViewControls label="How the words are counted">
                       <Pick label="Show" value={view.show} fallback="quarter" onChange={(v) => setView({ show: v })} options={SHOWS} />
@@ -228,18 +250,9 @@ export function DocSearchPage() {
                   <Key items={t.parts.map((x) => ({ tone: x.tone, text: `${x.name} ${num(x.n)}`, shape: "bar" as const }))} />
                   {ans.more && <p className="k-note">{ans.by_date ? "So many documents hold these words that the newest 400 places are counted." : "The best 400 matches are counted."} Another word or a filter narrows them.</p>}
                 </div>
-                <div className="viz-part">
-                  <div className="viz-headline"><h2>Who says it most</h2></div>
-                  <NameBars testId="ds-who" label="Who says it most" onPick={(s) => go({ symbols: flip(query.symbols, s).slice(0, 20) })} rows={who.slice(0, TOP).map((r) => ({ id: r.symbol, name: r.name, n: n(r), title: `${whoSay(r)}. Press to search ${query.symbols.includes(r.symbol) ? "every company" : "this company only"}.`, on: query.symbols.includes(r.symbol) }))} />
-                </div>
-              </div>
-              {sectors.length > 1 || query.sectors.length > 0 ? <div className="viz-part">
-                <div className="viz-headline"><h2>By sector</h2><span className="k-note">Press one to filter</span></div>
-                <div className="ds-secs" role="group" aria-label="By sector" data-testid="ds-by-sector">{sectors.map((x) => <button key={x.name} type="button" className="chip" aria-pressed={query.sectors.includes(x.name)} onClick={() => go({ sectors: flip(query.sectors, x.name) })}>{x.name} <span>{num(x.n)}</span></button>)}</div>
-              </div> : null}
             </>}
             <div className="viz-part">
-              <div className="viz-headline"><h2>Extracts, {newest ? "newest first" : "best matches first"}</h2>
+              <div className="viz-headline"><h2>Extracts, {newest ? "newest first" : "best matches first"}</h2><span className="k-note">in the companies’ own words</span>
                 <ViewControls label="The extracts">
                   <Pick label="Order" value={ans.by_date ? "new" : query.sort} fallback="" disabled={ans.by_date} onChange={(v) => go({ sort: v })} options={[{ value: "", label: "Best matches" }, { value: "new", label: "Newest first" }]} />
                   {canExport && <button type="button" className="btn quiet sm" aria-label="Download CSV" onClick={csv} disabled={getting}>{getting ? "Downloading…" : "CSV"}</button>}
@@ -255,10 +268,10 @@ export function DocSearchPage() {
         </>
       )}
       <Behind page="docs" rows={[
-        found && who.length > TOP && { id: "who", testId: "ds-who-row", open: "wide", name: "Every company that says it", count: who.length, what: "how often, in how many documents, and when last",
+        found && who.length > 0 && { id: "who", testId: "ds-who-row", icon: "building", tint: "blue", name: "Every company that says it", count: who.length, what: "how often, in how many documents, and when last",
           csv: canExport ? { name: "companies that say it", label: "Companies that say it", columns: whoCols, rows: who } : null,
           body: () => <BehindPart label="Every company that says it"><DataTable stack label="Companies that say it, most first" rows={who} rowKey={(r) => r.symbol} columns={whoCols} empty="No company." /></BehindPart> },
-        !!saved.items?.length && { id: "saved", testId: "ds-saved", name: "Your saved searches", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="docs" id="saved-docs" title="Your saved searches" bare /> },
+        !!saved.items?.length && { id: "saved", testId: "ds-saved", icon: "list", tint: "purple", name: "Your saved searches", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="docs" id="saved-docs" title="Your saved searches" bare /> },
         { id: "made", name: "How this search works", what: "what is searched, how to write a search, and what is counted", body: () => <HowMade>
           {covers && <p className="k-note">{covers} {read}</p>}
           <p className="k-note">{how} “The exact phrase” and “Any of the words” do the same for you.</p>

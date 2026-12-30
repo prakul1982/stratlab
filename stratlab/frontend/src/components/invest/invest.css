@@ -1,8 +1,9 @@
 /* The Invest pages' own few rules over the shared boxes (components/kit/blocks). */
 /* a picture page's parts as cards of their own, with room between them: the page's one frame gives way to a frame for each part (the owner's approval, 29 Dec 2026) */
 .k-card.viz-card.inv-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; border: 0; border-radius: 0; background: none; overflow: visible; }
-.viz-card.inv-board > .viz-part, .viz-card.inv-board > .viz-sides > .viz-part { border: 1px solid var(--box-line); border-radius: 16px; background: var(--card); }
+.viz-card.inv-board > .viz-part, .viz-card.inv-board > :is(.viz-sides, .even-pair) > .viz-part { border: 1px solid var(--box-line); border-radius: 16px; background: var(--card); }
 .viz-card.inv-board > .viz-sides { gap: 20px; border: 0; }
+.viz-card.inv-board > .even-pair { border: 0; } .even-pair > .viz-part:has(> .viz-namebars) { align-content: start; }
 /* a part's one quiet line stands beside its title, its controls at the far end */
 .inv-board .viz-headline > .k-note { margin-right: auto; }
 /* figures in a picture's own card, or between two cards */
