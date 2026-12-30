@@ -35,7 +35,7 @@ test("an empty journal has nothing to delete (R3-019)", async () => {
   assert.equal(journalEmpty({ practice_count: 0, real_count: 0, removed: 1, files: [] }), false);
   assert.equal(journalEmpty({ practice_count: 0, real_count: 0, removed: 0, files: [{ name: "a.csv" }] }), false);
   const page = src("pages/trade/JournalPage.tsx");
-  assert.match(page, /summary="How this works"/);
+  assert.match(page, /name: "How this works"/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens, no fold)
   assert.match(page, /!journalEmpty\(j\) && .*Delete my journal/);
 });
 

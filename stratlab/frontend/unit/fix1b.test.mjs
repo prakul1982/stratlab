@@ -297,7 +297,9 @@ test("LIVE1B-033, 056, 057, 058: the journal's line under the title is one sente
   assert.doesNotMatch(p, /<p className="k-mono k-small">(Yours|Gross)/);
   // (updated on purpose, web249: the curve stands over a bar for every trade, its months marked under it; the checks are four across, two by two on a laptop under 1100px)
   assert.match(read("src/components/journal/JournalPicture.tsx"), /<RunBars bars=\{bars\} before=\{before\} dated=/);
-  assert.match(read("src/pages/trade/journal.css"), /@media \(max-width: 1100px\) \{ \.j-checks \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the checks are the same four boxes as a backtest's, two by two on a laptop, one under the other on a phone)
+  assert.match(p, /<ul className="rp-four">\{v\.checks\.map/);
+  assert.match(read("src/components/test/runpicture.css"), /@media \(max-width: 1500px\) \{ \.rp-four \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
 
 test("LIVE1B-062: a line below zero gets a tick at or below its lowest point; the area runs to the zero line", () => {

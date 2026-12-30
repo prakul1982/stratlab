@@ -36,6 +36,7 @@ async function open(page: Page, where: string, ready: string, who: ReturnType<ty
   return errors;
 }
 
+const closed = (page: Page) => page.getByTestId("j-trades").getByRole("heading").first();
 async function sane(page: Page, errors: string[]) {
   expect(errors, "uncaught errors in the page").toEqual([]);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
@@ -65,16 +66,17 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   if (phone) await touchable(page);
   // an empty journal has nothing to delete, and its small print is folded under "How this works"
   await expect(page.getByRole("button", { name: "Delete my journal" })).toHaveCount(0);
-  const how = page.getByTestId("j-how");
-  await expect(how.locator("summary")).toHaveText("How this works");
-  await expect(how.locator("p").first()).toBeHidden();
-  await how.locator("summary").click();
-  await expect(how).toContainText("Tradewise Exits");
-  await how.locator("summary").click();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: what the files may be and how it works are two boxes; the trades, the checks and the breakdowns stand open)
+  await expect(page.locator('[data-row="how"]')).toContainText("How this works");
+  await expect(page.getByText("Round trips are paired first in, first out")).toHaveCount(0);
+  await openRow(page, "how");
+  await expect(page.locator("#how")).toContainText("Round trips are paired first in, first out");
+  await openRow(page, "ways");
+  await expect(page.locator("#ways")).toContainText("Tradewise Exits");
 
   await page.getByLabel("Tradebook or tax P&L files").setInputFiles(ZIP);
   await expect(page.getByText("16 trade lines added")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "15 closed trades" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*15 closed$/);
   const verdict = page.getByRole("region", { name: "Verdict on your real trades" });
   // the headline states what the checks found (R11C-009: it was "Mixed evidence.")
   await expect(verdict.getByText(/^\d of 4 checks run · \d passed\.$/)).toBeVisible();
@@ -102,7 +104,7 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   await add.getByLabel("Exit price").fill("4100");
   await add.getByRole("button", { name: "Add trade" }).click();
   await expect(page.getByText("Trade added.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*16 closed$/);
 
   const trades = page.getByRole("table", { name: "Trades" });
   await trades.getByRole("button", { name: /^Journal: HDFCBANK/ }).click();
@@ -121,26 +123,26 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   const segs = page.getByTestId("filter-bar").getByRole("combobox", { name: "Segment", exact: true });
   await expect(segs.locator("option", { hasText: /^Options \(/ })).toHaveCount(1);
   await segs.selectOption("opt");
-  await expect(page.getByRole("heading", { name: /^\d+ closed trades?$/ })).not.toHaveText("16 closed trades");
+  await expect(closed(page)).not.toHaveText(/16 closed$/);
   await expect(page.getByRole("table", { name: "Trades" }).locator("tbody tr").first()).toContainText("Options");
   await segs.selectOption("all");
-  await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*16 closed$/);
 
   // the page's own filters cut the picture, the figures and the table together; the checks stay of every trade and say so
   await page.getByTestId("filter-bar").getByRole("combobox", { name: "Trades", exact: true }).selectOption({ label: "Won" });
-  await expect(page.getByRole("list", { name: "Figures of these trades" })).toContainText("100%");
+  await expect(page.getByRole("region", { name: "Figures of these trades" })).toContainText("100%");
   await expect(page.locator("#checks")).toContainText("not only the ones the filters keep");
   await clearFilters(page);
   await moreFilters(page);
   await typeCustom(page, "j-held", "0", "0");
-  await expect(page.getByRole("heading", { name: /^\d+ closed trades?$/ })).not.toHaveText("16 closed trades");
+  await expect(closed(page)).not.toHaveText(/16 closed$/);
   await expect(page.getByTestId("filter-chips")).toContainText("Days held");
   await clearFilters(page);
   // a period is asked of the server, so the checks are of it too: the day the trade above was added
   await page.getByTestId("j-period").selectOption("2026");
-  await expect(page.getByRole("heading", { name: "1 closed trade" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*1 closed$/);
   await clearFilters(page);
-  await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*16 closed$/);
 
   // another market is its own set, in dollars
   await page.getByRole("button", { name: "Add a trade by hand" }).click();
@@ -155,11 +157,11 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   await expect(page.getByText("Trade added to US stocks; showing US stocks.")).toBeVisible();
   const market = page.getByTestId("filter-bar").getByRole("combobox", { name: "Market", exact: true });
   await expect(market).toHaveValue("us");
-  await expect(page.getByRole("heading", { name: "1 closed trade" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*1 closed$/);
   await expect(page.getByRole("table", { name: "Trades" })).toContainText("$50");
   await expect(page.getByRole("table", { name: "Trades" })).not.toContainText("₹");
   await market.selectOption("in");
-  await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible();
+  await expect(closed(page)).toHaveText(/^Every trade\s*16 closed$/);
 
   await page.getByLabel("Break the P&L down by").selectOption("tag");
   await expect(page.getByRole("table", { name: "P&L by setup" }).getByText("Breakout")).toBeVisible();
@@ -174,7 +176,7 @@ test("trade journal: import a tax P&L, the checks, a hand-added trade, a journal
   await expect(page.locator("[data-trade='/trade/journal']").getByText(/16 closed trades/)).toBeVisible({ timeout: 20_000 });
 
   await page.goto("/trade/journal");
-  await expect(page.getByRole("heading", { name: "16 closed trades" })).toBeVisible({ timeout: 20_000 });
+  await expect(closed(page)).toHaveText(/^Every trade\s*16 closed$/, { timeout: 20_000 });
   await page.getByRole("button", { name: "Delete my journal" }).click();
   await page.getByRole("dialog", { name: "Delete my journal?" }).getByRole("button", { name: "Delete my journal" }).click();
   await expect(page.getByText("Your journal is deleted.")).toBeVisible();

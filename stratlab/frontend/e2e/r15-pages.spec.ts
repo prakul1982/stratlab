@@ -295,20 +295,21 @@ test("R15 #19: Forward test: the form, the address and the alert's steps are thr
   await sane(page, errors);
 });
 
-test("R15 #20: Chart replay's New replay is three compact rows", async ({ page }, info) => {
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: what to replay, from when and both buttons stand on one row on a computer, the candle size under it)
+test("R15 #20: Chart replay's form is compact, its fields and buttons on one row", async ({ page }, info) => {
   const who = r15(info, 0);
-  const errors = await open(page, "/trade/replay", "New replay", sessionAs(who.token, who.id, who.email));
-  const card = page.getByRole("region", { name: "New replay" });
-  const random = card.getByRole("button", { name: "Random stock and date" });
+  const errors = await open(page, "/trade/replay", "Start a replay", sessionAs(who.token, who.id, who.email));
+  const card = page.getByRole("region", { name: "Start a replay" });
+  const random = card.getByRole("button", { name: "Surprise me" });
   const chips = card.getByRole("group", { name: "Candle size" }).first();
   const pick = card.getByRole("form", { name: "Pick a stock and a date" });
   const start = pick.getByRole("button", { name: "Start replay" });
-  const date = pick.getByLabel("Start date").first();
+  const date = pick.getByLabel("From").first();
   await expect(random).toBeVisible();
   if (info.project.name === "desktop") {
     const mid = async (l: typeof random) => { const b = (await l.boundingBox())!; return b.y + b.height / 2; };
-    const [c, r] = [await chips.boundingBox(), await random.boundingBox()];
-    expect(r!.y, "the random button beside the candle sizes").toBeLessThan(c!.y + c!.height);
+    expect(Math.abs(await mid(random) - await mid(start)), "Surprise me beside Start replay").toBeLessThan(6);
+    expect((await chips.boundingBox())!.y, "the candle sizes under the row").toBeGreaterThan(await mid(start));
     expect(Math.abs(await mid(start) - await mid(date)), "the start date and Start replay on one row").toBeLessThan(12);
     const market = pick.getByLabel("Market");
     if (await market.count()) {

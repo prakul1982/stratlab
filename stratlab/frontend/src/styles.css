@@ -1523,20 +1523,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 .sg-two > .k-card { height: 100%; }
 .sg-howto { display: flex; flex-direction: column; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s1); }
 .sg-howto .k-card-title { font-size: var(--t-body); margin: 0; }
-/* R15 #20: chart replay's new-replay form in three rows */
-.rp-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s5); }
-.rp-row-top { align-items: flex-start; justify-content: space-between; }
-.rp-row-top > .k-field { flex: 1 1 360px; min-width: 0; }
-.rp-random { flex: none; padding-top: 26px; }
-.rp-row-inst { align-items: flex-start; }
-.rp-row-inst > .k-field:not(.wide) { flex: 0 0 220px; }
-.rp-row-inst > .k-field.wide { flex: 1 1 320px; min-width: 0; }
-.rp-row-go > .k-field { flex: 0 0 220px; }
-.rp-row-go > .k-note { align-self: flex-end; padding-bottom: 13px; }
-@media (max-width: 640px) {
-  .rp-random { padding-top: 0; }
-  .rp-row-inst > .k-field:not(.wide), .rp-row-go > .k-field { flex: 1 1 100%; }
-}
 .sg-code { margin: 0; padding: 12px 14px; background: var(--chip); border-radius: 10px; font-family: var(--mono); font-size: 13px; overflow-x: auto; white-space: pre; max-width: 100%; }
 
 /* business updates and named holders (BizUpdates.tsx, NamedHolders.tsx, HoldersPage, BizUpdatesPage) */
