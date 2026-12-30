@@ -29,7 +29,7 @@ test("MO-2: Net worth: a full-size add button at the top and the usual kinds one
 });
 
 test("MO-2: recent filings line up: date, tag and title in fixed grid columns", () => {
-  assert.match(read("src/pages/HoldingsPage.tsx"), /<div key=\{i\} className="h-filing k-small">/);
+  assert.match(read("src/components/HoldingsFilings.tsx"), /<FilingRow key=/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: the shared filing row: a date tile, the stock with its kind, the title)
   const css = read("src/styles.css");
   assert.match(css, /\.h-filing \{ display: grid; grid-template-columns: 7\.5em 17em minmax\(0, 1fr\); align-items: center;/);
 });

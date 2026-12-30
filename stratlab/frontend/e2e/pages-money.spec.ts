@@ -18,7 +18,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("RELIANCE", { exact: true })).toBeVisible();
   await expect(table.getByText("TINYCO", { exact: true })).toBeVisible();            // listed only on BSE
-  await openRow(page, "h-summary");              // where the shares came from is under the totals, a closed row now
+  await openRow(page, "h-file");                 // (changed on purpose, 30 Dec 2026, Holdings as approved: where the shares came from is the card of the file itself)
   await expect(page.getByText(/your Zerodha Console file/)).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Unrealised P&L", exact: true })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toHaveCount(0);                 // the extra columns wait behind a click

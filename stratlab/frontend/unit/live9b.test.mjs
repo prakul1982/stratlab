@@ -72,7 +72,7 @@ test("LIVE9B-012: owner patterns: centred sign-in, net worth said once, even hom
   assert.match(read("src/components/screenpic.css"), /\.screens-fname \{ display: block; font-size: 14px; \}/);          // (moved, Release 241: the Screener's sliders have their own stylesheet)
   const nw = read("src/pages/money/NetWorthPage.tsx");
   assert.doesNotMatch(nw, /\{ id: "net", k: <b>Net worth<\/b>/);
-  assert.match(read("src/pages/HoldingsPage.tsx"), /<div className="h-sum">\n\s*<FigureTable label="Where your stocks stand"/);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /<GainBars label="Gain by stock, most gained first"/);       // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals table gave way to the gain by stock)
   const r = read("src/components/Research.tsx");
   assert.match(r, /const LONG_NOTE = 60;/);
   assert.match(r, /m\.note && \(m\.note\.length > LONG_NOTE \|\| sparse\(g\)\)/);
@@ -145,7 +145,7 @@ test("LIVE9B-021: holdings say when they were imported, and that they are old af
   // (updated on purpose, fix12/LIVE10B-026: each source with its own date (importedLine), and the age note for the old part (oldPart))
   assert.match(h, /importedLine\(view\.sources, \{ source: view\.source, at: view\.updated_at \}/);
   assert.match(read("src/lib/holdingsEdit.ts"), /return s\.source \? ` · imported from \$\{words\(s\.source\)\}\$\{when\(s\.at\)\}`/);
-  assert.match(h, /data-testid="holdings-old">\{old\.words\} \{old\.days\} days old/);
+  assert.match(h, /data-testid="holdings-old">(?: · )?\{old\.words\} \{old\.days\} days old/);
   // (updated on purpose, LIVE12B-019: "Imported once from", so a one-time import beside "Not connected" isn't read as a live link)
   assert.match(read("src/pages/SettingsPage.tsx"), /`Imported once from \$\{sourceWords\(h\.source\)\}/);
 });
@@ -161,8 +161,9 @@ test("LIVE9B-022: a leg to fix reads 'Buy CE (distance to fix)', and the market'
 
 test("LIVE9B-023, 024: dividends totals right-aligned with every row's payments; the journal's missing side said once, days grouped", () => {
   const ha = read("src/components/HoldingsActions.tsx");
-  assert.match(ha, /noteHead="Payments" numeric rows=\{\[/);
-  assert.match(ha, /v: inr\(data\.ahead_total\), n: `\$\{data\.ahead\.length\} payment/);
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals are tiles, each saying its payments)
+  assert.match(ha, /note: `\$\{stocks\(data\.received\)\}, \$\{pays\(data\.received\.length\)\}/); assert.match(ha, /note: `\$\{pays\(y\.count\)\}, estimated`/);
+  assert.match(ha, /value: inr\(data\.ahead_total\), note: data\.ahead\.length \? `\$\{stocks\(data\.ahead\)\}, \$\{pays\(data\.ahead\.length\)\}`/);
   const j = read("src/pages/trade/JournalPage.tsx");
   assert.match(j, /\$\{t\.hold_days\.toLocaleString\("en-IN"\)\} day/);
   assert.match(j, /data-testid="j-no-side"/);

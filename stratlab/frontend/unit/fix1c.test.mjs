@@ -167,7 +167,7 @@ test("LIVE1C-057, LIVE1C-058: Holdings reads Zerodha again from the page; the pa
   assert.match(h, /"\/connect\/kite\/refresh"/);
   assert.match(h, /title="My Holdings"/);
   const a = read("src/components/HoldingsActions.tsx");
-  assert.match(a, /, the same as the last 12 months/);
+  assert.match(a, /label: same \? `Last 12 months, and \$\{same\.label\}` : "In the last 12 months"/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: one tile that names both)
 });
 
 test("LIVE1C-054: the rate sentence counts the files' F&O result, or says why it is 0%", () => {

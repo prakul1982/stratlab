@@ -111,7 +111,7 @@ test("VR6-024: a phone shows twelve strategy cards, ten positions and eight divi
   assert.doesNotMatch(bits, /const extraRow|data-testid="lib-show-more"/);
   assert.match(read("src/pages/HoldingsPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Positions".*stack tap \/>/ /* (web249: a phone row opens on a tap) */);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   const act = read("src/components/HoldingsActions.tsx");
-  assert.match(act, /rows=\{data\.ahead\} rowKey=\{key\} stack \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
+  assert.match(act, /label="Dividends ahead" flat today=\{day\} scroll=\{250\}/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: date rows that scroll)   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   // (changed on purpose, site86 SCROLL: every dividend received, six rows before the table scrolls inside its card, about eight on a phone)
-  assert.match(act, /rows=\{received\} rowKey=\{key\} stack \/>/);      // (changed on purpose, site87: the screen, not a row count, sets when it scrolls)
+  assert.match(act, /label="Dividends in the last 12 months" flat newest today=\{day\} scroll=/);      // (changed on purpose, site87: the screen, not a row count, sets when it scrolls)
 });

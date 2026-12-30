@@ -135,6 +135,7 @@ test("RC2B-040, RC2B-041, RC2B-043, RC2B-044: the cards of Money home and the ca
 
 test("RC2B-045, RC2B-046: Holdings dividends don't repeat the tile's label as a heading", () => {
   const src = read("src/components/HoldingsActions.tsx");
-  assert.match(src, /Paid in the last 12 months, by company/);
-  assert.equal((src.match(/Last 12 months \(estimated\)/g) ?? []).length, 1);
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: the tile says In the last 12 months, the list Paid in the last 12 months, by ex-date)
+  assert.match(src, /Paid in the last 12 months, by ex-date/);
+  assert.equal((src.match(/"In the last 12 months"/g) ?? []).length, 1);
 });

@@ -1,0 +1,5 @@
+/* A list of outlined rows that scrolls: each row keeps its own height. Without it a row's fixed least height let a two-line row shrink into the next one once the list was taller than its place.
+ * It belongs in kit/blocks/blocks.css (asked for on 30 Dec 2026); the Money pages carry it until then. */
+.kb-rows[data-scroll] { grid-auto-rows: max-content; }
+/* a long kind of filing wraps inside its row on a phone instead of running under the button */
+.kb-row .kb-tags { max-width: 100%; } .kb-row .kb-tags .kb-tag { white-space: normal; }

@@ -45,7 +45,7 @@ test("UI-FIX-1 (R1): the Invest home pairs short cards with short cards, and the
 test("UI-FIX-1 (R2): lists spread over the card instead of one narrow column", () => {
   assert.match(read("src/pages/CorpActionsPage.tsx"), /const table = \(part: Part, name: string\) => \{/);     // (Release 241: one table a list, full width in its row; it was one a day, one under another)
   assert.match(read("src/components/CorpActions.tsx"), /<DataTable label="Corporate actions: ahead, and the past three years, newest first"/);   // (UI-CO item 1: one table, no two columns of chips)
-  assert.match(read("src/pages/HoldingsPage.tsx"), /className="h-filings"/);
+  assert.match(read("src/components/HoldingsFilings.tsx"), /<Rows label="Filings"/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: a row each, the card wide)
   assert.match(read("src/pages/AccountPage.tsx"), /className="k-dl spread"/);
   assert.match(read("src/pages/SettingsPage.tsx"), /<div className="k-two">/);
 });
