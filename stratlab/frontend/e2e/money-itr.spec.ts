@@ -117,28 +117,31 @@ test("ITR-ready export: the schedules on the page, and the workbook, CSV files a
   await seed(request, n);
   expect((await request.post(`${API}/money/us-tax/trades`, { headers: { Authorization: `Bearer load-${n}` },
     data: { d: "2025-08-14", side: "S", sym: "AAPL", qty: 2, price: 220 } })).ok()).toBeTruthy();
-  const errors = await open(page, "/money/itr", "Your year, laid out for the return", n);
-  await page.getByLabel("Financial year").selectOption({ label: "FY 2025-26 (AY 2026-27)" });
-  await expect(page.getByRole("heading", { name: "Download for FY 2025-26 (AY 2026-27)" })).toBeVisible({ timeout: 30_000 });
+  const errors = await open(page, "/money/itr", "Your return, ready for your CA", n);
+  // (changed on purpose, 30 Dec 2026, ITR export as approved: the year is a menu in the title row, the schedules are boxes that open one at a time, 112A open from the start on a computer)
+  await page.getByRole("combobox", { name: "Tax year" }).selectOption({ label: "FY 2025-26 (AY 2026-27)" });
+  await expect(page.getByRole("heading", { name: /^Download for FY 2025-26/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("note").filter({ hasText: "not a filed return" }).first()).toBeVisible();
 
   // Schedule 112A is open, scrip by scrip with the 31 Jan 2018 value
+  const box = (key: string) => page.locator(`[data-row="itr-${key}"]`);
+  if (info.project.name === "phone") await box("112a").click();
   const t112 = page.getByRole("table", { name: "Schedule 112A (scrip-wise long-term gains)" });
   await expect(t112).toBeVisible();
   await expect(t112.getByRole("row").filter({ hasText: "INE002A01018" })).toContainText("150");
   // other schedules open one at a time
-  await page.getByRole("button", { name: /Schedule CG \(capital gains by section\)/ }).click();
+  await box("cg").click();
   await expect(page.getByRole("table", { name: "Schedule CG (capital gains by section)" })).toContainText("foreign shares");
-  await page.getByRole("button", { name: /Tax paid \(Schedule IT and TDS\)/ }).click();
+  await box("tax_paid").click();
   await expect(page.getByRole("table", { name: "Tax paid (Schedule IT and TDS)" })).toContainText("4,000");
-  await page.getByRole("button", { name: /Schedule FA, Table A3/ }).click();
+  await box("fa").click();
   await expect(page.getByRole("table", { name: "Schedule FA, Table A3 (foreign equity)" })).toContainText("2-UNITED STATES OF AMERICA");
 
   for (const [name, file] of [[/Excel workbook/, /schedules\.xlsx$/], [/CSV files/, /schedules\.zip$/], [/PDF pack for your CA/, /CA-pack\.pdf$/]] as const) {
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).click()]);
     expect(dl.suggestedFilename()).toMatch(file);
   }
-  await page.getByText("Where the figures come from, and the assumptions").click();            // folded (LIVE1B-028)
+  await box("sources").click();                                                               // a box that opens (LIVE1B-028)
   await expect(page.getByRole("list", { name: "Sources" })).toContainText("Your file trades.csv");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
@@ -160,7 +163,7 @@ test("ITR-ready export and US stocks tax: tabs of the Money menu's Tax entry", a
   };
   await tab("ITR export");
   await expect(page).toHaveURL(/\/money\/itr$/);
-  await expect(page.getByRole("heading", { name: "Your year, laid out for the return" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your return, ready for your CA" })).toBeVisible();
   await tab("US stocks tax");
   await expect(page).toHaveURL(/\/money\/us-tax$/);
   await expect(page.getByRole("heading", { name: "Tax on your US shares" })).toBeVisible();

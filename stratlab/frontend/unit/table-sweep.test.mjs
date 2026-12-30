@@ -52,8 +52,8 @@ test("TABLE-SWEEP: long qualifiers are the kit's Notes: one is a plain line, mor
   assert.match(src, /if \(shown\.length === 1 && start == null\) return <p className="k-note" role="note" aria-label=\{label\}/);
   assert.match(src, /const List = start == null \? "ul" : "ol";/); assert.match(src, /<List className="k-notes" aria-label=\{label\}/);
   assert.match(css, /\.k-notes \{ margin: 0; padding-left: var\(--s5\);/);
-  for (const p of ["src/pages/money/NetWorthPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/MutualFundsPage.tsx", "src/pages/money/ItrExportPage.tsx",
-    "src/pages/money/SipTestPage.tsx", "src/pages/money/LoanCheck.tsx"]) assert.match(read(p), /<Notes /, p);
+  for (const p of ["src/pages/money/NetWorthPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/MutualFundsPage.tsx", "src/pages/money/SipTestPage.tsx", "src/pages/money/LoanCheck.tsx"]) assert.match(read(p), /<Notes /, p);
+  assert.match(read("src/pages/money/ItrExportPage.tsx"), /const NoteBoxes = .*<FactBoxes label=\{label\}/);          // (changed on purpose, 30 Dec 2026, ITR export as approved: its notes are boxes with a drawing each)
   assert.equal((usTax().match(/<FactBoxes /g) ?? []).length, 4);          // (changed on purpose, 30 Dec 2026, US stocks tax as approved: its notes are boxes with a drawing each, in even pairs)
 });
 

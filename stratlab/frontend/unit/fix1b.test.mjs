@@ -252,8 +252,9 @@ test("LIVE1B-028: the ITR page's answers are tiles, its other figures a list, it
   const p = read("src/pages/money/ItrExportPage.tsx");
   assert.match(p, /const HEADLINE = \/\^\(Total tax estimate\|Payable now\)\/;/);
   assert.match(p, /<FigureTable label="The year's figures"/);          // TABLE-SWEEP: one table, not two columns of rows
-  assert.match(p, /<ul className="k-fold-rows" aria-label="Schedules with lines">/);
-  assert.match(p, /<Disclosure summary="Where the figures come from, and the assumptions">/);
+  // (changed on purpose, 30 Dec 2026, ITR export as approved: a box a schedule in one card; the sources and the assumptions are two boxes that open)
+  assert.match(p, /<OpenBoxes label="Schedules with lines"/);
+  assert.match(p, /name: "Where the figures come from"/); assert.match(p, /name: "What is assumed"/);
   assert.doesNotMatch(read("src/styles.css"), /\.k-dl\.figs/);          // TABLE-SWEEP: the rows-of-pairs list is gone with it
 });
 
