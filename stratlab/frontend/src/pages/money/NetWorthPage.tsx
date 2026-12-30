@@ -20,6 +20,7 @@ import { iconOfClass, tintOfClass } from "../../lib/owned";
 import { sortRows, type SortWay } from "../../lib/sortRows";
 import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, spanName, SpanPick, useOpenRow, ViewControls } from "../../components/viz";
 import { NW_BLOCKS, NW_LEAST, NW_ORDER, NW_SHOW, NW_VALUED, NW_VIEW, assetFits, nwFacts, oweBlocks, ownBlocks, soonRows, type Block } from "../../lib/netWorthPicture";
+import { useEvenPairs } from "../../lib/evenPairs";
 import { TYPED, useViewState } from "../../lib/viewState";
 import "../../components/moneypic.css";
 import "./networth.css";
@@ -326,6 +327,7 @@ function NetWorthPageInner() {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { view: look, set: setLook, reset, changed } = useViewState("networth", NW_VIEW, NW_ALLOWED);
+  useEvenPairs();
   const openRow = useOpenRow("networth");
   const [kind, setKind] = useState<Kind>("cash");
   const [busy, setBusy] = useState(false);

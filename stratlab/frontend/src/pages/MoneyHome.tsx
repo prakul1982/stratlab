@@ -15,6 +15,7 @@ import { fundName } from "../lib/myFunds";
 import { ownedParts } from "../lib/owned";
 import { usePersisted } from "../lib/persist";
 import { offeredRanges } from "../lib/range";
+import { useEvenPairs } from "../lib/evenPairs";
 import { TYPED, useViewState } from "../lib/viewState";
 import { Calendar, Layers, Plus, Receipt, Upload, Wallet } from "../components/Icons";
 import { NoBreak } from "../components/NoBreak";
@@ -72,6 +73,7 @@ const ADD: { to: string; name: string; what: string; icon: ReactNode }[] = [
 
 export function MoneyHome() {
   const { markets } = useApp();
+  useEvenPairs();
   const { view: f, set } = useViewState("money", MONEY_VIEW, { line: HOLD_LINES.map((o) => o.value), regime: ["", "new", "old"], ahead: [...AHEAD.map((a) => a.value), TYPED] });
   const [h, setH] = useState<Read<Holdings>>(null), [history, setHistory] = useState<HoldHistory | null>(null), [noDays, setNoDays] = useState(false);
   const read = useCallback(() => api<Holdings>("/holdings"), []);

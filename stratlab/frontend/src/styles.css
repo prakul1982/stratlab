@@ -2203,6 +2203,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 /* TABLE-SWEEP: a card's long qualifiers as numbered notes (kit Notes) */
 .k-notes { margin: 0; padding-left: var(--s5); display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); line-height: 1.5; color: var(--muted); }
 .k-notes li { padding-left: 2px; } ul.k-notes { list-style: disc; }
+/* two parts side by side of very different heights: each takes the whole row (lib/evenPairs.ts) */
+.behind > .behind-card[data-alone] { grid-column: 1 / -1; }
 .k-notes li::marker { font-variant-numeric: tabular-nums; color: var(--muted); }
 .k-meter { height: 6px; border-radius: 99px; background: var(--chip); overflow: hidden; }
 .k-meter i { display: block; height: 100%; background: var(--blue); border-radius: 99px; }

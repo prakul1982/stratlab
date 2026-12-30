@@ -40,10 +40,10 @@ test("every part of the page is the server's own figures", async ({ page, reques
   await expect(row.getByTestId("mf-full-name")).toHaveText(parag.name);
   await expect(row.getByRole("list", { name: /^What you hold/ })).toContainText(new Intl.NumberFormat("en-IN").format(parag.units));
   await row.getByRole("button", { name: "How you invested" }).click();
-  await expect(row.getByRole("region", { name: /^How you invested/ })).toBeVisible();
+  await expect(row.getByRole("region", { name: /^How you invested,/ })).toBeVisible();
   await row.getByRole("button", { name: "Change how it is taxed" }).click();
   await expect(row.getByRole("region", { name: /^How it is taxed/ }).getByRole("combobox")).toHaveValue(parag.kind);
-  await expect(row.getByRole("region", { name: /^How you invested/ }), "one part at a time").toHaveCount(0);
+  await expect(row.getByRole("region", { name: /^How you invested,/ }), "one part at a time").toHaveCount(0);
   // the costs and the habits
   await expect(await openRow(page, "mf-costs")).toContainText(rupees(costs.total.cost_year));
   const how = await openRow(page, "mf-habits");
@@ -76,7 +76,7 @@ test("Connect by email: three steps on the page, an address, then one line, and 
   await expect(panel.getByTestId("inbox-steps")).toContainText("Forwarding and POP/IMAP");
   if (phone) await touchable(page);
   // the password is kept without being shown, and the address is made with it
-  await panel.getByLabel("Statement password", { exact: true }).fill("ABCDE1234F");
+  await panel.getByRole("textbox", { name: "Statement password" }).fill("ABCDE1234F");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByTestId("inbox-address")).toHaveText(/^u-[a-z2-7]{20}@/, { timeout: 30_000 });
   await expect(panel).not.toContainText("ABCDE1234F");
