@@ -49,6 +49,9 @@ test("help and feedback: three kinds, the arrow keys move between them, and a sw
   const dlg = page.getByRole("dialog", { name: "Help & feedback" }), kinds = dlg.getByRole("radiogroup", { name: "What is it?" }).getByRole("radio");
   await expect(kinds).toHaveCount(3);
   await expect(kinds.first()).toHaveAttribute("aria-checked", "true");
+  const at = await kinds.evaluateAll((all) => all.map((k) => { const b = k.getBoundingClientRect(); return [Math.round(b.y), Math.round(b.width)]; }));
+  expect(new Set(at.map(String)).size, "the three kinds stand in one row, alike").toBe(1);
+  expect(await dlg.getByRole("textbox").evaluate((el) => parseFloat(getComputedStyle(el).borderRadius)), "the site's own text box, not the browser's").toBeGreaterThan(4);
   await kinds.first().focus();
   await page.keyboard.press("ArrowLeft");                                      // round to the last one
   await expect(dlg.getByRole("radio", { name: "Idea" })).toHaveAttribute("aria-checked", "true");
