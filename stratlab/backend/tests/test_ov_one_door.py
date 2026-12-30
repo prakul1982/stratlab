@@ -225,6 +225,8 @@ def test_a_workbook_is_read_back_from_the_finished_file(maruti):
     needs = CS.workbook_holds(maruti)
     assert needs and D.workbook(body, needs) == []
     assert [f.code for f in D.workbook(body, [("sales", 123456789.1)])] == ["Z7"]
+    assert D.workbook(body, needs, [maruti.header.name.swapcase()]) == []              # a name filed in capitals is on the sheet
+    assert [f.code for f in D.workbook(body, needs, ["Nobody Knows Ltd"])] == ["Z7"]
     out = BytesIO()
     with zipfile.ZipFile(BytesIO(body)) as a, zipfile.ZipFile(out, "w") as b:
         for n in a.namelist():
