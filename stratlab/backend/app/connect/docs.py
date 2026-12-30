@@ -42,10 +42,10 @@ def pdf_text(data: bytes, password: str = "") -> str:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
     try:
-        r = PdfReader(io.BytesIO(data))
-        if r.is_encrypted and not r.decrypt(password or ""):
-            raise DocError("wrong_password", "That password didn't open the PDF.")
-        return "\n".join((p.extract_text() or "") for p in r.pages[:40])
+        with PdfReader(io.BytesIO(data)) as r:
+            if r.is_encrypted and not r.decrypt(password or ""):
+                raise DocError("wrong_password", "That password didn't open the PDF.")
+            return "\n".join((p.extract_text() or "") for p in r.pages[:40])
     except DocError:
         raise
     except (PdfReadError, ValueError, KeyError, OSError):

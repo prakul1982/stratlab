@@ -65,9 +65,11 @@ for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", 
         expect(f.imgs, `${f.scene} has no image`).toBe(0);
         for (const px of f.texts) expect(px, `${f.scene}: chart text ${px}px`).toBeGreaterThanOrEqual(11);
         for (const px of f.texts) expect(px, `${f.scene}: chart text ${px}px`).toBeLessThanOrEqual(13);
+        // (30 Dec 2026: small panels are small beside each other; one alone is drawn as large as any chart, WebCharts.tsx Multiples `one`. A company opened before
+        // its closes were ever read has the results-day moves alone, in place of the price line it has from then on)
         for (const h of f.plots) {
           expect(h, `${f.scene}: plot height ${h}px`).toBeGreaterThanOrEqual(20);
-          expect(h, `${f.scene}: plot height ${h}px`).toBeLessThanOrEqual(f.native === "small_multiples" ? 180 : 340);
+          expect(h, `${f.scene}: plot height ${h}px`).toBeLessThanOrEqual(f.native === "small_multiples" && f.plots.length > 1 ? 180 : 340);
         }
         expect(f.bg, `${f.scene} sits on the card, no panel of its own`).not.toMatch(/rgb\(255, 255, 255\)/);
         expect(f.band, `${f.scene}: no empty band under its cards`).toBeLessThanOrEqual(2);

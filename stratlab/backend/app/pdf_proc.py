@@ -56,14 +56,14 @@ class PdfUnreadable(Exception):
 
 def _here(data: bytes, max_pages: int) -> tuple[list[str | None], int]:
     from pypdf import PdfReader
-    reader = PdfReader(io.BytesIO(data))
     out: list[str | None] = []
-    for page in reader.pages[:max_pages]:
-        try:
-            out.append(page.extract_text() or "")
-        except Exception:
-            out.append(None)
-    return out, len(reader.pages)
+    with PdfReader(io.BytesIO(data)) as reader:          # mem253: closed after use, which lets go of what it read (its objects point at each other)
+        for page in reader.pages[:max_pages]:
+            try:
+                out.append(page.extract_text() or "")
+            except Exception:
+                out.append(None)
+        return out, len(reader.pages)
 
 
 def _child(data: bytes, max_pages: int) -> tuple[list[str | None], int]:

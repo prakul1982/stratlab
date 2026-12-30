@@ -14,7 +14,7 @@ type Student = { uid: string; email: string | null; college: string; college_ema
   status: "pending" | "approved" | "rejected"; mode?: "price" | "grant" | null; decided_at?: string | null };
 export type OffersView = { plans: OfferPlan[]; student_price: number; students: Student[];
   founding: { until: string; seats: number; paying: number | null; prices: { basic: number; pro: number }; ready: boolean; payments: boolean;
-    closed: "date" | "seats" | null; open: boolean } };
+    closed: "date" | "seats" | null; open: boolean; paused?: boolean } };
 
 const rupee = (v: number) => `₹${v.toLocaleString("en-IN")}`;
 /** A plan box's label on one line (the amount goes under the box). */
@@ -22,6 +22,7 @@ const SHORT: Record<string, string> = { founding_basic_year: "Basic yearly plan 
 
 /** Why the founding prices are or aren't on the pages, in one line. */
 export function foundingState(f: OffersView["founding"]): { tone: "ok" | "warn"; text: string } {
+  if (f.open && f.paused) return { tone: "warn", text: `Shown on Plans and the landing page until ${endsAt(f.until)}, but it can't be bought while new payments are paused (Payments).` };
   if (f.open) return { tone: "ok", text: `Running: shown on Plans and the landing page until ${endsAt(f.until)} or the ${f.seats}th paying customer.` };
   if (f.closed === "date") return { tone: "warn", text: `Ended at ${endsAt(f.until)}. Founding members keep their price on renewal.` };
   if (f.closed === "seats") return { tone: "warn", text: `Ended: ${f.seats} paying customers reached. Founding members keep their price on renewal.` };

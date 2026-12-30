@@ -12,7 +12,7 @@ import httpx
 from supabase import create_client, Client
 from supabase.lib.client_options import SyncClientOptions
 from .config import settings
-from . import http_retry, market_store
+from . import http_retry, kept_texts, market_store
 from .flight import Flights
 
 log = logging.getLogger(__name__)
@@ -815,8 +815,7 @@ def all_settings_with_prefix(prefix: str, page: int = 1000) -> list[tuple[str, s
     if _mirrored(prefix):
         rows = _mirror_rows(_mirrored(prefix))
         with _mirror_lock:                  # a write from another thread would change the dict mid-way through
-            items = [(k, v) for k, v in rows.items() if k.startswith(prefix)]
-        return sorted(items)
+            return rows.pairs(prefix)       # mem253: each text unpacked as the caller comes to it, not a list of every page's text
     return _all_from_db(prefix, page)
 
 
@@ -834,36 +833,40 @@ def settings_like(prefix: str, patterns: list[str], limit: int = 200) -> list[tu
     return sorted(out.items())[:limit]
 
 
-def _same(reuse: dict | None, k: str, v):
-    """The value already held for `k` when it is the same text (ops104), else `v`: see _all_from_db."""
-    if reuse:
-        old = reuse.get(k)
-        if old is not None and old == v:
-            return old
-    return v
-
-
-def _all_from_db(prefix: str, page: int = 1000, reuse: dict | None = None) -> list[tuple[str, str]]:
-    """`reuse`: the rows already held for the prefix (the mirror's copy). A row whose text hasn't changed keeps that string, and the copy
-    just read is dropped with its page (ops104: the 6-hourly read of every stored company page made a whole second copy of tens of MB
-    and moved every long-lived page string to new memory, each time beside whatever else was being built: memory crept up a step a read)."""
-    out, after = [], ""
+def _pages_from_db(prefix: str, page: int):
+    """The (key, value) rows under a prefix, a page at a time: the main database's, then the second one's (its copy is the newer one)."""
+    after = ""
     while True:
         q = sb().table("app_settings").select("key,value").like("key", prefix + "%")
         if after:
             q = q.gt("key", after)
         rows = q.order("key").limit(page).execute().data
-        out += [(r["key"], _same(reuse, r["key"], r["value"])) for r in rows]
+        yield [(r["key"], r["value"]) for r in rows]
         if len(rows) < page:
             break
         after = rows[-1]["key"]
     ms = market_store.store()
     if ms is not None and market_store.touches_prefix(prefix):
-        merged = dict(out)
-        for k, v in ms.all_with_prefix(prefix):          # the second database's copy is the newer one
-            merged[k] = _same(reuse, k, v)
-        out = sorted(merged.items())
-    return out
+        paged_read = getattr(ms, "pages_with_prefix", None)
+        yield from paged_read(prefix) if callable(paged_read) else [ms.all_with_prefix(prefix)]
+
+
+def _all_from_db(prefix: str, page: int = 1000, reuse: "kept_texts.Texts | None" = None):
+    """Every (key, value) under a prefix, by key. With `reuse` (the mirror's read: the copy it holds, or an empty one) a kept_texts.Texts, made a page
+    of rows at a time: a row whose text hasn't changed keeps the held packed copy, and what was read is dropped with its page (ops104: the
+    6-hourly read of every stored company page made a whole second copy and memory crept up a step a read; mem253: nor is the second
+    database's whole answer, some 300 MB, held at once any more)."""
+    if reuse is not None:
+        out = kept_texts.Texts(like=reuse)
+        for rows in _pages_from_db(prefix, page):
+            for k, v in rows:
+                out.take(k, v, reuse)
+            rows = None
+        return out
+    got: dict = {}
+    for rows in _pages_from_db(prefix, page):
+        got.update(rows)
+    return sorted(got.items())
 
 
 # ---------- settings kept in memory ----------
@@ -873,10 +876,11 @@ def _all_from_db(prefix: str, page: int = 1000, reuse: dict | None = None) -> li
 # day out of it, over the free plan's monthly egress. One process writes them all (railway.json: one replica, one
 # worker), so they're read once, kept here, and changed here as this process writes them. A full read again every few
 # hours picks up anything written elsewhere (another instance during a deploy's overlap).
+# mem253: some 13,000 pages of 25 KB by December, 330 MB as text: kept packed (app/kept_texts.py), each unpacked when it is asked for.
 MIRRORED = ("stocks:",)
 MIRROR_FOR = 6 * 3600
 MIRROR_RETRY = 60                       # seconds after a failed background read before the next one is tried
-_mirror: dict = {}                      # prefix -> {"at": monotonic time read, "client": id of the client, "rows": {key: value}}
+_mirror: dict = {}                      # prefix -> {"at": monotonic time read, "client": id of the client, "rows": kept_texts.Texts}
 _mirror_lock = threading.Lock()         # guards _mirror, _mirror_log, _mirror_reloading and _mirror_retry_at
 _mirror_loading = threading.Lock()      # one full read at a time
 _mirror_log: dict | None = None         # while a full read runs: the writes made meanwhile, laid over it when it lands
@@ -892,7 +896,7 @@ def _mirror_usable(m: dict | None) -> bool:
     return bool(m) and m["client"] == id(sb())
 
 
-def _mirror_rows(prefix: str, wait: bool = True) -> dict | None:
+def _mirror_rows(prefix: str, wait: bool = True) -> kept_texts.Texts | None:
     """Every setting under a mirrored prefix, read from the database at most once every MIRROR_FOR seconds. A copy past
     that age is still served while one background thread reads the prefix again (a read that fails keeps the copy and
     is logged), so no request waits on the full read. With no copy at all: wait=True reads it now (one read at a
@@ -908,7 +912,7 @@ def _mirror_rows(prefix: str, wait: bool = True) -> dict | None:
     return _load_mirror(prefix)
 
 
-def _load_mirror(prefix: str, since: float | None = None) -> dict:
+def _load_mirror(prefix: str, since: float | None = None) -> kept_texts.Texts:
     """Read the prefix whole into the copy, unless a copy read at or after `since` (None: any copy) is there by the time
     this read's turn comes. Raises when the read fails, leaving the copy there was."""
     # a request waits for another thread's full read no longer than for a read of its own (that one may be a job's, slow)
@@ -920,7 +924,7 @@ def _load_mirror(prefix: str, since: float | None = None) -> dict:
         _mirror_loading.release()
 
 
-def _load_mirror_held(prefix: str, since: float | None) -> dict:
+def _load_mirror_held(prefix: str, since: float | None) -> kept_texts.Texts:
     global _mirror_log
     with _mirror_lock:
         m = _mirror.get(prefix)
@@ -930,7 +934,7 @@ def _load_mirror_held(prefix: str, since: float | None) -> dict:
         held = m["rows"] if _mirror_usable(m) else None
     client = id(sb())
     try:
-        rows = dict(_all_from_db(prefix, reuse=held))
+        rows = _all_from_db(prefix, reuse=held if held is not None else kept_texts.Texts())
         held = None
     except Exception:
         with _mirror_lock:
@@ -940,7 +944,7 @@ def _load_mirror_held(prefix: str, since: float | None) -> dict:
         for k, v in (_mirror_log or {}).items():          # written while the read was on its way: the write is newer
             if k.startswith(prefix):
                 if v is None:
-                    rows.pop(k, None)
+                    rows.drop(k)
                 else:
                     rows[k] = v
         _mirror_log = None
@@ -999,7 +1003,7 @@ def _mirror_put(key: str, value: str | None) -> None:
         m = _mirror.get(p)
         if m is not None:
             if value is None:
-                m["rows"].pop(key, None)
+                m["rows"].drop(key)
             else:
                 m["rows"][key] = value
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CFG } from "./config";
 import { configOn } from "./flags";
 import { homeRegion } from "./homeMarket";
+import { pausedByPricing, pausedNow, pricesReadBy, usePaused, withPause } from "./payPause";
 import { publicGet } from "./http";
 import { pickPriceCur, savePriceCur, savedPriceCur, type PriceCur } from "./priceCurrency";
 import type { Offer } from "./types";
@@ -30,17 +31,22 @@ export type Pricing = { currencies: Record<string, CurrencyRow>; countries: Reco
 const KEY = "stratlab.currency";
 try { localStorage.removeItem(KEY); } catch { /* storage off */ }
 
-let shared: { at: number; got: Promise<Pricing> } | null = null;
+let shared: { at: number; got: Promise<Pricing>; paused?: boolean } | null = null;
 /** One read of /pricing for every part of the page that shows a price (S6, Release 225: a company page asked it three times, a Free account's five or
  *  six), kept five minutes, as its rate and the offer's end move slowly; a failed read is asked again by whoever asks next. */
 const PRICING_KEPT_MS = 5 * 60_000;
 export function pricingRead(now = Date.now()): Promise<Pricing> {
-  if (shared && now - shared.at < PRICING_KEPT_MS) return shared.got;
-  const mine = { at: now, got: publicGet<Pricing>("/pricing") };
+  // (a copy from before the payments pause changed is not kept: the founding price's words say whether it can be bought)
+  if (shared && now - shared.at < PRICING_KEPT_MS && (shared.paused === undefined || shared.paused === pausedNow())) return shared.got;
+  const mine: NonNullable<typeof shared> = { at: now, got: publicGet<Pricing>("/pricing").then((r) => { mine.paused = !!r.offer?.paused; pausedByPricing(r.offer); return r; }) };
   shared = mine;
   mine.got.catch(() => { if (shared === mine) shared = null; });
   return mine.got;
 }
+
+/** Asked now, not from the kept copy (the payments notice, opened on a page left open). */
+export function pricingAgain(): Promise<Pricing> { shared = null; return pricingRead(Date.now()); }
+pricesReadBy(() => pricingAgain().catch(() => undefined));
 
 /** Prices, from /pricing: always shown in rupees, the currency every card is charged in, with "about $" beside each (item 34,
  * owner 29 Oct: no browser locale or saved choice shows dollars alone, LIVE1B-067/078). `rate` is the USD/INR rate the dollar
@@ -48,6 +54,7 @@ export function pricingRead(now = Date.now()): Promise<Pricing> {
 export function usePricing() {
   const [p, setP] = useState<Pricing | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const paused = usePaused();
   useEffect(() => {
     let live = true;
     // asked again twice before "couldn't be loaded" (R65-002: one failed read during a deploy left the landing page saying
@@ -57,7 +64,7 @@ export function usePricing() {
       .catch(() => { if (!live) return; if (left > 0) timer = window.setTimeout(() => read(left - 1), left === 2 ? 1500 : 4000); else { setP(null); setStatus("failed"); } });
     void read(2);
     return () => { live = false; window.clearTimeout(timer); };
-  }, []);
+  }, [paused]);
   return { pricing: p, currency: "INR" as const, status, rate: usdRate(p) };
 }
 
@@ -80,6 +87,7 @@ export function usePriceCur() {
  * amounts the Plans page shows, from one shared read of /pricing). Null until read, or when it can't be. */
 export function usePlanPrice(plan: "basic" | "pro" | null | undefined): string | null {
   const [p, setP] = useState<Pricing | null>(null);
+  usePaused();             // drawn again when payments are paused or on again: the line says so (withPause)
   useEffect(() => {
     if (!plan) return;
     let live = true;
@@ -101,4 +109,6 @@ export function planPriceFor(plan: "basic" | "pro"): Promise<string | null> {
 export { money, planPriceLine } from "./planPrice";
 export { aboutMoney } from "./rupeeCharge";
 export { aboutUsd, inrWithUsd, rupees, usdNote, usdRate, USD_INR_FALLBACK } from "./usdAbout";
-import { planPriceLine } from "./planPrice";
+import { planPriceLine as priceWords } from "./planPrice";
+/** The line as a lock or a toast says it: with the pause after it while new payments are paused (lib/payPause.ts). */
+const planPriceLine = (...a: Parameters<typeof priceWords>): string | null => withPause(priceWords(...a));

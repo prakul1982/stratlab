@@ -3,13 +3,14 @@ order (never a subscription) whose amount the server sets; a signed webhook is m
 against Razorpay's own copy, never only the event's word; each payment gets one invoice and one receipt."""
 from __future__ import annotations
 
-from . import db
+from . import db, pay_pause
 
 PAID = ("captured", "authorized")
 
 
 def create_order(client, amount: int, receipt: str, notes: dict, key: str, keep: str) -> dict:
     """A Razorpay order for `amount` paise, remembered under `key`+its id as `keep` (whose it is, and what for)."""
+    pay_pause.check()
     order = client.order.create({"amount": amount, "currency": "INR", "receipt": receipt[:40], "notes": notes})
     db.set_setting(key + order["id"], keep)
     return order

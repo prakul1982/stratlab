@@ -782,8 +782,8 @@ class Web:
             raise ValueError("Not a PDF.")
         from pypdf import PdfReader
         try:
-            reader = PdfReader(io.BytesIO(data))
-            return "\n".join((p.extract_text() or "") for p in reader.pages[:pages])
+            with PdfReader(io.BytesIO(data)) as reader:
+                return "\n".join((p.extract_text() or "") for p in reader.pages[:pages])
         except Exception as e:
             raise ValueError(f"The PDF couldn't be read ({type(e).__name__}).") from None
 

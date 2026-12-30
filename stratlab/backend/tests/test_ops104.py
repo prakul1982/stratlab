@@ -237,11 +237,12 @@ def test_the_mirrors_read_keeps_the_strings_of_unchanged_rows_and_takes_the_memo
     monkeypatch.setattr(db, "_client", fake)
     fake.tables.setdefault("app_settings", [])
     fake.tables["app_settings"] += [{"key": f"stocks:page:IN:S{i}", "value": json.dumps({"i": i})} for i in range(5)]
-    orig = db._all_from_db
+    orig = db._pages_from_db
 
-    def parsed(prefix, page=1000, reuse=None):          # as PostgREST answers: new strings on every read
-        return [(k, db._same(reuse, k, json.loads(json.dumps(v)))) for k, v in orig(prefix, page)]
-    monkeypatch.setattr(db, "_all_from_db", lambda prefix, page=1000, reuse=None: parsed(prefix, page, reuse))
+    def parsed(prefix, page):          # as PostgREST answers: new strings on every read (mem253: taken over by kept_texts.Texts.take, a page of rows at a time)
+        for rows in orig(prefix, page):
+            yield [(k, json.loads(json.dumps(v))) for k, v in rows]
+    monkeypatch.setattr(db, "_pages_from_db", parsed)
     db.forget_mirror()
     first = dict(db._mirror_rows("stocks:"))
     fake.tables["app_settings"][2]["value"] = json.dumps({"i": "changed"})
