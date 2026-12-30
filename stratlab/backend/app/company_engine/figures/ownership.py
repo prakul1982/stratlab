@@ -113,7 +113,8 @@ def us_ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
         return Ownership(pledge_state="not_filed"), [DataGap(section="ownership", what="holders above 5% and the directors' and officers' shares "
                                                              "(the SEC's schedules and the proxy statement)", why="not_read_yet")]
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
-    cap, price = _n(pf.get("market_cap")), _n(pf.get("price"))           # $ million over $: million shares
+    from ...stock_pages import shown_cap
+    cap, price = shown_cap(pf), _n(pf.get("price"))           # $ million over $: million shares (ov252: never of a market value the page's own checks refuse)
     named = UO.as_of_today(UO.named(piece), cap * 1e6 / price if cap and price and price > 0 else None, str(inputs.get("as_of") or "") or None)
     us = UO.owners(piece)
     gaps = []

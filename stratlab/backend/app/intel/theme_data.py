@@ -588,7 +588,7 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
 PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
 REVENUE_PROFIT_MIN = 0.002    # ...whose years' profit or loss never reached this share of it is out of scale with the filing (a unit slip)
-PB_MIN = 0.05                 # ov252: a P/B under this prints as 0.0x and says nothing
+PB_MIN = stock_pages.CAP_BOOK_MIN          # ov252: a P/B under this prints as 0.0x and says nothing
 FILING_CAP_MAX = 1000        # ov252: ...and above this many times it whatever the profit: the whole filing is tagged too large (Universe Pharmaceuticals:
 #                               $17.9 bn of revenue and a $3.7 bn loss beside a $0.8 m value; the next of 2,273 companies read was at 154 times)
 FILING_BIG = 1000.0           # with no market value to set it against: a year's revenue YEAR_GAP times the year before's and this large ($ m, ₹ crore)

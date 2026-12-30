@@ -1374,10 +1374,28 @@ def sales_backed(f: dict, cap: float) -> bool:
     return bool(f.get("shares_agree")) and not f.get("bank") and sales is not None and sales >= PB_SALES_MIN and 0 < cap / sales <= PB_SALES_PS
 
 
+# ov252 (AgomAb: "$2 m" of market value beside EUR 160 m of equity, a price of $5.37 on a share count from before its listing): the value of every share
+# under this part of the year-end equity is a share count or a unit out of date, or a price nobody trades at, far more often than a price
+CAP_BOOK_MIN = 0.05
+UNDER_BOOK = "under a twentieth of its own equity"
+
+
+def under_book(f: dict, cap: float) -> bool:
+    """Whether a market value is a small part of the company's own equity: that of its latest year (in the currency it reports in, brought to the
+    market's at the page's rate), else what the price to book says."""
+    worth = next((_num(y.get("worth")) for y in reversed(f.get("years") or []) if isinstance(y, dict) and _num(y.get("worth")) is not None), None)
+    rate = _num((f.get("fx") or {}).get("rate")) if f.get("report_currency") or not str(f.get("unit") or "$").startswith(("$", "₹")) else 1.0
+    if worth is not None and rate:
+        return worth > 0 and cap / (worth * rate) < CAP_BOOK_MIN
+    pb = _num(f.get("pb"))
+    return pb is not None and 0 <= pb < CAP_BOOK_MIN
+
+
 def cap_problem(f: dict | None) -> str | None:
     """Why a page's market value can't be right, or None when it passes every check (or there is none). Checked:
     - depositary shares whose ratio to ordinary shares couldn't be read (the value counts ordinary shares at the ADS price);
     - above any company's worth (CAP_CEILING);
+    - under CAP_BOOK_MIN of its own equity (under_book: AgomAb's shares from before its listing);
     - a US company's value against its revenue: over PS_MAX times a year's revenue of $1 billion or more, or over
       PRE_REVENUE_MAX with almost no revenue (a shell's stray trade, a share count far off);
     - a P/E above PE_MAX on a company reporting in another currency (a page built before the revenue was stored);
@@ -1400,6 +1418,8 @@ def cap_problem(f: dict | None) -> str | None:
         return SHARES_APART
     if cap > CAP_CEILING.get(region, float("inf")):
         return "above any company's value"
+    if under_book(f, cap):
+        return UNDER_BOOK
     # (acc113, LIVE20-005) a value off a price that has not traded, or off a book value no company trades at: left out, never totalled
     if (_num(f.get("price_flat")) or 0) >= FLAT_SESSIONS:
         return "price has not traded"
