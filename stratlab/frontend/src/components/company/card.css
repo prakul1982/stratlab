@@ -30,5 +30,3 @@
 .inv-board .surv-badge { font-size: 12px; }
 /* the full analysis (FullAnalysis.tsx): the notes over what the filings show, and a page's own part above the deck's in one box */
 .co-notes { display: grid; gap: 4px; } .co-notes:empty { display: none; } .co-own { min-width: 0; } .co-full > .behind { margin-top: 0; }
-/* between a phone and a wide screen the six tabs take their short names: whole, they ran 100px past a 950px page (and the row scrolls in itself, never the page) */
-@media (min-width: 641px) and (max-width: 1100px) { [data-testid="co-tabs"].viz-parts { overflow-x: auto; scrollbar-width: none; } [data-testid="co-tabs"] > button { padding: 0 8px; } [data-testid="co-tabs"] .viz-parts-l { display: none; } [data-testid="co-tabs"] .viz-parts-s { display: inline; } }

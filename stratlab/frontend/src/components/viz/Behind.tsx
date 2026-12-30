@@ -66,7 +66,7 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
   const [kept, setKept] = usePersisted<string>(`stratlab.open.${page}`, "");
   const { hash } = useLocation(), list = rows.filter(Boolean) as BehindRow[], known = list.map((r) => r.id).join(",");
   const open = openIds(params.get("open"), kept), { cards, tabs, feet } = laid(list), ids = tabs.map((t) => t.id);
-  const every = open.has("all"), at = boxOf(open, ids), on = tabs.find((t) => t.id === at);
+  const every = open.has("all"), at = boxOf(open, ids);
   const write = (next: string) => { setKept(next); setParams((p) => { const q = new URLSearchParams(p); if (next) q.set("open", next); else q.delete("open"); return q; }, { replace: true, preventScrollReset: true }); };
   const seen = useRef("");
   useEffect(() => {
@@ -76,12 +76,13 @@ export function Behind({ page, rows, title = "The figures behind it" }: { page: 
     if (ids.includes(id) ? at !== id : feet.some((f) => f.id === id) && !open.has(id)) write(ids.includes(id) ? picked(open, id, ids) : toggled(open, id));
   }, [hash, known]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!list.length) return null;
-  const late = new Set(afterFoot([...cards.map((c) => c.row), ...(every ? tabs : on ? [on] : [])]));
+  // (30 Dec 2026: the foot's links stand under the boxes, a long list open in one of them or not: they stood over the whole row of boxes)
+  const late = new Set(afterFoot([...cards.map((c) => c.row), ...(every ? tabs : [])]));
   return (
     <section className="behind" aria-label={title} data-testid="behind">
       {cards.map((c) => <Part key={c.row.id} r={c.row} at={c.at} after={late.has(c.row.id)} />)}
       {every ? tabs.map((t) => <Part key={t.id} r={t} at="wide" after={late.has(t.id)} />) : tabs.length > 0 && (
-        <div className="behind-boxes" data-after={on && late.has(on.id) ? "" : undefined}>
+        <div className="behind-boxes">
           <OpenBoxes label="More figures" open={at ?? null} onOpen={(id) => write(picked(open, id, ids))}
             boxes={tabs.map((t) => { const [icon, tint] = iconFor(t.name); return { id: t.id, icon: t.icon ?? icon, tint: t.tint ?? (t.icon ? "grey" : tint), name: t.name, short: t.tab, what: t.what, due: t.due, count: t.count, testId: t.testId, body: () => <Inside r={t} /> }; })} />
         </div>)}

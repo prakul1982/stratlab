@@ -100,3 +100,21 @@ test("a company whose deck is not made yet keeps its figures, checks and documen
   await expect(page.getByRole("table", { name: "Capex and cash by year" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// (30 Dec 2026: Orion was in one of these states before the new page and in another after it, so the parts check saw words and parts "go")
+test("a company whose deck isn't there yet says so in words, and its own growth and cash stand in their place once none is coming", async ({ page }) => {
+  test.setTimeout(200_000);
+  let answer: object = { engine_mode: "v2", preparing: true, retry_after: 1 };
+  await page.route(/\/research\/deep\/ORIONPOLY\/web/, (r) => r.fulfill({ json: answer, headers: { "access-control-allow-origin": "*" } }));
+  const errors = await open(page, "/research/IN/ORIONPOLY?view=analysis&open=all"), main = page.locator("main");
+  await expect(main.getByText("Preparing Orion Polymers Ltd's full analysis from its filings").first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId("company-web-none")).toContainText("full analysis is still being prepared from its filings, longer than it usually takes. This page asks again on its own", { timeout: 90_000 });   // past its first dozen asks
+  for (const [why, words] of [["figures_not_stored", "figures aren't stored yet, so there is no full analysis of it yet. Company slides, near the top of this page, starts reading them"], ["gates", "full analysis is held back"]]) {
+    answer = { engine_mode: "v2", engine_web_fallback: why };
+    await page.reload();
+    await expect(page.getByTestId("company-web-none")).toContainText(words, { timeout: 45_000 });
+    for (const name of ["Growth and margins", "Capex and cash", "Financial statements"]) await expect(main.getByText(name, { exact: true }).filter({ visible: true }).first(), name).toBeVisible({ timeout: 30_000 });
+  }
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
