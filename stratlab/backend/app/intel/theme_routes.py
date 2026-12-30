@@ -3938,6 +3938,22 @@ def theme_library_suggest(q: str = "", region: str = "IN", profile=Depends(curre
     return R.ok({"items": theme_library.suggest(R.region_of(region), q[:80])})
 
 
+@router.get("/theme-library/years")
+def theme_library_years(region: str = "IN", profile=Depends(current_profile)):
+    """What the middle company of each stored theme did over the past year, and the companies its own page counts, by the theme's key as theme_library_suggest
+    gives it: asked for on its own, so the themes themselves never wait for it."""
+    from .. import public_themes as pub
+    R = _routes()
+    r = R.region_of(region)
+    (years, day), counted = pub.middle_years(r), pub._dive_pubs()
+    out = {}
+    for x in theme_library.suggest(r, ""):
+        got = years.get(pub.path(r, pub.slug(pub.short_label(pub.public_words(x["name"] or "", 80) or x["q"] or "")) or pub.slug(x["q"] or "")))
+        n = (counted.get((r, x["q"])) or {}).get("listed")
+        out[x["q"]] = {"year": got[0] if got else None, "of": got[1] if got else 0, "listed": n if isinstance(n, int) else None}
+    return R.ok({"items": out, "day": day})
+
+
 # ---------- ex49 (R49, owner ask): an owner-only switch that has the AI pick a theme's industries again ----------
 REPICK_LOG = "theme:industries:repicked"       # the audit lines of every pick cleared: when, by whom, the market, the theme and the pick it held
 REPICK_KEEP = 50                               # audit lines kept, the newest last

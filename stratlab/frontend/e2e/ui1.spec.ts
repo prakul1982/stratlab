@@ -28,16 +28,17 @@ test("item 6: the Themes box is one row, the library two rows of equal short chi
   // A to Z, its updated day small inside it (its full name and day in its accessible name), the area scrolling past three lines; the ideas a
   // row of their own with none the chips already show, never folded)
   const grid = page.getByTestId("theme-already");
-  await expect(grid).toContainText("Ready to open:");
-  const chips = grid.locator(".theme-ready > button");
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  await expect(grid).toContainText("Ready to open");
+  const chips = grid.getByTestId("theme-open");
   await expect(chips).toHaveCount(30);
   // (changed on purpose, site89, owner: no "updated" date in the chip's spoken name either)
-  const util = grid.getByRole("button", { name: /^Utilities \(Indian power, gas and water-linked infrastructure\)$/ });
-  await expect(util.locator(".theme-chip-name")).toHaveText("Utilities");
-  await expect(util.locator(".theme-chip-day")).toHaveCount(0);       // (changed on purpose, site88, owner: no date on the chips)
-  expect(await grid.locator(".theme-ready > button[title]").count()).toBe(0);
-  const boxes = await chips.evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { h: Math.round(b.height) }; }));
-  expect(new Set(boxes.map((b) => b.h)).size, "equal heights").toBe(1);
+  const util = grid.getByRole("button", { name: /^Utilities, Utilities \(Indian power, gas and water-linked infrastructure\)$/ });
+  await expect(util).toBeVisible();
+  await expect(chips.filter({ hasText: /updated|10 Nov/ })).toHaveCount(0);       // (site88, owner: no date on a theme)
+  expect(await grid.locator("button[title]").count()).toBe(0);
+  const rows = await chips.evaluateAll((els) => { const by = new Map<number, Set<number>>(); for (const e of els) { const b = e.getBoundingClientRect(), y = Math.round(b.top); by.set(y, (by.get(y) ?? new Set()).add(Math.round(b.height))); } return [...by.values()].map((s) => s.size); });
+  expect(Math.max(...rows), "the boxes of a row are equally tall").toBe(1);
   const ideas = page.getByTestId("theme-ideas");
   await expect(ideas.locator("summary")).toHaveCount(0);
   await expect(grid.getByRole("button", { name: /^(All \d+ themes|Fewer themes)$/ })).toHaveCount(0);

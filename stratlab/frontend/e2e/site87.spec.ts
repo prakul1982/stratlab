@@ -224,32 +224,32 @@ test("THEMES: compact chips, never the same theme twice, the updated day inside 
   await themeWorld(page);
   await page.goto("/research/themes?region=IN");
   const ready = page.getByTestId("theme-already");
-  await expect(ready.locator(".theme-chip")).toHaveCount(LIB.length, { timeout: 30_000 });
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  const boxes = ready.getByTestId("theme-open");
+  await expect(boxes).toHaveCount(LIB.length, { timeout: 30_000 });
   await page.waitForTimeout(400);
   await shot(page, `themes-${info.project.name}`);
   // every theme once, ideas included ("Specialty chemicals" was in "Ready to open" and again in "More ideas")
-  const names = await page.locator(".theme-box .theme-chip").evaluateAll((els) => els.map((e) => (e.querySelector(".theme-chip-name") ?? e).textContent!.trim().toLowerCase()));
+  const names = await page.locator("[data-testid=theme-open] .kb-cover, .theme-box .theme-chip").evaluateAll((els) => els.map((e) => e.textContent!.trim().toLowerCase()));
   expect(new Set(names).size, `duplicates in ${names.join(", ")}`).toBe(names.length);
   await expect(page.getByText("More ideas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Fewer themes|All \d+ themes)$/ })).toHaveCount(0);
   // the day inside each chip, no title tooltip that would open over the next row
   // (changed on purpose, site88, owner: no date on the chips at all)
-  await expect(ready.locator(".theme-chip-day")).toHaveCount(0);
-  expect(await ready.locator(".theme-chip[title]").count()).toBe(0);
+  expect(await ready.locator("button[title]").count()).toBe(0);
   // (changed on purpose, site89, owner: no "updated" date in the chip's spoken name either)
-  await expect(ready.locator(".theme-chip").first()).toHaveAttribute("aria-label", /\S/);
-  expect(await ready.locator(".theme-chip[aria-label*='updated']").count()).toBe(0);
+  await expect(boxes.filter({ hasText: "updated" })).toHaveCount(0);
   // hovering a chip covers no other chip
-  const chip = ready.locator(".theme-chip").nth(3);
+  const chip = boxes.nth(3);
   await chip.hover();
   const covered = await page.evaluate(() => {
-    const chips = Array.from(document.querySelectorAll<HTMLElement>(".theme-ready .theme-chip"));
-    const box = document.querySelector(".theme-ready")!.getBoundingClientRect();
+    const chips = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=theme-open]"));
+    const box = document.querySelector("[data-testid=theme-already]")!.getBoundingClientRect();
     return chips.filter((c) => { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || r.top < box.top || r.bottom > box.bottom) return false; const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!top && !c.contains(top); }).length;
   });
   expect(covered, "no hover box over another chip").toBe(0);
   // chips never overlap one another
-  const overlap = await ready.locator(".theme-chip").evaluateAll((els) => {
+  const overlap = await boxes.evaluateAll((els) => {
     const rs = els.map((e) => e.getBoundingClientRect());
     return rs.some((a, i) => rs.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
   });

@@ -4,13 +4,15 @@ import { useApp } from "../lib/app";
 import { fmtDate, marketTz, writtenAt } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { THEME_IDEAS, researchApi, useRegion, type SectorAI } from "../lib/research";
-import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices } from "../lib/theme";
+import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices, type ThemeYears } from "../lib/theme";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
 import { ThemeLinksCard } from "../components/ThemeLinks";
 import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2_LATER, V2LiveCards, v2Nav } from "../components/ThemeDive";
 import { HeatmapLink, ThemeCard } from "../components/theme/ThemeCard";
+import { ThemeBoxes, ThemeHolds } from "../components/theme/ThemeBoxes";
+import { themeRows } from "../lib/themeBoxes";
 import { PartByPart } from "../components/theme/PartByPart";
 import { countedPrices, members as countedOf } from "../lib/themeCard";
 import { AskDeck } from "../components/AskDeck";
@@ -105,6 +107,7 @@ export function ThemesPage() {
   // "Aerospace and defense"); never one naming the other country
   const at = useRef(region);
   at.current = region;
+  const library = useLibrary(region, text), items = (library.items ?? []).filter((i) => !foreignTheme(i.name, region));
   const switchMarket = (to: Market) => {
     if (to === region) return;
     const open = q;
@@ -254,12 +257,15 @@ export function ThemesPage() {
   return (
     <div className="k-page">
       {/* owner, 18 Nov ("fix ui dude"): one line under the title; how a theme is mapped is behind the (i) */}
-      <PageHeader eyebrow={eyebrowOf("/research/themes")} title="Map a theme, find the companies in it"
-        lede="Type a sector or trend to see the listed companies along its chain." infoLabel="How a theme is mapped"
+      <PageHeader eyebrow={eyebrowOf("/research/themes")} title="Pick an industry, see every company in it"
+        lede="Each theme opens with its parts, its companies and their numbers." infoLabel="How a theme is mapped"
         info="Every listed company the exchange classifies in the theme's industries is in it; the AI maps them along the chain and adds companies from other industries, each checked against its own description. The margins, growth and prices beside them are worked out from reported figures." />
-      <ThemeBox region={region} setRegion={switchMarket} text={text} setText={setText} current={q} busy={busy} onGo={go} />
+      <ThemeBox region={region} setRegion={switchMarket} text={text} setText={setText} current={q} busy={busy} items={items} ready={!!library.items || library.failed} onGo={go} />
+      {/* the redesign (30 Dec 2026): every ready theme as a box; with a theme open they are the short row of chips in the box above, so the theme comes first */}
+      {!q && <ThemeBoxes rows={library.items && themeRows(items, library.years)} day={library.years?.day ?? null} typed={text.trim()} failed={library.failed} onPick={go} onAgain={library.again} />}
       {/* R19: the themes the person saved, each with when it was last read, Open, Update (what changed since), Rename and Remove */}
       <SavedList kind="theme" id="saved-themes" title="Your saved themes" />
+      {!q && <ThemeHolds />}
       {error && <ErrorState title="The theme couldn't be mapped" action={{ label: "Try again", onClick: () => run(q, { refresh: true }) }}>{error}</ErrorState>}
       {q && !show && !error && (
         <Card testId="theme-loading"><Working label={working && !r?.generated_at
@@ -370,11 +376,10 @@ export function ThemesPage() {
 /** The theme box (owner, 18 Nov: "fix ui dude"): the market switch, the box and "Map it" on one row; under it the market's ready themes as
  *  compact chips, A to Z, each with the day its map was updated inside it (site87, owner: 31 equal heavy pills, a "Fewer themes" button and a
  *  tooltip over the next row); then the ideas this market's chips don't already show (never the same theme twice, never the other market's). */
-function ThemeBox({ region, setRegion, text, setText, current, busy, onGo }: { region: "IN" | "US"; setRegion: (r: "IN" | "US") => void; text: string;
+function ThemeBox({ region, setRegion, text, setText, current, busy, items, ready, onGo }: { items: LibraryTheme[]; /** the library has answered: an idea it already holds is never offered first */ ready: boolean; region: "IN" | "US"; setRegion: (r: "IN" | "US") => void; text: string;
   setText: (t: string) => void; current: string; busy: boolean; onGo: (t: string) => void }) {
-  const items = useLibrary(region, text).filter((i) => !foreignTheme(i.name, region));
   const matching = items.filter((i) => i.name.toLowerCase() !== current.trim().toLowerCase());
-  const ideas = ideasBeside(THEME_IDEAS[region], items, region, shortTheme);
+  const ideas = ready ? ideasBeside(THEME_IDEAS[region], items, region, shortTheme) : [];
   return (
     <Card className="theme-box">
       <form className="theme-map" aria-label="Map a theme" onSubmit={(e) => { e.preventDefault(); onGo(text); }}>
@@ -382,13 +387,13 @@ function ThemeBox({ region, setRegion, text, setText, current, busy, onGo }: { r
         <div className="theme-field">
           <label htmlFor="theme-q" className="sr-only">Theme</label>
           <input id="theme-q" className="k-input" value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={region === "IN" ? "India defence, railways capex…" : "AI data centers, grid electrification…"} />
+            placeholder={region === "IN" ? "Any sector or trend, like defence or railways" : "Any sector or trend, like data centers"} />
           <button className="btn" disabled={busy}>{busy ? "Mapping…" : "Map it"}</button>
         </div>
       </form>
-      <ReadyGrid items={matching} onPick={onGo} />
+      {current && <ReadyGrid items={matching} onPick={onGo} />}
       {ideas.length > 0 && (
-        <div className="k-row theme-ideas" data-testid="theme-ideas"><span className="k-small k-muted">{matching.length ? "Other ideas" : "Or try"}</span>
+        <div className="k-row theme-ideas" data-testid="theme-ideas"><span className="k-small k-muted">New ideas to map</span>
           {ideas.map((t) => <button key={t} type="button" className="theme-chip idea" onClick={() => onGo(t)}>{t}</button>)}</div>
       )}
     </Card>
@@ -398,17 +403,21 @@ function ThemeBox({ region, setRegion, text, setText, current, busy, onGo }: { r
 /** The shared library: themes StratLab has mapped and kept once for everyone that match what's typed, so a search for one of them opens
  *  at once (R19). Not this account's reading history, so it is headed "Ready to open" with the date the map was updated (LIVE6-012).
  *  Signed-in only, as the page is; nothing shows until there is one. */
-function useLibrary(region: "IN" | "US", typed: string): LibraryTheme[] {
-  const [items, setItems] = useState<LibraryTheme[]>([]);
+function useLibrary(region: "IN" | "US", typed: string) {
+  const [got, setGot] = useState<{ region: string; items: LibraryTheme[] | null; failed: boolean }>({ region, items: null, failed: false });
+  const [years, setYears] = useState<{ region: string; is: ThemeYears } | null>(null), [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    setItems([]);                       // site87: never a moment of the other market's chips after a switch
     const t = setTimeout(() => {
-      themeApi.suggest(region, typed.trim()).then((x) => live && setItems(x.items.filter((i) => !i.region || i.region === region))).catch(() => live && setItems([]));
-    }, 250);
+      themeApi.suggest(region, typed.trim()).then((x) => live && setGot({ region, items: x.items.filter((i) => !i.region || i.region === region), failed: false }))
+        .catch(() => live && setGot({ region, items: null, failed: true }));
+    }, typed ? 250 : 0);
     return () => { live = false; clearTimeout(t); };
-  }, [region, typed]);
-  return items;
+  }, [region, typed, n]);
+  // what each theme's middle company did over a year: asked for beside them, so the themes never wait for their bars
+  useEffect(() => { let live = true; themeApi.years(region).then((is) => live && setYears({ region, is })).catch(() => undefined); return () => { live = false; }; }, [region, n]);
+  const mine = got.region === region;      // site87: never a moment of the other market's themes after a switch
+  return { items: mine ? got.items : null, failed: mine && got.failed, years: years?.region === region ? years.is : null, again: () => setN((k) => k + 1) };
 }
 
 /** Lines of chips the ready area shows before it scrolls inside itself (it scrolls only when that hides three lines or more). */

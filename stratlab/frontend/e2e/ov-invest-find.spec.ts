@@ -42,3 +42,33 @@ for (const [region, a, b] of [["IN", "TCS", "INFY"], ["US", "AAPL", "MSFT"]] as 
     await sane(page, errors);
   });
 }
+
+const READY = Array.from({ length: 17 }, (_, i) => ({ name: ["Cement (Indian cement makers and their suppliers)", "Defence", "Private banks", "Fertilisers and agro"][i] ?? `Theme ${String.fromCharCode(65 + i)}`, at: null, day: null, members: 10 + i, searched: 1 }));
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Themes: every ready theme is a box with its companies and its year, sorted and picked, and a press opens it`, async ({ page }, info) => {
+    const rows = READY.map((r) => ({ ...r, q: r.name.toLowerCase(), region }));
+    await page.route("**/research/theme-library/suggest**", (r) => { const typed = new URL(r.request().url()).searchParams.get("q")!.toLowerCase(); return r.fulfill({ json: { items: rows.filter((x) => x.q.includes(typed)) } }); });
+    await page.route("**/research/theme-library/years**", (r) => r.fulfill({ json: { day: "2026-10-27", items: Object.fromEntries(rows.slice(0, 15).map((x, i) => [x.q, { year: i === 1 ? 28.4 : 5 - i, of: 8, listed: i === 0 ? 9 : null }])) } }));
+    const errors = await open(page, `/research/themes?region=${region}`, "Ready to open");
+    const boxes = page.getByTestId("theme-open");
+    await expect(boxes).toHaveCount(17);
+    await expect(boxes.filter({ hasText: "Cement" })).toContainText("9 companies");            // its own page's count, not its map's
+    await expect(boxes.filter({ hasText: "Defence" })).toContainText("+28%");
+    await expect(page.getByTestId("theme-holds")).toContainText("Its numbers");
+    await sane(page, errors);
+    if (info.project.name === "phone") await touchable(page);
+    await page.getByTestId("theme-already").getByRole("combobox", { name: "Sort" }).selectOption("best");
+    await expect(boxes.first()).toContainText("Defence");
+    await page.getByTestId("theme-already").getByRole("combobox", { name: "Show" }).selectOption("up");
+    await expect(boxes).toHaveCount(5);
+    await page.getByRole("textbox", { name: "Theme" }).fill("zinc");
+    await expect(page.getByText("No ready theme has that name")).toBeVisible();
+    await page.getByRole("textbox", { name: "Theme" }).fill("");
+    const asked = page.waitForRequest((r) => /\/research\/sector\?/.test(r.url()) && /private(%20|\+)banks/i.test(r.url()));
+    await boxes.first().waitFor();
+    await page.getByTestId("theme-already").getByRole("combobox", { name: "Show" }).selectOption("all");
+    await boxes.getByRole("button", { name: "Private banks" }).click();
+    await asked;
+    await expect(page).toHaveURL(/q=Private/);
+  });
+}
