@@ -56,7 +56,7 @@ export const DOT_COLS: Column<Dot>[] = [
   { key: "name", header: "Rule", rowHeader: true, wrap: true, cell: (d) => <>{byName(d)}<div className="k-note">{marketName(d.market)}</div></>, sortValue: (d) => d.name, csv: (d) => d.name },
   { key: "market", header: "Market", cell: () => null, csvOnly: true, csv: (d) => marketName(d.market) },
   { key: "ret", header: "After costs", numeric: true, cell: (d) => per(d.ret), sortValue: (d) => d.ret, csv: (d) => d.ret },
-  { key: "hold", header: "Simply holding", numeric: true, cell: (d) => per(d.hold), sortValue: (d) => d.hold, csv: (d) => d.hold },
+  { key: "hold", header: "Holding", numeric: true, cell: (d) => per(d.hold), sortValue: (d) => d.hold, csv: (d) => d.hold },
   { key: "gap", header: "Against holding", numeric: true, cell: (d) => (d.gap == null ? "–" : `${num(Math.abs(d.gap), 1)} ${d.gap < 0 ? "behind" : "ahead"}`), sortValue: (d) => d.gap, csv: (d) => d.gap },
   { key: "mdd", header: "Worst fall", numeric: true, cell: (d) => per(d.mdd), sortValue: (d) => d.mdd, csv: (d) => d.mdd },
   { key: "trades", header: "Trades", numeric: true, cell: (d) => d.trades?.toLocaleString("en-IN") ?? "–", sortValue: (d) => d.trades, csv: (d) => d.trades },

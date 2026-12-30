@@ -383,3 +383,70 @@ test("Full chart: the company's name with where it trades, the range and the can
   await expect(page.locator(".rpl-picked")).toContainText("INFY", { timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Start replay" })).toBeEnabled();
 });
+
+test("Change market: a press picks and the last row uses it, a group with its limits, and your own candles", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 322 : 316, auth = { Authorization: `Bearer load-${n}` };       // Basic: up to 25 in a group here
+  const rules = { name: "Dip", tf: "1d", text: "", entry: [{ l: { t: "rsi", p: 14 }, op: "lt", r: { t: "num", v: 40 } }], exit: [{ l: { t: "rsi", p: 14 }, op: "gt", r: { t: "num", v: 60 } }], entryJoin: "all",
+    risk: { capital: 500000, riskPct: 1, maxAlloc: 100, sl: 4, tgt: 0, brokerage: 20, slippage: 0.05 } };
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Dip buyer", strategy: rules, instrument: "CRYPTO:BTC-USD" } })).json(), now = async () => (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: auth })).json());
+  const errors = await open(page, `/n/${nb.id}/market`, "Pick a market, a group", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), use = page.getByTestId("market-use"), boxes = page.getByTestId("market-boxes");
+  await expect(use).toContainText("This notebook tests on BTC/USD");
+  await expect(use.getByRole("link", { name: "Keep the old market" })).toHaveAttribute("href", `/n/${nb.id}`);
+  const markets = await (await request.get(`${API}/markets`, { headers: auth })).json();
+  await expect(boxes.getByRole("button")).toHaveCount(markets.length + 1);          // and the indices
+  // a press on a name changes nothing until it is used
+  await boxes.getByRole("button", { name: /^Crypto/ }).click();
+  await page.getByRole("button", { name: "ETH/USD", exact: true }).click();
+  await expect(use).toContainText("ETH/USD, Crypto"); await expect(use).toContainText(/Daily candles, up to \d+ years back/);
+  expect((await now()).instrument.id).toBe("CRYPTO:BTC-USD");
+  await sane(page, errors);
+  await use.getByRole("button", { name: "Use this market" }).click();
+  await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
+  expect((await now()).instrument.id).toBe("CRYPTO:ETH-USD");
+  // a group of my own: two shares, one open at a time, a fifth of the money
+  await page.goto(`/n/${nb.id}/market#group`);
+  await boxes.getByRole("button", { name: /^Indian shares/ }).click();
+  const group = page.getByRole("region", { name: "Test on a group" }), limits = page.getByTestId("group-limits");
+  await group.getByRole("button", { name: "Build my own" }).click();
+  for (const s of ["RELIANCE", "TCS"]) { await group.getByRole("combobox").fill(s); await page.getByRole("option", { name: new RegExp(`^${s}\\b`) }).first().click(); }
+  await expect(group.getByRole("button", { name: /^Remove / })).toHaveCount(2);
+  await expect(limits.getByTestId("group-money")).toContainText("Each trade gets at most 50% of the money: an equal share of the pot for 2 trades");
+  await limits.getByLabel("Most open at once").fill("9");
+  await expect(use.getByRole("button", { name: "Use this group" })).toBeDisabled();
+  await limits.getByLabel("Most open at once").fill("1"); await limits.getByLabel("Most money in each").fill("20");
+  await expect(limits.getByTestId("group-money")).toContainText("Each trade gets at most 20% of the money.");
+  await use.getByRole("button", { name: "Use this group" }).click();
+  await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
+  const kept = await now();
+  expect([kept.group.maxOpen, kept.group.members.map((m: { symbol: string }) => m.symbol), kept.strategy.risk.maxAlloc]).toEqual([1, ["RELIANCE", "TCS"], 20]);
+  // my own candles
+  await page.goto(`/n/${nb.id}/market`);
+  await boxes.getByRole("button", { name: /^Your own candles/ }).click();
+  const rows = Array.from({ length: 60 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1) + i * 86400_000).toISOString().slice(0, 10)},${100 + i},${103 + i},${98 + i},${101 + i},1000`);
+  await page.getByLabel("Choose a CSV file of candles").setInputFiles({ name: "copper.csv", mimeType: "text/csv", buffer: Buffer.from(`date,open,high,low,close,volume\n${rows.join("\n")}`) });
+  await expect(page.getByRole("region", { name: "Upload candles" })).toContainText("60 candles from 01/01/2026 to 01/03/2026");
+  await sane(page, errors);
+  await use.getByRole("button", { name: "Use this market" }).click();
+  await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test("A menu entry's own page: a card a page, the whole of it a press, with your own count, and the space's other entries beside the trail", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 337 : 334, auth = { Authorization: `Bearer load-${n}` };
+  const errors = await open(page, "/trade/g/practise", "Nothing here sends a real order", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), cards = page.getByTestId("group-card");
+  const me = await (await request.get(`${API}/me`, { headers: auth })).json();
+  await expect(cards.getByRole("heading", { level: 2 })).toHaveText(["Paper trading", "Options builder", "Forward test", "Chart replay"]);
+  await expect(cards.first()).toContainText(`${me.live_running} of ${me.live_limit} running`);
+  await sane(page, errors);
+  if (phone) await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("button", { name: /Practise/ }).click();
+  const desk = phone ? page.getByRole("menuitem", { name: "F&O desk" }) : page.getByTestId("group-tabs").getByRole("link", { name: "F&O desk" });
+  if (!phone) await expect(page.getByTestId("group-tabs").locator('[aria-current="page"]')).toHaveText("Practise");
+  await desk.click();
+  await expect(page).toHaveURL(/\/trade\/g\/fo-desk$/);
+  await expect(cards).toHaveCount(3);
+  // a press low in the card, on its sentence, opens the page as its name does
+  const box = (await cards.filter({ hasText: "F&O changes" }).locator(".nav-card-line").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/trade\/fo-changes$/);
+  expect(errors).toEqual([]);
+});

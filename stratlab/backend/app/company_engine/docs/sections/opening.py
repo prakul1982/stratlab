@@ -7,6 +7,7 @@ from ...gates.advice import banned_in
 from ...narrative import findings as FI
 from ...narrative import headlines as H
 from .. import drawn as DR
+from .. import refs as R
 from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
@@ -277,7 +278,8 @@ def _coins(ctx: Ctx):
             "sub": [{"text": f"Each coin stands for one {coin} in a hundred of the "}, cell(ctx, f"st:sales@{Y}"), {"text": f" {took} in the year to {Y}."}],
             "kept": [cell(ctx, f"st:profit@{Y}"), {"text": " of net profit in the year"}]}
     own = [p for p in m.peers.members if usable(ctx, f"co:{p.symbol}:net_margin")]
-    if m.peers.enough and usable(ctx, "per100:peers") and len(own) >= 3:
+    # ov252: "keeps" asks for something kept: a middle peer that keeps nothing, or loses money, is on the peers page, and has no words here
+    if m.peers.enough and usable(ctx, "per100:peers") and len(own) >= 3 and (R.value(m, "per100:peers") or 0) >= 0.005:
         meta["peer"] = [{"text": ("The middle one" if len(own) % 2 else "The middle") + " of its peers keeps "}, cell(ctx, "per100:peers")]
         names = own if len(own) <= 8 else own[:6]
         said: list[dict] = [{"text": f"The {number_word(len(own))} peers: " if len(own) <= 12 else "Among its peers: "}]

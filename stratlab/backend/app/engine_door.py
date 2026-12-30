@@ -24,7 +24,7 @@ import math
 import re
 import threading
 from collections import Counter, OrderedDict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -202,6 +202,26 @@ def spec_faults(kind: str, spec: dict) -> list:
     return out
 
 
+def _refs(x: Any) -> Iterable[str]:
+    if isinstance(x, dict):
+        if isinstance(x.get("ref"), str):
+            yield x["ref"]
+        for v in x.values():
+            yield from _refs(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _refs(v)
+
+
+def figureless(kind: str, spec: dict) -> list:
+    """Z2 for a whole deck that counts companies and has no figure of any of them: a list of names in a deck's clothes, made before the figures were read.
+    A guide explains a business in words and may."""
+    refs = set(_refs(spec))
+    if kind == "guide" or not refs or any(":count" not in r and not r.startswith("model:") for r in refs):
+        return []
+    return [_f("Z2", kind, "no figure of any company in it")]
+
+
 def page_faults(kind: str, pages: list, holds: Any, known: tuple = (), first: int = 0) -> list:
     """Z3 what a finished page says that it may not, Z4 a number on it that its document doesn't hold (a chart's own scale and the page's number aside)."""
     from .theme_engine.layout.scene import Text
@@ -209,14 +229,14 @@ def page_faults(kind: str, pages: list, holds: Any, known: tuple = (), first: in
     out = []
     for n, sc in enumerate(pages, first):
         subj = f"{kind}:page {n}"
-        for it, *_ in sc.walk():
-            if not isinstance(it, Text):
-                continue
-            t = " ".join(it.lines)
+        words = [(it, " ".join(it.lines)) for it, *_ in sc.walk() if isinstance(it, Text)]
+        alone = {int(t) for _, t in words if t.isdigit() and len(t) < 3}
+        steps = next(k for k in range(1, 101) if k not in alone)          # 1, 2, 3, 4 standing alone on a page number its own steps
+        for it, t in words:
             if w := words_fault(t):
                 out.append(_f("Z3", subj, f"{w}: '{t[:80]}'"))
             t = _DRAWN.sub(lambda m: "" if int(m.group(1)) in drawn else m.group(0), t)          # "(n=56)": how many a chart draws, counted from its own rows
-            if it.role in ("tick", "footer", "notice") or sc.meta.get("page_kind") == "known_issues":
+            if it.role in ("tick", "footer", "notice") or sc.meta.get("page_kind") == "known_issues" or t.isdigit() and 0 < int(t) < steps:
                 continue
             if lost := [x for x in _NUMBER.findall(t) if x.rstrip(",").replace(",", "") not in have]:
                 out.append(_f("Z4", subj, f"{lost[0]} is on the page and not in its document: '{t[:80]}'"))
@@ -350,7 +370,7 @@ def drawn(kind: str, docs: dict, lay: Callable[[dict, list], list], check: Calla
     def look(ds: dict) -> list:
         spec = ds[kind]
         held["pages"] = pages = lay(spec, held.get("left") or [])
-        out = list(check(spec)) + spec_faults(kind, spec) + page_faults(kind, pages, spec, known)
+        out = figureless(kind, spec) + list(check(spec)) + spec_faults(kind, spec) + page_faults(kind, pages, spec, known)
         for n, sc in enumerate(pages):
             out += [f.model_copy(update={"subject": f"{kind}:page {n}"}) for f in check_scene(sc, f"page {n}")]
         return out
@@ -531,7 +551,7 @@ def workbook(body: bytes, needs: list[tuple[str, float]] = (), names: list[str] 
                         out.append(_f("Z6", f"workbook:{n[14:-4]}", f"no number in a cell: {m.group(1)[:30]}"))
             if not cells:
                 out.append(_f("Z6", f"workbook:{n[14:-4]}", "an empty sheet"))
-    everything = "\n".join(texts)
-    out += [_f("Z7", "workbook", f"{x} is counted and on no sheet") for x in names if x and x not in everything][:5]
+    everything = "\n".join(texts).casefold()            # a sheet may keep a name as it was filed ("OOMA INC") where a page prints "Ooma"
+    out += [_f("Z7", "workbook", f"{x} is counted and on no sheet") for x in names if x and x.casefold() not in everything][:5]
     out += [_f("Z7", "workbook", f"{k} is {v:,} in the model and in no cell") for k, v in want if k not in seen][:5]
     return out

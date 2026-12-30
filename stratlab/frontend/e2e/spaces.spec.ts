@@ -276,7 +276,7 @@ async function layout(page: Page) {
     const shown = (el: Element) => { const b = box(el); return b.width > 0 && b.height > 0; };
     const home = document.querySelector(".space-home")!;
     const edges = Array.from(home.children).filter(shown).map((el) => [Math.round(box(el).left), Math.round(box(el).right)].join("-"));
-    const strip = document.querySelector(".space-strip, .trade-tools");
+    const strip = document.querySelector(".space-strip, .trade-tools, .inv-doors");
     const rows: Record<number, { right: number; heights: number[]; widths: number[] }> = {};
     const cards = strip ? Array.from(strip.children).filter(shown) : [];
     for (const a of cards) {
@@ -323,7 +323,7 @@ test("space homes line up: one content width, four equal tool cards without hole
       if (path === "/money") expect(l.cards, `${at}: Money has no strip: its two summaries stand for Holdings and Tax, the cards below are the rest`).toBe(0);
       else expect(l.cards, `${at}: four tools on the strip`).toBe(4);
       // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: on a phone Trade's tools are one under the other)
-      if (path !== "/money") expect(path === "/trade" ? [1, 2, 4] : [1, 2], `${at}: the strip is one row, or two by two`).toContain(l.rows.length);
+      if (path !== "/money") expect([1, 2, 4], `${at}: the strip is one row, or two by two`).toContain(l.rows.length);
       const heights = l.rows.flatMap((r) => r.heights), widths = l.rows.flatMap((r) => r.widths);
       expect(Math.max(...heights) - Math.min(...heights), `${at}: tool cards are the same height`).toBeLessThanOrEqual(1);
       expect(Math.max(...widths) - Math.min(...widths), `${at}: tool cards are the same width`).toBeLessThanOrEqual(1);
@@ -338,6 +338,8 @@ test("space homes line up: one content width, four equal tool cards without hole
         await expect(page.locator(".k-more-link").filter({ hasText: /^(Strategy library|Options builder|Paper trading|Trade journal|Test an idea)/ })).toHaveCount(0);
       }
       if (path === "/invest") {
+        // (30 Dec 2026, the approved picture: the Screener, Sector rotation, Trend scan and Dividends, each linked once)
+        for (const to of ["/research/screens", "/research/rotation", "/research/scan", "/research/corporate-actions"]) await expect(page.locator(`.inv-doors a[href^="${to}"]`), `${at}: ${to} on the strip once`).toHaveCount(1);
         await expect(page.locator(".k-more-link").filter({ hasText: /^(Filings|Stocks|Investor home|Breadth|Sector rotation|Trend scan|Screener)/ })).toHaveCount(0);
       }
       await sane(page, errors, phone);

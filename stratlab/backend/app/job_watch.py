@@ -270,7 +270,7 @@ LOOPS: tuple[Loop, ...] = (
          say=lambda st, m: [f"{st.get('rows', 0):,} companies checked"]),
     Loop("market-audit-us", ("audit-us",), "market-audit-us", key="market-audit-us", name="Company check, US", schedule="One company at a time, all day", status=_audit("market_audit_us"),
          say=lambda st, m: [f"{st.get('rows', 0):,} companies checked"]),
-    Loop("theme_recheck.job", ("theme-recheck", "engine-index", "sector-figures", "storage-clean"), "theme-recheck", on=_theme_on, name="Theme re-check",
+    Loop("theme_recheck.job", ("theme-recheck", "engine-index", "engine-nightly", "sector-figures", "storage-clean"), "theme-recheck", on=_theme_on, name="Theme re-check",
          schedule="After a rule change, one theme at a time; its idle turn runs the nightly theme and company reads", say=_theme_say),
     Loop("mood_job", ("mood-read",), "mood-read", name="Market mood read", schedule="After each market's open and close, once its prices settle", status=_mood,
          say=lambda st, m: [f"{r}: last written {d}" for r, d in (st.get("written") or {}).items()]),

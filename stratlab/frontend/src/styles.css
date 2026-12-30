@@ -2477,12 +2477,13 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-spark.down .fill { fill: var(--down); }
 
 .page-tags { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.nav-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--s4); }
-.nav-card { display: flex; flex-direction: column; gap: var(--s2); height: 100%; }
-.nav-card .k-card-title a { display: inline-flex; align-items: center; min-height: 34px; color: inherit; text-decoration: none; }
-.nav-card .k-card-title a:hover { text-decoration: underline; }
+.nav-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--s4); }
+/* no card alone beside a hole: three share a row, and the last of five or seven takes the whole of its own */
+@media (min-width: 1100px) { .nav-cards:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } } .nav-cards > :last-child:nth-child(odd):not(:nth-child(3)) { grid-column: 1 / -1; }
+.nav-cards > .kb-card { position: relative; } .nav-cards > .kb-card:hover { border-color: var(--ink); } .nav-cards .kb-head h2 { display: flex; align-items: center; gap: 12px; } .nav-cards .kb-turn { transform: rotate(-90deg); color: var(--muted); }
+.nav-cards > .kb-card { display: flex; flex-direction: column; } .nav-card { display: flex; flex-direction: column; flex: 1; gap: var(--s3); }
 .nav-card-line { margin: 0; flex: 1; color: var(--muted); font-size: var(--t-label); }
-.nav-card-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+.nav-card-foot { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 
 .mine { gap: var(--s5); }
 /* the lede gains its second line when the calendars answer: keep room for it */

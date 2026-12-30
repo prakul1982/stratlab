@@ -12,7 +12,7 @@ from ...narrative import layer_text as LT
 from .. import refs
 from .. import spec as S
 from ...narrative import blurbs as BL
-from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, raw, shown_layers, size_why, sized_layers,
+from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, label, largest_companies, mostly_lenders, raw, shown_layers, size_why, sized_layers,
                    theme_margin_key, usable)
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
@@ -83,13 +83,17 @@ def value_chain(ctx: Ctx) -> DocSection | None:
             sub += [{"text": ", revenue "}, S.ref_cell(m, f"layer:{lid}:revenue:sum")]
         elif why := size_why(ctx, lid):
             sub += [{"text": f"; {why}"}]          # sweep198: a part with no total says why, never a silent blank
-        top = by_revenue(ctx, x.members)[:LARGEST]
-        st.append({"key": lid, "name": x.def_.name, "text": S.text_cell("Largest: " + _names(ctx, top) if top else ""), "sub": sub})
+        # ov252: "Largest: American Integrity, Assurant, Allstate" was the alphabet's order: a part with no revenue figure names some, and says so
+        known = [s for s in x.members if usable(ctx, f"co:{s}:revenue")]
+        top = by_revenue(ctx, known or x.members)[:LARGEST]
+        st.append({"key": lid, "name": x.def_.name, "text": S.text_cell(("Largest: " if known else "Among them: ") + _names(ctx, top) if top else ""), "sub": sub})
     # design round 1: the stages carry each part's count, revenue and largest companies; each part's market value is on the valuation
     # page and its margin on the economics page, so the table of the parts' sizes is not repeated here (the guide prints it: chain_table)
     from . import pictures as P
     drawn = P.flow(ctx, st)
-    blocks = [drawn, P.order_line(ctx, st)] if drawn is not None else [S.visual("value_chain", "chain", "The parts, in the order goods and services move", {"stages": st, "members": [x["key"] for x in st]},
+    # ov252: lenders and insurers stand side by side, no goods move from one to the next ("In the order goods and services move: Large banks, then ...")
+    side = mostly_lenders(ctx, [s["key"] for s in st])
+    blocks = [drawn, *([] if side else [P.order_line(ctx, st)])] if drawn is not None else [S.visual("value_chain", "chain", "The parts, in the order goods and services move", {"stages": st, "members": [x["key"] for x in st]},
                        "Each arrow is one part of the theme, in the order goods and services move; under it, its companies counted, their "
                        "revenue and the largest of them.", min_h=1.6)]
     if len(shown) <= TABLE_PARTS and (t := chain_table(ctx)) is not None:
