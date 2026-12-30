@@ -268,7 +268,8 @@ test("⌘K finds every page, including by everyday words: MTF and 'borrowed mone
 test("Forward test explains itself in one plain line, and the old Signal forward test name is gone", async ({ page }) => {
   const errors = await open(page, "/trade/signals");
   await expect(page.getByRole("heading", { name: "Forward test", level: 1 })).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".k-lede")).toContainText("tries a strategy on days that have not happened yet");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: "Try a strategy on days…": the page speaks to the reader)
+  await expect(page.locator(".k-lede")).toContainText("a strategy on days that have not happened yet");
   await expect(page.getByText("Signal forward test")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

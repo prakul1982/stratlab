@@ -60,7 +60,8 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   // use them again: the notebook has v1's rules, market and name, and what it held can be put back
   await rules.getByRole("button", { name: "Use these rules again" }).click();
   await expect(page.getByTestId("brought-back")).toContainText("v1's rules and market again (BTC/USD)", { timeout: 20_000 });
-  await expect(page.getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(40, "BTC/USD"));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the name is in the box "Name and question")
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(40, "BTC/USD"));
   await snap(page, info, "brought-back");
   let nb = await saved(request, id);
   expect([nb.strategy.entry[0].r.v, nb.instrument.id, nb.name]).toEqual([40, "CRYPTO:BTC-USD", NAME(40, "BTC/USD")]);
@@ -69,7 +70,7 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   await expect.poll(async () => { nb = await saved(request, id); return [nb.strategy.entry[0].r.v, nb.instrument.id, nb.name]; }, { timeout: 10_000 }).toEqual([45, "CRYPTO:ETH-USD", NAME(45, "ETH/USD")]);
   // a reload doesn't bring v1 back again
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(45, "ETH/USD"), { timeout: 20_000 });
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(45, "ETH/USD"), { timeout: 20_000 });
   await expect(page.getByTestId("brought-back")).toHaveCount(0);
 
   // a button on v1 acts on v1's rules and market, not on what the notebook holds now
