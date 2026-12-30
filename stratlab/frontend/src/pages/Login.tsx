@@ -679,6 +679,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         ) : loading ? (
           <div className="lp-head lp-head-skel"><span className="eyebrow">Plans</span><span className="lp-skel lp-skel-h" /><span className="lp-skel lp-skel-p" /></div>
         ) : <Head eyebrow="Plans" title={intro.title}>{intro.lede}</Head>}
+        <PaymentsPausedNotice />
         {/* yearly only where it can be bought: a yearly price nobody can pay would be one more contradiction. The row keeps its height either way. */}
         <div className="lp-period">
           {showYear && !loading ? (
@@ -697,7 +698,6 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
         {top && <p className="small muted lp-center lp-india" data-testid="india-pricing">{cur === "USD"
           ? (!loading && usd ? `US dollar prices. In India StratLab is billed in rupees: Basic ${rupees("basic")} and Pro ${rupees("pro")} a month.` : "")
           : loading || usd ? INDIA_PRICING_LINE : ""}</p>}
-        <PaymentsPausedNotice />
         <div className="lp-prices">
           {PLAN_IDS.map((p) => {
             const year = showYear && period === "year" && p !== "free";

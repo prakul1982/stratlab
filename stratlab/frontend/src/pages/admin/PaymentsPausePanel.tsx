@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { fmtDateTime } from "../../lib/format";
+import { fmtDateTime, IST } from "../../lib/format";
 import { Badge, Card, CardHead, ConfirmDialog, Disclosure, ErrorState, Skeleton } from "../../components/kit";
 import { useAdmin } from "./AdminContext";
 
@@ -42,7 +42,7 @@ export function PaymentsPausePanel() {
       void reload();
     } catch (e) { fail(e); } finally { setBusy(false); setAsk(false); }
   };
-  const when = (c: { by: string | null; at: string | null }) => `${c.at ? fmtDateTime(c.at) : "–"}${c.by ? `, by ${c.by}` : ""}`;
+  const when = (c: { by: string | null; at: string | null }) => `${c.at ? fmtDateTime(c.at, { tz: IST, zone: true }) : "–"}${c.by ? `, by ${c.by}` : ""}`;
   return (
     <Card label="New payments" testId="payments-pause">
       <CardHead title="New payments" info={`${KEEPS} The change reaches every page within seconds.`}
