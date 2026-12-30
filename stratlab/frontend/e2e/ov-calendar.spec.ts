@@ -45,7 +45,7 @@ test("a day pressed is read whole under the boxes, its kinds named, and the keyb
 });
 
 test("my money dates: a kind switched off leaves the list, and reminders switched on are saved as they are pressed", async ({ page }, info) => {
-  const n = info.project.name === "phone" ? 159 : 156;
+  const n = info.project.name === "phone" ? 161 : 158;                    // Pro: reminders are on a paid plan
   const errors = await open(page, "/money/calendar", "The next 90 days", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
   const show = page.getByRole("group", { name: "Show" }), list = page.getByRole("group", { name: "Money dates" });
   await expect(list.getByText(/Advance tax, .* instalment/).first()).toBeVisible();

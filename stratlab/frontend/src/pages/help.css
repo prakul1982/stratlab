@@ -1,0 +1,8 @@
+/* Help (AppGates.tsx): the search over everything on it, the lists its boxes open to */
+.help-find { position: relative; } .help-find > .k-input { width: 100%; min-height: 52px; padding: 0 116px 0 18px; border-color: var(--field-line); border-radius: 12px; font-size: 16px; } .help-find > .btn { position: absolute; right: 7px; top: 50%; min-height: 38px; padding-inline: 12px; transform: translateY(-50%); }
+.help-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 18px 32px; margin: 0; } .help-terms > div { min-width: 0; } .help-terms dt { font: 600 15px/1.4 var(--sans); } .help-terms dd { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.help-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.help-was { color: var(--muted); font: 400 13px var(--sans); }
+/* a plain link that covers its box, as the boxes' own do */
+.help-out { color: inherit; text-decoration: none; } .help-out::after { content: ""; position: absolute; inset: 0; border-radius: 12px; } .help-out:focus-visible { outline: 0; } .help-out:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (max-width: 640px) { .help-terms { gap: 14px; } .help-find > .k-input { padding-right: 104px; } }

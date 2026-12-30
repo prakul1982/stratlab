@@ -150,7 +150,7 @@ test("IA-1: the menu is one short list of entries; the tabs show on each tab's p
   // Help lists every page by its old name with where it is now; the tour has a step on the menu's entries and tabs
   const help = read("src/pages/AppGates.tsx");
   assert.match(help, /testId="help-places"/);
-  assert.match(help, /cell: \(l\) => l\.page\.was \?\? l\.page\.label/);
+  assert.match(help, /tags=\{p\.was && <span className="help-was">was \{p\.was\}<\/span>\}/);          // (changed on purpose, 30 Dec 2026, Help as approved: a box a page, by space, instead of a table)
   // (updated on purpose, R42 i1: the tours now open the entries' pages themselves instead of describing the menu; the spaces step stays)
   assert.match(read("src/lib/intro.ts"), /\{ id: "spaces", title: "Four spaces", at: \[".sidebar .space-switch"\], menu: true,/);
 });

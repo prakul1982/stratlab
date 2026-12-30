@@ -9,6 +9,8 @@ import { useMinute } from "../lib/clock";
 import type { Market, Me } from "../lib/types";
 import { Close, Compass, Download, Gear, Help, Layers, LogOut, Share, Shield, User, Wallet } from "./Icons";
 import { openFeedback } from "./FeedbackOpen";
+import { Square } from "./SideIcons";
+import "./acctmenu.css";
 import { trialChip, trialLeft } from "../lib/account";
 
 /** Feedback's icon, here and not in Icons.tsx: Icons rides in the file every visitor downloads, and the landing page's budget
@@ -159,14 +161,17 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
       {open && <>
         <div className="side-pop-back" aria-hidden="true" />
         <div ref={panel} id={id} className="side-pop acct-pop" role="menu" aria-label="Account" onKeyDown={keys}>
-          {email && <div className="side-pop-head" role="presentation"><span className="muted acct-email">{email}</span></div>}
-          <Link role="menuitem" to="/account" onClick={done(onGo)}><User size={16} />Account</Link>
-          <Link role="menuitem" to="/settings" onClick={done(onGo)}><Gear size={16} />Settings</Link>
-          <Link role="menuitem" to="/plans" onClick={done(onGo)}><Wallet size={16} />Plan{planFull && <span className="plan-tag" data-testid="plan-item-tag">{planFull}</span>}</Link>
-          <Link role="menuitem" to="/invite" onClick={done(onGo)}><Share size={16} />Invite friends</Link>
-          <Link role="menuitem" to="/app" onClick={done(onGo)}><Download size={16} />Get the app</Link>
+          {email && <div className="acct-top" role="presentation"><span className="avatar" aria-hidden="true">{initialOf(me)}</span><span className="acct-email">{email}</span>{planFull && <span className="plan-tag" aria-hidden="true" data-testid="plan-item-tag">{planFull}</span>}</div>}
+          <div className="acct-tiles" role="presentation">
+            <Link role="menuitem" to="/account" onClick={done(onGo)}><Square icon={User} tint="blue" />Account</Link>
+            <Link role="menuitem" to="/settings" onClick={done(onGo)}><Square icon={Gear} tint="grey" />Settings</Link>
+            {/* the plan is said at the top; a screen reader hears it on the item it belongs to */}
+            <Link role="menuitem" to="/plans" onClick={done(onGo)}><Square icon={Wallet} tint="gold" />Plan{planFull && <span className="sr-only">{planFull}</span>}</Link>
+          </div>
+          <Link role="menuitem" to="/invite" onClick={done(onGo)}><Square icon={Share} tint="purple" />Invite friends<span className="acct-also" aria-hidden="true">earn free time</span></Link>
+          <Link role="menuitem" to="/app" onClick={done(onGo)}><Square icon={Download} tint="green" />Get the app</Link>
           <hr />
-          {me?.is_admin && <Link role="menuitem" to="/admin" onClick={done(onGo)}><Shield size={16} />Admin</Link>}
+          {me?.is_admin && <Link role="menuitem" to="/admin" onClick={done(onGo)}><Square icon={Shield} tint="grey" />Admin</Link>}
           {/* the owner sees the app as a Free, Basic or Pro user would; the page reloads as that plan (lib/viewAs.ts) */}
           {me?.is_admin && (
             <div className="acct-viewas" role="group" aria-label="View as plan">
@@ -177,13 +182,13 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
               ))}
             </div>
           )}
-          <Link role="menuitem" to="/features" onClick={done(onGo)}><Layers size={16} />All features</Link>
-          <Link role="menuitem" to="/help" onClick={done(onGo)}><Help size={16} />Help</Link>
+          <Link role="menuitem" to="/features" onClick={done(onGo)}><Square icon={Layers} tint="blue" />All features</Link>
+          <Link role="menuitem" to="/help" onClick={done(onGo)}><Square icon={Help} tint="gold" />Help</Link>
           {/* Help & feedback in the account menu, beside Help (owner, 5 Nov: "put this in accounts section"; it crowded the logo) */}
-          <button role="menuitem" title="Report something broken, or suggest a feature" onClick={done(openFeedback)}><Chat size={16} />Feedback</button>
-          <button role="menuitem" onClick={done(onTour)}><Compass size={16} />Take the tour</button>
+          <button role="menuitem" title="Report something broken, or suggest a feature" onClick={done(openFeedback)}><Square icon={Chat} tint="green" />Feedback</button>
+          <button role="menuitem" onClick={done(onTour)}><Square icon={Compass} tint="orange" />Take the tour</button>
           <hr />
-          <button role="menuitem" onClick={done(() => { void signOutHere(supabase.auth); })}><LogOut size={16} />Sign out</button>
+          <button role="menuitem" className="acct-out" onClick={done(() => { void signOutHere(supabase.auth); })}><span className="side-sq" aria-hidden="true"><LogOut size={16} /></span>Sign out</button>
         </div>
       </>}
     </div>

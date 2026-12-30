@@ -59,7 +59,7 @@ test("the page is a lazy route in Market today beside the Heatmap, with a deep l
 });
 
 test("Help links the public data status page", () => {
-  assert.match(read("src/pages/AppGates.tsx"), /<a className="k-linkcard" href="\/status"><b>Data status<\/b>/);
+  assert.match(read("src/pages/AppGates.tsx"), /<a className="help-out" href="\/status">Data status<\/a>/);
 });
 
 test("facts only: no advice words and no data source's name on the page", () => {

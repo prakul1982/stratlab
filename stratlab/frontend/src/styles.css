@@ -3207,11 +3207,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (max-width: 640px) { .vix-sep { display: none; } .vix-day { display: block; } }   /* LIVE7B-012: the line's place kept while it is read, nothing shown in it */
 
 /* the Help page's explanations, one line each until opened (DI-014) */
-.help-topics { display: flex; flex-direction: column; }
-.help-topic { border-bottom: 1px solid var(--line); padding: 10px 0; }
-.help-topic:last-child { border-bottom: 0; }
-.help-topic summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
-.help-topic p { margin: 6px 0 0; color: var(--ink-2); }
 
 /* a choice with a phone label: the full one is its name, the short one what a phone shows, so the row fits (DI-028) */
 .k-seg-short { display: none; }
@@ -3353,7 +3348,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-input.sm { height: 44px; }
   .k-date-btn { width: 44px; height: 44px; right: 0; }
   .k-crumb a, .k-crumb-btn, .k-crumb li > [aria-current="page"] { min-height: 44px; }
-  .k-fold, .k-disclosure > summary, .help-topic summary, .lp-faq summary, .lp-menu > summary, .pub-menu > summary { min-height: 44px; }
+  .k-fold, .k-disclosure > summary, .lp-faq summary, .lp-menu > summary, .pub-menu > summary { min-height: 44px; }
   .k-tbl-wrap.stack th[scope="row"] a.link, .k-tbl-wrap.stack td a.link { padding-block: 13px; margin-block: -13px; }
   .k-page a.link.k-small { padding-block: 13px; margin-block: -5px; }
 }
