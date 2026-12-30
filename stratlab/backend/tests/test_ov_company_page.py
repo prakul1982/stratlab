@@ -311,3 +311,12 @@ def test_a_company_with_no_price_figure_has_a_cover_of_its_filed_ones():
     assert cover, "no cover, so no deck"
     tiles = next(b for b in cover["blocks"] if b["id"] == "cover_tiles")
     assert [x["label"] for x in (tiles.get("meta") or tiles)["tiles"]] == ["Sales", "Net profit", "Net margin"]
+
+
+def test_a_bank_in_a_theme_of_other_lenders_is_still_a_bank():
+    from app.company_engine import family
+    of = lambda ind, theme: family.pick({"region": "IN", "symbol": "X", "page_facts": {"industry": ind}, "themes": [{"theme": theme, "layer": "NBFCs"}]}).family  # noqa: E731
+    assert family.industry_path({"page_facts": {"industry": ["Banks", "Private Sector Bank"]}})
+    assert of(["Banks", "Private Sector Bank"], "Non-bank lenders") == "banks"
+    assert of(["Insurance", "Life Insurance"], "Non-bank lenders") == "insurance"
+    assert of(["Finance", "Non Banking Financial Company (NBFC)"], "Non-bank lenders") == "nbfc"

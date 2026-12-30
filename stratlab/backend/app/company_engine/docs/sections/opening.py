@@ -83,10 +83,10 @@ def cover(ctx: Ctx):
                                                     [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], unbroken(ctx, "rs:debt_equity")),
     ]
     tiles = [t for t in tiles if t]
-    if not tiles and ctx.Y:       # ov252 (Wheeler REIT: a market value held and nothing else priced, so no cover and no deck): what the year's filing says
-        said = [{"text": f"in the year to {ctx.Y}"}]
-        tiles = [t for t in (tile(ctx, f"st:sales@{ctx.Y}", top_line(ctx, "Sales"), said), tile(ctx, f"st:profit@{ctx.Y}", "Net profit", said),
-                             tile(ctx, f"rs:net_margin@{ctx.Y}", "Net margin", said)) if t]
+    if len(tiles) < 3 and ctx.Y:  # ov252 (Wheeler REIT: a market value held and nothing else priced, so no cover and no deck; EPR: one tile across the
+        said = [{"text": f"in the year to {ctx.Y}"}]     # whole page): what the year's filing says is beside the few there are
+        tiles += [t for t in (tile(ctx, f"st:sales@{ctx.Y}", top_line(ctx, "Sales"), said), tile(ctx, f"st:profit@{ctx.Y}", "Net profit", said),
+                              tile(ctx, f"rs:net_margin@{ctx.Y}", "Net margin", said)) if t]
     if not tiles:
         ctx.omit("cover", "the model has no figure for the cover")
         return None
