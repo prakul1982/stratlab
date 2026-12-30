@@ -17,6 +17,7 @@ import { apiPath, lockedFilters, MATCHES, planLine, readQuery, snippetParts, tot
   type DocAnswer, type DocHit, type DocQuery, type DocRegion, type DocStatus } from "../lib/docSearch";
 import { Badge, Card, DataTable, EmptyState, ErrorState, PlanNote, ScrollList, Skeleton, Suggest, type Column, type SuggestItem } from "../components/kit";
 import "./docsearch.css";
+import "../components/invest/invest.css";
 
 /* Search inside filings and call transcripts: words or a phrase found in the companies' own documents (NIFTY 500 call
  * transcripts and investor presentations, S&P 500 annual reports and earnings releases), each hit a short extract with the
@@ -213,7 +214,7 @@ export function DocSearchPage() {
       ) : (
         <>
           <Lead ready testId="ds-count">{totalLine(ans.total, ans.more)} mention “{query.q.trim()}”{ofKinds}.{ans.floor ? ` Filed since ${fmtDate(ans.floor)}.` : ""}</Lead>
-          <Card className="viz-card" label="Results" id="results" aria-busy={busy || undefined}>
+          <Card className="viz-card inv-board" label="Results" id="results" aria-busy={busy || undefined}>
             {p && t && <>
               <div className="viz-sides">
                 <div className="viz-part">

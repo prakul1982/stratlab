@@ -11,7 +11,7 @@ import { Bell, Pencil, Trash } from "../components/Icons";
 import { Modal } from "../components/ui";
 import { Earlier, LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
 import { Badge, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
+import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
 import { limitLine, planIdOf } from "../lib/lockText";
 import { useAlertReads } from "../lib/alertReads";
 import { planOf } from "../lib/plans";
@@ -20,6 +20,7 @@ import { changeDay } from "../lib/freeChange";
 import { useViewState } from "../lib/viewState";
 import "../components/holdpic.css";
 import "./alerts.css";
+import { Figures } from "../components/invest/Figures";
 
 const EXTRA = ["days", "note", "set", "sent"];
 /** The kinds of alert on a paid plan, and the feature each needs (the form says the same). */
@@ -129,12 +130,12 @@ export function AlertsPage() {
           <Pick label="To go" value={f.in} fallback="" options={ALERT_WITHIN} custom={{ kind: "number", unit: "%", min: 0.1, max: 100, step: 0.1 }} onChange={(v) => set({ in: v })} testId="alert-in" />
           <FindBox label="Find an alert" value={f.q} onChange={(q) => set({ q })} />
         </FilterBar>}
-        <Card className="viz-card" label="Your alerts">
+        <Card className="viz-card inv-board" label="Your alerts">
           {page.active.length === 0
             ? <EmptyState title="No alerts on">Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
             : left.length === 0 ? <EmptyState title="No alert meets these filters" action={{ label: "Clear filters", onClick: wipe }}>{page.active.length} {page.active.length === 1 ? "alert is" : "alerts are"} on; none meets every filter{f.q ? `, and no alert on matches "${f.q.trim()}"` : ""}.</EmptyState>
             : <AlertPicture rows={left} view={f} set={set} wait={wait} />}
-          {page.active.length > 0 && <FigureStrip label="Your alerts in figures" wait={wait ? 4 : 0} figures={[
+          {page.active.length > 0 && <Figures label="Your alerts in figures" wait={wait ? 4 : 0} figures={[
             { label: "On now", value: String(page.count), note: `of ${page.limit} on your plan` },
             { label: `Within ${most(near) ?? 3}%`, value: String(all.filter((r) => isNear(r, near)).length), note: closestLine(all) || "none still on its way" },
             { label: "Fired today", value: String(firedNow), note: fired.earlier.length ? `${fired.earlier.length} before today` : "none before today" },
