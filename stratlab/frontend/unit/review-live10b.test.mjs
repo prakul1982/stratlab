@@ -23,7 +23,7 @@ test("LIVE10B-001: the rupee note names StratLab's US prices and says only rupee
   assert.doesNotMatch(note, /Every price is charged in rupees/);
   // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when the table has one, not the rupees converted)
   // (updated on purpose, LIVE12B-002: the switch's label "Prices in: $ USD" had leaked into the sentence's parenthesis)
-  assert.match(note, /The US price beside each is StratLab's own price in dollars \(Basic \$8 and Pro \$20 a month\); other dollar figures are rounded, at ₹93\.56 to the dollar \(today's rate\)/);
+  assert.match(note, /StratLab's own US prices are \$8 a month for Basic and \$20 for Pro; other dollar figures are rounded, at ₹93\.56 to the dollar \(today's rate\)/);
   assert.doesNotMatch(usdNote(93.56), /US prices/);                                   // no US prices read: not named
   for (const p of ["src/pages/PlansPage.tsx", "src/pages/Login.tsx"]) assert.match(read(p), /usdNote\(rate, pricing\?\.usd_inr\?\.fallback, usd\)/);
 });

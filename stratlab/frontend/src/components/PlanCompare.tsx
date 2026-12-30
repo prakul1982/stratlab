@@ -91,12 +91,13 @@ export function PlanCompare({ plans, grace, own }: { plans?: Record<string, Part
   const lacks = (p: PlanId) => FLAG_GROUPS.map((g) => ({ g: g.title, miss: paid(g.id).filter((r) => r.cell(p) !== "✓").map((r) => r.label.replace(/ \(.*\)$/, "")) })).filter((x) => x.miss.length > 0);
   const lackCount = (p: PlanId) => lacks(p).reduce((n, x) => n + x.miss.length, 0);
   const lackList = (p: PlanId, testId: string) => (
-    <div className="pc-lacks" data-testid={testId}>{lacks(p).map((x) => (
-      <section key={x.g}><h3>{x.g}, {x.miss.length}</h3><ul>{x.miss.map((m) => <li key={m}>{m}</li>)}</ul></section>))}</div>);
+    <div className="pc-lacks" data-testid={testId} data-one={lacks(p).length > 2 && lacks(p)[0].miss.length >= lacks(p).slice(1).reduce((n, x) => n + x.miss.length + 1, 0) ? "" : undefined}>{lacks(p).map((x) => (
+      <section key={x.g}><h3>{x.g} <small>{x.miss.length}</small></h3><ul>{x.miss.map((m) => <li key={m}>{m}</li>)}</ul></section>))}</div>);
+  // (its rows stand in an order of their own, the plan's numbers first: no sort is offered, on a phone either)
   const columns = (first: string): Column<Row>[] => [
     // the group's name is the heading just above the table: said again as the first column's header it was the same word twice, so it is named for assistive tools only (VR3-016)
-    { key: "label", header: <span className="sr-only">{first}</span>, wrap: true, cell: (r) => nameOf(r.label) },
-    ...ids.map((p) => ({ key: p, header: names[p], numeric: true, cell: (r: Row) => valueOf(r.cell(p)) })),
+    { key: "label", header: <span className="sr-only">{first}</span>, wrap: true, sortable: false, cell: (r) => nameOf(r.label) },
+    ...ids.map((p) => ({ key: p, header: names[p], numeric: true, sortable: false, cell: (r: Row) => valueOf(r.cell(p)) })),
   ];
   // the glance's rows have their drawing before the name (a phone has no room for it)
   const glanceCols = columns("At a glance").map((c) => (c.key === "label" ? { ...c, cell: (r: Row) => <span className="pc-name">{r.look && <IconSquare icon={r.look[0]} tint={r.look[1]} size={32} />}<span>{nameOf(r.label)}</span></span> } : c));

@@ -9,10 +9,12 @@ import { sessionAs, open, sane, touchable, API, tab, menu, watchSharing, shared,
 test.describe("a visitor from the UK", () => {
   test.use({ locale: "en-GB", timezoneId: "Europe/London" });
   // changed on purpose by item 34 (owner, 29 Oct): rupees first, the currency charged, with the dollar beside them, never pounds alone
-  test("sees prices in rupees, with the dollar figure beside them", async ({ page }) => {
+  test("sees prices in rupees, with the dollars a press away", async ({ page }) => {
     const errors = await open(page, "/plans", "Plans");
     await expect(page.getByText("₹699 / month", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("about-basic")).toHaveText(/^US price \$\d+$/);          // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when it has one, not the rupees converted)
+    // (changed on purpose, 30 Dec 2026, picture 38: rupees alone on a signed-in card; the dollars are a press away on the switch)
+    await expect(page.getByTestId("about-basic")).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Prices in" }).getByRole("radio", { name: "$ USD" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("£");
     await sane(page, errors);
   });

@@ -95,8 +95,9 @@ export function PlansPage() {
   const priceOf = (p: PlanId, per: string) => {
     if (p === "free") return { shown: freePrice(cur, usd), inr: false, about: null };
     const c = paidPrice(p, per);
+    // the switch over the cards shows StratLab's own dollar prices, so with rupees chosen a card says rupees alone (30 Dec 2026)
     // price102: beside an offer's rupee price, its own dollar figure ("about $57"), not the standard plan's US price
-    return { shown: c.shown, inr: c.chargedCur === "INR", about: offerFor(p, per) && !c.usdShown ? aboutUsd(charge(p, per), rate) : c.about };
+    return { shown: c.shown, inr: c.chargedCur === "INR", about: offerFor(p, per) && !c.usdShown ? aboutUsd(charge(p, per), rate) : usd && !c.usdShown ? null : c.about };
   };
   /** What a year saves against twelve months, in the currency shown (rupees with their dollar figure). */
   const savingOf = (p: "basic" | "pro") => {

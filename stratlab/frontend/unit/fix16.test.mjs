@@ -51,7 +51,7 @@ test("LIVE12B-001: the words kept for the app to draw while the page's code down
 test("LIVE12B-002: the plans note names the US prices and nothing of the 'Prices in' switch's label", async () => {
   const { usdNote } = await import("../src/lib/usdAbout.ts");
   const note = usdNote(93.31, false, { basic: 8, pro: 20 });
-  assert.match(note, /\(Basic \$8 and Pro \$20 a month\); other dollar figures/);
+  assert.match(note, /\$8 a month for Basic and \$20 for Pro; other dollar figures/);
   assert.doesNotMatch(note, /Prices in:|\$ USD/);
 });
 

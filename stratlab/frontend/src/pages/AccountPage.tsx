@@ -81,7 +81,8 @@ export function AccountPage() {
     // a plan given by the owner under the launch offer: one statement, so "ends 22 Oct" never sits beside "No end date"
     // a plan StratLab gave has nothing to renew or cancel: said, as there's no Cancel button for it (DP2-031)
     ...(row ? [me.promo && row[0] === "Given by StratLab" ? ["After the launch offer", `${planName}, given by StratLab. ${row[1]}`] as [string, string]
-      : row[0] === "Given by StratLab" ? [row[0], `${row[1]}. Nothing renews and there's nothing to cancel.`] as [string, string] : row] : []),
+      : row] : []),
+    ...(row && !me.promo && row[0] === "Given by StratLab" ? [["Renewal", "Nothing renews"], ["To cancel", "Nothing to cancel"]] as [string, string][] : []),
     ...(run === "renews" && b.renews_or_ends ? [["If you cancel", `You keep ${planName} until ${dateOnly(b.renews_or_ends)}`] as [string, string]] : []),
   ];
   const email = me.email ?? session?.user.email ?? "–", google = method === "Google";

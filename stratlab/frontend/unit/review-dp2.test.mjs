@@ -182,7 +182,8 @@ test("DP2-031: Account lists every kept limit and the trial's days left", () => 
   // (changed on purpose, 30 Dec 2026, Account as approved: the kept limits are rows of Settings' "Your usage", from GET /me/usage, which holds every row of /me/limits)
   assert.match(p, /<ClosestCard \/>/);
   assert.match(read("../backend/app/main.py"), /rows \+= \[\{"key": r\["key"\], "label": USAGE_LABELS\.get/);
-  assert.match(p, /row\[0\] === "Given by StratLab" \? \[row\[0\], `\$\{row\[1\]\}\. Nothing renews and there's nothing to cancel\.`\]/);
+  // (changed on purpose, 30 Dec 2026: a line each, so the plan's box is as full as Profile beside it)
+  assert.match(p, /row\[0\] === "Given by StratLab" \? \[\["Renewal", "Nothing renews"\], \["To cancel", "Nothing to cancel"\]\]/);
 });
 
 test("DP2-034, DP2-035: My stocks says what starts it; the invite page says its title once, and is linked from Account", () => {

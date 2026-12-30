@@ -54,3 +54,9 @@ test("a search box that is not the page's main job waits behind a phone's \"Filt
   assert.match(src("components/viz/viz.css"), /\[data-fold="shut"\] > :not\([^{]*\.viz-find:not\(\[data-aside=""\]\)\) \{ display: none; \}/);
   for (const f of ["pages/NewsPage.tsx", "pages/CalendarPage.tsx"]) assert.match(src(f), /<FindBox [^\n]* aside \/>/, f);
 });
+
+test("Plans: signed in with rupees chosen a card says rupees alone, and the comparison has no sort", () => {
+  const p = readFileSync("src/pages/PlansPage.tsx", "utf8"), c = readFileSync("src/components/PlanCompare.tsx", "utf8");
+  assert.match(p, /usd && !c\.usdShown \? null : c\.about/);
+  assert.equal((c.match(/sortable: false/g) ?? []).length, 2);
+});

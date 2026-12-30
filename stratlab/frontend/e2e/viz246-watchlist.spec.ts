@@ -149,8 +149,9 @@ test("the four figures over the picture say what the list says: up and down, bes
   const tiles = page.getByTestId("watch-tiles").getByRole("listitem"), ranked = [...WATCH_IN].filter((s) => f.facts[s].chg_1m != null).sort((a, b) => f.facts[b].chg_1m! - f.facts[a].chg_1m!);
   await expect(tiles).toHaveCount(4, { timeout: 30_000 });
   await expect(tiles.nth(0)).toContainText(/\d+ up, \d+ down/);
-  await expect(tiles.nth(1)).toContainText(f.facts[ranked[0]].name);
-  await expect(tiles.nth(2)).toContainText(f.facts[ranked[ranked.length - 1]].name);
+  // (changed on purpose, 30 Dec 2026: names stand without "Ltd")
+  await expect(tiles.nth(1)).toContainText(f.facts[ranked[0]].name.replace(/ Ltd$/, ""));
+  await expect(tiles.nth(2)).toContainText(f.facts[ranked[ranked.length - 1]].name.replace(/ Ltd$/, ""));
   const first = WATCH_IN.flatMap((s) => (f.ahead[s] ?? []).map((a) => a.date)).sort();
   await expect(tiles.nth(3)).toContainText(`${first.filter((d) => d === first[0]).length} date`);
   // a day's dates stand in one box beside its tile, each company by its whole name
