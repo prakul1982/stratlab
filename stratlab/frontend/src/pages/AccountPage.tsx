@@ -16,6 +16,7 @@ import { BoxRow, IconSquare, SlimRow, Tag, type IconName, type Tint } from "../c
 import { FactLines, SetBox, SetBoxes } from "../components/SetBox";
 import { ClosestCard } from "../components/UsageCards";
 import { FreeChangeNotice } from "../components/FreeChangeNotice";
+import { CalmHead } from "../components/viz/Calm";
 import { AccountWait } from "../components/AccountWait";
 import { Modal } from "../components/ui";
 import { accountMethod, confirmMatches, EMAIL_LINK_NOTE, planLabel, planRow, planRun, trialLeft, trialPrompt } from "../lib/account";
@@ -86,8 +87,7 @@ export function AccountPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Account" lede="Who you are, your plan and invoices, and your data."
-        actions={<Link to="/settings" className="btn outline sm">Settings</Link>} />
+      <CalmHead title="Account" lede="Who you are, your plan and invoices, and your data."><Link to="/settings" className="btn outline sm">Settings</Link></CalmHead>
       <FreeChangeNotice />
 
       <div className="k-two acc-top">
