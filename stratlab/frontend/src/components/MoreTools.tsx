@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { DataTable, FoldCard, usePhone, type Column } from "./kit";
+import { DataTable, usePhone, type Column } from "./kit";
+import { TradeBoxes } from "./trade/TradeBoxes";
 
 /** One tool in a space's "More" list: its name (the link), one short line, and the menu entry it lives under. */
 export type ToolRow = {
@@ -15,7 +16,7 @@ export type ToolRow = {
 /** The rest of a space's tools at the foot of its home (My space, Trade, Invest, Money, the notebooks): one row, closed, that says how
  * many tools are in it, and opened, one calm table of name, line and menu entry (owner, 5 Nov: "More in Money" was "very weird and
  * very filled", a wall of cards; "make it like a dropdown everywhere"). The menu entry is said on its first row only, so the table reads
- * in groups. Open by default (owner, 7 Nov: "keep just More open in Money by default"; every home's the same), still a row that folds.
+ * in groups. A box that opens, like every other part of the page (the overhaul the owner approved 29 Dec; it was a row open from the start).
  * `children`: more under the table (Explore's "Elsewhere in StratLab"). */
 export function MoreTools({ title, rows, children, id }: { title: string; rows: ToolRow[]; children?: ReactNode; id?: string }) {
   const phone = usePhone();
@@ -32,9 +33,8 @@ export function MoreTools({ title, rows, children, id }: { title: string; rows: 
     { key: "what", header: "What it is", wrap: true, lead: true, cell: (r) => <span className="k-muted">{r.line}</span> },
   ];
   return (
-    <FoldCard id={id} open className="k-more-tools" title={title} meta={`${rows.length} tool${rows.length === 1 ? "" : "s"}`} testId="more-tools">
-      <DataTable stack label={title} columns={cols} rows={rows} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-entry": r.groupId })} />
-      {children}
-    </FoldCard>
+    <TradeBoxes page="more" label={title} rows={[{ id: id ?? "more", icon: "layers", tint: "blue", testId: "more-tools", name: title, what: `${rows.length} other tool${rows.length === 1 ? "" : "s"}: options, paper trading, your journal, positioning and more`, body: () => (
+      <div className="k-stack k-more-tools"><DataTable stack label={title} columns={cols} rows={rows} rowKey={(r) => r.id} rowAttrs={(r) => ({ "data-entry": r.groupId })} />
+        {children}</div>) }]} />
   );
 }

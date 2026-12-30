@@ -83,8 +83,9 @@ test("owner, 5 Nov / 7 Nov: More you can do is one fold, open by default, that s
   const ex = read("src/components/Explore.tsx");
   assert.match(ex, /const rows: ToolRow\[\] = sections\.flatMap\(\(\{ g, tiles \}\) => tiles\.map/);          // IA-1: every menu entry of the space, in the menu's shape
   const more = read("src/components/MoreTools.tsx");
-  assert.match(more, /<FoldCard id=\{id\} open className="k-more-tools"/);          // R15 #1 (owner, 7 Nov): open by default on every home
-  assert.match(more, /meta=\{`\$\{rows\.length\} tool\$\{rows\.length === 1 \? "" : "s"\}`\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens, like every other part; it still says how many tools it holds)
+  assert.match(more, /<TradeBoxes page="more" label=\{title\} rows=\{\[\{ id: id \?\? "more"/);
+  assert.match(more, /\$\{rows\.length\} other tool\$\{rows\.length === 1 \? "" : "s"\}/);
   const fold = read("src/components/kit/FoldCard.tsx");
   assert.match(fold, /open: initial = false/);
   assert.match(fold, /hidden=\{!open\}/);

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -9,7 +9,9 @@ import { PlanActions } from "./PlanInterest";
 import type { Cond, Instrument, Risk, Session, Strategy, Tf, Group } from "../lib/types";
 import { Info } from "./ui";
 import { Notice } from "./kit";
+import { BoxIcon } from "./kit/blocks";
 import "../pages/trade/trade.css";
+import "./composer.css";
 import { scrollBehavior } from "../lib/motion";
 
 export interface Built {
@@ -177,11 +179,13 @@ export async function buildIdea(idea: string, market?: string, opts: { allIndica
   };
 }
 
-export function IdeaComposer({ onBuilt, busyLabel = "Build my notebook", autoFocus, initial = "", market, symbol, byHand = true }: {
+export function IdeaComposer({ onBuilt, busyLabel = "Build my notebook", autoFocus, initial = "", market, symbol, byHand = true, foot }: {
   /** false when what was built couldn't be kept (the notebook wasn't made): the words stay in the box to try again */
   onBuilt: (b: Built) => Promise<boolean | void> | boolean | void; busyLabel?: string; autoFocus?: boolean; initial?: string;
   /** Offer "Build the rules by hand" when a build finds no rule (off where that would wipe rules already written). */
   byHand?: boolean;
+  /** One more choice after the examples (the new notebook's "read a company first"). */
+  foot?: ReactNode;
   /** The market and instrument already chosen: the examples use them, and names in the idea are looked up there. */
   market?: string; symbol?: string | null;
 }) {
@@ -299,15 +303,16 @@ export function IdeaComposer({ onBuilt, busyLabel = "Build my notebook", autoFoc
         </Notice>
       )}
       <div className="k-stack k-tight">
-        <span className="k-small k-muted">Not sure what to write? Try one of these:</span>
-        <div className="examples">
+        <span className="k-small k-muted">Or press one of these to build it</span>
+        <div className="idea-ex">
           {ex.list.map((idea) => (
             <button key={idea} type="button" disabled={busy} onClick={() => pick(idea)}>
-              <span aria-hidden="true">→</span>{idea}
+              <i data-tint="orange"><BoxIcon name="pulse" size={18} /></i><span>{idea}
               {/* an example the plan can't build is tagged before it is picked (DP1-003) */}
-              {me && !allIndicators && ex.basic.includes(idea) && <span className="k-small k-muted" data-testid="example-basic"> · Basic</span>}
+              {me && !allIndicators && ex.basic.includes(idea) && <span className="k-small k-muted" data-testid="example-basic"> · Basic</span>}</span>
             </button>
           ))}
+          {foot}
         </div>
       </div>
     </div>

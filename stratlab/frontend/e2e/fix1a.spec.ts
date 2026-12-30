@@ -201,7 +201,9 @@ test("choosing Your own data on the new-idea page opens the upload straight afte
 test("the new-idea page offers the strategy import and the library once each (LIVE1A-003)", async ({ page }) => {
   const errors = await open(page, "/new");
   const main = page.locator("main");
-  await expect(main.getByRole("heading", { name: "More you can do" })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the other tools are a box that opens)
+  await openRow(page, "explore");
+  await expect(main.locator(".k-more-link").first()).toBeVisible();
   expect(await main.getByText("Import a strategy", { exact: true }).count(), "Import a strategy on the page").toBeLessThanOrEqual(2);   // the header button and its own card (the dialog), not a third tile
   expect(await main.locator(".k-more-link", { hasText: "Strategy library" }).count()).toBe(0);
   expect(await main.locator(".k-more-link", { hasText: "Import a strategy" }).count()).toBe(0);
