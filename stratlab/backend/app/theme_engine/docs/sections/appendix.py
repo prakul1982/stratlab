@@ -7,6 +7,7 @@ from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
 from ..refs import abroad_counted
+from ..refs import usable as ref_usable
 from ...universe.roles import FLOOR_SAYS
 
 FLOOR_WHY = "adjacent, under the size and quality floor"
@@ -96,19 +97,24 @@ def appendix(ctx: Ctx) -> DocSection | None:
         keys, up = (FULL_LENDER_KEYS if lender else FULL_KEYS), 1
     elif n_counted >= MANY_ROWS:        # a long list: three figures a company (revenue, margin, market value), names on one line
         keys = tuple(k for k in keys if k not in ("pe", "pb"))
-    rows, listed_rows = [], []
+    rows, listed_rows, bare = [], [], []
     for x in m.layers:
         lid = x.def_.id
-        if x.members:
+        # a counted company with no figure under any of the table's headings is named in one line a part, never a row of dashes (the owner, December
+        # 2026: four pages of the Gold miners deck were explorers with a dash in every cell)
+        said = [s for s in by_revenue(ctx, list(x.members)) if figured(ctx, s, keys)]
+        none = [s for s in x.members if s not in set(said)]
+        if said:
             rows.append(_band(f"band:{lid}", x.def_.name))
-            for s in by_revenue(ctx, list(x.members)):
-                rows.append(_company_row(ctx, s, keys))
+            rows += [_company_row(ctx, s, keys) for s in said]
+        if none:
+            bare.append((x.def_.name, by_cap(ctx, none)))
         listed: dict[str, list[str]] = {}
         for s in by_revenue(ctx, list(x.adjacent)):
             listed.setdefault(listed_why(m, x, s), []).append(s)
         for why, syms in sorted(listed.items(), key=lambda t: "size and quality floor" in t[0]):
             listed_rows.append((f"{x.def_.name}: {why}", syms))
-    if not rows and not listed_rows:
+    if not rows and not listed_rows and not bare:
         ctx.omit("appendix", "no company named")
         return None
     from ...contracts import DocSection as _DS
@@ -121,6 +127,11 @@ def appendix(ctx: Ctx) -> DocSection | None:
             update={"meta": {"appendix": True, "two_up": up > 1, "up": up}})
         marked = marked_cells(m, _DS(id="appendix", kind="appendix", blocks=[companies]))
         blocks.append(companies)
+    if bare:
+        named = [S.row(f"bare:{i}", {"group": S.text_cell(part), "names": [c for k, sy in enumerate(syms) for c in ([{"text": ", "}] if k else []) +
+                                                                          [{**S.name_cell(m, sy), "url": company_url(m, sy)}]]}) for i, (part, syms) in enumerate(bare)]
+        blocks.append(S.table("companies_bare", "Companies counted that have no figure stored yet", [S.col("group", "Counted, with no figure yet"), S.col("names", "Companies")],
+                              named, appendix=True))
     # vet round 2: the adjacent companies under the size and quality floor are named in one compact table, a line a part with the names
     # along it, never a row each in the dense list
     floor_rows = [(lab, syms) for lab, syms in listed_rows if lab.endswith(FLOOR_WHY)]
@@ -163,6 +174,11 @@ COMPANY_PAGE = "/research/{region}/{symbol}"
 def company_url(m, s: str) -> str:
     region = str(getattr(m, "region", "") or "IN").upper()
     return COMPANY_PAGE.format(region="US" if region == "US" else "IN", symbol=s)
+
+
+def figured(ctx: Ctx, s: str, keys) -> bool:
+    """Whether a company has a figure to print under any of the headings."""
+    return any(ref_usable(ctx.model, f"co:{s}:{k}") for k in keys)
 
 
 def _company_row(ctx: Ctx, s: str, keys) -> dict:

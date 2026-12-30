@@ -121,7 +121,7 @@ function ReportCard({ c, cur = "$" }: { c: Card; cur?: string }) {
                 {r.settled_by && <span className="k-note rc-quote"><span className="k-muted">Result from the company's own words:</span> "{r.settled_by.quote}" <a className="link" href={safeHref(r.settled_by.source.url)} target="_blank" rel="noopener noreferrer">{r.settled_by.source.title}, {day(r.settled_by.source.at)} ↗</a></span>}
                 {r.revised && <span className="k-note">Later changed to {r.each && r.revised.low != null ? eachShare(r.revised.low, r.revised.high, r.unit, cur) : target(r.revised.low, r.revised.high, r.unit, cur)} ({day(r.revised.at)}).</span>}
               </span>) },
-            { key: "p", header: "For", cell: (r) => r.period ?? "–" },
+            { key: "p", header: "For", cell: (r) => r.period || "No period named" },
             { key: "s", header: "Said", numeric: true, cell: (r) => (
               <span className="rc-said">
                 <b className="mono">{r.low == null ? "No figure" : r.each ? eachShare(r.low, r.high, r.unit, cur) : target(r.low, r.high, r.unit, cur)}</b>

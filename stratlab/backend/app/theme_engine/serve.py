@@ -420,7 +420,7 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
         note = known_issues.notice(chosen, known_issues.names_of(model), "v2", paged=True)      # rm199: the files are the engine's in every mode
         shown = plan_gate.for_viewer(model, ok, store)
         if served == "new":
-            got = {**compat.model_to_dive(shown, r, dive), "engine_grade": b.report.grade, "engine_key": b.model_key}
+            got = {**compat.model_to_dive(shown, r, dive), "engine_grade": chosen.get("grade"), "engine_key": b.model_key}      # (the whole grade it was chosen by, not the model's own half)
         else:
             got = {**compat.model_to_dive(shown, r, dive), "engine_grade": chosen.get("grade"), "engine_key": chosen["model_key"],
                    "engine_fallback": "last_known_good"}

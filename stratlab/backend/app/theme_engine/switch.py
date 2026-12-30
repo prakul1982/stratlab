@@ -322,10 +322,11 @@ def lift(by: str = "", reason: str = "") -> dict:
 
 # ---------- grading a shadow build ----------
 # What a build did not have that leaves no printed figure unchecked: no must-consider list was read (M7 tests nothing: recall, not
-# correctness) and conglomerates with no stored segment (F5 then counts none of them: they are listed, in no total, the stricter way).
-# A build whose only incomplete notes are these is graded by its score, the notes kept as caveats. Any other note (figures or revenue
-# missing, a documents' build or a check that did not run) leaves the build undecided.
-CAVEATS = ("must-lists:", "segments:")
+# correctness), conglomerates with no stored segment (F5 then counts none of them: they are listed, in no total, the stricter way), and
+# companies that file no revenue (a gold miners' theme is half explorers: every figure printed is checked, and the deck says beside each total and median how
+# many companies it is of). A build whose only incomplete notes are these is graded by its score, the notes kept as caveats. Any other note (a check that did
+# not run) leaves the build undecided; no figures at all, or no documents, fail it (gates/run.refused).
+CAVEATS = ("must-lists:", "segments:", "revenue:")
 
 
 def letter(score: int) -> str:
@@ -376,17 +377,17 @@ def doc_gate(model, about: dict | None = None, primer: dict | None = None, build
 
 
 def whole_gate(built, words=None, gate=None):
-    """The whole gate of one build: its model's report with its documents' (gates/run.combined). A documents' build that fails is said as
-    an incomplete check, never as a pass."""
+    """The whole gate of one build: its model's report with its documents' (gates/run.combined). A documents' build that fails is a P0
+    (gates/run.refused), never a pass."""
     from .contracts import GateReport
-    from .gates.run import combined
+    from .gates.run import combined, refused
     gate = gate or doc_gate
     about, primer = words if words else (None, None)
     try:
         docs = gate(built.model, about, primer)
     except Exception as e:
         docs = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
-    return combined(built.report, docs)
+    return refused(combined(built.report, docs))
 
 
 def strict_build(r: str, theme: str, m: dict, dive: dict | None, store, readers):

@@ -17,6 +17,7 @@ from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, section, text, usable
 
 RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "unchecked": "Can't check yet"}
 NO_FIGURE = "No figure filed"        # R211: its period is over and reported, and no filed figure says whether it was kept
+NO_PERIOD = "No period named"          # ov252: no year or quarter was said, so no filed figure can ever settle it ("Can't check yet" said it would)
 REPORTED_DAYS = 75                   # as report_card.check: a year's or quarter's results are out within this many days of its end
 TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
              "pending": "its period has not ended yet", "unchecked": "no filed figure says yet"}
@@ -52,6 +53,8 @@ def result_words(ctx: Ctx, p) -> str:
     waited for only while its period may still be reported; once its results have been out, the word says no filed figure settles it."""
     if p.result != "unchecked":
         return RESULT_WORDS.get(p.result, RESULT_WORDS["unchecked"])
+    if not str(p.period or "").strip():
+        return NO_PERIOD
     from datetime import date
 
     from .... import report_card as RC
@@ -88,7 +91,8 @@ def management(ctx: Ctx):
             p = mg.promises[i]
             rows.append(S.row(f"promise:{i}", {
                 "what": quoted(_cut(p.what, 90), "company"), "said": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("–"),
-                "target": quoted(_cut(p.target, 40) or "–", "company"), "actual": quoted(_cut(p.actual, 40) or "–", "company"),
+                "target": quoted(_cut(p.target, 40) or "–", "company"),
+                "for": quoted(p.period.strip(), "company") if p.period.strip() else text(NO_PERIOD), "actual": quoted(_cut(p.actual, 40) or "–", "company"),
                 "result": text(result_words(ctx, p))}))
         if not settled:
             # R210 (the owner's look at BHARTIARTL's deck: tiles of 0, 0, 0 and 6 over a table whose every row said "Can't check yet"): with none
@@ -96,14 +100,14 @@ def management(ctx: Ctx):
             show = order[:4 if mg.changes else CARDS_ON_PAGE]
             items = [{"date": cell(ctx, f"mgmt:said_on@{i}") if usable(ctx, f"mgmt:said_on@{i}") else text("On a call"),
                       "name": quoted(_cut(mg.promises[i].what, 90), "company"),
-                      "kind": quoted(f"Named: {_cut(mg.promises[i].target, 60)}", "company") if (mg.promises[i].target or "").strip()
+                      "kind": quoted(f"Named: {_cut(mg.promises[i].target, 60)}" + (f", for {mg.promises[i].period.strip()}" if mg.promises[i].period.strip() else ", no period"), "company") if (mg.promises[i].target or "").strip()
                       else text(result_words(ctx, mg.promises[i]))} for i in show]
             blocks.append(S.visual("event_line", "promises_line", "What management said on its calls", {"items": items, "cols": card_cols(len(items))},
                                    "Each card is one thing the company said it would do, with the day it said so. No filed figure settles any of "
                                    "them yet.", min_h=1.6))
         if settled or len(order) > len(show):
             blocks.append(S.table("promises", "The promises, as said", [S.col("what", "What was said"), S.col("said", "Said on"),
-                                  S.col("target", "What it named"), S.col("actual", "What was filed"), S.col("result", "Result")], rows,
+                                  S.col("target", "What it named"), S.col("for", "For"), S.col("actual", "What was filed"), S.col("result", "Result")], rows,
                                   "The company's own words on its calls, and the filed figure for the period; missed first.",
                                   priority=2 if settled else 3, appendix=not settled))
         quotes = []

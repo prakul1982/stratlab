@@ -62,7 +62,7 @@ def v1(grade="F", key="v1:a"):
 
 
 def gate_of(**kw):
-    return lambda model, about=None, primer=None: report(**kw)
+    return lambda model, about=None, primer=None, builders=None: report(**kw)
 
 
 def run(st, key, *, base="v2", gate=None, v1g=None, rebuild=None, alert=None, kept_fn=None):
@@ -213,11 +213,14 @@ def test_data_coverage_caveats_grade_by_score_and_any_other_incomplete_check_lea
     assert switch.summary(report("incomplete", p1=6, incomplete=["segments: x"]))["grade"] == "C"
 
 
-def test_a_documents_build_that_fails_is_an_incomplete_check_never_a_pass():
+def test_a_documents_build_that_fails_is_never_a_pass():
+    # (changed on purpose, ov252: a P0, so such a build is not served; it was "incomplete" with no P0, which was served and kept as the last good one)
     def boom(model, about=None, primer=None):
         raise RuntimeError("layout")
     r = switch.whole_gate(fake_built("m", "A"), ({}, None), boom)
-    assert r.grade == "incomplete" and "documents: not built (RuntimeError: layout)" in r.incomplete
+    assert r.grade == "F" and not r.passed and "documents: not built (RuntimeError: layout)" in r.incomplete
+    s = switch.summary(r)
+    assert s["counts"]["P0"] == 1 and s["passed"] is False and switch.judge(s)[0] is False
 
 
 # ---------- serving ----------

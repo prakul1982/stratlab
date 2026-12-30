@@ -261,7 +261,7 @@ def facts_html(row: dict) -> tuple[str, list[str]]:
 
 def issue_page(row: dict, now: datetime) -> str:
     site = settings.PUBLIC_SITE_URL
-    p = I.public(row, now)
+    p = I.public(row, now, I.split_of(row))
     perf = _perf(row, now) if p["stage"] == "listed" else None
     sub = row.get("sub") if isinstance(row.get("sub"), dict) else None
     p["_sub"] = sub

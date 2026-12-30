@@ -2039,6 +2039,7 @@ class Research:
             from .. import stock_pages
             traded = bars = stock_pages.as_traded(r["k1y"], _stored_dividends_in(sym),
                                                   reference=lambda: self.yahoo.chart(_yahoo_in(code or sym), "1d", 400)["candles"])
+            traded = bars = stock_pages.held_to_exchange(bars, sym)
             lo, hi = stock_pages.year_low_high(bars)
             if lo is not None and hi is not None:
                 lo52, hi52 = lo, hi

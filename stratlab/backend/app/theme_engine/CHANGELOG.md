@@ -14,7 +14,16 @@ and what its artifacts now hold differently. A test checks that every current ve
   the next largest of a part named for small ones goes to the part its own words say (Ally Financial among "Small community banks"); an owner of
   land or buildings whose words name no loan is in no part for mortgage trusts (Weyerhaeuser).
 - 2026-12-30: docspec 24. How many counted companies are based abroad stands beside the count, with their names in the notes. An amount that is not nil is never printed
-  as nil ("$0.3 m", "<$0.1 m").
+  as nil ("$0.3 m", "<$0.1 m"). A company counted with no figure is named in one line of its part at the back, never a row of dashes; a part has a page of its own
+  only when enough of its companies have figures. What the three largest hold of the market value is stated nowhere while a large company has no market value stored
+  (one page said the share, another that no share is stated), the workbook and the page included. A US margin has one decimal always ("7.0%").
+- 2026-12-30: narrative 8. A company's line is of its business: never its legal name, its listing, its offices or its shares' exposure to a price; one it "is also
+  engaged in" keeps its "also"; a name with "Inc." and a short form in brackets is no end of a sentence. A part with a company counted is never said to be one of
+  companies listed only.
+- 2026-12-30: layout 19. The appendix has one table of the figures to read with care, each said once, and one of the lines the pages had no room for, each
+  beside its page's name (they were a table of two rows a section, three slides of them, and lines with no page to say what they are about).
+- 2026-12-30: gates 5. A build whose documents could not be made, or none of whose companies has a figure, fails (X0, a P0): the last good build stands and Admin
+  is told. Companies that file no revenue (half of a gold miners' theme are explorers) are a caveat beside the grade, no longer "incomplete".
 
 ## rel250 (the owner, 27 Dec: the Gold miners deck counted steel and coal companies, "this issue must be in many places")
 

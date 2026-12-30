@@ -3,6 +3,8 @@ other (no consistency, parity or narrative finding of any severity), every visua
 decks lay out with every section and appendix table on a page (no L8), and the whole gate (web page at both widths, analysis deck and
 guide laid out page by page, L1-L9 with C, P and N) finds no P0 and grades every theme B or better (plan release 2: "zero P0s, every grade
 B or better")."""
+import re
+
 import pytest
 
 from app.theme_engine import serve_web
@@ -35,10 +37,21 @@ def test_every_golden_theme_lays_out_whole_every_visual_drawn_every_section_on_a
         assert not [f for f in found if f.code == "L8"], kind
         pages, pg, required, _app = L.laid_out(docs[kind])
         placed = {p.block for pp in pg.pages for p in pp.placements}
-        # every block of every section is on a page (a tall lanes/icons visual in parts)
+        # every block of every section is on a page (a tall lanes/icons visual in parts). (Changed on purpose, ov252: at the back, the tables of figures
+        # to read with care are one table and the lines the pages had no room for another, so such a block is on a page as its words are)
+        merged = {b for m in pg.moves if m["action"] == "merge" for b in m["blocks"]}
+        back = [r for t in pg.tables.values() for r in t.rows]
+        said = {c for r in back for c in r}
         for s in a_spec(docs[kind]).sections:
             for b in s.blocks:
-                assert b.id in placed, (kind, b.id)
+                if b.id in merged and b.kind == "text":
+                    whole = re.sub(r"^What the figures show: (\w)", lambda m: m.group(1).upper(), " ".join(r["text"] for r in b.rows if r.get("text")))
+                    assert whole in said, (kind, b.id, whole)
+                elif b.id in merged:
+                    name = [next(iter(c["text"] for k, c in r.items() if k == "name")) for r in b.rows]
+                    assert all(any(n in c for c in said) for n in name), (kind, b.id, name)
+                else:
+                    assert b.id in placed, (kind, b.id)
 
 
 @pytest.mark.parametrize("slug", GOLDEN)

@@ -6331,13 +6331,8 @@ def stock_page_bars(region: str, co: dict) -> list[dict]:
         except Exception as e:                       # the candles as they are rather than none
             print("as-traded candles for the public page:", sym, str(e)[:120])
         # ...and the year's extremes as the exchange's own 52-week report states them (R10V-003): a stray low in the
-        # broker's candles, or a high they clipped, never reaches the page's 1-year range. Public pages only; the app's
-        # own candles are read as before (official_close.widen_to_range)
-        try:
-            rep = official_close.ranges() or {}
-            bars = stock_pages.fit_to_exchange_range(bars, official_close.range_row(sym, rep), rep.get("day"), official_close.report_through(rep))
-        except Exception as e:                       # the candles as they are rather than none
-            print("52-week report for the public page:", sym, str(e)[:120])
+        # broker's candles, or a high they clipped, never reaches the page's 1-year range (the app's pages read the same way)
+        bars = stock_pages.held_to_exchange(bars, sym)
     return bars
 
 
@@ -6549,7 +6544,7 @@ def stock_page_series(region: str, co: dict) -> dict:
                 # the same candles as the recent year's (stock_page_bars): the broker's scaling for an extraordinary dividend undone, or
                 # the line stepped by that dividend's share where the two meet, a year back (RC4-006)
                 try:
-                    long = stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or [])
+                    long = stock_pages.held_to_exchange(stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or []), co["sym"])
                 except Exception as ex:
                     print("stock chart: as-traded closes not worked out:", co.get("sym"), str(ex)[:120])
             first = str(recent[0].get("t") or "")[:10]

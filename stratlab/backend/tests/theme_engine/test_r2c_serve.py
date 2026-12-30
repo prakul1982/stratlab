@@ -39,8 +39,8 @@ def setup(monkeypatch, docs):
     mem, comps, pages = theme()
     monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (mem, comps))
     monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: docs)
-    monkeypatch.setattr(serve_web, "scene_builder", lambda: (lambda ab, cls: FakeScene(ab, cls)))      # builder A's (test_r2c_int)
-    monkeypatch.setitem(__import__("sys").modules, "app.theme_engine.layout", None)       # the L checks are builder A's (test_r2c_gates)
+    # (changed on purpose, ov252: layout/ was hidden and the scenes were stand-ins here, which made every documents' build crash unseen; a build whose
+    # documents can't be made is refused now, so the real layout draws them)
     return mem, comps, (D.Sources(TODAY, facts=pages.get), pages.get, None)
 
 
@@ -62,7 +62,7 @@ def test_under_v2_the_dive_carries_the_web_page_header_docspec_and_scenes_at_bot
     visuals = [b["id"] for s in web["sections"] for b in s["blocks"] if b["visual"]]
     assert visuals and sorted(got["scenes"]) == sorted(visuals)                        # every visual block has its scene
     for v in got["scenes"].values():
-        assert (v["wide"]["w"], v["narrow"]["w"]) == (12.133, 5.0) and v["wide"]["rows"] > 0
+        assert (v["wide"]["w"], v["narrow"]["w"]) == (12.133, 5.0) and v["wide"]["items"]
     assert got["scenes"]["cover_tiles"]["wide"]["kind"] == "kpi_tiles"
     # the documents' gates ran on all three documents (P1, P2 with the guide) and found nothing; L1-L9 are builder A's, not in this build
     assert got["web_grade"] in ("A", "incomplete") and got["web_counts"] == {"P0": 0, "P1": 0, "P2": 0}
@@ -88,17 +88,26 @@ def test_a_page_whose_gates_fail_is_not_served_the_last_page_that_passed_is(monk
     assert got["docspec_web"] == good["docspec_web"] and got["engine_web_fallback"] == "last_known_good"
 
 
-def test_without_docs_web_or_on_an_error_the_engines_dive_is_served_without_a_page(monkeypatch):
+def test_without_docs_web_or_on_an_error_the_build_is_refused_and_the_last_good_one_stands(monkeypatch):
+    # (changed on purpose, ov252, the owner: "a deck offered while graded incomplete": it was served as an engine's dive with no page)
     mem, comps, readers = setup(monkeypatch, {})
-    st = store.Store(store.MemoryBackend())
-    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
-    assert "docspec_web" not in got and got["engine_web_fallback"] == "not_ready" and got["members"] == 6
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, ENV)
+    assert "docspec_web" not in got and got["engine_fallback"] == "not_ready" and got["marker"] == "v1" and "engine_key" not in got
 
     def boom(model):
         raise RuntimeError("x")
     monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: {"web": boom})
     got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, store.Store(store.MemoryBackend()), readers, ENV)
-    assert "docspec_web" not in got and got["engine_web_fallback"] == "error" and got["members"] == 6
+    assert "docspec_web" not in got and got["engine_fallback"] == "not_ready" and "engine_key" not in got
+    # with a good build kept, that one is served, its page drawn as it was
+    st = store.Store(store.MemoryBackend())
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: builders())
+    good = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    fewer = mem.model_copy(update={"decisions": [d for d in mem.decisions if d.symbol != "PA2"]})
+    monkeypatch.setattr(pipeline, "membership_for", lambda *a, **k: (fewer, comps))
+    monkeypatch.setattr(serve_web, "doc_builders", lambda *a, **k: {"web": boom})
+    got = serve.dive_for("IN", "Batteries", {"sector": "Batteries"}, V1, st, readers, ENV)
+    assert good["engine_served"] == "new" and got["engine_key"] == good["engine_key"] and got["engine_fallback"] == "last_known_good"
 
 
 def test_the_retired_modes_read_as_v2_and_carry_the_page(monkeypatch):

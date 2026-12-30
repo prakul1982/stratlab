@@ -99,8 +99,11 @@ export function ownedAfter(d: IpoDetail): Whole | null {
     const live = parts.filter((p) => p.value > 0), total = live.reduce((t, p) => t + p.value, 0);
     return live.length > 1 ? { title, total: `${sharesText(total, r.market)} shares`, parts: live.map((p) => ({ ...p, pct: share(p.value, total) })), note, page } : null;
   };
-  const fresh = us ? u?.company_shares ?? null : splitOf(f, "fresh")?.shares ?? r.fresh ?? (f.split?.after && f.split.before ? f.split.after - f.split.before : null);
+  const fresh = us ? u?.company_shares ?? null : splitOf(f, "fresh")?.shares ?? (f.split?.after && f.split.before ? f.split.after - f.split.before : r.fresh ?? null);
   const part = splitOf(f, "ofs"), sold = us ? u?.selling_shares ?? 0 : part?.shares ?? r.ofs ?? (part || r.ofs_cr || r.size_parts?.ofs_cr ? null : 0);
+  // one share is never both: new shares and holders' own that come to more than the whole offer are two readings of it, and no bar is drawn
+  const whole = us ? null : splitOf(f, "total")?.shares;
+  if (whole && fresh != null && sold != null && fresh + sold > whole * 1.01) return null;
   const held = s ? s.promoter_shares + s.public_shares : null;
   const before = us ? u?.before ?? (u?.after && fresh != null ? u.after - fresh : null) : f.split?.before ?? held;
   const page = s?.page ?? f.split?.page;
