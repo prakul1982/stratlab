@@ -299,6 +299,8 @@ def test_inputs_are_saved_per_user_and_year_and_change_the_estimate(w):
     assert y["inputs"] == {"regime": "new", "other": 0.0, "salary": None, "deductions": 0.0, "age": "below60",
                            "resident": True, "saved": False}
     assert y["total"]["available"] and y["other_regime"]["regime"] == "old"
+    o = y["other_regime"]                                                              # its steps come to its total, as Money home's bars draw them
+    assert o["slab_tax"] + o["special_tax"] - o["rebate"] + o["surcharge"] + o["cess"] == pytest.approx(o["total"], abs=0.05)
     assert "ITR-3" in " ".join(y["filing"])
     r = c.put("/tax/inputs", headers=PRO, json={"fy": 2024, "regime": "old", "other": 1500000, "salary": 1200000, "deductions": 150000})
     assert r.status_code == 200

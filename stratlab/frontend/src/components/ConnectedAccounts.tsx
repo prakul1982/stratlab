@@ -3,6 +3,7 @@ import { brokerBadge, brokerLine, type BrokerStatus } from "../lib/brokers";
 import { BrokerGuide } from "./BrokerGuide";
 import { GUIDE_BROKERS } from "../lib/brokerGuide";
 import { useCallback, useEffect, useState } from "react";
+import { GmailSteps, INBOX_SAID, InboxCode, InboxOff, OutlookSteps, useInboxDo, type Inbox } from "./InboxPanel";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { ago, dateOnly } from "../lib/format";
@@ -14,10 +15,9 @@ import { Badge, Card, CardHead, CheckField, ConfirmDialog, DataTable, DateField,
  * AIS uploads. Every figure on them is a fact about the connection (a date, a count, a status); passwords and tokens are typed
  * in and never shown again. */
 
-type Last = { at: string; status: string; kind: string | null; via: string; detail: string };
 type Conn = {
   storage_ready: boolean;
-  inbox: { ready: boolean; address: string | null; has_password: boolean; last: Last | null; forwarding_code: { code: string; at: string } | null; created_at: string | null };
+  inbox: Inbox;
   kite: { configured?: boolean; available: boolean; connected: boolean; live: boolean; expired: boolean; refreshed_at: string | null; refreshed_label: string | null; count: number | null; detail: string | null; ends_at?: string | null };
   /** Upstox and Dhan, the same shape as Zerodha's */
   brokers?: (BrokerStatus & { refreshed_at: string | null; account: string | null })[];
@@ -25,11 +25,6 @@ type Conn = {
   docs: Record<"epf" | "nps" | "ais", Record<string, unknown> | null>;
 };
 
-const WHAT: Record<string, string> = {
-  ok: "Read and saved", wrong_password: "Couldn't open it: check your statement password", no_password: "It is locked: set your statement password",
-  not_a_statement: "That PDF isn't a statement", summary_only: "That was the summary statement: ask for the detailed one", unreadable: "Couldn't be read",
-  too_big: "The PDF was too large", no_pdf: "An email came with no PDF attached", empty: "No holdings were found in it", unknown: "Account not found",
-};
 const MAX_MB = 5;
 /** "1 holding", "2 holdings", "0 holdings": a count with its word in the singular only for one (19.jpg: "Read 1 holdings.") */
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -99,7 +94,7 @@ type P = { c: Conn; set: (c: Conn) => void; load?: () => void };
 /* ---------- the statement inbox ---------- */
 function InboxCard({ c, set, load }: P) {
   const { fail, notify } = useApp();
-  const [busy, setBusy] = useState(false);
+  const go = useInboxDo<Conn>(set), [sending, setBusy] = useState(false), busy = go.busy || sending;      // what the inbox can do is written once, for this card and the Money pages (InboxPanel.tsx)
   const [pw, setPw] = useState("");
   const [asking, setAsking] = useState(false);
   const [upPw, setUpPw] = useState("");
@@ -107,13 +102,6 @@ function InboxCard({ c, set, load }: P) {
   const [result, setResult] = useState<string | null>(null);
   const i = c.inbox;
 
-  const call = async (fn: () => Promise<Conn>, done?: string) => {
-    setBusy(true);
-    try { set(await fn()); if (done) notify(done); } catch (e) { fail(e); } finally { setBusy(false); }
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(i.address ?? ""); notify("Address copied."); } catch { notify("Select the address and copy it."); }
-  };
   const { problem, clear: clearProblem, refused } = useUploadProblem();     // a wrong password or a file that isn't a statement stays beside the upload (RC6-010)
   const upload = async (files: FileList | null, reset: () => void) => {
     const f = files?.[0];
@@ -136,7 +124,7 @@ function InboxCard({ c, set, load }: P) {
       {!i.ready && <p className="k-small k-muted">The inbox isn't set up yet. You can still upload a statement below.</p>}
       {i.ready && !i.address && (
         <FormActions>
-          <button type="button" className="btn" disabled={busy} onClick={() => void call(async () => (await api<Conn>("/connect/inbox", { method: "POST" })))}>Set up my inbox</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => void go.turnOn()}>Set up my inbox</button>
           <span className="k-small k-muted">Makes a private address for you. Nobody else can use it.</span>
         </FormActions>
       )}
@@ -147,41 +135,32 @@ function InboxCard({ c, set, load }: P) {
           <div className="k-label-row"><span className="k-lbl">Your address</span></div>
           <div className="inbox-row inbox-address-row">
             <code className="k-address" data-testid="inbox-address">{i.address}</code>
-            <button type="button" className="btn quiet sm" onClick={() => void copy()}>Copy</button>
+            <button type="button" className="btn quiet sm" onClick={() => void go.copy(i.address)}>Copy</button>
           </div>
         </div>
-        {i.forwarding_code && <Notice role="status" label="Forwarding code">Gmail sent a confirmation code to this address: <b>{i.forwarding_code.code}</b>. Type it into Gmail's forwarding page to finish.</Notice>}
+        <InboxCode box={i} />
         <form className="inbox-row inbox-pw" aria-label="Statement password"
-          onSubmit={(e) => { e.preventDefault(); if (pw.trim()) void call(async () => { const r = await api<Conn>("/connect/inbox/password", { method: "PUT", body: { password: pw } }); setPw(""); return r; }, "Password saved."); }}>
+          onSubmit={(e) => { e.preventDefault(); if (pw.trim()) void go.savePassword(pw).then((ok) => { if (ok) setPw(""); }); }}>
           <Field label="Your statement password" type="password" autoComplete="off" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)}
             placeholder={i.has_password ? "Saved. Type to replace it" : ""}
             info="Statements arrive locked. NSDL and CDSL use your PAN in capital letters. CAMS and KFintech use the password you chose when you asked for the statement, so choose the same one every time. It is kept encrypted, never shown again, and used only to open your statements." />
           <button type="submit" className="btn sm" disabled={busy || !pw.trim()}>{i.has_password ? "Save" : "Set your statement password"}</button>
-          {i.has_password && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void call(() => api<Conn>("/connect/inbox/password", { method: "DELETE" }), "Password removed.")}>Remove</button>}
+          {i.has_password && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void go.dropPassword()}>Remove</button>}
           {i.has_password ? <Badge tone="ok">Password saved</Badge> : <Badge tone="warn">No password yet</Badge>}
         </form>
         <p className="k-small inbox-last" data-testid="inbox-last">
           <b>Last received</b>{" · "}
           <span className="k-muted">{i.last ? `${dateOnly(i.last.at)} · ${i.last.via === "upload" ? "uploaded by hand" : "by email"}${i.last.detail ? ` · ${i.last.detail}` : ""}` : "Nothing yet. Statements arrive once your filter is set up."}</span>
-          {i.last && <> <Badge tone={i.last.status === "ok" ? "ok" : "warn"}>{WHAT[i.last.status] ?? "Couldn't be read"}</Badge></>}
+          {i.last && <> <Badge tone={i.last.status === "ok" ? "ok" : "warn"}>{INBOX_SAID[i.last.status] ?? "Couldn't be read"}</Badge></>}
         </p>
         <Disclosure summary="Set up the filter, once" testId="inbox-steps">
           <div className="k-stack">
             <p><b>Gmail</b></p>
-            <ol className="k-steps">
-              <li>Copy your address above. In Gmail, open Settings (the gear), then <i>See all settings</i>, then <i>Forwarding and POP/IMAP</i>.</li>
-              <li>Press <i>Add a forwarding address</i> and paste it. Gmail sends a confirmation code to it. The code appears on this card; type it into Gmail and confirm. Don't turn on "Forward a copy of incoming mail".</li>
-              <li>Open the <i>Filters and Blocked Addresses</i> tab and press <i>Create a new filter</i>. In the From box, type <code>nsdl.co.in OR cdslstatements.com OR camsonline.com OR kfintech.com OR mfcentral.com</code>. If a statement still gets missed, search your inbox for "Consolidated Account Statement" and use the From address you see on it.</li>
-              <li>Press <i>Create filter</i>, tick <i>Forward it to</i>, choose your StratLab address, and press <i>Create filter</i>.</li>
-            </ol>
+            <GmailSteps />
             <p><b>Outlook</b></p>
-            <ol className="k-steps">
-              <li>Open Settings (the gear), then <i>Mail</i>, then <i>Rules</i>, then <i>Add new rule</i>.</li>
-              <li>Name it "StratLab statements". For the condition, choose <i>Sender address includes</i> and add nsdl.co.in, cdslstatements.com, camsonline.com, kfintech.com and mfcentral.com.</li>
-              <li>For the action, choose <i>Forward to</i> and paste your StratLab address. Save. Some work accounts don't allow forwarding outside the company; use a personal address for your statements then.</li>
-            </ol>
+            <OutlookSteps />
             <p><b>Getting the statements</b></p>
-            <p className="k-small k-muted">NSDL and CDSL email you a statement every month when you hold shares. For mutual funds, ask CAMS or KFintech once for a detailed statement with a monthly schedule, using the same password each time. Then it comes by itself.</p>
+            <p className="k-small k-muted">NSDL and CDSL email you a statement every month when you hold shares. For mutual funds, ask CAMS or KFintech for a detailed statement, with the same password each time.</p>
           </div>
         </Disclosure>
       </>}
@@ -198,9 +177,7 @@ function InboxCard({ c, set, load }: P) {
         {result && <Notice role="status" label="Statement result">{result}</Notice>}
       </Disclosure>
       {i.address && <div><button type="button" className="linklike inbox-off" onClick={() => setAsking(true)}>Turn off the inbox</button></div>}
-      {asking && <ConfirmDialog title="Turn off the statement inbox?" confirmLabel="Turn it off" busy={busy} onClose={() => setAsking(false)}
-        onConfirm={() => { void call(() => api<Conn>("/connect/inbox", { method: "DELETE" }), "The inbox is off and your password is deleted."); setAsking(false); }}>
-        Your address stops working and your saved statement password is deleted. Holdings and funds already read stay.</ConfirmDialog>}
+      {asking && <InboxOff busy={busy} onClose={() => setAsking(false)} onYes={() => { void go.turnOff(); setAsking(false); }} />}
     </Card>
   );
 }

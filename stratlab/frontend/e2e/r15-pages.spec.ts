@@ -41,27 +41,25 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
   await sane(page, errors);
 });
 
-test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; the History row opens the snapshots", async ({ page }, info) => {
-  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are under the picture; the address opens the totals read here)
+test("R15 #3: Where you stand is one sum, net worth = what you own less what you owe; the history opens every snapshot", async ({ page }, info) => {
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the headline and its small table are one sum of three boxes, which is the first card)
   const errors = await open(page, "/money/net-worth?open=stand", "Where you stand");
-  const card = page.getByRole("group", { name: "Totals" });
-  const head = card.getByTestId("nw-headline");
-  await expect(head.getByTestId("nw-figure")).toHaveText(/^₹[\d,]+$/);
-  const table = card.getByRole("table", { name: "Where you stand" });
-  for (const r of ["What you own", "What you owe"]) await expect(table.getByRole("row").filter({ hasText: r })).toHaveCount(1);
-  // (updated on purpose, LIVE9B-012: the net worth is the headline beside the table, not a third row repeating it)
-  await expect(table.getByRole("row").filter({ hasText: "Net worth" })).toHaveCount(0);
+  const card = page.getByRole("group", { name: "Totals" }), sum = card.getByRole("list", { name: "Where you stand" });
+  const box = (id: string) => sum.getByTestId(id), rupees = async (id: string) => Number((await box(id).locator("b").first().innerText()).replace(/[^\d]/g, ""));
+  for (const id of ["nw-net", "nw-own", "nw-owe"]) await expect(box(id)).toHaveCount(1);
+  expect(await rupees("nw-net")).toBe((await rupees("nw-own")) - (await rupees("nw-owe")));
   if (info.project.name === "desktop") {
-    // balanced edge to edge: the figure on the left half, the table on the right
-    const [c, f, t] = [await card.boundingBox(), await head.getByTestId("nw-figure").boundingBox(), await table.boundingBox()];
-    expect(f!.x).toBeLessThan(c!.x + c!.width / 2);
-    expect(t!.x).toBeGreaterThan(c!.x + c!.width / 2 - 40);
+    // balanced edge to edge: the net worth on the left, what you owe ends at the card's right edge
+    const [c, f, t] = [await card.boundingBox(), await box("nw-net").boundingBox(), await box("nw-owe").boundingBox()];
+    expect(f!.x).toBeLessThan(c!.x + c!.width / 3);
     expect(t!.x + t!.width).toBeGreaterThan(c!.x + c!.width - 60);
   }
   // the history has a tab of its own, with how many snapshots there are
   const history = page.locator("#history");
   await expect(rowCount(page, "history")).toHaveText(/^\d+$/);
   await openRow(page, "history");
+  const every = history.getByRole("button", { name: "See every date" });
+  if (await every.count()) await every.click();                       // folded only where a line is drawn (three snapshots or more)
   await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
   await sane(page, errors);
 });
@@ -261,14 +259,15 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
     const [a, b] = [await fold.boundingBox(), await csv.boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the CSV button is on the head row").toBeLessThan(8);
   }
-  const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
-  const name = flexi.locator(".mf-name");
-  await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a row of the shared blocks; the whole name, with its plan and option, is the first line of the opened scheme)
+  const flexi = card.getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
+  const name = flexi.getByRole("button", { name: /^Example Flexi Cap Fund/ });
   // (changed on purpose, Release 249: the name is read whole on a computer too, on a second line when it needs one, and never more than two)
   expect(await name.evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) <= 2 }))).toEqual({ cut: false, lines: true });
   // the category and anything to look at: one muted line, not a stack of lines
-  await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
-  await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);
+  await expect(flexi.locator("em").filter({ hasText: "Flexi Cap Fund, folio" })).toHaveCount(1);
+  await name.click();
+  await expect(flexi.getByTestId("mf-full-name")).toHaveText("Example Flexi Cap Fund - Direct Plan - Growth");
   await expect((await openRow(page, "mf-made")).getByRole("list", { name: "What each tax kind means" })).toBeVisible();
   await sane(page, errors);
   await request.delete(`${API}/money/mutual-funds`, { headers: auth });

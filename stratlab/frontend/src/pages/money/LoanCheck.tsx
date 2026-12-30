@@ -4,7 +4,8 @@ import { asOf as asOfText, dateOnly, inr, pctPlain } from "../../lib/format";
 import { expectedNote, nextResetNote } from "../../lib/networth";
 import { Info } from "../../components/ui";
 import { BehindPart } from "../../components/viz";
-import { DataTable, Disclosure, EmptyState, FigureTable, Notes, PlanNote, Skeleton, type Column } from "../../components/kit";
+import { DataTable, Disclosure, EmptyState, Notes, PlanNote, Skeleton, type Column } from "../../components/kit";
+import { FigureTiles } from "../../components/kit/blocks";
 
 /* Floating-rate loan check, under the loans in Net worth: is each floating loan's rate following its benchmark? For a
  * repo-linked loan, the rate expected after the last reset beside the rate on the user's statement, with any gap; for
@@ -59,11 +60,11 @@ export function LoanCheck({ version }: { version: string }) {
           <div className="k-spread"><b>{c.name}</b><span className="k-note">{c.benchmark_label}{c.reset_months ? `, resets every ${c.reset_months === 1 ? "month" : `${c.reset_months} months`}` : ""}</span></div>
           {!c.ready ? <p className="k-small k-muted">{c.why}</p> : <>
             {c.benchmark === "repo" && (
-              <FigureTable label={`${c.name}: the rate against its benchmark`} header="Rate" valueHeader="Now" noteHeader="How it is worked out" rows={[
-                { key: "exp", label: <>Expected now <Info label="How the expected rate is worked out">The repo rate in force on the last reset ({c.last_reset ? dateOnly(c.last_reset) : "the start"}: {pct(c.repo_at_reset)}){c.spread != null && ` plus your spread of ${c.spread.toFixed(2)} points`}{c.spread != null && c.spread_inferred ? ", worked out as the sanctioned rate less the repo rate when the loan started" : ""}.</Info></>,
-                  value: pct(c.expected), note: expectedNote(pct(c.repo_at_reset), c.spread, c.last_reset) },
-                { key: "stmt", label: "On your statement", value: pct(c.current_rate), note: c.current_rate == null ? "Edit the loan to enter it" : undefined },
-                ...(c.gap ? [{ key: "gap", label: "Difference", value: c.gap.matches ? "None" : `${c.gap.pts > 0 ? "+" : "−"}${Math.abs(c.gap.pts).toFixed(2)} pts`, note: !c.gap.matches ? `${inr(Math.abs(c.gap.rupees_year))} a year on ${inr(c.outstanding)}` : undefined }] : []),
+              <FigureTiles label={`${c.name}: the rate against its benchmark`} tiles={[
+                { label: "Expected now",
+                  value: pct(c.expected), note: <>{expectedNote(pct(c.repo_at_reset), c.spread, c.last_reset)} <Info label="How the expected rate is worked out">The repo rate in force on the last reset ({c.last_reset ? dateOnly(c.last_reset) : "the start"}: {pct(c.repo_at_reset)}){c.spread != null && ` plus your spread of ${c.spread.toFixed(2)} points`}{c.spread != null && c.spread_inferred ? ", worked out as the sanctioned rate less the repo rate when the loan started" : ""}.</Info></> },
+                { label: "On your statement", value: pct(c.current_rate), note: c.current_rate == null ? "Edit the loan to enter it" : undefined },
+                ...(c.gap ? [{ label: "Difference", value: c.gap.matches ? "None" : `${c.gap.pts > 0 ? "+" : "−"}${Math.abs(c.gap.pts).toFixed(2)} pts`, note: !c.gap.matches ? `${inr(Math.abs(c.gap.rupees_year))} a year on ${inr(c.outstanding)}` : undefined }] : []),
               ]} />
             )}
             {c.gap && !c.gap.matches && (

@@ -47,6 +47,14 @@ def test_tax_dates_for_a_year_under_the_new_due_dates():
     assert days_of(evs, "itr_late") == ["2026-12-31"] and days_of(evs, "itr_revise") == ["2027-03-31"]
 
 
+def test_an_instalment_names_its_own_day_never_today():
+    # the owner's list, 29 Dec 2026: "paid by today" was read weeks before the day
+    evs = [e for e in M.tax_dates(2026) if e["kind"] == "advance_tax"]
+    assert len(evs) == 4
+    for ev, by in zip(evs, ("15 June", "15 September", "15 December", "15 March")):
+        assert f"paid by {by} (cumulative)" in ev["detail"] and "today" not in ev["detail"]
+
+
 def test_tax_dates_before_the_finance_act_2026_changes():
     evs = M.tax_dates(2024)
     assert days_of(evs, "itr") == ["2025-09-16", "2025-12-10"]                       # as the CBDT extended them for AY 2025-26

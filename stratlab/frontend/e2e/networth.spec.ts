@@ -69,7 +69,7 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   await page.getByLabel("Amount (₹)").fill("2,50,000");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Savings and cash added.")).toBeVisible();
-  const totals = page.getByLabel("Totals");
+  const totals = page.getByRole("group", { name: "Totals" });
   await expect(totals.getByText("₹2,50,000").first()).toBeVisible();
 
   const year = worldDate();
@@ -80,7 +80,8 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   await page.getByLabel("Start date").fill(iso(new Date(year.getFullYear() - 1, year.getMonth(), 1)));
   await page.getByLabel("Maturity date").fill(iso(new Date(year.getFullYear() + 1, year.getMonth(), 1)));
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  const assets = page.getByRole("table", { name: "Assets" });
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the assets, loans and policies are outlined rows with their buttons inside; the same words and figures are read)
+  const assets = page.getByRole("group", { name: "Assets", exact: true });
   await expect(assets.getByText("Bank FD")).toBeVisible();
   await expect(assets.getByText(/Matures .*: ₹1,14,/)).toBeVisible();                   // two years at 7%, every quarter
   await expect(assets.getByText(/interest to maturity ₹14,\d{3}, ₹\d{1,2},\d{3} after tax at 31\.2%/)).toBeVisible();   // the default 30% slab with cess
@@ -92,7 +93,7 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   await page.getByRole("textbox", { name: /^Tenure/ }).fill("240");
   await page.getByLabel("Loan start date").fill(iso(new Date(year.getFullYear() - 2, 0, 10)));
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  const loans = page.getByRole("table", { name: "Loans" });
+  const loans = page.getByRole("group", { name: "Loans", exact: true });
   await expect(loans.getByText("₹26,035")).toBeVisible();                              // the EMI on ₹30 lakh, 20 years at 8.5%
 
   await kind("Insurance policy");
@@ -101,11 +102,12 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   const due = worldDate(); due.setDate(due.getDate() + 20);
   await page.getByLabel("Next premium due").fill(iso(due));
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByRole("table", { name: "Insurance policies" }).getByText(/due in (19|20|21) days/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Insurance policies", exact: true }).getByText(/due in (19|20|21) days/)).toBeVisible();
   await expect(page.getByText(/^Premiums a year:/)).toBeVisible();
 
   // TABLE-SWEEP (owner, 29 Oct): the mix is a table of each class, its value and share (it was a list of bars)
-  await expect(page.getByRole("table", { name: "Assets by class" }).getByRole("row", { name: /^FDs and RDs/ })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: a box a class under one bar)
+  await expect(page.getByTestId("nw-picture").getByRole("listitem").filter({ hasText: /^Deposits₹/ })).toContainText("%");
   await expect(page.getByText(/Prices as of/)).toHaveCount(0);      // nothing here is market-priced: no prices date to give (R60-008)
   if (info.project.name === "phone") await touchable(page);
 
@@ -113,8 +115,8 @@ test("net worth: add assets, a loan and a policy, prepay arithmetic, CSV and del
   const box = page.getByRole("dialog", { name: /Prepay/ });
   await box.getByLabel("Prepay (₹)").fill("500000");
   await box.getByRole("button", { name: "Work it out" }).click();
-  await expect(box.getByText("Same EMI, shorter loan:")).toBeVisible();
-  await expect(box.getByText("Same end date, smaller EMI:")).toBeVisible();
+  await expect(box.getByText("Same EMI, shorter loan")).toBeVisible();
+  await expect(box.getByText("Same end date, smaller EMI")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
   await box.getByRole("button", { name: "Close" }).click();
 

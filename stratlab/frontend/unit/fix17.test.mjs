@@ -169,8 +169,10 @@ test("LIVE13B-006: the Free card's grace line says how many of the card's limits
 
 test("LIVE13B-007: the funds' cost card has one plan note for what both parts keep back; a class with no sub-category says so", async () => {
   const page = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(page, /<CostNotes q=\{costs\} lock=\{false\} \/>\n\s*<BehaviourNotes q=\{habits\} lock=\{false\} \/>\n\s*<CardLock locks=\{\[costLock\(costs\), behaviourLock\(habits\)\]\} \/>/);
-  assert.match(page, /detail: a\.subs\.map\(\(s\) => s\.sub\)\.join\(", "\) \|\| "–"/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: what they cost and how you invested are two cards, each with its one plan note)
+  assert.match(page, /<CostNotes q=\{costs\} lock=\{false\} \/>\n\s*<CardLock locks=\{\[costLock\(costs\)\]\} \/>/);
+  assert.match(page, /<BehaviourNotes q=\{habits\} lock=\{false\} \/>\n\s*<CardLock locks=\{\[behaviourLock\(habits\)\]\} \/>/);
+  assert.match(page, /cell: \(a\) => a\.subs\.map\(\(s\) => s\.sub\)\.join\(", "\) \|\| "–"/);
   const { lockLines } = await import("../src/lib/lockLines.ts");
   assert.deepEqual(lockLines([{ what: "each TER's parts", plan: "Basic" }, { what: "your SIP record", plan: "Basic" }]), ["Each TER's parts; and your SIP record are on the Basic plan."]);
   assert.deepEqual(lockLines([{ what: "the gap in rupees", plan: "Basic" }, null]), ["The gap in rupees are on the Basic plan."]);
@@ -180,7 +182,8 @@ test("LIVE13B-007: the funds' cost card has one plan note for what both parts ke
 
 test("LIVE12B-010: with nothing owed, the class table's total doesn't repeat the net worth a third time", () => {
   const nw = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(nw, /total=\{view\.totals\.liabilities > 0 \? \{ name: "All assets", value: inr\(view\.totals\.assets\), pct: 100 \} : undefined\}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the classes are boxes under one bar and carry no total row of their own at all)
+  assert.doesNotMatch(nw, /name: "All assets"|<ShareTable/);
 });
 
 test("LIVE13B-011: the signed-in page's analytics question waits for the page's calls to be back", () => {

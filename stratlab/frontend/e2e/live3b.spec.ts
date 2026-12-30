@@ -254,7 +254,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
     // (changed on purpose, Release 246: the totals lead the picture; their table is a closed row, opened by the address)
     await expect(page.getByTestId("holdings-lines").getByRole("img")).toBeVisible({ timeout: 30_000 });
     await openRow(page, "h-summary");
-    await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("h-gains")).toBeVisible({ timeout: 30_000 });          // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals are in the picture alone, and a bar for each stock's gain stands here)
     expect(await halfEmpty(), `/holdings ${w}`).toEqual([]);
   }
 });

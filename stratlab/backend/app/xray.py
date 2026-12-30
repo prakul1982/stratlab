@@ -35,11 +35,38 @@ INDICES = {
     "IN": [("nifty50", "NIFTY 50", "^NSEI"), ("nifty500", "NIFTY 500", "^CRSLDX")],
     "US": [("sp500", "S&P 500", "^GSPC")],
 }
-INDEX_LABEL = ("Price index: the NIFTY 50 TRI and NIFTY 500 TRI aren't stored, so the price indices stand in. A price index "
-               "leaves out the dividends a total-return index reinvests, so it reads lower than the TRI would.")
-US_LABEL = "Price index: the S&P 500 without dividends reinvested."
+# everything a return can be held against (the owner, 29 Dec 2026), by group: (key, name, chart symbol, group). Their daily closes, read once on 30 Dec 2026, go back
+# to 1997 (SENSEX), 2005 (500, Smallcap 250), 2007 (50, Next 50, Bank, IT), 2009 (gold), 2011 (Auto, Pharma, FMCG, Metal) and 2019 (Midcap 150). The answer never
+# leans on that: `starts` is read from the closes that came, and a first buy before it gets no figure, only that day.
+CHOICES = {
+    "IN": [("nifty50", "NIFTY 50", "^NSEI", "The whole market"), ("sensex", "SENSEX", "^BSESN", "The whole market"),
+           ("next50", "NIFTY Next 50", "^NSMIDCP", "The whole market"), ("nifty500", "NIFTY 500", "^CRSLDX", "The whole market"),
+           ("midcap150", "NIFTY Midcap 150", "NIFTYMIDCAP150", "By size"), ("smallcap250", "NIFTY Smallcap 250", "NIFTYSMLCAP250", "By size"),
+           ("bank", "NIFTY Bank", "^NSEBANK", "By sector"), ("it", "NIFTY IT", "^CNXIT", "By sector"), ("auto", "NIFTY Auto", "^CNXAUTO", "By sector"),
+           ("pharma", "NIFTY Pharma", "^CNXPHARMA", "By sector"), ("fmcg", "NIFTY FMCG", "^CNXFMCG", "By sector"), ("metal", "NIFTY Metal", "^CNXMETAL", "By sector"),
+           ("gold", "Gold", "GOLDBEES", "Outside shares"), ("fd", "Fixed deposit", "", "Outside shares")],
+    "US": [("sp500", "S&P 500", "^GSPC", "US"), ("nasdaq", "Nasdaq", "^IXIC", "US"), ("dow", "Dow Jones", "^DJI", "US")],
+}
+FD_RATE, FD_MOST = 7.0, 20.0     # a deposit's yearly rate until the reader types their own, and the most one can type
+LATE_START = 10                  # days: a first buy this close before an index's first close trades at that close (a long holiday); earlier is not compared
+INDEX_LABEL = ("Price index: the total-return index isn't stored, so the price index stands in. A price index "
+               "leaves out the dividends a total-return index reinvests, so it reads lower than that one would.")
+US_LABEL = "Price index: dividends are not reinvested."
+GOLD_LABEL = "Gold by the price of a gold ETF in rupees, so the fund's yearly cost is already taken out."
 METHOD = ("Each purchase is the same rupees put into the index that day; each sale or dividend is the same rupees taken out of it. "
           "Both end at today's value, and both rates are worked out the same way (XIRR) from the same dates.")
+
+# how the page's figures are made, a paragraph each: the page's last part and the PDF report say the same words
+HOW = [METHOD,
+       "The line follows what you held on each day at that day's closing price, and ends at the value My Holdings shows now. A stock whose uploaded trades add up to what you hold follows "
+       "those trades; any other stands from the day you saved it, at its cost. A fund follows its statement, at its daily NAVs where they are kept and otherwise at the NAV of its last "
+       "transaction. The index line buys and sells the index with the same money on the same days, dividends you stored included.",
+       "An index whose stored closes begin after your first buy is not compared: the page says from which day it could be. A fixed deposit is the same money earning the yearly rate you set, "
+       "its interest added once a year, before tax. Gold is the price of a gold ETF in rupees.",
+       "With an account picked, only what you still hold there is counted, since a sold stock belongs to no account any more. A part of the time starts from what was held on its first day "
+       "and ends at what was held on its last.",
+       "\"How far under its best\" sets aside money you put in or took out, so a sale is never drawn as a fall.",
+       "Facts from your own stored holdings, trades and funds. Nothing here is investment advice, and only you can see it."]
 
 
 def _d(s: str) -> date:
@@ -51,6 +78,57 @@ def r(v, dp=2):
 
 
 # ---------- 1. XIRR against the index ----------
+def picks(asked: str | None, market: str, fd: float | None = None) -> list[tuple[str, str, str]]:
+    """The (key, name, symbol) a reader picked, in the list's own order; the usual ones when nothing (or nothing known) is asked. A fixed deposit carries its rate in its name."""
+    want = {k.strip() for k in (asked or "").split(",") if k.strip()}
+    got = [(k, n, s) for k, n, s, _g in CHOICES[market] if k in want]
+    if not got:
+        # one list holds both markets' choices: nothing picked for this market leaves its own first one
+        got = INDICES[market] if not want else INDICES[market][:1]
+    rate = FD_RATE if fd is None else fd
+    return [(k, f"{n}, {rate:g}%" if k == "fd" else n, s) for k, n, s in got]
+
+
+def steady(series: list[tuple[str, float]]) -> list[tuple[str, float]]:
+    """An index's closes without a stray one: up to three days at under a third or over three times the close on BOTH sides of them (a split's own days, printed in the
+    new unit before the rest). An index never moves so far and back."""
+    out, i = [], 0
+    while i < len(series):
+        if out:
+            was = out[-1][1]
+            far = lambda c: not was / 3 < c < was * 3  # noqa: E731
+            j = i
+            while j < len(series) and j - i < 3 and far(series[j][1]):
+                j += 1
+            if j > i and j < len(series) and not far(series[j][1]):
+                i = j
+                continue
+        out.append(series[i])
+        i += 1
+    return out
+
+
+def deposit(rate: float, first: str, end: str) -> list[tuple[str, float]]:
+    """A deposit at `rate` percent a year as (day, worth of 100 put in on the first day) points, a point a day: its XIRR on any flows is the rate itself."""
+    a, n = _d(first), (_d(end) - _d(first)).days
+    return [((a + timedelta(days=i)).isoformat(), 100 * (1 + rate / 100) ** (i / 365)) for i in range(n + 1)]
+
+
+def closes_of(names: list[tuple[str, str, str]], read, first: str, end: str, fd: float | None = None) -> dict[str, list[tuple[str, float]]]:
+    """{key: closes} of what was picked; `read(symbol)` reads a chart's. The closes are the same for everyone and kept by the price source (bounded there)."""
+    return {k: deposit(FD_RATE if fd is None else fd, first, end) if k == "fd" else steady(read(sym)) for k, _n, sym in names}
+
+
+def begins(series: list[tuple[str, float]], first: str) -> str | None:
+    """The day an index's closes begin, when that is too late to stand for money put in on `first`; None when it reaches back."""
+    start = min((d for d, c in series if c and c > 0), default=None)
+    return start if start and (_d(start) - _d(first)).days > LATE_START else None
+
+
+def label_of(key: str, usual: str) -> str:
+    return GOLD_LABEL if key == "gold" else "A deposit at the rate in its name, interest added once a year, before tax." if key == "fd" else usual
+
+
 def close_on(days: list[str], closes: list[float], day: str) -> float | None:
     """The close on `day`, or the first one after it (a flow on a holiday trades at the next open); the last close when
     the day is past the series; None when there is no series."""
@@ -65,8 +143,8 @@ def index_twin(flows: list[tuple[str, float]], series: list[tuple[str, float]], 
     (day, close) points: its XIRR, or None when it can't be worked out. The twin's value at the end is its units times the
     last close on or before `end`."""
     pts = sorted((d, c) for d, c in series if c and c > 0 and d <= end)
-    if not pts or not flows:
-        return None
+    if not pts or not flows or begins(pts, min(d for d, _ in flows)):
+        return None            # no closes on the day the first money went in: no figure, never a guess from a later close
     days, closes = [d for d, _ in pts], [c for _, c in pts]
     units = 0.0
     for d, a in sorted(flows):
@@ -94,9 +172,10 @@ def xirr_block(flows: list[tuple[str, float]], terminals: list[tuple[str, float]
     for key, name, sym in names:
         t = index_twin(flows, series.get(key) or [], end)
         x = t["xirr"] if t else None
-        idx.append({"key": key, "name": name, "symbol": sym, "xirr": x, "label": label,
+        late = begins(series.get(key) or [], first)
+        idx.append({"key": key, "name": name, "symbol": sym, "xirr": x, "label": label_of(key, label),
                     "gap_pp": r((mine - x) * 100, 1) if mine is not None and x is not None else None,
-                    "available": bool(series.get(key))})
+                    "available": bool(series.get(key)), **({"starts": late} if late else {})})
     return {"xirr": mine, "from": first, "to": end, "days": span, "flows": len(flows), "index": idx,
             "short": mine is None and span < MIN_DAYS}
 
@@ -185,6 +264,14 @@ def size_of(symbol: str, lists: dict[str, set[str]]) -> str:
     return "Not in these indices"
 
 
+def with_names(mix: list[dict], named: list[tuple[str, str, float]]) -> list[dict]:
+    """Each line of a mix with what is in it, largest first: [(line, holding, value)]."""
+    by: dict[str, list] = {}
+    for line, name, v in named:
+        by.setdefault(line, []).append((v or 0, name))
+    return [{**m, "holdings": [n for _, n in sorted(by.get(m["name"], []), key=lambda x: (-x[0], x[1]))]} for m in mix]
+
+
 def shares(pairs: list[tuple[str, float]]) -> list[dict]:
     """[(name, value)] as rows with value and share, largest first (a share is of the rows' own total)."""
     tot: dict[str, float] = {}
@@ -265,7 +352,7 @@ def stock_flows(trades: list[dict], held: dict[str, dict], dividends: list[dict]
         s = str(t.get("symbol") or t.get("sym") or "").upper()
         if s:
             by.setdefault(s, []).append(t)
-    flows, used, saved, skipped, start = [], [], [], [], {}
+    flows, used, saved, skipped, start, moves = [], [], [], [], {}, []
     for s in sorted(set(by) | set(held)):
         ts, h = by.get(s, []), held.get(s)
         net = sum(t["qty"] if t["side"] == "B" else -t["qty"] for t in ts)
@@ -283,23 +370,26 @@ def stock_flows(trades: list[dict], held: dict[str, dict], dividends: list[dict]
             for t in ts:
                 ch = t.get("charges") or 0
                 flows.append((t["d"], -(t["qty"] * t["price"] + ch) if t["side"] == "B" else t["qty"] * t["price"] - ch))
+                moves.append((t["d"], "Bought" if t["side"] == "B" else "Sold", s, flows[-1][1]))
             used.append(s)
             start[s] = min(t["d"] for t in ts)
         else:
             flows.append((h["since"], -h["qty"] * h["avg"]))
+            moves.append((h["since"], "Saved, at cost", s, flows[-1][1]))
             saved.append(s)
             start[s] = h["since"]
     for dv in dividends:
         s = str(dv.get("sym") or "").upper()
         if dv.get("cur") == currency and s in start and dv["d"] >= start[s]:
             flows.append((dv["d"], dv["amount"]))
-    return {"flows": flows, "trades": used, "saved": saved, "skipped": skipped}
+            moves.append((dv["d"], "Dividend", s, dv["amount"]))
+    return {"flows": flows, "trades": used, "saved": saved, "skipped": skipped, "moves": moves}
 
 
 def fund_flows(rows: list[dict], flows_of: dict[str, list[tuple[str, float]]]) -> dict:
     """Mutual-fund flows from the statement: every scheme whose cost is known and that has a NAV (as the fund page's own
     XIRR does it), with its value at the NAV's date as a closing value. Returns {"flows", "terminals", "count", "left_out"}."""
-    flows, terminals, n, out = [], [], 0, []
+    flows, terminals, n, out, moves = [], [], 0, [], []
     for row in rows:
         k = row["key"]
         if row.get("cost_unknown") or row.get("value") is None:
@@ -307,10 +397,21 @@ def fund_flows(rows: list[dict], flows_of: dict[str, list[tuple[str, float]]]) -
                 out.append(row["name"])
             continue
         flows += [(d, a) for d, a in flows_of.get(k, [])]
+        moves += [(d, "Put in" if a < 0 else "Taken out", row["name"], a) for d, a in flows_of.get(k, []) if a]
         if row["value"]:
             terminals.append((min(row.get("nav_date") or row["_today"], row["_today"]), row["value"]))
             n += 1
-    return {"flows": flows, "terminals": terminals, "count": n, "left_out": out}
+    return {"flows": flows, "terminals": terminals, "count": n, "left_out": out, "moves": moves}
+
+
+def dated(moves: list[tuple[str, str, str, float]], terminals: list[tuple[str, float]], currency: str) -> list[dict]:
+    """The cash flows a yearly return is worked from, one line a day, kind and name (a day's fills of one stock together), newest first, today's worth on top."""
+    by: dict[tuple, float] = {}
+    for d, what, name, a in moves:
+        by[(d[:10], what, name)] = by.get((d[:10], what, name), 0.0) + a
+    worth = sum(v for _, v in terminals)
+    top = [{"day": max(d for d, _ in terminals), "what": "Worth", "name": "what you hold", "amount": r(worth), "currency": currency}] if worth else []
+    return top + [{"day": d, "what": w, "name": n, "amount": r(a), "currency": currency} for (d, w, n), a in sorted(by.items(), key=lambda x: (x[0][0], x[0][2]), reverse=True)]
 
 
 def combine(*parts: dict) -> dict:
@@ -347,11 +448,12 @@ def range_for(first_day: str, now: str) -> str:
 
 
 def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict], dividends: list[dict], chart, lists: dict[str, set[str]],
-          disclosures: dict[str, dict] | None = None, now: str | None = None, pool_map=None) -> dict:
+          disclosures: dict[str, dict] | None = None, now: str | None = None, pool_map=None, vs: str | None = None, fd: float | None = None) -> dict:
     """The whole tab. `view`: the holdings page's own view (rows with value in their currency, `usd_inr`); `items`: the stored holdings (their `since` days); `mf_data`: the user's
     stored fund statement (money_mf.load); `trades` and `dividends`: the stored tradebooks' rows and dividends; `chart(region, symbol,
     range)`: candles; `lists`: {"Large": {...}, "Mid": {...}, "Small": {...}} index members; `level`: "free", "basic" or "pro" (what the plan
-    holds: XIRR and direct concentration; plus look-through; plus overlap and the drawdown history). Everything is facts about stored data; what is missing is said."""
+    holds: XIRR and direct concentration; plus look-through; plus overlap and the drawdown history). Everything is facts about stored data; what is missing is said.
+    `vs`: the indices to hold the return against, comma between them (CHOICES; the usual ones when empty); `fd`: a deposit's yearly rate."""
     level = "pro" if level is True else "free" if level is False else level
     now = now or today()
     disclosures = disclosures or {}
@@ -397,8 +499,16 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
     x_in = None
     if in_all["flows"]:
         rg = range_for(min(d for d, _ in in_all["flows"]), now)
-        series = {k: get("IN", sym, rg) for k, _n, sym in INDICES["IN"]}
-        x_in = xirr_block(in_all["flows"], in_all["terminals"], series, INDICES["IN"], INDEX_LABEL)
+        names, first = picks(vs, "IN", fd), min(d for d, _ in in_all["flows"])[:10]
+        if pool_map:       # several indices are read together
+            list(pool_map(lambda n_: get("IN", n_[2], rg) if n_[2] else None, names))
+        series = closes_of(names, lambda sym: get("IN", sym, rg), first, now, fd)
+        x_in = xirr_block(in_all["flows"], in_all["terminals"], series, names, INDEX_LABEL)
+        x_in["moves"] = dated(india["moves"] + fund["moves"], in_all["terminals"], "INR")
+        if in_terms and fund["count"]:       # shares and funds apart, each beside the first index picked
+            x_in["apart"] = [{"key": k, "name": n, **{f: b[f] for f in ("xirr", "short", "flows", "from")}, "index": b["index"][0]} for k, n, part, ends in
+                             (("shares", "Indian shares", india, in_terms), ("funds", "Mutual funds", fund, fund["terminals"]))
+                             if (b := xirr_block(part["flows"], ends, series, names[:1], INDEX_LABEL))]
         x_in["covers"] = {"stocks_trades": len(india["trades"]), "stocks_saved": len(india["saved"]), "stocks_left_out": india["skipped"],
                           "funds": fund["count"], "funds_left_out": fund["left_out"],
                           "dividends": sum(1 for d in dividends if d.get("cur") == "INR" and str(d.get("sym", "")).upper() in counted)}
@@ -407,11 +517,17 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
                           and held_us[r_["symbol"].upper()].get("since")))]
     x_us = None
     if us["flows"] and us_terms[0][1]:
-        x_us = xirr_block(us["flows"], us_terms, {"sp500": get("US", "^GSPC", range_for(min(d for d, _ in us["flows"]), now))}, INDICES["US"], US_LABEL)
+        names, first = picks(vs, "US"), min(d for d, _ in us["flows"])[:10]
+        rg = range_for(first, now)
+        if pool_map:
+            list(pool_map(lambda n_: get("US", n_[2], rg), names))
+        x_us = xirr_block(us["flows"], us_terms, closes_of(names, lambda sym: get("US", sym, rg), first, now), names, US_LABEL)
+        x_us["moves"] = dated([(h["since"], "Saved, at cost", s_, -h["qty"] * h["avg"]) for s_, h in held_us.items() if h.get("avg") and h.get("since")], us_terms, "USD")
         x_us["note"] = ("US holdings keep no purchase dates, so each is counted as bought on the day you saved it, at your average price, "
                         "in dollars.")
-    out = {"as_of": now, "level": level, "full": level != "free", "method": METHOD, "usd_inr": rate,
-           "xirr": {"india": x_in, "us": x_us, "empty": x_in is None and x_us is None}}
+    out = {"as_of": now, "level": level, "full": level != "free", "method": METHOD, "how": HOW, "usd_inr": rate,
+           "xirr": {"india": x_in, "us": x_us, "empty": x_in is None and x_us is None},
+           "choices": [{"key": k, "name": n, "group": g, "market": m} for m, rows_ in CHOICES.items() for k, n, _s, g in rows_]}
     # 2 and 3: the lines (Free: what is held directly, funds as single lines; Basic and up: funds looked through)
     cur = lambda r_: 1.0 if r_["market"] == "IN" else rate      # noqa: E731
     stocks = [{"key": r_["symbol"].upper(), "name": r_["name"] or r_["symbol"], "value": (r_["value"] if r_["value"] is not None else r_["invested"] or 0) * cur(r_)}
@@ -438,10 +554,14 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
     # mix
     sector = shares([(r_["sector"], (r_["value"] if r_["value"] is not None else r_["invested"] or 0) * cur(r_)) for r_ in rows
                      if cur(r_) is not None and (r_["value"] or r_["invested"])])
+    sector = with_names(sector, [(r_["sector"], r_["name"] or r_["symbol"], (r_["value"] if r_["value"] is not None else r_["invested"] or 0) * cur(r_)) for r_ in rows
+                                 if cur(r_) is not None and (r_["value"] or r_["invested"])])
     in_stocks = [r_ for r_ in rows if r_["market"] == "IN" and r_["kind"] == "stock" and (r_["value"] or r_["invested"])]
     have_lists = any(lists.get(k) for k in ("Large", "Mid", "Small"))
     size = shares([(size_of(r_["symbol"], lists), r_["value"] if r_["value"] is not None else r_["invested"] or 0) for r_ in in_stocks]) if have_lists else []
-    fund_mix = shares([(f"{f['broad']}: {f['sub']}" if f["sub"] and f["sub"] != f["broad"] else f["broad"], f["value"]) for f in funds])
+    size = with_names(size, [(size_of(r_["symbol"], lists), r_["name"] or r_["symbol"], r_["value"] if r_["value"] is not None else r_["invested"] or 0) for r_ in in_stocks])
+    kind = lambda f: f"{f['broad']}: {f['sub']}" if f["sub"] and f["sub"] != f["broad"] else f["broad"]  # noqa: E731
+    fund_mix = with_names(shares([(kind(f), f["value"]) for f in funds]), [(kind(f), f["name"], f["value"]) for f in funds])
     out["mix"] = {"sector": sector, "size": size, "size_known": have_lists, "size_basis": "Large: NIFTY 50. Mid: NIFTY Midcap 150. Small: NIFTY Smallcap 250 "
                   "(the last index lists StratLab stored; SEBI's own list of the top 100, next 150 and the rest by market value is not stored). "
                   "Indian stocks only.", "funds": fund_mix,

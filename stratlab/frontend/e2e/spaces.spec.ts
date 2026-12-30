@@ -243,7 +243,8 @@ test("space homes: Trade with Options first, Invest at a glance, Money with hold
   await page.goto("/money?open=holdings,tax,made");
   await expect(page.getByRole("heading", { name: "Your money" })).toBeVisible({ timeout: 30_000 });
   const holdings = page.getByTestId("holdings-summary");
-  await expect(holdings).toContainText(/Value · \d+ stocks/, { timeout: 30_000 });
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures and the tax is bars that climb; the same facts are asked)
+  await expect(holdings).toContainText(/Value, \d+ stocks/, { timeout: 30_000 });
   await expect(holdings).toContainText("₹");
   await expect(holdings.locator(".as-of")).toContainText("as of");
   const tax = page.getByTestId("tax-summary");

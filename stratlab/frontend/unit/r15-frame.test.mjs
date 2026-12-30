@@ -93,7 +93,8 @@ test("every Show more has a Show less (owner, 7 Nov)", () => {
   for (const f of ["src/components/company/CompanyFilings.tsx", "src/components/Deals.tsx", "src/components/NamedHolders.tsx", "src/components/TaxUnits.tsx",
     "src/components/HoldingsActions.tsx", "src/components/CorpActions.tsx"]) {
     assert.doesNotMatch(read(f), /Show all \{|<ShowLess /, f);
-    assert.match(read(f), /<DataTable |<ScrollList /, f);         // (changed on purpose, site87: no row counts; the screen sizes the block)
+    assert.match(read(f), /<DataTable |<ScrollList |<DateList [^\n]*scroll=/, f);         // (changed on purpose, 30 Dec 2026, Holdings as approved: the dividends are date rows that scroll inside the card)
+            // (changed on purpose, site87: no row counts; the screen sizes the block)
   }
   for (const f of ["src/components/BizUpdates.tsx", "src/pages/TaxReportPage.tsx", "src/pages/EtfGapsPage.tsx", "src/components/ThemeDive.tsx", "src/pages/ResultsPage.tsx", "src/pages/trade/ClosingAuctionPage.tsx", "src/pages/trade/StockFuturesPage.tsx",
     "src/pages/trade/JournalPage.tsx", "src/pages/admin/AuditPanel.tsx", "src/pages/Screens.tsx", "src/components/LibraryBits.tsx"]) {

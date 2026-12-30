@@ -1,42 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, useOpenRow } from "../../components/viz";
-import { besideOf, FUND_FILTERS, FUND_GAINS, FUND_GAPS, FUND_PLANS, FUND_SHOW, FUND_SIZES, FUND_SORTS, FUND_VIEW, FUND_VS, FUND_WORTH, FUND_YEARS, fundsLede, kindName, passes, sorted, type Benches } from "../../lib/myFunds";
+import { besideOf, FUND_FILTERS, FUND_GAINS, FUND_GAPS, FUND_PLANS, FUND_SHOW, FUND_SORTS, FUND_VIEW, FUND_VS, FUND_WORTH, FUND_YEARS, fundsLede, kindName, kindTints, passes, sorted, sums, type Benches } from "../../lib/myFunds";
 import { TYPED, useViewState } from "../../lib/viewState";
-import { FundsPicture } from "./FundsPicture";
+import { FundsBeside, FundsHold, FundsStand } from "./FundsPicture";
+import { FundRows, KIND_SHORT, rate, type Figure as Fig, type Kind, type Sale, type SaleIn, type Scheme } from "./FundRows";
 import "../../components/holdpic.css";
+import "../../components/money/rows.css";
+import "./funds.css";
 import { api, dataUrl } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ago, dateOnly, inr, pct, pctPlain, price, qty as qtyText, signCls, signTone, dateOnceIn } from "../../lib/format";
-import { Info } from "../../components/ui";
+import { ago, dateOnly, inr, pct, pctPlain, signTone, dateOnceIn } from "../../lib/format";
 import { Trash, Upload } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { LIMITS } from "../../lib/plans";
-import { Card, CardHead, ConfirmDialog, DataTable, Delta, Disclosure, EmptyState, ErrorState, Field, FigureTable, FoldTable, FormActions, FormGrid, PlanNote, Seg, Select, ShareTable, Signed, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem, Notes } from "../../components/kit";
+import { Card, CardHead, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, PlanNote, Seg, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem, Notes } from "../../components/kit";
+import { BoxRow, EmptyBox, FigureLine, FigureTiles, Rows, SlimRow } from "../../components/kit/blocks";
 import { lockLines } from "../../lib/lockLines";
-import { CostCell, CostDetail, CostHow, CostNotes, costFigures, costLock, costStatsShown, costsShown, useFundCosts } from "./FundCosts";
-import { BehaviourDetail, BehaviourHow, BehaviourNotes, behaviourFigures, behaviourLock, GapCell, behaviourShown, behaviourOf, behaviourStatsShown, hasGap, useFundBehaviour } from "./FundBehaviour";
+import { CostHow, CostNotes, costLock, costOf, costsShown, CostsPart, ter, useFundCosts } from "./FundCosts";
+import { allFalls, BehaviourHow, BehaviourNotes, behaviourLock, behaviourShown, behaviourOf, fallCols, FallsTable, HabitsPart, hasGap, timingCols, timingRows, TimingTable, useFundBehaviour } from "./FundBehaviour";
 import { movedYearNote, openFy } from "../../lib/fy";
 import { importLine, mfLockLine } from "../../lib/mfImport";
 import { useAskedFy } from "../../lib/useFy";
 import { PlanInline } from "../../components/PlanInterest";
-import { InboxNote } from "../../components/InboxNote";
+import { InboxButton, InboxPanel, useInbox } from "../../components/InboxPanel";
 import { MemberScope } from "../../components/MemberScope";
 
 /* /money/mutual-funds: the Consolidated Account Statement read into every scheme's value at the latest NAV, what went in,
  * the gain and XIRR, the mix by category, and capital gains for each financial year. Built from the kit (components/kit).
- * Each scheme is said once (MF-1, RC2B-047): one list with its main figures in a row, its units, costs, return, SIPs and sales folded under it. */
+ * Every part stands open (the owner, 29 Dec): where you stand, each fund beside its index, what you hold, the schemes (FundRows.tsx, where everything about one scheme is said
+ * once: MF-1, RC2B-047), what they cost, how you invested, and each year's gains. */
 
-type Kind = "equity" | "debt" | "hybrid" | "other";
-type Scheme = {
-  key: string; name: string; amc: string; folio: string; isin: string; amfi: string; category: string; broad: string; sub: string;
-  kind: Kind; kind_auto: Kind; kind_basis?: "category" | "hint" | "name"; kind_set: boolean; units: number; nav: number | null; nav_date: string | null; nav_source: "daily" | "statement" | null;
-  invested: number | null; value: number | null; gain: number | null; gain_pct: number | null; xirr: number | null; realised: number | null;
-  cost_unknown: boolean; short_units: number | null; short_sale?: number | null; elss_early_units?: number | null; held_days?: number | null; elss: { locked_units: number; next_free: string; all_free: string } | null; txns: number;
-  fmv_2018: number | null; fmv_yours: boolean;
-};
 type Bucket = { key: string; label: string; rate: number; gains: number; after_setoff: number; exempt: number; taxable: number; tax: number; slab?: boolean };
-type Sale = { key: string; bought: string; sold: string; qty: number; cost: number; sale: number; gain: number; term: "ST" | "LT"; gf: "applied" | "missing" | null; rate: number | null; kind?: Kind };
 type Side = { gains: number; losses: number; net: number; sales: number };
 type Year = {
   fy: number; label: string; stcg: Side; ltcg: Side; exemption: { limit: number; used: number; left: number }; buckets: Bucket[]; steps: string[];
@@ -50,6 +45,18 @@ type View = {
   gains: Gains | null; gains_allowed: boolean; gains_plan: string; limit: number | null; files: { name: string; kind: string; txns: number; at: string }[];
   updated_at: string | null; txns: number; charge_lines?: number; kinds: Record<Kind, string>; nav_date: string | null; assumptions: string[]; disclaimer: string; as_of: string;
 };
+/** What each figure on the page counts, said once at its foot (each was an "i" beside a column). */
+const FIGURES = [
+  "Put in: what the units you still hold cost, matched first in, first out, including stamp duty. Units sold or switched out are not in it. Gain is the current value less that cost.",
+  "Your return (XIRR): the yearly rate that accounts for when each rupee went in and came out: every purchase, redemption and dividend paid out, with today's value as the last amount. It isn't shown for less than a year of holding, or when the cost of some units isn't known.",
+  "Against its index, or its kind: the published yearly return of the scheme's own plan over the period picked, less that of the index its fund house reports against, or of the average fund of its kind. Both are the fund's record, whatever day you bought.",
+  "Cost a year: the fund's total expense ratio (TER) as published, times your current value. It is taken out of the fund a little each day, so the NAV and your value are already after it.",
+  "Against the fund, and your timing: your return less the fund's own NAV return over the same dates; in rupees, your value today and what you took out, less what the same purchases and redemptions would come to at that return. Positive: timing added to the fund's return. Negative: it took away. It is what happened, not what to do next.",
+];
+type Mix = View["allocation"][number];
+/** The classes of the official categories: how many schemes, which categories, the value and its share. */
+const mixCols: Column<Mix>[] = [{ key: "c", header: "Category", rowHeader: true, cell: (a) => a.broad }, { key: "n", header: "Schemes", numeric: true, cell: (a) => a.schemes }, { key: "s", header: "Official categories", cell: (a) => a.subs.map((s) => s.sub).join(", ") || "–" },
+  { key: "v", header: "Value (₹)", numeric: true, cell: (a) => a.value }, { key: "p", header: "Share (%)", numeric: true, cell: (a) => a.pct }];
 type Problem = { line?: number; text: string; reason: string };
 /** Each line of an imported file that was left out: its line number, what it said and why (TABLE-SWEEP: all of them, as a table). */
 const problemCols: Column<Problem & { i: number }>[] = [
@@ -60,14 +67,11 @@ const problemCols: Column<Problem & { i: number }>[] = [
 type ImportReply = { kind: "cas" | "csv"; added: number; duplicates: number; over_limit: string[]; schemes: number; kept?: number; charges?: number; problems: Problem[]; limit: number | null; upgrade: string | null; view: View };
 
 const vals = (o: { value: string }[], typed?: boolean) => [...o.map((x) => x.value), ...(typed ? [TYPED] : [])];
-const FUND_ALLOWED = { show: vals(FUND_SHOW), plan: vals(FUND_PLANS), gain: vals(FUND_GAINS, true), worth: vals(FUND_WORTH, true), gap: vals(FUND_GAPS, true), years: vals(FUND_YEARS), sort: vals(FUND_SORTS), size: vals(FUND_SIZES), vs: vals(FUND_VS) };
+const FUND_ALLOWED = { show: vals(FUND_SHOW), plan: vals(FUND_PLANS), gain: vals(FUND_GAINS, true), worth: vals(FUND_WORTH, true), gap: vals(FUND_GAPS, true), years: vals(FUND_YEARS), sort: vals(FUND_SORTS), vs: vals(FUND_VS) };
 const EXTRA = ["gap"];      // a column there to be added, off until picked
 const MAX_MB = 5;
-const rate = (r: number | null, slab?: boolean) => (r == null || slab ? "Slab" : `${+(r * 100).toFixed(2)}%`);
 const xirrText = (x: number | null) => (x == null ? "–" : pct(x * 100));
-// short enough for the table's narrow box (DG-026: "Equity-oriente"); the full meanings are listed under the table
-const KIND_SHORT: Record<Kind, string> = { equity: "Equity", debt: "Debt", hybrid: "35–65% equity", other: "Under 35% equity" };
-const tone = (v: number | null | undefined) => { const t = signTone(v); return t ? `k-${t}` : undefined; };
+const nOf = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 function MutualFundsPageInner() {
   const { fail, notify } = useApp();
@@ -86,6 +90,7 @@ function MutualFundsPageInner() {
   const phone = usePhone();
   const [uploading, setUploading] = useState(false);      // the title row's box with the upload in it
   const [bench, setBench] = useState<Benches | null>(null), [noBench, setNoBench] = useState(false);
+  const [box, setBox] = useInbox(), [mail, setMail] = useState(false);      // the statement inbox: its button in the title row, its panel under it
   const { view: f, set, reset } = useViewState("my-funds", FUND_VIEW, FUND_ALLOWED, ["q"]);
 
   const show = useCallback((v: View) => {
@@ -176,36 +181,39 @@ function MutualFundsPageInner() {
   const gfFor = view?.gains ? gfYears(view.gains.years) : "";
 
   const period = FUND_YEARS.find((y) => y.value === f.years)!.label, beside = (s: Scheme) => besideOf(bench?.schemes[s.key], f.years, f.vs);
-  // one row for a scheme: what it is worth and returns, its cost and how it did against the fund; the rest is folded under it
-  const allSchemeCols: Column<Scheme>[] = [
-    { key: "scheme", header: "Scheme", rowHeader: true, cell: (s) => {
-      // R15 #7 (owner, 7 Nov: "this whole thing has a weird ui"): the name whole, and its category and
-      // anything to look at as one small muted line under it; the scheme opens on its own when there is something to do
-      const note = [s.category || "No category in the statement", ...flagsOf(s, missing.has(s.key))].join(" · ");
-      return (
-        <>
-          <b className="mf-name" title={s.name}>{s.name}</b>
-          <span className="k-sub-line mf-name-note" title={note}>{note}</span>
-        </>);
-    } },
-    { key: "put", header: "Put in", numeric: true, tight: false, info: "What the units you still hold cost, matched first in, first out, including stamp duty.", cell: (s) => (s.units > 0 ? inr(s.invested) : "–") },
-    { key: "val", header: "Value", numeric: true, cell: (s) => inr(s.value) },
-    { key: "gain", header: "Gain", numeric: true, cell: (s) => (s.gain == null ? "–" : <><span className={tone(s.gain)}>{inr(s.gain)}</span><span className="k-sub-line"><Signed value={s.gain}>{pct(s.gain_pct)}</Signed></span></>) },
+  // the figures on a scheme's strip, by their column: each figure and the line under it. The columns below are the same ones for the file and the "Columns" pick
+  const vsKind = f.vs === "kind", worth = held.reduce((a, s) => a + (s.value ?? 0), 0);
+  const figure: Record<string, Fig["of"]> = {
+    val: (s) => ({ value: inr(s.value), note: s.units > 0 && s.value != null && worth > 0 ? `${((s.value / worth) * 100).toFixed(1)}% of all` : "no units now" }),
+    put: (s) => ({ value: s.units > 0 ? inr(s.invested) : "–", note: "units you hold" }),
+    gain: (s) => ({ value: s.gain == null ? "–" : inr(s.gain), tone: signTone(s.gain), note: s.gain == null ? (s.cost_unknown ? "cost not known" : "no NAV yet") : pct(s.gain_pct) }),
     // DG-026: a yearly rate of a few months' holding (137 days to −25.8%) isn't shown as one
-    { key: "xirr", header: "XIRR", numeric: true, info: "The yearly rate of return that counts every purchase, redemption and dividend paid out in the scheme, with today's value as the last amount. It isn't shown for less than a year of holding, or when the cost of some units isn't known.",
-      cell: (s) => (s.held_days != null && s.held_days < 365 && s.units > 0
-        ? <>–<span className="k-sub-line">under a year</span></> : <><span className={tone(s.xirr)}>{xirrText(s.xirr)}</span>{behaviourOf(habits, s.key)?.fund != null && <span className="k-sub-line mf-fund">fund {xirrText(behaviourOf(habits, s.key)!.fund)}</span>}</>) },
-    { key: "index", header: f.vs === "kind" ? "Against its kind" : "Against its index", numeric: true, wrap: true, info: `The published yearly return of the scheme's own plan over ${period}, less ${f.vs === "kind" ? "the average fund of its kind" : "that of the index its fund house reports against"}. Both are the fund's record, whatever day you bought.`,
-      cell: (s) => { const g = beside(s); return !bench && !noBench ? "…" : g ? <><span className={signCls(g.gap, pct(g.gap, 1)) || undefined}>{pct(g.gap, 1)}</span><span className="k-sub-line">{pctPlain(g.back, 1).replace("-", "−")}, {f.vs === "kind" ? "kind" : "index"} {pctPlain(g.mark, 1).replace("-", "−")}</span></> : <span className="k-none">–</span>; }, csv: (s) => beside(s)?.gap ?? "" },
+    xirr: (s) => (s.held_days != null && s.held_days < 365 && s.units > 0 ? { value: "–", note: "under a year" } : { value: xirrText(s.xirr), tone: signTone(s.xirr), note: behaviourOf(habits, s.key)?.fund != null ? `a year, fund ${xirrText(behaviourOf(habits, s.key)!.fund)}` : "a year" }),
+    index: (s) => { const g = beside(s); return !bench && !noBench ? { value: "…" } : g ? { value: pct(g.gap, 1), tone: signTone(Number(g.gap.toFixed(1))), note: `${pctPlain(g.back, 1).replace("-", "−")}, ${vsKind ? "kind" : "index"} ${pctPlain(g.mark, 1).replace("-", "−")}` } : { value: "–", note: "no figure" }; },
+    ter: (s) => { const c = costOf(costs, s.key); return !c ? { value: "–", note: "no TER yet" } : costs.c?.full && c.cost_year != null ? { value: inr(c.cost_year), note: ter(c.ter) } : { value: ter(c.ter), note: "its TER" }; },
+    gap: (s) => { const b = behaviourOf(habits, s.key); return b?.gap_pp == null ? { value: "–" } : { value: `${b.gap_pp > 0 ? "+" : b.gap_pp < 0 ? "−" : ""}${Math.abs(b.gap_pp).toFixed(1)} pts`, tone: signTone(b.gap_pp), note: `fund ${xirrText(b.fund)}` }; },
+  };
+  const back = (key: string) => (s: Scheme) => figure[key](s).value;
+  const allSchemeCols: Column<Scheme>[] = [
+    { key: "scheme", header: "Scheme", rowHeader: true, cell: (s) => s.name },
+    { key: "val", header: "Value", numeric: true, cell: back("val"), csv: (s) => s.value ?? "" },
+    { key: "put", header: "Put in", numeric: true, cell: back("put"), csv: (s) => (s.units > 0 ? s.invested ?? "" : "") },
+    { key: "gain", header: "Gain", numeric: true, cell: back("gain"), csv: (s) => s.gain ?? "" },
+    { key: "c-gain", header: "Gain (%)", csvOnly: true, cell: (s) => s.gain_pct, csv: (s) => s.gain_pct ?? "" },
+    { key: "xirr", header: "Your return", numeric: true, cell: back("xirr"), csv: (s) => (s.xirr == null || (s.held_days != null && s.held_days < 365 && s.units > 0) ? "" : (s.xirr * 100).toFixed(2)) },
+    { key: "index", header: vsKind ? "Against its kind" : "Against its index", numeric: true, cell: back("index"), csv: (s) => beside(s)?.gap ?? "" },
     { key: "c-kind", header: "Kind", csvOnly: true, cell: (s) => kindName(s), csv: (s) => kindName(s) },
+    { key: "c-folio", header: "Folio", csvOnly: true, cell: (s) => s.folio, csv: (s) => s.folio },
     { key: "c-index", header: "Its index", csvOnly: true, cell: (s) => bench?.schemes[s.key]?.index, csv: (s) => bench?.schemes[s.key]?.index ?? "" },
     { key: "c-back", header: `Scheme's return, ${period} (%)`, csvOnly: true, cell: (s) => beside(s)?.back, csv: (s) => beside(s)?.back ?? "" },
-    { key: "c-mark", header: `${f.vs === "kind" ? "Average of its kind" : "Its index's return"}, ${period} (%)`, csvOnly: true, cell: (s) => beside(s)?.mark, csv: (s) => beside(s)?.mark ?? "" },
-    { key: "ter", header: "TER", numeric: true, narrow: false, info: "The fund's total expense ratio as published, and what it comes to in rupees a year on your current value.", cell: (s) => <CostCell q={costs} id={s.key} /> },
-    { key: "gap", header: "Against the fund", numeric: true, wrap: true, narrow: false, info: "Your XIRR less the fund's own NAV return over the same dates: what timing did, not what to do next.", cell: (s) => <GapCell q={habits} id={s.key} /> },
+    { key: "c-mark", header: `${vsKind ? "Average of its kind" : "Its index's return"}, ${period} (%)`, csvOnly: true, cell: (s) => beside(s)?.mark, csv: (s) => beside(s)?.mark ?? "" },
+    { key: "ter", header: "Cost a year", numeric: true, cell: back("ter"), csv: (s) => costOf(costs, s.key)?.cost_year ?? "" },
+    { key: "c-ter", header: "TER (%)", csvOnly: true, cell: (s) => costOf(costs, s.key)?.ter, csv: (s) => costOf(costs, s.key)?.ter ?? "" },
+    { key: "gap", header: "Against the fund", numeric: true, cell: back("gap"), csv: (s) => behaviourOf(habits, s.key)?.gap_pp ?? "" },
   ];
   // a column of dashes says nothing: "Against the fund" is offered once any scheme has a gap to show
   const offered = allSchemeCols.filter((c) => c.key !== "gap" || schemes.some((s) => hasGap(habits, s.key))), schemeCols = shownColumns(offered, f.cols, EXTRA);
+  const strip: Fig[] = schemeCols.filter((c) => !c.csvOnly && figure[c.key]).map((c) => ({ key: c.key, label: c.key === "index" ? (vsKind ? "Vs its kind" : "Vs its index") : String(c.header), of: figure[c.key] }));
   const bucketCols: Column<Bucket>[] = [
     { key: "kind", header: "Kind", rowHeader: true, cell: (b) => b.label },
     { key: "rate", header: "Rate", numeric: true, cell: (b) => rate(b.rate, b.slab) },
@@ -215,25 +223,6 @@ function MutualFundsPageInner() {
     { key: "taxable", header: "Taxable", numeric: true, cell: (b) => inr(b.taxable) },
     { key: "tax", header: "Tax", numeric: true, cell: (b) => (b.slab ? <span className="k-small k-muted">At your slab rate</span> : inr(b.tax)) },
   ];
-  // each block is a region named after its scheme: several folds can be open at once, and two regions with one name can't be told apart (A11Y-006)
-  const detail = (s: Scheme) => (
-    <>
-      <SchemeHolding s={s} setKind={setKind} />
-      <CostDetail q={costs} id={s.key} name={s.name} />
-      <BehaviourDetail q={habits} id={s.key} name={s.name} />
-      <SchemeSales sales={salesOf.get(s.key) ?? []} name={s.name} />
-      {missing.has(s.key) && (
-        <section aria-label={`31 Jan 2018 NAV, ${s.name}`}>
-          {/* DG-020: the year the sales are in is named, so the ask isn't under another year's tab */}
-          <p className="k-small">Units held on 31 Jan 2018 cost at least that day's NAV{gfFor ? `, for sales in ${gfFor}` : ""}. It couldn't be found for this scheme; enter it to use it:</p>
-          <FmvRow onSave={(v) => setFmv(s.key, v)} />
-        </section>
-      )}
-      {s.fmv_yours && <p className="k-note">Your 31 Jan 2018 NAV of {price(s.fmv_2018, "INR")} is used. <button type="button" className="btn quiet sm" onClick={() => setFmv(s.key, null)}>Clear it</button></p>}
-    </>
-  );
-  const open = (s: Scheme) => flagsOf(s, missing.has(s.key)).length > 0;      // a scheme that needs something looked at opens on its own
-
   const past = schemes.length - held.length;
   // nobody opens on an empty list: with nothing held now, what was held is shown
   const filters = useMemo(() => ({ ...f, show: f.show === "held" && view && !held.length ? "past" : f.show }), [f, view, held.length]);
@@ -257,7 +246,7 @@ function MutualFundsPageInner() {
           {/* a greyed-out button says what it is waiting for (R1-057), in its title now that it sits in the row */}
           <button type="submit" className="btn" disabled={busy || !picked} title={picked ? undefined : "Pick your statement first. A PDF asks for its password once picked."}>{busy ? "Reading…" : "Read my funds"}</button>
           {view && view.files.length > 0 && (
-            <span className="k-note" data-testid="mf-files">{(view.txns - (view.charge_lines ?? 0)).toLocaleString("en-IN")} transactions{view.charge_lines ? ` and ${view.charge_lines.toLocaleString("en-IN")} stamp duty or tax lines` : ""} from {view.files.length} file{view.files.length === 1 ? "" : "s"}{view.updated_at ? ` · ${ago(view.updated_at)}` : ""}</span>
+            <span className="k-note" data-testid="mf-files">{txnWords(view)}</span>
           )}
         </div>
         {picked && (
@@ -270,14 +259,17 @@ function MutualFundsPageInner() {
         )}
       </form>
       <UploadProblem problem={passwordProblem ? null : problem} />
-      {/* the statement can come by itself: the inbox of Settings → Connected accounts, offered where the upload is (owner, 5 Nov) */}
-      <InboxNote />
     </>
   );
   // (the file box itself is hidden behind its button and can't take the focus: it is opened, as a press on its button would)
   const pickFile = () => { const el = document.querySelector<HTMLInputElement>('main input[aria-label="CAS PDF or CSV file"]'); el?.closest("label")?.scrollIntoView({ block: "center" }); el?.click(); };
-  const totalsRows = t ? [t] : [];
   const totalCols: Column<NonNullable<typeof t>>[] = [["Current value (₹)", "value"], ["Invested (₹)", "invested"], ["Unrealised gain (₹)", "gain"], ["Schemes held", "held"]].map(([header, k]) => ({ key: k, header, cell: (x) => x[k as "value"], csv: (x) => x[k as "value"] }));
+  // what stands: the server's own totals while every scheme held is shown, the sums of the ones left by the filters otherwise
+  const pickedSums = sums(left), stands = t && (whole ? { value: t.value, invested: t.invested, gain: t.gain, base, held: t.held, unknown: t.unknown_cost, noNav: t.no_nav ?? 0 }
+    : { ...pickedSums, unknown: left.filter((s) => s.units > 0 && s.cost_unknown).length, noNav: left.filter((s) => s.units > 0 && s.nav == null).length });
+  const tint = useMemo(() => kindTints(schemes), [schemes]), tintOfKey = (key: string) => tint(kindName(schemes.find((s) => s.key === key) ?? { sub: "", broad: "" }));
+  const showCosts = held.length > 0 && costsShown(costs), showHabits = behaviourShown(habits), b = habits.b, falls = allFalls(b), timing = timingRows(b), files = view?.files.length ?? 0;
+  const besideCols: Column<Scheme>[] = allSchemeCols.filter((c) => ["scheme", "c-index", "c-back", "c-mark", "index"].includes(c.key));
 
   return (
     <div className="k-page">
@@ -285,11 +277,12 @@ function MutualFundsPageInner() {
         lede={fundsLede(held.length, past)}
         asOf={dateOnceIn(view ?? error, t?.held ? (t.nav_dates?.[1] ?? view?.nav_date) : null)} asOfLabel="NAVs up to"
         info="Your value, what you put in, the gain, XIRR, each scheme beside its index, your mix by category, and capital gains for each financial year. Only you can see your funds, and you can delete them at any time." infoLabel="What this page shows">
-        <Link className="viz-pick pop-btn" to="/settings#inbox">Statement inbox</Link>
+        <InboxButton box={box} open={mail} onOpen={setMail} />
         {ready && !some ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={pickFile}><Upload size={16} />Upload a statement</button>
           : <PopButton label="Upload your statement" text="Upload a statement" icon={<Upload size={16} />} wide filled disabled={!ready} at={[uploading, setUploading]} testId="mf-upload">
               <div className="hold-box" data-arrange="off"><CardHead title="Upload your statement" info={uploadInfo} />{uploadForm}</div></PopButton>}
       </CalmHead>
+      {mail && box && <InboxPanel box={box} set={setBox} what="funds" />}
 
       {some && (
         <FilterBar label="Which schemes" count={narrowed ? `${left.length} of ${schemes.length} schemes` : undefined} onReset={clear} moreSet={[f.house, f.worth, f.gap, f.taxed].filter(Boolean).length}
@@ -327,7 +320,7 @@ function MutualFundsPageInner() {
         ? <ErrorState title="Your funds couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
         : <Card className="viz-card"><div className="viz-part"><PictureWait high={phone ? 1100 : 760} label="Opening your mutual funds" /></div></Card>)}
       {view && !some && (<>
-        <EmptyState title="No funds yet">Upload your Consolidated Account Statement (CAS). Each scheme's value and gain, its return beside its index, and your capital gains for each tax year are then drawn here.</EmptyState>
+        <EmptyState title="No funds yet">Upload your Consolidated Account Statement (CAS), or have it read from an email. Each scheme's value and gain, its return beside its index, and your capital gains for each tax year are then drawn here.</EmptyState>
         <p className="k-note">{view.disclaimer}</p>
         {/* last, since what the inbox says comes a moment later and would push down what is under it */}
         <Card id="mf-first"><CardHead title="Upload your statement" info={uploadInfo} />{uploadForm}</Card>
@@ -338,98 +331,93 @@ function MutualFundsPageInner() {
         <EmptyState title="Every scheme in your files has been fully redeemed">You hold no units now. Your past redemptions and their gains are below.</EmptyState>
       )}
       {view && t && some && (
-        <>
-          {held.length > 0 && <FundsPicture rows={left} whole={whole ? { value: t.value, invested: t.invested, gain: t.gain, base, held: t.held } : null} xirr={xirrText(t.xirr)} navWhen={navWhen} bench={bench} failed={noBench} view={filters} set={set} clear={clear} notes={<>
-            {t.unknown_cost > 0 && <p className="k-note">{t.unknown_cost} scheme{t.unknown_cost === 1 ? " has" : "s have"} units with no known cost, so {t.unknown_cost === 1 ? "it isn't" : "they aren't"} in what you put in or the gain.</p>}
-            {(t.no_nav ?? 0) > 0 && <p className="k-note">{t.no_nav} scheme{t.no_nav === 1 ? " waits" : "s wait"} for a NAV: counted at cost, and left out of the gain.</p>}</>} />}
-
-          <Behind page="my-funds" rows={[
-            { id: "mf-list", testId: "mf-schemes", open: "wide", name: "Your schemes", count: left.length, what: "each scheme's figures, with its units, costs and sales folded under it", csv: { name: "mutual fund schemes", label: "Schemes", columns: schemeCols, rows: left }, body: () => (
-              <BehindPart label="Your schemes" tools={<ColumnPick all={offered} value={f.cols} extra={EXTRA} onChange={(cols) => set({ cols })} />}
-                info={'Press a scheme for its units, NAV, folio, cost, taxes, SIP record and sales. Gain is the current value less the cost of the units held. "Taxed as" is read from the category; change it, under the scheme, where your fund\'s documents say otherwise.'}>
-                {/* each scheme is one row, said once; fully redeemed schemes apart ("Show"), so the list is what you hold (DG-026) */}
-                {left.length > 0 ? <FoldTable label={filters.show === "past" ? "Schemes you no longer hold" : "Schemes"} columns={schemeCols} rows={left} rowKey={(s) => s.key} detail={detail} openWhen={open} />
-                  : <EmptyState title="No scheme matches these filters" action={{ label: "Clear filters", onClick: clear }}>Try another kind of fund, or another word.</EmptyState>}
-                {held.length > 0 && past > 0 && filters.show === "held" && <p className="k-note" data-testid="mf-past">You no longer hold {past} other scheme{past === 1 ? "" : "s"} in your files. <button type="button" className="btn quiet sm" onClick={() => set({ show: "past" })}>Show {past === 1 ? "it" : "them"}</button></p>}
-                {/* what the plan includes, said where the list is (LIVE14B-011: the count only) */}
-                {view.limit != null && <p className="k-note">{schemes.length} of {view.limit} free schemes used.</p>}
-              </BehindPart>) },
-            { id: "mf-gains", name: "Capital gains by financial year", tab: "Capital gains", count: view.gains?.years.length || undefined, what: "each tax year's gains, how they are taxed, and dividends paid out", csv: { name: "mutual fund gains by rate", label: "Gains by rate", columns: bucketCols, rows: y?.buckets ?? [] }, body: () => (
-              <BehindPart label="Capital gains by financial year" tools={(view.gains?.years.length ?? 0) > 0 ? (
-                <Select small label="Financial year" value={fy ?? ""} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }}
-                  options={view.gains!.years.map((x) => ({ value: x.fy, label: `${x.label}${x.fy === view.gains!.current_fy ? " (this year)" : ""}` }))} />) : undefined}>
-                {/* the limit it lifts is named, as on Plans (DP2-012: the lock didn't say Free keeps 5 funds; LIVE11B-008: only once the schemes held reach it) */}
-                {!view.gains_allowed && <PlanNote>{mfLockLine(held.length, LIMITS.free.mf_schemes, view.gains_plan)}</PlanNote>}
-                {view.gains && <>
-                  {movedFrom != null && y && movedFrom !== y.fy && <p className="k-small k-muted" data-testid="mf-moved-year">{movedYearNote(movedFrom, y.fy, view.gains.current_fy, "redemptions")}</p>}
-                  {view.gains.years.length === 0 && <EmptyState title="No gains realised yet">No redemptions or switches out yet, so no gains have been realised.</EmptyState>}
-                  {y && (
-                    <>
-                      <FigureTable label={`Capital gains, ${y.label}`} header={y.label} valueHeader="Amount" noteHeader="How it is taxed" rows={[
-                        { key: "st", label: "Short-term (net)", value: inr(y.stcg.net), tone: signTone(y.stcg.net) },
-                        { key: "lt", label: "Long-term (net)", value: inr(y.ltcg.net), tone: signTone(y.ltcg.net) },
-                        { key: "tax", label: "Tax at special rates", value: inr(y.tax), note: "Before cess; slab-rate gains are taxed with your income" },
-                        { key: "div", label: "Dividends paid out", value: inr(y.dividends), note: "Income at your slab rate" },
-                      ]} />
-                      {y.buckets.length > 0 && <DataTable label="Gains by rate" columns={bucketCols} rows={y.buckets} rowKey={(b) => b.key} />}
-                      {y.steps.length > 0 && <Notes label={`How the gains of ${y.label} are worked out`} items={y.steps} />}
-                      <p className="k-note">The long-term exemption here counts your funds alone. The <Link className="link" to="/tax-report">tax report</Link> adds these gains to your shares', shares the exemption and set-off between them, and includes them in the year's total tax estimate.</p>
-                      {/* the split by scheme is under each scheme in the list, with all its years (it was a table of every scheme again) */}
-                      {y.count > 0 && <p className="k-note" data-testid="mf-sales-pointer">{y.count} redemption{y.count === 1 ? "" : "s"} matched to purchases in {y.label}. Each is listed under its scheme in Your schemes.</p>}
-                    </>
-                  )}
-                  {view.gains.gf_missing.length > 0 && (
-                    <p className="k-small k-down">{view.gains.gf_missing.length} scheme{view.gains.gf_missing.length === 1 ? " needs" : "s need"} the NAV of 31 Jan 2018{gfFor ? ` for sales in ${gfFor}` : ""}; enter it under {view.gains.gf_missing.length === 1 ? "the scheme" : "each scheme"} in Your schemes.</p>
-                  )}
-                  <Disclosure summary="How gains are worked out">
-                    <Notes label="About these gains" items={view.gains.notes} />
-                  </Disclosure>
-                </>}
-              </BehindPart>) },
-            held.length > 0 && { id: "mf-totals", name: "Where your funds stand", tab: "Totals and mix", count: view.allocation.length, what: "the totals, what is left out of them, and your mix by category", csv: { name: "mutual fund totals", columns: totalCols, rows: totalsRows }, body: () => (
-              <BehindPart label="Where your funds stand" info={navWhen ? `Valued at the NAV of ${navWhen}.` : "No NAV is available yet."}>
-                {/* TABLE-SWEEP: the totals as one table (the figure, its amount, what it counts), not four tiles with lines under them */}
-                <FigureTable label="Where your funds stand" header="Total" valueHeader="Amount" rows={[
-                  { key: "value", label: "Current value", value: inr(t.value), note: `${t.held} scheme${t.held === 1 ? "" : "s"} held` },
-                  { key: "invested", label: <>Invested <Info label="What invested means">The cost of the units you still hold, matched first in, first out, including stamp duty. Units sold or switched out are not in it.</Info></>,
-                    value: inr(t.invested), note: [t.unknown_cost > 0 ? `${t.unknown_cost} scheme${t.unknown_cost === 1 ? "" : "s"} without a known cost left out` : "",
-                      // MONEY-5: a scheme with no NAV yet is at its cost from the statement, and says its value waits for a NAV
-                      t.no_nav ? `with ${t.no_nav === 1 ? "a scheme" : `${t.no_nav} schemes`} at cost from your statement: ${t.no_nav === 1 ? "its value waits" : "their values wait"} for a NAV` : ""].filter(Boolean).join(" · ") || undefined },
-                  { key: "gain", label: "Unrealised gain", value: inr(t.gain), tone: signTone(t.gain),
-                    note: <>{base > 0 && <Delta value={t.gain}>{pct((t.gain / base) * 100)}</Delta>}{t.no_nav ? `${base > 0 ? " · " : ""}${t.no_nav} scheme${t.no_nav === 1 ? "" : "s"} without a NAV left out` : ""}</> },
-                  { key: "xirr", label: <>XIRR, all schemes <Info label="What XIRR is">The yearly rate of return that accounts for when each rupee went in and came out: every purchase, redemption and dividend paid out, with today's value as the last amount.</Info></>,
-                    value: xirrText(t.xirr), tone: signTone(t.xirr) },
-                ]} />
-                {/* the mix said once, in the card of the totals (it was a card of its own) */}
-                <ShareTable label="Funds by category" head="Category" countHead="Schemes" detailHead="Official categories" footnote="Share of the current value, by each scheme's official category."
-                  // (LIVE13B-007: a class with no sub-category in its funds' records says so with a dash, not a blank cell)
-                  rows={view.allocation.map((a) => ({ key: a.broad, name: a.broad, count: a.schemes, detail: a.subs.map((s) => s.sub).join(", ") || "–", value: inr(a.value), pct: a.pct }))} />
-              </BehindPart>) },
-            held.length > 0 && (costsShown(costs) || behaviourShown(habits)) && { id: "mf-costs", name: "What your funds cost, and how you invested", tab: "Costs and habits", what: "each fund's expense ratio in rupees a year, your return against its own, your SIPs and redemptions", body: () => (
-              <BehindPart label="Costs and how you invested" info="Each fund's total expense ratio (TER) as published and what it comes to in rupees a year, then your return against each fund's own, your SIPs and your redemptions. Each scheme's own figures are under it in Your schemes.">
-                {/* TABLE-SWEEP: the totals over every fund as one table; they were seven tiles in two uneven rows */}
-                {(costStatsShown(costs) || behaviourStatsShown(habits)) && <FigureTable label="What your funds cost, and how you invested" header="Total" valueHeader="Figure" rows={[...costFigures(costs), ...behaviourFigures(habits)]} />}
-                {/* LIVE13B-007: what the plan keeps back of both, in one note with one button (it was two notes, two "See plans", one under the other) */}
-                <CostNotes q={costs} lock={false} />
-                <BehaviourNotes q={habits} lock={false} />
-                <CardLock locks={[costLock(costs), behaviourLock(habits)]} />
-                <Disclosure summary="How this is worked out"><CostHow q={costs} /><BehaviourHow q={habits} /></Disclosure>
-              </BehindPart>) },
-            { id: "mf-made", name: "How these figures are made, and kept", what: "the NAVs, the indices, the assumptions, and who sees them", body: () => (
-              <HowMade>
-                <p>{view.disclaimer}</p>
-                {bench && <p>{bench.method}</p>}
-                <p><b>What is assumed</b></p>
-                <Notes label="Assumptions" items={view.assumptions} />
-                <p><b>What each tax kind means</b></p>
-                <Notes label="What each tax kind means" items={(Object.keys(view.kinds) as Kind[]).map((k) => view.kinds[k])} />
-                <p>Your transactions are stored with your account only, used for this page, the tax report and your net worth, and never shared. Worked out on {dateOnly(view.as_of)}.</p>
-                <p><button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my mutual fund data</button></p>
-              </HowMade>) },
-          ]} />
-        </>
+        <Behind page="my-funds" rows={[
+          held.length > 0 && left.length > 0 && filters.show !== "past" && { id: "mf-totals", open: "wide", name: "Where you stand", what: "only you can see this page", csv: { name: "mutual fund totals", columns: totalCols, rows: [t] }, body: () => (
+            <BehindPart label="Where you stand" info={navWhen ? `Valued at the NAV of ${navWhen}. Your yearly return (XIRR) counts when each rupee went in and came out.` : "No NAV is available yet."}>
+              <FundsStand t={stands!} rows={left} narrowed={!whole} xirr={xirrText(t.xirr)} bench={bench} failed={noBench} view={filters} /></BehindPart>) },
+          left.length > 0 && { id: "mf-beside", open: "main", name: "Each fund and its index", what: "each one's published yearly return beside the index its fund house reports against", csv: { name: "mutual funds and their indices", label: "Each fund and its index", columns: besideCols, rows: left }, body: () => (
+            <BehindPart label="Each fund and its index" >
+              <FundsBeside rows={left} all={schemes} bench={bench} failed={noBench} view={filters} set={set} /></BehindPart>) },
+          held.length > 0 && left.some((s) => (s.value ?? 0) > 0) && { id: "mf-hold", open: "side", name: "What you hold", what: "by kind of fund, and by direct or regular plan", csv: { name: "mutual funds by category", label: "What you hold", columns: mixCols, rows: view.allocation }, body: () => (
+            <BehindPart label="What you hold" info="Share of the current value, by each scheme's official category."><FundsHold rows={left} all={schemes} bench={bench} /></BehindPart>) },
+          { id: "mf-list", testId: "mf-schemes", open: "wide", name: "Your schemes", count: left.length, what: "each scheme's figures, with its units, costs and sales folded under it", csv: { name: "mutual fund schemes", label: "Schemes", columns: schemeCols, rows: left }, body: () => (
+            <BehindPart label="Your schemes" tools={<ColumnPick all={offered} value={f.cols} extra={EXTRA} onChange={(cols) => set({ cols })} />}
+              info={'Press a scheme for its units, NAV, folio, cost, taxes, SIP record and sales. What each figure counts is under How these figures are made.'}>
+              {/* each scheme is one row, said once; fully redeemed schemes apart ("Show"), so the list is what you hold (DG-026) */}
+              {left.length > 0 ? <FundRows label={filters.show === "past" ? "Schemes you no longer hold" : "Schemes"} rows={left} figures={strip} costs={costs} habits={habits} bench={bench} tint={tint} asOf={view.as_of} sales={salesOf} missing={missing} gfFor={gfFor} setKind={(k, v) => void setKind(k, v)} setFmv={(k, v) => void setFmv(k, v)} />
+                : <EmptyState title="No scheme matches these filters" action={{ label: "Clear filters", onClick: clear }}>Try another kind of fund, or another word.</EmptyState>}
+              {held.length > 0 && past > 0 && filters.show === "held" && <EmptyBox icon="clock" tint="grey" name={`You no longer hold ${past} other scheme${past === 1 ? "" : "s"} in your files`} action={<button type="button" className="btn quiet sm" data-testid="mf-past" onClick={() => set({ show: "past" })}>Show {past === 1 ? "it" : "them"}</button>} />}
+              {/* what the plan includes, said where the list is (LIVE14B-011: the count only) */}
+              {view.limit != null && <p className="k-note">{schemes.length} of {view.limit} free schemes used.</p>}
+            </BehindPart>) },
+          showCosts && { id: "mf-costs", open: "side", name: "What your funds cost", what: "each fund's expense ratio, in rupees a year", body: () => (
+            <BehindPart label="What your funds cost">
+              <CostsPart q={costs} tint={tintOfKey} />
+              <CostNotes q={costs} lock={false} />
+              <CardLock locks={[costLock(costs)]} />
+              {costs.c?.total && <Disclosure summary="How the costs are worked out"><CostHow q={costs} /></Disclosure>}
+            </BehindPart>) },
+          showHabits && { id: "mf-habits", open: "main", name: "How you invested", what: "your timing, your SIPs and your redemptions", body: () => (
+            <BehindPart label="How you invested">
+              <HabitsPart q={habits} />
+              <BehaviourNotes q={habits} lock={false} />
+              <CardLock locks={[behaviourLock(habits)]} />
+              {b?.total && <Disclosure summary="How this is worked out"><BehaviourHow q={habits} /></Disclosure>}
+            </BehindPart>) },
+          b && timing.length > 0 && { id: "mf-timing", open: falls.length ? undefined : "wide", name: "Your timing, fund by fund", what: "your return against the fund's own", count: timing.length, icon: "clock", tint: "orange", csv: { name: "mutual fund timing", label: "Your timing, fund by fund", columns: timingCols(b), rows: timing }, body: () => <BehindPart label="Your timing, fund by fund"><TimingTable b={b} /></BehindPart> },
+          b && falls.length > 0 && { id: "mf-falls", name: "Sold after a fall", what: `redemptions ${b.fall_pct}% or more under the fund's high`, count: falls.length, icon: "line", tint: "red", csv: { name: "mutual funds sold after a fall", label: "Sold after a fall", columns: fallCols(true), rows: falls }, body: () => <BehindPart label="Sold after a fall"><FallsTable b={b} /></BehindPart> },
+          { id: "mf-gains", open: "wide", name: "Capital gains by year", count: view.gains?.years.length || undefined, what: "each tax year's gains, how they are taxed, and dividends paid out", csv: { name: "mutual fund gains by rate", label: "Gains by rate", columns: bucketCols, rows: y?.buckets ?? [] }, body: () => (
+            <BehindPart label="Capital gains by year" tools={(view.gains?.years.length ?? 0) > 0 ? (
+              <Pick label="Financial year" value={String(fy ?? "")} onChange={(x) => { setFy(Number(x)); setMovedFrom(null); }}
+                options={view.gains!.years.map((x) => ({ value: String(x.fy), label: `${x.label}${x.fy === view.gains!.current_fy ? " (this year)" : ""}` }))} />) : undefined}>
+              {/* the limit it lifts is named, as on Plans (DP2-012: the lock didn't say Free keeps 5 funds; LIVE11B-008: only once the schemes held reach it) */}
+              {!view.gains_allowed && <PlanNote>{mfLockLine(held.length, LIMITS.free.mf_schemes, view.gains_plan)}</PlanNote>}
+              {view.gains && <>
+                {movedFrom != null && y && movedFrom !== y.fy && <p className="k-note" data-testid="mf-moved-year">{movedYearNote(movedFrom, y.fy, view.gains.current_fy, "redemptions")}</p>}
+                {view.gains.years.length === 0 && <EmptyState title="No gains realised yet">No redemptions or switches out yet, so no gains have been realised.</EmptyState>}
+                {y && (
+                  <>
+                    <FigureTiles label={`Capital gains, ${y.label}`} cols={4} testId="mf-year" tiles={[
+                      { label: "Short-term", value: inr(y.stcg.net), tone: signTone(y.stcg.net), note: y.stcg.sales > 0 ? `net, on ${inr(y.stcg.sales)} of sales` : "nothing sold" },
+                      { label: "Long-term", value: inr(y.ltcg.net), tone: signTone(y.ltcg.net), note: y.ltcg.sales > 0 ? `net, on ${inr(y.ltcg.sales)} of sales` : "nothing sold" },
+                      { label: "Tax at special rates", value: inr(y.tax), note: "before cess; slab-rate gains are taxed with your income" },
+                      { label: "Dividends paid out", value: inr(y.dividends), note: "income at your slab rate" }]} />
+                    {y.buckets.length > 0 && <div className="mf-rows"><Rows label="Gains by rate">{y.buckets.map((k) => (
+                      <BoxRow key={k.key} name={k.label} testId="mf-rate" actions={<FigureLine label={`${k.label}, ${y.label}`} figures={[
+                        { label: "Gains", value: inr(k.gains), tone: signTone(k.gains) }, { label: "After set-off", value: inr(k.after_setoff) }, { label: "Exempt", value: inr(k.exempt) }, { label: "Taxable", value: inr(k.taxable) },
+                        { label: "Tax", value: k.slab ? "At your slab" : inr(k.tax) }]} />}>{k.slab ? "taxed with your income" : `taxed at ${rate(k.rate)}`}</BoxRow>))}</Rows></div>}
+                    <p className="k-note">The long-term exemption here counts your funds alone. The <Link className="link" to="/tax-report">tax report</Link> adds these gains to your shares', shares the exemption and set-off between them, and includes them in the year's total tax estimate.</p>
+                    {/* the split by scheme is under each scheme in the list, with all its years (it was a table of every scheme again) */}
+                    {y.count > 0 && <p className="k-note" data-testid="mf-sales-pointer">{y.count} redemption{y.count === 1 ? "" : "s"} matched to purchases in {y.label}. Each is listed under its scheme in Your schemes.</p>}
+                  </>
+                )}
+                {view.gains.gf_missing.length > 0 && (
+                  <SlimRow icon="warn" tint="orange" name={`${nOf(view.gains.gf_missing.length, "scheme")} ${view.gains.gf_missing.length === 1 ? "needs" : "need"} the NAV of 31 Jan 2018`}>{gfFor ? `For sales in ${gfFor}. ` : ""}Enter it under {view.gains.gf_missing.length === 1 ? "the scheme" : "each scheme"} in Your schemes.</SlimRow>
+                )}
+                <Disclosure summary="How these gains are worked out" testId="mf-gains-how">
+                  {!!y?.steps.length && <Notes label={`How the gains of ${y.label} are worked out`} items={y.steps} />}
+                  <Notes label="About these gains" items={view.gains.notes} />
+                </Disclosure>
+              </>}
+            </BehindPart>) },
+          { id: "mf-yours", open: "wide", name: "Your statement", what: "what is read, and all of it gone", body: () => <BehindPart label="Your statement">
+            <SlimRow name={b?.last_txn ? `Covers up to ${dateOnly(b.last_txn)}` : `${files} file${files === 1 ? "" : "s"} read`} testId="mf-yours"
+              actions={<button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my fund data</button>}>{txnWords(view)}. A newer statement brings in what you bought or sold since.</SlimRow></BehindPart> },
+          { id: "mf-made", name: "How these figures are made", what: "the NAVs, the indices, the assumptions, and who sees them", body: () => (
+            <HowMade>
+              <p>{view.disclaimer}</p>
+              {bench && <p>{bench.method}</p>}
+              <p><b>What each figure counts</b></p>
+              <Notes label="What each figure counts" items={FIGURES} />
+              <p><b>What is assumed</b></p>
+              <Notes label="Assumptions" items={view.assumptions} />
+              <p><b>What each tax kind means</b></p>
+              <Notes label="What each tax kind means" items={(Object.keys(view.kinds) as Kind[]).map((k) => view.kinds[k])} />
+              <p>Your transactions are stored with your account only, used for this page, the tax report and your net worth, and never shared. Worked out on {dateOnly(view.as_of)}.</p>
+            </HowMade>) },
+        ]} />
       )}
-      {asking && <ConfirmDialog title="Delete my mutual fund data?" confirmLabel="Delete my mutual fund data" busy={busy} onConfirm={() => void remove()} onClose={() => setAsking(false)}>Every scheme and transaction is removed from StratLab. Your folios aren't touched.</ConfirmDialog>}
+      {asking && <ConfirmDialog title="Delete my mutual fund data?" confirmLabel="Delete my fund data" busy={busy} onConfirm={() => void remove()} onClose={() => setAsking(false)}>Every scheme and transaction is removed from StratLab. Your folios aren't touched.</ConfirmDialog>}
     </div>
   );
 }
@@ -439,84 +427,8 @@ function gfYears(years: { label: string; rows: { gf?: string | null }[] }[]): st
   return years.filter((y) => y.rows.some((r) => r.gf === "missing")).map((y) => y.label).join(", ");
 }
 
-function FmvRow({ onSave }: { onSave: (v: number | null) => void }) {
-  const [v, setV] = useState("");
-  return (
-    <FormGrid onSubmit={(e) => { e.preventDefault(); if (Number(v) > 0) onSave(Number(v)); }}>
-      <Field label="NAV on 31 Jan 2018" unit="₹" inputMode="decimal" placeholder="e.g. 42.15" value={v} onChange={(e) => setV(e.target.value)} />
-      <FormActions><button type="submit" className="btn" disabled={!(Number(v) > 0)}>Save</button></FormActions>
-    </FormGrid>
-  );
-}
-
-/** What a scheme row says in red without being opened: the facts that make its figures not what they seem. */
-function flagsOf(s: Scheme, needsFmv: boolean): string[] {
-  return [
-    s.cost_unknown && "Some units have no known cost",
-    (s.short_units ?? 0) > 0 && "Redeemed more than the statement shows bought",
-    (s.elss_early_units ?? 0) > 0 && "ELSS units redeemed inside the lock-in",
-    needsFmv && "Needs its 31 Jan 2018 NAV",
-  ].filter((f): f is string => !!f);
-}
-
-type SaleIn = Sale & { fy: string };
-
-/** Where the tax kind came from: yours, the category, the statement's own mark, or (RC3M-010) only words in the name, which is a guess. */
-function kindBasis(s: Pick<Scheme, "kind_set" | "kind_basis">): string {
-  if (s.kind_set) return "Set by you";
-  if (s.kind_basis === "name") return "Guessed from the fund's name; change it if it is wrong";
-  return s.kind_basis === "hint" ? "From your statement" : "From the category";
-}
-
-/** A scheme's own facts, in its fold: folio, units, NAV, what went in and how it is taxed, and what is wrong with them if something is. */
-function SchemeHolding({ s, setKind }: { s: Scheme; setKind: (key: string, kind: Kind | null) => void }) {
-  return (
-    <section aria-label={`Holding, ${s.name}`}>
-      <h3>What you hold</h3>
-      {/* TABLE-SWEEP (owner, 29 Oct): the holding's figures as a table, the tax kind as its own field under it (they were five tiles) */}
-      <FigureTable label={`What you hold in ${s.name}`} header="Holding" valueHeader="Figure" noteHeader="As of" rows={[
-        { key: "folio", label: "Folio", value: s.folio },
-        { key: "units", label: "Units", value: qtyText(s.units) },
-        { key: "nav", label: "NAV", value: price(s.nav, "INR"), note: <>{s.nav_date ? dateOnly(s.nav_date) : "–"}{s.nav_source === "statement" ? " · statement" : ""}</> },
-        { key: "invested", label: "Invested", value: inr(s.invested) },
-      ]} />
-      <div className="mf-kind">
-        <b className="k-small">Taxed as</b>
-        <Select label={`How ${s.name} is taxed`} value={s.kind} onChange={(k) => setKind(s.key, k === s.kind_auto ? null : k as Kind)} options={(Object.keys(KIND_SHORT) as Kind[]).map((k) => ({ value: k, label: KIND_SHORT[k] }))} />
-        <span className="k-note" data-testid="mf-kind-basis">{kindBasis(s)}</span>
-      </div>
-      {s.elss && <p className="k-note">ELSS lock-in: {qtyText(s.elss.locked_units)} units locked; the next free on {dateOnly(s.elss.next_free)}, all by {dateOnly(s.elss.all_free)}.</p>}
-      {s.cost_unknown && <p className="k-note k-down">Some units have no purchase in the statement, so their cost isn't known. A statement from your first investment fixes this.</p>}
-      {/* DG-021: units redeemed with no purchase before them, and the sale value that isn't in the capital gains */}
-      {(s.short_units ?? 0) > 0 && <p className="k-note k-down" data-testid="mf-short">{qtyText(s.short_units!)} units were redeemed with no purchase before them in your files{s.short_sale ? `, so ${inr(s.short_sale)} of sale value is left out of the capital gains` : ""}. A statement from your first investment fixes this.</p>}
-      {/* DG-024: ELSS units redeemed inside their three-year lock-in */}
-      {(s.elss_early_units ?? 0) > 0 && <p className="k-note k-down" data-testid="mf-elss-early">{qtyText(s.elss_early_units!)} ELSS units were redeemed within 3 years of buying them, inside the lock-in. Check the dates in your statement.</p>}
-    </section>
-  );
-}
-
-/** The redemptions of one scheme matched to its purchases, every year in one table. */
-function SchemeSales({ sales, name }: { sales: SaleIn[]; name: string }) {
-  if (!sales.length) return null;
-  const cols: Column<SaleIn & { i: number }>[] = [
-    { key: "fy", header: "Year", rowHeader: true, cell: (r) => <>{r.fy}{r.gf === "applied" && <span className="k-note"> grandfathered</span>}{r.gf === "missing" && <span className="k-note k-down"> 31 Jan 2018 NAV missing</span>}</> },
-    // site83 (owner, 20 Nov): nine columns ran past the opened scheme's row at 1000px ("Ga…" cut off): the two dates share a column (bought,
-    // then sold under it) and the term its rate, so the table is the row's width with nothing cut
-    { key: "held", header: "Bought, sold", numeric: true, cell: (r) => <>{dateOnly(r.bought)}<span className="k-sub-line">{dateOnly(r.sold)}</span></> },
-    { key: "units", header: "Units", numeric: true, cell: (r) => qtyText(r.qty) },
-    { key: "cost", header: "Cost", numeric: true, cell: (r) => inr(r.cost) },
-    { key: "sale", header: "Sale", numeric: true, cell: (r) => inr(r.sale) },
-    { key: "gain", header: "Gain or loss", numeric: true, cell: (r) => <span className={tone(r.gain)}>{inr(r.gain)}</span> },
-    { key: "term", header: "Term", cell: (r) => <>{r.term === "LT" ? "Long" : "Short"}<span className="k-sub-line">{rate(r.rate)}</span></> },
-  ];
-  return (
-    <section aria-label={`Sales, ${name}`}>
-      <h3>Redemptions matched to purchases</h3>
-      {/* TABLE-SWEEP: every redemption, none held back behind a "Show all" (a phone shows them ten cards at a time) */}
-      <DataTable label={`Redemptions matched to purchases, ${name}`} stack columns={cols} rows={sales.map((r, i) => ({ ...r, i }))} rowKey={(r) => String(r.i)} />
-    </section>
-  );
-}
+/** "12 transactions and 2 stamp duty or tax lines from 1 file · 3 d ago": what has been read so far. */
+const txnWords = (v: View) => `${(v.txns - (v.charge_lines ?? 0)).toLocaleString("en-IN")} transactions${v.charge_lines ? ` and ${v.charge_lines.toLocaleString("en-IN")} stamp duty or tax lines` : ""} from ${v.files.length} file${v.files.length === 1 ? "" : "s"}${v.updated_at ? ` · ${ago(v.updated_at)}` : ""}`;
 
 function CardLock({ locks }: { locks: ({ what: string; plan: string } | null)[] }) {
   return <>{lockLines(locks).map((line) => <PlanNote key={line}>{line}</PlanNote>)}</>;

@@ -21,7 +21,7 @@ test("Centre alignment (owner, 20 Nov): fold rows centred with the chevron a col
 });
 
 test("No table wider than its box (owner, 20 Nov): Mutual funds' redemptions, the tax report's sales and the brief's short columns fit", () => {
-  const mf = read("src/pages/money/MutualFundsPage.tsx");
+  const mf = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx)
   assert.match(mf, /\{ key: "held", header: "Bought, sold", numeric: true, cell: \(r\) => <>\{dateOnly\(r\.bought\)\}<span className="k-sub-line">\{dateOnly\(r\.sold\)\}<\/span><\/> \}/);
   assert.doesNotMatch(mf.slice(mf.indexOf("function SchemeSales")), /\{ key: "rate", header: "Rate"/);     // the rate is under the term now
   const tax = read("src/pages/TaxReportPage.tsx");

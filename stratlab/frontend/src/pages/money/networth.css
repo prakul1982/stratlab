@@ -1,0 +1,14 @@
+/* Net worth (30 Dec 2026): the parts are the shared blocks; only their places are here */
+.nw-parts { display: grid; gap: var(--s3); min-width: 0; } .nw-parts > * { margin: 0; min-width: 0; }
+.nw-kinds { display: grid; gap: var(--s4); min-width: 0; } .nw-kinds > p { margin: 0; color: var(--muted); font-size: 14px; } .nw-kinds > p:last-child { padding-top: var(--s3); border-top: 1px solid var(--line); }
+.nw-kinds .k-tile-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) 12px; } .nw-kinds .k-tile-group { grid-column: 1 / -1; } .nw-kinds .k-tile-group:nth-last-child(-n + 2) { grid-column: auto; }
+.nw-kinds .k-eyebrow { font: 600 14px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2, var(--ink)); }
+.nw-kinds .k-tiles[data-n] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; } .nw-kinds .k-tiles[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.nw-kinds .k-tile { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; align-items: center; } .nw-kinds .k-tile .ic { grid-row: 1 / span 2; width: 40px; height: 40px; background: var(--ti); } .nw-kinds .k-tile .ic svg { stroke: var(--tk); } .nw-kinds .k-tile b { font-size: 14.5px; }
+/* a phone: one across, a slim row each, so no name breaks and no half row stays empty */
+@media (max-width: 640px) { .nw-kinds { gap: var(--s3); } .nw-kinds .k-tile-groups { gap: 10px; } .nw-kinds .k-tile-group, .nw-kinds .k-tile-group:nth-last-child(-n + 2) { grid-column: 1 / -1; gap: 6px; } .nw-kinds .k-tiles[data-n] { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .nw-kinds .k-tile { grid-template-columns: 32px minmax(0, 1fr); padding: 6px 12px; min-height: 52px; } .nw-kinds .k-tile .ic { width: 32px; height: 32px; } .nw-kinds .k-tile .sub { font-size: 12.5px; } }
+@media (max-width: 640px) { [data-testid="nw-yours"] > .kb-tools { flex-direction: column; } }
+/* the dates take the line's place, in a room of about its height */
+@media (min-width: 641px) { .nw-hist-foot + .nw-snaps { max-height: 330px; overflow: auto; overscroll-behavior: contain; } }
+.nw-hist-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } .nw-hist-foot > p { flex: 1 1 300px; margin: 0; } .nw-hist-foot > .btn { flex: none; }

@@ -10,7 +10,9 @@ import { uploadedLine } from "../lib/journalTax";
 import { usTodayNote } from "../lib/marketHours";
 import { useMarketRefresh } from "../lib/marketLive";
 import { addDaysIso } from "../lib/mine";
-import { AHEAD, AHEAD_MOST, aheadDays, cardRows, CARDS, cardsText, keptCards, lotsSaid, MONEY_VIEW, firstLine, moveCard, REGIME, taxBars, taxFigure, type CardId, type TaxYear } from "../lib/moneyHome";
+import { AHEAD, AHEAD_MOST, aheadDays, cardRows, CARDS, cardsText, climbUnit, dueOf, keepOf, keptCards, lateOf, lotsSaid, MONEY_VIEW, firstLine, monthsPaid, moveCard, REGIME, regimesSaid, soldSides, stockBars, taxClimb, taxFigure, taxLines, titleOnly, type CardId, type TaxDue, type TaxYear } from "../lib/moneyHome";
+import { fundName } from "../lib/myFunds";
+import { ownedParts } from "../lib/owned";
 import { usePersisted } from "../lib/persist";
 import { offeredRanges } from "../lib/range";
 import { TYPED, useViewState } from "../lib/viewState";
@@ -18,9 +20,12 @@ import { Calendar, Layers, Plus, Receipt, Upload, Wallet } from "../components/I
 import { NoBreak } from "../components/NoBreak";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { AsOf } from "../components/ui";
-import { Card, DataTable, Disclosure, EmptyState, FigureTable, Signed, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, cutSpan, DateLine, HowMade, isSpan, Lines, Pick, PictureWait, PopButton, ShareBars, SpanPick, Tiles, ViewControls, type LineOf, type Tile } from "../components/viz";
+import { Card, EmptyState, type Column } from "../components/kit";
+import { BoxRow, DateList, FigureLine, FigureTiles, MonthBars, Rows, ShareBoxes, SplitBar, PARTS, topAndOthers, type FigureTile, type SharePart } from "../components/kit/blocks";
+import { Climb } from "../components/money/Climb";
+import { Behind, BehindPart, CalmHead, cutSpan, DateLine, HowMade, isSpan, Lines, Pick, PictureWait, PopButton, SpanPick, ViewControls, type LineOf } from "../components/viz";
 import { SeeCalendar } from "./SpaceHomes";
+import "../components/money/rows.css";
 import "./moneyhome.css";
 
 /* /money, "Your money" (Release 246, the calm rule): what you own day by day, the year's tax and what it comes from, the dates ahead on one line, and the rest of
@@ -30,11 +35,11 @@ type Totals = { value: number; invested: number; pnl: number | null; pnl_pct: nu
   pnl_partial?: { priced: number; lines: number } | null;
   no_cost?: { count: number; symbols: string[]; value: number } | null; other_session?: string[]; session?: string | null };
 type Holdings = { rows: HoldRow[]; totals: Totals; prices?: boolean; closes?: Closes; us?: (Totals & { in_total: boolean }) | null; usd_inr?: number | null; updated_at: string | null; prices_at?: string | null };
-type Tax = { years: TaxYear[]; current_fy: number; updated_at: string | null; last_trade?: string | null; prices_at: string | null; trades: number; business_lines?: number; mf?: { count: number } | null; us_trades?: number };
-type MoneyDate = { id: string; date: string; title: string; cat: string; detail: string };
-type NetWorth = { totals: { assets: number; liabilities: number; net: number }; assets: unknown[]; liabilities: unknown[] };
-type Funds = { total: { value: number; held: number } };
-type Income = { received_total: number; received: unknown[]; ahead_total: number };
+type Tax = { years: TaxYear[]; current_fy: number; updated_at: string | null; last_trade?: string | null; prices_at: string | null; trades: number; business_lines?: number; mf?: { count: number } | null; us_trades?: number; payable?: TaxDue | null };
+type MoneyDate = { id: string; date: string; title: string; cat: string; detail: string; amount?: number | null; url?: string | null };
+type NetWorth = { totals: { assets: number; liabilities: number; net: number }; assets: unknown[]; liabilities: unknown[]; allocation?: { class: string; value: number }[] };
+type Funds = { total: { value: number; held: number }; schemes?: { key: string; name: string; value: number | null }[] };
+type Income = { received_total: number; received: { ex_date: string; record_date?: string | null; total: number }[]; ahead_total: number };
 /** A read on its way (null), its answer, or that it couldn't be had. */
 type Read<T> = T | null | "error";
 const got = <T,>(v: Read<T>): T | null => (v && v !== "error" ? v : null);
@@ -85,6 +90,7 @@ export function MoneyHome() {
   const has = (fy: number) => years.some((x) => x.fy === fy && yearHasTrades(x)), all = years.map((x) => x.fy);
   const own = ok ? openFy(all, ok.current_fy, has) : null, open = ok ? openFy(all, ok.current_fy, has, null, f.fy ? Number(f.fy) : null) : null;
   const year = open ? years.find((y) => y.fy === open.fy) ?? null : null, due = taxFigure(year, f.regime);
+  const unpaid = dueOf(year, ok?.payable, f.regime), kept3 = keepOf(year, due.value, unpaid);
 
   const [kept, setKept] = usePersisted<string>("stratlab.money.cards", ""), cards = keptCards(kept), rowsOf = cardRows(cards);
   const put = (c: typeof cards) => setKept(cardsText(c));
@@ -103,8 +109,12 @@ export function MoneyHome() {
           <div className="money-none"><p>Upload your broker's tradebooks to see each financial year's capital gains and the tax on them.</p><Link to="/tax-report" className="btn quiet sm">Add your tradebooks</Link></div>
         ) : (<>
           <div><p className="viz-big" data-testid="money-tax-total">{inr(due.value)}</p>
-            <p className="k-note">An estimate{year?.count ? `, on ${year.count} sale${year.count === 1 ? "" : "s"}` : ""}, with 4% cess{due.regime ? `, under the ${due.regime} regime` : ""}.{open?.from != null ? ` ${fyLabel(year!.fy)} is the latest year with sales.` : ""}</p></div>
-          <ShareBars one label="What the year's tax comes from" testId="money-tax-bars" rows={taxBars(year).map((b) => ({ id: b.id, name: b.name, share: Math.abs(b.value), text: b.value < 0 ? signed(b.value) : inr(b.value), tone: b.tone }))} />
+            <p className="k-note">An estimate{year?.count ? `, on ${year.count} sale${year.count === 1 ? "" : "s"}` : ""}{due.regime ? `, under the ${due.regime} regime` : ""}.{open?.from != null ? ` ${fyLabel(year!.fy)} is the latest year with sales.` : ""}
+              {unpaid && (unpaid.total ?? 0) > 0.5 && <> <b className="money-due" data-testid="money-unpaid">{inr(unpaid.total)} to pay now{lateOf(unpaid).interest > 0.5 ? ", with interest" : ""}</b></>}</p></div>
+          {typeof kept3 === "string" ? <p className="k-note" data-testid="money-no-bar">{kept3}</p> : (
+            <div className="money-keep" data-testid="money-keep"><p className="k-note">Out of the {inr(kept3.made)} made in the year</p>
+              <SplitBar label="What was made in the year" parts={keepParts(kept3)} /><ShareBoxes label="What you keep and what goes" parts={keepParts(kept3)} cols={3} /></div>)}
+          <div className="money-lines4" data-testid="money-tax-bars">{inLines(taxLines(year)).map((row) => <FigureLine key={row[0].id} label="What the year's tax comes from" figures={row.map((b) => ({ label: b.name, value: b.value < 0 ? signed(b.value) : inr(b.value), tone: b.tone === "down" ? "down" as const : undefined }))} />)}</div>
         </>)}
       <p className="viz-hero-foot money-foot"><Link to={year ? fyLink("/tax-report", year.fy) : "/tax-report"} className="link" data-money="/tax-report">Tax report →</Link></p>
     </section>);
@@ -121,20 +131,21 @@ export function MoneyHome() {
         </>)}
     </section>);
   const wait = " ";
-  const nw = got(worth), mf = got(funds), inc = got(income), off = (v: Read<unknown>) => (v === "error" ? { sub: "couldn't be read just now", figure: "Open it" } : { sub: wait, figure: wait });
-  const tiles: Tile[] = [
-    { id: "net", name: "Net worth", to: "/money/net-worth", ...(!nw ? off(worth) : nw.assets.length + nw.liabilities.length ? { sub: nw.liabilities.length ? "what you own less what you owe" : "what you own, with nothing owed added", figure: inr(nw.totals.net) } : { sub: "shares, funds, deposits, loans", figure: "Add your accounts" }) },
-    { id: "funds", name: "Mutual funds", to: "/money/mutual-funds", ...(!mf ? off(funds) : mf.total.held ? { sub: `${mf.total.held} scheme${mf.total.held === 1 ? "" : "s"} held`, figure: inr(mf.total.value) } : { sub: "the CAS from CAMS or KFintech", figure: "Add a statement" }) },
-    { id: "income", name: "Dividends, 12 months", to: "/holdings#holdings-dividends", ...(h === "error" || (held && !held.rows.length) ? { sub: "worked out from what you hold", figure: "Add your holdings" } : !inc ? off(income) : { sub: "estimated, by record date", figure: inr(inc.received_total) }) },
-    { id: "sold", name: year?.count ? `Sold in ${year.label}` : "Sold in the year", to: year ? fyLink("/tax-report", year.fy) : "/tax-report", ...(!ok ? off(t) : year?.count ? { sub: lotsSaid(year) || "lots sold", figure: `${year.count} lot${year.count === 1 ? "" : "s"}` } : { sub: "from your broker's tradebooks", figure: "Nothing sold yet" }) },
+  const nw = got(worth), mf = got(funds), inc = got(income), off = (v: Read<unknown>) => (v === "error" ? { note: "couldn't be read just now", value: "Open it" } : { note: wait, value: wait });
+  const small = (label: string, parts: SharePart[]) => <SmallSplit label={label} parts={parts} />;
+  const own4 = ownedParts(nw?.allocation ?? []), fundParts = largestFunds(mf?.schemes ?? []), sold = soldSides(year), months = inc ? monthsPaid(inc.received, today) : [];
+  const tiles: FigureTile[] = [
+    { label: "Net worth", to: "/money/net-worth", ...(!nw ? off(worth) : nw.assets.length + nw.liabilities.length ? { note: nw.liabilities.length ? "what you own less what you owe" : "what you own, with nothing owed added", value: inr(nw.totals.net), under: own4.length > 0 && <>{small("What you own", own4)}{nw.totals.liabilities > 0 && <div className="money-owe"><SplitBar thin label="What you owe" of={nw.totals.assets} parts={[{ id: "owe", name: "Owed", value: nw.totals.liabilities, tint: "red" }]} /><span className="k-note">{inrCompact(nw.totals.liabilities)} owed</span></div>}</> } : { note: "shares, funds, deposits, loans", value: "Add your accounts" }) },
+    { label: "Mutual funds", to: "/money/mutual-funds", ...(!mf ? off(funds) : mf.total.held ? { note: `${mf.total.held} scheme${mf.total.held === 1 ? "" : "s"} held`, value: inr(mf.total.value), under: small("Mutual funds by scheme", fundParts) } : { note: "the CAS from CAMS or KFintech", value: "Add a statement" }) },
+    { label: "Dividends, 12 months", to: "/holdings#holdings-dividends", ...(h === "error" || (held && !held.rows.length) ? { note: "worked out from what you hold", value: "Add your holdings" } : !inc ? off(income) : { note: "estimated, by record date", value: inr(inc.received_total), under: <MonthBars label="Dividends by month" months={months.map((m) => ({ ...m, text: inr(m.value) }))} /> }) },
+    { label: year?.count ? `Sold in ${year.label}` : "Sold in the year", to: year ? fyLink("/tax-report", year.fy) : "/tax-report", ...(!ok ? off(t) : year?.count ? { note: lotsSaid(year) || "lots sold", value: `${year.count} lot${year.count === 1 ? "" : "s"}`, under: sold.gain + sold.loss > 0 && small("Lots sold", [{ id: "gain", name: `${sold.gain} at a gain`, value: sold.gain, tint: "green" }, { id: "loss", name: `${sold.loss} at a loss`, value: sold.loss, tint: "red" }]) } : { note: "from your broker's tradebooks", value: "Nothing sold yet" }) },
   ];
-  const more = () => <section className="viz-part" aria-label="The rest of your money"><Tiles tiles={tiles} testId="money-more" /></section>;
+  const more = () => <section className="viz-part money-rest" aria-label="The rest of your money"><FigureTiles tiles={tiles} cols={4} label="The rest of your money" testId="money-more" /></section>;
   const part: Record<CardId, () => ReactNode> = { holdings: owned, tax: taxes, coming, more };
 
-  const dateCols: Column<MoneyDate>[] = [{ key: "d", header: "Date", cell: (e) => <span className="nowrap">{fmtDate(e.date, { weekday: true, year: false })}</span>, csv: (e) => e.date },
-    { key: "e", header: "What", rowHeader: true, wrap: true, cell: (e) => e.title }, { key: "x", header: "Detail", wrap: true, cell: (e) => e.detail || <span className="k-muted">–</span>, csv: (e) => e.detail }];
+  const dateCols: Column<MoneyDate>[] = [{ key: "d", header: "Date", cell: (e) => e.date }, { key: "e", header: "What", cell: (e) => e.title }, { key: "x", header: "Detail", cell: (e) => e.detail }];
   const figCols: Column<{ k: string; v: number | null }>[] = [{ key: "k", header: "Figure", cell: (r) => r.k }, { key: "v", header: "Amount", cell: (r) => r.v }];
-  const total = held?.totals;
+  const total = held?.totals, steps = taxClimb(year, f.regime, unpaid), [day, setDay] = useState<string | null>(null), both = regimesSaid(year);
   return (
     <div className="space-home">
       <CalmHead eyebrow="Money · seen only by you" title="Your money" lede="What you own, what it means at tax time, and the next dates.">
@@ -159,10 +170,11 @@ export function MoneyHome() {
       <Behind page="money" rows={[
         !(held && !held.rows.length) && { id: "holdings", open: "side", name: "My Holdings", count: held?.rows.length ?? null, what: "the totals, what is left out of them, and how old the prices are", csv: total && held.rows.length ? { name: "money-holdings", columns: figCols, rows: [{ k: "Current value (₹)", v: total.value }, { k: "Invested (₹)", v: total.invested }, { k: "Gain or loss (₹)", v: total.pnl }, { k: "Gain or loss (%)", v: total.pnl_pct }, { k: "Last session (₹)", v: total.day }] } : null,
           body: () => <BehindPart label="My Holdings"><HoldingsSummary h={h} markets={markets} /></BehindPart> },
-        !(ok && !taxHasData(ok)) && { id: "tax", open: "main", name: "Tax", count: null, what: "the year's estimate, line by line, and the tax audit where one is due", csv: year ? { name: `money-tax-${year.fy}`, columns: figCols, rows: [{ k: "Total tax estimate", v: due.value }, { k: "Short-term gains", v: year.stcg.net }, { k: "Long-term gains", v: year.ltcg.net }, { k: "F&O and other business income", v: year.total?.income?.business ?? 0 }, { k: "Intraday income", v: year.total?.income?.intraday ?? 0 }] } : null,
-          body: () => <BehindPart label="Tax"><TaxSummary t={t} year={year} from={open?.from ?? null} /></BehindPart> },
+        !(ok && !taxHasData(ok)) && { id: "tax", open: "main", name: `How your tax adds up${year ? `, ${year.label}` : ""}`, count: null, what: "the year's estimate, step by step, and the tax audit where one is due", csv: year ? { name: `money-tax-${year.fy}`, columns: figCols, rows: [{ k: "Total tax estimate", v: due.value }, ...steps.filter((x) => !x.whole).map((x) => ({ k: x.name, v: x.value })), ...(unpaid ? [{ k: "To pay now", v: unpaid.total ?? 0 }] : []), { k: "Short-term gains", v: year.stcg.net }, { k: "Long-term gains", v: year.ltcg.net }, { k: "F&O and other business income", v: year.total?.income?.business ?? 0 }, { k: "Intraday income", v: year.total?.income?.intraday ?? 0 }] } : null,
+          body: () => <BehindPart label="Tax"><TaxSummary t={t} year={year} steps={steps} regimes={both} from={open?.from ?? null} /></BehindPart> },
         { id: "dates", open: "wide", name: "Dates ahead", count: dates && dates !== "error" ? next.length : null, what: "your tax, EMI, maturity and premium dates", csv: next.length ? { name: "money-dates", columns: dateCols, rows: next } : null,
-          body: () => <BehindPart label="Dates ahead">{next.length ? <DataTable label="Coming up" rows={next} rowKey={(e) => e.id} stack columns={dateCols} /> : <p className="k-note">{dates === null ? "Reading your money dates." : "Nothing dated in the days asked for."}</p>}</BehindPart> },
+          body: () => <BehindPart label="Dates ahead">{next.length ? <DateList label="Coming up" today={today} scroll={620} rows={next.map((e) => ({ id: e.id, date: e.date, kind: e.cat === "tax" ? "tax" : "own", title: titleOnly(e.title, e.amount), amount: e.amount ? inr(e.amount) : undefined, open: day === e.id, onOpen: () => setDay(day === e.id ? null : e.id), line: day === e.id ? undefined : firstLine(e.detail),
+            detail: <div className="money-day"><p>{e.detail || "A date you added."}</p><p className="k-note">{fmtDate(e.date, { weekday: true })}{e.amount ? `, ${inr(e.amount)}` : ""}</p><div className="k-row">{e.url?.startsWith("/") && <Link className="btn quiet sm" to={e.url}>{e.cat === "tax" ? "Open Tax tools" : "Open its page"}</Link>}<Link className="btn quiet sm" to="/money/calendar">Open the calendar</Link></div></div> }))} /> : <p className="k-note">{dates === null ? "Reading your money dates." : "Nothing dated in the days asked for."}</p>}</BehindPart> },
         { id: "made", name: "How these figures are made", what: "the year shown, the tax, and the days drawn", body: () => (
           <HowMade>
             <p>What you own and what it means at tax time, from your own files. Facts and arithmetic.</p>
@@ -211,24 +223,23 @@ function Owned({ h, history, failed, f, set }: { h: Read<Holdings>; history: Hol
 function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameters<typeof usTodayNote>[0] }) {
   if (h === null) return <PictureWait high={260} label="Adding up the totals" />;
   if (h === "error") return <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>;
-  const usNote = usTodayNote(markets, h.us, h.usd_inr);
+  const usNote = usTodayNote(markets, h.us, h.usd_inr), t = h.totals, n = t.count - (t.no_cost?.count ?? 0);      // the lines the value is of
+  const bars = stockBars(h.rows, h.usd_inr), most = Math.max(...bars.map((b) => b.put + b.gain + b.lost), 0), anyLoss = bars.some((b) => b.lost > 0);
   return (
     <div className="k-stack" data-testid="holdings-summary">
-      {(() => {
-        const n = h.totals.count - (h.totals.no_cost?.count ?? 0);   // the lines the value is of
-        const gone = h.totals.pnl == null;
-        return (
-          <FigureTable label="My Holdings totals" header="Holdings" valueHeader="Now" noteHeader="Change" rows={[
-            { key: "value", label: `Value · ${n} stock${n === 1 ? "" : "s"}`, value: money(h.totals.value, "INR") },
-            // DG-050: of the lines with a price only, said so, as My Holdings says it (DG-001)
-            { key: "pnl", label: pnlLabel("Gain or loss", h.totals.pnl_partial), tone: signCls(h.totals.pnl), value: gone ? <span className="k-muted">{gainMissing(h.totals)}</span> : money(h.totals.pnl!, "INR"),
-              note: h.totals.pnl_pct != null ? <Signed value={h.totals.pnl_pct}>{pct(h.totals.pnl_pct)}</Signed> : undefined },
-            // "Today" only of today's session: the session the change belongs to is named when it is an earlier day (R41A)
-            ...(h.totals.day != null ? [{ key: "day", label: h.totals.session && h.totals.session < istToday() ? "Last session" : "Today", tone: signCls(h.totals.day), value: money(h.totals.day, "INR") }] : []),
-            ...(h.us && h.us.count > 0 ? [{ key: "us", label: "US stocks", value: money(h.us.value, "USD"),
-              note: h.us.in_total && h.usd_inr ? `at ₹${h.usd_inr.toFixed(2)} a dollar` : undefined }] : []),
-          ]} />);
-      })()}
+      <FigureLine label="My Holdings totals" figures={[
+        { label: `Value, ${n} stock${n === 1 ? "" : "s"}`, value: money(t.value, "INR") },
+        // DG-050: of the lines with a price only, said so, as My Holdings says it (DG-001)
+        { label: pnlLabel("Gain or loss", t.pnl_partial), value: t.pnl == null ? gainMissing(t) : `${signed(t.pnl)}${t.pnl_pct != null ? `, ${pct(t.pnl_pct)}` : ""}`, tone: (t.pnl ?? 0) > 0 ? "up" : (t.pnl ?? 0) < 0 ? "down" : undefined },
+        // "Today" only of today's session: the session the change belongs to is named when it is an earlier day (R41A)
+        ...(t.day != null ? [{ label: t.session && t.session < istToday() ? "Last session" : "Today", value: `${signed(t.day)}${t.day_pct != null ? `, ${pct(t.day_pct, 2)}` : ""}`, tone: t.day > 0 ? "up" as const : t.day < 0 ? "down" as const : undefined }] : []),
+      ]} />
+      <Rows label="Each stock you hold" scroll={bars.length > 6 ? 306 : undefined}><ul className="money-stocks" data-testid="money-stocks">{bars.map((b) => (
+        <li key={b.id} title={b.full}><span className="nm">{b.name}</span>
+          <span className="bar">{b.value != null && <SplitBar thin label={b.name} of={most} parts={[{ id: "put", name: b.pnl == null ? "Worth" : "Put in", value: b.put, tint: "blue" }, { id: "gain", name: "Gain", value: b.gain, tint: "green" }, { id: "lost", name: "Lost", value: b.lost, tint: "red" }]} />}</span>
+          <b>{b.value == null ? "–" : inr(b.value)}</b><b className={signCls(b.pnl)}>{b.pnl == null ? <span className="k-muted">no gain</span> : signed(b.pnl)}</b></li>))}</ul></Rows>
+      <ul className="money-key" aria-label="What the colours mean"><li><i className="kb-dot" data-tint="blue" />Put in</li><li><i className="kb-dot" data-tint="green" />Gain</li>{anyLoss && <li><i className="kb-dot" data-tint="red" />Loss</li>}</ul>
+      {h.us && h.us.count > 0 && <p className="small muted">US stocks: {money(h.us.value, "USD")}{h.us.in_total && h.usd_inr ? `, at ₹${h.usd_inr.toFixed(2)} a dollar` : ""}.</p>}
       {/* the same lines as My Holdings: one with a price but no buy price is named, not half counted (R5O-004) */}
       {h.totals.no_cost && <p className="small muted">Not in these totals: {h.totals.no_cost.symbols.join(", ")} ({h.totals.no_cost.count === 1 ? "no buy price" : "no buy prices"}), except Today, which includes {h.totals.no_cost.count === 1 ? "its" : "their"} change.</p>}
       {(() => { const n = priceNote(h.prices ?? true, h.closes, h.rows, (d) => fmtDate(d, { weekday: true, year: false })); return n && <p className="small muted" data-testid="holdings-prices">{n}{h.totals.pnl_partial ? " The gain or loss is of the lines with a price." : ""}</p>; })()}
@@ -239,27 +250,34 @@ function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameter
   );
 }
 
-/** The year's estimate as the lines the page had, with the audit and what the year is. `from`: the year it was moved from. */
-function TaxSummary({ t, year, from }: { t: Read<Tax>; year: TaxYear | null; from: number | null }) {
+/** The year's estimate as bars that climb to it, what it comes from, the two regimes and the audit, and what the year is. `from`: the year it was moved from. */
+function TaxSummary({ t, year, steps, regimes, from }: { t: Read<Tax>; year: TaxYear | null; steps: ReturnType<typeof taxClimb>; regimes: ReturnType<typeof regimesSaid>; from: number | null }) {
+  const [audit, setAudit] = useState(false);
   if (t === null) return <PictureWait high={260} label="Working out the estimate" />;
   if (t === "error") return <p className="small muted">The tax report couldn't be opened just now. <Link className="link" to="/tax-report">Try the page</Link>.</p>;
+  const lines = taxLines(year).filter((b) => b.id !== "free").map((b) => ({ label: b.name, value: money(b.value, "INR"), tone: b.value > 0 ? "up" as const : b.value < 0 ? "down" as const : undefined }));
   return (
     <div className="k-stack" data-testid="tax-summary">
-      <FigureTable label="Tax estimate" header="Tax" valueHeader="Amount" noteHeader={null} rows={[
-        // the tax report's own total (capital gains, F&O and intraday business income, slab, surcharge and cess), so the
-        // two pages agree; the capital gains part alone said ₹0 beside a report of ₹77,61,298
-        { key: "total", label: "Total tax estimate", value: money(year?.total?.available ? year.total.total ?? 0 : year?.tax_with_cess ?? 0, "INR") },
-        // where the tax comes from: the F&O and intraday income beside the gains (R6O-014: ₹77,61,298 beside −₹59 and ₹0)
-        ...(year?.total?.income?.business ? [{ key: "biz", label: "F&O and other business income", tone: signCls(year.total.income.business), value: money(year.total.income.business, "INR") }] : []),
-        ...(year?.total?.income?.intraday ? [{ key: "intra", label: "Intraday income", tone: signCls(year.total.income.intraday), value: money(year.total.income.intraday, "INR") }] : []),
-        { key: "stcg", label: "Short-term gains", tone: signCls(year?.stcg.net), value: money(year?.stcg.net ?? 0, "INR") },
-        { key: "ltcg", label: "Long-term gains", tone: signCls(year?.ltcg.net), value: money(year?.ltcg.net ?? 0, "INR") },
-      ]} />
-      {/* the tax audit fact (turnover, the report's date, the penalty) is seven lines: behind a fold, so this card is not twice My Holdings' height (LIVE1C-051) */}
-      {year?.audit && <Disclosure summary="Tax audit (section 44AB)" testId="tax-audit"><p className="small">{year.audit}</p></Disclosure>}
+      {/* the tax report's own total (capital gains, F&O and intraday business income, slab, surcharge and cess), so the two pages agree */}
+      {steps.length ? <><p className="k-note">Total tax estimate, {climbUnit(steps).words}</p><Climb steps={steps} label="How the tax adds up" testId="money-climb" /></> : <p className="k-note">Total tax estimate: {inr(0)}. No tax is due on this year's figures.</p>}
+      {/* where the tax comes from: the F&O and intraday income beside the gains (R6O-014: ₹77,61,298 beside −₹59 and ₹0) */}
+      {inLines([...lines, { label: "Sales", value: (year?.count ?? 0).toLocaleString("en-IN"), tone: undefined }]).map((row) => <FigureLine key={row[0].label} label="What the tax comes from" figures={row} />)}
+      {regimes && <BoxRow icon="scale" tint="green" name={regimes.by < 0.5 ? "Both regimes come to the same" : `The ${regimes.less} regime comes to ${inr(regimes.by)} less`} testId="money-regimes">{`The ${regimes.other} regime comes to ${inr(regimes.otherTotal)}, on the same income`}</BoxRow>}
+      {year?.audit && <BoxRow icon="receipt" tint="orange" name="Tax audit (section 44AB)" open={audit} onOpen={() => setAudit(!audit)} testId="tax-audit" below={audit ? <p className="small">{year.audit}</p> : undefined}>Whether your year needs one</BoxRow>}
       <p className="tiny muted">{year?.count ? `${year.count} sale${year.count === 1 ? "" : "s"} in ${year.label}.` : `No sales in ${year?.label ?? "this year"}.`}{year && from != null ? ` ${movedYearNote(from, year.fy, t.current_fy, "sales")}` : ""}{year && from == null && year.fy === t.current_fy - 1 ? ` ${year.label} is the year being filed.` : ""} An estimate to check with your CA.</p>
       {(t.updated_at || t.last_trade) && <p className="tiny muted" data-testid="tax-uploaded">{uploadedLine(t.updated_at, t.last_trade, (iso) => fmtDate(iso, { tz: "Asia/Kolkata" }))}</p>}
       {/* no "Prices as of": nothing on this card is at today's price, only sales already made (R66-008) */}
     </div>
   );
+}
+
+/** Figures in outlined strips of at most four: five and more take two strips. */
+const inLines = <T,>(list: T[]): T[][] => (list.length <= 4 ? [list] : [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))]).filter((x) => x.length);
+const keepParts = (k: { keep: number; tax: number; late: number; lateName: string }): SharePart[] => [{ id: "keep", name: "You keep", value: k.keep, text: inr(k.keep), tint: "green" }, { id: "tax", name: "Tax", value: k.tax, text: inr(k.tax), tint: "blue" }, { id: "late", name: k.lateName, value: k.late, text: inr(k.late), tint: "orange" }];
+/** The largest four schemes and the rest as one. */
+const largestFunds = (list: { key: string; name: string; value: number | null }[]): SharePart[] => topAndOthers(list.filter((x) => (x.value ?? 0) > 0).map((x) => ({ id: x.key, name: fundName(x.name), value: x.value! })), 4, (value, n) => ({ id: "others", name: `${n} others`, value }));
+/** A small bar and what each part of it is. */
+function SmallSplit({ label, parts }: { label: string; parts: SharePart[] }) {
+  const list = parts.filter((p) => p.value > 0).map((p, i) => ({ ...p, tint: p.tint ?? (p.id === "others" ? "grey" as const : PARTS[i % PARTS.length]) }));
+  return <><SplitBar thin label={label} parts={list} /><ul className="money-key">{list.map((p) => <li key={p.id}><i className="kb-dot" data-tint={p.tint} />{p.name}</li>)}</ul></>;
 }

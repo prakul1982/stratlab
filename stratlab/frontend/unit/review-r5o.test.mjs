@@ -85,9 +85,10 @@ test("whole-number growth rates stay whole, and the compare page names each sect
 test("the Money card's tax is the tax report's total, with the audit fact (R5O-022)", () => {
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const card = read("src/pages/MoneyHome.tsx");
-  assert.match(card, /year\?\.total\?\.available \? year\.total\.total/);
-  assert.match(card, /label: "Total tax estimate"/);           // the card heading carries the year; the figures are a table (RES-1)
-  assert.match(card, /\{year\?\.audit && <Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit"><p className="small">\{year\.audit\}<\/p><\/Disclosure>\}/);   // (behind a fold, LIVE1C-051)
+  assert.match(card, /due = taxFigure\(year, f\.regime\)/); assert.match(card, /\{inr\(due\.value\)\}/);   // (29 Dec 2026: the total is read in one place, lib/moneyHome's taxFigure, tested in ov-money.test.mjs)
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(card, /Total tax estimate, \{climbUnit\(steps\)\.words\}/);           // the card heading carries the year; the figures are a table (RES-1)
+  assert.match(card, /\{year\?\.audit && <BoxRow [^>]*name="Tax audit \(section 44AB\)" open=\{audit\} .*<p className="small">\{year\.audit\}<\/p>/);   // (behind a fold, LIVE1C-051)
   assert.doesNotMatch(card, /Capital gains tax, \$\{year/);
 });
 
@@ -127,7 +128,7 @@ test("holdings name what is left out of the totals and of Today (R5O-004)", () =
   // the Money home's holdings panel reads the same totals and says the same: what is left out, and the one dollar rate
   const money = read("src/pages/MoneyHome.tsx");
   assert.match(money, /Not in these totals: \{h\.totals\.no_cost\.symbols\.join/);
-  assert.match(money, /h\.totals\.count - \(h\.totals\.no_cost\?\.count \?\? 0\)/);
+  assert.match(money, /t\.count - \(t\.no_cost\?\.count \?\? 0\)/);
   assert.match(money, /at ₹\$\{h\.usd_inr\.toFixed\(2\)\} a dollar/);
 });
 

@@ -138,7 +138,8 @@ test("LIVE1C-050, LIVE1C-051: Money home's figures never break inside their digi
   assert.match(css, /\.money-panels \.k-stat-v \{ font-size: clamp\(20px, 1\.7vw, 28px\); white-space: nowrap; overflow-wrap: normal; \}/);
   assert.match(css, /\.money-panels \.k-stats:has\(> \.k-stat:nth-child\(4\)\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.money-panels \.k-stats \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}\n  \.money-panels \.k-stats > \.k-stat:last-child:nth-child\(odd\)/);
-  assert.match(read("src/pages/MoneyHome.tsx"), /<Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit">/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /name="Tax audit \(section 44AB\)" open=\{audit\} onOpen=\{\(\) => setAudit\(!audit\)\} testId="tax-audit"/);   // still folded till asked for
 });
 
 test("LIVE1C-055: the Money space's main button says Update holdings once there are holdings", async () => {
@@ -153,9 +154,11 @@ test("LIVE1C-055: the Money space's main button says Update holdings once there 
 test("LIVE1C-056: no repeated totals on Net worth, and the tax report's working is the table with the words behind a fold", () => {
   const nw = read("src/pages/money/NetWorthPage.tsx");
   // R15 #3 (owner, 7 Nov, changed on purpose): "Where you stand" is the headline beside a small table of what you own, owe and are worth
-  assert.match(nw, /\{ id: "assets", k: "What you own", v: inr\(t\.assets\) \},\n\s*\{ id: "loans", k: "What you owe", v: inr\(t\.liabilities\) \}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the same three figures as a sum, net worth = what you own less what you owe, each said once)
+  assert.match(nw, /label: "Net worth", value: inr\(t\.net\)[^\n]*\n\s*\{ op: "=", label: "What you own", value: inr\(t\.assets\)[^\n]*\n\s*\{ op: "−", label: "What you owe", value: inr\(t\.liabilities\)/);
   // (changed on purpose, Release 241, the owner's calm rule: the table of classes is under the picture; still only with more than one class)
-  assert.match(nw, /view\.allocation\.length > 1 && \{ id: "class"/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the classes are the picture itself now, so they stand whenever something is owned or owed)
+  assert.match(nw, /drawable && \{ id: "class"/);
   const tax = read("src/pages/TaxReportPage.tsx");
   assert.match(tax, /<Disclosure summary="The same working in words">/);
 });
@@ -166,7 +169,7 @@ test("LIVE1C-057, LIVE1C-058: Holdings reads Zerodha again from the page; the pa
   assert.match(h, /"\/connect\/kite\/refresh"/);
   assert.match(h, /title="My Holdings"/);
   const a = read("src/components/HoldingsActions.tsx");
-  assert.match(a, /, the same as the last 12 months/);
+  assert.match(a, /label: same \? `Last 12 months, and \$\{same\.label\}` : "In the last 12 months"/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: one tile that names both)
 });
 
 test("LIVE1C-054: the rate sentence counts the files' F&O result, or says why it is 0%", () => {

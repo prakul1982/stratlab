@@ -56,8 +56,10 @@ test("A11Y-005: a Field hands its own control the attributes that tie it to the 
 });
 
 test("A11Y-006: each open scheme's blocks are regions named after the scheme, so two open folds don't share names", () => {
-  const mf = read("src/pages/money/MutualFundsPage.tsx");
-  for (const label of ["`Holding, ${s.name}`", "`Sales, ${name}`", "`31 Jan 2018 NAV, ${s.name}`"]) assert.ok(mf.includes(`aria-label={${label}}`), label);
+  const mf = read("src/pages/money/FundRows.tsx");
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the units, NAV and tax kind are a named list of tiles, and the change of tax kind a block of its own)
+  assert.ok(mf.includes("label={`What you hold in ${s.name}`}"));
+  for (const label of ["`How it is taxed, ${s.name}`", "`Sales, ${name}`", "`31 Jan 2018 NAV, ${s.name}`"]) assert.ok(mf.includes(`aria-label={${label}}`), label);
   assert.match(mf, /<CostDetail q=\{costs\} id=\{s\.key\} name=\{s\.name\} \/>/);
   assert.match(mf, /<BehaviourDetail q=\{habits\} id=\{s\.key\} name=\{s\.name\} \/>/);
   assert.match(read("src/pages/money/FundCosts.tsx"), /`What it costs, \$\{name\}`/);

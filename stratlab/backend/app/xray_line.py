@@ -102,8 +102,8 @@ def _worth(parts: list[dict], d: str) -> float:
 def _twin(flows: list[tuple[str, float]], series: list[tuple[str, float]], days: list[str]) -> list[float] | None:
     """What the same money would be worth in the index on each day (xray.index_twin's units, day by day)."""
     pts = sorted((d, c) for d, c in series if c and c > 0 and d <= days[-1])
-    if not pts:
-        return None
+    if not pts or X.begins(pts, min((d for d, _ in flows), default=days[0])):
+        return None            # its closes begin after the first money went in: no line, never a guessed one
     ds, cs = [d for d, _ in pts], [c for _, c in pts]
     units = _steps([(d, -a / X.close_on(ds, cs, d)) for d, a in flows])
     return [X.r(_at(*units, d) * _at(ds, cs, d, cs[0])) for d in days]
@@ -146,9 +146,10 @@ def _thin(n: int, keep: set[int], most: int = POINTS) -> list[int]:
 
 
 def against(level: str, view: dict, items: list[dict], mf_data: dict, trades: list[dict], dividends: list[dict], chart, *, market: str = "IN", acct: str | None = None,
-            funds: bool = True, divs: bool = True, start: str = "", end: str = "", now: str | None = None, pool_map=None) -> dict:
+            funds: bool = True, divs: bool = True, start: str = "", end: str = "", now: str | None = None, pool_map=None,
+            vs: str | None = None, fd: float | None = None) -> dict:
     """The answer of GET /holdings/xray/line. `acct`: the account a holding is kept from (its `via`; "" for files and typed in), None for all; `start` and
-    `end`: a part of the time, valued at both ends. A stock sold out belongs to no account, so it is only in the line of all of them."""
+    `end`: a part of the time, valued at both ends; `vs` and `fd` as in xray.build. A stock sold out belongs to no account, so it is only in the line of all of them."""
     now = now or X.today()
     market = "US" if market == "US" else "IN"
     since = {(str(i.get("market") or "IN"), str(i["symbol"]).upper()): i.get("since") for i in items}
@@ -181,14 +182,15 @@ def against(level: str, view: dict, items: list[dict], mf_data: dict, trades: li
             return X.series_of((chart(region, sym, span) or {}).get("candles") or [])
         except Exception:
             return []
+    names, label = X.picks(vs, market, fd), X.US_LABEL if market == "US" else X.INDEX_LABEL
     if pool_map:           # the charts are read together (each is kept by the price source), then taken one by one
-        list(pool_map(lambda s: read(market, s), (got["trades"] + got["saved"])[:CHARTS]))
+        list(pool_map(lambda s: read(market, s), (got["trades"] + got["saved"])[:CHARTS] + [sym for _k, _n, sym in names if sym]))
     parts, flat = stock_parts(rows, held, trades, got, lambda s: read(market, s))
     parts += fund_parts(mf_data, fund_rows)
-    series = {k: read(market, sym) for k, _n, sym in X.INDICES[market]}
-    names, label = X.INDICES[market], X.US_LABEL if market == "US" else X.INDEX_LABEL
+    series = X.closes_of(names, lambda sym: read(market, sym), first[:10], now, fd)
+    traded = {k: s for k, s in series.items() if k != "fd"} or {"nifty50": read(market, X.INDICES[market][0][2])}      # a deposit has no trading days of its own
     # every day the index or a flow has, the last being today at the page's own value
-    days = sorted({d for s in series.values() for d, _ in s if first <= d < now} | {d for d, _ in flows if d < now} | {now})
+    days = sorted({d for s in traded.values() for d, _ in s if first <= d < now} | {d for d, _ in flows if d < now} | {now})
     total_now = worth_now + sum(v for _, v in fund["terminals"])
     a, b = max(first, start or first), min(now, end or now)
     days = [d for d in days if a <= d <= b]
