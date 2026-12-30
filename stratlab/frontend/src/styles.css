@@ -2205,6 +2205,7 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-notes li { padding-left: 2px; } ul.k-notes { list-style: disc; }
 /* two parts side by side of very different heights: each takes the whole row (lib/evenPairs.ts) */
 .behind > .behind-card[data-alone] { grid-column: 1 / -1; }
+.even-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) 20px; min-width: 0; } .even-pair[data-alone], .even-pair:has(> :only-child) { grid-template-columns: minmax(0, 1fr); } @media (max-width: 1080px) { .even-pair { grid-template-columns: minmax(0, 1fr); } }
 .k-notes li::marker { font-variant-numeric: tabular-nums; color: var(--muted); }
 .k-meter { height: 6px; border-radius: 99px; background: var(--chip); overflow: hidden; }
 .k-meter i { display: block; height: 100%; background: var(--blue); border-radius: 99px; }

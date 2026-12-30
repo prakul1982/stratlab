@@ -1,3 +1,4 @@
+import { usTax } from "./fixtures/ustax.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
@@ -14,12 +15,13 @@ const css = read("src/styles.css");
 // the signed-out pages and the Library)
 
 test("VR1-147: the US tax tables are phone cards, with a sale's gain right under its name", () => {
-  const p = read("src/pages/money/UsTaxPage.tsx");
-  for (const l of ["US trades", "US sales in rupees", "US dividends and credit", "Open US lots", "Schedule FA"]) assert.match(p, new RegExp(`<DataTable (?:csv=(?:"[^"]*"|\\{[^\\n]*?\\}) )?stack (phonePage=\\{10\\} (pageDesktop )?)?label="${l}"`));      // R15 #7: US sales page 10 at a time on a desktop too
-  assert.match(p, /key: "gain", header: "Gain \(₹\)", numeric: true, up: true/);
-  // the dollars and the rate used sit under each rupee figure, so the row fits (LIVE1B-027)
-  assert.match(p, /\{usd\(r\.cost_usd\)\} at \{rateText\(r\.rate_buy\)\}/);
-  assert.match(p, /\{usd\(r\.sale_usd\)\} at \{rateText\(r\.rate_sell\)\}/);
+  const p = usTax();
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: the sales, the dividends and the lots are rows, so a phone shows the same rows; the two tables left are cards there)
+  for (const l of ["US sales in rupees", "Dividends by stock", "Open US lots"]) assert.match(p, new RegExp(`<Rows label="${l}"`));
+  for (const l of ["US trades", "Schedule FA"]) assert.match(p, new RegExp(`<DataTable (?:csv=(?:"[^"]*"|\\{[^\\n]*?\\}) )?stack (phonePage=\\{10\\} (pageDesktop )?)?label="${l}"`));      // R15 #7: US sales page 10 at a time on a desktop too
+  // the dollars and the rate used are in each sale's row (LIVE1B-027)
+  assert.match(p, /label: "Cost in dollars", value: usd\(r\.cost_usd\)/);
+  assert.match(p, /label: "Sale in dollars", value: usd\(r\.sale_usd\)/);
   assert.match(read("src/components/kit/DataTable.tsx"), /c\.up && "k-first"/);
   assert.match(css, /\.k-tbl-wrap\.stack\.has-up \.k-table td\.k-first \{ order: -1; \}/);
 });
@@ -161,8 +163,9 @@ test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax contr
   assert.match(d, /\{\(!y \|\| y\.source === "none"\) && <Card label="Dividends for the year"><EmptyState/);
   const u = read("src/pages/money/UsTaxPage.tsx");
   assert.doesNotMatch(u, /<FormGrid label="Choose the year">/);
-  assert.match(u, /<CardHead title="Financial year" actions=\{<Select small label="Financial year"/);
-  assert.match(u, /btn quiet sm k-btn-end" onClick=\{\(\) => setAsking\(true\)\}><Trash size=\{16\} \/>Delete all US trades/);
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: the year is a pick beside the title, as on every tax page; "Delete all" is a quiet button beside "See all", the filled one is "Add US trades")
+  assert.match(u, /<Pick label="Tax year" testId="us-tax-year"/);
+  assert.match(u, /className="btn quiet sm ut-delete" aria-label="Delete all US trades" onClick=\{\(\) => setAsking\(true\)\}><Trash size=\{16\} \/>Delete all</);
 });
 
 test("VR1-160, VR1-161, VR1-162, VR1-163: Account, Settings and Plans", () => {

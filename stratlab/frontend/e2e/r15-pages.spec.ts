@@ -33,9 +33,9 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
     d.locked = false;
     await r.fulfill({ response: res, json: d });
   });
-  const errors = await open(page, "/money/us-tax", "Each sale in rupees");
-  const sales = page.getByRole("table", { name: "US sales in rupees" });
-  await expect(sales.getByRole("row").filter({ hasText: /SYM\d+/ })).toHaveCount(13);
+  const errors = await open(page, "/money/us-tax", "Each sale, in rupees");
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row a sale in place of the table's)
+  await expect(page.getByRole("group", { name: "US sales in rupees" }).getByTestId("us-sale").filter({ hasText: /SYM\d+/ })).toHaveCount(13);
   await expect(page.getByText("Showing 10 of 13.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Show \d+ more$/ })).toHaveCount(0);
   await sane(page, errors);

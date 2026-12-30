@@ -1,6 +1,7 @@
 // TABLE-SWEEP (owner, 29 Oct): on Net worth, Tax tools, Mutual funds, ITR export, the SIP test, US stocks tax and the Holdings
 // totals, every block of figures or records is a table (headers, right-aligned numbers, a sign on every change), long qualifiers are
 // numbered notes, nothing is cut short with "and N more" or "Show all", and no column stands half empty. Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
 import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -52,7 +53,8 @@ test("TABLE-SWEEP: long qualifiers are the kit's Notes: one is a plain line, mor
   assert.match(src, /const List = start == null \? "ul" : "ol";/); assert.match(src, /<List className="k-notes" aria-label=\{label\}/);
   assert.match(css, /\.k-notes \{ margin: 0; padding-left: var\(--s5\);/);
   for (const p of ["src/pages/money/NetWorthPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/MutualFundsPage.tsx", "src/pages/money/ItrExportPage.tsx",
-    "src/pages/money/SipTestPage.tsx", "src/pages/money/UsTaxPage.tsx", "src/pages/money/LoanCheck.tsx"]) assert.match(read(p), /<Notes /, p);
+    "src/pages/money/SipTestPage.tsx", "src/pages/money/LoanCheck.tsx"]) assert.match(read(p), /<Notes /, p);
+  assert.equal((usTax().match(/<FactBoxes /g) ?? []).length, 4);          // (changed on purpose, 30 Dec 2026, US stocks tax as approved: its notes are boxes with a drawing each, in even pairs)
 });
 
 test("TABLE-SWEEP: no half-empty column: a note column only when a row has a note, an empty phone cell left out", () => {
