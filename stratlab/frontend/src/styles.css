@@ -29,6 +29,10 @@
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --q-improving: #2456C7; --q-leading: #138A62; --q-weakening: #B58100; --q-lagging: #A8327A;
   --up: #0F7452; --up-soft: #DDF1E8; --down: #B23B3B; --down-soft: #F6E0DE;
+  /* boxes (the overhaul): --box an outlined box on the page, --tile one inside it, --press the edge of what can be pressed; --t-x / --t-x-ink an icon's square and its line */
+  --box: #FFFDF8; --box-line: #CFC4A8; --tile: #FAF5EA; --tile-line: #DDD3BD; --press: #857D6A; --on-box: #EDF2FC;
+  --t-blue: #E4EAF7; --t-blue-ink: #1F4FB5; --t-green: #DDF1E8; --t-green-ink: #0F7452; --t-purple: #EEE5F8; --t-purple-ink: #7439A5; --t-gold: #F6EACB; --t-gold-ink: #7A5700;
+  --t-orange: #F8E7D9; --t-orange-ink: #A0460C; --t-red: #F6E0DE; --t-red-ink: #B23B3B; --t-teal: #DCEDF1; --t-teal-ink: #1C6072; --t-grey: #ECE5D6; --t-grey-ink: #4F4A3F;
   --red-ink: var(--down);
   color-scheme: light;
 }
@@ -41,6 +45,9 @@
   --side-hover: rgba(239, 233, 220, .06); --side-on: rgba(239, 233, 220, .1); --side-on-ring: none;
   --q-improving: #6A8EE4; --q-leading: #2FA877; --q-weakening: #BC8820; --q-lagging: #D465A9;
   --up: #3CC48F; --up-soft: #15302A; --down: #EE7B70; --down-soft: #3A1E1C;
+  --box: #23211D; --box-line: #4A453B; --tile: #23211D; --tile-line: #3D3930; --press: #7A7365; --on-box: #1B2133;
+  --t-blue: #1E2944; --t-blue-ink: #7EA0F0; --t-green: #15302A; --t-green-ink: #3CC48F; --t-purple: #2E2240; --t-purple-ink: #C79BEA; --t-gold: #33290F; --t-gold-ink: #E0B14A;
+  --t-orange: #3A2416; --t-orange-ink: #E88A4C; --t-red: #3A1F1B; --t-red-ink: #EE7B70; --t-teal: #1B2E33; --t-teal-ink: #7FB8C9; --t-grey: #2A2823; --t-grey-ink: #CFC8B8;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -53,6 +60,9 @@
     --side-hover: rgba(239, 233, 220, .06); --side-on: rgba(239, 233, 220, .1); --side-on-ring: none;
     --q-improving: #6A8EE4; --q-leading: #2FA877; --q-weakening: #BC8820; --q-lagging: #D465A9;
     --up: #3CC48F; --up-soft: #15302A; --down: #EE7B70; --down-soft: #3A1E1C;
+    --box: #23211D; --box-line: #4A453B; --tile: #23211D; --tile-line: #3D3930; --press: #7A7365; --on-box: #1B2133;
+    --t-blue: #1E2944; --t-blue-ink: #7EA0F0; --t-green: #15302A; --t-green-ink: #3CC48F; --t-purple: #2E2240; --t-purple-ink: #C79BEA; --t-gold: #33290F; --t-gold-ink: #E0B14A;
+    --t-orange: #3A2416; --t-orange-ink: #E88A4C; --t-red: #3A1F1B; --t-red-ink: #EE7B70; --t-teal: #1B2E33; --t-teal-ink: #7FB8C9; --t-grey: #2A2823; --t-grey-ink: #CFC8B8;
     color-scheme: dark;
   }
 }
