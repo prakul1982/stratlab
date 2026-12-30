@@ -7,7 +7,7 @@ export const KINDS = [
   { id: "ipo", label: "IPOs and dividends", jobs: ["ipo", "corp"] },
   { id: "fo", label: "F&O and exchange files", jobs: ["positioning", "fo", "surveillance", "closing-auction", "option-chains", "stock-futures", "stock-lending", "margin-funding", "holidays"] },
   { id: "funds", label: "Funds and ETFs", jobs: ["etf", "ter", "funds", "fund-nav", "daily-reads"] },
-  { id: "decks", label: "Decks, themes and pages", jobs: ["theme-recheck", "engine-index", "library-seed"] },
+  { id: "decks", label: "Decks, themes and pages", jobs: ["theme-recheck", "engine-index", "engine-nightly", "library-seed"] },
   { id: "posts", label: "Emails, alerts and posts", jobs: ["newsletters", "stock-alerts", "rule-alerts", "scan-alerts", "filing-alerts", "deal-alerts", "screen-notes", "money-reminders", "tax-reminders", "statement-reminder", "invites", "lifecycle", "weekly-summary", "social"] },
   { id: "upkeep", label: "Upkeep", jobs: ["autofix", "platform-check", "rules-watch", "dollar-rate", "net-worth", "ai-models", "storage-clean", "memory"] },
 ] as const;

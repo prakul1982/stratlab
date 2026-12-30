@@ -551,7 +551,7 @@ def workbook(body: bytes, needs: list[tuple[str, float]] = (), names: list[str] 
                         out.append(_f("Z6", f"workbook:{n[14:-4]}", f"no number in a cell: {m.group(1)[:30]}"))
             if not cells:
                 out.append(_f("Z6", f"workbook:{n[14:-4]}", "an empty sheet"))
-    everything = "\n".join(texts)
-    out += [_f("Z7", "workbook", f"{x} is counted and on no sheet") for x in names if x and x not in everything][:5]
+    everything = "\n".join(texts).casefold()            # a sheet may keep a name as it was filed ("OOMA INC") where a page prints "Ooma"
+    out += [_f("Z7", "workbook", f"{x} is counted and on no sheet") for x in names if x and x.casefold() not in everything][:5]
     out += [_f("Z7", "workbook", f"{k} is {v:,} in the model and in no cell") for k, v in want if k not in seen][:5]
     return out

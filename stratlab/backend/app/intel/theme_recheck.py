@@ -404,6 +404,14 @@ class Job:
                 pass
             except Exception as e:
                 print("theme re-check: storage not cleaned:", type(e).__name__, str(e)[:120])
+            # ov252: a changing sample of the decks made and checked again, once a night, with no AI (engine_nightly)
+            try:
+                from .. import engine_nightly
+                engine_nightly.tick(turn=_turn)
+            except Yielded:
+                pass
+            except Exception as e:
+                print("theme re-check: decks not looked at:", type(e).__name__, str(e)[:120])
             # data lane: one company's sector figures from its latest presentation (intel/kpi_collect), for the themes opened on the engine,
             # within the day's cap of document reads; nothing while the list is empty or the day's reads are spent
             try:

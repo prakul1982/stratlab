@@ -625,6 +625,10 @@ def rows() -> list[dict]:
         from .theme_engine import nightly as N
         return N.admin_row()
     add("Theme engine description index", engine_index)
+    def engine_nightly_row():
+        from . import engine_nightly as E
+        return E.admin_row()
+    add("Nightly check of the decks", engine_nightly_row)
     def sector_figures():
         from .intel import kpi_collect as K
         return K.admin_row()
