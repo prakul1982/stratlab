@@ -51,6 +51,7 @@ test("every part the tab had is under it, and the report holds their tables", as
   const errors = await open(page, XRAY, "X-ray of your holdings", u.session);
   await expect(page.getByRole("table", { name: "XIRR, India" })).toContainText("Same flows in the NIFTY 500", { timeout: 30_000 });
   await expect(page.getByRole("table", { name: "Your largest holdings" }).locator("tbody tr")).toHaveCount(HELD.length);
+  await openRow(page, "x-sectors");      // (changed on purpose, 30 Dec: a box that opens, no longer the first tab)
   await expect(page.getByRole("table", { name: "Sector mix" })).toBeVisible();
   await expect(await openRow(page, "x-size")).toContainText("Large: NIFTY 50. Mid: NIFTY Midcap 150.");
   await expect(await openRow(page, "x-kinds")).toContainText("No mutual funds in your statement.");

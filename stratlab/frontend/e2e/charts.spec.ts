@@ -38,7 +38,7 @@ async function sane(page: Page, errors: string[], phone: boolean) {
 /** Point at a spot of a chart's plot: hover with a mouse, tap on a touch screen. */
 async function point(page: Page, chart: Locator, fx: number, phone: boolean) {
   const svg = chart.locator("svg.ch-svg");
-  await svg.scrollIntoViewIfNeeded();
+  await svg.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));      // (changed on purpose, 30 Dec: the box pressed keeps its place, so a chart opened low on the screen is half under its edge)
   const box = (await svg.boundingBox())!;
   if (phone) await page.touchscreen.tap(box.x + box.width * fx, box.y + box.height / 2);
   else await page.mouse.move(box.x + box.width * fx, box.y + box.height / 2);

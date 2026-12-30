@@ -16,7 +16,8 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   await expect(page.getByTestId("bx-shares").locator(".viz-dayline")).toHaveCount(2);
   await expect(page.getByTestId("bx-days").locator(".viz-daybar").first()).toBeAttached();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-  expect(await y("breadth-picture")).toBeLessThan(await y("breadth-today"));
+  // (changed on purpose, 30 Dec: while the market is open the last close is a box, opened below)
+  expect(await y("breadth-picture")).toBeLessThan((await page.locator('[data-row="today"], [data-testid="breadth-today"]').first().boundingBox())!.y);
   await expect(page.getByTestId("behind").getByRole("button", { name: /Charts over time/ })).toBeVisible();
   // what the page had is in the parts under it: the measures with their CSV, every chart, table and note
   await openRow(page, "today");

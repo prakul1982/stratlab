@@ -48,7 +48,8 @@ test("India VIX on Positioning: today, the day's line, the past year and NIFTY A
   const errors = await open(page, "/trade/positioning?open=india-vix", "India VIX");
   const panel = page.getByTestId("vix-panel");
   await panel.scrollIntoViewIfNeeded();
-  await expect(panel.getByRole("heading", { name: "India VIX", level: 2 })).toContainText("India VIX");
+  // (changed on purpose, 30 Dec: a box that opens says the part's name over it, once)
+  await expect(page.locator('[id="india-vix"]').getByRole("heading", { name: "India VIX", level: 2 })).toHaveCount(1);
   const figs = panel.getByTestId("vix-figs");
   await expect(figs).toContainText("15.03");
   await expect(panel.getByTestId("vix-change")).toHaveText("+0.57 (+3.99%) from 14.46");
