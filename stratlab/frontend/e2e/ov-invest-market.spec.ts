@@ -68,6 +68,15 @@ test("Heatmap: rose and fell come to the map's own companies; a sector pressed f
   await expect(page.locator(".hm-full")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".k-card.hm-full")).toHaveCount(0);
+  if (info.project.name === "phone") {
+    // a tile too small for a finger is allowed only because the same company is a link of a finger's height in the list under the map
+    const small = await page.getByTestId("heatmap").locator("a.hm-tile").evaluateAll((as) => as.filter((a) => a.getBoundingClientRect().height < 32).map((a) => a.getAttribute("href")!));
+    for (const href of small) {
+      const link = page.getByTestId("hm-list").locator(`a[href="${href}"]`).first();
+      await expect(link, `${href} in the list under the map`).toBeVisible();
+      expect((await link.boundingBox())!.height, `${href}: its link in the list`).toBeGreaterThanOrEqual(32);
+    }
+  }
   await last(page, info, errors);
 });
 
