@@ -1,5 +1,6 @@
 // Re-score of 26 Oct 2026, Money data and Tax (RC2B): the frontend's side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -51,7 +52,7 @@ test("RC2B-002: no Money page opens on a year another page remembered", async ()
 });
 
 test("RC2B-003, RC2B-004: no late fee for a year with no return; one headline figure; the rounded line only when it differs", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /payable\.return_needed === false/);
   // (changed on purpose, Release 225: never "no return is needed" from the income alone; the law's other tests are backend app/return_duty.py, section 139(1)'s provisos and rule 12AB)
   assert.match(src, /payable\.return\.text/); assert.doesNotMatch(src, /No return is needed/);
@@ -113,7 +114,7 @@ test("RC2B-023: Holdings and the tax report no longer contradict each other abou
   assert.match(hold, /Sales of US stocks come from the trades on the <Link/);
   const { usSharesNote } = await import("../src/lib/usGains.ts");
   assert.match(usSharesNote(1, 2, (v) => `₹${v}`), /^US shares, kept apart from these totals/);
-  assert.match(read("src/pages/TaxReportPage.tsx"), /Their tax is added in the year's total tax estimate/);
+  assert.match(taxReport(), /Their tax is added in the year's total tax estimate/);
 });
 
 test("RC2B-024: the floating rate bond is a row of the small savings table", () => {

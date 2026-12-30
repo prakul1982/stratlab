@@ -1,5 +1,6 @@
 // FIX-1C: the live-site review LIVE-1C (Admin, emails, plan views, the owner's real data), the page's side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -159,8 +160,8 @@ test("LIVE1C-056: no repeated totals on Net worth, and the tax report's working 
   // (changed on purpose, Release 241, the owner's calm rule: the table of classes is under the picture; still only with more than one class)
   // (changed on purpose, 30 Dec 2026, Net worth as approved: the classes are the picture itself now, so they stand whenever something is owned or owed)
   assert.match(nw, /drawable && \{ id: "class"/);
-  const tax = read("src/pages/TaxReportPage.tsx");
-  assert.match(tax, /<Disclosure summary="The same working in words">/);
+  const tax = taxReport();
+  assert.match(tax, /aria-expanded=\{words\} onClick=\{\(\) => setWords\(!words\)\}>Read it in words<\/button>[\s\S]{0,60}\{words && <FactBoxes label="The same working in words"/);      // (changed on purpose, 30 Dec 2026, the tax report as approved: a button in the box, in place of a fold)
 });
 
 test("LIVE1C-057, LIVE1C-058: Holdings reads Zerodha again from the page; the page is named like its card; a repeated total is one tile", () => {

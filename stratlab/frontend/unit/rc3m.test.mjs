@@ -1,5 +1,6 @@
 // RC3M (27 Oct 2026): the Money and Invest review, the frontend side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ test("RC3M-005: the Rates page says when the tax rate is worked under another ye
 });
 
 test("RC3M-006: the tax report says when some company's bonuses and splits couldn't be read yet", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /corp_left\?: number/);
   assert.match(src, /data-testid="tax-corp-left"/);
   assert.match(src, /bonuses and splits of \{rep\.corp_left\} \{rep\.corp_left === 1 \? "company" : "companies"\} couldn't be read yet/);

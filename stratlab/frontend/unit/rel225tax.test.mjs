@@ -1,5 +1,6 @@
 // Release 225, the taxpayer review: rupee boxes read "25 lakh" (P1-6), a missing fact is said beside the figure (P0-2, P1-9, P2-13), "Still to
 // pay" follows the estimate (P0-4), the 2025 Act's sections on the public page (P1-10), one-time prices on Plans (P1-11). Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -49,7 +50,7 @@ test("the public page names the 2025 Act's sections, the old number beside each"
 });
 
 test("the tax report: still to pay is read again when the estimate changes; what the figure leaves out is beside it", async () => {
-  const p = read("src/pages/TaxReportPage.tsx");
+  const p = taxReport();
   assert.match(p, /<TaxesPaidCard key=\{y\.fy\} fy=\{y\.fy\} stamp=\{taxStamp\(y\)\}/);
   assert.match(read("src/components/TaxesPaid.tsx"), /\}, \[fy, stamp, fail\]\);/);
   assert.equal((p.match(/<Missing y=\{y\} onIncome=\{onIncome\} \/>/g) ?? []).length, 1, "beside the figure");      // (changed on purpose, web246: the redesigned page, one row of figures at every width)

@@ -1,3 +1,4 @@
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -86,9 +87,10 @@ test("LIVE17B-006: with scripts off the sign-in page says its sentence once", as
 });
 
 test("LIVE17B-004: the tax report on a phone: one width of controls, the year unbroken, one figure as a line", () => {
-  const src = read("src/pages/TaxReportPage.tsx"), css = read("src/styles.css");
+  const src = taxReport(), css = read("src/styles.css");
   assert.match(src, /\{ value: "replace", label: "Start again with this file", short: "Start again" \}/);
-  assert.match(src, /<CardHead title=\{<>Total tax estimate, <span className="nowrap">\{y\.label\}<\/span><\/>\}/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the card is "Your tax for FY 2026-27", short enough for one line at 390 px)
+  assert.match(src, /name: `Your tax for \$\{y\.label\}`/);
   // (changed on purpose, web246: the redesigned page, its controls are the shared filter bar and the title row's buttons, one height at every width)
   assert.match(src, /<FilterBar label="Which sales"/); assert.doesNotMatch(css, /\.tax-controls/);
 });

@@ -27,11 +27,12 @@ test("tax106: taxes paid typed in on the Tax report change still to pay, step by
   const errors = await open(page, "/tax-report?open=all", "Taxes paid and still to pay", sessionAs(token, id, email));
   const card = page.getByRole("region", { name: "Taxes paid" });
   await expect(card.getByRole("heading", { name: "Taxes paid and still to pay, FY 2025-26" })).toBeVisible({ timeout: 30_000 });
-  const figure = card.getByLabel("Still to pay", { exact: true });
+  const figure = card.getByTestId("tax-standing-sum").locator(".kb-big");      // (changed on purpose, 30 Dec 2026, the tax report as approved: the sum's blue box; each form comes on its own button)
   await expect(figure).toBeVisible();
   const before = await figure.innerText();
 
   // a TDS line: the deductor, the section and the amount
+  await card.getByRole("button", { name: "Add TDS or TCS" }).click();
   await card.getByRole("textbox", { name: /^Section/ }).fill("192");
   await card.getByRole("textbox", { name: /^Deductor/ }).fill("Example Employer Ltd");
   await card.getByLabel("TDS or TCS amount").fill("100000");
@@ -43,6 +44,7 @@ test("tax106: taxes paid typed in on the Tax report change still to pay, step by
   const afterTds = await figure.innerText();
 
   // an advance tax payment with its challan
+  await card.getByRole("button", { name: "Add a payment" }).click();
   await card.getByRole("textbox", { name: "Date paid" }).fill("2025-09-15");
   await card.getByLabel("Amount paid").fill("50000");
   await card.getByRole("textbox", { name: /^BSR code/ }).fill("0510308");
@@ -53,6 +55,7 @@ test("tax106: taxes paid typed in on the Tax report change still to pay, step by
   await expect(card.getByRole("list", { name: "How still to pay is worked out" })).toContainText("₹50,000 of advance tax");
 
   // a self-assessment payment after the year; every header sorts; payments can be removed again
+  await card.getByRole("button", { name: "Add a payment" }).click();
   await card.getByRole("textbox", { name: "Date paid" }).fill("2026-07-10");
   await card.getByLabel("Amount paid").fill("10000");
   await card.getByLabel("Kind of payment").selectOption("self");

@@ -14,17 +14,20 @@ test("the year's figures, bars and sales are the report's own, and the filters a
   const rep = await (await request.get(`${API}/tax`, { headers: { Authorization: `Bearer load-${n}` } })).json(), y = rep.years.find((x: { fy: number }) => x.fy === 2026);
   const errors = await open(page, "/tax-report?fy=2026", TITLE, as(n));
   await settle(page);
-  const pic = page.getByTestId("tax-picture"), lanes = pic.getByRole("list", { name: "Sales in FY 2026-27" }), lines = lanes.getByRole("listitem");
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: one list of sales in place of the picture and the table)
+  const pic = page.locator('[id="tax-sales"]'), lanes = page.getByTestId("tax-lanes"), lines = page.getByTestId("tax-sale");
   await expect(pic).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-on-sales")).toContainText(rupees(y.tax_with_cess));
   expect(await yearTotal(page)).toBe(rupees(y.total.total));
   // each rate's gains, split as the report splits them
   const bars = page.getByTestId("tax-bars");
-  for (const b of y.buckets) { const bar = bars.getByRole("listitem").filter({ hasText: b.label }).first(); await expect(bar).toContainText(`Tax ${rupees(b.tax)}`); if (b.taxable > 0) await expect(bar).toContainText(`${rupees(b.taxable)} taxed`); }
-  await expect(bars).toContainText(`${rupees(y.exemption.used)} tax-free`);
-  // a line a sale, from the first bought, said whole for a screen reader, and the list under it has the same sales
+  for (const b of y.buckets) { const bar = bars.getByRole("listitem").filter({ has: page.getByRole("region", { name: b.label, exact: true }) }); await expect(bar).toContainText(b.rate == null ? "At your slab rate" : `Tax ${rupees(b.tax)}`); if (b.taxable > 0) await expect(bar.getByRole("list", { name: `What ${b.label} is made of` })).toContainText(rupees(b.taxable)); }
+  await expect(page.getByTestId("tax-gain-figures")).toContainText(rupees(y.exemption.used));
+  // a row a sale, from the first bought, and its other figures a press away
   await expect(lines).toHaveCount(y.count);
-  await expect(lines.first()).toContainText(/ITC: bought 20 Jun 2022, sold 15 Sep 2026, held 1,548 days, long-term, a gain of ₹42,600/);
+  await expect(lines.first()).toContainText(/ITC.*Long-term.*20 Jun 2022.*15 Sep 2026.*\+₹42,600/s);
+  await lines.first().getByRole("button", { name: "ITC" }).click();
+  await expect(lines.first()).toContainText("1,548 days"); await expect(lines.first()).toContainText("long-term from ");
   await expect(rowCount(page, "tax-sales")).toHaveText(String(y.count));
 
   // the filters: the lanes and the list follow; the year's tax does not
@@ -46,13 +49,13 @@ test("the year's figures, bars and sales are the report's own, and the filters a
   await page.getByRole("searchbox", { name: "Find a stock" }).or(page.getByRole("textbox", { name: "Find a stock" })).first().fill("no such stock");
   await expect(pic.getByText("No sale matches these filters")).toBeVisible();
   await pic.getByRole("button", { name: "Clear filters" }).click();
-  // the picture's own controls
-  await pic.getByRole("combobox", { name: "Sort" }).selectOption("loss");
+  // the list's own controls
+  await page.getByRole("combobox", { name: "Sort" }).selectOption("loss");
   await expect(lines.first()).toContainText("TCS");
-  await pic.getByRole("combobox", { name: "Group by" }).selectOption("term");
-  await expect(lanes.getByText("Long-term", { exact: true })).toBeVisible();
-  await typeCustom(page, "tax-draw", "2");
-  await expect(pic).toContainText(`2 of ${y.count} sales drawn`);
+  await page.getByRole("combobox", { name: "Group by" }).selectOption("term");
+  await expect(lanes.getByRole("heading", { name: "Long-term", exact: true })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: "Draw" went with the picture, every sale is a row)
+  await expect(page.getByTestId("tax-draw")).toHaveCount(0);
   // the other regime's total is the report's own, and says whose choice it isn't
   await page.getByTestId("tax-regime").selectOption(y.other_regime.regime);
   await expect(page.getByTestId("tax-year-total")).toContainText(rupees(y.other_regime.total)); await expect(page.getByTestId("tax-year-total")).toContainText("your own choice");
@@ -66,9 +69,9 @@ test("the parts under the picture, the three files and Your income", async ({ pa
   await giveTrades(request, `load-${n}`);
   const errors = await open(page, "/tax-report?fy=2026", TITLE, as(n));
   await settle(page);
-  // the sales, the total and how it was got are always open; the rest are tabs
-  for (const id of ["tax-sales", "tax-total", "tax-steps"]) await expect(page.locator(`[id="${id}"]`), id).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[id="tax-steps"]').getByRole("table", { name: "Total tax breakdown" }).getByText("Estimated total tax")).toBeAttached();
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the total, the gains and the sales are always open; the working is the first of the eight boxes)
+  for (const id of ["tax-total", "tax-gains", "tax-sales"]) await expect(page.locator(`[id="${id}"]`), id).toBeVisible({ timeout: 30_000 });
+  await expect((await openRow(page, "tax-steps")).getByRole("table", { name: "Total tax breakdown" }).getByText("Estimated total tax")).toBeAttached();
   await expect((await openRow(page, "tax-paid")).getByRole("heading", { name: /Taxes paid and still to pay, FY 2026-27/ })).toBeVisible();
   await expect((await openRow(page, "tax-filed")).getByRole("button", { name: "Enter by hand" })).toBeVisible();
   await expect((await openRow(page, "tax-made")).getByRole("button", { name: "Delete my tax data" })).toBeVisible();

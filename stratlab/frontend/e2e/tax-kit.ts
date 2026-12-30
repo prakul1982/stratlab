@@ -50,7 +50,7 @@ export async function incomeBox(page: Page) {
   return box;
 }
 /** The year's estimate as the page's own figure says it. */
-export const yearTotal = (page: Page) => page.getByTestId("tax-year-total").locator(".k-stat-v").innerText();
+export const yearTotal = (page: Page) => page.getByTestId("tax-year-total").locator(".kb-big").innerText();      // (changed on purpose, 30 Dec 2026, the tax report as approved: the total is the blue box of the sum)
 /** One of the year's files. */
 export async function download(page: Page, name: string) {
   if (!(await page.getByRole("group", { name: "Download the year" }).count())) await page.getByTestId("tax-download").click();

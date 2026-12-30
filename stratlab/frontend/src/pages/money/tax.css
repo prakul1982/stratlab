@@ -1,0 +1,19 @@
+/* The tax pages (30 Dec 2026): the parts are the shared blocks; only their places are here */
+.tx-year, .tx-gains, .tx-sales, .tx-open, .tx-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .tx-year > .k-note, .tx-part > p { margin: 0; }
+.tx-head { display: grid; gap: 14px; min-width: 0; } .tx-head[data-slot="beside"] { grid-template-columns: minmax(0, 2.6fr) minmax(300px, 1fr); } .tx-next { display: grid; min-width: 0; } .tx-head[data-slot="beside"] > .tx-next { padding-left: 14px; border-left: 1px solid var(--line); }
+.tx-next .kb-row { align-items: center; flex-wrap: nowrap; border-color: var(--t-orange-ink); } .tx-head .kb-big { font-size: 23px; white-space: nowrap; } .tx-gains .kb-k { align-items: flex-start; }
+.tx-amount { display: block; margin: 1px 0 2px; color: var(--orange-ink); font: 600 21px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+.tx-both { display: grid; gap: 10px; min-width: 0; } .tx-both .k-sub { margin: 0 0 6px; }
+.tx-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; } .tx-rates > [role="listitem"] { display: grid; min-width: 0; } .tx-rates > :last-child:nth-child(odd) { grid-column: 1 / -1; } .tx-tax { font: 600 16px/1.4 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* a sale: its name and term at the left, the bar between its two dates, its gain; a press on the bar is a press on the row */
+.tx-sales .kb-row > .kb-words { flex: 0 1 300px; } .tx-sales .kb-row > .kb-tools { flex: 1 1 460px; flex-wrap: nowrap; gap: 14px; min-width: 0; pointer-events: none; } .tx-sales .kb-words > b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; } .tx-sales .kb-tags { margin-left: 0; }
+.tx-gain { flex: none; min-width: 104px; text-align: right; font: 600 15.5px/1.4 var(--sans); font-variant-numeric: tabular-nums; } :is(.tx-gain, .tx-sales .k-note b)[data-tone="up"] { color: var(--up); } :is(.tx-gain, .tx-sales .k-note b)[data-tone="down"] { color: var(--down); }
+.tx-sales .kb-row[data-on] > .kb-tools > .kb-turn { transform: rotate(180deg); } .tx-group { display: grid; gap: 10px; min-width: 0; } .tx-group h3 { margin: 4px 0 0; color: var(--muted); font: 600 13.5px/1.4 var(--sans); }
+.tx-do { display: flex; flex-wrap: wrap; gap: 8px; } .tx-do > .btn[aria-expanded="true"] { border-color: var(--blue); background: var(--on-box); }
+.tx-rate { display: grid; gap: 6px; min-width: 0; } .tx-rate h3 { margin: 0; font: 600 14.5px/1.4 var(--sans); }
+#tax-paid-tab, #tax-fno-tab { scroll-margin-top: 90px; }
+/* two picks and three buttons beside the title leave it no room on a smaller screen: they stand under it */
+@media (max-width: 1500px) { .calm-head[data-page-name="Tax report"] { grid-template-columns: minmax(0, 1fr); } .calm-head[data-page-name="Tax report"] > .calm-actions { justify-content: flex-start; } }
+@media (max-width: 1340px) { .tx-head[data-slot="beside"] { grid-template-columns: minmax(0, 1fr); } .tx-head[data-slot="beside"] > .tx-next { padding-left: 0; border-left: 0; } }
+@media (max-width: 900px) { .tx-rates { grid-template-columns: minmax(0, 1fr); } .tx-sales .kb-row > .kb-words { flex: 1 1 200px; } }
+@media (max-width: 640px) { .tx-sales .kb-row { position: relative; } .tx-sales .kb-row > .kb-words { flex: 1 0 100%; padding-right: 128px; box-sizing: border-box; } .tx-sales .kb-row > .kb-tools { flex: 1 0 100%; position: static; } .tx-gain { position: absolute; top: 14px; right: 36px; } .tx-sales .kb-turn { position: absolute; top: 20px; right: 12px; } }
