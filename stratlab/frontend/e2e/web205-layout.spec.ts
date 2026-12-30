@@ -113,6 +113,9 @@ test("a table of many quarters shows the ones that fit, the newest first, with E
   test.skip(info.project.name === "phone", "on a phone its rows are cards");
   test.setTimeout(180_000);                     // its analysis is built on the first visit
   await page.setViewportSize({ width: 1024, height: 900 });       // (even the eight quarters of a fresh store don't fit)
+  // (30 Dec 2026: Apple's figures are stored by the first visit to its analysis in a fresh world; run alone, the page said "not stored yet", which it doesn't ask again about)
+  await page.goto("/research/US/AAPL?view=analysis&open=all");
+  await expect.poll(async () => { const r = await page.request.get(`${process.env.E2E_API ?? "http://127.0.0.1:8765"}/research/deep/AAPL/web?region=US`, { headers: { Authorization: `Bearer ${session.access_token}` } }); return !!(await r.json()).docspec_web; }, { timeout: 120_000, intervals: [2000] }).toBe(true);
   await open(page, "/research/US/AAPL?view=analysis&open=all", "company-web", "light");
   const bar = page.getByTestId("te-window").first(), table = bar.locator("xpath=following-sibling::*[1]").getByRole("table");
   await expect(bar.getByRole("button", { name: "Later →" })).toBeDisabled();

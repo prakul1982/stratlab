@@ -53,6 +53,7 @@
 /* e2e198 (LIVE14A-008 on the engine's page): a table of seven or more columns (the Appendix's every company, eight) has closer columns, as
    v1's "Every company" table had, so it fits a 1280 screen's card with room for longer names and CI's wider fonts */
 @media (min-width: 900px) { .te-block[data-wide] .k-table th, .te-block[data-wide] .k-table td { padding-left: 6px; padding-right: 6px; } }
+@media (min-width: 900px) and (max-width: 1340px) { .te-block[data-wide] .k-table th, .te-block[data-wide] .k-table td { padding-left: 5px; padding-right: 5px; } }
 
 /* R211: "Try other inputs" under the price grid: a line an input (its name, its number to type, its slider), the answer beside them */
 .cw-tool-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

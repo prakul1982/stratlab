@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useApp } from "../../lib/app";
 import { pct } from "../../lib/format";
@@ -7,7 +7,7 @@ import { themeReady, themeSnap } from "../../lib/savedSnap";
 import type { SectorAI } from "../../lib/research";
 import type { Dive, Prices } from "../../lib/theme";
 import { amount, filerName } from "../../lib/themeFormat";
-import { isLate, mostYear, openPlace, PART_CAPS, PART_COLOURS, PART_GROUPS, PART_MARGINS, PART_RESULTS, PART_YEARS, PARTS_FILTERS, PARTS_VIEW, partLanes, partRows, partsLeft, toneOf, valueOf, viewWords, type PartRow } from "../../lib/themeParts";
+import { EXTRA_COLUMNS, isLate, mostYear, openColumns, openPlace, PART_CAPS, PART_COLOURS, PART_GROUPS, PART_MARGINS, PART_RESULTS, PART_YEARS, PARTS_FILTERS, PARTS_VIEW, partLanes, partRows, partsLeft, roomFor, toneOf, valueOf, viewWords, type PartRow } from "../../lib/themeParts";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { isReturn, partTints, PERIOD_NAME, PLACES, SIZES, heldPeriods, type Place } from "../../lib/themeCard";
 import { moveScale, shortCo } from "../../lib/viz";
@@ -20,12 +20,17 @@ import "./theme.css";
 /* The theme "part by part" (web246, the owner's pick 46; the approved page of 30 Dec 2026): every company the theme counts in its part's row, coloured by its part, the filters that
  * act on the picture and on the table that stands open under it, and the view saved with the theme. */
 
-const EXTRA = ["part", "growth", "debt", "ev", "high", "m6", "year"];
+/** How many of its columns the table has room for (lib/themeParts.ts). */
+function useRoom(): number {
+  const [room, setRoom] = useState(() => roomFor(window.innerWidth));
+  useEffect(() => { const f = () => setRoom(roomFor(window.innerWidth)); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  return room;
+}
 const vals = (xs: readonly { value: string }[]) => xs.map((x) => x.value), any = (xs: { value: string; label: string }[]) => [{ value: "", label: "Any" }, ...xs];
 
 /** The page's open part under its boxes of parts, or null for a theme of fewer than three companies with figures; `made`: how its figures are made, for the page's foot. */
 export function usePartByPart({ r, dive, prices, region, theme }: { r: SectorAI; dive: Dive | null; prices: Prices | null; region: Region; theme: string }): { row: BehindRow; made: ReactNode } | null {
-  const phone = usePhone(), { me } = useApp();
+  const phone = usePhone(), room = useRoom(), { me } = useApp();
   const caps = PART_CAPS[region], unit = region === "US" ? "$ million" : "₹ cr", names = useMemo(() => dive?.layers.map((l) => l.layer) ?? [], [dive]), tints = useMemo(() => (dive ? partTints(dive) : new Map()), [dive]);
   const { view: v, set, reset } = useViewState("theme-parts", PARTS_VIEW, { ppart: ["", ...names], pcap: ["", ...vals(caps), TYPED], pmargin: ["", ...vals(PART_MARGINS), TYPED], pyear: ["", ...vals(PART_YEARS), TYPED], pres: ["", ...vals(PART_RESULTS)],
     pby: ["", ...vals(PLACES)], psize: vals(SIZES), pcolour: vals(PART_COLOURS), pgroup: vals(PART_GROUPS) }, ["pfind", "ppart"]);
@@ -71,7 +76,7 @@ export function usePartByPart({ r, dive, prices, region, theme }: { r: SectorAI;
     co("high", "Under its 1-year high", (c) => c.from_high, (c) => num(c.from_high, SAY.high), { csvHeader: "From its 1-year high (%)" }),
     { key: "year", header: "Figures for", sortable: true, cell: (c) => (c.year ? `Year to ${c.year}` : "–"), sortValue: (c) => c.year, csv: (c) => c.year },
   ];
-  const held = heldPeriods(prices), cols = columns.filter((c) => (c.key !== "m6" || held.includes("6M")) && (!c.sortValue || all.some((x) => c.sortValue!(x) != null))), shown = shownColumns(cols, v.pcols, EXTRA), listName = chips.length ? "The companies these filters leave" : "Every company, with its figures";
+  const held = heldPeriods(prices), cols = columns.filter((c) => (c.key !== "m6" || held.includes("6M")) && (!c.sortValue || all.some((x) => c.sortValue!(x) != null))), picked = v.pcols || openColumns(cols.filter((c) => !c.csvOnly).map((c) => c.key), room), shown = shownColumns(cols, picked, EXTRA_COLUMNS), listName = chips.length ? "The companies these filters leave" : "Every company, with its figures";
   const file = (me?.plan_info.features as Record<string, boolean> | undefined)?.theme_workbook !== false;       // the theme's company list as a file is the plan's (the card above says so)
   const key = v.pcolour === "index" ? [`Beat the ${index} over a year`, "Trailed it", "No price a year back"] : v.pcolour === "growth" ? ["Revenue grew", "Revenue fell", "No figure"] : v.pcolour === "above200" ? ["Above its 200-day average", "Below it", "No figure"] : ["A profit", "A loss", "No figure"];
   const tones = byPart ? (v.pgroup === "part" ? [] : names.filter((n) => rows.some((c) => c.part === n)).map((n) => ({ tint: tints.get(n), text: n }))) : (["up", "down", "sand"] as const).map((tone, i) => ({ tone, text: key[i] })).filter((k) => items.some((d) => d.tone === k.tone));
@@ -103,7 +108,7 @@ export function usePartByPart({ r, dive, prices, region, theme }: { r: SectorAI;
             label={`${items.length} companies by ${place.label}, ${v.pgroup === "part" ? "a row for each part" : v.pgroup === "cap" ? "a row for each size" : "in one row"}. The table below has every one.`} />
           <Key items={tones}>{lanes.some((l) => l.mid != null) ? "White line: the middle company of its row. " : ""}{same ? "" : v.psize === "revenue" ? "A bigger circle sells more. " : "A bigger circle is worth more. "}{swarmHint()}</Key>
           {missing > 0 && <p className="k-note" data-testid="theme-parts-missing">{missing} of {rows.length} {missing === 1 ? "isn't" : "aren't"} drawn: no {isReturn(by) ? "price that far back" : place.label.replace(/^(?![A-Z]{2}|P\/)./, (x) => x.toLowerCase())}{same ? "" : v.psize === "revenue" ? " or revenue" : " or market value"}. {missing === 1 ? "It is" : "They are"} in the table.</p>}
-          <div className="theme-list-head"><h3>{listName}</h3><ColumnPick all={cols} value={v.pcols} extra={EXTRA} onChange={(pcols) => set({ pcols })} /></div>
+          <div className="theme-list-head"><h3>{listName}</h3><ColumnPick all={cols} value={picked} extra={EXTRA_COLUMNS} onChange={(pcols) => set({ pcols: pcols || "own" })} /></div>
           <DataTable label="The theme's companies and their figures" rows={rows} rowKey={(c) => c.symbol} stack tap empty="No company matches these filters." columns={shown} />
         </>}
       </div>

@@ -147,8 +147,9 @@ test("between a phone and a wide screen no row of tabs pushes the page, and ever
 
 test("on a phone the foot's links are under the boxes, a long one open or not, never between two of them", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "a phone's order");
+  test.setTimeout(150_000);
   let long = 0, boxed = 0;
-  for (const path of ["/research/IN/TATASTEEL?view=analysis", "/research/IN/TATASTEEL?view=filings", "/research/US/AAPL?view=analysis"]) {
+  for (const path of ["/research/IN/RELIANCE?view=analysis", "/research/IN/TATASTEEL?view=analysis", "/research/IN/TATASTEEL?view=filings", "/research/US/AAPL?view=analysis"]) {
     const errors = await open(page, path), behind = page.getByTestId("behind").first(), boxes = behind.locator(":scope > .behind-boxes");
     await expect(behind.locator(":scope > .behind-foot")).toBeAttached({ timeout: 45_000 });
     await page.waitForLoadState("networkidle");
@@ -162,4 +163,19 @@ test("on a phone the foot's links are under the boxes, a long one open or not, n
   }
   expect(boxed, "pages with boxes").toBeGreaterThan(1);
   expect(long, "a box with a long list was opened").toBeGreaterThan(0);
+});
+
+test("on a phone with an alert on, Watch, Set alert, the count and More still stand in one row", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a phone's row of buttons");
+  await page.route(`${API}/alerts`, async (r) => (r.request().method() === "GET" ? r.fulfill({ json: { active: [{ id: "a1", region: "IN", symbol: "TATASTEEL", kind: "price", op: "above", value: 500, period: null, repeat: false, note: null, status: "active", created_at: "2026-10-28T07:48:33Z" }], triggered: [], limit: 100, count: 1, channels: [], email: null, email_confirmed: true }, headers: { "access-control-allow-origin": "*" } }) : r.fallback()));
+  const errors = await open(page, "/research/IN/TATASTEEL"), row = page.locator(".co-row");
+  await expect(row.getByTestId("alerts-on")).toHaveText("1 alert on");
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mid = await row.locator(":scope > *").evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; }));
+    expect(mid.length).toBe(4);
+    expect(Math.max(...mid) - Math.min(...mid), `one middle line at ${width}`).toBeLessThanOrEqual(1);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
 });

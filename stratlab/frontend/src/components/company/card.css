@@ -22,8 +22,9 @@
   .co-returns .kb-bars li { grid-template-columns: 74px minmax(0, 1fr) 62px; gap: 0 12px; padding: 0 10px; } .co-returns .kb-bars > ul { display: block; } .co-returns .kb-bars li > :last-child { text-align: right; } .co-day .kb-v { font-size: 15px; }
   .co-card > .viz-title-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .co-returns .kb-bars li > .kb-track { grid-row: auto; grid-column: auto; height: 8px; }
   .co-views { gap: 10px; } .co-view .kb-words > em { display: none; }
-  .co-row > .k-chip { grid-column: 1 / -1; order: 4; justify-self: start; }
-  .inv-actions.co-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .inv-actions.co-row > * { grid-column: auto; } .co-row .pop-btn { width: 100%; justify-content: center; }
+  .inv-actions.co-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .k-row.inv-actions.co-row > :nth-child(n) { grid-column: auto; } .co-row .pop-btn { width: 100%; justify-content: center; }
+  /* with an alert on, the four stand in the one row still */
+  .inv-actions.co-row:has(> .k-chip) { grid-template-columns: repeat(3, auto) minmax(0, 1fr); gap: 6px; } .co-row:has(> .k-chip) :is(.btn, .pop-btn) { gap: 5px; padding-inline: 8px; } .co-row > .k-chip { align-self: center; justify-content: center; white-space: nowrap; padding-inline: 8px; }
 }
 .inv-board .surv-badge { font-size: 12px; }
 /* the full analysis (FullAnalysis.tsx): the notes over what the filings show, and a page's own part above the deck's in one box */
