@@ -9,6 +9,8 @@
 .rd-usual .inv-barcell { width: 100%; } .rd-usual .k-meter { flex: 1; } .rd-usual .k-meter > i { margin-inline: auto; }
 .rd-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; } .rd-btn:hover { background: var(--chip); color: var(--ink); } .rd-btn svg { transform: rotate(90deg); transition: transform 160ms; } .rd-btn[aria-expanded="true"] svg { transform: rotate(-90deg); }
 .rd-panel { display: grid; gap: 12px; margin-bottom: 12px; padding: 14px; border-radius: 12px; background: var(--on-box); } .rd-past { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; } .rd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (min-width: 1101px) and (max-width: 1400px) { .rd { --cols: minmax(0, 1fr) 98px 82px 88px 88px var(--usual-s) 34px; } .rd-line, .rd-head { gap: 8px; } }      /* the name has what the figures don't need */
+.rd-cap, .rd-px { white-space: nowrap; }
 @media (max-width: 1100px) { .rd { --cols: minmax(0, 2fr) repeat(2, minmax(76px, 1fr)) repeat(2, minmax(84px, 1fr)) var(--usual) 34px; } .rd-line, .rd-head { gap: 8px; } .rd-usual .k-meter { display: none; } }
 .rd-phone { display: none; }
 /* on a phone the name and the price stand over the three figures, each with its own word */

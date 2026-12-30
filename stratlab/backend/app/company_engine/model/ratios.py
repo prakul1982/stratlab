@@ -245,6 +245,12 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
     def stated_line(k):
         return lambda i: ("ok", S[k][i], "") if S[k][i] is not None else ("unavailable", None, "not stated for the year")
 
+    def effective_tax(i):
+        # ov252 (InterGlobe Aviation: "Effective tax rate 22.0%" beside a loss before tax): tax on a loss is no share of a profit
+        if S["pbt"][i] is not None and S["pbt"][i] <= 0:
+            return "not_meaningful", None, "n.m.: a loss before tax"
+        return stated_line("tax_pct")(i)
+
     def interest_cover(i):
         pbt, it = S["pbt"][i], S["interest"][i]
         if pbt is None or it is None:
@@ -259,16 +265,23 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
         got = _div(S["profit"][i], S["sales"][i], b_name="sales")
         if got[0] == "ok" and got[1] is not None and got[1] > MARGIN_MAX:
             return "not_meaningful", None, "n.m.: net profit is larger than sales (most of it is income other than sales)"
+        return no_loss_beyond(got)
+
+    def no_loss_beyond(got):
+        # ov252 (AgomAb: "The EBITDA margin was −5,509.0%"): a loss larger than the sales is no margin, the themes' own rule (theme_data.beyond_margin);
+        # the two amounts are printed
+        if got[0] == "ok" and got[1] is not None and got[1] < -MARGIN_MAX:
+            return "not_meaningful", None, "n.m.: the loss is larger than the sales"
         return got
 
     def fcf_margin(i):
         f = S["fcf"][i]
         if f is None and S["cfo"][i] is not None and S["capex"][i] is not None:
             f = S["cfo"][i] - S["capex"][i]
-        return _div(f, S["sales"][i], b_name="sales")
+        return no_loss_beyond(_div(f, S["sales"][i], b_name="sales"))
 
     makers = {
-        "ebitda_margin": lambda i: _div(S["ebitda"][i], S["sales"][i], b_name="sales"),
+        "ebitda_margin": lambda i: no_loss_beyond(_div(S["ebitda"][i], S["sales"][i], b_name="sales")),
         "net_margin": net_margin,
         "roe": roe,
         "roce": stated_line("roce"),
@@ -280,11 +293,11 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
         "interest_cover": interest_cover,
         "cwip_share": lambda i: _div(S["cwip"][i], S["fixed_assets"][i], b_name="fixed assets"),
         "other_income_share_of_pbt": lambda i: _div(S["other_income"][i], S["pbt"][i], b_name="profit before tax"),
-        "effective_tax": stated_line("tax_pct"),
+        "effective_tax": effective_tax,
         "dividend_payout": stated_line("dividend_payout"),
     }
     if any(v is not None for v in S["operating_income"]):          # rel225: only a company that files the line (a US one) has the ratio
-        makers["operating_margin"] = lambda i: _div(S["operating_income"][i], S["sales"][i], b_name="sales")
+        makers["operating_margin"] = lambda i: no_loss_beyond(_div(S["operating_income"][i], S["sales"][i], b_name="sales"))
     for rid, fn in makers.items():
         series[rid] = _per_year(st, rid, fn, lender)
 

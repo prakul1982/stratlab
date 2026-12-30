@@ -24,7 +24,7 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "returned": "Cash returned to shareholders", "seasons": "The seasons", "positives": "Overlooked positives"}
 # cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
 # nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
-LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
+LATER = [("flags", "Not drawn: the checks of its filings are not part of this deck yet")]
 
 
 def method(ctx: Ctx):
@@ -68,7 +68,7 @@ def method(ctx: Ctx):
     # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says
     # that part
     details: dict[str, list[str]] = {}
-    seen = set()
+    seen, unread = set(), set()
     for g in m.data_gaps:
         what = _plain(g.what)
         name = page_name(ctx, g.section)
@@ -80,6 +80,8 @@ def method(ctx: Ctx):
         why = GAP_WORDS.get(g.why, g.why)
         line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
+        if g.why in ("not_read_yet", "source_unavailable"):
+            unread.add(line)
     gaps = []
     done = set()
     same: dict[str, int] = {}       # cfix191: pages left out for the same reason and nothing more share one row, the reason said once
@@ -87,7 +89,9 @@ def method(ctx: Ctx):
         if o["id"] in done or _digits(o["why"]):
             continue
         done.add(o["id"])
-        more = details.pop(o["id"], [])[:GAP_DETAILS]
+        # ov252 (HUDCO: "Not drawn: fewer than two quarters are stored; No stored quarters: its source could not be read"): a page left out has said that
+        # nothing is stored; only what else the model says of it follows
+        more = [w for w in details.pop(o["id"], []) if w not in unread][:GAP_DETAILS]
         where = top_line(ctx, page_name(ctx, o["id"]))     # deep206deck: a lender's revenue
         if not more and o["why"] in same:
             r = gaps[same[o["why"]]]
@@ -200,14 +204,14 @@ def _evidence(kind: str) -> str:
     return {"theme_layer": "the theme it is counted in", "industry": "its filed industry", "words": "its own description"}.get(kind, kind)
 
 
-_LAYER = re.compile(r"theme '(.+?)', layer '(.+?)'(?: \(.*\))?$")
+_LAYER = re.compile(r"theme '(.+?)', layer '(.*?)'(?: \(.*\))?$")
 
 
 def _said(text: str) -> str:
     """The evidence in a reader's words (ov252: a deck printed "theme 'Insurance', layer 'Life insurance underwriters' (name says 'insur', theme says
     'Insur')" and a file's name): the words that matched stay with the model, for Admin."""
     if m := _LAYER.search(text):
-        return f" (“{m[1]}”, its part “{m[2]}”)"
+        return f" (“{m[1]}”, its part “{m[2]}”)" if m[2] else f" (“{m[1]}”)"          # counted in the theme, its part not stored
     text = re.sub(r" \([\w.]+\.json\)$", "", text)
     text = re.sub(r"'([^']+)'", r"“\1”", text)
     if text.startswith("industry “"):

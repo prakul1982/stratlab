@@ -5,6 +5,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
+- 2026-12-30: a dollar rate cut to four decimals (the Chilean peso's 0.001, the Colombian one's 0.0003, the won's 0.0007) converts nothing: the rate is read the other
+  way round (pricing.usd_per), and a page stored with the cut one has no dollar amounts until it is read again. A P/B under 0.05 is held, not printed as 0.0x.
+- 2026-12-30: gates 6, layout 19, narrative 8. Money axes and amounts know a filer's own currency ("CNY 150 bn"). A bar of the company the page is about is the marked
+  one, else the largest. A name filed in ordinary case keeps its initials in capitals (CEAT, BEML). "Non-bank lenders" is never read as a theme of banks.
 - 2026-12-30: membership 17. A company based abroad and listed in the US is counted like any other when it files a yearly report at the SEC (Form 20-F or 40-F),
   its figures in dollars, and the deck says how many of the counted ones are based abroad. One with no yearly report there (SK hynix, Infineon) has
   no filed figure of ours and stays listed apart; one whose industry and own words are of another family stays out (theme_data.abroad_unfiled, one rule for the

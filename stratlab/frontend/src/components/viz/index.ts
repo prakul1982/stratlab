@@ -1,5 +1,6 @@
 /* The site's shared pictures (Release 241). Each takes plain figures and draws them in the page's own colours, light and dark, at any width; the sums are
  * in lib/viz.ts. A page keeps its tables, filters and downloads under its picture: a picture never takes a figure away. */
+import "./title.css";
 import "./viz.css";
 export { Behind, useOpenRow, type BehindRow } from "./Behind";
 export type { Open } from "../../lib/behind";

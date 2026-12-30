@@ -120,7 +120,7 @@ def hundred_coins(parts: list[dict], *, w: float, h: float, sign: str = "₹", s
         cx, cy = gx + (i // rows + 0.5) * pw, gy + (i % rows + 0.5) * ph
         a, b = seq[2 * i], seq[2 * i + 1]
         _coin(sc, cx, cy, r, a, b)
-        if 2 * r >= ms.lh(tk.FLOOR) + 0.02:
+        if len(sign) == 1 and 2 * r >= ms.lh(tk.FLOOR) + 0.02:          # ov252: a currency of three letters ("CNY") is said beside the coins, not on each
             _centred(sc, cx - r, cy, 2 * r, sign, tk.FLOOR, bold=True, align="center", color=COIN_FILL[a if a == b else b][1], role="coin")
     shown = list(reversed(parts))
     card_h = 0.0

@@ -154,7 +154,7 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                                    "source": S.text_cell(LIB.SOURCE_KINDS.get(k["source_kind"], k["source_kind"]))},
                          status=k["status"]))
     if defs:
-        return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of the lens means",
+        return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of this industry means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
     nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
     note = not_disclosed_note([_measure(k) for k in nd])

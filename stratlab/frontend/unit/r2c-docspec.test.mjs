@@ -166,3 +166,10 @@ test("a v2 page made without business-update figures says so as v1's page does",
   assert.match(read("src/pages/ThemesPage.tsx"), /\(monthly sales, output, traffic\) are on the Basic plan\./);       // v1's own words
   assert.match(read("src/components/ThemeDive.tsx"), /planNote\(dive\)/);
 });
+
+test("ov252: a theme whose builds don't pass the checks says so, and one with its page or an older version of it does not", () => {
+  const web = { sections: [{ id: "a" }] };
+  assert.match(d.heldNote({ engine_fallback: "not_ready" }), /^This theme's full analysis is being checked/);
+  assert.match(d.heldNote({ engine_web_fallback: "gates" }), /being checked/);
+  for (const x of [null, {}, { docspec_web: web }, { docspec_web: web, engine_web_fallback: "last_known_good" }, { docspec_web: web, engine_fallback: "last_known_good" }]) assert.equal(d.heldNote(x), null);
+});

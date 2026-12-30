@@ -195,8 +195,19 @@ def usd_m(v) -> str:
     return _signed(text, v < 0, False)
 
 
+_OTHER_MONEY = re.compile(r"^(?!USD\b|INR\b)([A-Z]{3}) million$")
+
+
+def other_money(unit) -> str:
+    """The currency of a filer that reports in neither dollars nor rupees ("CNY million" -> "CNY"); "" for the two."""
+    m = _OTHER_MONEY.match(str(unit or ""))
+    return m[1] if m else ""
+
+
 def amount(v, unit: str = "") -> str:
     u = str(unit or "")
+    if cur := other_money(u):                # ov252: NetEase files in yuan, and its deck printed "$112.6 bn" for CNY 112.6 bn
+        return usd_m(v).replace("$", cur + " ")
     if "$" in u or "USD" in u or "million" in u:
         return usd_m(v)
     return inr_cr(v)

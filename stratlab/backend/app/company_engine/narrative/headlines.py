@@ -127,10 +127,22 @@ def first(model, *wordings) -> list[dict] | None:
     for w in wordings:
         if w is None:
             continue
-        got = spans(model, revenue_words(model, w))
+        got = spans(model, unmoved(model, revenue_words(model, w)))
         if got:
             return got
     return None
+
+
+def unmoved(model, parts):
+    """ov252 ("EBITDA margin was −64.1% in Dec 2025, from −64.1% in Dec 2024"): a figure that prints as it did then is said to be the same as then."""
+    refs = [i for i, p in enumerate(parts) if isinstance(p, Ref)]
+    for i in refs[1:]:
+        was = parts[i - 1]
+        if (isinstance(was, str) and was.endswith(", from ") and parts[i + 1:i + 2] == [" in "] and R.usable(model, parts[i].id)
+                and (now := next((parts[j] for j in reversed(refs) if j < i), None)) and R.usable(model, now.id)
+                and R.display(model, now.id) == R.display(model, parts[i].id)):
+            return [*parts[:i - 1], was[:-len(", from ")] + ", the same as in ", *parts[i + 2:]]
+    return parts
 
 
 def joined(sp: list[dict] | None) -> str:
@@ -243,7 +255,11 @@ def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[s
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its peers are compared below"],
                  *([*valued, "; its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")]
                    for k, words in (measures or [])),
-                 [*valued, "; its peers are compared below"])
+                 [*valued, "; its peers are compared below"],
+                 # ov252 (HUDCO, ADTRAN: no close stored, and the page fell back to its title): a measure of the filings, which needs no close; with none
+                 # of its own, the peers' median
+                 *(["Its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")] for k, words in (measures or [])),
+                 *(["The median " + words + " of its peers was ", Ref(f"co:peers:{k}")] for k, words in (measures or [])))
 
 
 def ownership(model, sym: str, Q: str, Q0: str | None, moved: set | None = None) -> list[dict] | None:
@@ -278,13 +294,18 @@ def method(model, sym: str) -> list[dict] | None:
 
 
 def business(model, sym: str, Y: str) -> list[dict] | None:
+    cost, sales = Ref(f"st:expenses@{Y}"), Ref(f"st:sales@{Y}")
+    c, s = (R.value(model, x.id) if R.usable(model, x.id) else None for x in (cost, sales))
+    # ov252 (Ceribell: "Operating costs took $146 m of the $89 m of sales"): costs above the sales are no part of them
+    costs = (["Operating costs were ", cost, ", more than the ", sales, " of sales in ", Y] if c is not None and s is not None and c > s else
+             ["Operating costs took ", cost, " of the ", sales, " of sales in ", Y])
     return first(model,
-                 ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
+                 [*costs,
                   Made(", and profit before tax was ", f"st:pbt@{Y}", ", and the loss before tax was ")],
                  ["On ", Ref(f"st:sales@{Y}"), " of sales in ", Y, Made("", f"st:pbt@{Y}", " the loss before tax was ")] if lost(model, f"st:pbt@{Y}") else
                  ["Of ", Ref(f"st:sales@{Y}"), " of sales in ", Y, ", ", Ref(f"st:pbt@{Y}"), " was left before tax"],
                  # us211: a US account (figures/us_account): its costs against its sales, and what was left
-                 ["Operating costs took ", Ref(f"st:expenses@{Y}"), " of the ", Ref(f"st:sales@{Y}"), " of sales in ", Y,
+                 [*costs,
                   Made(", and net profit was ", f"st:profit@{Y}", ", and the net loss was ")],
                  # cdeck2b: a company whose profit before tax is not stored line by line (a US filer's page)
                  None if lost(model, f"st:ebitda@{Y}") else
@@ -350,16 +371,19 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     if x not in STANDS or y not in PRICED or len(peers_) < 2 or not all(R.usable(model, f"co:{sym}:{k}") for k in (x, y)):
         return None
     # two figures that print the same are the same
-    shown = {(s, k): R.display(model, f"co:{s}:{k}") for s in [sym, *peers_] for k in (x, y)}
-    val = {(s, k): float(R.value(model, f"co:{s}:{k}")) for s in [sym, *peers_] for k in (x, y)}
+    # ov252 (IsoEnergy: "only three peers are priced lower" over a table with four): each count is of every peer that has that figure, the ones
+    # without the other figure, which have no circle, among them
+    has = {k: [p for p in dict.fromkeys([*peers_, *(q.symbol for q in model.peers.members)]) if p != sym and R.usable(model, f"co:{p}:{k}")] for k in (x, y)}
+    shown = {(s, k): R.display(model, f"co:{s}:{k}") for k in (x, y) for s in [sym, *has[k]]}
+    val = {(s, k): float(R.value(model, f"co:{s}:{k}")) for k in (x, y) for s in [sym, *has[k]]}
 
     def below(k):
-        return sum(1 for p in peers_ if val[p, k] < val[sym, k] and shown[p, k] != shown[sym, k])
+        return sum(1 for p in has[k] if val[p, k] < val[sym, k] and shown[p, k] != shown[sym, k])
 
     def above(k):
-        return sum(1 for p in peers_ if val[p, k] > val[sym, k] and shown[p, k] != shown[sym, k])
-    n, more, less, lower, higher = len(peers_), above(x), below(x), below(y), above(y)
-    if n > 12:                    # past the words for small counts
+        return sum(1 for p in has[k] if val[p, k] > val[sym, k] and shown[p, k] != shown[sym, k])
+    n, priced, more, less, lower, higher = len(has[x]), len(has[y]), above(x), below(x), below(y), above(y)
+    if max(n, priced) > 12:       # past the words for small counts
         return None
 
     if val[sym, x] < 0 and x in LOSES:
@@ -373,10 +397,11 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     else:
         return None
     if not lower and higher:
-        b, low = "every peer is priced higher", True
+        # ov252 (Alphabet at 15.1x, Nvidia too: "every peer is priced higher"): one that prints the same is priced neither higher nor lower
+        b, low = "every peer is priced higher" if higher == priced else "no peer is priced lower", True
     elif not higher and lower:
-        b, low = "every peer is priced lower", False
-    elif lower * 2 <= n:
+        b, low = "every peer is priced lower" if lower == priced else "no peer is priced higher", False
+    elif lower * 2 <= priced:
         b, low = (f"only {number_word(lower)} {'peer is' if lower == 1 else 'peers are'} priced lower", True) if lower else (None, True)
     else:
         b, low = f"{number_word(lower)} peers are priced lower", False
@@ -387,8 +412,8 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
 
 def findings_title(model, sym: str) -> list[dict] | None:
     return first(model,
-                 [Name(sym), " against the median of its ", Count("co:peers:roce#n", " peer with figures", " peers with figures")],
-                 [Name(sym), " against the median of its ", Count("co:peers:roe#n", " peer with figures", " peers with figures")],
+                 # ov252: no count of the peers: each measure's median is of the peers that have it, three here and nine there
+                 *([[Name(sym), " against the median of its peers"]] if any(R.usable(model, f"co:peers:{k}") for k in ("roce", "roe")) else []),
                  ["What the filings of ", Name(sym), " show"])
 
 

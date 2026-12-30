@@ -144,10 +144,23 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:is|are|was)\s+(?:headquartered|located|domiciled|incorporated|registered|organi[sz]ed)\b[^,;]*$|"
                            r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|\b(?:executive|corporate|principal) offices?\b|"
                            r"\b(?:vision|mission|strategy|goal|purpose) is\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
-                           r"^(?:is|are) (?:head-?quartered|based) in\b|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
+                           r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
                            r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
+
+
+_CODE = re.compile(r"[{}]|https?://")
+
+
+def _scraped(s: str) -> bool:
+    """ov252 (Surana Solar: "{# https://...: 'Incorporated in 2006, ...": the door held the whole deck): a page's own mark-up in the text, not a sentence."""
+    return bool(_CODE.search(s))
+
+
+def not_business(s: str, name: str = "") -> bool:
+    """Whether a sentence is of a company's name, listing, law or offices and says nothing of what it does (the company deck's own line asks it too)."""
+    return _scraped(s) or bool(_NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", re.sub(r"^We\s+", "", _without_name(s, name).strip(" ,.")))))
 
 
 def _not_a_fact(s: str, name: str) -> str:
@@ -274,6 +287,15 @@ def weak(line: str, name: str = "") -> str:
 
 
 _THE_COMPANY = re.compile(r"^(?:The|Our)\s+(?:Company|company|Group|group)(?:['’]s)?\b")
+
+
+_RUN_IN = re.compile(r"([.!?]?)\s*\*{0,2}\s*\b(?:(?:[A-Z][a-z]+ )?Busines{1,2}|Company|Product|Products|Industry)\s+(?:Overview|Profile|Portfolio)\s*\*{0,2}\s*:?\s*\*{0,2}\s+(?=[A-Z])")
+
+
+def unheaded(text: str) -> str:
+    """ov252 ("... operates as an investment company Business Overview: Dhunseri Investments is ..."): a heading run into a company's text ends the
+    sentence before it and is not printed."""
+    return _RUN_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", str(text or ""))
 
 
 def headless(line: str, name: str) -> str:
@@ -706,6 +728,8 @@ def _we(t: str, short: str) -> str:
 def garbled(line: str) -> str:
     """Why a line reads as garbled or run together ("" when it does not): a missing article ("across globe"), a misspelling, a heading run
     into it ("Business Overview:"), two sentences with no stop between them, a word joined to itself ("Cement and Cement"), a cut name."""
+    if _scraped(str(line or "")):
+        return "a page's mark-up in it"
     for rx, why in _GARBLED:
         if rx.search(str(line or "")):
             return why

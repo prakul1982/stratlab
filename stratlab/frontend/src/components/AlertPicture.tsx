@@ -21,7 +21,7 @@ export function AlertPicture({ rows, view: f, set, wait }: { rows: AlertLine[]; 
   const notes = [none > 0 && `${none} ${none === 1 ? "has" : "have"} no price level to draw: ${none === 1 ? "it is" : "they are"} in the list below.`, of > n && `${of - n} more further away.`, cut > 0 && `${cut} ${cut === 1 ? "mark stops" : "marks stop"} at the edge.`, past > 0 && `${past} ${past === 1 ? "is" : "are"} past the level and ${past === 1 ? "waits" : "wait"} for the next crossing.`].filter(Boolean).join(" ");
   return (
     <div className="viz-part alert-pic" data-testid="alert-picture">
-      <div className="viz-headline"><h2>How far each price has to move</h2>
+      <div className="viz-headline"><h2>On one scale, from the price now</h2>
         <ViewControls>
           <Pick label="Measure" value={f.by} fallback="pct" options={ALERT_BY} onChange={(by) => set({ by })} testId="alert-by" />
           <Pick label="Group by" value={f.group} fallback="" options={ALERT_GROUPS} onChange={(group) => set({ group })} testId="alert-group" />

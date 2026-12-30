@@ -5,6 +5,17 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
+- 2026-12-30: a loss larger than the sales is no margin (n.m., the themes' own rule), so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
+  listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once
+  that nothing is stored, with names and not symbols for the peers of another kind.
+- 2026-12-30: figures 21, docspec 35. A company that files its accounts in another currency has them printed in it ("CNY 112.6 bn", its axes and its workbook too)
+  and its market value in dollars: NetEase's yuan were printed as "$112.6 bn". The currency is the one the figures' unit names (figures/long.accounts_in). A comparison
+  of companies that file in different currencies sets no amount of theirs on one scale and says so.
+  The effective tax rate of a year with a loss before tax is n.m. Costs above the sales are "more than" them, never "of" them; a figure that prints as it did
+  is "the same as in" that year. The peers a company is priced above or below are all those with the figure, the ones with no circle too, and no count
+  stands beside a median that fewer peers have. The company's own bar is the marked one; a multiple few peers have gives its own reason; a company
+  counted in a theme with no part stored is named by the theme alone; a single chart of margins takes the page's width.
+- 2026-12-30: gates 14. An amount filed in another currency printed with a dollar or a rupee sign is held back (N10, a P0).
 - 2026-12-30: docspec 33. A promise says the period it was for beside what it named, or "No period named"; one with none is never "Can't check yet".
 - 2026-12-30: docspec 35. The method page says in a reader's words why a company is read as of its family ("(“Insurance”, its part “Life insurance underwriters”)"),
   never the words that matched or a file's name. The hundred coins say what the middle peer keeps only when it keeps something.

@@ -1,3 +1,3 @@
 /* The quiet words after a card's title (Card.tsx, TitleNote) */
 .k-title-note { margin-left: 8px; color: var(--muted); font: 400 13.5px var(--sans); }
-@media (max-width: 640px) { .k-title-note { margin-left: 4px; } }
+@media (max-width: 640px) { .k-title-note { margin-left: 0; line-height: 1.4; } .k-title-note::before { content: "\A"; white-space: pre; } }   /* a line of its own under the title, never broken halfway beside it */

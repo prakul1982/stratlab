@@ -1,0 +1,7 @@
+/* a page's title with its buttons: loaded by every page that has one, with or without a graphic (Account and Plans had no layout for it) */
+.viz-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s2) var(--s5); min-width: 0; }
+.viz-title > .k-page-head { padding-bottom: 0; }
+.viz-title > .page-lock-slot, .viz-title > .viz-title-foot { grid-column: 1 / -1; }
+.viz-title > .viz-title-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: 25px; }
+@media (max-width: 1080px) { .viz-title { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .viz-title { row-gap: 14px; } }   /* the buttons stand clear of the line above them */

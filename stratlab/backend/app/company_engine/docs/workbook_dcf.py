@@ -96,6 +96,7 @@ class Sheets:
         self.mixed = bool(filed) and filed != ("USD" if b.region == "US" else "INR")
         if self.mixed:
             self.market, self.priced = {}, False
+            self.px = b.filed_px                             # the price it asks for and the answer it gives are in the accounts' money
         self.basic: dict[str, str] = {}                      # the cells of each sheet, by name (tests and Workings read them)
         self.full: dict[str, str] = {}
         self.say_cells: list[tuple] = []                     # each sheet's first sentence, written once the searches are done

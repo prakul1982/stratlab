@@ -29,15 +29,18 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
+    from ....theme_engine.narrative.blurbs import not_business, unheaded
     from .base import sentences
-    s = ctx.model.business.summary
-    t = " ".join(((s.text if s else "") or "").split())
+    s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
+    t = unheaded(" ".join(((s.text if s else "") or "").split()))
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
     kept = ""
     for x in sentences(t):
         if figures_in(x) or banned_in(x):
             break
+        if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
+            continue
         kept += x
     t = whole_clause(kept.strip(), 300) if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
@@ -128,7 +131,7 @@ def _about_table(ctx: Ctx, about: str):
     if read_as:
         lines.append(S.row("family", {"what": text("Read as"), "text": read_as}))
     dates = []
-    for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to "),
+    for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to " if usable(ctx, "header:prices_as_of") else "Figures to "),
                        ("header:latest_filing_at", "latest filing read "), ("header:next_results", "next results due ")):
         if usable(ctx, ref):
             dates += [{"text": ("; " if dates else "") + words}, cell(ctx, ref)]
@@ -172,7 +175,7 @@ def findings(ctx: Ctx):
         if len(blocks) == 1:                      # rel247: no peers' medians to shade: each finding with its own picture
             blocks = DR.lead(DR.findings(ctx, items), blocks)
     if not blocks:
-        ctx.omit("findings", "the model has no figure to state")
+        ctx.omit("findings", "too few figures are stored to work a finding out from")
         return None
     return section("findings", "findings", "What the filings show", H.findings_title(m, sym) if len(cols) >= SCORE_MIN else
                    (items[0]["text"] if items else None), blocks)
@@ -270,11 +273,11 @@ def _coins(ctx: Ctx):
     split = per100.parts(m, Y)
     if not split:
         return None
-    fin, us = ctx.lender or ctx.insurer, m.header.region == "US"
-    coin = "dollar" if us else "rupee"
+    fin = ctx.lender or ctx.insurer
+    sign, coin = R.coin(m)
     took = "of revenue it earned" if fin else "it billed"
     meta = {"parts": [{"key": p["key"], "name": p["name"], "value": p["value"], "cell": cell(ctx, f"per100:{p['key']}@{Y}")} for p in split],
-            "sign": "$" if us else "₹", "deck_only": True,
+            "sign": sign, "deck_only": True,
             "sub": [{"text": f"Each coin stands for one {coin} in a hundred of the "}, cell(ctx, f"st:sales@{Y}"), {"text": f" {took} in the year to {Y}."}],
             "kept": [cell(ctx, f"st:profit@{Y}"), {"text": " of net profit in the year"}]}
     own = [p for p in m.peers.members if usable(ctx, f"co:{p.symbol}:net_margin")]

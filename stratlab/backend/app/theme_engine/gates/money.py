@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 
 from ..contracts import Finding
+from ..docs.fmt import other_money
 
 RUPEES = re.compile(r"₹|\bcrores?\b|\blakhs?\b|\brupees?\b|\bRs\.?\s?\d", re.I)
 # a document's own names and plumbing, never printed as a sentence of ours: a company's name can hold any word
@@ -29,8 +30,32 @@ def _walk(x, where: str, ai: bool, out: list) -> None:
         out.append((where, ai, x[max(0, m.start() - 30):m.end() + 30]))
 
 
+ACCOUNTS = ("st:", "sa:", "pl:", "fund:", "uses:", "q:", "per100:")       # the refs of an amount in the money the accounts are filed in
+
+
+def _foreign(x, where: str, cur: str, out: list) -> None:
+    """ov252 (NetEase's "$112.6 bn" of yuan): a filed amount of a company whose accounts are in another currency, printed with a dollar or a rupee sign."""
+    if isinstance(x, dict):
+        t = x.get("text")
+        if isinstance(t, str) and ("$" in t or "₹" in t) and str(x.get("ref") or "").startswith(ACCOUNTS):
+            out.append((where, cur, t))
+        for v in x.values():
+            _foreign(v, where, cur, out)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            _foreign(v, where, cur, out)
+
+
 def check(spec: dict, region: str, kind: str = "", unit: str = "") -> list[Finding]:
     """The findings of one DocSpec (as plain data). `unit`: the unit the company's or theme's figures are in."""
+    if cur := other_money(unit):
+        bad: list = []
+        for s in spec.get("sections") or []:
+            _foreign({k: v for k, v in s.items() if k != "blocks"}, f"{kind}:{s.get('id') or ''}", cur, bad)
+            for b in s.get("blocks") or []:
+                _foreign(b, f"{kind}:{s.get('id') or ''}.{b.get('id') or b.get('kind') or ''}", cur, bad)
+        if bad:
+            return [Finding(code="N10", severity="P0", subject=w, message=f"'{t}' for an amount filed in {c}") for w, c, t in dict.fromkeys(bad)][:20]
     if region != "US" or "INR" in str(unit) or "₹" in str(unit):
         return []
     out = []

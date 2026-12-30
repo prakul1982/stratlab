@@ -89,8 +89,9 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   await expect(page.locator("#made")).toContainText("the exchange's provisional figures, published each trading evening");
   await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
   // (changed on purpose, Release 241, the calm rule: the screener's intro is behind the (i) by its title)
+  // (changed on purpose, 30 Dec 2026, the approved picture 58: the screener has one short line under its title, and its intro stays behind the (i))
   errors = errors.concat(await open(page, "/research/screens", "companies match"));
-  await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
+  await expect(page.locator(".k-page-head .k-lede")).toHaveText("Set a few limits and see which companies pass");
   await page.locator(".k-page-head").getByRole("button", { name: /About/ }).click();
   await expect(page.getByRole("note")).toContainText("Pick the conditions; see every company that meets them.");
   // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still showed its first sentence with More; 30 Dec 2026, the approved page: a short line, the rest behind the (i): the fold is read on Market events)

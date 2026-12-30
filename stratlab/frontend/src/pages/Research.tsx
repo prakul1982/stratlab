@@ -28,6 +28,7 @@ import { comparePage } from "../lib/compareDeck";
 import { Box, BoxRow, type IconName, type Tint } from "../components/kit/blocks";
 import { Info } from "../components/ui";
 import { EvenGrid } from "../components/invest/EvenGrid";
+import { KeptBox } from "../components/invest/KeptBox";
 import { YourCompanies } from "../components/invest/YourCompanies";
 import { DifferBoxes, figureWords, ownersCsv, PairDeck, PairFlags, PairOwners, PairPicture, PairSide, wordsOf } from "../components/invest/ComparePair";
 import { CompanyCard } from "../components/company/CompanyCard";
@@ -169,14 +170,14 @@ function MarketNow({ region }: { region: Region }) {
   const today = dayIn(new Date(), marketTz(region)), fresh = news?.filter((n) => n.at && dayIn(new Date(n.at), marketTz(region)) === today).length ?? 0;
   return (
     <div className="even-pair lookup-now">
-      <Box title={<>{REGION_NAME[region]} today <Info label={`${REGION_NAME[region]} today`}>{HELP.researchPulse}</Info></>} label={`${REGION_NAME[region]} today`} testId="lookup-levels" tools={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood</Link>}>
+      <KeptBox id="levels" title={<>{REGION_NAME[region]} today <Info label={`${REGION_NAME[region]} today`}>{HELP.researchPulse}</Info></>} name={`${REGION_NAME[region]} today`} testId="lookup-levels" tools={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood</Link>}>
         <PulseLevels p={p} />
-      </Box>
+      </KeptBox>
       {p.state === "loading" ? <Box title="Headlines"><Skeleton label="Reading the headlines" lines={4} /></Box>
-        : !!news?.length && <Box title="Headlines" note={fresh ? `${fresh} today` : undefined} label="Market headlines" testId="lookup-news"
+        : !!news?.length && <KeptBox id="headlines" title="Headlines" note={fresh ? `${fresh} today` : undefined} name="Market headlines" testId="lookup-news"
           tools={news.length > HEADLINES ? <button type="button" className="btn quiet sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Read all ${news.length}`}</button> : undefined}>
           <NewsList items={all ? news : news.slice(0, HEADLINES)} />
-        </Box>}
+        </KeptBox>}
     </div>);
 }
 
@@ -202,9 +203,9 @@ export function ResearchHome() {
         </div>
       </Box>
       <YourCompanies />
-      <Box title="Not sure which one?" note="other ways in" testId="lookup-ways">
+      <KeptBox id="ways" name="Not sure which one?" note="other ways in" testId="lookup-ways">
         <EvenGrid cols={4} label="Other ways to a company">{WAYS_IN.map((w) => <BoxRow key={w.to} to={`${w.to}?region=${region}`} icon={w.icon} tint={w.tint} name={w.name}>{w.line}</BoxRow>)}</EvenGrid>
-      </Box>
+      </KeptBox>
       <MarketNow key={region} region={region} />
     </div>
   );

@@ -296,6 +296,8 @@ def short_name(name: str) -> str:
             t = letters
         else:
             t = full                                          # "T T Ltd", "B & A Ltd": its initials alone name nothing plain
+    if re.search(r"[a-z]", full) and re.fullmatch(r"[A-Z]{3,5}", t):
+        return t                     # ov252: "IFCI Ltd", "CEAT Ltd": a name filed in ordinary case writes its initials in capitals on purpose (a deck said "Ifci")
     return _cased(t) or full
 
 

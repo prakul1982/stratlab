@@ -4,11 +4,17 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
 
-# Only the newest push to a pull request is tested: a newer push cancels the run still going for the one before it,
-# so each update spends its minutes once (GitHub's free minutes are limited for a private repository).
+# A draft is unfinished work, so a push to one tests nothing (30 Dec: nine runs of a draft, each with up to eight red jobs, were some
+# fifty failure notices in a day about code nobody was about to merge). Two ways to test it:
+#   - mark it ready for review: the whole set runs, every failure is red, and only that run can merge it. As strict as it ever was.
+#   - put the "report" label on the draft: the whole set runs once and lists what fails in the jobs' logs and artifacts, without a red
+#     check. Such a run never merges anything: the merge job below doesn't start from a draft's run.
+# Only the newest push to a pull request is tested: a newer push cancels the run still going for the one before it. A label's run has a
+# group of its own, so a label put on never cancels the tests.
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.ref }}
+  group: tests-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && format('-label-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 # the test jobs only read the code; the merge job below asks for what it needs itself
@@ -17,6 +23,10 @@ permissions:
 
 jobs:
   backend:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action != 'labeled' && !github.event.pull_request.draft) ||
+      (github.event.action == 'labeled' && github.event.pull_request.draft && github.event.label.name == 'report')
     runs-on: ubuntu-24.04
     services:
       # a real Postgres for the tests of the Railway databases (tests/test_maindb.py, tests/test_storage.py)
@@ -39,8 +49,13 @@ jobs:
           cache-dependency-path: stratlab/backend/requirements.txt
       - run: pip install -r requirements.txt pytest time-machine pytest-xdist openpyxl
       - run: pytest -q -n auto
+        continue-on-error: ${{ github.event.pull_request.draft == true }}   # a draft's report only (see the top)
 
   frontend:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action != 'labeled' && !github.event.pull_request.draft) ||
+      (github.event.action == 'labeled' && github.event.pull_request.draft && github.event.label.name == 'report')
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -55,6 +70,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run test:unit
+        continue-on-error: ${{ github.event.pull_request.draft == true }}   # a draft's report only (see the top)
 
   browser:
     # every main page on desktop and phone against the fake world, checking what is drawn (e2e/pages-*.spec.ts and the rest).
@@ -86,13 +102,15 @@ jobs:
         working-directory: stratlab/backend
       - run: npm ci && npm run build && (npx playwright install --with-deps chromium || npx playwright install chromium)
         working-directory: stratlab/frontend
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/6
+      - id: e2e
+        run: npm run e2e -- --shard=${{ matrix.shard }}/6
+        continue-on-error: ${{ github.event.pull_request.draft == true }}   # a draft's report only (see the top)
         working-directory: stratlab/frontend
         env:
           CI: "1"
           PYTHON: python
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ !cancelled() && steps.e2e.outcome == 'failure' }}
         with:
           name: browser-test-screenshots-${{ matrix.shard }}
           path: stratlab/frontend/test-results/
@@ -122,6 +140,7 @@ jobs:
       - run: npm ci && npm run build && (npx playwright install --with-deps chromium || npx playwright install chromium)
         working-directory: stratlab/frontend
       - run: npm run ui-lint
+        continue-on-error: ${{ github.event.pull_request.draft == true }}   # a draft's report only (see the top)
         working-directory: stratlab/frontend
         env:
           CI: "1"
@@ -144,6 +163,7 @@ jobs:
     needs: [backend, frontend, browser, ui-lint]
     if: >-
       github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
       startsWith(github.head_ref, 'claude/') &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04

@@ -91,7 +91,7 @@ def margins(ctx: Ctx):
     if not groups:
         ctx.omit("margins", "no margin or return is stored for two years or more")
         return None
-    blocks = [S.visual("small_multiples", "margins", "Margins and returns by year", {"groups": groups, "shared": False, "cols": 2},
+    blocks = [S.visual("small_multiples", "margins", "Margins and returns by year", {"groups": groups, "shared": False, "cols": min(2, len(groups))},
                        "A small chart a measure, each on its own scale, a point a year.", min_h=3.4)]
     rows = []
     for name, prefix in want + ([("Other income, share of profit before tax", "rs:other_income_share_of_pbt")] if not ctx.lender else []):
