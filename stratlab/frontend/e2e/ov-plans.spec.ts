@@ -74,6 +74,9 @@ for (const paused of [true, false]) test(`plans: the founding price stands, paym
     await expect(banner).not.toContainText(cant);
     await expect(pro.getByRole("button", { name: "Upgrade to Pro" })).toBeEnabled();
     await expect(page.getByTestId("cancel-note-pro")).toBeVisible();
+    // side by side, the three cards' buttons stand on one line
+    const tops = await page.locator(".k-plans .k-plan-btn").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    if (info.project.name !== "phone") expect(Math.max(...tops) - Math.min(...tops), tops.join()).toBeLessThanOrEqual(1);
   }
   await settle(page);
   await sane(page, errors);
