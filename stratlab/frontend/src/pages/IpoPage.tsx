@@ -13,8 +13,9 @@ import {
 } from "../lib/ipoText";
 import { shortName } from "../lib/ipoView";
 import { Badge, Card, CardHead, CheckField, DataTable, Disclosure, FactTable, type Fact, EmptyState, ErrorState, PlanNote, Signed, type Column } from "../components/kit";
-import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, Scroller, useOpenRow, type BehindRow, type Open } from "../components/viz";
-import { IpoCard } from "../components/ipo/IpoCard";
+import type { IconName, Tint } from "../components/kit/blocks";
+import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, Scroller, type BehindRow, type Open } from "../components/viz";
+import { IpoCard, PaidBars, PeerBars, UseBars, Years } from "../components/ipo/IpoCard";
 import { Download } from "../components/Icons";
 import { LockedPreview } from "../components/LockedPreview";
 import "./ipo.css";
@@ -51,6 +52,7 @@ function termRows(d: IpoDetail): Line[] {
       ].filter(Boolean).join(". ") || undefined,
     },
     us && r.shares != null ? { id: "shares", k: "Shares offered", v: sharesText(r.shares, "US") } : null,
+    !us && r.anchor_shares ? { id: "anchor", k: "Goes to anchors", v: `${sharesText(r.anchor_shares)} shares`, n: "Large institutions that take their shares the day before bidding opens." } : null,
     !us && (r.fresh != null || r.fresh_cr != null) ? { id: "fresh", k: "Fresh issue", v: r.fresh != null ? `${sharesText(r.fresh)} shares` : croreText(r.fresh_cr), n: "New shares the company issues." } : null,
     !us && (r.ofs != null || r.ofs_cr != null) ? { id: "ofs", k: "Offer for sale", v: r.ofs != null ? `${sharesText(r.ofs)} shares` : croreText(r.ofs_cr), n: "Shares existing holders offer, as against new shares the company issues." } : null,
     !us && r.face_value != null ? { id: "face", k: "Face value", v: price(r.face_value, "INR", 2) } : null,
@@ -532,7 +534,6 @@ export function IpoPage() {
   const [gone, setGone] = useState(false);            // the address names no issue: nothing to try again (RC5-004)
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState(false);
-  const openRow = useOpenRow("ipo");
   const [business, setBusiness] = useState<string | null>(null);      // the summary's own line in the picture: only when it was there as the page opened, so nothing moves while it is read below
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
@@ -595,7 +596,7 @@ export function IpoPage() {
         <>
           {d.ipo.stage === "withdrawn" && <p className="k-callout k-small" role="status" data-testid="ipo-not-gone-ahead">The exchange lists this issue as {(d.ipo.issue_status ?? "withdrawn")}. The dates and price band below are the ones announced before; no bidding, allotment or listing follows from them.</p>}
           {d.ipo.stage === "social" && <p className="k-callout k-small" role="status" data-testid="ipo-social-note">This is a fund raise on the Social Stock Exchange, not an IPO of shares. It is listed here only because the exchange lists it beside the IPOs.</p>}
-          <IpoCard d={d} business={business} bids={<NoBids d={d} />} onRisks={() => { openRow("risks"); document.getElementById("risks")?.scrollIntoView({ block: "start" }); }} />
+          <IpoCard d={d} business={business} bids={<NoBids d={d} />} />
           {waiting(d) && <Card compact label="From the offer document" testId="ipo-facts"><p className="k-small k-muted">{waiting(d)}</p></Card>}
           {d.ipo.market === "IN" && d.facts.state === "ready" && !docRead(d.facts) && <Card compact label="From the offer document" testId="ipo-facts"><p className="k-small k-muted">The rules couldn't read the cover or the summary tables of this document. Open it under Documents.</p></Card>}
           <Behind page="ipo" rows={rowsOf(d, <SummaryCard d={d} sum={d.summary} onWrite={write} busy={busy} queued={queued} />)} />
@@ -606,14 +607,16 @@ export function IpoPage() {
   );
 }
 
-/** What a bidder needs first is always open; the rest of what the document says is in the tabs, under short names. */
-const IMPORTANT: Record<string, Open> = { issue: "main", split: "side", bids: "wide", years: "wide" };
-const SHORT: Record<string, string> = { objects: "Use of the money", owners: "Promoters", holding: "Holders", listing: "After listing", kpis: "Indicators", "peer-kpis": "Indicators beside peers", peers: "Price beside peers", risks: "Risks", cases: "Court cases", words: "In its own words" };
+/** The issue's own table stays open, and once it trades how it has done; the rest of what the document says is a box each, under short names, its drawing over its table. */
+const IMPORTANT: Record<string, Open> = { issue: "wide", listing: "wide" };
+const LOOK: Record<string, [IconName, Tint]> = { bids: ["list", "orange"], prospectus: ["doc", "blue"], split: ["pie", "purple"], objects: ["wallet", "green"], owners: ["people", "purple"], holding: ["people", "blue"], years: ["pulse", "blue"], kpis: ["bars", "green"], "peer-kpis": ["scale", "teal"],
+  peers: ["building", "gold"], risks: ["warn", "red"], cases: ["receipt", "orange"], words: ["news", "grey"], summary: ["doc", "green"], docs: ["doc", "grey"] };
+const SHORT: Record<string, string> = { owners: "Promoters and who sells", years: "Its sales and profit", bids: "Bids, group by group", kpis: "Key indicators", "peer-kpis": "Indicators beside peers", peers: "Its largest listed peers", cases: "Court cases and dues", words: "In its own words" };
 /** The page's parts: a table a kind, each named with its count and what it holds. */
 function rowsOf(d: IpoDetail, summary: ReactNode): (BehindRow | null | false)[] {
   const f = d.facts, us = d.ipo.market === "US", kind = f.kind ?? "offer document", sum = d.summary, k = kpiTabs(f), years = yearsTab(f), own = f.state === "ready" && !us;
   const row = (id: string, name: string, what: string, t: Tab | null, body: (t: Tab) => ReactNode, count: number | null = t?.rows.length ?? null): BehindRow | null =>
-    t && { id, name, open: IMPORTANT[id], tab: SHORT[id], count, what, csv: { name: `${shortName(d.ipo.name)} ${name}`, label: t.label, columns: t.columns, rows: t.rows }, body: () => <BehindPart label={name}>{body(t)}</BehindPart> };
+    t && { id, name, open: IMPORTANT[id], icon: LOOK[id]?.[0], tint: LOOK[id]?.[1], tab: SHORT[id], count, what, csv: { name: `${shortName(d.ipo.name)} ${name}`, label: t.label, columns: t.columns, rows: t.rows }, body: () => <BehindPart label={name}>{body(t)}</BehindPart> };
   const said = lineTab("From the prospectus", usRows(f));
   return [
     row("issue", "The issue and its dates", us ? "price, size, exchange, and each date" : "price band, lot, size, each date and SEBI's rule for it", lineTab("The issue and its dates", [...termRows(d), ...dateRows(d)]), () => <Terms d={d} />, null),
@@ -621,18 +624,18 @@ function rowsOf(d: IpoDetail, summary: ReactNode): (BehindRow | null | false)[] 
     row("listing", "After listing", "the first trade, the first close and the latest, against the issue price", listingTab(d), (t) => <Listing d={d} t={t} />),
     us && usRows(f).length > 0 && row("prospectus", "From the prospectus", "shares, price, the underwriters' cut, the lock-up", said, () => <Card label="From the prospectus" testId="ipo-facts"><LineTable label="From the prospectus" rows={usRows(f)} /></Card>),
     row("split", "How the offer is split", "new and sold shares, and who each part is for", splitTab(f), (t) => <Card label="How the offer is split" testId="ipo-split"><DataTable stack sort={false} {...t} /><p className="k-note">{pageOf(f.split?.page)}</p></Card>),
-    !!(f.utilisation || f.objects) && { ...(row("objects", "What the money is for", "each use, its amount and its share of the new money", objectsTab(f, d) ?? usesTab(f), () => null) ?? { id: "objects", name: "What the money is for", what: "in the document's words" }), body: () => <BehindPart label="What the money is for"><Objects f={f} d={d} t={objectsTab(f, d)} /></BehindPart> },
-    row("owners", "Promoters and who sells", "each one's role, who offers shares here, what they paid", ownersTab(f), (t) => <Owners d={d} f={f} t={t} />),
+    !!(f.utilisation || f.objects) && { ...(row("objects", "What the money is for", "each use, its amount and its share of the new money", objectsTab(f, d) ?? usesTab(f), () => null) ?? { id: "objects", name: "What the money is for", what: "in the document's words" }), body: () => <BehindPart label="What the money is for"><UseBars f={f} /><Objects f={f} d={d} t={objectsTab(f, d)} /></BehindPart> },
+    row("owners", "Promoters and who sells", "each one's role, who offers shares here, what they paid", ownersTab(f), (t) => <><PaidBars d={d} f={f} /><Owners d={d} f={f} t={t} /></>),
     !!(holdingTab(f) || (own && f.holding_unread)) && { ...(row("holding", "Who holds the shares", "each holder's shares, before and after the offer", holdingTab(f), () => null) ?? { id: "holding", name: "Who holds the shares", what: "the document's table couldn't be read" }), body: () => <BehindPart label="Who holds the shares"><Holding f={f} t={holdingTab(f)} /></BehindPart> },
-    row("years", "Year by year", us ? "revenue, operating result, net income" : "revenue, profit, earnings a share, assets, cash", years, (t) => <Financials f={f} kind={kind} t={t} />),
+    row("years", "Year by year", us ? "revenue, operating result, net income" : "revenue, profit, earnings a share, assets, cash", years, (t) => <><Years f={f} /><Financials f={f} kind={kind} t={t} /></>),
     row("kpis", "Key indicators", "margins, returns and debt, a column a period", k?.all ?? null, (t) => <Indicators f={f} t={t} />),
     row("peer-kpis", "Indicators beside its listed peers", k?.period ?? "", k?.peers ?? null, (t) => <PeerIndicators t={t} period={k!.period} />),
-    row("peers", "Price against its listed peers", "price to earnings, book value, return on net worth", peersTab(f, d), (t) => <Valuation f={f} t={t} />),
+    row("peers", "Price against its listed peers", "price to earnings, book value, return on net worth", peersTab(f, d), (t) => <><PeerBars d={d} f={f} /><Valuation f={f} t={t} /></>),
     row("risks", "Risks it names", "each in the document's words, with its page", risksTab(f), (t) => <Risks t={t} />),
     row("cases", "Court cases and possible dues", "whose, of what kind, how many, how much", casesTab(f), (t) => <Card label="Court cases and possible dues" testId="ipo-cases-table"><DataTable stack sort={false} {...t} /></Card>),
     row("words", "In the document's own words", "customers, orders, staff and more, with the page", saysTab(f), (t) => <Card label="In the document's own words" testId="ipo-words"><DataTable stack sort={false} {...t} /></Card>),
-    { id: "summary", tab: "Summary", name: "Summary of the offer document", what: sum.state === "locked" ? `the business and its segments in words, on the ${sum.plan} plan` : sum.state === "ready" ? "the business and its segments, with the words behind each line" : "the business and its segments in words", body: () => <BehindPart label="Summary of the offer document">{summary}</BehindPart> },
-    { ...(row("docs", "Documents", "each filing, where it is from and its date", docsTab(d), () => null) ?? { id: "docs", name: "Documents", what: "none found yet" }), body: () => <BehindPart label="Documents"><Documents d={d} t={docsTab(d)} /></BehindPart> },
+    { id: "summary", icon: "doc", tint: "green", tab: "Summary of the offer document", name: "Summary of the offer document", what: sum.state === "locked" ? `the business and its segments in words, on the ${sum.plan} plan` : sum.state === "ready" ? "the business and its segments, with the words behind each line" : "the business and its segments in words", body: () => <BehindPart label="Summary of the offer document">{summary}</BehindPart> },
+    { ...(row("docs", "Documents", "each filing, where it is from and its date", docsTab(d), () => null) ?? { id: "docs", icon: "doc", name: "Documents", what: "none found yet" }), body: () => <BehindPart label="Documents"><Documents d={d} t={docsTab(d)} /></BehindPart> },
     { id: "made", name: "How these figures are made", what: "where the dates, bids and the document's facts come from", body: () => <HowMade>
       <p data-testid="ipo-note">{d.note}</p>
       {f.state === "ready" && <p>Read by fixed rules from the places the {kind} puts these, each with the page of the PDF it is on{f.pages_read ? ` (its first ${f.pages_read} pages are read)` : ""}. A fact the rules can't find is left out, not guessed. Open the document for everything else.</p>}</HowMade> },
