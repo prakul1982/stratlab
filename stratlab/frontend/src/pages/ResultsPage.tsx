@@ -293,7 +293,7 @@ function WeekTables({ w, look, today, region, scope, n, dayMore, dayEnd, dayBusy
           );
         };
         const line = (
-          <p className="k-note" data-testid="results-prices">
+          <p className="k-note" role="note" data-testid="results-prices">
             {pricesLine}
             {" "}Growth is against the same quarter a year before. Past results-day moves are from the app's own daily prices{showImplied ? `; "Options imply" is the at-the-money straddle over the price` : ""}.
             {anyFo && !optionsOn ? " Option prices can't be read right now, so the move they imply is not shown." : ""} Facts, not a forecast.

@@ -168,3 +168,8 @@ test("a wide form opened from a button never lies over the side bar, has no box 
   assert.match(read("src/components/viz/calm.css"), /\.pop-box \.k-inset:only-child \{ border: 0; padding: 0;/);
   assert.match(read("src/styles.css"), /\.k-form\.k-form-trio > \.k-field > \.k-seg button \{ padding-inline: 10px; \}/);
 });
+
+test("on Tax tools a row that waits for the income stays one line; the results page's long note is in its box", () => {
+  assert.match(read("src/pages/money/taxtools.css"), /\.tt-items > div:not\(\.kb-slim\) \{ display: grid; min-width: 0; \}/);
+  assert.match(read("src/pages/ResultsPage.tsx"), /<p className="k-note" role="note" data-testid="results-prices">/);
+});
