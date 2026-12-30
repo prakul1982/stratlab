@@ -266,6 +266,8 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
   const guide = main.locator("#pick-broker");
   const chips = guide.getByRole("group", { name: "Your broker" });
   const box = (id: string) => guide.locator(`[data-row="${id}"]`);
+  // (changed on purpose, 30 Dec 2026, the brokers as boxes: the box that was open slides shut first; its ways are read once it stands alone, and it must)
+  const pick = async (id: string) => { await box(id).click(); await expect(box(id)).toHaveAttribute("aria-expanded", "true"); await expect(guide.getByTestId("guide-file")).toHaveCount(1); };
   await expect(box("zerodha")).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });   // the account's pick
   // (changed on purpose, the overhaul of 29 Dec 2026: the brokers are boxes that open, those with a live login first, Interactive Brokers among them)
   // (changed on purpose, 30 Dec 2026, the brokers as boxes: each box is counted by its own name, since another box's line may name a broker too)
@@ -274,7 +276,7 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
   await expect(guide.getByTestId("guide-file")).toContainText("Portfolio, then Holdings");
 
   // Groww: the file and the email, no live connection
-  await box("groww").click();
+  await pick("groww");
   await expect(guide.getByTestId("guide-connect")).toHaveCount(0);
   await expect(guide.getByTestId("guide-file")).toContainText("open your profile, then Reports");
   await expect(guide.getByTestId("guide-file")).toContainText("recognises Groww's file");
@@ -284,14 +286,14 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
   await shot(page, "connected-pick-broker", phone, !phone);
 
   // Angel One: no live connection here (owner, 5 Nov): its row says so, with no button (LIVE4-015), then its file and the email
-  await box("angelone").click();
+  await pick("angelone");
   // (changed on purpose, 30 Dec 2026, the brokers as boxes in Settings: its line now also says where to upload)
   await expect(guide.getByTestId("guide-connect")).toContainText(/No live connection yet: upload the holdings file.*or email the (monthly )?statement\./);
   await expect(guide.getByTestId("guide-connect").getByRole("button")).toHaveCount(0);
   await expect(guide.getByTestId("guide-file")).toContainText("open Portfolio");
 
   // Upstox: its connection in its real state (not open to this account), first
-  await box("upstox").click();
+  await pick("upstox");
   await expect(guide.getByTestId("guide-connect")).toContainText("Not open yet");
   await expect(guide.getByTestId("guide-connect").getByRole("button")).toHaveCount(0);
   await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).prefs?.broker, { timeout: 15_000 }).toBe("upstox");

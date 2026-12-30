@@ -83,6 +83,10 @@ test("corporate actions: every one ahead stands under its own ex-date, and a day
     if (got.ahead.length) await expect(page.locator(".act-card")).toHaveCount(got.ahead.length, { timeout: 30_000 });
     const days = await page.locator(".act-day[aria-label]").evaluateAll((bs) => bs.map((b) => Number(b.getAttribute("aria-label")!.match(/: (\d+) action/)![1])).reduce((a, b) => a + b, 0));
     expect(days).toBeLessThanOrEqual(got.ahead.length + got.recent.length);
+    // what an ex-date is for, in the (i) beside the title
+    await page.locator(".k-page-head").getByRole("button", { name: /^About (the US|this) list$/ }).click();
+    await expect(page.getByRole("note")).toContainText("Own the share before its ex-date");
+    await page.keyboard.press("Escape");
     await end(page, info, errors);
   }
 });

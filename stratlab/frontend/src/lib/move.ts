@@ -15,12 +15,17 @@ const can = (el: Element | null | undefined): el is HTMLElement => !!el && typeo
 export const readerMoved = (gone: number, by: number, atEnd: boolean) => Math.abs(by) > 1 && !(atEnd && by < 0) && Math.sign(gone) === -Math.sign(by) && Math.abs(gone) > Math.abs(by) / 2;
 
 let letGo: (() => void) | null = null;
-/** Keeps what was pressed where it was on the screen while the page above it grows or shrinks. It never holds the reader: it ends the moment they scroll, and at the next press. */
+/** The longest a pressed box is held for something above it that is still loading. */
+export const HOLD_MOST = 15_000;
+/** Something above `el` is still loading, and may come in another height than its grey lines. */
+export const waitsAbove = (el: Node, waits: Iterable<Node>) => { for (const w of waits) if (w.compareDocumentPosition(el) & 4) return true; return false; };      // 4: `el` follows it
+/** Keeps what was pressed where it was on the screen while the page above it grows or shrinks: for `ms`, and for as long as something above it is still loading (30 Dec: a box opened
+ * while the Trend scan was read moved 222 px down when the companies came). It never holds the reader: it ends the moment they scroll, and at the next press. */
 export function hold(el: HTMLElement | null, ms: number = MS.hold) {
   letGo?.();
   if (!el || typeof requestAnimationFrame === "undefined") return;
-  const y = el.getBoundingClientRect().top, end = performance.now() + (prefersReducedMotion() ? 0 : ms);
-  let on = true, mine = window.scrollY;
+  const y = el.getBoundingClientRect().top, from = performance.now();
+  let end = from + (prefersReducedMotion() ? 0 : ms), on = true, mine = window.scrollY;
   const stop = () => { on = false; if (letGo === stop) letGo = null; window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
   letGo = stop;
   window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });
@@ -31,7 +36,9 @@ export function hold(el: HTMLElement | null, ms: number = MS.hold) {
     if (readerMoved(d, window.scrollY - mine, foot)) { stop(); return; }
     if (Math.abs(d) > .5) window.scrollBy({ top: d, behavior: "instant" as ScrollBehavior });
     mine = window.scrollY;
-    if (performance.now() < end) requestAnimationFrame(step); else stop();
+    const now = performance.now();
+    if (now - from < HOLD_MOST && waitsAbove(el, document.querySelectorAll("main .k-skel"))) end = Math.max(end, now + ms);
+    if (now < end) requestAnimationFrame(step); else stop();
   };
   requestAnimationFrame(step);
 }
