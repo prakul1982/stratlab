@@ -524,6 +524,51 @@ def over_soft(rss: float | None = None) -> dict:
     return out
 
 
+SIZES_EVERY = 6 * 3600.0
+_sizes_at = [time.monotonic() - SIZES_EVERY + 1800.0]        # the first one half an hour after the start, then every six hours
+
+
+def module_sizes(top: int = 15) -> list[tuple[str, int, float | None]]:
+    """What the app's own modules hold between requests, the largest first: (name, entries, approximate MB). Every module-level store and every
+    lru_cache (its entries only: Python doesn't show what they hold). mem252: live held some 0.7 GB more a day after its restart than the
+    morning after, the budgeted caches were already cut to a quarter, and nothing said what the rest was."""
+    from functools import _lru_cache_wrapper
+
+    from .intel import net
+    rows, seen = [], set()
+    for name, mod in sorted(sys.modules.items()):
+        if mod is None or not (name == "app" or name.startswith("app.")):
+            continue
+        for attr, v in list(vars(mod).items()):
+            if id(v) in seen or attr.startswith("__"):
+                continue
+            try:
+                if isinstance(v, _lru_cache_wrapper):
+                    n, mb = v.cache_info().currsize, None
+                elif isinstance(v, (dict, list, set, deque)):
+                    n, mb = len(v), net.approx_size(list(v) if isinstance(v, deque) else v) / 1048576
+                elif isinstance(v, (net.TTLCache, net.SizedDict)):
+                    n, mb = len(v._d), v.bytes / 1048576
+                else:
+                    continue
+            except Exception:                   # changed while it was read: the next round has it
+                continue
+            seen.add(id(v))
+            if n:
+                rows.append((f"{name[4:] or 'app'}.{attr}", n, None if mb is None else round(mb, 1)))
+    sized = sorted((r for r in rows if r[2]), key=lambda r: -r[2])[:top]
+    return sized + sorted((r for r in rows if r[2] is None), key=lambda r: -r[1])[:5]
+
+
+def say_sizes(now: float | None = None) -> bool:
+    now = time.monotonic() if now is None else now
+    if now - _sizes_at[0] < SIZES_EVERY:
+        return False
+    _sizes_at[0] = now
+    print(f"memguard: {rss_mb()} MB; held by " + ", ".join(f"{n} {c}" + (f" ({mb} MB)" if mb is not None else " entries") for n, c, mb in module_sizes()))
+    return True
+
+
 def janitor(every: float = 300.0, sleep=time.sleep):
     """Every few minutes: expired cache entries out, the caches under budget, and the heap trimmed (the jobs do it after
     their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft); idle backtest workers
@@ -536,6 +581,7 @@ def janitor(every: float = 300.0, sleep=time.sleep):
             release_memory(force=True, full=False)
             over_soft()
             deep_collect()
+            say_sizes()
             from . import compute
             compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
             job_status.pass_ended("memory")
