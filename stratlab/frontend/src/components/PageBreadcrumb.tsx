@@ -35,6 +35,14 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
     const trail = phone ? short : [{ label: NAV.invest.label, to: NAV.invest.home }, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
     return <Breadcrumb trail={trail} page={co[3] ? "Full analysis" : name} />;
   }
+  // a company's chart is a page of the company: "Invest › Companies › Look up a company › Infosys › Chart" (picture 105); any other chart is Invest's
+  const ch = /^\/chart\/([A-Z]+)\/([^/]+?)\/?$/i.exec(pathname);
+  if (ch) {
+    const region = ch[1].toUpperCase(), sym = decodeURIComponent(ch[2]).toUpperCase(), own = /^(IN|US)$/.test(region) && !sym.startsWith("^"), home = locate("/research"), start = { label: NAV.invest.label, to: NAV.invest.home };
+    if (!own) return <Breadcrumb trail={[start]} page="Chart" />;
+    const it = { label: knownName(region, sym) ?? sym, to: `/research/${region}/${ch[2]}` };
+    return <Breadcrumb trail={phone ? [start, it] : [start, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, it]} page="Chart" />;
+  }
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;
   // every space's home starts the same way as My space: its one-word name (R1-028)
   const home = (Object.keys(NAV) as (keyof typeof NAV)[]).find((k) => NAV[k].home === pathname);

@@ -284,7 +284,7 @@ export function InvestHome() {
     <div className="space-home">
       {/* VR5-001: the eyebrow says something the crumb and the title do not (it was "Invest" over "Invest home") */}
       <CalmHead eyebrow="Invest · companies and markets" title="Invest home">
-        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+        <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
       </CalmHead>
       <Top compact />
       {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is under the picture (the calm rule),

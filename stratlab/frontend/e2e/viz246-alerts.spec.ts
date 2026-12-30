@@ -17,7 +17,7 @@ test("the picture: each price's distance from its level, closest first, by perce
   // (changed on purpose, the redesign, picture 103, 30 Dec 2026: the alerts are boxes, each with its own bar; the one scale they were drawn on is a box under them)
   await expect(boxes(page).first()).toContainText("₹1,425.00", { timeout: 30_000 });
   await expect(boxes(page).first()).toContainText("1.0%");
-  await openRow(page, "alerts-scale");
+  await openRow(page, "scale");
   await expect(bars(page)).toBeVisible({ timeout: 30_000 });
   const rows = bars(page).locator("li");
   await expect(rows.first()).toContainText(phone ? "RELIANCE" : "Reliance Industries");
@@ -49,7 +49,8 @@ test("the list: what each waits for with its note, level and distance; filters w
   const errors = await open(page, "/alerts", HEAD, as(n));
   await expect(rowCount(page, "list")).toHaveText(String(ALERTS.length), { timeout: 30_000 });
   await expect(boxes(page)).toHaveCount(ALERTS.length);
-  await openRow(page, "alerts-list");
+  await expect(page.locator(".alert-row, tr", { hasText: "ITC" }), "an alert stands on the page once until a box is opened").toHaveCount(1);
+  await openRow(page, "list");
   const row = (s: string) => list(page).locator(".alert-row", { hasText: s });
   await expect(row("TCS")).toContainText("Buy more here");
   await expect(row("ITC")).toContainText("200-day average");

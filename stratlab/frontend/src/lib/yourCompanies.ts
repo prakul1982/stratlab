@@ -2,9 +2,7 @@
 export interface YourCo { region: "IN" | "US"; symbol: string; name: string | null }
 export type YourKind = "opened" | "watching" | "held";
 export const YOUR_KINDS: { value: YourKind; label: string }[] = [{ value: "opened", label: "Opened lately" }, { value: "watching", label: "Watching" }, { value: "held", label: "Held" }];
-/** Boxes shown before "Show all": two rows of three. */
-export const YOUR_SHOWN = 6;
-/** As many as one read of prices answers. */
+/** Boxes drawn at a time, the next ones as the reader nears the end of them: as many as one read of prices answers. */
 export const YOUR_MOST = 24;
 
 export const coId = (c: YourCo) => `${c.region}:${c.symbol}`;

@@ -53,7 +53,7 @@ test("the filters move the picture and the table together, stay in the address, 
   await expect(page.getByRole("heading", { name: new RegExp(`by its move from .* to ${to}`) })).toBeVisible();
   await clearFilters(page);
   await expect(cardOf(page, "companies").getByRole("button", { name: /^Download CSV/ })).toBeVisible();
-  await page.getByRole("radio", { name: "$ United States" }).click();
+  await page.getByRole("radio", { name: "US", exact: true }).click();   // (changed on purpose, 30 Dec 2026: the market switch reads India and US on every Invest page, as in the owner's pictures)
   await expect(page).toHaveURL(/region=US/);
   await expect(page.getByRole("heading", { name: /Every S&P 500 company/ })).toBeVisible({ timeout: 30_000 });
   await openRow(page, "breadth");

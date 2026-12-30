@@ -1,4 +1,5 @@
 /* The trend scan (TrendScanPage.tsx, Release 249) */
+.ts-picture { display: grid; gap: 12px; min-width: 0; } .ts-picture > * { min-width: 0; margin: 0; }
 .ts-busy { opacity: 0.55; }
 .ts-wait { position: relative; } .ts-wait > .k-note { position: absolute; left: 0; bottom: 0; margin: 0; }
 .ts-key { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; } .ts-key > .k-note { margin: 0; }
@@ -8,3 +9,5 @@
 .ts-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); align-items: start; }
 .ts-run { justify-self: start; }
 @media (max-width: 640px) { .ts-two { grid-template-columns: minmax(0, 1fr); } .ts-met { max-width: none; } .ts-run { justify-self: stretch; } }
+/* a phone keeps "Filters" on the first line, whatever group or rule is picked */
+@media (max-width: 640px) { .ts-page .viz-filters[data-fold="shut"] .viz-pick:has([data-testid="scan-group"]) { max-width: calc(100vw - 232px); } .ts-page .viz-filters[data-fold="shut"] .viz-pick:has([data-testid="scan-rule-pick"]) { max-width: 126px; } }

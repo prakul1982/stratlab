@@ -58,7 +58,7 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   await snap(page, info, "verdict-old");
 
   // use them again: the notebook has v1's rules, market and name, and what it held can be put back
-  await rules.getByRole("button", { name: "Use these rules again" }).click();
+  await (await openRow(page, "rules")).getByRole("button", { name: "Use these rules again" }).click();      // its box shut when the numbers' opened: one is open at a time
   await expect(page.getByTestId("brought-back")).toContainText("v1's rules and market again (BTC/USD)", { timeout: 20_000 });
   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the name is in the box "Name and question")
   await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(40, "BTC/USD"));

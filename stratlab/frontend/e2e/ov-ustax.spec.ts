@@ -50,7 +50,7 @@ test("the year, each sale, the dividends and the lots are the server's own, and 
 
   // the foreign shares list, a line a lot
   const fa = page.getByRole("region", { name: "Schedule FA" });
-  await expect(fa.getByRole("combobox", { name: "Calendar year" })).toBeAttached();
+  await expect(fa.getByTestId("us-fa-year")).toBeAttached();
   await fa.getByRole("button", { name: /^See the/ }).click();
   const table = fa.getByRole("table", { name: "Schedule FA" });
   for (const h of ["Entity", "Acquired", "Initial value", "Peak value", "Closing balance", "Income credited", "Sale proceeds"]) await expect(table).toContainText(h);

@@ -17,6 +17,7 @@ import { BoxRow, GainBars, PARTS, Rows, SlimRow, SplitBar } from "../components/
 import { gainRows, gainSaid, type GainRow } from "../lib/holdingsPicture";
 import { accountOf, filterHoldings, HOLD_ALLOWED, HOLD_FILINGS, HOLD_FILTERS, HOLD_GAINS, HOLD_KINDS, HOLD_MARKETS, HOLD_MOVES, HOLD_RESULTS, HOLD_TRENDS, HOLD_VIEW, HOLD_WEIGHTS, HOLD_WORTH, marketOf, rateOf, worthOf, type HoldHistory } from "../lib/holdingsPicture";
 import { useEvenPairs } from "../lib/evenPairs";
+import { sortRows, type SortWay } from "../lib/sortRows";
 import { useViewState } from "../lib/viewState";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns } from "../components/viz";
 import { SurvBadges } from "../components/Surveillance";
@@ -72,6 +73,8 @@ const SHOW = [{ value: "picture", label: "Picture" }, { value: "list", label: "L
 /** the columns there to be added, off until picked */
 /** On a phone the past year's line stands on the row's first line, before its value. */
 const phoneCols = (cols: Column<Row>[]): Column<Row>[] => { const year = cols.find((c) => c.key === "year"); return year ? [cols[0], { ...year, brief: true }, ...cols.slice(1).filter((c) => c !== year)] : cols; };
+/** The ways the sectors could be put in order in their table; the first is the largest. */
+const SECTOR_WAYS: SortWay<{ sector: string; count: number; value: number; pct: number | null }>[] = [{ value: "small", label: "Smallest first", of: (a) => a.value }, { value: "name", label: "By name", of: (a) => a.sector }, { value: "count", label: "Most holdings", of: (a) => a.count, down: true }];
 const EXTRA = ["sector", "acct", "kind", "trend", "filings", "results"];
 type FactsReply = { rows: Record<string, Facts>; filings: boolean; filings_plan: string; checked: number; count: number };
 type Unmatched = { line: number | null; text: string; reason: string };
@@ -115,6 +118,7 @@ function HoldingsPageInner() {
   const phone = usePhone();
   useEvenPairs();
   const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
+  const [secBy, setSecBy] = useState("");
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
   const [box, setBox] = useInbox(tab === "positions"), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
@@ -603,9 +607,9 @@ function HoldingsPageInner() {
         <Behind page="holdings" rows={[
           { id: "h-summary", open: "main", name: "What made your gain", count: t!.count, what: "each stock's gain or loss, and what is left out of the totals", csv: { name: "holdings gains", columns: gainCols, rows: gains }, body: gained },
           { id: "h-sectors", open: "side", name: "By sector", count: share.length, what: "each sector's value, share and holdings", csv: { name: "holdings by sector", columns: shareCols, rows: share }, body: () => (
-            <BehindPart label="By sector">
+            <BehindPart label="By sector" tools={share.length > 1 && <Pick label="Sort" testId="h-sector-sort" value={secBy} fallback="" onChange={setSecBy} options={[{ value: "", label: "Largest first" }, ...SECTOR_WAYS.map(({ value, label }) => ({ value, label }))]} />}>
               {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
-              <Rows label="Holdings by sector" scroll={share.length > 5 ? 470 : undefined} testId="h-sector-rows">{share.map((a, i) => { const held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
+              <Rows label="Holdings by sector" scroll={share.length > 5 ? 470 : undefined} testId="h-sector-rows">{sortRows(share, SECTOR_WAYS, secBy).map((a) => { const i = share.indexOf(a), held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
                 <BoxRow key={a.sector} name={a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? held.join(", ") : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
               <p className="k-note">Share of the current value{rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.</p>
             </BehindPart>) },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cardOf, openRow } from "./calm-kit";
+import { boxOpen, cardOf, openRow } from "./calm-kit";
 import { ALL_PAGES, NAV } from "../src/lib/nav";
 
 // IA-1 (owner, 29 Oct): 42 menu entries became 14, each a page of tabs, nothing removed. Every address the menu had opens its
@@ -218,7 +218,7 @@ test("Help lists every page by the name it had and where it is now, and the one 
   // (changed on purpose, 30 Dec 2026, Help as approved: a box a space opens to its pages, and the search on top shows what matches instead of narrowing a table)
   const seen = new Set<string>();
   for (const id of ["mine", "trade", "invest", "money"]) {
-    await openRow(page, `where-${id}`);
+    await boxOpen(page, `where-${id}`);
     await expect(places.getByRole("group", { name: / pages$/ }).getByRole("link").first()).toBeVisible({ timeout: 30_000 });
     for (const a of await places.getByRole("group", { name: / pages$/ }).getByRole("link").all()) seen.add((await a.getAttribute("href"))!);
   }

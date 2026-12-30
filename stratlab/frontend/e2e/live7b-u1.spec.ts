@@ -290,7 +290,7 @@ test("plan cards on a phone use the gutter, screens keep the card's padding, dow
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = await open(page, "/research/screens?show=list", "companies match");
-  const res = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Every match" }) });      // (Release 241: the count is the page's title)
+  const res = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: /companies match/ }) });      // (changed on purpose, 30 Dec 2026, the Screener as approved: the count heads the results' card, which was "Every match")
   const csv = res.locator("[data-csv]");
   await expect(csv).toBeVisible({ timeout: 30_000 });
   const [c, b] = [(await res.boundingBox())!, (await csv.boundingBox())!];

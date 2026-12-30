@@ -157,8 +157,10 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     // (changed on purpose, Release 246, owner: the important cards are always open: the watchlist with what is coming beside it, over the page's width between them)
     if (info.project.name !== "phone") {
       const [w, r] = [await page.locator("#watch").boundingBox(), await page.locator("#coming").boundingBox()];
-      expect(Math.abs(w!.y - r!.y)).toBeLessThanOrEqual(2);
-      expect(r!.x).toBeGreaterThan(w!.x + w!.width);
+      // (changed on purpose, 30 Dec 2026: the two stand side by side only while they are about as tall; a longer watchlist takes the whole width, as in the approved picture,
+      // with what is ahead right under it: either way no hole beside the shorter one)
+      if (Math.abs(w!.y - r!.y) <= 2) { expect(r!.x).toBeGreaterThan(w!.x + w!.width); expect(Math.abs(w!.height - r!.height)).toBeLessThanOrEqual(2); }
+      else { expect(Math.abs(w!.width - r!.width)).toBeLessThanOrEqual(2); expect(r!.y - (w!.y + w!.height)).toBeGreaterThan(0); expect(r!.y - (w!.y + w!.height)).toBeLessThan(40); }
       expect(r!.x + r!.width - w!.x).toBeGreaterThan(900);
     }
     await card.getByRole("link", { name: /^At a glance/ }).click();
@@ -184,13 +186,18 @@ test("VR5-owner-1: a list of six or fewer has no See all", async ({ page, reques
 
 // Owner (18 Nov, "what ui is this"): on a laptop nothing half empty stands under the picture. (changed on purpose, 30 Dec 2026, Holdings as approved: the totals table gave way to the gain by stock, wide, with the sectors
 // beside it: the two cards share one row, one height and the whole width)
-test("What made your gain and By sector fill one row on a laptop, and the gain's total is the picture's", async ({ page }) => {
+// (changed again on purpose, 30 Dec 2026: the two share a row only while they are about as tall as each other, lib/evenPairs.ts, or the short one leaves the hole this test is about; else each takes the whole width)
+test("What made your gain and By sector leave no hole on a laptop, and the gain's total is the picture's", async ({ page }) => {
   await open(page, "/holdings", ADMIN, 1280);
   await openRow(page, "h-summary");
   const box = (sel: string) => page.locator(sel).boundingBox();
   await expect(page.getByTestId("h-gains")).toBeVisible({ timeout: 30_000 });
   const [g, c, all] = await Promise.all([box("#h-summary"), box("#h-sectors"), box('[data-testid="behind"]')]);
-  expect(Math.abs(g!.y - c!.y), "one row").toBeLessThan(2); expect(Math.abs(g!.height - c!.height), "one height").toBeLessThan(2);
-  expect((g!.width + c!.width) / all!.width, "the two fill the page's width").toBeGreaterThan(0.95);
+  if (Math.abs(g!.y - c!.y) < 2) {
+    expect(Math.abs(g!.height - c!.height), "one height").toBeLessThan(2);
+    expect((g!.width + c!.width) / all!.width, "the two fill the page's width").toBeGreaterThan(0.95);
+  } else for (const b of [g!, c!]) expect(b.width / all!.width, "each fills the page's width").toBeGreaterThan(0.99);
+  // and neither card is half empty: what it holds reaches its foot
+  for (const id of ["#h-summary", "#h-sectors"]) expect(await page.locator(id).evaluate((e) => [...e.children].reduce((h, x) => h + (x as HTMLElement).offsetHeight, 0) / (e as HTMLElement).offsetHeight), `${id} is filled`).toBeGreaterThan(0.75);
   await page.locator("#h-summary").screenshot({ path: "test-results/holdings-totals.png" });
 });

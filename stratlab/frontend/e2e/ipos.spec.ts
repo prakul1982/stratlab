@@ -354,7 +354,7 @@ test("one IPO's picture: the dates, who owns it, who the shares are for, what th
   await expect(pic.getByTestId("ipo-kept")).toContainText(/Anchor investors\s*7,36,000/);
   await expect(pic.getByTestId("ipo-kept")).toContainText("Prospectus, page 55.");
   // (30 Dec 2026, one IPO as approved: what the owners paid, the cases and the document's words are in their boxes)
-  await rows(page, "owners");
+  await openRow(page, "owners");                         // (a press on its box, as a reader does: with every part shown, a box has nothing to press and the address says so)
   await expect(page.getByTestId("ipo-paid")).toContainText("₹12.50");
   await expect(page.locator("main .btn:not(.quiet):visible"), "one filled button").toHaveCount(1);
   await expect(page.getByRole("link", { name: "Prospectus", exact: true })).toHaveAttribute("href", /^https:\/\/www\.sebi\.gov\.in\//);

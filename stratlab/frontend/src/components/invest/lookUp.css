@@ -6,4 +6,5 @@
 .lookup-co-head { display: flex; justify-content: space-between; gap: 14px; padding: 12px 14px 0; } .lookup-co-head > div { display: grid; align-content: start; gap: 2px; min-width: 0; } .lookup-co-head > :first-child .kb-cover { font-weight: 600; overflow-wrap: anywhere; } .lookup-co-head small { color: var(--muted); font-size: 13px; }
 .lookup-co-head > :last-child { flex: none; text-align: right; font-variant-numeric: tabular-nums; } .lookup-co-head > :last-child span { font-size: 14px; } .lookup-co-none { display: grid; align-items: end; height: 52px; padding: 0 14px 12px; color: var(--muted); font-size: 13px; }
 .lookup-now > .kb-card { align-content: start; }
+@media (max-width: 1100px), (pointer: coarse) { .lookup-co-head .kb-cover { display: inline-flex; align-items: center; min-height: 32px; } }
 @media (max-width: 760px) { .lookup-find { grid-template-columns: minmax(0, 1fr); } }

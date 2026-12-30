@@ -11,7 +11,7 @@ test("Closing auction: the picture, the filters, the shares, the indices and the
   const phone = info.project.name === "phone";
   const errors = await open(page, "/trade/closing-auction", "Final price against the reference", as(phone ? 280 : 277));
   await expect(page.getByRole("heading", { name: "Closing auction", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("cas-next")).toContainText(/Next one: .+, 15:\d\d to 15:\d\d IST/);
+  await expect(page.getByTestId("cas-next")).toContainText(/The next one is .+, 15:\d\d to 15:\d\d IST/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a sentence under the title)
   await expect(page.getByTestId("cas-swarm").getByRole("img")).toHaveAttribute("aria-label", /^26 shares by how far the final price is from the reference/);
   await expect(page.getByTestId("cas-up")).toContainText(/\d+/);
   await expect(page.getByTestId("cas-index-NIFTY-50")).toContainText(/25,000\.00/);
@@ -42,7 +42,8 @@ test("Closing auction: the picture, the filters, the shares, the indices and the
   await page.getByLabel("Place by", { exact: true }).selectOption("buy");
   await expect(page.getByRole("heading", { name: "How much of what was wanted was to buy" })).toBeVisible();
   await page.goto("/trade/closing-auction?grp=&at=gap");
-  await expect(page.getByTestId("cas-times")).toContainText("futures and options to");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the timetable, the past auctions and the coming rules are boxes that open)
+  await expect(await openRow(page, "cas-times")).toContainText("futures and options to");
   await expect(page.getByTestId("cas-phase")).not.toBeEmpty();
   const rules = await openRow(page, "cas-rules");           // proposals only, with the source
   await expect(rules).toContainText("consultation paper");
@@ -57,6 +58,7 @@ test("Closing auction: the picture, the filters, the shares, the indices and the
 test("Basic: a past auction's own day opens in the picture, by the filter or from the list", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, "/trade/closing-auction", "Final price against the reference", as(phone ? 280 : 277));
+  await openRow(page, "cas-past");
   const days = page.getByTestId("cas-past").locator("tr[data-cas-day]");
   await expect(days).toHaveCount(8);                        // every kept day in one list (Release 249: no "Earlier auctions" to open)
   const day = await days.nth(2).getAttribute("data-cas-day");
@@ -72,7 +74,7 @@ test("Basic: a past auction's own day opens in the picture, by the filter or fro
 test("Free: today's auction whole, and the past ones named as the Basic plan's", async ({ page }, info) => {
   const errors = await open(page, "/trade/closing-auction", "Final price against the reference", as(info.project.name === "phone" ? 129 : 126));
   await expect(shares(page)).toHaveCount(26);
-  await expect(page.getByTestId("cas-past")).toContainText(/on the Basic plan/);
+  await expect(await openRow(page, "cas-past")).toContainText(/on the Basic plan/);
   await expect(page.getByTestId("cas-day")).toBeDisabled();
   await sane(page, errors);
 });
@@ -90,6 +92,7 @@ test("through the auction the prices are said to be indicative, and before any t
   await expect(page.locator(".cas-now")).toContainText("Auction session");
   await expect(page.getByTestId("cas-index-NIFTY-50")).toContainText("indicative close");
   await expect(page.getByTestId("cas-shares").locator("th", { hasText: "Unmatched" })).toBeAttached();
+  await openRow(page, "cas-times");
   await expect(page.getByTestId("cas-times").locator("[aria-current=step]")).toHaveCount(1);
   empty = true;
   await page.reload();

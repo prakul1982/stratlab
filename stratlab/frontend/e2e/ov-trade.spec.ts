@@ -21,9 +21,8 @@ test("New notebook: two numbered steps, the examples as rows, the classic ideas 
   for (const level of ["Easiest", "Easy", "Moderate"]) await expect(classic.getByText(level, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Import a strategy" }).click();
   await expect(page.getByRole("region", { name: "Import a strategy" })).toBeVisible();
-  const n = Number((await page.locator('[data-row="explore"]').innerText()).match(/(\d+) other tools/)![1]);
-  await openRow(page, "explore");
-  await expect(main.locator(".k-more-link")).toHaveCount(n);
+  await openRow(page, "explore");          // the count on the box is of the tools in it, one that came in late too
+  await expect.poll(async () => (await main.locator(".k-more-link").count()) - Number((await page.locator('[data-row="explore"]').innerText()).match(/(\d+) other tools/)![1])).toBe(0);
   await sane(page, errors);
 });
 
@@ -117,8 +116,8 @@ test("Import: drop or paste side by side, what is read, the three places it can 
 });
 
 test("Options backtest: the sample's six figures come from its trades, the checks stand under it, every expiry beside the big moves, and the rest are boxes", async ({ page }, info) => {
-  const errors = await open(page, "/options/backtest", "Running profit, and every expiry under it", sessionAs("load-218", "u-load-218", "load218@example.com"));
-  const { result: r } = await page.evaluate(async (api) => (await fetch(`${api}/options/backtest/sample`, { headers: { Authorization: "Bearer load-218" } })).json(), API) as { result: { trades: { pnl: number; exit_t: string | null; expiry: string }[]; stats: { n: number; win: number }; verdict: { checks: unknown[] } } };
+  const errors = await open(page, "/options/backtest", "Running profit, and every expiry under it", sessionAs("load-219", "u-load-219", "load219@example.com"));
+  const { result: r } = await page.evaluate(async (api) => (await fetch(`${api}/options/backtest/sample`, { headers: { Authorization: "Bearer load-219" } })).json(), API) as { result: { trades: { pnl: number; exit_t: string | null; expiry: string }[]; stats: { n: number; win: number }; verdict: { checks: unknown[] } } };
   const tile = (name: string) => page.getByRole("list", { name: "Figures of this test" }).getByRole("listitem").filter({ hasText: name });
   const won = r.trades.filter((t) => t.exit_t && t.pnl > 0).length;
   await expect(tile("Made money")).toContainText(`${won} of ${r.stats.n} trades`);
@@ -136,9 +135,11 @@ test("Paper trading: every running session has its box with its Stop, the same r
   const at = "2026-10-21T03:50:00+00:00", inst = (symbol: string) => ({ id: `NSE:${symbol}`, symbol, exchange: "NSE", market: "IN", currency: "INR", type: "EQ" });
   const list = ["Reliance breakout", "ITC dip", "Old idea"].map((name, i) => ({ id: `s${i}`, name, status: i === 2 ? "stopped" : "running", started_at: at, stopped_at: i === 2 ? "2026-10-22T10:00:00+00:00" : null, stop_reason: null, instrument: inst(["RELIANCE", "ITC", "TCS"][i]), strategy: { tf: "1d" } }));
   await page.route(/\/live\/sessions$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(list) }));
-  await page.route(/\/live\/overview/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ currencies: [], sessions: [
+  const now = [
     { id: "s0", name: "Reliance breakout", kind: "notebook", currency: "INR", capital: 100000, pnl: 2000, today: 300, open_value: 51500, holding: true, qty: 50, entry: 1005, price: 1030, stop: 954.75, unrealised: 1250, trades: 2, wins: 1, charges: 90 },
-    { id: "s1", name: "ITC dip", kind: "notebook", currency: "INR", capital: 100000, pnl: -1200, today: 0, open_value: 0, holding: false, qty: 0, price: 404, unrealised: 0, trades: 3, wins: 1, charges: 60 }] }) }));
+    { id: "s1", name: "ITC dip", kind: "notebook", currency: "INR", capital: 100000, pnl: -1200, today: 0, open_value: 0, holding: false, qty: 0, price: 404, unrealised: 0, trades: 3, wins: 1, charges: 60 }];
+  const rows = now.map((x, i) => ({ ...x, status: "running", market: "IN", symbol: ["RELIANCE", "ITC"][i], tf: "1d", started_at: at, equity: x.capital + x.pnl, realised: x.pnl - x.unrealised, days: [], recent: [], hold: [] }));
+  await page.route(/\/live\/overview/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ currencies: [], sessions: now, rows }) }));
   const errors = await open(page, "/paper", "Two running sessions together"), pic = page.getByTestId("paper-picture"), boxes = page.getByTestId("paper-boxes");
   await expect(pic).toContainText("₹2,00,800");
   await expect(pic).toContainText("+₹800 (+0.40%)");
@@ -279,4 +280,106 @@ test("Stock futures: five boxes count the stocks of the picture and pick them, t
   await expect(one.getByRole("button", { name: /^Alert on MWPL use/ })).toBeVisible();
   await expect(one.getByRole("list", { name: "RELIANCE figures" })).toContainText(/% a year, share ₹/);
   await sane(page, errors);
+});
+
+test("Closing auction: five figures counted from the shares, the boxes shut until pressed, and an expiry day's own box with the person's legs", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 319 : 313, headers = { Authorization: `Bearer load-${n}` };
+  const got = await (await request.get(`${API}/trade/closing-auction`, { headers })).json() as { stocks: { symbol: string; gap: number | null }[]; expiry: object };
+  // an expiry day, in this page only: two series, and one practice trade with a sold call
+  await page.route((u) => u.pathname === "/trade/closing-auction", async (r) => (r.request().resourceType() === "document" ? r.fallback() : r.fulfill({ json: { ...got, expiry: { ...got.expiry, series: ["NIFTY", "BANKNIFTY"],
+    positions: [{ session: "x1", name: "Iron condor", underlying: "NIFTY", settle_on: 25000, basis: "the index's indicative close", open_pnl: 1500, closed_pnl: -200, legs: [{ sym: "NIFTY25100CE", side: "sell", opt: "CE", strike: 25100, qty: 75, entry: 20, value: 0, pnl: 1500 }] }] } } })));
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const gaps = got.stocks.map((s) => s.gap).filter((g): g is number => g != null), tiles = page.getByRole("list", { name: "The auction in figures" });
+  await expect(page.getByTestId("cas-up")).toContainText(String(gaps.filter((g) => g > 0.005).length));
+  await expect(page.getByTestId("cas-down")).toContainText(String(gaps.filter((g) => g < -0.005).length));
+  await expect(tiles.getByRole("listitem")).toHaveCount(5);
+  await expect(tiles).toContainText(got.stocks.reduce((a, s) => ((s.gap ?? -9) > (a.gap ?? -9) ? s : a)).symbol);
+  await expect(page.locator("#cas-times, #cas-past, #cas-expiry")).toHaveCount(0);
+  const expiry = page.locator('[data-row="cas-expiry"]');
+  await expect(expiry).toContainText("Expiry today: NIFTY, BANKNIFTY");
+  await expiry.click();
+  const legs = page.locator("#cas-expiry");
+  await expect(legs.getByRole("link", { name: "Iron condor" })).toHaveAttribute("href", "/options/s/x1");
+  await expect(legs).toContainText("Sold 25100 CE");
+  await expect(legs).toContainText("Open legs ₹1,500 before charges");
+  const kept = await openRow(page, "cas-past");
+  await expect(kept.locator("tr[data-cas-day]").first()).toBeVisible();
+  await sane(page, errors);
+});
+
+test("Trend scan: the eight rules and how it is made are boxes, a rule pressed in one draws it, Filters keeps the first line on a phone, and a plan without scans reads the rules", async ({ page }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 322 : 316;
+  const errors = await open(page, "/research/scan?region=IN&set=nifty50", "Rules down, companies across", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  await expect(page.locator("#scan-rules, #scan-made")).toHaveCount(0);
+  if (phone) { const a = (await page.getByTestId("scan-group").boundingBox())!, b = (await page.getByTestId("filters-fold").boundingBox())!; expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2), "one line").toBeLessThan(4); }
+  const rules = await openRow(page, "scan-rules"), now = Number(await rules.locator('tr[data-rule="rsi_bounce"] td').last().innerText().then((t) => t.match(/\d+$/)![0]));
+  await rules.getByRole("button", { name: "RSI oversold bounce" }).click();
+  await expect(page.getByTestId("scan-grid")).toHaveAttribute("data-n", String(now));
+  await expect(page.getByTestId("scan-n")).toHaveText(String(now));
+  await sane(page, errors);
+  const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() }), p2 = await free.newPage();
+  const f = phone ? 321 : 315, e2 = await open(p2, "/research/scan", "The eight rules", sessionAs(`load-${f}`, `u-load-${f}`, `load${f}@example.com`));
+  await expect(p2.getByTestId("scan-rules").locator("tr[data-rule]")).toHaveCount(8);
+  await sane(p2, e2);
+  await free.close();
+});
+
+test("Compare two tests: the two in blue and orange, eight figures that are the server's own, and the notebook's other test put beside either", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 328 : 319, auth = { Authorization: `Bearer load-${n}` };
+  const rule = (a: number, b: number) => ({ name: "Two tests", tf: "1d", entry: [{ l: { t: "ema", p: a }, op: "xa", r: { t: "ema", p: b } }], exit: [{ l: { t: "ema", p: a }, op: "xb", r: { t: "ema", p: b } }],
+    risk: { capital: 100000, riskPct: 2, sl: 4, tgt: 0, brokerage: 0, slippage: 0.05 } });
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "NSE:RELIANCE" } })).json();
+  for (const [a, b] of [[10, 30], [8, 24], [15, 45]]) {
+    await request.put(`${API}/notebooks/${nb.id}`, { headers: auth, data: { strategy: rule(a, b) } });
+    expect((await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: auth, data: { days: 1095 } })).ok()).toBeTruthy();
+  }
+  const got = (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: auth })).json()).experiments as { v: number; stats: { ret: number; n: number; win: number } }[];
+  const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2`, "Two tests of", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const pick = page.getByRole("region", { name: "Pick two runs" }), moved = page.getByTestId("moved");
+  await expect(pick.locator(".kb-row")).toHaveCount(2);
+  await expect(page.getByTestId("what-changed")).toContainText("EMA 10 crosses above EMA 30 → EMA 8 crosses above EMA 24");
+  await expect(page.locator("main h1")).toHaveText(/^Test 2 returned (more than|less than|the same as) test 1, and fell (further|less|as far)$/);
+  await expect(moved.locator(".kb-tile")).toHaveCount(8);
+  const say = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`, of = (v: number) => got.find((e) => e.v === v)!.stats;
+  await expect(moved.locator(".kb-tile").first()).toContainText(`${say(of(1).ret)} to ${say(of(2).ret)}`);
+  await expect(moved.locator(".kb-tile").nth(2)).toContainText(`${of(1).n} to ${of(2).n}`);
+  await sane(page, errors);
+  // the third test beside the first, from its row, and the list of them all in "Change"
+  await page.getByTestId("not-compared").getByRole("button", { name: "Compare with test 1" }).click();
+  await expect(page).toHaveURL(/a=1&b=3/);
+  await expect(moved.locator(".kb-tile").first()).toContainText(`${say(of(1).ret)} to ${say(of(3).ret)}`);
+  await pick.getByRole("combobox", { name: "Before" }).selectOption("2");
+  await expect(page).toHaveURL(/a=2&b=3/);
+  const all = await openRow(page, "numbers");
+  await expect(all.locator("tbody tr")).toHaveCount(12);
+  await expect(await openRow(page, "found")).toContainText("Test 2");
+  await sane(page, errors);
+  await pick.getByRole("combobox", { name: "Before" }).selectOption("3");
+  await expect(page.getByText("Pick two different runs: test 3 is on both sides.")).toBeVisible();
+});
+
+test("Full chart: the company's name with where it trades, the range and the candles as named boxes, and its three ways on carry the company", async ({ page }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 325 : 331;
+  const errors = await open(page, "/chart/IN/INFY", "INFY on NSE", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), chart = page.getByTestId("price-chart");
+  await expect(page.locator("main h1")).toHaveText(/Infosys/);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(/Infosys.*Chart/);
+  await expect(page.locator(".chart-px")).toHaveText(/^₹[\d,]+\.\d\d$/, { timeout: 30_000 });
+  await expect(chart).toHaveAttribute("data-at", /\d/, { timeout: 30_000 });
+  await expect(chart.getByRole("combobox", { name: "Range" })).toHaveValue("1Y");
+  await chart.getByRole("combobox", { name: "Range" }).selectOption("6M");
+  await expect(chart.getByRole("combobox", { name: "Range" })).toHaveValue("6M");
+  await chart.getByRole("button", { name: "Indicators" }).click();
+  await chart.getByRole("menuitem").first().click();
+  await expect(chart.getByRole("button", { name: /^Indicators/ })).toHaveText("Indicators1 on");
+  if (!phone) await expect(chart.getByRole("button", { name: "Save picture" })).toBeVisible();
+  await page.getByRole("button", { name: "Set alert" }).click();
+  await expect(page.getByRole("dialog", { name: "Alert on INFY" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await sane(page, errors);
+  const next = page.getByRole("navigation", { name: "More with this chart" });
+  await expect(next.getByRole("link", { name: "Company page" })).toHaveAttribute("href", "/research/IN/INFY");
+  await expect(next.getByRole("link", { name: "Test a rule on it" })).toHaveAttribute("href", "/new?market=IN&symbol=INFY");
+  await next.getByRole("link", { name: "Practise on it" }).click();
+  await expect(page.locator(".rpl-picked")).toContainText("INFY", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Start replay" })).toBeEnabled();
 });

@@ -68,7 +68,7 @@ test("Pro: a search shows extracts with the match marked, linked to the filed co
   await expect(page.getByRole("heading", { name: "Extracts, newest first" })).toBeVisible();
   await expect(hits.last()).toContainText("5 Jul 2025");
   const csv = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download CSV" }).click();
+  await page.getByRole("button", { name: "Download CSV: every extract" }).click();     // (its whole name, 30 Dec 2026: "Companies that say it" has a CSV of its own now)
   expect((await csv).suggestedFilename()).toMatch(/^stratlab-filings-order-book\.csv$/);
   await checks(page, errors);
   await shots(page, "doc-search-pro", info.project.name);

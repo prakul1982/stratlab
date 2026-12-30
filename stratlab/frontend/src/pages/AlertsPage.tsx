@@ -11,7 +11,8 @@ import { Bell, Pencil, Trash } from "../components/Icons";
 import { Modal } from "../components/ui";
 import { LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
 import { Badge, Card, ConfirmDialog, CsvButton, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
+import { BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { limitLine, planIdOf } from "../lib/lockText";
 import { useAlertReads } from "../lib/alertReads";
 import { planOf } from "../lib/plans";
@@ -21,6 +22,7 @@ import { useViewState } from "../lib/viewState";
 import "../components/holdpic.css";
 import "./alerts.css";
 import { Figures } from "../components/invest/Figures";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
 import { Box, EmptyBox } from "../components/kit/blocks";
 import { useEvenPairs } from "../lib/evenPairs";
@@ -155,7 +157,7 @@ export function AlertsPage() {
               <AlertRows rows={left} near={near} wait={wait} held={held} words={words} acts={acts} /></div>}
           {/* one sentence row, not two stats beside a three-line note with the settings link alone under them (VR1-130); where a
               fired alert goes, in plain words (DP2-023, DP1-023: "Sent by: Nowhere yet") */}
-          <div className="alert-foot">
+          <div className="viz-part alert-foot">
           <p className="k-small" data-testid="alerts-summary"><b>{page.count} of {page.limit}</b> alerts on · {page.channels.length ? <>Sent by <b>{page.channels.map((c) => CHANNEL_NAME[c] ?? c).join(", ")}</b></> : <>Shown <b>on this page only</b></>}
             {" · "}<Link className="link" to="/settings#notifications">Where alerts go and what to send</Link></p>
           {/* one note for the state, not two: an address that isn't confirmed is the reason nothing is sent, so it is said once, with what to do (RC5-005) */}
@@ -177,18 +179,21 @@ export function AlertsPage() {
         </Card>
         {/* today's and earlier ones both stand open (the owner, 30 Dec 2026), one box each: set it again or delete it */}
         <div className="even-pair" data-testid="alerts-fired">
-          <Box title="Fired today" note={firedNow} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>
+          <Box title="Fired today" note={firedNow || undefined} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>
             {firedNow === 0 ? <EmptyBox icon="check" tint="grey" name="None today">An alert that goes off is listed here, with what it found</EmptyBox> : <FiredRows label="Fired today" rows={fired.today} words={words} acts={firedActs} />}
           </Box>
           {fired.earlier.length > 0 && <Box title="Fired earlier" note={fired.earlier.length}><FiredRows label="Fired earlier" rows={fired.earlier} words={words} acts={firedActs} dated /></Box>}
         </div>
         <Box title="Kinds you can set" note={open.length < ownKinds.length ? `${open.length} of ${ownKinds.length} on your plan, the rest on ${planOf("etf_gaps") === "basic" ? "Basic" : "a paid plan"}` : "press one to start"} testId="alerts-kinds"><KindBoxes onPick={(c) => { setCond(c); setAdding(true); }} /></Box>
-        <Behind page="alerts" title="More on your alerts" rows={[
+        {/* all shut: each alert is said once above, and its scale and its full list are the same alerts again */}
+        <TradeBoxes page="alerts" label="More on your alerts" rows={[
           left.length > 0 && { id: "scale", testId: "alerts-scale", icon: "pulse", tint: "orange", name: "How far each price has to move", what: "all on one scale, by percent or in usual days", body: () => <AlertPicture rows={left} view={f} set={set} wait={wait} /> },
           left.length > 0 && { id: "list", testId: "alerts-list", icon: "list", tint: "blue", name: "The full list", count: left.length, what: "every column, with your notes, and a download", csv: { name: "stock alerts", label: "Your alerts", columns: shown, rows: left },
             body: () => <BehindPart label="The full list" tools={!phone && <ViewControls label="The list's columns"><ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} /></ViewControls>}>
               <div className={held ? "alert-held" : undefined} aria-busy={held || undefined}><DataTable label="Alerts that are on" stack rows={left} rowKey={(r) => r.id} columns={shown} rowAttrs={row} sort={{ key: f.sort.replace("-", ""), desc: alertSortDown(f.sort), onSort: (k) => set({ sort: nextAlertSort(f.sort, k) }) }} /></div>
             </BehindPart> },
+        ]} />
+        <Behind page="alerts" title="How these figures are made" rows={[
           { id: "made", name: "How these figures are made", what: "where each level comes from, in plain words", body: () => <HowMade>
             <p className="k-note">To go is how far the price now is from the level, as a share of the price: a bar is full at its level and empty 15% or more away. A price alert uses the level you typed. An average is worked out from the stored daily closes with the price now as the last one, so its level moves a little each day. A day's move is measured from the previous close. The 52-week high and low are the company page's.</p>
             <p className="k-note">Usual days compares the distance with the size of that stock's average daily change over its last 60 sessions. It says how big the move is, not how likely.</p>

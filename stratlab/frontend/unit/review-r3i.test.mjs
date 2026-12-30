@@ -21,7 +21,7 @@ const run = (over = {}, risk = {}) => ({ strategy: { ...R.blankStrategy(), ...ov
 test("the compare page writes a direction of both ways as itself, not long", () => {
   assert.deepEqual(C.changes(run({ side: "long" }), run({ side: "both" })), ["Direction: long only → both ways"]);
   assert.deepEqual(C.changes(run({ side: "short" }), run({ side: "both" })), ["Direction: short only → both ways"]);
-  assert.match(read("src/pages/CompareExperiments.tsx"), /import \{ changes(?:, \w+)* \} from "\.\.\/lib\/compare";/);
+  assert.match(read("src/pages/CompareExperiments.tsx"), /import \{ changes(?:, \w+(?: as \w+)?)* \} from "\.\.\/lib\/compare";/);
 });
 
 test("the compare page lists most in one trade, the product and the short exit among the changes", () => {

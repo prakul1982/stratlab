@@ -13,8 +13,9 @@
 .rd-phone { display: none; }
 /* on a phone the name and the price stand over the three figures, each with its own word */
 @media (max-width: 760px) {
-  .rd-phone { display: inline; } .rd-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .rd-day { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px; } .rd-day > .kb-date { display: none; }
+  .rd-phone { display: inline; } .rd-head { display: none; } .rd-day { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px; } .rd-day > .kb-date { display: none; }
   .rd-line { grid-template-columns: repeat(3, minmax(0, 1fr)) 34px; gap: 8px; padding: 10px 0; } .rd-line > :not(:first-child) { text-align: left; }
   .rd-line > .rd-co { grid-column: 1 / 3; } .rd-line > .rd-px { grid-column: 3 / -1; grid-row: 1; text-align: right; font-weight: 600; } .rd-line > .rd-cap { display: none; } .rd-line > .rd-more { grid-column: 4; grid-row: 2; }
   .rd-line > [data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12.5px; } .rd-line > [data-label="Sales"] small { display: none; } .rd-acts { margin-left: 0; width: 100%; } .rd-acts > .btn { flex: 1 1 0; }
 }
+.rd-two { padding: 0; }
