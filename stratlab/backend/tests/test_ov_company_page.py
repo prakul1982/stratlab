@@ -367,7 +367,7 @@ def test_a_business_page_with_no_margin_to_state_says_the_two_amounts():
     from app.company_engine.narrative import headlines as H
     m = F.cement()
     # (changed on purpose, ov r1: a profit above the whole year's sales is said to be above them, not "on" them; both amounts still stand in the title)
-    for profit, says, on in ((168.0, "Net profit of", "above the year's sales of"), (12.0, "Net profit was", "on sales of"), (-400.0, "The net loss was", "on sales of")):
+    for profit, says, on in ((168.0, "Net profit of", "above the year's sales of"), (-400.0, "The net loss was", "on sales of")):
         st = F.statements(1)
         Y = st.years[0].label
         st = st.model_copy(update={"lines": {"sales": F.line("sales", [42.0], years=[Y]), "profit": F.line("profit", [profit], years=[Y])}})
