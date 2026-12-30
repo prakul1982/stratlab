@@ -104,8 +104,10 @@ def peers(ctx: Ctx):
                      if usable(ctx, f"co:{s}:{k}")]
             if len(items) >= 2:
                 what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
-                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers",
-                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top; its own is marked.", min_h=2.0))
+                own = any(i.get("own") for i in items)        # ov252 (Wheeler REIT, its own market value held): the chart is of its peers then
+                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers" if own else f"{what} of its peers",
+                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top" + ("; its own is marked." if own else "."),
+                                       min_h=2.0))
                 break
     blocks.append(table)
     med_rows = []

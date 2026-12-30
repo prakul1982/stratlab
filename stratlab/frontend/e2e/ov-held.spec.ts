@@ -48,7 +48,7 @@ test("a company whose deck is held back says so under its files, and its full an
   test.setTimeout(150_000);
   await page.route(`${API}/research/deep/TATASTEEL/web**`, (r) => r.fulfill({ json: { engine_mode: "v2", engine_web_fallback: "gates", web_grade: "F" } }));
   const count = await filesHeld(page, /\/research\/deep\/TATASTEEL\/(deck|workbook)/, "Tata Steel company deck");
-  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "The whole analysis, chart by chart");
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Company slides");
   await expect(page.getByTestId("company-web-none")).toContainText("is held back: its newest build did not pass our checks", { timeout: 60_000 });
   const files = page.getByTestId("company-downloads");
   for (const [id, n] of [["company-deck", 1], ["company-deck-pptx", 2]] as const) {

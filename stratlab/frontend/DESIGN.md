@@ -137,7 +137,7 @@ Rules: a price that may be behind the market says "Delayed", a shut market says 
 
 Everything stands in an outlined box, and the same thing looks the same on every page. The blocks are in `src/components/kit/blocks` (`/dev/kit` shows each one); a page never draws one by hand (`unit/blocks.test.mjs`).
 
-- **Important parts are cards, always open.** The rest are `OpenBoxes`: a row of boxes, each with an icon, a name and a second line that says what is inside. One is open at a time, at the full width right under its row. `Behind` draws them for a page's parts; give each row its `what`.
+- **Important parts are cards, always open.** One the reader may close and move, kept for them, is `KeptBox`. The rest are `OpenBoxes`: a row of boxes, each with an icon, a name and a second line that says what is inside. One is open at a time, at the full width right under its row. `Behind` draws them for a page's parts; give each row its `what`.
 - **A sum** is `SumRow` (answer first, in blue), **a few figures** `FigureTiles`, **a line of small figures** `FigureLine`, **a whole and its parts** `SplitBar` with `ShareBoxes` (shares add up to 100).
 - **Bars**: `GainBars` (gain and loss on one scale around one line), `IndexBars` (yours beside others), `FallBars` (falls hang down), `RangeBar`.
 - **Rows** of things are `BoxRow`, **dates** `DateList`, **filings** `FilingRow`, **dividends** `DividendBlock`, **a file or a setting** `SlimRow`, **nothing yet** `EmptyBox` with the one button that brings it, **sentences** `FactBoxes`.
