@@ -4,6 +4,7 @@ import { changeDay, graceLine } from "../lib/freeChange";
 import { AccountWait } from "../components/AccountWait";
 import { Badge, Card, CardHead, ConfirmDialog, Disclosure, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
 import { Link } from "react-router-dom";
+import { CalmHead } from "../components/viz/Calm";
 import { LegalLinks } from "../components/LegalLinks";
 import { api, loadRazorpay } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -195,9 +196,7 @@ export function PlansPage() {
   if (!ready || (session && !me)) return <div className="k-page"><PageHeader eyebrow="Account · Plans" title="Plans" /><Card label="Loading plans"><AccountWait label="Loading plans" /></Card></div>;
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Account · Plans" title="Plans"
-        lede={intro.lede}
-        actions={<Link to="/account" className="btn outline"><User size={16} />Account</Link>} />
+      <CalmHead eyebrow="Account · Plans" title="Plans" lede={intro.lede}><Link to="/account" className="btn outline"><User size={16} />Account</Link></CalmHead>
       <PromoCountdown plansLink={false} />
       <PaymentsPausedNotice />
       {!billing && me && (
