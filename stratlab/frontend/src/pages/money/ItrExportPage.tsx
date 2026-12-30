@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { Download, Lock } from "../../components/Icons";
+import { gatePlan, PAGE_GATES } from "../../lib/gates";
 import { lockWords } from "../../lib/lockText";
 import { track } from "../../lib/analytics";
 import { download as saveFile } from "../../lib/share";
@@ -135,6 +136,8 @@ function ItrExportPageInner() {
   const { fail, me } = useApp();
   const yours = PLAN_NAME[(me?.plan ?? "free") as "free" | "basic" | "pro"] ?? "Free";
   const [v, setV] = useState<View | null>(null);
+  // the lock is known from the account before the schedules are laid out: the note over the downloads is there from the first frame, so they don't move down when the answer comes (30 Dec 2026, r236)
+  const lock = v ? (v.locked ? v.plan : null) : me?.plan_info?.features?.itr_export === false ? PLAN_NAME[gatePlan(PAGE_GATES["/money/itr"])] : null;
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const [loadingFy, setLoadingFy] = useState<number | null>(null);      // the year being laid out, while the last one stays on the page (dimmed)
@@ -198,15 +201,15 @@ function ItrExportPageInner() {
       {error && <ErrorState title="Your schedules couldn't be laid out" action={{ label: "Try again", onClick: () => (picked.current != null ? load(picked.current) : setTries((n) => n + 1)) }}>{error}</ErrorState>}
       {(v || !error) && <div className="k-page itr-year" aria-busy={loadingFy != null}>
         <Card id="itr-download">
-          <CardHead title={v ? <><span className="nowrap">Download for {v.label}</span>{" "}<TitleNote>assessment year {v.ay}</TitleNote></> : "Download"} />
+          <CardHead title={v ? <><span className="nowrap">Download for {v.label}</span>{" "}<TitleNote>assessment year {v.ay}</TitleNote></> : <>Download<span className="itr-soon" aria-hidden="true"><span className="nowrap"> for FY 2026-27</span>{" "}<TitleNote>assessment year 2027-28</TitleNote></span></>} />
           {/* the page lock's words (PageLock.lockWords), so the two never read differently (R6O-013, DP2-012); said once (RC2B-017) */}
-          {v?.locked && <div id="itr-why-off"><PlanNote>Part of this page is on the {v.plan} plan. {lockWords(featureName("itr_export"), v.plan, yours, false)} Below is what each schedule would hold.</PlanNote></div>}
+          {lock && <div id="itr-why-off"><PlanNote>Part of this page is on the {lock} plan. {lockWords(featureName("itr_export"), lock, yours, false)} Below is what each schedule would hold.</PlanNote></div>}
           {/* the three stand alike, and when they're off the reason is over them (DP2-011) */}
           <div className="k-downloads itr-dl">
             {FORMATS.map(([f, label, hint, tint]) => (
-              <button key={f} type="button" className="btn outline" disabled={!v || v.locked || !!getting || loadingFy != null} onClick={() => download(f)}
-                aria-describedby={v?.locked ? "itr-why-off" : undefined} title={v?.locked ? `On the ${v.plan} plan` : undefined}>
-                <IconSquare icon="doc" tint={tint} /><span>{getting === f ? "Making it…" : label}<small>{hint}</small></span>{v?.locked ? <Lock size={16} /> : <Download size={18} />}
+              <button key={f} type="button" className="btn outline" disabled={!v || !!lock || !!getting || loadingFy != null} onClick={() => download(f)}
+                aria-describedby={lock ? "itr-why-off" : undefined} title={lock ? `On the ${lock} plan` : undefined}>
+                <IconSquare icon="doc" tint={tint} /><span>{getting === f ? "Making it…" : label}<small>{hint}</small></span>{lock ? <Lock size={16} /> : <Download size={18} />}
               </button>
             ))}
           </div>

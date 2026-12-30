@@ -6,3 +6,5 @@
 .itr-none { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; } .itr-none > li { display: grid; flex: 1 1 min(270px, 100%); min-width: 0; }
 .itr-year { transition: opacity .15s; } .itr-year[aria-busy="true"] { opacity: .5; }
 .itr-page .k-card-title { font: 600 var(--t-body)/1.4 var(--sans); }
+/* the title before the year is known: its words hold their place, so nothing under it moves when they come */
+.itr-soon { visibility: hidden; }
