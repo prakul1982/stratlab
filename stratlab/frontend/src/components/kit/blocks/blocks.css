@@ -6,7 +6,7 @@
 .kb-tag { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 7px; background: var(--ti); color: var(--tk); font: 600 13px/1.35 var(--sans); white-space: nowrap; }
 .kb-up { color: var(--up); } .kb-down { color: var(--down); } .kb-due { color: var(--orange-ink); }
 .kb-words { flex: 1 1 0; min-width: 0; } .kb-words > b { display: block; font: 600 15px/1.4 var(--sans); color: var(--ink); overflow-wrap: break-word; }
-.kb-words > em { display: block; font: 400 13.5px/1.45 var(--sans); color: var(--muted); } .kb-words > em[data-due] { color: var(--orange-ink); }
+.kb-words > em { display: block; font: 400 13.5px/1.45 var(--sans); color: var(--muted); } .kb-box .kb-words > em::first-letter { text-transform: uppercase; } .kb-words > em[data-due] { color: var(--orange-ink); }
 .kb-fine { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 
 /* boxes that open */

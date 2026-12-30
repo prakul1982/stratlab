@@ -419,7 +419,8 @@ a.link { margin-inline: -2px; }
   .sidebar.open { transform: none; }
   .scrim { position: fixed; inset: 0; background: rgba(10, 10, 8, .4); z-index: 39; }
   .topbar { display: flex; position: sticky; top: 0; z-index: 30; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
-  .main { padding: 20px 16px 88px; }
+  .main { padding: 8px 16px 88px; }
+  .main .k-crumb { margin-bottom: 2px; }
 }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); cursor: pointer; }
 
@@ -1679,7 +1680,7 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 
 /* page header */
 .k-page-head { display: flex; flex-direction: column; gap: var(--s2); padding-bottom: var(--s1); min-width: 0; }
-.k-page-head:not(:has(> .k-eyebrow)) { padding-top: 26px; }   /* VR1-160: a page with no kicker line (Account, Settings, Plans) keeps its title where the others have it, one line down */
+/* (30 Dec: the line over a title that only repeated the trail is gone, so every title stands right under the trail) */
 .k-h1 { font-family: var(--serif); font-size: var(--t-h1); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
 /* deck162 (the owner, 10 Dec, the theme overview: "fix this text ui ... a major issue in a lot of places"): a summary paragraph at the lede size
    in a 64ch column read oversized and left the card's right side empty; body size with a wider measure fills the card and still reads */

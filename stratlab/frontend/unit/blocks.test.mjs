@@ -64,3 +64,8 @@ test("the blocks use the site's colours, never one of their own, and nothing und
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   for (const m of css.matchAll(/(\d+(?:\.\d+)?)px(?:\/[\d.]+)? var\(--sans\)|font-size: (\d+(?:\.\d+)?)px/g)) assert.ok(+(m[1] ?? m[2]) >= 12, m[0]);
 });
+test("the line over a title goes only where it repeats the trail", async () => {
+  const s = read("components/kit/PageHeader.tsx"), re = new RegExp(s.match(/onlyPlace = .*?\/(\^.*?\$)\/\.test/)[1]);
+  for (const t of ["Invest · Market today", "Trade · F&O desk", "Money", "Account · Plans"]) assert.ok(re.test(t), t);
+  for (const t of ["Invest · 20 of the largest US companies", "Money · seen only by you", "Good morning, Owner", "Strategy library", "Invest · companies and markets"]) assert.ok(!re.test(t), t);
+});

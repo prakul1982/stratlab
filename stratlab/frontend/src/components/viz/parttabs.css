@@ -5,4 +5,4 @@
 .viz-parts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .viz-parts-s { display: none; }
 .viz-tabpart { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); min-width: 0; } .viz-tabpart[hidden] { display: none; }
-@media (max-width: 640px) { .viz-parts > button { min-height: 44px; padding: 0 8px; font-size: 14px; } .viz-parts-l { display: none; } .viz-parts-s { display: inline; } }
+@media (max-width: 640px) { .viz-parts { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .viz-parts > button { min-height: 44px; padding: 0 5px; font-size: 14px; } .viz-parts-l { display: none; } .viz-parts-s { display: inline; } }

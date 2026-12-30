@@ -5,6 +5,10 @@ import { asOf as asOfText } from "../../lib/format";
 import { Info } from "../ui";
 import { Badge } from "./Badge";
 
+/** The line over a title only repeats the trail above it ("Invest · Market today" under "Invest › Market today › Breadth"): the approved pages of 29 Dec
+ * have the trail alone. One that says more (a date, a count, a greeting, whose it is) stays. */
+export const onlyPlace = (eyebrow: string) => /^(Invest|Trade|Money|My space|Account|Admin)( · [A-Z][A-Za-z&' -]*)?$/.test(eyebrow.trim());
+
 /** The top of every page: where you are ("Invest · Research"), the title, one line on what the page is for, and when its
  * data is from (a "Data up to 30 Sep 2026" badge, with an (i) for where the numbers come from). `asOf` is an ISO date or
  * time; leave it out for a page without dated data. A time is written in the market's zone with the zone's name
@@ -33,7 +37,7 @@ export function PageHeader(props: {
   return (
     <>
     <header className="k-page-head">
-      {eyebrow && <span className="k-eyebrow">{eyebrow}</span>}
+      {eyebrow && !onlyPlace(eyebrow) && <span className="k-eyebrow">{eyebrow}</span>}
       <h1 className="k-h1">{title}</h1>
       {lede && (inLede ? <div className="k-lede"><Lede lede={lede} /> <Info label={infoLabel}>{info}</Info></div> : <p className="k-lede"><Lede lede={lede} /></p>)}
       {(when || (info && !inLede) || actions || asOfPending) && (

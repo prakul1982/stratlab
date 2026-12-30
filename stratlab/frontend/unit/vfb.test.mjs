@@ -165,7 +165,9 @@ test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax contr
 });
 
 test("VR1-160, VR1-161, VR1-162, VR1-163: Account, Settings and Plans", () => {
-  assert.match(css, /\.k-page-head:not\(:has\(> \.k-eyebrow\)\) \{ padding-top: 26px; \}/);
+  // (changed on purpose, 30 Dec: no page's line over its title repeats the trail any more, so the titles of these pages stand where the others' do with no room kept)
+  assert.doesNotMatch(css, /\.k-page-head:not\(:has\(> \.k-eyebrow\)\)/);
+  assert.match(read("src/components/kit/PageHeader.tsx"), /eyebrow && !onlyPlace\(eyebrow\) &&/);
   assert.match(css, /\.k-rows\.two \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.match(read("src/pages/AccountPage.tsx"), /k-rows\$\{usage\.length > 6 \? " two" : ""\}/);
   assert.match(css, /\.lp-amount-row \{ display: flex; flex-direction: column; align-items: flex-start;/);
