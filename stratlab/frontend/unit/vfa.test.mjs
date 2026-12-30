@@ -127,7 +127,8 @@ test("VR1-050, VR1-051, VR1-052, VR1-053, VR1-054: the notebook page", () => {
 test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout", () => {
   const page = read("src/pages/ExperimentPage.tsx");
   // (updated on purpose, web249: the picture first, then every trade, then the rules beside the numbers; the chart of the price and what is kept line by line are tabs)
-  const order = ["<RunPicture", 'id: "trades"', 'id: "rules"', 'id: "numbers"', 'id: "chart"', 'id: "keep"'].map((x) => page.indexOf(x));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: every trade stands open under the picture, everything after it is a box that opens, the price's chart first)
+  const order = ["<RunPicture", 'title="Every trade"', 'id: "chart"', 'id: "rules"', 'id: "numbers"', 'id: "keep"'].map((x) => page.indexOf(x));
   assert.ok(order.every((x) => x > 0) && order.join() === [...order].sort((x, y) => x - y).join(), order.join());
   // (updated on purpose, Release 226: a run between two dates gives its months)
   assert.match(page, /\["Period", e\.req_range \? `[^`]+` : periodName\(e\.days\), null, `\$\{HELP\.period\} This run used \$\{e\.candles\.toLocaleString\("en-IN"\)\} candles\.`\]/);   // VR2-014: no note under one stat
