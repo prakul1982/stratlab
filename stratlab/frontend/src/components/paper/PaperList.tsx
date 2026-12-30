@@ -171,7 +171,7 @@ export function PaperList() {
           <>
           <Box label="All sessions together" testId="paper-picture">
             <div className="pp-top">
-              <PaperSide title={mine.length === 1 ? mine[0].name : `${several(mine.length, on && !f.show ? "running session" : "session")} together`} t={t} cur={cur}>
+              <PaperSide title={mine.length === 1 ? mine[0].name : `${several(mine.length, on && !f.show ? "running session" : "session")} together${curs.length > 1 ? `, in ${cur === "INR" ? "rupees" : cur === "USD" ? "dollars" : cur}` : ""}`} t={t} cur={cur}>
                 {curs.length > 1 && <ViewControls label="Which money"><Pick label="Money" value={cur} fallback={curs[0]} onChange={(x) => set({ cur: x === curs[0] ? "" : x })} options={curs.map((x) => ({ value: x, label: x === "INR" ? "Rupees" : x === "USD" ? "Dollars" : x }))} /></ViewControls>}
               </PaperSide>
               <div className="pp-main">
@@ -207,7 +207,7 @@ export function PaperList() {
           </BehindPart>) },
         { id: "made", icon: "news", tint: "purple", name: "How these figures are made", what: "What is added up, and what holding means", body: () => (
           <HowMade><p className="k-note">{HELP.paper}</p>
-            <p className="k-note">Sessions are added up per currency: rupees and dollars are never mixed. The line has each day's closing value; a session counts at the money it started with before it began, and at its last value once it was stopped. Open value is what the open positions are worth now at the latest prices; a sold option or a short position counts as minus, what buying it back would cost. The worst day and the deepest fall are for all of them together, which is what you'd feel if this were one account.</p>
+            <p className="k-note">Sessions are added up per currency: rupees and dollars are never mixed. The line has each day's closing value; a session counts at the money it started with before it began, and at its last value once it was stopped. Open value is what the open positions are worth now at the latest prices; a sold option or a short position counts as minus, what buying it back would cost. The worst day and the worst fall are for all of them together, which is what you'd feel if this were one account.</p>
             <p className="k-note">Holding is the same money put into the session's own share at the close of the day it started. A group, an options structure and a share with no close of that day have no such line. Charges are brokerage, taxes and fees; slippage is in the prices the orders filled at.</p></HowMade>) }]} />}
 
       {ask === "clear" && (

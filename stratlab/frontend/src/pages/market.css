@@ -2,7 +2,7 @@
 .market-page .pick-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mk-find { display: grid; gap: var(--s3); margin-top: var(--s4); min-width: 0; } .mk-find .k-note { margin: 0; }
 .mk-find .btn[aria-pressed="true"] { border-color: var(--blue); color: var(--ink); background: var(--t-blue); }
-.mk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s4); align-items: stretch; } .mk-two .pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mk-two .k-stack { margin-top: var(--s4); }
+.mk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s4); align-items: stretch; } .mk-two .pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mk-two .pick-list > :last-child:nth-child(odd) { grid-column: 1 / -1; } .mk-two .k-stack { margin-top: var(--s4); }
 .mk-two form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .market-page .chip-row { max-height: none; }
 .mk-two .k-note { margin: 10px 0 0; }
 /* a market with one ready-made group (coins): two boxes beside the tall limits left a hole, so the limits stand under them, each as wide as the page */

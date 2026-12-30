@@ -112,6 +112,12 @@ export function ladder(list: Held[], asOf: string): { name: string; pct: number;
   return rows.filter((r) => r.n).map((r) => ({ ...r, pct: round(r.pct) }));
 }
 
+/** The same for a tile: the amount alone, and which way it leans in the note under it. */
+export function factTile(f: BookFact, money: (rupees: number) => string): { value: string; side?: string } {
+  const [value, side] = factWords(f, money).split(", ");
+  return { value, side };
+}
+
 /** A fact's value in words: "1.35 times", "7.31%", "2.4 years", "₹985.5 cr", and for a net short "₹985.5 cr, net short". */
 export function factWords(f: BookFact, money: (rupees: number) => string): string {
   const [id, , kind, v, unit] = f;
@@ -135,7 +141,7 @@ export function leadFacts(facts: BookFact[], most = 5): BookFact[] {
 /** The groups that can't be drawn as a part of a whole: what is owed or sold short. */
 export const below = (b: FundBook): FundBook["groups"] => b.groups.filter((g) => g.pct < 0);
 
-/** What a line of daily NAVs did between its first and its last day: the change, the same as a yearly rate past a year, its high, its low and its deepest fall. */
+/** What a line of daily NAVs did between its first and its last day: the change, the same as a yearly rate past a year, its high, its low and its worst fall. */
 export function navFacts(points: [string, number][]) {
   if (points.length < 2) return null;
   const [a, b] = [points[0], points[points.length - 1]], days = (Date.parse(b[0]) - Date.parse(a[0])) / 86_400_000;

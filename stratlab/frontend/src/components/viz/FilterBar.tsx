@@ -43,6 +43,21 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 /** The filters behind "More filters", under the subject they belong to. */
 export interface MoreGroup { name: string; children: ReactNode }
 
+/** On a computer no filter stands alone on a second line (30 Dec 2026: "More filters", "Save" or the last drop-down did on eleven pages at 1280): the row first stands a little
+ * closer, and where that isn't enough its last line takes two of them or more. */
+function evenRow(row: HTMLElement) {
+  row.removeAttribute("data-close"); row.style.maxWidth = "";
+  if (!window.matchMedia?.("(min-width: 641px)").matches) return;
+  const things = [...row.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0), n = things.length;
+  if (n < 3) return;
+  const alone = () => things[n - 1].offsetTop >= things[n - 2].offsetTop + things[n - 2].offsetHeight;
+  if (!alone()) return;
+  row.setAttribute("data-close", "");
+  if (!alone()) return;
+  const at = things[n - 2], left = row.getBoundingClientRect().left;
+  if (at.getBoundingClientRect().left > left + 1) row.style.maxWidth = `${Math.floor(at.getBoundingClientRect().left - left)}px`;      // the one before the last goes down with it
+}
+
 /** On a phone a page's row of filters is one line (Release 249, pictures 76 to 78): its first two drop-downs, and "Filters", which opens all the others in place. A row of
  * three things or fewer stays whole. A search box that is not the page's main job (FindBox `aside`) is one of the others while it is empty. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
  * before the first paint, so nothing moves. */
@@ -51,6 +66,7 @@ function useFold(row: { current: HTMLDivElement | null }) {
   const [need, setNeed] = useState(false);
   const [shown, setShown] = useState(() => { try { return localStorage.getItem(SHOWN_KEY) === "shown"; } catch { return false; } });
   const look = () => {
+    if (row.current) evenRow(row.current);
     const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find:not([data-aside])"));
     const picks = things.filter((c) => c.matches(PICKS)), most = things.some((c) => c.matches(".viz-add")) ? 1 : 2;      // a box that adds to the list stands in the row too, in the second one's place
     things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < most));
@@ -66,8 +82,11 @@ function useFold(row: { current: HTMLDivElement | null }) {
     let on = true, wide = window.innerWidth;
     const turned = () => { if (window.innerWidth !== wide) { wide = window.innerWidth; look(); } };        // a phone turned; not its address bar coming and going
     window.addEventListener("resize", turned);
+    // the row itself is given a width of its own (evenRow), so it is the bar round it that is watched: the menu beside the page folded, a window made narrower
+    const bar = row.current?.parentElement, size = bar && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { if (on && row.current) evenRow(row.current); }) : null;
+    if (bar) size?.observe(bar);
     void document.fonts?.ready.then(() => { if (on) look(); });
-    return () => { on = false; window.removeEventListener("resize", turned); };
+    return () => { on = false; size?.disconnect(); window.removeEventListener("resize", turned); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = () => { try { localStorage.setItem(SHOWN_KEY, shown ? "" : "shown"); } catch { /* a private window: this page only */ } setShown(!shown); };
   return { need, shown, flip };

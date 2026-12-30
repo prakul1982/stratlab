@@ -99,7 +99,7 @@ test("item 8 (LIVE1A-048): a long note on a compared figure is a note under its 
   const r = read("src/pages/Research.tsx");
   assert.match(r, /note\.length > 48/);
   // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note names the company and the measure)
-  assert.match(r, /\{f\.symbol\}, \{f\.label\}: \{f\.text\}/);
+  assert.match(r, /\{f\.symbol\}, \{measureName\(sec\.title, f\.label\)\}: \{f\.text\}/);       // (changed on purpose, 30 Dec 2026: the measure in plain words)
   assert.match(r, /data-testid="cmp-note"/);
 });
 

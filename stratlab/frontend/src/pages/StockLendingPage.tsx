@@ -40,12 +40,12 @@ const tradeColumns: Column<Trade>[] = [
 /** One share's own view: the fees of the last 30 and 90 days and of the days the page is over, each day drawn, each trade listed. */
 function OneStock({ symbol, days, name }: { symbol: string; days: { from: string; to: string } | null; /** the period in words, when its own line is wanted */ name: string }) {
   const [d, setD] = useState<(LendRow & { status: DeskStatus; note: string }) | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
     desksApi.lend(symbol, days).then((x) => { if (live) { setD(x); setError(null); } }).catch((e) => live && setError(e instanceof ApiError ? e.message : "That stock couldn't be read."));
     return () => { live = false; };
-  }, [symbol, days?.from, days?.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [symbol, days?.from, days?.to, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   const hist = useMemo(() => (d?.history ?? []).filter((h) => h.ann != null), [d]);
   const times = useMemo(() => hist.map((h) => h.day), [hist]);
   const rng = useRange("slb-fee", times);
@@ -57,12 +57,12 @@ function OneStock({ symbol, days, name }: { symbol: string; days: { from: string
   return (
     <Card id="slb-one">
       <CardHead title={`${symbol}: lending fees that traded`} />
-      {error ? <ErrorState title="That stock couldn't be read">{error}</ErrorState> : !d ? <Skeleton label={`Reading ${symbol}`} lines={3} /> : (
+      {error ? <ErrorState title="That stock couldn't be read" action={{ label: "Try again", onClick: () => { setError(null); setTries((n) => n + 1); } }}>{error}</ErrorState> : !d ? <Skeleton label={`Reading ${symbol}`} lines={3} /> : (
         <>
           <p className="k-small">{eligibleText(d)}{d.eligible_as_of ? ` (the exchange's list of ${dayText(d.eligible_as_of)})` : ""}.
             {" "}{d.summaries.map((s) => `${s.traded_days} of the last ${s.days} days had trades`).join("; ")}.</p>
           <FactTable label={`${symbol}'s lending fee over the last days`} itemHead="Period" figureHead="Fee a year, of the price" noteHead="Lent"
-            rows={[...(d.own && name ? [{ id: "own", k: name, v: range(d.own.ann_low, d.own.ann_high), n: `${sharesShort(d.own.shares)} shares lent on ${d.own.traded_days} day${d.own.traded_days === 1 ? "" : "s"}` }] : []), ...d.summaries.map((s) => ({ id: String(s.days), k: `Last ${s.days} days`, v: range(s.ann_low, s.ann_high), n: `${sharesShort(s.shares)} shares lent` }))]} />
+            rows={[...(d.own && name ? [{ id: "own", k: name, v: range(d.own.ann_low, d.own.ann_high), n: `${sharesShort(d.own.shares)} shares lent on ${d.own.traded_days} day${d.own.traded_days === 1 ? "" : "s"}` }] : []), ...d.summaries.map((s) => ({ id: String(s.days), k: `Last ${s.days} days`, v: s.ann_avg == null ? range(s.ann_low, s.ann_high) : <>{range(s.ann_low, s.ann_high)}<span className="k-sub-line">{plainPct(s.ann_avg, 2)} on average, by the shares lent</span></>, n: `${sharesShort(s.shares)} shares lent${s.fee_paid ? `, ${inr(s.fee_paid)} paid` : ""}` }))]} />
           {hist.length >= 3 && (
             <ChartFrame title="The fee a year, by day" info="Each day with lending trades: the fee per share the day's trades paid, as a percent of that day's closing price, scaled to a year. Days with no trades are not drawn."
               ranges={rng.options} range={rng.value} onRange={rng.pick} rangeFor={{ chart: "slb-fee", times }}

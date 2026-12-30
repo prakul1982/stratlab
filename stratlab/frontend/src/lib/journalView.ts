@@ -13,7 +13,7 @@ export type JTrade = {
 };
 export type JRow = { key: string; label?: string; n: number; win_rate: number; net: number; avg: number; gross: number; charges: number };
 export type JSummary = {
-  n: number; wins: number; losses: number; win_rate: number | null; avg_win: number | null; avg_loss: number | null; expectancy: number | null;
+  n: number; wins: number; flat?: number; losses: number; win_rate: number | null; avg_win: number | null; avg_loss: number | null; expectancy: number | null;
   profit_factor: number | null; gross: number; charges: number; net: number; charges_pct: number | null; max_dd: number; max_dd_pct: number | null;
   best: number | null; worst: number | null; avg_hold_days: number | null; first: string | null; last: string | null;
   streaks: { longest_win: number; longest_loss: number; current: { kind: "win" | "loss" | null; n: number } };

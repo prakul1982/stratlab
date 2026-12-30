@@ -8,7 +8,7 @@ import { bizChange, filedOn, periodName, type Exchange } from "../components/Biz
 import { bizValueOne, foldEmptyMonths, monthsBefore } from "../lib/biz";
 import { TYPED, useViewState } from "../lib/viewState";
 import { grewOf, KIND_OF, monthsOf, orderRows, periodsOf, rowAt, SPANS, UPDATE_ORDERS, UPDATES_VIEW } from "../lib/updatesView";
-import { Behind, CalmHead, FilterBar, FindBox, Key, filterChips, parseCustom, Pick, PictureWait, UpdatesPicture, ViewControls } from "../components/viz";
+import { Behind, CalmHead, FilterBar, FindBox, HowMade, Key, filterChips, parseCustom, Pick, PictureWait, UpdatesPicture, ViewControls } from "../components/viz";
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Spark, usePhone, type Column } from "../components/kit";
 import { LockedPreview } from "../components/LockedPreview";
 import { useApp } from "../lib/app";
@@ -190,13 +190,13 @@ export function BizUpdatesPage() {
             mine && !own && { id: "mine", icon: "people", tint: "green", testId: "biz-mine", name: "My stocks", count: mine.rows.length, what: "your holdings first, then your watchlist, whatever kind of update they file",
               csv: { name: "business updates my stocks", label: "My stocks' latest business updates", columns: figureColumns(months, from), rows: mine.rows }, body: () => <MyStocks mine={mine} months={months} from={from} /> },
             { id: "how", name: "How these figures are made", what: "what is read, what is left out, and who has filed nothing", body: () => (
-              <>
+              <HowMade>
                 <p className="k-note">{ABOUT}</p>
                 <p className="k-note">Each filing is read once: the figures are copied from the company's own document and kept only when the line they come from is found in it. Each company's page shows the line, the page and its 24-month chart.</p>
                 <p className="k-note">{d.note}</p>
                 {none.length > 0 && <p className="k-note" data-testid="biz-none">No business update among their exchange filings: {none.map((r) => r.name).join(", ")}.</p>}
                 {waiting.length > 0 && <p className="k-note">Not read yet: {waiting.map((r) => r.name).join(", ")}.</p>}
-              </>) },
+              </HowMade>) },
           ]} />
         </>
       )}
@@ -252,7 +252,6 @@ function Compare({ c, label }: { c: Compare; label: string }) {
   if (!c.companies.length) return <EmptyState title="No month to compare yet">Once companies in this list have updates read into numbers, they appear here side by side, month by month.</EmptyState>;
   return (
     <>
-      <p className="k-note">Each company's own headline figure for each month, in its own unit, with the change on the same month a year earlier. Quarterly filers have a figure in the last month of each quarter.</p>
       <DataTable label={`${label}, month by month`} rows={rows} rowKey={(p) => p} columns={monthColumns(c)} />
       {c.without.length > 0 && <p className="k-note">No figures yet: {c.without.join(", ")}.</p>}
       <p className="k-note">{c.note}</p>

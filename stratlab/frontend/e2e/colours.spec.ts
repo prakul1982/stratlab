@@ -52,8 +52,9 @@ test("positioning: net figures carry the up or down colour; changes in long and 
   // the headline net and its change from the day before
   const net = main.getByTestId("part-figs").locator("tbody tr").first();
   await expect(net.locator("td").first().locator(".k-up, .k-down")).toHaveClass(/k-(up|down)/);
-  await expect(net.locator("td").nth(1).locator(".k-up, .k-down").first()).toContainText(/^[+−]/);
-  await expect(net.locator("td").nth(1)).toContainText("from the previous trading day");
+  // (30 Dec 2026) beside the figure on a computer, under the item on a phone
+  const moved = net.locator("th, td").filter({ hasText: "from the previous trading day" });
+  await expect(moved.locator(".k-up, .k-down").first()).toContainText(/^[+−]/);
   // a level stays plain
   await expect(table.locator("tbody tr").first().locator("td").nth(1).locator(":scope > .k-up, :scope > .k-down")).toHaveCount(0);
   // the FII/DII cash figures are coloured by sign too

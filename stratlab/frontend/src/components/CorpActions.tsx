@@ -29,10 +29,10 @@ export function exDay(iso: string, year = false) {
 
 /** The figure of an action for its own column: a dividend's amount, a bonus's or rights issue's ratio, a split's factor, a buyback's price. */
 export function ActionFigure({ a, cur }: { a: CorpAction; cur: string }) {
-  if (a.kind === "dividend") return a.amount ? <>{perShare(a.amount, cur)}<span className="k-note k-muted"> a {/unit/i.test(a.text) ? "unit" : "share"}</span></> : <span className="k-muted">Not stated</span>;
+  if (a.kind === "dividend") return a.amount ? <>{perShare(a.amount, cur)}<span className="k-note k-muted"> a{"\u00a0"}{/unit/i.test(a.text) ? "unit" : "share"}</span></> : <span className="k-muted">Not stated</span>;
   if ((a.kind === "bonus" || a.kind === "rights") && a.ratio) return <>{a.ratio[0]}:{a.ratio[1]}</>;
   if (a.kind === "split" && a.factor) return a.factor >= 1 ? <>{+a.factor.toFixed(2)} for 1</> : <>1 for {+(1 / a.factor).toFixed(2)}</>;
-  if (a.kind === "buyback" && a.amount) return <>{perShare(a.amount, cur)}<span className="k-note k-muted"> a share</span></>;
+  if (a.kind === "buyback" && a.amount) return <>{perShare(a.amount, cur)}<span className="k-note k-muted"> a{"\u00a0"}share</span></>;
   return <span className="k-muted">Not stated</span>;
 }
 

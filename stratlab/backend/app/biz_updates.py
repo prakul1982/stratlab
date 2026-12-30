@@ -1110,8 +1110,9 @@ def compare_view(sector: str, months: int = COMPARE_MONTHS) -> dict:
         c["points"] = {p: v for p, v in c["points"].items() if p in periods}
     return {"sector": sector, "label": s["label"], "periods": periods, "companies": shown,
             "without": [c["name"] for c in cols if c not in shown], "sectors": [{"id": k, "label": v["label"]} for k, v in SECTORS.items()],
-            "note": NOTE + " Each column is one company's own headline figure in its own unit; changes are on the same month a "
-                           "year earlier. Quarterly filers show a figure in the last month of each quarter."}
+            # the page's own note (NOTE) stands once at its foot: this says only what the table adds
+            "note": "Each column is one company's own headline figure in its own unit; changes are on the same month a "
+                    "year earlier. Quarterly filers show a figure in the last month of each quarter."}
 
 
 def my_symbols(uid: str) -> list[tuple[str, str]]:
@@ -1156,7 +1157,7 @@ def my_view(uid: str) -> dict:
             continue
         rows.append({**row, "kind": kind})
     return {"rows": rows, "without": without, "sectors": [{"id": k, "label": v["label"]} for k, v in SECTORS.items()],
-            "note": NOTE + " Your holdings are listed first, then your watchlist; each stock's total is its own company's."}
+            "note": "Your holdings are listed first, then your watchlist; each stock's total is its own company's."}
 
 
 def reliability() -> dict:

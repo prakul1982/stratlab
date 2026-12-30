@@ -50,17 +50,19 @@ export function useRuleDots(): Dot[] | null | "none" {
   useEffect(() => { let live = true; api<{ rules: Dot[] }>("/library/dots").then((r) => live && setGot(r.rules), () => live && setGot("none")); return () => { live = false; }; }, []);
   return got;
 }
-const per = (v: number | null) => (v == null ? "–" : pct(v)), byName = (d: Dot) => <Link className="link" to={`/library?show=list&q=${encodeURIComponent(d.name)}`}>{d.name}</Link>;
+const per = (v: number | null) => (v == null ? "–" : pct(v)), byName = (d: Dot, text = d.name) => <Link className="link" to={`/library?show=list&q=${encodeURIComponent(d.name)}`}>{text}</Link>;
+/** "MACD signal cross · 20 of the largest US companies" is the rule and what it was tested on: the second goes on the line under it, or the name took four lines. */
+const ruleParts = (name: string): [string, string] => { const i = name.indexOf(" · "); return i < 0 ? [name, ""] : [name.slice(0, i), `${name.slice(i + 3)}, `]; };
 /** Every figure the dots are drawn from. */
 export const DOT_COLS: Column<Dot>[] = [
-  { key: "name", header: "Rule", rowHeader: true, wrap: true, cell: (d) => <>{byName(d)}<div className="k-note">{marketName(d.market)}</div></>, sortValue: (d) => d.name, csv: (d) => d.name },
+  { key: "name", header: "Rule", rowHeader: true, wrap: true, cell: (d) => { const [rule, on] = ruleParts(d.name); return <>{byName(d, rule)}<div className="k-note">{on}{marketName(d.market)}</div></>; }, sortValue: (d) => d.name, csv: (d) => d.name },
   { key: "market", header: "Market", cell: () => null, csvOnly: true, csv: (d) => marketName(d.market) },
-  { key: "ret", header: "After costs", numeric: true, cell: (d) => per(d.ret), sortValue: (d) => d.ret, csv: (d) => d.ret },
+  { key: "ret", header: "After costs", numeric: true, brief: true, cell: (d) => per(d.ret), sortValue: (d) => d.ret, csv: (d) => d.ret },
   { key: "hold", header: "Holding", numeric: true, cell: (d) => per(d.hold), sortValue: (d) => d.hold, csv: (d) => d.hold },
-  { key: "gap", header: "Against holding", numeric: true, cell: (d) => (d.gap == null ? "–" : `${num(Math.abs(d.gap), 1)} ${d.gap < 0 ? "behind" : "ahead"}`), sortValue: (d) => d.gap, csv: (d) => d.gap },
+  { key: "gap", header: "Against holding", numeric: true, line: true, cell: (d) => (d.gap == null ? "–" : `${num(Math.abs(d.gap), 1)} ${d.gap < 0 ? "behind" : "ahead"}`), sortValue: (d) => d.gap, csv: (d) => d.gap },
   { key: "mdd", header: "Worst fall", numeric: true, cell: (d) => per(d.mdd), sortValue: (d) => d.mdd, csv: (d) => d.mdd },
   { key: "trades", header: "Trades", numeric: true, cell: (d) => d.trades?.toLocaleString("en-IN") ?? "–", sortValue: (d) => d.trades, csv: (d) => d.trades },
-  { key: "label", header: "Its result", wrap: true, cell: (d) => d.label ?? "–", sortValue: (d) => d.label, csv: (d) => d.label },
+  { key: "label", header: "Its result", wrap: true, line: true, cell: (d) => d.label ?? "–", sortValue: (d) => d.label, csv: (d) => d.label },
 ];
 
 /** StratLab's own tested rules, a dot each, by how far each ended from simply holding; beside them what went wrong with the others, and under them (`children`) every rule's figures. */

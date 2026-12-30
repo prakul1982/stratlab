@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fmtDate, marketTz, price } from "../lib/format";
 import { REGION_NAME, screenCap, screenNum, type Region } from "../lib/research";
@@ -52,7 +52,8 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
   const [params, setParams] = useSearchParams(), testing = view === "backtest";
   const [left] = useState(came?.left);
   const [meta, setMeta] = useState<Meta | null>(null);
-  const [metaError, setMetaError] = useState<string | null>(null);
+  const [metaError, setMetaError] = useState<string | null>(null), [metaTries, setMetaTries] = useState(0);
+  const [down, setDown] = useState<string | null>(null);         // the server's fault, not the formula's: never said to be a line to correct
   const [formula, setFormula] = useState(came?.formula || params.get("f")?.slice(0, 2000) || START);
   const [problem, setProblem] = useState<string | null>(null);
   const [out, setOut] = useState<Result | null>(null);
@@ -70,12 +71,13 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
   const seq = useRef(0);
 
   useEffect(() => {
+    setMetaError(null);
     api<Meta>("/research/formula/meta").then((m) => { setMeta(m); setSaved(m); }).catch((e) => setMetaError((e as Error).message));
-  }, []);
+  }, [metaTries]);
 
   const run = (text = formula) => {
     const n = ++seq.current;
-    setBusy(true); setProblem(null);
+    setBusy(true); setProblem(null); setDown(null);
     api<Result>("/research/formula/run", { method: "POST", body: { region, formula: text } })
       .then((r) => {
         if (n !== seq.current) return;
@@ -83,7 +85,7 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
         // (rel108 CI: the starting answer arrived after a typed formula and put the starting one back in the box)
         setOut(r); setFormula((cur) => (cur === text ? r.formula : cur));
       })
-      .catch((e) => { if (n === seq.current) { setProblem((e as Error).message); setOut(null); } })
+      .catch((e) => { if (n === seq.current) { const s = (e as ApiError).status; (s && s < 500 ? setProblem : setDown)((e as Error).message); setOut(null); } })
       .finally(() => { if (n === seq.current) setBusy(false); });
   };
   // the market switched: the same formula over the other market's companies
@@ -151,6 +153,7 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
       <CalmHead eyebrow="Invest · Screener" title="What this screen would have done"
         lede={<span className="bt-formula">{open && <b>{open.name}</b>}<code data-testid="bt-formula">{out?.formula ?? formula}</code><Link className="link" to="/research/screens?view=formula">Change the formula</Link></span>}>{switches}</CalmHead>
       {problem ? <Notice tone="warn" label="The formula doesn't read">{problem} <Link className="link" to="/research/screens?view=formula">Correct it in the Formula view.</Link></Notice>
+        : down ? <ErrorState title="The formula couldn't be run just now" action={{ label: "Try again", onClick: () => run() }}>{down}</ErrorState>
         : out ? (
           <Suspense fallback={<section className="k-card"><PictureWait high={420} label="Opening the backtest" /></section>}>
             <ScreenBacktest key={`${out.region}|${out.formula}`} region={out.region} formula={out.formula} fields={out.fields}
@@ -232,7 +235,8 @@ export function FormulaScreen({ region, switches, view = "formula" }: { region: 
             ]} />
           </Disclosure>
         )}
-        {metaError && <ErrorState title="The field list couldn't be read">{metaError}</ErrorState>}
+        {down && <ErrorState title="The formula couldn't be run just now" action={{ label: "Try again", onClick: () => run() }}>{down}</ErrorState>}
+        {metaError && <ErrorState title="The field list couldn't be read" action={{ label: "Try again", onClick: () => setMetaTries((n) => n + 1) }}>{metaError}</ErrorState>}
       </Card>
 
       <Card label="Companies that match the formula">

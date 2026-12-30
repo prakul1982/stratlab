@@ -99,7 +99,7 @@ export function keysOf(xs: Step[], colour: string): { tone: string; name: string
 }
 export const shown = (xs: Step[], by: string): Step[] => xs.filter((x) => (by === "won" ? x.pnl > 0 : by === "lost" ? x.pnl <= 0 : by === "stop" || by === "target" ? x.trades.some((t) => endedBy(t.why) === by) : true));
 
-/** The deepest fall of the account from its high, as a share and in rupees. */
+/** The worst fall of the account from its high, as a share and in rupees. */
 export function deepest(equity: number[]): { pct: number; rs: number } {
   let hi = -Infinity, out = { pct: 0, rs: 0 };
   for (const v of equity) { hi = Math.max(hi, v); const p = hi > 0 ? (hi - v) / hi * 100 : 0; if (p > out.pct) out = { pct: p, rs: hi - v }; }

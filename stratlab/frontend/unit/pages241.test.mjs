@@ -81,7 +81,7 @@ test("counts are said of their own day only: one of 27 Oct never stands in a sen
     const b = { group, live: false, day: "2026-10-27", adv: 93, dec: 103, stocks: 196, pct50: 56.1, rows: [{ key: "pct50", before: 60 }] };
     assert.equal(countsOn(b, "2026-10-28"), null); assert.equal(countsOn(b, null), null); assert.equal(countsOn({ ...b, day: null }, "2026-10-28"), null);
     assert.deepEqual(countsOn({ ...b, day: "2026-10-28" }, "2026-10-28"), { adv: 93, dec: 103, group });
-    assert.deepEqual(countsFigure(b, "2026-10-28"), { label: `${group} on 27 Oct`, value: "93\u00a0up, 103\u00a0down", note: "of 196 companies" });
+    assert.deepEqual(countsFigure(b, "2026-10-28"), { label: `${group} on 27 Oct`, value: "93\u00a0up", note: "103 down, of 196" });
     assert.equal(countsFigure({ ...b, day: "2026-10-28" }, "2026-10-28").label, `${group} today`); assert.equal(countsFigure({ ...b, day: null }, "2026-10-28").label, `${group} at the last close`);
     assert.equal(half50Figure(b, "2026-10-28").note, `on 27 Oct, of ${group} stocks`); assert.equal(half50Figure({ ...b, day: "2026-10-28" }, "2026-10-28").note, "60.0% the day before");
     assert.equal(homeLead({ when: "So far on 28 Oct", index: "X", move: 0.39, usual: null, counts: countsOn(b, "2026-10-28") }), "So far on 28 Oct, the X gained 0.39%.");

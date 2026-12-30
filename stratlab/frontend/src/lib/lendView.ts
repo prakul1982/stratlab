@@ -60,5 +60,5 @@ export function feeTicks(end: number): Tick[] {
 export const COSTLY = 20;
 export function lendHeadline(rows: LendMarketRow[], over: string): string {
   const dear = rows.filter((r) => (r.ann ?? 0) >= COSTLY).length, n = rows.length;
-  return !n ? "Stock lending fees" : dear ? `${dear} share${dear === 1 ? "" : "s"} cost ${COSTLY}% a year or more to borrow`.replace("1 share cost", "1 share costs") : `${n} share${n === 1 ? " was" : "s were"} lent ${over}`;
+  return !n ? "Stock lending fees" : dear ? `${dear.toLocaleString("en-IN")} ${dear === 1 ? "company's" : "companies'"} shares cost ${COSTLY}% a year or more to borrow` : `Shares of ${n.toLocaleString("en-IN")} ${n === 1 ? "company" : "companies"} were lent ${over}`;
 }

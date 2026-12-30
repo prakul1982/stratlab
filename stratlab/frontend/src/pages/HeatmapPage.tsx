@@ -7,7 +7,7 @@ import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
 import { researchApi, useRegion, type Region } from "../lib/research";
 import { moved, MOVES } from "../lib/movers";
-import { PERIODS, closesNote, colorValue, dayLine, isPeriod, matches, sectorEnds, sizeValue, type ColorBy, type GroupBy, type HeatView, type Over, type Period, type Placed, type SizeBy, type Tile } from "../lib/heatmap";
+import { PERIODS, closesNote, colorValue, dayLine, isPeriod, matches, moveWords, sectorEnds, sizeValue, type ColorBy, type GroupBy, type HeatView, type Over, type Period, type Placed, type SizeBy, type Tile } from "../lib/heatmap";
 import { fullOf, OWN, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodName, periodNames, placeOf, useOwnMoves } from "../lib/ownPeriod";
 import { TYPED, useViewState } from "../lib/viewState";
 import { Treemap, TreemapLegend } from "../components/chart/Treemap";
@@ -201,11 +201,11 @@ export function HeatmapPage() {
   const [drawn, setDrawn] = useState(STEP);
   useEffect(() => setDrawn(STEP), [STEP, view, v.q, v.sec, v.mv, per, sort]);
   const best = useMemo(() => sectorEnds(every, pi), [every, pi]);
-  const lead = best && `${best.up.name} did best ${overSaid}, ${best.up.r >= 0 ? "up" : "down"} ${Math.abs(best.up.r).toFixed(1)}%, and ${best.down.name} did worst, ${best.down.r > 0 ? "up" : "down"} ${Math.abs(best.down.r).toFixed(1)}%.`;
+  const lead = best && `${best.up.name} did best ${overSaid}, ${moveWords(best.up.r)}, and ${best.down.name} did worst, ${moveWords(best.down.r)}.`;
   const share = counts.up + counts.down + counts.flat;
   const figures = [!cos && index?.[pi] != null && { label: view!.index.name, value: pct(index[pi]!, 2), tone: toneOf(index[pi]!), note: overSaid },
     { label: "Rose", value: counts.up.toLocaleString("en-IN"), tone: "up" as const, note: `of ${share.toLocaleString("en-IN")}` }, { label: "Fell", value: counts.down.toLocaleString("en-IN"), tone: "down" as const, note: `${counts.flat.toLocaleString("en-IN")} unchanged` },
-    best && { label: "Best sector", value: pct(best.up.r, 1), tone: toneOf(best.up.r), icon: "upload" as const, note: best.up.name }, best && { label: "Worst sector", value: pct(best.down.r, 1), tone: toneOf(best.down.r), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
+    best && { label: "Best sector", value: pct(best.up.r, 1), tone: toneOf(+best.up.r.toFixed(1)), icon: "upload" as const, note: best.up.name }, best && { label: "Worst sector", value: pct(best.down.r, 1), tone: toneOf(+best.down.r.toFixed(1)), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const usual = region === "IN" ? "nifty500" : "sp500";
   const chips = filterChips([

@@ -1040,11 +1040,11 @@ body:has(.k-coach) .consent { visibility: hidden; }
   :root:not([data-theme="light"]) .rot-tint { opacity: .1; }
   :root:not([data-theme="light"]) .rot-trail { stroke-opacity: .7; }
 }
-.rot-tick { font: 11px var(--sans); font-variant-numeric: tabular-nums; fill: var(--muted); }
+.rot-tick { font: 12px var(--sans); font-variant-numeric: tabular-nums; fill: var(--muted); }
 .rot-axis { font: 12px var(--sans); fill: var(--muted); }
 .rot-quad { font: 600 12px var(--sans); fill: var(--ink-2); letter-spacing: .02em; }
 .rot-label { font: 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
-@media (max-width: 640px) { .rot-label { font-size: 11px; } }
+@media (max-width: 640px) { .rot-label { font-size: 12px; } }
 .rot-tip { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 3px; min-width: 180px; max-width: 216px;
   padding: 8px 10px; background: var(--card); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); pointer-events: none; font-size: 13px; }
 .q-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -1079,6 +1079,7 @@ body:has(.k-coach) .consent { visibility: hidden; }
   .k-share .dd-share { min-width: 56px; }
   /* and a fact table's two columns share the width: neither keeps the wrap's 160px floor */
   .k-facts .k-table :is(td, th).k-wrap { min-width: 0; }
+  .k-facts[data-under] .k-table thead th:first-child { width: 58%; }      /* a note under its item gets the wider half: it stood four words wide and eight lines tall (30 Dec 2026) */
   .k-facts .k-tbl-wrap:not(.stack):not(.pinhead) .k-table :is(thead th, tbody th, tbody td:not(.k-empty-row), tfoot th):first-child { min-width: min(7rem, 35vw); }
 }
 @media (max-width: 640px) { .rc-said { align-items: flex-start; } }
@@ -1088,7 +1089,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 @media (min-width: 641px) { .check-group .k-table :is(th, td):nth-child(2) { width: 30%; } .check-group .k-table :is(th, td):nth-child(3) { width: 172px; } }
 .check-group .k-table thead th:first-child { color: var(--ink-2); font-weight: 600; }
 
-.inv-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
 /* ---------- phones ---------- */
 @media (max-width: 640px) {
@@ -1273,7 +1273,7 @@ a.explore-card, a.explore-card:hover { text-decoration: none; color: var(--ink);
   .welcome { gap: var(--s3); }
 }
 @media (max-width: 760px) { .lp-spaces { grid-template-columns: minmax(0, 1fr); } }
-.space-tag { flex: none; align-self: center; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.space-tag { flex: none; align-self: center; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
 
 /* ---------- Money: instrument badges (holdings, tax report) and the money calendar ---------- */
 .badge[class*="kind-"] { background: var(--blue-soft); color: var(--blue-ink); font-size: 11.5px; padding: 1px 8px; vertical-align: 1px; }
@@ -1289,8 +1289,8 @@ a.explore-card, a.explore-card:hover { text-decoration: none; color: var(--ink);
 .mc-dots { display: none; gap: 3px; flex-wrap: wrap; }
 .mc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .mc-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mc-t { font-size: 11.5px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mc-more { font-size: 11px; color: var(--muted); }
+.mc-t { font-size: 12px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-more { font-size: 12px; color: var(--muted); }
 .mc-url { width: 100%; min-width: 0; font-family: var(--mono); font-size: 12.5px; }
 /* RC2B-041: the two columns end together; "start" left the add-a-date card 190px short of the reminders beside it */
 .mc-grid { align-items: stretch; }
@@ -1382,12 +1382,12 @@ ul.trade-lines > li:first-child { border-top: 0; }
 .trade-orders { margin: 0 0 12px 22px; padding: 12px 14px; border-radius: 10px; background: var(--paper-2); }
 @media (max-width: 640px) { .trade-orders { margin-left: 0; } }
 /* orders sent together under one line, each order a row: side, contract, quantity x price */
-.order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; }
+.order-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; }
 .order-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .order-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 ul.order-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .order-sym { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.side-chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+.side-chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 12px; font-weight: 700; }
 .side-chip.buy { background: var(--blue-soft); color: var(--blue-ink); }
 .side-chip.sell { background: var(--orange-soft); color: var(--orange-ink); }
 .order-num { font-family: var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1460,7 +1460,7 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 .ch-plot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ch-svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none; }
 .ch-svg text, .ch-tick, .ch-end, .ch-note { font-family: var(--sans); font-variant-numeric: tabular-nums; }
-.ch-tick { font-size: 11px; fill: var(--muted); }
+.ch-tick { font-size: 12px; fill: var(--muted); }
 .ch-tick.strong { fill: var(--ink); }
 .ch-end { font-size: 12px; fill: var(--ink-2); }
 .ch-svg .ch-note { font: italic 13px var(--serif); fill: var(--ink); }
@@ -1588,7 +1588,9 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* lede170 (the owner, 11 Dec, the Airlines theme summary ending two-thirds across its card: "the text is still not distributed evenly"): a card's summary fills the card's width, its lines balanced */
 .k-lede { font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); max-width: none; text-wrap: pretty; }
 /* a page's own heading keeps its lede as it was (a heading's line, sized for it; its height is held while late answers arrive: LIVE7B-012) */
-.k-page-head > .k-lede { font-size: var(--t-lede); line-height: inherit; max-width: 64ch; text-wrap: wrap; }
+.k-page-head > .k-lede { font-size: var(--t-lede); line-height: inherit; max-width: 64ch; }
+/* no small print ends in a line of one word ("is.", "close."); the number of lines stays the same */
+.k-note, .k-small, .kb-d, .kb-words em, .behind-made p, .kb-sub { text-wrap: pretty; }
 /* a long intro's "More" (owner, 18 Nov): a quiet text button on the intro's line, its tap area 32px tall without making the line taller */
 .k-lede-more { display: inline-block; font: inherit; font-size: var(--t-label); font-weight: 600; line-height: 18px; border: 0; background: none; padding: 7px 4px; margin: -7px -2px; color: var(--blue-ink); cursor: pointer; white-space: nowrap; }
 .k-lede-more:hover { text-decoration: underline; }
@@ -1608,7 +1610,7 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 @media (max-width: 640px) {
   .k-card-titlerow { display: block; }
   /* the (i)'s own room is held at the end of the title's last word, so the two wrap together: never the (i) alone on a line under the title */
-  .k-card-titlerow > .k-card-title { display: inline; padding-right: 28px; }
+  .k-card-titlerow > :is(.k-card-title, .k-sub) { display: inline; padding-right: 28px; }
   .k-card-titlerow > .info { margin-left: -20px; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { flex-wrap: nowrap; align-items: flex-start; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) > .k-card-actions { flex: none; height: calc(var(--t-card) * 1.5); }
@@ -1873,9 +1875,10 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-tap.k-th-check { margin: -9px -1px -9px -9px; vertical-align: middle; }   /* the header text then starts where the rows' names do (.rot-name: the box, then 8px) */
 .k-tbl-tools .k-select-all { margin-right: auto; min-height: 40px; flex: 1 1 auto; min-width: 0; }
 /* SORT EVERYWHERE (site88): a phone's cards sort by a small "Sort by" select over them, at the left of the tools row */
-.k-sort-by { position: relative; display: inline-flex; align-items: center; margin-right: auto; padding-left: 11px; min-width: 0; max-width: 22rem; border: 1px solid var(--field-line); border-radius: 9px; font-size: 13.5px; color: var(--muted); }
+.k-sort-by { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-right: auto; padding: 0 11px; min-width: 0; max-width: 22rem; border: 1px solid var(--field-line); border-radius: 9px; background: var(--card); font-size: 13.5px; color: var(--muted); cursor: pointer; }   /* the same drop-down as a page's filters (viz.css .viz-pick): the phone's own was drawn here, larger and with another arrow */
+.k-sort-by b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--ink); } .k-sort-by b::before { content: attr(data-says); } .k-sort-by svg { flex: none; } .k-sort-by:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.k-sort-by select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .k-tbl-tools > label.k-sort-by { flex: 0 1 auto; white-space: nowrap; }   /* one small drop-down like the filters' (Release 249), not a wide box beside two lines of words */
-.k-sort-by select.k-input { flex: 0 1 auto; width: auto; height: 40px; min-width: 0; max-width: 100%; border: 0; background-color: transparent; font-size: 16px; color: var(--ink); padding: 0 30px 0 7px; text-overflow: ellipsis; }
 .k-select-all + .k-sort-by { margin-right: 0; }
 .k-tbl-tools > :not(.k-select-all) { flex: none; white-space: nowrap; }   /* the CSV button keeps its one line beside a long "select all" */   /* its own row above the table: at -4px it sat on the table's top edge (owner, 5 Nov) */
 .k-tbl-wrap { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 12px;   /* overflow-y: with overflow-x auto it computed to auto too, and a 1px spill drew a vertical scrollbar beside the screener's filters (owner, 5 Nov) */
@@ -2016,10 +2019,14 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .k-tbl-wrap.stack.compact .k-table tr::before { content: ""; order: -1; flex-basis: 100%; height: 0; }
   .k-tbl-wrap.stack.compact .k-table th[scope="row"] { order: -3; flex: 1 1 0; min-width: 0; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief { order: -2; flex: none; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  /* words under the figure never take the name's room: they wrap in their own half (a signal's "Test from the StratLab page" broke its time over three lines) */
+  .k-tbl-wrap.stack.compact .k-table td.k-brief:has(.k-sub-line) { max-width: 50%; } .k-tbl-wrap.stack.compact .k-table td.k-brief .k-sub-line { white-space: normal; text-wrap: balance; }
   .k-tbl-wrap.stack.compact .k-table td { flex: none; font-size: var(--t-note); white-space: nowrap; }
   .k-tbl-wrap.stack.compact .k-table td[data-label]::before { display: inline; margin-right: 4px; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief { font-size: var(--t-label); }
   .k-tbl-wrap.stack.compact .k-table td.k-brief::before { display: none; }
+  /* the smaller words after a line's figure start on its edge when they wrap */
+  .k-tbl-wrap.stack.compact .k-table td.k-line.k-wrap .k-sub-line { display: block; margin-left: 0; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief.k-brief-label::before { display: inline; margin-right: 4px; }
   .k-tbl-wrap.stack.compact .k-table td.k-phone-off { display: none; }
   .k-tbl-wrap.stack.compact .k-table td.k-wrap { flex: 1 1 auto; min-width: 0; white-space: normal; }   /* a column of words (an event's details) may wrap, and takes the rest of its line */
@@ -2297,6 +2304,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .k-tbl-wrap[data-grid]:not(.stack):has(tbody th[scope="row"]:first-child) .k-table :is(thead, tfoot) th:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--line); }
 .k-tbl-wrap[data-grid]:not(.stack):has(tbody th[scope="row"]:first-child) .k-table thead th:first-child { background: var(--paper-2); z-index: 2; }
 .k-tbl-wrap[data-grid]:not(.stack) .k-table tbody tr:hover th[scope="row"]:first-child { background: var(--paper-2); }
+.k-tbl-wrap .k-table.k-table tbody tr[data-atm] :is(td, th) { background: var(--chip); }   /* the at-the-money strike: the whole row, its first cell too (each page had its own, and one left the pinned cell out) */
 /* LIVE9B-015: the period half under the row names fades out beside them, instead of half-cut figures ("·7,966") read as whole ones */
 .k-tbl-wrap[data-grid][data-scrolled]:not(.stack) .k-table tbody th[scope="row"]:first-child::after,
 .k-tbl-wrap[data-grid][data-scrolled]:not(.stack):has(tbody th[scope="row"]:first-child) .k-table :is(thead, tfoot) th:first-child::after {
@@ -2334,6 +2342,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .k-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); align-items: stretch; }   /* two cards side by side end level, not one short with dead space under it (MO-4b); a pair that differs a lot belongs in one column instead */
 @media (max-width: 900px) { .k-two { grid-template-columns: minmax(0, 1fr); } }
 .k-label-row .k-lbl { font-size: var(--t-label); font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 640px) { .k-label-row :is(label, .k-lbl) { white-space: normal; } }   /* one field a line on a phone: a long name wraps, it is never cut */
 .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
 .k-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); } .behind-body .k-picks { max-width: 480px; }
 .k-pick { display: flex; align-items: flex-end; gap: var(--s3); flex-wrap: wrap; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); }
@@ -2496,7 +2505,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .nav-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--s4); }
 /* no card alone beside a hole: three share a row, and the last of five or seven takes the whole of its own */
 @media (min-width: 1360px) { .nav-cards:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 1359px) { .nav-cards > :nth-child(3):last-child { grid-column: 1 / -1; } } .nav-cards > :last-child:nth-child(odd):not(:nth-child(3)) { grid-column: 1 / -1; }
-.nav-cards > .kb-card { position: relative; } .nav-cards > .kb-card:hover { border-color: var(--ink); } .nav-cards .kb-head h2 { display: flex; align-items: center; gap: 12px; } .nav-cards .kb-turn { transform: rotate(-90deg); color: var(--muted); }
+.nav-cards > .kb-card { position: relative; } .nav-cards > .kb-card:hover { border-color: var(--ink); } .nav-cards .kb-head h2, .nav-cards .kb-head h2 > span:has(> a) { display: flex; align-items: center; gap: 12px; } .nav-cards .kb-turn { transform: rotate(-90deg); color: var(--muted); }
 .nav-cards > .kb-card { display: flex; flex-direction: column; } .nav-card { display: flex; flex-direction: column; flex: 1; gap: var(--s3); }
 .nav-card-line { margin: 0; flex: 1; color: var(--muted); font-size: var(--t-label); }
 .nav-card-foot { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
@@ -2832,7 +2841,7 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 /* signed out on an app address, a page that doesn't exist, a page that isn't yours (pages/Gate.tsx) */
 .gate { max-width: 640px; }
 .gate-actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
-.gate-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s3); }
+.gate-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(200px, 34%), 1fr)); gap: var(--s3); }
 .gate-path { font-family: var(--mono); font-size: var(--t-note); overflow-wrap: anywhere; }
 .gate-actions .lp-cta svg { background: #fff; border-radius: 50%; padding: 2px; width: 22px; height: 22px; }
 
@@ -3187,6 +3196,8 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-table th .link-btn, .k-table td .link-btn { padding-block: 11px; margin-block: -11px; }
   .link-btn.small, .link-btn.k-small { min-height: 44px; display: inline-flex; align-items: center; }      /* (UI-FIX-1, R11: also on a narrow window without touch) */
   .ch-bar .ch-btn { min-height: 44px; }
+  /* the ranges, Index to 100 and Table are one run of buttons: Table had a line of its own under two half-empty ones */
+  .ch-bar .ch-tools { margin-left: 0; } .ch-bar .ch-tools > .k-chipwrap, .ch-bar .ch-tools > .k-chipwrap > * { display: contents; }
 }
 
 /* Named holders: the name box with its button beside it, so an open list of names never hides the button (DF-019) */

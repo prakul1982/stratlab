@@ -101,6 +101,9 @@ export function sectorEnds(tiles: Tile[], place: number): { up: { name: string; 
   return all.length < 2 ? null : { up: all[0], down: all[all.length - 1] };
 }
 
+/** A sector's move in words: "up 1.2%", "down 0.6%", and "unchanged" when it is nothing at one decimal. */
+export const moveWords = (r: number): string => (Math.abs(r) < 0.05 ? "unchanged" : `${r > 0 ? "up" : "down"} ${Math.abs(r).toFixed(1)}%`);
+
 /** The figure a tile is sized by: market value, one each, or the value traded on the last day. */
 export function sizeValue(t: Tile, by: SizeBy): number | null {
   if (by === "equal") return 1;
@@ -227,7 +230,7 @@ export function layout(tiles: Tile[], o: { size: SizeBy; color: ColorBy; period:
     const total = list.reduce((n, p) => n + p.size, 0);
     const have = list.filter((p) => p.value != null);
     const weight = have.reduce((n, p) => n + p.size, 0);
-    const value = weight > 0 ? Math.round((have.reduce((n, p) => n + p.size * (p.value as number), 0) / weight) * 100) / 100 : null;
+    const value = weight > 0 ? have.reduce((n, p) => n + p.size * (p.value as number), 0) / weight : null;      // rounded once, where it is written: 0.047 rounded to 0.05 here read +0.1% beside the line's 0.0%
     return { name, total, value, box: { x: 0, y: 0, w: 0, h: 0 }, head: 0, tiles: list };
   });
   groups.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));

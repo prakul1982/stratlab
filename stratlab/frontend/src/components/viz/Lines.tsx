@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { fmtDate } from "../../lib/format";
 import { dayMarks, labelSpots, runsThrough } from "../../lib/lines";
+import { trueSteps } from "../../lib/chartFormat";
 import { niceStep } from "../../lib/scatter";
 import { useSize } from "./useSize";
 import "./scatter.css";
@@ -26,9 +27,8 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade,
     const pad = (hi - lo || Math.abs(hi) || 1) * 0.08;
     if (!(zero && lo === 0)) lo -= pad;
     hi += pad;
-    const step = niceStep(hi - lo, Math.max(2, Math.floor(h / 70))), ticks: number[] = [];
-    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(Number(v.toPrecision(10)));
-    const say = mark ?? fmt, left = Math.ceil(Math.max(...ticks.map((t) => say(t).length)) * 7.2) + 10, foot = 26, iw = w - left - 6, strip = under ? Math.round((h - foot) * 0.25) : 0, ih = h - foot - (strip ? strip + 22 : 0);
+    const say = mark ?? fmt, ticks = trueSteps((n) => { const step = niceStep(hi - lo, n), out: number[] = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(Number(v.toPrecision(10))); return out; }, Math.max(2, Math.floor(h / 70)), say);
+    const left = Math.ceil(Math.max(...ticks.map((t) => say(t).length)) * 7.2) + 10, foot = 26, iw = w - left - 6, strip = under ? Math.round((h - foot) * 0.25) : 0, ih = h - foot - (strip ? strip + 22 : 0);
     const X = (i: number) => left + i / (days.length - 1) * iw, Y = (v: number) => 4 + (1 - (v - lo) / (hi - lo)) * (ih - 8);
     const ys = lines.map((l) => l.values.map((v) => (v == null ? null : Y(v))));
     const path = (row: (number | null)[]) => { let out = "", on = false; row.forEach((y, i) => { if (y == null) { on = false; return; } out += `${on ? "L" : "M"}${X(i).toFixed(1)},${y.toFixed(1)}`; on = true; }); return out; };

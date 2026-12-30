@@ -19,7 +19,7 @@ test("the settings, the ways the money went in, what it holds, every start month
   await expect(tiles).toContainText(/Buys on.*Day 1.*First instalment.*Valued on.*Brokerage.*₹0.*Dip rule.*Only on dips.*5% below its 60-day high/s);
 
   // three ways the same money went in, with what each came to
-  for (const [key, w] of [["this", r], ["plain", v.plain], ["lump", v.lump_sum]] as const) for (const t of [rupees(w.value), rate(w.xirr), "Deepest fall", "Average cost"]) await expect(page.getByTestId(`sip-way-${key}`)).toContainText(t);
+  for (const [key, w] of [["this", r], ["plain", v.plain], ["lump", v.lump_sum]] as const) for (const t of [rupees(w.value), rate(w.xirr), "Worst fall", "Average cost"]) await expect(page.getByTestId(`sip-way-${key}`)).toContainText(t);
   // what it holds: the shares and the cash waiting come to the value
   const hold = page.getByTestId("sip-hold");
   expect(Math.abs(r.legs.reduce((a, l) => a + l.value, 0) + r.cash_waiting - r.value)).toBeLessThan(1);

@@ -29,7 +29,7 @@ export function OptPicture({ r, view: f, set, foot }: { r: OptBtResult; view: Op
     { label: "Made money", value: st.n ? `${st.win.toFixed(0)}%` : "–", note: `${wins} of ${st.n} trade${st.n === 1 ? "" : "s"}${st.open ? `, ${st.open} still open` : ""}` },
     { label: "Average win", value: avg.win == null ? "–" : money(avg.win, "INR", 0), note: avg.loss == null ? "no trade lost" : `average loss ${money(Math.abs(avg.loss), "INR", 0)}` },
     { label: "Worst expiry", value: worst ? money(worst.pnl, "INR", 0) : "–", tone: worst && worst.pnl < 0 ? "down" : undefined, note: worst ? fmtDate(worst.id) : undefined },
-    { label: "Deepest fall", value: fall(st.mdd), note: `${money(deep.rs, "INR", 0)} from its high` },
+    { label: "Worst fall", value: fall(st.mdd), note: `${money(deep.rs, "INR", 0)} from its high` },
     { label: "Stopped out", value: String(stopped), note: `of ${st.n}` }];
   return (
     <div className="rp" data-testid="options-bt-result">

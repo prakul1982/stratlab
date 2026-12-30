@@ -40,7 +40,7 @@ type Snap = {
   id: string; name: string; status: string; stop_reason?: string; instrument: Instrument & { signal?: boolean }; started_at: string;
   settings: { capital: number; allow_short: boolean; leverage: number; slippage: number; brokerage: number; product: string };
   last_price: number | null; market_open: boolean; signals: Sig[];
-  trade_list: { entry_t: string | null; exit_t: string; entry: number; exit: number; qty: number; pnl: number; costs: number; side: string }[];
+  trade_list: { entry_t: string | null; exit_t: string; entry: number; exit: number; qty: number; pnl: number; costs: number; side: string; why?: string; ret?: number }[];
   account: { capital: number; equity: number; cash: number; qty: number; entry: number | null; side: string; unrealised: number; realised: number; trades: number; wins: number };
   costs: { label: string; amount: number }[]; equity_curve?: { t: string; eq: number }[];
   verdict: { ready: boolean; trades: number; need: number; headline?: string; summary?: string; checks?: Check[] };
@@ -236,7 +236,7 @@ function SignalLog({ rows, cur }: { rows: Sig[]; cur: string }) {
     { key: "alert", header: "Alert's price", numeric: true, cell: (s) => (s.alert_px != null ? price(s.alert_px, cur) : "–") },
   ];
   if (!rows.length) return <p className="k-small k-muted">No signals yet. Send a test one, or fire your alert.</p>;
-  return <DataTable sort={false} label="Signal log" stack tap columns={cols} rows={rows.slice().reverse()} rowKey={(s) => `${s.at}${s.action}${s.id ?? ""}`} rowAttrs={(s) => ({ "data-status": s.status })} />;
+  return <DataTable sort={false} label="Signal log" stack tap columns={cols} rows={rows.slice().reverse()} rowKey={(s) => String(rows.indexOf(s))} rowAttrs={(s) => ({ "data-status": s.status })} />;
 }
 
 /** The reader's sessions as rows, each with what it has made. */
@@ -305,12 +305,14 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
   type Tr = Snap["trade_list"][number];
   const tradeCols: Column<Tr>[] = [
     { key: "closed", header: "Closed", rowHeader: true, cell: (t) => at(t.exit_t) },
+    { key: "opened", header: "Opened", line: true, sortValue: (t) => t.entry_t, cell: (t) => (t.entry_t ? at(t.entry_t) : "–") },
     { key: "side", header: "Side", line: true, cell: (t) => (t.side === "short" ? "Short" : "Long") },
     { key: "qty", header: "Qty", numeric: true, cell: (t) => t.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 }) },
     { key: "px", header: "Entry → exit", numeric: true, line: true, cell: (t) => `${price(t.entry, cur)} → ${price(t.exit, cur)}` },
     { key: "ch", header: "Charges", numeric: true, cell: (t) => money(t.costs, cur, 2) },
-    { key: "net", header: "Net", numeric: true, brief: true, cell: (t) => <span className={upDown(t.pnl)}>{signed(t.pnl, cur)}</span> },
+    { key: "net", header: "Made or lost", numeric: true, brief: true, cell: (t) => <span className={upDown(t.pnl)}>{signed(t.pnl, cur)}{t.ret != null && <span className="k-sub-line">{pct(t.ret, 2)}</span>}</span> },
   ];
+  const charges = snap.costs.reduce((s, c) => s + c.amount, 0);
   const made = a.equity - a.capital, tone = (x: number) => (x > 0 ? "up" as const : x < 0 ? "down" as const : undefined), status = STATUS_NAME?.[snap.status as keyof typeof STATUS_NAME] ?? snap.status;
   const trades = snap.trade_list.slice().reverse();
   return (
@@ -325,11 +327,11 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
       {snap.status === "paused" && <Notice tone="warn" role="status">Paused: the session is saved as running, but nothing is running it right now, so signals sent to it are refused. Stop it to delete it.</Notice>}
       {problem && <Notice tone="warn" role="status">{problem} Showing the last figures read; trying again.</Notice>}
       <FigureTiles label="Paper account" testId="sg-account" cols={6} tiles={[
-        { label: "Paper account", value: <span data-testid="sg-equity">{money(a.equity, cur, 2)}</span>, note: `started with ${money(a.capital, cur, 0)}` },
-        { label: "Made so far", value: signed(made, cur), tone: tone(made), note: `${pct((a.equity / a.capital - 1) * 100, 2)}, after charges` },
+        { label: "Paper account", value: <span data-testid="sg-equity">{money(a.equity, cur, 2)}</span>, note: `${money(a.cash, cur, 0)} of it in cash, started with ${money(a.capital, cur, 0)}` },
+        { label: "Made so far", value: signed(made, cur), tone: tone(made), note: `${pct((a.equity / a.capital - 1) * 100, 2)}, after ${money(charges, cur, 2)} of charges` },
         { label: "Position", value: <span data-testid="sg-position">{a.qty ? `${a.side === "short" ? "Short" : "Long"} ${a.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 })}` : "None"}</span>, note: a.qty ? <>at <span data-testid="sg-entry">{price(a.entry ?? 0, cur)}</span>{snap.last_price != null && `, last ${price(snap.last_price, cur)}`}</> : snap.last_price != null ? `last price ${price(snap.last_price, cur)}` : "no price yet" },
         { label: "Open P&L", value: signed(a.unrealised, cur), tone: tone(a.unrealised), note: a.qty ? "on what is held now" : "nothing is held" },
-        { label: "Closed P&L", value: signed(a.realised, cur), tone: tone(a.realised), note: "after charges" },
+        { label: "Closed P&L", value: signed(a.realised, cur), tone: tone(a.realised), note: "after its charges" },
         { label: "Closed trades", value: a.trades, note: `${a.wins} made money` }]} />
       <div className="sg-two-up">
         <SessionPicture boxed sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve ?? []} cur={cur} tz={tzOf(snap.instrument)} intraday step="signal" info={`From the starting ${money(a.capital, cur, 0)} of fake money.`} />
@@ -344,12 +346,12 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
                 {sending && <span className="k-note" role="status">Sending…</span>}
               </FormActions>
             </FormGrid></>}
-          <PairLines rows={[["Session id, for your alert's message", <code key="id" data-testid="sg-id" className="sg-id">{snap.id}</code>], ["Signals so far", snap.signals.length.toLocaleString("en-IN")], ["Started", at(snap.started_at)]]} />
+          <PairLines rows={[["Session id, for your alert's message", <code key="id" data-testid="sg-id" className="sg-id">{snap.id}</code>], ["Signals so far", snap.signals.length.toLocaleString("en-IN")], ["Started", at(snap.started_at)], ["How it trades", `${snap.settings.allow_short ? "Buys and shorts" : "Buys only"}${snap.settings.leverage > 1 ? `, ${snap.settings.leverage} times the money` : ""}, ${snap.settings.slippage}% slippage${snap.settings.brokerage ? `, ${money(snap.settings.brokerage, cur, 0)} an order` : ""}`]]} />
         </KeptBox>
       </div>
       <KeptBox id="log" name="Signal log" note={snap.signals.length ? `${snap.signals.length} signal${snap.signals.length === 1 ? "" : "s"}, newest first` : undefined}><SignalLog rows={snap.signals} cur={cur} /></KeptBox>
       <KeptBox id="closed" name="Closed trades" note={trades.length ? String(trades.length) : undefined} tools={trades.length > 0 && <CsvButton name={`${snap.name} trades`} label="Closed trades" columns={tradeCols} rows={trades} />}>
-        {trades.length ? <DataTable stack tap label="Closed trades" columns={tradeCols} rows={trades} rowKey={(t) => `${t.exit_t}${t.qty}${t.entry}`} /> : <p className="k-small k-muted">None yet.</p>}
+        {trades.length ? <DataTable stack tap label="Closed trades" columns={tradeCols} rows={trades} rowKey={(t) => String(trades.indexOf(t))} /> : <p className="k-small k-muted">None yet.</p>}
       </KeptBox>
       <KeptBox id="luck" name="Skill or luck" note="the verdict's checks on this forward test">
         {!v.ready ? <p className="k-small k-muted" data-testid="sg-verdict-wait">{v.trades} of {v.need} closed trades: the luck checks run once there are {v.need}.</p> : (

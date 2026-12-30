@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { bigMoney, fmtDate, pct, price } from "../lib/format";
 import { dayLine, type Tile } from "../lib/heatmap";
 import { fullOf, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
@@ -37,7 +37,8 @@ const heat = (v: number, full: number) => Math.min(5, Math.max(1, Math.ceil(Math
 
 export function SectorRows({ region, onDay }: { region: Region; onDay: (d: string | null) => void }) {
   const { view: v, set, reset } = useViewState(`sectors.${region}`, VIEW, ALLOWED);
-  const { heat: got, why } = useTilesOver(region, v.u, v.p), heatmap = got === "error" ? null : got;
+  const [tries, setTries] = useState(0);
+  const { heat: got, why } = useTilesOver(region, v.u, v.p, tries), heatmap = got === "error" ? null : got;
   const p = placeOf(v.p, "1m"), spans = periodNames(v.p), fulls = spans.map((_, i) => fullOf(i > 5 ? v.p : PERIOD_ALLOWED[i])), ccy = region === "IN" ? "INR" : "USD", unit = region === "IN" ? 1e7 : 1e6;
   useEffect(() => onDay(heatmap?.live?.day ?? heatmap?.as_of ?? null), [heatmap, onDay]);
   const min = MINS[region].some((m) => m.value === v.min) || parseCustom(v.min)?.kind === "range" ? v.min : "";
@@ -109,7 +110,7 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
         <PickMany label={v.g === "industry" ? "Industries" : "Sectors"} options={names.map((s) => ({ value: s, label: s }))} on={picked} disabled={!names.length} onChange={(s) => set({ sec: s.join("|") })} testId="sr-sectors" />
       </FilterBar>
       {why && <p className="k-note" role="status">{why}</p>}
-      {got === "error" ? <ErrorState title="The sectors couldn't be read just now">Try again in a moment. The rotation map is read apart from these.</ErrorState> : (
+      {got === "error" ? <ErrorState title="The sectors couldn't be read just now" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}> The rotation map is read apart from these.</ErrorState> : (
         <>
         <Figures figures={figures} wait={heatmap ? 0 : 4} label="The period in figures" />
         <Card label={`Every company by ${word}`} testId="sr-card" className="viz-card inv-board">

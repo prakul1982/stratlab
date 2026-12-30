@@ -4,6 +4,7 @@
 .ipo-one p { margin: 0; } .ipo-one p.k-note { max-width: none; }
 .ipo-business { max-width: 92ch; font-size: 15.5px; line-height: 1.55; }
 .ipo-one .ipo-part { display: flex; flex-direction: column; gap: 12px; } .ipo-one .viz-sides .ipo-part > :is(.ipo-bars, .ipo-whole) { flex: 1; grid-auto-rows: 1fr; }      /* beside a taller card its rows share the height, so no hole is left under them */
+@media (min-width: 901px) { .ipo-one > .ipo-part > .kb-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ipo-one > .ipo-part > .kb-rows > :last-child:nth-child(odd) { grid-column: 1 / -1; } }      /* its dates with nothing beside them */
 .ipo-far { font-weight: 400; font-size: 14px; color: var(--muted); }
 
 /* one whole: its parts under the bar */

@@ -1,6 +1,5 @@
 import "./watchlist.css";
 import { trendBadge } from "../lib/glance";
-import { checkCountsLine } from "../lib/checklistText";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
@@ -12,8 +11,11 @@ import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import { researchApi, useRegion, type Quote } from "../lib/research";
 import { quotesInBatches } from "../lib/investUi";
 import { useMarketRefresh } from "../lib/marketLive";
-import { CalmHead, FilterBar, Pick } from "../components/viz";
-import { Badge, Card, CardHead, Delta, EmptyState, ErrorState, PlanNote, Skeleton, Stat, StatRow } from "../components/kit";
+import { CalmHead, FilterBar, Key, Pick } from "../components/viz";
+import { Card, CardHead, Delta, EmptyState, ErrorState, PlanNote, Skeleton } from "../components/kit";
+import { FigureTiles, SplitBar, Tag, type SharePart } from "../components/kit/blocks";
+import { EvenGrid } from "../components/invest/EvenGrid";
+import { PairLines } from "../components/trade/PickBoxes";
 
 type Row = {
   symbol: string; name: string; problem: string | null; price: number | null; chg: number | null; price_at: string | null; stage: number | null;
@@ -26,9 +28,13 @@ type Row = {
 const QUAD: Record<string, string> = { leading: "Leading", improving: "Improving", weakening: "Weakening", lagging: "Lagging" };   // one neutral style: a quadrant is a fact, not good or bad
 const attention = (r: Row) => (r.red ?? 0) * 3 + (r.checks?.fail ?? 0) + (r.fund_raise ? 1 : 0) + (r.card?.score != null && r.card.score < 40 ? 1 : 0);
 
-function Cell({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="inv-cell"><span className="k-note">{label}</span><div className="k-small">{children}</div></div>;
+/** The checklist's figures by where they stand against their stated threshold: one bar, and its key with each count. */
+function Checks({ c, name }: { c: NonNullable<Row["checks"]>; name: string }) {
+  const parts = ([["pass", "meet their threshold", c.pass, "green"], ["watch", "between the two", c.watch, "gold"], ["fail", "outside it", c.fail, "red"], ["na", "without data", c.na, "grey"]] as const)
+    .filter((x) => x[2] > 0).map(([id, text, value, tint]): SharePart => ({ id, name: text, value, tint }));
+  return <div className="glance-checks"><b>Checklist</b><SplitBar thin label={`${name}'s checklist`} parts={parts} /><Key items={parts.map((p) => ({ tint: p.tint, shape: "bar", text: `${p.value} ${p.name}` }))} /></div>;
 }
+const FLAGS = (r: Row) => [r.red ? `${r.red} red flag${r.red === 1 ? "" : "s"}` : "No red flags", r.amber ? `${r.amber} worth a look` : "", r.fund_raise ? "share issue to raise money filed" : ""].filter(Boolean).join(", ");
 
 export function InvestorHomePage() {
   const { me } = useApp();
@@ -64,6 +70,7 @@ export function InvestorHomePage() {
   }, !!rows?.length && pro);
 
   const shown = useMemo(() => (rows && order === "attention" ? [...rows].sort((a, b) => attention(b) - attention(a)) : rows), [rows, order]);
+  const known = rows ? rows.filter((r) => !r.unknown).length : 0;
   const s2 = rows?.filter((r) => r.stage === 2).length ?? 0;
   const flagged = rows?.filter((r) => (r.red ?? 0) > 0).length ?? 0;
   const leading = rows?.filter((r) => r.sector?.quadrant === "leading").length ?? 0;
@@ -87,15 +94,12 @@ export function InvestorHomePage() {
       )}
       {rows && rows.length > 0 && (
         <>
-          <Card>
-            <StatRow label="Your watchlist in numbers">
-              {/* a saved symbol that is no listed company isn't one of them (DD-070) */}
-              <Stat item label="Companies" value={total != null && total > rows.length ? `${rows.filter((r) => !r.unknown).length} of ${total}` : String(rows.filter((r) => !r.unknown).length)} />
-              <Stat item label="In Stage 2" value={String(s2)} />
-              <Stat item label="Sector leading the market" value={String(leading)} />
-              {!us && <Stat item label="With red-flag filings" value={String(flagged)} />}
-            </StatRow>
-          </Card>
+          {/* a saved symbol that is no listed company isn't one of them (DD-070) */}
+          <FigureTiles label="Your watchlist in numbers" cols={4} tiles={[
+            { label: "Companies", icon: "building", tint: "blue", value: total != null && total > rows.length ? `${known} of ${total}` : String(known), note: "on this page" },
+            { label: "In Stage 2", icon: "upload", tint: "green", value: String(s2), note: "a rising trend" },
+            { label: "In a leading sector", icon: "layers", tint: "purple", value: String(leading), note: "ahead of the market" },
+            !us && { label: "With red flags", icon: "flag", tint: "red", value: String(flagged), note: "filed in the last 3 months" }]} />
           <FilterBar>
             <Pick label="Order" value={order} fallback="attention" onChange={(v) => setOrder(v as "list" | "attention")} options={[{ value: "attention", label: "Most flags first" }, { value: "list", label: "Watchlist order" }]} />
           </FilterBar>
@@ -104,25 +108,25 @@ export function InvestorHomePage() {
               <Link className="link" to={`/research/watchlist?region=${region}`}>See all {total} on your watchlist</Link></p>
           )}
           <h2 className="sr-only">Each company</h2>
-          <div className="glance-cards">{shown!.map((r) => (
+          <div className="glance-cards"><EvenGrid cols={2} label="Each company">{shown!.map((r) => (
             <Card key={r.symbol}>
               {/* the name opens the company page; the deep dive (it counts against the plan) is its own link */}
               <CardHead level={3} title={<Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link>}
-                actions={<>{r.price != null && <><span className="k-small">{us ? money(r.price, "USD", 2) : inr(r.price, 2)}</span>{r.chg != null && <Delta value={r.chg}>{pct(r.chg, 2)}</Delta>}
-                  {r.price_at && <span className="k-note">{quoteAt(r.price_at, marketTz(region))}</span>}</>}
-                  {!r.unknown && <Link className="btn quiet sm" to={`/research/${region}/${encodeURIComponent(r.symbol)}?view=analysis`} aria-label={`Full analysis of ${r.name}`}>Full analysis →</Link>}</>} />
-              <span className="k-note">{r.symbol}</span>
+                actions={<><span className="k-note">{r.symbol}</span>{r.price != null && <><span className="k-small">{us ? money(r.price, "USD", 2) : inr(r.price, 2)}</span>{r.chg != null && <Delta value={r.chg}>{pct(r.chg, 2)}</Delta>}
+                  {r.price_at && <span className="k-note">{quoteAt(r.price_at, marketTz(region))}</span>}</>}</>} />
               {r.problem && <p className="k-note">{r.unknown ? `${r.symbol} is ${r.problem}` : `Company numbers unavailable: ${r.problem}`}</p>}
-              <div className="inv-stat-cells">
-                <Cell label="Trend">{r.stage == null ? "–" : <>Stage {r.stage} · Supertrend {r.st_up ? "up" : "down"}{trendBadge(r.stage, r.signal) && <> · <Badge tone="plain" dot={false}>{trendBadge(r.stage, r.signal)}</Badge></>}</>}</Cell>
-                <Cell label="Sector">{r.sector ? <>{r.sector.name}{r.sector.quadrant && <> · <Badge tone="plain" dot={false}>{QUAD[r.sector.quadrant]}</Badge></>}</> : "–"}</Cell>
-                {!us && <Cell label="Filings, last 3 months">{r.red == null ? "–" : r.red ? <span>{r.red} red flag{r.red === 1 ? "" : "s"}</span> : "No red flags"}{r.fund_raise ? " · share issue to raise money filed" : ""}</Cell>}
-                <Cell label="Checklist">{r.checks ? checkCountsLine(r.checks) : "–"}</Cell>
-                <Cell label="Management report card">{r.card ? `${r.card.met} of ${r.card.met + r.card.missed} targets met` : "Not checked yet"}</Cell>
-              </div>
-              {r.fails.length > 0 && <p className="k-note">Outside the stated threshold: {r.fails.join(" · ")}</p>}
+              <PairLines rows={[
+                ["Trend", r.stage == null ? "–" : <>Stage {r.stage}, Supertrend {r.st_up ? "up" : "down"}{trendBadge(r.stage, r.signal) && <> <Tag tint="green">{trendBadge(r.stage, r.signal)}</Tag></>}</>],
+                ["Sector", r.sector ? <>{r.sector.name}{r.sector.quadrant && <> <Tag>{QUAD[r.sector.quadrant]}</Tag></>}</> : "–"],
+                !us && ["Filings, last 3 months", r.red == null ? "–" : FLAGS(r)],
+                ["Management report card", r.card ? `${r.card.met} of ${r.card.met + r.card.missed} targets met` : "Not checked yet"],
+                ["Full read of the company", r.has_read ? "Written" : "Not written yet"],
+                !r.checks && ["Checklist", "–"]]} />
+              {r.checks && <Checks c={r.checks} name={r.name} />}
+              {r.fails.length > 0 && <p className="k-note">Outside the stated threshold: {r.fails.join(", ")}.</p>}
+              {!r.unknown && <Link className="btn quiet sm" to={`/research/${region}/${encodeURIComponent(r.symbol)}?view=analysis`} aria-label={`Full analysis of ${r.name}`}>Full analysis →</Link>}
             </Card>
-          ))}</div>
+          ))}</EvenGrid></div>
           <p className="k-note inv-text">Checks use fixed rules shown on each company's full analysis. The report card appears once someone has checked that company's past calls. Nothing here is investment advice.</p>
         </>
       )}

@@ -10,6 +10,5 @@
 /* LIVE9B-032: the index changes are one card; each announcement a part of it under a rule, not a card inside a card */
 .ev-idx-item { display: flex; flex-direction: column; gap: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .ev-weekgrid > p { margin: 0; }
-.ev-week-more { display: flex; flex-direction: column; gap: var(--s2); }
 .ev-remind { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s4) var(--s5); align-items: start; }
 @media (max-width: 900px) { .ev-weekgrid, .ev-remind { grid-template-columns: minmax(0, 1fr); } }

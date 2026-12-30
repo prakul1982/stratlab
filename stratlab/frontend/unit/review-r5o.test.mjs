@@ -79,7 +79,7 @@ test("whole-number growth rates stay whole, and the compare page names each sect
   assert.equal(metricText({ label: "1Y", value: -31.42, unit: "%±" }, "INR"), "−31.4%");
   const research = read("src/pages/Research.tsx");
   assert.match(research, /label=\{`\$\{sec\.title\} for both companies`\}/);
-  assert.match(research, /<span className="k-eyebrow">\{sec\.title\}<\/span>/);
+  assert.match(research, /<span className="k-eyebrow">\{plainGroup\(sec\.title\)\}<\/span>/);       // (changed on purpose, 30 Dec 2026: "Stock price CAGR" is "Share price growth")
 });
 
 test("the Money card's tax is the tax report's total, with the audit fact (R5O-022)", () => {

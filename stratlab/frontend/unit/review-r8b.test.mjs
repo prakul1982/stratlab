@@ -13,7 +13,7 @@ globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPAB
 const mem = new Map();
 globalThis.localStorage ??= { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 
-test("R8B-002: the paper overview gives the deepest fall in money and its day, not a percentage alone", () => {
+test("R8B-002: the paper overview gives the worst fall in money and its day, not a percentage alone", () => {
   // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
   const src = read("src/lib/paperView.ts") + read("src/components/paper/PaperPicture.tsx");
   assert.match(src, /deepest_fall\?: \{ pnl: number; pct: number; date: string; [^}]*\} \| null/);

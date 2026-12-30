@@ -11,11 +11,11 @@ Never a score and never advice.
 3. The sector mix, the size mix of Indian stocks (NIFTY 50, Midcap 150 and Smallcap 250, from the last stored index lists)
    and the funds by their SEBI category from the AMFI list.
 4. Overlap of each pair of equity funds, where both have a stored disclosure.
-5. The deepest fall of what is held today's value over the last 3 years, with its dates.
+5. The worst fall of what is held today's value over the last 3 years, with its dates.
 
 Plan levels (lane xray120): Free has the XIRR and the concentration of what is held directly (top 5 and 10, largest stock,
 sector and size mix, funds as single lines); Basic adds the look-through (a fund's stocks added to yours, per fund said when its
-holdings aren't stored); Pro adds the fund-pair overlap and the drawdown history (the deepest falls, each with its dates).
+holdings aren't stored); Pro adds the fund-pair overlap and the drawdown history (the worst falls, each with its dates).
 
 Pure functions first (tested with hand-worked numbers), then `build`, which reads the user's stored data."""
 from __future__ import annotations
@@ -28,7 +28,7 @@ from . import money_mf as mf
 TOP = (5, 10)
 FALL_YEARS = 3
 MIN_DAYS = 30                    # a rate over a shorter span swings too widely (money_mf.xirr gives none)
-MAX_CHARTS = 40                  # the largest holdings whose price history is read for the deepest fall
+MAX_CHARTS = 40                  # the largest holdings whose price history is read for the worst fall
 MATCH = 0.01                     # a tradebook covers a holding when its net quantity is within 1% of the quantity held
 
 INDICES = {
@@ -282,7 +282,7 @@ def shares(pairs: list[tuple[str, float]]) -> list[dict]:
             for k, v in sorted(tot.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
-# ---------- 5. the deepest fall ----------
+# ---------- 5. the worst fall ----------
 def deepest_fall(parts: list[tuple[float, list[tuple[str, float]]]], since: str, rate: float | None = None) -> dict | None:
     """The deepest peak-to-trough fall of a portfolio's value: `parts` are (quantity held, [(day, close)]) per holding, valued
     at today's quantities over the days from `since` on that every holding has a close (the days before the youngest
@@ -315,7 +315,7 @@ def deepest_fall(parts: list[tuple[float, list[tuple[str, float]]]], since: str,
             "recovered": rec, "from": days[0], "to": days[-1], "days": len(days)}
 
 
-EPISODES = 5                     # the Pro drawdown history: this many of the deepest falls
+EPISODES = 5                     # the Pro drawdown history: this many of the worst falls
 EPISODE_MIN = 5.0                # a fall of under this many percent isn't an episode
 
 
@@ -442,7 +442,7 @@ def series_of(candles: list[dict]) -> list[tuple[str, float]]:
 
 
 def range_for(first_day: str, now: str) -> str:
-    """The shortest chart range that reaches back past the first cash flow (and the 3 years the deepest fall looks at)."""
+    """The shortest chart range that reaches back past the first cash flow (and the 3 years the worst fall looks at)."""
     days = (_d(now) - _d(first_day)).days + 10
     return "3y" if days <= 1100 else "5y" if days <= 1830 else "max"
 
@@ -571,7 +571,7 @@ def build(level, view: dict, items: list[dict], mf_data: dict, trades: list[dict
     out["overlap"] = {"pairs": overlaps(funds, disclosures), "funds": len([f for f in funds if f["equity"]]),
                       "note": "Overlap needs each fund's monthly portfolio disclosure, which StratLab doesn't store yet." if not disclosures else
                       "Overlap is worked out where both funds' monthly portfolios are stored; StratLab reads a few fund houses so far."}
-    # 5. the deepest fall
+    # 5. the worst fall
     start = window_start(now)
     parts, skipped, used = [], [], 0
     big = sorted((r_ for r_ in rows if cur(r_) is not None and r_["value"]), key=lambda r_: -(r_["value"] * cur(r_)))

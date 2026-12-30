@@ -153,7 +153,7 @@ export function CorpActionsPage() {
           {r.fo && <span className="k-note k-muted">F&amp;O</span>}
         </span>
         {r.name && <span className="k-sub-line k-muted">{r.name}</span>}</>) },
-    { key: "ex", header: "Ex-date", cell: (r) => <>{exDay(r.ex_date)}{r.ex_date === data?.today && <span className="k-note k-muted"> today</span>}</>, sortValue: (r) => Date.parse(r.ex_date) },
+    { key: "ex", header: "Ex-date", cell: (r) => <><span className="nowrap">{exDay(r.ex_date)}</span>{r.ex_date === data?.today && <span className="k-sub-line">today</span>}</>, sortValue: (r) => Date.parse(r.ex_date) },
     { key: "act", header: "Action", wrap: true, cell: (r) => <ActionCell a={r} cur={cur} /> },
     { key: "fig", header: "Amount or ratio", numeric: true, cell: (r) => <ActionFigure a={r} cur={cur} /> },
     { key: "rec", header: "Record date", cell: (r) => recordCell(r), sortValue: (r) => (r.record_date ? Date.parse(r.record_date) : null) },     // "Same day" sorts as its day (site88)

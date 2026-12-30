@@ -1,4 +1,5 @@
 import { useMemo, useState, type PointerEvent, type ReactNode } from "react";
+import { trueSteps } from "../../lib/chartFormat";
 import { dayMarks } from "../../lib/lines";
 import { niceStep } from "../../lib/scatter";
 import { useSize } from "./useSize";
@@ -16,10 +17,9 @@ export function RunBars({ bars, before = 0, dated = true, fmt, mark, tip, label,
     let sum = before;
     const run = [before, ...bars.map((b) => (sum += b.value))], say = mark ?? fmt, foot = 24, gap = 18, low = Math.round((h - foot) * 0.27), high = h - foot - low - gap;
     let lo = Math.min(0, ...run), hi = Math.max(0, ...run);
-    const pad = (hi - lo || 1) * 0.06, step = niceStep(hi - lo + pad, Math.max(2, Math.floor(high / 62))), ticks: number[] = [];
+    const pad = (hi - lo || 1) * 0.06, ticks = trueSteps((n) => { const step = niceStep(hi - lo + pad, n), out: number[] = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(Number(v.toPrecision(10))); return out; }, Math.max(2, Math.floor(high / 62)), say);
     if (lo < 0) lo -= pad;
     hi += pad;
-    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(Number(v.toPrecision(10)));
     const left = Math.ceil(Math.max(...ticks.map((t) => say(t).length)) * 7.2) + 10, iw = w - left - 4, bw = iw / bars.length;
     const X = (i: number) => left + i * bw, Y = (v: number) => 18 + (hi - v) / (hi - lo) * (high - 18);
     const up = Math.max(0, ...bars.map((b) => b.value)), down = Math.max(0, ...bars.map((b) => -b.value)), one = (low - 2) / (up + down || 1), zero = high + gap + up * one;

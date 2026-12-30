@@ -53,7 +53,7 @@ export function LibraryPicture({ rows, note, tools, actions, extra, children }: 
   const [on, setOn] = useState(""), [root, { w }] = useSize<HTMLDivElement>(), few = w > 640 && w < 940;   // beside the menu on a small computer screen the scale has room for three figures
   const marks = useMemo(() => ruleMarks(rows), [rows]), scale = useMemo(() => ruleScale(marks, few ? 2 : 4), [marks, few]);
   const X = (v: number) => Math.max(0, Math.min(1, placeOn(scale, v))), undrawn = rows.length - marks.length;
-  const fig = (v: number | null, tone = false) => <span className="lib-fig" data-tone={tone && v ? (v > 0 ? "up" : "down") : undefined}>{v == null ? "–" : pct(v, 0)}</span>;
+  const fig = (v: number | null, tone = false) => <span className="lib-fig" data-tone={tone && v ? (v > 0 ? "up" : "down") : undefined}>{v == null ? "–" : pct(v, Math.abs(v) < 1 ? 1 : 0)}</span>;
   return (
     <Box title="Every rule against simply holding" note={note} testId="lib-picture" tools={tools}>
       <div className="lib-pic" ref={root}>
