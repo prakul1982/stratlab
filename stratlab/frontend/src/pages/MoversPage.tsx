@@ -12,8 +12,9 @@ import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
 import { dayLine } from "../lib/heatmap";
 import { Card, ChipBar, DataTable, EmptyState, ErrorState, PlanNote, Seg, Signed, Working, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, FigureStrip, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany } from "../components/viz";
+import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany } from "../components/viz";
 import { COLOURS, HEIGHTS, MoversPicture, SIZES } from "./MoversPicture";
+import { Figures } from "../components/invest/Figures";
 
 /* /invest/movers: a group's biggest gainers and losers at the last close, the most traded by value, the volume spikes and the 52-week
  * highs and lows, India and the US. The figures are the daily closes the heatmap already stores (one read gives every company and every
@@ -119,7 +120,7 @@ export function MoversPage() {
   const chosen = v.cols ? v.cols.split(".").filter((k) => all.some((c) => c.key === k)) : FIRST_COLS;
   const on = all.filter((c) => chosen.includes(c.key) || must.includes(c.key)).map((c) => c.key);
   const drawnCols: Col[] = [
-    { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (r) => <Link className="link" to={`/research/${region}/${encodeURIComponent(r.s)}`}><b>{r.s}</b>{r.n && r.n.replace(/\s/g, "").toUpperCase() !== r.s.toUpperCase() && <> <span className="k-muted">{r.n}</span></>}</Link>,
+    { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (r) => <Link className="link" to={`/research/${region}/${encodeURIComponent(r.s)}`}><b>{r.s}</b>{r.n && r.n.replace(/\s/g, "").toUpperCase() !== r.s.toUpperCase() && <span className="k-sub-line k-muted">{r.n}</span>}</Link>,
       get: (r) => r.s, csv: (r) => r.n, csvHeader: "Company" },
     { key: "sym", header: "Symbol", csvOnly: true, cell: (r) => r.s, csv: (r) => r.s },
     ...all.filter((c) => on.includes(c.key)),
@@ -152,7 +153,7 @@ export function MoversPage() {
   const highs = !kept || locked ? view?.lists.highs.rows ?? [] : listOf(kept, "highs", p), lows = !kept || locked ? view?.lists.lows.rows ?? [] : listOf(kept, "lows", p);
   const strip = kept ? [
     { label: "Rose", value: count((r) => c(r) > 0).length.toLocaleString("en-IN"), note: of, tone: "up" as const }, { label: "Fell", value: count((r) => c(r) < 0).length.toLocaleString("en-IN"), note: of, tone: "down" as const },
-    { label: "Volume spikes", value: count((r) => (r.vx ?? 0) > 1).length.toLocaleString("en-IN"), note: "above their 20-day average" },
+    { label: "Volume spikes", icon: "pulse" as const, tint: "orange" as const, value: count((r) => (r.vx ?? 0) > 1).length.toLocaleString("en-IN"), note: "above their 20-day average" },
     ...(view?.marks ? [{ label: "New 52-week highs", value: String(locked ? view.lists.highs.total : highs.length), note: first(highs) }, { label: "New 52-week lows", value: String(locked ? view.lists.lows.total : lows.length), note: first(lows) }] : []),
   ] : [];
   const lead = useMemo(() => {
@@ -204,9 +205,9 @@ export function MoversPage() {
         ) : (
           <>
             {(!view || every || mine.wait) && (
-              <Card label="Every company by its move" testId="mv-card" className="viz-card">
+              <Card label="Every company by its move" testId="mv-card" className="viz-card inv-board">
                 <MoversPicture rows={kept} of={every?.length ?? 0} date={line && <span data-testid="mv-day">{line.lead}<b>{line.day}</b>{line.tail}</span>} region={region} ccy={ccy} unit={unit} p={p} names={names} over={over} locked={locked} day={p === OWN ? "" : day} view={v} set={set} />
-                <div className="mv-strip">{strip.length > 0 && <FigureStrip figures={strip} label={`The day in figures, ${day}`} />}</div>
+                <Figures figures={strip} wait={view ? 0 : 5} label={`The day in figures, ${day}`} />
               </Card>)}
             {!view ? <Card className="mv-wait"><Working label="Reading the market's closes" /></Card> : (
               <Behind page="movers" rows={[

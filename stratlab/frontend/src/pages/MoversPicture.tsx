@@ -1,3 +1,4 @@
+import { IconSquare } from "../components/kit/blocks";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { bigMoney, pct, price } from "../lib/format";
 import { offHigh, type EveryRow } from "../lib/movers";
@@ -71,9 +72,9 @@ export function MoversPicture({ rows, of, date, region, ccy, unit, p, names, ove
         <Plot className="mv-plot" testId="mv-picture" draw={rows ? draw : null} tip={tip}
           label={rows ? `${n} companies by their move ${over} and their volume: ${ranked.filter((r) => r.r[p]! > 0).length} rose, ${ranked.filter((r) => r.r[p]! < 0).length} fell. The table below has every figure.` : "every company's move and volume"} />
       </div>
-      <div className="viz-part mv-most" data-testid="mv-most">
-        <h3>Rose most</h3>{rows && (rose.length ? <MoveBars rows={bars(rose)} most={most} label="The six that rose most" /> : <p className="k-note">None rose.</p>)}
-        <h3>Fell most</h3>{rows && (fell.length ? <MoveBars rows={bars(fell)} most={most} label="The six that fell most" /> : <p className="k-note">None fell.</p>)}
+      <div className="mv-most" data-testid="mv-most">
+        <section><h3><IconSquare icon="upload" tint="green" size={30} />Rose most</h3>{rows && (rose.length ? <MoveBars rows={bars(rose)} most={most} label="The six that rose most" /> : <p className="k-note">None rose.</p>)}</section>
+        <section><h3><IconSquare icon="download" tint="red" size={30} />Fell most</h3>{rows && (fell.length ? <MoveBars rows={bars(fell)} most={most} label="The six that fell most" /> : <p className="k-note">None fell.</p>)}</section>
       </div>
     </div>
   );
