@@ -75,8 +75,11 @@ test("Free: three peers and the company's own row, three years of profit and los
   // (updated on purpose, LIVE12B-017: on a phone the window holds the periods that fit the card, two at 412 px, with Earlier for the third;
   // three there were wider than the card and the first was out of view sideways)
   if (phone) {
-    await expect(pl.locator("thead th")).toHaveCount(3);
-    await expect(st.getByTestId("ct-window").getByRole("button", { name: "Earlier" })).toBeEnabled();
+    // (30 Dec 2026: with the row names' column narrower all three fit at 412 px, so the check is the rule itself: no year past the card's edge, and Earlier for each year not shown)
+    await expect.poll(() => st.locator(".ct-statement .k-tbl-wrap").evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(1);
+    const years = (await pl.locator("thead th").count()) - 1, earlier = st.getByTestId("ct-window").getByRole("button", { name: "Earlier" });
+    expect([2, 3]).toContain(years);
+    if (years < 3) await expect(earlier).toBeEnabled(); else await expect(earlier).toHaveCount(0);
   } else await expect(pl.locator("thead th")).toHaveCount(4);                   // the row names and three years
   await expect(st.getByRole("tab")).toHaveCount(0);      // (changed on purpose, 30 Dec 2026: the statements are tabs)
   await expect(st.getByText(/years of profit and loss, the balance sheet, cash flow, ratios and the last \d+ quarters/)).toBeVisible();
