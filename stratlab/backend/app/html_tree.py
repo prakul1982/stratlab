@@ -8,6 +8,8 @@ import contextlib
 
 def let_go(soup) -> None:
     try:
+        for part in list(soup.contents):         # (the tree's own decompose stops at itself: its first part isn't linked from it)
+            part.decompose()
         soup.decompose()
     except Exception:                    # a tree half read: the collector has it, as before
         pass

@@ -18,6 +18,7 @@ Nothing here changes a result: a job that waits too long for its turn runs anywa
 import contextlib
 import ctypes
 import gc
+import itertools
 import os
 import re
 import sys
@@ -65,9 +66,9 @@ def tune_malloc() -> bool:
 
 
 # mem253: Python's own collections came with every 700 new objects and a whole one with some 70,000: 219 whole ones, 36.6 s with the interpreter
-# held, in the two hours after a start. They come some four times more seldom; what they are for (objects that point at each other) is let go
+# held, in the two hours after a start. They come some ten times more seldom; what they are for (objects that point at each other) is let go
 # by its user where it is large (a read page's tree: screener.let_go), and the janitor collects every five minutes as before.
-GC_THRESHOLDS = (5000, 10, 5)
+GC_THRESHOLDS = (10000, 10, 10)
 
 
 def tune_gc() -> bool:
@@ -178,6 +179,31 @@ def goes_with(what: str, store: dict) -> dict:
 def let_go(what: str, key) -> None:
     for store in _GOES_WITH.get(what, ()):
         store.pop(key, None)
+
+
+# mem253: an lru_cache of one kind of work (a workbook's formulas) kept its answers for the rest of the day after the last such work
+IDLE_FOR = 30 * 60.0
+_while_used: dict = {}                      # the lru_cache -> (its hits and misses at the last look that found it used, when that was)
+
+
+def while_used(fn):
+    """Decorator over an lru_cache: emptied once nobody has asked it anything for IDLE_FOR (the janitor looks)."""
+    _while_used[fn] = (0, 0.0)
+    return fn
+
+
+def drop_idle(now: float | None = None) -> int:
+    """Empty the lru_caches nobody has used lately; how many."""
+    now, n = time.monotonic() if now is None else now, 0
+    for fn, (asked, at) in list(_while_used.items()):
+        info = fn.cache_info()
+        if info.hits + info.misses != asked:
+            _while_used[fn] = (info.hits + info.misses, now)
+        elif info.currsize and now - at >= IDLE_FOR:
+            fn.cache_clear()
+            _while_used[fn] = (0, now)
+            n += 1
+    return n
 
 
 _last_release = 0.0
@@ -677,14 +703,17 @@ class _Scales:
         return sum(got)
 
 
-def _kept_by(fn) -> list | None:
-    """An lru_cache's answers (the collector's own view of it is the only one Python gives)."""
-    refs = gc.get_referents(fn)
-    links = [x for x in refs if type(x).__name__ == "_lru_list_elem"]
-    if links:
-        return [gc.get_referents(x) for x in links]
-    own = vars(fn)
-    return next(([x] for x in refs if type(x) is dict and x is not own and len(x) == fn.cache_info().currsize), None)
+def _kept_by(fn) -> list:
+    """An lru_cache's answers, with what each was asked with (the collector's own view of it is the only one Python gives)."""
+    own, out = vars(fn), []
+    for x in gc.get_referents(fn):
+        if x is own or isinstance(x, type) or x is own.get("__wrapped__"):
+            continue
+        if type(x) is dict and any(type(v).__name__ == "_lru_list_elem" for v in itertools.islice(x.values(), 1)):
+            out += (y for link in list(x.values()) for y in gc.get_referents(link) if not isinstance(y, type))      # (none before Python 3.12: they are in `fn`'s own)
+        else:
+            out.append(x)
+    return out
 
 
 def _stores():
@@ -695,7 +724,7 @@ def _stores():
     from .columns import Columns
     from .intel import net
     from .kept_texts import Texts
-    made, met = {id(s) for stores in _GOES_WITH.values() for s in stores}, set()
+    made, met = {id(s) for stores in _GOES_WITH.values() for s in stores}, {id(_GOES_WITH), id(_while_used)}
     first, last = [], []
 
     def add(name, v):
@@ -704,7 +733,7 @@ def _stores():
         if isinstance(v, _lru_cache_wrapper):
             met.add(id(v))
             if n := v.cache_info().currsize:
-                first.append((name, n, _kept_by(v) or []))
+                first.append((name, n, _kept_by(v)))
         elif isinstance(v, (dict, list, set, deque, Texts, Columns, net.TTLCache, net.SizedDict)):
             met.add(id(v))
             if n := len(v._d) if isinstance(v, (net.TTLCache, net.SizedDict)) else len(v):
@@ -771,6 +800,7 @@ def janitor(every: float = 300.0, sleep=time.sleep):
         leader.beat()                        # it runs on every container, so it never asks leading()
         sleep(every)
         try:
+            drop_idle()
             release_memory(force=True, full=False)
             over_soft()
             deep_collect()
