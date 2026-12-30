@@ -7,7 +7,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, by_cap, count_spans, raw, shown_layers, size_why, sized_layers, usable
+from .base import Ctx, count_spans, raw, shown_layers, size_why, sized_layers, usable, with_cap
 from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
@@ -202,8 +202,10 @@ def lanes(ctx: Ctx) -> DocSection | None:
     most = OWN_MAX if len(counted_) <= OWN_MAX else OWN_MAX - 1          # the last lane names the smaller parts
     big = {x.def_.id for x in sized_layers(ctx)[:most]}
     rest = [x for x in counted_ if x.def_.id not in big]
+    by_value = True
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
-        top = by_cap(ctx, x.members or x.adjacent)[:LARGEST]
+        top = with_cap(ctx, x.members or x.adjacent)[:LARGEST]
+        by_value = by_value and usable(ctx, f"co:{top[0]}:cap") if top else by_value
         rref = f"layer:{x.def_.id}:revenue:sum"
         lanes_.append({"key": x.def_.id, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(x.def_.id, "")),
                        "items": [S.name_cell(m, s) for s in top],
@@ -219,8 +221,10 @@ def lanes(ctx: Ctx) -> DocSection | None:
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
         return None
-    blocks = [S.visual("lanes", "lanes", "The parts and their largest companies", {"lanes": lanes_},
-                       "Each lane is one part of the industry: what it does, and its largest companies by market value.", min_h=3.0)]
+    blocks = [S.visual("lanes", "lanes", ("Each part's revenue, and its largest companies" if any("revenue" in x for x in lanes_) else
+                                               "The parts and their largest companies") + (" by market value" if by_value else ""), {"lanes": lanes_},
+                       "Each lane is one part of the industry: what it does, and its largest companies by market value"
+                       + ("." if by_value else ", or by revenue where its largest have no market value stored."), min_h=3.0)]
 
     return S.section("lanes", "lanes", "The parts of the industry", H.for_section("lanes", m), blocks)
 
@@ -302,11 +306,14 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         ids = {k["id"] for k in pick}
         cards = [k for k in rows if k["id"] in ids]
         rest = [k["name"] for k in rows if k["id"] not in ids]
-        rest_core = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True)]
+        rest_core = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and secs and shown_(k)]
+        rest_gone = [k["name"] for k in rows if k["id"] not in ids and k.get("core", True) and not (secs and shown_(k))]          # ov r1 (US REITs: "On the pages before this one: Debt / EBITDA", on none of them)
         rest_ext = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
         rest_ext_shown = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and shown_(k)]
         line = " ".join(x for x in (
-            ("Also read, on the previous pages: " + ", ".join(rest_core) + ".") if rest_core else "",
+            # ov r1 (Public sector banks: "On the pages before this one: ..." with no measure's page before it): said only where the lens has its page
+            ("On the pages before this one: " + ", ".join(rest_core) + ".") if rest_core else "",
+            ("Also read, and not stored for any company counted: " + ", ".join(rest_gone) + ".") if rest_gone else "",
             ("Wider measures not stored for any company counted: " + ", ".join(rest_ext) + ".") if rest_ext else "",
             ("Wider measures disclosed, with no room for a card here: " + ", ".join(rest_ext_shown) + ".") if rest_ext_shown else "") if x)
         items = []

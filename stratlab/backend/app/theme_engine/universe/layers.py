@@ -90,7 +90,29 @@ def clean_name(name: str, theme: str) -> str:
     out = " ".join(str(name or "").split())
     for a in T.theme_acronyms(theme):
         out = re.sub(rf"\b{re.escape(a)}(s?)\b", lambda m: a + m.group(1), out, flags=re.I)
-    return out[:1].upper() + out[1:]
+    return out if re.match(r"[a-z][A-Z]", out) else out[:1].upper() + out[1:]          # ov r1: "eVTOL", never "EVTOL"
+
+
+_JOINS = re.compile(r"(?:and|or|of|for|in|to|with|the|&|,)[,]?", re.I)
+_CLAUSE = re.compile(r"(?:selling|earning|making|serving|owning|building|running|using|that|which)", re.I)
+_VAGUE = re.compile(r"\s+(?:and|&)\s+(?:unrelated|other|misc\.?|miscellaneous|various)\b.*$", re.I)
+
+
+def shorter_name(name: str) -> str:
+    """A name of at most NAME_WORDS words. What the limit breaks in two goes whole where it says nothing without its end: a clause ("eVTOL and drone
+    makers selling own [aircraft]") and a vague last item ("Quantum processor makers and unrelated product [firms]"); a list keeps its "and". The words
+    that say what the companies sell stay: they are placed by them (ov r1: REITs' "niche property" cut off, and its timberland went to mortgage trusts)."""
+    words = str(name or "").split()
+    if len(words) <= NAME_WORDS:
+        return str(name or "")
+    cut = words[:NAME_WORDS]
+    while len(cut) > 1 and _JOINS.fullmatch(cut[-1]):
+        cut.pop()                  # r3m: never a name ending in a joining word ("Hotels and resorts and education and")
+    at = next((i for i, w in enumerate(cut) if i >= 2 and _CLAUSE.fullmatch(w)), None)
+    out = _VAGUE.sub("", " ".join(cut[:at])).rstrip(",")
+    if "," in out and not re.search(r"\s(?:and|or|&)\s", out):
+        out = " and ".join(out.rsplit(", ", 1))          # "Store retailers of home, auto [and beauty goods]"
+    return out
 
 
 def _two_businesses(name: str) -> bool:
@@ -207,10 +229,7 @@ def rule_repair(layers: list[LayerDef], expected: dict[str, list[str]], theme: s
             name = first
         words = name.split()
         if len(words) > NAME_WORDS:
-            cut = words[:NAME_WORDS]
-            while len(cut) > 1 and re.fullmatch(r"(?:and|or|of|for|in|to|with|the|&|,)[,]?", cut[-1].lower()):
-                cut.pop()                  # r3m: never a name ending in a joining word ("Hotels and resorts and education and")
-            name = " ".join(cut).rstrip(",")
+            name = shorter_name(name)
             done.append(f"“{x.name}” cut to “{name}”")
         if name != x.name:
             x = x.model_copy(update={"name": name})

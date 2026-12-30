@@ -395,9 +395,12 @@ def test_the_method_page_names_the_report_its_date_and_the_ais_read_for_the_flag
     adm = method_rows("admin")
     words = "".join(c["text"] for c in adm["annual_report"]["text"])
     assert "year to Mar 2026" in words and "Annual Report 2025-26" in words and "Jul 2026" in words and "AI read" in words
-    assert "the page it names" in adm["ai"]["text"]["text"] and adm["ai"]["text"]["text"].startswith(DB.AI_USE)
+    # (changed on purpose, 30 Dec 2026, ov252: this model stores no description, so none of its lines says that AI wrote one: `ai_use` says what was read)
+    said = DB.ai_use(m)
+    assert not m.business.summary and "wrote the description" not in said and said.startswith("How AI was used")
+    assert "the page it names" in adm["ai"]["text"]["text"] and adm["ai"]["text"]["text"].startswith(said)
     pub = method_rows("")
-    assert "annual_report" not in pub and pub["ai"]["text"]["text"] == DB.AI_USE
+    assert "annual_report" not in pub and pub["ai"]["text"]["text"] == said
     assert "flags" not in [s.kind for s in deck.build(m, audience="pro").sections]
 
 
@@ -434,7 +437,8 @@ def test_the_cover_keeps_its_ai_line_and_the_method_page_says_the_annual_read(bu
     sp = deck.build(built[0].model, audience="admin")
     cover = next(s for s in sp.sections if s.kind == "cover")
     ai = next(r["cells"]["text"]["text"] for b in cover.blocks if b.kind == "table" for r in b.rows if r["key"] == "ai")
-    assert ai == DB.AI_USE                        # a longer cover line would move the paginator (cdeck3b); the method page carries it
+    assert ai == DB.ai_use(built[0].model) and "annual report" not in ai and "wrote the description" not in ai          # (30 Dec 2026, ov252: no description is stored)
+    # a longer cover line would move the paginator (cdeck3b); the method page carries it
 
 
 GOLDEN_AR = ("hdfcbank", "hdfclife", "ultracemco", "tcs", "itc", "gensoleng")

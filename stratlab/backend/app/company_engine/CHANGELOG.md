@@ -3,8 +3,61 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
+
+- 2026-12-30: figures 22. A cash cycle without one of its parts is no cycle. A promise's plain number says what it counts ("800 to 900 MW").
+- 2026-12-30: narrative 14, docspec 36. A year whose profit came from other income and one-offs, or stands above the operating profit, is never said as kept from
+  each 100 of sales: no coins, and the cover, the account's page and the peers' page say where it came from (Vodafone Idea). The peers named beside a median are
+  the ones in it, and the ones left out are named with the reason. A finding on the peers says how many of them have the figure, and is not made from under
+  half of them. The results' move is "on its results of" their date. The same change of officers on one day is one line; a quote is printed once.
+- 2026-12-30: layout 14. The theme engine's layout 20.
+- 2026-12-30: model 20. A year of loss has no P/E today, and that is no gap left to read.
+- 2026-12-30, round 2, under the same versions: a growth card and the sales page draw the years their sentence names (ten years' growth: eleven year-ends). A tax rate, a
+  payout, a return on capital employed and a quarter's margin that India's tables state in whole points print whole ("23%", never "23.0%"). Other income far above
+  its other years' must also be a larger part of the profit than usual. A peer left out of a median is named with its own reason. A company with a multiple and no growth
+  is drawn in bars with its peers, never circles without it. Six years stand in one table. A promise told as done is no promise, one with no figure says "No figure
+  named", and dollars stay dollars. A holder's name that its filing cut loses the cut word. A page's own line of words goes to the appendix, never under the next title.
+- 2026-12-30, round 3, under the same versions: a word of the company's own name ("Target Hospitality") is no banned word; a page of one finding is left out; a multiple of nil or
+  less is no multiple; the deck's own company is always named among its peers, and the ones drawn at the smallest size for want of a market value are named; a missing profit
+  year is marked beside losses too; the comparison names companies that print the same share together, explains only the columns it has, says "end of" beside a balance, and
+  points at its table by name; amounts are said to be rounded after growth and ratios are worked out.
+- 2026-12-30, round 4, under the same versions: two amounts that print the same are said once ("nearly all of the $19 m of sales"); a net profit of which a quarter or more was added
+  after the profit before tax, or that is above the year's whole sales, is not said to be earned on them; a description has its missing spaces, none of a filing's defined terms
+  and never says "we"; debt and net worth are "at the end of" a year; a promise met within the card's tolerance is "Met, just under", and its return on equity is the deck's own;
+  names in trades are written as names; one side of a balance sheet is a bar across the page, never one tower; names beside circles keep apart; the comparison's cash
+  page has a finding from the cash from operations where no free cash flow is stored.
+- 2026-12-30, round 5, under the same versions: a filing is one event whichever stored lists hold it, and the count is of filings; the list says each one's kind and title;
+  the title's latest trade is the latest one, not the largest; a promise is no sentence of a call with two percentages in it or spoken by an analyst, a figure named on a
+  call carries its own unit (a ton, branches, million, MW) and its rupee sign, and one with a figure in its words is not said to name none (report_card, so the page too);
+  a figure with no meaning is "n.m." in the peers' table; a family's median and the peers' are told apart; a cost that was a gain is said by its size; the deck opens on
+  its company's name; a sentence is never cut inside a name.
+- 2026-12-30, round 6, under the same versions: the peers' bars are of a measure the company has; half of the peers are not "only" five; cash from operations below nil is said as
+  its two amounts, never "-184.9% of net profit"; one whole year of quarters is no average; words a document's text broke in two are joined ("ba se"); a period starts with a
+  capital and is worded one way ("Six months to Sep 2026"); cells of words start with a capital; "Reg." ends no sentence; a comparison of two says "Neither company", and an industry's
+  measures as "The measures of banks".
+- 2026-12-30, round 7: the coins of ₹100 or $100 add up whole; the page read line by line keeps the statement's order and says why a line
+  is missing; the bars say how many of its peers have the figure; a peer left out for its kind is not "too few peers"; the first line about
+  the company stands by itself; a name's legal ending, initials and "U.S." before a name end no sentence.
+- 2026-12-30, round 8, under the same versions: the description of a renamed company says it is under its former name; circles need half of the peers when the company itself is not
+  drawn; peers left out for accounts of another kind say so; a comparison page that only one company has figures for is left out and named among what isn't compared; promises of one
+  result stand the latest first; a quote with no words of its own isn't printed; a cut line drops the tail that needs the next word; "million tonnes sold"; funds' names have their
+  letters in capitals and their short words not.
+- 2026-12-30, round 9, under the same versions: a peer whose accounts are another peer's (one filer under two symbols) is counted once and named; the tax rate stands once, with the
+  lines it belongs to, and is n.m. on a loss; a cover with no net profit stored says what the operations made; a loss is drawn as a bar in the year's bars; a net profit that the
+  stated tax rate does not lead to says so. In a comparison, companies' years that end within half a year of each other share a column, both named (Applied
+  Materials' October year was "not filed" beside KLA's June one), a page with no line to draw leads with bars, and a column with a figure for no company is
+  left out. A cut line keeps a number with its unit, a promise is told in up to 120 characters, "Other update: Updates" is "Other update", and letters a
+  PDF draws as one are read right ("efforts").
+- round 10: what a company does opens on the company: a US filing's piece on a product, a term, a person, one past event or another company
+  ("Apollo is a cloud-agnostic ...", "TPV is the total dollar amount ...") is no first line (`blurbs.of_another_subject`); a tax credit is said where net
+  profit is above the profit before tax; a missing P/E is "not stored", once. A heading inside a description ("Market Position:") goes; a promise says the span its own
+  words name ("in three to four years"), "no period" only where there is none; a comparison's multiples are drawn in the measure its title is of.
+
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
+- 2026-12-30: model 19, docspec 35. An amount of more than ten times a year's profit is no share of it, whatever the amount (cash from operations, and now
+  other income: "Other income, share of profit before tax 1,150.0%"); the workbook's ratios keep the deck's limits. The line on AI says AI wrote the
+  description only where the deck prints one.
 - 2026-12-30: a loss of more than twice the sales is no margin (n.m.), the company's or a peer's, and cash of more than ten times
   the profit is no share of it, so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
   listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once

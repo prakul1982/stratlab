@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 
 from . import db, job_status, leader, memguard
 from .auth import current_profile
+from .deals import letters_in_capitals, whole_words
 from .intel import nse_archive
 from .intel.net import SourceError, TTLCache
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of
@@ -566,10 +567,11 @@ def deck_backfill(symbol: str, nse=None, limit: int = DECK_READS, sleep=time.sle
 def _rows(qrow: dict | None) -> list[dict]:
     from .deals import own_capitals          # one rule for a holder's and a deal party's short names
     out = []
+    names = [str(r[0]) for r in (qrow or {}).get("rows") or [] if r]
     for r in (qrow or {}).get("rows") or []:
         try:
             name, kind, group, shares, pct = r
-            out.append({"name": own_capitals(name), "key": norm(name), "mkey": holder_key(name), "kind": str(kind), "group": str(group), "shares": int(shares), "pct": float(pct)})
+            out.append({"name": own_capitals(whole_words(str(name), names)), "key": norm(name), "mkey": holder_key(name), "kind": str(kind), "group": str(group), "shares": int(shares), "pct": float(pct)})
         except (TypeError, ValueError):
             continue
     return out
@@ -585,7 +587,7 @@ def _change(now: dict | None, before: dict | None, had_before: bool) -> str | No
 
 
 def _line(r: dict, b: dict | None, had_before: bool) -> dict:
-    return {**{k: r[k] for k in ("name", "kind", "group", "shares", "pct")}, "prev_pct": b["pct"] if b else None,
+    return {**{k: r[k] for k in ("name", "kind", "group", "shares", "pct")}, "name": letters_in_capitals(r["name"]), "prev_pct": b["pct"] if b else None,
             "prev_shares": b["shares"] if b else None, "change": _change(r, b, had_before),
             "pct_change": round(r["pct"] - b["pct"], 2) if b else None}
 
@@ -631,9 +633,9 @@ def company_view(symbol: str) -> dict | None:
         # filed under another name for the same holder ("LICI ULIP-GROWTH FUND" for LIC): the same line, not new and gone (DF-016)
         k = next((k for k, b in before.items() if k[1] == r["group"] and entity(b["key"]) == entity(r["key"])), None)
         b = before.pop(k) if k else None
-        holders.append({**_line(r, b, prev is not None), **({"was_named": b["name"]} if b else {})})
+        holders.append({**_line(r, b, prev is not None), **({"was_named": letters_in_capitals(b["name"])} if b else {})})
     holders.sort(key=lambda h: (h["group"] != "promoter", -h["pct"], h["name"]))
-    dropped = sorted(({"name": b["name"], "kind": b["kind"], "group": b["group"], "prev_pct": b["pct"], "prev_shares": b["shares"]}
+    dropped = sorted(({"name": letters_in_capitals(b["name"]), "kind": b["kind"], "group": b["group"], "prev_pct": b["pct"], "prev_shares": b["shares"]}
                       for b in before.values()), key=lambda h: (-h["prev_pct"], h["name"]))
     return {"symbol": symbol, "name": co["name"], "quarter": qs[-1], "prev_quarter": qs[-2] if prev else None,
             "filed": latest.get("filed"), "url": latest.get("url"), "holders": holders, "dropped": dropped, "note": NOTE}

@@ -44,7 +44,9 @@ def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
         _tile(ctx, f"{m}:cap:sum", "Market value", count_spans(ctx, f"{m}:cap:sum#n", "company", "companies")
               if usable(ctx, f"{m}:cap:sum") else None),
         (_tile(ctx, f"{m}:roa:median", "Median return on assets", of("roa")) if lender else
-         _tile(ctx, f"{m}:ebitda:median", "Median EBITDA margin", of("ebitda"), f"{m}:ebitda:series")),
+         # ov r1 (Renewable energy: a line falling to 33.5% under "Median EBITDA margin 31.7%"): the stored line is the companies' margin
+         # together, another measure than the median, so no line stands under the median
+         _tile(ctx, f"{m}:ebitda:median", "Median EBITDA margin", of("ebitda"))),
         _tile(ctx, f"{m}:pe:median", "Median P/E", of("pe")),
     ]
     return [t for t in tiles if t]

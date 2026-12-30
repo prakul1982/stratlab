@@ -150,7 +150,7 @@ def ground(rows: list[dict], *, w: float, h: float, title: str = "", how: str = 
         for i, (r, v) in enumerate(zip(rs, lows)):
             x = x0 + i * slot
             if v is None:
-                put(sc, x + slot / 2, g - LINE - 0.02, said(r.get("low")) or "–", SMALL, color=C["muted"], align="center", role="value")
+                put(sc, x + slot / 2, g - LINE - 0.02 if up else g + 0.02, said(r.get("low")) or "–", SMALL, color=C["muted"], align="center", role="value")
                 continue
             bh = max(abs(v) * k, 0.012)
             pw = min(slot * 0.62, 0.9)
@@ -470,6 +470,7 @@ def _hundred(sc: Scene, x: float, y: float, side: float, v: float, fill: str = C
             sc.rect(sx, sy, max(sq * part, 0.004), sq, fill, role="seat")
 
 
+MOST_YEARS = 11
 CHANGE_MOST = 400.0             # a change past this has a year before too small to draw beside it
 TIMES_MOST = 16.0
 UNDER_LEAST = 1.0               # the least a picture under a card's words takes
@@ -512,7 +513,7 @@ def seats(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "
         full = bool(r.get("share")) and v is not None and 0 <= v <= 100
         bars = not full and len(pts) >= 2 and all(p[2] >= 0 for p in pts) and max(p[2] for p in pts) > 0
         side = min(ch - 2 * pad, wide * 0.44, 2.1) if beside else min(wide - 2 * pad, 2.4)
-        two = None if full or bars or v is None else (1 + v / 100, "Year before", "Now") if r.get("change") and -100 < v <= CHANGE_MOST else \
+        two = None if full or bars or v is None else (1 + v / 100, "Year before" if _wide("Year before", SMALL) + _wide("Now", SMALL) + 0.12 <= side else "Before", "Now") if r.get("change") and -100 < v <= CHANGE_MOST else \
             (v / 100, said(r["of"]), said(r["set"])) if r.get("of") and 0 < v <= CHANGE_MOST else None
         times = not full and not bars and not two and bool(r.get("times")) and v is not None and 0 < v <= TIMES_MOST
         pic = full or bars or bool(two) or times
@@ -570,7 +571,7 @@ def seats(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "
                 sc.rect(bx, by, q * 0.88, q * 0.88, PIC["track"], radius=0.03, role="block")
                 sc.rect(bx, by, max(q * 0.88 * on, 0.01), q * 0.88, C["bar"], radius=0.03 if on >= 1 else 0.0, role="block")
         else:
-            pts = pts[-6:]
+            pts = pts[-MOST_YEARS if r.get("all_years") else -6:]          # ov r1: a growth over ten years stands on eleven
             z = SMALL
             tall, slot = side - 2 * LINE - 0.06, run / len(pts)
             each = all(_wide(p[1], z) <= slot - 0.02 and _wide(p[0], z) <= slot - 0.02 for p in pts)
@@ -864,7 +865,9 @@ def coins_over(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     if narrow(w):
         return rows_only(sc, note(sc, box, foot), [(count, said(total))] + [(r["name"], said(r["cell"])) for r in rs])
     box = _foot(sc, box, foot)
-    n = max(101, math.ceil(whole - 1e-9))
+    # ov r1 (Vivo Bio Tech: four whole coins for "₹3.24 more than comes in"): to the nearest half coin, as the coins of a year with a profit are
+    half_coins = max(201, int(whole * 2 + 0.5))
+    n = -(-half_coins // 2)
     rows_ = 10 if n <= 200 else 20
     over = n - 100
     c1, c2 = 100 // rows_, -(-over // rows_)
@@ -886,17 +889,22 @@ def coins_over(rows: list[dict], *, w: float, h: float, title: str = "", how: st
         cx = box.x + (j // rows_ + 0.5) * pit + (c1 * pit + gap if past else 0.0)
         cy = gy + (j % rows_ + 0.5) * pit
         fill, ink = OVER_FILL[key_at(i + 0.5 if i + 0.5 < whole else whole - 1e-6)]
+        cut = i == n - 1 and half_coins % 2 == 1
         if past:
-            _ringed(sc, cx, cy, r, fill, C["accent"], min(0.035, r * 0.25), role="coin")
+            _ringed(sc, cx, cy, r, C["card"] if cut else fill, C["accent"], min(0.035, r * 0.25), role="coin")
+            if cut:
+                q = r - min(0.035, r * 0.25)
+                sc.poly([(cx - q * math.sin(t * math.pi / 24), cy - q * math.cos(t * math.pi / 24)) for t in range(25)], fill, role="coin")
         else:
             sc.circle(cx, cy, r, fill, role="coin")
-        if len(sign) == 1 and 2 * r >= ms.lh(SMALL) + 0.02:
+        if len(sign) == 1 and 2 * r >= ms.lh(SMALL) + 0.02 and not cut:
             put(sc, cx, cy - ms.lh(SMALL) / 2, sign, SMALL, bold=True, align="center", color=ink, role="coin")
     gw = c1 * pit
     by = gy + rows_ * pit + 0.05
     sc.text(box.x, by, gw, "what it takes in", SMALL, h=LINE, max_lines=1, align="center", color=C["muted"], role="note")
     bx = box.x + gw + gap
-    sc.text(bx - 0.1, by, max(c2 * pit + 0.2, 1.3), beyond, SMALL, color=C["accent"], bold=True, role="note")
+    bw = max(c2 * pit + 0.2, 1.3)
+    sc.text(bx + c2 * pit / 2 - bw / 2, by, bw, beyond, SMALL, align="center", color=C["accent"], bold=True, role="note")          # under the middle of its coins, as the other is
     lx = max(bx + c2 * pit, bx + 1.25) + 0.4
     lw = box.right - lx
     z = next((q for q in (44.0, 40.0, 36.0, 32.0, 28.0) if _wide(said(total), q, head=True) <= lw * 0.62), 26.0)

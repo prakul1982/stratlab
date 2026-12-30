@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from ...deals import tidy_party
+from ...deals import tidy_party, whole_words
 from ...theme_engine.figures.rows import period_end
 from ..contracts import DataGap, NamedHolder, Ownership, OwnershipQuarter, PledgeQuarter
 from . import long as L
@@ -74,7 +74,7 @@ def named_holders(named: dict | None) -> tuple[list[NamedHolder], list[Ownership
         pct = _n(r[4])
         before = _n(prev[name][4]) if name in prev else None
         # gap211 (F34): "PRESIDENT OF INDIA" as a reader writes it; a name in its own case is kept
-        out.append(NamedHolder(holder=tidy_party(name) or name, pct=pct, change_pts=round(pct - before, 4) if pct is not None and before is not None else None,
+        out.append(NamedHolder(holder=tidy_party(whole_words(name, last)) or name, pct=pct, change_pts=round(pct - before, 4) if pct is not None and before is not None else None,
                                quarter=_q_label(days[-1]), kind=f"{r[2]} ({r[1]})" if r[1] else str(r[2])))
     out.sort(key=lambda h: (-(h.pct or 0.0), h.holder))
     return out, promoter
@@ -113,7 +113,8 @@ def us_ownership(inputs: dict) -> tuple[Ownership, list[DataGap]]:
         return Ownership(pledge_state="not_filed"), [DataGap(section="ownership", what="holders above 5% and the directors' and officers' shares "
                                                              "(the SEC's schedules and the proxy statement)", why="not_read_yet")]
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
-    cap, price = _n(pf.get("market_cap")), _n(pf.get("price"))           # $ million over $: million shares
+    from ...stock_pages import shown_cap
+    cap, price = shown_cap(pf), _n(pf.get("price"))           # $ million over $: million shares (ov252: never of a market value the page's own checks refuse)
     named = UO.as_of_today(UO.named(piece), cap * 1e6 / price if cap and price and price > 0 else None, str(inputs.get("as_of") or "") or None)
     us = UO.owners(piece)
     gaps = []

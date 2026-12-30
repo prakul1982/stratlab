@@ -198,6 +198,9 @@ def _hits(b: Box, circles: list[tuple[float, float, float]], gap: float = 0.02) 
     return False
 
 
+NAMES_APART = 0.1               # clear space at each side of a name, in inches
+
+
 def peer_circles(points: list[dict], *, w: float, h: float, x_label: str = "Return", y_label: str = "P/E", unit: str = "", y_word: str = "",
                  sub: str = "", missing: str = "", title: str = "", how: str = "", vid: str = "peer_circles") -> Scene:
     """points: [{"name", "x", "y", "display_x", "display_y", "size" (market value), "me"}]. `y_word`: the multiple's short name, printed with
@@ -291,7 +294,7 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
     lone = {id(p): order[k + 1:] for k, p in enumerate(order)}       # the circles drawn over this one
     def turn(p):
         n = next((k for k, x in enumerate(first) if x.startswith(f"{p['name']}, ")), len(first))
-        return (n, not p.get("me"), -rad[id(p)])
+        return (not p.get("me"), n, -rad[id(p)])          # ov r1 (Organogenesis: the one circle with no name was the deck's own company)
     for p in sorted(shown, key=turn):
         i = id(p)
         cx, cy, r = circ[i]
@@ -343,13 +346,14 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
                 b = Box(x, y, bw, bh)
                 if any(seg_hits_box(*s, b, 0.0) for s in leads):
                     continue
-                if not frame_.contains(b) or any(b.overlaps(q, 0.0) for q in squares) or any(b.overlaps(q) for q in placed):
+                wide = Box(x - NAMES_APART, y, bw + 2 * NAMES_APART, bh)          # ov r1 ("Chemical & Mining Co of Knife River"): two names never read as one line
+                if not frame_.contains(b) or any(b.overlaps(q, 0.0) for q in squares) or any(wide.overlaps(q) for q in placed):
                     continue
                 if gap:
                     ex, ey = min(max(cx, b.x), b.right), min(max(cy, b.y), b.bottom)
                     dist = math.hypot(ex - cx, ey - cy)
                     sx, sy = cx + (ex - cx) * r / dist, cy + (ey - cy) * r / dist
-                    if not _clear_lead((sx, sy, ex, ey), placed, [c for j, c in circ.items() if j != i], leads):
+                    if not _clear_lead((sx, sy, ex, ey), placed, [c for j, c in circ.items() if j != i and math.hypot(c[0] - cx, c[1] - cy) >= c[2]], leads):
                         continue
                     sc.line(sx, sy, ex, ey, C["muted"], 0.5, role="leader")
                     leads.append((sx, sy, ex, ey))

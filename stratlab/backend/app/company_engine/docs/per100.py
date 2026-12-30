@@ -16,6 +16,7 @@ ALL = "all"
 TAX_NEAR = 1.0                  # points: how near the filed tax rate the step from profit before tax to net profit is to be called tax alone
 
 
+AFTER_TAX = 0.25                # the share of a year's net profit added after its profit before tax that makes the year not its operations' alone
 ROUNDING = 3.0                  # six lines each filed to the whole crore (or million) may miss their total by this much, half a unit a line
 SMALL = 0.0005                  # and never by more than this share of sales (a twentieth of a part in a hundred)
 
@@ -42,6 +43,37 @@ def _fin(model: CompanyModel) -> bool:
     return fam in LENDERS or fam in INSURERS
 
 
+def outside(model: CompanyModel, year: str) -> str:
+    """ov r1 (Vodafone Idea's year to Mar 2026: "Of every ₹100 it bills, it keeps ₹77.00", its ₹34,552 crore of profit made by ₹59,292 crore of other
+    income and one-offs): whether a year's profit is what came from outside the business and not kept from its sales: "other_income" when that line is
+    at least the whole profit before tax, "after_tax" when a quarter or more of the net profit was added after the profit before tax (Alembic: ₹317
+    crore of ₹149 crore before tax, on ₹240 crore of sales: its associates'), "ebitda" when, with no such line to say so, the net profit is above the
+    operating profit, "sales" when, with no operating profit stored either, it is above the year's sales; "" else. A
+    lender's or an insurer's other income is its business. The coins, the cover and the account's page all ask here."""
+    if not year or _fin(model):
+        return ""
+    v = {k: _line(model, k, year) for k in ("other_income", "pbt", "profit", "ebitda", "sales")}
+    if (v["profit"] or 0) <= 0:
+        return ""
+    if v["pbt"] is not None:
+        if v["other_income"] is not None and v["other_income"] >= v["pbt"] > 0:
+            return "other_income"
+        if v["profit"] - max(v["pbt"], 0.0) >= AFTER_TAX * v["profit"]:
+            return "after_tax"
+        if v["other_income"] is not None:
+            return ""
+    if v["ebitda"] is not None:
+        return "ebitda" if v["profit"] > v["ebitda"] else ""
+    return "sales" if v["sales"] is not None and v["profit"] > v["sales"] else ""
+
+
+def credit(model: CompanyModel, year: str) -> str:
+    """What stands between a profit before tax and a net profit above it, in words: a tax credit where the filed rate is below nil, the share of
+    associated companies' profit where a tax was paid all the same, and either where no rate is filed."""
+    rate = _line(model, "tax_pct", year)
+    return "a tax credit or associates' profit" if rate is None or rate == 0 else "a tax credit" if rate < 0 else "a share of associates' profit"
+
+
 def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
     """rel247: the split when the lines between sales and net profit are not all filed, or do not add up: the net profit, and everything else in one."""
     sales, profit = (_line(model, k, year) for k in ("sales", "profit")) if year else (None, None)
@@ -53,13 +85,23 @@ def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
 
 def parts(model: CompanyModel, year: str) -> list[dict]:
     """[{"key", "name", "value" (of a hundred of sales)}], the running costs first and the profit kept last; [] when there is no split."""
-    return _parts(model, year) or _two(model, year, False)
+    return [] if outside(model, year) else _parts(model, year) or _two(model, year, False)
 
 
 def spent(model: CompanyModel, year: str) -> list[dict]:
     """rel247 (IndiGo's year to Mar 2026: a loss, so no coins at all): a loss year's split: what the company spent for each hundred of its sales, the
     same filed lines over the same filed sales, their sum past a hundred by the loss. [] when the year made a profit."""
     return _spent(model, year) or _two(model, year, True)
+
+
+def _whole(out: list, sales: float, total: float) -> list[dict]:
+    """The parts of a hundred of sales as they are printed (two decimals), which add up to `total` for whoever adds them (ov r1, HBG Hotels: "₹9.83, ₹12.39, ₹3.35
+    and ₹74.47" came to ₹100.04: the filed lines miss their total by their own rounding, and each part was rounded apart). The running costs, first in the
+    list and by far the largest, are what is left after the others."""
+    got = [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+    if got and got[0]["key"] == "costs":
+        got[0]["value"] = round(total - sum(round(p["value"], 2) for p in got[1:]), 2)
+    return got
 
 
 def _parts(model: CompanyModel, year: str) -> list[dict]:
@@ -89,7 +131,7 @@ def _parts(model: CompanyModel, year: str) -> list[dict]:
             wear, wname = wear - other, "Wear of equipment, and one-offs"
         out = [("costs", name, costs)]
         if tax < 0:                                                    # a tax credit: it lowers the costs, and is named there
-            out[0] = ("costs", name + (" and a tax credit" if other > 0 else ", less a tax credit"), costs + tax)
+            out[0] = ("costs", name + (" and " if other > 0 else ", less ") + credit(model, year), costs + tax)
             tax = 0.0
         if fin:
             out += [("tax", _tax_name(model, year, v["pbt"], profit), tax), ("wear", wname, wear), ("interest", "Interest paid", interest)]
@@ -107,7 +149,7 @@ def _parts(model: CompanyModel, year: str) -> list[dict]:
     out.append(("profit", "Profit kept", profit))
     if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
         return []
-    return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+    return _whole(out, sales, 100.0)
 
 
 def _spent(model: CompanyModel, year: str) -> list[dict]:
@@ -135,7 +177,7 @@ def _spent(model: CompanyModel, year: str) -> list[dict]:
         elif other < 0:
             dep, wname = dep - other, "Wear of equipment, and one-offs"
         if tax < 0:
-            costs, name, tax = costs + tax, name + (" and a tax credit" if other > 0 else ", less a tax credit"), 0.0
+            costs, name, tax = costs + tax, name + (" and " if other > 0 else ", less ") + credit(model, year), 0.0
         both = ("Wear of equipment, interest and one-offs" if other < 0 else "Wear of equipment, and interest") if interest and dep \
             else "Interest" if interest else wname
         rate = _line(model, "tax_pct", year)            # a loss before tax and a tax still paid: the filed rate is said without its sign
@@ -150,7 +192,7 @@ def _spent(model: CompanyModel, year: str) -> list[dict]:
         return []
     if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
         return []
-    return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+    return _whole(out, sales, 100.0 + round(-profit / sales * 100.0, 2))
 
 
 def _tax_name(model: CompanyModel, year: str, pbt: float, profit: float) -> str:

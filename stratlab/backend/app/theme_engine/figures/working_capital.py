@@ -10,6 +10,7 @@ A page that keeps no table (a page built before release 3, a lender's page, a US
 working capital is "n.a." (its loans are its business). The flat "ratios" shape release 1 read is still read when a page holds it."""
 from __future__ import annotations
 
+from ...stock_pages import whole_cycles
 from ..contracts import FigureValue, Period, SourceRef
 from . import kpi_catalog as K
 from .rows import period_end
@@ -25,7 +26,9 @@ def _n(v):
 
 def table(facts: dict | None) -> dict | None:
     t = (facts or {}).get("wc_table")
-    return t if isinstance(t, dict) and isinstance(t.get("rows"), dict) and t.get("cols") else None
+    if not (isinstance(t, dict) and isinstance(t.get("rows"), dict) and t.get("cols")):
+        return None
+    return {**t, "rows": {**t["rows"], "ccc": whole_cycles(t["rows"])}} if t["rows"].get("ccc") else t       # a page stored before the rule too
 
 
 def _latest(t: dict, key: str) -> tuple[float | None, str]:

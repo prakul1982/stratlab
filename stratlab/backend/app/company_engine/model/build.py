@@ -196,7 +196,8 @@ def build(inputs: dict, built_at: str = "", readers: Readers | None = None) -> C
     origin, piece = L.pick(inputs)
     tables = (piece.get("tables") if isinstance(piece.get("tables"), dict) else piece) if piece else None
     biz, g_b = B.business(inputs)
-    mgmt, ch_cov, g_m = B.management_and_coverage(inputs, tables, lender, fye)
+    mgmt, ch_cov, g_m = B.management_and_coverage(inputs, tables, lender, fye, {
+        y.label: v.value for y, v in zip(st.years, ratios.series.get("roe") or []) if v is not None and v.usable()})
     ratings, r_cov, g_r = RT.ratings(inputs)
     filed, g_f = RX.results(inputs)
     from ..figures import stakes as SK

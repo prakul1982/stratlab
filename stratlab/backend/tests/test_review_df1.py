@@ -402,7 +402,7 @@ def test_company_page_keeps_a_renamed_holder(w):
     seed_lic()
     v = S.company_view("AMBUJACEM")
     lic = next(x for x in v["holders"] if x["name"] == "LICI ULIP-GROWTH FUND")
-    assert lic["change"] == "same" and lic["was_named"] == "Life Insurance Corporation Of India"
+    assert lic["change"] == "same" and lic["was_named"] == "Life Insurance Corporation of India"          # ov r1: "of", as every name is written
     assert not any("Life Insurance" in d["name"] for d in v["dropped"])
 
 

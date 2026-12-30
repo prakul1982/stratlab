@@ -1374,10 +1374,28 @@ def sales_backed(f: dict, cap: float) -> bool:
     return bool(f.get("shares_agree")) and not f.get("bank") and sales is not None and sales >= PB_SALES_MIN and 0 < cap / sales <= PB_SALES_PS
 
 
+# ov252 (AgomAb: "$2 m" of market value beside EUR 160 m of equity, a price of $5.37 on a share count from before its listing): the value of every share
+# under this part of the year-end equity is a share count or a unit out of date, or a price nobody trades at, far more often than a price
+CAP_BOOK_MIN = 0.05
+UNDER_BOOK = "under a twentieth of its own equity"
+
+
+def under_book(f: dict, cap: float) -> bool:
+    """Whether a market value is a small part of the company's own equity: that of its latest year (in the currency it reports in, brought to the
+    market's at the page's rate), else what the price to book says."""
+    worth = next((_num(y.get("worth")) for y in reversed(f.get("years") or []) if isinstance(y, dict) and _num(y.get("worth")) is not None), None)
+    rate = _num((f.get("fx") or {}).get("rate")) if f.get("report_currency") or not str(f.get("unit") or "$").startswith(("$", "₹")) else 1.0
+    if worth is not None and rate:
+        return worth > 0 and cap / (worth * rate) < CAP_BOOK_MIN
+    pb = _num(f.get("pb"))
+    return pb is not None and 0 <= pb < CAP_BOOK_MIN
+
+
 def cap_problem(f: dict | None) -> str | None:
     """Why a page's market value can't be right, or None when it passes every check (or there is none). Checked:
     - depositary shares whose ratio to ordinary shares couldn't be read (the value counts ordinary shares at the ADS price);
     - above any company's worth (CAP_CEILING);
+    - under CAP_BOOK_MIN of its own equity (under_book: AgomAb's shares from before its listing);
     - a US company's value against its revenue: over PS_MAX times a year's revenue of $1 billion or more, or over
       PRE_REVENUE_MAX with almost no revenue (a shell's stray trade, a share count far off);
     - a P/E above PE_MAX on a company reporting in another currency (a page built before the revenue was stored);
@@ -1400,6 +1418,8 @@ def cap_problem(f: dict | None) -> str | None:
         return SHARES_APART
     if cap > CAP_CEILING.get(region, float("inf")):
         return "above any company's value"
+    if under_book(f, cap):
+        return UNDER_BOOK
     # (acc113, LIVE20-005) a value off a price that has not traded, or off a book value no company trades at: left out, never totalled
     if (_num(f.get("price_flat")) or 0) >= FLAT_SESSIONS:
         return "price has not traded"
@@ -1688,10 +1708,17 @@ def figure_rule_due(f: dict | None) -> bool:
     amortisation: AbbVie's 25.9% margin is 38.0%) and capex (an Indian company's filed purchases: TCS's 14,969 crore is 4,146): it is built again,
     the largest first, in the ration every other rebuild waits in; a page built under the rules is never built again by it. A bank, lender or
     insurer shows neither figure; a smaller company's page gets them at its next usual build."""
-    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+    if not figure_rule_behind(f):
         return False
     least = FIGURE_RULE_MIN.get(str(f.get("region")))
-    return least is not None and (f.get("fig_rule") or 0) < FIGURE_RULE and (_num(f.get("market_cap")) or 0) >= least
+    return least is not None and (_num(f.get("market_cap")) or 0) >= least
+
+
+def figure_rule_behind(f: dict | None) -> bool:
+    """Whether a page or a theme's kept piece of it, of a company of any size, is from before today's rules for EBITDA and capex."""
+    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+        return False
+    return (f.get("fig_rule") or 0) < FIGURE_RULE
 
 
 CAP_CHECKS = 3                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
@@ -2046,6 +2073,22 @@ WC_ROWS = (("ratios_table", "receivable_days", ("debtor days", "receivable days"
            ("pl", "sales", ("sales", "revenue")))
 
 
+CYCLE_PARTS = ("receivable_days", "inventory_days", "payable_days")
+
+
+def whole_cycles(rows: dict[str, list]) -> list:
+    """ov r1 (Tata Power: a cash conversion cycle of 51 days in Mar 2017 and 46 in Mar 2023 beside -566 and -607: those two years have no inventory and
+    no payable days in the source, which then prints the receivable days as the cycle): the cycle's row with a year left out where one of its three
+    parts is missing that most of the row's years have. A company that never has a part (no stock to count) keeps its cycle."""
+    ccc = list(rows.get("ccc") or [])
+    for k in CYCLE_PARTS:
+        part = list(rows.get(k) or [])
+        part += [None] * (len(ccc) - len(part))
+        if sum(1 for v in part[:len(ccc)] if v is not None) * 2 > len(ccc):
+            ccc = [None if part[i] is None else v for i, v in enumerate(ccc)]
+    return ccc
+
+
 def kept_ratios(p: dict) -> dict | None:
     """{"cols": [year, ...], "rows": {key: [value per year]}} (keys: WC_ROWS) or None when the page's tables hold none of the days rows and
     no fixed assets."""
@@ -2063,6 +2106,10 @@ def kept_ratios(p: dict) -> dict | None:
         got = [_num(vals[at[c]]) if c in at and at[c] < len(vals) else None for c in cols]
         if any(v is not None for v in got):
             rows[key] = got
+    if "ccc" in rows:
+        rows["ccc"] = whole_cycles(rows)
+        if not any(v is not None for v in rows["ccc"]):
+            del rows["ccc"]
     if not any(k in rows for k in ("receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "fixed_assets")):
         return None
     return {"cols": cols, "rows": rows}
@@ -3791,7 +3838,7 @@ _WORDS3 = {"THE", "AND", "FOR", "OIL", "GAS", "NEW", "ONE", "TWO", "SUN", "AIR",
 _KEEP_UPPER = {"IBM", "AMD", "AIG", "UPS", "PNC", "PPG", "ICE", "CME", "USA", "US", "UK", "LLC", "LP", "NV", "SA", "AG", "SE", "ETF",
                "REIT", "ADR", "II", "III", "IV", "NVIDIA", "ASML", "HSBC", "UBS", "BHP", "SAP", "TSMC", "KLA", "CSX", "AT&T",
                # fix20 (the live R75 decks: "Gatx Corp", "Caci International", "Veon", "Equinor Asa"): letters, and the legal forms ASA and SAB
-               "GATX", "CACI", "VEON", "ASA", "SAB"}
+               "GATX", "CACI", "VEON", "ASA", "SAB", "AI"}          # ov r1: "SoundHound Ai"
 # words title case gets wrong, as the companies write them
 _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds", "EBAY": "eBay", "BLACKROCK": "BlackRock",
             "FEDEX": "FedEx", "MASTERCARD": "Mastercard", "SALESFORCE": "Salesforce", "SERVICENOW": "ServiceNow",
@@ -3800,6 +3847,12 @@ _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds"
             "MCKESSON": "McKesson", "MCCORMICK": "McCormick", "DOORDASH": "DoorDash", "CROWDSTRIKE": "CrowdStrike",
             "MONGODB": "MongoDB", "DUPONT": "DuPont", "GODADDY": "GoDaddy", "HUBSPOT": "HubSpot", "DEXCOM": "DexCom",
             "NETAPP": "NetApp", "ONEOK": "ONEOK", "IDEXX": "IDEXX", "BIOGEN": "Biogen",
+            "NACCO": "NACCO", "GLOBALFOUNDRIES": "GlobalFoundries", "REALLOYS": "REalloys",     # ov r1: the names whose own texts never say them
+            "BLACKBERRY": "BlackBerry", "CHIPMOS": "ChipMOS", "FIRSTSUN": "FirstSun", "GIGAMEDIA": "GigaMedia", "IAMGOLD": "IAMGOLD", "IPERIONX": "IperionX",
+            "LEGALZOOM": "LegalZoom", "LEMAITRE": "LeMaitre", "MACROGENICS": "MacroGenics", "MARKETWISE": "MarketWise", "MAXLINEAR": "MaxLinear",
+            "MEDICINOVA": "MediciNova", "NEUROONE": "NeuroOne", "OCEANFIRST": "OceanFirst", "PLAYSTUDIOS": "PLAYSTUDIOS", "POET": "POET", "PROKIDNEY": "ProKidney",
+            "QUICKLOGIC": "QuickLogic", "REGENXBIO": "REGENXBIO", "RIO": "Rio", "SCYNEXIS": "SCYNEXIS", "SIGA": "SIGA", "TRUSTCO": "TrustCo", "USCB": "USCB",
+            "WESBANCO": "WesBanco", "WIDEPOINT": "WidePoint", "ZIPRECRUITER": "ZipRecruiter",
             "MCMORAN": "McMoRan"}           # fix20 (the live R75 US Steel and metals deck: "Freeport-Mcmoran"): read in each part of a hyphened word
 
 
@@ -3816,6 +3869,7 @@ def _forget_us_list() -> None:
     global _SPELLINGS, _SP500_SECTORS
     _SPELLINGS = _SP500_SECTORS = None
     _us_list.cache_clear()
+    known_letters.cache_clear()
 
 
 universes.sp500_changed.append(_forget_us_list)
@@ -3868,7 +3922,88 @@ def _own_words(symbol: str | None) -> dict[str, str]:
             and w.lower() not in ("the", "and", "of", "for", "plc")}
 
 
+_NAME_END = re.compile(r"[\s,]+(?:Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|plc|LLC|N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|ASA|AB|L\.?P)\.?,?$", re.I)
+
+
+def name_and_ending(name: str) -> tuple[str, str]:
+    """("EOG Resources", ", Inc."): a company's name without its legal ending, and the ending as it stands."""
+    core = str(name or "").strip()
+    whole = core
+    while (m := _NAME_END.search(core)) and m.start() > 0:
+        core = core[:m.start()]
+    return core, whole[len(core):]
+
+
+@lru_cache(maxsize=1)
+def own_names() -> dict[str, str]:
+    """{a name's letters: the name as its company writes it} (data/own_names.json, made by tools/own_names.py from the companies' own words)."""
+    try:
+        return json.loads((Path(__file__).parent / "data" / "own_names.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        print("company names: the companies' own spellings were not read:", str(ex)[:100])
+        return {}
+
+
+def as_written(name: str | None) -> str | None:
+    """ov252 ("Eog Resources", "Crisil", "Nike"): a name as its own company writes it ("EOG Resources", "CRISIL", "NIKE") where the app has read it, its
+    legal ending as it stands; any other name as it is. The last step of every maker of a name: `proper_name`, `tidy_in_name` and the decks' short name."""
+    if not name:
+        return name
+    core, end = name_and_ending(name)
+    return (own_names().get(_squash(core)) or letters_up(_initials_first(core))) + end          # ov r1: a stored "Horton D R" too
+
+
+# words of a company's name that have no vowel and are words all the same
+_NO_VOWEL_WORDS = {"LTD", "MR", "MRS", "MS", "DR", "ST", "MFG", "PVT", "JR", "SR", "GRP", "HLDG", "HLDGS", "SVCS", "INTL", "BROS", "MKTG", "MGMT", "TRST", "NV", "LP", "PLC", "FT", "MT", "NTH", "RX"}
+_WORDS_TOO = {"ICE", "UPS", "SAIL", "HAL", "RITES", "US", "SE", "SA", "AG", "AI", "UK", "SAP", "ASA", "SAB", "VEON"}          # letters in one name, a word or a person's in another
+
+
+@lru_cache(maxsize=1)
+def known_letters() -> frozenset:
+    """The words that are letters wherever they stand in a name: a company's and a holder's alike (deals.letters_in_capitals)."""
+    return frozenset((_KEEP_UPPER | _IN_ACRONYMS | {w for w in spellings().values() if w.isupper()}) - _WORDS_TOO)
+
+
+def letters_up(name: str) -> str:
+    """ov r1 (the Theme page's "Asml", "Kla", "Icici Bank", "Dsp"): a stored name in title case with its letters in capitals again: what the tables know as
+    letters (`_KEEP_UPPER`, `_IN_ACRONYMS`, the US list's), what has no vowel and is no word, a Roman number after the first word, a closing "Ai"."""
+    known, inner = known_letters(), {**{k.upper(): v for k, v in spellings().items()}, **_SPELLED}
+
+    def one(m: re.Match) -> str:
+        w, up = m.group(0), m.group(0).upper()
+        if up in known or not re.search(r"[AEIOUY]", up) and len(up) <= 5 and up not in _NO_VOWEL_WORDS:
+            return up
+        if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
+            return inner[up]
+        return up if m.start() and (re.fullmatch(r"II|III|IV|VI|VII|VIII|IX", up) or up == "AI" and m.end() == len(name)) else w
+    # (and the letters beside a number: "L3harris", "1ST Source", "8X8")
+    name = re.sub(r"\b([A-Z]\d)([a-z]{4,})\b", lambda m: m.group(1) + m.group(2).capitalize(), re.sub(r"\b(\d+)(ST|ND|RD|TH|X\d+)\b", lambda m: m.group(1) + m.group(2).lower(), name))
+    return re.sub(r"(?<![\w'’.&/-])[A-Z][a-z]{1,16}(?![\w'’&/]|-\w)", one, name)
+
+
+_SURNAME_FIRST = re.compile(r"^([A-Za-z][A-Za-z&'’-]+) ([A-Z]) ([A-Z])\b(?! [A-Z]\b)(.*)$")
+_LETTER_FORMS = {"SA", "NV", "AG", "SE", "AS", "AB", "LP", "BV", "PC"}          # a legal form in letters: "Telefonica S A"
+
+
+def _initials_first(name: str) -> str:
+    """ov r1 ("Horton D R Inc", "Hunt J B Transport Services Inc", as the SEC files a founder's name): the initials before the surname ("D.R. Horton Inc")."""
+    m = _SURNAME_FIRST.match(name)
+    return name if not m or m.group(2) + m.group(3) in _LETTER_FORMS else f"{m.group(2)}.{m.group(3)}. {m.group(1)}{m.group(4)}"
+
+
+_UNSPONSORED = re.compile(r"[\s,-]+un-?spon(?:sored|s)?\b.*$", re.I)
+
+
 def proper_name(name: str | None, symbol: str | None = None) -> str | None:
+    """A US company's name in one style (`_proper_name`), as the company itself writes it (`as_written`), with the words of an unsponsored depositary
+    receipt off it ("Adyen Nv-Unspon ADR" is Adyen NV's)."""
+    if name and _UNSPONSORED.search(name):
+        name = re.sub(r"\bNv$", "NV", _UNSPONSORED.sub("", name))
+    got = _proper_name(name, symbol)
+    return as_written(_initials_first(got) if got else got)
+
+
+def _proper_name(name: str | None, symbol: str | None = None) -> str | None:
     """A company name that arrives in capitals from a filing ("MICROSOFT CORP") in title case ("Microsoft Corp"); acronyms
     (IBM, AT&T, a short run of consonants like CVS) and a name that already has lower case are left as they are; a filing's
     state suffix ("APPLIED MATERIALS INC /DE", "REALTY /MD/") or a re-registration mark ("COSTCO WHOLESALE CORP /NEW") is
@@ -3907,13 +4042,17 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
         core = re.sub(r"[^A-Za-z&]", "", w)
         if core in _SPELLED:
             return w.replace(core, _SPELLED[core])
+        if re.fullmatch(r"\d+(?:ST|ND|RD|TH)", w):
+            return w.lower()                                    # ov r1: "1st Source"
+        if "/" in w.strip("/") and "&" not in w:
+            return "/".join(x if len(x) < 2 else word(x) for x in w.split("/"))      # ov r1: "Cullen/Frost", "Genmab A/S"
         if core in ("LTD", "CO", "INC", "CORP"):
             return w[:1] + w[1:].lower()
         if core in ("PLC", "DR"):
             return w.replace("PLC", "plc").replace("DR", "Dr")
         if core == "SPA" and w == name.split(" ")[-1]:          # fix20 (the live R75 US Oil and gas deck: "Eni Spa"): an Italian SpA
             return w.replace("SPA", "SpA")
-        if core in _KEEP_UPPER or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
+        if core in _KEEP_UPPER or core in _IN_ACRONYMS or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
             return w
         if len(core) == 3 and core.isalpha() and core not in _WORDS3 and (re.search(r"[^AEIOUY]{2}", core) or sym == core or (len(sym) == 4 and sym.startswith(core))):
             return w                                  # three letters with two consonants together that aren't a word are letters: "UFJ", "GSI" (rel1, LIVE9A-011)
@@ -3935,13 +4074,14 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
             done.append(word(parts[i]))
             i += 1
     out = re.sub(r"\bAmazon Com\b", "Amazon.com", " ".join(done))
+    out = re.sub(r"(?<=[a-z]) Y (?=[A-Z][a-z])", " y ", out)            # ov r1: "Grupo Aval Acciones y Valores"
     return re.sub(r"\b(SAB?) De (CV)\b", r"\1 de \2", out)              # fix20: a Mexican "SAB DE CV" as written, "SAB de CV"
 
 
 _IN_SMALL = {"of", "and", "the", "for", "in", "to", "on", "at", "by"}
 # four- and five-letter names that are letters, not words, though they have a vowel in them
 _IN_ACRONYMS = {"ONGC", "BHEL", "SAIL", "GAIL", "NHPC", "NMDC", "NTPC", "IRFC", "RVNL", "SJVN", "IFCI", "IDBI", "HUDCO", "ICICI", "IRCON", "HAL", "ITC", "LIC", "UCO", "IOC", "BPCL", "HPCL",
-                "CESC", "MRPL", "KPIT", "NBCC", "RITES", "TVS", "BSE", "NSE", "MCX", "CDSL", "NSDL", "IIFL", "L&T", "ABB", "SKF", "UPL", "DLF", "GMR", "JSW", "NLC", "NALCO", "MOIL", "RBL"}
+                "CESC", "MRPL", "KPIT", "NBCC", "RITES", "TVS", "BSE", "NSE", "MCX", "CDSL", "NSDL", "IIFL", "L&T", "ABB", "SKF", "UPL", "DLF", "GMR", "JSW", "NLC", "NALCO", "MOIL", "RBL", "SBI", "UTI", "AIF", "IDFC"}
 
 
 def tidy_in_name(name: str | None) -> str | None:
@@ -3949,6 +4089,7 @@ def tidy_in_name(name: str | None) -> str | None:
     small joining words in lower case ("National Stock Exchange of India Ltd", not "Of"). Letters that are not words (HDFC, ONGC, TVS) stay as they are."""
     if not name:
         return name
+    name = re.sub(r"(?<=\w)- (?=\w)", " - ", name)          # ov r1: "Property Share Investment Trust- Propshare Platina"
     caps = name == name.upper() and bool(re.search(r"[A-Z]{3}", name))
     out = []
     for i, w in enumerate(name.split(" ")):
@@ -3961,7 +4102,7 @@ def tidy_in_name(name: str | None) -> str | None:
             out.append(w if keep else "-".join(x[:1] + x[1:].lower() for x in w.split("-")))
         else:
             out.append(w)
-    return " ".join(out)
+    return as_written(" ".join(out))
 
 
 # ---------- a company's own words: one short paragraph and the questions its page can answer (SEO-1) ----------

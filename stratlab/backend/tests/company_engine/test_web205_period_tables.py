@@ -67,6 +67,6 @@ def test_period_end_reads_the_label_s_month_and_year():
     assert LD.period_end(ctx, "Quarter to Sep 2026") == ("Sep 2026", (2026, 9))
     assert LD.period_end(ctx, "6 months to Sep 2026, annualised") == ("Sep 2026", (2026, 9))
     assert LD.period_end(ctx, "Dec 2025")[1] < LD.period_end(ctx, "Mar 2026")[1] < LD.period_end(ctx, "Jun 2026")[1]
-    assert LD.basis_words("6 months to Sep 2026, annualised") == "half year, annualised"
+    assert LD.basis_words("6 months to Sep 2026, annualised") == "six months, annualised"
     assert LD.basis_words("Quarter to Sep 2026") == "quarter"
     assert LD.basis_words("Sep 2026") == ""

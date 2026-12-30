@@ -226,7 +226,8 @@ def test_a_peer_with_no_market_value_or_no_return_is_said():
     rows["LTM"] = (None, 29.6, 23.3, 12.6)
     m = FX.with_peers(CF.model("tcs"), rows)
     pages = [p for p in files.pages_of(to_json(deck.build(m))) if p.meta["section"] == "peers"]
-    assert "Not drawn, with no ROCE or P/E stored: Wipro." in words_of(pages[:1]) and "the smallest have no market value stored" in words_of(pages[:1])
+    assert "Not drawn, with no ROCE or no P/E: Wipro." in words_of(pages[:1]) and "Drawn at the smallest size, with no market value stored: " in words_of(pages[:1])
+    # (changed on purpose, 30 Dec 2026, ov r1: the ones with none are named; "the smallest" was also said of small ones that have one)
     assert clean(pages) == []
 
 

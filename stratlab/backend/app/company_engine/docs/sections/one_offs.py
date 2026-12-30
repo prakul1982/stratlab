@@ -7,13 +7,16 @@ from __future__ import annotations
 from statistics import median
 
 from ....theme_engine.contracts import DocSection
+from .. import per100
 from .base import Ctx
 
 TIMES = 2.0                    # other income this many times the median of the other periods shown...
 PART = 0.15                    # ...and this much above it, as a share of the period's profit, lifts the period (base_effects' own two marks)
+MORE = 1.5                     # ov r1: ...and its share of the period's profit this many times the usual one: income that grew with the business lifts no year
 LEAST = 3                      # other periods a median needs
 QUARTER_PAGES = ("cover", "peers", "valuation", "assumes", "quarters")
 YEAR_PAGES = ("financials", "margins", "cash")
+OUTSIDE_PAGES = ("findings", "financials", "margins", "peers")
 
 
 def _lifted(rows: list[tuple[str, float | None, float | None]]) -> list[str]:
@@ -24,6 +27,9 @@ def _lifted(rows: list[tuple[str, float | None, float | None]]) -> list[str]:
         if o is None or not p or p <= 0 or len(others) < LEAST:
             continue
         m = median(others)
+        usual = [x[1] / x[2] for j, x in enumerate(rows) if j != i and x[1] is not None and x[2] and x[2] > 0]
+        if len(usual) >= LEAST and o / p < MORE * median(usual):
+            continue          # Maruti Suzuki, Mar 2025: 5,199 of 14,500, as 4,248 of 13,488 and 4,569 of 14,680 beside it
         if m > 0 and o >= TIMES * m and o - m >= PART * p:
             out.append(lab)
     return out
@@ -48,6 +54,12 @@ def years(ctx: Ctx) -> list[str]:
 
 def note(ctx: Ctx, kind: str) -> str | None:
     """The page's sentence, or None. Periods only, no figure in our own words (C1): the amounts are in the appendix's tables."""
+    if kind in OUTSIDE_PAGES and (out := per100.outside(ctx.model, ctx.Y)):
+        # ov r1: a year whose whole profit came from outside the business is said on every page that prints its margin or its return, over a peers' median too
+        what = {"other_income": "Other income and one-offs were at least the whole profit before tax", "ebitda": "Net profit was above the operating profit (EBITDA)",
+                "after_tax": f"Net profit was well above the profit before tax, with {per100.credit(ctx.model, ctx.Y)} added after it",
+                "sales": "Net profit was above the year's whole sales"}[out]
+        return f"{what} in {ctx.Y}: that year's net profit, net margin and return on equity are not from the business alone."
     if kind in QUARTER_PAGES:
         labs = quarters(ctx)[-2:]
         what = "that profit is in the last twelve months' earnings behind the P/E" if kind != "quarters" else "part of that profit is from outside its business"

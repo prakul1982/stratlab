@@ -4,6 +4,7 @@ at zero findings).
 
 Also: a family's KPIs are never pooled across families; a reader filling a KPI's key later makes it disclosed with no other change; a
 company's reported segments give a reported segment mix and who-sells-what marks; pipeline.run takes the lens asker (a fake: no network)."""
+import re
 import pytest
 
 from app.theme_engine import pipeline, store
@@ -116,7 +117,9 @@ def test_every_golden_theme_shows_its_lens_on_the_page_the_deck_and_the_guide(sl
         (len(pop), len(nd), len(rows))
     # (changed on purpose, design, 13 Dec: the page's title is its finding, the first disclosed measures' medians and how many are not
     # disclosed, not the count of measures read)
-    assert secs["analysis"].headline.startswith("Median ") and any(sp.get("ref") for sp in secs["analysis"].headline_spans)
+    # (changed on purpose, 30 Dec 2026, ov r1: a family that is under two thirds of the companies counted is named first, "Of the 27 automobile
+    # companies, median ...", so its median is never read as the theme's)
+    assert re.match(r"(?:Median|Of the [\d,]+ [\w -]+, median) ", secs["analysis"].headline) and any(sp.get("ref") for sp in secs["analysis"].headline_spans)
 
 
 def test_the_golden_lenses_are_the_themes_own_families():
