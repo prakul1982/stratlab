@@ -90,3 +90,10 @@ test("the table under the bars has every line of the stored statement for the pe
   const own = periodTable(null, "quarters", quartersOf({ quarters: { cols: ["Mar 2026", "Jun 2026"], sales: [9, 10], profit: [1, -2], opm: [11, null] } }, null), words);
   assert.deepEqual(own.rows.map((r) => [r.label, r.kind, r.values]), [["Sales", "money", [9, 10]], ["Net profit", "money", [1, -2]], ["Operating margin", "pct", [11, null]]]);
 });
+
+test("the owners' note says how old its quarter is only when a newer one should have been filed", async () => {
+  const { holdersAge } = await import("../src/lib/researchFormat.ts");
+  assert.equal(holdersAge("Jun 2026", new Date("2026-10-10T00:00:00Z")), "");
+  assert.equal(holdersAge("Jun 2026", new Date("2026-10-28T00:00:00Z")), " (4 months old)");
+  assert.equal(holdersAge("not a quarter"), "");
+});

@@ -1,7 +1,7 @@
 /* Lane c-f2: a company's Peers, Financial statements and Shareholding history cards (CompanyPeers, CompanyStatements,
    ShareholdingHistory). Loaded with those components, never on the landing page. Tokens only. */
 .ct-peers tr.ct-own > th, .ct-peers tr.ct-own > td { font-weight: 600; background: var(--paper-2); }
-.ct-worked { color: var(--muted); }
+.ct-worked { color: var(--muted); font-size: 12px; }
 .ct-statement table th[scope="row"] { min-width: 11rem; }
 .ct-bars { margin: 0 0 var(--s3); }
 .ct-bars svg { display: block; width: 100%; height: 120px; }

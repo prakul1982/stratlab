@@ -86,6 +86,8 @@ test("who owns it: a column a quarter, each owner's share as the server gave it,
   const h = await get(page, "/research/company/IN/TATASTEEL/shareholding"), now = h.quarters[h.quarters.length - 1];
   for (const [k, name] of [["promoters", "Promoters"], ["fiis", "Foreign funds"], ["diis", "Indian funds"], ["public", "Public"]]) if (now[k]) await expect(list.getByRole("listitem").filter({ hasText: name })).toContainText(`${now[k].toFixed(1)}%`);
   await expect(page.getByTestId("co-owners-bands")).toHaveAttribute("data-n", String(h.quarters.length));
+  // the note says which quarter the shares are of, and its age when a newer quarter should be out (28 Oct against Jun: found by the parts check of 30 Dec 2026)
+  await expect(page.getByTestId("owners-as-of")).toContainText(`As of ${now.quarter} (4 months old). Changes are since ${h.quarters[0].quarter}`);
   await expect(page.locator("#co-holders")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);

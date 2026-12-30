@@ -7,6 +7,7 @@ import { asOfWords, keyRows, MEASURE_NAME, measuresOf, moneyScale, ownersOf, per
 import { fmtDate } from "../../lib/format";
 import { HELP } from "../../lib/help";
 import { holderRowName, metricText, type Company, type Region } from "../../lib/research";
+import { holdersAge } from "../../lib/researchFormat";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { bandPosition } from "../../lib/bands";
 import { Info } from "../ui";
@@ -169,7 +170,7 @@ function OwnersPart({ c, region, base }: PartOf) {
               : <SplitBar label="Who owns it" parts={own.owners.map((o) => ({ id: o.key, name: o.name, value: o.last, text: `${o.last.toFixed(1)}%`, tint: OWNER_TINT[o.key] }))} />}
             <FigureTiles label="Each owner's share" cols={own.owners.length > 4 ? 6 : 4} tiles={[...own.owners].sort((a, b) => b.last - a.last).map((o) => ({ label: o.name, icon: "person", tint: OWNER_TINT[o.key], value: `${o.last.toFixed(1)}%`,
               note: <>{o.move != null && <span className={Math.abs(o.move) >= 0.05 ? (o.move > 0 ? "k-up" : "k-down") : undefined}>{Math.abs(o.move) >= 0.05 ? points(o.move) : "no change"}</span>}{inYear(o.name, o.move)}</> }))} />
-            <p className="k-note">Changes are {own.over}, in percentage points.{yearly?.note ? ` ${yearly.note}` : ""}{locked ? ` ${locked}` : ""}</p>
+            <p className="k-note" data-testid="owners-as-of">As of {own.cols[n - 1]}{holdersAge(own.cols[n - 1])}. Changes are {own.over}, in percentage points.{yearly?.note ? ` ${yearly.note}` : ""}{locked ? ` ${locked}` : ""}</p>
           </div>
         </Card>) : india && <Card className="viz-card" id="co-owners" label="Who owns it"><p className="k-small k-muted">No list of owners is stored for this company yet.</p></Card>}
       <Behind page="company-owners" title="More about its owners" rows={[
