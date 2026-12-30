@@ -105,6 +105,7 @@ function Now({ t, market, today }: { t: Timeline; market: Market; today: string 
 function Listed({ rows, market, view, set }: { rows: IpoRow[]; market: Market; view: IpoView; set: (p: Partial<IpoView>) => void }) {
   const xs = useMemo(() => listedMoves(rows, view.place), [rows, view.place]);
   const f = movesFacts(xs), scale = useMemo(() => moveScale(xs.map((x) => x.value)), [xs]), rest = rows.length - xs.length;
+  const drawn = useMemo(() => Math.max(listedMoves(rows, "now").length, listedMoves(rows, "first").length) > 1, [rows]);
   const items: SpreadItem[] = useMemo(() => xs.map(({ r, value }) => ({
     id: r.id, at: value, size: view.circle === "size" ? r.size || (market === "US" ? 1e7 : 10) : 1, tone: value > 0 ? "up" : value < 0 ? "down" : "flat", name: r.name, short: r.symbol, href: pageOf(r),
     facts: [
@@ -113,6 +114,7 @@ function Listed({ rows, market, view, set }: { rows: IpoRow[]; market: Market; v
       `Listed ${fmtDate(listedOn(r))}, raised ${sizeText(r)}`, r.sub_times != null && `Bid for ${timesText(r.sub_times)}`].filter(Boolean),
   })), [xs, view.circle, market]);
   const last = scale.ticks.length - 1;
+  if (!drawn) return null;      // one issue is no picture: its box is under Newest listings, and a title with two menus over nothing stood here
   return (
     <div className="viz-part" data-testid="ipo-since">
       <div className="viz-headline">

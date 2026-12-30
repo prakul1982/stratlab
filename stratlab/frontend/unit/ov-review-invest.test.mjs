@@ -73,3 +73,15 @@ test("an IPO with no bids to say has its dates across the whole width, and a not
   assert.match(read("src/pages/IpoPage.tsx"), /bids=\{noBids\(d\)\}/);           // a component that draws nothing kept the left half empty
   assert.match(read("src/components/kit/FactTable.tsx"), /data-under=\{under \|\| undefined\}/);
 });
+
+test("a sector's average reads the same on the map and in the line over it, and nothing is not a rise", async () => {
+  const { layout, sectorEnds, moveWords } = await import("../src/lib/heatmap.ts");
+  const t = (s, sec, r, cap) => ({ s, n: s, sec, ind: sec, r: [r], cap, vx: 1, tv: 1 }), tiles = [t("A", "Tech", 1.91, 2.72), t("B", "Tech", -1.29, 3.79), t("C", "Banks", -0.6, 1)];
+  const map = layout(tiles, { size: "cap", color: "change", period: "1d", group: "sector" }, 800, 400).groups.find((g) => g.name === "Tech").value;
+  assert.equal(map.toFixed(3), sectorEnds(tiles, 0).up.r.toFixed(3));
+  assert.deepEqual([moveWords(0.047), moveWords(1.24), moveWords(-0.6)], ["unchanged", "up 1.2%", "down 0.6%"]);
+});
+
+test("one listed issue is no picture: no title and menus over nothing", () => {
+  assert.match(read("src/components/viz/IpoPicture.tsx"), /if \(!drawn\) return null;/);
+});
