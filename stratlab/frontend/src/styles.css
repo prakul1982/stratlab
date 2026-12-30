@@ -2314,6 +2314,7 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 /* Release 236: a table squeezed to the screen gives each column at least its longest word: no word is ever split across two lines ("Revenu / e") */
 :is(.dd-fit, .coming-fit, .ca-table, .check-group, .screens-ranges) .k-table :is(th, td) { overflow-wrap: break-word !important; }
 .k-table .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
+.k-table a:has(> .k-sub-line) { display: inline-block; vertical-align: middle; padding-block: 0; }   /* a name with its line under it is one block: an inline link left an empty third line under it (30 Dec 2026) */
 .k-table td.k-wrap, .k-table th.k-wrap { white-space: normal; min-width: 160px; }
 @media (min-width: 900px) { .rates-page .k-table th.k-wrap[scope="row"] { min-width: 260px; } }
 /* LIVE1C-062: the market and small-savings tables share their column positions (the Rate and After tax figures of one sat left of the other's) */
