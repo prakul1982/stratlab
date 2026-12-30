@@ -1,3 +1,4 @@
+import { shortName } from "../lib/movers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -141,14 +142,14 @@ export function EarningsCallsPage() {
 
   const tz = marketTz(region), IN = region === "IN", facets = data?.facets ?? null;
   const cols: Column<CallRow>[] = [
-    { key: "co", header: "Company", rowHeader: true, wrap: true, cell: (r) => (
-      <><Link className="link" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link>
+    { key: "co", header: "Company", rowHeader: true, wrap: true, csv: (r) => (r.name === r.symbol ? r.name : `${r.name} · ${r.symbol}`), cell: (r) => (
+      <><Link className="link" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`} title={r.name}>{shortName(r.name)}</Link>
         {/* LIVE14A-019: a row whose source gives no name ("AGTX · AGTX") says the ticker once */}
         {(r.name !== r.symbol || r.mine) && <span className="k-sub-line k-muted">{[r.name !== r.symbol && r.symbol, r.mine && "yours"].filter(Boolean).join(" · ")}</span>}</>) },
     { key: "when", header: past ? "Held" : "When", cell: (r) => (
       <span className="calls-when"><span className="nowrap">{callDay(r)}{r.date === data?.today ? " · today" : ""}</span>
         {callTime(r) && <span className="k-sub-line">{callTime(r)}</span>}</span>) },
-    { key: "type", header: "Event", wrap: true, cell: (r) => <><Tag tint={r.type === "meet" ? "grey" : "blue"}>{r.type_label}</Tag>{!r.noticed && <span className="k-sub-line">from the filing after it</span>}</>, csv: (r) => r.type_label + (r.noticed ? "" : " (from the filing after it)") },
+    { key: "type", header: "Event", wrap: true, cell: (r) => <>{r.type === "meet" ? r.type_label : <Tag tint="blue">{r.type_label}</Tag>}{!r.noticed && <span className="k-sub-line">from the filing after it</span>}</>, csv: (r) => r.type_label + (r.noticed ? "" : " (from the filing after it)") },
     { key: "sec", header: IN ? "Sector" : "Industry division", wrap: true, cell: (r) => r.sector ?? <span className="k-muted">–</span>, csv: (r) => r.sector ?? "" },
     { key: "cap", header: "Market value", numeric: true, cell: (r) => (r.cap != null ? screenCap(r.cap, region) : <span className="k-muted">–</span>), csv: (r) => r.cap ?? "" },
     { key: "links", header: "Links", wrap: true, csv: (r) => r.links.map((x) => `${x.label}: ${x.url}`).join(" | "), cell: (r) => <Links r={r} /> },

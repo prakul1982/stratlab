@@ -120,7 +120,7 @@ export function MoodPicture({ mood, sectors, indices, region, view, set, off, pi
           <div className="viz-headline"><h2>Around the world</h2><ViewControls>{picks.wo}<Pick label="Order" value={view.worder} fallback="listed" options={WORDER} onChange={(worder) => set({ worder })} testId="mood-worder" /></ViewControls></div>
           {wait ? <span className="viz-wait mood-wait" role="img" aria-label="Loading: markets around the world" /> : <ul className="mood-world" data-testid="mood-world" aria-label="Markets, currencies, oil, gold and rates: the latest day of each">
             {world.map((x) => { const mv = quoteMove(x.r), [icon, tint] = worldIcon(x.r, x.risk); return (
-              <li key={x.r.symbol} title={[x.risk ? null : x.r.tag, day(x.r.day)].filter(Boolean).join(", ") || undefined}><IconSquare icon={icon} tint={tint} size={34} /><span><small>{x.r.label === "USD/INR" ? "Dollar, in rupees" : x.r.label}</small><b>{level(x) || "–"}</b></span><strong className={signCls(mv.value, mv.text)}>{mv.text}</strong></li>); })}
+              <li key={x.r.symbol} title={[x.risk ? null : x.r.tag, day(x.r.day)].filter(Boolean).join(", ") || undefined}><IconSquare icon={icon} tint={tint} size={34} /><span><small>{x.r.label === "USD/INR" ? "Dollar, in rupees" : x.r.label}</small><span className="mood-lv"><b>{level(x) || "–"}</b><strong className={signCls(mv.value, mv.text)}>{mv.text}</strong></span></span></li>); })}
             <li className="mood-each">The latest day of each</li></ul>}
         </div>}
       </div>}

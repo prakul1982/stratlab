@@ -49,14 +49,14 @@ export function WatchBoxes({ region, symbols, names, label = "Your watchlist", o
   const move = (s: string) => q?.[s]?.change_pct ?? null, last = (s: string) => q?.[s]?.price ?? null, sorted = watchOrder(symbols, order, { name: (s) => names?.[s] ?? s, price: last, move });
   const at = evenRows(symbols.length + 1, 3);
   return (
-    <ScrollList label={label}><div className="watch-boxes" role="list" aria-label={label} style={vars({ "--t": at.tracks })}>
+    <div className="watch-fit"><ScrollList label={label}><div className="watch-boxes" role="list" aria-label={label} style={vars({ "--t": at.tracks })}>
       {sorted.map((s, i) => (
         <div role="listitem" key={s} style={vars({ "--s": at.span[i] })}>
           <BoxRow testId="watch-box" icon="building" tint={region === "IN" ? OWNED.shares : OWNED.us} to={`/research/${region}/${encodeURIComponent(s)}`} name={s} value={q == null ? <span className="skel" /> : last(s) != null ? price(last(s)!, ccy) : "–"}
             under={q == null ? "" : move(s) != null ? <Delta value={move(s)!}>{pct(move(s)!, 2)}</Delta> : "–"} tags={<SurvBadges region={region} symbol={s} />}>{names?.[s]}</BoxRow>
         </div>))}
       <div role="listitem" style={vars({ "--s": at.span[symbols.length] })}><BoxRow dashed icon="search" tint="grey" to={`/research?region=${region}`} name="Find a company to watch">Look one up and press Watch</BoxRow></div>
-    </div></ScrollList>
+    </div></ScrollList></div>
   );
 }
 

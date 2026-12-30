@@ -29,6 +29,7 @@ import type { FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
 import { InvestPicture, useInvestCompanies, useInvestPicture } from "./InvestPicture";
+import { useEvenPairs } from "../lib/evenPairs";
 import { Behind, BehindPart, CalmHead, HowMade, Pair, Pick } from "../components/viz";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { Book, Layers, Library, Pulse } from "../components/Icons";
@@ -263,6 +264,7 @@ function InvestDoors({ region }: { region: Region }) {
 }
 
 export function InvestHome() {
+  useEvenPairs();
   // Release 241: a link can name the market (?region=), as the other Invest pages' do; changing it drops the other market's own filters
   const [params, setParams] = useSearchParams();
   const asked = params.get("region")?.toUpperCase();
@@ -341,7 +343,7 @@ function InvestComing({ region }: { region: Region }) {
   const why = !got ? null : "error" in got ? <>Your stocks&apos; dates couldn&apos;t be read just now. Market events:</>
     : got.has ? <>Market events (nothing dated for your stocks this week or next)</> : <>Market events ({add} to see their dates)</>;
   return (
-    <Card testId="invest-events" label="Coming up" className="coming-mine">
+    <Card testId="invest-events" label="Coming up" className="coming-mine coming-fit">
       {/* cal94: "See calendar" opens the one Calendar on this home's own dates; inv96: on My stocks, in the market picked here */}
       <CardHead title="Coming up" actions={<SeeCalendar to={withRegion(calHref("mine"), region)} />} />
       {/* cal94: the wait holds the five-row table's height, so the card doesn't grow under what's above it moving (LIVE12B-012's CLS check) */}

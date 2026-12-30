@@ -14,7 +14,7 @@ import {
 import { shortName } from "../lib/ipoView";
 import { Badge, Card, CardHead, CheckField, DataTable, Disclosure, FactTable, type Fact, EmptyState, ErrorState, PlanNote, Signed, type Column } from "../components/kit";
 import type { IconName, Tint } from "../components/kit/blocks";
-import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, Scroller, type BehindRow, type Open } from "../components/viz";
+import { AlertPop, Behind, BehindPart, CalmHead, HowMade, PictureWait, type BehindRow, type Open } from "../components/viz";
 import { IpoCard, PaidBars, PeerBars, UseBars, Years } from "../components/ipo/IpoCard";
 import { Download } from "../components/Icons";
 import { LockedPreview } from "../components/LockedPreview";
@@ -401,7 +401,7 @@ const risksTab = (f: Facts): Tab | null => (f.risks?.length ? { label: "Risks th
 const Risks = ({ t }: { t: Tab }) => (
   <Card label="Risks the document names" testId="ipo-risks">
     <CardHead level={2} title="Risks the document names" info="The headings of the risk factors in the offer document that are about this company, in its order and its words, with the page of the PDF each is on. The document explains each at length." infoLabel="About these risks" />
-    <Scroller high={620} label="Every risk the document names"><DataTable stack sort={false} {...t} /></Scroller>
+    <DataTable stack sort={false} {...t} />
   </Card>
 );
 

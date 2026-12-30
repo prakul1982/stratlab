@@ -139,7 +139,7 @@ export function lintPage(opts: LintOpts): LintResult {
   const REPLACED = new Set(["IMG", "SVG", "CANVAS", "INPUT", "SELECT", "TEXTAREA", "TABLE", "IFRAME", "VIDEO", "PROGRESS", "METER"]);
   const isCard = (e: Element): boolean => {
     if (!(e instanceof HTMLElement) || e.matches("table, td, th, tr")) return false;
-    if (!clsOf(e).some((c) => /card$/.test(c))) return false;
+    if (!clsOf(e).some((c) => /card$/.test(c)) && !e.matches(".inv-board > .viz-part, .inv-board > .viz-sides > .viz-part")) return false;      // the Invest pages draw each part of their picture as a card of its own
     const s = S(e);
     const border = px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && alpha(s.borderTopColor) > 0.02;
     return alpha(s.backgroundColor) > 0.02 || border || s.boxShadow !== "none";

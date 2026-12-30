@@ -7,7 +7,8 @@ import { dayIso, dayNo, ipoTimeline, listedMoves, movesFacts, shortName, type Ip
 import { moveScale } from "../../lib/viz";
 import { Card, EmptyState } from "../kit";
 import { DATED, DateTile, IconSquare, type IconName, type Tint } from "../kit/blocks";
-import { Key, Pick, Scroller, Spread, ViewControls, type SpreadItem } from "./index";
+import { ScrollList } from "../kit";
+import { Key, Pick, Spread, ViewControls, type SpreadItem } from "./index";
 import "./ipoPicture.css";
 import "../invest/invest.css";
 
@@ -137,7 +138,7 @@ function Newest({ rows, market, tools }: { rows: IpoRow[]; market: Market; tools
   return (
     <div className="viz-part ipo-listed" data-testid="ipo-newest">
       <div className="viz-headline"><h2 className="ipo-h">Newest listings <b>{rows.length}</b></h2><span className="k-note">latest close, and since the issue price</span>{tools && <span className="viz-controls">{tools}</span>}</div>
-      <Scroller high={420} label="Listed issues, newest first">
+      <ScrollList label="Listed issues, newest first">
         <ul className="ipo-rows ipo-boxes">
           {newest.map((r) => (
             <Issue key={r.id} r={r} m={market} lead={<DateTile date={listedOn(r) ?? ""} tint={DATED.ipo} />} sub={<>{sizeText(r)}{r.segment === "sme" ? ", SME" : ""}{r.perf?.listing_change_pct != null && <span className="ipo-first">First trade {pct(r.perf.listing_change_pct, 1)}</span>}</>}>
@@ -145,7 +146,7 @@ function Newest({ rows, market, tools }: { rows: IpoRow[]; market: Market; tools
               {r.perf?.change_pct != null ? <span className="ipo-ch" data-tone={r.perf.change_pct > 0 ? "up" : r.perf.change_pct < 0 ? "down" : "flat"}>{pct(r.perf.change_pct, 1)}</span> : <small>{word(r)}</small>}
             </Issue>))}
         </ul>
-      </Scroller>
+      </ScrollList>
     </div>
   );
 }

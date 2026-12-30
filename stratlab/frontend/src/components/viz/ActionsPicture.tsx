@@ -6,6 +6,7 @@ import { ActionFigure, KIND_NAME, actionAside, exDay, type ActionKind, type Corp
 import { Card } from "../kit";
 import { BoxRow, DateTile, Tag, type Tint } from "../kit/blocks";
 import { EvenGrid } from "../invest/EvenGrid";
+import { ScrollList } from "../kit";
 import { Key, Scroller, ViewControls, useSize } from "./index";
 import "./actionsPicture.css";
 
@@ -30,8 +31,8 @@ export function ActionsPicture({ marks, ahead, aheadTotal, onMore, today, region
       </section>}
       <section className="viz-part" aria-label="What is ahead">
         <header className="viz-headline"><h2>Own the share before its ex-date to get it</h2><span className="k-note">{aheadTotal.toLocaleString("en-IN")} ahead</span><ViewControls label="The order of what is ahead">{controls}</ViewControls></header>
-        {ahead.length > 0 && <Scroller high={520} label="What is ahead" onNear={ahead.length < aheadTotal ? onMore : undefined}>
-          <EvenGrid cols={3} label="What is ahead" testId="act-cards">{ahead.map((a) => <Ahead key={a.id} a={a} today={today} cur={cur} />)}</EvenGrid></Scroller>}
+        {ahead.length > 0 && <ScrollList label="What is ahead" onEnd={ahead.length < aheadTotal ? onMore : undefined}>
+          <EvenGrid cols={3} label="What is ahead" testId="act-cards">{ahead.map((a) => <Ahead key={a.id} a={a} today={today} cur={cur} />)}</EvenGrid></ScrollList>}
         {note && <p className="k-note">{note}</p>}
       </section>
     </Card>

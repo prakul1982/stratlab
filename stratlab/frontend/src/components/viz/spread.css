@@ -45,7 +45,7 @@
 .viz-filters > .k-field .lens { top: 50%; margin-top: -9px; }
 
 /* a bar with a mark for what it is held against (VsBar.tsx) */
-.viz-vscell { display: grid; gap: 6px; min-width: 150px; } @media (max-width: 640px) { .viz-vscell { min-width: 0; } .viz-vscell .viz-vswords { flex-wrap: wrap; gap: 0 8px; } } .viz-vswords { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; } .viz-vswords > :first-child { font-weight: 600; } .viz-vswords small { font-size: 13px; color: var(--muted); }
+.viz-vscell { display: grid; gap: 6px; min-width: 150px; } @media (max-width: 1399px) { .viz-vscell { min-width: 104px; } .viz-vscell .viz-vswords { flex-wrap: wrap; gap: 0 10px; } } @media (max-width: 640px) { .viz-vscell { min-width: 0; } .viz-vscell .viz-vswords { flex-wrap: wrap; gap: 0 8px; } } .viz-vswords { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; } .viz-vswords > :first-child { font-weight: 600; } .viz-vswords small { font-size: 13px; color: var(--muted); }
 .viz-vsbar { position: relative; display: block; width: 100%; min-width: 74px; height: 8px; margin: 3px 0 4px; border-radius: 3px; background: var(--chip); }
 .viz-vsbar[data-tone="up"] { --c: var(--up); } .viz-vsbar[data-tone="down"] { --c: var(--down); } .viz-vsbar[data-tone="flat"] { --c: var(--dash); }
 .viz-vsbar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--c); }

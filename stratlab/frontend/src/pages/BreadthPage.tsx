@@ -18,6 +18,7 @@ import { Info } from "../components/ui";
 import { useViewState } from "../lib/viewState";
 import { PERIOD_OPTIONS } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
+import { useEvenPairs } from "../lib/evenPairs";
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Lead, Pick, parseCustom, spanName, SpanPick, type BehindRow } from "../components/viz";
 import { BREADTH_ALLOWED, BREADTH_VIEW, BreadthPicture, breadthLead, useBreadthCompanies } from "./BreadthPicture";
 import "./breadth.css";
@@ -37,6 +38,7 @@ const fmtPct = (v: number) => minus(`${v.toFixed(1)}%`);
 const fmtInt = (v: number) => minus(Math.round(v).toLocaleString("en-IN"));
 
 export function BreadthPage() {
+  useEvenPairs();
   const { fail } = useApp();
   // the group or market the address names (the Invest home's card, review 5c), else the reader's market opens on its
   // own group (R6O-007: an India reader landed on the S&P 500)
