@@ -4548,7 +4548,8 @@ TILE_LABEL_MAX = 24            # a tile's label is one short line (two on a phon
 
 
 def _what_line(market: str, symbol: str, name: str = "") -> str:
-    """What the company does, in one line under its name (Release 225): its kept description's, else its encyclopedia entry's, credited; "" without one."""
+    """What the company does, in one line under its name (Release 225): its kept description's, else its encyclopedia entry's; "" without one. The
+    entry is credited by a link to it and its licence, not by name: no public page names where a figure or a line comes from (test_stock_pages)."""
     try:
         from . import what_it_does
         got = what_it_does.said(market, symbol, name=name)
@@ -4556,7 +4557,7 @@ def _what_line(market: str, symbol: str, name: str = "") -> str:
         got = None
     if not got:
         return ""
-    credit = f' <a href="{e(got["url"])}" rel="nofollow noopener" target="_blank">Wikipedia</a>' if got["url"] else ""
+    credit = f' <a href="{e(got["url"])}" rel="nofollow noopener" target="_blank">Source, CC BY-SA</a>' if got["url"] else ""
     return f'<p class="what" data-what>{e(got["text"])}{"" if got["text"].endswith("…") else "."}{credit}</p>\n'
 
 
