@@ -76,6 +76,21 @@ export function knownName(region: string, symbol: string): string | null {
   catch { return null; }
 }
 
+const PLAIN_KEY = "stratlab.company-no-line";
+
+/** Whether a company's page has a line on what the company does, kept on this device: the page's wait holds the line's place only where it comes. */
+export function rememberLine(region: string, symbol: string, has: boolean) {
+  try {
+    const all = JSON.parse(localStorage.getItem(PLAIN_KEY) || "[]") as string[], k = `${region}:${symbol.toUpperCase()}`;
+    if (all.includes(k) === !has) return;
+    localStorage.setItem(PLAIN_KEY, JSON.stringify([...all.filter((x) => x !== k), ...(has ? [] : [k])].slice(-200)));
+  } catch { /* storage off */ }
+}
+export function lineExpected(region: string, symbol: string): boolean {
+  try { return !(JSON.parse(localStorage.getItem(PLAIN_KEY) || "[]") as string[]).includes(`${region.toUpperCase()}:${symbol.toUpperCase()}`); }
+  catch { return true; }
+}
+
 export { PUBLIC_TITLES, NOT_FOUND_TITLE, signedOutTitleLite };
 
 /** The title for a visitor who isn't signed in: "Sign in: Options builder · StratLab" on an app address (so a tab says

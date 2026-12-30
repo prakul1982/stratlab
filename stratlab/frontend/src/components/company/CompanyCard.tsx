@@ -95,11 +95,11 @@ export function CompanyCard({ c, region, symbol, notes, files, foot, onRetry, on
           <div className="viz-hero-main">
             <div className="viz-headline">
               <h2>{title}</h2>
-              {line && <span className="k-note" data-testid="range-line">{line}</span>}
+              {line ? <span className="k-note" data-testid="range-line">{line}</span> : !c && <span className="k-note k-meta-wait" aria-hidden="true">10% under its high, 10% over its low</span>}
               <ViewControls label="What the picture shows">
                 <Pick label="Draw as" value={drawn} fallback="line" onChange={setDrawn} options={DRAWN} />
                 <Pick label="Period" value={period} fallback="1Y" onChange={(v) => setPeriod(v as Period)} options={PERIODS.map((p) => ({ value: p, label: PERIOD_WORDS[p] }))} />
-                {onFull && <button type="button" className="viz-pick" onClick={onFull}>Full chart</button>}
+                {onFull ? <button type="button" className="viz-pick" onClick={onFull}>Full chart</button> : !c && <span className="viz-pick k-meta-wait" aria-hidden="true">Full chart</span>}
               </ViewControls>
             </div>
             <YearLine points={points} failed={days.failed} name={c?.name ?? symbol} currency={ccy} low={whole ? low : null} high={whole ? high : null} tone={q?.change_pct ? (q.change_pct > 0 ? "up" : "down") : undefined}

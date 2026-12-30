@@ -75,3 +75,16 @@ test("customers and suppliers: a group's filings run in two even columns, with n
 test("a grid with a wordy column head, or more than three columns, is a list of cards on a phone", () => {
   assert.match(read("components/chart/web/WebCharts.tsx"), /const wordy = s\.cols\.some\(\(c\) => c\.label\.length > 10\), cards = phone && s\.cols\.length > \(grid && !wordy \? 3 : 2\)/);
 });
+
+test("a company's page remembers on this device whether it has a line on what the company does, so its wait holds no empty place", async () => {
+  const kept = new Map(), had = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) } });
+  try {
+    const { lineExpected, rememberLine } = await import("../src/lib/title.ts");
+    assert.equal(lineExpected("US", "AAPL"), true);            // not seen yet: the place is held
+    rememberLine("US", "aapl", false); assert.equal(lineExpected("US", "AAPL"), false); assert.equal(lineExpected("IN", "AAPL"), true);
+    rememberLine("US", "AAPL", true); assert.equal(lineExpected("US", "AAPL"), true);
+    for (let i = 0; i < 260; i++) rememberLine("US", `S${i}`, false);
+    assert.equal(JSON.parse(kept.get("stratlab.company-no-line")).length, 200);
+  } finally { Object.defineProperty(globalThis, "localStorage", { configurable: true, value: had }); }
+});
