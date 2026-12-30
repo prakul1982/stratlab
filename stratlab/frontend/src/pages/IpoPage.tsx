@@ -611,7 +611,7 @@ export function IpoPage() {
 const IMPORTANT: Record<string, Open> = { issue: "wide", listing: "wide" };
 const LOOK: Record<string, [IconName, Tint]> = { bids: ["list", "orange"], prospectus: ["doc", "blue"], split: ["pie", "purple"], objects: ["wallet", "green"], owners: ["people", "purple"], holding: ["people", "blue"], years: ["pulse", "blue"], kpis: ["bars", "green"], "peer-kpis": ["scale", "teal"],
   peers: ["building", "gold"], risks: ["warn", "red"], cases: ["receipt", "orange"], words: ["news", "grey"], summary: ["doc", "green"], docs: ["doc", "grey"] };
-const SHORT: Record<string, string> = { owners: "Promoters and who sells", years: "Its sales and profit", bids: "Bids, group by group", kpis: "Key indicators", "peer-kpis": "Indicators beside peers", peers: "Its largest listed peers", cases: "Court cases and dues", words: "In its own words" };
+const SHORT: Record<string, string> = { owners: "Promoters and who sells", years: "Its sales and profit", bids: "Bids received, by group", kpis: "Key indicators", "peer-kpis": "Indicators beside peers", peers: "Its largest listed peers", cases: "Court cases and dues", words: "In its own words" };
 /** The page's parts: a table a kind, each named with its count and what it holds. */
 function rowsOf(d: IpoDetail, summary: ReactNode): (BehindRow | null | false)[] {
   const f = d.facts, us = d.ipo.market === "US", kind = f.kind ?? "offer document", sum = d.summary, k = kpiTabs(f), years = yearsTab(f), own = f.state === "ready" && !us;

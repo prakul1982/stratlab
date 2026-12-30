@@ -8,8 +8,8 @@ import { readRecent } from "../../lib/recent";
 import { useWatchlist } from "../../lib/research";
 import type { WatchQuote } from "../../lib/watch";
 import { getQuotes, getSparks } from "../../lib/watchApi";
-import { coId, eachOnce, firstKind, YOUR_KINDS, YOUR_MOST, YOUR_SHOWN, yearTone, type YourCo, type YourKind } from "../../lib/yourCompanies";
-import { Delta, ErrorState, Seg, Skeleton, Spark } from "../kit";
+import { coId, eachOnce, firstKind, YOUR_KINDS, YOUR_MOST, yearTone, type YourCo, type YourKind } from "../../lib/yourCompanies";
+import { Delta, ErrorState, ScrollList, Seg, Skeleton, Spark } from "../kit";
 import { Box, EmptyBox } from "../kit/blocks";
 import { EvenGrid } from "./EvenGrid";
 import "./lookUp.css";
@@ -36,8 +36,8 @@ const NONE: Record<YourKind, { icon: "clock" | "star" | "bag"; name: string; say
 };
 
 /** One company: its name, its price and the last day's move, and the past year as a line along its foot. */
-function CompanyBox({ co, q, line, read }: { co: YourCo; q: WatchQuote | null | undefined; line: number[] | undefined; read: boolean }) {
-  const tone = yearTone(line);
+function CompanyBox({ co, q, line }: { co: YourCo; q: WatchQuote | null | undefined; line: number[] | null | undefined }) {
+  const tone = yearTone(line ?? undefined);
   return (
     <div className="lookup-co" data-testid="your-company">
       <div className="lookup-co-head">
@@ -46,7 +46,7 @@ function CompanyBox({ co, q, line, read }: { co: YourCo; q: WatchQuote | null | 
           <span>{q === undefined ? "" : q?.change_pct != null ? <Delta value={q.change_pct}>{pct(q.change_pct, 2)}</Delta> : "–"}</span></div>
       </div>
       {line && line.length > 1 ? <Spark values={line} tone={tone === "neutral" ? "neutral" : tone} area height={52} label={`${co.symbol}, the past year: ends ${tone === "up" ? "higher" : tone === "down" ? "lower" : "level"}`} />
-        : <div className="lookup-co-none">{read ? "No prices for the past year" : ""}</div>}
+        : <div className="lookup-co-none">{line === null ? "No prices for the past year" : ""}</div>}
     </div>);
 }
 
@@ -63,30 +63,29 @@ export function YourCompanies() {
   const lists: Record<YourKind, YourCo[] | null> = { opened, watching: watch.failed && !asked ? [] : watch.items, held: own.failed && !asked ? [] : own.held };
   const kind = asked ?? firstKind(lists);
   const list = kind && lists[kind] ? eachOnce(lists[kind]!) : null;
-  const [all, setAll] = useState(false);
-  const shown = (list ?? []).slice(0, all ? YOUR_MOST : YOUR_SHOWN), key = shown.map(coId).join(",");
-  const [quotes, setQuotes] = useState<Record<string, WatchQuote | null>>({}), [lines, setLines] = useState<Record<string, number[]>>({}), [read, setRead] = useState("");
+  const [most, setMost] = useState(YOUR_MOST);
+  const shown = (list ?? []).slice(0, most), key = shown.slice(most - YOUR_MOST).map(coId).join(",");      // the part drawn last: the ones before it are read already
+  const [quotes, setQuotes] = useState<Record<string, WatchQuote | null>>({}), [lines, setLines] = useState<Record<string, number[] | null>>({});
   useEffect(() => {
     if (!key) return;
     let live = true;
     const ids = key.split(",");
     getQuotes(ids).catch(() => ({} as Record<string, WatchQuote | null>)).then((got) => { if (live) setQuotes((o) => ({ ...o, ...Object.fromEntries(ids.map((i) => [i, got[i] ?? o[i] ?? null])) })); });
-    getSparks(ids, true).catch(() => ({} as Record<string, number[]>)).then((got) => { if (live) { setLines((o) => ({ ...o, ...got })); setRead(key); } });
+    getSparks(ids, true).catch(() => ({} as Record<string, number[]>)).then((got) => { if (live) setLines((o) => ({ ...o, ...Object.fromEntries(ids.map((i) => [i, got[i] ?? null])) })); });
     return () => { live = false; };
   }, [key]);
   // the prices again each minute while they are live, each box kept until its new price comes (LIVE-1)
   useLiveRefresh(!!key && key.split(",").some((i) => liveQuote(quotes[i]?.at)), () => {
     getQuotes(key.split(",")).then((got) => setQuotes((o) => ({ ...o, ...Object.fromEntries(Object.entries(got).filter(([, x]) => x?.price != null)) }))).catch(() => undefined);
   });
-  const choose = (v: string) => { setAll(false); setParams((p) => { const n = new URLSearchParams(p); n.set("yours", v); return n; }, { replace: true, preventScrollReset: true }); };
+  const choose = (v: string) => { setMost(YOUR_MOST); setParams((p) => { const n = new URLSearchParams(p); n.set("yours", v); return n; }, { replace: true, preventScrollReset: true }); };
   const failed = kind === "watching" ? watch.failed : kind === "held" ? own.failed : false, none = kind ? NONE[kind] : null;
   return (
     <Box title="Your companies" note="the last day's move, and the past year as a line" testId="your-companies" tools={<Seg label="Which companies" options={YOUR_KINDS} value={kind ?? "opened"} onChange={choose} />}>
       {failed ? <ErrorState title="Your companies couldn't be read" action={{ label: "Try again", onClick: kind === "held" ? own.retry : watch.retry }}>Nothing of yours is lost; only this read failed.</ErrorState>
         : !list ? <Skeleton label="Reading your companies" lines={4} />
         : !list.length ? <EmptyBox icon={none!.icon} name={none!.name} action={none!.to ? <Link className="btn sm" to={none!.to}>{none!.go}</Link> : undefined}>{none!.say}</EmptyBox>
-        : <EvenGrid cols={3} label="Your companies">{shown.map((c) => <CompanyBox key={coId(c)} co={c} q={quotes[coId(c)]} line={lines[coId(c)]} read={read === key} />)}</EvenGrid>}
-      {list && list.length > YOUR_SHOWN && <div className="k-row"><button type="button" className="btn sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : list.length > YOUR_MOST ? `Show ${YOUR_MOST} of ${list.length}` : `Show all ${list.length}`}</button>
-        {kind !== "opened" && list.length > YOUR_MOST && <Link className="btn quiet sm" to={kind === "held" ? "/holdings" : "/watchlist"}>{kind === "held" ? "All your holdings" : "Your whole watchlist"}</Link>}</div>}
+        : <ScrollList label="Your companies" onEnd={shown.length < list.length ? () => setMost((n) => (n < list.length ? n + YOUR_MOST : n)) : undefined}><EvenGrid cols={3} label="Your companies">{shown.map((c) => <CompanyBox key={coId(c)} co={c} q={quotes[coId(c)]} line={lines[coId(c)]} />)}</EvenGrid></ScrollList>}
+      {list && list.length > 6 && kind !== "opened" && <div className="k-row"><Link className="btn quiet sm" to={kind === "held" ? "/holdings" : "/watchlist"}>{kind === "held" ? "All your holdings" : "Your whole watchlist"}</Link></div>}
     </Box>);
 }
