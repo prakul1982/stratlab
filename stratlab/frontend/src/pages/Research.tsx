@@ -189,7 +189,8 @@ export function ResearchHome() {
   return (
     <div className="k-page">
       <CalmHead eyebrow={eyebrowOf("/research")} title="Look up a company"
-        lede={<>Price, results, filings and a full analysis of any listed Indian or US company. Your watchlist, results days and red flags are on the <Link to="/invest" className="link">Invest home</Link>.</>} />
+        lede="Price, results, filings and a full analysis of any listed company" infoLabel="What is where"
+        info={<>Any listed Indian or US company. Your watchlist, results days and red flags are on the <Link to="/invest" className="link">Invest home</Link>.</>} />
       <Box label="Find a company" testId="lookup-find">
         <div className="lookup-find">
           <RegionSwitch region={region} setRegion={setRegion} />

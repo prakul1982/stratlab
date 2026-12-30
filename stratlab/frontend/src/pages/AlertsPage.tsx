@@ -155,7 +155,7 @@ export function AlertsPage() {
               <AlertRows rows={left} near={near} wait={wait} held={held} words={words} acts={acts} /></div>}
           {/* one sentence row, not two stats beside a three-line note with the settings link alone under them (VR1-130); where a
               fired alert goes, in plain words (DP2-023, DP1-023: "Sent by: Nowhere yet") */}
-          <div className="alert-foot">
+          <div className="viz-part alert-foot">
           <p className="k-small" data-testid="alerts-summary"><b>{page.count} of {page.limit}</b> alerts on · {page.channels.length ? <>Sent by <b>{page.channels.map((c) => CHANNEL_NAME[c] ?? c).join(", ")}</b></> : <>Shown <b>on this page only</b></>}
             {" · "}<Link className="link" to="/settings#notifications">Where alerts go and what to send</Link></p>
           {/* one note for the state, not two: an address that isn't confirmed is the reason nothing is sent, so it is said once, with what to do (RC5-005) */}

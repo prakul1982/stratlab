@@ -14,9 +14,10 @@ test("the picture draws every match, and one set of filters drives it and the li
   // every filter there was, a subject at a time: the choices and all 18 figures
   const bar = page.getByTestId("filter-bar"), count = { ranges: 0 };
   for (const [g, choices] of [["Sector, size and price", ["Sector", "Company size"]], ["Growth", []], ["Profitability", []], ["Valuation", []], ["Debt", []], ["Ownership", ["Promoter or insider bought"]], ["Trend", ["Stage"]], ["Red flags", ["Recent red-flag filings", "Exchange surveillance"]]] as [string, string[]][]) {
-    await expect(await screenGroup(page, g)).toBeVisible();
+    const panel = await screenGroup(page, g);
+    await expect(panel).toBeVisible();
     for (const f of choices) await expect(bar.getByRole("button", { name: new RegExp(`^${f} ?(Any|Every|Either)`) })).toBeVisible();
-    count.ranges += await bar.locator("[data-range]").count();
+    count.ranges += await panel.locator("[data-range]").count();        // (its own panel, 30 Dec 2026: the one before it may still be closing)
   }
   expect(count.ranges).toBe(18);
   await expect(page.getByRole("radio", { name: "Formula" })).toBeVisible();                // the formula, in plain view
