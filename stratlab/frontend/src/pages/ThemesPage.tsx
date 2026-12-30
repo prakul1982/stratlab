@@ -262,7 +262,7 @@ export function ThemesPage() {
         info="Every listed company the exchange classifies in the theme's industries is in it; the AI maps them along the chain and adds companies from other industries, each checked against its own description. The margins, growth and prices beside them are worked out from reported figures." />
       <ThemeBox region={region} setRegion={switchMarket} text={text} setText={setText} current={q} busy={busy} items={items} ready={!!library.items || library.failed} onGo={go} />
       {/* the redesign (30 Dec 2026): every ready theme as a box; with a theme open they are the short row of chips in the box above, so the theme comes first */}
-      {!q && <ThemeBoxes rows={library.items && themeRows(items, library.years)} day={library.years?.day ?? null} typed={text.trim()} failed={library.failed} onPick={go} onAgain={library.again} />}
+      {!q && <ThemeBoxes rows={library.items && themeRows(items, library.years, shortTheme)} day={library.years?.day ?? null} typed={text.trim()} failed={library.failed} onPick={go} onAgain={library.again} />}
       {/* R19: the themes the person saved, each with when it was last read, Open, Update (what changed since), Rename and Remove */}
       <SavedList kind="theme" id="saved-themes" title="Your saved themes" />
       {!q && <ThemeHolds />}

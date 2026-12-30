@@ -72,3 +72,30 @@ for (const region of ["IN", "US"] as const) {
     await expect(page).toHaveURL(/q=Private/);
   });
 }
+
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Results: five boxes count the companies, the chosen ones stand by their day, and a row opens to its earlier results days`, async ({ page }, info) => {
+    const errors = await open(page, `/research/results?region=${region}&scope=all`, "Results this week and next");
+    const want = await get(page, `/research/results?region=${region}&scope=all`) as { groups: Record<string, number> };
+    for (const [id, n] of Object.entries(want.groups)) await expect(page.getByTestId(`results-${id}`).locator(".kb-val b")).toHaveText(n.toLocaleString("en-IN"), { timeout: 30_000 });
+    const list = page.getByTestId("results-by-date");
+    await expect(list.getByTestId("results-date").first()).toBeVisible();
+    const more = list.getByRole("button", { name: /^More on / }).first(), sym = (await more.getAttribute("aria-label"))!.replace("More on ", "");
+    await more.click();
+    await expect(page.getByTestId("results-more")).toContainText(`Open ${sym}`);
+    await expect(page.getByTestId("results-more")).toContainText(/results days/);
+    if (info.project.name === "phone") await touchable(page);
+    await sane(page, errors);
+    // the next week by its box; a second press shows both weeks; the reader's own are a box too, kept in the address
+    await page.getByTestId("results-next").getByRole("button").click();
+    await expect(page.getByTestId("results-picture").getByRole("heading", { level: 2 })).toContainText("Next week");
+    await page.getByTestId("results-next").getByRole("button").click();
+    await expect(page.getByTestId("results-picture").getByRole("heading", { level: 2 })).toContainText("Both weeks");
+    await page.getByRole("radio", { name: "Two weeks", exact: true }).click();
+    await expect(page.getByTestId("week-circles").locator(".viz-week-day")).toHaveCount(14);
+    await page.getByRole("radio", { name: "By date", exact: true }).click();
+    await page.getByTestId("results-mine").getByRole("button").click();
+    await expect(page).toHaveURL(/scope=mine/);
+    await sane(page, errors);
+  });
+}

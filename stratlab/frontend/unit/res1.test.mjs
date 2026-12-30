@@ -107,7 +107,9 @@ test("owner 5 Nov: the calendars, the filings page and Invest home open on every
   for (const f of ["src/pages/ResultsPage.tsx", "src/pages/CorpActionsPage.tsx"]) {
     const src = read(f);
     assert.match(src, /= useCompanyScope\(\);/, f);
-    assert.match(src, /options=\{SCOPE_OPTIONS\}/, f);
+    // (changed on purpose, the redesign of 30 Dec 2026: the Results page's "My stocks" is one of its five boxes, which sets the same choice)
+    if (f.includes("ResultsPage")) assert.match(src, /if \(id === "mine"\) setScope\(scope === "mine" \? "all" : "mine",/, f);
+    else assert.match(src, /options=\{SCOPE_OPTIONS\}/, f);
     assert.doesNotMatch(src, /params\.get\("scope"\) === "all" \? "all" : "mine"/, f);         // no page defaults to "My stocks" on its own
   }
   assert.match(read("src/pages/FilingsPage.tsx"), /useCompanyScope\("view"\)/);

@@ -1,13 +1,12 @@
 import type { IconName } from "../components/kit/blocks/icons";
 import type { LibraryTheme, ThemeYears } from "./theme";
-import { shortTheme } from "./themeFormat.ts";
 
 /* The ready themes as boxes (the redesign, 30 Dec 2026): each with its companies, its middle company's year and a drawing read from its name. */
 export interface ThemeRow { q: string; /** its whole name, which opens it */ full: string; name: string; companies: number | null; year: number | null; /** companies with a price that far back */ of: number }
 
-export const themeRows = (items: LibraryTheme[], years: ThemeYears | null): ThemeRow[] => items.map((i) => {
+export const themeRows = (items: LibraryTheme[], years: ThemeYears | null, short: (n: string) => string): ThemeRow[] => items.map((i) => {
   const y = years?.items[i.q];
-  return { q: i.q, full: i.name, name: shortTheme(i.name), companies: y?.listed ?? i.members, year: y?.year ?? null, of: y?.of ?? 0 };
+  return { q: i.q, full: i.name, name: short(i.name), companies: y?.listed ?? i.members, year: y?.year ?? null, of: y?.of ?? 0 };
 });
 
 export const THEME_SORTS = [{ value: "name", label: "Name" }, { value: "best", label: "Best year first" }, { value: "worst", label: "Weakest year first" }, { value: "most", label: "Most companies" }];

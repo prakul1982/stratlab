@@ -6,7 +6,8 @@ import { holdingsList, tapRows, openRow } from "./calm-kit";
 // actions, drawn against the fake world.
 
 test("results calendar: every company's dates, and the company page links to it", async ({ page }, info) => {
-  await sane(page, await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next"));
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  await sane(page, await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next"));
   // results days earlier this week sit folded in their week
   await seeUnfolded(page, page.getByRole("link", { name: "RELIANCE" }).first());
   await expect(page.getByText("Financial Results").first()).toBeVisible();
