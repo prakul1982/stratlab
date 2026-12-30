@@ -1,5 +1,5 @@
 """ov252: a part's own words name no company the part doesn't count (theme_engine/model/part_words), India and US."""
-from app.theme_engine.model.part_words import of_counted
+from app.theme_engine.model.part_words import held_items, of_counted
 
 GOLD = ("These companies mine and sell gold, with the largest multi-mine gold producer alongside small exploration shells and a nuclear fuel supplier. They earn "
         "mainly from selling mined or processed metal and fuel at market prices; what sets this layer apart is the mix of one large gold producer with unrelated "
@@ -47,3 +47,10 @@ def test_the_model_carries_the_checked_words():
              "LEU": Company(symbol="LEU", region="US", name="Centrus Energy Corp")}
     m = build_model(mem, comps, {}, "2026-12-30T00:00:00+00:00")
     assert m.layers[0].def_.definition == "These companies mine and sell gold." and mem.layers[0].definition == GOLD
+
+
+def test_the_list_of_what_a_part_includes_names_no_kind_it_counts_none_of():
+    gold = {"AEM": "Agnico Eagle Mines Ltd Gold producer", "NEM": "Newmont Corp Gold and silver ores"}
+    assert held_items(["gold miners", "fuel suppliers", "dore bars"], gold) == ["gold miners", "dore bars"]
+    assert held_items(["fuel suppliers"], {**gold, "LEU": "Centrus Energy supplier of nuclear fuel"}) == ["fuel suppliers"]
+    assert held_items(["fuel suppliers"], {}) == ["fuel suppliers"]

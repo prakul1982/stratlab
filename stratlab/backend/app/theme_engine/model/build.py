@@ -238,10 +238,11 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             # ₹33,089 cr in a part of two companies that had no total): a part's size is said whatever its number of companies
             if whole or seg:
                 ids += keep(_sums(_Pool(scope, whole, seg, figs, attrs, link, all_rev), unit)[:2])
-        held = part_words.of_counted(x.definition, {s: _own_words(comps.get(s), decisions[s]) for s in whole + seg},
-                                     [short_name(c.name) for s, c in comps.items() if s not in set(whole + seg) and not _plain_word(short_name(c.name))])
-        model_layers.append(ModelLayer(**{"def": x if held == x.definition else x.model_copy(update={"definition": held})}, members=whole + seg, adjacent=listed,
-                                       aggregate_ids=ids))
+        said = {s: _own_words(comps.get(s), decisions[s]) for s in whole + seg}
+        held = part_words.of_counted(x.definition, said, [short_name(c.name) for s, c in comps.items() if s not in said and not _plain_word(short_name(c.name))])
+        incl = part_words.held_items(x.includes, said)
+        shown = x if held == x.definition and incl == x.includes else x.model_copy(update={"definition": held, "includes": incl})
+        model_layers.append(ModelLayer(**{"def": shown}, members=whole + seg, adjacent=listed, aggregate_ids=ids))
 
     scope = "theme"
     whole = sorted(counted)
