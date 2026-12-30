@@ -22,6 +22,7 @@ import { Pick } from "../../components/viz/FilterBar";
 import { ConfirmDialog } from "../../components/kit/ConfirmDialog";
 import { CHART_TF_UNITS, chartTfCheck } from "../../lib/intervals";
 import { arrowOf, currencySymbol, signCls } from "../../lib/format";
+import { keepInView } from "../../lib/keepInView";
 import "./priceChart.css";
 
 export type Tf = "1m" | "3m" | "5m" | "10m" | "15m" | "30m" | "1h" | "2h" | "4h" | "1d" | "1w" | "1mo";
@@ -787,7 +788,7 @@ const [saveNote, setSaveNote] = useState("");
         <div className="pc-wrap">
           <button type="button" className="pc-btn" aria-haspopup="menu" aria-expanded={menu === "studies"} onClick={() => setMenu(menu === "studies" ? null : "studies")}>Indicators{props.page && studies.length > 0 && <b>{studies.length} on</b>}</button>
           {menu === "studies" && (
-            <div className="pc-pop" role="menu" aria-label="Add an indicator">
+            <div className="pc-pop" role="menu" aria-label="Add an indicator" ref={keepInView}>
               {studyLimit && <p className="pc-pop-note" role="status">{studyLimit} <Link to="/plans">See plans</Link></p>}
               {STUDIES.map((d) => <button key={d.type} type="button" role="menuitem" className="item" title={d.detail} disabled={!!studyLimit} onClick={() => addStudy(d.type)}>{d.name}<small>{d.about}</small></button>)}
             </div>

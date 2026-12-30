@@ -35,7 +35,7 @@ test("lone sentences are boxed by one rule on every page; the company and theme 
 });
 
 test("a list opened by the right edge moves onto the screen; the chart's own menus take its bar's width on a phone", () => {
-  assert.match(read("src/components/viz/PickMenu.tsx"), /getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\)/);
+  assert.match(read("src/components/viz/PickMenu.tsx"), /if \(open\) keepInView\(panel\.current\)/);
   assert.match(read("src/charts/price/priceChart.css"), /@media \(max-width: 640px\) \{ \.pc-bar \{ position: relative; \} \.pc-bar > \.pc-wrap \{ position: static; \}/);
 });
 
@@ -108,8 +108,9 @@ test("figures still being read claim nothing: no \"0 at the reference\", no \"no
 });
 
 test("the page menu at the end of the trail stays on the screen of a phone", () => {
-  const b = read("src/components/kit/Breadcrumb.tsx");
-  assert.match(b, /over = el\.getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\);\n\s*if \(over > 0\) el\.style\.left/);
+  assert.match(read("src/components/kit/Breadcrumb.tsx"), /if \(open\) keepInView\(menu\.current\)/);
+  assert.match(read("src/charts/price/PriceChart.tsx"), /aria-label="Add an indicator" ref=\{keepInView\}/);
+  assert.match(read("src/lib/keepInView.ts"), /over = el\.getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\);\n\s*if \(over > 0\) el\.style\.left/);
 });
 
 test("a phone's cards keep no unseen sort button for the Tab key to stop on", () => {
