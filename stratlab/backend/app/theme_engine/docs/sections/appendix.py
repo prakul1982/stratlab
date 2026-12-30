@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from ...contracts import DocSection
 from ...narrative import headlines as H
+from .. import derived as D
 from .. import spec as S
 from ..refs import abroad_counted
 from ..refs import usable as ref_usable
@@ -38,7 +39,7 @@ def notes_block(ctx: Ctx, marked: list[tuple[str, str]] | None = None, listed: l
     rows += [S.row(f"mark:{i}", {"mark": S.text_cell(b), "means": S.text_cell(t)}) for i, (b, t) in enumerate(LEGEND)]
     kpis = kpi_rows(ctx)
     if kpis:
-        rows.append(_band("band:measures", "What each measure of the lens means", "mark"))
+        rows.append(_band("band:measures", "What each measure of the industry means", "mark"))
         # lens174: an extended measure (not on the lens page) with its median, or that none is stored, after its definition
         rows += [S.row(f"kpi:{k['id']}", {"mark": S.text_cell(k["name"]),
                                           "means": S.text_cell(k["definition"]) if k.get("core", True) else
@@ -94,6 +95,9 @@ def appendix(ctx: Ctx) -> DocSection | None:
         keys, up = (FULL_LENDER_KEYS if lender else FULL_KEYS), 1
     elif n_counted >= MANY_ROWS:        # a long list: three figures a company (revenue, margin, market value), names on one line
         keys = tuple(k for k in keys if k not in ("pe", "pb"))
+    # ov252: US banks and insurers file no return on assets here: their net margin stands in its place, never a column of dashes
+    if "roa" in keys and not any(D.fig(m, s, "roa") is not None for x in m.layers for s in x.members):
+        keys = tuple("net" if k == "roa" else k for k in keys)
     rows, listed_rows, bare = [], [], []
     for x in m.layers:
         lid = x.def_.id

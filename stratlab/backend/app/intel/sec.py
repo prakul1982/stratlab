@@ -1211,6 +1211,8 @@ def company_kind(subs: dict | None, facts: dict | None = None) -> str | None:
     sic = str(subs.get("sic") or "")
     if sic == "6798":
         return "reit"
+    if sic and not sic.startswith("6"):         # ov252: Red Cat, a maker of drones filed under software, had one of these forms in its list, and its
+        return None                             # pages and themes read it as a lender (no EBITDA margin, "revenue" for sales)
     forms = _forms(subs)
     holdings = bool(((facts or {}).get("us-gaap") or {}).get("InvestmentOwnedAtFairValue"))
     if forms & {"10-K", "10-Q"} and (forms & BDC_FORMS or (holdings and sic in ("", "6726", "6799"))):

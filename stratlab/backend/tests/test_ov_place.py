@@ -155,3 +155,16 @@ def test_two_themes_shown_under_one_name_are_one_public_page(monkeypatch):
     monkeypatch.setattr(public_themes, "_gate", lambda row, m, pub: "")
     got = public_themes.entries("IN")
     assert [x["name"] for x in got] == ["non bank lender nbfc"] and "non-bank-lender" in got[0]["aliases"] and got[0]["slug"] == "non-bank-lenders"
+
+
+# ---------- what a company is read as (step 5's replay: Red Cat, a maker of drones, was read as a lender) ----------
+def test_a_form_or_a_name_makes_no_lender_or_holding_company_of_an_operating_one():
+    from app import industry
+    from app.intel import sec
+    forms = lambda *f: {"filings": {"recent": {"form": list(f)}}}          # noqa: E731
+    assert sec.company_kind({"sic": "7372", **forms("10-K", "N-2")}) is None
+    for sic in ("", "6726", "6799"):
+        assert sec.company_kind({"sic": sic, **forms("10-K", "N-2")}) == "bdc"
+    of = lambda name, *path: industry.classify({"name": name, "industry_path": list(path)})["group"]          # noqa: E731
+    assert of("CrowdStrike Holdings, Inc.", "Services", "Services-Prepackaged Software") == "general"
+    assert of("Bajaj Holdings & Investment Ltd", "Financial Services", "Holding Company") == "holding" and of("Some Holdings Ltd") == "holding"

@@ -200,10 +200,6 @@ def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: 
         sc.text(box.x + name_w + j * cw, box.y, cw - tk.S1, c["label"], size, bold=True, color=tk.C["muted"], align="center", role="head")
     y = box.y + head_h
     sc.line(box.x, y, box.right, y, tk.C["ink"], 1.0, role="rule")
-    ranks = {}
-    for c in cols:
-        vals = sorted({r["cells"].get(c["id"], {}).get("value") for r in rows if isinstance(r["cells"].get(c["id"], {}).get("value"), (int, float))})
-        ranks[c["id"]] = vals
     for r in rows:
         nh = min(len(ms.wrap(r["name"], size, name_w - tk.S1, True)), 2) * lab_h
         sc.text(box.x, y + (rh - nh) / 2, name_w - tk.S1, r["name"], size, h=nh, max_lines=2, bold=True, color=tk.C["ink"], role="name")
@@ -211,13 +207,7 @@ def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: 
             cell = r["cells"].get(c["id"]) or {}
             v = cell.get("value")
             x = box.x + name_w + j * cw
-            vals = ranks[c["id"]]
-            if isinstance(v, (int, float)) and len(vals) > 1:
-                t = vals.index(v) / (len(vals) - 1)
-                t = t if c.get("better", "higher") == "higher" else 1 - t
-                fill = _mix(tk.C["chip"], tk.C["bar"], 0.12 + 0.88 * t)
-            else:
-                fill = tk.C["paper"] if not isinstance(v, (int, float)) else tk.C["chip"]
+            fill = _shade(rows, c, v)
             sc.rect(x + 0.02, y + 0.02, cw - 0.04, rh - 0.04, fill, role="cell")
             txt = show(v, cell.get("display")) if v is not None else (cell.get("display") or "–")
             sc.text(x, y + (rh - lab_h) / 2, cw, txt, size, h=lab_h, max_lines=1, align="center", color=text_on(fill), role="number",
@@ -227,12 +217,20 @@ def scorecard(rows: list[dict], cols: list[dict], *, w: float, h: float, title: 
 
 
 def _shade(rows, c, v):
-    vals = sorted({r["cells"].get(c["id"], {}).get("value") for r in rows if isinstance(r["cells"].get(c["id"], {}).get("value"), (int, float))})
-    if not isinstance(v, (int, float)) or len(vals) < 2:
-        return tk.C["paper"] if not isinstance(v, (int, float)) else tk.C["chip"]
-    t = vals.index(v) / (len(vals) - 1)
-    t = t if c.get("better", "higher") == "higher" else 1 - t
-    return _mix(tk.C["chip"], tk.C["bar"], 0.12 + 0.88 * t)
+    """The colour of a cell: where its figure stands among the column's. Two figures printed alike are one step (ov252: a bank's and a lender's gross
+    NPA, both printed 1.1%, were the darkest and the lightest cell under the headline "the same")."""
+    num = lambda x: isinstance(x, (int, float))      # noqa: E731
+    seen: dict[str, float] = {}
+    for r in rows:
+        cell = r["cells"].get(c["id"]) or {}
+        if num(cell.get("value")):
+            k = str(show(cell["value"], cell.get("display")))
+            seen[k] = max(cell["value"], seen.get(k, cell["value"]))
+    vals = sorted(set(seen.values()))
+    if not num(v) or len(vals) < 2:
+        return tk.C["chip"] if num(v) else tk.C["paper"]
+    t = next(i for i, x in enumerate(vals) if v <= x) / (len(vals) - 1)
+    return _mix(tk.C["chip"], tk.C["bar"], 0.12 + 0.88 * (t if c.get("better", "higher") == "higher" else 1 - t))
 
 
 CELL_MORE = 0.6         # the most a row of cells under its name grows past one line, in inches

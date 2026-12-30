@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, raw, size_why, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, mostly_lenders, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -302,6 +302,21 @@ def year(ctx: Ctx) -> DocSection | None:
 
 
 # ---------- 30: one part ----------
+BAR_KEYS = ("net", "roe")           # what a part's bars show when no company of it files the usual one
+
+
+def part_keys(ctx: Ctx, syms: list[str], lender: bool) -> tuple[str, ...]:
+    """The figures beside a part's companies: the usual ones, less any that none of them has (ov252, step 5: US banks and insurers, a column of
+    "n.a." and one of dashes under "EBITDA margin" and "ROCE", and a foot that explained them), the next ones in their place."""
+    have = lambda k: any(D.fig(ctx.model, s, k) is not None for s in syms)          # noqa: E731
+    base = ("roa", "gnpa", "pb") if lender else ("ebitda", "roce", "pe")
+    first = next((k for k in (base[0], *BAR_KEYS) if have(k)), None)
+    if first is None:
+        return (*base, "cap")
+    rest = [k for k in dict.fromkeys((*base[1:], *((*BAR_KEYS, "pb", "pe") if first != base[0] or lender else ()))) if k != first and have(k)]
+    return (first, *rest[:2], "cap")
+
+
 def part(ctx: Ctx, x) -> DocSection | None:
     """A part's page: how much of its sales its largest company makes, and its companies' figures beside it."""
     from .chain import LARGEST, TOP_N, _scatter, does_line
@@ -315,10 +330,10 @@ def part(ctx: Ctx, x) -> DocSection | None:
     if not (D.fig(m, top, "revenue") or 0) > 0 or not refs.usable(m, share):
         return None
     lender = is_lender_layer(ctx, lid)
-    keys = ("roa", "gnpa", "pb", "cap") if lender else ("ebitda", "roce", "pe", "cap")
+    keys = part_keys(ctx, ordered[:SHARE_ROWS], lender)
     vals = [v for s in ordered[:SHARE_ROWS] if (v := D.fig(m, s, keys[0])) is not None]
     most = max(vals, default=0.0)
-    full = 5.0 if lender else 50.0
+    full = 5.0 if keys[0] == "roa" else 50.0
     while most > full:
         full *= 2
     cols = [{"id": k, "label": label(k)} for k in keys]
@@ -337,13 +352,14 @@ def part(ctx: Ctx, x) -> DocSection | None:
             S.ref_cell(m, f"layer:{lid}:revenue:sum"), t(" in a year")] if not short else \
         [t("Of its "), short[1], t(" companies, "), short[0], t(f" {'has' if short[0]['value'] == 1 else 'have'} a revenue figure: "), S.ref_cell(m, f"layer:{lid}:revenue:sum"), t(" in a year")]
     if usable(ctx, med):
-        lead += [t(f"; the median {label(keys[0])} is " if keys[0] == "ebitda" else "; the median return on assets is "), S.ref_cell(m, med)]
+        lead += [t("; the median return on assets is " if keys[0] == "roa" else f"; the median {label(keys[0]) if label(keys[0])[1:2].isupper() else label(keys[0]).lower()} is "), S.ref_cell(m, med)]
     lead.append(t("."))
     others = refs.value(m, f"pic:others:{lid}")
     ring = [t("Light ring: the other "), S.ref_cell(m, f"pic:others:{lid}"), t(" company" if others == 1 else " companies")] if others and others > 1 else \
         [t("Light ring: the other company")] if others == 1 else []
-    foot = (f"{label('ebitda')}: what is left of each sale after running costs." if not lender else "Return on assets: the profit of a year on every "
-            "unit of assets.") + " Market value is at the latest close."
+    foot = {"ebitda": f"{label('ebitda')}: what is left of each sale after running costs.", "roa": "Return on assets: the profit of a year on every unit of assets.",
+            "net": f"Net margin: the profit left of each unit of {noun(lender)}."}.get(keys[0], f"{label(keys[0])}: a year's profit on the shareholders' own money.") + \
+        " Market value is at the latest close."
     if len(ordered) > SHARE_MUST:
         foot += " Every company of the part is in the table at the back."
     # the two measures the old page set against one another, when they are not among the columns (a US part's net margin and ROE): two columns
@@ -550,7 +566,7 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
         one = raw(ctx, f"layer:{s['key']}:members:count") == 1
         text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
-    lender = theme_margin_key(ctx) == "roa"
+    lender = theme_margin_key(ctx) == "roa" or mostly_lenders(ctx, [s["key"] for s in stages])
     short = _with_revenue(ctx, "theme:revenue:sum")
     lead = [*([t("Together the "), short[0], t(" of "), short[1], t(" companies with a revenue figure ")] if short else [t("Together the companies ")]),
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),

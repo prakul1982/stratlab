@@ -515,12 +515,24 @@ def _power_home(lay: str, w: str, ind: str, names: list[str]) -> tuple[str | Non
     return None
 
 
+# A part a theme keeps for groups based abroad (ov252, the live Regional banks theme: KB Financial of Korea and Bank Bradesco of Brazil were sent out of
+# "Foreign banking groups earning loan interest", no line of theirs saying "foreign", and led the US regional and property lenders by income)
+_ABROAD_PART = re.compile(r"^(?:large |major |other )?(?:foreign|non-US|overseas)\b|\bbased (?:abroad|outside the US)\b", re.I)
+
+
+def _abroad_home(lay: str, c: dict, names: list[str]) -> tuple[str, str] | None:
+    to = next((n for n in names if _ABROAD_PART.search(n)), None)
+    if to is None or not c.get("abroad") or _ABROAD_PART.search(lay):
+        return None
+    return to, f"it is based abroad, and “{to}” is the theme's part for those"
+
+
 def home(layer: str, c: dict, words: str | None, theme: str, names: list[str], money=None) -> tuple[str | None, str] | None:
     """(the name of the part it belongs in, why) for a company in a part of the theme it can't be of; (None, why) when the theme has no part for
     it; None when it is where it belongs or nothing it says shows otherwise. `names`: the theme's parts; `money(c)`: its latest year's (revenue, margin)."""
     lay = HALF.sub("", str(layer or ""))
     w = _words(c, words)
-    got = _bank_home(lay, c, w, names)
+    got = _abroad_home(lay, c, names) or _bank_home(lay, c, w, names)
     if got is None:
         got = _owner_home(lay, w, names)
     if got is None:
