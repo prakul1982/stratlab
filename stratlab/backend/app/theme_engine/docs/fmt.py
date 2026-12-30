@@ -153,11 +153,16 @@ def count_in(v) -> str:
     return (MINUS if v < 0 else "") + (f"{head},{tail}" if head else tail)
 
 
+NIL = "nil"               # ov252: an amount filed as nothing is said so, never "₹0.0 cr" (HDFC Life's interest paid, ITC's borrowings)
+
+
 def inr_cr(v) -> str:
     """An amount in ₹ crore: "₹4,512 cr", "₹9.5 cr" (under 10), "₹2.34 lakh cr" from 1 lakh crore."""
     if v is None:
         return DASH
     a = abs(v)
+    if not a:
+        return NIL
     if _half_up(a, 0) >= Decimal(LAKH):
         text = f"₹{_group(_half_up(a / LAKH, 2), 2)} lakh cr"
     elif 0 < a and _half_up(a, 1) == 0:        # (a filed amount that is not nil is never printed as nil)
@@ -175,6 +180,8 @@ def usd_m(v) -> str:
     if v is None:
         return DASH
     a = abs(v)
+    if not a:
+        return NIL
     if _half_up(a, 0) >= 1_000_000:
         text = f"${_group(_half_up(a / 1e6, 2), 2)} tn"
     elif _half_up(a, 0) >= 1000:

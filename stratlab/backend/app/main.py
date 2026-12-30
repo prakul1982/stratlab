@@ -28,6 +28,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
 from . import refunds  # noqa: E402  (Release 229: what is still refunded on a change of mind)
+from . import engine_door  # noqa: E402  (ov252: the last check of every file)
 from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
@@ -4709,6 +4710,11 @@ def holdings_xray(profile=Depends(family.family_profile)):
     got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map)
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
+    try:
+        engine_door.finite(got, "xray")                    # ov252 (one door)
+    except engine_door.Refused as e:
+        engine_door.tell("xray", "", "holdings", "Portfolio X-ray", e.findings, "answer")
+        err(503, "xray_not_ready", "The X-ray is being checked: a figure in it did not pass our last check. We have been told.")
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
         while len(_XRAY_CACHE) > _XRAY_MAX:
@@ -5555,11 +5561,11 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
+        out = engine_door.answer(got, company_serve.MIME[fmt_], f"{sym}-deep-dive.{fmt_}")
         count()
         deck_pass.downloaded(profile["id"], region, sym, fmt_)
         refunds.downloaded(profile, refunds.PLAN_FILE)
-        return Response(got, media_type=company_serve.MIME[fmt_],
-                        headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
+        return out
     got = got if isinstance(got, company_serve.Final) else company_serve.not_ready(name, sym)
     err(got.status, got.code, got.message)
 
@@ -5607,14 +5613,14 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
+        out = engine_door.answer(got, company_serve.XLSX_MIME, f"{sym}-model.xlsx", {"Cache-Control": "private, no-store"})
         for k, mark in marks.items():
             if mark:
                 db.add_usage(profile["id"], k)
                 db.add_usage(profile["id"], mark)
         deck_pass.downloaded(profile["id"], region, sym, "xlsx")
         refunds.downloaded(profile, refunds.PLAN_FILE)
-        return Response(got, media_type=company_serve.XLSX_MIME,
-                        headers={"Content-Disposition": f'attachment; filename="{sym}-model.xlsx"', "Cache-Control": "private, no-store"})
+        return out
     got = got if isinstance(got, company_serve.Final) else company_serve.workbook_not_ready(name, sym)
     err(got.status, got.code, got.message)
 
@@ -5690,12 +5696,12 @@ def compare_deck(symbols: str, region: str = "IN", format: str = "pdf", profile=
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
+        out = engine_door.answer(got, company_serve.MIME[fmt_], f'{"-vs-".join(syms)}-comparison.{fmt_}')
         if mark:
             db.add_usage(profile["id"], "deck")
             db.add_usage(profile["id"], mark)
         refunds.downloaded(profile, refunds.PLAN_FILE)
-        return Response(got, media_type=company_serve.MIME[fmt_],
-                        headers={"Content-Disposition": f'attachment; filename="{"-vs-".join(syms)}-comparison.{fmt_}"'})
+        return out
     got = got if isinstance(got, company_serve.Final) else company_serve.Final(503, "compare_not_ready", "The comparison couldn't be made just now.")
     err(got.status, got.code, got.message)
 
@@ -10402,8 +10408,12 @@ def news_issue_pdf(iid: str, profile=Depends(current_profile)):
         err(404, "not_found", "That issue wasn't found.")
     from .newsletter import pdf as news_pdf
     issue = news.write.regional_links(issue)
-    return Response(news_pdf.build(issue), media_type="application/pdf", headers={
-        "Content-Disposition": f'attachment; filename="{news_pdf.filename(issue)}"', "Cache-Control": "private, no-store"})
+    try:
+        body = engine_door.table(news_pdf.build(issue), news_pdf.printed(issue), "brief")
+    except engine_door.Refused as e:
+        engine_door.tell("brief", str(issue.get("region") or ""), str(iid)[:60], str(issue.get("subject") or "")[:120], e.findings, "PDF")
+        err(503, "brief_not_ready", "This PDF is being checked: it did not pass our last check. We have been told. The brief itself is on the page.")
+    return engine_door.answer(body, "application/pdf", news_pdf.filename(issue), {"Cache-Control": "private, no-store"})
 
 
 def newsletters_view(profile: dict) -> dict:

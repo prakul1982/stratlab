@@ -1,5 +1,6 @@
 """Lane e84 (Release 83): theme-engine items from LIVE20A/B and the R82 decks. Each test fails before its fix and passes after, except those
 marked as guards."""
+from tests import door_kit
 import json
 from datetime import date
 from pathlib import Path
@@ -287,9 +288,9 @@ def test_a_deck_is_kept_per_price_date_and_the_sample_is_at_the_newest_close():
     assert TR.deck_key(*args, "2026-11-19") != TR.deck_key(*args, "2026-11-20")
     assert TR.deck_key(*args)[-1] == 0                           # what the dive waits for: last, as before
     from app import sample_deck
-    gate, ver = {"items": [{"ok": True}], "engine": True}, ["v"]          # (changed on purpose, rm199: engine decks only)
-    rows = [{"id": "new", "label": "India consumer durables (PDF, 2026-11-20)", "region": "IN", "meta": {"gate": gate, "prices": "2026-11-19", "versions": ver}},
-            {"id": "older", "label": "India cement (PDF, 2026-11-20)", "region": "IN", "meta": {"gate": gate, "prices": "2026-11-20", "versions": ver}}]
+    gate, ver = {"items": [{"ok": True}], "engine": True}, ["v"]          # (changed on purpose, rm199: engine decks only; ov252: today's last check said beside each)
+    rows = [{"id": "new", "label": "India consumer durables (PDF, 2026-11-20)", "region": "IN", "meta": door_kit.passed({"gate": gate, "prices": "2026-11-19", "versions": ver})},
+            {"id": "older", "label": "India cement (PDF, 2026-11-20)", "region": "IN", "meta": door_kit.passed({"gate": gate, "prices": "2026-11-20", "versions": ver})}]
     assert sample_deck.pick(rows, versions=ver)["id"] == "older"
 
 

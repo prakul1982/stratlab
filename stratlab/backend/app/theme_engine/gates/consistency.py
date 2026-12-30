@@ -196,6 +196,13 @@ def _f(code: str, severity: str, subject: str, message: str, refs: Iterable[str]
     return Finding(code=code, severity=severity, subject=subject, message=message, refs=list(refs))
 
 
+def _in(kind: str, f: Finding) -> Finding:
+    """A finding of docs/spec.check with its document's name first, as this module's own have (ov252: the last check leaves out the section of that
+    document, so it must know which)."""
+    s = str(f.subject or "")
+    return f if s == kind or s.startswith(f"{kind}:") else f.model_copy(update={"subject": f"{kind}:{s}"})
+
+
 def c1(model: ThemeModel, kind: str, spec: Any, resolver: Resolver) -> list[Finding]:
     out = []
     seen = set()
@@ -415,6 +422,7 @@ def check(model: ThemeModel, docs: dict[str, Any], resolver: Resolver | None = N
             if S is not None:
                 from ..contracts import DocSpec
                 got = S.check(spec if isinstance(spec, DocSpec) else DocSpec.model_validate(as_dict(spec)), model, refs_module)
+                got = [_in(kind, f) for f in got]
                 named = {r for f in got if f.code == "C1" for r in f.refs}
                 out += got + [f for f in c1(model, kind, spec, resolver) if f.refs and not set(f.refs) <= named]
             else:
@@ -430,6 +438,7 @@ def check(model: ThemeModel, docs: dict[str, Any], resolver: Resolver | None = N
         if S is not None:
             from ..contracts import DocSpec
             got = S.check(spec if isinstance(spec, DocSpec) else DocSpec.model_validate(as_dict(spec)), model)
+            got = [_in(kind, f) for f in got]
             # this module's reproduce check as well, for what B's walk does not read (a kpi tile's "value" cell): only its findings on
             # ids B's C1 did not already name
             named = {r for f in got if f.code == "C1" for r in f.refs}

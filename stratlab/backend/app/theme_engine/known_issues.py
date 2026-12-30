@@ -163,6 +163,11 @@ def where_of(f: dict, names: dict | None, side: str, subject: str = "theme") -> 
     if head in DOCS:
         if rest.startswith("counts:"):
             return f"{DOCS[head]}: its company counts", [], []
+        for part in re.split(r"[:./]", rest):                 # a page of a part, or a company's own figure, is named by it
+            if part in layers:
+                return f"The “{layers[part]}” part's figures", [layers[part]], []
+            if part in comps:
+                return comps[part], [comps[part]], []
         return DOCS[head], [], []
     if head == "counts":
         return "The company counts", [], []

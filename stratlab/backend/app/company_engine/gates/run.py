@@ -156,13 +156,38 @@ def model_report(built) -> GateReport:
     return GateReport(stage="model", grade="incomplete", incomplete=["model: no K checks ran on this build (gates/company.py)"])
 
 
+def cleared(model, all_docs: dict, kind: str = DOC, laid: bool = True, held: list | None = None, more=None) -> tuple[dict, list[dict], GateReport]:
+    """ov252 (one door): (the documents as they may be served, the sections of `kind` left out, its GateReport): a section whose figures or words
+    fail is left out and said in the report (Z0), the rest checked again (engine_door.cleared); one that can't be cleared is graded as it is.
+    `more(documents)`: further findings of the same check (the page's parity with the deck)."""
+    from ... import engine_door as D
+    last: dict = {}
+
+    def check(ds: dict) -> list:
+        rep = docs(model, ds[kind], kind, laid, held)
+        extra = D.spec_faults(kind, ds[kind]) + (list(more(ds)) if more else [])
+        if extra:
+            rep = held_under_a(grade(_sorted(list(rep.findings) + extra), rep.incomplete)).model_copy(update={"stage": rep.stage, "input_hash": rep.input_hash})
+        last["rep"] = rep
+        last.setdefault("first", rep)
+        return rep.findings
+    try:
+        got = D.cleared(all_docs, check)
+    except D.Refused:
+        return all_docs, [], last["first"]
+    left, rep = got.left.get(kind) or [], last["rep"]
+    if left:
+        rep = held_under_a(grade(_sorted(list(rep.findings) + D.note_left(got.left)), rep.incomplete)).model_copy(update={"stage": rep.stage, "input_hash": rep.input_hash})
+    return got.docs, left, rep
+
+
 def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
     """One build's whole grade: the model's report with its document's (spec: the build's DocSpec, else made here from the model)."""
     try:
         if spec is None:
             from ..docs import deck
             spec = deck.build(built.model)
-        d = docs(built.model, spec, kind, held=getattr(built, "flags", None))
+        d = cleared(built.model, {kind: _json(spec)}, kind, held=getattr(built, "flags", None))[2]
     except Exception as e:
         from ...engine_watch import place
         d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]}) at {place(e)}"], grade="incomplete")

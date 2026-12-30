@@ -148,8 +148,27 @@ def _brief(summ: dict, n: int = LISTED) -> dict:
     return {**{k: v for k, v in summ.items() if k not in ("findings", "id", "model_key")}, "findings": list(summ.get("findings") or [])[:n]}
 
 
-def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None, subject: str = "theme") -> tuple[dict | None, object | None]:
-    """(the last good build as a candidate, its model) or (None, None). Before any good build is kept, the publish pointer's model, graded
+def _again(store, r: str, tid: str, key: str, model, words, gate, subject: str) -> dict:
+    """ov252: an older build graded by today's checks (its model's own and its documents'), kept, and said on the good pointer when it passes."""
+    from .contracts import GateReport
+    if subject == "theme":
+        from .gates import figures as F
+        from .gates.run import _sorted, grade
+        rep = grade(_sorted(F.check(model, {}))) if hasattr(model, "aggregates") else GateReport(stage="model")
+    else:
+        from ..company_engine.gates.company import report
+        rep = report(model)
+    switch = _switch(subject)
+    summ = switch.summary(switch.whole_gate(SimpleNamespace(model=model, report=rep, model_key=key), words(model) if callable(words) else words, gate))
+    remember(store, r, tid, key, summ, subject)
+    if not p0(summ) and summ.get("passed") is not False:
+        store.keep_good(r, _sid(tid, subject), key, _brief(summ))
+    return summ
+
+
+def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None, subject: str = "theme", again: bool = True) -> tuple[dict | None, object | None]:
+    """(the last good build as a candidate, its model) or (None, None). ov252: a grade made by earlier checks is worked out again (`again` False: the
+    new build passes and this one is not served, so its old grade will do). Before any good build is kept, the publish pointer's model, graded
     the same way (its model's kept gate report and its documents). `words`: the documents' words, or a function of the model giving them
     (read only when that model must be graded)."""
     from .contracts import GateReport, from_json
@@ -160,7 +179,10 @@ def good_candidate(store, r: str, tid: str, new_key: str, words=None, gate=None,
         if ptr and ptr.get("model_key") and ptr["model_key"] != new_key:
             got = store.get_model(ptr["model_key"])
             if got is not None:
-                return {**(ptr.get("graded") or {}), "id": "good", "model_key": ptr["model_key"]}, from_json(Model, got)
+                model, summ = from_json(Model, got), ptr.get("graded") or {}
+                if again and gates_v(summ) < _gates_now(subject):
+                    summ = _again(store, r, tid, ptr["model_key"], model, words, gate, subject)
+                return {**summ, "id": "good", "model_key": ptr["model_key"]}, model
         pub = store.published(r, sid)
         if not ptr and pub and pub.get("model_key") and pub["model_key"] != new_key:
             got = store.get_model(pub["model_key"])
