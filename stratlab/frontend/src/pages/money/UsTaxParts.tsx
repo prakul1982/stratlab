@@ -156,9 +156,9 @@ const FA_INCOME_FROM = { file: "your dividend file", declared: "declared dividen
 const faCols: Column<FaRow>[] = [
   { key: "entity", header: "Entity", rowHeader: true, wrap: true, cell: (r) => <><b>{r.name}</b><span className="k-sub-line">{r.symbol} · lot {r.lot}</span></> },
   { key: "acq", header: "Acquired", numeric: true, cell: (r) => dateOnly(r.acquired) },
-  { key: "init", header: "Initial value", numeric: true, cell: (r) => inr(r.initial) },
+  { key: "init", header: "Initial value", numeric: true, cell: (r) => <>{inr(r.initial)}{r.initial_rate && <span className="k-sub-line">{atRate(r.initial_rate)}</span>}</> },
   { key: "peak", header: "Peak value", numeric: true, cell: (r) => <>{inr(r.peak)}{r.peak_day && <span className="k-sub-line">{dateOnly(r.peak_day)}</span>}</> },
-  { key: "close", header: "Closing balance", numeric: true, cell: (r) => inr(r.closing) },
+  { key: "close", header: "Closing balance", numeric: true, cell: (r) => <>{inr(r.closing)}{!!r.closing_qty && <span className="k-sub-line">{qtyText(r.closing_qty)} share{r.closing_qty === 1 ? "" : "s"}</span>}{!!r.closing_qty && r.closing_rate && <span className="k-sub-line">{atRate(r.closing_rate)}</span>}</> },
   // MONEY-5: each line says where its dividends come from (Instinct: the FA dividend rows were unexplained)
   { key: "inc", header: "Income credited", numeric: true, cell: (r) => <>{inr(r.income)}{r.income_from && <span className="k-sub-line">{FA_INCOME_FROM[r.income_from]}</span>}</> },
   { key: "proc", header: "Sale proceeds", numeric: true, cell: (r) => (r.proceeds == null ? "–" : inr(r.proceeds)) },

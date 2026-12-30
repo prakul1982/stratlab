@@ -137,3 +137,18 @@ test("Money home, Test a SIP and the calendar say a failed read in place, with t
   assert.match(c, /loading \|\| failed\.length \? \{\}/); assert.match(c, /No date was read,/);
   assert.match(read("src/components/calendar/CalDays.tsx"), /missed \? "Not read" : "Nothing on file yet"/);
 });
+
+test("the brief's name is a line of its card with room for the CSV button, and a narrow calendar day never cuts a word", () => {
+  assert.match(read("src/pages/NewsPage.tsx"), /<p className="brief-label">/);          // not a note: the note's box covered the button
+  assert.match(read("src/components/brief/brief.css"), /\.brief-lead:has\(> \.brief-lead-csv\) > \.brief-label \{ min-height: 34px; padding-right: 96px; \}/);
+  const css = read("src/components/calendar/calendar.css");
+  assert.match(css, /@container \(max-width: 130px\) \{ \.cal-day \{ padding: 11px 8px 12px; \} \.cal-lines \{ font-size: 12\.5px;/);
+  assert.match(css, /@container \(max-width: 95px\) \{ \.cal-day \{ min-height: 84px; \} \.cal-lines \{ display: none; \} \}/);
+});
+
+test("Money shows what the server works out: a loan's interest so far and next EMI, what a PPF maturity counts on, the rupee rates of the foreign list", () => {
+  const n = read("src/pages/money/NetWorthPage.tsx");
+  assert.match(n, /label: "Interest so far", value: inr\(r\.facts\.interest_paid\)/); assert.match(n, /`next \$\{fmtDate\(r\.facts\.next_emi, \{ year: false \}\)\}`/); assert.match(n, /bits\.push\(f\.maturity_rule/);
+  const u = read("src/pages/money/UsTaxParts.tsx");
+  assert.match(u, /atRate\(r\.initial_rate\)/); assert.match(u, /atRate\(r\.closing_rate\)/);
+});
