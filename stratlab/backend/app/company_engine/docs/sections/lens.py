@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 
 from ....theme_engine.docs import spec as S
+from ....theme_engine.narrative.text import in_sentence
 from ...narrative import headlines as H
 from ....data_rules import NOT_FOUND, NOT_FOUND_IN
 from .. import drawn as DR
@@ -527,7 +528,7 @@ FEW_SPAN = 4                     # deep206deck: the columns one or two tiles tak
 
 def none_words(ms: list[dict]) -> str:
     """R211: why the page is not drawn, for the method page: the measures looked for, by name (no name with a digit: a digit is a figure)."""
-    names = [m["name"][:1].lower() + m["name"][1:] if not m["name"][1:2].isupper() else m["name"] for m in ms if not _digits(m["name"])][:NAMES_MOST]
+    names = in_sentence([m["name"] for m in ms if not _digits(m["name"])][:NAMES_MOST])
     named = f" ({', '.join(names)})" if names else ""
     return f"none of the measures its industry reports{named} was found in the documents read so far"
 

@@ -21,7 +21,7 @@ export function ThemeBoxes({ rows, day, typed, failed, onPick, onAgain }: { rows
       {!rows ? <div className="theme-wait"><Skeleton label="Loading the ready themes" lines={8} onRetry={onAgain} /></div>
         : !shown.length ? <EmptyBox icon="layers" name={typed ? "No ready theme has that name" : all.length ? "No theme here moved that way" : "No theme is ready yet"}>{typed || !all.length ? "Press Map it to have this one read: its companies, its parts and their numbers." : "Choose All under Show to see every theme."}</EmptyBox>
           : <div className="theme-grid"><EvenGrid cols={5} label="Ready themes">{shown.map((r) => (
-            <BoxRow key={r.q} icon={themeIcon(r.name)} tint="green" name={<>{r.name}{r.full !== r.name && <span className="sr-only">, {r.full}</span>}</>} onOpen={() => onPick(r.full)} testId="theme-open"
+            <BoxRow key={r.q} icon={themeIcon(r.name)} tint="green" name={r.full === r.name ? r.name : <><span aria-hidden="true">{r.name}</span><span className="sr-only">{`${r.name}, ${r.full}`}</span></>} onOpen={() => onPick(r.full)} testId="theme-open"
               below={r.year == null ? undefined : <span className="theme-year"><VsBar value={r.year} against={0} lo={-most} hi={most} /><b className={signCls(r.year, pct(r.year, 0))}>{pct(r.year, 0)}</b></span>}>
               {r.companies != null ? `${r.companies.toLocaleString("en-IN")} ${r.companies === 1 ? "company" : "companies"}` : null}</BoxRow>))}</EvenGrid></div>}
     </Box>);

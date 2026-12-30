@@ -85,8 +85,22 @@ def largest_companies(ctx: Ctx, n: int) -> list[str]:
     return [s for s in by_rev if s in keep]
 
 
+FINANCIAL_FAMILIES = ("banks", "nbfc", "insurance")
+
+
 def is_lender_layer(ctx: Ctx, layer_id: str) -> bool:
-    return f"layer:{layer_id}:nii_assets:median" in ctx.model.aggregates
+    """Whether a part's companies earn an income on money lent or held (banks, lenders, insurers) and not on sales. ov252 (step 5, US regional
+    banks: "Customers buy what the companies make", a page of "n.a." margins): the SEC's banks file no net interest income over assets here, so
+    a part of one of those families whose companies have no EBITDA margin is one too."""
+    if f"layer:{layer_id}:nii_assets:median" in ctx.model.aggregates:
+        return True
+    fam = next((x.def_.family for x in ctx.model.layers if x.def_.id == layer_id), None)
+    return fam in FINANCIAL_FAMILIES and not usable(ctx, f"layer:{layer_id}:ebitda:median")
+
+
+def mostly_lenders(ctx: Ctx, lids: list[str]) -> bool:
+    """Whether more than half of these parts are lenders' or insurers' (is_lender_layer)."""
+    return bool(lids) and sum(1 for i in lids if is_lender_layer(ctx, i)) * 2 > len(lids)
 
 
 def theme_margin_key(ctx: Ctx) -> str:

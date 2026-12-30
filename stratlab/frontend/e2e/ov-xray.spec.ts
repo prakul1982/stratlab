@@ -4,7 +4,7 @@ import { API, open, sane, settle, touchable } from "./pages-kit";
 import { giveXray, xrayUser } from "./xray-kit";
 
 // The X-ray under its picture, as approved (29 Dec 2026): the return beside any index picked, what is held and what it is made of, and the whole page as one PDF.
-const ADMIN = { Authorization: "Bearer admin-token" }, pct = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+const pct = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
 
 test("pick any index: the list, the line and the address follow, and every figure is the server's", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 17 : 14, u = xrayUser(n);
@@ -35,8 +35,10 @@ test("pick any index: the list, the line and the address follow, and every figur
 });
 
 test("what is held, what it is made of, the falls, the funds and the cash flows, then one PDF of it all", async ({ page, request }) => {
-  const x = await (await request.get(`${API}/holdings/xray`, { headers: ADMIN })).json();
-  const errors = await open(page, "/holdings?tab=xray", "X-ray of your holdings"), rows = page.getByTestId("xray-largest").getByRole("listitem");
+  // the answer the page itself was given: another test beside this one saves the same account's holdings again (pages-money), so a read before it may be of other holdings
+  let x: any; page.on("response", async (r) => { if (r.request().method() === "GET" && r.ok() && new URL(r.url()).pathname === "/holdings/xray") x = await r.json().catch(() => x); });
+  const errors = await open(page, "/holdings?tab=xray", "X-ray of your holdings"); await expect.poll(() => !!x, { timeout: 30_000 }).toBe(true);
+  const rows = page.getByTestId("xray-largest").getByRole("listitem");
   await expect(rows).toHaveCount(x.concentration.holdings.length, { timeout: 30_000 });
   for (const [i, h] of x.concentration.holdings.slice(0, 5).entries()) await expect(rows.nth(i)).toContainText(pct(h.pct));
   // a press on the bar itself opens the whole mix, with what is held in each

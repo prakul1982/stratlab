@@ -42,7 +42,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale
+from . import figure_scale, old_quarters
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -2606,7 +2606,7 @@ class Pages:
             stored = _setting(key)
         except Exception:
             return None
-        facts = figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None))
+        facts = old_quarters.facts(figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None)))
         if facts and fresh(stored, region):
             self.mem.set(key, facts, 600)            # what _get keeps for a fresh stored page, so the next view skips the parse
         return with_reporting_name(region, symbol, facts)          # e77
@@ -2615,7 +2615,7 @@ class Pages:
 
     def get(self, region: str, symbol: str, co: dict) -> dict | None:
         """The company's facts as served: stored or built (see `_get`), with `adjust` applied."""
-        f = figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co)))          # e77, ov252
+        f = old_quarters.facts(figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co))))          # e77, ov252
         if f and self.adjust:
             try:
                 return self.adjust(region, symbol, f) or f
@@ -3782,7 +3782,7 @@ _WORDS3 = {"THE", "AND", "FOR", "OIL", "GAS", "NEW", "ONE", "TWO", "SUN", "AIR",
            "GEM", "GUY", "HAT", "HIT", "INK", "INN", "ION", "JOY", "LEE", "LEG", "LID", "LOT", "MAP", "MET", "NUT", "ODD", "OLD", "ORE", "PAN",
            "PEN", "PIE", "PIN", "RIM", "ROW", "RUB", "SAT", "SET", "SON", "TAP", "TIE", "TIP", "TOW", "TUB", "URN", "VIA", "WAX", "ZEN", "ACT",
            "ADD", "ANT", "ASK", "ILL", "OFF", "SPA", "TRY", "FLY", "FRY", "SHY", "STY", "DRY", "CRY", "SLY", "SPY", "PLY", "GYM", "MRS", "INT",
-           "GAP", "PAR", "JOE"}
+           "GAP", "PAR", "JOE", "MID", "BAR", "BOW"}
 _KEEP_UPPER = {"IBM", "AMD", "AIG", "UPS", "PNC", "PPG", "ICE", "CME", "USA", "US", "UK", "LLC", "LP", "NV", "SA", "AG", "SE", "ETF",
                "REIT", "ADR", "II", "III", "IV", "NVIDIA", "ASML", "HSBC", "UBS", "BHP", "SAP", "TSMC", "KLA", "CSX", "AT&T",
                # fix20 (the live R75 decks: "Gatx Corp", "Caci International", "Veon", "Equinor Asa"): letters, and the legal forms ASA and SAB

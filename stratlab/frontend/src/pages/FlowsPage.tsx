@@ -93,9 +93,6 @@ export function FlowsPage() {
                 <Pick label="Either side's net" value={v.min} fallback="0" options={SIZES} custom={{ kind: "range", unit: "₹ cr", ...holds }} onChange={(x) => set({ min: x })} testId="fl-min" />
               </FilterBar>)}
             {days && <FlowsPicture points={Array.isArray(hist) ? kept : wait ? null : []} of={shown.length} rows={steps} view={v} set={set} picked={picked} off={hist === "error" ? "The recorded days couldn't be read just now." : undefined} />}
-            {/* LIVE9A-018: the lock said once, here, as the page's own plan note (the banner over the page said it a second time and
-                arrived after the figures, moving the page: CLS 0.277) */}
-            {!full && <div data-testid="flows-locked"><PlanNote>Each recorded day's FII and DII net buying, as a table and a chart, is on the {s.plan_needed} plan, as on Positioning. The latest day above is on every plan.</PlanNote></div>}
             <Behind page="flows" rows={[
               { id: "latest", open: "wide", testId: "flows-latest", name: c.as_of ? `The latest day: ${dayName(c.as_of)}` : "The latest day", what: "what each side bought and sold, and the net",
                 csv: { name: "FII DII latest day", label: "FII and DII cash market, the latest day", columns: dayCols, rows: day },
@@ -129,6 +126,9 @@ export function FlowsPage() {
                   <p>Foreign funds are foreign portfolio investors (FII/FPI). Indian funds are domestic institutions (DII): mutual funds, insurers, banks and pension funds.</p>
                 </HowMade>) },
             ]} />
+            {/* LIVE9A-018, and under the day it speaks of (30 Dec 2026: it stood between the sentence and the day): the lock said once, here, as the page's own plan note (the banner over the page said it a second time and
+                arrived after the figures, moving the page: CLS 0.277) */}
+            {!full && <div data-testid="flows-locked"><PlanNote>Each recorded day's FII and DII net buying, as a table and a chart, is on the {s.plan_needed} plan, as on Positioning. The latest day above is on every plan.</PlanNote></div>}
             <p className="k-note">FII futures and options positions, PCR and India VIX are on <Link className="link" to="/trade/positioning">Positioning</Link> (Trade › F&amp;O desk). Facts, not advice.</p>
           </>
         )}

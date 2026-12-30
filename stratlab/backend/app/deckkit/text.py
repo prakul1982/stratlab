@@ -128,7 +128,7 @@ _TRADE_ADVICE = re.compile(
 _TRADE_VERBS = re.compile(r"\b(?:buy|sell)(?:s|ing|ers?|-?backs?)?\b|\bsold\b|\baccumulat\w*", re.I)
 
 
-_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9⟦(†–])")
+_SENT = re.compile(r"(?<=[.!?])(?<! St\.)(?<! Ft\.)(?<! Mt\.)\s+(?=[A-Z0-9⟦(†–])")
 
 
 def prose_flag(text: str) -> str | None:

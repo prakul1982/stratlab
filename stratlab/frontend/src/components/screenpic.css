@@ -32,12 +32,12 @@
 .scr-heat { display: inline-block; min-width: 62px; padding: 4px 6px; border-radius: 5px; text-align: right; background: color-mix(in srgb, var(--tone) var(--k), var(--card)); }
 .screens-table .k-tbl-wrap .k-table :is(th, td) { padding-inline: 8px; }
 .screens-table .k-tbl-wrap .k-table tbody th > a:first-child, .screens-table thead button { white-space: normal; }
+.scr-jump { display: none; margin: 0; } @media (max-width: 640px) { .scr-jump { display: block; } .scr-jump > .btn { width: 100%; justify-content: center; } }      /* on a phone the ready screens and the filters come first, so the count and the way to the matches stand over them */
 @media (max-width: 1180px) and (min-width: 641px) { .screens-table .k-tbl-wrap .k-table :is(th, td) { font-size: 13px; padding-inline: 5px; } .scr-heat { min-width: 56px; padding: 3px 5px; } }
 @media (max-width: 640px) {
   .scr-heat { text-align: left; min-width: 0; }
   .scr-pic .viz-scatter { height: 340px; }
-  .scr-tools { width: 100%; } .scr-tools > .viz-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } .scr-tools > .viz-controls .btn { width: 100%; }
-  .scr-tools > .viz-controls :is(.viz-pick-box, .viz-pick) { width: 100%; min-width: 0; } .scr-tools > .viz-controls .viz-pick > svg { margin-left: auto; }
+  .scr-tools { width: 100%; }      /* each choice as wide as its words, which are never cut */
   .scr-tools > .k-seg { width: 100%; } .scr-tools > .k-seg button { flex: 1; }
   .scr-choices { display: grid; } .scr-choices .viz-menu, .scr-choices .viz-pick { width: 100%; } .scr-choices .viz-pick > svg { margin-left: auto; }
 }
@@ -48,6 +48,6 @@
   .k-page:has(.screens-main, .formula-box) .calm-actions { flex-wrap: nowrap; gap: 6px; } .k-page:has(.screens-main, .formula-box) .calm-actions :is(.k-seg button, .btn, .viz-pick) { padding-inline: 11px; font-size: 13.5px; }
 }
 @media (max-width: 640px) {
-  .k-page:has(.screens-main, .formula-box) .calm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .k-page:has(.screens-main, .formula-box) .calm-actions > * { width: 100%; min-width: 0; } .k-page:has(.screens-main, .formula-box) .calm-actions :is(.k-seg button, .viz-pick, .btn) { width: 100%; min-height: 44px; justify-content: center; }
+  .k-page:has(.screens-main, .formula-box) .calm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .k-page:has(.screens-main, .formula-box) .calm-actions > * { width: 100%; min-width: 0; } .k-page:has(.screens-main, .formula-box) .calm-actions > .k-seg:first-child { grid-column: 1 / -1; } .k-page:has(.screens-main, .formula-box) .calm-actions :is(.k-seg button, .viz-pick, .btn) { width: 100%; min-height: 44px; justify-content: center; }
   .k-page:has(.screens-main, .formula-box) .calm-actions .pop:last-child .pop-box { left: auto; right: 0; }
 }

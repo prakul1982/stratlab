@@ -93,6 +93,10 @@ TEMPLATES: dict[str, list[str]] = {
     "price": ["At its close of {agg:co:<S>:close_date}, the largest company by market value, {name:<S>}, trades at {agg:co:<S>:pe} its "
               "earnings",
               "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+    "price_next": ["At its close of {agg:co:<S>:close_date}, {name:<S>}, the largest company by market value with a P/E, trades at {agg:co:<S>:pe} "
+                   "its earnings", "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+    "ownership_next": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value with its holdings on file",
+                       "Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
     "ownership": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value",
                   "Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
     "claims": ["{agg:claims:tailwinds|tailwind|tailwinds} and {agg:claims:risks|risk|risks}, {agg:claims:dated} of them with a dated source",
@@ -105,17 +109,17 @@ TEMPLATES: dict[str, list[str]] = {
     "lanes": [f"{P}{WITH}, and the largest companies of each", "The parts and their largest companies"],
     "earns": ["How each part earns, step by step", "How each part earns"],
     # the lens sections lead with how many of the family's measures the model holds (lens/library: C4, every surface prints these counts)
-    "lens_some": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}: {agg:lens:kpis_populated:count} found, "
+    "lens_some": ["The industry has {agg:lens:kpis_populated:count#of|measure|measures} of its own: {agg:lens:kpis_populated:count} found, "
                   "{agg:lens:kpis_not_disclosed:count} not found in what we have read"],
-    "lens_all": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, every one found"],
-    "lens_none": ["The lens reads {agg:lens:kpis_populated:count#of|measure|measures}, none of them found so far"],
+    "lens_all": ["The industry has {agg:lens:kpis_populated:count#of|measure|measures} of its own, every one found"],
+    "lens_none": ["The industry has {agg:lens:kpis_populated:count#of|measure|measures} of its own, none of them found so far"],
     "numbers": ["The measures that matter for this business, and where the companies stand", "The numbers that matter"],
     "lens_means": ["What each of the {agg:lens:kpis_populated:count#of|measure|measures} means; the companies counted disclose "
                    "{agg:lens:kpis_populated:count} of them",
                    "What each measure of the business means"],
     # lens174: a family reading more measures than the page has cards for (the others named under them)
     "lens_means_main": ["What the main measures mean; the companies counted disclose {agg:lens:kpis_populated:count} of the "
-                        "{agg:lens:kpis_populated:count#of|measure|measures} the lens reads",
+                        "{agg:lens:kpis_populated:count#of|measure|measures} of the industry",
                         "What the main measures of the business mean"],
     "costs": ["Where the money goes: the main costs of a typical company", "Costs"],
     "drivers": ["What moves the industry, in general", "Drivers"],
@@ -253,8 +257,11 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
         p["B"] = best_layer(model) or "-"
     elif kind == "price":
         p["S"] = largest_company(model, "pe") or "-"
+        # ov252 (US regional banks: "the largest company by market value, PNC", with Capital One above it in the same page's table)
+        kind = "price" if p["S"] in ("-", largest_company(model, "cap")) else "price_next"
     elif kind == "ownership":
         p["S"] = largest_company(model, "holding:promoter") or "-"
+        kind = "ownership" if p["S"] in ("-", largest_company(model, "cap")) else "ownership_next"
     elif kind == "events":
         ev = first_event(model)
         p["S"], p["I"] = ev if ev else ("-", "-")

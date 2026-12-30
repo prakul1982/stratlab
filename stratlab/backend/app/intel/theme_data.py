@@ -18,7 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from datetime import date, timedelta
 from statistics import median
 
-from .. import stock_pages
+from .. import old_quarters, stock_pages
 from .. import screens
 from . import sector_metrics, sector_ops, theme_metal
 
@@ -329,6 +329,7 @@ def company_row(region: str, symbol: str, f: dict | None) -> dict | None:
     """One company's line, from its stored page facts; None when the page holds nothing to show."""
     if not isinstance(f, dict) or not f or f.get("not_company"):
         return None
+    f = old_quarters.facts(f)
     base = screens.row(region, symbol, f)
     if not base:
         return None

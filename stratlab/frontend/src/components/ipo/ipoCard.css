@@ -28,6 +28,6 @@
 @media (max-width: 640px) {
   .calm-actions .ipo-stage { flex: 0 0 100%; min-height: 24px; }
   .ipo-one .kb-split { height: 30px; }
-  .ipo-bars > li, .ipo-bars > li:has(> small) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 7px; } .ipo-bars > li > i, .ipo-bars > li:has(> small) > i { grid-area: 2 / 1 / 3 / 3; } .ipo-bars > li:has(> small) > b { grid-row: 1; } .ipo-bars > li > small { grid-area: 3 / 1 / 4 / 3; }
-  .ipo-years .ipo-bars > li { grid-template-columns: 58px minmax(40px, 1fr) auto; } .ipo-years .ipo-bars > li > i { grid-area: auto; }
+  .ipo-bars > li, .ipo-bars > li:has(> small) { grid-template-columns: minmax(0, 1fr) auto; row-gap: 7px; } .ipo-bars > li > i, .ipo-bars > li:has(> small) > i { grid-area: 2 / 1 / 3 / 3; } .ipo-bars > li > b, .ipo-bars > li:has(> small) > b { grid-area: 1 / 2; } .ipo-bars > li > small { grid-area: 3 / 1 / 4 / 3; }
+  .ipo-years .ipo-bars > li { grid-template-columns: 58px minmax(40px, 1fr) auto; } .ipo-years .ipo-bars > li > :is(i, b) { grid-area: auto; }
 }

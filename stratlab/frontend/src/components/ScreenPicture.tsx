@@ -155,11 +155,11 @@ export function RangeFilters({ title, ids, meta, spreads, coming = [], draft, bo
 
 /** The filters by subject, a box each (picture 58): what is set in it stands on the box, and a press opens its drop-downs and sliders under its row, one at a time. */
 const LOOK: Record<string, [IconName, Tint]> = { size: ["building", "grey"], growth: ["upload", "green"], profit: ["check", "blue"], value: ["compass", "gold"], debt: ["coins", "orange"], owners: ["person", "purple"], trend: ["pulse", "teal"], flags: ["warn", "red"], more: ["list", "grey"] };
-export function FilterGroups({ groups, open, onOpen, children }: { groups: { id: string; title: string; /** each filter set in it, in words */ said: string[] }[]; open: string; onOpen: (id: string) => void; children: ReactNode }) {
+export function FilterGroups({ groups, open, onOpen, children }: { groups: { id: string; title: string; /** each filter set in it, in words */ said: string[] }[]; open: string; onOpen: (id: string) => void; /** a group's own filters: the box that is closing keeps its own while it goes, not the next one's */ children: (id: string) => ReactNode }) {
   return (
     <div className="scr-groups">
       <OpenBoxes label="Filters by subject" min={230} open={open || null} onOpen={(id) => onOpen(id ?? "")} boxes={groups.map((g) => ({ id: g.id, name: g.title, icon: LOOK[g.id][0], tint: LOOK[g.id][1],
-        what: g.said.length ? <span className="scr-set">{g.said.length > 2 ? `${g.said[0]} and ${g.said.length - 1} more` : g.said.join(", ")}</span> : "Any", body: () => <div className="scr-group">{children}</div> }))} />
+        what: g.said.length ? <span className="scr-set">{g.said.length > 2 ? `${g.said[0]} and ${g.said.length - 1} more` : g.said.join(", ")}</span> : "Any", body: () => <div className="scr-group">{children(g.id)}</div> }))} />
     </div>
   );
 }

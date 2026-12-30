@@ -88,7 +88,8 @@ def in_sentence(xs) -> list[str]:
             return x
         w0 = words[0]
         big = [w for w in words if w.lower() not in _SMALL_WORDS and not w.isupper()]       # an acronym ("AC") says nothing of the case
-        if (len(w0) > 1 and any(c.isupper() for c in w0[1:])) or w0 in named or (len(big) >= 2 and all(w[:1].isupper() for w in big)):
+        # ov252: "R&D" and a place ("India formulations growth") are names too
+        if any(c.isupper() for c in x.split()[0][1:]) or _PLACES.match(w0) or w0 in named or (len(big) >= 2 and all(w[:1].isupper() for w in big)):
             return x
         return x[:1].lower() + x[1:]
     return [one(x) for x in xs]
@@ -240,7 +241,7 @@ def _cased(name: str) -> str:
     and any name with a lower-case letter stay as filed."""
     if re.search(r"[a-z]", name):
         return name
-    from ...stock_pages import _squash, spellings
+    from ...stock_pages import _WORDS3, _squash, spellings
     own = spellings()                       # Release 227: a word the US market list spells its own way ("Lam Research", "Eli Lilly", "AbbVie")
     out = []
     for i, w in enumerate(name.split(" ")):
@@ -251,6 +252,8 @@ def _cased(name: str) -> str:
             out.append(w[:1] + w[1:].lower())
         elif len(core) >= 3 and re.search(r"[a-z]", own.get(_squash(w), "")):
             out.append(w.replace(core, own[_squash(w)]) if core.isalpha() and core in w else own[_squash(w)])
+        elif len(core) == 3 and core in _WORDS3 and len(name.split(" ")) > 1:          # ov252: "PAN American Silver", "MID Penn", "RED River"
+            out.append(w[:1] + w[1:].lower())
         elif len(core) >= 4 and core.isalpha() and re.search(r"[AEIOU]", core[1:]):     # "DATA", "NVIDIA"; "HDFC", "IBM" stay
             out.append(w[:1] + w[1:].lower())
         else:

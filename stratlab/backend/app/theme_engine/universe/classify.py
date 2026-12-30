@@ -451,7 +451,7 @@ def size_parts(verdicts: dict, cands: dict[str, Cand], ctx: Ctx) -> None:
 
 def kind_row(c: Cand) -> dict:
     """rel225: a company as the map's rows hold it, for intel/theme_kinds."""
-    return {"ticker": c.symbol, "name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1], "cap": c.cap}
+    return {"ticker": c.symbol, "name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1], "cap": c.cap, "abroad": bool(c.abroad)}
 
 
 def kind_part(c: Cand, ctx: Ctx, lid: str | None) -> tuple[str | None, str] | None:

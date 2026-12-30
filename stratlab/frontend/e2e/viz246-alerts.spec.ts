@@ -49,6 +49,7 @@ test("the list: what each waits for with its note, level and distance; filters w
   const errors = await open(page, "/alerts", HEAD, as(n));
   await expect(rowCount(page, "list")).toHaveText(String(ALERTS.length), { timeout: 30_000 });
   await expect(boxes(page)).toHaveCount(ALERTS.length);
+  await expect(page.locator(".alert-row, tr", { hasText: "ITC" }), "an alert stands on the page once until a box is opened").toHaveCount(1);
   await openRow(page, "list");
   const row = (s: string) => list(page).locator(".alert-row", { hasText: s });
   await expect(row("TCS")).toContainText("Buy more here");

@@ -167,6 +167,18 @@ def test_a_loss_keeps_no_coins_and_keeps_its_bridge():
     assert biz.blocks[0].kind == "coins_over" and "keeps" not in biz.headline and any(b.kind == "waterfall" for b in biz.blocks)
 
 
+def test_a_middle_peer_that_keeps_nothing_has_no_words_on_the_coins():
+    """ov252: "The middle of its peers keeps ₹0.00" took the whole page out of a deck."""
+    import unittest.mock as um
+    from app.company_engine.docs import refs
+    from app.company_engine.docs.sections import opening
+    m = spec_of("tcs")[0]
+    real = refs.value
+    for v, said in ((0.0, False), (-3.0, False), (0.004, False), (12.6, True)):
+        with um.patch.object(opening.R, "value", lambda mm, r: v if r == "per100:peers" else real(mm, r)):
+            assert ("peer" in opening._coins(Ctx(m)).meta) is said
+
+
 def test_the_coins_page_is_followed_by_the_bridge_under_its_own_title():
     m, d = spec_of("tcs")
     pages = [p for p in files.pages_of(to_json(d)) if p.meta["section"] == "business"]

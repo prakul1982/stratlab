@@ -131,7 +131,7 @@ from . import email_kit
 from . import mail_pages
 from . import leader
 from . import swr
-from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, ideas, invite_rewards, library, lifecycle, mail_tokens, newsletter_prefs, public, push, referrals, risk, rotation, scan, screens, stock_alerts, stock_pages, weekly
+from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, ideas, invite_rewards, library, lifecycle, mail_tokens, newsletter_prefs, old_quarters, public, push, referrals, risk, rotation, scan, screens, stock_alerts, stock_pages, weekly
 from .newsletter import job as news
 from .newsletter import write as news_write
 from . import results as results_calendar
@@ -7363,7 +7363,7 @@ def screen_bt_deps():
     return SimpleNamespace(
         load=screen_bt_candles,
         bench=lambda region, days: research_hub.yahoo.chart(screen_backtest.BENCH[region][0], "1d", days, exact=True)["candles"],
-        facts=lambda region, symbol: ((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
+        facts=lambda region, symbol: old_quarters.facts((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
         rows=lambda region: screens.load_index(region).get("rows") or [],
         today=lambda: datetime.now(IST).date())
 

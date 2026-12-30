@@ -6,6 +6,12 @@ and what its artifacts now hold differently. A test checks that every current ve
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
 - 2026-12-30: docspec 33. A promise says the period it was for beside what it named, or "No period named"; one with none is never "Can't check yet".
+- 2026-12-30: docspec 35. The method page says in a reader's words why a company is read as of its family ("(“Insurance”, its part “Life insurance underwriters”)"),
+  never the words that matched or a file's name. The hundred coins say what the middle peer keeps only when it keeps something.
+  Quarters older than the newest filed year are not "the latest quarter" and are left out (app/old_quarters.py: "Jun 2014" beside a year to Dec 2025).
+  A page of measures none of which was found is left out and its measures are named once; a long name is never cut in the peers picture. Two figures
+  printed alike in a comparison's shaded table have one shade. A maker with a fund's form among its filings is no lender (Red Cat) and "Holdings" in the
+  name of an operating company makes it no holding company (CrowdStrike).
 - 2026-12-30: figures 21, docspec 34. A trade filed with a value of 0 (a gift, a transfer) has no value and is in no net ("Promoters' trades came to a net
   ₹0.0 cr"). An amount filed as nothing is printed as "nil", never "₹0.0 cr" or "$0 m".
 - 2026-12-30: gates 14. A section whose figures or words fail is left out of the deck or the page and said there and in the grade (Z0), where the whole build was

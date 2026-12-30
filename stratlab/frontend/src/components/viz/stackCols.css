@@ -19,4 +19,4 @@
 /* a name with its drawing before it and its own button after it (Named holders): a line under each */
 .viz-namebars > li[data-icon] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
 .viz-namebars > li[data-icon] > :is(button, div):first-of-type { min-height: 36px; grid-template-columns: minmax(0, 1fr) minmax(56px, 52%) minmax(108px, auto); } .viz-namebars > li[data-icon] > .btn { display: inline-flex; width: auto; min-height: 34px; grid-template-columns: none; }
-@media (max-width: 640px) { .viz-namebars > li[data-icon] > :is(button, div):first-of-type { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; } .viz-namebars > li[data-icon] i { grid-row: 2; grid-column: 1 / -1; width: 100%; } }
+@media (max-width: 640px) { .viz-namebars > li[data-icon] > :is(button, div):first-of-type { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; } .viz-namebars > li[data-icon] > :is(button, div) > span { grid-column: 1 / -1; } }      /* the name has the line to itself, its bar and count under it */
