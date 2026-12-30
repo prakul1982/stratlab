@@ -9,7 +9,7 @@ Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the
 
 ## Where it stands (31 Dec, 2:50 am IST; read this first after a restart)
 - LIVE since 2:27 am IST: PR 609, main 82900a509: every signed-in page (My space, Money and tax, Trade, Invest, company, Full analysis, theme, menu) in the new design.
-  Checked on the live site, computer and phone: 34 pages, no page error, nothing scrolls sideways. The Screener's results were not checked live (it needs a POST).
+  Checked on the live site, computer and phone: 30 pages (X-ray only empty: the test account has no holdings), no page error, nothing scrolls sideways. The Screener's results were not checked live (it needs a POST).
 - Next release: branch `claude/pages-256` (no PR yet): the Trade review's fixes (ov-r 73f22938d) and one shared rule for the line on what a company does
   (`app/what_it_does.py`: 11 of 48 large companies had none on live). Then add: the Invest review (ov-r), engine rounds (ov-engine), public pages (ov-p).
 - Agents, three at a time: public pages then Admin (ov-p); reviewer: Invest, then the rest of My space and Money (ov-r); engine rounds until two clean in a row (ov-eng).
