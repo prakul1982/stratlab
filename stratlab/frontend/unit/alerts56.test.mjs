@@ -63,7 +63,9 @@ test("closest first: the ones still on their way, then those past their level, t
   assert.deepEqual(A.sortAlerts(rows, "go").map((r) => r.a.value).at(-1), null);
   assert.deepEqual(A.sortAlerts(rows, "-go").map((r) => r.a.value).at(-1), null, "blanks last either way");
   assert.deepEqual(["go", A.nextAlertSort("go", "go"), A.nextAlertSort("-go", "go")], ["go", "-go", "near"]);
-  assert.equal(A.closestLine(rows), "AAA is closest: 1.0% to go.");
+  assert.deepEqual(A.closestOf(rows), { symbol: "AAA", go: "1.0%" });      // (changed on purpose, the redesign, picture 103, 30 Dec 2026: a figure of its own, not a sentence)
+  assert.deepEqual([0, -3, 7.5, 40].map((go) => A.nearShare({ go, past: false })), [1, 0.8, 0.5, 0.02], "a bar is full at the level and all but empty 15% away");
+  assert.deepEqual([A.nearShare({ go: 1, past: true }), A.nearShare({ go: null, past: false })], [null, null]);
 });
 
 test("the filters: a distance never lets in an alert with no level, any number or two days of your own", () => {
@@ -85,7 +87,7 @@ test("the picture: the closest so many in groups, one far away cut at the edge, 
 
 test("nothing on the page today is lost, and every filter of a number or a date takes one of your own", () => {
   const p = read("src/pages/AlertsPage.tsx"), pic = read("src/components/AlertPicture.tsx");
-  for (const x of [/Where alerts go and what to send/, /Clear the list/, /<Earlier label="Fired earlier"/, /No alerts on/, /At most a few messages an hour/, /ruleLine\(l\)/, /Repeats<\/Badge>/, /Open notebook/, /Saving turns it back on\./]) assert.match(p, x);
+  for (const x of [/Where alerts go and what to send/, /Clear the list/, /<Box title="Fired today"/, /<Box title="Fired earlier"/, /No alerts on/, /At most a few messages an hour/, /ruleLine\(l\)/, /Repeats<\/Badge>/, /Open notebook/, /Saving turns it back on\./]) assert.match(p, x);
   assert.match(p, /label="To go"[^\n]*custom=\{\{ kind: "number"/);
   assert.match(p, /label="Set" value[^\n]*custom=\{\{ kind: "dates"/);
   for (const l of ["Colour by", "Draw"]) assert.match(pic, new RegExp(`label="${l}"[^\\n]*custom=\\{\\{`));

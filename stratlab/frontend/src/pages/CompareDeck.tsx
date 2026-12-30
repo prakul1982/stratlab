@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
-import { useApp } from "../lib/app";
 import { companyDeckLock } from "../lib/account";
-import { deckFileName } from "../lib/deckName";
-import { deckWhenReady, DeckNotReady } from "../lib/deckReady";
-import { download } from "../lib/share";
+import { useDeckFile } from "../components/invest/useDeckFile";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
-  askLine, comparePage, compareState, deckPath, deckTitle, LEAST, MOST, namesSaid, parseSymbols, webPath, withoutSymbol, withSymbol, type CompareWeb,
+  askLine, comparePage, compareState, LEAST, MOST, namesSaid, parseSymbols, webPath, withoutSymbol, withSymbol, type CompareWeb,
 } from "../lib/compareDeck";
 import { CMP_ALLOWED, CMP_VIEW, ComparePicture, compareTables, PickedCompany, useComparison } from "../components/ComparePicture";
 import { Behind, BehindPart, CalmHead, FilterBar, HowMade, Pick, PopButton, SpanPick } from "../components/viz";
@@ -25,7 +22,6 @@ import { Download } from "../components/Icons";
  * a web page drawn with the company page's own charts. Companies of different industries are compared with a warning, never refused. */
 
 export function CompareDeckPage() {
-  const { me, refreshMe } = useApp();
   const [params] = useSearchParams();
   const region: "IN" | "US" = params.get("region") === "US" ? "US" : "IN";
   const syms = parseSymbols(params.get("symbols"));
@@ -35,10 +31,7 @@ export function CompareDeckPage() {
   const [web, setWeb] = useState<CompareWeb | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
-  const [making, setMaking] = useState<"pdf" | "pptx" | null>(null);
-  const [fileNote, setFileNote] = useState<string | null>(null);
-  const kinds = me?.plan_info?.deck_kinds ?? ["company", "theme"];
-  const locked = !kinds.includes("company");
+  const { making, note: fileNote, setNote: setFileNote, locked, file } = useDeckFile(region, syms);
 
   // the picks in the address as the company page's and the screener's links write them ("symbols=TCS,INFY", the commas plain)
   const nav = useNavigate();
@@ -72,21 +65,6 @@ export function CompareDeckPage() {
   const state = compareState(syms, web);
   const names = (web?.header?.names ?? {}) as Record<string, string>;
   const said = namesSaid(syms.map((s) => names[s] ?? s));
-
-  const file = async (format: "pdf" | "pptx") => {
-    if (locked) { setFileNote(companyDeckLock()); return; }
-    setMaking(format); setFileNote(null);
-    try {
-      const blob = await deckWhenReady(() => api<Response>(deckPath(region, syms, format), { raw: true }),
-        { onWait: () => setFileNote("Preparing the comparison: building each company's figures from its filings") });
-      download(blob, deckFileName(deckTitle(syms), format));
-      setFileNote(null);
-      void refreshMe();
-    } catch (e) {
-      setFileNote(e instanceof DeckNotReady ? "The comparison is still being prepared from the companies' filings. Try again in a few minutes."
-        : (e as Error)?.message || "The deck could not be made just now. Try again in a minute.");
-    } finally { setMaking(null); }
-  };
 
   const open = async () => {
     setOpening(true); setError(null);

@@ -57,7 +57,7 @@ test("every text field, drop-down and note box draws its edge in --field-line", 
   const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
   assert.match(css, /\.field input, \.field select, \.field textarea, \.input \{[^}]*border: 1px solid var\(--field-line\)/);
   assert.match(css, /\.k-input \{[^}]*border: 1px solid var\(--field-line\)/);
-  assert.match(read("src/pages/trade/trade.css"), /\.k-textarea \{[^}]*border: 1px solid var\(--field-line\)/);
+  assert.match(css, /\.k-textarea \{[^}]*border: 1px solid var\(--field-line\)/);          // (changed on purpose, 30 Dec 2026: moved here from Trade's own file, so the pop-ups have it on every page)
   assert.match(read("src/pages/trade/trade.css"), /\.k-search \{[^}]*border: 1px solid var\(--field-line\)/);       // the list filters and the library's search
   const pc = read("src/charts/price/priceChart.css");
   assert.match(pc, /\.pc-sel \{ border-color: var\(--field-line\)/);

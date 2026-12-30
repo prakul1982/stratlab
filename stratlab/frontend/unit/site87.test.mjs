@@ -70,7 +70,7 @@ test("side by side ends level: panels stretch, a column's last card fills it; th
   assert.match(css, /\.grid2 > \.space-col > :last-child, \.k-cols > \.space-col > :last-child \{ flex: 1 0 auto; \}/);
   assert.match(css, /\.k-card > \.k-card-head \+ \.k-tbl-wrap:not\(\.pinhead\):not\(\.stack\)/);
   // (updated on purpose, Release 241, the owner's calm rule: a table's CSV is on its own row, so the card's menu no longer has it)
-  assert.match(read("src/components/Research.tsx"), /say\.current\(symbols\.length \? \{ name: `watchlist \$\{label\}`/);
+  assert.match(read("src/components/invest/WatchBoxes.tsx"), /say\.current\(symbols\.length \? \{ name: `watchlist \$\{label\}`/);
   assert.match(read("src/pages/SpaceHomes.tsx"), /csv: watchCsv, body:/);
   const sec = read("src/components/kit/Section.tsx");
   assert.match(sec, /\.\.\.frame\.extra\.map\(\(e\) => \(\{ \.\.\.e, ok: true \}\)\),/);

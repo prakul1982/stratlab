@@ -3,8 +3,6 @@
 .k-grow { flex: 1 1 240px; min-width: 0; }
 .k-mono { font-family: var(--mono); }
 .k-tight { gap: var(--s1); }
-.k-textarea { width: 100%; min-height: 130px; padding: 12px 14px; border-radius: var(--r-ctl); border: 1px solid var(--field-line); background: var(--paper); font-size: var(--t-label); line-height: 1.5; resize: vertical; }
-.k-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 0 4px var(--blue-soft); }
 .k-drop { display: grid; justify-items: center; align-content: center; gap: 10px; padding: 24px 16px; border: 1.5px dashed var(--press); border-radius: 12px; color: var(--ink-2); font-size: 15px; text-align: center; } .k-drop b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .k-drop-hint { display: grid; gap: 6px; }
 /* a touch screen has nothing to drag a file from: the hint to drop one is left out (R13S-016) */
 @media (hover: none) and (pointer: coarse) { .k-drop-hint { display: none; } }

@@ -22,7 +22,7 @@ test("LIVE15A-002: a session read over 20 minutes old is labelled with its time,
   assert.equal(moodOldAt({ ...morning, during: true }, now), null);        // already says "during the session"
   const card = read("src/pages/PulseMood.tsx");
   assert.match(card, /data-testid="pulse-mood-old">These lines and the tables below are from the \{old\} read; the index levels above are newer\./);
-  assert.match(card, /old \? `At \$\{old\}: \$\{m\.headline\}`/);
+  assert.match(card, /old \? `At \$\{old\}: \$\{said\}`/); assert.match(card, /said = tone \? tone\.rest : m\.headline/);      // (changed on purpose, the redesign, picture 80, 30 Dec 2026: the headline’s first word, the mood, is a tag before it)
   assert.match(card, /!closedDay && oldAt \? `At \$\{oldAt\}`/);
   assert.match(card, /oldAt \? `Move at \$\{oldAt\}`/);
   assert.match(read("src/pages/Research.tsx"), /oldAt = moodOldTime\(mood, region\)[\s\S]*<SectorsTable s=\{mood\.sectors!\} rows=\{kept \?\? undefined\} [^\n]*closedDay=\{closedDay\} oldAt=\{oldAt\} \/>/);   // (updated on purpose, Release 241: the page's sector filter picks the rows)

@@ -2,13 +2,13 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { DOT_COLS, IdeaBox, RulesPicture, useRuleDots } from "../components/TradeHero";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
-import { Box, BoxRow, DateList, FigureTiles, type DatedKind, type IconName, type Tint } from "../components/kit/blocks";
+import { Box, BoxRow, DateList, DateTile, dateTint, DATED, FigureTiles, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "../components/kit/blocks";
 import { api } from "../lib/api";
 import { vixChange, type VixQuote } from "../lib/vix";
 import { useApp } from "../lib/app";
 import { companiesPref } from "../lib/companyScope";
 import { useMarketRefresh } from "../lib/marketLive";
-import { ago, fmtDate, istToday, money, pct, signCls } from "../lib/format";
+import { ago, bigMoney, fmtDate, istToday, money, pct, signCls } from "../lib/format";
 import type { SmallRun } from "../lib/ideasView";
 import { homeOf, startView } from "../lib/spaces";
 import { homeRegion } from "../lib/homeMarket";
@@ -18,17 +18,21 @@ import type { LiveRow } from "../lib/types";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
 import { Loading, PanelSkel, VerdictBadge } from "../components/ui";
 import { ErrorState, Card, CardHead, DataTable, Seg, ScrollList } from "../components/kit";
+import { usePersisted } from "../lib/persist";
 import { addDaysIso } from "../lib/mine";
 import { TYPE_NAME, myStockRows, type ActionIn, type CalRow, type ResultIn } from "../lib/calendarRows";
 import { calHref } from "../lib/calendarShow";
-import { Panel, WatchTable, type WatchFile } from "../components/Research";
-import { SummaryLine, type FilingSummary } from "../components/Filings";
+import { Panel } from "../components/Research";
+import { WatchBoxes, type WatchFile } from "../components/invest/WatchBoxes";
+import { WATCH_ORDERS, type WatchOrder } from "../lib/watchOrder";
+import type { FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
 import { InvestPicture, useInvestCompanies, useInvestPicture } from "./InvestPicture";
-import { Behind, BehindPart, CalmHead, HowMade, Pair } from "../components/viz";
+import { useEvenPairs } from "../lib/evenPairs";
+import { Behind, BehindPart, CalmHead, HowMade, Pair, Pick } from "../components/viz";
 import { PromoCountdown } from "../components/PromoCountdown";
-import { Book, Calendar, Compass, Layers, Library, Pulse, Search } from "../components/Icons";
+import { Book, Layers, Library, Pulse } from "../components/Icons";
 // (from the small rows module, not the Research page: LIVE13B-004, the homes' file downloaded every Research page for this one line)
 import { resultDay } from "../lib/resultDay";
 import type { ResultRow } from "./ResultsPage";
@@ -61,25 +65,6 @@ function Top({ onSteps, compact }: { onSteps?: (shown: boolean) => void; compact
 type Tool = { to: string; icon: ReactNode; title: string; line: string; status?: ReactNode; plain?: boolean; go?: string; lead?: boolean; testId?: string; data?: Record<string, string>;
   /** the plan feature it needs: a plan without it sees which plan has it on the card (DP1-020) */
   flag?: string };
-
-/** Four tools in one row of equal cards (two by two when the column is narrow). The lead tool is marked by its
- * border and tint, not its size. Every card has the same three lines, so the row never jumps when a status loads. */
-function ToolStrip({ label, tools }: { label: string; tools: Tool[] }) {
-  const { me } = useApp();
-  const lockedOn = (flag?: string) => (flag && me?.plan_info.features?.[flag] === false ? PLAN_NAME[planOf(flag)] : null);
-  return (
-    <nav className="space-strip" aria-label={label}>
-      {tools.map((t) => (
-        <Link key={t.to} to={t.to} className={`k-linkcard space-card${t.lead ? " space-card-lead" : ""}`} {...t.data}>
-          <span className="space-card-title">{t.icon}<b>{t.title}</b></span>
-          <span className="small muted space-card-line">{t.line}</span>
-          {t.status === null ? <span className="space-card-foot" aria-hidden="true"><span className="skel" /></span>
-            : <span className={`small space-card-foot${t.status && !t.plain ? " live" : ""}`} data-testid={t.testId}>{lockedOn(t.flag) ? `On the ${lockedOn(t.flag)} plan →` : t.status || t.go || "Open →"}</span>}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 /* ---------- Trade: the strategy lab ---------- */
 type Journal = { count: number; net: number; win_rate: number | null };
@@ -266,23 +251,30 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
 
 /* ---------- Invest: research ---------- */
 
-/** The strip's cards; where each opens (on the market picked at the top) is lib/investUi investStrip's. */
-const INVEST_STRIP: Record<string, Omit<Tool, "to">> = {
-  screens: { icon: <Search size={18} />, title: "Screener", lead: true, line: "Filter companies by plain facts: growth, debt, returns." },
-  rotation: { icon: <Compass size={18} />, title: "Sector rotation", line: "Which sectors lead or lag the market, with their stocks." },
-  scan: { icon: <Pulse size={18} />, title: "Trend scan", line: "Stocks in a rising trend with the Supertrend up.", flag: "scans" },
-  dividends: { icon: <Calendar size={18} />, title: "Dividends", line: "Dividends, bonuses and splits ahead, for your stocks and all." },
+/** The doors under the picture; where each opens (on the market picked at the top) is lib/investUi investStrip's. */
+const INVEST_DOORS: Record<string, { icon: IconName; tint: Tint; name: string; line: string; flag?: string }> = {
+  screens: { icon: "search", tint: "blue", name: "Screener", line: "Filter companies by growth, debt and returns" },
+  rotation: { icon: "compass", tint: "green", name: "Sector rotation", line: "Which sectors lead or lag the market" },
+  scan: { icon: "line", tint: "orange", name: "Trend scan", line: "Stocks in a rising trend, Supertrend up", flag: "scans" },
+  dividends: { icon: "coins", tint: "gold", name: "Dividends", line: "Bonuses and splits ahead too" },
 };
+function InvestDoors({ region }: { region: Region }) {
+  const { me } = useApp();
+  return (
+    <nav className="inv-doors" aria-label="Invest tools">
+      {investStrip(region).map((t) => { const d = INVEST_DOORS[t.key], locked = !!d.flag && me?.plan_info.features?.[d.flag] === false;
+        return <BoxRow key={t.key} to={t.to} icon={d.icon} tint={d.tint} name={d.name} tags={locked ? <Tag tint="gold">{PLAN_NAME[planOf(d.flag!)]} plan</Tag> : undefined}>{d.line}</BoxRow>; })}
+    </nav>);
+}
 
 export function InvestHome() {
+  useEvenPairs();
   // Release 241: a link can name the market (?region=), as the other Invest pages' do; changing it drops the other market's own filters
   const [params, setParams] = useSearchParams();
   const asked = params.get("region")?.toUpperCase();
   const [region, setMarket] = useState<Region>(() => (asked === "IN" || asked === "US" ? asked : homeRegion()));
   const setRegion = (r: Region) => { setMarket(r); setParams((p) => { const n = new URLSearchParams(p); for (const k of ["u", "sec", "min", "q", "mv"]) n.delete(k); n.set("region", r); return n; }, { replace: true, preventScrollReset: true }); };
   const st = useInvestPicture(region);
-  // every card and link opens its page on the market picked here (review 5c)
-  const tools: Tool[] = investStrip(region).map((t) => ({ ...INVEST_STRIP[t.key], to: t.to }));
   const { items: watching } = useWatchlist();
   const mine = watching?.filter((w) => w.region === region).length ?? null;
   const companies = useInvestCompanies(region, st), [watchCsv, setWatchCsv] = useState<WatchFile | null>(null);
@@ -298,14 +290,15 @@ export function InvestHome() {
       {/* Release 241 (owner): the market in a picture first; the shortcut boxes stay under it; every list and table the page has is under the picture (the calm rule),
           and which are open is kept on this device, so a reader who wants the watchlist every day opens it once */}
       <InvestPicture region={region} st={st} />
-      <ToolStrip label="Invest tools" tools={tools} />
+      {/* every door and link opens its page on the market picked here (review 5c) */}
+      <InvestDoors region={region} />
       <Behind page="invest" title="Your stocks, and the figures behind the picture" rows={[
         { id: "watch", open: (mine ?? 0) >= 3 ? "main" : "wide", testId: "invest-watch-row", name: "Your watchlist", count: mine, what: "price, the day's change and the trend of each company you watch", csv: watchCsv, body: () => <BehindPart label="Your watchlist"><WatchPanel region={region} onCsv={setWatchCsv} /></BehindPart> },
         { id: "coming", open: (mine ?? 0) >= 3 ? "side" : "wide", name: "Coming up", what: "the next dates of your own stocks, else the market's", body: () => <BehindPart label="Coming up"><InvestComing region={region} /></BehindPart> },
         companies,
-        { id: "results", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
-        { id: "flags", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
-        { id: "breadth", name: "Market breadth", what: "how many stocks rose and fell, and how many are above their averages", body: () => <BehindPart label="Market breadth"><BreadthCard region={region} /></BehindPart> },
+        { id: "results", icon: "doc", tint: "blue", name: "Results today", what: "the companies that report today, and the next one", body: () => <BehindPart label="Results today"><ResultsToday region={region} /></BehindPart> },
+        { id: "flags", icon: "flag", tint: "red", name: "Red flags", what: "what your stocks filed that needs a closer look", body: () => <BehindPart titled label="Red flags"><RedFlags region={region} /></BehindPart> },
+        { id: "breadth", icon: "bars", tint: "green", name: "Market breadth", what: "how many stocks rose and fell, and how many are above their averages", body: () => <BehindPart label="Market breadth"><BreadthCard region={region} /></BehindPart> },
         { id: "made", name: "How this page works", what: "where its figures are from, and how to follow a company", body: () => (
           <HowMade>
             <p>What your watchlist, results days and red flags say today, and the market around them.</p>
@@ -325,6 +318,7 @@ const tradeAhead = (v: EventsView, region: Region | undefined = "IN", limit = 5)
 type StockResults = { today: string; mine_count: number; weeks: { to: string; rows: ResultIn[] }[] };
 type StockActions = { ahead: ActionIn[] };
 
+const COMING_KIND: Record<CalRow["type"], DatedKind> = { results: "result", action: "dividend", ipo: "ipo", event: "market", call: "call", money: "own" };
 /** The Invest home's "Coming up" (inv96, owner 26 Nov): the next five dates of the person's own stocks in the market picked at the top
  * (watchlist, holdings, notebooks, paper sessions): results days, ex-dividend and record dates, bonuses, splits and the other corporate
  * actions. They are the Calendar's "My stocks" rows (lib/calendarRows myStockRows, from the same two answers), so the card is the first
@@ -353,26 +347,19 @@ function InvestComing({ region }: { region: Region }) {
   const why = !got ? null : "error" in got ? <>Your stocks&apos; dates couldn&apos;t be read just now. Market events:</>
     : got.has ? <>Market events (nothing dated for your stocks this week or next)</> : <>Market events ({add} to see their dates)</>;
   return (
-    <Card testId="invest-events" label="Coming up" className="coming-mine">
+    <Card testId="invest-events" label="Coming up" className="coming-mine coming-fit">
       {/* cal94: "See calendar" opens the one Calendar on this home's own dates; inv96: on My stocks, in the market picked here */}
       <CardHead title="Coming up" actions={<SeeCalendar to={withRegion(calHref("mine"), region)} />} />
       {/* cal94: the wait holds the five-row table's height, so the card doesn't grow under what's above it moving (LIVE12B-012's CLS check) */}
+      {/* a box a date (the owner's approval, 29 Dec 2026; a table before): the symbol, as the watchlist beside it names the stocks, with the full name in the link's title */}
       {mine ? (
-        // three columns kept as a table on a phone too: with each company named by its symbol they fit a 344px card (ui-lint R18), and a
-        // row stays one line high instead of a tall card per date, so the card fits a phone's screen (the scroll rule)
-        <div className="coming-fit"><DataTable label="Coming up" rows={mine} rowKey={(r) => r.id} stack={false}
-          columns={[{ key: "d", header: "Date", cell: (r) => <span className="nowrap">{fmtDate(r.date, { weekday: true, year: false })}</span> },
-            // the symbol, as the watchlist and Results today beside it name the stocks (a 382px column at 1280: three names and the record
-            // date wrapped each row to three lines and the table ran 69px past its box, ui-lint R27/R29); the full name is the link's title
-            { key: "c", header: "Company", rowHeader: true, cell: (r) => <Link className="link" to={r.to} title={r.name}>{r.symbol ?? r.name}</Link> },
-            { key: "w", header: "What", wrap: true, cell: (r) => r.detail || TYPE_NAME[r.type] }]} /></div>
+        <Rows label="Coming up">{mine.map((r) => <BoxRow key={r.id} testId="coming-row" lead={<DateTile date={r.date} tint={dateTint(COMING_KIND[r.type], r.date, istToday())} />} to={r.to} name={<span title={r.name}>{r.symbol ?? r.name}</span>} under={inDays(r.date, istToday())}>{r.detail || TYPE_NAME[r.type]}</BoxRow>)}</Rows>
       ) : failed ? <ErrorState title="These dates couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
       : !got || !market ? <div className="coming-skel"><PanelSkel label="Reading your stocks' dates" lines={1} /></div> : (
         <>
           <p className="small muted" data-testid="invest-coming-why">{why}</p>
           {market.length ? (
-            <DataTable label="Coming up" rows={market} rowKey={(e) => e.id} stack={false}
-              columns={[{ key: "d", header: "Date", cell: (e) => evWhen(e) }, { key: "e", header: "Event", rowHeader: true, wrap: true, cell: (e) => e.title }]} />
+            <Rows label="Coming up">{market.map((e) => <BoxRow key={e.id} testId="coming-row" lead={<DateTile date={e.date} tint={DATED.market} />} name={e.title}>{evWhen(e)}</BoxRow>)}</Rows>
           ) : <p className="small muted">Nothing dated in the next 30 days.</p>}
         </>
       )}
@@ -382,17 +369,19 @@ function InvestComing({ region }: { region: Region }) {
 
 /** The Invest home's watchlist, for the market picked at the top (R9R-008): every stock, a block sized to the screen (SCROLL BY SCREEN, site87). Its CSV is on its row, once it is open and its prices are read. */
 function WatchPanel({ region, onCsv }: { region: Region; onCsv: (f: WatchFile | null) => void }) {
+  const [order, setOrder] = usePersisted<WatchOrder>("stratlab.home.watch", "listed");
   const { items, failed, retry } = useWatchlist();
   const mine = (items ?? []).filter((w) => w.region === region);
   return (
     <Panel title="Your watchlist" right={<span className="k-card-actions">
-      <Link to={withRegion("/research/investor", region)} className="link">At a glance →</Link></span>}>
+      {mine.length > 1 && <Pick label="Order" value={order} fallback="listed" options={[...WATCH_ORDERS]} onChange={(v) => setOrder(v as WatchOrder)} testId="watch-order" />}
+      <Link to={withRegion("/research/investor", region)} className="btn quiet sm">At a glance</Link></span>}>
       {items === null ? (failed
         ? <p className="small muted" role="alert">Your watchlist couldn't be opened. <button type="button" className="btn quiet sm" onClick={retry}>Try again</button></p>
         : <PanelSkel label="Opening your watchlist" />)
         : !mine.length ? <p className="small muted">{(items ?? []).length ? `None of your watchlist is in ${REGION_NAME[region]}. Press Watch on a ${REGION_NAME[region]} company to keep it here, with live prices.` : "Press Watch on any company to keep it here, with live prices."}</p>
         // no "INDIA" over the stocks: the market is the toggle at the top of the page (VR5-owner-1)
-        : <WatchTable region={region} symbols={mine.map((w) => w.symbol)} names={Object.fromEntries(mine.map((w) => [w.symbol, w.name]))} onCsv={onCsv} />}
+        : <WatchBoxes order={order} region={region} symbols={mine.map((w) => w.symbol)} names={Object.fromEntries(mine.map((w) => [w.symbol, w.name]))} onCsv={onCsv} />}
     </Panel>
   );
 }
@@ -400,6 +389,11 @@ function WatchPanel({ region, onCsv }: { region: Region; onCsv: (f: WatchFile | 
 /** How many of today's results companies the Invest home names; the header links the whole day. */
 const RESULTS_SHOWN = 6;
 type ResultsView = { today: string; weeks: { rows: ResultRow[]; days?: { date: string; count: number }[] }[] };
+
+const ReportsToday = ({ rows }: { rows: ResultRow[] }) => (
+  <div className="inv-pairs" role="list" aria-label="Companies that report today">{rows.map((r) => (
+    <div role="listitem" key={`${r.region}-${r.symbol}`}><BoxRow icon="doc" tint={DATED.result} to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`} name={r.symbol} tags={<>{r.out && <Tag tint="green">Filed</Tag>}{r.mine && <Tag tint="blue">Yours</Tag>}</>} value={r.cap != null ? bigMoney(r.cap * (r.region === "IN" ? 1e7 : 1e6), r.region === "IN" ? "INR" : "USD") : undefined}>
+      {[r.name && r.name.toUpperCase() !== r.symbol ? r.name : null, r.when].filter(Boolean).join(", ") || r.purpose}</BoxRow></div>))}</div>);
 
 /** Results days in the market picked at the top: today's, else the next one; every company's (the largest first, the person's own among
  *  them first) or only the person's stocks, as the account chose (lib/companyScope; owner, 5 Nov: "in Invest home too it's an issue"). */
@@ -430,22 +424,13 @@ function ResultsToday({ region }: { region: Region }) {
       right={<Link to={withRegion("/research/results", region)} className="link" data-testid="invest-results-all">{more ? `All ${rows!.total.toLocaleString("en-IN")} →` : "Calendar →"}</Link>}>
       {rows === null ? <PanelSkel label="Checking results dates" />
         : rows.today.length && !mine ? (
-          // every company's: the largest first, in one short paragraph, so the card stays as short as it was with only your stocks beside the
-          // watchlist (ui-lint R1 at 1280: four lines of companies left the watchlist with 179px empty under it)
-          <p className="small" data-testid="invest-results-today">
-            <span className="muted">{rows.total.toLocaleString("en-IN")} {rows.total === 1 ? "company has" : "companies have"} results today{more ? `; the ${RESULTS_SHOWN} largest` : ", largest first"}: </span>
-            {rows.today.slice(0, RESULTS_SHOWN).map((r, i) => (
-              <span key={`${r.region}-${r.symbol}`}>{i > 0 && " · "}<Link className="link" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>{r.mine && <span className="muted"> (yours)</span>}</span>
-            ))}
-          </p>
-        ) : rows.today.length ? (
+          // every company's: the largest first, a box each (30 Dec 2026; one paragraph before)
           <div className="k-stack snug" data-testid="invest-results-today">
-            {rows.today.slice(0, RESULTS_SHOWN).map((r) => (
-              <Link key={`${r.region}-${r.symbol}`} className="space-line" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`}>
-                <b>{r.symbol}</b><span className="small muted">{r.out ? "Results filed" : r.purpose}{r.when ? `, ${r.when}` : ""}</span>
-              </Link>
-            ))}
+            <p className="small muted">{rows.total.toLocaleString("en-IN")} {rows.total === 1 ? "company has" : "companies have"} results today{more ? `; the ${RESULTS_SHOWN} largest` : ", largest first"}</p>
+            <ReportsToday rows={rows.today.slice(0, RESULTS_SHOWN)} />
           </div>
+        ) : rows.today.length ? (
+          <div data-testid="invest-results-today"><ReportsToday rows={rows.today.slice(0, RESULTS_SHOWN)} /></div>
         ) : (
           <p className="small muted">{mine ? `None of your ${REGION_NAME[region]} stocks has results today.` : `No ${REGION_NAME[region]} company has results today.`}{rows.next ? ` Next: ${rows.next.symbol} on ${resultDay(rows.next.date)}.` : ""}</p>
         )}
@@ -503,10 +488,9 @@ function RedFlags({ region }: { region: Region }) {
             {/* every company with a red flag, scrolling inside the card past a few (SCROLL, owner 21 Nov; it was the first five, the rest unsaid) */}
             <ScrollList label="Red flags filed lately"><div className="k-stack snug">
             {flagged.map((r) => (
-              <div key={r.symbol} className="space-line space-flag">
-                <Link className="link" to={`/research/IN/${encodeURIComponent(r.symbol)}#filings`}><b>{r.symbol}</b></Link>
-                <SummaryLine bare s={r.summary} to={`/research/IN/${encodeURIComponent(r.symbol)}#filings`} />
-              </div>
+              // each colour its own number: a red flag and one to look closer at are never one count
+              <BoxRow key={r.symbol} testId="home-flag" icon="flag" tint="red" to={`/research/IN/${encodeURIComponent(r.symbol)}#filings`} name={r.symbol} tags={<><Tag tint="red">{r.summary.red} red</Tag>{r.summary.amber > 0 && <Tag tint="gold">{r.summary.amber} to look closer at</Tag>}</>}>
+                {r.summary.total != null && <>{r.summary.total} filing{r.summary.total === 1 ? "" : "s"} in all. </>}{r.summary.fund_raise ? `Share issue to raise money filed on ${fmtDate(r.summary.fund_raise_last!)}.` : "No share issue to raise money filed."}</BoxRow>
             ))}
             </div></ScrollList>
             {unread.length > 0 && <p className="small muted" data-testid="invest-redflags-failed">{unreadLine(unread)} {retry}</p>}

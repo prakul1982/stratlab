@@ -21,8 +21,12 @@ import { Plus } from "../components/Icons";
 import { RegionSwitch } from "../components/Research";
 import { ConditionList } from "../components/Rules";
 import { Badge, Card, ConfirmDialog, DataTable, Delta, EmptyState, ErrorState, Field, PlanNote, Select, Signed, Spark, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, filterChips, FilterBar, FindBox, HowMade, Key, Pick, PictureWait, PopButton, RuleGrid, shownColumns, ViewControls, type GridCol } from "../components/viz";
+import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, HowMade, Key, Pick, PictureWait, PopButton, RuleGrid, shownColumns, ViewControls, type GridCol } from "../components/viz";
 import "./trendScan.css";
+import { Figures } from "../components/invest/Figures";
+import { SlimRow, Tag, type Tint } from "../components/kit/blocks";
+
+const RULE_TINT: Record<ReturnType<typeof kindOf>, Tint> = { up: "green", gold: "gold", down: "red", blue: "blue" };
 
 /* /research/scan (Release 249, page 70): the eight ready-made chart rules down, a group's companies across, a dot where one meets the other. The answers come from the read
  * made after each close, so they are here at once; a group of up to 100 can have its charts read as they stand. A person's own rules run over the same groups and stand as
@@ -126,7 +130,7 @@ export function ScanPage() {
   const move = (v: number | null | undefined) => (v == null ? <span className="k-muted">–</span> : <Signed value={v}>{pct(v, 1)}</Signed>);
   const table: Column<GridRow>[] = [
     { key: "s", header: "Company", rowHeader: true, wrap: true, csv: (r) => r.symbol, sortValue: (r) => r.symbol, cell: (r) => <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>{r.name && r.name !== r.symbol && <span className="k-sub-line">{r.name}</span>}</> },
-    { key: "r", header: "Rules met", wrap: true, lead: true, csv: (r) => Object.keys(r.matches).map(nameOf).join("; "), sortValue: (r) => Object.keys(r.matches).length, cell: (r) => <span className="ts-met">{ids.filter((id) => r.matches[id]).map(nameOf).join(", ") || <span className="k-muted">None</span>}</span> },
+    { key: "r", header: "Rules met", wrap: true, lead: true, csv: (r) => Object.keys(r.matches).map(nameOf).join("; "), sortValue: (r) => Object.keys(r.matches).length, cell: (r) => <span className="ts-met">{ids.filter((id) => r.matches[id]).map((id) => <Tag key={id} tint={RULE_TINT[kindOf(id)]}>{nameOf(id)}</Tag>)}{!ids.some((id) => r.matches[id]) && <span className="k-muted">None</span>}</span> },
     { key: "m", header: "Matched on", tight: false, csv: (r) => best(r)?.[1] ?? null, sortValue: (r) => best(r)?.[1] ?? null, cell: (r) => { const b = best(r); return b ? <>{asOf(b[1])}<span className="k-sub-line">{ago(b[0], b[0] === 0 && picked === "volume_surge" && out?.whole_session ? "whole" : mode)}</span></> : "–"; } },
     { key: "p", header: "Price", numeric: true, csv: (r) => r.price, sortValue: (r) => r.price, cell: (r) => <>{money(r, r.price)}{r.chg != null && <span className="k-sub-line"><Delta value={r.chg}>{pct(r.chg, 2)}</Delta></span>}</> },
     { key: "hi", header: "Under its high", numeric: true, tight: false, csvHeader: "Price vs 52-week high (%)", csv: (r) => r.from_high ?? null, sortValue: (r) => r.from_high ?? null, cell: (r) => move(r.from_high) },
@@ -175,9 +179,13 @@ export function ScanPage() {
 
         {emptyWatch && <Card compact><EmptyState title={`Your ${REGION_NAME[region]} watchlist is empty`} action={{ label: "Find a company", to: `/research?region=${region}` }}>Press Watch on company pages to add stocks, or scan a ready-made group.</EmptyState></Card>}
         {err && !busy ? (err.code === "not_stored" ? <Card compact><EmptyState title={`${cur?.name ?? "This group"} hasn't been read yet`}>This group is worked out once a day after the market closes. Scan a smaller group meanwhile.</EmptyState></Card>
-          : <ErrorState title="The scan didn't run" action={err.code === "data_offline" ? undefined : { label: "Try again", onClick: () => read() }}>{err.text}</ErrorState>) : <Card className="viz-card" label="Which rule each company meets" testId="scan-picture">
+          : <ErrorState title="The scan didn't run" action={err.code === "data_offline" ? undefined : { label: "Try again", onClick: () => read() }}>{err.text}</ErrorState>) : <Card className="viz-card inv-board" label="Which rule each company meets" testId="scan-picture">
+          <Figures label="The scan in figures" figures={[
+            { label: "Meet a rule", icon: "check" as const, tint: "green" as const, value: fig(told.any), note: !out ? `of ${cur?.count ?? 50} read` : f.sec || f.q ? `of the ${everyone.length} picked` : `of ${out.checked.toLocaleString("en-IN")}${out.asked > out.checked ? ` read, ${out.asked} asked` : " read"}`, testId: "scan-any" }, { label: "Two rules or more", icon: "list" as const, tint: "blue" as const, value: fig(told.two), note: "at once", testId: "scan-two" },
+            ...(told.fresh == null ? [{ label: "In Stage 2 + Supertrend", icon: "upload" as const, tint: "green" as const, value: fig(told.both), note: "fresh or already, from the next close" }] : [{ label: "Fresh Stage 2 + Supertrend", icon: "upload" as const, tint: "green" as const, value: fig(told.fresh), note: `turned up in the last ${sets?.fresh_days ?? 5} days` }, { label: "Already in it", icon: "line" as const, tint: "teal" as const, value: fig(told.already ?? 0), note: "Stage 2 + Supertrend" }]),
+            { label: "In Stage 2 only", icon: "pulse" as const, tint: "orange" as const, value: told.stage2 == null ? "–" : fig(told.stage2), note: "the Supertrend is down" }]} />
           <div className={`viz-part${busy && out ? " ts-busy" : ""}`} aria-busy={busy || undefined}>
-            <div className="viz-headline"><h2>{picked ? `${lines.find((l) => l.id === picked)?.name}${out ? `: ${out.name}` : ""}` : "Rules down, companies across"}</h2>
+            <div className="viz-headline"><h2>{picked ? `${lines.find((l) => l.id === picked)?.name}${out ? `: ${out.name}` : ""}` : "Rules down, companies across"}</h2><span className="k-note">a dot is a match at the last close; press one for its company</span>
               <ViewControls label="How the picture is drawn">
                 <Pick label="Show" value={f.show} fallback="hit" onChange={(x) => set({ show: x })} options={SHOW} />
                 <Pick label="Order" value={f.ord} fallback="rule" onChange={(x) => set({ ord: x })} options={ORDER} />
@@ -194,18 +202,12 @@ export function ScanPage() {
             </div>
             {out && busy && <Scanning count={cur?.count} />}
           </div>
-          <div className="viz-part ts-alert" role="group" aria-label="The watchlist alert">
-            <p><b>Tell me when a watchlist share newly matches</b> <span className="k-muted">after each close, on your phone, Telegram or email</span></p>
-            <div className="ts-alert-set">
+          <div className="ts-alert" role="group" aria-label="The watchlist alert">
+            <SlimRow icon="bell" tint="orange" name="Tell me when a watchlist share newly matches" actions={<>
               <Pick label="Rule" value={alertRule} onChange={setAlertRule} options={scans.map((s) => ({ value: s.id, label: sets?.alert_rules?.includes(s.id) ? `${s.name} (on)` : s.name }))} testId="scan-alert-rule" />
-              <button type="button" className="btn quiet sm" aria-pressed={alertOn} disabled={!sets} onClick={() => void toggleAlert()} data-testid="scan-alert">{alertOn ? "Turn off" : "Turn on"}</button>
-            </div>
+              <button type="button" className="btn quiet sm" aria-pressed={alertOn} disabled={!sets} onClick={() => void toggleAlert()} data-testid="scan-alert">{alertOn ? "Turn off" : "Turn on"}</button></>}>after each close, on your phone, Telegram or email</SlimRow>
             {!!sets?.alert_rules?.length && sets.channels?.length === 0 && <p className="k-note" data-testid="scan-alert-nowhere">The alert is on, but nothing is set up to reach you: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
           </div>
-          <FigureStrip label="The scan in figures" figures={[
-            { label: "Meet a rule", value: fig(told.any), note: !out ? `of ${cur?.count ?? 50} read` : f.sec || f.q ? `of the ${everyone.length} picked` : `of ${out.checked.toLocaleString("en-IN")}${out.asked > out.checked ? ` read, ${out.asked} asked` : " read"}`, testId: "scan-any" }, { label: "Two rules or more", value: fig(told.two), note: "at once", testId: "scan-two" },
-            ...(told.fresh == null ? [{ label: "In Stage 2 + Supertrend", value: fig(told.both), note: "fresh or already, from the next close" }] : [{ label: "Fresh Stage 2 + Supertrend", value: fig(told.fresh), note: `turned up in the last ${sets?.fresh_days ?? 5} days` }, { label: "Already in it", value: fig(told.already ?? 0), note: "Stage 2 + Supertrend" }]),
-            { label: "In Stage 2 only", value: told.stage2 == null ? "–" : fig(told.stage2), note: "the Supertrend is down" }]} />
         </Card>}
       </>)}
 
@@ -221,7 +223,7 @@ export function ScanPage() {
               {skipped.length > 0 && <p className="k-note">Skipped: {skipped.join(" · ")}</p>}
               {cur?.as_of && !cur.stored && <p className="k-note">{cur.name}: the list of {cur.as_of}.</p>}
             </BehindPart>) },
-        { id: "scan-rules", testId: "scan-rules", open: "wide", name: "The eight rules", count: null, body: () => (
+        { id: "scan-rules", testId: "scan-rules", icon: "list", tint: "blue", name: "The eight rules", what: "what each one looks for, in plain words", body: () => (
           <BehindPart label="The eight rules">
             <DataTable stack label="The eight rules" rows={scans} rowKey={(s) => s.id} rowAttrs={(s) => ({ "data-rule": s.id, "data-kind": kindOf(s.id) })} columns={[
               { key: "n", header: "Rule", rowHeader: true, sortable: false, cell: (s) => (pro ? <button type="button" className="link link-btn" aria-pressed={picked === s.id} onClick={() => { pickRule(s.id); window.scrollTo({ top: 0 }); }}>{s.name}</button> : <b>{s.name}</b>) },

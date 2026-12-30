@@ -81,10 +81,12 @@ def test_the_engines_mark_is_the_made_with_line_and_the_themes_public_address():
 
 
 def test_the_sample_deck_is_only_ever_one_the_engine_drew():
+    # (changed on purpose, ov252: a row carries the last check its file passed)
+    from app import engine_door
     v1_row = {"id": "a", "label": "India defence (PDF, 2026-12-10)", "region": "IN",
               "meta": {"gate": {"items": [{"ok": True}]}, "prices": "2026-12-10"}}
     engine_row = {"id": "b", "label": "India cement (PDF, 2026-12-09)", "region": "IN",
-                  "meta": {"gate": {"items": [{"ok": True}], "engine": True}, "prices": "2026-12-09"}}
+                  "meta": {"gate": {"items": [{"ok": True}], "engine": True}, "prices": "2026-12-09", "checks": engine_door.check_key()}}
     assert sample_deck.pick([v1_row], versions=None) is None
     assert sample_deck.pick([v1_row, engine_row], versions=None)["id"] == "b"
     assert sample_deck.engine_drawn(engine_row) and not sample_deck.engine_drawn(v1_row)
@@ -96,7 +98,7 @@ def deck_routes(monkeypatch, kept):  # noqa: F811
     """The theme deck and guide routes on the research API's fake sources, the engine's file drawn as a stand-in (its own tests draw it)."""
     from fastapi.testclient import TestClient
 
-    from app import db, main
+    from app import db, engine_door, main
     from app.auth import current_profile
     from app.intel import theme_routes as T
     usage: list = []
@@ -113,6 +115,9 @@ def deck_routes(monkeypatch, kept):  # noqa: F811
     who = {"p": {"id": "u1", "_plan": "basic", "plan": "basic"}}
     main.app.dependency_overrides[current_profile] = lambda: who["p"]
     try:
+        # (changed on purpose, ov252: a file leaves only with the last check's slip; the stand-ins are files that passed it)
+        for body in (b"%PDF-engine", b"PK-engine", b"%PDF-guide", b"PK-guide"):
+            engine_door.checked(body)
         yield TestClient(main.app), usage, made
     finally:
         main.app.dependency_overrides.pop(current_profile, None)

@@ -2,7 +2,7 @@
 Plans page and the locked deck buttons offer one fixed theme deck that is already kept in the shared store (computed.py, kind
 "deck:theme", made by theme_routes.theme_dive_deck) for anyone, signed in or not, to download and see what a deck holds.
 
-Nothing is made here: no AI call, no data source, no deck build, nothing counted. The deck is a kept PDF whose publication gate passed:
+Nothing is made here: no AI call, no data source, no deck build, nothing counted. The deck is a kept PDF whose publication gate passed, and today's last check with it (engine_door, ov252):
 SAMPLE_THEME's newest made under today's versions, else the newest such of any theme; when a release has changed the versions and no deck
 of today's versions has passed yet, the last one that passed under an earlier release (LIVE15A-003: after Release 77 changed the deck's
 versions, no kept PDF was current until someone made a deck again, so /info said available:false for hours while /plans promised a sample);
@@ -18,9 +18,8 @@ import base64
 from urllib.parse import quote
 
 from fastapi import APIRouter
-from fastapi.responses import Response
 
-from . import computed, engine_watch
+from . import computed, engine_door, engine_watch
 from .config import settings
 from .responses import err
 
@@ -54,12 +53,18 @@ def current(row: dict, versions: list | None = None) -> bool:
     return want is None or ((row.get("meta") or {}).get("versions") == want)
 
 
+def passes_today(row: dict) -> bool:
+    """ov252 (one door): whether today's last check passed this very file (kept with it by theme_routes.drawn_file); one an earlier release's checks
+    passed is not offered: its theme's deck is made again in the idle turn (theme_routes.refresh_sample)."""
+    return (row.get("meta") or {}).get("checks") == engine_door.check_key()
+
+
 def pick(rows: list[dict], versions: list | None = None) -> dict | None:
     """The kept deck to offer, from computed.entries (newest first): of the PDFs made under today's versions (current) whose gate passed,
     SAMPLE_THEME's newest, else the newest; else (LIVE15A-003) the newest PDF whose gate passed under an earlier release, kept until a deck of
     today's versions passes; else a current one whose gate failed an item; None when none of these is kept."""
     from .intel import theme_library
-    pdfs = [r for r in rows if _is_pdf(r.get("label") or "") and engine_drawn(r)]
+    pdfs = [r for r in rows if _is_pdf(r.get("label") or "") and engine_drawn(r) and passes_today(r)]
     now = [r for r in pdfs if current(r, versions)]
     # fix20 (LIVE14B-005: the IT services deck, the newest kept, handed out as the showcase with engine notes in it): a deck whose publication
     # gate passed every item first, SAMPLE_THEME's before any other; one with a failed item only when no clean one is kept
@@ -97,7 +102,7 @@ def chosen(deck_id: str | None = None) -> dict | None:
         rows = computed.entries(KIND)
         if deck_id:
             same = next((r for r in rows if r.get("id") == deck_id and _is_pdf(r.get("label") or "") and engine_drawn(r)
-                         and (current(r) or clean(r))), None)
+                         and passes_today(r) and (current(r) or clean(r))), None)
             if same:
                 return same
         return pick(rows)
@@ -129,16 +134,14 @@ def sample_deck(id: str | None = None):
     body = None
     if got and isinstance(got.get("value"), str):
         try:
-            body = base64.b64decode(got["value"])
+            body = engine_door.admit(base64.b64decode(got["value"]), (got.get("meta") or {}).get("door"))
         except ValueError:
             body = None
     if not body:
         if r:                                     # a deck is offered and its file can't be read
             engine_watch.missing("theme", str(r.get("region") or ""), SAMPLE_NAME, _name(r["label"]), "its kept file can't be read", part=PART)
         err(404, "no_sample_deck", "There's no sample deck to download right now.")
-    return Response(body, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{file_name(_name(r["label"]))}"',
-                             "Cache-Control": "public, max-age=3600"})
+    return engine_door.answer(body, "application/pdf", file_name(_name(r["label"])), {"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/sample-deck.pdf")

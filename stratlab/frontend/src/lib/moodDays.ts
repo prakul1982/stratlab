@@ -84,9 +84,9 @@ export function half50Figure(b: PulseMood["breadth"] | undefined, session: strin
   const before = b.rows.find((r) => r.key === "pct50")?.before, same = !!countsOn(b, session);
   return { label: "Above 50-day average", value: `${b.pct50.toFixed(1)}%`, note: `${same ? "" : b.day ? `on ${fmtDate(b.day.slice(0, 10), { year: false })}, ` : ""}${same && before != null ? `${before.toFixed(1)}% the day before` : `of ${b.group} stocks`}` };
 }
-/** The figure "147 up, 35 down" under whose and when it is: "NIFTY 500 today", "NIFTY 500 on 27 Oct". No-break spaces: the figure is fitted to its box, never broken. */
+/** The figure "147 up, 35 down" under whose and when it is: "NIFTY 500 today", "NIFTY 500 on 27 Oct". It breaks after the comma alone, never inside a word (a phone wrote "35 do" over "wn"). */
 export function countsFigure(b: PulseMood["breadth"] | undefined, today: string): { label: string; value: string; note?: string } | null {
   if (b?.adv == null || b.dec == null) return null;
   const n = (v: number) => v.toLocaleString("en-IN"), when = !b.day ? "at the last close" : b.day.slice(0, 10) === today ? "today" : `on ${fmtDate(b.day.slice(0, 10), { year: false })}`;
-  return { label: `${b.group} ${when}`, value: `${n(b.adv)} up, ${n(b.dec)} down`.replace(/ /g, "\u00a0"), note: b.stocks == null ? undefined : `of ${n(b.stocks)} companies` };
+  return { label: `${b.group} ${when}`, value: `${n(b.adv)} up, ${n(b.dec)} down`.replace(/ (up|down)/g, "\u00a0$1"), note: b.stocks == null ? undefined : `of ${n(b.stocks)} companies` };
 }

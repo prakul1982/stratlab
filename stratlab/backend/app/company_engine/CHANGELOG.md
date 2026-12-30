@@ -6,6 +6,10 @@ and what its artifacts now hold differently. A test checks that every current ve
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
 - 2026-12-30: docspec 33. A promise says the period it was for beside what it named, or "No period named"; one with none is never "Can't check yet".
+- 2026-12-30: figures 21, docspec 34. A trade filed with a value of 0 (a gift, a transfer) has no value and is in no net ("Promoters' trades came to a net
+  ₹0.0 cr"). An amount filed as nothing is printed as "nil", never "₹0.0 cr" or "$0 m".
+- 2026-12-30: gates 14. A section whose figures or words fail is left out of the deck or the page and said there and in the grade (Z0), where the whole build was
+  refused (engine_door; Z1 our own words, Z2 a table with no figure in it). A build graded by earlier checks is graded again before it is served.
 - 2026-12-30: gates 13. A build whose deck could not be made fails (X0, a P0; theme_engine/gates/run.refused): the last good build stands and Admin is told. It
   was a note beside a grade that passed.
 

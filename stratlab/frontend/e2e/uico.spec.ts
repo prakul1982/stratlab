@@ -143,14 +143,14 @@ test("deep dive: growth, the checklist, the documents read and the business mode
   await sane(page, errors);
 });
 
-test("compare: the two companies are one table, a long note is a numbered note under the table, and a link with no market opens where the companies are", async ({ page }) => {
-  const errors = await open(page, "/research/compare?a=HDFCBANK&b=ICICIBANK", "The numbers side by side", ADMIN, async () => {
+test("compare: each company is one box, a long note is a numbered note under the table, and a link with no market opens where the companies are", async ({ page }) => {
+  const errors = await open(page, "/research/compare?a=HDFCBANK&b=ICICIBANK", "Their numbers, side by side", ADMIN, async () => {
     // the browser last used the US market: the link names two Indian tickers and no market (LIVE2-021)
     await page.addInitScript(() => localStorage.setItem("stratlab.research.region", "US"));
   });
-  const two = page.getByRole("table", { name: "The two companies" });
-  await expect(two.getByRole("columnheader")).toHaveText(["Company", "Price", "Change", "Market value", "Actions"]);
-  await expect(two.locator("tbody tr")).toHaveCount(2);
+  // (changed on purpose, the redesign, picture 98, 30 Dec 2026: a box each with the same facts: its name, its price, the day's move, Watch and Change)
+  const two = page.getByRole("group", { name: "The two companies" });
+  for (const [id, s] of [["pair-a", "HDFCBANK"], ["pair-b", "ICICIBANK"]]) { const box = two.getByTestId(id); await expect(box.getByRole("link")).toHaveAttribute("href", new RegExp(`/research/IN/${s}$`)); await expect(box).toContainText(/₹[\d,.]+/); await expect(box.getByRole("button", { name: `Change ${s}` })).toBeVisible(); }
   await expect(page).toHaveURL(/region=IN/);
   expect(await overflowing(page, "main"), "a note running out of its cell").toBe(0);
   await expect(page.getByText("The two couldn't be compared")).toHaveCount(0);

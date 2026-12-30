@@ -124,7 +124,7 @@ test("LIVE-1: each page with live numbers reads them again on a clock", () => {
   // (updated on purpose, LIVE13B-012: the tile reads the short answer, ?brief=true, on the same clock)
   wired("src/pages/SpaceHomes.tsx", /useMarketRefresh\(\["IN"\], \(\) => \{ api<VixBrief>\("\/trade\/vix\?brief=true"\)/);
   wired("src/pages/MoneyHome.tsx", /api<Holdings>\("\/holdings"\)/, /useMarketRefresh\(\["IN", "US"\], \(\) => \{ read\(\)\.then\(setH\)/);       // (its own file since Release 246)
-  wired("src/components/Research.tsx", /useLiveRefresh\(!!q && Object\.values\(q\)\.some\(\(x\) => liveQuote\(x\?\.at\)\)/);          // the Invest home's watchlist tiles and similar companies
+  wired("src/components/invest/WatchBoxes.tsx", /useLiveRefresh\(!!q && Object\.values\(q\)\.some\(\(x\) => liveQuote\(x\?\.at\)\)/);          // the Invest home's watchlist tiles and similar companies
   wired("src/components/BreadthCard.tsx", /useMarketRefresh\(\["IN"\], \(\) => \{[\s\S]*breadthApi\.live\(group\)/);
   wired("src/pages/BreadthPage.tsx", /useMarketRefresh\(\["IN"\], \(\) => \{[\s\S]*breadthApi\.live\(g\)/);
   wired("src/pages/HoldingsPage.tsx", /useMarketRefresh\(\["IN", "US"\], \(\) => \{[\s\S]*api<View>\("\/holdings"\)\.then\(\(v\) => \{ if \(n === readSeq\.current\) setView\(v\)/);

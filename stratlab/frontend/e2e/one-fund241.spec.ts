@@ -20,8 +20,10 @@ const pick = (page: Page, name: string) => page.getByRole("combobox", { name, ex
 test("the picture holds the whole fund, and one row of filters moves it and the tables", async ({ page }, info) => {
   const phone = info.project.name === "phone", errors = await open(page, PRO + (phone ? PHONE : 0));
   const tiles = page.locator(".hold-tile"), title = page.locator("#fund-map h2");
+  // (changed on purpose, the redesign 88, 30 Dec 2026: the count stands beside the title, and shares, bonds and cash are one table, "Everything it holds")
+  const lines = page.getByTestId("fund-lines");
   await expect(title).toHaveText("What it held at the end of Nov 2026");
-  await expect(page.locator(".viz-figures").first()).toContainText("Size");
+  await expect(page.getByTestId("figure-strip").first()).toContainText("Size");
   for (const id of ["INE040A01034", "bond:INE514E08GE8"]) await expect(page.locator(`.hold-tile[data-id="${id}"]`)).toHaveCount(1);      // a share, and a bond
   const all = await tiles.count();
   expect(all).toBeGreaterThan(20);
@@ -29,12 +31,13 @@ test("the picture holds the whole fund, and one row of filters moves it and the 
   await expect(page.locator("#fund-map")).toContainText("Below nothing, so not drawn: futures and options");
   // no more than five drop-downs beside the button that opens the rest
   expect(await page.locator("#fund-map .viz-filters select").count()).toBeLessThanOrEqual(5);
-  await openRow(page, "fund-holdings"); await openRow(page, "fund-other");
-  const shares = page.getByRole("table", { name: "Holdings" }).locator("tbody tr"), other = page.getByRole("table", { name: "Everything else it holds" }).locator("tbody tr");
-  const n = await shares.count(), m = await other.count();
+  await openRow(page, "fund-holdings");
+  const held = page.getByRole("table", { name: "Holdings" }), rows = held.locator("tbody tr"), n = await rows.count();
+  await expect(lines).toHaveText(`${n} lines`);
+  await expect(held).toContainText("HDFC Bank Limited"); await expect(held).toContainText("Bonds and debentures");
   await pick(page, "Show").selectOption({ label: "Bonds and debentures" });
-  await expect(tiles).toHaveCount(2); await expect(title).toContainText(`2 of ${n + m}`); await expect(other).toHaveCount(2);
-  await expect(page.getByRole("table", { name: "Everything else it holds" })).toContainText("8.23%");                       // the yield the file prints
+  await expect(tiles).toHaveCount(2); await expect(lines).toHaveText(`2 of ${n} lines`); await expect(rows).toHaveCount(2);
+  await expect(held).toContainText("8.23%");                       // the yield the file prints
   await expect(page).toHaveURL(/show=bond/);
   await clearFilters(page);
   await expect(tiles).toHaveCount(all);
@@ -81,9 +84,10 @@ test("every table the page had is shown, with the file's own facts and each mont
   await expect(page.locator("#fund-map h2")).toContainText("Oct 2026");
   await expect(page.getByRole("link", { name: "PPFAS's own file" })).toHaveAttribute("href", /October_31_2026\.xlsx/);
   if (!phone) {
-    await openRow(page, "fund-other");
-    const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "fund-other").getByRole("button", { name: /CSV|Download/ }).click()]);
-    expect(file.suggestedFilename()).toMatch(/other holdings|other-holdings/i);
+    // (changed on purpose, 30 Dec 2026: one file holds the shares and everything else)
+    await openRow(page, "fund-holdings");
+    const [file] = await Promise.all([page.waitForEvent("download"), cardOf(page, "fund-holdings").getByRole("button", { name: /CSV|Download/ }).click()]);
+    expect(file.suggestedFilename()).toMatch(/holdings/i);
   }
   expect(await sideways(page)).toBeLessThanOrEqual(1);
 });
@@ -132,7 +136,7 @@ test("a fund with no direct plan (an ETF) shows its one plan's returns, never a 
   await expect(drawn).toBeVisible();
   await expect(drawn).not.toContainText("No figure");
   await expect(drawn.getByText("Direct plan")).toHaveCount(0);
-  await expect(page.locator(".viz-figures").first()).toContainText("Yearly cost");
-  await expect(page.locator(".viz-figures").first()).not.toContainText(/Yearly cost, direct|NAV, /);
+  await expect(page.getByTestId("figure-strip").first()).toContainText("Yearly cost");
+  await expect(page.getByTestId("figure-strip").first()).not.toContainText(/direct plan;|One unit, /);
   expect(errors).toEqual([]);
 });

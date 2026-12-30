@@ -47,9 +47,9 @@ const shot = async (page: Page, name: string, sel?: string) => {
 /** Invest home's watchlist, measured in its opened row. (Changed on purpose, Release 246, owner: the important cards are always open and the rest are tabs; what site87 asks of the card itself, every stock in it, no See all, no box in a box, its CSV in its menu, is checked as before.) */
 const investWatch = (page: Page) => page.evaluate(() => {
   const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
-  const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
+  const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-scroll");
   return { left: r.left - body.left, right: body.right - r.right, width: r.width, both: (() => { const all = document.querySelector('[data-testid="behind"]')!.getBoundingClientRect(), beside = document.getElementById("coming")!.getBoundingClientRect(); return Math.abs(all.right - beside.right) + Math.abs(all.left - row.getBoundingClientRect().left); })(),
-    rows: card.querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
+    rows: card.querySelectorAll('[data-testid="watch-box"]').length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
     csvInBody: !!card.querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card.querySelector('[data-testid="watch-see-all"]') };
 });
 
@@ -61,7 +61,7 @@ for (const width of [1280, 1440, 1700]) {
       await watchWorld(page, watch);
       await page.goto("/invest?open=all");
       const row = page.getByTestId("invest-watch-row");
-      await expect(row.locator(".k-card").first().locator("tbody tr")).toHaveCount(watch, { timeout: 30_000 });
+      await expect(row.locator(".k-card").first().getByTestId("watch-box")).toHaveCount(watch, { timeout: 30_000 });          // (30 Dec 2026, as approved: a box a company, a table row before)
       await expect(page.getByTestId("invest-events")).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(600);                // the blocks are sized a frame after the rows draw
       const m = await investWatch(page);

@@ -166,7 +166,7 @@ const alert = (id: string, symbol: string, status: "active" | "triggered", trigg
   created_at: "2026-09-01T03:45:00+00:00", triggered_at, fired: status === "triggered" ? 1 : 0, last_text: status === "triggered" ? `${symbol} crossed ₹3,000` : null, text,
 });
 
-test("alerts: the ones on first, today's fired ones next, the ones that fired before today folded", async ({ page }, info) => {
+test("alerts: the ones on first, today's fired ones next, the ones that fired before today in a box of their own", async ({ page }, info) => {
   const answers = { "/alerts": { active: [alert("a1", "RELIANCE", "active", null, "Price crosses above ₹3,000")],
     triggered: [alert("a2", "TCS", "triggered", "2026-10-05T05:00:00+00:00", "Price crosses above ₹3,000"),
       alert("a3", "INFY", "triggered", "2026-09-20T05:00:00+00:00", "Price crosses above ₹3,000"),
@@ -175,14 +175,15 @@ test("alerts: the ones on first, today's fired ones next, the ones that fired be
   const errors = await open(page, "/alerts", answers, "Your stock alerts");
   const fired = page.locator("section", { has: page.getByRole("heading", { name: "Fired today" }) });
   await expect(fired.getByRole("link", { name: "TCS" })).toBeVisible();
-  const fold = fired.locator("details.earlier");
-  await expect(fold.locator("summary")).toContainText("Fired earlier (2)");
-  await expect(page.getByRole("link", { name: "INFY" })).toHaveCount(0);
+  // (changed on purpose, the redesign, picture 103, 30 Dec 2026, the owner: both stay open, never folded)
+  const before = page.locator("section", { has: page.getByRole("heading", { name: "Fired earlier" }) });
+  await expect(fired.getByRole("link", { name: "INFY" })).toHaveCount(0);
+  await expect(before.getByRole("heading")).toContainText("2");
+  await expect(before.getByRole("link", { name: "TCS" })).toHaveCount(0);
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "alerts", info.project.name);
-  await fold.locator("summary").click();
-  await expect(fold.getByRole("link", { name: "INFY" })).toBeVisible();
-  await expect(fold.getByRole("link", { name: "WIPRO" })).toBeVisible();
+  await expect(before.getByRole("link", { name: "INFY" })).toBeVisible();
+  await expect(before.getByRole("link", { name: "WIPRO" })).toBeVisible();
 });
 
 // ---------- calendars: the days gone by fold below the ones ahead ----------

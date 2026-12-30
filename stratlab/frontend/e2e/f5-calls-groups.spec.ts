@@ -140,13 +140,15 @@ for (const dark of [false, true]) {
     await sane(page, errors);
     await shot(page, "groups-index", phone, dark);
     await page.getByTestId("groups-map").getByRole("link", { name: GROUP }).click();
-    await expect(page.getByRole("heading", { name: new RegExp(`${GROUP} group`), level: 1 })).toBeVisible();
+    // (30 Dec 2026, one group as approved: its name alone is the title, how many and what they are worth the line under it)
+    await expect(page.getByRole("heading", { name: GROUP, level: 1, exact: true })).toBeVisible();
+    await expect(page.locator("main")).toContainText(/\d+ listed compan(y|ies), worth ₹[\d,.]+ (lakh )?cr together/);
     await expect(page.getByTestId("group-map")).toBeVisible();
     // (the companies' table and the rule are parts under the picture since Release 241)
     await openRow(page, "companies");
-    await expect(page.getByTestId("group-table").getByRole("table").getByText("Promoters").first()).toBeVisible();
+    await expect(page.getByTestId("group-table").getByRole("table").getByText("Promoters hold").first()).toBeVisible();
     await openRow(page, "made");
-    await expect(page.getByTestId("group-confidence")).toContainText("Confidence");
+    await expect(page.getByTestId("group-confidence")).toContainText("How sure");
     await sane(page, errors);
     await shot(page, "group-page", phone, dark);
   });

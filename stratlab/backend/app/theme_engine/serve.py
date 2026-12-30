@@ -407,7 +407,7 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
             best.note_good(store, r, tid, b.model_key, new)
             engine_watch.graded("theme", r, tid, (m or {}).get("_library") or theme, new)
         good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
-                                               lambda model: words_for(r, theme, m, model, readers))
+                                               lambda model: words_for(r, theme, m, model, readers), again=new is None or best.p0(new) > 0)
         cands = [c for c in (new, good) if c]
         pick = best.choose(cands)
         served = pick["served"]

@@ -1142,8 +1142,8 @@ label.btn.disabled { opacity: .5; }
 /* while the first matches load: the table's own height, so the card below doesn't jump when they arrive */
 .screens-wait { min-height: 70vh; }
 /* the filter card keeps its height while it loads, so the page does not jump (LIVE1A-035): one line of subjects (four on a phone), or a subject's filters when one was left open */
-.screens-filters-wait { height: 40px; overflow: hidden; } .screens-filters-wait[data-open] { height: min(70vh, 640px); }
-@media (max-width: 640px) { .screens-filters-wait:not([data-open]) { height: 124px; } .scr-tools[data-wait] { min-height: 136px; } }
+.screens-filters-wait { height: 144px; overflow: hidden; } .screens-filters-wait[data-open] { height: min(70vh, 640px); }
+@media (max-width: 640px) { .screens-filters-wait:not([data-open]) { height: 580px; } .scr-tools[data-wait] { min-height: 136px; } }
 /* LIVE2-020: a page showing its own "Try again" for the same failure leaves the account banner's Retry out: one retry, not two */
 body:has(main .k-state.error button, main .k-state.error a.btn) .banner .account-retry { display: none; }
 /* LIVE7B-021: the results table and its Download CSV keep the card's inner padding, as the Filters card beside it does (it ran to the card's
@@ -1781,6 +1781,9 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-input { height: var(--ctl); width: 100%; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--field-line); background: var(--paper); font-size: var(--t-body); min-width: 0; }
 .k-input::placeholder { color: var(--muted); opacity: .8; }
 .k-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 0 4px var(--blue-soft); }   /* (A11Y-001) a 2px blue edge: the box's own edge is now grey at 3:1, so the blue alone is a small change */
+/* a box for several lines: here, not in Trade's own file, so the feedback and "Report an error" pop-ups have it on every page (30 Dec 2026: they showed the browser's grey box) */
+.k-textarea { width: 100%; min-height: 130px; padding: 12px 14px; border-radius: var(--r-ctl); border: 1px solid var(--field-line); background: var(--paper); font-size: var(--t-label); line-height: 1.5; resize: vertical; }
+.k-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), 0 0 0 4px var(--blue-soft); }
 /* a field's line under the box: its range or format, or what's wrong (lib/validate) */
 .k-input.bad, .k-input.bad:focus { border-color: var(--down); }
 .k-input.bad:focus { box-shadow: 0 0 0 3px var(--down-soft); }

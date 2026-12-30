@@ -11,3 +11,9 @@
 @media (max-width: 640px) { .alert-foot { padding: 12px 16px 14px; } .alert-pic .viz-axis, .alert-pic .viz-axis-zero { --viz-name: 88px; --viz-val: 128px; } .alert-pic .viz-axis li { gap: 8px; min-height: 32px; } .alert-words { max-width: none; } .alert-acts .btn { border-color: var(--field-line); } .alert-acts { gap: 8px; } }
 @container (max-width: 719px) { #list .alert-acts .btn { padding-inline: 6px; } #list .has-narrow .k-table :is(th, td), #fired .has-narrow .k-table :is(th, td), #list .k-table :is(th, td) { padding-inline: 6px; } #list .alert-name { max-width: 130px; } }
 .alert-held tbody { visibility: hidden; }
+
+/* one alert a box (picture 103): its name, the bar between the price and the level, how far is left, its buttons */
+.alert-rows .kb-words { flex: 0 1 300px; } .alert-rows .kb-below { order: 1; flex: 1 1 220px; } .alert-rows .kb-val { order: 2; min-width: 112px; } .alert-rows .kb-tools { order: 3; } .alert-row .kb-words .link { min-height: 0; }
+.alert-way { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 7px 12px; margin: 0; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; } .alert-way b { color: var(--ink); font-weight: 600; } .alert-way > i { grid-column: 1 / -1; height: 9px; border-radius: 5px; background: var(--chip); overflow: hidden; } .alert-way em { display: block; height: 100%; border-radius: 5px; background: var(--blue); } .alert-way > i[data-near] em { background: var(--t-orange-ink); } p.alert-way { display: block; }
+.alert-rows .alert-near { color: var(--t-orange-ink); } .alert-held .alert-row { visibility: hidden; }
+@media (max-width: 900px) { .alert-rows .kb-words { flex: 1 1 150px; } .alert-rows .kb-below { order: 3; flex: 1 0 100%; } .alert-rows .kb-tools { order: 4; } }

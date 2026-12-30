@@ -18,6 +18,7 @@ import { Info } from "../components/ui";
 import { useViewState } from "../lib/viewState";
 import { PERIOD_OPTIONS } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
+import { useEvenPairs } from "../lib/evenPairs";
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, HowMade, Lead, Pick, parseCustom, spanName, SpanPick, type BehindRow } from "../components/viz";
 import { BREADTH_ALLOWED, BREADTH_VIEW, BreadthPicture, breadthLead, useBreadthCompanies } from "./BreadthPicture";
 import "./breadth.css";
@@ -37,6 +38,7 @@ const fmtPct = (v: number) => minus(`${v.toFixed(1)}%`);
 const fmtInt = (v: number) => minus(Math.round(v).toLocaleString("en-IN"));
 
 export function BreadthPage() {
+  useEvenPairs();
   const { fail } = useApp();
   // the group or market the address names (the Invest home's card, review 5c), else the reader's market opens on its
   // own group (R6O-007: an India reader landed on the S&P 500)
@@ -157,9 +159,10 @@ export function BreadthPage() {
                 {data.locked && <div data-testid="breadth-locked"><PlanNote>Today's numbers and today's charts are on every plan. The history charts, from 3 months back, and the sector table are on the {data.plan_needed} plan.</PlanNote></div>}
                 {/* the calm rule: every table and chart the page has, a part each */}
                 <Behind page="breadth" rows={[
+                  ...(data.live && isLive(data.live) ? liveCharts({ live: data.live, group: data.group }) : []),
                   data.live && isLive(data.live) && liveRow({ live: data.live, group: data.group, today: data.today, lastLevel: data.history?.index?.filter((x): x is number => x != null).slice(-1)[0] ?? null, help }),
                   todayRow({ t: data.today, h: data.history, help, live: data.live, pending: data.pending, revised: data.revised }),
-                  !data.locked && shown && { id: "charts", testId: "breadth-charts", name: "Charts over time", count: 10, what: "the advance/decline line, averages, highs and lows, McClellan, thrust and TRIN, each with its table", body: () => <Charts data={data} h={shown} help={help} /> },
+                  !data.locked && shown && { id: "charts", testId: "breadth-charts", name: "Charts over time", count: 10, icon: "pulse", tint: "orange", what: "advance and decline, averages, highs and lows, McClellan, thrust and TRIN, each with its table", body: () => <Charts data={data} h={shown} help={help} /> },
                   !data.locked && shown && data.sectors && data.sectors.rows.length > 0 && { id: "sectors", tab: "Sectors", testId: "breadth-sectors", name: "Sectors: share above the 50-day average", count: data.sectors.rows.length, what: "now and in the weeks before",
                     csv: { name: "breadth sectors above 50-day average", label: SECTORS_LABEL, columns: sectorCols(data.sectors), rows: data.sectors.rows }, body: () => <SectorHeat t={data.sectors!} info={help.sectors} /> },
                   !data.locked && shown && { id: "recent", testId: "breadth-recent", name: RECENT_TITLE, count: Math.min(20, shown.days.length), what: "the counts behind the charts, newest first",
@@ -215,11 +218,8 @@ function Changes({ parts }: { parts: Part[] }) {
 /** While the market is open: the counts so far today against the last close, as one table, with the line through the day under it. When
  * live prices can't be read the page says so in words under its title and the last close stands. */
 function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; group: Group; today: Today | null; lastLevel: number | null; help: Record<string, string> }): BehindRow {
-  const s = liveSeries(live);
-  const l = live.latest!;
+  const l = live.latest!, several = liveSeries(live).times.length > 1;
   const tag = liveTag(live), read = liveReadLine(l);
-  const several = s.times.length > 1;
-  const at = (i: number) => `${group.name}, ${s.times[i]}`;
   const final = live.state === "final";
   const rows = today ? liveRows(l, today, group.index_name, lastLevel, final) : [];
   const liveLabel = final ? "Breadth on the day against the last close" : "Breadth so far today against the last close";
@@ -230,7 +230,7 @@ function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; grou
     { key: "prev", header: today ? `Close, ${shortDay(today.day)}` : "Last close", numeric: true, cell: (r) => <Parts parts={r.parts} of={(p) => figCell(p, p.before)} /> },
     { key: "chg", header: "Change", numeric: true, cell: (r) => <Changes parts={r.parts} /> },
   ];
-  return { id: "live", open: "wide", testId: "breadth-live", name: liveTitle(live), what: "the counts through the day against the last close, and two charts", csv: { name: "breadth today", label: liveLabel, columns: cols, rows }, body: () => (
+  return { id: "live", open: "wide", testId: "breadth-live", name: liveTitle(live), what: "the counts through the day against the last close", csv: { name: "breadth today", label: liveLabel, columns: cols, rows }, body: () => (
     <BehindPart titled label={liveLabel} tools={<span data-testid="breadth-live-tag"><Badge tone={tag.tone}>{tag.text}</Badge></span>}>
         {rows.length > 0
           ? <DataTable stack label={liveLabel} columns={cols} rows={rows} rowKey={(r) => r.key} />
@@ -243,8 +243,17 @@ function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; grou
         <p className="k-note">{count(l.unch)} unchanged against the previous close.</p>
         {read && <p className="k-note" data-testid="breadth-live-read">{read}.</p>}
         {!several && live.state !== "final" && <p className="k-note">A point is added every {live.every_minutes} minutes while the market is open, so the line through the day starts after the second.</p>}
-      {several && (
-        <div className="k-cols">
+    </BehindPart>
+  ) };
+}
+
+/** The day so far as two charts, side by side over the counts: how many rose and fell, and the share above each average. None until a second point is in. */
+function liveCharts({ live, group }: { live: LiveView; group: Group }): BehindRow[] {
+  const s = liveSeries(live), at = (i: number) => `${group.name}, ${s.times[i]}`;
+  if (s.times.length < 2) return [];
+  return [
+    { id: "live-rose", open: "main", testId: "breadth-live-rose", name: "Rose and fell through the day", body: () => (
+      <BehindPart label="Rose and fell through the day">
           <ChartFrame title="Rose and fell through the day" info="How many stocks are above and below the previous close at each point."
             table={{ label: "Rose and fell through the day", columns: [{ key: "t", header: "Time", rowHeader: true, cell: (i: number) => s.times[i] },
               { key: "a", header: "Rose", numeric: true, cell: (i: number) => count(s.adv[i]) }, { key: "d", header: "Fell", numeric: true, cell: (i: number) => count(s.dec[i]) }],
@@ -252,6 +261,9 @@ function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; grou
             <LineChart lines={[{ values: s.adv, color: A, label: "Rose", width: 2 }, { values: s.dec, color: B, label: "Fell", width: 2 }]} legend labels={s.times.map((_, i) => at(i))}
               axisLabels={s.times} ranges={false} table={false} height={200} format={fmtInt} ariaLabel={`Stocks that rose and fell today, ${s.times[0]} to ${s.times[s.times.length - 1]}`} />
           </ChartFrame>
+      </BehindPart>) },
+    { id: "live-avg", open: "side", testId: "breadth-live-avg", name: "Above their averages today", body: () => (
+      <BehindPart label="Above their averages today">
           <ChartFrame title="Above their averages today" info="The share of stocks above their 20-, 50- and 200-day averages at each point, with the live price as the latest close."
             table={{ label: "Above their averages today", columns: [{ key: "t", header: "Time", rowHeader: true, cell: (i: number) => s.times[i] },
               { key: "p20", header: "20-day", numeric: true, cell: (i: number) => share(s.pct20[i]) }, { key: "p50", header: "50-day", numeric: true, cell: (i: number) => share(s.pct50[i]) },
@@ -261,10 +273,8 @@ function liveRow({ live, group, today, lastLevel, help }: { live: LiveView; grou
               labels={s.times.map((_, i) => at(i))} axisLabels={s.times} ranges={false} table={false} height={200} format={fmtPct} axisFormat={(v) => `${Math.round(v)}%`}
               ariaLabel={`Share of stocks above their 20-, 50- and 200-day averages today, ${s.times[0]} to ${s.times[s.times.length - 1]}`} />
           </ChartFrame>
-        </div>
-      )}
-    </BehindPart>
-  ) };
+      </BehindPart>) },
+  ];
 }
 
 /** The last close's counts against the day before. */

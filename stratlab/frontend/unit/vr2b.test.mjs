@@ -50,7 +50,8 @@ test("VR2-021: Invest home's red flags say the window once, not at the start of 
   assert.equal((f.match(/\{since\}<b>/g) ?? []).length, 2);
   const home = read("src/pages/SpaceHomes.tsx");
   assert.match(home, /data-testid="invest-redflags-window">Last \{flagged\[0\]\.summary\.days\} days</);
-  assert.match(home, /<SummaryLine bare s=\{r\.summary\}/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: a box a company, each colour its own number, the window still said once above them)
+  assert.match(home, /<Tag tint="red">\{r\.summary\.red\} red<\/Tag>\{r\.summary\.amber > 0 && <Tag tint="gold">\{r\.summary\.amber\} to look closer at<\/Tag>\}/);
 });
 
 test("VR2-022: Positioning's intro lines run the card's width", () => {

@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import computed, db, plans
+from .. import computed, db, engine_door, plans
 from ..admin import admin_profile
 from ..ai_providers import AIError
 from ..auth import current_profile
@@ -2895,6 +2895,8 @@ def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool =
     tid, ok = serve.theme_id(theme, m), plan_gate.allowed(profile)
     mode = serve.served_mode(r, tid)
     entry = served.get(r, tid, ok)
+    if entry is not None and not served.fit(r, tid, entry, ok):
+        entry = None                           # ov252 (one door): kept under earlier checks and today's don't pass it: made again, "preparing" meanwhile
     if entry is not None and entry.get("mode") != mode:
         entry = None                           # the owner's rollback (or its lifting) is never answered with the version it took away
     key = ("theme-page", r, tid)
@@ -2983,7 +2985,7 @@ class DeckNotReady(Exception):
     def __init__(self, theme: str, kind: str = "deck"):
         what = {"guide": "industry guide", "workbook": "workbook"}.get(kind, "deck")
         super().__init__(f"The {theme} {what} isn't ready: the newest build of this theme did not pass our checks and no earlier build has. "
-                         "We have been told and are looking at it.")
+                         "We have been told and are looking at it. No download was used up.")
 
 
 def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, dive: dict, profile: dict, format: str, marked: bool,
@@ -2998,8 +3000,8 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
     if keep:
         got = computed.get("deck:theme", list(key))
         if got and isinstance(got.get("value"), str):
-            try:
-                body = base64.b64decode(got["value"])
+            try:                               # ov252 (one door): a kept copy is taken only when today's checks passed that very file
+                body = engine_door.admit(base64.b64decode(got["value"]), (got.get("meta") or {}).get("door"))
             except ValueError:
                 body = None
     if body is None:
@@ -3008,7 +3010,8 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
             raise DeckNotReady(theme, kind)
         if keep:
             computed.put("deck:theme", list(key), base64.b64encode(body).decode(), label=label, region=r,
-                         meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by())})
+                         meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by()),
+                               "door": engine_door.slip_of(body), "checks": engine_door.check_key()})
     DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body
 
@@ -3037,6 +3040,10 @@ def market_day(r: str) -> date:
     """r60b (LIVE9A-005): today in the theme's own market (New York for a US theme, India otherwise), as its deck dates itself."""
     from ..deckkit import market as _deck
     return datetime.now(timezone.utc).astimezone(_deck.market_tz(r)).date()
+
+
+MEDIA = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 
 
 def deck_file_name(theme: str, r: str, fmt: str, day: date) -> str:
@@ -3133,14 +3140,13 @@ def theme_dive_deck(q: str, region: str = "IN", format: str = "pptx", profile=De
         return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
+    out = engine_door.answer(body, MEDIA[format], deck_file_name(theme, r, format, market_day(r)))
     if mark:                                   # counted once the file is made: a deck that failed to build uses nothing
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from .. import refunds
     refunds.downloaded(profile, refunds.PLAN_FILE)
-    from fastapi.responses import Response
-    return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, format, market_day(r))}"'})
+    return out
 
 
 def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: bool, marked: bool = False, wait: float | None = None) -> bytes:
@@ -3216,14 +3222,13 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
         return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
+    out = engine_door.answer(body, MEDIA[format], guide_file_name(theme, r, format, market_day(r)))
     if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from .. import refunds
     refunds.downloaded(profile, refunds.PLAN_FILE)
-    from fastapi.responses import Response
-    return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    headers={"Content-Disposition": f'attachment; filename="{guide_file_name(theme, r, format, market_day(r))}"'})
+    return out
 
 
 PRIMER_WAIT = 8.0            # guide168: seconds a guide request waits for the industry primer being written before answering "preparing"
@@ -3346,14 +3351,13 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
         return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
+    out = engine_door.answer(body, MEDIA["xlsx"], deck_file_name(theme, r, "xlsx", market_day(r)))
     if mark:
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from .. import refunds
     refunds.downloaded(profile, refunds.PLAN_FILE)
-    from fastapi.responses import Response
-    return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})
+    return out
 
 
 def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None = None) -> bytes:
@@ -3424,12 +3428,14 @@ def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(head)
+    said: list = []
 
     def line(x: dict, yes) -> None:
         nm = x.get("nm") or []                # r62 (LIVE10A-018): n.m. as on the deck, never "−32423.1"
         row = [x["name"], x["symbol"], x["layer"], x.get("industry"), x.get("cap"), x.get("revenue"),
                "n.m." if "ebitda" in nm else x.get("ebitda"), "n.m." if "net" in nm else x.get("net"),
                x.get("roce"), x.get("year"), x.get("by"), x.get("what"), yes]
+        said.append(row)
         w.writerow(["" if v is None else (f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v) for v in row])
     done = set()
     from .theme_kinds import said_plainly
@@ -3440,7 +3446,9 @@ def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
     for sym, own in counted.items():          # counted by the deck, not on the older list
         if sym not in done:
             line({"name": model.companies[sym].company.name or sym, "symbol": sym, **own}, "Yes")
-    return ("\ufeff" + buf.getvalue()).encode("utf-8")
+    if model is not None and (n := sum(x[-1] == "Yes" for x in said)) != len(counted):          # ov252: the deck's own count, a row each
+        raise engine_door.Refused([engine_door._f("Z7", "list", f"{n} companies said to be counted, the deck counts {len(counted)}")])
+    return engine_door.table(("\ufeff" + buf.getvalue()).encode("utf-8"), said, "list")
 
 
 @router.get("/theme-dive/companies.csv")
@@ -3461,11 +3469,12 @@ def theme_dive_companies_csv(q: str, region: str = "IN", profile=Depends(current
         body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT, asked=True), profile))
     except Preparing as e:
         return preparing(str(e))
+    except engine_door.Refused as e:
+        engine_door.tell("theme", r, theme_data.slug(theme), theme, e.findings, "companies list")
+        err(503, "list_not_ready", "The list is being checked: it did not pass our last check. We have been told.")
     today = datetime.now(R.IST).date()
-    from fastapi.responses import Response
     name = f"stratlab-theme-{theme_data.slug(theme)}-{r.lower()}-companies-{today.isoformat()}.csv"      # as every table CSV is named (lib/csv.ts csvName)
-    return Response(body, media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "private, no-store"})
+    return engine_door.answer(body, "text/csv; charset=utf-8", name, {"Cache-Control": "private, no-store"})
 
 # ---------- business updates ----------
 def business_reader():
