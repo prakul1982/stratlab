@@ -141,14 +141,13 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 - 30 Dec: Release 253, memory and the payments pause (task G's memory step and the owner's pause), live and checked.
 - 30 Dec: failure notices (the owner: some fifty a day): PR 611. A push to a draft tests nothing; the `report` label on a draft lists its failures once without red checks; ready for review runs the strict set. The overhaul's branch has it already. So: push the draft freely, take the label off and put it on again for a full list (about hourly), and mark ready only when a whole space is done.
 
-### Where it stands (30 Dec, 5:30 pm IST)
-- **Release 253 is live** (PR 610, 02f19dd, 30 Dec 3:47 pm IST): less memory; the payments pause is ON (Admin, Money, Payments), Plans and Account say so on phone and computer. Memory half an hour later: 0.81 GB, flat (1.54 GB just before). Left: read it again after a day.
-- **Shared branch:** PR 609 (draft, `claude/overhaul`), with Release 253 merged in. GitHub's full run fell from 105 to 80 to 16 different failing browser tests (run on 6dcbc7ab9), one backend test (the utilities snapshot, with the engine lane); layout faults from 86 to 49 to 7 (then the new group pages, fixed). Each run is sorted per lane in `/tmp/hold/ov/<lane>/run<N>.md`. In it: the side menu, the shared boxes, and:
-  - Money: home, Holdings, X-ray, Net worth, Mutual funds, Tax report, Tax tools, US stocks tax, Test a SIP. Left: ITR, Rates and the rest (lane A, `ov-a`).
-  - My space, Today's brief, Calendar, Watchlist, Settings, AI assistant, Account, Help, the pop-ups, invite, app, All features. **All built, Plans too (lane B finished 5:20 pm; 3,096 units, layout check 0 at 3 widths, parts settled).**
-  - Trade: home, Options builder, Positioning, F&O changes, Forward test, notebook, test result, library, import, options backtest, paper trading. Left: the rest (lane C, `ov-c`).
-  - Invest: home, the market pages, funds, ETFs, IPOs, groups, filings, results, calls, alerts, compare, screener, themes list (lane D, `ov-d`), being checked. The theme page, company page and Full analysis: builder started 5:25 pm (`ov-p`, notes `/tmp/hold/ov/p/`).
-- **Testing now:** a push to the draft tests nothing; the `report` label starts one full run that stays green, read it with the logs. Run on 25b5b7030 finished: most failures already fixed since; run on f18805786 started 5:20 pm. Left known: Trend scan's Filters on a second line (phone), Chart replay's no-advice check against its own order buttons (lane C).
-- **Shared fixes found by the tests:** a phone page ran wider than its screen (breadth), headings step by one, links a finger high on every touch screen, names in tables no longer leave an empty line, two parts stand side by side only while about as tall. A title keeps still while the day of its figures is read, and Back lands on the exact place on every page.
-- **Engine** (`ov-engine`): milestone 1 is in; the check every deck, guide, workbook, comparison, list and brief goes through before it is served is in too. Not to be released before the one-time rebuild is shown to go slowly.
-- **Before any page goes live:** pictures looked at with the boxes open, parts counted before and after, the owner sees the pictures first.
+### Where it stands (30 Dec, 6:00 pm IST)
+- **Live:** Release 253 and the quieter tests (PR 611). Healthy, 0.8 GB. Payments pause on.
+- **Release 254, PR 612** (`claude/fx-rates-254`): a small currency's dollar rate was cut to four decimals (Chile, Korea, Colombia, Argentina): dollar values, P/E and P/B 1% to over 15% off. Merges by itself when green; then compare BCH, KB, PKX, EC, BBAR with `/tmp/hold/ov/fx-before-*.json`.
+- **Shared build** (PR 609, `claude/overhaul`): full run on f18805786: 13,246 server tests pass, 0 fail; 3,096 units; six different browser tests left (Trend scan x3, replay, the menu's "More below", Plans limits: last two fixed) and one layout fault (US Full analysis). Next run on 88bb09b07.
+- **Finished:** side menu; My space (lane B); Money and tax (lane A); the engine's steps 1 to 6 (52 of 53 themes and 1,654 companies built).
+- **Still building:** Trade (C, last faults), Invest (D, last checks), company, theme and Full analysis (`ov-p`).
+- **Reviewing:** My space and Money with fresh eyes (`ov-r`, files `/tmp/hold/ov/r2/`); the decks page by page (`ov-engine`, files `/tmp/hold/ov/r1/`): stop when two rounds in a row are clean.
+- **Next, as places free up:** F public pages and Admin; review of Trade and Invest; G held work and faults; H clean-up of everything.
+- **Told and shown to the owner:** real pictures of My space and Money, computer and phone (6 pm). Before any space goes live the owner sees its pictures with the boxes open.
+- **Tests:** a push to the draft tests nothing; take the `report` label off and on for one full run that stays green, then read the logs.
