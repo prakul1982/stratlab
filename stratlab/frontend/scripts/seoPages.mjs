@@ -53,7 +53,8 @@ export const faqJsonLd = () => ld([faqPage()]);
  * (lib/plans.ts, which the server's tests keep equal to plans.py): so a crawler reads the plans without running the page (LIVE1A-066). */
 export function plansJsonLd() {
   const offer = (plan, label, amount, billing) => ({ "@type": "Offer", name: label === "free" ? PLAN_NAME[plan] : `${PLAN_NAME[plan]}, ${label}`, price: String(amount), priceCurrency: "INR", url: `${SITE}/plans`,
-    availability: "https://schema.org/InStock",
+    // a page built ahead can't know whether new payments are paused (Admin's switch, backend app/pay_pause.py): only Free, always open, says so
+    ...(billing ? {} : { availability: "https://schema.org/InStock" }),
     priceSpecification: { "@type": "UnitPriceSpecification", price: String(amount), priceCurrency: "INR", valueAddedTaxIncluded: true, ...(billing ? { billingDuration: billing, unitCode: billing === "P1Y" ? "ANN" : "MON" } : {}) } });
   return ld([{ "@context": "https://schema.org", "@type": "ItemList", name: "StratLab plans", itemListElement: PLAN_IDS.map((id, i) => ({
     "@type": "ListItem", position: i + 1, item: { "@type": "Product", name: `StratLab ${PLAN_NAME[id]}`, description: WHO[id], brand: { "@type": "Brand", name: "StratLab" },

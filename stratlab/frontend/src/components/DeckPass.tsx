@@ -10,6 +10,8 @@ import { openCheckout, type OneTimeOrder } from "../lib/checkout";
 import { deckPassLines, deckPassPrice, heldDeck, type DeckPassOffer, type HeldDeck } from "../lib/deckPass";
 import { DECK_REFUND } from "../lib/refundWords";
 import { inAndroidApp } from "../lib/androidApp";
+import { refusedAsPaused, usePaused } from "../lib/payPause";
+import { PayPausedButton, PaymentsPausedNotice } from "./PaymentsPaused";
 import { Card, Dialog, Working } from "./kit";
 
 /* follow211 (owner, 23 Dec: "can do for 99"): one company's deck for one payment, for someone whose plan doesn't make it. Shown only where the
@@ -37,6 +39,7 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
   const offer = useDeckPass(region, symbol);
   const [step, setStep] = useState<Step>("idle");
   const [note, setNote] = useState<string | null>(null);
+  const paused = usePaused();
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   if (!offer) return null;
@@ -85,7 +88,7 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
         onClosed: () => { if (live.current) setStep((s) => (s === "paying" ? "idle" : s)); },
         onFailed: (why) => { if (live.current) { setStep("idle"); setNote(`Payment failed: ${why}`); } },
       });
-    } catch (e) { if (live.current) { setStep("idle"); setNote((e as Error).message); } }
+    } catch (e) { if (live.current) { setStep("idle"); if (!refusedAsPaused(e)) setNote((e as Error).message); } }
   };
   const busy = step === "checking" || step === "paying";
   return (
@@ -99,6 +102,7 @@ function Offer({ region, symbol, name, source, onDone }: { region: "IN" | "US"; 
           <p className="k-small" role="status">Your payment went through and the deck opens as soon as Razorpay confirms it, here or the next time you open this page. Its receipt comes by email.</p>
           <div className="k-row"><button type="button" className="btn outline" onClick={() => void again()}>Check again</button></div></>
         : step === "checking" ? <Working small label={`Checking that ${name}'s deck is ready, before anything is paid`} />
+        : paused ? <><PaymentsPausedNotice /><div className="k-row"><PayPausedButton /></div></>
         : <div className="k-row"><button type="button" className="btn outline" disabled={busy} onClick={() => void buy()} data-testid="deck-pass-buy">{step === "paying" ? "Opening…" : `Buy this deck for ₹${offer.price}`}</button></div>}
       {note && <p className="k-small" role="status" data-testid="deck-pass-note">{note}</p>}
     </div>

@@ -221,6 +221,8 @@ export interface Me {
 export interface Offer {
   mode: "early" | "promo" | "paid"; payments: boolean; yearly: boolean; promo_until: string | null;
   free_now: Record<string, number | null>; free_trial_days: number | null;
+  /** new payments are paused for now (backend app/pay_pause.py): prices stay, nothing can be bought; `payments` stays true. Read lib/payPause.ts */
+  paused?: boolean;
   /** price102: the founding-member yearly prices while they can be bought (backend offers.founding_public), else null */
   founding?: Founding | null;
   /** LIVE20B-005 (auto105): the student price, said signed out too (backend offers.student_offer) */
