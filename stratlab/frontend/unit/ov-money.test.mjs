@@ -12,7 +12,9 @@ const text = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8"
 test("an account with nothing added has no blank half: its box is as tall as its words", () => {
   const css = text("pages/moneyhome.css"), home = text("pages/MoneyHome.tsx");
   assert.match(css, /\.viz-card \.money-side:has\(> \.money-none\) \{ min-height: 0; \}/);
-  assert.equal((home.match(/className="money-none"/g) ?? []).length, 2);
+  assert.equal((home.match(/<NoneYet /g) ?? []).length, 2);
+  // on a later visit the same place is kept while the figures are read: site79's "the cards keep their place" (30 Dec 2026)
+  assert.match(home, /none\.includes\("t"\) \? noTax\("Working out/); assert.match(home, /wasNone \? nothing\("Adding up/); assert.match(css, /\.money-none\.is-wait > \* \{ visibility: hidden; \}/);
 });
 test("a phone's Holdings has two rows of controls over the picture: every filter is behind More filters, none is gone", () => {
   const p = text("pages/HoldingsPage.tsx"), which = p.slice(p.indexOf("const which = "), p.indexOf("const filters = "));

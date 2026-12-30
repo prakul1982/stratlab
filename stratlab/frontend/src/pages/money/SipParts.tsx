@@ -167,6 +167,6 @@ export function SipResults({ res, ask }: { res: Reply; ask: SipAsk }) {
 /** The settings the menus over the picture don't hold, a tile each. */
 export function SipTiles({ buys, dip, first, last, fee }: { buys: [string, string]; dip: [string, string]; first?: string; last?: string; fee: number }) {
   return <FigureTiles label="More settings" testId="sip-tiles" cols={5} tiles={[
-    { icon: "calendar", tint: "green", label: "Buys on", value: buys[0], note: buys[1] }, { icon: "clock", tint: "blue", label: "First buy", value: first ? dateOnly(first) : "–", note: "or pick a date" }, { icon: "check", tint: "purple", label: "Valued on", value: last ? dateOnly(last) : "–", note: "or pick a date" },
+    { icon: "calendar", tint: "green", label: "Buys on", value: buys[0], note: buys[1] }, { icon: "clock", tint: "blue", label: "First instalment", value: first ? dateOnly(first) : "–", note: "or pick a date" }, { icon: "check", tint: "purple", label: "Valued on", value: last ? dateOnly(last) : "–", note: "or pick a date" },
     { icon: "wallet", label: "Brokerage", value: inr(fee), note: "an order" }, { icon: "pulse", tint: "orange", label: "Dip rule", value: dip[0], note: dip[1] }]} />;
 }

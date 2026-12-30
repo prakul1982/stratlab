@@ -48,6 +48,10 @@ function useRead<T>(path: string | null): Read<T> {
   useEffect(() => { if (!path) return; let live = true; setV(null); api<T>(path).then((x) => live && setV(x)).catch(() => live && setV("error")); return () => { live = false; }; }, [path]);
   return v;
 }
+/** A half with nothing in it yet. On a later visit its words' place is kept while the figures are read (`wait`), so the cards under it don't move (30 Dec 2026). */
+function NoneYet({ to, add, wait, children }: { to: string; add: string; wait?: string; children: string }) {
+  return <div className={`money-none${wait ? " is-wait" : ""}`} role={wait ? "status" : undefined}>{wait && <span className="money-wait">{wait}…</span>}<p>{children}</p><Link to={to} className="btn quiet sm" tabIndex={wait ? -1 : undefined}>{add}</Link></div>;
+}
 
 /** Why the gain or loss is missing: the prices not in yet (the feed off at a weekend), or no buy prices in the file. The
  * buy prices were there and the tile sent people to fix their file (DI-007). */
@@ -96,7 +100,15 @@ export function MoneyHome() {
   const [kept, setKept] = usePersisted<string>("stratlab.money.cards", ""), cards = keptCards(kept), rowsOf = cardRows(cards);
   const put = (c: typeof cards) => setKept(cardsText(c));
 
-  const owned = () => <Owned h={h} history={history} failed={noDays} f={f} set={set} />;
+  // which halves had nothing in them the last time ("h" the holdings, "t" the tax): only the height kept while reading, never a figure or a word
+  const [none, setNone] = usePersisted<string>("stratlab.money.none", "");
+  useEffect(() => {
+    const now = `${h && h !== "error" ? (h.rows.length ? "" : "h") : none.includes("h") ? "h" : ""}${ok ? (taxHasData(ok) ? "" : "t") : none.includes("t") ? "t" : ""}`;
+    if (now !== none) setNone(now);
+  }, [h, ok, none, setNone]);
+  const noTax = (wait?: string) => <NoneYet to="/tax-report" add="Add your tradebooks" wait={wait}>Upload your broker's tradebooks to see each financial year's capital gains and the tax on them.</NoneYet>;
+
+  const owned = () => <Owned wasNone={none.includes("h")} h={h} history={history} failed={noDays} f={f} set={set} />;
   const taxes = () => (
     <section className="viz-part money-side" aria-labelledby="money-tax">
       <div className="viz-headline"><h2 id="money-tax">{taxTitle(year ? year.fy : thisFy())}</h2>
@@ -104,11 +116,9 @@ export function MoneyHome() {
           <Pick label="Year" value={year ? String(year.fy) : ""} fallback={own ? String(own.fy) : ""} disabled={!full.length} onChange={(fy) => set({ fy: fy === String(own?.fy) ? "" : fy })} options={full.length ? full.map((y) => ({ value: String(y.fy), label: y.label.replace("FY ", "") })) : [{ value: "", label: fyLabel(year?.fy ?? thisFy()).replace("FY ", "") }]} testId="money-year" />
           <Pick label="Regime" value={due.regime ?? ""} disabled={!due.both} onChange={(regime) => set({ regime })} options={due.regime ? Object.entries(REGIME).map(([value, label]) => ({ value, label })) : [{ value: "", label: "New" }]} testId="money-regime" />
         </ViewControls></div>
-      {t === null ? <PictureWait high={230} label="Working out this year's gains" />
+      {t === null ? none.includes("t") ? noTax("Working out this year's gains") : <PictureWait high={230} label="Working out this year's gains" />
         : t === "error" ? <p className="small muted">The tax report couldn't be opened just now. <Link className="link" to="/tax-report">Try the page</Link>.</p>
-        : !taxHasData(t) ? (
-          <div className="money-none"><p>Upload your broker's tradebooks to see each financial year's capital gains and the tax on them.</p><Link to="/tax-report" className="btn quiet sm">Add your tradebooks</Link></div>
-        ) : (<>
+        : !taxHasData(t) ? noTax() : (<>
           <div><p className="viz-big" data-testid="money-tax-total">{inr(due.value)}</p>
             <p className="k-note">An estimate{year?.count ? `, on ${year.count} sale${year.count === 1 ? "" : "s"}` : ""}{due.regime ? `, under the ${due.regime} regime` : ""}.{open?.from != null ? ` ${fyLabel(year!.fy)} is the latest year with sales.` : ""}
               {unpaid && (unpaid.total ?? 0) > 0.5 && <> <b className="money-due" data-testid="money-unpaid">{inr(unpaid.total)} to pay now{lateOf(unpaid).interest > 0.5 ? ", with interest" : ""}</b></>}</p></div>
@@ -189,7 +199,7 @@ export function MoneyHome() {
 }
 
 /** What the person holds, day by day, against the money put in. */
-function Owned({ h, history, failed, f, set }: { h: Read<Holdings>; history: HoldHistory | null; failed: boolean; f: typeof MONEY_VIEW; set: (v: Partial<typeof MONEY_VIEW>) => void }) {
+function Owned({ wasNone, h, history, failed, f, set }: { wasNone: boolean; h: Read<Holdings>; history: HoldHistory | null; failed: boolean; f: typeof MONEY_VIEW; set: (v: Partial<typeof MONEY_VIEW>) => void }) {
   const v = got(h), some = !!v?.rows.length, t = v?.totals;
   const all = useMemo(() => (v && some ? daysOf(history, v.rows, rateOf(v.usd_inr), v.totals.session) : null), [history, v, some]);
   const times = all?.days ?? [], span = all && isSpan(f.p, times) ? f.p : "all";
@@ -200,16 +210,15 @@ function Owned({ h, history, failed, f, set }: { h: Read<Holdings>; history: Hol
   }, [all, span]);
   const drawn = useMemo(() => (d ? drawnOf(d, f.line, f.line === "value" ? d.cost : null) : null), [d, f.line]);
   const lines = useMemo((): LineOf[] => (!drawn ? [] : [{ id: "value", name: f.line === "value" ? "Worth" : "Gain", text: f.line === "value" ? "Value" : "Gain", values: drawn.mine, tone: "s1", fill: true }, ...(drawn.other ? [{ id: "cost", name: "Money put in", text: "Money put in", values: drawn.other, tone: "muted", dash: true }] : [])]), [drawn, f.line]);
+  const nothing = (wait?: string) => <NoneYet to="/holdings" add="Add your holdings" wait={wait}>No holdings yet. Bring the holdings file your broker gives you, or add stocks by hand.</NoneYet>;
   return (
     <section className="viz-part money-side" aria-label="What your holdings are worth">
       <div className="viz-headline"><h2>My Holdings</h2>
         <ViewControls><SpanPick label="Period" times={times} options={offeredRanges(times)} value={span === "all" && !all ? f.p : span} fallback="1y" onChange={(p) => set({ p })} disabled={!all} testId="money-period" />
           <Pick label="Show" value={f.line} fallback="value" onChange={(line) => set({ line })} options={HOLD_LINES} disabled={!all} /></ViewControls></div>
-      {h === null ? <PictureWait high={230} label="Adding up your holdings" />
+      {h === null ? wasNone ? nothing("Adding up your holdings") : <PictureWait high={230} label="Adding up your holdings" />
         : h === "error" ? <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>
-        : !some || !t ? (
-          <div className="money-none"><p>No holdings yet. Bring the holdings file your broker gives you, or add stocks by hand.</p><Link to="/holdings" className="btn quiet sm">Add your holdings</Link></div>
-        ) : (<>
+        : !some || !t ? nothing() : (<>
           <div><p className="viz-big" data-testid="money-value">{inr(t.value)}</p>
             <p className="k-note">{t.pnl == null ? gainMissing(t) : <><b className={signCls(t.pnl)}>{signed(t.pnl)} ({pct(t.pnl_pct)})</b> on {inr(t.invested)} put in{t.pnl_partial ? `, on the ${t.pnl_partial.priced} of ${t.pnl_partial.lines} with a price` : ""}</>}</p></div>
           <div className="money-lines">{d && drawn ? <Lines days={d.days} lines={lines} fmt={f.line === "pct" ? (x) => pct(x, 1) : f.line === "gain" ? signed : inr} mark={f.line === "pct" ? (x) => `${x}%` : inrCompact} base={f.line === "value" ? undefined : { value: 0 }} testId="money-days" label="Your holdings, day by day" />
