@@ -78,7 +78,8 @@ test("LIVE1A-015/016/017/018/019: the options builder's summary, notes, charges 
   assert.match(s, /\.opt-charge-lines table \{ width: 100%; max-width: none;/);
   assert.match(o, /<FormGrid label="More settings" quad>/);
   assert.match(s, /\.k-form\.k-form-quad \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
-  assert.match(o, /"Buy a move, a spread, or your own"/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the structures stand in two groups by the most they can lose, eight and four, each in full rows)
+  assert.match(read("src/lib/optionPicture.ts"), /title: "Your loss is limited"[\s\S]*title: "Your loss has no limit"/);
   assert.match(o, /See the plans/);
 });
 

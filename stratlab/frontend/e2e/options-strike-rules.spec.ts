@@ -79,8 +79,9 @@ async function noSideScroll(page: Page) {
 
 test("options builder: legs picked by delta and premium, and the India VIX entry filter", async ({ page }, info) => {
   const { errors, previews } = await open(page, "/options");
-  await openRow(page, "opt-legs");          // (Release 241, the calm layout: the legs and the times are parts under the picture)
-  await openRow(page, "opt-when");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the page opens on a bull call spread, and the legs and the times are two boxes, one open at a time)
+  await page.getByRole("radio", { name: /Short straddle/ }).click();
+  await openRow(page, "opt-legs");
   // leg 1: the call nearest 0.20 delta; leg 2: the put nearest a ₹50 premium
   await page.getByLabel("Leg 1 strike by").selectOption("delta");
   await expect(page.getByLabel("Leg 1 delta")).toHaveValue("0.2");
@@ -93,6 +94,7 @@ test("options builder: legs picked by delta and premium, and the India VIX entry
   await expect(page.getByLabel("Leg 1 delta, high end")).toHaveValue("0.3");
   await page.getByLabel("Leg 1 strike by").selectOption("delta");
 
+  await openRow(page, "opt-when");
   // the India VIX filter: a band, sent with the structure
   const vix = page.getByTestId("vix-filter");
   await vix.getByRole("checkbox").check();
@@ -103,6 +105,7 @@ test("options builder: legs picked by delta and premium, and the India VIX entry
   const picks = page.getByTestId("leg-picks");
   await expect(picks).toContainText("Leg 1: CE 25,400 picked: model delta 0.21, nearest to 0.20");
   await expect(picks).toContainText("Leg 2: PE 24,650 picked: premium ₹49.60, nearest to ₹50.00");
+  await openRow(page, "opt-legs");
   await expect(page.locator("table[aria-label=\"Legs\"] tbody tr").first()).toContainText("25400");
   const sent = previews[previews.length - 1].strategy;
   expect(sent.legs.map((l) => l.pick)).toEqual(["delta", "premium"]);
