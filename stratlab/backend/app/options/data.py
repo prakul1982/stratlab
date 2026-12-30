@@ -4,7 +4,7 @@ import time
 from datetime import date, timedelta
 
 from .engine import Contracts
-from ..columns import Columns
+from ..columns import Columns, each
 from ..kite_service import ist_date
 from ..data.expiries import keep_listed
 from ..data.calendar import is_trading_day
@@ -192,9 +192,7 @@ class OptionsData:
             # today's expiry is gone once its contracts have stopped trading, as in expiries(): the "Nearest" the page names
             # is the one priced (R11C-007: "Nearest · Fri, 9 Oct" after USDINR's 12:30 expiry, priced on 16 Oct)
             gone = today if expired_today(exch) else None
-            fields = ("name", "type", "expiry", "lot")
-            each = zip(*(rows.column(f) for f in fields)) if isinstance(rows, Columns) else ([r[f] for f in fields] for r in rows)
-            for name, kind, expiry, lot in each:
+            for name, kind, expiry, lot in each(rows, "name", "type", "expiry", "lot"):
                 if kind == "FUT" or expiry < today or expiry == gone:
                     continue
                 u = seen.get((exch, name))

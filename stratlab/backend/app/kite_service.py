@@ -17,7 +17,7 @@ from kiteconnect.exceptions import TokenException
 
 from .config import settings
 from . import db, last_session, name_search
-from .columns import Columns
+from .columns import Columns, each
 from .candles import whole_candles
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -129,13 +129,13 @@ def bse_code_in(raw: list[dict], symbol: str, name: str | None = None) -> str | 
     (BSE's equity rows, not its debt, which has codes from 600000)."""
     sym, want = str(symbol or "").strip().upper(), norm_name(name)
     by_name = None
-    for x in raw or []:
-        ts, code = str(x.get("tradingsymbol") or ""), str(x.get("exchange_token") or "")
-        if x.get("instrument_type") != "EQ" or x.get("segment") != "BSE" or not ts or not code.isdigit() or int(code) >= 600000:
+    for ts, code, kind, segment, called in each(raw or [], "tradingsymbol", "exchange_token", "instrument_type", "segment", "name"):
+        ts, code = str(ts or ""), str(code or "")
+        if kind != "EQ" or segment != "BSE" or not ts or not code.isdigit() or int(code) >= 600000:
             continue
         if ts.upper() == sym:
             return code
-        if want and by_name is None and norm_name(x.get("name")) == want:
+        if want and by_name is None and norm_name(called) == want:
             by_name = code
     return by_name
 

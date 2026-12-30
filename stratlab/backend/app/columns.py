@@ -69,6 +69,13 @@ def _column(col: list):
     return col
 
 
+def each(rows, *fields: str):
+    """These fields of every row in turn, of a list of dicts or of Columns (which makes no dict for it); None for a field a row hasn't."""
+    if isinstance(rows, Columns):
+        return zip(*(rows.column(f) for f in fields)) if len(rows) else iter(())
+    return ([r.get(f) for f in fields] for r in rows)
+
+
 class Columns(Sequence):
     """The rows of `rows` (dicts with the same keys in the same order). Read like the list it was made from: by place, one after another, its
     length. `column(key)` is one column, `where(key, value)` the rows with a value, `find(key, value)` the first of them."""
