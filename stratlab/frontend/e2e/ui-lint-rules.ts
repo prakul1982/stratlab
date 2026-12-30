@@ -112,8 +112,9 @@ export function lintPage(opts: LintOpts): LintResult {
   // what a closed <details> holds is laid out but never painted (only its <summary> shows)
   const closedDetails = (e: Element): boolean => { const d = e.closest("details:not([open])"); return !!d && !(e.closest("summary") && d.contains(e.closest("summary"))); };
   // a text line fully outside a box that clips it (a line-clamped paragraph's hidden lines, the rows below a scrolling list's fold)
-  const clippedAway = (el: Element, r: { left: number; top: number; right: number; bottom: number }): boolean => {
-    for (let p: Element | null = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+  // (`within`: only what that box itself cuts counts: a card half below a list's fold is measured whole, its height being whole too, 30 Dec 2026)
+  const clippedAway = (el: Element, r: { left: number; top: number; right: number; bottom: number }, within?: Element): boolean => {
+    for (let p: Element | null = el; p && p !== within?.parentElement && p !== document.body && p !== document.documentElement; p = p.parentElement) {
       const s = S(p);
       if (s.overflowX === "visible" && s.overflowY === "visible") continue;
       const b = R(p);
@@ -167,7 +168,7 @@ export function lintPage(opts: LintOpts): LintResult {
       for (const n of Array.from(c.childNodes)) {
         if (n.nodeType === 3 && (n.textContent || "").trim()) {
           const rg = document.createRange(); rg.selectNodeContents(n);
-          for (const lr of Array.from(rg.getClientRects())) if (!clippedAway(c, lr)) grow(lr, c);
+          for (const lr of Array.from(rg.getClientRects())) if (!clippedAway(c, lr, root)) grow(lr, c);
           box.text += (n.textContent || "").trim().length;
         }
       }
@@ -1122,7 +1123,7 @@ export function lintPage(opts: LintOpts): LintResult {
   {
     const h1 = mainEl.querySelector("h1") || document.querySelector("h1");
     if (h1 && shown(h1)) {
-      const cards = Array.from(mainEl.querySelectorAll("[class*=card]")).filter((e) => isCard(e) && shown(e) && inFlow(e));
+      const cards = Array.from(mainEl.querySelectorAll("[class*=card], .inv-board .viz-part")).filter((e) => isCard(e) && shown(e) && inFlow(e));
       // the page's column: the cards' rightmost edge or the page header's, whichever reaches further (a page of three tiles ends its cards early
       // but its column does not; a column cut short, as /new's was at 920px, does)
       const head = h1.closest("header") || h1.parentElement;
