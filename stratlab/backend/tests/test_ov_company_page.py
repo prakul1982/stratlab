@@ -341,3 +341,22 @@ def test_a_small_word_typed_twice_is_printed_once_and_a_trailing_heading_goes():
     # the theme's own rule (tel182) stands beside the company page's: a heading at the end of a description with no full stop is cut
     gtl = B.from_words("GTL Infrastructure Ltd provides passive telecom infrastructure sharing and energy management solutions Business", "GTL Infrastructure Ltd")
     assert gtl and "Business" not in gtl
+
+
+def test_a_heading_or_a_list_run_into_a_company_s_text_is_not_printed():
+    from app.theme_engine.narrative.blurbs import unheaded
+    said = {
+        "X gives pathology and Radiology Services Business Overview: a) X provides tests b) X sells kits": "X gives pathology and Radiology Services.",
+        "X offers clinical research solutions Services Offered: a) Trials: Patient care": "X offers clinical research solutions.",
+        "X makes tiles. X is in the business of: a) Tiles b) Glass": "X makes tiles.",
+        "X serves health care organizations Business. The company is a partner.": "X serves health care organizations. The company is a partner.",
+        "X makes tiles. Business. X Granito is a tile company.": "X makes tiles. X Granito is a tile company.",
+        "X dyes fancy Yarns Business Overview: : X is a dyer.": "X dyes fancy Yarns. X is a dyer.",
+        "X makes pipes. Business Profile & Market Position: X is a pipe maker.": "X makes pipes. X is a pipe maker.",
+        "X gives energy management solutions Business": "X gives energy management solutions",
+        # and what is no heading stays
+        "X is in the Chemical Business. The company sells acids.": "X is in the Chemical Business. The company sells acids.",
+        "X is a Non-Banking Financial Company.": "X is a Non-Banking Financial Company.",
+        "X is a next generation IT solutions & services Company. It has offices.": "X is a next generation IT solutions & services Company. It has offices.",
+        "X runs FMCG, Paperboards and Agri Business.": "X runs FMCG, Paperboards and Agri Business."}
+    assert {t: unheaded(t) for t in said} == said
