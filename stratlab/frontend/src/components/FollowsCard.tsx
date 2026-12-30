@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { fmtDate } from "../lib/format";
 import { FOLLOW_OFTEN, followLimitLine, useFollows, type FollowItem } from "../lib/follows";
-import { Card, CardHead, ErrorState, Skeleton } from "./kit";
+import { Card, CardHead, ErrorState, Skeleton, TitleNote } from "./kit";
 import { Tag } from "./kit/blocks";
-import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SetBox, SetBoxes } from "./SetBox";
 import { Switch } from "./Switch";
 import { Pick } from "./viz";
 

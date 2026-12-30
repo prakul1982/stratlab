@@ -10,6 +10,8 @@ const me = (n: number) => ({ headers: { Authorization: `Bearer load-${n}` } });
 test("the sections are boxes that the arrow keys move between, and a switch never empties an address half typed", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 311 : 308;                        // Pro
   await request.put(`${API}/me/prefs`, { ...me(n), data: { focus: "both", level: "some" } });
+  // the fake world sends by phone only: this one's account can be sent email too, as the live site can
+  await page.route((u) => u.pathname === "/me", async (r) => { const res = await r.fetch(), j = await res.json().catch(() => null); await r.fulfill(j?.alerts ? { response: res, json: { ...j, alerts: { ...j.alerts, channels: { push: true, telegram: false, email: true } } } } : { response: res }); });
   const errors = await open(page, "/settings", "Where messages go", as(n));
   const nav = page.getByRole("radiogroup", { name: "Settings sections" });
   await expect(nav.getByRole("radio")).toHaveCount(6);

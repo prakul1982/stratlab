@@ -20,7 +20,7 @@ from urllib.parse import quote
 from fastapi import APIRouter
 from fastapi.responses import Response
 
-from . import computed
+from . import computed, engine_watch
 from .config import settings
 from .responses import err
 
@@ -28,6 +28,7 @@ router = APIRouter()
 
 KIND = "deck:theme"
 SAMPLE_THEME = ("IN", "defence")      # the market and the theme's normalised name (theme_library.normalise): "India defence"
+PART = "sample deck"                  # its name in engine_watch
 SAMPLE_NAME = "Defence"               # rm199: the name its deck is asked for by when no engine-drawn sample is kept yet
 
 
@@ -100,7 +101,8 @@ def chosen(deck_id: str | None = None) -> dict | None:
             if same:
                 return same
         return pick(rows)
-    except Exception:
+    except Exception as e:
+        engine_watch.crashed("theme", SAMPLE_THEME[0], SAMPLE_NAME, SAMPLE_NAME, e, part=PART)
         return None
 
 
@@ -131,6 +133,8 @@ def sample_deck(id: str | None = None):
         except ValueError:
             body = None
     if not body:
+        if r:                                     # a deck is offered and its file can't be read
+            engine_watch.missing("theme", str(r.get("region") or ""), SAMPLE_NAME, _name(r["label"]), "its kept file can't be read", part=PART)
         err(404, "no_sample_deck", "There's no sample deck to download right now.")
     return Response(body, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{file_name(_name(r["label"]))}"',

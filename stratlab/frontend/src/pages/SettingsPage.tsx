@@ -17,9 +17,9 @@ import { FollowsCard } from "../components/FollowsCard";
 import { UsageCards } from "../components/UsageCards";
 import { ConnectCards } from "../components/ConnectedAccounts";
 import { FamilyCard } from "../components/FamilyCard";
-import { Card, CardHead, PageHeader } from "../components/kit";
+import { Card, CardHead, PageHeader, TitleNote } from "../components/kit";
 import { Tag, type IconName, type Tint } from "../components/kit/blocks";
-import { ChoiceBoxes, SetBox, SetBoxes, StandLine, TitleNote, type Choice } from "../components/SetBox";
+import { ChoiceBoxes, SetBox, SetBoxes, StandLine, type Choice } from "../components/SetBox";
 import { useFamily } from "../lib/member";
 import { AccountWait } from "../components/AccountWait";
 import "./settings.css";
@@ -117,7 +117,7 @@ function ExperienceCards() {
       <div className="k-two">
         {/* Release 225: a US reader picked the US on page after page and each new page opened on India */}
         <Card label="Your market">
-          <CardHead title={<>Your market <TitleNote>where pages with both markets open</TitleNote></>} info="Pages with both markets open on this one. You can still switch on any page." />
+          <CardHead title={<>Your market <TitleNote>the one that opens first</TitleNote></>} info="Pages with both markets open on this one. You can still switch on any page." />
           <ChoiceBoxes label="Your market" n={2} value={me?.prefs?.market ?? homeRegion()} onChange={(v) => void savePrefs({ market: v as "IN" | "US" })}
             options={[{ value: "IN", name: "India", line: "Prices in rupees, India time.", icon: "building", tint: "orange" }, { value: "US", name: "United States", line: "Prices in dollars, New York time.", icon: "globe", tint: "blue" }]} />
         </Card>

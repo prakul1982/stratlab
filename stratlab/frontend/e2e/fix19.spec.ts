@@ -74,6 +74,15 @@ test(`the "More below" pill never covers a menu item in the phone's drawer`, asy
 });
 
 async function expectNeverCovered(page: Page, nav: ReturnType<Page["locator"]>) {
+  // changed on purpose (30 Dec 2026, the menu as approved): one group is open at a time and the menu brings the one just opened into view, which can
+  // be its very end, where nothing more is below: look from the top
+  await nav.evaluate((el) => { el.scrollTop = 0; });
+  // with one group open the menu can fit a laptop's window whole: then every item is in view and nothing is said
+  await page.waitForTimeout(200);
+  if ((await menuBoxes(page)).over <= 1) {
+    await expect(page.locator("aside.sidebar .side-more")).toHaveCount(0);
+    return;
+  }
   await expect(page.locator("aside.sidebar .side-more")).toBeVisible();      // the menu runs past the window: the pill shows
   for (const at of ["start", "middle"] as const) {
     if (at === "middle") await nav.evaluate((el) => { el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) / 2); });

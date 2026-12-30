@@ -4,9 +4,9 @@ import { mcpEndpoint } from "../lib/mcp";
 import { useApp } from "../lib/app";
 import { ago, dateOnly, fmtDateTime, localTz } from "../lib/format";
 import { Earlier } from "./Earlier";
-import { Card, CardHead, ConfirmDialog, ErrorState, Field, PlanNote, Skeleton } from "./kit";
+import { Card, CardHead, ConfirmDialog, ErrorState, Field, PlanNote, Skeleton, TitleNote } from "./kit";
 import { EmptyBox, OpenBoxes, Tag, type IconName, type Tint } from "./kit/blocks";
-import { ChoiceBoxes, LineRow, LineRows, SetBox, SetBoxes, StandLine, TitleNote } from "./SetBox";
+import { ChoiceBoxes, LineRow, LineRows, SetBox, SetBoxes, StandLine } from "./SetBox";
 import "./assistant.css";
 
 type Key = { id: string; name: string; paper: boolean; hint: string; created_at: string; last_used_at: string | null; revoked_at: string | null };

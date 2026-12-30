@@ -6,9 +6,9 @@ import { track } from "../lib/analytics";
 import { bonusLine, earned, FRIEND_GETS, youGet, youStart, type Invites } from "../lib/invite";
 import { Share } from "../components/Icons";
 import "./invite.css";
-import { Card, CardHead, ErrorState, Field, PageHeader, Skeleton } from "../components/kit";
+import { Card, CardHead, ErrorState, Field, PageHeader, Skeleton, TitleNote } from "../components/kit";
 import { FigureTiles, IconSquare, SplitBar, type IconName, type Tint } from "../components/kit/blocks";
-import { LineRow, LineRows, SetBox, SetBoxes, TitleNote } from "../components/SetBox";
+import { LineRow, LineRows, SetBox, SetBoxes } from "../components/SetBox";
 
 /** /invite: your own link, what a friend gets and what you get on your plan, and this year's count. */
 export function InvitePage() {

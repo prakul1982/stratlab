@@ -388,7 +388,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
                 const n = i;
                 return (
                   <button key={r.key} data-i={n} role="option" aria-selected={n === sel} className={`palette-row${n === sel ? " on" : ""}`}
-                    onMouseEnter={() => setSel(n)} onClick={r.run}>
+                    onMouseMove={(e) => { if (e.movementX || e.movementY) setSel(n); }} onClick={r.run}>  {/* only a mouse that moves picks a row: results that come up under a resting one keep the first, which Enter opens */}
                     <span className="palette-icon">{r.icon}</span>
                     <span className="palette-text"><b>{r.title}</b>{r.sub && <span className="small muted palette-sub">{r.sub}</span>}</span>
                     {r.space && <span className="space-tag" data-space={r.space}>{SPACES[r.space].label}</span>}

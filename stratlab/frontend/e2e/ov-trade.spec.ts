@@ -60,3 +60,57 @@ test("Inside a notebook: the last result on top with the run's own figures, the 
   await expect((await openRow(page, "sip")).getByRole("link", { name: "Test as a SIP" })).toHaveAttribute("href", /\/money\/sip-test\?symbol=RELIANCE/);
   await sane(page, errors);
 });
+
+test("A test's result: the picture with its six figures, four same boxes for skill or luck, what is kept beside the costs, every trade, and nine boxes", async ({ page, request }, info) => {
+  const { id, e } = await book(request, `Result ${info.project.name}`), phone = info.project.name === "phone";
+  const errors = await open(page, `/n/${id}/e/1`, "The rule against buying and holding");
+  const figure = (name: string) => page.getByRole("list", { name: "Figures of this run" }).getByRole("listitem").filter({ hasText: name }), sign = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+  await expect(figure("The rule")).toContainText(sign(e.stats.ret));
+  await expect(figure("Buy and hold")).toContainText(sign(e.stats.buy_hold_ret));
+  await expect(figure("Worst fall").first()).toContainText(sign(e.stats.mdd));
+  const checks = page.getByTestId("four-checks").locator(":scope > li");
+  await expect(checks).toHaveCount(e.verdict.checks.length);
+  if (!phone) { const sizes = await checks.evaluateAll((els) => els.map((x) => Math.round(x.getBoundingClientRect().width))); expect(Math.max(...sizes) - Math.min(...sizes), "four boxes of one width").toBeLessThan(2); }
+  // what is kept and the costs say one total
+  const costs = `₹${Math.round(e.costs.total).toLocaleString("en-IN")}`;
+  await expect(page.getByRole("region", { name: "Where the costs went" })).toContainText(costs);
+  await expect(page.getByRole("region", { name: "What you would keep" })).toContainText(costs);
+  await expect(page.getByTestId("run-trades").locator("tbody tr")).toHaveCount(e.trades.length);
+  for (const row of ["chart", "account", "checks", "forward", "similar", "rules", "numbers", "keep", "how"]) await expect(page.locator(`[data-row="${row}"]`), row).toBeVisible();
+  await expect(await openRow(page, "rules")).toContainText("RSI 14 is below 40");
+  const numbers = (await openRow(page, "numbers")).getByRole("row").filter({ hasText: "Total return" });
+  await expect(numbers).toContainText(sign(e.stats.ret));
+  await sane(page, errors);
+});
+
+test("Strategy library: five figures that agree with the rules drawn, each row with its figures, and an opened row with the rule in words", async ({ page, request }) => {
+  const { entries } = await (await request.get(`${API}/library?sort=hold&whose=official`, { headers: as })).json() as { entries: { id: string; name: string; ran?: boolean; stats: { ret: number | null; buy_hold: number | null; trades: number | null }; vs_hold?: { gap: number } | null }[] };
+  const drawn = entries.filter((e) => e.ran !== false && (e.stats.trades ?? 1) > 0 && e.stats.ret != null), compared = drawn.filter((e) => e.vs_hold || e.stats.buy_hold != null);
+  const errors = await open(page, "/library", "Every rule against simply holding");
+  const figure = (name: string) => page.getByRole("list", { name: "What the rules add up to" }).getByRole("listitem").filter({ hasText: name });
+  await expect(figure("Lost money")).toContainText(`${drawn.filter((e) => e.stats.ret! < 0).length} of ${drawn.length}`, { timeout: 30_000 });
+  await expect(figure("Ahead of holding")).toContainText(`${compared.filter((e) => (e.vs_hold?.gap ?? e.stats.ret! - e.stats.buy_hold!) >= 0.05).length} of ${compared.length}`);
+  const rows = page.getByTestId("lib-rows").locator("li");
+  await expect(rows).toHaveCount(drawn.length);
+  const first = drawn[0], v = Math.round(Math.abs(first.stats.ret!));
+  await expect(rows.first().locator(".lib-figs")).toContainText(`${v}%`);
+  await rows.first().locator("button").first().click();
+  await expect(rows.first().getByRole("button", { name: /^Copy and re-test/ })).toHaveText("Copy and change it");
+  await expect(rows.first()).toContainText("Buys when");
+  await sane(page, errors);
+});
+
+test("Import: drop or paste side by side, what is read, the three places it can end up; plain words with nothing in them are refused in the page", async ({ page }, info) => {
+  const errors = await open(page, "/import", "Where it ends up");
+  const box = page.getByRole("region", { name: "Bring it in" });
+  await expect(box.getByRole("button", { name: "Choose a file" })).toBeVisible();
+  const paste = box.getByLabel("Or paste the strategy"), drop = box.locator(".k-drop");
+  const [a, b] = [(await drop.boundingBox())!, (await paste.boundingBox())!];
+  if (info.project.name === "phone") expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+  else { expect(Math.abs(a.y - b.y)).toBeLessThan(2); expect(Math.abs(a.height - b.height)).toBeLessThan(2); }
+  for (const kind of ["Pine Script", "Python", "MetaTrader", "AmiBroker", "StratLab export", "Config file", "Plain words"]) await expect(box.getByText(kind, { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Where it ends up" }).getByRole("listitem")).toHaveCount(3);
+  await box.getByRole("button", { name: "Import and build my notebook" }).click();
+  await expect(box.getByRole("status")).toContainText("Choose a file or paste your strategy first.");
+  await sane(page, errors);
+});

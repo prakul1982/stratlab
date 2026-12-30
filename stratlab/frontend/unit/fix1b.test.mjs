@@ -331,8 +331,8 @@ test("LIVE1B-051: the home page's description fits a search result and still say
 
 test("LIVE1B-036, 055, 070: a phone's small controls are 44px", () => {
   const css = read("src/styles.css");
-  const phone = css.slice(css.lastIndexOf("LIVE1B-036, 055, 070"));
-  for (const re of [/\.btn\.sm \{ min-height: 44px; \}/, /\.k-date-btn \{ width: 44px; height: 44px;/, /\.help-topic summary/, /\.k-crumb a, \.k-crumb-btn/, /\.k-tbl-wrap\.stack th\[scope="row"\] a\.link/]) assert.match(phone, re);
+  const phone = css.slice(css.lastIndexOf("LIVE1B-036, 055, 070"));          // (changed on purpose, 30 Dec 2026, Help as approved: its explanations have no summary to press any more, they are read in full in their group's box)
+  for (const re of [/\.btn\.sm \{ min-height: 44px; \}/, /\.k-date-btn \{ width: 44px; height: 44px;/, /\.k-crumb a, \.k-crumb-btn/, /\.k-tbl-wrap\.stack th\[scope="row"\] a\.link/]) assert.match(phone, re);
 });
 
 test("LIVE1B-043: Help is at the page's width and its explanations are in groups", async () => {
@@ -341,7 +341,7 @@ test("LIVE1B-043: Help is at the page's width and its explanations are in groups
   assert.ok(HELP_GROUPS.length >= 4);
   const p = read("src/pages/AppGates.tsx");
   assert.match(p, /<div className="k-page">\n\s*<PageHeader title="Help"/);
-  assert.match(p, /<h3 className="k-sub">\{g\}<\/h3>/);
+  assert.match(p, /<OpenBoxes label="Explanations by group"/);          // (changed on purpose, 30 Dec 2026, Help as approved: a group is a box that opens at the page's width)
 });
 
 test("LIVE1B-044, 045, 041, 087: the alerts page has no second 'space', the tour names the Account button, one sentence for the newsletter email, the delete line once", () => {

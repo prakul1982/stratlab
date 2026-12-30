@@ -67,7 +67,8 @@ test("every trade has its part and its costs, the list can be cut, and each olde
   await page.getByTestId("run-list").selectOption("lost");
   await expect(t.locator("tbody tr")).toHaveCount(lost);
   await openAll(page);
-  for (const id of ["trades", "rules", "numbers", "chart", "account", "checks", "keep", "forward", "similar"]) await expect(page.getByTestId("behind").locator(`[id="${id}"]`), id).toHaveAttribute("data-open", "");
+  await expect(page.getByTestId("run-trades")).toBeVisible();          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: it stands open over the boxes)
+  for (const id of ["how", "rules", "numbers", "chart", "account", "checks", "keep", "forward", "similar"]) await expect(page.getByTestId("behind").locator(`[id="${id}"]`), id).toHaveAttribute("data-open", "");
   await sane(page, errors);
 });
 

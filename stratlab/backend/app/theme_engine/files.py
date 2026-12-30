@@ -290,7 +290,11 @@ def cover_page(spec: dict) -> Any:
                 sc.meta.update({"page_kind": "cover", "section": "cover"})
                 return sc
         except Exception as e:                  # a cover never costs a download
-            print("theme engine: cover not drawn, the plain one used:", type(e).__name__, str(e)[:160])
+            from .. import engine_watch
+            h = (spec or {}).get("header") or {}
+            kind = str(spec.get("kind") or "")
+            engine_watch.crashed({"company": "company", "compare": "comparison"}.get(kind, "theme"), str(h.get("region") or ""),
+                                 str(h.get("symbol") or h.get("theme_id") or h.get("name") or ""), str(h.get("name") or ""), e, part="cover (the plain one is used)")
     return plain_cover(spec)
 
 

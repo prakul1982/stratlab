@@ -351,7 +351,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
 
       <Card label="Good to know">
         <CardHead title="Good to know" />
-        {view.notes.length > 0 && <FactBoxes label="Where these dates come from" cols={3} facts={view.notes.map((text, i) => ({ ...NOTE_LOOK[Math.min(i, NOTE_LOOK.length - 1)], text }))} />}
+        {view.notes.length > 0 && <FactBoxes label="Where these dates come from" facts={view.notes.map((text, i) => ({ ...NOTE_LOOK[Math.min(i, NOTE_LOOK.length - 1)], text }))} />}
         <SlimRow testId="mc-market" icon="pulse" tint="teal" name="Market dates" actions={<Link className="btn quiet sm" to="/trade/events">{view.market_on ? "Change which ones" : "Turn them on from Market events"}</Link>}>
           {view.market_on ? "Market events (RBI policy, data releases, the Fed, index changes) are in this calendar and its feed."
             : "RBI policy, data releases, the Fed and index changes can go into this calendar and its feed too."}</SlimRow>
