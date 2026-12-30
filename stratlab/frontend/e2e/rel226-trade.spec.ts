@@ -126,7 +126,7 @@ test("16 and 21: 1.5 years is 18 months, and a test runs between two dates", asy
   test.setTimeout(120_000);
   const nb = await (await request.post(`${API}/notebooks`, { headers: pro, data: { name: "Dates", strategy: strategy(40, "BTC/USD"), instrument: "CRYPTO:BTC-USD" } })).json();
   const errors = await open(page, `/n/${nb.id}`);
-  const row = page.getByRole("region", { name: "Experiments" });
+  const row = page.locator("#exp-h")          /* (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the card is "Test it again", its button "Run test 1") */;
   await row.getByRole("button", { name: "+ Custom" }).click({ timeout: 30_000 });
   await row.getByRole("textbox", { name: "How many" }).fill("1.5y");
   await row.getByRole("button", { name: "Use this" }).click();
@@ -141,7 +141,7 @@ test("16 and 21: 1.5 years is 18 months, and a test runs between two dates", asy
   await snap(page, info, "dates-form");
   await row.getByRole("button", { name: "Use this" }).click();
   await expect(row.getByRole("button", { name: "1 Mar 2024 to 30 Nov 2024", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await row.getByRole("button", { name: "Run experiment v1" }).click();
+  await row.getByRole("button", { name: "Run test 1" }).click();
   await expect(page).toHaveURL(new RegExp(`/n/${nb.id}/e/1$`), { timeout: 60_000 });
   await expect(page.locator(".k-page")).toContainText("1 Mar 2024 to 30 Nov 2024");
   const e = (await saved(request, nb.id)).experiments[0];
@@ -180,7 +180,7 @@ test("9: with the AI away, rules built by hand keep the stock and say the words 
   await expect(read).toContainText("When to buy or sell: yours to write under The rules", { timeout: 20_000 });      // the words were read; the person chose to write them
   await expect(read).not.toContainText("your words name none");
   await expect(read).not.toContainText("your words give no rule");
-  await expect(page.locator(".market-btn")).toContainText("INFY");
+  await expect(page.getByTestId("nb-market")).toContainText("INFY");          // (changed on purpose, 30 Dec, the overhaul: what it is tested on is the line under the name)
   await snap(page, info, "by-hand");
   expect(errors).toEqual([]);
 });

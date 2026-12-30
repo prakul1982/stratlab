@@ -421,49 +421,6 @@ a.link { margin-inline: -2px; }
 .lab-note:hover { border-color: var(--dash); }
 .lab-note:focus { outline: none; border-color: var(--ink); }
 
-/* MO-4a: the Lab notes float at the bottom-right (a button, and a card above it that scrolls inside itself; a bottom sheet on a phone),
- * so the notebook is the same centred column as every other page. Below the sidebar drawer (40), dialogs (60) and toasts (70). */
-/* VR1-050: the button was a pill 16px off the corner and sat over page content (the "Edit in words" button at 1280, a rule's delete cross at 1440, the "Testing on"
- * box on a phone). It is now a tab flush with the bottom edge of the screen: the dock is a zero-height sticky box at the end of the page (so a full-page
- * capture or the end of the page has it below the last card, not over it), and its tab and panel are drawn up from it. */
-.ln-dock { position: sticky; z-index: 35; bottom: 0; height: 0; pointer-events: none; }
-.ln-dock-in { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
-.ln-dock-in > * { pointer-events: auto; }
-.k-page:has(> .ln-dock) { padding-bottom: 44px; }
-/* the dock is as wide as the page column: its right edge is the cards' right edge, not the window's (VR1-050: it hung half outside the card) */
-.ln-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px 12px 0 0; border: 1px solid var(--line-2); border-bottom: 0; background: var(--card); color: var(--ink); font: 600 15px var(--sans); cursor: pointer; box-shadow: 0 -4px 14px rgba(0, 0, 0, .14); }
-.ln-btn:hover { border-color: var(--ink); }
-.ln-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.ln-btn[aria-expanded="true"] { border-color: var(--ink); }
-.ln-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex: none; }
-.ln-panel { width: 380px; max-width: calc(100vw - 32px); }
-.ln-panel[hidden] { display: none; }
-.ln-panel .k-card { box-shadow: var(--shadow); gap: var(--s3); }
-.ln-panel .lab-note { min-height: 172px; max-height: max(172px, calc(100vh - 300px)); }
-@media (max-width: 640px) {
-  .ln-dock-in { right: -16px; left: -16px; padding:   /* the sheet runs edge to edge: out over the page's 16px gutters */  0 max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left)); }
-  .ln-dock:has(.ln-panel:not([hidden])) .ln-dock-in { padding: 0; }
-  .ln-dock:has(.ln-panel:not([hidden])) .ln-btn { display: none; }     /* the sheet has its own Close; the button is back when it shuts */
-  .ln-panel { width: 100%; max-width: none; }
-  .ln-panel .k-card { border-radius: 14px 14px 0 0; border-bottom-width: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .ln-panel .lab-note { max-height: max(172px, calc(60vh - 140px)); }
-}
-
-/* LIVE1A-001/052: on a desktop window the tab is an edge handle in the page's right margin (the main column is padded 44px or more there), so it
- * never lies over a card (it covered the right side of an answer card), and the panel opens beside it, above the bottom edge. A narrower window
- * keeps the bottom tab. */
-@media (min-width: 1100px) {
-  .ln-btn { position: fixed; right: 0; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; min-height: 0; min-width: 40px; padding: 16px 0; gap: 8px;
-    border-radius: 12px 0 0 12px; border: 1px solid var(--line-2); border-right: 0; box-shadow: -4px 0 14px rgba(0, 0, 0, .14); }
-  .ln-btn[aria-expanded="true"] { border-color: var(--ink); }
-  /* LIVE10A-002: the tab and the open notes sit left of a docked Markets panel (they were under it: only "Lal" showed), the notes clear of the
-     round Markets button below them, and the page column makes room for the open notes so they never lie over a card (they covered the rules'
-     "Edit in words"); closed, the page is centred as before */
-  .ln-btn { right: var(--mw-dock, 0px); }
-  .ln-panel { position: fixed; right: calc(var(--mw-dock, 0px) + 52px); bottom: 76px; max-height: calc(100vh - 96px); }
-  body:has(.ln-panel:not([hidden])) .shell > .main { padding-right: 448px; }
-}
-
 /* ---------- verdict ---------- */
 .verdict-head { font-family: var(--serif); font-size: clamp(44px, 6vw, 76px); line-height: 1.05; font-weight: 400; letter-spacing: -.035em; }
 .verdict-head.edge { color: var(--blue); }
@@ -1650,10 +1607,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 .k-lede-more { display: inline-block; font: inherit; font-size: var(--t-label); font-weight: 600; line-height: 18px; border: 0; background: none; padding: 7px 4px; margin: -7px -2px; color: var(--blue-ink); cursor: pointer; white-space: nowrap; }
 .k-lede-more:hover { text-decoration: underline; }
 .k-meta { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; min-height: 25px; }   /* a badge's height: the "Data up to" badge that lands later doesn't move the page */
-/* VR1-051: the notebook's "Saving / Saved" text is the only thing in its header's last row, which held a 25px band of nothing under the question line:
-   it sits at the header's top right instead, so the row is not there. */
-.k-page-head:has(> .k-meta > .nb-save:only-child) { position: relative; }
-.k-page-head:has(> .k-meta > .nb-save:only-child) > .k-meta { position: absolute; top: 0; right: 0; min-height: 0; }
 
 /* card and its header row */
 .k-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); min-width: 0; scroll-margin-top: 80px; }

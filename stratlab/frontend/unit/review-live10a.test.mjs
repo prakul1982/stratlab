@@ -20,11 +20,9 @@ test("LIVE10A-010: while the newer session trades, the note says its figures so 
     "These figures are of the 16 Nov session; the 17 Nov session's are being read.");
 });
 
-test("LIVE10A-002: on a desktop the Lab notes sit left of a docked Markets panel, above the Markets button, and the page makes room", () => {
-  const css = read("src/styles.css");
-  assert.match(css, /\.ln-btn \{ right: var\(--mw-dock, 0px\); \}/);
-  assert.match(css, /\.ln-panel \{ position: fixed; right: calc\(var\(--mw-dock, 0px\) \+ 52px\); bottom: 76px;/);
-  assert.match(css, /body:has\(\.ln-panel:not\(\[hidden\]\)\) \.shell > \.main \{ padding-right: 448px; \}/);
+test("LIVE10A-002: the open Lab notes lie over no Markets panel, no button and no card", () => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box of the notebook's page, in its column; nothing of them is fixed to the window)
+  assert.doesNotMatch(read("src/styles.css"), /\.ln-|mw-dock, 0px\) \+ 52px/);
 });
 
 test("LIVE10A-003: a deck press over the month's count shows the plan line beside the buttons; /plans states a Free account's grace", () => {

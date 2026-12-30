@@ -76,8 +76,9 @@ test("Phone and accessibility: + Custom beside its row, 32px ticks, an h1 while 
 
 test("The rule line reads \"3% stop\", never \"3 % stop\" (R6O-010 leftover)", () => {
   const rules = read("src/components/Rules.tsx");
-  assert.match(rules, /\{stopType === "pct" \? "" : " "\}\{unitTok\("stop"\)\}/);
-  assert.match(rules, /\{tgtType === "pct" \? "" : " "\}\{unitTok\("tgt"\)\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: no space for any unit; the two pressed words stand apart by a margin of 4px)
+  assert.match(rules, /\{r\.sl > 0 && <span className="unit-tok">\{unitTok\("stop"\)\}<\/span>\}/);
+  assert.match(rules, /\{r\.tgt > 0 && <span className="unit-tok">\{unitTok\("tgt"\)\}<\/span>\}/);
 });
 
 test("Small things: the trade card names its figure, Mine names the US part of today, a bank's quarters, the class move, a removable snapshot (R7O-012, R7O-013)", () => {

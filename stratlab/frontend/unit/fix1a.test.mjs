@@ -62,11 +62,10 @@ test("LIVE1A-005/007/008/036: the verdict page's numbers and costs are full-widt
   assert.match(e, /className="link back-link"/);
 });
 
-test("LIVE1A-001/052: on a desktop window the Lab notes tab is an edge handle in the page's margin", () => {
-  const s = read("src/styles.css");
-  const i = s.indexOf("@media (min-width: 1100px) {\n  .ln-btn");
-  assert.ok(i > 0);
-  assert.match(s.slice(i, i + 700), /\.ln-btn \{ position: fixed; right: 0;/);
+test("LIVE1A-001/052: the Lab notes lie over nothing: they are a box of the page", () => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the edge handle and its panel are gone, so no css draws anything over a card)
+  assert.doesNotMatch(read("src/styles.css"), /\.ln-(btn|dock|panel)/);
+  assert.match(read("src/pages/NotebookPage.tsx"), /id: "lab-notes", icon: "news", tint: "gold", name: "Lab notes"/);
 });
 
 test("LIVE1A-015/016/017/018/019: the options builder's summary, notes, charges and settings", () => {

@@ -34,43 +34,19 @@ async function made(request: import("@playwright/test").APIRequestContext, name:
   return nb as { id: string };
 }
 
-test("the notebook's Lab notes tab never lies over a card on a desktop window (LIVE1A-001)", async ({ page, request }, info) => {
-  test.skip(info.project.name === "phone", "on a phone the notes are a bottom sheet");
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the notes are a box of the page, not a tab at the window's edge; what LIVE1A-001 and LIVE10A-002 guard is that they lie over nothing, shut or open)
+test("the notebook's Lab notes lie over no other box, shut or open, and none of them is fixed to the window (LIVE1A-001, LIVE10A-002)", async ({ page, request }) => {
   const nb = await made(request, "Fix1a notes");
   const errors = await open(page, `/n/${nb.id}`);
-  const tab = page.getByTestId("lab-notes-btn");
-  await expect(tab).toBeVisible({ timeout: 30_000 });
-  const box = (await tab.boundingBox())!;
-  const vw = page.viewportSize()!.width;
-  expect(box.x + box.width, "the tab sits on the window's right edge").toBeGreaterThan(vw - 2);
-  const overlaps = await page.evaluate((t) => Array.from(document.querySelectorAll("main .k-card")).filter((c) => {
-    const r = c.getBoundingClientRect();
-    return r.width && r.height && t.x < r.right && t.x + t.width > r.left && t.y < r.bottom && t.y + t.height > r.top;
-  }).length, box);
-  expect(overlaps, "cards the tab lies over").toBe(0);
-  expect(errors).toEqual([]);
-});
-
-test("the open Lab notes lie over no card, the Markets button or a docked Markets panel (LIVE10A-002)", async ({ page, request }, info) => {
-  test.skip(info.project.name === "phone", "on a phone the notes are a bottom sheet");
-  const nb = await made(request, "Fix10a notes");
-  await page.addInitScript(() => localStorage.setItem("stratlab.labnotes.open", "1"));
-  const errors = await open(page, `/n/${nb.id}`);
-  const panel = page.locator(".ln-panel");
-  await expect(panel).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(500);
-  const over = async () => page.evaluate(() => {
-    const p = document.querySelector(".ln-panel")!.getBoundingClientRect();
-    const hit = (r: DOMRect) => r.width > 0 && r.height > 0 && p.left < r.right - 1 && p.right > r.left + 1 && p.top < r.bottom - 1 && p.bottom > r.top + 1;
-    return [...Array.from(document.querySelectorAll("main .k-card")).filter((c) => !c.closest(".ln-panel")), ...Array.from(document.querySelectorAll(".mw-launch, .mw-dock"))]
-      .filter((c) => hit(c.getBoundingClientRect())).map((c) => c.className.toString().slice(0, 40));
+  const part = await openRow(page, "lab-notes");
+  await expect(part.locator("textarea")).toBeVisible();
+  const over = await page.evaluate(() => {
+    const p = document.getElementById("lab-notes")!.getBoundingClientRect();
+    return Array.from(document.querySelectorAll("main .kb-box, main [data-row], .mw-dock")).filter((c) => !c.contains(document.getElementById("lab-notes"))).filter((c) => { const r = c.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && p.left < r.right - 1 && p.right > r.left + 1 && p.top < r.bottom - 1 && p.bottom > r.top + 1; }).map((c) => c.className.toString().slice(0, 40));
   });
-  expect(await over(), "what the open notes lie over").toEqual([]);
-  // a docked Markets panel: the notes move left of it
-  await page.evaluate(() => { document.body.classList.add("mw-docked"); document.documentElement.style.setProperty("--mw-dock", "360px");
-    const d = document.createElement("div"); d.className = "mw-dock"; d.style.cssText = "position:fixed;top:0;right:0;bottom:0;width:360px"; document.body.appendChild(d); });
-  await page.waitForTimeout(300);
-  expect(await over(), "what the open notes lie over with the panel docked").toEqual([]);
+  expect(over, "what the open notes lie over").toEqual([]);
+  expect(await part.evaluate((e) => { for (let x: Element | null = e; x; x = x.parentElement) if (getComputedStyle(x).position === "fixed") return true; return false; })).toBe(false);
   expect(errors).toEqual([]);
 });
 

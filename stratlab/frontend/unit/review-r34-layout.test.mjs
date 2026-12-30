@@ -48,7 +48,7 @@ test("round 39: a long question stops at a clause break, not mid-clause, and the
   // no clause break in the back half: still a word boundary
   assert.match(questionFrom("Buy when the price closes above the highest high of the previous twenty sessions on rising volume and falling volatility in every market", null), /^Does ".+ [A-Za-z]+…" work\?$/);
   const page = readFileSync(new URL("../src/pages/NotebookPage.tsx", import.meta.url), "utf8");
-  assert.match(page, /<span title=\{s\.text && s\.text\.trim\(\) !== nb\.question \? s\.text\.trim\(\) : undefined\} data-testid="nb-question">\{nb\.question\}<\/span>/);
+  assert.match(page, /<span className="nb-cut" title=\{s\.text && s\.text\.trim\(\) !== nb\.question \? s\.text\.trim\(\) : undefined\} data-testid="nb-question">\{nb\.question\}<\/span>/);
 });
 
 test("round 39: the test period starts at the last run's period, not back at 5 years", () => {

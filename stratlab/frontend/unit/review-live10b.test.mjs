@@ -73,7 +73,8 @@ test("LIVE10B-040: a business-update figure the newest filing doesn't hold says 
 });
 
 test("LIVE10B-005: the notebook's test-period chips take the card's width, not a lone field's 420px", () => {
-  assert.match(read("src/pages/NotebookPage.tsx"), /<div className="k-field wide">\s*<div className="k-label-row"><span className="k-lbl">Test period<\/span>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the periods stand beside the box's name, as wide as they need, and wrap under it where there is no room)
+  assert.match(read("src/pages/NotebookPage.tsx"), /tools=\{!isUpload && <div className="nb-period">\s*<ChipBar label="Test period" wrap value=\{periodValue\}/);
   assert.match(read("src/styles.css"), /\.k-card > \.k-field\.wide \{ max-width: none; \}/);
 });
 
