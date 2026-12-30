@@ -40,12 +40,12 @@ const tradeColumns: Column<Trade>[] = [
 /** One share's own view: the fees of the last 30 and 90 days and of the days the page is over, each day drawn, each trade listed. */
 function OneStock({ symbol, days, name }: { symbol: string; days: { from: string; to: string } | null; /** the period in words, when its own line is wanted */ name: string }) {
   const [d, setD] = useState<(LendRow & { status: DeskStatus; note: string }) | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
     desksApi.lend(symbol, days).then((x) => { if (live) { setD(x); setError(null); } }).catch((e) => live && setError(e instanceof ApiError ? e.message : "That stock couldn't be read."));
     return () => { live = false; };
-  }, [symbol, days?.from, days?.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [symbol, days?.from, days?.to, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   const hist = useMemo(() => (d?.history ?? []).filter((h) => h.ann != null), [d]);
   const times = useMemo(() => hist.map((h) => h.day), [hist]);
   const rng = useRange("slb-fee", times);
@@ -57,7 +57,7 @@ function OneStock({ symbol, days, name }: { symbol: string; days: { from: string
   return (
     <Card id="slb-one">
       <CardHead title={`${symbol}: lending fees that traded`} />
-      {error ? <ErrorState title="That stock couldn't be read">{error}</ErrorState> : !d ? <Skeleton label={`Reading ${symbol}`} lines={3} /> : (
+      {error ? <ErrorState title="That stock couldn't be read" action={{ label: "Try again", onClick: () => { setError(null); setTries((n) => n + 1); } }}>{error}</ErrorState> : !d ? <Skeleton label={`Reading ${symbol}`} lines={3} /> : (
         <>
           <p className="k-small">{eligibleText(d)}{d.eligible_as_of ? ` (the exchange's list of ${dayText(d.eligible_as_of)})` : ""}.
             {" "}{d.summaries.map((s) => `${s.traded_days} of the last ${s.days} days had trades`).join("; ")}.</p>

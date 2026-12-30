@@ -91,3 +91,13 @@ test("every figure sent is said: the least a plan starts with, its ISIN, and a s
   assert.match(f, /header: "Least to start with"[^\n]*p\.min/); assert.match(f, /\{p\.isin && /);
   assert.match(s, /plainPct\(s\.ann_avg, 2\)\} on average, by the shares lent/); assert.match(s, /inr\(s\.fee_paid\)\} paid/);
 });
+
+test("a read that failed always says so with a way to ask again, and the server's fault is never put on the reader's formula", () => {
+  for (const [f, n] of [["src/pages/StockLendingPage.tsx", 2], ["src/pages/MarginFundingPage.tsx", 3], ["src/components/EtfGap.tsx", 1], ["src/pages/CompareDeck.tsx", 2], ["src/pages/SectorRows.tsx", 1], ["src/pages/FormulaScreen.tsx", 3]]) {
+    const all = read(f).match(/<ErrorState [^>]*(?:=>[^>]*)*>/g) ?? [];
+    assert.ok(all.length >= n && all.every((x) => /action=/.test(x)), `${f}: ${all.filter((x) => !/action=/.test(x))}`);
+  }
+  assert.match(read("src/pages/FormulaScreen.tsx"), /s && s < 500 \? setProblem : setDown/);
+  assert.match(read("src/components/invest/YourCompanies.tsx"), /watch\.failed \|\| watch\.items\?\.length === 0/);
+  assert.match(read("src/pages/FundPage.tsx"), /if \(error\) return <div className="k-page fund-page"><CalmHead title="Mutual fund">/);
+});

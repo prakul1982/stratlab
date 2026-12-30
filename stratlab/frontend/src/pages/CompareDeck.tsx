@@ -29,7 +29,7 @@ export function CompareDeckPage() {
   const { view, set, reset, changed } = useViewState("compare", CMP_VIEW, CMP_ALLOWED);
   const cmp = useComparison(region, syms, view), spans = useMemo(() => offeredRanges(cmp.held), [cmp.held]), two = syms.length >= LEAST;
   const [web, setWeb] = useState<CompareWeb | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null), [again, setAgain] = useState(0), retry = { label: "Try again", onClick: () => setAgain((n) => n + 1) };
   const [opening, setOpening] = useState(false);
   const { making, note: fileNote, setNote: setFileNote, locked, file } = useDeckFile(region, syms);
 
@@ -60,7 +60,7 @@ export function CompareDeckPage() {
     };
     void tick(0);
     return () => { live = false; if (timer) clearTimeout(timer); };
-  }, [key]);    // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, again]);    // eslint-disable-line react-hooks/exhaustive-deps
 
   const state = compareState(syms, web);
   const names = (web?.header?.names ?? {}) as Record<string, string>;
@@ -111,7 +111,7 @@ export function CompareDeckPage() {
           </div>)} />
       </Card>
 
-      {error && <ErrorState title="The companies couldn't be compared">{error}</ErrorState>}
+      {error && <ErrorState title="The companies couldn't be compared" action={retry}>{error}</ErrorState>}
       {!error && state === "preparing" && <Working label={web?.message || `Preparing the comparison of ${said} from their filings`} />}
       {!error && state === "locked" && <PlanNote plan="basic">{companyDeckLock()}</PlanNote>}
       {!error && state === "ask" && (
@@ -121,7 +121,7 @@ export function CompareDeckPage() {
           <button type="button" className="btn sm" disabled={opening} onClick={() => { void open(); }} data-testid="compare-open">{opening ? "Opening…" : "Open it here"}</button>
         </Card>
       )}
-      {!error && state === "unavailable" && <ErrorState title="The companies couldn't be compared">{web?.message || "The comparison couldn't be shown just now. Try again in a few minutes."}</ErrorState>}
+      {!error && state === "unavailable" && <ErrorState title="The companies couldn't be compared" action={retry}>{web?.message || "The comparison couldn't be shown just now. Try again in a few minutes."}</ErrorState>}
       {spec && web?.warning && <Notice tone="warn" top={false} label="Different industries">{web.warning}</Notice>}
       {two && (
         <div data-testid={spec ? "compare-web" : undefined}>

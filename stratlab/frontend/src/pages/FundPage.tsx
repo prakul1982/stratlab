@@ -54,8 +54,8 @@ export function FundPage() {
   }, [id, month, tries]);
 
   const back = <Link className="btn quiet" to="/invest/funds">All funds</Link>;
-  if (error) return <div className="k-page fund-page"><p className="k-small">{back}</p><ErrorState title="This fund couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></div>;
-  if (!v) return <div className="k-page fund-page"><p className="k-small">{back}</p><Card><Skeleton label="Reading the fund" lines={12} /></Card></div>;
+  if (error) return <div className="k-page fund-page"><CalmHead title="Mutual fund">{back}</CalmHead><ErrorState title="This fund couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState></div>;
+  if (!v) return <div className="k-page fund-page"><CalmHead title="Mutual fund">{back}</CalmHead><Card><Skeleton label="Reading the fund" lines={12} /></Card></div>;
 
   const side = v.one_plan ? "regular" : picked;          // a fund with no direct plan (every ETF) has one set of figures, listed under "regular"
   const rate = v.usd_inr?.rate ?? null, aum = fromCrore(v.aum_cr), h = v.holdings, b = v.book ?? null, ter = v.ter;

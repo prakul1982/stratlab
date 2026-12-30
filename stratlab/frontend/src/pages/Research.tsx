@@ -713,6 +713,7 @@ export function ComparePage() {
   const a = params.get("a") ?? "", b = params.get("b") ?? "";
   const [res, setRes] = useState<{ a: Company; b: Company; ai: CompareAI } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   const [sameMsg, setSameMsg] = useState<string | null>(null);        // the server found the two to be one company (DD-061)
   // "Asking…" is the pair's it was pressed for: another pair or market never shows it, and never gets its answer
   const [asking, setAsking] = useState<string | null>(null);
@@ -749,7 +750,7 @@ export function ComparePage() {
       setError(t.tried && t.error ? t.error : (e as Error).message);
     });
     return () => { live = false; };
-  }, [a, b, region, same]);
+  }, [a, b, region, same, tries]);
   // both prices and day moves again each minute while their market trades; the rest of the page stays as read (LIVE-1)
   useLiveRefresh(!!res && [res.a, res.b].some((c) => c.market_open && (c.quote?.at == null || liveQuote(c.quote.at))), () => {
     const key = shownKey;
@@ -829,7 +830,7 @@ export function ComparePage() {
       </div>
       {same && <EmptyState title={`${a.toUpperCase()} is in both boxes`}>Pick a different company in one of them to line the two up.</EmptyState>}
       {sameMsg && <EmptyState title="That's one company twice">{sameMsg}</EmptyState>}
-      {error && <ErrorState title="The two couldn't be compared">{error}</ErrorState>}
+      {error && <ErrorState title="The two couldn't be compared" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
       {(!a || !b) && !error && <EmptyState title="Pick two companies">Type a name in each box above. Their numbers, prices and an AI read of the differences line up here.</EmptyState>}
       {a && b && !same && !sameMsg && !res && !error && <Card><Skeleton label={`Comparing ${a} and ${b}`} lines={4} /></Card>}
       {/* rel219 (the owner, 24 Dec: "write somewhere that you can compare and make a deck"): said and offered before anything is picked too, never only after */}
