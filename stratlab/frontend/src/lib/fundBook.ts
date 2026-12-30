@@ -112,6 +112,12 @@ export function ladder(list: Held[], asOf: string): { name: string; pct: number;
   return rows.filter((r) => r.n).map((r) => ({ ...r, pct: round(r.pct) }));
 }
 
+/** The same for a tile: the amount alone, and which way it leans in the note under it. */
+export function factTile(f: BookFact, money: (rupees: number) => string): { value: string; side?: string } {
+  const [value, side] = factWords(f, money).split(", ");
+  return { value, side };
+}
+
 /** A fact's value in words: "1.35 times", "7.31%", "2.4 years", "₹985.5 cr", and for a net short "₹985.5 cr, net short". */
 export function factWords(f: BookFact, money: (rupees: number) => string): string {
   const [id, , kind, v, unit] = f;

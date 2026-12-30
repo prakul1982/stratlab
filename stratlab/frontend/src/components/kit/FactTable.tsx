@@ -33,5 +33,5 @@ export function FactTable({ label, rows, itemHead = "Item", figureHead = "Figure
     { key: "v", header: figureHead, wrap: !numeric, numeric, cell: (r) => r.v },
     ...(notes && !under ? [{ key: "n", header: noteHead, wrap: true, cell: (r: Fact) => (r.n ? <span className="k-note">{r.n}</span> : "") } as Column<Fact>] : []),
   ];
-  return <div className="k-facts"><DataTable label={label} rows={rows} rowKey={(r) => r.id} columns={cols} sort={inOrder ? false : undefined} /></div>;
+  return <div className="k-facts" data-under={under || undefined}><DataTable label={label} rows={rows} rowKey={(r) => r.id} columns={cols} sort={inOrder ? false : undefined} /></div>;
 }

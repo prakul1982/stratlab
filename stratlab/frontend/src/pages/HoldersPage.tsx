@@ -174,7 +174,7 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
     { key: "w", header: "Worth now", numeric: true, sortValue: (r) => r.value ?? null, csv: (r) => r.value ?? "", cell: (r) => money(r.value) },
     { key: "y", header: "Share, 1 year", numeric: true, sortValue: (r) => r.chg_1y ?? null, csv: (r) => r.chg_1y ?? "", cell: (r) => (r.chg_1y == null ? "–" : <Signed value={r.chg_1y}>{yearText(r.chg_1y)}</Signed>) },
     { key: "sec", header: "Sector", wrap: true, csv: (r) => r.sector ?? "", cell: (r) => r.sector ?? <span className="k-muted">–</span> },
-    { key: "q", header: "Quarter", cell: (r) => <>{isQuarterEnd(r.quarter) ? quarterEnd(r.quarter) : `As of ${quarterEnd(r.quarter)}`}{r.url && <span className="k-sub-line"><a className="link" href={safeHref(r.url)} target="_blank" rel="noopener noreferrer">Filing ↗</a></span>}</> },
+    { key: "q", header: "Quarter", cell: (r) => <><span className="nowrap">{isQuarterEnd(r.quarter) ? quarterEnd(r.quarter) : `As of ${quarterEnd(r.quarter)}`}</span>{r.url && <span className="k-sub-line"><a className="link" href={safeHref(r.url)} target="_blank" rel="noopener noreferrer">Filing ↗</a></span>}</> },
     { key: "prev", header: "Quarter before", numeric: true, cell: (r) => (r.prev_pct == null ? "–" : `${r.prev_pct.toFixed(2)}%`) },
     { key: "cap", header: "Company’s value", numeric: true, sortValue: (r) => r.cap ?? null, csv: (r) => r.cap ?? "", cell: (r) => (r.cap == null ? "–" : screenCap(r.cap, "IN")) },
     { key: "at", header: "Filed", sortValue: (r) => r.filed, csv: (r) => r.filed ?? "", cell: (r) => (r.filed ? fmtDate(r.filed.slice(0, 10)) : "–") },

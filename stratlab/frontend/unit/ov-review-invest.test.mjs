@@ -2,6 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { register } from "node:module";
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 const read = (p) => readFileSync(p, "utf8");
 
 test("the days ahead ask for every kind of call by name: an empty kind was refused with a 400", () => {
@@ -49,4 +52,24 @@ test("an idea with no market yet still has a full stop between its candles and i
 test("the IPO picture's order stands on its title line like every other picture's", () => {
   const p = read("src/components/viz/IpoPicture.tsx");
   assert.ok(p.indexOf('label="How the rows are ordered"') < p.indexOf("<Now t={t}"));
+});
+
+test("Compare's full table names each measure in plain words, on its own and in the file", async () => {
+  const { measureName } = await import("../src/lib/comparePicture.ts"), { plainGroup } = await import("../src/lib/companyView.ts");
+  assert.equal(measureName("Stock price CAGR", "3Y"), "Share price, 3 years a year");
+  assert.equal(measureName("Returns and quality", "ROCE"), "Return on capital");
+  assert.equal(plainGroup("Stock price CAGR"), "Share price growth");
+  assert.equal((read("src/pages/Research.tsx").match(/measureName\((?:x\.)?sec\.title, /g) ?? []).length, 3);
+});
+
+test("a tile holds the amount alone; which way it leans is in its note", async () => {
+  const { factTile } = await import("../src/lib/fundBook.ts"), cr = (x) => `₹${(x / 1e7).toFixed(1)} cr`;
+  assert.deepEqual(factTile(["deriv_exposure", "", "lakh", -98552.87, ""], cr), { value: "₹985.5 cr", side: "net short" });
+  assert.equal(factTile(["ytm", "", "pct", 7.31, ""], cr).side, undefined);
+  assert.match(read("src/pages/FundPage.tsx"), /value: ter \? per\(ter\.direct\) : "Not known"/);
+});
+
+test("an IPO with no bids to say has its dates across the whole width, and a note under an item has room on a phone", () => {
+  assert.match(read("src/pages/IpoPage.tsx"), /bids=\{noBids\(d\)\}/);           // a component that draws nothing kept the left half empty
+  assert.match(read("src/components/kit/FactTable.tsx"), /data-under=\{under \|\| undefined\}/);
 });

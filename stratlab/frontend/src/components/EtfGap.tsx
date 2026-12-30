@@ -94,7 +94,7 @@ export function EtfGapDetailView({ symbol, quiet, price: shown, day: shownDay }:
               labels={hist.map((h) => dayY(h.day))} times={hist.map((h) => h.day)} height={190} baseline={0} ranges={false} table={false}
               format={(v) => pct(v, 2)} axisFormat={(v) => `${num(v, 1)}%`}
               ariaLabel={`${r.symbol}'s gap to NAV at each close, ${day(hist[0].day)} to ${day(hist[hist.length - 1].day)}`} />
-            {sum && <div data-testid="etf-gap-line"><FactTable label={`${r.symbol}'s gap over the days shown`} itemHead={`${sum.days} trading days, ${dayY(sum.from)} to ${dayY(sum.to)}`} figureHead="Gap" rows={[
+            {sum && <div data-testid="etf-gap-line"><FactTable label={`${r.symbol}'s gap over the days shown`} itemHead={`${sum.days.toLocaleString("en-IN")} trading days, ${dayY(sum.from)} to ${dayY(sum.to)}`} figureHead="Gap" rows={[
               { id: "low", k: "Lowest", v: gapShort(sum.low) }, { id: "high", k: "Highest", v: gapShort(sum.high) }, { id: "avg", k: "Average", v: gapShort(sum.avg) }]} /></div>}
           </>
         ) : <p className="k-small k-muted">The daily history builds up from each close; there isn't enough of it yet.</p>}

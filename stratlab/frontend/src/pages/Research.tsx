@@ -48,7 +48,8 @@ import { typingFirst } from "../lib/typingFirst";
 import { companyRows, moodBehindNote, moodDay, moverRows, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
 import { Behind, BehindPart, CalmHead, customLabel, filterChips, FilterBar, holdsOf, HowMade, Lead, partProps, PartTabs, Pick } from "../components/viz";
 import { OverviewNumbers } from "../components/company/OverviewNumbers";
-import { overviewTab } from "../lib/companyView";
+import { overviewTab, plainGroup } from "../lib/companyView";
+import { measureName } from "../lib/comparePicture";
 import { ownDates, periodCustom } from "../lib/periods";
 import { useViewState } from "../lib/viewState";
 import { MOOD_INDEX, moodLead } from "../lib/moodDays";
@@ -839,7 +840,7 @@ export function ComparePage() {
             {/* EXPORT: every section's measures for both companies in one CSV, as the tables show them */}
             <PairPicture a={res.a} b={res.b} csv={<CsvButton name={`compare ${res.a.symbol} ${res.b.symbol}`} label="the numbers side by side"
               rows={sections.flatMap((sec) => sec.labels.map((l) => ({ sec, l })))}
-              columns={[{ key: "s", header: "Section", cell: (x) => x.sec.title }, { key: "m", header: "Measure", cell: (x) => x.l },
+              columns={[{ key: "s", header: "Section", cell: (x) => plainGroup(x.sec.title) }, { key: "m", header: "Measure", cell: (x) => measureName(x.sec.title, x.l) },
                 { key: "a", header: res.a.symbol, cell: (x) => show(ra[key(x.sec.title, x.l)], res.a) },
                 { key: "b", header: res.b.symbol, cell: (x) => show(rb[key(x.sec.title, x.l)], res.b) }]} />} />
             {/* the AI's read comes after the figures it reads (LIVE1A-049) */}
@@ -875,12 +876,12 @@ export function ComparePage() {
               const foots = footsOf(sec);
               return (
               <div key={sec.title} className="k-stack">
-                <span className="k-eyebrow">{sec.title}</span>
+                <span className="k-eyebrow">{plainGroup(sec.title)}</span>
                 <DataTable stack label={`${sec.title} for both companies`} rows={sec.labels} rowKey={(l) => l}
-                  columns={[{ key: "m", header: "Measure", rowHeader: true, cell: (l) => l },
+                  columns={[{ key: "m", header: "Measure", rowHeader: true, cell: (l) => measureName(sec.title, l) },
                     { key: "a", header: res.a.symbol, numeric: true, cell: (l) => show(ra[key(sec.title, l)], res.a) },
                     { key: "b", header: res.b.symbol, numeric: true, cell: (l) => show(rb[key(sec.title, l)], res.b) }]} />
-                {foots.length > 0 && <ul className="k-note cmp-foots" data-testid="cmp-note">{foots.map((f) => <li key={f.n}>{f.symbol}, {f.label}: {f.text}</li>)}</ul>}
+                {foots.length > 0 && <ul className="k-note cmp-foots" data-testid="cmp-note">{foots.map((f) => <li key={f.n}>{f.symbol}, {measureName(sec.title, f.label)}: {f.text}</li>)}</ul>}
               </div>
               );
             })}

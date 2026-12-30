@@ -1079,6 +1079,7 @@ body:has(.k-coach) .consent { visibility: hidden; }
   .k-share .dd-share { min-width: 56px; }
   /* and a fact table's two columns share the width: neither keeps the wrap's 160px floor */
   .k-facts .k-table :is(td, th).k-wrap { min-width: 0; }
+  .k-facts[data-under] .k-table thead th:first-child { width: 58%; }      /* a note under its item gets the wider half: it stood four words wide and eight lines tall (30 Dec 2026) */
   .k-facts .k-tbl-wrap:not(.stack):not(.pinhead) .k-table :is(thead th, tbody th, tbody td:not(.k-empty-row), tfoot th):first-child { min-width: min(7rem, 35vw); }
 }
 @media (max-width: 640px) { .rc-said { align-items: flex-start; } }

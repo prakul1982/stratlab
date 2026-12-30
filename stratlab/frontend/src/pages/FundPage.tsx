@@ -7,10 +7,10 @@ import { TYPED, useViewState } from "../lib/viewState";
 import { aboutUsdBig, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundFile, type FundPage as Fund, type FundPlan,
   type ReturnRow } from "../lib/funds";
 import { riskTint } from "../lib/fundsView";
-import { DEBT, EQUITY, SHARES, below, factWords, held, ladder, leadFacts, narrow, ratingOf, sizeOf, periodDays, sumBy, type Held, type HeldFilter, type SizeBy } from "../lib/fundBook";
+import { DEBT, EQUITY, SHARES, below, factTile, factWords, held, ladder, leadFacts, narrow, ratingOf, sizeOf, periodDays, sumBy, type Held, type HeldFilter, type SizeBy } from "../lib/fundBook";
 import { Card, DataTable, ErrorState, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
 import { Tag } from "../components/kit/blocks";
-import { Behind, CalmHead, FilterBar, Pick, filterChips, holdsOf, type BehindRow } from "../components/viz";
+import { Behind, CalmHead, FilterBar, HowMade, Pick, filterChips, holdsOf, type BehindRow } from "../components/viz";
 import { ReturnLine } from "../components/fund/ReturnLine";
 import { Bars, HoldMap, ReturnBars, type ColourBy } from "../components/fund/HoldMap";
 import { EachMonth, GoodYears, SameShares, WhereMoney } from "../components/fund/FundBoxes";
@@ -67,8 +67,8 @@ export function FundPage() {
   const largest = b?.groups.length ? [...b.groups].sort((x, y) => y.pct - x.pct)[0] : null, cut = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
   const figures = [
     { label: "Size", value: aum == null ? "–" : bigMoney(aum, "INR"), note: aum != null && rate ? `${aboutUsdBig(aum, rate)}, on ${fmtDate(v.perf_date)}` : v.perf_date ? `on ${fmtDate(v.perf_date)}` : "not in AMFI's table" },
-    v.one_plan ? { label: "Yearly cost", value: per(ter?.regular), note: ter ? "its one plan" : "not matched in the TER disclosure" }
-      : { label: "Yearly cost", value: per(ter?.direct), note: ter ? `direct plan; regular ${per(ter.regular)}` : "not matched in the TER disclosure" },
+    v.one_plan ? { label: "Yearly cost", value: ter ? per(ter.regular) : "Not known", note: ter ? "its one plan" : "not matched in the TER disclosure" }
+      : { label: "Yearly cost", value: ter ? per(ter.direct) : "Not known", note: ter ? `direct plan; regular ${per(ter.regular)}` : "not matched in the TER disclosure" },
     { label: v.one_plan ? "One unit" : `One unit, ${lead?.plan || side}`, value: lead ? price(lead.nav, "INR") : "–", note: lead ? [lead.option && !/growth/i.test(lead.option) ? lead.option.toLowerCase() : "", lead.date ? `on ${fmtDate(lead.date)}` : ""].filter(Boolean).join(", ") : undefined },
     { label: "Risk", value: v.risk || "–", note: v.risk_benchmark ? (cut(v.risk_benchmark) === cut(v.risk) ? "same as its index" : `its index: ${v.risk_benchmark}`) : undefined, icon: "warn" as const, tint: v.risk ? riskTint(v.risk) : "grey" as const, tone: /^(very )?high$/.test(cut(v.risk)) ? "due" as const : undefined },
     ...(h ? [{ label: "In Indian shares", value: per(h.equity_pct), note: `${h.total_rows} ${h.total_rows === 1 ? "company" : "companies"}, ${fmtDate(h.as_of)}`, icon: "pie" as const, tint: "blue" as const }]
@@ -197,7 +197,7 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
           </div>
         )}
       </Card>
-      {facts.length > 1 && <Figures label="What the house's file says of the whole fund" figures={facts.map((x) => ({ label: x[0] === "turnover_ex" ? "Turnover, no arbitrage" : x[1], value: factWords(x, inrCompact), note: `${b!.house}'s file, ${monthName(b!.month)}` }))} />}
+      {facts.length > 1 && <Figures label="What the house's file says of the whole fund" figures={facts.map((x) => { const { value, side } = factTile(x, inrCompact); return { label: x[0] === "turnover_ex" ? "Turnover, no arbitrage" : x[1], value, note: `${side ? `${side}, ` : ""}${b!.house}'s file, ${monthName(b!.month)}` }; })} />}
       <Behind page="fund" rows={tables(v, list, side, launch, rate)} />
     </>
   );
@@ -255,7 +255,7 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
     (v.files?.length ?? 0) > 0 && { id: "fund-files", tab: "Monthly files", icon: "doc", tint: "grey", name: "Every monthly file the house lists", count: v.files!.length, what: "each month's own file, and the ones drawn on this page", csv: { name: `${v.name} monthly files`, columns: fileCols, rows: v.files! },
       body: () => <DataTable label="Monthly files" rows={v.files!} rowKey={(x) => x.month} columns={fileCols} /> },
     { id: "fund-how", name: "How these figures are made", what: "where each comes from, and what isn't read",
-      body: () => <div className="k-small fund-how">
+      body: () => <HowMade>
         <p>{v.method}</p>
         {h && <p>Holdings are from the fund house's monthly portfolio, each as a share of the fund's net assets. A change is in shares, not in share of the fund, since that moves with the price.</p>}
         {b && <p>Everything beside the listed shares is from the same file, put in groups by each line's own security code. The lines are held to the file's own totals; a group that doesn't add up is named and not shown.{b.deriv_in ? "" : " This house counts its futures outside the 100%."}</p>}
@@ -263,7 +263,7 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
         {v.ter && <p>Expense ratios are from the TER disclosure, listed there as “{v.ter.matched}”, in force from {fmtDate(v.ter.date)}.</p>}
         <p>{launch ? `The oldest plan was launched on ${fmtDate(launch)}. ` : ""}{v.nav_read ? `NAVs read ${fmtDate(v.nav_read)}. ` : ""}<a className="link" href={safeHref(v.source)} target="_blank" rel="noopener noreferrer">AMFI fund performance</a></p>
         <p>{v.coverage.note}</p><p>{v.disclaimer}</p>
-      </div> },
+      </HowMade> },
   ];
 }
 

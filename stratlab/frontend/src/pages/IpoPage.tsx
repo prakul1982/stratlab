@@ -112,7 +112,7 @@ function Dates({ d }: { d: IpoDetail }) {
 }
 
 /** Why no bids are shown, in words, while an issue has none. */
-function NoBids({ d }: { d: IpoDetail }) {
+function noBids(d: IpoDetail) {
   if (d.subscription) return null;
   return d.ipo.market === "IN" && d.ipo.stage !== "listed" && d.ipo.stage !== "withdrawn" && d.ipo.stage !== "social" ? (
       <section className="viz-part" aria-label="Bids received" data-testid="ipo-bids">
@@ -596,7 +596,7 @@ export function IpoPage() {
         <>
           {d.ipo.stage === "withdrawn" && <p className="k-callout k-small" role="status" data-testid="ipo-not-gone-ahead">The exchange lists this issue as {(d.ipo.issue_status ?? "withdrawn")}. The dates and price band below are the ones announced before; no bidding, allotment or listing follows from them.</p>}
           {d.ipo.stage === "social" && <p className="k-callout k-small" role="status" data-testid="ipo-social-note">This is a fund raise on the Social Stock Exchange, not an IPO of shares. It is listed here only because the exchange lists it beside the IPOs.</p>}
-          <IpoCard d={d} business={business} bids={<NoBids d={d} />} />
+          <IpoCard d={d} business={business} bids={noBids(d)} />
           {waiting(d) && <Card compact label="From the offer document" testId="ipo-facts"><p className="k-small k-muted">{waiting(d)}</p></Card>}
           {d.ipo.market === "IN" && d.facts.state === "ready" && !docRead(d.facts) && <Card compact label="From the offer document" testId="ipo-facts"><p className="k-small k-muted">The rules couldn't read the cover or the summary tables of this document. Open it under Documents.</p></Card>}
           <Behind page="ipo" rows={rowsOf(d, <SummaryCard d={d} sum={d.summary} onWrite={write} busy={busy} queued={queued} />)} />
