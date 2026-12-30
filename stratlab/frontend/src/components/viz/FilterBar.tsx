@@ -55,12 +55,19 @@ function useFold(row: { current: HTMLDivElement | null }) {
     const picks = things.filter((c) => c.matches(PICKS));
     things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
     setNeed(phone && things.length > 3 && picks.length > 0);
+    // what was picked is read before what it is called: a name shows whole or not at all (then only a screen reader has it), never a part of it
+    const name = (c: Element) => c.querySelector(".viz-pick-k");
+    things.forEach((c) => name(c)?.classList.remove("sr-only"));
+    const cut = (c: Element) => { const v = c.querySelector(".viz-pick-v"); return !!v && v.scrollWidth > v.clientWidth; };
+    if (row.current?.hasAttribute("data-fold")) things.filter((c) => c.hasAttribute("data-keep") && cut(c)).forEach((c) => name(c)?.classList.add("sr-only"));
   };
   useLayoutEffect(look);
   useEffect(() => {
-    const m = window.matchMedia?.("(max-width: 640px)");
-    m?.addEventListener?.("change", look);
-    return () => m?.removeEventListener?.("change", look);
+    let on = true, wide = window.innerWidth;
+    const turned = () => { if (window.innerWidth !== wide) { wide = window.innerWidth; look(); } };        // a phone turned; not its address bar coming and going
+    window.addEventListener("resize", turned);
+    void document.fonts?.ready.then(() => { if (on) look(); });
+    return () => { on = false; window.removeEventListener("resize", turned); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = () => { try { localStorage.setItem(SHOWN_KEY, shown ? "" : "shown"); } catch { /* a private window: this page only */ } setShown(!shown); };
   return { need, shown, flip };

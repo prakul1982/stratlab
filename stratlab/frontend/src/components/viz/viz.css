@@ -180,8 +180,6 @@
   /* the first line is the two picks and "Filters", open or shut, whatever is picked and in any font: each pick asks for a little and takes what is left up to its own
      words (longer ones end in dots; its list says them whole), and the rest starts on the next line */
   .viz-filters[data-fold] > [data-keep]:not([data-typing]) { flex: 1 1 88px; max-width: max-content; } :where(.viz-filters[data-fold] > [data-keep]) { min-width: 0; }
-  /* what was picked is read before what it is called: the name gives way first, a whole word at a time (a word with no room falls to a second line, which is cut) */
-  .viz-filters[data-fold] > [data-keep] .viz-pick-k { flex: 0 1000 auto; min-width: 0; height: 20px; line-height: 20px; overflow: hidden; white-space: normal; } .viz-filters[data-fold] > [data-keep] .viz-pick-k::before { content: "\200b"; }
-  .viz-filters[data-fold] > [data-keep] .viz-pick-v { min-width: 0; }
+  .viz-filters[data-fold] > [data-keep] .viz-pick-v { min-width: 0; }      /* a name with no room beside it is hidden whole and still read out: FilterBar.tsx */
   .viz-filters[data-fold] > .viz-fold { flex: none; } .viz-filters[data-fold="open"]::after { content: ""; order: 1; flex: 0 0 100%; height: 0; margin-top: -8px; }
 }
