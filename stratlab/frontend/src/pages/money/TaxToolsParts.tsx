@@ -64,7 +64,7 @@ export function LeftForYear({ v, other, saved, onSaved, onIncome, onOpen, exempt
   const made = s && !v.empty ? [
     ...partLines(v.parts, other), ...((v.dividends_in_estimate ?? 0) > 0 ? [{ label: "Dividends counted in it", value: v.dividends_in_estimate! }] : [])].map((x) => ({ label: x.label, value: inr(x.value) })) : [];
   return (
-    <div className="tt-left" data-testid={s && !v.empty ? "tools-left" : undefined}>
+    <div className="tt-left rows-long" data-testid={s && !v.empty ? "tools-left" : undefined}>
       <AskTds v={v as PaidView} held={held} />
       {s && st && !v.empty ? <SumRow label="What is left for the year" parts={[
         { label: head, value: inr(st.amount), testId: "tax-standing-sum", note: roundedSaid(st, rounded, inr) || (st.running ? "for the whole year, so far" : "for the whole year") },

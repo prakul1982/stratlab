@@ -14,6 +14,10 @@
 .cal-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; } .cal-facts > .kb-row { align-content: start; } .cal-facts .kb-words > b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; } .cal-facts .kb-tags { margin-left: 0; } .cal-fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-top: 10px; border-top: 1px solid var(--tile-line); color: var(--muted); font-size: 14px; } .cal-fact b { color: var(--ink); font-weight: 600; }
 .cal-group { border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); min-width: 0; } .cal-group > header { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--tile-line); } .cal-group h3 { margin: 0; font: 600 14.5px/1.4 var(--sans); } .cal-group > header > span { color: var(--muted); } .cal-group > .day-rows { border: 0; background: none; } .cal-group > .k-note { margin: 0; padding: 10px 14px; }
 .cal-at { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; } .cal-at[data-none] { color: var(--muted); font-weight: 400; }
+/* seven days across a small laptop: a day gives its room to the names, so "Consultancy" stands whole on its line */
+@container (max-width: 130px) { .cal-day { padding: 11px 8px 12px; } .cal-lines { font-size: 12.5px; letter-spacing: -0.005em; } .cal-lines > span { grid-template-columns: 6px minmax(0, 1fr); column-gap: 5px; } .cal-lines > span > i { width: 6px; height: 6px; } }
+/* narrower than that a day is its count and its bar, as on a phone: the names are under it, once the day is pressed */
+@container (max-width: 95px) { .cal-day { min-height: 84px; } .cal-lines { display: none; } }
 @media (max-width: 1180px) { .cal-kind { gap: 10px; padding: 10px 12px; } .cal-day { padding: 11px 11px 12px; } }
 @media (max-width: 900px) { .cal-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {

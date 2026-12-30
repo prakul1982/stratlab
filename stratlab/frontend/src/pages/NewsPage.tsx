@@ -214,7 +214,7 @@ function IssueView({ issue, only }: { issue: Issue; only: string[] }) {
   // its title and its first line say each index's move, which the boxes under them say too: they stand only where the boxes don't
   const boxed = !!issue.parts?.some((p) => p.id === "indices"), more = summaryBeyond(issue.summary, issue.parts);
   const lead = <>
-    <p className="k-note brief-label">{issue.kind === "my_stocks" ? "My stocks" : `Market brief, ${issue.region === "US" ? "US" : "India"}`}{issue.weekly && <Badge>Weekly</Badge>}</p>
+    <p className="brief-label">{issue.kind === "my_stocks" ? "My stocks" : `Market brief, ${issue.region === "US" ? "US" : "India"}`}{issue.weekly && <Badge>Weekly</Badge>}</p>
     {!boxed && <h2>{issue.subject}</h2>}
     {more && <p className="k-lede">{more}</p>}
     {issue.ai_summary && <p className="brief-words" data-testid="news-ai-summary">{issue.ai_summary}</p>}

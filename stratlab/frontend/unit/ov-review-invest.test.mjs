@@ -127,3 +127,53 @@ test("the week's other dates are boxes that open their page; orders of one group
   assert.match(read("src/styles.css"), /\.order-list \{ display: grid; grid-template-columns: repeat\(auto-fit,/);
   assert.match(read("src/components/journal/journalpicture.css"), /\.jp-lists \.kb-card \{ display: flex; flex-direction: column; \}/);
 });
+
+test("Money home, Test a SIP and the calendar say a failed read in place, with the button that reads it again, and never as a count of none", () => {
+  const m = read("src/pages/MoneyHome.tsx");
+  assert.equal((m.match(/<Missed what="/g) ?? []).length, 5); assert.doesNotMatch(m, /Try the page|Try the Calendar/);
+  assert.match(m, /tries && read\.current === path && v && v !== "error"/);           // only what failed is asked for again
+  assert.match(read("src/pages/money/SipTestPage.tsx"), /<ErrorState title="No test to show yet"/);
+  const c = read("src/pages/CalendarPage.tsx");
+  assert.match(c, /loading \|\| failed\.length \? \{\}/); assert.match(c, /No date was read,/);
+  assert.match(read("src/components/calendar/CalDays.tsx"), /missed \? "Not read" : "Nothing on file yet"/);
+});
+
+test("the brief's name is a line of its card with room for the CSV button, and a narrow calendar day never cuts a word", () => {
+  assert.match(read("src/pages/NewsPage.tsx"), /<p className="brief-label">/);          // not a note: the note's box covered the button
+  assert.match(read("src/components/brief/brief.css"), /\.brief-lead:has\(> \.brief-lead-csv\) > \.brief-label \{ min-height: 34px; padding-right: 96px; \}/);
+  const css = read("src/components/calendar/calendar.css");
+  assert.match(css, /@container \(max-width: 130px\) \{ \.cal-day \{ padding: 11px 8px 12px; \} \.cal-lines \{ font-size: 12\.5px;/);
+  assert.match(css, /@container \(max-width: 95px\) \{ \.cal-day \{ min-height: 84px; \} \.cal-lines \{ display: none; \} \}/);
+});
+
+test("Money shows what the server works out: a loan's interest so far and next EMI, what a PPF maturity counts on, the rupee rates of the foreign list", () => {
+  const n = read("src/pages/money/NetWorthPage.tsx");
+  assert.match(n, /label: "Interest so far", value: inr\(r\.facts\.interest_paid\)/); assert.match(n, /`next \$\{fmtDate\(r\.facts\.next_emi, \{ year: false \}\)\}`/); assert.match(n, /bits\.push\(f\.maturity_rule/);
+  const u = read("src/pages/money/UsTaxParts.tsx");
+  assert.match(u, /atRate\(r\.initial_rate\)/); assert.match(u, /atRate\(r\.closing_rate\)/);
+});
+
+test("a list of rows that scrolls fades until its last row, a second heading in a part stands off, a long name keeps its download beside it on a phone", () => {
+  const p = read("src/components/kit/blocks/parts.tsx");
+  assert.match(p, /toggleAttribute\("data-more", \/auto\|scroll\/\.test\(getComputedStyle\(el\)\.overflowY\) && moreBelow\(/);
+  assert.match(p, /addEventListener\("scroll", more, \{ passive: true \}\)/); assert.match(p, /removeEventListener\("scroll", more\)/);
+  assert.match(read("src/styles.css"), /:is\(\.kb-rows, \.kb-bars > ul, \.cal-one, \.viz-times ul, \.brief-cal\)\[data-more\]:not\(:focus-visible\) \{ -webkit-mask-image/);
+  assert.match(read("src/components/viz/plot.css"), /\.viz-part > \* \+ \.viz-headline \{ margin-top: 14px; \}/);
+  assert.match(read("src/components/viz/behind.css"), /\.behind-bar:has\(> \.btn\) > \.behind-name \{ max-width: calc\(100% - 54px\); \}/);
+});
+
+test("a wide form opened from a button never lies over the side bar, has no box inside its box, and keeps three choices on one line", () => {
+  assert.match(read("src/components/viz/Calm.tsx"), /useLayoutEffect\(\(\) => \{ if \(open\) keepOnPage\(box\.current\); \}, \[open\]\)/);
+  assert.match(read("src/lib/keepInView.ts"), /closest\("main"\)\?\.getBoundingClientRect\(\)\.left \?\? 0\) \+ 12 - el\.getBoundingClientRect\(\)\.left/);
+  assert.match(read("src/components/viz/calm.css"), /\.pop-box \.k-inset:only-child \{ border: 0; padding: 0;/);
+  assert.match(read("src/styles.css"), /\.k-form\.k-form-trio > \.k-field > \.k-seg button \{ padding-inline: 10px; \}/);
+});
+
+test("on Tax tools a row that waits for the income stays one line; the results page's long note is in its box", () => {
+  assert.match(read("src/pages/money/taxtools.css"), /\.tt-items > div:not\(\.kb-slim\) \{ display: grid; min-width: 0; \}/);
+  assert.match(read("src/pages/ResultsPage.tsx"), /<p className="k-note" role="note" data-testid="results-prices">/);
+});
+
+test("a pair's name keeps its line beside a long answer", () => {
+  assert.match(read("src/components/trade/pickboxes.css"), /\.pair-lines dt \{ flex: none; max-width: 60%; color: var\(--muted\); \}/);
+});
