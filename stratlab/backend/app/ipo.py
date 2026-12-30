@@ -1226,6 +1226,23 @@ def _settle(row: dict, bars: list[dict], first: dict | None, now: datetime) -> t
 LATER_DAYS = 7                         # how far past the last candle the exchange's own closes are looked for
 
 
+def closes_wanted(rows: list[dict], now: datetime) -> set[str]:
+    """The days whose official closes the lists look at for these issues (official_perf): each one's listing day, its latest stored day and the
+    trading days after it, and the last days for an issue with no daily prices. Read in one go before the rows are made."""
+    today, days = now.astimezone(IST).date(), set()
+    for r in rows:
+        perf = r.get("perf") or {}
+        if r.get("market") != "IN" or not r.get("symbol") or not perf:
+            continue
+        days.update(d for d in (perf.get("latest_date"), perf.get("listed") or r.get("listing")) if d)
+        first = str(perf.get("latest_date") or "")
+        try:
+            days.update(d.isoformat() for n in range(1, LATER_DAYS + 1) if (d := date.fromisoformat(first) + timedelta(days=n)) <= today)
+        except ValueError:
+            pass
+    return days | ({(today - timedelta(days=n)).isoformat() for n in range(NEWEST_BACK + 1)} if days else set())
+
+
 def later_closes(row: dict, after: str, now: datetime, fetch_today: bool = True) -> list[dict]:
     """The exchange's official closes of an NSE issue for the trading days after its last daily candle, as candles (LIVE8A-016: an SME
     issue's candles ran two sessions behind, "₹304.35 · Close 11 Nov" where the exchange's 13 Nov close was ₹274.70; the cash
@@ -2262,6 +2279,7 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
     tabs: dict[str, list] = {k: [] for k in ORDER}
     for r in got["rows"]:
         tabs.setdefault(stage_of(r, now), []).append(r)
+    official_close.read_ahead(closes_wanted(tabs["listed"], now))
     out = {}
     for k, rows in tabs.items():
         key, rev = ORDER[k]

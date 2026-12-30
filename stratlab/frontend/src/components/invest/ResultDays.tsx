@@ -9,7 +9,7 @@ import { usualTitle } from "../../lib/usualMove";
 import type { Implied, MovesAnswer, ResultRow } from "../../pages/ResultsPage";
 import { Chevron } from "../Icons";
 import { ScrollList, Signed, Working } from "../kit";
-import { DateTile, FigureLine, Tag } from "../kit/blocks";
+import { DATED, DateTile, FigureLine, Tag } from "../kit/blocks";
 import { BarCell } from "./BarCell";
 import "./resultDays.css";
 
@@ -29,7 +29,7 @@ export function ResultDays({ days, today, region, mine, reads, busy, onNear }: {
       <div className="rd-head" role="row"><span role="columnheader">Company</span><span role="columnheader">Market value</span><span role="columnheader">Price</span><span role="columnheader">Sales, latest quarter</span><span role="columnheader">Profit, latest quarter</span>{!bare && <span role="columnheader">Usual move on the day</span>}<span role="columnheader"><span className="sr-only">Details</span></span></div>
       {days.map((d) => (
         <section key={d.date} className="rd-day" role="rowgroup" aria-label={resultDay(d.date)} data-testid="results-date">
-          <DateTile date={d.date} tint={d.date < today ? "grey" : "blue"} />
+          <DateTile date={d.date} tint={d.date < today ? "grey" : DATED.result} />
           <div className="rd-in">
             <h3><span className="rd-phone">{resultDay(d.date).replace(/^\w+,? /, "")}, </span>{dayWords(d.date, today, region === "US" ? "reported" : "held")}<small>{d.count.toLocaleString("en-IN")} {d.count === 1 ? "company" : "companies"}</small></h3>
             <ScrollList label={`Results on ${resultDay(d.date)}`} onEnd={d.count > d.rows.length ? () => onNear(d.date, d.rows.length) : undefined}>{d.rows.map((r) => {
