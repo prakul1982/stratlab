@@ -3430,6 +3430,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
    padding narrows and a row's buttons may take two lines, so every column is in view at 1280 */
 @media (min-width: 641px) {
   .k-tbl-wrap.k-fit .k-table th, .k-tbl-wrap.k-fit .k-table td { white-space: normal; padding-left: 8px; padding-right: 8px; }   /* site83: 8px (was 10), so a fit table keeps ~40px of room at 1280 in the centred column on CI's wider fonts */
+  @media (max-width: 1360px) { .k-tbl-wrap.k-fit .k-table :is(th, td) { padding-inline: 7px; } }   /* a smaller computer: ten columns of a coin's trades ran 3px past their box (30 Dec 2026) */
   .k-tbl-wrap.k-fit .k-table td.k-num { white-space: nowrap; }
   .k-tbl-wrap.k-fit .k-table :is(td, th)[data-keep] { white-space: nowrap; }   /* ui100: a column of short words ("Mar 2026") stays on one line */
   .k-tbl-wrap.k-fit .k-table td.k-num .k-sub-line { white-space: normal; }   /* the figure on one line; the note under it may take two (the US sales' "$300.67 at ₹99.80 (28 Feb 2023)" in the centred column) */
