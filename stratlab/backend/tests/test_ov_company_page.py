@@ -329,3 +329,15 @@ def test_cash_of_more_than_ten_times_the_profit_is_no_share_of_it():
     st = st.model_copy(update={"lines": {**st.lines, "cfo": F.line("cfo", [120.0, 1200.0, -500.0], years=years), "profit": F.line("profit", [100.0, 100.0, 10.0], years=years)}})
     got = {v.period.label: v for v in R.compute(st).series["cfo_to_profit"]}
     assert [got[y].state for y in years] == ["ok", "not_meaningful", "not_meaningful"] and got[years[0]].value == 120.0
+
+
+def test_a_small_word_typed_twice_is_printed_once_and_a_trailing_heading_goes():
+    from app.theme_engine.narrative import blurbs as B
+    said = "Consolidated Construction Limited is is an integrated turnkey construction company."
+    assert "is an integrated" in B.unheaded(said) and "is is" not in B.unheaded(said)
+    assert B.undoubled("engaged in In Vitro Fertilization") == "engaged in In Vitro Fertilization"
+    line = B.from_words("GTL Infrastructure Ltd provides telecom towers to to the mobile networks of India.", "GTL Infrastructure Ltd")
+    assert line and "to the mobile" in line and "to to" not in line
+    # the theme's own rule (tel182) stands beside the company page's: a heading at the end of a description with no full stop is cut
+    gtl = B.from_words("GTL Infrastructure Ltd provides passive telecom infrastructure sharing and energy management solutions Business", "GTL Infrastructure Ltd")
+    assert gtl and "Business" not in gtl

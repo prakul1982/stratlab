@@ -192,7 +192,7 @@ def _not_a_fact(s: str, name: str) -> str:
 def from_words(about, name: str = "", model: ThemeModel | None = None, limit: int = LIMIT) -> str:
     """The company's own line (theme_base.own_line), whole and passing every check; "" when none does."""
     from ...intel import theme_base as B
-    about = _text_of(about)
+    about = undoubled(_text_of(about))
     if not about.strip() or about.startswith("From its own filings:"):
         return ""
     first = B.own_line(about, name)
@@ -289,13 +289,22 @@ def weak(line: str, name: str = "") -> str:
 _THE_COMPANY = re.compile(r"^(?:The|Our)\s+(?:Company|company|Group|group)(?:['’]s)?\b")
 
 
-_RUN_IN = re.compile(r"([.!?]?)\s*\*{0,2}\s*\b(?:(?:[A-Z][a-z]+ )?Busines{1,2}|Company|Product|Products|Industry)\s+(?:Overview|Profile|Portfolio)\s*\*{0,2}\s*:?\s*\*{0,2}\s+(?=[A-Z])")
+_HEADING_IN = re.compile(r"([.!?]?)\s*\*{0,2}\s*\b(?:(?:[A-Z][a-z]+ )?Busines{1,2}|Company|Product|Products|Industry)\s+(?:Overview|Profile|Portfolio)\s*\*{0,2}\s*:?\s*\*{0,2}\s+(?=[A-Z])")
+
+
+_TWICE = re.compile(r"\b(is|are|was|has|the|of|and|an|in|to|for|with|by|on)\s+\1\b(?!-)")
+
+
+def undoubled(text: str) -> str:
+    """ov252 (Consolidated Construction Consortium: "... Limited is is an integrated ..."): a small word typed twice is printed once. Letter for letter, so
+    "in In Vitro Fertilization" stays."""
+    return _TWICE.sub(r"\1", str(text or ""))
 
 
 def unheaded(text: str) -> str:
     """ov252 ("... operates as an investment company Business Overview: Dhunseri Investments is ..."): a heading run into a company's text ends the
     sentence before it and is not printed."""
-    return _RUN_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", str(text or ""))
+    return _HEADING_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", undoubled(text))
 
 
 def headless(line: str, name: str) -> str:
@@ -395,7 +404,7 @@ def first_sentence(t: str) -> str:
 def _each(about, name: str, model, limit: int) -> list[str]:
     """Each sentence of the company's own words that passes the checks on its own, in order (the first line may be a biography and the
     second say what the company does)."""
-    t = _text_of(about)
+    t = undoubled(_text_of(about))
     if not t.strip() or t.startswith("From its own filings:"):
         return []
     out = []
