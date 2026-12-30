@@ -88,7 +88,7 @@ test("chart replay: a hidden random replay, practice orders, finish into the jou
   const which = page.getByTestId("filter-bar").getByRole("combobox", { name: "Account", exact: true });
   await expect(which.locator("option", { hasText: "Practice (1)" })).toHaveCount(1, { timeout: 30_000 });
   await which.selectOption({ label: "Practice (1)" });
-  await expect(page.getByRole("heading", { name: "1 closed trade" })).toBeVisible();
+  await expect(page.getByTestId("j-trades").getByRole("heading").first()).toHaveText(/^Every trade\s*1 closed$/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the trades stand in a card of their own)
   await expect(page.getByText("Chart replay", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await which.selectOption({ label: "Real trades (0)" });
   await expect(page.getByText("No real trades yet")).toBeVisible();

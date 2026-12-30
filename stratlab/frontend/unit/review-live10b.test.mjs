@@ -80,8 +80,8 @@ test("LIVE10B-005: the notebook's test-period chips take the card's width, not a
 
 test("LIVE10B-009/012: zero or missing journal figures are neutral; deleting a trade says it can't be undone", () => {
   const page = read("src/pages/trade/JournalPage.tsx");
-  assert.match(page, /label="Average loss" value=\{m\(s\.avg_loss\)\} tone=\{s\.avg_loss \? "down" : undefined\}/);
-  assert.match(page, /value=\{m\(-s\.max_dd\)\} tone=\{s\.max_dd \? "down" : undefined\}/);
+  assert.match(page, /label: "Average loss", value: m\(s\.avg_loss\), tone: s\.avg_loss \? "down" : undefined \}/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the figures are tiles)
+  assert.match(page, /value: m\(-s\.max_dd\), tone: s\.max_dd \? "down" : undefined,/);
   assert.match(page, /\{own \? "Its journal entry goes with it\. This can't be undone\." :/);
 });
 

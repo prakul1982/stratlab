@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { API, open, sane, sessionAs } from "./pages-kit";
+import { readFileSync } from "node:fs";
+import { API, open, sane, sessionAs, TAXPNL } from "./pages-kit";
 import { openRow } from "./calm-kit";
 
 // The Trade pages as the owner approved them on 29 Dec 2026 (one test a page: what is new on it, on a phone and a computer).
@@ -182,4 +183,32 @@ test("An open paper session: six figures, what is open beside the line, every cl
   await openRow(page, "account");
   await expect(page.locator("#account").getByRole("table")).toContainText("₹50,640");
   await sane(page, errors);
+});
+
+test("Trade journal: the sum beside the running result, three breakdowns that each add up to it, the checks and every trade open, the rest in boxes", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 307 : 304, headers = { Authorization: `Bearer load-${n}` };
+  expect((await request.delete(`${API}/trade/journal`, { headers })).ok()).toBeTruthy();
+  const up = await request.post(`${API}/trade/journal/import?filename=z.zip&mode=add`, { headers: { ...headers, "Content-Type": "application/octet-stream" }, data: readFileSync(`${TAXPNL}zerodha_taxpnl_2024_2025.zip`) });
+  expect(up.ok(), await up.text()).toBeTruthy();
+  const j = (await up.json()).journal, rs = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")}`, num = (t: string) => Number(t.replace(/[^\d−-]/g, "").replace("−", "-"));
+  const errors = await open(page, "/trade/journal", "Running profit", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), sums = page.getByRole("region", { name: "Figures of these trades" });
+  await expect(sums).toContainText(rs(j.summary.net));
+  await expect(sums).toContainText(`${j.summary.wins} of ${j.summary.n}`);
+  for (const by of ["instrument", "weekday", "hold"]) {
+    const figs = await page.getByTestId(`j-by-${by}`).locator("li > b").allInnerTexts();
+    expect(figs.length).toBeLessThanOrEqual(8);
+    expect(Math.abs(figs.reduce((a, t) => a + num(t), 0) - j.summary.net), `${by} adds up to the whole`).toBeLessThanOrEqual(figs.length);
+  }
+  await expect(page.locator("#checks [data-check]")).toHaveCount(j.verdict.checks.length);
+  await expect(page.locator("#checks [data-check=costs]")).toContainText(rs(j.verdict.checks.find((c: { id: string }) => c.id === "costs").data.doubled));
+  // a breakdown's own line opens the table broken down the same way, every line of it
+  await page.getByRole("button", { name: /^All \d+, with trades won$/ }).click();
+  await expect(page.getByRole("table", { name: "P&L by instrument" }).locator("tbody tr")).toHaveCount(j.breakdowns.instrument.length);
+  await page.getByLabel("Break the P&L down by").selectOption("");
+  await openRow(page, "figures");
+  await expect(page.locator("#figures").getByRole("list", { name: "Stats" })).toContainText("Longest streaks");
+  await openRow(page, "risk");
+  await expect(page.locator("#risk")).toContainText("R-multiples");
+  await sane(page, errors);
+  await request.delete(`${API}/trade/journal`, { headers });
 });
