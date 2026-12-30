@@ -279,7 +279,7 @@ test("pages hold still while late answers arrive: layout shift under 0.1, market
 // The low ones: LIVE7A-021 (a visitor's plan cards 48px in from the phone's gutter), LIVE7B-021 (the screen results and Download CSV flush to
 // the card's edge), LIVE7B-017 (a one-line download note centred beside two-line ones), LIVE7B-026 (Pro listed "Tax tools" though Basic has
 // its dividends)
-test("plan cards on a phone use the gutter, screens keep the card's padding, download notes start at the top, Pro names what it adds (LIVE7A-021, LIVE7B-017, 021, 026)", async ({ page }) => {
+test("plan cards on a phone use the gutter, screens keep the card's padding, a download's words stand in its middle, Pro names what it adds (LIVE7A-021, LIVE7B-017, 021, 026)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/*", (r) => { const h = new URL(r.request().url()).hostname; return h === "127.0.0.1" || h === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
   await page.goto("/plans");
@@ -298,7 +298,9 @@ test("plan cards on a phone use the gutter, screens keep the card's padding, dow
   await page.goto("/money/itr");
   const dl = page.locator(".k-downloads .btn > span");
   await expect(dl.first()).toBeVisible({ timeout: 30_000 });
-  const tops = await dl.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(Math.max(...tops) - Math.min(...tops), `download labels start level ${tops}`).toBeLessThanOrEqual(2);
+  // (changed on purpose, 30 Dec 2026, the owner: "everything is center aligned": the words were held level at the top, with a one-line note's box empty under them; now each box's
+  // words stand in its middle, with its icon and its arrow)
+  const off = await dl.evaluateAll((els) => els.flatMap((e) => { const m = (x: Element) => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; }; const b = e.closest(".btn")!; return [e, ...b.querySelectorAll(":scope > .kb-ic, :scope > svg")].map((x) => Math.round(Math.abs(m(x) - m(b)))); }));
+  expect(Math.max(...off), `everything in a download box on its middle ${off}`).toBeLessThanOrEqual(2);
   await sane(page, errors);
 });

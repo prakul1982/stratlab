@@ -790,6 +790,11 @@ export function lintPage(opts: LintOpts): LintResult {
         const off = mid(a.d) - mid(col.reduce<Span | null>((g, o) => over(g, o.d), null) ?? w.d);
         if (Math.abs(off) > TOL) { add("R33", b, `${keyOf(a.k)} stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} the middle of ${keyOf(w.k)} beside it`); said = true; }
       }
+      // room on a computer, and still its buttons went to a line of their own under the words, at one side
+      if (!said && !button && beside && innerWidth > 640) {
+        const low = kids.find((x) => x.k.matches(".kb-tools, .btn") && R(x.k).width <= R(b).width * .8 && kids.every((o) => o === x || o.d.bottom <= x.d.top + 1));
+        if (low) { add("R33", b, `${keyOf(low.k)} stands on a line of its own under the words, not beside them`); said = true; }
+      }
       if (said || !beside) continue;          // an icon over its words is a tile: held to the tiles beside it, not to its own middle
       // the lot, in the box
       const lot = button && !kids.length ? drawnText(b) : kids.reduce<Span | null>((g, x) => over(g, x.d), button ? drawnText(b) : null);
