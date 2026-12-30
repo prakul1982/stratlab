@@ -7,12 +7,12 @@ export function seekTo(id: string, forMs = 6000): () => void {
   const first = start;
   const stop = () => { window.clearInterval(timer); for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) window.removeEventListener(e, stop); };
   for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(e, stop, { passive: true });
-  let at = NaN;
+  let at = "";                     // where it stands and how long the page is: a page still short when it was looked for left the part low on the screen
   const look = () => {
     const el = document.getElementById(id);
     if (el?.hasAttribute("data-pending") && !asked) { asked = true; el.dispatchEvent(new Event("k-section-open")); }
     if (el && el.getClientRects().length) {
-      const y = el.getBoundingClientRect().top + window.scrollY;
+      const y = `${Math.round(el.getBoundingClientRect().top + window.scrollY)} ${document.documentElement.scrollHeight}`;
       if (y !== at) { at = y; el.scrollIntoView({ block: "start" }); }
     }
     if (document.querySelector("[data-pieces-left]") && Date.now() - first < 60_000) start = Date.now();

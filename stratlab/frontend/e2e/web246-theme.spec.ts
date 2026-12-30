@@ -22,16 +22,16 @@ const names = (page: Page) => page.getByTestId("theme-parts-spread").locator("sv
 test("every company stands in its part's row; the filters act on the picture and on its table; what was below the card is below this", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await open(page, THEME), box = page.getByTestId("theme-parts");
-  await expect(box.getByRole("heading", { level: 2, name: "India steel and mining, part by part" })).toBeVisible();
+  await expect(page.getByTestId("theme-companies").getByRole("heading", { level: 2, name: "Part by part" })).toBeVisible();          // (changed on purpose, 30 Dec 2026, the Theme page as approved: the page's title names the theme)
   // every company the theme counts is drawn (Vedanta only while the fake world has its figures: another spec's split takes them away for a while)
   const all = await names(page);
   expect(all.filter((x) => x !== "VEDL")).toEqual(["COALINDIA", "JSWSTEEL", "NTPC", "SAIL", "TATASTEEL"]);
-  await expect(box).toContainText(`${all.length} companies, figures for the year to Mar 2026`);
+  await expect(page.getByTestId("theme-companies")).toContainText(`${all.length} companies, figures for the year to Mar 2026`);
   for (const part of ["Coal and metal mining", "Steel making", "Power generation"]) await expect(box.getByTestId("theme-parts-spread").getByText(part, { exact: true })).toBeVisible();
   // a filter, then one of the reader's own
   await box.getByRole("combobox", { name: "Part", exact: true }).selectOption({ label: "Steel making" });
   expect(await names(page)).toEqual(["JSWSTEEL", "SAIL", "TATASTEEL"]);
-  await expect(box).toContainText(`3 of ${all.length} companies`);
+  await expect(page.getByTestId("theme-companies")).toContainText(`3 of ${all.length} companies`);
   await box.getByRole("combobox", { name: "Company size" }).selectOption({ label: "Custom…" });
   await box.getByRole("textbox", { name: "To" }).fill("210000"); await page.keyboard.press("Enter");
   expect(await names(page)).toEqual(["SAIL", "TATASTEEL"]);
@@ -40,7 +40,7 @@ test("every company stands in its part's row; the filters act on the picture and
   const table = box.getByRole("table", { name: "The theme's companies and their figures" });
   await expect(table.locator("tbody tr")).toHaveCount(2);
   await expect(table.locator("tbody tr").first()).toContainText("Tata Steel");
-  await expect(box.getByRole("button", { name: /^Download CSV: The theme's companies/ })).toBeVisible();
+  await expect(page.getByTestId("theme-companies").getByRole("button", { name: /^Download CSV: The theme's companies/ })).toBeVisible();
   await box.getByRole("button", { name: "Clear filters" }).or(box.getByRole("button", { name: /^(Reset|Clear)$/ })).first().click();
   expect((await names(page)).length).toBe(all.length);
   // how they are drawn
@@ -49,7 +49,10 @@ test("every company stands in its part's row; the filters act on the picture and
   await box.getByRole("combobox", { name: "Group by" }).selectOption({ label: "Nothing" });
   await expect(box.getByTestId("theme-parts-spread").getByText("Every company", { exact: true })).toBeVisible();
   // nothing the page had went away
-  for (const id of ["te-cover", "te-value_chain"]) await expect(page.locator(`[id="${id}"]`)).toBeAttached();
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: each deck section stands in its box)
+  await openRow(page, "theme-money"); await expect(page.locator('[id="te-value_chain"]')).toBeVisible();
+  await openRow(page, "theme-found");
+  for (const id of ["te-cover"]) await expect(page.locator(`[id="${id}"]`)).toBeAttached();
   await expect(page.getByTestId("theme-card")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
@@ -63,6 +66,7 @@ test("Save this view keeps the choices with the theme, and its link opens the pi
   const kept = (await names(page)).join();
   await box.getByRole("button", { name: "Save this view" }).click();
   await expect(box.getByTestId("saved-mark")).toBeVisible();
+  await openRow(page, "theme-more");                                                          // (changed on purpose, 30 Dec 2026, the Theme page as approved: the saved themes stand in the box "More themes")
   const link = page.locator("#saved-themes").getByRole("link", { name: /my view|Open/ }).first();
   await expect(link).toHaveAttribute("href", /q=India\+steel\+and\+mining&pyear=beat&pby=roce/);
   await page.goto(await link.getAttribute("href") as string);

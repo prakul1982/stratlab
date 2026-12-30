@@ -147,18 +147,19 @@ test("between a phone and a wide screen no row of tabs pushes the page, and ever
 
 test("on a phone the foot's links are under the boxes, a long one open or not, never between two of them", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "a phone's order");
-  let long = 0;
+  let long = 0, boxed = 0;
   for (const path of ["/research/IN/TATASTEEL?view=analysis", "/research/IN/TATASTEEL?view=filings", "/research/US/AAPL?view=analysis"]) {
     const errors = await open(page, path), behind = page.getByTestId("behind").first(), boxes = behind.locator(":scope > .behind-boxes");
-    await expect(boxes).toBeVisible({ timeout: 45_000 });
+    await expect(behind.locator(":scope > .behind-foot")).toBeAttached({ timeout: 45_000 });
     await page.waitForLoadState("networkidle");
-    // the box with the most rows, whichever the figures give
-    const most = await boxes.locator("[data-row]").evaluateAll((els) => els.map((e) => ({ id: e.getAttribute("data-row")!, n: Number(/(\d[\d,]*)/.exec(e.textContent ?? "")?.[1]?.replace(/,/g, "") ?? 0) })).sort((a, b) => b.n - a.n)[0]);
-    await openRow(page, most.id); if (most.n > 20) long++;
-    const at = await behind.evaluate((el) => ({ foot: el.querySelector(":scope > .behind-foot")!.getBoundingClientRect().top, boxes: el.querySelector(":scope > .behind-boxes")!.getBoundingClientRect().bottom }));
-    expect(at.foot, `${path} ${most.id}`).toBeGreaterThanOrEqual(at.boxes);
+    // the box with the most rows, whichever the figures give (a company whose parts are all important ones has cards alone)
+    const most = (await boxes.locator("[data-row]").evaluateAll((els) => els.map((e) => ({ id: e.getAttribute("data-row")!, n: Number(/(\d[\d,]*)/.exec(e.textContent ?? "")?.[1]?.replace(/,/g, "") ?? 0) })))).sort((a, b) => b.n - a.n)[0];
+    if (most) { await openRow(page, most.id); boxed++; if (most.n > 20) long++; }
+    const at = await behind.evaluate((el) => { const foot = el.querySelector(":scope > .behind-foot")!; return { foot: foot.getBoundingClientRect().top, above: Math.max(...[...el.children].filter((x) => x !== foot && !x.hasAttribute("data-after")).map((x) => x.getBoundingClientRect().bottom)) }; });
+    expect(at.foot, `${path} ${most?.id ?? "cards"}: the foot is under the boxes and the short parts (a long one stands after it, lib/behind)`).toBeGreaterThanOrEqual(at.above);
     await expect(page.locator("main sup"), "no raised mark beside a figure").toHaveCount(0);
     expect(errors).toEqual([]);
   }
+  expect(boxed, "pages with boxes").toBeGreaterThan(1);
   expect(long, "a box with a long list was opened").toBeGreaterThan(0);
 });

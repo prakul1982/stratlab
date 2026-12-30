@@ -36,7 +36,8 @@ test("a theme read is offered as already read, says when it was updated, and Ref
   // (changed on purpose, e2e198: rm199 serves the engine's page, whose ready line is "Figures from the theme's model", not v1's "The whole chain in one table")
   const errors = await open(page, url, "Figures from the theme's model", me.session);
   const head = page.getByTestId("stored-stamp").first();
-  await expect(head.getByTestId("stored-at")).toHaveText(/^Last updated \d{1,2} [A-Z][a-z]{2}/, { timeout: 90_000 });
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: the day stands with the theme's words, beside the button)
+  await expect(page.getByTestId("theme-about").getByTestId("stored-at")).toHaveText(/^Last updated \d{1,2} [A-Z][a-z]{2}/, { timeout: 90_000 });
   await expect(head.getByTestId("refresh-left")).toHaveText("1 left today");
   left = 0;
   await head.getByRole("button", { name: "Refresh" }).click();

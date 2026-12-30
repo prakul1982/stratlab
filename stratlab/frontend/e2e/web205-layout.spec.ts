@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 // - a grid that promises a shading is shaded (the price's assumptions: a heatmap, its axes named, the darker the higher).
 // The bank page is the production HDFCBANK page's own data (e2e/fixtures/web205-hdfcbank.json: its capital, asset quality, quarters, margins
 // and price-grid sections, as the web205 backend lays them out); the theme and the other company are the fake world's.
-const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
+const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining") + "&open=all";      // (changed on purpose, 30 Dec 2026, the Theme page as approved: its sections stand in boxes: these measure every one)
 const BANK = readFileSync(new URL("./fixtures/web205-hdfcbank.json", import.meta.url), "utf8");
 const session = { access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
   refresh_token: "r", user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };

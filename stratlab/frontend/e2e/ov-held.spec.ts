@@ -32,7 +32,7 @@ test("a theme whose newest build is held back says so, keeps its companies, and 
   const errors = await open(page, PAGE, THEME);
   await expect(page.getByTestId("theme-held")).toContainText("This theme's full analysis is being checked: its newest build did not pass our checks.", { timeout: 60_000 });
   await expect(page.getByTestId("theme-card")).toBeVisible();
-  await expect(page.getByTestId("theme-parts")).toContainText(/\d companies, figures for the year to/);          // what is stored is still here
+  await expect(page.getByTestId("theme-companies")).toContainText(/\d companies, figures for the year to/);          // what is stored is still here
   await expect(page.locator('[id="te-cover"]')).toHaveCount(0);
   const box = page.getByTestId("theme-downloads");
   await box.getByRole("button", { name: "Slides (PDF)" }).click();

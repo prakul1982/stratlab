@@ -42,7 +42,7 @@ test("the top says what the server gave: the middle company, how many beat the i
     await card.getByRole("button", { name: new RegExp(`^${name}`) }).click();
     await expect(card.getByRole("button", { name: new RegExp(`^${name}`) })).toHaveAttribute("aria-pressed", "true");
     await expect(card.getByRole("combobox", { name: "Place by" })).toHaveValue(key);
-    await expect(card.getByText(`The middle company, ${name}`)).toBeVisible();
+    await expect(card.getByRole("heading", { name: `Every company, by its past ${name}` })).toBeVisible();
   }
   await card.getByRole("combobox", { name: "Colour by" }).selectOption("part");
   await expect(card.locator(".viz-bub[data-tint]").first()).toBeVisible();

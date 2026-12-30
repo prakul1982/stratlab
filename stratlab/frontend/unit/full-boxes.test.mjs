@@ -23,6 +23,8 @@ test("a link to a section, or to a box, names the box it opens", () => {
 test("a box says what it holds from its sections' titles", () => {
   assert.equal(heldLine(["Profit into cash", "Balance sheet", "Working capital", "One more"]), "Profit into cash, balance sheet, working capital and 1 more");
   assert.equal(heldLine([null, undefined]), null);
+  // a company's name keeps its capital, wherever it stands in the line
+  assert.equal(heldLine(["Tata Steel", "Vedanta", "NTPC"], 2, true), "Tata Steel, Vedanta and 1 more");
 });
 test("a promise, a plan or a measure that names no period says so, never a blank or a dash", () => {
   for (const x of [null, undefined, "", "  ", "-", "–", "—", "n/a", "NA", "None", "null", "Not stated", "unknown", "?"]) assert.equal(periodSaid(x), "No period named", String(x));

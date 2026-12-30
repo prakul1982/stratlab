@@ -46,7 +46,7 @@ export function ThemeUnder({ page, r, dive, web, parts, prices, pricesBusy, news
       box("theme-value"),
       box("theme-quarters"),
       box("theme-growth"),
-      box("theme-largest", [], largest.length ? { what: heldLine(largest, 4) } : {}),
+      box("theme-largest", [], largest.length ? { what: heldLine(largest, 4, true) } : {}),
       box("theme-money", [!web && held && { body: <ChainCard dive={dive!} />, what: "Every part side by side" }, dive && { body: <ThemeLinksCard region={dive.region} theme={theme} /> }]),
       !web && box("theme-who", [{ body: <MembersCard r={r} region={region} dive={dive} />, what: "Who is in it, and why" }], { name: "Every company in it", icon: "building", tint: "blue" }),
       !web && dive && dive.subs.length > 0 && box("theme-kinds", [{ body: <SubThemesCard dive={dive} business={biz} />, count: dive.subs.length, what: "And the companies that do them" }], { name: "Sub-themes", icon: "layers", tint: "green" }),

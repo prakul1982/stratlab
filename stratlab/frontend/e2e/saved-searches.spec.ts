@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // R19 (owner, 7 Nov): "in themes make option to save the search and give option in them then to update it". On the fake world's theme
 // (tests/fake_theme.py, "India steel and mining"), each project as its own fake Basic user: one click saves the theme, it appears in the
@@ -42,6 +43,7 @@ test("save a theme in one click, then update, rename and remove it from the save
   // one click
   await page.getByTestId("save-search").click();
   await expect(page.getByTestId("saved-mark")).toHaveText("✓ Saved");
+  await openRow(page, "theme-more");                                     // (changed on purpose, 30 Dec 2026, the Theme page as approved: the saved themes stand in the box "More themes")
   await expect(list).toBeVisible();
   await expect(list.getByTestId("saved-count")).toHaveText("1 of 25 saved");
   const table = list.getByRole("table", { name: "Your saved themes" });
@@ -79,6 +81,8 @@ test("save a theme in one click, then update, rename and remove it from the save
   await expect(card.getByRole("link", { name: "Open Steel names" })).toHaveAttribute("href", /\/research\/themes\?region=IN&q=India\+steel\+and\+mining/);
   // Remove, asked in the page first
   await page.goto(THEME_URL);
+  await expect(page.getByTestId("theme-v2-asof")).toBeVisible({ timeout: 90_000 });
+  await openRow(page, "theme-more");
   await expect(list).toBeVisible({ timeout: 30_000 });
   await list.getByRole("button", { name: "Remove Steel names" }).click();
   await page.getByRole("dialog", { name: /Remove “Steel names”\?/ }).getByRole("button", { name: "Remove" }).click();
