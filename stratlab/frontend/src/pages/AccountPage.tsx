@@ -143,7 +143,7 @@ export function AccountPage() {
         <div className="set-boxes acc-data">{DATA.map((d) => <BoxRow key={d.to} to={d.to} icon={d.icon} tint={d.tint} name={d.title}>{d.what}</BoxRow>)}</div>
         <h3 className="k-sub">Or all of it at once</h3>
         <SetBoxes n={3}>
-          <SetBox tall icon="download" tint="blue" name="Download everything" line="One JSON file with all StratLab keeps for you. Tokens and passwords are left out.">
+          <SetBox tall icon="download" tint="blue" name="Download everything" line="One JSON file with all StratLab keeps for you: your profile, holdings, tradebooks and funds, net worth, notebooks, journal, drawings, alerts and preferences. Tokens and passwords are left out.">
             <button type="button" className="btn quiet" disabled={exporting} onClick={() => void exportAll()}>{exporting ? "Preparing…" : "Download all my data"}</button></SetBox>
           <SetBox tall danger icon="trash" tint="orange" name="Delete everything" line="Everything you saved goes, with no way back. Your sign-in account, plan and payment records stay: payment records are kept as the law asks.">
             <button type="button" className="btn quiet danger" onClick={() => setAsk("erase")}>Delete all my data…</button></SetBox>

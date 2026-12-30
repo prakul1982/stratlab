@@ -62,7 +62,7 @@ const Terms = ({ list, testId }: { list: { key: string; name: string; text: stri
 interface Place { to: string; label: string; was?: string; where: string; words: string; look: Look }
 /** Every page, by the space All features has it in: its name now, the name it had, and where the menu has it (IA-1: found by its old name or its new one). */
 const PLACES: { id: "mine" | SpaceId; name: string; pages: Place[] }[] = [
-  { id: "mine", name: MINE_NAME, pages: MINE_PAGES.map((p) => ({ to: p.to, label: p.label, where: MINE_NAME, words: p.line, look: pageLook(p.to, "mine") })) },
+  { id: "mine", name: MINE_NAME, pages: MINE_PAGES.map((p) => ({ to: p.to, label: p.label, where: MINE_NAME, words: `${p.line} ${p.words ?? ""}`, look: pageLook(p.to, "mine") })) },
   ...SPACE_LIST.map((s) => ({ id: s, name: NAV[s].label, pages: [
     { to: NAV[s].home, label: `${NAV[s].label} home`, where: NAV[s].label, words: HOME_LINE[s], look: SPACE_LOOK[s] },
     ...ALL_GROUPS.filter((x) => x.space === s).flatMap(({ group: g }) => g.pages.map((p) => ({ to: p.to, label: p.label, was: p.was, words: `${g.label} ${p.words}`, look: pageLook(p.to, s),
