@@ -122,7 +122,7 @@ html[data-saved] [data-boot]:not(.boot-shell)::before { content: "Opening StratL
  * without it (the dev server), at no specificity, so the app's own rules always win. */
 html[data-saved]:not([data-for-all]) #root > .boot-head, html[data-saved]:not([data-for-all]) [data-boot-head], html[data-saved]:not([data-for-all]) [data-boot]:not(.boot-shell) { display: none; }
 :where(body) { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-:where(.boot-shell) { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; color: var(--b-ink); }
+:where(.boot-shell) { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; color: var(--b-ink); }
 :where(.boot-shell .sidebar) { background: var(--b-card); border-right: 1px solid var(--b-line); padding: 12px 16px; }
 :where(.boot-shell .topbar), :where(.boot-shell .sr-only) { display: none; }
 :where(.boot-shell .k-loading) { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 80px 16px; color: var(--b-muted); }

@@ -37,12 +37,12 @@ test("every step's page is a real page of the menu map, and a step not on a page
   for (const s of ALL) {
     const page = s.go ?? s.via?.page;
     if (page) assert.ok(page === "/mine" || locate(page), `${s.id}: ${page} is not in the menu map`);
-    else assert.ok(s.at.every((sel) => /^\.(sidebar|topbar|mw-launch)/.test(sel)), `${s.id}: a step with no page points at the menu, the top bar or Market Watch`);
+    else assert.ok(s.at.every((sel) => /^\.(sidebar|topbar|phone-bar|mw-launch)/.test(sel)), `${s.id}: a step with no page points at the menu, the top bar or Market Watch`);   // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): a phone's Search is on its bottom bar
     assert.ok(s.at.length > 0, s.id);
     // steps on a page point inside the page
     if (page) assert.ok([...s.at, s.or ?? "main"].every((sel) => sel.startsWith("main")), `${s.id}: ${s.at}`);
     // a step in the menu opens it on a phone
-    if (s.at.some((sel) => sel.startsWith(".sidebar")) && !s.at.some((sel) => sel.startsWith(".topbar"))) assert.ok(s.menu, `${s.id}: in the menu, so it opens the menu on a phone`);
+    if (s.at.some((sel) => sel.startsWith(".sidebar")) && !s.at.some((sel) => /^\.(topbar|phone-bar)/.test(sel))) assert.ok(s.menu, `${s.id}: in the menu, so it opens the menu on a phone`);
     assert.equal(I.onStepPage(s, page ?? "/anywhere") || !!s.via, true, `${s.id}: its own page counts as its page`);
   }
   // the company step is happy on any company's page and opens the first suggestion from Look up a company
