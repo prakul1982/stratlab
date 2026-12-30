@@ -107,7 +107,7 @@ test.describe("analytics in the app", () => {
     });
     const rs = await open(page, "/research", "Companies", "phc_test", customer);
     await page.goto("/research/IN/RELIANCE/deep?email=owner%40example.com&ref=owner@example.com");     // a query never goes out
-    await expect(page.getByText("Investor checklist").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Quality checks").first()).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => events(rs).map((e) => e.event), { timeout: 20_000 }).toEqual(expect.arrayContaining(["$pageview", "deep dive opened"]));
     expect(toPostHog(rs).every((r) => r.url().startsWith(HOST + "/")), "only the PostHog host is called").toBe(true);
     const all = events(rs);

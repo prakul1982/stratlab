@@ -345,6 +345,9 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const cells29 = (va: string) => `<table style="width:400px"><tbody><tr><td style="vertical-align:${va};padding:10px">One</td><td style="padding:10px">Two<br>lines</td></tr></tbody></table>`;
   expect(await fire(cells29("top")), "R29 a cell on its row's top line").toContain("R29");
   expect(await fire(cells29("middle")), "R29 cells on the row's centre").not.toContain("R29");
+  // (30 Dec 2026: a row's name kept on one line by a rule on the cell's first child: measured while its contents are wrapped, the columns move and the row loses a line)
+  const name29 = (w: number) => `<style>.fit th > a:first-child{white-space:nowrap}</style><table class="fit" style="width:${w}px"><tbody><tr><th style="font:14px sans-serif"><a href="#x">Operating margin</a></th><td style="font:14px sans-serif">${"Operating income over revenue. ".repeat(4)}</td></tr></tbody></table>`;
+  for (let w = 240; w <= 400; w += 8) expect(await fire(name29(w)), `R29 a centred name kept on one line, ${w}px`).not.toContain("R29");
   const fold29 = (pad: string) => `<div style="width:600px"><details class="k-fold" open><summary class="k-fold-sum" style="display:grid;grid-template-columns:1fr 1fr;padding:12px;align-items:center"><span>Name</span><span>1</span></summary><div class="k-fold-body" style="padding:${pad}">Body text</div></details></div>`;
   expect(await fire(fold29("8px 12px 8px 12px")), "R29 a fold body with equal insets").not.toContain("R29");
   expect(await fire(fold29("8px 96px 8px 12px")), "R29 a fold body short of the right edge").toContain("R29");

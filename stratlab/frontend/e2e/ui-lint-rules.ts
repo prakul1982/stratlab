@@ -1011,22 +1011,25 @@ export function lintPage(opts: LintOpts): LintResult {
   {
     const TOL = 2;
     // the block a cell's contents make (their line boxes, as the cell centres them): wrapped in a block for a moment and measured
-    const inner = (el: Element): DOMRect | null => {
+    // (30 Dec 2026: the cell is measured in that same moment. A rule on a cell's first child ("a row's name keeps its words together", .k-fit th > a) lets go while the
+    // contents are wrapped, the columns move, and a cell measured before it was told off for 10px that no reader sees: Apple's "Operating margin" at 1280)
+    const inner = (el: Element): { c: DOMRect; r: DOMRect } | null => {
       const wrap = document.createElement("div");
       const kids = Array.from(el.childNodes);
       kids.forEach((k) => wrap.appendChild(k));
       el.appendChild(wrap);
-      const r = wrap.getBoundingClientRect();
+      const c = wrap.getBoundingClientRect(), r = el.getBoundingClientRect();
       kids.forEach((k) => el.insertBefore(k, wrap));
       wrap.remove();
-      return r.height > 0 ? r : null;
+      return c.height > 0 ? { c, r } : null;
     };
     for (const cell of Array.from(mainEl.querySelectorAll("table tr > td, table tr > th"))) {
       if (!shown(cell) || closedDetails(cell) || cell.closest(".k-tbl-wrap.stack") || !textOf(cell)) continue;
-      const r = R(cell), s = S(cell);
-      if (r.height < 1 || s.display !== "table-cell") continue;
-      const c = inner(cell);
-      if (!c) continue;
+      const s = S(cell);
+      if (R(cell).height < 1 || s.display !== "table-cell") continue;
+      const at = inner(cell);
+      if (!at) continue;
+      const { c, r } = at;
       const top = r.top + px(s.borderTopWidth) + px(s.paddingTop), bottom = r.bottom - px(s.borderBottomWidth) - px(s.paddingBottom);
       const off = (c.top + c.bottom) / 2 - (top + bottom) / 2;
       if (Math.abs(off) > TOL) add("R29", cell, `the cell's contents sit ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} its row's centre`);
