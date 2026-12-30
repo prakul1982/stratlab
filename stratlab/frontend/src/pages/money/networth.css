@@ -8,7 +8,6 @@
 /* a phone: one across, a slim row each, so no name breaks and no half row stays empty */
 @media (max-width: 640px) { .nw-kinds { gap: var(--s3); } .nw-kinds .k-tile-groups { gap: 10px; } .nw-kinds .k-tile-group, .nw-kinds .k-tile-group:nth-last-child(-n + 2) { grid-column: 1 / -1; gap: 6px; } .nw-kinds .k-tiles[data-n] { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .nw-kinds .k-tile { grid-template-columns: 32px minmax(0, 1fr); padding: 6px 12px; min-height: 52px; } .nw-kinds .k-tile .ic { width: 32px; height: 32px; } .nw-kinds .k-tile .sub { font-size: 12.5px; } }
-@media (max-width: 640px) { [data-testid="nw-yours"] > .kb-tools { flex-direction: column; } }
 /* the dates take the line's place, in a room of about its height */
 @media (min-width: 641px) { .nw-hist-foot + .nw-snaps { max-height: 330px; overflow: auto; overscroll-behavior: contain; } }
 .nw-hist-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } .nw-hist-foot > p { flex: 1 1 300px; margin: 0; } .nw-hist-foot > .btn { flex: none; }

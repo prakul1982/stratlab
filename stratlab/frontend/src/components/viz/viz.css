@@ -149,7 +149,7 @@
   .viz-pick-box[data-typing] { flex: 1 1 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; }
   .viz-custom, .viz-custom[data-side] { position: static; width: 100%; max-width: none; } .viz-custom, .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 480px; }
   .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: minmax(0, 1fr) auto; } .viz-custom:not([data-kind="number"], [data-kind="days"]) > .btn { grid-column: 1 / -1; }
-  .viz-filters-end { margin-left: 0; width: 100%; }
+  .viz-filters-end { margin-left: 0; width: 100%; } .viz-filters-end:has(> [role="status"]:only-child) { width: auto; margin-left: auto; }   /* a count alone ends the last row of drop-downs, not a row of its own */
 }
 @media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } }
 
