@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card, CardHead, type Column, CsvButton, DataTable, PlanNote, Signed, TitleNote } from "../../components/kit";
 import { BoxRow, FactBoxes, FigureLine, FigureTiles, OpenBoxes, Rows, SplitBar } from "../../components/kit/blocks";
+import { Door } from "../../components/money/Door";
 import { StartBars } from "../../components/money/StartBars";
 import { dateOnly, inr, inrCompact, money, monthLong, pctPlain, signed } from "../../lib/format";
 import { sipFact, type SipAsk } from "../../lib/sipPicture";
@@ -141,8 +142,8 @@ function More({ res }: { res: Reply }) {
       <CardHead title={<>More about this test<TitleNote>press one to open it here</TitleNote></>} />
       <OpenBoxes label="More about this test" boxes={[
         ...(byDate.length > 0 ? [{ id: "days", icon: "calendar" as const, tint: "blue" as const, name: "Date by date", what: `${byDate.length} dates, with a CSV`, body: () => (
-          <div className="sip-door"><div className="sip-door-head"><h3 className="k-sub">The value and the money put in, by date</h3><CsvButton name="sip-by-date" label="The value by date" columns={DAY_COLS} rows={byDate} /></div>
-            <DataTable grid label="The SIP's value and the money put in, by date" rows={byDate} rowKey={(x) => String(x.i)} columns={DAY_COLS} /></div>) }] : []),
+          <Door title="The value and the money put in, by date" tools={<CsvButton name="sip-by-date" label="The value by date" columns={DAY_COLS} rows={byDate} />}>
+            <DataTable grid label="The SIP's value and the money put in, by date" rows={byDate} rowKey={(x) => String(x.i)} columns={DAY_COLS} /></Door>) }] : []),
         { id: "rule", icon: "doc", tint: "purple", name: "Your rule in words", what: "to copy into your broker's form", body: () => (
           <Rows label="Your rule in plain words"><BoxRow name={<span data-testid="sip-words">{res.words}</span>} actions={<>{copied && <span className="k-note" role="status">Copied.</span>}
             <button type="button" className="btn sm" onClick={() => { navigator.clipboard?.writeText(res.words).then(() => setCopied(true)).catch(() => setCopied(false)); }}>Copy the rule</button></>} /></Rows>) },
