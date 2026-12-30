@@ -16,7 +16,7 @@ import "./resultDays.css";
 export interface DayReads { quotes: Record<string, { price?: number | null; change_pct?: number | null } | null | undefined>; moves: Record<string, MovesAnswer | null>; implied: Record<string, Implied | null>; /** option prices can be read now */ options: boolean; /** no row has a usual move: no column for it */ bare: boolean }
 const muted = (t: ReactNode) => <span className="k-muted">{t}</span>;
 const share = (v: number) => <Signed value={v}>{pct(v)}</Signed>;
-const cols = (bare: boolean): CSSProperties => ({ "--usual": bare ? "0px" : "minmax(150px, 1.1fr)" } as CSSProperties);
+const cols = (bare: boolean): CSSProperties => ({ "--usual": bare ? "0px" : "minmax(150px, 1.1fr)", "--usual-s": bare ? "0px" : "108px" } as CSSProperties);
 
 /** The companies by their day (picture 60): one head for every day, a box a day with its date beside it, those still ahead first. A row opens to what the shares did on the company's
  * earlier results days and the rest of what is held about this one; a long day reads its next companies as its end comes near. */

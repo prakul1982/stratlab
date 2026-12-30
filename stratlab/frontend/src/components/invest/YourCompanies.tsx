@@ -10,7 +10,8 @@ import type { WatchQuote } from "../../lib/watch";
 import { getQuotes, getSparks } from "../../lib/watchApi";
 import { coId, eachOnce, firstKind, YOUR_KINDS, YOUR_MOST, yearTone, type YourCo, type YourKind } from "../../lib/yourCompanies";
 import { Delta, ErrorState, ScrollList, Seg, Skeleton, Spark } from "../kit";
-import { Box, EmptyBox } from "../kit/blocks";
+import { EmptyBox } from "../kit/blocks";
+import { KeptBox } from "./KeptBox";
 import { EvenGrid } from "./EvenGrid";
 import "./lookUp.css";
 
@@ -41,7 +42,7 @@ function CompanyBox({ co, q, line }: { co: YourCo; q: WatchQuote | null | undefi
   return (
     <div className="lookup-co" data-testid="your-company">
       <div className="lookup-co-head">
-        <div><Link className="kb-cover" to={`/research/${co.region}/${encodeURIComponent(co.symbol)}`}>{co.name || co.symbol}</Link><small>{co.symbol}</small></div>
+        <div><Link className="kb-cover" to={`/research/${co.region}/${encodeURIComponent(co.symbol)}`}>{co.name || co.symbol}</Link>{co.name && co.name !== co.symbol && <small>{co.symbol}</small>}</div>
         <div><b>{q === undefined ? <span className="skel" /> : q?.price != null ? price(q.price, co.region === "IN" ? "INR" : "USD") : "–"}</b>
           <span>{q === undefined ? "" : q?.change_pct != null ? <Delta value={q.change_pct}>{pct(q.change_pct, 2)}</Delta> : "–"}</span></div>
       </div>
@@ -81,11 +82,11 @@ export function YourCompanies() {
   const choose = (v: string) => { setMost(YOUR_MOST); setParams((p) => { const n = new URLSearchParams(p); n.set("yours", v); return n; }, { replace: true, preventScrollReset: true }); };
   const failed = kind === "watching" ? watch.failed : kind === "held" ? own.failed : false, none = kind ? NONE[kind] : null;
   return (
-    <Box title="Your companies" note="the last day's move, and the past year as a line" testId="your-companies" tools={<Seg label="Which companies" options={YOUR_KINDS} value={kind ?? "opened"} onChange={choose} />}>
+    <KeptBox id="yours" name="Your companies" note="the last day's move, and the past year as a line" testId="your-companies" tools={<Seg label="Which companies" options={YOUR_KINDS} value={kind ?? "opened"} onChange={choose} />}>
       {failed ? <ErrorState title="Your companies couldn't be read" action={{ label: "Try again", onClick: kind === "held" ? own.retry : watch.retry }}>Nothing of yours is lost; only this read failed.</ErrorState>
         : !list ? <Skeleton label="Reading your companies" lines={4} />
         : !list.length ? <EmptyBox icon={none!.icon} name={none!.name} action={none!.to ? <Link className="btn sm" to={none!.to}>{none!.go}</Link> : undefined}>{none!.say}</EmptyBox>
         : <ScrollList label="Your companies" onEnd={shown.length < list.length ? () => setMost((n) => (n < list.length ? n + YOUR_MOST : n)) : undefined}><EvenGrid cols={3} label="Your companies">{shown.map((c) => <CompanyBox key={coId(c)} co={c} q={quotes[coId(c)]} line={lines[coId(c)]} />)}</EvenGrid></ScrollList>}
       {list && list.length > 6 && kind !== "opened" && <div className="k-row"><Link className="btn quiet sm" to={kind === "held" ? "/holdings" : "/watchlist"}>{kind === "held" ? "All your holdings" : "Your whole watchlist"}</Link></div>}
-    </Box>);
+    </KeptBox>);
 }

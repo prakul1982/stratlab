@@ -8,3 +8,6 @@
 .lookup-now > .kb-card { align-content: start; }
 @media (max-width: 1100px), (pointer: coarse) { .lookup-co-head .kb-cover { display: inline-flex; align-items: center; min-height: 32px; } }
 @media (max-width: 760px) { .lookup-find { grid-template-columns: minmax(0, 1fr); } }
+/* the menu and the arrow end a box's title line, as they do on every page's sections */
+.kept-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; } .kept-tools > .k-sec { position: static; }
+@media (max-width: 640px) { .kept-tools { margin-left: auto; } }

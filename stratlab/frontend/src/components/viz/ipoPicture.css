@@ -37,6 +37,7 @@ li[data-stage="upcoming"] .ipo-run > em { background: var(--blue); } li[data-sta
 /* the listed ones: three boxes a row, each with its day */
 .ipo-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .ipo-boxes > li { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 72px; padding: 10px 14px; } .ipo-boxes .ipo-size { grid-template-columns: auto; gap: 2px; justify-items: end; text-align: right; max-width: 120px; } .ipo-boxes .ipo-tip { left: 12px; right: 12px; max-width: none; }
 .ipo-boxes .ipo-first { display: block; }
+@media (min-width: 641px) and (max-width: 1400px) { .ipo-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ipo-boxes > :last-child:nth-child(odd) { grid-column: 1 / -1; } }      /* whole names on a smaller computer, and no hole at the end */
 .ipo-listed [data-tone="up"] { --c: var(--up); } .ipo-listed [data-tone="down"] { --c: var(--down); } .ipo-ch { color: var(--c, var(--ink-2)); font-weight: 600; font-size: 13px; }
 @media (max-width: 1100px) { .ipo-axis, .ipo-now header, .ipo-rows:not(.ipo-boxes) > li { grid-template-columns: 38px 130px minmax(0, 1fr) 170px; column-gap: 12px; } .ipo-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {

@@ -28,6 +28,7 @@
 @media (max-width: 1100px) { .inv-barcell .k-meter { width: 56px; } }
 /* boxes with no hole at the end of the last row (EvenGrid) */
 .inv-even { display: grid; grid-template-columns: repeat(var(--t), minmax(0, 1fr)); gap: 12px; min-width: 0; } .inv-even > div { grid-column: span var(--s); display: grid; min-width: 0; }
+@media (min-width: 1241px) and (max-width: 1400px) { .inv-even:has(> div > .kb-row > .kb-val) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .inv-even:has(> div > .kb-row > .kb-val) > div { grid-column: auto; } .inv-even:has(> div > .kb-row > .kb-val) > :last-child:nth-child(odd) { grid-column: 1 / -1; } }      /* a name with a figure beside it needs half the page */
 @media (max-width: 1240px) { .inv-even { grid-template-columns: repeat(2, minmax(0, 1fr)); } .inv-even > div { grid-column: auto; } .inv-even > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .inv-even { grid-template-columns: minmax(0, 1fr); gap: 8px; } .inv-even > :last-child:nth-child(odd) { grid-column: auto; } }
 /* what is paid and what it holds, a small pair of bars inside a box */
