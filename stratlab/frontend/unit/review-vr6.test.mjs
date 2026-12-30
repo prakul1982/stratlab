@@ -85,7 +85,7 @@ test("VR6-017: an empty Paper sessions card on My space has the shape of its nei
   const src = read("src/pages/MineHome.tsx");
   // (changed on purpose, 30 Dec 2026, the approved My space: an empty card is one slim box beside other slim ones, with its next step in it)
   assert.match(src, /<NothingYet testId="mine-paper"[^\n]*name="No paper sessions" to="\/paper" action="Start paper trading">/);
-  assert.match(src, /<EmptyBox icon=\{icon\} tint=\{tint\} name=\{name\} action=/);
+  assert.match(src, /<EmptyBox icon=\{icon\} tint=\{tint\} name=\{<span role="heading" aria-level=\{2\}>\{name\}<\/span>\} action=/);
 });
 
 test("VR6-018: the chart's view buttons join the scale buttons under the chart (VR7-010: on a phone too, they were alone on a third line of a 360px toolbar)", () => {

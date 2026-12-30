@@ -41,7 +41,8 @@ test("VR2-006, VR2-007: market events are two to a row; Key numbers' last row fi
 
 test("VR2-008: a long usage value on Account takes the whole row", () => {
   // (VR6-014: usageSpans also widens a row that would stand alone beside an empty cell)
-  assert.match(read("src/pages/AccountPage.tsx"), /usageSpans\(usage\.map\(\(\[, v\]\) => v\.length > 44\)\)\.map\(\(wide, i\) => <div key=\{usage\[i\]\[0\]\} className=\{\[wide \? "wide" : "", usage\[i\]\[1\]\.length > 44 \? "long" : ""\]/);     // (VR7-012 adds "long": a phone reads it from the left)
+  // (changed on purpose, 30 Dec 2026, Account as approved: a limit is a row of Settings' list, its words wrap under its name and the figure keeps its place)
+  assert.match(read("src/components/UsageCards.tsx"), /name=\{r\.name\} line=\{r\.line\}/);
   assert.match(css, /\.k-rows\.two > div\.wide \{ grid-column: 1 \/ -1; \}/);
 });
 

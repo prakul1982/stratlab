@@ -9,7 +9,7 @@ export interface HouseCard { id: "plans" | "luck" | "brief"; title: string; text
 export const HOUSE: HouseCard[] = [
   { id: "plans", title: "Basic has more AI builds and company analyses",
     // Basic's own numbers only: a Free account still in its grace has more than Free's new ones until its date, and "1 company deep
-    // dives" read wrong (LIVE9B-026); the account's own counts are on Account → Plan and usage
+    // dives" read wrong (LIVE9B-026); the account's own counts are in Settings → Your usage
     text: `Basic includes ${LIMITS.basic.ai_builds_per_month} AI strategy builds and ${LIMITS.basic.deepdives_per_month} company ${LIMITS.basic.deepdives_per_month === 1 ? "analysis" : "analyses"} a month, and has no ads. Your own counts are in Account → Plan and usage.`,
     to: "/plans", cta: "See the plans" },
   { id: "luck", title: "Test your idea with the four luck checks",

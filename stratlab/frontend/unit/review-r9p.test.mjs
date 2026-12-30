@@ -20,8 +20,8 @@ test("R9P-005: an admin viewing as Free or Basic sees the viewed plan's AI-reads
   assert.equal(aiReadsUse(35, null, "admin"), "35 (no daily cap for the site's admins)");
   assert.equal(aiReadsUse(3, 60, null, 60), "3 of 60 (starts again at midnight India time)");        // anyone else: the enforced cap, as before
   assert.equal(aiReadsUse(12, null, null, null), "12 (no daily cap on Pro)");
-  const src = read("src/pages/AccountPage.tsx");
-  assert.match(src, /aiReadsUse\(u\.ai_reads_today, u\.ai_reads_limit \?\? null, u\.ai_reads_cap_for \?\? null, u\.ai_reads_plan_limit\)/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: the row stands in Settings' "Your usage"; its words are checked in ov-settings and ov-account)
+  assert.match(read("src/lib/usageRows.ts"), /u\.ai_reads_cap_for === "admin"\) return u\.ai_reads_plan_limit != null/);
 });
 
 test("R9P-005: Account's AI builds line carries Pro's daily cap, as the Plans card does", async () => {
@@ -32,7 +32,7 @@ test("R9P-005: Account's AI builds line carries Pro's daily cap, as the Plans ca
   assert.equal(aiBuildsUse(5, null, null), "5 (unlimited)");
   const { FEATURES } = await import("../src/lib/planFeatures.ts");          // LIVE4-020: the full lists, apart
   assert.ok(FEATURES.pro.some((f) => /up to 200 AI builds a day/.test(f)));                    // the card the line has to match
-  assert.match(read("src/pages/AccountPage.tsx"), /aiBuildsUse\(u\.ai_used, u\.ai_limit, u\.ai_builds_per_day, !!me\.is_admin\)/);
+  assert.match(read("src/lib/usageRows.ts"), /u\.ai_builds_per_day != null\) return `up to \$\{cap\(u\.ai_builds_per_day\)\} a day\$\{me\.is_admin/);          // (changed on purpose, 30 Dec 2026, Account as approved: Settings' row)
 });
 
 test("R9P-006: the confirm step names the rupee charge in the currency shown, from the same figure as the Plans cards", async () => {

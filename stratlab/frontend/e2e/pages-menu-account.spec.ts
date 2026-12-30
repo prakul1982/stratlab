@@ -436,20 +436,20 @@ test("invite: your invite link, how many friends joined, and sharing it", async 
   const phone = info.project.name === "phone";
   await watchSharing(page);
   const errors = await open(page, "/invite", "Invite friends");
-  await expect(page.getByTestId("friends-joined")).toHaveText(/^6 friends joined 3 free months earned$/);
+  // (changed on purpose, 30 Dec 2026, Invite friends as approved: the counts are boxes, what you get is a row each)
+  await expect(page.getByTestId("earned-joined").locator("b")).toHaveText("6");
+  await expect(page.getByTestId("earned-months").locator("b")).toHaveText("3");
   // plain words: what a friend gets, and what you get on your plan (the owner is on Pro, so the time is kept, never "a month of Basic" now)
   const words = page.getByTestId("invite-reward-line");
-  await expect(words).toContainText("What a friend gets. A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.");
+  await expect(page.locator("#invite")).toContainText("A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.");
   // what you get is a point a line, not one dense paragraph (DP2-035)
-  const got = words.getByRole("listitem");
-  await expect(got).toHaveText(["A month of Basic for each of your first 2 friends a year who use StratLab on 3 days in their first 2 weeks.",
-    "A month of Basic for each of your first 2 friends a year who subscribe.", "After that, 8 more days for each friend who subscribes, up to 8 times a year.",
-    "You're on Pro, so it's kept for you and starts only if your Pro plan stops."]);
+  await expect(words.getByRole("listitem")).toHaveText(["A friend uses StratLab on 3 daysin their first 2 weeks, for your first 2 friends a yearA month of Basic",
+    "A friend subscribesyour first 2 friends a yearA month of Basic", "Every friend who subscribes after thatup to 8 times a year8 more days"]);
+  await expect(page.getByTestId("invite-start")).toHaveText("You're on Pro, so it's kept for you and starts only if your Pro plan stops.");
   await expect(words).not.toContainText("You get a month of Basic");
   const status = page.getByTestId("invite-status");
-  for (const [k, v] of [["This year: friends who used StratLab", "2 of 2 months"], ["This year: friends who subscribed", "1 of 2 months"],
-    ["Waiting to subscribe", "1 friend"], ["Kept for when your plan stops", /days of Basic|Nothing yet/]] as const) {
-    await expect(status.locator("tr", { hasText: k })).toContainText(v);        // TABLE-SWEEP: each its own row of the table
+  for (const [k, v] of [["use", "2 of 2"], ["paid", "1 of 2"], ["waiting", "1 friend"], ["kept", /days of Basic|Nothing yet/]] as const) {
+    await expect(status.getByTestId(`earned-${k}`)).toContainText(v);        // TABLE-SWEEP: each its own box
   }
   await expect(status).not.toContainText(/Use:|Extra:|weeks/);
   for (const id of ["invite-reward-line", "invite-status"]) {      // nothing spills past the card
@@ -511,13 +511,14 @@ test("admin: invite rewards waiting for review are approved or rejected", async 
 });
 
 test("account: free Basic from invites shows on the plan", async ({ page }, info) => {
-  const errors = await open(page, "/account", "Plan and usage", sessionAs("load-3", "u-load-3", "load3@example.com"));
+  const errors = await open(page, "/account", "Your plan", sessionAs("load-3", "u-load-3", "load3@example.com"));
   await expect(page.getByText("Free Basic from invites")).toBeVisible();
   await expect(page.getByText("Basic (free from invites)")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
   await page.goto("/invite");
-  await expect(page.getByTestId("friends-joined")).toHaveText("0 friends joined 1 free month earned");
+  await expect(page.getByTestId("earned-joined").locator("b")).toHaveText("0");
+  await expect(page.getByTestId("earned-months").locator("b")).toHaveText("1");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
 });

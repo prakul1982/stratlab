@@ -39,8 +39,9 @@ test("signed out: a click on the landing page whose next page's code is still on
 test("the Features page's space cards and the deep dive's document cards close and move like every section", async ({ page }) => {
   const errors = await open(page, "/features", true);
   for (const id of ["features-trade", "features-invest", "features-money"]) {
+    // (changed on purpose, 30 Dec 2026, All features as approved: one space open at a time)
+    await page.goto(`/features?space=${id.replace("features-", "")}`);
     const card = page.getByTestId(id);
-    if (!(await card.count())) continue;
     await expect(card.locator(".k-card-head h2.k-card-title a")).toBeVisible({ timeout: 30_000 });
     await expect(card.getByRole("button", { name: "Close section" })).toBeVisible();
   }

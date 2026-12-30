@@ -41,7 +41,7 @@ test("the share button sits on the deep dive and a finished theme; Account lists
   const card = read("src/components/ResearchSharesCard.tsx");
   assert.match(card, /<Card id="shares" label="Shared research links">/);
   assert.match(card, /ConfirmDialog title="Turn this link off\?"/);
-  assert.match(card, /EmptyState title="No share links yet"/);
+  assert.match(card, /<EmptyBox [^>]*name="No share links yet"/);
   assert.match(card, /<Skeleton label="Loading your share links"/);
   assert.match(read("src/pages/AccountPage.tsx"), /<ResearchSharesCard \/>/);
 });

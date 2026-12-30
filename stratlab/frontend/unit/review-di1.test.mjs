@@ -160,7 +160,7 @@ test("DI-014, DI-022: Help in the account menu opens the Help page, which lists 
 test("DI-015: All features lists the account's pages and each space's home", () => {
   const p = read("src/pages/NavPages.tsx");
   for (const to of ["/settings", "/account", "/plans", "/invite", "/app", "/assistant", "/help", "/contact", "/settings#accounts"]) assert.match(p, new RegExp(`\\{ to: "${to}"`), to);
-  assert.match(p, /\{s\.label\} home<\/b>/);
+  assert.match(p, /<Link className="btn quiet" to=\{s\.home\}>Open \{s\.label\}<\/Link>/);          // (changed on purpose, 30 Dec 2026, All features as approved: a button in the space's own card)
   assert.doesNotMatch(p, /Bring in your broker's file: the stocks you hold\./);
 });
 
@@ -223,7 +223,7 @@ test("DI-025..028: the briefs page goes to the issue picked, has older issues, t
 
 test("DI-029, DI-031, DI-033: install steps for every phone and signed out; badges only for what is locked; landing addresses' own headings", async () => {
   const steps = read("src/components/InstallSteps.tsx");
-  assert.match(steps, /tap Share/);
+  assert.match(steps, /Tap Share/);
   assert.match(steps, /Copy the link/);
   assert.doesNotMatch(read("src/components/PhoneCard.tsx"), /notifications without Telegram/);
   assert.match(read("src/pages/Gate.tsx"), /=== "\/app"\) return \(/);

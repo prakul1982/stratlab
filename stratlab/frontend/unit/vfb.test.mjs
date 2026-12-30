@@ -170,7 +170,7 @@ test("VR1-160, VR1-161, VR1-162, VR1-163: Account, Settings and Plans", () => {
   assert.doesNotMatch(css, /\.k-page-head:not\(:has\(> \.k-eyebrow\)\)/);
   assert.match(read("src/components/kit/PageHeader.tsx"), /eyebrow && !onlyPlace\(eyebrow\) &&/);
   assert.match(css, /\.k-rows\.two \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  assert.match(read("src/pages/AccountPage.tsx"), /k-rows\$\{usage\.length > 6 \? " two" : ""\}/);
+  assert.match(read("src/components/usage.css"), /\.use-near \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(210px, 1fr\)\)/);          // (changed on purpose, 30 Dec 2026, Account as approved: the four nearest limits, end level)
   assert.match(css, /\.lp-amount-row \{ display: flex; flex-direction: column; align-items: flex-start;/);
   const c = read("src/components/PlanCompare.tsx");
   assert.match(c, /const valueOf = /);

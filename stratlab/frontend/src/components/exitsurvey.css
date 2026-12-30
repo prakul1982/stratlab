@@ -22,5 +22,5 @@
 /* clear of Market Watch's button (bottom right) where the two would meet */
 @media (max-width: 900px) { .xs-card { bottom: calc(16px + var(--bar)); } }
 @media (max-width: 640px) { .xs-card { padding: 14px; } }
-/* in Account, under Plan and usage, after a cancel */
+/* in Account, under Your plan, after a cancel */
 .xs-panel { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-ctl, 10px); background: var(--paper-2); }

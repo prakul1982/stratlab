@@ -237,7 +237,7 @@ type NwView = {
 
 /** A card with nothing in it yet: one slim dashed box with the button that brings it (the owner's approval, 29 Dec 2026). */
 export function NothingYet({ testId, icon, tint, name, children, to, action, also }: { testId: string; icon: IconName; tint: Tint; name: string; children: string; to?: string; action?: string; /** the page the card is of, when the button goes elsewhere */ also?: ReactNode }) {
-  return <div className="mine-none" data-testid={testId}><EmptyBox icon={icon} tint={tint} name={name} action={to ? <>{also}<Link className="btn sm" to={to}>{action}</Link></> : undefined}>{children}</EmptyBox></div>;
+  return <div className="mine-none" data-testid={testId}><EmptyBox icon={icon} tint={tint} name={<span role="heading" aria-level={2}>{name}</span>} action={to ? <>{also}<Link className="btn sm" to={to}>{action}</Link></> : undefined}>{children}</EmptyBox></div>;
 }
 
 function NetWorthCard({ read: [v, setV, again] }: { read: ReturnType<typeof useCardRead<NwView>> }) {
