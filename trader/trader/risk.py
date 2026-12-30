@@ -33,9 +33,15 @@ def breakdown(m: dict) -> dict:
 
 
 def unnamed_block(m: dict) -> float:
-    """Margin inside Zerodha's debits that is neither SPAN nor exposure: equity() doesn't add it back yet."""
-    return sum(_f(((m.get(seg) or {}).get("utilised") or {}).get(k)) * sign for seg in SEGMENTS
+    """What is left in Zerodha's debits after the blocks equity() adds back: should be about 0 with futures only."""
+    return sum(-_extra((m.get(seg) or {}).get("utilised") or {}) for seg in SEGMENTS) + sum(_f(((m.get(seg) or {}).get("utilised") or {}).get(k)) * sign for seg in SEGMENTS
                for k, sign in (("debits", 1), ("span", -1), ("exposure", -1)))
+
+
+def _extra(u: dict) -> float:
+    """The additional margin on some futures (commodities above all). Zerodha shows the same amount under both names and
+    counts it once in its debits (30 Dec 2026: 85,227 + 6,526.20 + 3,733.76 = 95,486.96)."""
+    return max(0.0, _f(u.get("additional")), _f(u.get("delivery")))
 
 
 def options_at_cost(positions: list[dict]) -> float:
@@ -57,7 +63,7 @@ def equity_of(m: dict, positions: list[dict] | None = None) -> float:
         u = d.get("utilised") or {}
         # premium shows negative on a day options are sold (money received, already in net): only premium paid counts
         total += _f(d.get("net")) + sum(max(0.0, _f(u.get(k))) for k in BLOCKED
-                                        if positions is None or k != "option_premium")
+                                        if positions is None or k != "option_premium") + _extra(u)
     return total + (options_at_cost(positions) if positions is not None else 0.0)
 
 

@@ -1250,7 +1250,9 @@ def test_trim_buys_back_a_part_and_resizes_the_stop(monkeypatch):
 
 def test_margin_that_zerodha_does_not_name_is_logged():
     m = {"equity": {"net": 33256.39, "utilised": {"debits": 72472.61, "span": 67263.0, "exposure": 3720.45, "additional": 1489.16}}}
-    assert risk.unnamed_block(m) == pytest.approx(1489.16)
+    assert risk.unnamed_block(m) == pytest.approx(0)
+    m["equity"]["utilised"]["debits"] += 1000
+    assert risk.unnamed_block(m) == pytest.approx(1000)
     assert risk.breakdown(m)["equity"]["used_additional"] == 1489.16
 
 
@@ -1264,3 +1266,9 @@ def test_checks_run_when_the_loop_misses_the_exact_minute(monkeypatch):
     for m in (1, 2, 29, 31, 32):
         GoldPetal(k, b, store).step(datetime(2027, 1, 6, 11, m), GOLD)
     assert seen == [1, 31]
+
+
+def test_the_additional_margin_is_still_the_accounts_money():
+    m = {"equity": {"net": 10242.04, "available": {"cash": 105729.0}, "utilised": {"debits": 95486.96, "span": 85227.0,
+         "exposure": 6526.2, "delivery": 3733.76, "additional": 3733.76}}}      # Zerodha, 30 Dec 2026, 16:00
+    assert risk.equity_of(m, []) == pytest.approx(105729.0)
