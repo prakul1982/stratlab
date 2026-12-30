@@ -162,6 +162,14 @@ def replace_stop(kite, broker, store, name: str, st: dict, up: bool) -> None:
 
 
 AGAIN = "again"
+
+
+def slot_of(now: datetime, minutes: int) -> str:
+    """The period `now` is in. Checks run once per period, at the first loop inside it: a loop takes over a minute, so
+    asking for an exact minute skips some of them (30 Dec 2026, 15:30 and 15:45)."""
+    return now.replace(minute=now.minute - now.minute % minutes).strftime("%Y-%m-%d %H:%M")
+
+
 log_once = risk.log_once
 
 
@@ -852,7 +860,6 @@ class TrendFuture:
     EXIT_DAYS = 7
     MAX_LOTS = 10
     PAPER = False        # simulated fills only, whatever the account's mode
-    guarded = None
 
     def __init__(self, kite, broker, store):
         if self.PAPER and broker.live:       # whatever main passes: a paper strategy never holds the real broker
@@ -903,9 +910,10 @@ class TrendFuture:
                 self.store.log("paper_failed", self.name, error=str(e))
         st = self.store.get(self.name) or {}
         today = now.date().isoformat()
-        slot = now.strftime("%Y-%m-%d %H:%M")
-        if st.get("open") and now.minute % 30 == 0 and self.WATCH[0] <= now.time() <= self.WATCH[1] and self.guarded != slot:
-            self.guarded = slot
+        slot = slot_of(now, 30)
+        if self.live and st.get("open") and self.WATCH[0] <= now.time() <= self.WATCH[1] and st.get("guarded") != slot:
+            st["guarded"] = slot
+            self.store.put(self.name, st)
             if self.guard(st, now):
                 return
         if st.get("open") and not st.get("gtt") and self.WATCH[0] <= now.time() <= self.WATCH[1]:
@@ -1282,13 +1290,13 @@ class Forecast:
             key = f"forecast_{c['id']}"
             st = self.store.get(key) or {}
             if st.get("open"):
-                if now.minute % 2 == 0 and st.get("checked") != now.strftime("%Y-%m-%d %H:%M"):
-                    st["checked"] = now.strftime("%Y-%m-%d %H:%M")
+                if st.get("checked") != slot_of(now, 2):
+                    st["checked"] = slot_of(now, 2)
                     self.manage(c, key, st, now)
             elif not st.get("done") and c["start"] <= now.date().isoformat() <= c.get("entry_until", c["end"]) \
-                    and now.strftime("%H:%M") >= self.opens(c, now.date()) and now.minute % 15 == 0 \
-                    and st.get("tried") != now.strftime("%Y-%m-%d %H:%M"):
-                st["tried"] = now.strftime("%Y-%m-%d %H:%M")
+                    and now.strftime("%H:%M") >= self.opens(c, now.date()) \
+                    and st.get("tried") != slot_of(now, 15):
+                st["tried"] = slot_of(now, 15)
                 self.store.put(key, st)
                 self.enter(c, key, now, mcx)
 

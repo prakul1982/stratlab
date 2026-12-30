@@ -1252,3 +1252,15 @@ def test_margin_that_zerodha_does_not_name_is_logged():
     m = {"equity": {"net": 33256.39, "utilised": {"debits": 72472.61, "span": 67263.0, "exposure": 3720.45, "additional": 1489.16}}}
     assert risk.unnamed_block(m) == pytest.approx(1489.16)
     assert risk.breakdown(m)["equity"]["used_additional"] == 1489.16
+
+
+def test_checks_run_when_the_loop_misses_the_exact_minute(monkeypatch):
+    from trader.strategies import slot_of
+    assert slot_of(datetime(2026, 12, 30, 15, 31, 20), 15) == "2026-12-30 15:30" == slot_of(datetime(2026, 12, 30, 15, 44), 15)
+    k, b, store = _day_setup(monkeypatch)
+    seen = []
+    monkeypatch.setattr(GoldPetal, "guard", lambda self, st, now: seen.append(now.minute) or False)
+    store.put("gold_petal", {"open": True, "direction": "down", "gtt": 1, "stop": 1, "last_day": "2027-01-06"})
+    for m in (1, 2, 29, 31, 32):
+        GoldPetal(k, b, store).step(datetime(2027, 1, 6, 11, m), GOLD)
+    assert seen == [1, 31]

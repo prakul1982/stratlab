@@ -17,7 +17,7 @@ urllib3.util.connection.HAS_IPV6 = False
 from . import config, relay, risk
 from .broker import Broker
 from .store import Mirror, Store
-from .strategies import AluminiumMini, BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, LeadMini, NatGasMini, NiftyCredit, NiftyIntraday, SilverMicro, UsdInr, ValueAdjust, ZincMini, correct_result
+from .strategies import AluminiumMini, BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, LeadMini, NatGasMini, NiftyCredit, NiftyIntraday, SilverMicro, UsdInr, ValueAdjust, ZincMini, correct_result, slot_of
 from .kite_token import IST, todays_token
 
 
@@ -149,10 +149,12 @@ def main() -> None:
     kite, token_in_use, inst_day, nfo, mcx, cds = None, None, None, [], [], []
     import threading
     threading.Thread(target=_watchdog, daemon=True).start()
+    beat_slot = None
     while True:
         _beat[0] = time.monotonic()
         now = datetime.now(IST).replace(tzinfo=None)
-        if now.minute % 5 == 0 and any(x != "none" for x in config.STRATEGIES):
+        if beat_slot != slot_of(now, 5) and any(x != "none" for x in config.STRATEGIES):
+            beat_slot = slot_of(now, 5)
             store.mirror.state(f"heartbeat_{HOST}", now.strftime("%Y-%m-%d %H:%M"))     # Supabase only: shows the loop is alive
         try:
             if now.weekday() < 5 and now.hour >= 9:
@@ -193,13 +195,13 @@ def main() -> None:
                         my_ip = outbound_ip()
                         if not relay.bypassed():
                             check_ip(store, my_ip)
-                    if active and now.minute % 30 == 0 and store.get("ip_slot") != now.strftime("%H:%M"):
-                        store.put("ip_slot", now.strftime("%H:%M"))
+                    if active and store.get("ip_slot") != slot_of(now, 30):
+                        store.put("ip_slot", slot_of(now, 30))
                         my_ip = outbound_ip()
                         if not relay.bypassed():
                             check_ip(store, my_ip)
-                    if active and config.LIVE and now.hour < 23 and now.minute % 15 == 0 and store.get("dd_slot") != now.strftime("%H:%M"):
-                        store.put("dd_slot", now.strftime("%H:%M"))
+                    if active and config.LIVE and now.hour < 23 and store.get("dd_slot") != slot_of(now, 15):
+                        store.put("dd_slot", slot_of(now, 15))
                         risk.update_drawdown(kite, store)
                         try:
                             risk.account_snapshot(kite, store)
