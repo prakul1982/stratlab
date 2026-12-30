@@ -54,7 +54,7 @@ test("Feedback in the account menu beside Help (owner, 5 Nov), Help, the public 
   assert.match(read("src/components/FeedbackOpen.tsx"), /if \(location\.hash === "#feedback"\) setOpen\(true\);/);      // a link opens it too
   assert.match(read("e2e/ui-lint-world.ts"), /\.\.\.PLACES\.map\(placePath\),[^\n]*"\/help#feedback"\]/);           // the inbox and the dialog are laid out by the checker
   assert.match(read("src/components/LegalLinks.tsx"), /onClick=\{openFeedback\}>Feedback<\/button>/);
-  assert.match(read("src/pages/AppGates.tsx"), /onClick=\{openFeedback\}>Report a problem or an idea<\/button>/);
+  assert.match(read("src/pages/AppGates.tsx"), /name="Report or suggest" onOpen=\{openFeedback\}/);
   // the public Help page's footer has the Feedback link (LegalLinks), so the landing page's download carries no second one
   // sent with the words: the path (no query), version, browser line, screen; nothing else from the page
   const dlg = read("src/components/Feedback.tsx");

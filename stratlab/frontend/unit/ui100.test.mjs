@@ -60,7 +60,7 @@ test("a page's place names each part once", () => {
   assert.equal(placeTrail(["Trade", "Calendar", "Market events & expiries"]), "Trade › Calendar › Market events & expiries");
   assert.equal(placeLabel(locate("/calendar")), "Calendar");
   assert.equal(placeLabel(locate("/trade/events"), true), "Calendar › Market events & expiries (Market events)");
-  assert.match(src("pages/AppGates.tsx"), /placeTrail\(\[NAV\[l\.space\]\.label/);
+  assert.match(src("pages/AppGates.tsx"), /placeTrail\(\[NAV\[s\]\.label/);
 });
 
 test("an index notice whose day has passed is an earlier change, not above the one coming up", () => {

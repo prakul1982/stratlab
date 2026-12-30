@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { fmtDate, istToday } from "../lib/format";
-import { DATED, DateTile, daysTo, IconSquare, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "./kit/blocks";
+import { dayTint } from "../lib/dayTint";
+import { DATED, dateTint, DateTile, daysTo, IconSquare, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "./kit/blocks";
 import "./daylist.css";
 
 /* Coming dates a day at a time (the owner's approval, 29 Dec 2026): one date tile, and that day's rows in one outlined box beside it, each with the drawing of its kind. My space,
@@ -34,7 +35,7 @@ export function DayList({ rows, label, today = istToday(), scroll, testId, rowId
   const days = [...new Set(rows.map((r) => r.date))].sort(), left = two ? firstColumn(days.map((d) => rows.filter((r) => r.date === d).length)) : 0;
   const draw = (list: string[]) => list.map((d) => { const list = rows.filter((r) => r.date === d), n = daysTo(d, today), day = fmtDate(d, { weekday: true, year: false }); return (
         <section key={d} className="day" aria-label={day}>
-          <div className="day-at"><DateTile date={d} tint={n === 0 ? "orange" : list.some((r) => r.due) ? "orange" : "blue"} /><span>{n >= 0 && n <= 1 ? inDays(d, today) : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span></div>
+          <div className="day-at"><DateTile date={d} tint={dayTint(list.map((r) => ({ kind: r.kind, tint: r.due ? "orange" : dateTint(r.kind, d, today) })))} /><span>{n >= 0 && n <= 1 ? inDays(d, today) : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span></div>
           <DayRows rows={list} rowId={rowId} />
         </section>); });
   return (

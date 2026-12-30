@@ -214,10 +214,17 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
 test("Help lists every page by the name it had and where it is now, and the one box narrows it", async ({ page }) => {
   const errors = await open(page, "/help");
   const places = page.getByTestId("help-places");
-  await expect(places.getByRole("row")).toHaveCount(ALL_PAGES.length + 1, { timeout: 30_000 });
-  await page.getByLabel("Narrow the pages and explanations").fill("screener");
-  await expect(places.getByRole("row", { name: /Screener/ })).toContainText("Invest › Find stocks › Screener")   // (changed on purpose, site115 LIVE20B-008: one name per tool);
-  await places.getByRole("link", { name: "Invest › Find stocks › Screener" }).click();
+  // (changed on purpose, 30 Dec 2026, Help as approved: a box a space opens to its pages, and the search on top shows what matches instead of narrowing a table)
+  const seen = new Set<string>();
+  for (const id of ["mine", "trade", "invest", "money"]) {
+    await openRow(page, `where-${id}`);
+    await expect(places.getByRole("group", { name: / pages$/ }).getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+    for (const a of await places.getByRole("group", { name: / pages$/ }).getByRole("link").all()) seen.add((await a.getAttribute("href"))!);
+  }
+  expect(ALL_PAGES.map((l) => l.page.to).filter((to) => !seen.has(to)), "pages Help leaves out").toEqual([]);
+  await page.getByLabel("Search help").fill("screener");
+  const found = page.getByTestId("help-found").getByTestId("help-page").filter({ hasText: "Invest › Find stocks › Screener" });          // (site115 LIVE20B-008: one name per tool)
+  await found.getByRole("link").click();
   await expect(page).toHaveURL(/\/research\/screens$/);
   expect(errors).toEqual([]);
 });

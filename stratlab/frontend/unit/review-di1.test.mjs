@@ -154,12 +154,12 @@ test("DI-014, DI-022: Help in the account menu opens the Help page, which lists 
   assert.match(menu, /<User size=\{16\} \/>Account<\/Link>/);                                // the plan is named once, on Plan
   const help = read("src/pages/AppGates.tsx");
   assert.match(help, /HELP_TOPICS\.filter/);
-  assert.match(help, /<summary>\{h\.title\}<\/summary>/);
+  assert.match(help, /HELP_GROUPS\.map\(\(\[g\], i\) => \{ const list = HELP_TOPICS\.filter\(\(h\) => h\.group === g\);/);          // (changed on purpose, 30 Dec 2026, Help as approved: a group is a box, its explanations read in full once it is open)
 });
 
 test("DI-015: All features lists the account's pages and each space's home", () => {
-  const p = read("src/pages/NavPages.tsx");
-  for (const to of ["/settings", "/account", "/plans", "/invite", "/app", "/assistant", "/help", "/contact", "/settings#accounts"]) assert.match(p, new RegExp(`\\{ to: "${to}"`), to);
+  const p = read("src/pages/NavPages.tsx"), list = read("src/lib/minePages.ts");          // (30 Dec 2026: the list moved to a file of its own, Help shows it too)
+  for (const to of ["/settings", "/account", "/plans", "/invite", "/app", "/assistant", "/help", "/contact", "/settings#accounts"]) assert.match(list, new RegExp(`\\{ to: "${to}"`), to);
   assert.match(p, /<Link className="btn quiet" to=\{s\.home\}>Open \{s\.label\}<\/Link>/);          // (changed on purpose, 30 Dec 2026, All features as approved: a button in the space's own card)
   assert.doesNotMatch(p, /Bring in your broker's file: the stocks you hold\./);
 });
