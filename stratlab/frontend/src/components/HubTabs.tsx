@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { gateFor, gatePlan } from "../lib/gates";
 import { PLAN_NAME } from "../lib/plans";
-import type { Located } from "../lib/nav";
+import { groupPath, NAV, type Located, type NavGroup, type SpaceId } from "../lib/nav";
 
 /** The other views of a tab that keep the tabs in view: the watchlist's "At a glance", Positioning's stock futures. A tab's
  * own detail pages (a company, a notebook, an IPO, a session) have the breadcrumb, not the row of tabs. */
@@ -32,6 +32,16 @@ export function HubTabs({ at, path }: { at: Located; path: string }) {
           </Link>
         );
       })}
+    </nav>
+  );
+}
+
+/** On an entry's own page (/trade/g/practise, picture 104): the other entries of its space, in the menu's order, each its own page. */
+export function GroupTabs({ at }: { at: { space: SpaceId; group: NavGroup } }) {
+  return (
+    <nav className="hub-tabs" aria-label={`${NAV[at.space].label}'s entries`} data-testid="group-tabs">
+      {NAV[at.space].groups.map((g) => (
+        <Link key={g.id} to={groupPath(at.space, g)} className={`hub-tab${g.id === at.group.id ? " active" : ""}`} aria-current={g.id === at.group.id ? "page" : undefined} title={g.what}>{g.label}</Link>))}
     </nav>
   );
 }

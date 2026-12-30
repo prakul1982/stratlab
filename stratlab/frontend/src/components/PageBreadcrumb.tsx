@@ -50,7 +50,8 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} page="Admin" />;
   if (PERSONAL[pathname]) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} page={PERSONAL[pathname]} />;
   const g = locateGroup(pathname);
-  if (g) return <Breadcrumb trail={[{ label: NAV[g.space].label, to: NAV[g.space].home }, { label: g.group.label, to: groupPath(g.space, g.group) }]} />;
+  // on a phone the row of the space's entries (HubTabs, GroupTabs) is this name's menu, as a page's tabs are
+  if (g) return <Breadcrumb trail={[{ label: NAV[g.space].label, to: NAV[g.space].home }]} page={g.group.label} siblings={phone && !g.group.fixed ? NAV[g.space].groups.map((x) => ({ to: groupPath(g.space, x), label: x.label, current: x.id === g.group.id })) : []} />;
   const at = locate(pathname);
   if (!at) return null;
   const { group, page } = at;

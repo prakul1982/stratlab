@@ -39,6 +39,8 @@
 @media (max-width: 700px) { .k-checks { display: flex; flex-direction: column; } .k-checks-col { display: contents; } }
 @media (max-width: 700px) { .k-checks-slot[data-i="1"] { order: 1; } .k-checks-slot[data-i="2"] { order: 2; } .k-checks-slot[data-i="3"] { order: 3; } }
 .search-box.compact { min-height: 50px; }
+/* a search that is one field of a form: as tall as the fields beside it, and its typing line fills it, so they stand level */
+.k-field .search-box.compact { min-height: 44px; } .k-field .search-box.compact > input { align-self: stretch; }
 .k-pad { padding: 14px; }
 .pub-head { font-size: clamp(40px, 7vw, 76px); font-weight: 400; letter-spacing: -.03em; line-height: 1; }
 .k-idea { font-family: var(--serif); font-size: 20px; min-height: 130px; line-height: 1.5; padding: 16px 18px; }
