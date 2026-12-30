@@ -138,15 +138,16 @@ Nothing a person made or can use is removed without the owner's yes.
 Every agent commits often; this file gets a line per finished piece under "Done". If the limit runs out, work goes on from here.
 
 ## Done
+- 30 Dec: Release 253, memory and the payments pause (task G's memory step and the owner's pause), live and checked.
 (nothing yet)
 
-### Where it stands (30 Dec, 2:40 pm IST)
-- **Tonight's release (253):** PR 610 (draft, `claude/memory-253` at bf18f2782), every test green. After 3:45 pm IST: ready, merge, check live, turn the pause on, read the "memguard:" lines half an hour later.
-- **Shared branch:** PR 609 (draft, `claude/overhaul`), full tests running on 3c417c834. The run before it: 105 browser tests failed (most looked for a page's old layout) and 86 layout faults; now 49 layout faults, sorted per lane and sent. In it: the side menu, the shared boxes, and
+### Where it stands (30 Dec, 4:00 pm IST)
+- **Release 253 is live** (PR 610, 02f19dd, 30 Dec 3:47 pm IST): less memory; the payments pause is ON (Admin, Money, Payments), Plans and Account say so on phone and computer. Left: read the memory after half an hour and after a day (it was 1.53 GB before).
+- **Shared branch:** PR 609 (draft, `claude/overhaul`), with Release 253 merged in. GitHub's full run fell from 105 to 80 to about 55 failing browser tests, backend all green; layout faults from 86 to 49 to 7 (then the new group pages, fixed). Each run is sorted per lane in `/tmp/hold/ov/<lane>/run<N>.md`. In it: the side menu, the shared boxes, and:
   - Money: home, Holdings, X-ray, Net worth, Mutual funds, Tax report, Tax tools, US stocks tax, Test a SIP. Left: ITR, Rates and the rest (lane A, `ov-a`).
   - My space, Today's brief, Calendar, Watchlist, Settings, AI assistant, Account, Help, the pop-ups, invite, app, All features. Left: Plans, built, waits for the payments pause to be merged in (lane B, `ov-b`).
   - Trade: home, Options builder, Positioning, F&O changes, Forward test, notebook, test result, library, import, options backtest, paper trading. Left: the rest (lane C, `ov-c`).
   - Invest: home, the market pages, funds, ETFs, IPOs, groups, filings, results, calls, alerts, compare, screener, themes list (lane D, `ov-d`), being checked. The theme page, company page and Full analysis come after it, by a new builder.
-- **Shared fixes found by the tests:** a phone page ran wider than its screen (breadth), headings step by one, links a finger high on every touch screen, names in tables no longer leave an empty line, two parts stand side by side only while about as tall.
+- **Shared fixes found by the tests:** a phone page ran wider than its screen (breadth), headings step by one, links a finger high on every touch screen, names in tables no longer leave an empty line, two parts stand side by side only while about as tall. A title keeps still while the day of its figures is read, and Back lands on the exact place on every page.
 - **Engine** (`ov-engine`): milestone 1 is in; the check every deck, guide, workbook, comparison, list and brief goes through before it is served is in too. Not to be released before the one-time rebuild is shown to go slowly.
 - **Before any page goes live:** pictures looked at with the boxes open, parts counted before and after, the owner sees the pictures first.
