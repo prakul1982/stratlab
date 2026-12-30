@@ -12,6 +12,7 @@ import { Behind, CalmHead, FilterBar, FindBox, Key, filterChips, parseCustom, Pi
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, PlanNote, Seg, Spark, usePhone, type Column } from "../components/kit";
 import { LockedPreview } from "../components/LockedPreview";
 import { useApp } from "../lib/app";
+import "../components/invest/invest.css";
 
 /* Business updates: the latest monthly or quarterly headline figure each company filed (NSE and BSE filings), with the change
  * on the previous period and on the year. The picture leads (Release 241): a small chart a company, a bar a month it filed, for
@@ -154,24 +155,26 @@ export function BizUpdatesPage() {
         <FindBox label="Find a company" value={f.q} onChange={(q) => set({ q })} />
         {!own && <Pick label="Kind" value={sector} fallback="autos" onChange={(v) => set({ sector: v, month: "", q: "" })} options={choices} testId="biz-kind" />}
         <Pick label={quarterly ? "Quarter" : "Month"} value={month} fallback="" onChange={(v) => set({ month: v })} testId="biz-month" options={monthly} custom={periods.length ? { kind: "dates", min: `${periods[periods.length - 1]}-01`, max: lastOf(periods[0]) } : undefined} />
-        <Pick label="Charts" value={f.span} fallback="24" onChange={(v) => set({ span: v })} options={SPANS} custom={{ kind: "number", unit: "months", min: 2, max: d?.months ?? 24, step: 1 }} />
         <Pick label="On the year" value={f.year} fallback="" onChange={(v) => set({ year: v })} options={GREW} />
       </FilterBar>
       {!d || (own && !mine) ? <Card className="viz-card"><PictureWait high={phone ? 900 : 640} label="Reading the business updates" /></Card> : (
         <>
-          <Card className="viz-card" label={listName} testId="biz-picture">
+          <Card className="viz-card inv-board" label={listName} testId="biz-picture">
             <div className="viz-part">
-              <div className="viz-headline">
-                <p className="k-note">{!shown.length ? listName : `${listName}: ${one ? periodName(one, span) : `each one's latest ${unit}${month ? " in those days" : ""}`} against the same ${unit} a year earlier.`}</p>
-                <ViewControls><Pick label="Order" value={f.order} fallback="year" onChange={(v) => set({ order: v })} options={UPDATE_ORDERS} /></ViewControls>
-              </div>
-              {shown.length > 0 && <Key items={[{ tone: "up", shape: "bar", text: `The ${unit} shown, up on the year` }, { tone: "down", shape: "bar", text: "Down on the year" }, { tone: "muted", shape: "bar", text: `The same ${unit} a year earlier` }]}>A gap: no figure on file</Key>}
-            </div>
+              <header className="viz-headline">
+                <h2>{listName.split(":")[0]}{one ? `, ${periodName(one, span)}` : ""}</h2>
+                {shown.length > 0 && <span className="k-note">{one ? "" : `each one's latest ${unit}${month ? " in those days" : ""}, `}against the same {unit} a year earlier</span>}
+                <ViewControls label="How the companies are drawn"><Pick label="Order" value={f.order} fallback="year" onChange={(v) => set({ order: v })} options={UPDATE_ORDERS} />
+                  <Pick label="Charts" value={f.span} fallback="24" onChange={(v) => set({ span: v })} options={SPANS} custom={{ kind: "number", unit: "months", min: 2, max: d?.months ?? 24, step: 1 }} /></ViewControls>
+              </header>
+              {listName.includes(":") && <p className="k-note">{listName.split(":").slice(1).join(":").trim().replace(/^./, (c) => c.toUpperCase())}.</p>}
             {shown.length ? <UpdatesPicture rows={shown} months={months} old={(r) => (month ? null : oldBy(r) ? `${oldBy(r)} months old` : null)}
               together={total ? <><h3>Together</h3><strong>{bizValueOne(total.value, total.unit)}</strong><p>{total.change_year == null ? "" : `${bizChange(total.change_year, total.unit)} on the year. `}The {total.companies} that count in {total.unit} for {periodName(total.period, span)}.</p></> : undefined} />
               : own && !mine?.rows.length ? (
-                <div className="viz-part"><EmptyState title="None of your stocks has a figure read yet">{mine?.without.length ? `${waitingLine(mine.without.length)} ` : ""}Add Indian stocks to <Link className="link" to="/holdings">My Holdings</Link> or your <Link className="link" to="/research/watchlist">watchlist</Link>, and their updates show here.</EmptyState></div>
-              ) : <div className="viz-part"><EmptyState title={all.length ? "No company matches these filters" : "Nothing read into numbers yet"}>{all.length ? "Remove a filter above to see the others." : "No update in this list has been read into numbers yet. They are read each evening after they're filed."}</EmptyState></div>}
+                <EmptyState title="None of your stocks has a figure read yet">{mine?.without.length ? `${waitingLine(mine.without.length)} ` : ""}Add Indian stocks to <Link className="link" to="/holdings">My Holdings</Link> or your <Link className="link" to="/research/watchlist">watchlist</Link>, and their updates show here.</EmptyState>
+              ) : <EmptyState title={all.length ? "No company matches these filters" : "Nothing read into numbers yet"}>{all.length ? "Remove a filter above to see the others." : "No update in this list has been read into numbers yet. They are read each evening after they're filed."}</EmptyState>}
+              {shown.length > 0 && <Key items={[{ tone: "up", shape: "bar", text: `The ${unit} shown, up on the year` }, { tone: "down", shape: "bar", text: "Down on the year" }, { tone: "ink", shape: "bar", text: `The same ${unit} a year earlier` }]}>A gap: no figure on file</Key>}
+            </div>
           </Card>
           <Behind page="updates" rows={[
             shown.length > 0 && { id: "latest", name: month ? one ? `Every figure for ${periodName(one, span)}` : "Every figure in those months" : "Every company's latest figure", count: shown.length, what: `the change on the previous ${unit} and on the year, its filing`,
@@ -182,9 +185,9 @@ export function BizUpdatesPage() {
                     foot={total ? { c: `Total of ${total.companies} companies`, v: <>{bizValueOne(total.value, total.unit)}<span className="k-sub-line">{periodName(total.period, span)}</span></>, p: "", y: bizChange(total.change_year, total.unit), h: "", f: "", r: "" } : undefined} />
                   {total && <p className="k-note" data-testid="biz-total">Total: the {total.companies} {total.companies === 1 ? "company" : "companies"} here with a figure in {total.unit} for {periodName(total.period, span)} added together{total.of > total.companies ? ` (${total.of - total.companies} others use another unit or period)` : ""}; each is the company's own total, so their definitions differ.{total.change_year == null ? " No change on the year: not every one of them has its year-ago figure." : ""}</p>}
                 </>) },
-            { id: "months", testId: "biz-compare", name: "Month by month", count: d.compare.companies.length ? d.compare.periods.length : 0, what: `${d.label}, every company side by side, each figure linked to its filing`,
+            { id: "months", icon: "calendar", tint: "blue", testId: "biz-compare", name: "Month by month", count: d.compare.companies.length ? d.compare.periods.length : 0, what: `${d.label}, every company side by side, each figure linked to its filing`,
               csv: { name: `business updates ${d.label} month by month`, label: `${d.label}, month by month`, columns: monthColumns(d.compare), rows: d.compare.companies.length ? d.compare.periods : [] }, body: () => <Compare c={d.compare} label={d.label} /> },
-            mine && !own && { id: "mine", testId: "biz-mine", name: "My stocks", count: mine.rows.length, what: "your holdings first, then your watchlist, whatever kind of update they file",
+            mine && !own && { id: "mine", icon: "people", tint: "green", testId: "biz-mine", name: "My stocks", count: mine.rows.length, what: "your holdings first, then your watchlist, whatever kind of update they file",
               csv: { name: "business updates my stocks", label: "My stocks' latest business updates", columns: figureColumns(months, from), rows: mine.rows }, body: () => <MyStocks mine={mine} months={months} from={from} /> },
             { id: "how", name: "How these figures are made", what: "what is read, what is left out, and who has filed nothing", body: () => (
               <>
