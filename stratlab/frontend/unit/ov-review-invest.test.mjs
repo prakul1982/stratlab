@@ -188,3 +188,9 @@ test("on a phone a title of two lines keeps its (i) beside it, never on the note
 test("Money home's dates that couldn't be read fill their card, as every other error does", () => {
   assert.match(read("src/pages/moneyhome.css"), /\.money-coming \.k-state \{ margin-block: auto; \}/);
 });
+
+test("a corporate action's card shares its spare height round its words, never one blank stripe", () => {
+  const c = read("src/components/invest/invest.css");
+  assert.match(c, /\.act-card > \.kb-row \{ display: grid; grid-template: 1fr auto \/ auto minmax\(0, 1fr\); \}/);
+  assert.doesNotMatch(c, /\.act-card[^{]*\{ align-content: space-between/);
+});
