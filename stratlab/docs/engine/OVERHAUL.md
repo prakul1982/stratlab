@@ -7,6 +7,16 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
+## Where it stands (31 Dec, 2:50 am IST; read this first after a restart)
+- LIVE since 2:27 am IST: PR 609, main 82900a509: every signed-in page (My space, Money and tax, Trade, Invest, company, Full analysis, theme, menu) in the new design.
+  Checked on the live site, computer and phone: 34 pages, no page error, nothing scrolls sideways. The Screener's results were not checked live (it needs a POST).
+- Next release: branch `claude/pages-256` (no PR yet): the Trade review's fixes (ov-r 73f22938d) and one shared rule for the line on what a company does
+  (`app/what_it_does.py`: 11 of 48 large companies had none on live). Then add: the Invest review (ov-r), engine rounds (ov-engine), public pages (ov-p).
+- Agents, three at a time: public pages then Admin (ov-p); reviewer: Invest, then the rest of My space and Money (ov-r); engine rounds until two clean in a row (ov-eng).
+- Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec).
+- GitHub gave no runner from about 2:00 am IST: main's own run (52838416908) and a merge job stood queued. Look again before the next release.
+- Railway: 21.46 of 25 at 2:40 am IST, about 0.03 to 0.036 an hour: 24.8 to 25.4 by the reset (4 Jan 4:55 pm IST). Read again morning and evening.
+
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
 Read on 29 Dec: get-bill says the period's use is past the plan's included amount and near the hard limit, and at the hard limit the
 workloads go offline. Memory is about nine tenths of the cost, and the app alone about two thirds of it: it starts near 1.2 GB after a
