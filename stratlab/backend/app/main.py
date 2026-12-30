@@ -6983,6 +6983,7 @@ def stock_page(request: Request, region: str, symbol: str, ref: str | None = Non
     finally:
         stock_pages._crawler_visit.reset(seen)
     if stored.get("not_company"):
+        stock_pages._mark_thin(r, sym, True, True)              # and no public page links here
         return HTMLResponse(page, status_code=404)             # a fund or a note: no company page (R6V-001)
     if r == "IN":                           # the surveillance lists change daily, so they're added as the page is sent
         page = stock_pages.with_surveillance(page, surveillance.flags_for(sym))

@@ -559,6 +559,38 @@ def keep_us_tickers(names: dict, today: date | None = None) -> dict[str, int]:
     return changed
 
 
+_REPORT_FILE = re.compile(r"/Archives/edgar/data/(\d+)/\d+/([a-z]{1,5})-20\d{6}\w*\.htm")
+
+
+def former_tickers(symbol: str, f: dict | None) -> dict[str, int]:
+    """{former ticker: its registrant's SEC number} a page's own filings say: a company files its reports as "psky-20260630.htm", its ticker on
+    that day and the period, so SKYD's page still names PSKY after the old ticker's own page is gone."""
+    out = {}
+    for x in (f or {}).get("filings") or []:
+        m = _REPORT_FILE.search(str((x or {}).get("url") or "").lower().replace("/archives", "/Archives")) if isinstance(x, dict) else None
+        if m and m.group(2).upper() != symbol.upper():
+            out[m.group(2).upper()] = int(m.group(1))
+    return out
+
+
+def keep_former_tickers(symbol: str, f: dict | None) -> None:
+    """A US page just built: the former tickers its filings name (former_tickers) kept with the renames, but for one the SEC's list gives to a
+    company today, or one kept already."""
+    try:
+        old = former_tickers(symbol, f)
+        if not old:
+            return
+        now, have = ((_setting(CIKS_KEY) or {}).get("rows")) or {}, dict(((_setting(RENAMED_KEY) or {}).get("rows")) or {})
+        new = {t: c for t, c in old.items() if t not in now and t not in have}
+        if new and now:
+            day = date.today().isoformat()
+            _put(RENAMED_KEY, {"at": datetime.now(timezone.utc).isoformat(), "rows": {**have, **{t: {"cik": c, "at": day} for t, c in new.items()}}})
+            for t in new:
+                _renames_memo.pop(t, None)
+    except Exception as ex:
+        print("stock pages: former tickers not kept:", symbol, str(ex)[:120])
+
+
 def stored_cik(symbol: str) -> int | None:
     """The SEC number a US ticker's stored page names: its own (pages built since data100), else the one in its filings' SEC addresses."""
     f = ((_setting(f"stocks:page:US:{symbol}") or {}).get("facts")) or {}
@@ -2514,16 +2546,24 @@ def market_newest(region: str) -> str | None:
 _thin: set[tuple[str, str]] = set()          # companies already marked in this process
 
 
-def _mark_thin(region: str, symbol: str, thin: bool):
+_no_page: set[tuple[str, str]] = set()       # those marked as no company at all (a fund, a note): their address answers 404
+_no_page_kept: dict = {}                     # region -> (time, the symbols), ten minutes
+
+
+def _mark_thin(region: str, symbol: str, thin: bool, no_page: bool = False):
     """Remember which companies' pages had nothing to show (the page says so and is kept out of search results), so the
-    sitemap doesn't list them. One tiny setting per company; written once, cleared when facts turn up."""
+    sitemap doesn't list them. One tiny setting per company; written once, cleared when facts turn up. `no_page`: what the
+    symbol names isn't a company (a fund, a note), so its address is a 404: no public page links there (no_page_symbols)."""
     key = f"stocks:thin:{region}:{symbol}"
     try:
-        if thin and (region, symbol) not in _thin:
+        if thin and ((region, symbol) not in _thin or (no_page and (region, symbol) not in _no_page)):
             _thin.add((region, symbol))
-            _put(key, 1)
+            if no_page:
+                _no_page.add((region, symbol))
+            _put(key, 2 if no_page else 1)
         elif not thin:
             _thin.discard((region, symbol))
+            _no_page.discard((region, symbol))
             if _setting(key):
                 db.delete_setting(key)
     except Exception as ex:
@@ -2536,6 +2576,19 @@ def thin_symbols(region: str) -> set[str]:
         return {k.rsplit(":", 1)[1] for k, _ in db.all_settings_with_prefix(f"stocks:thin:{region}:")}
     except Exception:
         return set()
+
+
+def no_page_symbols(region: str) -> set[str]:
+    """The listed symbols whose address is a 404 because they name no company (_mark_thin's `no_page`), kept ten minutes: a public page that
+    names one writes its name without a link (ESMR on the software theme and SWDR on the property trusts' sent Google to a 404)."""
+    hit = _no_page_kept.get(region)
+    if not hit or time.time() - hit[0] > 600:
+        try:
+            got = {k.rsplit(":", 1)[1] for k, v in db.all_settings_with_prefix(f"stocks:thin:{region}:") if str(v).strip() == "2"}
+        except Exception:
+            got = hit[1] if hit else set()
+        hit = _no_page_kept[region] = (time.time(), got)
+    return hit[1] | {s for r, s in _no_page if r == region}
 
 
 LONG_STALE_DAYS = 10           # a page whose own close is older than this (calendar days) is read after the rest
@@ -2711,11 +2764,13 @@ class Pages:
             raise Busy() from None
         if got:
             got["symbol"] = symbol
+            if region == "US":
+                keep_former_tickers(symbol, got)
             if region == "US" and got.get("registrant") and got.get("name"):
                 # e77: a page that found its reporting registrant names it for the directory and the themes too
                 keep_reporting_names(region, {symbol: {"name": got["name"], "listed": got["registrant"]}})
         _put(key, {"ts": time.time(), "facts": got})
-        _mark_thin(region, symbol, not indexable(got, market_newest(region)))   # nothing to show, no recent price (or a fund): not in the sitemap
+        _mark_thin(region, symbol, not indexable(got, market_newest(region)), bool((got or {}).get("not_company")))   # nothing to show, no recent price (or a fund): not in the sitemap
         self.mem.set(key, got or {}, 600)
         self.mem.pop(f"html:{region}:{symbol}")     # mem100: a copy rendered from the stored page while this build ran is not served on
         if self.on_built:

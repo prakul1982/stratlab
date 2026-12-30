@@ -424,6 +424,9 @@ def serve(request: Request, region: str, symbol: str, sub: str):
     if not hit:
         if sp.list_degraded(r):
             return HTMLResponse(sp.list_busy_page(r, symbol), status_code=503, headers=sp.LIST_BUSY_HEADERS)
+        new = sp.renamed_to(r, symbol) if len(symbol) <= 20 else None
+        if new:                         # a ticker renamed since: the same page of the company now
+            return RedirectResponse(subpage_path(new, sub), status_code=301)
         return _missing(None, None, sub)
     sym, co = hit
     if region != region.lower() or symbol != sym:
@@ -455,7 +458,9 @@ def serve(request: Request, region: str, symbol: str, sub: str):
         return actions_page(sym, co, f, acts, have)
     page = K.kept(f"sub:{sym}:{sub}:{f.get('built_at')}:{f.get('price_at')}", sp.html_ttl(r), build)
     if not page:
-        return _missing(sym, name, sub)
+        # nothing stored for this page (no peers, no dividends): the company's own page, which has what there is. An hour in a browser's
+        # store, so the page is found again once there is something to show
+        return RedirectResponse(sp.path(r, sym), status_code=301, headers={"Cache-Control": "public, max-age=3600"})
     return HTMLResponse(page, headers={"Cache-Control": sp.cache_control(r, f)})
 
 

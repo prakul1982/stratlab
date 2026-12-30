@@ -1,0 +1,111 @@
+"""Moved pages (Search Console, 30 Dec 2026): an address Google holds for a page that moved leads on to where it is now (301), by a rule and never
+a list: an issue renamed, a weekly article whose theme was renamed or that a newer one replaced, a US ticker renamed, a company's page with
+nothing to show; and a public page never links an address that is a 404 by design."""
+import json
+from datetime import date, datetime, timezone
+
+import pytest
+
+from app import blog, blog_tidy, company_subpages, db, ipo, ipo_pages, public_themes, seo_kit, stock_pages
+from tests import fake_ipo, world
+
+
+@pytest.fixture
+def w(monkeypatch):
+    built = world.build(monkeypatch)
+    seo_kit.forget()
+    ipo_pages._hist.update(raw=None, rows=[])
+    for x in (stock_pages._thin, stock_pages._no_page, stock_pages._no_page_kept, stock_pages._renames_memo):
+        x.clear()
+    yield built
+    for x in (stock_pages._thin, stock_pages._no_page, stock_pages._no_page_kept, stock_pages._renames_memo):
+        x.clear()
+    built["close"]()
+
+
+def to(c, path):
+    r = c.get(path, follow_redirects=False)
+    return r.status_code, r.headers.get("location")
+
+
+@pytest.mark.parametrize("old", ["bonfiglioli-transmissions-4943", "bonfiglioli-transmissions-limite", "bonfiglioli-transmissions-red-herring-prospectus",
+                                 "bonfiglioli-transmissions-draft-red-herring-prospectus", "bonfiglioli-transmissions-private-limited"])
+def test_an_issues_old_address_leads_to_the_issue(w, old):
+    fake_ipo.seed()
+    assert to(w["client"], f"/ipo/in/{old}") == (301, "/ipo/in/bonfiglioli-transmissions")
+
+
+def test_an_address_whose_other_words_are_a_name_leads_nowhere(w):
+    fake_ipo.seed()
+    for other in ("bonfiglioli-transmissions-europe", "bonfiglioli", "red-herring-prospectus", "4943"):
+        assert to(w["client"], f"/ipo/in/{other}")[0] == 404, other
+
+
+def test_a_renamed_issue_keeps_its_old_address(w):
+    """Fails before: the name read from the offer document gave one address and the exchange's name another, and the first became a 404."""
+    fake_ipo.seed()
+    live = ipo.load("IN")
+    ipo.save("IN", live["rows"], live.get("checked") or {})
+    rows = [{**r, "name": "Gearworks India Limited"} if r["id"] == "in-bonfig" else r for r in ipo.load("IN")["rows"]]
+    ipo.save("IN", rows, {})
+    seo_kit.forget()
+    assert to(w["client"], "/ipo/in/bonfiglioli-transmissions") == (301, "/ipo/in/gearworks-india")
+    assert w["client"].get("/ipo/in/gearworks-india").status_code == 200
+
+
+def weekly(slug, day, market="IN", published=True):
+    blog.upsert_research({"slug": slug, "kind": "research", "market": market, "title": slug, "summary": "Facts.", "blocks": [{"t": "p", "text": "Facts."}],
+                          "published_at": datetime(2026, 12, day, 4, tzinfo=timezone.utc).isoformat()})
+    if not published:
+        blog.set_published(slug, False)
+
+
+def test_a_weekly_article_gone_leads_to_the_newest_on_its_theme(w):
+    weekly("weekly-airline-and-travel-in-2026-w50", 9, published=False)
+    weekly("weekly-airlines-in-2026-w51", 16)
+    weekly("weekly-airlines-in-2026-w52", 23)
+    weekly("weekly-airlines-us-2026-w52", 24, market="US")
+    c = w["client"]
+    assert to(c, "/blog/weekly-airline-and-travel-in-2026-w50") == (301, "/blog/weekly-airlines-in-2026-w52")       # hidden: a newer one took its place
+    assert to(c, "/blog/weekly-airlines-and-travel-in-2026-w51") == (301, "/blog/weekly-airlines-in-2026-w52")      # its theme renamed
+    assert to(c, "/blog/weekly-airlines-in-2026-w51")[0] == 200                                                      # still there: itself
+    assert to(c, "/blog/weekly-cement-in-2026-w51")[0] == 404 and to(c, "/blog/no-such-post")[0] == 404
+    assert blog_tidy.weekly_theme("weekly-airlines-and-travel-in-2026-w51") == "airlines and travel"
+
+
+def test_a_former_tickers_name_is_read_from_the_reports_filed_under_it(monkeypatch):
+    """PSKY answered 404 once its own stored page was gone: SKYD's filings still carry the old ticker in their file names."""
+    kept = {stock_pages.CIKS_KEY: {"rows": {"SKYD": 2041610, "GOOGL": 1652044, "GOOG": 1652044}}}
+    monkeypatch.setattr(stock_pages, "_setting", lambda k: kept.get(k))
+    monkeypatch.setattr(stock_pages, "_put", lambda k, v: kept.__setitem__(k, json.loads(json.dumps(v))))
+    monkeypatch.setattr(stock_pages, "us_page_of_cik", lambda cik: {2041610: "SKYD"}.get(cik))
+    monkeypatch.setattr(stock_pages, "companies", lambda region: stock_pages.Listed({"SKYD": {"name": "Skydance Corp", "sym": "SKYD", "bse": None}} if region == "US" else {}))
+    stock_pages._renames_memo.clear()
+    url = "https://www.sec.gov/Archives/edgar/data/%s/000204161026000054/%s"
+    f = {"filings": [{"url": url % (2041610, "skyd-20260930.htm")}, {"url": url % (2041610, "psky-20260630.htm")}, {"url": url % (2041610, "psky-20260804x8k.htm")},
+                     {"url": url % (2041610, "ex99-1.htm")}, {"url": url % (2041610, "form10k-2025.htm")}, {"url": None}]}
+    assert stock_pages.former_tickers("SKYD", f) == {"PSKY": 2041610}
+    assert stock_pages.renamed_to("US", "PSKY") is None
+    stock_pages.keep_former_tickers("SKYD", f)
+    assert stock_pages.renamed_to("US", "PSKY") == "SKYD" and stock_pages.rename_aliases("US") == {"PSKY": ["SKYD"]}
+    stock_pages.keep_former_tickers("GOOGL", {"filings": [{"url": url % (1652044, "goog-20260630.htm")}]})                 # its other class, listed today
+    assert set(kept[stock_pages.RENAMED_KEY]["rows"]) == {"PSKY"}
+    stock_pages._renames_memo.clear()
+
+
+def test_a_renamed_companys_sub_page_leads_to_the_same_page_of_the_company_now(w, monkeypatch):
+    monkeypatch.setattr(stock_pages, "renamed_to", lambda region, s: "RELIANCE" if s == "OLDREL" else None)
+    assert to(w["client"], "/stocks/in/OLDREL/dividends") == (301, company_subpages.subpage_path("RELIANCE", "dividends"))
+    assert to(w["client"], "/stocks/in/NOSUCHCO/dividends")[0] == 404
+
+
+def test_a_symbol_that_is_no_company_is_kept_so_nothing_links_its_404(w):
+    stock_pages._mark_thin("US", "THINCO", True)
+    assert stock_pages.no_page_symbols("US") == set()               # nothing to show yet: a page all the same
+    stock_pages._mark_thin("US", "THINCO", True, True)              # its next build finds a fund
+    stock_pages._no_page.clear()
+    stock_pages._no_page_kept.clear()
+    assert stock_pages.no_page_symbols("US") == {"THINCO"} and "THINCO" in stock_pages.thin_symbols("US")
+    stock_pages._mark_thin("US", "THINCO", False)
+    stock_pages._no_page_kept.clear()
+    assert stock_pages.no_page_symbols("US") == set()

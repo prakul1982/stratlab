@@ -13,6 +13,7 @@ A post hidden in Admin stays hidden and is never removed (HIDDEN_KEY). Market br
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import blog, db
@@ -100,7 +101,7 @@ def weekly_repeats(now: datetime) -> list[str]:
     since = (now - timedelta(days=3 * WEEKLY_DAYS)).date().isoformat()
     rows = [r for r in blog.admin_rows(2000) if str(r.get("slug") or "").startswith(PREFIX) and r.get("published") and str(r["published_at"])[:10] >= since]
     rows.sort(key=lambda r: str(r["published_at"]), reverse=True)
-    name = lambda r: "-".join(r["slug"][len(PREFIX):].split("-")[:-3]).replace("-", " ")      # noqa: E731 ("airlines" of weekly-airlines-in-2026-w52)
+    name = lambda r: weekly_theme(r["slug"])      # noqa: E731
     out = []
     for i, r in enumerate(rows):
         day = datetime.fromisoformat(str(r["published_at"]).replace("Z", "+00:00"))
@@ -110,6 +111,24 @@ def weekly_repeats(now: datetime) -> list[str]:
                 out.append(r["slug"])
                 break
     return out
+
+
+def weekly_theme(slug: str) -> str:
+    """The theme's words in a weekly article's address: "airlines" of weekly-airlines-in-2026-w52."""
+    from .weekly_article import PREFIX
+    return "-".join(slug[len(PREFIX):].split("-")[:-3]).replace("-", " ")
+
+
+def weekly_now(slug: str) -> str | None:
+    """The newest weekly article on the site on near enough the same theme and market as one that is no longer there (its theme renamed, or a
+    repeat hidden: weekly_repeats), so its old address leads on to it; None for any other address."""
+    m = re.fullmatch(r"weekly-(.+)-(in|us)-20\d\d-w\d\d", slug or "")
+    if not m:
+        return None
+    tail = re.compile(rf"weekly-.+-{m.group(2)}-20\d\d-w\d\d")
+    rows = [r for r in blog.admin_rows(2000) if r.get("published") and r["slug"] != slug and tail.fullmatch(str(r.get("slug") or ""))
+            and similar(weekly_theme(slug), weekly_theme(r["slug"]))]
+    return max(rows, key=lambda r: str(r["published_at"]))["slug"] if rows else None
 
 
 def status() -> dict:

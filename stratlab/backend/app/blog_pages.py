@@ -17,10 +17,10 @@ from html import escape as e
 from xml.sax.saxutils import escape as xml
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
-from . import admin, ads, blog, blog_research, stock_pages as sp
+from . import admin, ads, blog, blog_research, blog_tidy, stock_pages as sp
 from .config import settings
 from .responses import err, ok
 from .titles import page_title
@@ -238,6 +238,9 @@ def list_page(kind: str | None, page: int) -> HTMLResponse:
 def post_page(slug: str) -> HTMLResponse:
     post = blog.get(slug)
     if not post or not post.get("published") or not blog.shown(post):
+        now = blog_tidy.weekly_now(slug)
+        if now:
+            return RedirectResponse(f"/blog/{now}", status_code=301, headers={"Cache-Control": CACHE})
         return _not_found()
     src = (post.get("body") or {}).get("src")
     if slug.startswith(blog_research.THEME_PREFIX) and isinstance(src, dict) and blog_research.theme_problem(src):
