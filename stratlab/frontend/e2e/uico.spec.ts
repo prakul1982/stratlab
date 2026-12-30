@@ -163,8 +163,16 @@ test("screener: the numeric filters are one table with equal boxes, and the resu
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   // (changed again on purpose, the calm rule, owner: "the screener is again very cluttered … why do we have two buttons?": the filters are one row of subjects,
   // shut until one is pressed, so the matches start on the first screen on a phone too; Save is one button by the title)
-  const results = await page.getByRole("heading", { name: "Every match" }).boundingBox();
-  expect(results!.y, "the matches start on the first screen").toBeLessThan(844);
+  // (changed on purpose, 30 Dec 2026, picture 58: six ready screens and the filters' eight boxes stand over the matches; the matches start on a computer's first screen, and on a
+  // phone the first screen has their number and a press that brings them)
+  const results = page.getByRole("heading", { name: /companies match$/ });
+  if (phone) {
+    const see = page.getByRole("button", { name: "See the 20 that match" });
+    expect((await see.boundingBox())!.y, "the way to the matches on the first screen").toBeLessThan(600);
+    await see.click();
+    await expect(results).toBeInViewport();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  } else expect((await results.boundingBox())!.y, "the matches start on the first screen").toBeLessThan(900);
   await expect(page.getByTestId("screens-save")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Save this screen" })).toHaveCount(0);
   await screenList(page);

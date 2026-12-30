@@ -230,7 +230,7 @@ export function ScanPage() {
               { key: "t", header: "What it finds", wrap: true, sortable: false, cell: (s) => s.text },
               { key: "r", header: "As a rule", wrap: true, narrow: false, sortable: false, cell: (s) => s.rules.join("; ") },
               { key: "w", header: "Held on", wrap: true, sortable: false, cell: (s) => counts(s.within) },
-              ...(out ? [{ key: "c", header: "Match now", numeric: true, sortable: false, cell: (s: ScanInfo) => out.counts[s.id] ?? 0 }] : [])]} />
+              ...(pro && !err && !setsFailed ? [{ key: "c", header: "Match now", numeric: true, sortable: false, cell: (s: ScanInfo) => (out ? out.counts[s.id] ?? 0 : "–") }] : [])]} />
           </BehindPart>) },
         { id: "scan-made", name: "How these figures are made", body: () => (
           <HowMade><p className="k-note">Each rule is a short list of conditions on a stock's daily candles, all of which must hold. The largest 500 companies of each market are read once a day after the close; a company outside them has its own chart read when its group is scanned. "Scan now" reads the charts of a group of up to 100 as they stand.</p>

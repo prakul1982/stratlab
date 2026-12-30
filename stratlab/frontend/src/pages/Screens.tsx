@@ -386,6 +386,7 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
             })()}
           </PopButton>
       </CalmHead>
+      <p className="scr-jump"><button type="button" className="btn" disabled={!out} onClick={() => document.querySelector(".screens-main")?.scrollIntoView({ block: "start" })}>{out ? `See the ${out.total.toLocaleString("en-IN")} that match` : "Checking the companies…"}</button></p>
 
       {/* picture 58 (the owner's approval, 30 Dec 2026): six ready screens with their counts, then the filters by subject, a box each that says what is set in it */}
       <Box title="Start from a ready screen" note="filters, not advice; press one to load it, then change it" testId="screens-ready" tools={saved && saved.items.length > 0 && (
