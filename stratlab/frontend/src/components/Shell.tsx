@@ -29,7 +29,7 @@ import { CAL_KEPT, calEntry, type CalKept } from "../lib/calendarShow";
 import { MenuSpace } from "../lib/menuSpace";
 import { ExitSurveyHost } from "./ExitSurveyHost";
 import { PassWelcomeHost } from "./PassWelcomeHost";
-import { groupsWithRoom } from "../lib/menuRoom";
+import { firstOpenOnly, groupsWithRoom } from "../lib/menuRoom";
 import { useMinute } from "../lib/clock";
 import "./side.css";
 
@@ -254,7 +254,8 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   const room = useMenuRoom(sideScroll, aside);
   const nbRows = !inNotebooks ? 0 : notebooks?.length === 0 ? 1 : (sideNotebooks?.length ?? SIDE_NOTEBOOKS) + 1;
   const roomy = oneOpen || !wide ? null : groupsWithRoom(groups, room, opened, current, nbRows);
-  const isOpen = (g: NavGroup) => (rail ? fly === g.id : opened[g.id] ?? (g.id === current || !!roomy?.has(g.id)));
+  const kept = oneOpen ? firstOpenOnly(groups, opened, current) : opened;   // (an older menu kept several of Invest's open)
+  const isOpen = (g: NavGroup) => (rail ? fly === g.id : kept[g.id] ?? (g.id === current || !!roomy?.has(g.id)));
   // a press in Invest folds the section that was open; elsewhere the others stay just as they show (else one more would open by itself in
   // the room a folded one leaves)
   const toggle = (g: NavGroup) => {

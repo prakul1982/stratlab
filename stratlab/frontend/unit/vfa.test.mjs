@@ -83,8 +83,9 @@ test("owner, 5 Nov / 7 Nov: More you can do is one fold, open by default, that s
   const ex = read("src/components/Explore.tsx");
   assert.match(ex, /const rows: ToolRow\[\] = sections\.flatMap\(\(\{ g, tiles \}\) => tiles\.map/);          // IA-1: every menu entry of the space, in the menu's shape
   const more = read("src/components/MoreTools.tsx");
-  assert.match(more, /<FoldCard id=\{id\} open className="k-more-tools"/);          // R15 #1 (owner, 7 Nov): open by default on every home
-  assert.match(more, /meta=\{`\$\{rows\.length\} tool\$\{rows\.length === 1 \? "" : "s"\}`\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens, like every other part; it still says how many tools it holds)
+  assert.match(more, /<TradeBoxes page="more" label=\{title\} rows=\{\[\{ id: id \?\? "more"/);
+  assert.match(more, /\$\{rows\.length\} other tool\$\{rows\.length === 1 \? "" : "s"\}/);
   const fold = read("src/components/kit/FoldCard.tsx");
   assert.match(fold, /open: initial = false/);
   assert.match(fold, /hidden=\{!open\}/);
@@ -112,16 +113,8 @@ test("VR1-040, VR1-041, VR1-042: /new has the app's column, one numbered list, a
 });
 
 test("VR1-050, VR1-051, VR1-052, VR1-053, VR1-054: the notebook page", () => {
-  // the Lab notes tab: a zero-height sticky dock at the page's end, its tab flush with the bottom of the screen, room kept under the last card
-  const dock = css.match(/\.ln-dock \{[^}]*\}/)[0];
-  assert.match(dock, /position: sticky/);
-  assert.match(dock, /bottom: 0/);
-  assert.match(css, /\.ln-dock-in \{ position: absolute; right: 0;/);
-  assert.match(css, /\.k-page:has\(> \.ln-dock\) \{ padding-bottom: 44px; \}/);
-  assert.match(css, /\.ln-btn \{[^}]*min-height: 44px;[^}]*border-radius: 12px 12px 0 0;/);
-  assert.match(read("src/components/LabNotes.tsx"), /<div className="ln-dock-in">/);
-  // the saving text no longer holds a row of its own under the question
-  assert.match(css, /\.k-page-head:has\(> \.k-meta > \.nb-save:only-child\) > \.k-meta \{ position: absolute;/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the Lab notes tab is a box of the page and the saving text stands with the buttons of the title)
+  assert.doesNotMatch(css, /\.ln-/);
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /className="k-note nb-save"/);
   assert.match(nb, /<ChipBar label="Test period" wrap /);                                // wraps on a phone, no cut chips

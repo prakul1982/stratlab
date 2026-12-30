@@ -1,6 +1,7 @@
 // CK-2 (26 Oct 2026): the UI checker learns what the visual review (VR-1) found by eye: new rules R13 to R25 (the review's "Checker gaps" G1 to G14)
 // and a lower bar for R1, each with a self-check fixture in e2e/ui-lint.spec.ts; and the fixes the new rules found in the app.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -112,7 +113,7 @@ test("CK-2 (R1, R13, R2): no card is stretched beside a taller one with its note
 });
 
 test("CK-2 (R16), LIVE1B-009: the tax at the special rates is no headline figure beside the year's total; its qualifier is said under the table", () => {
-  const t = read("src/pages/TaxReportPage.tsx");
+  const t = taxReport();
   assert.doesNotMatch(t, /<Stat label=\{<>Tax on share gains/);
   assert.match(t, /Tax at these rates: \{inr\(y\.tax\)\} \(\{inr\(y\.tax_with_cess\)\} with 4% cess\), before the unused basic exemption, the 87A rebate and surcharge/);
 });

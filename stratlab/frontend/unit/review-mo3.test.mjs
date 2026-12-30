@@ -1,5 +1,6 @@
 // MO-3 (25 Oct 2026): three tax layouts the owner called "weird UI", the frontend side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -31,9 +32,10 @@ test("MO-3a: the tax inputs are a three-column form, its switches sized to their
 
 test("MO-3b: the year's two figures fill the card, and the Tax tools link is not left after a dot", () => {
   assert.match(css, /\.k-card\.compact > \.k-stats \{ flex: 1 1 100%; \}/);
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   // RC2B-004: the link sits inside the note's sentence (it was a block of its own under the figure)
-  assert.match(src, /const toolsLink = <Link className="link" to=\{fyLink\("\/money\/tax-tools", y\.fy\) \+ "&tab=advance"\}>Tax tools<\/Link>;/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the link is the button of the line that says what the plan has)
+  assert.match(src, /testId="tax-payable-locked"[^\n]*actions=\{<Link className="btn quiet sm" to=\{fyLink\("\/money\/tax-tools", y\.fy\) \+ "&tab=advance"\}>Tax tools<\/Link>\}/);
   assert.doesNotMatch(src, /<span className="k-stat-link">/);
   assert.doesNotMatch(src, /"" \} · <Link className="link" to=\{fyLink\("\/money\/tax-tools"/);
 });

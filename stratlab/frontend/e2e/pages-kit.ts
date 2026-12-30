@@ -41,6 +41,12 @@ export async function sane(page: Page, errors: string[]) {
   await expect(page.getByText(/couldn't load your account|can't reach the StratLab server/i), "the page couldn't reach the server").toHaveCount(0);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
+  // a row is never squeezed under the next one (30 Dec 2026: a scrolling list shrank its two-line rows on a phone)
+  const squeezed = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".kb-rows > *, .kb-bars > ul > li")]
+    .filter((li) => { const next = li.nextElementSibling; if (!next || !li.offsetHeight) return false; const top = next.getBoundingClientRect().top;
+      return next.getBoundingClientRect().left < li.getBoundingClientRect().right - 1 && top > li.getBoundingClientRect().top + 1 && [...li.children].some((c) => getComputedStyle(c).position !== "absolute" && c.getBoundingClientRect().bottom > top + 2); })
+    .map((li) => li.innerText.slice(0, 40)));
+  expect(squeezed, "rows run into the next one").toEqual([]);
   const text = await page.locator("main").innerText();
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\b0k\b/, /\bInfinity\b/]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
 }
@@ -99,8 +105,9 @@ export const PAGES: [string, string][] = [
 /** Open "The same working in words" under the tax estimate's table, unless it is already open. (changed on purpose, web246:
  *  "How we got here" is a part of its own, always open, so only the words are folded.) */
 export async function openWorking(total: Locator) {
-  const fold = total.locator("details", { has: total.page().locator("summary", { hasText: "The same working in words" }) }).last();
-  if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator("summary", { hasText: "The same working in words" }).click();
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: a button in the "Step by step" box shows the words)
+  const words = total.getByRole("button", { name: "Read it in words" });
+  if (await words.getAttribute("aria-expanded") === "false") await words.click();
 }
 
 export const API = process.env.E2E_API ?? "http://127.0.0.1:8765";     // the fake backend (tests/visual_server.py)

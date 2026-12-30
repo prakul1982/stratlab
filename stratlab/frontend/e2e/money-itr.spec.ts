@@ -103,8 +103,8 @@ test("US stocks tax: a sale added from the form, each sale in rupees, and Schedu
   const errs2 = await open(page, "/tax-report?open=all", "Capital gains tax", n);          // (changed on purpose, web246: the redesigned page, the US sales are a part under the picture)
   await page.getByRole("combobox", { name: "Tax year" }).selectOption({ label: "FY 2025-26" });
   const card = page.getByRole("region", { name: "US stocks" });
-  await expect(card).toContainText("1 sale in FY 2025-26");
-  await expect(page.getByRole("table", { name: "Gains by rate" })).toContainText("foreign shares");
+  await expect(card.getByRole("list", { name: "US share sales in FY 2025-26" })).toContainText(/Sales\s*1\s*in FY 2025-26/);
+  await expect(page.getByTestId("tax-by-rate")).toContainText("foreign shares");          // (changed on purpose, 30 Dec 2026, the tax report as approved: a line of figures a rate, in place of the table)
   await sane(page, errs2, "section[aria-label='US stocks']");
 });
 

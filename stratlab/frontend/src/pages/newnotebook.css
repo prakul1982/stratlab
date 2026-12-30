@@ -1,0 +1,6 @@
+/* New notebook (the overhaul, 30 Dec): two numbered steps, the examples and the classic ideas with a small drawing */
+.nn-in { display: grid; gap: var(--s3); min-width: 0; padding-left: 54px; }
+.nn-classics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .nn-classics > * { align-content: flex-start; } .nn-classics .k-note { margin: 10px 0 0; }
+.nn-sketch { display: block; width: 100%; height: 78px; } .nn-sketch path { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .nn-sketch .avg { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 5; }
+.nn-sketch[data-tint="green"] .own { stroke: var(--t-green-ink); } .nn-sketch[data-tint="blue"] .own { stroke: var(--t-blue-ink); } .nn-sketch[data-tint="orange"] .own { stroke: var(--t-orange-ink); }
+@media (max-width: 900px) { .nn-classics { grid-template-columns: minmax(0, 1fr); } .nn-in { padding-left: 0; } }

@@ -18,7 +18,7 @@ const PAGES: { name: string; path: string; ready: string; who: number; list?: st
   { name: "watchlist", path: "/research/watchlist", ready: "watching", who: 298, two: true, list: "Your watchlist" },
   { name: "results", path: "/research/results", ready: "Results", who: 286, two: true },
   { name: "today's brief", path: "/news?tab=IN", ready: "After each market close", who: 286 },
-  { name: "tax report", path: "/tax-report", ready: "Capital gains tax", who: 298, two: true, list: "Realised sales", hidden: "Days held" },
+  { name: "tax report", path: "/tax-report", ready: "Capital gains tax", who: 298, two: true },      // (changed on purpose, 30 Dec 2026, the tax report as approved: the sales are rows; the press on one is checked below)
 ];
 
 for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in view, a row opens on a tap`, async ({ page, request }) => {
@@ -53,6 +53,13 @@ for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in vie
     await expect(more).toHaveAttribute("aria-expanded", "true");
     if (p.hidden) await expect(row.locator(`td[data-label="${p.hidden}"]`)).toBeVisible();
     else await expect(page.locator(".k-detail-row").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+  if (p.name === "tax report") {
+    const row = page.getByTestId("tax-sale").first(), press = row.getByRole("button").first();
+    await expect(press).toHaveAttribute("aria-expanded", "false"); await expect(row).not.toContainText("Held");
+    await press.click();
+    await expect(press).toHaveAttribute("aria-expanded", "true"); await expect(row).toContainText(/Held\s*[\d,]+ days/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }
   expect(errors).toEqual([]);

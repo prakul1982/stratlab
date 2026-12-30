@@ -29,7 +29,6 @@ import { InboxButton, InboxPanel, useInbox } from "../components/InboxPanel";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
 import { MemberScope } from "../components/MemberScope";
-import "../components/money/rows.css";
 import { tableCsv } from "../components/kit/DataTable";
 import { csvName } from "../lib/csv";
 import { downloadCsv } from "../lib/csvDownload";

@@ -27,7 +27,7 @@ export function cardRows(cards: Kept[]): CardId[][] {
 }
 
 export interface TaxYear { fy: number; label: string; count: number; intraday: { count: number }; business: { segments: unknown[] }; units?: unknown; tax_with_cess: number; stcg: { net: number }; ltcg: { net: number }; exemption: { left: number; used?: number; limit?: number | null };
-  buckets?: { key: string; rate: number }[]; rows?: { term: string; gain?: number }[]; not_counted?: { sales: number } | null; audit?: string | null;
+  buckets?: { key: string; rate: number | null }[]; rows?: { term: string; gain?: number }[]; not_counted?: { sales: number } | null; audit?: string | null;
   foreign?: { st: { net: number }; lt: { net: number }; count: number } | null; mutual_funds?: { count: number; gain: number } | null; carry_forward?: { st: number; lt: number }; tax?: number;
   total?: TaxSum & { available: boolean; income?: { business?: number; intraday?: number; total?: number; standard_deduction?: number; deductions?: number }; carry_forward?: { speculative: number; business: number }; brought_forward?: { used?: number }[] };
   other_regime?: (TaxSum & { regime: string }) | null }
@@ -45,7 +45,7 @@ export function taxFigure(y: TaxYear | null, regime: string): { value: number; r
   return { value: y?.total?.available ? y.total.total ?? 0 : y?.tax_with_cess ?? 0, regime: own, both };
 }
 /** "Short-term gains, 20%": the rate beside the kind where the year has just one for it. */
-const rated = (y: TaxYear, start: string) => { const rates = new Set((y.buckets ?? []).filter((b) => b.key.startsWith(start)).map((b) => b.rate)); return rates.size === 1 ? `, ${Number(([...rates][0] * 100).toFixed(2))}%` : ""; };
+const rated = (y: TaxYear, start: string) => { const rates = new Set((y.buckets ?? []).filter((b) => b.key.startsWith(start)).map((b) => b.rate)); const one = rates.size === 1 ? [...rates][0] : null; return one != null ? `, ${Number((one * 100).toFixed(2))}%` : ""; };
 export interface TaxBar { id: string; name: string; value: number; tone?: "muted" | "down" }
 /** What the year's tax comes from: the gains of each kind, the part of the long-term gains with no tax, and business income where there is any. */
 export function taxBars(y: TaxYear | null): TaxBar[] {

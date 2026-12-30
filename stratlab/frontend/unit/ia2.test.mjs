@@ -53,7 +53,8 @@ test("item 36: a disclosure button per section, the section you are in open, the
   assert.match(shell, /usePersisted<Record<string, boolean>>\(`\$\{OPEN_KEY\}\.\$\{me\?\.id \?\? "guest"\}`, NO_CHOICE\)/);
   // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): the person's choice, else the section they are in and, in Trade and Money, those there is room for
   // (unit/menu.test.mjs); the strip of icons shows one section's pages beside it
-  assert.match(shell, /const isOpen = \(g: NavGroup\) => \(rail \? fly === g\.id : opened\[g\.id\] \?\? \(g\.id === current \|\| !!roomy\?\.has\(g\.id\)\)\);/);
+  assert.match(shell, /const isOpen = \(g: NavGroup\) => \(rail \? fly === g\.id : kept\[g\.id\] \?\? \(g\.id === current \|\| !!roomy\?\.has\(g\.id\)\)\);/);
+  assert.match(shell, /const kept = oneOpen \? firstOpenOnly\(groups, opened, current\) : opened;/);   // (30 Dec: Invest shows one, also when an older menu saved several)
   // the heading still opens the section's first page; it is marked only when its own page shows, else only bold
   assert.match(shell, /const to = startOf\(g, sp\);/);
   assert.match(shell, /className=\{here \? "active" : inIt \? "in-section" : undefined\} aria-current=\{here \? "page" : undefined\}/);

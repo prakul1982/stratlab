@@ -6,7 +6,6 @@ import { TYPED, useViewState } from "../../lib/viewState";
 import { FundsBeside, FundsHold, FundsStand } from "./FundsPicture";
 import { FundRows, KIND_SHORT, rate, type Figure as Fig, type Kind, type Sale, type SaleIn, type Scheme } from "./FundRows";
 import "../../components/holdpic.css";
-import "../../components/money/rows.css";
 import "./funds.css";
 import { api, dataUrl } from "../../lib/api";
 import { useApp } from "../../lib/app";

@@ -45,3 +45,13 @@ test("the line under the title counts what was tested and what beat holding, in 
   assert.equal(ideasLine([all[0]], true), "One idea tested. It has not beaten buying and holding yet."); assert.equal(ideasLine([all[3]], true), "One idea written down, none tested yet.");
   assert.equal(ideasLine([all[1], all[2]], true), "Two ideas tested. Both beat buying and holding.");
 });
+
+test("what one press can do for an idea not tested yet: run it on its instrument or group, pick one first, or open it for an uploaded file", () => {
+  const on = (instrument) => ideaOf(item("x", { instrument, summary: { experiments: 0 } }), {}).on;
+  assert.equal(on({ market: "IN", symbol: "TCS" }), "list"); assert.equal(on(null), ""); assert.equal(on({ id: "GROUP:nifty50", symbol: "Nifty 50 (50)", market: "IN" }), "list"); assert.equal(on({ market: "CSV", symbol: "mine" }), "upload");
+});
+
+test("the first test's length is the same from the list and on the notebook's page: five years of daily candles, or all there is", async () => {
+  const { firstPeriod } = await import("../src/lib/testPeriods.ts");
+  assert.equal(firstPeriod("1d", 3650), 1825); assert.equal(firstPeriod("1d", 730), 730); assert.equal(firstPeriod("1h", 730), 90); assert.equal(firstPeriod("5m", 15), 15);
+});

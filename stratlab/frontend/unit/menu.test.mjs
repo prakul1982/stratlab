@@ -10,7 +10,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 
 const { NAV, ALL_PAGES, ALL_GROUPS, CALENDAR, MINE_WHAT, SPACE_LIST, WHAT_MAX, locate } = await import("../src/lib/nav.ts");
-const { groupsWithRoom, HEAD, PAGE, FOOT, NOTEBOOK, AROUND } = await import("../src/lib/menuRoom.ts");
+const { firstOpenOnly, groupsWithRoom, HEAD, PAGE, FOOT, NOTEBOOK, AROUND } = await import("../src/lib/menuRoom.ts");
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("every page has a home in the menu: one entry of a space, or the Calendar in every space", () => {
@@ -61,9 +61,17 @@ test("the menu's motion is one 200ms with one easing, and its blue outline is on
   const css = read("src/components/side.css"), base = read("src/styles.css");
   assert.match(css, /--ease: cubic-bezier\(\.2, \.7, \.2, 1\)/);
   assert.match(css, /\.side-fold \{ transition: grid-template-rows \.2s var\(--ease\); \}/);
-  assert.match(base, /@media \(prefers-reduced-motion: reduce\) \{ \* \{ animation: none !important; transition: none !important; \} \}/);
+  assert.match(base, /@media \(prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important; transition: none !important; \} \}/);
   for (const m of css.matchAll(/([^{}]+)\{[^{}]*var\(--blue\)[^{}]*\}/g)) assert.match(m[1], /active|\.on|aria-pressed="true"/, m[1].trim());
   // no raw colour, nothing under 12px
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /#[0-9a-f]{3,8}\b|rgba?\(/i);
   for (const m of css.matchAll(/(?:font-size: |font: (?:\d+ )?)(\d+(?:\.\d+)?)px/g)) assert.ok(Number(m[1]) >= 12, m[0]);
+});
+
+test("a space that shows one section at a time shows one, whatever an older menu left open", () => {
+  const groups = ["companies", "find", "today"].map((id) => ({ id, pages: [1, 2] }));
+  assert.deepEqual(firstOpenOnly(groups, { find: true, today: true, companies: false }, null), { find: true, today: false, companies: false });
+  assert.deepEqual(firstOpenOnly(groups, { find: true, today: true }, "today"), { find: false, today: true });
+  const one = { find: true };
+  assert.equal(firstOpenOnly(groups, one, null), one);
 });
