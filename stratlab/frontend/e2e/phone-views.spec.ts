@@ -77,10 +77,10 @@ for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in vie
 const ROWS: [path: string, ready: string][] = [["/research/scan?region=IN&set=nifty50", "Rules down, companies across"], ["/trade/positioning/stocks", "Stock futures"], ["/trade/positioning", "Positioning"], ["/trade/fo-changes", "F&O changes"],
   ["/trade/closing-auction", "auction"], ["/options", "Options on"], ["/options/backtest", "Enter"], ["/library", "Well-known rules"], ["/invest/heatmap", "Heatmap"], ["/research/results", "Results"], ["/research/filings", "Filings"], ["/money/rates", "Rates"]];
 test("every page's filters: two picks and Filters on one line, at 390 and 360, shut and open, whatever the words", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(240_000);         // (a Pro account: the options backtest shows its filters to no other)
   for (const [path, ready] of ROWS) {
     await page.setViewportSize({ width: 390, height: 844 });
-    if (path === ROWS[0][0]) await open(page, path, ready, as(286)); else await page.goto(path);
+    if (path === ROWS[0][0]) await open(page, path, ready, as(287)); else await page.goto(path);
     const fold = page.getByTestId("filters-fold").first();
     await expect(fold, path).toBeVisible({ timeout: 30_000 });
     await settle(page).catch(() => undefined);
