@@ -38,7 +38,7 @@ test("a signed-in report from the Feedback button lands in Admin → Feedback wi
   await dlg.getByRole("button", { name: "Send" }).click();
   await expect(dlg.getByRole("alert")).toContainText("Say a few words");          // nothing sent empty
   await dlg.getByRole("textbox").fill(words);
-  await dlg.getByRole("checkbox").check();
+  await dlg.getByRole("switch", { name: /^Reply to me/ }).click();          // (changed on purpose, 30 Dec 2026, the pop-ups as approved: a switch)
   await expect(dlg).toContainText("Reply to me (at your account's email)");
   await dlg.getByRole("button", { name: "Send" }).click();
   await expect(dlg.getByTestId("feedback-done")).toContainText("who will write back", { timeout: 30_000 });

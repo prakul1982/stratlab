@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Card, CardHead, PageHeader } from "../components/kit";
+import { Card, CardHead, PageHeader, TitleNote } from "../components/kit";
 import { BoxRow, OpenBoxes, type IconName, type Tint } from "../components/kit/blocks";
-import { SetBox, SetBoxes, TitleNote } from "../components/SetBox";
+import { SetBox, SetBoxes } from "../components/SetBox";
 import { WORDS, type WordGroup } from "../content/words";
 import { useApp } from "../lib/app";
 import { INTRO_SAVED, loadState, tourStand, TOURS, TOUR_IDS, type TourId } from "../lib/intro";

@@ -148,10 +148,10 @@ test("DI-013: `/` opens one home: What you see first, else the account's choice,
 
 test("DI-014, DI-022: Help in the account menu opens the Help page, which lists every explanation; the tour is its own item", () => {
   const menu = read("src/components/SideMenus.tsx");
-  assert.match(menu, /<Link role="menuitem" to="\/help" onClick=\{done\(onGo\)\}><Help size=\{16\} \/>Help<\/Link>/);
-  assert.match(menu, /<Compass size=\{16\} \/>Take the tour<\/button>/);
-  assert.match(menu, /<Gear size=\{16\} \/>Settings/);
-  assert.match(menu, /<User size=\{16\} \/>Account<\/Link>/);                                // the plan is named once, on Plan
+  assert.match(menu, /<Link role="menuitem" to="\/help" onClick=\{done\(onGo\)\}><Square icon=\{Help\} tint="gold" \/>Help<\/Link>/);
+  assert.match(menu, /<Square icon=\{Compass\} tint="orange" \/>Take the tour<\/button>/);          // (changed on purpose, 30 Dec 2026, the pop-ups as approved: coloured squares, three tiles on top)
+  assert.match(menu, /<Square icon=\{Gear\} tint="grey" \/>Settings/);
+  assert.match(menu, /<Square icon=\{User\} tint="blue" \/>Account<\/Link>/);                                // the plan is named once, on Plan
   const help = read("src/pages/AppGates.tsx");
   assert.match(help, /HELP_TOPICS\.filter/);
   assert.match(help, /HELP_GROUPS\.map\(\(\[g\], i\) => \{ const list = HELP_TOPICS\.filter\(\(h\) => h\.group === g\);/);          // (changed on purpose, 30 Dec 2026, Help as approved: a group is a box, its explanations read in full once it is open)

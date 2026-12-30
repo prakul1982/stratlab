@@ -7,8 +7,6 @@ import "./setbox.css";
 
 const cols = (n: number) => ({ "--n": n }) as CSSProperties;
 
-export { TitleNote } from "./kit";
-
 /** Boxes side by side: `n` in a row on a computer, two on a tablet, one on a phone (two when they are `small`). */
 export function SetBoxes({ n, label, small, children, testId }: { n: number; label?: string; small?: boolean; children: ReactNode; testId?: string }) {
   return <div className="set-boxes" role={label ? "group" : undefined} aria-label={label} data-small={small ? "" : undefined} data-testid={testId} style={cols(n)}>{children}</div>;
@@ -25,8 +23,8 @@ export function SetBox({ icon, tint, name, line, tag, on, wide, danger, tall, ch
 
 export interface Choice { value: string; name: string; line?: ReactNode; icon?: IconName; tint?: Tint; /** a small drawing over the name */ art?: ReactNode }
 /** One of a few, each a box that says what it does. A radio group: one tab stop, the arrow keys move and pick. `look`: "tall" has the icon over the name, "row" beside it; "tabs" are the
- * sections of a page (no "Picked": the blue outline says which is open). */
-export function ChoiceBoxes({ label, value, options, onChange, n, look = "tall", testId }: { label: string; value: string; options: Choice[]; onChange: (v: string) => void; n: number; look?: "tall" | "row" | "tabs"; testId?: string }) {
+ * sections of a page (no "Picked": the blue outline says which is open), "tile" is a small box with its icon over its name, in the middle (a pop-up). */
+export function ChoiceBoxes({ label, value, options, onChange, n, look = "tall", testId }: { label: string; value: string; options: Choice[]; onChange: (v: string) => void; n: number; look?: "tall" | "row" | "tabs" | "tile"; testId?: string }) {
   const id = useId(), stop = options.some((o) => o.value === value) ? value : options[0]?.value;
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -39,7 +37,7 @@ export function ChoiceBoxes({ label, value, options, onChange, n, look = "tall",
   return (
     <div className="set-boxes" role="radiogroup" aria-label={label} data-look={look} data-small={look === "tabs" ? "" : undefined} data-testid={testId} style={cols(n)} onKeyDown={key}>
       {options.map((o) => {
-        const on = o.value === value, picked = on && look !== "tabs" && <span className="set-tag"><Tag tint="blue">Picked</Tag></span>;
+        const on = o.value === value, picked = on && look !== "tabs" && look !== "tile" && <span className="set-tag"><Tag tint="blue">Picked</Tag></span>;
         return (
           <button key={o.value} type="button" role="radio" className="set-pick" aria-checked={on} aria-label={o.name} aria-describedby={o.line ? `${id}-${o.value}` : undefined} data-v={o.value} tabIndex={o.value === stop ? 0 : -1} onClick={() => { if (!on) onChange(o.value); }}>
             {o.art}{o.icon && <IconSquare icon={o.icon} tint={o.tint} size={36} />}

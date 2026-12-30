@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { fmtDate, money } from "../lib/format";
-import { Card, CardHead, ErrorState, Field, Select, Skeleton } from "./kit";
+import { Card, CardHead, ErrorState, Field, Select, Skeleton, TitleNote } from "./kit";
 import { EmptyBox } from "./kit/blocks";
-import { LineRow, LineRows, SetBox, TitleNote } from "./SetBox";
+import { LineRow, LineRows, SetBox } from "./SetBox";
 
 type Inv = { number: string; date: string; total: number; currency: string; supply: string };
 type Billing = { name?: string; address?: string; state?: string; gstin?: string; country?: string };

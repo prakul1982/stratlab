@@ -9,9 +9,9 @@ import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { ago, dateOnly } from "../lib/format";
 import { aheadExample } from "../lib/dateInput";
-import { Badge, Card, CardHead, CheckField, ConfirmDialog, DateField, Disclosure, Field, FormActions, FormGrid, Notice, Skeleton, UploadButton, UploadProblem, useUploadProblem, Working } from "./kit";
+import { Badge, Card, CardHead, CheckField, ConfirmDialog, DateField, Disclosure, Field, FormActions, FormGrid, Notice, Skeleton, UploadButton, UploadProblem, useUploadProblem, Working, TitleNote } from "./kit";
 import { OpenBoxes, Tag, type IconName, type OpenBox, type Tint } from "./kit/blocks";
-import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SetBox, SetBoxes } from "./SetBox";
 import "./connect.css";
 
 /* Settings -> Connected accounts, the "connect once" cards: the statement inbox, the broker logins (Zerodha, Upstox, Dhan),

@@ -1,8 +1,8 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
-import { Card, CardHead, EmptyState, PageHeader } from "../components/kit";
+import { Card, CardHead, EmptyState, PageHeader, TitleNote } from "../components/kit";
 import { BoxRow } from "../components/kit/blocks";
-import { ChoiceBoxes, TitleNote } from "../components/SetBox";
+import { ChoiceBoxes } from "../components/SetBox";
 import { PageTags } from "../components/PageTags";
 import { TileGrid } from "../components/TileGrid";
 import { ALL_GROUPS, NAV, SPACE_LIST, groupPath, locateGroup, startOf, type NavPage } from "../lib/nav";

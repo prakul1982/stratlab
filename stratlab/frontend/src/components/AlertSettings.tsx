@@ -5,9 +5,9 @@ import { alertsApi } from "../lib/alerts";
 import { useApp } from "../lib/app";
 import { HELP } from "../lib/help";
 import { telegramState } from "../lib/telegramState";
-import { Badge, Card, CardHead, Field, Notice, PlanNote } from "./kit";
+import { Badge, Card, CardHead, Field, Notice, PlanNote, TitleNote } from "./kit";
 import { Tag } from "./kit/blocks";
-import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SetBox, SetBoxes } from "./SetBox";
 import { SwitchBox } from "./Switch";
 import { TipsSwitch } from "./TipsCard";
 
