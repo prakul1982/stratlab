@@ -38,6 +38,7 @@ test("every part of the page is the server's own figures", async ({ page, reques
   const parag = mine.schemes.find((s: { name: string }) => s.name.startsWith("Parag")), row = rows.filter({ hasText: "Parag Parikh" });
   await row.getByRole("button", { name: /^Parag/ }).click();
   await expect(row.getByTestId("mf-full-name")).toHaveText(parag.name);
+  await expect(row.getByTestId("mf-category")).toHaveText(parag.category ? `Official category: ${parag.category}` : "No category in the statement");
   await expect(row.getByRole("list", { name: /^What you hold/ })).toContainText(new Intl.NumberFormat("en-IN").format(parag.units));
   await row.getByRole("button", { name: "How you invested" }).click();
   await expect(row.getByRole("region", { name: /^How you invested,/ })).toBeVisible();

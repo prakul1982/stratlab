@@ -80,6 +80,7 @@ function Opened({ s, costs, habits, sales, missing, gfFor, setKind, setFmv, asOf
   return (
     <div className="mf-open">
       <p className="k-note" data-testid="mf-full-name">{s.name}</p>
+      <p className="k-note" data-testid="mf-category">{s.category ? `Official category: ${s.category}` : "No category in the statement"}</p>
       <FigureTiles label={`What you hold in ${s.name}`} cols={4} tiles={[
         { icon: "layers", tint: "purple", label: "Units", value: qtyText(s.units), note: s.folio ? `folio ${s.folio}` : "no folio in the statement" },
         { icon: "line", tint: "blue", label: "NAV", value: price(s.nav, "INR"), note: s.nav_date ? `${dateOnly(s.nav_date)}${s.nav_source === "statement" ? ", from your statement" : ""}` : "none yet" },

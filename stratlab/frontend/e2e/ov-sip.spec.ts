@@ -32,7 +32,7 @@ test("the settings, the ways the money went in, what it holds, every start month
   for (const [id, button, table] of [["sip-ways", "As a table", "Side by side"], ["sip-hold", "As a table", "Each stock or ETF"], ["sip-starts", "Every start", "XIRR by start month"]] as const) {
     const card = page.getByTestId(id);
     await expect(card.getByRole("button", { name: /CSV/ })).toBeAttached();
-    await card.getByRole("button", { name: button }).click(); await expect(card.getByRole("table", { name: table })).toBeVisible(); await card.getByRole("button", { name: "Hide the table" }).click();
+    await card.getByRole("button", { name: button, exact: true }).click(); await expect(card.getByRole("table", { name: table })).toBeVisible(); await card.getByRole("button", { name: "Hide the table" }).click();
   }
 
   // three boxes, one at a time
