@@ -357,3 +357,29 @@ test("Compare two tests: the two in blue and orange, eight figures that are the 
   await pick.getByRole("combobox", { name: "Before" }).selectOption("3");
   await expect(page.getByText("Pick two different runs: test 3 is on both sides.")).toBeVisible();
 });
+
+test("Full chart: the company's name with where it trades, the range and the candles as named boxes, and its three ways on carry the company", async ({ page }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 325 : 331;
+  const errors = await open(page, "/chart/IN/INFY", "INFY on NSE", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), chart = page.getByTestId("price-chart");
+  await expect(page.locator("main h1")).toHaveText(/Infosys/);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(/Infosys.*Chart/);
+  await expect(page.locator(".chart-px")).toHaveText(/^₹[\d,]+\.\d\d$/, { timeout: 30_000 });
+  await expect(chart).toHaveAttribute("data-at", /\d/, { timeout: 30_000 });
+  await expect(chart.getByRole("combobox", { name: "Range" })).toHaveValue("1Y");
+  await chart.getByRole("combobox", { name: "Range" }).selectOption("6M");
+  await expect(chart.getByRole("combobox", { name: "Range" })).toHaveValue("6M");
+  await chart.getByRole("button", { name: "Indicators" }).click();
+  await chart.getByRole("menuitem").first().click();
+  await expect(chart.getByRole("button", { name: /^Indicators/ })).toHaveText("Indicators1 on");
+  if (!phone) await expect(chart.getByRole("button", { name: "Save picture" })).toBeVisible();
+  await page.getByRole("button", { name: "Set alert" }).click();
+  await expect(page.getByRole("dialog", { name: "Alert on INFY" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await sane(page, errors);
+  const next = page.getByRole("navigation", { name: "More with this chart" });
+  await expect(next.getByRole("link", { name: "Company page" })).toHaveAttribute("href", "/research/IN/INFY");
+  await expect(next.getByRole("link", { name: "Test a rule on it" })).toHaveAttribute("href", "/new?market=IN&symbol=INFY");
+  await next.getByRole("link", { name: "Practise on it" }).click();
+  await expect(page.locator(".rpl-picked")).toContainText("INFY", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Start replay" })).toBeEnabled();
+});

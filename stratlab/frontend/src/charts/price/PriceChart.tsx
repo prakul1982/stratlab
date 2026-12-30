@@ -756,6 +756,7 @@ const [saveNote, setSaveNote] = useState("");
       <button type="button" className="pc-btn icon" aria-label={full ? "Exit full screen" : "Full screen"} title={full ? "Exit full screen" : "Full screen"} aria-pressed={full} onClick={toggleFull}>{full ? ICON.exit : ICON.full}</button>
     </span>
   );
+  const endTools = <span className="pc-endtools"><HistoryButtons canUndo={ui.canUndo} canRedo={ui.canRedo} onUndo={drawProps.onUndo} onRedo={drawProps.onRedo} /><ShortcutsButton /></span>;
   const types = CHART_TYPES.filter((c) => !props.closesOnly || ["line", "area", "baseline"].includes(c.type));
   const chartType = (
     <select className="pc-sel" aria-label="Chart type" value={shownType} onChange={(ev) => { touched.current = true; setType(ev.target.value as ChartType); }}>
@@ -798,7 +799,7 @@ const [saveNote, setSaveNote] = useState("");
         {phone && <button type="button" className="pc-btn" aria-haspopup="dialog" aria-expanded={sheet} aria-pressed={!!tool || sheet} onClick={() => setSheet(!sheet)}>Draw</button>}
         {/* undo, redo and the shortcuts wrap as one group: the (i) was left alone on a row in a narrow panel (MWR1-011). On a phone
             they move into the Draw sheet (they act on drawings), so the bar is two rows, not three, at 360-390px (LO1-1) */}
-        {!phone && <span className="pc-endtools"><HistoryButtons canUndo={ui.canUndo} canRedo={ui.canRedo} onUndo={drawProps.onUndo} onRedo={drawProps.onRedo} /><ShortcutsButton /></span>}
+        {!phone && !props.page && endTools}
         {askClear && (
           <ConfirmDialog title="Remove every drawing on this chart?" confirmLabel="Remove drawings" onClose={() => setAskClear(false)}
             onConfirm={() => { engineRef.current?.clearDrawings(); setAskClear(false); }}>The lines and shapes you drew here are removed. You can undo this with Ctrl/Cmd+Z. The chart itself is not changed.</ConfirmDialog>
@@ -910,7 +911,7 @@ const [saveNote, setSaveNote] = useState("");
           </div>
         ) : <span className="pc-note">{TF_LONG[tf]} candles</span>}
         <div className="pc-foot-r">
-          {viewButtons}
+          {props.page && !phone ? <span className="pc-left">{endTools}{viewButtons}</span> : viewButtons}
           <div className="pc-seg" role="group" aria-label="Scale">
             {!props.noVolume && <button type="button" className="pc-btn" aria-pressed={volume} onClick={() => { touched.current = true; setVolume(!volume); }} title="Volume bars">Vol</button>}
             <button type="button" className="pc-btn" aria-pressed={mode === "percent"} onClick={() => setMode(mode === "percent" ? "normal" : "percent")} title="Percent scale, from the first candle on screen">%</button>

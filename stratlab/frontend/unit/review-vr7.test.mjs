@@ -11,7 +11,10 @@ test("VR7-001: on a phone the chart's range buttons are two rows of four and the
   assert.match(phone, /\.pc-foot \.pc-seg \.pc-btn \{ flex: 1 1 0; min-width: 44px;/);
   assert.match(phone, /\.pc-seg\[aria-label="Range"\] \{ display: grid; grid-template-columns: repeat\(4, 1fr\); \}/);
   // no range is dropped on a phone: the markup still maps every range to a button
-  assert.match(read("src/charts/price/PriceChart.tsx"), /RANGES\.filter\(\(r\) => offered\.includes\(r\.tf\) \|\| offered\.includes\("1d"\)\)\.map\(\(r\) => \(\n\s*<button key=\{r\.key\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the same list is also a named box on the chart's own page, so it is made once, above)
+  const chart = read("src/charts/price/PriceChart.tsx");
+  assert.match(chart, /ranges = RANGES\.filter\(\(r\) => offered\.includes\(r\.tf\) \|\| offered\.includes\("1d"\)\);/);
+  assert.match(chart, /\{ranges\.map\(\(r\) => \(\n\s*<button key=\{r\.key\}/);
 });
 
 test("VR7-004: the signed-out library keeps every card in the page and a phone shows twelve, then Show 12 more", () => {

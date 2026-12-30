@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Card, EmptyState, PageHeader } from "../components/kit";
-import { BoxRow } from "../components/kit/blocks";
+import { Card, EmptyState } from "../components/kit";
+import { BoxRow, Turn } from "../components/kit/blocks";
 import { AlertButton } from "../components/AlertForm";
-import { Pick } from "../components/viz";
+import { CalmHead, Pick } from "../components/viz";
 import { ChartWorkspace } from "../components/watch/ChartWorkspace";
 import { openMarkets } from "../components/watch/Launcher";
 import { useApp } from "../lib/app";
@@ -68,20 +68,19 @@ export function ChartPage() {
   const how = p == null ? "" : quote?.kept && price == null ? `, the last price we have${quote.at ? `, ${fmtDate(quote.at, { year: false })}` : ""}: its source isn't answering just now` : quote?.delayed ? ", delayed: this price can be up to 15 minutes behind the market" : "";
   return (
     <div className="k-page chart-page">
-      <PageHeader title={name ?? labelOf(item)} lede={<span data-testid="chart-where">{own ? `${item.symbol} on ${place}` : sub}{how}</span>}
-        actions={<>
+      <CalmHead label={`Chart of ${name ?? labelOf(item)}`} title={name ?? labelOf(item)} lede={<span data-testid="chart-where">{own ? `${item.symbol} on ${place}` : sub}{how}</span>}>
           <span className="chart-quote" aria-live="off"><b className="chart-px">{p == null ? "–" : `${cur}${priceText(p, quote?.currency ?? null, item.market, item.symbol)}`}</b>
             <span className={signCls(c, t)}>{arrowOf(c, t) ? `${arrowOf(c, t)} ` : ""}{t}{c != null && !quote?.kept ? " today" : ""}</span></span>
           {where ? <span className="k-note">On your list {where.default ? "Watchlist" : where.name}</span>
             : lists.lists && <Pick label="Add to" value="" fallback="" onChange={(v) => v && void addTo(v)} options={[{ value: "", label: "a list" }, ...lists.lists.map((l) => ({ value: l.id, label: l.name }))]} testId="chart-add" />}
           {own && <AlertButton region={region} symbol={item.symbol} />}
           <button type="button" className="btn quiet sm" onClick={() => openMarkets({ open: true })}>Market Watch</button>
-        </>} />
+      </CalmHead>
       <Card><ChartWorkspace item={item} height={h} page /></Card>
       <nav className="chart-next" aria-label="More with this chart">
-        {own && <BoxRow icon="home" tint="blue" name="Company page" to={`/research/${region}/${encodeURIComponent(item.symbol)}`}>Its figures and filings</BoxRow>}
-        <BoxRow icon="pulse" tint="orange" name="Test a rule on it" to={item.kind === "index" ? "/new" : `/new?${q}`}>Opens a new notebook</BoxRow>
-        <BoxRow icon="play" tint="green" name="Practise on it" to={item.kind === "index" ? "/trade/replay" : `/trade/replay?${q}`}>Chart replay</BoxRow>
+        {own && <BoxRow actions={<Turn />} icon="home" tint="blue" name="Company page" to={`/research/${region}/${encodeURIComponent(item.symbol)}`}>Its figures and filings</BoxRow>}
+        <BoxRow actions={<Turn />} icon="pulse" tint="orange" name="Test a rule on it" to={item.kind === "index" ? "/new" : `/new?${q}`}>Opens a new notebook</BoxRow>
+        <BoxRow actions={<Turn />} icon="play" tint="green" name="Practise on it" to={item.kind === "index" ? "/trade/replay" : `/trade/replay?${q}`}>Chart replay</BoxRow>
       </nav>
       <p className="k-note">Drawings, indicators and the timeframe you pick are kept on your account for this symbol and open wherever you chart it. <Link to="/plans">What each plan keeps</Link></p>
     </div>

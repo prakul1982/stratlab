@@ -44,8 +44,8 @@
 .pc-seg .pc-btn + .pc-btn { border-left: 1px solid var(--line); }
 
 /* the chart as a page (/chart): the timeframes joined in one box, the chart type, the indicators and the range as named boxes on the same line */
-.pc-page .pc-bar { gap: 8px; } .pc-page .pc-endtools { margin-left: auto; } .pc-page .pc-foot { justify-content: flex-end; } .pc-page .pc-foot-r { flex: 1 1 auto; justify-content: space-between; }
-.pc-page .pc-tf .k-chips { gap: 0; flex-wrap: nowrap; border: 1px solid var(--field-line); border-radius: 8px; padding: 2px; } .pc-page .pc-tf .k-chips > button { min-width: 0; min-height: 30px; padding: 0 8px; border-color: transparent; border-radius: 6px; font-size: 13px; }
+.pc-page .pc-bar { gap: 8px; } .pc-left { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; } .pc-page .pc-foot { justify-content: flex-end; } .pc-page .pc-foot-r { flex: 1 1 auto; justify-content: space-between; }
+.pc.pc-page .pc-tf .k-chipbar { gap: 0; flex-wrap: nowrap; border: 1px solid var(--field-line); border-radius: 8px; padding: 2px; } .pc-page .pc-tf .k-chip { min-width: 0; min-height: 30px; padding: 0 8px; border-color: transparent; border-radius: 6px; font-size: 13px; }
 .pc-btn > b { font-weight: 600; }
 
 .pc-main { display: flex; gap: 6px; align-items: flex-start; min-width: 0; }

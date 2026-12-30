@@ -2,3 +2,4 @@
 .chart-quote { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .chart-px { font-size: 24px; font-weight: 600; line-height: 1.1; }
 .chart-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--s3); min-width: 0; }
+.chart-next .kb-turn { transform: rotate(-90deg); }          /* it leads to a page: the arrow points on, not down */
