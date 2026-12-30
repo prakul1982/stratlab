@@ -299,11 +299,12 @@ def deep_due(now: float, rss: float | None) -> bool:
     """Whether the whole pass is due: by the clock, or by how much memory has grown since the last one; in market hours only while nobody is
     on the site, or past DANGER_MB."""
     since, quiet = now - _gc_state["deep_at"], now - _last_person[0] >= PEOPLE_FOR
-    if not quiet and market_hours() and (rss is None or rss < DANGER_MB):
+    danger = rss is not None and rss >= DANGER_MB
+    if not quiet and not danger and market_hours():
         return False
     grown = rss is not None and rss > _gc_state.get("deep_rss", SOFT_MB) + GROWN_MB
     every, latest = (GROWN_EVERY, GROWN_LATEST) if grown else (DEEP_EVERY, DEEP_LATEST)
-    return _gc_state["frozen"] and since >= every and (quiet or since >= latest)
+    return _gc_state["frozen"] and since >= every and (quiet or danger or since >= latest)
 
 
 def deep_collect(now: float | None = None, rss: float | None = None) -> float | None:

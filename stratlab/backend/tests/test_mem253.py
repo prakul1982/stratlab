@@ -337,7 +337,7 @@ def test_the_whole_pass_waits_in_market_hours_while_people_are_on_the_site(monke
     monkeypatch.setattr(m, "market_hours", lambda at=None: True)
     monkeypatch.setattr(m, "_last_person", [now])
     assert not m.deep_due(now, grown) and not m.deep_due(now, None)              # however long it has waited
-    assert m.deep_due(now, m.DANGER_MB)
+    assert m.deep_due(now, m.DANGER_MB) and m.deep_due(m.GROWN_EVERY + 1, max(m.DANGER_MB, grown)) and not m.deep_due(m.GROWN_EVERY - 1, m.DANGER_MB)
     monkeypatch.setattr(m, "_last_person", [now - m.PEOPLE_FOR])
     assert m.deep_due(now, grown)                                               # nobody is on the site
     monkeypatch.setattr(m, "_last_person", [now])

@@ -10,7 +10,7 @@ reached. What comes out is exactly the text that went in."""
 import zlib
 from collections.abc import Sequence
 
-LEVEL = 6
+LEVEL = 3                # 6 packs a page 6% smaller in half as much time again, and the pages are packed while a new server warms up
 SHORT = 200              # a shorter text is kept as it is: packing would not pay
 SAMPLE = 32 * 1024       # the first long texts are the dictionary for the rest (zlib looks back at most this far): pages share their field names
 
