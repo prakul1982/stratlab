@@ -125,7 +125,7 @@ The website's own charts: `e2e/web203-charts.spec.ts` now fails on words past th
 The Excel model's two DCF sheets (`company_engine/docs/workbook_dcf.py`), opened at today's price for every reader, as the page's calculator is
 (`frontend/src/lib/dcf.ts`; both held to one fixture). A company's ten-year statements are read before its first deck or workbook; a group whose years skip gives way to the
 company's own accounts (`screener._gapped_group`); US statements hold interest, tax, other assets and liabilities (`sec.more_lines`). The contents list is a one-line
-sticky bar (`kit/PageNav.tsx`, `lib/themeNav.ts`). A draft request runs every check and does not merge: use one to test in Indian market hours.
+sticky bar (`kit/PageNav.tsx`, `lib/themeNav.ts`). A draft request tests nothing on a push (30 Dec, the owner: some fifty failure notices a day); put the label `report` on it (take it off first if it is there) for one full run that lists what fails without a red check, and mark it ready for review for the strict run that can merge it (never in Indian market hours: it merges itself when green).
 
 - **Model:** the owner moved all work from Opus 5.5 to Opus 5.6 on 23 Dec. The commit trailer is
   `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` plus the Claude-Session line; older notes that say 5.5 mean this one. No other
