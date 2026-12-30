@@ -50,10 +50,10 @@ test("LIVE9B-007: business updates in one unit per kind, old figures aged, filin
 
 test("LIVE9B-008: the money calendar links the filing instead of writing its address, and tags rows only when kinds mix", () => {
   const src = read("src/pages/money/MoneyCalendarPage.tsx");
-  assert.match(src, /<a className="link" href=\{safeHref\(e\.link\)\} target="_blank" rel="noopener noreferrer">Filing ↗<\/a>/);
-  assert.match(src, /const tag = new Set\(events\.map\(\(e\) => e\.cat\)\)\.size > 1;/);
-  assert.match(src, /\{tag && <span className=\{`badge mc-cat/);
-  assert.match(read("src/styles.css"), /\.mc-ev\.untagged \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  // (changed on purpose, 30 Dec 2026, the approved Calendar: the dates are the shared dated rows; the kind is a word at the row's end, still only when kinds mix)
+  assert.match(src, /<a className="link mc-file" href=\{safeHref\(e\.link\)\} target="_blank" rel="noopener noreferrer">Filing ↗<\/a>/);
+  assert.match(src, /const mixed = new Set\(events\.map\(\(e\) => e\.cat\)\)\.size > 1;/);
+  assert.match(src, /amount: amount \?\? \(mixed \? CAT_LABEL\[e\.cat\] : undefined\), tags: amount && mixed \?/);
 });
 
 test("LIVE9B-011: the Trade home's journal card is as short as its neighbours (no four-line caveat, no dangling dot)", () => {

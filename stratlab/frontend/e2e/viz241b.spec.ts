@@ -143,24 +143,32 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   test.setTimeout(120_000);
   const phone = info.project.name === "phone";
   const errors = await open(page, "/calendar?show=all", basic(phone));
-  const pic = page.getByTestId("cal-weeks"), table = page.getByTestId("cal-all");
+  // (changed on purpose, 30 Dec 2026, the approved Calendar, picture 48: a day is a box with its count and first lines, the day pressed is read whole under them, and every date
+  // is one table a switch away)
+  const pic = page.getByTestId("cal-weeks"), under = page.getByTestId("cal-under"), table = page.getByTestId("cal-all"), one = page.getByTestId("cal-day");
+  const every = () => under.getByRole("radio", { name: /^All / }).click(), days = pic.locator(".cal-day");
+  // a date in the day's own list: its name and its words
+  const names = one.locator(".kb-words > b, .day-words b");
   await expect(pic).toBeVisible({ timeout: 30_000 });
   const total = async () => Number((await page.getByTestId("cal-count").innerText()).match(/^[\d,]+/)![0].replace(/,/g, ""));
-  const inPicture = async () => (await pic.locator(".cal-day-top span").allInnerTexts()).reduce((n, t) => n + Number(t.replace(/,/g, "")), 0);
+  const inPicture = async () => (await pic.locator(".cal-n").allInnerTexts()).reduce((n, t) => n + Number(t.replace(/,/g, "")), 0);
   expect(await total()).toBeGreaterThan(3);
   expect(await inPicture(), "the cells hold every date the page counts").toBe(await total());
   expect(await pic.locator(".cal-day").count()).toBeGreaterThanOrEqual(10);
-  // a date's facts, and its page on a press
-  const first = pic.locator(".cal-day ul > li a").first();
-  await expect(first).toHaveAttribute("title", /: /);
-  if (phone) await expect(pic.locator(".cal-day small").first()).toBeVisible();
-  // names wrap rather than being cut, and a day's list either shows all its dates or scrolls over three and more
-  expect(await pic.locator(".cal-day ul > li .n").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
-  await expect.poll(async () => pic.locator(".cal-day ul").evaluateAll((els) => els.filter((b) => { const foot = b.getBoundingClientRect().bottom, n = [...b.children].filter((x) => x.getBoundingClientRect().bottom > foot + 4).length; return n === 1 || n === 2; }).length)).toBe(0);
-  // the table is always open under it with its download beside its name, and a filter moves both
-  await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
-  await expect(table).toHaveAttribute("data-open", "");
-  await expect(table.locator(".behind-n")).toHaveText((await total()).toLocaleString("en-IN"));
+  // the day pressed is read whole: as many dates as its box says, each a link to its own page with its words
+  const busiest = await days.evaluateAll((els) => { const n = els.map((e) => Number(e.querySelector(".cal-n")?.textContent?.replace(/,/g, "") ?? 0)); return n.indexOf(Math.max(...n)); });
+  await days.nth(busiest).click();
+  await expect(days.nth(busiest)).toHaveAttribute("aria-pressed", "true");
+  const most = Number((await days.nth(busiest).locator(".cal-n").innerText()).replace(/,/g, ""));
+  await expect(names).toHaveCount(most, { timeout: 30_000 });
+  await expect(one.getByRole("link").first()).toHaveAttribute("href", /^\//);
+  expect(await names.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length), "no name is cut").toBe(0);
+  await expect(under.getByRole("heading", { level: 2 })).toContainText(`${most.toLocaleString("en-IN")} date`);
+  // every date as one table, with its download, and a filter moves both
+  await every();
+  await expect(table).toBeVisible();
+  await expect(under.getByRole("button", { name: /CSV/ })).toBeVisible();
+  await expect(under.getByRole("heading", { level: 2 })).toContainText((await total()).toLocaleString("en-IN"));
   const before = await total();
   await expect(page.getByRole("heading", { level: 1, name: "The next two weeks" })).toBeVisible();
   await pick(page, "Days").selectOption("4");
@@ -168,9 +176,9 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect(pic).toBeVisible({ timeout: 30_000 });
   expect(await total()).toBeGreaterThanOrEqual(before);
   await expect(page).toHaveURL(/span=4/);
-  const name = (await pic.locator(".cal-day ul > li .n").first().innerText()).split(" ").slice(0, 2).join(" ");
+  const name = (await table.getByRole("link").first().innerText()).split(" ").slice(0, 2).join(" ");
   await page.getByTestId("cal-find").fill(name);
-  await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li .n").allInnerTexts())].every((t) => t.includes(name.split(" ")[0])), { timeout: 20_000 }).toBe(true);
+  await expect.poll(async () => { const all = await table.getByRole("link").allInnerTexts(); return all.length > 0 && all.every((t) => t.includes(name.split(" ")[0])); }, { timeout: 20_000 }).toBe(true);
   await expect(table).toContainText(name);
   await expect.poll(total).toBeLessThan(before + 1);
   const clear = () => page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
@@ -197,9 +205,9 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect(pic).toBeVisible({ timeout: 30_000 });
   // one kind of several, and Clear puts them all back
   await page.getByTestId("cal-kinds").locator("summary").click();
-  await page.getByTestId("cal-kinds").getByLabel("IPO dates").check();
-  await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li[data-tone]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.tone)))]).toEqual(["up"]);
-  await expect(page.getByTestId("filter-chips")).toContainText("IPO dates");
+  await page.getByTestId("cal-kinds").getByLabel("IPOs").check();
+  await expect.poll(async () => [...new Set(await pic.locator(".cal-bar > i").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.tint)))]).toEqual(["purple"]);
+  await expect(page.getByTestId("filter-chips")).toContainText("IPOs");
   await page.keyboard.press("Escape");
   await clear();
   await expect(pic).toBeVisible({ timeout: 30_000 });

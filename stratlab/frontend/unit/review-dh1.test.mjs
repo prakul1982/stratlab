@@ -52,7 +52,8 @@ test("DH-041, DH-042: own dates take plain rupees only, say each problem, refuse
   assert.match(src, /disabled=\{!rem\.on\} value=\{rem\.days\}/);
   assert.match(src, /checked=\{rem\.on && rem\.cats\.includes\(c\.id\)\} disabled=\{!rem\.on\}/);
   assert.match(src, /placeholder=\{`e\.g\. \$\{fmtDate\(parse\(addDays\(today, 30\)\)\)\}`\}/);
-  assert.match(read("src/styles.css"), /\.mc-own > li\.mc-own-row \{ display: grid;/);
+  // (changed on purpose, 30 Dec 2026, the approved Calendar: each of them is a shared row, whose Change and Delete stand at its own end)
+  assert.match(src, /<BoxRow key=\{o\.id\} lead=\{<DateTile date=\{o\.date\} tint="gold" \/>\}[\s\S]{0,140}actions=\{<>\s*<button type="button" className="btn quiet sm" onClick=\{\(\) => edit\(o\)\}/);
   assert.match(read("src/components/kit/DateInput.tsx"), /placeholder=\{placeholder\}/);
 });
 

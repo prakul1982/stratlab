@@ -5,7 +5,7 @@ import { dayIso, dayNo } from "./ipoView";
 import { parseCustom } from "../components/viz/chips";
 import { fmtDate } from "./format";
 
-export const CAL_VIEW = { span: "2", q: "", size: "", sector: "", index: "", fo: "", kinds: "", order: "kind" };
+export const CAL_VIEW = { span: "2", q: "", size: "", sector: "", index: "", fo: "", kinds: "", order: "kind", /** the day read under the two weeks: today when none was pressed, "all" for every date */ day: "" };
 /** The choices that narrow the page; the order inside a day is how it is drawn. */
 export const CAL_FILTERS = ["span", "q", "size", "sector", "index", "fo", "kinds"] as const;
 export const CAL_SPANS = [{ value: "1", label: "One week" }, { value: "2", label: "Two weeks" }, { value: "4", label: "Four weeks" }, { value: "8", label: "Eight weeks" }];
@@ -57,3 +57,26 @@ export function spanTitle(today: string, span: string): string {
 /** The order of the kinds inside a day: what moves the whole market first, then the companies'. */
 export const KIND: CalRow["type"][] = ["event", "action", "results", "ipo", "call", "money"];
 export const kindsIn = (rows: CalRow[]): CalRow["type"][] => KIND.filter((k) => TYPES.includes(k) && rows.some((r) => r.type === k));
+
+/** The days as a card's name: "Two weeks", or the two days typed. */
+export function spanName(today: string, span: string): string {
+  const o = CAL_SPANS.find((x) => x.value === span);
+  if (o) return o.label;
+  const { from, to } = windowOf(today, span);
+  return `${fmtDate(from, { year: false })} to ${fmtDate(to, { year: false })}`;
+}
+/** How many of a kind, said short in a day's box. */
+export const KIND_MANY: Record<CalRow["type"], [string, string]> = { event: ["market event", "market events"], action: ["dividend or split", "dividends and splits"], results: ["results day", "results days"], ipo: ["IPO date", "IPO dates"], call: ["company call", "company calls"], money: ["money date", "money dates"] };
+export type DayLine = { row: CalRow } | { type: CalRow["type"]; n: number };
+/** The first lines of a day's box, in the order picked: each date by name while they fit in `most`, else the kind with the most of them says how many, then the next. A stock of the
+ * reader's own keeps its name when theirs are listed first. */
+export function dayLines(c: DayCell, order: string, most = 4): DayLine[] {
+  const own = order === "mine" ? c.rows.filter((r) => r.mine).slice(0, most - 1) : [], rest = c.rows.filter((r) => !own.includes(r)), n = new Map<CalRow["type"], number>();
+  for (const k of KIND) { const x = rest.filter((r) => r.type === k).length + (k === "results" ? c.count - c.rows.length : 0); if (x) n.set(k, x); }
+  const many = new Set<CalRow["type"]>(c.count > c.rows.length ? ["results"] : []);
+  const lines = () => own.length + [...n].reduce((a, [k, x]) => a + (many.has(k) ? 1 : x), 0);
+  while (lines() > most && [...n].some(([k, x]) => !many.has(k) && x > 1)) many.add([...n].filter(([k, x]) => !many.has(k) && x > 1).sort((a, b) => b[1] - a[1] || KIND.indexOf(b[0]) - KIND.indexOf(a[0]))[0][0]);
+  return [...own.map((row) => ({ row })), ...rest.filter((r) => !many.has(r.type)).map((row) => ({ row })), ...KIND.filter((k) => many.has(k)).map((type) => ({ type, n: n.get(type)! }))];
+}
+/** The day the page opens on: today, or the first day with a date when today has none. */
+export const firstDay = (g: Grid, today: string): string | null => { const all = [...g.lead, ...g.cells]; return (all.find((c) => c.date === today && c.count) ?? all.find((c) => c.count) ?? all[0])?.date ?? null; };

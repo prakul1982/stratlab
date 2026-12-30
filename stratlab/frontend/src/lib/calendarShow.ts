@@ -8,8 +8,8 @@ import type { SpaceView } from "./spaces";
 export type CalShow = "all" | "mine" | "events" | "results" | "actions" | "ipos" | "calls" | "money";
 
 export const CAL_SHOWS: { value: CalShow; label: string }[] = [
-  { value: "all", label: "All" }, { value: "mine", label: "My stocks" }, { value: "events", label: "Market events & expiries" },
-  { value: "results", label: "Results" }, { value: "actions", label: "Dividends & splits" }, { value: "ipos", label: "IPOs" }, { value: "calls", label: "Company calls" }, { value: "money", label: "My money dates" },
+  { value: "all", label: "Every date" }, { value: "mine", label: "My stocks" }, { value: "events", label: "Market events, expiries" },
+  { value: "results", label: "Results" }, { value: "actions", label: "Dividends and splits" }, { value: "ipos", label: "IPOs" }, { value: "calls", label: "Company calls" }, { value: "money", label: "My money dates" },
 ];
 
 /** Where the last filter picked in each space is kept (per viewer, this device). */

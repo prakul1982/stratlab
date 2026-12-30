@@ -48,8 +48,9 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   await cardOf(page, "coming").getByTestId("see-calendar").click();
   // (changed on purpose, Release 241, the owner: "Filters are always on show, look like drop-downs": on a phone "Which dates" is a drop-down in the Calendar's filter row)
   if (info.project.name === "phone") await expect(page.getByRole("combobox", { name: "Which dates" }).locator("option:checked")).toHaveText("My stocks", { timeout: 30_000 });
-  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
-  // the Calendar lists the card's first company too
+  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"] > b')).toHaveText("My stocks", { timeout: 30_000 });
+  // the Calendar lists the card's first company too (30 Dec 2026: every date is a switch beside the day's)
+  await page.getByRole("radiogroup", { name: "Dates shown" }).getByRole("radio", { name: /^All / }).click({ timeout: 30_000 });
   await expect(page.getByTestId("cal-all").locator(`a[href="${rows[0].to}"]`).first()).toBeVisible({ timeout: 30_000 });
 });
 

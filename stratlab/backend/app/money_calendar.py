@@ -141,10 +141,10 @@ def tax_dates(fy: int, business: bool = True) -> list[dict]:
     out = []
     for (m, d, pct, when) in ((6, 15, 15, "first"), (9, 15, 45, "second"), (12, 15, 75, "third"), (3, 15, 100, "last")):
         day = date(fy + (1 if m == 3 else 0), m, d)
-        detail = (f"{pct}% of {lab}'s estimated tax, less TDS, paid by today (cumulative). Due only when the year's tax "
+        detail = (f"{pct}% of {lab}'s estimated tax, less TDS, paid by {day.day} {day:%B} (cumulative). Due only when the year's tax "
                   "after TDS is ₹10,000 or more; residents over 60 without business income are exempt.")
         if m == 3:
-            detail += " Under the presumptive scheme (44AD, 44ADA) the whole amount is due by today."
+            detail += " Under the presumptive scheme (44AD, 44ADA) the whole amount is due by 15 March."
         out.append(_ev(day, f"Advance tax, {when} instalment ({pct}%)", "tax", "advance_tax", detail, ref=lab))
     out.append(_ev(date(fy + 1, 3, 31), f"Last day for {lab} tax-saving investments (old regime)", "tax", "tax_saving",
                    "Deductions under the old regime (80C, 80D, 80CCD(1B) and the like) count only for payments made by 31 "
