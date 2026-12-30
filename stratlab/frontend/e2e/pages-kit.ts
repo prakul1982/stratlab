@@ -148,7 +148,8 @@ export async function tab(page: Page, phone: boolean, entry: string, name: strin
 /** On a phone the menu is a drawer: open it. */
 export async function menu(page: Page, phone: boolean) {
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 1500 }).catch(() => undefined);   // the experience question
-  if (phone) await page.getByRole("button", { name: "Open menu" }).click();
+  // on a phone, picking another space keeps the menu open on that space's list (the menu as approved, 29 Dec 2026)
+  if (phone && !(await page.locator("aside.sidebar.open").count())) await page.getByRole("button", { name: "Open menu" }).click();
   const side = page.locator("aside.sidebar");
   await expect(side.getByRole("navigation", { name: "Main" })).toBeVisible();
   return side;

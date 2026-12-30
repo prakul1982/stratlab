@@ -17,7 +17,7 @@
 .th-wrong { display: grid; align-content: start; gap: 6px; padding: 14px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .th-wrong h4 { margin: 0; font: 600 15px/1.4 var(--sans); } .th-wrong dl { margin: 0; } .th-wrong dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--tile-line); } .th-wrong dt { font-size: 14px; } .th-wrong dt small { display: block; color: var(--muted); font-size: 13px; } .th-wrong dd { margin: 0; font: 600 15.5px/1.4 var(--sans); } .th-wrong p { margin: 0; padding-top: 9px; border-top: 1px solid var(--tile-line); }
 .trade-dates .kb-rows { display: flex; flex-wrap: wrap; gap: 12px; } .trade-dates :is(.kb-group, .kb-group > ul) { display: contents; } .trade-dates .kb-group > ul > li { flex: 1 1 30%; min-width: 0; display: grid; }
 @media (max-width: 1180px) { .trade-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .trade-recent { grid-template-columns: minmax(0, 1fr); } .trade-recent[data-n="2"] { grid-template-columns: minmax(0, 1fr); } .th-two { grid-template-columns: minmax(0, 1fr); } .trade-dates .kb-row { flex-basis: 100%; } }
+@media (max-width: 900px) { .trade-recent { grid-template-columns: minmax(0, 1fr); } .trade-recent[data-n="2"] { grid-template-columns: minmax(0, 1fr); } .th-two { grid-template-columns: minmax(0, 1fr); } .trade-dates .kb-group > ul > li { flex-basis: 100%; } }
 @media (max-width: 720px) {
   .th-idea-foot { flex-direction: column; align-items: stretch; } .th-chips button, .th-chips a { min-height: 44px; }
   .th-dots { height: 230px; }

@@ -19,8 +19,8 @@ export function DividendBlock({ tiles, months, coming, paid, today, tools, note,
       <FigureTiles label={title} tiles={tiles} />
       <MonthBars months={months} label="Dividends by month" />
       <div className="kb-two">
-        <section aria-label="Coming"><h4 className="kb-h">Coming</h4><DateList label="Dividends coming" rows={coming} today={today} flat scroll={330} empty={<p className="kb-fine">None announced yet.</p>} /></section>
-        <section aria-label="Paid"><h4 className="kb-h">Paid</h4><DateList label="Dividends paid" rows={paid} today={today} flat newest scroll={330} empty={<p className="kb-fine">None in the last 12 months.</p>} /></section>
+        <section aria-label="Coming"><h3 className="kb-h">Coming</h3><DateList label="Dividends coming" rows={coming} today={today} flat scroll={330} empty={<p className="kb-fine">None announced yet.</p>} /></section>
+        <section aria-label="Paid"><h3 className="kb-h">Paid</h3><DateList label="Dividends paid" rows={paid} today={today} flat newest scroll={330} empty={<p className="kb-fine">None in the last 12 months.</p>} /></section>
       </div>
       {note && <p className="kb-fine">{note}</p>}
     </Box>);

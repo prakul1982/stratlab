@@ -129,7 +129,8 @@ export function AssistantCards() {
           <p className="k-small k-muted">StratLab keeps only a fingerprint of it and can't show it again. Until you press Done it is filled in the steps under Set it up.</p>
         </Card>
       )}
-      <div className="k-two">
+      {/* side by side once there are keys enough to fill a card beside the form; with none or one, one under the other */}
+      <div className={live.length > 1 ? "k-two" : "as-stack"}>
         <Card label="Make a key">
           <CardHead title={<>Make a key <TitleNote>one for each assistant</TitleNote></>} />
           {!full ? (
@@ -175,7 +176,7 @@ const USES: [string, string, IconName, Tint][] = [["Watchlist", "the companies y
   ["Watchlist scan", "what a scan finds", "bolt", "purple"], ["Alerts", "the ones you set", "bell", "orange"], ["Paper sessions", "with their P&L", "candles", "grey"]];
 export const AssistantNotice = () => (
   <Card label="What it can use">
-    <CardHead title={<>What it can use <TitleNote>facts only, never advice</TitleNote></>} info="Keys read only, unless you let one open and close positions in your own paper sessions. Facts only, not advice." />
+    <CardHead title={<>What it can use <TitleNote>Facts only, not advice</TitleNote></>} info="Keys read only, unless you let one open and close positions in your own paper sessions." />
     <SetBoxes n={6} small>{USES.map(([name, line, icon, tint]) => <SetBox key={name} tall icon={icon} tint={tint} name={name} line={line} />)}</SetBoxes>
     <StandLine icon="lock" tint="green">No key can place a real order with a broker. It only reads, unless you allow paper orders below.</StandLine>
   </Card>

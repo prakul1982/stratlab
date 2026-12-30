@@ -3,10 +3,10 @@ import { openRow } from "./calm-kit";
 import { open, sane, sessionAs, settle, touchable } from "./pages-kit";
 
 // Help as approved (29 Dec 2026, picture 42)
-const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`);
+const as = (n: number) => sessionAs(`own-${n}`, `u-own-${n}`, `own${n}@example.com`);
 
 test("help: quick boxes, the words and explanations open in place, every page by space with the name it had", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 351 : 354));
+  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 12 : 15));
   await expect(page.getByTestId("help-quick").getByRole("link", { name: "Data status" })).toHaveAttribute("href", "/status");
   await expect(page.getByTestId("words").getByText("Share", { exact: true })).toBeVisible();                       // the first box of words stands open
   await openRow(page, "words-chart");
@@ -23,7 +23,7 @@ test("help: quick boxes, the words and explanations open in place, every page by
 });
 
 test("help: one search finds pages, by an old name too, words and explanations, and says so when nothing matches", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 351 : 354)), found = page.getByTestId("help-found");
+  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 12 : 15)), found = page.getByTestId("help-found");
   await page.getByLabel("Search help").fill("drawdown");
   await expect(found.getByText("Drawdown", { exact: true })).toBeVisible();
   await expect(found.getByText("Worst fall (maximum drawdown)", { exact: true })).toBeVisible();
@@ -38,7 +38,7 @@ test("help: one search finds pages, by an old name too, words and explanations, 
 });
 
 test("help: a tour stopped part way is picked up at its step from its box", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 357 : 360)), tours = page.getByTestId("help-tours");
+  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 18 : 21)), tours = page.getByTestId("help-tours");
   await tours.getByRole("button", { name: "Start: Trade" }).click();
   const note = page.getByRole("dialog", { name: "Tour: Trade" });
   await note.getByRole("button", { name: "Next", exact: true }).click({ timeout: 30_000 });

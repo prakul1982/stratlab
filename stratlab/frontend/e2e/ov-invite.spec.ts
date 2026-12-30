@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { open, sane, sessionAs, settle, touchable } from "./pages-kit";
 
 // Invite friends, Get the app and All features as approved (29 Dec 2026, pictures 39 to 41)
-const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`);
+const as = (n: number) => sessionAs(`own-${n}`, `u-own-${n}`, `own${n}@example.com`);
 
 test("invite: the link copies, three steps say how it works, and a count with a cap has its bar", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
-  const errors = await open(page, "/invite", "How it works", as(phone ? 339 : 342));
+  const errors = await open(page, "/invite", "How it works", as(phone ? 0 : 3));
   await expect(page.getByTestId("invite-steps").locator("section")).toHaveCount(3);
   for (const id of ["use", "paid", "ran"]) await expect(page.getByTestId(`earned-${id}`).getByRole("img")).toBeVisible();
   await expect(page.getByTestId("earned-joined").getByRole("img")).toHaveCount(0);
@@ -19,7 +19,7 @@ test("invite: the link copies, three steps say how it works, and a count with a 
 });
 
 test("get the app: a box a device, the link for the phone on a computer, and whether notifications are on", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/app", "Put it on your home screen", as(phone ? 345 : 348));
+  const phone = info.project.name === "phone", errors = await open(page, "/app", "Put it on your home screen", as(phone ? 6 : 9));
   await expect(page.getByTestId("install-steps").locator("section")).toHaveCount(3);
   await expect(page.getByTestId("install-iphone").getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Copy the link" })).toHaveCount(phone ? 0 : 1);
@@ -30,7 +30,7 @@ test("get the app: a box a device, the link for the phone on a computer, and whe
 });
 
 test("all features: one space open at a time, kept in the address; the search looks across all four and says how many", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/features", "All features", as(phone ? 351 : 354));
+  const phone = info.project.name === "phone", errors = await open(page, "/features", "All features", as(phone ? 12 : 15));
   const spaces = page.getByRole("radiogroup", { name: "Spaces" }), box = (name: string) => spaces.getByRole("radio", { name, exact: true });
   await expect(page.getByTestId("features-mine")).toBeVisible();
   await expect(page.getByTestId("features-trade")).toHaveCount(0);

@@ -341,7 +341,8 @@ test("R15 #21: Settings' statement inbox: address and Copy on a row, the passwor
   await expect(inbox.getByTestId("inbox-last")).toContainText("Last received · Nothing yet");
   const upload = inbox.getByTestId("inbox-upload");
   // (changed on purpose, the overhaul of 29 Dec 2026: a box beside the others, no longer a fold)
-  await expect(upload.getByRole("button", { name: "Upload a statement" })).toBeVisible();
+  await expect(upload.getByText("Upload a statement", { exact: true })).toBeVisible();          // (a file button is a label over its input)
+  await expect(upload.getByLabel("Statement PDF")).toBeAttached();
   const off = inbox.getByRole("button", { name: "Turn off the inbox" });
   await expect(off).not.toHaveClass(/\bbtn\b/);
   await sane(page, errors);

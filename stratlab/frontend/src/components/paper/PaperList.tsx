@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
@@ -9,14 +9,17 @@ import { OPTIONS_STOP_DIALOG, STOP_DIALOG, trialLastDay } from "../../lib/paperT
 import { foSymbol } from "../../lib/foChanges";
 import { HELP } from "../../lib/help";
 import { sessionPath, upDown } from "../../lib/tradeUi";
-import { addUp, boxOf, daysOf, DRAW, drawing, gainText, holdRet, isOn, joinRows, KIND, MARKET, PAPER_FILTERS, PAPER_VIEW, PERIOD, pickSessions, POSITION, RESULT, retOf, SINCE, VERSUS, type Overview, type PaperRow } from "../../lib/paperView";
+import { addUp, boxOf, daysOf, DRAW, drawing, gainText, holdRet, isOn, joinRows, KIND, LOOK, MARKET, PAPER_FILTERS, PAPER_VIEW, PERIOD, pickSessions, POSITION, RESULT, retOf, SINCE, VERSUS, type Overview, type PaperRow } from "../../lib/paperView";
 import type { LiveRow } from "../../lib/types";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { Plus } from "../Icons";
-import { Badge, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, usePhone, type Column } from "../kit";
+import { Badge, Card, ConfirmDialog, CsvButton, DataTable, EmptyState, ErrorState, Seg, usePhone, type Column } from "../kit";
+import { Box, BoxRow, evenRows, FigureTiles, Tag } from "../kit/blocks";
+import { PairLines } from "../trade/PickBoxes";
+import { TradeBoxes } from "../trade/TradeBoxes";
 import { FoBadges } from "../FoBadges";
 import { SurvBadges, survRegion } from "../Surveillance";
-import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, filterChips, FilterBar, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, SmallLines, ViewControls, type LineBox } from "../viz";
+import { BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, HowMade, Pair, Pick, PictureWait, PopButton, shownColumns, ViewControls } from "../viz";
 import { dayLabel, paperFigures, PaperLines, PaperSide, several } from "./PaperPicture";
 import "./paperpage.css";
 
@@ -44,7 +47,7 @@ export function PaperList() {
   const { me, fail, markets, refreshMe } = useApp(), phone = usePhone();
   const [list, setList] = useState<LiveRow[] | null>(null), [over, setOver] = useState<Overview | null>(null), [read, setRead] = useState(false);
   const [failed, setFailed] = useState(false), [ask, setAsk] = useState<{ what: "stop" | "delete"; row: PaperRow } | "clear" | null>(null), [busy, setBusy] = useState(false);
-  const { view: f, set, reset } = useViewState("paper", PAPER_VIEW, { show: ["", "stopped", "all"], market: undefined, kind: ["", ...Object.keys(KIND)], since: [...ids(SINCE), TYPED], pos: ids(POSITION), ret: [...ids(RESULT), TYPED], draw: ids(DRAW), period: [...ids(PERIOD), TYPED], vs: ids(VERSUS) }, ["q"]);
+  const { view: f, set, reset } = useViewState("paper", PAPER_VIEW, { show: ["", "stopped", "all"], market: undefined, kind: ["", ...Object.keys(KIND)], since: [...ids(SINCE), TYPED], pos: ids(POSITION), ret: [...ids(RESULT), TYPED], draw: ids(DRAW), period: [...ids(PERIOD), TYPED], vs: ids(VERSUS), look: ids(LOOK) }, ["q"]);
   const load = useCallback(async () => {
     try { setList(await api<LiveRow[]>("/live/sessions")); setFailed(false); } catch (e) { fail(e); setFailed(true); setList([]); }
   }, [fail]);
@@ -69,13 +72,7 @@ export function PaperList() {
   const c = over?.currencies.find((x) => x.currency === cur) ?? null, running = (over?.sessions ?? []).filter((s) => s.currency === cur).map((s) => s.id);
   const same = c && running.length > 0 && mine.filter((r) => r.capital != null).length === running.length && running.every((id) => mine.some((r) => r.id === id)) ? c : null;
   const drawn = useMemo(() => (whole && !whole.intraday ? daysOf(whole.at, whole.total, t.capital) : { worst: null, best: null, fall: null }), [whole, t.capital]);
-  const boxes = useMemo(() => [...rows].sort((a, b) => (retOf(b) ?? -1e9) - (retOf(a) ?? -1e9)).map((r): LineBox => {
-    const b = boxOf(r), x = retOf(r), h = holdRet(r), own = b?.own ?? [];
-    return { id: r.id, name: r.name, to: pathOf(r), own, against: b?.hold, base: b && !b.hold ? 0 : undefined, figure: x == null ? "–" : pct(x, 1), tone: x == null || Math.abs(x) < 0.05 ? undefined : x > 0 ? "up" : "down",
-      sub: !isOn(r) ? `Stopped ${day(r.stopped_at, r)}` : r.holding ? (r.since ? `Holding since ${fmtDate(r.since, { tz: tz(r), year: false })}` : r.open ? `${r.open} open now` : "Holding now") : "Waiting for its rule",
-      beside: h != null ? `holding ${pct(h, 1)}` : r.kind === "group" || r.kind === "options" ? KIND[r.kind].toLowerCase() : undefined,
-      says: own.length < 2 ? "The line starts with the first closed candle." : `${r.name}: ${pct(x ?? 0, 1)}${h != null ? `, holding ${r.symbol} ${pct(h, 1)}` : ""}` };
-  }), [rows]);
+  const boxes = useMemo(() => [...rows].sort((a, b) => (retOf(b) ?? -1e9) - (retOf(a) ?? -1e9)).map((r) => ({ r, line: boxOf(r), ret: retOf(r), hold: holdRet(r) })), [rows]);
 
   const act = async (what: "stop" | "delete", r: PaperRow) => {
     setAsk(null); if (busy) return; setBusy(true);
@@ -127,7 +124,25 @@ export function PaperList() {
   const off = (k: (typeof PAPER_FILTERS)[number]) => () => set({ [k]: "" }), clearAll = () => reset([...PAPER_FILTERS]), first = all.reduce((a, r) => (!a || r.started_at < a ? r.started_at : a), "").slice(0, 10);
   const chips = filterChips([{ label: "Show", value: f.show, options: P.show, onRemove: off("show") }, { label: "Find", value: f.q, onRemove: off("q") }, { label: "Market", value: f.market, options: P.market, onRemove: off("market") }, { label: "Kind", value: f.kind, options: P.kind, onRemove: off("kind") },
     { label: "Started", value: f.since, options: SINCE, onRemove: off("since") }, { label: "Position", value: f.pos, options: POSITION, onRemove: off("pos") }, { label: "Candles", value: f.tf, options: P.tf, onRemove: off("tf") }, { label: "Return", value: f.ret, options: RESULT, unit: "%", onRemove: off("ret") }]);
-  const nHeld = boxes.filter((b) => b.against).length;
+  const even = evenRows(boxes.length, 3), tracks = { "--t": even.tracks } as CSSProperties, spot = (i: number) => ({ "--s": even.span[i] }) as CSSProperties, nHeld = boxes.filter((b) => b.line?.hold).length;
+  const clearButton = <button type="button" className="btn quiet sm" onClick={() => setAsk("clear")}>Clear stopped sessions</button>;
+  /** one session in its box: its line against holding, what it holds and stops at, and its Stop */
+  const box = ({ r, line: b, ret: x, hold: h }: (typeof boxes)[number], i: number) => {
+    const own = b?.own ?? [], running = r.status === "running", state = running ? (r.holding ? "Holding" : "Waiting") : r.status === "paused" ? "Paused" : "Stopped", why = running ? "stop" : "delete";
+    const now = p(r.price, r), since = r.holding && r.since ? ` since ${fmtDate(r.since, { tz: tz(r), year: false })}` : "";
+    return (
+      <li key={r.id} className="ps-one" style={spot(i)} data-session={r.id}>
+        <BoxRow name={<Link className="k-title-link" to={pathOf(r)}>{r.name}</Link>} actions={<Tag tint={state === "Holding" ? "green" : state === "Paused" ? "orange" : "grey"}>{state}{since}</Tag>} below={<>
+          <Link className="ps-pic" to={pathOf(r)} aria-label={`Open ${r.name}`}><Pair b={{ own, against: b?.hold, base: b && !b.hold ? 0 : undefined, says: own.length < 2 ? "The line starts with the first closed candle." : `${r.name}: ${pct(x ?? 0, 1)}${h != null ? `, holding ${r.symbol} ${pct(h, 1)}` : ""}` }} /></Link>
+          <p className="ps-ret"><b className={x == null || Math.abs(x) < 0.05 ? undefined : upDown(x)}>{x == null ? "–" : pct(x, 1)} {isOn(r) ? "so far" : "in all"}</b><span>{h != null ? `holding ${pct(h, 1)}` : r.kind === "group" || r.kind === "options" ? KIND[r.kind].toLowerCase() : ""}</span></p>
+          <PairLines rows={!isOn(r) ? [["Made or lost", m(r.pnl, r)], ["Closed trades", r.trades ? `${r.trades}, ${r.wins} at a profit` : "none"], ["Why it stopped", r.stop_reason ?? "–"]]
+            : [r.open && !r.qty ? ["Open now", several(r.open, "position")] : [`${r.side === "short" ? "Sold short" : "Bought"} at, now`, r.qty ? `${p(r.entry, r)}, ${now}` : now === "–" ? "none" : `none, ${now}`], ["Stop", r.qty && r.stop ? p(r.stop, r) : "none"], ["Open gain", r.holding ? m(r.unrealised, r) : <span className="k-muted">nothing open</span>]]} />
+          <div className="ps-end"><span>{running && shut(r) && <span className="k-note" data-testid="sess-market-shut">Market closed</span>}{r.cap_hit && <Badge tone="warn">Loss cap hit today</Badge>}
+            <SurvBadges region={survRegion(r.instrument)} symbol={r.instrument.symbol} plain /><FoBadges region={survRegion(r.instrument)} symbol={foSymbol(r.instrument)} plain /></span>
+            <button type="button" className="btn outline sm" aria-label={`${running ? "Stop" : "Delete"} ${r.name}`} disabled={busy} onClick={() => setAsk({ what: why, row: r })}>{running ? "Stop" : "Delete"}</button></div></>}>
+          {r.symbol}, {isOn(r) ? `since ${fmtDate(r.started_at, { tz: tz(r), year: false })}` : `stopped ${day(r.stopped_at, r)}`}</BoxRow>
+      </li>);
+  };
 
   return (
     <div className="k-page pp">
@@ -145,7 +160,7 @@ export function PaperList() {
         <Pick label="Started" value={f.since} fallback="" onChange={(x) => set({ since: x })} options={SINCE} custom={{ kind: "dates", min: first || undefined, max: today }} />
       </FilterBar>}
 
-      {wait ? <Card className="viz-card"><div className="viz-part"><PictureWait high={phone ? 620 : 470} label="Opening your sessions" /></div></Card>
+      {wait ? <Box label="Opening your sessions"><PictureWait high={phone ? 620 : 470} label="Opening your sessions" /></Box>
         : failed ? <ErrorState title="Your sessions couldn't be read" action={{ label: "Try again", onClick: () => { void load(); } }}>Nothing was changed.</ErrorState>
         : !has ? (
           <EmptyState title="No paper trades yet" action={{ label: "Go to your notebooks", to: "/notebooks" }} also={{ label: "Build an options strategy", to: "/options" }}>
@@ -153,13 +168,14 @@ export function PaperList() {
           </EmptyState>)
         : !rows.length ? <Card><EmptyState title="No session matches these filters" action={{ label: "Clear filters", onClick: clearAll }}>Try another market or kind, or show the stopped ones.</EmptyState></Card>
         : (
-          <Card className="viz-hero pp-card" label="All sessions together" testId="paper-picture">
-            <div className="viz-hero-top">
+          <>
+          <Box label="All sessions together" testId="paper-picture">
+            <div className="pp-top">
               <PaperSide title={mine.length === 1 ? mine[0].name : `${several(mine.length, on && !f.show ? "running session" : "session")} together`} t={t} cur={cur}>
                 {curs.length > 1 && <ViewControls label="Which money"><Pick label="Money" value={cur} fallback={curs[0]} onChange={(x) => set({ cur: x === curs[0] ? "" : x })} options={curs.map((x) => ({ value: x, label: x === "INR" ? "Rupees" : x === "USD" ? "Dollars" : x }))} /></ViewControls>}
               </PaperSide>
-              <div className="viz-hero-main">
-                <div className="viz-headline"><h2>{f.draw === "each" ? "Return of each session" : mine.length > 1 ? "Value of all sessions" : "Value of the session"}</h2>
+              <div className="pp-main">
+                <div className="viz-headline"><h3>{f.draw === "each" ? "Return of each session" : mine.length > 1 ? "Value of all sessions" : "Value of the session"}</h3>
                   <ViewControls>
                     <Pick label="Draw" value={f.draw} fallback="" onChange={(x) => set({ draw: x })} options={DRAW} />
                     <Pick label="Period" value={f.period} fallback="" onChange={(x) => set({ period: x })} options={PERIOD} custom={{ kind: "dates", min: whole?.intraday ? undefined : whole?.at[0], max: whole?.intraday ? undefined : whole?.at[whole.at.length - 1] }} />
@@ -171,21 +187,25 @@ export function PaperList() {
                   : d.unheld ? `${several(d.unheld, "session")} with no one share to hold ${d.unheld === 1 ? "stands" : "stand"} at the money ${d.unheld === 1 ? "it" : "they"} started with in the grey line.` : "The grey line is the same money in each session's share from its first day."}</p>}
               </div>
             </div>
-            <FigureStrip label={`Totals in ${cur}`} figures={paperFigures(same, t, cur, drawn, label)} />
-            {rows.length > 1 && <div className="viz-part">
-              <div className="viz-headline"><h2>{nHeld ? "Each session against simply holding the share" : "Each session"}</h2>{nHeld > 0 && <span className="k-note">Blue is the session, grey is holding</span>}</div>
-              <SmallLines boxes={boxes} label="Each session against holding its share" testId="paper-boxes" />
-            </div>}
-          </Card>)}
+            <FigureTiles label={`Totals in ${cur}`} tiles={paperFigures(same, t, cur, drawn, label)} />
+          </Box>
+          <Box title={nHeld ? "Each session against simply holding" : "Each session"} label="Your sessions" testId="behind-sessions" note={chips.length ? `${rows.length} with these filters` : on ? `${rows.length} running` : rows.length} tools={<>
+            <Seg label="How the sessions are shown" value={f.look} onChange={(x: string) => set({ look: x })} options={LOOK} />
+            {f.look === "table" && <ColumnPick all={columns} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} />}
+            <CsvButton name="paper sessions" label="Paper sessions" columns={columns.filter((x) => !x.action)} rows={rows} text="CSV" />
+            {stopped.length > 0 && (f.show || !on) && clearButton}</>}>
+            {f.look === "table" ? <DataTable stack label="Your sessions" rows={rows} rowKey={(r) => r.id} columns={shownColumns(columns, f.cols, EXTRA)} rowAttrs={(r) => ({ "data-session": r.id })} />
+              : <ul className="ps-list" aria-label="Each session against holding its share" data-testid="paper-boxes" style={tracks}>{boxes.map(box)}</ul>}
+            {f.look !== "table" && nHeld > 0 && <ul className="viz-keys"><li><i className="s1" />The session</li><li><i className="pp-grey" />Holding the share</li></ul>}
+          </Box>
+          </>)}
 
-      {!wait && !failed && has && <Behind page="paper" rows={[
-        rows.length > 0 && { id: "sessions", testId: "behind-sessions", name: chips.length ? "The sessions these filters leave" : on ? "Running sessions" : "Your sessions", count: rows.length, what: "what each holds, stops at and has made",
-          csv: { name: "paper sessions", label: "Paper sessions", columns: columns.filter((x) => !x.action), rows }, body: () => (
-            <BehindPart label="Your sessions" tools={<>{stopped.length > 0 && (f.show || !on) && <button type="button" className="btn quiet sm" onClick={() => setAsk("clear")}>Clear stopped sessions</button>}<ColumnPick all={columns} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} /></>}
-              info={<>{on && !f.show && stopped.length > 0 && <><button type="button" className="link" onClick={() => set({ show: "all" })}>{several(stopped.length, "stopped session")}</button> {stopped.length === 1 ? "is" : "are"} not listed. </>}Open a session for its chart, orders, every closed trade and its rules.</>}>
-              <DataTable stack label="Your sessions" rows={rows} rowKey={(r) => r.id} columns={shownColumns(columns, f.cols, EXTRA)} rowAttrs={(r) => ({ "data-session": r.id })} />
-            </BehindPart>) },
-        { id: "made", name: "How these figures are made", what: "what is added up, and what holding means", body: () => (
+      {!wait && !failed && has && <TradeBoxes page="paper" label="More about paper trading" rows={[
+        on && !f.show && stopped.length > 0 && { id: "stopped", icon: "list", tint: "grey", name: "Stopped sessions", count: stopped.length, what: "Open one for its chart, orders and closed trades", body: () => (
+          <BehindPart label="Stopped sessions" tools={<>{clearButton}<button type="button" className="btn quiet sm" onClick={() => set({ show: "stopped" })}>Show them in the picture</button></>}>
+            <DataTable stack label="Stopped sessions" rows={stopped} rowKey={(r) => r.id} columns={columns.filter((x) => ["name", "pnl", "ret", "closed", "stopped", "why", "act"].includes(x.key))} rowAttrs={(r) => ({ "data-stopped": r.id })} />
+          </BehindPart>) },
+        { id: "made", icon: "news", tint: "purple", name: "How these figures are made", what: "What is added up, and what holding means", body: () => (
           <HowMade><p className="k-note">{HELP.paper}</p>
             <p className="k-note">Sessions are added up per currency: rupees and dollars are never mixed. The line has each day's closing value; a session counts at the money it started with before it began, and at its last value once it was stopped. Open value is what the open positions are worth now at the latest prices; a sold option or a short position counts as minus, what buying it back would cost. The worst day and the deepest fall are for all of them together, which is what you'd feel if this were one account.</p>
             <p className="k-note">Holding is the same money put into the session's own share at the close of the day it started. A group, an options structure and a share with no close of that day have no such line. Charges are brokerage, taxes and fees; slippage is in the prices the orders filled at.</p></HowMade>) }]} />}

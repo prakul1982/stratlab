@@ -72,7 +72,7 @@ export function FeaturesPage() {
       return { id: s, label: NAV[s].label, home: NAV[s].home, homeShown, groups, n: groups.reduce((k, x) => k + x.pages.length, homeShown ? 1 : 0) };
     });
   }, [t]);
-  const mine = useMemo(() => MINE_PAGES.filter((p) => !t || `${p.label} ${p.line}`.toLowerCase().includes(t)), [t]);
+  const mine = useMemo(() => MINE_PAGES.filter((p) => !t || `${p.label} ${p.line} ${p.words ?? ""}`.toLowerCase().includes(t)), [t]);
   const counts = [{ id: "mine" as const, label: MINE_NAME, n: mine.length }, ...spaces];
   const asked = params.get("space"), at = counts.find((c) => c.id === asked)?.id ?? "mine";
   const shown = (id: string) => (t ? true : id === at);

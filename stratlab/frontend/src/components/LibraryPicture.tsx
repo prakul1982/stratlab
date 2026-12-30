@@ -5,7 +5,7 @@ import { placeOn } from "../lib/scatter";
 import { marketName } from "../lib/libraryList";
 import { labelParts } from "../lib/tradeUi";
 import { checksOf, headTone, libMeta, LibraryNotes, ruleLines, shownStats, stopLine, strategyName, unseenLabel, type LibEntry } from "./LibraryBits";
-import { Box, FigureTiles, Tag, Turn, type FigureTile, type Tint } from "./kit/blocks";
+import { Box, FigureTiles, Turn, type FigureTile, type Tint } from "./kit/blocks";
 import { useSize } from "./viz";
 import "./librarypic.css";
 
@@ -58,7 +58,7 @@ export function LibraryPicture({ rows, note, tools, actions, extra, children }: 
     <Box title="Every rule against simply holding" note={note} testId="lib-picture" tools={tools}>
       <div className="lib-pic" ref={root}>
         {children ?? <>{marks.length > 0 && (
-          <div className="lib-rows" data-testid="lib-rows" data-n={marks.length}>
+          <div className="lib-rows" data-testid="lib-rows" data-n={marks.length} data-long={marks.length > 15 ? "" : undefined}>
             <div className="lib-axis" aria-hidden="true"><span>Rule</span><span className="lib-track">{scale.ticks.map((t) => <i key={t} style={left(X(t))}>{whole(t)}</i>)}</span><span className="lib-fig">The rule</span><span className="lib-fig">Holding</span><span className="lib-fig">Worst fall</span><span className="lib-fig">Result</span><span /></div>
             <ul aria-label="Each rule against buy and hold">{marks.map((m) => { const { e, ret, hold, gap } = m, good = gap != null && gap > 0, st = shownStats(e), open = on === e.id; return (
               <li key={e.id} className="lib-row" data-open={open ? "" : undefined}>
@@ -71,7 +71,7 @@ export function LibraryPicture({ rows, note, tools, actions, extra, children }: 
                     <i className={`lib-dot ${good ? "up" : "down"}`} style={left(X(ret))} />
                   </span>
                   <span className="lib-figs"><span><i>The rule</i>{fig(ret, true)}</span><span><i>Holding</i>{fig(hold)}</span><span><i>Worst fall</i>{fig(st.mdd)}</span></span>
-                  <span className="lib-says"><Tag tint={TINT[headTone(e)] ?? "grey"}>{labelParts(e.verdict.label).pill || "No result"}</Tag></span>
+                  <span className="lib-says" data-tint={TINT[headTone(e)] ?? "grey"}>{labelParts(e.verdict.label).pill || "No result"}</span>
                   <Turn />
                 </button>
                 {open && <Opened m={m} actions={actions(e)} extra={extra?.(e)} />}

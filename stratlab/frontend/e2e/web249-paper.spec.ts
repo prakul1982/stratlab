@@ -53,6 +53,7 @@ async function sane(page: Page, errors: string[]) {
 
 test("every session together: the value, the figures, a box each against holding, and the table", async ({ page }) => {
   const { errors } = await open(page, "/paper"), pic = page.getByTestId("paper-picture");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: each session stands in a box of its own with what it holds and its Stop; the same rows as a table are the other half of the switch, and the stopped ones are in a box)
   await expect(pic).toContainText("Two running sessions together", { timeout: 30_000 });
   await expect(pic).toContainText("₹2,00,800");
   await expect(pic).toContainText("+₹800 (+0.40%)");
@@ -62,11 +63,14 @@ test("every session together: the value, the figures, a box each against holding
   await expect(boxes.locator("> li")).toHaveCount(3);                 // the American one too: a box is in percent
   await expect(boxes.locator("> li", { hasText: "Apple trend" })).toContainText("+1.5%");
   await expect(boxes.locator("> li", { hasText: "Apple trend" })).toContainText("holding +2.0%");
+  await expect(boxes.locator("[data-session=p1]")).toContainText("Holding");
+  await expect(boxes.locator("[data-session=p2]")).toContainText("Waiting");
+  await page.getByRole("radio", { name: "Table" }).click();
   const table = page.getByTestId("behind-sessions");
   await expect(table.locator("[data-session]")).toHaveCount(3);
   await expect(table.locator("[data-session=p1]")).toContainText("Holding");
   await expect(table.locator("[data-session=p2]")).toContainText("Waiting");
-  await expect(table).toContainText("One stopped session is not listed.");
+  await expect(page.locator('[data-row="stopped"]')).toContainText("1");
   await pic.getByRole("combobox", { name: "Money" }).selectOption({ label: "Dollars" });
   await expect(pic).toContainText("$10,150");
   await sane(page, errors);

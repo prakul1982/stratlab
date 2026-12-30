@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API, open, sane } from "./pages-kit";
+import { API, open, sane, sessionAs } from "./pages-kit";
 import { openRow } from "./calm-kit";
 
 // The Trade pages as the owner approved them on 29 Dec 2026 (one test a page: what is new on it, on a phone and a computer).
@@ -112,5 +112,44 @@ test("Import: drop or paste side by side, what is read, the three places it can 
   await expect(page.getByRole("region", { name: "Where it ends up" }).getByRole("listitem")).toHaveCount(3);
   await box.getByRole("button", { name: "Import and build my notebook" }).click();
   await expect(box.getByRole("status")).toContainText("Choose a file or paste your strategy first.");
+  await sane(page, errors);
+});
+
+test("Options backtest: the sample's six figures come from its trades, the checks stand under it, every expiry beside the big moves, and the rest are boxes", async ({ page }, info) => {
+  const errors = await open(page, "/options/backtest", "Running profit, and every expiry under it", sessionAs("load-218", "u-load-218", "load218@example.com"));
+  const { result: r } = await page.evaluate(async (api) => (await fetch(`${api}/options/backtest/sample`, { headers: { Authorization: "Bearer load-218" } })).json(), API) as { result: { trades: { pnl: number; exit_t: string | null; expiry: string }[]; stats: { n: number; win: number }; verdict: { checks: unknown[] } } };
+  const tile = (name: string) => page.getByRole("list", { name: "Figures of this test" }).getByRole("listitem").filter({ hasText: name });
+  const won = r.trades.filter((t) => t.exit_t && t.pnl > 0).length;
+  await expect(tile("Made money")).toContainText(`${won} of ${r.stats.n} trades`);
+  await expect(tile("After costs")).toContainText(Math.round(r.trades.reduce((a, t) => a + t.pnl, 0)).toLocaleString("en-IN").slice(0, -1));   // the last rupee is a rounding
+  await expect(page.getByRole("region", { name: "The four checks" }).getByTestId("options-bt-verdict")).toBeVisible();
+  const table = page.getByTestId("obt-expiries"), move = page.getByTestId("obt-move-part");
+  expect(await table.locator("tbody tr:not(.k-detail-row)").count()).toBe(new Set(r.trades.map((t) => t.expiry)).size);
+  const [a, b] = [(await table.boundingBox())!, (await move.boundingBox())!];
+  if (info.project.name === "phone") expect(b.y).toBeGreaterThanOrEqual(a.y + a.height); else if ((page.viewportSize()!.width) >= 1360) expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  for (const id of ["trades", "figures", "costs", "account", "checks", "made"]) { await openRow(page, id); await expect(page.locator(`[id="${id}"][data-open]`)).toBeVisible(); }
+  await sane(page, errors);
+});
+
+test("Paper trading: every running session has its box with its Stop, the same rows as a table, and the figures add up to what the server gave", async ({ page }) => {
+  const at = "2026-10-21T03:50:00+00:00", inst = (symbol: string) => ({ id: `NSE:${symbol}`, symbol, exchange: "NSE", market: "IN", currency: "INR", type: "EQ" });
+  const list = ["Reliance breakout", "ITC dip", "Old idea"].map((name, i) => ({ id: `s${i}`, name, status: i === 2 ? "stopped" : "running", started_at: at, stopped_at: i === 2 ? "2026-10-22T10:00:00+00:00" : null, stop_reason: null, instrument: inst(["RELIANCE", "ITC", "TCS"][i]), strategy: { tf: "1d" } }));
+  await page.route(/\/live\/sessions$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(list) }));
+  await page.route(/\/live\/overview/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ currencies: [], sessions: [
+    { id: "s0", name: "Reliance breakout", kind: "notebook", currency: "INR", capital: 100000, pnl: 2000, today: 300, open_value: 51500, holding: true, qty: 50, entry: 1005, price: 1030, stop: 954.75, unrealised: 1250, trades: 2, wins: 1, charges: 90 },
+    { id: "s1", name: "ITC dip", kind: "notebook", currency: "INR", capital: 100000, pnl: -1200, today: 0, open_value: 0, holding: false, qty: 0, price: 404, unrealised: 0, trades: 3, wins: 1, charges: 60 }] }) }));
+  const errors = await open(page, "/paper", "Two running sessions together"), pic = page.getByTestId("paper-picture"), boxes = page.getByTestId("paper-boxes");
+  await expect(pic).toContainText("₹2,00,800");
+  await expect(pic).toContainText("+₹800 (+0.40%)");
+  await expect(pic).toContainText("5, and 2 made money");
+  await expect(boxes.locator("[data-session]")).toHaveCount(2);
+  await expect(boxes.locator("[data-session=s0]")).toContainText("₹1,005.00, ₹1,030.00");
+  await expect(boxes.locator("[data-session=s1]")).toContainText("nothing open");
+  await boxes.getByRole("button", { name: "Stop Reliance breakout" }).click();
+  await page.getByRole("dialog", { name: 'Stop "Reliance breakout"?' }).getByRole("button", { name: /Cancel|Close|Keep/ }).first().click();
+  await page.getByRole("radio", { name: "Table" }).click();
+  await expect(page.getByRole("table", { name: "Your sessions" }).locator("[data-session]")).toHaveCount(2);
+  await openRow(page, "stopped");
+  await expect(page.locator("#stopped")).toContainText("Old idea");
   await sane(page, errors);
 });
