@@ -261,7 +261,7 @@ test("Chart replay: what came next is hidden, a trade with its stop and target i
 test("Stock futures: five boxes count the stocks of the picture and pick them, the plain names with the market's own in the notes, one stock's own card", async ({ page, request }, info) => {
   const n = info.project.name === "phone" ? 317 : 311, headers = { Authorization: `Bearer load-${n}` };
   const errors = await open(page, "/trade/positioning/stocks", "Price across, open contracts up", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
-  const t = (await (await request.get(`${API}/trade/futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
+  const t = (await (await request.get(`${API}/trade/stock-futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
   const count = async (id: string) => Number((await page.getByTestId(`pick-${id}`).innerText()).trim().split(/\s+/).at(-1)), dots = page.getByTestId("sf-scatter"), table = page.getByRole("table", { name: "Stock futures by stock" });
   for (const b of ["LB", "SB", "SC", "LU"]) expect(await count(b), b).toBe(t.rows.filter((r) => r.b === b).length);
   const near = t.rows.filter((r) => (r.m ?? 0) >= t.watch_at).length;
@@ -331,7 +331,7 @@ test("Compare two tests: the two in blue and orange, eight figures that are the 
   const n = info.project.name === "phone" ? 328 : 319, auth = { Authorization: `Bearer load-${n}` };
   const rule = (a: number, b: number) => ({ name: "Two tests", tf: "1d", entry: [{ l: { t: "ema", p: a }, op: "xa", r: { t: "ema", p: b } }], exit: [{ l: { t: "ema", p: a }, op: "xb", r: { t: "ema", p: b } }],
     risk: { capital: 100000, riskPct: 2, sl: 4, tgt: 0, brokerage: 0, slippage: 0.05 } });
-  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "NSE:RELIANCE" } })).json();
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "IN:RELIANCE" } })).json();
   for (const [a, b] of [[10, 30], [8, 24], [15, 45]]) {
     await request.put(`${API}/notebooks/${nb.id}`, { headers: auth, data: { strategy: rule(a, b) } });
     expect((await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: auth, data: { days: 1095 } })).ok()).toBeTruthy();
