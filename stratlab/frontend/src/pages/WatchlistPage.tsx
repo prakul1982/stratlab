@@ -11,6 +11,7 @@ import { importWithRetry } from "../lib/lazyRetry";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { marketState } from "../lib/marketHours";
 import { REGION_NAME, researchApi, screenCap, SETTLING, settlingNow, useRegion, useWatchlist, watchNote, type Quote, type Region, type WatchItem } from "../lib/research";
+import { resultsFor } from "../lib/mineLayout";
 import { useViewState } from "../lib/viewState";
 import { labelOf, type WatchItem as ListItem, type WatchList } from "../lib/watch";
 import { getLists, putItems } from "../lib/watchApi";
@@ -163,11 +164,11 @@ export function WatchlistPage() {
   const cols: Column<WatchRow>[] = [
     { key: "name", header: "Company", rowHeader: true, wrap: true, sortable: true, csv: (r) => r.symbol, cell: (r) => (
       // the flags sit under the name, not in a column of their own, so a phone fits the row (R63-003)
-      <><Link className="link watch-name" title={r.name ?? undefined} to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.name ?? r.symbol}</b></Link>
+      <><Link className="link watch-name" title={r.full ?? undefined} to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.name ?? r.symbol}</b></Link>
         <span className="k-sub-line watch-sym"><span data-testid="watch-symbol">{r.symbol}</span><span className="watch-flags"><SurvBadges region={region} symbol={r.symbol} /><FoBadges region={region} symbol={r.symbol} plain /></span></span>
         {phone && underHigh(r) && <span className="k-sub-line k-muted" data-testid="watch-facts">{underHigh(r)!.replace("52-week ", "")}</span>}
         {alertCount[r.symbol] ? <span className="k-sub-line"><Link className="link" to="/alerts">{alertCount[r.symbol]} alert{alertCount[r.symbol] === 1 ? "" : "s"} on</Link></span> : null}</>) },
-    { key: "full", header: "Name", csvOnly: true, csv: (r) => r.name, cell: () => null },
+    { key: "full", header: "Name", csvOnly: true, csv: (r) => r.full ?? r.name, cell: () => null },
     ...(phone ? [{ key: "spark", header: "Past year", brief: true, sortable: false, csv: null, cell: spark }] as Column<WatchRow>[] : []),
     { key: "price", header: "Price", numeric: true, brief: true, sortable: true, csvHeader: `Price (${us ? "$" : "₹"})`, csv: (r) => r.price, cell: (r) => {
       const q = quotes?.[r.symbol];
@@ -195,8 +196,8 @@ export function WatchlistPage() {
     { key: "checks", header: "Checklist", phone: false, wrap: true, cell: (r) => ofGlance(r, (g) => g.checks && checkCountsLine(g.checks)) },
     { key: "card", header: "Management report card", phone: false, wrap: true, cell: (r) => ofGlance(r, (g) => (g.card ? `${g.card.met} of ${g.card.met + g.card.missed} targets met` : "Not checked yet")) },
     { key: "act", header: "", action: true, phone: false, cell: (r) => <span className="watch-acts">
-      <button type="button" className="btn sm icon-only" aria-label={`Set an alert on ${r.symbol}`} title="Set an alert" onClick={() => setAlertOn(r.symbol)}><Bell size={16} /></button>
-      <button type="button" className="btn sm icon-only" aria-label={`Remove ${r.symbol} from ${other ? other.name : "your watchlist"}`} title="Remove" onClick={() => remove(r.symbol)}><Trash size={16} /></button></span> },
+      <button type="button" className="btn quiet sm icon-only" aria-label={`Set an alert on ${r.symbol}`} title="Set an alert" onClick={() => setAlertOn(r.symbol)}><Bell size={16} /></button>
+      <button type="button" className="btn quiet sm icon-only" aria-label={`Remove ${r.symbol} from ${other ? other.name : "your watchlist"}`} title="Remove" onClick={() => remove(r.symbol)}><Trash size={16} /></button></span> },
   ];
   const shown = shownColumns(cols, f.cols, EXTRA);
   // a phone's row opens on everything the wider table has
@@ -220,17 +221,18 @@ export function WatchlistPage() {
       <CalmHead eyebrow={eyebrowOf("/research/watchlist")} title="Companies you're watching" lede="Where each one stands, and what is next." infoLabel="About your watchlist"
         info="Press Watch on any company page to add it, or add one here. Saved to your account, so it's here on every device.">
         <RegionSwitch region={region} setRegion={change0} short /><RouteSeg label="Watchlist view" views={WATCH_VIEWS} />
-        <span className="calm-slot" data-testid="watch-import-line"><button type="button" className="viz-pick pop-btn" onClick={() => setImporting(true)}><Upload size={16} />Import a watchlist</button></span>
+        <span className="calm-slot" data-testid="watch-import-line"><button type="button" className="viz-pick pop-btn" aria-label="Import a watchlist" title="Import a watchlist" onClick={() => setImporting(true)}><Upload size={16} />Import</button></span>
         <AlertButton region={region} choices={(mine ?? []).map((w) => ({ region, symbol: w.symbol }))} />
       </CalmHead>
       {importing && <Suspense fallback={null}><ImportWatchlist initialList={other?.id} onClose={() => setImporting(false)} onDone={(a) => setOthers(a.lists.filter((l) => !l.default))} lock={<PlanNote plan="basic">{FILE_LOCK}</PlanNote>} /></Suspense>}
       {alertOn && <AlertDialog region={region} symbol={alertOn} onClose={() => { setAlertOn(null); setSaved((n) => n + 1); }} />}
       <FilterBar chips={chips} onReset={clear} more={[]}>
         <Pick label="List" value={other ? f.list : ""} fallback="" options={lists} onChange={(list) => set({ list, sec: "" })} testId="watch-list" />
-        <Pick label="Trend" value={f.trend} fallback="" options={WATCH_TRENDS} onChange={(trend) => set({ trend })} />
+        {/* an empty list has nothing to narrow */}
+        {mine?.length !== 0 && <><Pick label="Trend" value={f.trend} fallback="" options={WATCH_TRENDS} onChange={(trend) => set({ trend })} />
         <Pick label="Sector" value={f.sec} fallback="" options={sectors} onChange={(sec) => set({ sec })} />
         {!us && <Pick label="Filings" value={f.fil} fallback="" options={WATCH_FILINGS} onChange={(fil) => set({ fil })} />}
-        <Pick label="Coming up" value={f.next} fallback="" options={WATCH_NEXT} custom={{ kind: "days", min: 1, max: 365 }} onChange={(v) => set({ next: v })} />
+        <Pick label="Coming up" value={f.next} fallback="" options={WATCH_NEXT} custom={{ kind: "days", min: 1, max: 365 }} onChange={(v) => set({ next: v })} /></>}
         <AddBox key={region} market={region} onAdd={add} placeholder={us ? "Add a company, like AAPL" : undefined} testId="watch-add" />
       </FilterBar>
       {mine === null ? (failed
@@ -239,7 +241,7 @@ export function WatchlistPage() {
         : mine.length === 0 ? <Card><EmptyState title={other ? `No ${REGION_NAME[region]} companies on ${other.name}` : `Nothing in your ${REGION_NAME[region]} watchlist yet`}>Add a company above, or press Watch on a company page.</EmptyState></Card>
         : facts && left.length === 0 ? <Card><EmptyState title="No company matches these filters" action={{ label: "Clear filters", onClick: clear }}>{all.length} {all.length === 1 ? "company is" : "companies are"} on this list; none meets every filter.</EmptyState></Card>
         : <><FigureTiles label="Where your list stands" testId="watch-tiles" cols={4} tiles={[
-            { label: dayName, icon: "list", tint: "blue", testId: "watch-today", value: now.up + now.down + now.flat === 0 ? (quotes ? "–" : "…") : <><span className="pos">{now.up} up</span>, <span className="neg">{now.down} down</span></>, note: now.flat ? `${now.flat} unchanged` : "against the close before" },
+            { label: dayName, icon: "list", tint: "blue", testId: "watch-today", value: now.up + now.down + now.flat === 0 ? (quotes ? "–" : "…") : <><span className="k-up">{now.up} up</span>, <span className="k-down">{now.down} down</span></>, note: now.flat ? `${now.flat} unchanged` : "against the close before" },
             { label: "Best in a month", icon: "upload", tint: "green", value: now.best ? now.best.r.name ?? now.best.r.symbol : facts ? "–" : "…", note: now.best && move(now.best.v) },
             now.worst && { label: "Worst in a month", icon: "pulse", tint: "red", value: now.worst.r.name ?? now.worst.r.symbol, note: move(now.worst.v) },
             { label: "Next", icon: "calendar", tint: "gold", value: now.next ? many(now.next.n, "date", "dates") : facts ? "Nothing dated" : "…", note: now.next ? `on ${day(now.next.date)}` : facts && "no results day or ex-date announced" }]} />
@@ -256,13 +258,13 @@ export function WatchlistPage() {
       </Card>}
       {dates.length > 0 && <Card id="dates" testId="watch-dates">
         <CardHead title={<>Coming up <TitleNote>{many(dates.length, "date", "dates")} for {left.length === 1 ? "this company" : "these companies"}</TitleNote></>} actions={<>
-          <Link className="btn sm" to="/calendar">Calendar</Link><CsvButton name="watchlist dates" label="Dates ahead" columns={DATES} rows={dates} text="CSV" /></>} />
-        <DayList two label="Dates ahead" today={today} rowId="watch-date" rows={dates.map((d) => ({ id: `${d.symbol}:${d.date}:${d.text}`, date: d.date, kind: aheadKind(d), title: d.name ?? d.symbol, line: d.text, to: `/research/${region}/${encodeURIComponent(d.symbol)}` }))} />
+          <Link className="btn quiet sm" to="/calendar">Calendar</Link><CsvButton name="watchlist dates" label="Dates ahead" columns={DATES} rows={dates} text="CSV" /></>} />
+        <DayList two label="Dates ahead" today={today} rowId="watch-date" rows={dates.map((d) => ({ id: `${d.symbol}:${d.date}:${d.text}`, date: d.date, kind: aheadKind(d), title: d.name ?? d.symbol, line: d.kind === "results" && !us ? `Results, ${resultsFor("", d.date, false).replace("Q", "q")}` : d.text, to: `/research/${region}/${encodeURIComponent(d.symbol)}` }))} />
       </Card>}
       {others && others.length > 0 && <Card id="lists" testId="watch-other-lists">
         <CardHead title={<>Your other lists <TitleNote>made in the Markets panel</TitleNote></>} info="The lists made in the Markets panel. Each opens there, with its prices and charts." />
         <div className="watch-lists"><Rows label="Your other lists">
-          {others.map((l, i) => <BoxRow key={l.id} icon="book" tint={LIST_TINTS[i % LIST_TINTS.length]} name={l.name} actions={<button type="button" className="btn sm" aria-label={`Open ${l.name} in the Markets panel`} onClick={() => openMarkets({ open: true, list: l.id })}>Open</button>}>
+          {others.map((l, i) => <BoxRow key={l.id} icon="book" tint={LIST_TINTS[i % LIST_TINTS.length]} name={l.name} actions={<button type="button" className="btn quiet sm" aria-label={`Open ${l.name} in the Markets panel`} onClick={() => openMarkets({ open: true, list: l.id })}>Open</button>}>
             {many(l.items.length, "symbol", "symbols")}{l.items.length ? `: ${l.items.slice(0, 6).map(labelOf).join(", ")}${l.items.length > 6 ? ", …" : ""}` : ""}</BoxRow>)}
         </Rows></div>
       </Card>}

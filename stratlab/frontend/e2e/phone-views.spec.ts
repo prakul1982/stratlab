@@ -33,14 +33,17 @@ for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in vie
     const bar = page.locator(".viz-bar").filter({ has: page.getByTestId("filters-fold") }).first(), fold = bar.getByTestId("filters-fold");
     const picks = bar.locator(".viz-filters").first().locator(".viz-pick:visible");
     await expect(fold).toHaveAttribute("aria-expanded", "false");
-    await expect(picks).toHaveCount(2);
+    // (changed on purpose, 30 Dec 2026: the watchlist's box that adds a company stands in the row, in the second drop-down's place)
+    const adds = await bar.locator(".viz-add").count(), two = adds ? 1 : 2;
+    await expect(picks).toHaveCount(two);
+    if (adds) { const x = (await bar.locator(".viz-add").boundingBox())!, y = (await fold.boundingBox())!; expect(Math.abs(x.y + x.height / 2 - y.y - y.height / 2)).toBeLessThan(4); }
     const [a, b] = [await picks.first().boundingBox(), await fold.boundingBox()];
     expect(Math.abs(a!.y + a!.height / 2 - b!.y - b!.height / 2)).toBeLessThan(4);      // one line
     expect(b!.height).toBeGreaterThanOrEqual(40);
     await fold.click();
     expect(await picks.count()).toBeGreaterThan(2);
     await fold.click();
-    await expect(picks).toHaveCount(2);
+    await expect(picks).toHaveCount(two);
   }
   if (p.name === "holdings") {
     const bar = page.locator(".viz-bar").first(), more = bar.getByRole("button", { name: /^More filters/ }), picks = bar.locator(".viz-pick:visible");

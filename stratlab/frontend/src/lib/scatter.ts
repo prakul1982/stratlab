@@ -53,7 +53,7 @@ export interface Spot { id: string; x: number; y: number; r: number }
 export interface NameSpot { id: string; x: number; y: number; end: boolean }
 
 /** Which circles get their name beside them: in the order given (the most telling first), to the right or else the left, where it covers neither another
- * name nor another circle, and stays inside the picture. The rest say theirs when pointed at. */
+ * name nor another circle, and stays inside the picture. Then over or under it (only where the picture has few enough for every name). The rest say theirs when pointed at. */
 export function placeNames(spots: Spot[], w: number, h: number, o: { most?: number; char?: number; /** where the picture starts (its marks are to the left) */ from?: number; text?: (id: string) => string } = {}): NameSpot[] {
   const out: (NameSpot & { x0: number; x1: number })[] = [], char = o.char ?? 7.8;
   for (const p of spots) {
@@ -68,6 +68,14 @@ export function placeNames(spots: Spot[], w: number, h: number, o: { most?: numb
       out.push({ id: p.id, x, y, end, x0, x1 });
       break;
     }
+  }
+  // a picture few enough for every name says one it had no room for beside its circle over it, or else under it
+  if (spots.length <= (o.most ?? 24)) for (const p of spots) {
+    if (out.some((q) => q.id === p.id)) continue;
+    const len = (o.text?.(p.id) ?? p.id).length * char, x0 = Math.max(o.from ?? 0, Math.min(w - len, p.x - len / 2)), x1 = x0 + len;
+    const y = [p.y - p.r - 6, p.y + p.r + 15].find((y) => y >= 10 && y <= h && !out.some((q) => x0 < q.x1 + 4 && x1 > q.x0 - 4 && Math.abs(y - q.y) < 14)
+      && !spots.some((q) => q !== p && q.x + q.r > x0 - 2 && q.x - q.r < x1 + 2 && Math.abs(q.y - (y - 4)) < q.r + 7));
+    if (y != null) out.push({ id: p.id, x: x0, y, end: false, x0, x1 });
   }
   return out.map(({ id, x, y, end }) => ({ id, x, y, end }));
 }

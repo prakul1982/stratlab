@@ -61,3 +61,10 @@ test("a picture that must show its far ones asks for the whole range: none is dr
   const w = axisScale(v, { zero: true, whole: true });
   assert.ok(!w.over && !w.under && w.max >= 100.4 && w.min <= -200);
 });
+
+test("a name with no room beside its circle stands over it or under it, when the picture has few enough for every name", () => {
+  const spots = [{ id: "WIDE NAME", x: 100, y: 50, r: 10 }, { id: "L", x: 60, y: 50, r: 10 }, { id: "R", x: 140, y: 50, r: 10 }];
+  const at = placeNames(spots, 200, 100).find((s) => s.id === "WIDE NAME");
+  assert.equal(at.y, 34); assert.equal(at.end, false);
+  assert.equal(placeNames(spots, 200, 100, { most: 2 }).some((s) => s.id === "WIDE NAME"), false);
+});

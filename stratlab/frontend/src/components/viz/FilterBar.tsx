@@ -52,8 +52,8 @@ function useFold(row: { current: HTMLDivElement | null }) {
   const [shown, setShown] = useState(() => { try { return localStorage.getItem(SHOWN_KEY) === "shown"; } catch { return false; } });
   const look = () => {
     const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find:not([data-aside])"));
-    const picks = things.filter((c) => c.matches(PICKS));
-    things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
+    const picks = things.filter((c) => c.matches(PICKS)), most = things.some((c) => c.matches(".viz-add")) ? 1 : 2;      // a box that adds to the list stands in the row too, in the second one's place
+    things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < most));
     setNeed(phone && things.length > 3 && picks.length > 0);
     // what was picked is read before what it is called: a name shows whole or not at all (then only a screen reader has it), never a part of it
     const name = (c: Element) => c.querySelector(".viz-pick-k");

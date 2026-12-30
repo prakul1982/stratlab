@@ -19,6 +19,7 @@ async function custom(page: Page, name: string, ...typed: string[]) {
   await b.getByRole("button", { name: "Apply" }).click();
 }
 
+// (30 Dec 2026: a company stands without its "Ltd" on the page; the file keeps the whole name)
 test("the picture leads: each company by two periods or a bar each for one, any two dates of your own, the list under it with every figure", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 178 : 215;
   await giveWatch(request, `load-${n}`);
@@ -29,7 +30,7 @@ test("the picture leads: each company by two periods or a bar each for one, any 
     await expect(pic.getByTestId("watch-bars")).toBeVisible({ timeout: 30_000 });          // one period a bar on a phone, two a circle one pick away
     await expect(pic.getByRole("heading", { name: "How each one moved" })).toBeVisible();
     const best = [...WATCH_IN].sort((a, b) => (f.facts[b].chg_1m ?? -999) - (f.facts[a].chg_1m ?? -999))[0];
-    await expect(pic.getByTestId("watch-bars")).toContainText(new RegExp(`^${f.facts[best].name}`));
+    await expect(pic.getByTestId("watch-bars")).toContainText(new RegExp(`^${f.facts[best].name.replace(/ Ltd$/, "")}`));
     await page.getByTestId("watch-draw").selectOption("two");
   }
   const dots = pic.getByTestId("watch-scatter");

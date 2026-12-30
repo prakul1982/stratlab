@@ -1,3 +1,4 @@
+import { shortCo } from "./viz";
 import { customLabel, parseCustom } from "../components/viz/chips";
 import { TYPED } from "./viewState";
 import { dayIn } from "./format";
@@ -12,7 +13,7 @@ export interface WatchFacts { facts: Record<string, WatchFact>; as_of: string | 
 export interface QuoteNow { price: number | null; change_pct?: number | null; at?: string | null; change_day?: string | null; kept?: boolean }
 
 export interface WatchRow {
-  symbol: string; name: string | null; price: number | null; day: number | null; m1: number | null; m3: number | null; y1: number | null; cap: number | null; pe: number | null; high: number | null;
+  symbol: string; /** without its "Ltd", as every picture and list says it */ name: string | null; /** as it is registered, for the file and a tip */ full?: string | null; price: number | null; day: number | null; m1: number | null; m3: number | null; y1: number | null; cap: number | null; pe: number | null; high: number | null;
   sector: string | null; stage: number | null; red: number | null;
   /** the past year's closes, gaps left out */ line: number[]; /** the lowest and highest close of the past year, and the average of the last 200 */ lo: number | null; hi: number | null; avg: number | null;
   /** every close held, a place a day */ closes: (number | null)[] | null; ahead: Ahead[];
@@ -26,6 +27,7 @@ export function sessionOf(q: { change_day?: string | null; at?: string | null } 
   return d && today && d < today ? d : null;
 }
 
+const shortened = (name: string | null | undefined) => (name ? shortCo(name) : null);
 const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -34,7 +36,7 @@ export function rowOf(item: { symbol: string; name?: string | null }, f: WatchFa
   const x = f?.facts[item.symbol], closes = f?.closes[item.symbol] ?? null, last = f?.days[f.days.length - 1] ?? "", from = last ? yearBefore(last) : "";
   const held = closes?.filter((c): c is number => c != null) ?? [], line = closes ? closes.filter((c, i): c is number => c != null && f!.days[i] >= from) : [];
   return {
-    symbol: item.symbol, name: item.name ?? x?.name ?? null, price: q?.price ?? null, day: q?.change_pct ?? null, m1: x?.chg_1m ?? null, m3: x?.chg_3m ?? null, y1: x?.chg_1y ?? null, cap: x?.market_cap ?? null, pe: x?.pe ?? null,
+    symbol: item.symbol, name: shortened(item.name ?? x?.name), full: item.name ?? x?.name ?? null, price: q?.price ?? null, day: q?.change_pct ?? null, m1: x?.chg_1m ?? null, m3: x?.chg_3m ?? null, y1: x?.chg_1y ?? null, cap: x?.market_cap ?? null, pe: x?.pe ?? null,
     high: x?.from_high ?? null, sector: x?.sector ?? null, stage: x?.stage ?? null, red: x?.red_flags ?? null, line, lo: line.length > 1 ? Math.min(...line) : null, hi: line.length > 1 ? Math.max(...line) : null,
     avg: held.length >= 200 ? mean(held.slice(-200)) : null, closes, ahead: (f?.ahead[item.symbol] ?? []).map((a) => ({ ...a, text: a.text.slice(0, 1).toUpperCase() + a.text.slice(1) })),
   };
