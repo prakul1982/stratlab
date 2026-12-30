@@ -19,7 +19,9 @@ test("LIVE6-012: the search box's theme list is the shared library, never worded
   assert.equal(libraryLabel({ name: "Automotive", region: "IN" }), "Automotive · India");
   const page = src("pages/ThemesPage.tsx");
   assert.doesNotMatch(page, /Already read:|, read \$\{/);
-  assert.match(page, /\{LIBRARY_HEAD\}/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the library's themes are boxes with their figures, lib/themeBoxes.ts, and a few of them stand beside the search of an open theme)
+  assert.match(page, /<ThemeBoxes rows=\{library\.items && themeRows\(items, /);
+  assert.match(page, /data-testid="theme-tries"/);
 });
 
 test("LIVE6-005: the heatmap's note says which theme companies are grey at their last price and which have nothing", async () => {

@@ -67,13 +67,15 @@ test("LIVE6-006: one market value per company on the page: the dive's wherever i
   assert.match(src, /amount\(caps\.get\(c\.ticker\) \?\? c\.cap \?\? null, region\)/);
   // (updated on purpose, Release 43) the companies CSV is made by the server from the same rows: the dive's market value where it has one
   assert.match(read("../backend/app/intel/theme_routes.py"), /"cap": f\.get\("cap"\) if f\.get\("cap"\) is not None else c\.get\("cap"\)/);
-  assert.match(read("src/pages/ThemesPage.tsx"), /<MembersCard r=\{r\} region=\{region\} dive=\{dive\} \/>/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: its cards stand in boxes, components/theme/ThemeUnder.tsx)
+  assert.match(read("src/components/theme/ThemeUnder.tsx"), /<MembersCard r=\{r\} region=\{region\} dive=\{dive\} \/>/);
 });
 
 test("LIVE6-017: section links at the top, long tables folded, tables titled, all-dash rows dropped, no promoters on a US theme", () => {
   const page = read("src/pages/ThemesPage.tsx");
-  // the links come before the companies' card, not after it
-  assert.ok(page.indexOf("<PageNav items={nav} />") < page.indexOf("<MembersCard"), "nav before the members");
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the page's boxes are its contents: what it is made of comes first, then every box; a link to a section opens its box)
+  assert.ok(page.indexOf("<ThemeMade ") > 0 && page.indexOf("<ThemeMade ") < page.indexOf("<ThemeUnder "), "the parts before the boxes");
+  assert.match(page, /boxOfThemeLink\(part, sections\)/);
   const src = read("src/components/ThemeDive.tsx");
   for (const what of ["Every company in the theme with its figures", "Latest dated headlines and filings for the theme", "The theme's median P/E over time"])
     assert.ok(src.includes(`<DataTable label="${what}"`), what);       // (changed on purpose, clean225: the pass-through Fold is gone, each table is drawn itself)

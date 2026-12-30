@@ -24,7 +24,9 @@ test("LIVE15A-009: a layer with members but none with figures says how many it l
   // (guard) a dive kept before "placed" was: as before
   assert.deepEqual(emptyLayerLines([{ layer: "A", companies: [] }, { layer: "B", companies: [] }]),
     ["No listed company is shown for the layers A and B: none of the companies the map named has a description that shows it does this work."]);
-  assert.match(read("src/pages/ThemesPage.tsx"), /emptyLayerLines\(dive\.layers\)/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: said under the parts, components/theme/ThemeMade.tsx)
+  assert.match(read("src/components/theme/ThemeMade.tsx"), /emptyLayerLines\(dive\.layers\)/);
+  assert.match(read("src/pages/ThemesPage.tsx"), /<ThemeMade /);
 });
 
 test("LIVE15A-021: the app's map date in the market's own time, as the public page and the deck say it", async () => {

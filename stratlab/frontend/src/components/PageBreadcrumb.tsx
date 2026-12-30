@@ -19,7 +19,7 @@ const MINE_ENTRIES = ["watch", "calendar"];
  * pin only; on a phone, where that row would push every title down (ui-lint R17), its menu lists the entry's tabs, as it
  * listed a group's pages before. The Calendar every space shares takes the space whose menu is showing. */
 export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolean; space?: SpaceView }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const pins = usePins();
   const phone = usePhone();
   const [, again] = useState(0);
@@ -43,6 +43,9 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
     const it = { label: knownName(region, sym) ?? sym, to: `/research/${region}/${ch[2]}` };
     return <Breadcrumb trail={phone ? [start, it] : [start, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, it]} page="Chart" />;
   }
+  // a theme that is open is a page of Themes: "Invest › Themes › Private banks" (the approved page, 30 Dec 2026)
+  const theme = pathname === "/research/themes" ? new URLSearchParams(search).get("q")?.trim() : "";
+  if (theme) return <Breadcrumb trail={[{ label: NAV.invest.label, to: NAV.invest.home }, { label: "Themes", to: "/research/themes" }]} page={theme} />;
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;
   // every space's home starts the same way as My space: its one-word name (R1-028)
   const home = (Object.keys(NAV) as (keyof typeof NAV)[]).find((k) => NAV[k].home === pathname);

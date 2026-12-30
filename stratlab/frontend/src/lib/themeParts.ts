@@ -8,7 +8,7 @@ import { members, middle, placeOf, type Member, type Place } from "./themeCard";
 /** A company with what the filters and the colours read beside its own figures. */
 export interface PartRow extends Member { ret: PriceRow["ret"] | null; above200: boolean | null; /** its year's change less the index's, in points */ ahead: number | null }
 
-export const PARTS_VIEW = { ppart: "", pcap: "", pmargin: "", pyear: "", pres: "", pfind: "", pby: "", psize: "cap", pcolour: "index", pgroup: "part", pcols: "" };
+export const PARTS_VIEW = { ppart: "", pcap: "", pmargin: "", pyear: "", pres: "", pfind: "", pby: "", psize: "same", pcolour: "part", pgroup: "part", pcols: "" };
 export const PARTS_FILTERS = ["ppart", "pcap", "pmargin", "pyear", "pres", "pfind"] as const;
 type View = typeof PARTS_VIEW;
 
@@ -20,7 +20,7 @@ export const PART_CAPS: Record<Region, { value: string; label: string; from: num
 export const PART_MARGINS = [{ value: "20", label: "20% or more", from: 20, to: Infinity }, { value: "10", label: "10% to 20%", from: 10, to: 20 }, { value: "0", label: "0% to 10%", from: 0, to: 10 }, { value: "loss", label: "A loss", from: -Infinity, to: 0 }];
 export const PART_YEARS = [{ value: "beat", label: "Beat the index" }, { value: "trail", label: "Trailed the index" }, { value: "up", label: "Up" }, { value: "down", label: "Down" }];
 export const PART_RESULTS = [{ value: "new", label: "The latest year only" }, { value: "old", label: "An older year" }];
-export const PART_COLOURS = [{ value: "index", label: "1 year against the index" }, { value: "growth", label: "Revenue growth" }, { value: "above200", label: "200-day average" }, { value: "profit", label: "Profit or loss" }];
+export const PART_COLOURS = [{ value: "part", label: "Part" }, { value: "index", label: "1 year against the index" }, { value: "growth", label: "Revenue growth" }, { value: "above200", label: "200-day average" }, { value: "profit", label: "Profit or loss" }];
 export const PART_GROUPS = [{ value: "part", label: "Part" }, { value: "cap", label: "Company size" }, { value: "none", label: "Nothing" }];
 
 /** Every company the theme's figures count, with its price figures beside them. */
@@ -57,9 +57,9 @@ export function partsLeft(rows: PartRow[], v: View, region: Region): PartRow[] {
   });
 }
 
-/** What places the circles when the reader hasn't chosen: the EBITDA margin when most companies have one, else the first figure most do have (a bank files no EBITDA). */
+/** What places the companies when the reader hasn't chosen: their year, when at least half have a price that far back, else the first figure half do have (a bank files no EBITDA). */
 export function openPlace(rows: PartRow[]): Place {
-  for (const by of ["margin", "roce", "growth"] as const) if (rows.filter((c) => placeOf(c, undefined, by) != null).length * 2 >= rows.length) return by;
+  for (const by of ["1Y", "margin", "roce", "growth"] as const) if (rows.filter((c) => valueOf(c, by) != null).length * 2 >= rows.length) return by;
   return "1Y";
 }
 

@@ -40,8 +40,9 @@ test("the page ends in the one bar until every section is in, and nothing stands
   const p = read("src/components/theme/usePieces.tsx"), themes = read("src/pages/ThemesPage.tsx"), co = read("src/pages/Research.tsx");
   assert.match(p, /<Card><Working label=\{piecesLine\(left\.length\)\} \/><\/Card>/);
   assert.match(p, /"beforeprint", now/, "printing draws everything first");
-  assert.match(themes, /\{dive && below && <NewsCard/);
-  assert.match(themes, /const below = !v2Dive \|\| whole;/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: each box draws its own sections when it is opened, and the live cards stand in boxes of their own, so nothing waits under a page that still fills)
+  assert.match(themes, /<ThemeUnder /);
+  assert.match(read("src/components/theme/ThemeUnder.tsx"), /only=\{/);
   // (changed on purpose, 30 Dec 2026, the owner's approved page: the analysis is one part, drawn when it is first opened)
   assert.match(co, /\{opened\.analysis && <Suspense [\s\S]{0,200}<FullAnalysis /, "the analysis isn't drawn behind its closed view");
 });

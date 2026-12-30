@@ -44,7 +44,7 @@ export function Swarm({ items, label, mark, worth, scale, say = (v) => pct(v), t
             const fits = p.r > 17 && p.r * 2 - 8 > p.id.length * 7.2, two = fits && p.r > 28;
             const size = Math.min(p.r > 45 ? 17 : 13, (p.r * 2 - 8) / p.id.length / 0.66);
             return (
-              <g key={p.id} className={`viz-bub ${p.tone ?? (p.value > base ? "up" : "down")}${on === p.id ? " on" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(p.id); }} onPointerDown={(e) => { ready.current = e.pointerType === "mouse" || on === p.id; setOn(p.id); }}
+              <g key={p.id} data-tint={p.tint} className={`viz-bub ${p.tone ?? (p.value > base ? "up" : "down")}${on === p.id ? " on" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(p.id); }} onPointerDown={(e) => { ready.current = e.pointerType === "mouse" || on === p.id; setOn(p.id); }}
                 onClick={() => { if (p.href && ready.current) nav(p.href); }}>
                 <circle cx={p.x} cy={p.y} r={p.r} />
                 {fits && <text x={p.x} y={p.y + (two ? -2 : 4)} textAnchor="middle" style={tickerSize(size)}>{p.id}</text>}

@@ -2,12 +2,13 @@ import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "re
 import { useNavigate } from "react-router-dom";
 import { fitTicks, packLanes, placeCalls, tagsBeside, twoLines, type Dot, type Tick } from "../../lib/spread";
 import { useSize } from "./useSize";
+import type { Tint } from "../kit/blocks";
 import "./spread.css";
 
 export type SpreadTone = "up" | "down" | "flat" | "blue" | "orange" | "gold" | "pink" | "sand";
 export interface SpreadItem extends Dot {
   /** what a press or the pointer says: the name, then its figures, a line each */ name: string; facts: ReactNode[];
-  tone: SpreadTone; /** the words inside the circle, when they fit */ short?: string; /** the words over a circle worth naming even when it is small */ call?: string;
+  tone: SpreadTone; /** a colour of the blocks in place of its tone */ tint?: Tint; /** the words inside the circle, when they fit */ short?: string; /** the words over a circle worth naming even when it is small */ call?: string;
   href?: string; row?: string; /** its name, written beside a circle too small to hold it, where there is room (web246) */ tag?: string;
 }
 export interface SpreadRow { id: string; name: string; note?: string; height: number; /** the row's own middle, a white line across it */ mid?: number | null }
@@ -69,7 +70,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
           {put.map((p) => {
             const { words, one, pair, two, size } = inside(p);
             return (
-              <g key={p.id} data-id={p.id} data-tone={p.tone} className={on === p.id ? "on" : undefined} onPointerEnter={enter(p.id)} onPointerDown={down(p.id)}
+              <g key={p.id} data-id={p.id} data-tone={p.tone} data-tint={p.tint} className={on === p.id ? "on" : undefined} onPointerEnter={enter(p.id)} onPointerDown={down(p.id)}
                 onClick={() => { if (p.href && was.current) nav(p.href); }}>
                 <circle cx={p.x} cy={p.y} r={p.r} />
                 {p.r < 9 && <circle className="viz-spread-touch" cx={p.x} cy={p.y} r={Math.min(9, p.r + 3)} />}

@@ -47,7 +47,9 @@ test("LIVE11A-013: every stored theme is listed, without the market the tab name
   assert.doesNotMatch(page, /\.slice\(0, 4\);\n  if \(!shown\.length\) return null;/);
   // (changed on purpose, site87, owner: no "All N themes" / "Fewer themes": every ready theme is a chip, the area scrolling past three lines)
   assert.doesNotMatch(page, /All \{items\.length\} themes|label="Fewer themes"/);
-  assert.match(page, /\{sorted\.map\(\(i\) => \{/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the library is boxes, every one of them)
+  assert.match(page, /<ThemeBoxes rows=\{library\.items && themeRows\(items, /);
+  assert.doesNotMatch(read("src/lib/themeBoxes.ts"), /themeRows[\s\S]{0,900}\.slice\(0, \d+\)/);
 });
 
 test("LIVE11A-014: one plan line for the download row, no toast with it, the decks count after the buttons", () => {

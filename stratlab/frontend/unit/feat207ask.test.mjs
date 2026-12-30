@@ -73,7 +73,8 @@ test("the box sits on the company's full analysis and on a theme's engine page, 
   // (changed on purpose, 30 Dec 2026, the owner's approved page: where the analysis stands is the reader's own hook, which the page asks)
   assert.match(read("src/components/company/CompanyWebPage.tsx"), /state: stands, web, after, wait, top, said/); assert.match(read("src/pages/Research.tsx"), /web = analysis\.state;/);
   const th = read("src/pages/ThemesPage.tsx");
-  assert.match(th, /data-testid="theme-actions">\n\s+\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the last of the theme's own buttons beside its name)
+  assert.match(th, /data-testid="theme-actions">[\s\S]{0,900}\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}/);
   // (changed on purpose, Release 245: a page of its own beside the decks it answers from)
   assert.match(read("src/pages/AdminPage.tsx"), /"decks\/ask": load\(\(\) => import\("\.\/admin\/AskDeckPanel"\), "AskDeckPanel"\)/);
   const card = read("src/components/AskDeck.tsx");

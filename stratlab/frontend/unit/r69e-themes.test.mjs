@@ -20,7 +20,8 @@ test("LIVE13A-003: the map's date and the check's date are each said as what the
   assert.equal(mapStamp(made, null, "7 Nov, 16:33 ET", day), "Last updated 7 Nov, 16:33 ET");
   assert.equal(mapStamp(null, "2026-11-18T08:53:00+00:00", "", day), null);
   const page = read("src/pages/ThemesPage.tsx");
-  assert.match(page, /label=\{mapStamp\(/);                          // the head's stamp reads the check's date (the older read's, else the stored one's)
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the stamp stands under what the theme is)
+  assert.match(page, /data-testid="stored-at">\{mapStamp\(/);                          // the head's stamp reads the check's date (the older read's, else the stored one's)
   assert.match(page, /r\.older\?\.at \?\? r\.checked_at/);
   assert.match(read("src/components/StoredStamp.tsx"), /label \?\? `Last updated/);
 });
