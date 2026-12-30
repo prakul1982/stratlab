@@ -258,7 +258,9 @@ test("every Tab stop shows where focus is, and Tab never gets stuck", async ({ p
       const s = await page.evaluate(() => {
         const e = document.activeElement as HTMLElement | null;
         if (!e || e === document.body) return null;
-        const mark = (el: Element) => { const cs = getComputedStyle(el); return (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1) || cs.boxShadow !== "none"; };
+        const ring = (cs: CSSStyleDeclaration) => (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1) || cs.boxShadow !== "none";
+        // (30 Dec 2026: a box that is one button draws its ring round the whole box, on its ::after, which covers it)
+        const mark = (el: Element) => { const after = getComputedStyle(el, "::after"); return ring(getComputedStyle(el)) || (after.content !== "none" && after.position === "absolute" && ring(after)); };
         const wrap = e.closest(".search-box, .k-search, .viz-find");                 // a bare input inside a search box: the box around it shows the focus
         return { id: `${e.tagName}.${e.className}|${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().slice(0, 24)}|${Math.round(e.getBoundingClientRect().top + scrollY)}`, shows: mark(e) || (!!wrap && mark(wrap)) };
       });
