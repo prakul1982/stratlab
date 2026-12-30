@@ -212,3 +212,47 @@ test("Trade journal: the sum beside the running result, three breakdowns that ea
   await sane(page, errors);
   await request.delete(`${API}/trade/journal`, { headers });
 });
+
+test("Chart replay: what came next is hidden, a trade with its stop and target in one order, the account beside it, and the list of practice trades adds up", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 313 : 310, headers = { Authorization: `Bearer load-${n}` };
+  expect((await request.delete(`${API}/trade/journal`, { headers })).ok()).toBeTruthy();
+  expect((await request.delete(`${API}/trade/replay`, { headers })).ok()).toBeTruthy();
+  // one replay played before, so the list has a trade to add to
+  const first = await (await request.post(`${API}/trade/replay`, { headers, data: { random: true, tf: "1d" } })).json();
+  expect((await request.post(`${API}/trade/replay/${first.id}/finish`, { headers, data: { cursor: first.first + 5, save: true, orders: [{ i: first.first - 1, action: "short", qty: 3 }, { i: first.first + 2, action: "flat" }] } })).ok()).toBeTruthy();
+  await request.post(`${API}/trade/replay`, { headers, data: { random: true, tf: "1d" } });
+  const errors = await open(page, "/trade/replay", "Hidden stock", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), box = page.getByTestId("rp-player");
+  await expect(box).toContainText("What came next is hidden");          // the one left unfinished stands open where it was left
+  if (phone) { await page.getByRole("button", { name: /^Start another replay/ }).click(); await expect(page.getByTestId("rp-new")).toBeVisible(); }
+  const buy = box.getByRole("button", { name: /^Buy at the last close/ }), at = Number((await buy.innerText()).replace(/[^\d.]/g, "")), round = (v: number) => Math.round(v * 100) / 100;
+  await box.getByLabel("Quantity").fill("10");
+  await box.getByLabel("Stop price").fill(String(round(at * 1.1)));          // on the wrong side: said, and nothing is bought
+  await buy.click();
+  await expect(page.getByText(/^After buying, a stop goes below the last close/)).toBeVisible();
+  await expect(page.getByTestId("rp-position")).toHaveText("Nothing");
+  await box.getByLabel("Stop price").fill(String(round(at * 0.5)));
+  await box.getByLabel("Target price").fill(String(round(at * 2)));
+  await buy.click();
+  await expect(page.getByTestId("rp-position")).toHaveText("10 shares");
+  await box.getByRole("button", { name: "Remove target" }).click();
+  await expect(box.getByRole("button", { name: "Remove target" })).toHaveCount(0);
+  await expect(box.getByRole("button", { name: "Remove stop" })).toBeVisible();
+  await box.getByRole("button", { name: "Next candle" }).click();
+  await box.getByRole("button", { name: "Close the trade" }).click();
+  await expect(page.getByTestId("rp-closed")).toHaveText(/^1, (1|none) made money$/);
+  await box.getByRole("radio", { name: "Sell" }).or(box.getByRole("button", { name: "Sell", exact: true })).first().click();
+  await expect(box).toContainText("no limit to what it can lose");
+  await sane(page, errors);
+  await box.getByRole("button", { name: "Finish and save to journal" }).click();
+  await expect(page.getByTestId("rp-done")).toContainText("1 practice trade saved to your");
+  const p = (await (await request.get(`${API}/trade/replay`, { headers })).json()).practice, list = page.getByTestId("rp-practice-box");
+  expect(p.trades.length).toBe(2);
+  expect(Math.abs(p.trades.reduce((a: number, t: { net: number }) => a + t.net, 0) - p.net)).toBeLessThan(0.02);
+  await expect(list.getByRole("table", { name: "Practice trades" }).locator("tbody tr").filter({ hasText: /₹/ })).toHaveCount(2);
+  await expect(list).toContainText(p.trades[0].symbol);
+  await expect(page.getByTestId("rp-practice")).toContainText("2 practice trades in your journal");
+  await openRow(page, "how");
+  await expect(page.locator("#how")).toContainText("the stop counts first");
+  await sane(page, errors);
+  await request.delete(`${API}/trade/journal`, { headers });
+});
