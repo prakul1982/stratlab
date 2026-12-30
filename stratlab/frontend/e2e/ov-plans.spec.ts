@@ -51,7 +51,7 @@ test("plans: what separate tools cost stands in boxes with each price's source, 
 // the pause of 29 Dec 2026 while the founding price runs: the offer's line is the server's (backend offers.founding_words with `paused`)
 for (const paused of [true, false]) test(`plans: the founding price stands, payments ${paused ? "paused: the notice is on top and nothing can be bought" : "on: it can be bought"}`, async ({ page }, info) => {
   const cant = "It can't be bought while payments are paused.", line = `Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Pro ₹14,999 a year (was ₹19,999).${paused ? ` ${cant}` : ""}`;
-  const founding = { open: true, until: "2099-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 }, deadline: "31 Dec 2026, 11:59 pm IST", line, note: { basic: "", pro: "" } };
+  const founding = { open: true, until: "2099-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 }, deadline: "31 Dec 2026, 11:59 pm IST", line, note: { basic: "", pro: "" }, year: { basic: "₹4,999 a year", pro: "₹14,999 a year" } };
   for (const path of ["/me", "/pricing"]) await page.route(`${API}${path}`, async (r) => {
     const res = await r.fetch(), j = await res.json();
     await r.fulfill({ response: res, json: { ...j, ...(path === "/me" ? { billing_enabled: true, yearly_enabled: true } : {}), offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true, founding, paused } } });
@@ -74,6 +74,9 @@ for (const paused of [true, false]) test(`plans: the founding price stands, paym
     await expect(banner).not.toContainText(cant);
     await expect(pro.getByRole("button", { name: "Upgrade to Pro" })).toBeEnabled();
     await expect(page.getByTestId("cancel-note-pro")).toBeVisible();
+    // side by side, the three cards' buttons stand on one line
+    const tops = await page.locator(".k-plans .k-plan-btn").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    if (info.project.name !== "phone") expect(Math.max(...tops) - Math.min(...tops), tops.join()).toBeLessThanOrEqual(1);
   }
   await settle(page);
   await sane(page, errors);
