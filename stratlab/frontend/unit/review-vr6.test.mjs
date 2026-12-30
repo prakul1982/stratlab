@@ -91,7 +91,8 @@ test("VR6-017: an empty Paper sessions card on My space has the shape of its nei
 test("VR6-018: the chart's view buttons join the scale buttons under the chart (VR7-010: on a phone too, they were alone on a third line of a 360px toolbar)", () => {
   const src = read("src/charts/price/PriceChart.tsx");
   assert.doesNotMatch(src, /\{phone && viewButtons\}/);
-  assert.match(src, /<div className="pc-foot-r">\s*\{viewButtons\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: on the chart's own page the view buttons keep to the left of the foot with undo and redo, everywhere else they stand as before)
+  assert.match(src, /<div className="pc-foot-r">\s*\{props\.page && !phone \? <span className="pc-left">\{endTools\}\{viewButtons\}<\/span> : viewButtons\}/);
   assert.match(read("src/charts/price/priceChart.css"), /\.pc-foot-r \{ display: flex; flex-wrap: wrap;/);
 });
 

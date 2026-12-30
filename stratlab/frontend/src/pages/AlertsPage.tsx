@@ -11,7 +11,8 @@ import { Bell, Pencil, Trash } from "../components/Icons";
 import { Modal } from "../components/ui";
 import { LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
 import { Badge, Card, ConfirmDialog, CsvButton, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
+import { BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { limitLine, planIdOf } from "../lib/lockText";
 import { useAlertReads } from "../lib/alertReads";
 import { planOf } from "../lib/plans";
@@ -183,7 +184,8 @@ export function AlertsPage() {
           {fired.earlier.length > 0 && <Box title="Fired earlier" note={fired.earlier.length}><FiredRows label="Fired earlier" rows={fired.earlier} words={words} acts={firedActs} dated /></Box>}
         </div>
         <Box title="Kinds you can set" note={open.length < ownKinds.length ? `${open.length} of ${ownKinds.length} on your plan, the rest on ${planOf("etf_gaps") === "basic" ? "Basic" : "a paid plan"}` : "press one to start"} testId="alerts-kinds"><KindBoxes onPick={(c) => { setCond(c); setAdding(true); }} /></Box>
-        <Behind page="alerts" title="More on your alerts" rows={[
+        {/* all shut: each alert is said once above, and its scale and its full list are the same alerts again */}
+        <TradeBoxes page="alerts" label="More on your alerts" rows={[
           left.length > 0 && { id: "scale", testId: "alerts-scale", icon: "pulse", tint: "orange", name: "How far each price has to move", what: "all on one scale, by percent or in usual days", body: () => <AlertPicture rows={left} view={f} set={set} wait={wait} /> },
           left.length > 0 && { id: "list", testId: "alerts-list", icon: "list", tint: "blue", name: "The full list", count: left.length, what: "every column, with your notes, and a download", csv: { name: "stock alerts", label: "Your alerts", columns: shown, rows: left },
             body: () => <BehindPart label="The full list" tools={!phone && <ViewControls label="The list's columns"><ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} /></ViewControls>}>

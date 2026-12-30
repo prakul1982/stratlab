@@ -21,9 +21,8 @@ test("New notebook: two numbered steps, the examples as rows, the classic ideas 
   for (const level of ["Easiest", "Easy", "Moderate"]) await expect(classic.getByText(level, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Import a strategy" }).click();
   await expect(page.getByRole("region", { name: "Import a strategy" })).toBeVisible();
-  const n = Number((await page.locator('[data-row="explore"]').innerText()).match(/(\d+) other tools/)![1]);
-  await openRow(page, "explore");
-  await expect(main.locator(".k-more-link")).toHaveCount(n);
+  await openRow(page, "explore");          // the count on the box is of the tools in it, one that came in late too
+  await expect.poll(async () => (await main.locator(".k-more-link").count()) - Number((await page.locator('[data-row="explore"]').innerText()).match(/(\d+) other tools/)![1])).toBe(0);
   await sane(page, errors);
 });
 
@@ -117,8 +116,8 @@ test("Import: drop or paste side by side, what is read, the three places it can 
 });
 
 test("Options backtest: the sample's six figures come from its trades, the checks stand under it, every expiry beside the big moves, and the rest are boxes", async ({ page }, info) => {
-  const errors = await open(page, "/options/backtest", "Running profit, and every expiry under it", sessionAs("load-218", "u-load-218", "load218@example.com"));
-  const { result: r } = await page.evaluate(async (api) => (await fetch(`${api}/options/backtest/sample`, { headers: { Authorization: "Bearer load-218" } })).json(), API) as { result: { trades: { pnl: number; exit_t: string | null; expiry: string }[]; stats: { n: number; win: number }; verdict: { checks: unknown[] } } };
+  const errors = await open(page, "/options/backtest", "Running profit, and every expiry under it", sessionAs("load-219", "u-load-219", "load219@example.com"));
+  const { result: r } = await page.evaluate(async (api) => (await fetch(`${api}/options/backtest/sample`, { headers: { Authorization: "Bearer load-219" } })).json(), API) as { result: { trades: { pnl: number; exit_t: string | null; expiry: string }[]; stats: { n: number; win: number }; verdict: { checks: unknown[] } } };
   const tile = (name: string) => page.getByRole("list", { name: "Figures of this test" }).getByRole("listitem").filter({ hasText: name });
   const won = r.trades.filter((t) => t.exit_t && t.pnl > 0).length;
   await expect(tile("Made money")).toContainText(`${won} of ${r.stats.n} trades`);
@@ -136,9 +135,11 @@ test("Paper trading: every running session has its box with its Stop, the same r
   const at = "2026-10-21T03:50:00+00:00", inst = (symbol: string) => ({ id: `NSE:${symbol}`, symbol, exchange: "NSE", market: "IN", currency: "INR", type: "EQ" });
   const list = ["Reliance breakout", "ITC dip", "Old idea"].map((name, i) => ({ id: `s${i}`, name, status: i === 2 ? "stopped" : "running", started_at: at, stopped_at: i === 2 ? "2026-10-22T10:00:00+00:00" : null, stop_reason: null, instrument: inst(["RELIANCE", "ITC", "TCS"][i]), strategy: { tf: "1d" } }));
   await page.route(/\/live\/sessions$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(list) }));
-  await page.route(/\/live\/overview/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ currencies: [], sessions: [
+  const now = [
     { id: "s0", name: "Reliance breakout", kind: "notebook", currency: "INR", capital: 100000, pnl: 2000, today: 300, open_value: 51500, holding: true, qty: 50, entry: 1005, price: 1030, stop: 954.75, unrealised: 1250, trades: 2, wins: 1, charges: 90 },
-    { id: "s1", name: "ITC dip", kind: "notebook", currency: "INR", capital: 100000, pnl: -1200, today: 0, open_value: 0, holding: false, qty: 0, price: 404, unrealised: 0, trades: 3, wins: 1, charges: 60 }] }) }));
+    { id: "s1", name: "ITC dip", kind: "notebook", currency: "INR", capital: 100000, pnl: -1200, today: 0, open_value: 0, holding: false, qty: 0, price: 404, unrealised: 0, trades: 3, wins: 1, charges: 60 }];
+  const rows = now.map((x, i) => ({ ...x, status: "running", market: "IN", symbol: ["RELIANCE", "ITC"][i], tf: "1d", started_at: at, equity: x.capital + x.pnl, realised: x.pnl - x.unrealised, days: [], recent: [], hold: [] }));
+  await page.route(/\/live\/overview/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ currencies: [], sessions: now, rows }) }));
   const errors = await open(page, "/paper", "Two running sessions together"), pic = page.getByTestId("paper-picture"), boxes = page.getByTestId("paper-boxes");
   await expect(pic).toContainText("₹2,00,800");
   await expect(pic).toContainText("+₹800 (+0.40%)");
@@ -355,4 +356,30 @@ test("Compare two tests: the two in blue and orange, eight figures that are the 
   await sane(page, errors);
   await pick.getByRole("combobox", { name: "Before" }).selectOption("3");
   await expect(page.getByText("Pick two different runs: test 3 is on both sides.")).toBeVisible();
+});
+
+test("Full chart: the company's name with where it trades, the range and the candles as named boxes, and its three ways on carry the company", async ({ page }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 325 : 331;
+  const errors = await open(page, "/chart/IN/INFY", "INFY on NSE", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), chart = page.getByTestId("price-chart");
+  await expect(page.locator("main h1")).toHaveText(/Infosys/);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(/Infosys.*Chart/);
+  await expect(page.locator(".chart-px")).toHaveText(/^₹[\d,]+\.\d\d$/, { timeout: 30_000 });
+  await expect(chart).toHaveAttribute("data-at", /\d/, { timeout: 30_000 });
+  await expect(chart.getByRole("combobox", { name: "Range" })).toHaveValue("1Y");
+  await chart.getByRole("combobox", { name: "Range" }).selectOption("6M");
+  await expect(chart.getByRole("combobox", { name: "Range" })).toHaveValue("6M");
+  await chart.getByRole("button", { name: "Indicators" }).click();
+  await chart.getByRole("menuitem").first().click();
+  await expect(chart.getByRole("button", { name: /^Indicators/ })).toHaveText("Indicators1 on");
+  if (!phone) await expect(chart.getByRole("button", { name: "Save picture" })).toBeVisible();
+  await page.getByRole("button", { name: "Set alert" }).click();
+  await expect(page.getByRole("dialog", { name: "Alert on INFY" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await sane(page, errors);
+  const next = page.getByRole("navigation", { name: "More with this chart" });
+  await expect(next.getByRole("link", { name: "Company page" })).toHaveAttribute("href", "/research/IN/INFY");
+  await expect(next.getByRole("link", { name: "Test a rule on it" })).toHaveAttribute("href", "/new?market=IN&symbol=INFY");
+  await next.getByRole("link", { name: "Practise on it" }).click();
+  await expect(page.locator(".rpl-picked")).toContainText("INFY", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Start replay" })).toBeEnabled();
 });
