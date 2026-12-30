@@ -1303,6 +1303,20 @@ def home_listing_dividends(symbol: str, rows: list[dict], yahoo, today: date) ->
     return out
 
 
+def _day_rates(cur: str, yahoo) -> dict[str, float]:
+    """{day: US dollars to one unit of `cur`}. A small currency's pair is printed to four decimals (the won's 0.0007), so its days are read the
+    other way round (won to the dollar), which has all its figures (pricing.usd_per does the same for today's rate). {} when only the cut ones are to be had."""
+    from . import pricing
+
+    def days(pair: str) -> dict[str, float]:
+        return {b["t"][:10]: b["c"] for b in yahoo.chart(pair, "1d", HIST_DAYS + 30, ttl=12 * 3600).get("candles") or [] if b.get("c")}
+    fx = days(f"{cur}USD=X")
+    if fx and min(fx.values()) >= pricing.COARSE:
+        return fx
+    back = {d: 1 / c for d, c in days(f"USD{cur}=X").items() if c > 0}
+    return back or ({} if any(pricing.coarse_rate(c) for c in fx.values()) else fx)
+
+
 def _home_missing(symbol: str, rows: list[dict], yahoo, today: date) -> list[dict]:
     from statistics import median
     from .intel.grounding import names_agree
@@ -1326,7 +1340,7 @@ def _home_missing(symbol: str, rows: list[dict], yahoo, today: date) -> list[dic
     cur = {"GBp": "GBP", "GBX": "GBP", "ILA": "ILS", "ZAc": "ZAR"}.get(cur, cur).upper()
     if not cur or cur == "USD":
         return []
-    fx = {b["t"][:10]: b["c"] for b in yahoo.chart(f"{cur}USD=X", "1d", HIST_DAYS + 30, ttl=12 * 3600).get("candles") or [] if b.get("c")}
+    fx = _day_rates(cur, yahoo)
     days = sorted(fx)
 
     def rate(d: str) -> float | None:

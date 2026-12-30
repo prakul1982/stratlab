@@ -20,6 +20,7 @@ from statistics import median
 
 from .. import stock_pages
 from .. import screens
+from ..pricing import coarse_rate
 from . import sector_metrics, sector_ops, theme_metal
 
 # a company that runs several businesses: its figures are the whole company's, not those of one layer's work
@@ -189,6 +190,8 @@ def report_fx(f: dict, region: str) -> tuple[str, float | None, str | None]:
     if not rate and (b := _RATE_B.search(note)) and b.group(2) == cur:
         back = num(b.group(1).replace(",", ""))
         rate = 1 / back if back else None
+    if coarse_rate(rate):                  # ov252: a page stored with a rate cut to four decimals: its amounts would be off by up to a fifth
+        rate = None
     if home != "USD":                      # the app keeps dollar rates only: a company reporting in another currency in an Indian theme has none
         return cur, None, None
     return cur, rate, (str(at)[:10] if at else (str(f.get("built_at") or "")[:10] or None))
