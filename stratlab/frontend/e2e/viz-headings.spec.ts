@@ -12,7 +12,7 @@ test("the headings of every drawn page go down one level at a time", async ({ pa
   await open(page, "/invest?region=IN", "Invest home");
   for (const path of PAGES) {
     await page.goto(path);
-    await expect(page.locator("main .viz-headline, main .viz-figures").first(), path).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main .viz-headline, main .viz-figures, main .kb-tiles").first(), path).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState("networkidle").catch(() => undefined);
     const r = await new AxeBuilder({ page }).withRules(["heading-order", "empty-heading"]).analyze();
     expect(r.violations.flatMap((v) => v.nodes.map((n) => `${path}: ${v.id} ${n.html.slice(0, 120)}`))).toEqual([]);

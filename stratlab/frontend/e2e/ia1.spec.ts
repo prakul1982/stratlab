@@ -203,8 +203,9 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
   // (changed on purpose, Release 241, owner: both tables are parts under the picture; opened here from their rows)
   await openRow(page, "latest"); await openRow(page, "days");
   const latest = page.getByTestId("flows-latest");
-  await expect(latest.getByRole("columnheader")).toHaveText(["Who", "Bought", "Sold", "Net"]);
-  await expect(latest.getByRole("row", { name: /FII\/FPI/ })).toContainText(/[▲▼] [+−]₹[\d,]+ cr/);
+  // (changed on purpose, 30 Dec 2026, Flows as approved: a box a side with what it bought and sold as one bar; a table before)
+  for (const w of ["Bought", "Sold", "Net"]) await expect(latest.getByText(w, { exact: true })).toHaveCount(2);
+  await expect(latest.getByRole("region", { name: /FII\/FPI/ })).toContainText(/[▲▼] [+−]₹[\d,]+ cr/);
   // the fake world's owner is on Pro: every recorded day, with a total row
   const days = page.getByTestId("flows-days");
   await expect(days.getByRole("row").last()).toContainText(/days?, total/);

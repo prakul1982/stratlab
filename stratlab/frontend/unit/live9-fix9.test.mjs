@@ -33,7 +33,8 @@ test("the theme's download buttons say the month's decks used, and a grace deck 
 test("a mood read behind the index levels is titled and headed with its own session", () => {
   const card = src("pages/PulseMood.tsx");
   assert.match(card, /The mood · \$\{day\(m\.session\)\} session/);
-  assert.match(card, /On \$\{day\(m\.session\)\}: \$\{m\.headline\}/);
+  // (changed on purpose, 30 Dec 2026, the Invest pages as approved: the headline's first word is a tag before it, the rest reads as before)
+  assert.match(card, /On \$\{day\(m\.session\)\}: \$\{said\}/);
   // the note saying the new session's read is under way comes before the headline
   assert.ok(card.indexOf('data-testid="pulse-mood-behind"') < card.indexOf('data-testid="pulse-mood"'));
 });
