@@ -537,9 +537,13 @@ function useScrollFade(ref: { current: HTMLElement | null }): "top" | "bottom" |
     look();
     el.addEventListener("scroll", look, { passive: true });
     const stopSize = watchSize(el, look);           // a frame later: no "ResizeObserver loop" page error (R7T-014)
-    const mo = new MutationObserver(look);
+    // the menu's parts too: a group that opens or closes over a few frames changes their height and not the box's, and the words stayed as the first frame had them
+    let stopKids: (() => void)[] = [];
+    const watchKids = () => { stopKids.forEach((f) => f()); stopKids = Array.from(el.children).map((k) => watchSize(k as HTMLElement, look)); };
+    watchKids();
+    const mo = new MutationObserver((all) => { if (all.some((m) => m.type === "childList" && m.target === el)) watchKids(); look(); });
     mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    return () => { el.removeEventListener("scroll", look); stopSize(); mo.disconnect(); };
+    return () => { el.removeEventListener("scroll", look); stopSize(); stopKids.forEach((f) => f()); mo.disconnect(); };
   }, [ref]);
   return fade;
 }

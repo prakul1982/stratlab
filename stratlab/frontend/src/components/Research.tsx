@@ -7,13 +7,13 @@ import { aiLimited, aiReason } from "../lib/aiReason";
 import { stageMeaning } from "../lib/stageNote";
 import { fmtDate, marketTz, monthLong, num, pct, price, safeHref, signCls, signedMove } from "../lib/format";
 import {
-  SETTLING, bandPosition, metricText, holderRowName, missingLine, monthsOld, newsWhen, priceLabel, researchApi, staleQuarter, trendValue, useWatchlist, watchNote,
+  SETTLING, bandPosition, metricText, holderRowName, missingLine, newsWhen, priceLabel, researchApi, trendValue, useWatchlist, watchNote,
   type Company, type CompanyAI, type Idea, type MetricGroup, type MetricItem, type NewsItem, type Quote, type Region, type SeriesPoint,
   metricFoots,
 } from "../lib/research";
 import { companyLoader, PriceChart as PriceChartView } from "../charts/price/lazy";
 import { beatsSaid, isBeat, isCompared, surpriseShown } from "../lib/surprise";
-import { tinyBase } from "../lib/researchFormat";
+import { holdersAge, tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
 import { Term, Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
@@ -407,12 +407,6 @@ export function QuoteTable({ region, symbols, label }: { region: Region; symbols
         { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
         { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : "–") }]} /></div>
   );
-}
-
-/** " (16 months old)" when a newer quarter's shareholding should have been filed by now (within 21 days of its end). */
-function holdersAge(asOf: string): string {
-  const n = staleQuarter(asOf, 21);
-  return n != null ? ` (${monthsOld(n)})` : "";
 }
 
 export function Shareholding({ s }: { s: NonNullable<Company["shareholding"]> }) {

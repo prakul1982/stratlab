@@ -312,13 +312,14 @@ test("Trend scan: the eight rules and how it is made are boxes, a rule pressed i
   const errors = await open(page, "/research/scan?region=IN&set=nifty50", "Rules down, companies across", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
   await expect(page.locator("#scan-rules, #scan-made")).toHaveCount(0);
   if (phone) { const a = (await page.getByTestId("scan-group").boundingBox())!, b = (await page.getByTestId("filters-fold").boundingBox())!; expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2), "one line").toBeLessThan(4); }
+  // a small laptop keeps every figure beside the company, and the table still fits its card
+  if (!phone) { await page.setViewportSize({ width: 1280, height: 900 });
+    for (const c of ["Under its high", "Over 200-day", "Volume", "1 year"]) await expect(page.getByRole("columnheader", { name: c }).first(), c).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 1000 }); }
   const rules = await openRow(page, "scan-rules"), now = Number(await rules.locator('tr[data-rule="rsi_bounce"] td').last().innerText().then((t) => t.match(/\d+$/)![0]));
   await rules.getByRole("button", { name: "RSI oversold bounce" }).click();
   await expect(page.getByTestId("scan-grid")).toHaveAttribute("data-n", String(now));
   await expect(page.getByTestId("scan-n")).toHaveText(String(now));
-  // a small laptop keeps every figure beside the company, and the table still fits its card
-  if (!phone) { await page.setViewportSize({ width: 1280, height: 900 });
-    for (const c of ["Under its high", "Over 200-day", "Volume", "1 year"]) await expect(page.getByRole("columnheader", { name: c }).first(), c).toBeVisible(); }
   await sane(page, errors);
   const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() }), p2 = await free.newPage();
   const f = phone ? 321 : 315, e2 = await open(p2, "/research/scan", "The eight rules", sessionAs(`load-${f}`, `u-load-${f}`, `load${f}@example.com`));
@@ -475,7 +476,7 @@ test("Boxes that stand open close to their title and move, kept after a reload, 
   const nb = await (await request.post(`${API}/notebooks`, { headers: as, data: { name: "Boxes that move", question: "Does it?", strategy: RSI, instrument: "IN:RELIANCE" } })).json();
   const at: [path: string, first: string, second: string][] = [["/import", "bring", "ends"], ["/trade", "rules", "dates"], ["/trade/signals", "sample", "setup"], [`/n/${nb.id}`, "rules-h", "exp-h"], [`/n/${nb.id}/market`, "group-h", "limits"]];
   for (const [path, a, b] of at) {
-    await page.goto(path);
+    if (path === at[0][0]) await open(page, path, "Bring it in"); else await page.goto(path);
     const kept = page.locator("main [data-section]"), one = (id: string) => page.locator(`main [data-section="${id}"]`);
     // a page with sessions of its own shows them where the sample stood
     const first = path === "/trade/signals" && await (async () => { await expect(one(b)).toBeVisible({ timeout: 30_000 }); return await one("sessions").count(); })() ? one("sessions") : one(a), second = one(b);

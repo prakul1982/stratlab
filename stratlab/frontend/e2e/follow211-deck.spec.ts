@@ -126,7 +126,7 @@ test("Basic with decks left never sees it; with the month's decks used up it sta
   test.setTimeout(150_000);
   const phone = info.project.name === "phone";
   await selling(page);
-  const errors = await open(page, DEEP, "Investor checklist", acct(phone ? 17 : 16));
+  const errors = await open(page, DEEP, "Quality checks", acct(phone ? 17 : 16));
   await files(page);
   await expect(page.getByRole("button", { name: "Slides (PDF)" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("₹99")).toHaveCount(0);

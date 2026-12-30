@@ -105,7 +105,7 @@
 .wc-heatgrid { width: 100%; }
 .wc-heatgrid.is-grid { table-layout: fixed; }
 .wc-heatgrid thead th.num { text-align: right; }
-.wc-heatgrid thead th.wc-corner { text-align: left; vertical-align: bottom; color: var(--ink); font-weight: 600; }
+.wc-heatgrid thead th.wc-corner { text-align: left; vertical-align: middle; color: var(--ink); font-weight: 600; }
 .wc-heatgrid thead th.wc-colaxis { text-align: center; color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--line); }
 .wc-heatgrid tbody th { text-align: left; font-weight: 600; color: var(--ink); }
 .wc-heatgrid td.wc-heatcell { color: var(--ink); font-weight: 600; }

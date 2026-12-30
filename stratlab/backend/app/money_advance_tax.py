@@ -284,7 +284,10 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
         duty = return_duty.duty(fy, income, exempt)
     needed = duty is None or duty["answer"] == "yes"
     fee = (FEE_234F if income > 500000 else FEE_234F_SMALL) if a["late"] and needed else 0.0
-    total = max(0.0, left) + a["interest"] + i234b + s["interest_234c"] + fee
+    # overhaul: tax paid in excess is set against the interest and the late fee, as the return's own sum does (total tax, interest and fee, less what
+    # is paid): ₹4,590 too much paid and a ₹5,000 fee leave ₹410 to pay, not ₹5,000 to pay and ₹4,590 to come back. The same sum as standing()
+    whole = left + a["interest"] + i234b + s["interest_234c"] + fee
+    total = max(0.0, whole)
     lines = [("Tax on total income, rounded to ₹10 (section 288B)", tax), ("Less TDS", -s["tds"])]
     if tcs:
         lines.append(("Less TCS", -tcs))
@@ -297,7 +300,7 @@ def payable(fy: int, s: dict, tax: float, income: float, payments: list[dict], t
         lines.append(("Late fee under section 234F", fee))
     lines.append(("Payable now, rounded to ₹10 (section 288B)", round10(total)))
     return {"fy": fy, "label": fy_label(fy), "tax": round(tax, 2), "tds": s["tds"], "tcs": round(tcs, 2), "advance": round(adv_t, 2),
-            "self_assessment": round(sa_t, 2), "balance": round(max(0.0, left), 2), "refund": round(max(0.0, -left), 2),
+            "self_assessment": round(sa_t, 2), "balance": round(max(0.0, left), 2), "refund": round(max(0.0, -whole), 2),
             "interest_234a": a["interest"], "months_234a": a["months"], "interest_234b": round(i234b, 2),
             "months_234b": s["b234"]["months"] if s["b234"]["applies"] else 0, "interest_234c": s["interest_234c"],
             "fee_234f": fee, "return_needed": needed, "return": duty, "interest_held": bool(s.get("interest_held")), "income": round(income, 2), "exempt": exempt, "total": round10(total), "due": rb.isoformat(), "on": on.isoformat(), "past_due": today > rb,

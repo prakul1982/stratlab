@@ -22,7 +22,8 @@ test("R7T-001: a 52-week range from another class of shares is never drawn under
   // (moved on purpose, Release 241: the new company card draws the range; one that isn't plausible leaves both ends, its line and its figure out)
   const card = read("src/components/company/CompanyCard.tsx");
   assert.match(card, /ok = !!r52 && px != null && r52\.low != null && r52\.high != null && plausibleRange\(px, r52\.low, r52\.high\);/);
-  assert.match(card, /const low = ok \? r52!\.low : null, high = ok \? r52!\.high : null, line = rangeLine\(px, low, high\);/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: the picture has periods; the line over it is the year's)
+  assert.match(card, /const low = ok \? r52!\.low : null, high = ok \? r52!\.high : null, whole = period === "1Y", line = whole \? rangeLine\(px, low, high\) : null;/);
 });
 
 test("R7T-002: the option chain counts contracts (lots), and says so", async () => {

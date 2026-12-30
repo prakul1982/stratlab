@@ -62,8 +62,9 @@ test("item 3: the AI read's numbers are one table (area | figures) with the valu
 test("item 4, changed on purpose (Release 241): the name and buttons, the badges, then one card: price and returns, the year, the figures, the files", () => {
   const order = (src, marks) => { const at = marks.map((t) => { const k = src.indexOf(t); assert.ok(k > 0, t); return k; }); assert.deepEqual(at, [...at].sort((a, b) => a - b)); };
   const p = read("src/pages/Research.tsx");
-  order(p, ['className="k-row inv-actions"', "<SurvBadges region={region} symbol={c.symbol}", "<CompanyCard c={c}", "<SourcesNote sources={c.sources}"]);
-  order(read("src/components/company/CompanyCard.tsx"), ["<Change q={q}", "<Returns", "<YearLine points", 'data-testid="day-facts"', "<FigureStrip", "{files}"]);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: price and picture, the day's strip, six figures, the files, then the four views as boxes)
+  order(p, ["{!phone && buttons}", "{!phone && badges}", "<CompanyCard c={c}", "<SourcesNote sources={c.sources}", '<ViewBoxes label="Show"']);
+  order(read("src/components/company/CompanyCard.tsx"), ["<Change q={q}", "<ReturnPicks rows", "<YearLine points", 'data-testid="day-facts"', "<FigureTiles", "{files}"]);
 });
 
 test("item 5: the investor checklist is a table a group (Check with its rule under it | Value | Result), one under the other", () => {

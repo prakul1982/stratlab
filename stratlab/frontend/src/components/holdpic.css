@@ -21,7 +21,8 @@
 .pop-box > .tp-part { border: 0; padding: 0; margin: 0; } .pop-box > .tp-part h2 { font: 600 15.5px/1.4 var(--sans); letter-spacing: 0; }
 /* under the picture (29 Dec 2026): what made the gain with its notes, and the dividends' figures and months beside their dates */
 .h-gain { display: grid; gap: 12px; min-width: 0; } .h-gain p { margin: 0; }
-.hold-divs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; min-width: 0; } .hold-divs-sum { display: grid; gap: 20px; min-width: 0; } .hold-divs-list { display: grid; gap: 14px; min-width: 0; } .hold-divs-list section { display: grid; gap: 8px; min-width: 0; } .hold-divs-list h3 { margin: 0; }
+.hold-divs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; min-width: 0; } .hold-divs > section { display: grid; align-content: start; gap: 8px; min-width: 0; } .hold-divs > section h3 { margin: 0; } .hold-divs > section:last-child:nth-child(3) { grid-column: 1 / -1; }
+.hold-divs > .kb-months li { grid-template-rows: minmax(74px, 1fr) auto; } .hold-divs > .kb-months .kb-col { height: 100%; }   /* the months are as tall as the figures beside them */
 @media (max-width: 900px) { .hold-divs { grid-template-columns: minmax(0, 1fr); } }
 
 /* a phone's two rows over the picture (30 Dec 2026): the page's buttons by their first word, whose whole name a screen reader still says; then More filters beside Picture and List */

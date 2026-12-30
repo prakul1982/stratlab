@@ -22,7 +22,7 @@ export function AskDeck({ kind, region, subject, name, ready = true, onJump }: {
   /** Is the analysis open to this reader? null: not known yet. */
   ready?: boolean | null;
   /** Before a citation takes the reader to its section: the page brings the analysis into view (a company's other tabs hide it). */
-  onJump?: () => void }) {
+  onJump?: (anchor: string) => void }) {
   const [shown, setShown] = useState(false);
   const phone = usePhone();
   const [status, setStatus] = useState<AskStatus | null | undefined>(undefined);      // undefined: not said yet; null: it couldn't be read
@@ -67,7 +67,7 @@ export function AskDeck({ kind, region, subject, name, ready = true, onJump }: {
   const usage = usageLine(status);
   const jump = (id: string) => {
     setShown(false);
-    onJump?.();
+    onJump?.(sectionAnchor(id));
     window.setTimeout(() => {            // after the box has closed (focus is back on its button) and the section's tab has opened
       const el = document.getElementById(sectionAnchor(id));
       // F5: a section not drawn yet is drawn next, and the page goes there when it is

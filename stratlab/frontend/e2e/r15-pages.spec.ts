@@ -93,8 +93,9 @@ test("R15 #12: the breadth table is in the kit's colours on the Invest home and 
 });
 
 test("R15 #15: the deep dive has no Holders and deals card", async ({ page }) => {
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
-  await expect(page.getByRole("heading", { name: "Investor checklist" }).first()).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+  const errors = await open(page, "/research/IN/RELIANCE/deep?open=all", "Quality checks");
+  await expect(page.getByRole("heading", { name: "Quality checks" }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Holders and deals" })).toHaveCount(0);
   await sane(page, errors);
 });

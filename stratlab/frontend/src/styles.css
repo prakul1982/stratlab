@@ -536,7 +536,7 @@ td.num, .num { font-family: var(--sans); }
 
 /* ---------- exchange surveillance flags: small, factual, not alarming ---------- */
 .surv { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; max-width: 100%; }
-.surv-badge { font: 600 11.5px/1.5 var(--mono); padding: 0 6px; border-radius: 6px; border: 1px solid var(--line-2);
+.surv-badge { font: 600 12px/1.5 var(--mono); padding: 0 6px; border-radius: 6px; border: 1px solid var(--line-2);
   background: var(--chip); color: var(--ink-2); white-space: nowrap; }
 .surv .info { margin-left: 2px; }
 .surv-line { display: block; }
@@ -2254,6 +2254,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-card.k-folded > .k-card-head > .k-card-actions { display: none; }
 .k-foldcard-end { flex: none; display: inline-flex; align-items: center; gap: var(--s2); }
 @media (max-width: 1024px), (pointer: coarse) { .k-card-head:has(> .k-sec) { padding-right: 76px; } .k-sec-btn { width: 34px; height: 34px; } }
+/* what was pressed keeps its place (lib/move.ts hold): nothing before it is what the browser holds on to, a part that comes in late included */
+main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 /* a kit box that is kept (KeptBox) says it the same way as a card: the menu and arrow stand at the end of the title's own line, and what else
  * the title carries (picks, a link, an info) goes under the title when it has no room, never the menu with it */
 .kb-head:has(> .kb-kept > .k-sec) { position: relative; padding-right: 76px; }
@@ -2924,10 +2926,6 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
    deck's sections has their own figures first and what the rest is after them */
 .co-full { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
 .co-full > * { min-width: 0; }
-.co-full[data-below] > .co-full-deck { order: 2; }
-.co-deep { gap: var(--s5); }
-.co-deep > .dd-tools > .k-section-title { margin: 0; margin-inline-end: auto; }
-@media (max-width: 640px) { .co-deep > .dd-tools > .k-section-title { flex: 1 1 100%; } }
 .k-card[id] { scroll-margin-top: 72px; }
 .k-card[tabindex="-1"]:focus { outline: none; }
 
@@ -3187,10 +3185,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .link-btn.small, .link-btn.k-small { min-height: 44px; display: inline-flex; align-items: center; }      /* (UI-FIX-1, R11: also on a narrow window without touch) */
   .ch-bar .ch-btn { min-height: 44px; }
 }
-
-/* a hint that a wide grid scrolls sideways, said on a phone only (DF-014) */
-.k-swipe-hint { display: none; }
-@media (max-width: 640px) { .k-swipe-hint { display: block; } }
 
 /* Named holders: the name box with its button beside it, so an open list of names never hides the button (DF-019) */
 

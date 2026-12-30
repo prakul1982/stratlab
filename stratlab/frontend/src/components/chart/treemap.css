@@ -79,6 +79,7 @@ button.hm-group-head { border: 0; font-family: var(--sans); text-align: left; cu
 .hm-legend-step.hm-na { margin-left: var(--s2); }
 /* a phone: the seven steps and "no figure" on one line, edge to edge */
 @media (max-width: 640px) { .hm-legend-steps { flex: 1 1 100%; flex-wrap: nowrap; } .hm-legend-step { flex: 1 1 auto; min-width: 0; padding: 0 3px; font-size: 12px; white-space: nowrap; } .hm-legend-step.hm-na { margin-left: 4px; } }
+@media (max-width: 380px) { .hm-legend-step { padding: 0 1px; } }          /* the key still ends inside a 360 px phone */
 
 /* LIVE10A-012: a tall, narrow tile names its symbol down its length */
 /* LIVE12A-010: a long symbol over two lines in a mid-size tile, broken only where the tile's words put a break (one word still when copied) */

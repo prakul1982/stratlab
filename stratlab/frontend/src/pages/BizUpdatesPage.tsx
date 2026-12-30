@@ -253,8 +253,6 @@ function Compare({ c, label }: { c: Compare; label: string }) {
   return (
     <>
       <p className="k-note">Each company's own headline figure for each month, in its own unit, with the change on the same month a year earlier. Quarterly filers have a figure in the last month of each quarter.</p>
-      {/* a month-by-company grid stays a grid; on a phone it says it scrolls sideways (DF-014) */}
-      {c.companies.length > 1 && <p className="k-small k-muted k-swipe-hint">Swipe the table sideways for all {c.companies.length} companies.</p>}
       <DataTable label={`${label}, month by month`} rows={rows} rowKey={(p) => p} columns={monthColumns(c)} />
       {c.without.length > 0 && <p className="k-note">No figures yet: {c.without.join(", ")}.</p>}
       <p className="k-note">{c.note}</p>

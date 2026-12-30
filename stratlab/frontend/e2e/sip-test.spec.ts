@@ -63,7 +63,7 @@ test("test a SIP: from a company page, a split, the spread over start months and
   await request.put(`${API}/me/prefs`, { headers: { Authorization: `Bearer load-${n}` }, data: { focus: "both", level: "some", space: "all" } });
   const errors = await open(page, "/research/IN/INFY", "INFY", n);
   await page.locator("main").getByRole("button", { name: "More", exact: true }).first().click();      // under More on a company page
-  await page.getByRole("menuitem", { name: "Test a SIP" }).click();
+  await page.getByRole("menuitem", { name: "Test a SIP" }).or(page.getByRole("group", { name: /^More for / }).getByRole("button", { name: "Test a SIP" })).click();      // (since 30 Dec 2026 a phone's More holds buttons)
   await expect(page).toHaveURL(/\/money\/sip-test\?symbol=INFY/);
   await expect(page.getByRole("heading", { name: "Test a SIP" })).toBeVisible();
   await boxOpen(page, "sip-form");              // (changed on purpose, 30 Dec 2026, Test a SIP as approved: the form opens under its tiles)

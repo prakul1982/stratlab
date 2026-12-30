@@ -67,8 +67,11 @@ test("Admin shows costs in dollars with their rupees, the daily numbers and what
 test("the box sits on the company's full analysis and on a theme's engine page, and Admin → Decks and engines has the panel", () => {
   // (changed on purpose, rel219, the owner 24 Dec: "make it a button in panel only for now": a button among the page's own at the top, once the
   // full analysis is open to the reader; on a theme it stands in the line with Download and Heatmap)
-  assert.match(read("src/pages/Research.tsx"), /\{!c\.delisted && <AskDeck kind="company"[^>]*subject=\{c\.symbol\}[^>]*ready=\{web === "page" \? true : /);
-  assert.match(read("src/components/company/CompanyWebPage.tsx"), /onState\?\.\(stands\)/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: the page's buttons are a file of their own, which gives a company that no longer trades only More)
+  assert.match(read("src/components/company/CompanyButtons.tsx"), /if \(c\.delisted\) return <div className="k-row inv-actions"><MoreMenu/);
+  assert.match(read("src/pages/Research.tsx"), /ask=\{<AskDeck kind="company"[^>]*subject=\{c\.symbol\}[^>]*ready=\{web === "page" \? true : /);
+  // (changed on purpose, 30 Dec 2026, the owner's approved page: where the analysis stands is the reader's own hook, which the page asks)
+  assert.match(read("src/components/company/CompanyWebPage.tsx"), /state: stands, web, after, wait, top, said/); assert.match(read("src/pages/Research.tsx"), /web = analysis\.state;/);
   const th = read("src/pages/ThemesPage.tsx");
   assert.match(th, /data-testid="theme-actions">\n\s+\{v2Dive && <AskDeck kind="theme" region=\{region\} subject=\{q\} name=\{q\} \/>\}/);
   // (changed on purpose, Release 245: a page of its own beside the decks it answers from)

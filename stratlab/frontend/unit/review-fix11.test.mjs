@@ -49,7 +49,7 @@ test("LIVE10A-032 / LIVE10B-023: a company page says how many of your alerts wat
   assert.match(form, /setOn\(r\.active\.filter\(\(a\) => a\.region === region && a\.symbol === symbol\)\.length\)/);
   assert.match(form, /\{showOn && on > 0 && <Link className="k-chip" to="\/alerts" data-testid="alerts-on">\{on\} alert\{on === 1 \? "" : "s"\} on<\/Link>\}/);
   assert.match(form, /onClose=\{\(\) => \{ setOpen\(false\); setSeen\(\(n\) => n \+ 1\); \}\}/);
-  assert.match(read("src/pages/Research.tsx"), /<AlertButton region=\{region\} symbol=\{c\.symbol\} showOn \/>/);
+  assert.match(read("src/components/company/CompanyButtons.tsx"), /<AlertButton region=\{region\} symbol=\{c\.symbol\} showOn \/>/);      // (changed on purpose, 30 Dec 2026, the owner's approved company page: a file of their own)
 });
 
 test("LIVE10A-028: /new holds the market chips' row and the search box while the markets are read", () => {

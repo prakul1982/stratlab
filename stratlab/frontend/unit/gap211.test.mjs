@@ -17,5 +17,6 @@ test("a table's sideways scroll box holds everything placed inside it", () => {
 
 test("an engine page's cards stand a gap apart", () => {
   assert.match(css("components/theme/docspec.css"), /\.te-page, \.co-web \{[^}]*gap: var\(--s5\)/);
-  assert.match(css("components/company/CompanyWebPage.tsx"), /className="co-web"/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved page: a company's sections stand in the boxes, a gap apart there too)
+  assert.match(css("components/company/FullAnalysis.tsx"), /className="co-full"/); assert.match(css("styles.css"), /\.co-full \{[^}]*gap: var\(--s5\)/);
 });

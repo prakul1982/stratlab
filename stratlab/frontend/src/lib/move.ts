@@ -19,6 +19,12 @@ let letGo: (() => void) | null = null;
 export const HOLD_MOST = 15_000;
 /** Something above `el` is still loading, and may come in another height than its grey lines. */
 export const waitsAbove = (el: Node, waits: Iterable<Node>) => { for (const w of waits) if (w.compareDocumentPosition(el) & 4) return true; return false; };      // 4: `el` follows it
+/** What stands before `el` on the page: its own earlier neighbours, and those of everything it is in. */
+export function allBefore(el: HTMLElement): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) for (let b = a.previousElementSibling; b; b = b.previousElementSibling) if ("style" in b) out.push(b as HTMLElement);
+  return out;
+}
 /** Keeps what was pressed where it was on the screen while the page above it grows or shrinks: for `ms`, and for as long as something above it is still loading (30 Dec: a box opened
  * while the Trend scan was read moved 222 px down when the companies came). It never holds the reader: it ends the moment they scroll, and at the next press. */
 export function hold(el: HTMLElement | null, ms: number = MS.hold) {
@@ -26,16 +32,30 @@ export function hold(el: HTMLElement | null, ms: number = MS.hold) {
   if (!el || typeof requestAnimationFrame === "undefined") return;
   const y = el.getBoundingClientRect().top, from = performance.now();
   let end = from + (prefersReducedMotion() ? 0 : ms), on = true, mine = window.scrollY;
-  const stop = () => { on = false; if (letGo === stop) letGo = null; window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
-  letGo = stop;
-  window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });
-  const step = () => {
+  // the browser keeps a place of its own, the first part of the page in view: everything before `el` is left out of that, so what it keeps is `el` too. (Left alone it kept a card
+  // above, and its scroll was taken for the reader's.) It is off for one frame, so that it chooses anew. Safari keeps none: there `keep` does it all.
+  const root = document.documentElement, was = root.style.overflowAnchor, left = allBefore(el);
+  root.style.overflowAnchor = "none"; for (const x of left) x.style.overflowAnchor = "none";
+  // a part that comes in while it is held (the companies in place of their grey lines) is a new one, with no such mark: the style sheet leaves it out by where it stands
+  el.setAttribute("data-held", "");
+  const stop = () => { if (!on) return; on = false; if (letGo === stop) letGo = null; root.style.overflowAnchor = was; for (const x of left) x.style.overflowAnchor = ""; el.removeAttribute("data-held"); ro?.disconnect(); window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
+  const keep = () => {
     if (!on) return;
     if (!el.isConnected) { stop(); return; }
-    const d = el.getBoundingClientRect().top - y, foot = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    const d = el.getBoundingClientRect().top - y, foot = window.scrollY + window.innerHeight >= root.scrollHeight - 1;
     if (readerMoved(d, window.scrollY - mine, foot)) { stop(); return; }
     if (Math.abs(d) > .5) window.scrollBy({ top: d, behavior: "instant" as ScrollBehavior });
     mine = window.scrollY;
+  };
+  // each frame; and in Safari when the page's height changes, which is told before the frame is drawn, so what came in never shows the box in another place first
+  const own = typeof CSS !== "undefined" && !!CSS.supports?.("overflow-anchor", "auto"), ro = own || typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keep);
+  for (const x of [document.body, document.querySelector("main")]) if (x) ro?.observe(x);
+  letGo = stop;
+  window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });
+  const step = () => {
+    keep();
+    if (!on) return;
+    root.style.overflowAnchor = was;
     const now = performance.now();
     if (now - from < HOLD_MOST && waitsAbove(el, document.querySelectorAll("main .k-skel"))) end = Math.max(end, now + ms);
     if (now < end) requestAnimationFrame(step); else stop();

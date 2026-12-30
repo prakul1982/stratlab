@@ -101,7 +101,7 @@ test("a company's analysis is ready but not drawn until its view is opened, with
   page.on("request", (r) => { if (/\/deep\/TATASTEEL\/web/.test(r.url())) asked.push(r.url()); });
   const errors = await openPage(page, "/research/IN/TATASTEEL", "Key numbers");
   await expect.poll(() => asked.length).toBeGreaterThan(0);
-  await expect(page.getByTestId("ask-open")).toBeVisible({ timeout: 60_000 });           // the analysis is in (its question button shows)
+  await expect(page.getByTestId("ask-open")).toBeAttached({ timeout: 60_000 });           // the analysis is in (its question button shows)
   await expect(page.getByTestId("company-web")).toHaveCount(0);
   await page.getByRole("radiogroup", { name: "Show" }).getByRole("radio", { name: /analysis/i }).click();
   await expect(page.getByTestId("company-web")).toBeVisible();

@@ -71,16 +71,17 @@ test("the results-day note says when the results were filed and while their figu
 
 test("the company page carries the web page under the deck button's company, drawn by the theme's DocSpecView", () => {
   const r = read("src/pages/Research.tsx");
-  assert.match(r, /import \{ CompanyWebPage \} from "\.\.\/components\/company\/CompanyWebPage";/);
-  assert.match(r, /<CompanyWebPage region=\{region === "US" \? "US" : "IN"\} symbol=\{c\.symbol\} name=\{c\.name\} onState=\{setWeb\}\s+show=\{!!opened\.analysis\} onWhole=\{setWhole\} \/>/);     // (F6, Release 225: drawn when first opened)
+  assert.match(r, /import \{ useCompanyWeb \} from "\.\.\/components\/company\/CompanyWebPage";/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved page: asked for with the page, drawn in the boxes once the analysis is opened)
+  assert.match(r, /useCompanyWeb\(\{ region: region === "US" \? "US" : "IN", symbol: c\?\.symbol \?\? sym/); assert.match(r, /<FullAnalysis key=/);
   const s = read("src/components/company/CompanyWebPage.tsx");
-  assert.match(s, /<DocSpecView spec=\{web!\.docspec_web!\} scenes=\{web!\.scenes\} region=\{region\} subject="company" after=\{after\} onWhole=\{onWhole\} \/>/);
+  assert.match(read("src/components/company/FullAnalysis.tsx"), /<DocSpecView key=\{id\} spec=\{spec!\} scenes=\{web\.web!\.scenes\} region=\{region\} subject="company" only=[^\n]*after=\{web\.after\} \/>/);
   assert.match(s, /webPath\(symbol, region, open\)/);
   assert.match(s, /\{web\?\.results_note && <ResultsNoteCard note=\{web\.results_note\} \/>\}/);
   assert.ok(!/\bbuy\b|\bsell\b|target price|undervalued|fair value/i.test(s), "no advice words");
   const v = read("src/components/theme/DocSpecView.tsx");
   // (changed on purpose, feat207cmp: a comparison of companies is drawn by the same view, with its own test id)
   assert.match(v, /const tid = cmp \? "compare-v2" : co \? "company-v2" : "theme-v2";/);
-  assert.match(v, /data-testid=\{tid\}/);
+  assert.match(v, /data-testid=\{only \? `\$\{tid\}-part` : tid\}/);
   assert.match(v, /\{after\?\.\(s\)\}/);
 });

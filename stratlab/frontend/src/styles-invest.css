@@ -144,7 +144,7 @@
 .tbars.dense .tbar-year.long .tbar-full { display: none; }
 .tbars.dense .tbar-year.long .tbar-short { display: inline; }
 /* a bar a few pixels wide shows the figure in at most five characters, not cut with an ellipsis (R20-017) */
-@media (max-width: 560px) { .tbar-num { font-size: 11px; } .tbar-num:has(.tbar-short) .tbar-full { display: none; } .tbar-num:has(.tbar-short) .tbar-short { display: inline; }
+@media (max-width: 560px) { .tbar-num { font-size: 12px; letter-spacing: -.02em; } .tbar-num:has(.tbar-short) .tbar-full { display: none; } .tbar-num:has(.tbar-short) .tbar-short { display: inline; }
   /* ten bars in 300px: the years go to two digits and the figures to the compact form, every other bar names itself (R25-001), and
      the label is never cut: it is centred on its bar and may run over the quiet neighbour; the full figure is in the bar's tooltip */
   /* UI-FIX-1 (R10): seven bars in 300px: "Sep 2019" ran into "Sep 2020", so a year label longer than four characters is written "Sep 19" */

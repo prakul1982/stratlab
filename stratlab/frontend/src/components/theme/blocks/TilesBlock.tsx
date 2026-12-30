@@ -22,7 +22,7 @@ export const SHORT_FIGURE = 7;
 export const thirdsFit = (values: string[]): boolean => values.every((v) => !/\d/.test(v) || v.length <= SHORT_FIGURE);
 
 /** rel218 (the steel theme at 768: "₹12.61 lakh cr" over the "17%" beside it): the width in px the longest printed figure of a row needs at the
- *  figures' 22 px (IBM Plex Sans semibold); a tile is never narrower (docspec.css --tile, in steps), so the row takes fewer columns instead. */
+ *  figures' 22 px (IBM Plex Sans semibold); a tile is never narrower (docspec.css --te-tile, in steps), so the row takes fewer columns instead. */
 const TILE_W = [120, 135, 155, 175, 200, 230];
 export const tileMin = (values: string[]): number => {
   const w = (v: string) => [...v].reduce((n, c) => n + (/[.,:' ijl]/.test(c) ? 6.5 : /[rtf]/.test(c) ? 8.6 : /[%Mmw]/.test(c) ? 20 : /[\d₹$A-Z]/.test(c) ? 13.2 : 12.2), 2);

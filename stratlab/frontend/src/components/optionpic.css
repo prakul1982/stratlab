@@ -24,6 +24,7 @@
 .opt-wait .k-note { position: absolute; inset: 42% 0 auto; margin: 0 auto; max-width: 52ch; padding: 6px 12px; text-align: center; background: var(--card); }
 /* the expiry's notes come with the dates: their room is held from the first frame, so nothing under them moves (LIVE19B-006, LIVE20B-007) */
 .viz-pick:has(> select[aria-label="Ends"]) { justify-content: space-between; min-width: 186px; }          /* "Nearest" gains its date when the expiries come: the boxes after it stay put */
+@media (max-width: 640px) { .viz-pick:has(> select[aria-label="Ends"]) { min-width: 40vw; } }          /* and leaves "Filters" its place on the line */
 .opt-expiry-notes { display: flex; flex-wrap: wrap; gap: 2px var(--s4); margin-top: calc(-1 * var(--s2)); min-height: 20px; } .opt-expiry-notes > .k-note { margin: 0; }
 .opt-pic-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4); padding-top: 2px; }
 .opt-pic-foot > * { grid-column: 1 / -1; margin: 0; } .opt-pic-foot > .k-plain { grid-column: 1; } .opt-pic-foot > .opt-go { grid-column: 2; }

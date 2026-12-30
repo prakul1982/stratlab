@@ -153,7 +153,7 @@ test("a phone's statements show every period the window names, none out of view 
   await st.scrollIntoViewIfNeeded();
   await expect(st.getByTestId("ct-window")).toBeVisible({ timeout: 30_000 });
   for (const name of ["Profit and loss", "Balance sheet", "Ratios"]) {
-    await st.getByRole("combobox", { name: "Statement" }).selectOption({ label: name });
+    await st.getByRole("tab", { name }).click();      // (changed on purpose, 30 Dec 2026, the owner's approved page: the statements are tabs)
     const wrap = st.locator(".k-tbl-wrap").first();
     await expect(wrap.locator("table")).toBeVisible();
     await page.waitForTimeout(200);

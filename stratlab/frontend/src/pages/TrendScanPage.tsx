@@ -153,7 +153,7 @@ export function ScanPage() {
   const m = markets.find((x) => x.id === region), today = new Date().toLocaleDateString("en-CA", { timeZone: marketTz(region) }), shut = sessionClosed(out?.as_of, today, !!m && marketState(m).open);
   const label = out && (shut || out.settling) ? closeLabel(out.as_of, { settling: out.settling, dayText: (d) => fmtDate(d, { year: false }) }) : null;
   const fig = (x: number) => (out ? String(x) : "–");
-  const skipped = out ? [...out.missing, ...out.problems, ...(own?.missing ?? []), ...(own?.problems ?? []).filter((p) => !out.problems.includes(p))] : [], high = lines.length * (phone ? 42 : 30) + (cur?.stored ?? /500$/.test(f.set) ? 32 : 94), small = !!cur && !cur.stored;
+  const skipped = out ? [...out.missing, ...out.problems, ...(own?.missing ?? []), ...(own?.problems ?? []).filter((p) => !out.problems.includes(p))] : [], high = lines.length * (phone ? 42 : 30) + ((phone && f.set !== "watchlist") || (cur?.stored ?? /500$/.test(f.set)) ? 32 : 94), small = !!cur && !cur.stored;
 
   const eight = (<DataTable stack label="The eight rules" rows={scans} rowKey={(s) => s.id} rowAttrs={(s) => ({ "data-rule": s.id, "data-kind": kindOf(s.id) })} columns={[
       { key: "n", header: "Rule", rowHeader: true, sortable: false, cell: (s) => (pro ? <button type="button" className="link link-btn" aria-pressed={picked === s.id} onClick={() => { pickRule(s.id); window.scrollTo({ top: 0 }); }}>{s.name}</button> : <b>{s.name}</b>) },
@@ -220,10 +220,12 @@ export function ScanPage() {
         </>}
       </>)}
 
-      {pro && !err && !setsFailed && <Box id="scan-companies" testId="scan-companies" title={picked ? `Match ${picked === OWN ? "your own rules" : nameOf(picked)}` : f.show === "all" ? "The companies" : "Companies that match a rule"} note={out ? <span data-testid="scan-n">{rows.length}</span> : undefined}
+      {/* the grey lines are a card of their own: the companies take its place, they are not that card grown longer */}
+      {/* the grey lines stand as tall as the list that takes their place: on a phone its buttons and its scrolling box too */}
+      {pro && !err && !setsFailed && <Box key={out ? "in" : "wait"} id="scan-companies" testId="scan-companies" title={picked ? `Match ${picked === OWN ? "your own rules" : nameOf(picked)}` : f.show === "all" ? "The companies" : "Companies that match a rule"} note={out ? <span data-testid="scan-n">{rows.length}</span> : undefined}
         tools={out && <><button type="button" className="btn quiet sm" onClick={() => void testIt()}>Backtest Stage 2 + Supertrend on this group</button><ColumnPick all={table} value={f.cols} extra={extra} onChange={(x) => set({ cols: x })} />
           <CsvButton name={`scan ${out.name}`} label="The companies" columns={table.filter((c) => c.key !== "l")} rows={rows} /></>}>
-        {!out ? <PictureWait high={560} lines={8} label="Reading the companies" /> : <>
+        {!out ? <PictureWait high={phone ? 844 : 560} lines={8} label="Reading the companies" /> : <>
               {(label || out.updated_at) && <p className="k-note" data-testid="scan-price-day">{label ? `Prices: ${label}` : ""}{label && out.updated_at ? " · " : ""}{out.updated_at ? `worked out after the close, ${asOf(out.updated_at, { tz: marketTz(region) })}` : ""}</p>}
               {out.last_close && <p className="k-note" data-testid="scan-last-close">{REGION_NAME[region]}'s live market data is offline, so this scan read the stocks the daily run doesn't cover from their daily candles up to the last close{out.as_of ? `, ${fmtDate(out.as_of, { year: false })}` : ""}.</p>}
               {out.live && <p className="k-note" data-testid="scan-live-note">The session is still going: each price is the last price so far, not a close. A volume rule holds a whole day's volume against an average, so it is judged on the last whole session.</p>}

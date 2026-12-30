@@ -32,12 +32,15 @@ export function FigureTiles({ tiles, label, cols, testId }: { tiles: (FigureTile
     <div className="kb-tiles" role="list" aria-label={label} data-testid={testId} style={g.set} data-odd={list.length % 2 ? "" : undefined}>
       {list.map((t, i) => (
         <div key={t.label} className="kb-tile" style={g.at(i)} role="listitem" data-on={t.on ? "" : undefined} data-testid={t.testId}>
-          <span className="kb-k">{t.icon && <IconSquare icon={t.icon} tint={t.tint} size={26} />}{t.to ? <Link to={t.to}>{t.label}</Link> : t.label}</span>
+          <span className="kb-k">{t.icon && <IconSquare icon={t.icon} tint={t.tint} size={26} />}{t.to ? <Link to={t.to}>{years(t.label)}</Link> : years(t.label)}</span>
           <b className={`kb-v${tone(t.tone)}`}>{minusNode(t.value)}</b>
           <span className="kb-d">{t.note}</span>{t.under && <div className="kb-under">{t.under}</div>}
         </div>))}
     </div>);
 }
+
+/** A financial year in a label stays on one line ("Last 12 months, and FY 2026-27" broke after "2026-"). */
+const years = (t: string): ReactNode => (/FY \d{4}-\d{2}/.test(t) ? t.split(/(FY \d{4}-\d{2})/).map((x, i) => (i % 2 ? <span key={i} className="nowrap">{x}</span> : x)) : t);
 
 /** Figures that belong to one thing, on one outlined strip with a divider between them (a scheme, a loan, a tax rate). */
 export function FigureLine({ figures, label }: { figures: (Omit<FigureTile, "icon" | "tint"> | null | false | undefined)[]; label: string }) {
@@ -45,7 +48,7 @@ export function FigureLine({ figures, label }: { figures: (Omit<FigureTile, "ico
   if (!list.length) return null;
   return (
     <div className="kb-line" role="list" aria-label={label} style={{ "--n": list.length } as CSSProperties} data-odd={list.length % 2 ? "" : undefined}>
-      {list.map((t) => <div key={t.label} role="listitem" data-testid={t.testId}><span className="kb-k">{t.label}</span><b className={`kb-v${tone(t.tone)}`}>{minusNode(t.value)}</b>{t.note && <span className="kb-d">{t.note}</span>}</div>)}
+      {list.map((t) => <div key={t.label} role="listitem" data-testid={t.testId}><span className="kb-k">{years(t.label)}</span><b className={`kb-v${tone(t.tone)}`}>{minusNode(t.value)}</b>{t.note && <span className="kb-d">{t.note}</span>}</div>)}
     </div>);
 }
 

@@ -11,3 +11,9 @@ export function unsettledNote(c: { pending: number; unchecked: number }): string
 export function saidOn(at: string | null | undefined, fmt: (d: string) => string): string {
   return at ? `said ${fmt(at)}` : "date not given";
 }
+
+/** The period a promise, a plan or a measure is for, in the company's words. One that names none says so: a blank, a dash or "n/a" is never shown as if it were a period. */
+export function periodSaid(period: string | null | undefined): string {
+  const t = (period ?? "").trim();
+  return !t || /^([-–—.?]+|n\/?a|nil|none|null|undefined|unknown|not (stated|given|named|specified|disclosed|available))$/i.test(t) ? "No period named" : t;
+}
