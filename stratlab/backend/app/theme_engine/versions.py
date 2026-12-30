@@ -12,8 +12,8 @@ CHANGELOG = Path(__file__).with_name("CHANGELOG.md")
 STAGE_VERSION = {
     "universe": 1,        # A: candidates and recall (builder A)
     "membership": 17,     # A: layers, classification, verification, roles (builder A)
-    "figures": 8,         # B: one company's figures from its stored pieces
-    "model": 5,           # C: the theme model and its aggregates
+    "figures": 9,         # B: one company's figures from its stored pieces
+    "model": 6,           # C: the theme model and its aggregates
     "gates": 5,           # H: membership and figures gates, grades
     "compat": 1,          # the v1 view built from a model (release 1 bridge)
     "lens": 10,           # D: the lens library (release 3)

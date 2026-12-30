@@ -4,6 +4,7 @@ import functools
 
 import pytest
 
+from app.intel import theme_data as D
 from app.theme_engine.contracts import to_json
 from app.theme_engine.docs import refs, web
 from app.theme_engine.gates import layout as GL
@@ -175,3 +176,35 @@ def test_a_total_that_lacks_some_companies_says_how_many_it_is_from():
     a = model.aggregates["theme:revenue:sum"]
     assert [x for x in whole if x.startswith("Together the ")]
     assert any(x.startswith("Together the companies ") for x in whole) == (a.n == a.of)
+
+
+def test_a_group_whose_costs_were_many_times_its_sales_in_a_year_has_no_margin_line():
+    from app.theme_engine.contracts import FigureValue, Period
+    from app.theme_engine.model import aggregates as A
+    labs = ["Dec 2023", "Dec 2024", "Dec 2025"]
+    fv = lambda vs, m: [FigureValue(key=m, value=v, period=Period(label=lb)) for lb, v in zip(labs, vs)]          # noqa: E731
+    syms = ["A", "B", "C", "D", "E"]
+    sales = {s: fv([1.0, 10.0, 100.0], "revenue") for s in syms}
+    ok = A.margin_series("theme", "ebitda", sales, {s: fv([-90.0, -20.0, 10.0], "ebitda") for s in syms})
+    assert [p.value for p in ok.points] == [-90.0, -20.0, 10.0]
+    bad = A.margin_series("theme", "ebitda", sales, {s: fv([-6000.0, -20.0, 10.0], "ebitda") for s in syms})
+    assert not bad.points and not bad.members
+
+
+def test_a_company_whose_revenue_is_held_is_in_no_yearly_line_either():
+    """The part's line read $127.6 bn for a year whose total was $111.0 bn."""
+    from app.theme_engine.figures import rows as R
+    facts = {"years": [{"year": "Dec 2024", "sales": 19.0, "opm": 5.0, "profit": 1.0}, {"year": "Dec 2025", "sales": 17858.73, "opm": -13.4, "profit": -3672.05}]}
+    row = {"symbol": "U", "name": "U", "currency": "USD", "unit": "$ million", "revenue": 17858.73, "profit": -3672.05, "cap": 0.76, "years": facts["years"]}
+    held = R.figures_of("US", "U", D.validate_row(dict(row), {}, None), facts, "h")
+    assert held["figures"]["revenue"].state == "check" and held["figures"]["profit"].state == "check" and not held["history"].get("sales")
+    kept = R.figures_of("US", "U", D.validate_row({**row, "cap": 9000.0}, {}, None), facts, "h")
+    assert [h.value for h in kept["history"]["sales"]] == [19.0, 17858.73]
+
+
+@pytest.mark.parametrize("ticks, room, words", [([80000.0, 100000.0, 120000.0, 140000.0], 1.3, True), ([3000.0, 3500.0, 4000.0], 1.3, True),
+                                                ([0.0, 100000.0, 200000.0], 12.0, True)])
+def test_a_money_axis_says_its_unit_unless_the_words_cost_the_plot_room(ticks, room, words):
+    from app.theme_engine.viz import base as B
+    got = B.axis_text(ticks, B.USD_M, room)
+    assert all(t == "0" or t.startswith("$") for t in got) is words

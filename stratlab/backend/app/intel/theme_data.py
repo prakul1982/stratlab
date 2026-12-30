@@ -571,6 +571,8 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
           "ebitda_unusual": f"EBITDA margin above {EBITDA_UNUSUAL:.0f}%", "neg_equity": "return on equity with negative equity",
           "neg_book": "price to book with negative equity",
           "revenue_scale": "revenue above 200 times market value and out of scale with the company's own profit or loss",
+          "filing_scale": "every amount of the year's filing out of scale: revenue above 1,000 times market value, or with no market value to set it "
+                          "against, 500 times the year before's",
           "net_above_ebitda": "net margin above the EBITDA margin", "ebitda_over_max": f"EBITDA margin above {MARGIN_MAX:.0f}% (operating profit above revenue)",
           "ebitda_under_max": f"EBITDA margin below −{MARGIN_MAX:.0f}%", "no_revenue": "a margin on no positive revenue",
           "unit_gap": f"net profit {UNIT_GAP:.0f} times its revenue or more (the two out of scale: a unit gap)",
@@ -582,6 +584,9 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
 PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
 REVENUE_PROFIT_MIN = 0.002    # ...whose years' profit or loss never reached this share of it is out of scale with the filing (a unit slip)
+FILING_CAP_MAX = 1000        # ov252: ...and above this many times it whatever the profit: the whole filing is tagged too large (Universe Pharmaceuticals:
+#                               $17.9 bn of revenue and a $3.7 bn loss beside a $0.8 m value; the next of 2,273 companies read was at 154 times)
+FILING_BIG = 1000.0           # with no market value to set it against: a year's revenue YEAR_GAP times the year before's and this large ($ m, ₹ crore)
 
 
 def hold(r: dict, key: str, check: str, state: str = INVALID, why: str = "") -> None:
@@ -1092,19 +1097,23 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
     if s_ is not None and s_ <= 0:              # R44: a margin on revenue of zero or below
         hold(r, "ebitda", "no_revenue")
         hold(r, "net", "no_revenue")
-    if revenue_out_of_scale(r):
+    line = revenue_out_of_scale(r)                     # the revenue alone, its profit in scale: the profit stays
+    whole = not line and filing_out_of_scale(r)
+    if line or whole:
         # lane n2 (the outside review of the live R33 decks: Tigo Energy, $103.5 bn of revenue beside a $57 m market value, its filing's
         # revenue tagged a thousand times too large): the revenue is kept out of every sum, median and ranking until it is read again,
         # with the margins and the capital worked out on it; the data-confidence page names the company and the check
         # R48: invalid only when the stored years show the slip (the revenue jumped YEAR_GAP times on the year before); otherwise not reconciled
         slip = year_gap(r)
         state = INVALID if slip else UNVERIFIED
-        why = CHECKS["revenue_scale"] + ("; the stored years' revenue jumps 500 times or more between two years (a unit gap)" if slip else
+        check = "filing_scale" if whole else "revenue_scale"
+        why = CHECKS[check] + ("; the stored years' revenue jumps 500 times or more between two years (a unit gap)" if slip else
                                          "; not reconciled: no stored line shows whether the revenue or the market value is out of scale")
-        r["held_revenue"] = {"value": r["revenue"], "checks": [CHECKS["revenue_scale"]], "state": state}
+        r["held_revenue"] = {"value": r["revenue"], "checks": [CHECKS[check]], "state": state}
         r["revenue"], r["capital_rev"] = None, None
-        hold(r, "ebitda", "revenue_scale", state=state, why=why)
-        hold(r, "net", "revenue_scale", state=state, why=why)
+        # its growth is worked out on that revenue; with a whole filing out of scale the profit is too: none of them in a total or a median
+        for k in ("ebitda", "net", "sales_1y", "sales_3y", "sales_5y", *(("profit",) if whole else ())):
+            hold(r, k, check, state=state, why=why)
     bv = num(f.get("book_value"))
     if bv is not None and bv < 0 or f.get("net_worth_negative"):
         r["neg_equity"] = True               # y57: kept, so a loss larger than revenue on negative equity reads as distress (distress_of)
@@ -1137,6 +1146,18 @@ def one_off_year(r: dict) -> None:
         r.setdefault("verify", {})["net"] = {"state": UNVERIFIED, "value": r["net"], "checks": list(rec.get("checks") or []) + [CHECKS["one_off_year"]],
                                              "why": why}
         r["one_off"], r["gain"] = True, False
+
+
+def filing_out_of_scale(r: dict) -> bool:
+    """Whether a row's revenue shows that its whole filing is tagged too large (ov252), so that its profit and margins agree with one another and
+    `revenue_out_of_scale` finds nothing: FILING_CAP_MAX times the market value, or with none stored a jump of YEAR_GAP times to a large figure."""
+    rev, cap = num(r.get("revenue")), num(r.get("cap"))
+    if not rev or rev <= 0:
+        return False
+    if cap and cap > 0:
+        return rev > FILING_CAP_MAX * cap
+    s = [v for y in r.get("years") or [] if isinstance(y, dict) and str(y.get("year") or "").strip().upper() != "TTM" and (v := num(y.get("sales")))]
+    return rev >= FILING_BIG and len(s) > 1 and s[-2] > 0 and s[-1] >= YEAR_GAP * s[-2]
 
 
 def revenue_out_of_scale(r: dict) -> bool:

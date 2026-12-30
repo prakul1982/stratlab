@@ -13,6 +13,11 @@ and what its artifacts now hold differently. A test checks that every current ve
   opening says coal or gas first is not of a renewables theme; a company whose official industry is no money business is no bank. A bank over four times
   the next largest of a part named for small ones goes to the part its own words say (Ally Financial among "Small community banks"); an owner of
   land or buildings whose words name no loan is in no part for mortgage trusts (Weyerhaeuser).
+- 2026-12-30: figures 9. A company whose whole filing is tagged a thousand times too large (Universe Pharmaceuticals: $17.9 bn of revenue beside a $0.8 m
+  market value, first counted with the companies based abroad) has its revenue, profit and margins held for a check, in no total: revenue above 1,000 times
+  the market value, or with none stored 500 times the year before's (theme_data.filing_out_of_scale, one rule for the page and the deck). The years of such a company are in no
+  line and no growth rate. A narrow chart's money axis says its unit wherever that costs the plot no room.
+- 2026-12-30: model 6. Companies together whose EBITDA passed 100% of sales either way in a year have no margin line for the years (Biotech's axis went to −6,000).
 - 2026-12-30: docspec 24. How many counted companies are based abroad stands beside the count, with their names in the notes. An amount that is not nil is never printed
   as nil ("$0.3 m", "<$0.1 m"). A company counted with no figure is named in one line of its part at the back, never a row of dashes; a part has a page of its own
   only when enough of its companies have figures. What the three largest hold of the market value is stated nowhere while a large company has no market value stored
