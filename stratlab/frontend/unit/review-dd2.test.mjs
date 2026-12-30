@@ -57,7 +57,7 @@ test("DD-006, DC-002, DP2-036: the weekend line says when the market opens, on o
 });
 
 test("DD-019 (UI-CO item 4), changed on purpose (Release 241, the owner's pick, 26 Dec): the name with its buttons, then one card for the price", () => {
-  const css = read("src/components/viz/viz.css"), page = read("src/pages/Research.tsx");
+  const css = read("src/components/viz/title.css"), page = read("src/pages/Research.tsx");
   assert.match(css, /\.viz-title \{ display: grid; grid-template-columns:/);
   assert.match(css, /\.viz-hero-top \{ display: grid; grid-template-columns:/);
   assert.match(page, /<div className="k-row inv-actions">/);
