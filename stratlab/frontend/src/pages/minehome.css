@@ -21,6 +21,8 @@
 .mine .mine-mkt .k-spark { width: 100%; margin-top: 8px; } .mine .mine-mkt-v { font-size: 20px; } .mine .mine-mkt-v:has(> small) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; } .mine .mine-mkt-v small { color: var(--muted); font: 400 12.5px var(--sans); letter-spacing: 0; white-space: nowrap; }
 /* six across: a good's unit has a line of its own in every tile, and in its placeholder, so no tile grows when its price comes (a long one alone went under its price: 169 to 184px) */
 @container (min-width: 720px) { .mine .mine-mkt-v small { flex: 1 0 100%; } }
+/* the grey bar is lower than a price: a line of the price's own height stands beside it, so a tile with a unit under its price is as tall before as after */
+.mine .mine-mkt-hold .mine-mkt-v:has(> small)::before { content: "\200b"; width: 0; margin-right: -6px; }
 .mine .mine-mkt .k-stat-d { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; } .mine .mine-mkt-when { display: inline; font-size: 12.5px; } .mine .mine-mkt-none { min-height: 118px; align-items: flex-start; } .mine :is(.mine-mkt-hold, .mine-mkt-old) { gap: 2px; } .mine .mine-mkt-hold .mine-mkt-v { justify-content: flex-start; min-height: 1lh; } .mine .mine-spark-hold { height: 44px; margin-top: 8px; }
 /* Edit: what shows now, and every market there is */
 .mine-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; border: 1px solid var(--blue); border-radius: 14px; } .mine-edit-side { display: grid; align-content: start; gap: 10px; min-width: 0; } .mine-edit .kb-h { margin: 0; } .mine-edit .mine-custom-end { grid-column: 1 / -1; align-items: center; margin: 0; } .mine-edit .mine-custom-end > p { flex: 1; margin: 0; }

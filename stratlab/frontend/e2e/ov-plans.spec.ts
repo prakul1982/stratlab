@@ -56,7 +56,8 @@ for (const paused of [true, false]) test(`plans: the founding price stands, paym
     const res = await r.fetch(), j = await res.json();
     await r.fulfill({ response: res, json: { ...j, ...(path === "/me" ? { billing_enabled: true, yearly_enabled: true } : {}), offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true, founding, paused } } });
   });
-  const n = (info.project.name === "phone" ? 0 : 1) + (paused ? 0 : 2), errors = await open(page, "/plans", "Compare the plans", sessionAs(`planpause-${n}`, `u-planpause-${n}`, `planpause${n}@example.com`));
+  const n = 8 + (info.project.name === "phone" ? 0 : 1) + (paused ? 0 : 2);                            // on Free; pay-pause.spec.ts has the first six
+  const errors = await open(page, "/plans", "Compare the plans", sessionAs(`paypause-${n}`, `u-paypause-${n}`, `paypause${n}@example.com`));
   const pro = page.getByTestId("plan-card-pro"), banner = page.getByTestId("founding-banner"), notice = page.getByTestId("payments-paused");
   await expect(pro.locator(".k-plan-price")).toContainText("₹14,999");
   await expect(pro.getByTestId("was-pro")).toHaveText("₹19,999");
