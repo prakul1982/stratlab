@@ -57,6 +57,8 @@ test("the choices redraw the picture, stay in the address, and one Clear sets th
   await page.getByTestId("bx-colour").selectOption({ label: "Volume above its average" });
   await expect(dots(page)).toHaveAttribute("aria-label", /over their usual volume/);
   await page.getByTestId("bx-order").selectOption({ label: "Sector" });
+  // the longest words chosen: the page is still no wider than the phone (30 Dec 2026)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.getByTestId("bx-averages").locator("summary").click();
   await page.getByTestId("bx-averages").getByLabel("20-day").check();
   await page.keyboard.press("Escape");
