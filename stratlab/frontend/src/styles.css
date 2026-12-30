@@ -3188,10 +3188,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .ch-bar .ch-btn { min-height: 44px; }
 }
 
-/* a hint that a wide grid scrolls sideways, said on a phone only (DF-014) */
-.k-swipe-hint { display: none; }
-@media (max-width: 640px) { .k-swipe-hint { display: block; } }
-
 /* Named holders: the name box with its button beside it, so an open list of names never hides the button (DF-019) */
 
 /* Invest home: the breadth and red-flag cards side by side at one height (DF-023) */
