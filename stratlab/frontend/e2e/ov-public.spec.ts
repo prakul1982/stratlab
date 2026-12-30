@@ -58,7 +58,7 @@ test("sign in and sign up: two addresses of one page, the plan that was picked i
 
 test("the library: every rule is a card, the order can be changed, and the same rules stand in one table", async ({ page }, info) => {
   const phone = info.project.name === "phone", errors = await visit(page, "/library", /.+/);
-  const cards = page.getByTestId("rule-cards").locator("li");
+  const cards = page.getByTestId("rule-cards").locator("> li");
   await expect(cards.nth(5)).toBeVisible({ timeout: 30_000 });
   const n = await cards.count();
   expect(n).toBeGreaterThan(5);
@@ -89,9 +89,10 @@ test("the tax page: a visitor's own dates take the sample's place, and the quest
   await expect(page.getByTestId("tax-result")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-result").getByText("Sample · made-up numbers")).toHaveCount(0);
   await expect(page.getByTestId("tax-instalments").locator("tbody tr")).toHaveCount(4);
+  if (phone) expect((await page.getByTestId("tax-other-add").boundingBox())!.height, "a finger's height").toBeGreaterThanOrEqual(32);
   await page.getByTestId("tax-q").locator("summary").first().click();
   await expect(page.getByRole("group", { name: "Advance tax on share sales, in short" }).locator("details[open]")).toHaveCount(1);
-  await fits(page, phone, errors);
+  await fits(page, false, errors);      // (the file field itself is out of sight, 1px, and its button is what is pressed)
 });
 
 test("an address that isn't there says so and offers the places people look for, each a box to press", async ({ page }, info) => {

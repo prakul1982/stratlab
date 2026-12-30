@@ -2580,6 +2580,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .k-light.ok { color: var(--ink-2); }
 .k-light.warn { color: var(--orange-ink); }
 .k-light.bad { color: var(--down); }
+.k-light.idle { color: var(--muted); } .k-light.idle .k-hl { background: var(--dash, var(--line-2)); }
 .k-health { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); }
 .k-health-i { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--paper-2); border: 1px solid transparent; color: inherit; text-decoration: none; min-width: 0; }
 .k-health-cell { display: flex; min-width: 0; }

@@ -217,7 +217,10 @@ test("Admin's 'Needs your attention' lists feeds on Check and each AI provider t
   ];
   const items = attention(ov, null, jobs).map((a) => a.text);
   // each feed's words as Data and jobs writes them, not lowercased (DJ-007); listed apart, as nothing to do (changed on purpose, admin100, Release 93 rule: Needs your attention holds only the owner's manual fixes; the rest is listed apart as nothing to do)
-  assert.ok(selfFixing(ov, null, jobs).map((a) => a.text).includes("2 data feeds on Check: Positioning (Not run yet); Corporate actions (Not run yet)."));
+  // (changed on purpose, 30 Dec 2026, the overhaul: a job that has not had its first run waits for its hour, so it is said apart and not as a feed in trouble; one that ran and stands on Check is still a feed on Check)
+  assert.ok(selfFixing(ov, null, jobs).map((a) => a.text).includes("2 jobs not run yet: Positioning, Corporate actions. Each runs at its own hour."));
+  const ran = jobs.map((j) => (j.id === "corp" ? { ...j, last_run: "2026-10-08T09:00:00Z", error: "The source did not answer" } : j));
+  assert.ok(selfFixing(ov, null, ran).some((a) => a.text.startsWith("1 data feed on Check: Corporate actions (")));
   assert.ok(!items.some((t) => /data feeds? on Check/.test(t)), items.join("\n"));
   assert.ok(items.some((t) => t.startsWith("AI, Vercel AI Gateway: The key was rejected: the account needs a payment method on file (403:")), items.join("\n"));
   assert.ok(!items.some((t) => t.includes("OpenRouter")));

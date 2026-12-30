@@ -3,14 +3,15 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Pick } from "../../components/viz";
 import { useAdmin } from "./AdminContext";
 import { attention } from "./attention";
-import { find, GROUPS, groupLabel, placeAt, placePath, placesOf, PLACES, type GroupId, type Hit } from "./places";
+import { IconSquare } from "../../components/kit/blocks";
+import { find, GROUPS, groupLabel, pageOf, PAGES, pagesOf, placeAt, placePath, PLACES, type GroupId, type Hit } from "./places";
 
 /** How many things need the owner in each group, and in all. */
 export function useNeeds(): { all: number; by: Partial<Record<GroupId, number>> } {
   const { ov, reported, jobs } = useAdmin();
   return useMemo(() => {
     const items = attention(ov, reported, jobs), by: Partial<Record<GroupId, number>> = {};
-    for (const x of items) { const g = placeAt(x.to.split("?")[0])?.group; if (g) by[g] = (by[g] ?? 0) + 1; }
+    for (const x of items) { const p = placeAt(x.to.split("?")[0]), g = p && pageOf(p).group; if (g) by[g] = (by[g] ?? 0) + 1; }
     return { all: items.length, by };
   }, [ov, reported, jobs]);
 }
@@ -60,27 +61,28 @@ function Search() {
   );
 }
 
-/** The menu: the search box, Home, and the seven groups. The group you are in opens into its pages; a group with something waiting says how many. A phone has the groups
- * as buttons and the pages of the group you are in as one drop-down. */
+/** The menu: the search box, Home, and the seven groups, each with its drawing. The group you are in stands in a box of its own with its pages; a group with something waiting
+ * says how many. A phone has the groups as buttons and the pages of the group you are in as one drop-down. */
 export function AdminMenu() {
   const { pathname } = useLocation(), go = useNavigate();
-  const here = placeAt(pathname), needs = useNeeds();
-  const dot = (n: number | undefined) => (n ? <span className="adm-need" aria-label={`${n} need${n === 1 ? "s" : ""} attention`}><i aria-hidden="true" />{n}</span> : null);
+  const here = placeAt(pathname), page = here && pageOf(here), needs = useNeeds();
+  const dot = (n: number | undefined) => (n ? <span className="adm-need" aria-label={`${n} need${n === 1 ? "s" : ""} attention`}>{n}</span> : null);
+  const first = (g: GroupId) => `/admin/${pagesOf(g)[0].parts[0].at}`;
   return (
     <nav className="adm-menu" aria-label="Admin pages">
       <Search />
       <div className="adm-groups">
-        <NavLink to="/admin" end className="adm-link"><span>Home</span>{!here ? null : dot(needs.all)}</NavLink>
+        <NavLink to="/admin" end className="adm-link"><IconSquare icon="home" tint="blue" size={34} /><span>Home</span>{!here ? null : dot(needs.all)}</NavLink>
         {GROUPS.map((g) => (
-          <div key={g.id} className="adm-group" data-open={here?.group === g.id ? "" : undefined}>
-            <Link to={placePath(placesOf(g.id)[0])} className="adm-link" aria-current={here?.group === g.id ? "true" : undefined}><span>{g.label}</span>{dot(needs.by[g.id])}</Link>
-            {here?.group === g.id && (
-              <div className="adm-pages">{placesOf(g.id).map((p) => <NavLink key={p.path} to={placePath(p)} className="adm-page">{p.label}</NavLink>)}</div>)}
+          <div key={g.id} className="adm-group" data-open={page?.group === g.id ? "" : undefined}>
+            <Link to={first(g.id)} className="adm-link" aria-current={page?.group === g.id ? "true" : undefined}><IconSquare icon={g.icon} tint={g.tint} size={34} /><span>{g.label}</span>{dot(needs.by[g.id])}</Link>
+            {page?.group === g.id && (
+              <div className="adm-pages">{pagesOf(g.id).map((p) => <Link key={p.label} to={`/admin/${p.parts[0].at}`} className="adm-page" aria-current={p === page ? "page" : undefined}>{p.label}</Link>)}</div>)}
           </div>))}
       </div>
       <div className="adm-phone-pages">
-        {here ? <Pick label={groupLabel(here.group)} value={placePath(here)} options={PLACES.filter((p) => p.group === here.group).map((p) => ({ value: placePath(p), label: p.label }))} onChange={(to) => go(to)} testId="admin-pages" />
-          : <Pick label="Go to" value="/admin" options={[{ value: "/admin", label: "any page" }, ...PLACES.map((p) => ({ value: placePath(p), label: p.label, group: groupLabel(p.group) }))]} onChange={(to) => go(to)} testId="admin-pages" />}
+        {page ? <Pick label={groupLabel(page.group)} value={page.parts[0].at} options={pagesOf(page.group).map((p) => ({ value: p.parts[0].at, label: p.label }))} onChange={(to) => go(`/admin/${to}`)} testId="admin-pages" />
+          : <Pick label="Go to" value="/admin" options={[{ value: "/admin", label: "any page" }, ...PAGES.flatMap((x) => x.parts.map((t) => PLACES.find((p) => `${p.group}/${p.path}` === t.at)!).map((p) => ({ value: placePath(p), label: p.label, group: groupLabel(x.group) })))]} onChange={(to) => go(to)} testId="admin-pages" />}
       </div>
     </nav>
   );

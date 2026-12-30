@@ -87,7 +87,7 @@ from . import last_session
 from . import money_itr, money_us_routes
 from . import rules, rules_watch
 from . import suggest
-from . import admin, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deepdive, fixtures, importer, industry, investor, report_card, universes
+from . import admin, admin_waiting, audit, compute, invoices, pricing, basket, platform_check, billing, checklist, db, deepdive, fixtures, importer, industry, investor, report_card, universes
 from .ai_providers import last_from_cache
 from .ai_providers import health as ai_health
 from . import ai_admin, ai_providers, library_admin
@@ -9046,11 +9046,16 @@ def forget_overview() -> None:
 def admin_overview(fresh: bool = False, test: bool = False, _=Depends(admin.admin_profile)):
     counts = _usage_pool.submit(overview_stats, fresh, test)  # the counts' reads while the server's status is read here
     quota = _usage_pool.submit(alerts.brevo_quota, fresh)       # Brevo's sends today against its daily limit (DJ-034)
+    waiting = _usage_pool.submit(admin_waiting.counts)          # invites, students and names that wait, for Home's list
     server = server_status()
     try:
         server["admin_alerts"]["quota"] = quota.result(timeout=6)
     except Exception:                                            # slow or down: the light says only what is known
         server["admin_alerts"]["quota"] = None
+    try:
+        server["waiting"] = waiting.result(timeout=6)
+    except Exception:
+        server["waiting"] = {}
     return {"server": server, "stats": counts.result()}
 
 

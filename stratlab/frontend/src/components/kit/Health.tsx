@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useNoOrphan } from "../../lib/noOrphan";
 
-export type HealthState = "ok" | "warn" | "bad";
-const WORD: Record<HealthState, string> = { ok: "OK", warn: "Check", bad: "Problem" };
+export type HealthState = "ok" | "warn" | "bad" | /** nothing to say yet: grey */ "idle";
+const WORD: Record<HealthState, string> = { ok: "OK", warn: "Check", bad: "Problem", idle: "Not run yet" };
 
 /** A health light: a dot (green, amber or red) with its word, so the state never rests on colour alone. */
 export function Light({ state, word }: { state: HealthState; word?: string }) {
