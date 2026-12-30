@@ -31,7 +31,7 @@ export { CompanySearch } from "./CompanySearch";
  * and shows nothing here. */
 export function RegionSwitch({ region, setRegion, short }: { region: Region; setRegion?: (r: Region) => void; /** "India" and "US": beside a headline and its buttons, so they fit one line */ short?: boolean }) {
   if (!setRegion) return null;
-  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: short ? "India" : "₹ India" }, { value: "US", label: short ? "US" : "$ United States" }]} />;
+  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: short ? "US" : "United States" }]} />;
 }
 
 /* ---------- small pieces ---------- */

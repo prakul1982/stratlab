@@ -11,6 +11,7 @@
 .calm-head .k-meta > :is(.k-badge, .k-meta-wait) { order: 2; flex: 1 0 100%; justify-content: flex-start; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 400; color: var(--muted); } .calm-head .k-meta-wait > .k-badge { padding-inline: 0; border-color: transparent; font-size: 14px; }
 /* a title of two lines keeps the (i) at its end, never on a line by itself, with a day under it or not */
 .calm-head > .k-page-head > .k-h1:has(+ .k-meta > .info) { max-width: calc(100% - 40px); }
+@media (max-width: 640px), (pointer: coarse) { .calm-head > .k-page-head > .k-h1:has(+ .k-meta > .info) { max-width: calc(100% - 60px); } }   /* a finger's (i) takes 44px */
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */
@@ -41,7 +42,7 @@
 @media (min-width: 1200px) { .calm-head:not([data-short]):has(> .calm-actions) > .k-page-head > .k-h1:has(~ .k-lede) { flex: none; max-width: calc(100% + 160px); }
   .calm-head > .k-page-head > .k-lede { box-sizing: border-box; max-width: none; padding-right: max(0px, 100% - 64ch); } }
 /* a phone: two short switches share a line, and the page's buttons fill theirs, so the rows under a title start and end at the same edges (Release 249) */
-@media (max-width: 640px) { .calm-actions > .k-seg { flex: 1 1 auto; width: auto; } .calm-actions > :is(.pop, .btn, .pop-btn), .calm-slot > :is(.pop, .btn, .pop-btn) { flex: 1 1 auto; } .calm-actions :is(.btn, .pop-btn) { justify-content: center; } .calm-actions .pop > .pop-btn { width: 100%; } }
+@media (max-width: 640px) { .calm-actions > .k-seg { flex: 1 1 auto; width: auto; } .calm-actions > .k-seg:has(> button:nth-of-type(3)) { flex-basis: 100%; } .calm-actions > :is(.pop, .btn, .pop-btn), .calm-slot > :is(.pop, .btn, .pop-btn) { flex: 1 1 auto; } .calm-actions :is(.btn, .pop-btn) { justify-content: center; } .calm-actions .pop > .pop-btn { width: 100%; } }
 /* a page with a title and nothing under it: the title stands where every page's does, however tall the buttons beside it are, and the buttons are centred on it (ui-lint R17) */
 /* and so does a page with a short name and a sentence under it (30 Dec 2026: the screener's stood by the sentence, one line lower than every other page's) */
 @media (min-width: 901px) { .calm-head:has(> .calm-actions):not(:has(> .k-page-head > .k-eyebrow)):is([data-short], :not(:has(> .k-page-head > .k-lede))) { align-items: start; }

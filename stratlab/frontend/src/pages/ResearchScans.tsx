@@ -66,7 +66,7 @@ export function RotationPage() {
   return (
     <div className="k-page">
       <CalmHead eyebrow={eyebrowOf("/research/rotation")} title="Sector rotation" asOf={day} asOfPending={!day} asOfLabel="Closes up to" asOfTz={marketTz(region)}>
-        {top}<RegionSwitch region={region} setRegion={(r) => setRegion(r, (q) => { for (const k of ["u", "min", "sec", "q"]) q.delete(k); })} />
+        {top}<RegionSwitch short region={region} setRegion={(r) => setRegion(r, (q) => { for (const k of ["u", "min", "sec", "q"]) q.delete(k); })} />
       </CalmHead>
       <SectorRows key={region} region={region} onDay={setDay} />
     </div>
@@ -223,7 +223,7 @@ function RotationMap({ region, setRegion, top }: { region: Region; setRegion: Re
     <div className="k-page">
       <CalmHead eyebrow={eyebrowOf("/research/rotation")} title="Sector rotation" asOf={out?.as_of} asOfPending={!out && !failed}
         asOfLabel={provisional ? "Provisional closes (prints still settling) up to" : "Closes up to"} asOfTz={marketTz(region)}>
-        {top}<RegionSwitch region={region} setRegion={(r) => { setRegion(r); setSetId("sectors"); setBackTo(null); }} />
+        {top}<RegionSwitch short region={region} setRegion={(r) => { setRegion(r); setSetId("sectors"); setBackTo(null); }} />
       </CalmHead>
       <FilterBar label="What to show" end={<>
         {drilled && <button type="button" className="btn quiet sm" onClick={() => { setSetId(backTo ?? "sectors"); setBackTo(null); }}>Back to {indexSets.find((x) => x.id === (backTo ?? "sectors"))?.name ?? "sectors"}</button>}

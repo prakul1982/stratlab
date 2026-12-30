@@ -18,3 +18,4 @@
   .rd-line > .rd-co { grid-column: 1 / 3; } .rd-line > .rd-px { grid-column: 3 / -1; grid-row: 1; text-align: right; font-weight: 600; } .rd-line > .rd-cap { display: none; } .rd-line > .rd-more { grid-column: 4; grid-row: 2; }
   .rd-line > [data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12.5px; } .rd-line > [data-label="Sales"] small { display: none; } .rd-acts { margin-left: 0; width: 100%; } .rd-acts > .btn { flex: 1 1 0; }
 }
+.rd-two { padding: 0; }
