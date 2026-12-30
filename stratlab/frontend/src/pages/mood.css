@@ -1,6 +1,17 @@
 /* Market mood's picture (Release 241). Loaded with the page only. */
-.mood-days { height: 190px; } .mood-wait { display: block; position: relative; height: 420px; }
+.mood-days { height: 230px; } .mood-wait { display: block; position: relative; height: 420px; }
 .mood-pic .viz-sides.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mood-pic .viz-sides .viz-part:only-child { grid-column: 1 / -1; }
-.mood-pic .viz-axis.dot { --viz-val: 138px; } .mood-level { font-weight: 500; color: var(--ink); }
+/* the markets around the world, a box each */
+.mood-world { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; margin: 0; padding: 0; list-style: none; } .mood-world li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px; border: 1px solid var(--box-line); border-radius: 12px; }
+.mood-world span:not(.kb-ic) { display: grid; min-width: 0; } .mood-world small { font-size: 13px; color: var(--muted); } .mood-world b, .mood-world strong { font-weight: 600; font-variant-numeric: tabular-nums; } .mood-world strong { white-space: nowrap; }
+.mood-world .mood-each { display: flex; justify-content: center; color: var(--muted); font-size: 13px; text-align: center; } .mood-world .mood-each:nth-child(odd) { grid-column: 1 / -1; min-height: 40px; }
+/* the mood in words: a box a line */
+.mood-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; } .mood-words li { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border: 1px solid var(--box-line); border-radius: 12px; } .mood-words b { font-weight: 600; line-height: 1.35; } .mood-words li > span:not(.kb-ic) { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 1180px) { .mood-words { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+@media (max-width: 640px) { .mood-world { gap: 8px; } .mood-world li { padding: 8px 10px; gap: 9px; } .mood-words { grid-template-columns: minmax(0, 1fr); gap: 8px; } .mood-words li { grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; } .mood-words li > :first-child { grid-row: span 2; } }
+@media (max-width: 420px) { .mood-world { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .mood-pic .viz-sides.even { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .mood-days { height: 170px; } .mood-pic .viz-axis { --viz-name: 128px; } .mood-pic .viz-axis.dot { --viz-name: 112px; --viz-val: 122px; } .mood-pic .viz-axis li { gap: 8px; } }
+@media (max-width: 640px) { .mood-days { height: 170px; } .mood-pic .viz-axis { --viz-name: 128px; } .mood-pic .viz-axis li { gap: 8px; } }
+/* the page's own row is only what is set, with one Clear */
+[data-testid="filter-bar"] > .viz-filters:empty { display: none; }
+.mood-pic .viz-controls { flex: 0 1 auto; }
