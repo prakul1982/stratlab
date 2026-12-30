@@ -13,7 +13,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
+from .. import engine_watch
 from .contracts import to_json
+
+PART = "companies' checks (Admin)"            # its name in engine_watch
 
 
 def company_url(region: str, sym: str) -> str:
@@ -127,8 +130,10 @@ def view(r: str, q: str, store=None, reader=None, about: dict | None = None, gat
             rep = run.run_docs(docs["model"], js, scenes=serve_web.scenes_of(js["web"]), paged=("analysis",))
             out["gate"] = {"grade": rep.grade, "score": rep.score, "counts": rep.counts,
                            "findings": [f.model_dump() for f in rep.findings][:40]}
+            engine_watch.graded("theme", r, tid, model.header.name, {**engine_watch.of_findings(rep.findings), "passed": rep.passed}, part=PART)
         except Exception as e:
             out["gate"] = {"error": f"{type(e).__name__}: {str(e)[:160]}"}
+            engine_watch.crashed("theme", r, tid, model.header.name, e, part=PART)
     return out
 
 
@@ -138,12 +143,16 @@ def deck(r: str, q: str, fmt: str, store=None, reader=None, about: dict | None =
     if store is None:
         from .store import Store
         store = Store()
-    _tid, model, _how, _grade = _model(store, r, q)
+    tid, model, _how, _grade = _model(store, r, q)
     if model is None:
         return None
-    sets = rollup.read_sets(model, reader, store)
-    docs = rollup.documents(model, sets, about if about is not None else _about(r, q, model))
-    return files.draw(files.pages_of(to_json(docs["analysis"])), fmt, f"{model.header.name}: theme deep dive, with the companies' checks")
+    try:
+        sets = rollup.read_sets(model, reader, store)
+        docs = rollup.documents(model, sets, about if about is not None else _about(r, q, model))
+        return files.draw(files.pages_of(to_json(docs["analysis"])), fmt, f"{model.header.name}: theme deep dive, with the companies' checks")
+    except Exception as e:
+        engine_watch.crashed("theme", r, tid, model.header.name, e, part=PART)
+        raise
 
 
 router = APIRouter(prefix="/admin/theme-engine", tags=["admin"])

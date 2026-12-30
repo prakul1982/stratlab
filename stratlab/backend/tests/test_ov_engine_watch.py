@@ -90,3 +90,53 @@ def test_a_theme_build_that_crashes_or_fails_reaches_it(monkeypatch):
     CS._click_build("IN", "TCS", None, lambda *a: 1 / 0)
     assert ("theme", "US", "gold-miners", "ZeroDivisionError") in seen or ("theme", "US", "gold-miner", "ZeroDivisionError") in seen
     assert ("company", "IN", "TCS", "ZeroDivisionError") in seen
+
+
+def _rows():
+    return {(r["kind"], r["part"], r["how"]) for r in W.rows()}
+
+
+def _fail(*a, **k):
+    raise ValueError("no")
+
+
+def test_the_check_after_a_build_behind_the_page_is_listed_too(monkeypatch):
+    from app.theme_engine import switch
+    monkeypatch.setattr(switch, "_load", lambda *a: {})
+    built = NS(model_key="k1", model=None)
+    monkeypatch.setattr(switch, "whole_gate", _fail)
+    assert switch.after_build("US", "Gold miners", {"_library": "Gold miners"}, {}, built, NS(), base="v2", words=(None, None)) is None
+    assert ("theme", switch.SHADOW_PART, "crashed") in _rows()
+
+
+def test_a_cover_and_price_pages_that_fail_are_listed_and_the_deck_is_still_drawn(monkeypatch):
+    from app.theme_engine import files, market
+    monkeypatch.setitem(files.COVERS, "company", _fail)
+    sc = files.cover_page({"kind": "company", "header": {"symbol": "TCS", "region": "IN", "name": "Tata Consultancy Services"}, "sections": []})
+    assert sc is not None and ("company", "cover (the plain one is used)", "crashed") in _rows()
+    model = NS(header=NS(region="IN", theme_id="cement", name="Cement"))
+    assert market.priced(model, _fail) is model and ("theme", "price pages", "crashed") in _rows()
+
+
+def test_a_roll_up_that_fails_is_listed(monkeypatch):
+    from app.theme_engine import rollup_view
+    from app.theme_engine.model import rollup
+    monkeypatch.setattr(rollup_view, "_model", lambda *a: ("cement", NS(header=NS(name="Cement")), "published", "A"))
+    monkeypatch.setattr(rollup, "read_sets", _fail)
+    with pytest.raises(ValueError):
+        rollup_view.deck("IN", "Cement", "pdf", store=NS())
+    assert ("theme", rollup_view.PART, "crashed") in _rows()
+
+
+def test_a_sample_deck_that_cannot_be_given_is_listed(monkeypatch):
+    from fastapi import HTTPException
+    from app import computed, sample_deck
+    monkeypatch.setattr(computed, "entries", _fail)
+    assert sample_deck.chosen() is None and ("theme", "sample deck", "crashed") in _rows()
+    monkeypatch.setattr(sample_deck, "chosen", lambda *a: {"id": "x", "label": "India defence (PDF, 2026-12-29)", "region": "IN"})
+    monkeypatch.setattr(computed, "get_hk", lambda *a: None)
+    with pytest.raises(HTTPException):
+        sample_deck.sample_deck()
+    assert ("theme", "sample deck", "not made") in _rows()
+    W.passed("theme", "IN", sample_deck.SAMPLE_NAME, part="sample deck")
+    assert not [r for r in W.rows() if r["part"] == "sample deck"]
