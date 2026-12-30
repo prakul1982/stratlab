@@ -265,7 +265,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
           <Pick label="Index" value={f.index} fallback="" onChange={(v) => set({ index: v })} options={indices} />
           {region === "IN" && <Pick label="F&O" value={f.fo} fallback="" onChange={(v) => set({ fo: v })} options={fos} />}</> }] : undefined}>
         {phone && <CalBoxes show={show} counts={counts} onPick={onShow} />}
-        <FindBox label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" />
+        <FindBox label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" aside />
         <Pick label="Days" value={f.span} fallback="2" onChange={(v) => set({ span: v })} options={CAL_SPANS} custom={{ kind: "dates", min: today, max: dayIso(dayNo(today) + CAL_AHEAD) }} />
         {several && <PickMany label="Kinds" options={kindsHere} on={kindsOn} onChange={(on) => set({ kinds: on.length === kindsHere.length ? "" : on.join(",") })} testId="cal-kinds" />}
         {narrows && <>

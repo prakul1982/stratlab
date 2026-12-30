@@ -44,14 +44,14 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 export interface MoreGroup { name: string; children: ReactNode }
 
 /** On a phone a page's row of filters is one line (Release 249, pictures 76 to 78): its first two drop-downs, and "Filters", which opens all the others in place. A row of
- * three things or fewer stays whole. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
+ * three things or fewer stays whole. A search box that is not the page's main job (FindBox `aside`) is one of the others while it is empty. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
  * before the first paint, so nothing moves. */
 const SHOWN_KEY = "stratlab.filters", PICKS = ".viz-pick, .viz-pick-box, .viz-many, .viz-menu, .pop, .co-pop";
 function useFold(row: { current: HTMLDivElement | null }) {
   const [need, setNeed] = useState(false);
   const [shown, setShown] = useState(() => { try { return localStorage.getItem(SHOWN_KEY) === "shown"; } catch { return false; } });
   const look = () => {
-    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find"));
+    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find:not([data-aside])"));
     const picks = things.filter((c) => c.matches(PICKS));
     things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
     setNeed(phone && things.length > 3 && picks.length > 0);

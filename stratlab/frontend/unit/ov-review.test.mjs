@@ -1,8 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fillPct } from "../src/components/kit/blocks/sums.ts";
-import { movedBy } from "../src/lib/mineBoard.ts";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+const { fillPct } = await import("../src/components/kit/blocks/sums.ts");
+const { movedBy } = await import("../src/lib/mineBoard.ts");
 
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
@@ -29,4 +33,24 @@ test("a figure that is shown as nothing has no colour, and a company has one sho
   assert.match(src("pages/MineHome.tsx"), /signCls\(m\.q\.change_pct, pct\(m\.q\.change_pct, 2\)\)/);
   const [r] = movedBy([{ symbol: "TATASTEEL", name: "Tata Steel Limited", qty: 1, day: -5, day_pct: -1 }], () => 1, null);
   assert.equal(r.full, "Tata Steel");
+});
+
+test("a brief's table that a part above draws whole is not a second list at the foot", async () => {
+  const { beyondParts } = await import("../src/lib/news.ts");
+  const parts = [{ id: "indices", title: "Indices", cells: [{ name: "NIFTY 50", level: "25,098.58", v: 0.39, text: "+0.39%", tone: "up", under: "4.0% under its 52-week high" }] },
+    { id: "industries", title: "Industries", rows: [{ name: "Banks", n: 9, v: 1.4, text: "+1.40%", tone: "up" }], all: [{ name: "Banks", n: 9, text: "+1.40%" }, { name: "Oil", n: 4, text: "+0.10%" }] },
+    { id: "stage2", title: "Newly in Stage 2", rows: [{ s: "ITC", name: "ITC", price: "₹403.46", v: -0.4, text: "−0.38%", tone: "down", said: "Stage 2 for 1 day." }] },
+    { id: "headlines", title: "Headlines", rows: [{ when: "09:00", text: "Banks lead", source: "A paper", href: "https://a.b" }] }];
+  const table = (title, head, rows) => ({ title, kind: "table", head, align: "", rows });
+  assert.deepEqual(beyondParts(table("Indices", ["Index", "Close", "Day %", "52-week high"], [["NIFTY 50", "25,098.58", { t: "▲ +0.39%", tone: "up" }, "4.0% below"]]), parts), { part: "indices", rows: 0, cols: [] });
+  assert.deepEqual(beyondParts(table("Headlines", ["Time", "Headline", "Source"], [["09:00", "Banks lead", { t: "A paper", href: "https://a.b", ext: true }]]), parts), { part: "headlines", rows: 0, cols: [] });
+  assert.deepEqual(beyondParts(table("Industries", ["Industry", "Companies", "Change"], [["Banks", "9", "+1.40%"], ["Oil", "4", "+0.10%"]]), parts), { part: "industries", rows: 1, cols: [] });
+  assert.deepEqual(beyondParts(table("Stage 2", ["Stock", "Close", "Since"], [["ITC", "₹403.46", "Wed 28 Oct"]]), parts), { part: "stage2", rows: 0, cols: ["Since"] });
+  assert.equal(beyondParts(table("Sector rotation", ["Sector", "From → To"], [["Nifty Auto", "Weakening → Leading"]]), parts).part, null);
+});
+
+test("a search box that is not the page's main job waits behind a phone's \"Filters\" while it is empty", () => {
+  assert.match(src("components/viz/PickMany.tsx"), /data-aside=\{aside \? \(value \? "set" : ""\) : undefined\}/);
+  assert.match(src("components/viz/viz.css"), /\[data-fold="shut"\] > :not\([^{]*\.viz-find:not\(\[data-aside=""\]\)\) \{ display: none; \}/);
+  for (const f of ["pages/NewsPage.tsx", "pages/CalendarPage.tsx"]) assert.match(src(f), /<FindBox [^\n]* aside \/>/, f);
 });

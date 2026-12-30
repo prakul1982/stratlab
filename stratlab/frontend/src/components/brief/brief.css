@@ -6,7 +6,7 @@
 .brief-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .brief-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .brief-top .kb-v small { font-size: 14.5px; font-weight: 600; } .brief-rose b { font-weight: 600; } .brief-rose small { margin-right: 6px; color: var(--muted); font-weight: 400 !important; } .brief-top .kb-under { display: grid; gap: 8px; } .brief-top .kb-range { height: 8px; }
 .brief-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: stretch; } .brief-part { min-width: 0; } .brief-part.k-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; } .brief-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); } .brief-cols > div { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
-.brief-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 36px; } .brief-head h2 { margin: 0; font: 600 17px/1.4 var(--sans); } .brief-head > .btn { margin-left: auto; }
+.brief-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 36px; } .brief-head h2 { margin: 0; font: 600 17px/1.4 var(--sans); } .brief-tools { display: inline-flex; gap: 8px; margin-left: auto; } .brief-lead { position: relative; } .brief-lead-csv { position: absolute; top: 14px; right: 24px; }
 .brief-sides { display: grid; gap: 12px; } .brief-side { padding: 12px 15px 6px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .brief-side h3 { margin: 0 0 2px; font: 600 14px/1.4 var(--sans); }
 .brief-side .kb-bars > ul { gap: 0 14px; grid-template-columns: minmax(0, 1.5fr) minmax(70px, 1fr) max-content; } .brief-side .kb-bars li { min-height: 50px; border-top: 1px solid var(--tile-line); } .brief-side .kb-bars li:first-child { border-top: 0; } .brief-side .kb-track { height: 11px; }
 /* each box draws its own longest bar whole; this brings both boxes to one scale */
@@ -26,16 +26,20 @@
 .brief-cal-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin: 0; } .brief-cal-legend { display: inline-flex; align-items: center; gap: 6px; } .brief-cal-legend i { width: 26px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--tint) var(--k), var(--card)); }
 .brief-wait { min-height: 1700px; }
 @media (min-width: 900px) {
-  .brief-top:has(> :nth-child(2)) { grid-template-columns: minmax(0, var(--cells)) minmax(0, 1fr); grid-template-columns: minmax(0, calc(var(--cells) * 1fr)) minmax(0, 1fr); }
+  .brief-top:has(> :nth-child(2)) { display: flex; } .brief-top:has(> :nth-child(2)) > * { flex: 1 1 0; } .brief-top > .brief-part { display: grid; } .brief-top > .brief-part > .kb-tiles { align-items: stretch; } .brief-top:has(> :nth-child(2)) > :first-child { flex: var(--cells) 1 calc((var(--cells) - 1) * 12px); }      /* four boxes of one width: the indices and how many rose (a length times 1fr is not one CSS knows, so the last stood on a row of its own) */
+  /* across the whole page the rises stand beside the falls, so no row is a name and a bar with half a page between them */
+  .brief-parts > .brief-part > .brief-sides:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .brief-parts > .brief-part .brief-side { display: grid; grid-template-rows: auto 1fr; } .brief-parts > .brief-part .kb-bars > ul { height: 100%; grid-auto-rows: 1fr; }
   /* side by side only where the two columns come out about as long (briefColumns in lib/news.ts); each column's cards share out what is left, so both end level */
   .brief-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .brief-cols > div > .brief-part { flex: 1 0 auto; }
   /* the shorter column's last card shares out what is left: its rows grow a little, its days stand a little apart */
   .brief-cols > div > .brief-part:last-child { display: flex; flex-direction: column; } .brief-cols > div > .brief-part:last-child > .kb-rows { flex: 1; grid-auto-rows: 1fr; } .brief-cols > div > .brief-part:last-child > .kb-rows:has(> .day) { grid-auto-rows: auto; align-content: space-between; }
   /* in half the page a stock's six months stand on a line of their own under its words, never squeezing them */
-  .brief-cols .kb-row:has(.brief-spark) > .kb-tools { flex: 1 0 100%; order: 4; } .brief-cols .brief-spark { width: 100%; }
+  .brief-cols .kb-row:has(.brief-spark) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(34px, 1fr); } .brief-cols .kb-row:has(.brief-spark) > .kb-tools { grid-column: 1 / -1; grid-row: 2; align-self: stretch; } .brief-cols .brief-spark { width: 100%; height: 100%; min-height: 34px; } .brief-cols .brief-spark .k-spark { height: 100% !important; }      /* a taller row is a taller line, not an empty band round it */
 }
 @media (max-width: 900px) { .brief-cal-t { padding: 8px 10px; } .brief-cal-t b { font-size: 15px; } }
 @media (max-width: 640px) {
+  /* a part's download on its title's line, and the words about it under both */
+  .brief-lead:has(> .brief-lead-csv) > .brief-label { min-height: 44px; padding-right: 96px; align-content: center; } .brief-lead-csv { right: 16px; } .brief-part:not([data-part="headlines"]) > .brief-head:has(> .brief-tools) > .k-note { order: 1; flex: 1 0 100%; }
   .brief-side .kb-bars > ul { grid-template-columns: minmax(0, 1fr) auto; } .brief-side { padding: 11px 12px 6px; } .brief-bar, .brief-spark { width: 100%; } .brief-part .kb-row:has(> .kb-tools) > .kb-tools { flex: 1 0 100%; order: 4; } .brief-part .kb-below { order: 5; }
   /* the day and its move in five narrow tiles, the week's own on a line over them */
   .brief-cal, .brief-cal[data-week] { --cols: repeat(5, minmax(0, 1fr)); max-height: 620px; } .brief-cal-head > :first-child, .brief-cal-head s, .brief-cal-head > .brief-cal-w { display: none; } .brief-cal-row { gap: 5px; } .brief-cal-row > .brief-cal-w { grid-column: 1 / -1; order: 1; } .brief-cal-row > .brief-cal-w::before { display: none; } .brief-cal-m { grid-column: 1 / -1; padding: 4px 0 0; order: 0; } .brief-cal-m:empty { display: none; } .brief-cal-row > .brief-cal-t { order: 2; }

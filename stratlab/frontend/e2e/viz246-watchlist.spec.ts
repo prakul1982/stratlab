@@ -44,7 +44,7 @@ test("the picture leads: each company by two periods or a bar each for one, any 
   await expect(pic.locator("h2")).toContainText("2 Mar to 30 Sep 2026 across");
   await expect(page).toHaveURL(/[?&]x=/);
   // the list: under the picture, a row a company in the order it was added
-  await expect(list(page).getByRole("heading", { level: 2 })).toContainText(`${WATCH_IN.length} companies`);
+  await expect(list(page).locator(".k-card-titlerow").first()).toContainText(`${WATCH_IN.length} companies`);
   expect(await names(page)).toEqual(WATCH_IN);
   const first = table(page).locator("tbody tr").first();
   await expect(first).toContainText("Reliance Industries");
@@ -69,7 +69,7 @@ test("the filters: a sector, a trend and dates coming up, each a chip with one C
   await giveWatch(request, `load-${n}`);
   const f = await (await request.get(`${API}/research/watchlist/facts?region=IN&symbols=${WATCH_IN.join(",")}`, { headers: { Authorization: `Bearer load-${n}` } })).json() as Facts;
   const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
-  await expect(list(page).getByRole("heading", { level: 2 })).toContainText(`${WATCH_IN.length} companies`, { timeout: 30_000 });
+  await expect(list(page).locator(".k-card-titlerow").first()).toContainText(`${WATCH_IN.length} companies`, { timeout: 30_000 });
   const sector = f.facts.HDFCBANK.sector!, banks = WATCH_IN.filter((s) => f.facts[s].sector === sector);
   await box(page, "Sector").selectOption(sector);
   await expect.poll(() => names(page)).toEqual(banks);
@@ -85,7 +85,7 @@ test("the filters: a sector, a trend and dates coming up, each a chip with one C
   await expect(page.getByTestId("filter-chips")).toContainText("3 days");
   // every date ahead of the companies left
   const n3 = by(3).reduce((t, s) => t + f.ahead[s].length, 0);
-  await expect(dates(page).getByRole("heading", { level: 2 })).toContainText(`${n3} date${n3 === 1 ? "" : "s"}`);
+  await expect(dates(page).locator(".k-card-titlerow").first()).toContainText(`${n3} date${n3 === 1 ? "" : "s"}`);
   await expect(dates(page).getByTestId("watch-date")).toHaveCount(n3);
   await sane(page, errors);
 });

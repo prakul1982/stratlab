@@ -59,11 +59,11 @@ export function CalDay({ cell, busy }: { cell: DayCell; /** how many of the day 
   if (!cell.count) return <EmptyBox icon="calendar" tint="grey" name="Nothing on file yet for this day">A date further out is fuller as it comes nearer: most companies announce a results day one to three weeks before it.</EmptyBox>;
   const boxes = rows.filter((r) => BOXED.includes(r.type)), asBoxes = boxes.length <= MOST_BOXES, groups = KIND.filter((k) => (asBoxes ? !BOXED.includes(k) : true) && (rows.some((r) => r.type === k) || (k === "results" && busy > 0)));
   const yours = (r: CalRow): ReactNode => (r.mine ? <Tag tint="blue">Yours</Tag> : undefined);
-  const line = (r: CalRow): DayRow => ({ id: r.id, date: r.date, kind: KINDED[r.type], ...KIND_LOOK[r.type], title: r.name, to: r.to, line: [r.line || r.detail || KIND_LINE[r.type], factWords(r)].filter(Boolean).join(", "), value: (r.value ?? r.fact?.[1]) && <span className="cal-at" data-none={r.value === "no time given" ? "" : undefined}>{r.value ?? r.fact![1]}</span>, tag: r.mine ? "Yours" : undefined });
+  const line = (r: CalRow): DayRow => ({ id: r.id, date: r.date, kind: KINDED[r.type], ...KIND_LOOK[r.type], title: said(r.name), to: r.to, line: [r.line || r.detail || KIND_LINE[r.type], factWords(r)].filter(Boolean).join(", "), value: (r.value ?? r.fact?.[1]) && <span className="cal-at" data-none={r.value === "no time given" ? "" : undefined}>{r.value ?? r.fact![1]}</span>, tag: r.mine ? "Yours" : undefined });
   return (
     <div className="cal-one" ref={scroll} tabIndex={0} role="group" aria-label={`The dates of ${fmtDate(cell.date, { weekday: true, year: false })}`} data-testid="cal-day">
       {asBoxes && boxes.length > 0 && <div className="cal-facts">{boxes.map((r) => (
-        <BoxRow key={r.id} {...KIND_LOOK[r.type]} name={r.name} to={r.to} tags={yours(r)} below={r.fact && <span className="cal-fact"><span>{r.fact[0]}</span><b>{r.fact[1]}</b></span>}>{r.line || r.detail || KIND_LINE[r.type]}</BoxRow>))}</div>}
+        <BoxRow key={r.id} {...KIND_LOOK[r.type]} name={said(r.name)} to={r.to} tags={yours(r)} below={r.fact && <span className="cal-fact"><span>{r.fact[0]}</span><b>{r.fact[1]}</b></span>}>{r.line || r.detail || KIND_LINE[r.type]}</BoxRow>))}</div>}
       {groups.map((k) => { const list = rows.filter((r) => r.type === k), n = list.length + (k === "results" ? busy : 0); return (
         <section key={k} className="cal-group" aria-label={KIND_LONG[k]}><header><h3>{KIND_LONG[k]}</h3><span>{n.toLocaleString("en-IN")}</span></header>
           <DayRows two rows={list.map(line)} label={KIND_LONG[k]} />{k === "results" && busy > 0 && <p className="k-note" role="status">Reading {busy.toLocaleString("en-IN")} more…</p>}</section>); })}

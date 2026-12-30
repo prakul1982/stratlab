@@ -28,7 +28,7 @@ export function countsOf(rows: CalRow[], more = 0): CalCounts {
 
 export function CalBoxes({ show, counts, onPick }: { show: CalShow | null; counts: CalCounts; onPick: (v: string) => void }) {
   const phone = usePhone();
-  if (phone) return <span data-testid="cal-show"><Pick label="Which dates" value={show ?? "all"} options={CAL_SHOWS} onChange={onPick} /></span>;
+  if (phone) return <span className="viz-pick-box" data-testid="cal-show"><Pick label="Which dates" value={show ?? "all"} options={CAL_SHOWS} onChange={onPick} /></span>;
   return (
     <div className="cal-boxes" role="group" aria-label="Which dates" data-testid="cal-show">
       {CAL_SHOWS.map((s) => { const n = counts[s.value]; return (

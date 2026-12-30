@@ -156,6 +156,7 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   expect(await total()).toBeGreaterThan(3);
   expect(await inPicture(), "the cells hold every date the page counts").toBe(await total());
   expect(await pic.locator(".cal-day").count()).toBeGreaterThanOrEqual(10);
+  // (30 Dec 2026: the words beside a card's title stand after the heading, on its line, not inside it)
   // the day pressed is read whole: as many dates as its box says, each a link to its own page with its words
   const busiest = await days.evaluateAll((els) => { const n = els.map((e) => Number(e.querySelector(".cal-n")?.textContent?.replace(/,/g, "") ?? 0)); return n.indexOf(Math.max(...n)); });
   await days.nth(busiest).click();
@@ -164,12 +165,12 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect(names).toHaveCount(most, { timeout: 30_000 });
   await expect(one.getByRole("link").first()).toHaveAttribute("href", /^\//);
   expect(await names.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length), "no name is cut").toBe(0);
-  await expect(under.getByRole("heading", { level: 2 })).toContainText(`${most.toLocaleString("en-IN")} date`);
+  await expect(under.locator(".k-card-titlerow")).toContainText(`${most.toLocaleString("en-IN")} date`);
   // every date as one table, with its download, and a filter moves both
   await every();
   await expect(table).toBeVisible();
   await expect(under.getByRole("button", { name: /CSV/ })).toBeVisible();
-  await expect(under.getByRole("heading", { level: 2 })).toContainText((await total()).toLocaleString("en-IN"));
+  await expect(under.locator(".k-card-titlerow")).toContainText((await total()).toLocaleString("en-IN"));
   const before = await total();
   await expect(page.getByRole("heading", { level: 1, name: "The next two weeks" })).toBeVisible();
   await pick(page, "Days").selectOption("4");
@@ -178,6 +179,8 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   expect(await total()).toBeGreaterThanOrEqual(before);
   await expect(page).toHaveURL(/span=4/);
   const name = (await table.getByRole("link").first().innerText()).split(" ").slice(0, 2).join(" ");
+  // (changed on purpose, 30 Dec 2026: on a phone the Calendar's row is one row, so its search waits with the other filters while it is empty)
+  const fold = page.getByTestId("filters-fold"); if (await fold.count() && await fold.getAttribute("aria-expanded") === "false") await fold.click();
   await page.getByTestId("cal-find").fill(name);
   await expect.poll(async () => { const all = await table.getByRole("link").allInnerTexts(); return all.length > 0 && all.every((t) => t.includes(name.split(" ")[0])); }, { timeout: 20_000 }).toBe(true);
   await expect(table).toContainText(name);

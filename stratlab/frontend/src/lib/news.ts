@@ -113,6 +113,27 @@ export const SECTIONS: Record<NewsKind, { value: string; label: string }[]> = {
   my_stocks: [{ value: "moved", label: "What changed" }, { value: "dates", label: "Results and actions" }, { value: "paper", label: "Paper trading" }, { value: "same", label: "No change" }],
 };
 
+/** A cell or a part as the words and figures in it, one way of writing each: "▲ +0.39%" and "+0.39%" are one figure, and so are "4.0% below" and "4.0% under its 52-week high". */
+const leaves = (x: unknown, out = new Set<string>()): Set<string> => {
+  if (typeof x === "string" || typeof x === "number") { const t = String(x).replace(/^[▲▼]\s*/, "").replace(/^([\d.]+% )(?:below|under) ?.*$/, "$1under").trim(); if (t) out.add(t); }
+  else if (Array.isArray(x)) x.forEach((y) => leaves(y, out));
+  else if (x && typeof x === "object") for (const [k, y] of Object.entries(x)) if (!["href", "tone", "ext", "all"].includes(k)) leaves(y, out);
+  return out;
+};
+/** What one of the brief's tables holds that no part above it draws: `rows` of it and `cols` of the others by name. Nothing of either: the table would only say it all a second time, so
+ * its download stands on that part (`part`) and the table is not drawn again (the review of 30 Dec 2026). */
+export function beyondParts(t: BriefTable, parts: BriefPart[]): { part: BriefPart["id"] | null; rows: number; cols: string[] } {
+  const words = t.kind === "text", head = words ? [t.title] : t.head, rows = words ? t.items.map((i) => [i]) : t.rows;
+  let best: { part: BriefPart["id"] | null; rows: number; cols: string[] } = { part: null, rows: rows.length, cols: head };
+  for (const p of parts) {
+    const drawn = leaves(p), has = (c: unknown) => [...leaves(c)].every((x) => drawn.has(x));
+    const said = rows.filter((r) => has(r[0]) || (head[0] === "Time" && has(r[1])));
+    const cols = head.filter((_, i) => said.some((r) => !has(r[i])));
+    if (said.length && (rows.length - said.length < best.rows || (rows.length - said.length === best.rows && cols.length < best.cols.length))) best = { part: p.id, rows: rows.length - said.length, cols };
+  }
+  return best;
+}
+
 /* about how tall a part is in half the page, in pixels: only to stand parts of like length beside each other, so no day leaves a strip of empty space */
 const lines = (text: string, per: number) => Math.max(1, Math.ceil(text.length / per));
 export function partHeight(p: BriefPart): number {

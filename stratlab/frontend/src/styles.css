@@ -2253,6 +2253,11 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-card.k-folded > :not(.k-card-head) { display: none !important; }
 .k-card.k-folded > .k-card-head > .k-card-actions { display: none; }
 .k-foldcard-end { flex: none; display: inline-flex; align-items: center; gap: var(--s2); }
+/* On a phone a card's switch and the buttons beside it share one whole line under the title, up to the card's edge: the room kept for the section's menu and arrow is the title's line only. */
+@media (max-width: 640px) {
+  .k-card-head:has(> .k-sec) > .k-card-actions:has(> .k-seg) { flex: 1 1 100%; max-width: none; margin-right: -76px; }
+  .k-card-head > .k-card-actions > .k-seg:not(:only-child) { flex: 1 1 0; width: auto; min-width: min-content; }
+}
 @media (max-width: 1024px), (pointer: coarse) { .k-card-head:has(> .k-sec) { padding-right: 76px; } .k-sec-btn { width: 34px; height: 34px; } }
 /* what was pressed keeps its place (lib/move.ts hold): nothing before it is what the browser holds on to, a part that comes in late included */
 main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }

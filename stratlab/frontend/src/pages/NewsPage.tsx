@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { asOf, dayIn, fmtDate, marketTz, pct, safeHref } from "../lib/format";
-import { briefDay, briefTitle, issueStamp, issueTab, issueToShow, NEWS_FOOTER, pastBriefs, SECTIONS, type BriefCell, type Issue, type IssueRow } from "../lib/news";
+import { briefDay, briefTitle, issueStamp, issueTab, issueToShow, NEWS_FOOTER, pastBriefs, SECTIONS, type BriefCell, type BriefTable, beyondParts, type Issue, type IssueRow } from "../lib/news";
 import { Badge, Card, CardHead, CsvButton, EmptyState, ErrorState, Seg, Signed, Skeleton, type Column, DataTable } from "../components/kit";
 import { Behind, CalmHead, filterChips, FilterBar, FindBox, Pick, PickMany, type BehindRow } from "../components/viz";
 import { Bell, Download } from "../components/Icons";
@@ -128,7 +128,7 @@ export function NewsPage() {
             <PickMany label="Sections" options={SECTIONS[kind]} on={sections} onChange={(on) => set({ sections: on.join(",") })} testId="news-sections" />
             <Pick label="Kind" value={view.kind} fallback="all" onChange={(v) => set({ kind: v })} options={KINDS} testId="news-kind" />
             <Pick label="Past briefs" value={view.span} fallback="all" onChange={(v) => set({ span: v })} options={SPANS} testId="news-span" custom={{ kind: "dates", min: days?.[0], max: days?.[days.length - 1] }} />
-            <FindBox label="Find in past briefs" value={view.find} onChange={(v) => set({ find: v })} testId="news-find" />
+            <FindBox label="Find in past briefs" value={view.find} onChange={(v) => set({ find: v })} testId="news-find" aside />
           </FilterBar>
           {error ? <Card><ErrorState title="This issue couldn't be opened">{error}</ErrorState></Card>
             : !issue ? <Card className="brief-wait"><Skeleton label="Opening the brief" lines={6} page /></Card>
@@ -141,7 +141,7 @@ export function NewsPage() {
               : asList ? <DataTable label="Past briefs" columns={PAST} rows={past} rowKey={(r) => r.id} />
                 : <PastBriefs rows={rows!} past={past} tab={tab} shown={shown} today={dayIn(new Date(), marketTz(tab === "US" ? "US" : "IN")) ?? ""} holidays={shut.get(listPath(tab, 0).replace(/&limit=.*/, "")) ?? []} onPick={(id) => pick(id, true)} />}
           </Card>
-          <Behind page="news" rows={tableRows(issue)} />
+          <Behind page="news" rows={tableRows(issue, sections)} />
           <p className="k-note">{when && <><span data-testid="news-stamp">Prices and numbers as of {when}</span>. </>}{NEWS_FOOTER}</p>
         </>
       )}
@@ -162,11 +162,19 @@ const tabName = (t: string) => (t.startsWith("Newly matched Stage 2") ? "New in 
 /** The brief's own tables, one a part, with what the picture draws beyond them (every industry, who moved the market). */
 const plain = (c: BriefCell | undefined): string => (c == null ? "" : typeof c === "string" ? c : [c.t, c.sub && `(${c.sub})`, ...(c.lines ?? []).map((l) => l.t)].filter(Boolean).join(" "));
 const rowId = (title: string) => `t-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}`;
-const tableRows = (issue: Issue | null): BehindRow[] => (issue?.tables ?? []).map((t) => {
+type Csv = { name: string; label: string; rows: BriefCell[][]; columns: Column<BriefCell[]>[] };
+const csvOf = (issue: Issue, t: BriefTable): Csv => {
   const words = t.kind === "text", head = words ? [t.title] : t.head, rows: BriefCell[][] = words ? t.items.map((i) => [i]) : t.rows;
+  return { name: `stratlab-${issue.id}-${t.title}`.replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase(), label: t.title, rows, columns: head.map((h, i) => ({ key: String(i), header: h, cell: (r: BriefCell[]) => plain(r[i]), csv: (r: BriefCell[]) => plain(r[i]) })) };
+};
+/** A table whose every word is drawn above already is not a second list at the foot: its download stands on the part that draws it. */
+const said = (issue: Issue, t: BriefTable) => { const b = beyondParts(t, issue.parts ?? []); return b.part && !b.rows && !b.cols.length ? b.part : null; };
+const partCsvs = (issue: Issue): Partial<Record<string, ReactNode>> => Object.fromEntries((issue.tables ?? []).flatMap((t) => { const at = said(issue, t); return at ? [[at, <CsvButton key={t.title} {...csvOf(issue, t)} text="CSV" />]] : []; }));
+const tableRows = (issue: Issue | null, only: string[]): BehindRow[] => (issue?.tables ?? []).filter((t) => { const at = said(issue!, t); return !at || (only.length > 0 && !only.includes(at)); }).map((t) => {
+  const { rows, columns } = csvOf(issue!, t), head = columns.map((c) => String(c.header)), b = beyondParts(t, issue!.parts ?? []);
   return {
-    id: rowId(t.title), name: t.title, tab: tabName(t.title), count: rows.length, what: head.slice(1).join(", ").toLowerCase() || undefined, body: () => <BriefTables tables={[t]} bare />,
-    csv: { name: `stratlab-${issue!.id}-${t.title}`.replace(/[^A-Za-z0-9-]+/g, "-").toLowerCase(), rows, columns: head.map((h, i) => ({ key: String(i), header: h, cell: (r: BriefCell[]) => plain(r[i]), csv: (r: BriefCell[]) => plain(r[i]) })) },
+    id: rowId(t.title), name: t.title, tab: tabName(t.title), count: rows.length, what: b.part && b.rows ? `All of them, ${b.rows} more than above` : (b.part ? b.cols : head.slice(1)).join(", ").toLowerCase().replace("supertrend", "Supertrend") || undefined, body: () => <BriefTables tables={[t]} bare />,
+    csv: csvOf(issue!, t),
   };
 });
 
@@ -213,7 +221,7 @@ function IssueView({ issue, only }: { issue: Issue; only: string[] }) {
   </>;
   return (
     <section className="brief news-issue" aria-label={issue.subject} data-testid="brief">
-      {issue.parts?.length ? <BriefParts parts={issue.parts} only={only} near={issue.close_day ?? issue.day} lead={lead} market={issue.kind === "market"} />
+      {issue.parts?.length ? <BriefParts parts={issue.parts} only={only} near={issue.close_day ?? issue.day} csv={partCsvs(issue)} lead={lead} market={issue.kind === "market"} />
         : <div className="k-card brief-lead">{lead}{sectionsOf(issue)}</div>}
     </section>
   );
