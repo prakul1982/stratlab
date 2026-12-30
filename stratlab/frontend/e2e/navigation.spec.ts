@@ -282,7 +282,7 @@ test("Back lands where the page was left, and a new page opens at its top (R53-0
   const last = ALL_PAGES.filter((x) => x.space === "invest").slice(-1)[0];
   const section = features.getByRole("region", { name: `${NAV[last.space].label}: ${last.group.label}` });
   const link = section.getByRole("link").first();
-  await link.scrollIntoViewIfNeeded();
+  await link.hover();          // clear of the bar at the foot of a phone, where a press can land: the place it is left at
   const left = await page.evaluate(() => window.scrollY);
   expect(left).toBeGreaterThan(300);
   await link.click();                                                     // straight after scrolling: still kept
@@ -290,7 +290,9 @@ test("Back lands where the page was left, and a new page opens at its top (R53-0
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
   await page.goBack();
   await expect(page).toHaveURL(/\/features\?space=invest$/);
-  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 6_000 }).toBeGreaterThan(left - 5);
-  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(left + 5);
+  const off = () => page.evaluate((y) => Math.abs(window.scrollY - y), left);
+  await expect.poll(off, { timeout: 6_000 }).toBeLessThan(5);
+  await page.waitForTimeout(700);                                         // and it stays there once the page above it has settled
+  expect(await off()).toBeLessThan(5);
   expect(errors).toEqual([]);
 });

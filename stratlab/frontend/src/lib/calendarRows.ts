@@ -11,6 +11,9 @@ export const TYPES = Object.keys(TYPE_NAME) as CalType[];
 export interface CalRow { id: string; date: string; type: CalType; name: string; to: string; detail: string; mine?: boolean; symbol?: string; /** the word or two beside the name in the two-week picture ("opens", "₹8.50") */ tag?: string;
   /** under the name in the day's own list, where `detail` is the whole of it in one line */ line?: string; /** its one figure, named ("Record date 29 Dec", "₹8.50 a share") */ fact?: [string, string]; /** at the end of a row: a time, a step */ value?: string }
 
+/** What a box says beside its figure, for a day long enough to be rows: the record date, a figure's hour. (The row's end holds the figure alone.) */
+export const factWords = (r: Pick<CalRow, "value" | "fact">) => (r.value || !r.fact || ["Dividend", "Time"].includes(r.fact[0]) ? null : r.fact[0].replace(/^[RP]/, (c) => c.toLowerCase()));
+
 /** The dates an IPO has in the window, each its own row: "Opens", "Closes", "Allotment", "Lists". */
 export function ipoRows(rows: IpoRow[], from: string, to: string): CalRow[] {
   const steps: [keyof IpoRow, string][] = [["open", "Opens"], ["close", "Closes"], ["allotment", "Allotment"], ["listing", "Lists"]];

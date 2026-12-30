@@ -12,7 +12,7 @@ const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@exampl
 const PAGES: { name: string; path: string; ready: string; who: number; list?: string; hidden?: string; two?: boolean }[] = [
   { name: "company", path: "/research/IN/RELIANCE", ready: "Reliance", who: 286 },
   { name: "theme", path: "/research/themes?region=IN&q=India%20steel%20and%20mining", ready: "Start here: how the industry works", who: 286, two: true, list: "The theme's companies and their figures", hidden: "ROCE" },
-  { name: "holdings", path: "/holdings?show=list", ready: "My Holdings", who: 0, two: true, list: "Positions", hidden: "Weight" },
+  { name: "holdings", path: "/holdings?show=list", ready: "My Holdings", who: 0, list: "Positions", hidden: "Weight" },      // (changed on purpose, 30 Dec 2026, Holdings as approved: every filter is behind the one More filters button, checked below)
   { name: "heatmap", path: "/invest/heatmap", ready: "Heatmap", who: 286, two: true, list: "NIFTY 500: every company", hidden: "Volume vs average" },
   { name: "stock futures", path: "/trade/positioning/stocks", ready: "Stock futures", who: 286, two: true, list: "Stock futures by stock", hidden: "Later months" },
   { name: "watchlist", path: "/research/watchlist", ready: "watching", who: 298, two: true, list: "Your watchlist" },
@@ -41,6 +41,14 @@ for (const p of PAGES) test(`${p.name}: nothing off the edge, two filters in vie
     expect(await picks.count()).toBeGreaterThan(2);
     await fold.click();
     await expect(picks).toHaveCount(2);
+  }
+  if (p.name === "holdings") {
+    const bar = page.locator(".viz-bar").first(), more = bar.getByRole("button", { name: /^More filters/ }), picks = bar.locator(".viz-pick:visible");
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    expect(await picks.count(), "no more than two in view").toBeLessThanOrEqual(2);
+    await more.click(); expect(await picks.count(), "every filter on a press").toBeGreaterThan(6);
+    await more.click(); expect(await picks.count()).toBeLessThanOrEqual(2);
   }
   if (p.list) {
     const row = page.getByRole("table", { name: p.list }).locator("tbody tr").first(), more = row.getByRole("button", { name: /^Every figure of / });

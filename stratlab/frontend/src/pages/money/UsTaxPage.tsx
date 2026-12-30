@@ -181,7 +181,7 @@ function UsTaxPageInner() {
     </div>);
 
   return (
-    <div className="k-page ut-page" data-plan-notes="own">
+    <div className="k-page ut-page">
       <CalmHead eyebrow="Money · Tax" title="Tax on your US shares" label="US stocks tax" asOf={v?.as_of} asOfLabel="Rates up to" asOfPending={!v && !error}
         info="Your US share sales in rupees, long or short term under the 24-month rule, US dividends with the foreign tax credit, and the Schedule FA table. Sales are converted the way the Income-tax Rules say; the calendar-year Schedule FA table is for the return. Only you can see these figures." infoLabel="What this page covers">
         <Pick label="Tax year" testId="us-tax-year" value={y ? String(y.fy) : ""} disabled={!y} options={v?.years.length ? v.years.map((x) => ({ value: String(x.fy), label: x.label })) : [{ value: "", label: "…" }]} onChange={(x) => { setMovedFrom(null); void load(Number(x), v?.cy); }} />
