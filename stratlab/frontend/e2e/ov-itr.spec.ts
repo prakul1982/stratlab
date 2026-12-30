@@ -77,4 +77,14 @@ test("on a plan without the export the downloads are off, the lock is said once,
   await page.locator('[data-row="itr-cg"]').click();
   await expect(page.getByText("The full table is on the Pro plan.")).toBeVisible();
   await sane(page, errors);
+
+  // the downloads stand where they will stand before the schedules are in: the lock is known from the account
+  await page.route((u) => u.href.startsWith(API) && u.pathname === "/money/itr", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); }, { times: 1 });
+  await page.reload();
+  const top = () => page.locator(".itr-dl").evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  await expect(page.locator(".itr-soon")).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByText("Part of this page is on the Pro plan.", { exact: false })).toBeVisible();
+  const before = await top();
+  await expect(page.locator(".itr-soon")).toHaveCount(0, { timeout: 30_000 });
+  expect(Math.abs(await top() - before), "the downloads kept their place").toBeLessThanOrEqual(1);
 });
