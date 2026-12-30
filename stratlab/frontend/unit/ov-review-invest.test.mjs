@@ -173,3 +173,7 @@ test("on Tax tools a row that waits for the income stays one line; the results p
   assert.match(read("src/pages/money/taxtools.css"), /\.tt-items > div:not\(\.kb-slim\) \{ display: grid; min-width: 0; \}/);
   assert.match(read("src/pages/ResultsPage.tsx"), /<p className="k-note" role="note" data-testid="results-prices">/);
 });
+
+test("a pair's name keeps its line beside a long answer", () => {
+  assert.match(read("src/components/trade/pickboxes.css"), /\.pair-lines dt \{ flex: none; max-width: 60%; color: var\(--muted\); \}/);
+});
