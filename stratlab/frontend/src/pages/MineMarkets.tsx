@@ -55,7 +55,7 @@ export function MarketsCard({ later, tiles, onTiles }: { later: boolean; tiles: 
         {/* LIVE7B-012: while the levels are read the tile holds the height it will have (the value's line, the change with its day,
             the month's line): a 64px tile that grew to 167px moved every card under it, Coming up and the watchlist included */}
         {waits ? <span className="mine-mkt-hold" aria-hidden="true"><span className="mine-mkt-v"><span className="k-skel w70" />{t.good && <small>{"\u00a0"}</small>}</span>
-          <span className="k-stat-d mine-hold-ghost"><Delta value={0.5}>+0.00%</Delta><span className="k-note nowrap"> on 00 Oct</span></span><span className="mine-spark-hold" /></span>
+          <span className="k-stat-d mine-hold-ghost"><Delta value={0.5}>+0.00%</Delta><span className="k-note nowrap"> {tiles.over !== "day" ? OVER_WORDS[tiles.over] : t.good ? "world price" : "on 00 Oct"}</span></span><span className="mine-spark-hold" /></span>
           : s === null || s === undefined ? <span className="k-stat-d mine-mkt-none">Not available right now</span>
           : s.stale ? (
             <span className="mine-mkt-old" data-testid="mine-mkt-old" title={`Kept from your last visit, read ${fmtDateTime(s.at ?? 0, { tz: IST, zone: true, year: false })}`}>

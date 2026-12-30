@@ -113,18 +113,15 @@ export function HoldingsDividends({ data }: { data: HoldingsActions }) {
       <CardHead title="Dividends" info="Amount a share as the company announced it, times the shares you'd hold on the ex-date. The last 12 months assume you held today's quantity throughout (worked back through any bonus or split), so they're an estimate; amounts are before tax. Every total here places a dividend by its record date (the ex-date where none is given), as Tax tools and the ITR export do by financial year (April to March): the financial-year rows below are their figures, and the twelve months are the same payments over a rolling year."
         actions={<>{dividendLines(data) > 1 && <Pick label="Sort" testId="h-div-sort" value={by} fallback="" onChange={setBy} options={[{ value: "", label: "By ex-date" }, ...PAID_WAYS.map(({ value, label }) => ({ value, label }))]} />}<Link className="link k-small" to="/research/corporate-actions?region=IN">Corporate actions calendar →</Link></>} />
       <div className="hold-divs">
-        <div className="hold-divs-sum">
-          <FigureTiles label="Dividends in total" cols={2} tiles={[
+        {/* the figures beside their months, then what is coming beside what was paid: one long list beside the figures left a hole under the chart */}
+        <FigureTiles label="Dividends in total" cols={2} tiles={[
             { label: same ? `Last 12 months, and ${same.label}` : "In the last 12 months", value: inr(data.received_total), tone: data.received_total > 0 ? "up" : undefined, note: `${stocks(data.received)}, ${pays(data.received.length)}, estimated by record date`, to: same ? fyLink("/money/tax-tools", same.fy) : undefined },
             { label: "Announced, still to come", value: inr(data.ahead_total), note: data.ahead.length ? `${stocks(data.ahead)}, ${pays(data.ahead.length)}` : "nothing announced" },
             ...years.filter((y) => y !== same).map((y) => ({ label: `${y.label}, as in Tax tools`, to: fyLink("/money/tax-tools", y.fy), value: inr(y.total), note: `${pays(y.count)}, estimated` })),
-          ]} />
-          <MonthBars label="Dividends by month, by record date" months={monthsPaid(data.received, day).map((m) => ({ ...m, text: inr(m.value) }))} />
-        </div>
-        <div className="hold-divs-list">
-          {data.ahead.length > 0 && <section aria-label="Dividends ahead"><h3 className="k-sub">{by ? "Coming" : "Coming, by ex-date"}</h3>{by ? sorted("Dividends ahead", data.ahead, 250, "div-ahead") : <DateList label="Dividends ahead" flat today={day} scroll={250} rows={data.ahead.map(row)} testId="div-ahead" />}</section>}
-          {data.received.length > 0 && <section aria-label="Dividends in the last 12 months"><h3 className="k-sub">{by ? "Paid in the last 12 months" : "Paid in the last 12 months, by ex-date"}</h3>{by ? sorted("Dividends in the last 12 months", data.received, data.ahead.length ? 250 : 430, "div-paid") : <DateList label="Dividends in the last 12 months" flat newest today={day} scroll={data.ahead.length ? 250 : 430} rows={data.received.map(row)} testId="div-paid" />}</section>}
-        </div>
+        ]} />
+        <MonthBars label="Dividends by month, by record date" months={monthsPaid(data.received, day).map((m) => ({ ...m, text: inr(m.value) }))} />
+        {data.ahead.length > 0 && <section aria-label="Dividends ahead"><h3 className="k-sub">{by ? "Coming" : "Coming, by ex-date"}</h3>{by ? sorted("Dividends ahead", data.ahead, 250, "div-ahead") : <DateList label="Dividends ahead" flat today={day} scroll={250} rows={data.ahead.map(row)} testId="div-ahead" />}</section>}
+        {data.received.length > 0 && <section aria-label="Dividends in the last 12 months"><h3 className="k-sub">{by ? "Paid in the last 12 months" : "Paid in the last 12 months, by ex-date"}</h3>{by ? sorted("Dividends in the last 12 months", data.received, 250, "div-paid") : <DateList label="Dividends in the last 12 months" flat newest today={day} scroll={250} rows={data.received.map(row)} testId="div-paid" />}</section>}
       </div>
       {data.checking > 0 && <div data-testid="ha-checking"><Working small label="Collecting the rest of your stocks' dividends…" /></div>}
     </>);
