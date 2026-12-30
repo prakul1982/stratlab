@@ -2,7 +2,6 @@
 .cal-boxes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .cal-kind { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 11px 16px; border: 1px solid var(--box-line); border-radius: var(--r-card); background: var(--box); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .cal-kind > b { flex: 1; min-width: 0; font: 600 14.5px/1.35 var(--sans); } .cal-kind > span:last-child { color: var(--muted); font: 600 15px var(--sans); font-variant-numeric: tabular-nums; } .cal-kind:hover { border-color: var(--press); } .cal-kind:focus-visible, .cal-day:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .cal-kind[aria-pressed="true"], .cal-day[aria-pressed="true"] { border-color: var(--blue); background: var(--on-box); } .cal-kind[aria-pressed="true"] > span:last-child, .cal-day[aria-pressed="true"] .cal-n { color: var(--blue-ink); }
-.cal-hint { margin-left: 8px; color: var(--muted); font: 400 13.5px var(--sans); }
 .cal-weeks { display: grid; gap: 12px; } .cal-grid, .cal-lead { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; } .cal-grid { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); } .cal-lead { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } .cal-grid > li, .cal-lead > li { display: grid; min-width: 0; }
 .cal-day { display: flex; flex-direction: column; min-width: 0; min-height: 176px; padding: 12px 14px 14px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); color: var(--ink); font: 14px/1.4 var(--sans); text-align: left; cursor: pointer; } .cal-lead .cal-day { min-height: 0; } .cal-day:hover { border-color: var(--press); }
 .cal-wd { color: var(--muted); font-size: 13.5px; } .cal-day i { font-style: normal; } .cal-dn { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .cal-dn b { font: 600 20px/1.35 var(--sans); } .cal-dn i { color: var(--ink-2); font-weight: 600; } .cal-n { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -19,6 +18,5 @@
 @media (max-width: 860px) {
   /* a week to a line of small tiles: the day, its count and its kinds; what is on it is read right under them */
   .cal-grid, .cal-weeks { gap: 6px; } .cal-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .cal-day, .cal-lead .cal-day { min-height: 84px; padding: 7px 7px 8px; } .cal-lines, .cal-dn > span > i, .cal-wd > i { display: none; } .cal-wd { font-size: 12.5px; } .cal-dn b { font-size: 17px; } .cal-n { font-size: 12.5px; } .cal-bar { gap: 2px; margin: auto 0 0; } .cal-dn { gap: 2px; }
-  .cal-hint { display: block; margin-left: 0; }
 }
 @media (max-width: 640px) { .cal-facts { grid-template-columns: minmax(0, 1fr); } .viz-lead:has(> [data-testid="cal-count"]) { min-height: 1.5em; } .cal-one { max-height: 640px; } }

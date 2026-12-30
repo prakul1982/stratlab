@@ -228,7 +228,7 @@ test("settings: each section is a step in the history, so Back returns to the on
   await page.goBack();
   await expect(page).toHaveURL(/\/settings#experience$/);
   await expect(nav.getByRole("radio", { name: "Experience" })).toHaveAttribute("aria-checked", "true");
-  await expect(main.getByRole("heading", { name: "What you see first" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /^What you're here for/ })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(nav.getByRole("radio", { name: "Notifications" })).toHaveAttribute("aria-checked", "true");
@@ -245,22 +245,26 @@ test("settings: notifications keep their settings, with the alerts, StratLab ema
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible({ timeout: 30_000 });
   const nav = main.getByRole("radiogroup", { name: "Settings sections" });
-  await expect(nav.getByRole("radio")).toHaveText(["Notifications", "Experience", "Connected accounts", "Family", "Connection check", "Your usage"]);       // (changed on purpose, rel106 merging lane-feat111: Settings has a Family section)
+  for (const [i, name] of ["Notifications", "Experience", "Connected accounts", "Family", "Connection check", "Your usage"].entries()) await expect(nav.getByRole("radio").nth(i)).toHaveAccessibleName(name);       // (changed on purpose, the overhaul of 29 Dec 2026: each is a box with a line under its name)
+  //        // (changed on purpose, rel106 merging lane-feat111: Settings has a Family section)
   await expect(nav.getByRole("radio", { name: "Notifications" })).toHaveAttribute("aria-checked", "true");
-  for (const h of [/^Paper-trade alerts/, /^Newsletters/]) await expect(main.getByRole("heading", { name: h })).toBeVisible({ timeout: 30_000 });
-  await expect(main.getByRole("heading", { name: "Emails from StratLab" })).toBeVisible();
+  for (const h of [/^Where messages go/, /^Newsletters/]) await expect(main.getByRole("heading", { name: h })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: /^What to send/ })).toBeVisible();
 
   // alerts: what to send and where, one Save, the same call as before
-  await main.getByRole("checkbox", { name: "A short report after each market closes" }).uncheck();
+  // (changed on purpose, the overhaul of 29 Dec 2026: what to send is three switches, each kept as it is pressed; Save keeps the two addresses)
+  await main.getByRole("switch", { name: "Daily report" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "The daily report is off." })).toBeVisible();
+  await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).alerts).toMatchObject({ daily_report: false });
   await main.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Alert settings saved." })).toBeVisible();
-  await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).alerts).toMatchObject({ daily_report: false });
+  await expect(main.getByRole("switch", { name: "Daily report" })).toHaveAttribute("aria-checked", "false");
   await expect(main.getByRole("link", { name: "Get the app" }).first()).toHaveAttribute("href", "/app");
 
   // StratLab emails: tips and reminders
-  const tips = main.getByRole("checkbox", { name: "Tips and reminders" });
-  await expect(tips).toBeChecked();
-  await tips.uncheck();
+  const tips = main.getByRole("switch", { name: "Tips and reminders" });
+  await expect(tips).toHaveAttribute("aria-checked", "true");
+  await tips.click();
   await expect(page.getByRole("status").filter({ hasText: "Tips and reminders are off." })).toBeVisible();
   await expect.poll(async () => (await (await request.get(`${API}/me/emails`, { headers: auth(u) })).json()).tips).toBe(false);
 
@@ -286,7 +290,7 @@ test("settings: what you see first, theme, connected accounts and the connection
   const u = who(281, phone);
   const errors = await signIn(page, request, u, "/settings#experience");
   const main = page.locator("main");
-  await expect(main.getByRole("heading", { name: "What you see first" })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: /^What you're here for/ })).toBeVisible({ timeout: 30_000 });
   const nav = main.getByRole("radiogroup", { name: "Settings sections" });
   await expect(nav.getByRole("radio", { name: "Experience" })).toHaveAttribute("aria-checked", "true");
 
@@ -312,10 +316,10 @@ test("settings: what you see first, theme, connected accounts and the connection
   await nav.getByRole("radio", { name: "Connected accounts" }).click();
   await expect(page).toHaveURL(/\/settings#accounts$/);
   const cards = main.locator("#accounts");
-  await expect(cards.getByRole("link", { name: /^My Holdings/ })).toHaveAttribute("href", "/holdings");
-  await expect(cards.getByRole("link", { name: /^Mutual funds statement/ })).toHaveAttribute("href", "/money/mutual-funds");
-  await expect(cards.getByRole("link", { name: /^Broker tradebooks/ })).toHaveAttribute("href", "/tax-report");
-  await expect(cards).toContainText(/Nothing uploaded yet|updated/);
+  await expect(cards.getByRole("link", { name: "Open holdings" })).toHaveAttribute("href", "/holdings");
+  await expect(cards.getByRole("link", { name: "Open mutual funds" })).toHaveAttribute("href", "/money/mutual-funds");
+  await expect(cards.getByRole("link", { name: /^(Upload a tradebook|Open the tax report)$/ })).toHaveAttribute("href", "/tax-report");
+  await expect(cards).toContainText(/None yet|Updated/);
   await expect(cards).not.toContainText("Checking…", { timeout: 30_000 });
   await sane(page, errors, phone);
   await shot(page, "settings-accounts", phone);
@@ -323,7 +327,7 @@ test("settings: what you see first, theme, connected accounts and the connection
   // connection check
   await nav.getByRole("radio", { name: "Connection check" }).click();
   await main.getByRole("button", { name: "Run check" }).click();
-  for (const t of ["Signed in", "StratLab server", "Your account"]) await expect(main.locator(".k-line-text", { hasText: t }).first()).toBeVisible({ timeout: 30_000 });
+  for (const t of ["Signed in", "StratLab server", "Your account"]) await expect(main.getByTestId("check-row").filter({ hasText: t }).first()).toBeVisible({ timeout: 30_000 });
   await expect(main.getByRole("button", { name: "Run check" })).toBeEnabled({ timeout: 30_000 });
   await sane(page, errors, phone);
   await shot(page, "settings-check", phone);
@@ -349,7 +353,7 @@ test("the alerts page points at Settings for where alerts go and what to send", 
   await expect(page.locator("main").getByRole("link", { name: "Where alerts go and what to send" })).toHaveAttribute("href", "/settings#notifications");
   await page.locator("main").getByRole("link", { name: "Where alerts go and what to send" }).click();
   await expect(page).toHaveURL(/\/settings#notifications$/);
-  await expect(page.locator("main").getByRole("heading", { name: /^Paper-trade alerts/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("main").getByRole("heading", { name: /^Where messages go/ })).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 

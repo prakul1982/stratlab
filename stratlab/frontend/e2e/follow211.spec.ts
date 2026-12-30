@@ -53,13 +53,13 @@ test("Follow by email says what it sends before the person confirms, then Settin
   await shoot(page, "a-following", phone);
   await page.getByRole("dialog").getByRole("link", { name: "Everything you follow" }).click();
   const card = page.getByTestId("follows-card");
-  await expect(card.getByRole("table", { name: "Companies you follow" })).toContainText("TCS", { timeout: 20_000 });
+  await expect(card.getByRole("group", { name: "Companies you follow" }).first()).toContainText("TCS", { timeout: 20_000 });
   await expect(card).toContainText("1 of 3 on your plan");
   await card.scrollIntoViewIfNeeded();
   if (SHOTS) await page.waitForTimeout(6000);            // the "You follow" message has gone from over the card
   await shoot(page, "a-settings", phone, '[data-testid="follows-card"]');
-  // its tick is the size of Settings' other ticks, and on a phone Stop sits in the card's corner, beside the name, with no label of its own
-  const tick = (name: string) => page.getByRole("checkbox", { name }).first().boundingBox();
+  // (changed on purpose, the overhaul of 29 Dec 2026: a switch, as Settings' others are) it is the size of theirs, and on a phone Stop sits in the card's corner, beside the name, with no label of its own
+  const tick = (name: string) => page.getByRole("switch", { name }).first().locator(".sw").boundingBox();
   const [mine, tips] = [await tick("Email me what they file"), await tick("Tips and reminders")];
   expect([mine!.width, mine!.height]).toEqual([tips!.width, tips!.height]);
   if (phone) {
@@ -67,7 +67,7 @@ test("Follow by email says what it sends before the person confirms, then Settin
     expect(Math.abs(stop!.y - name!.y), "Stop is on the company's own line").toBeLessThan(30);
     expect(stop!.x).toBeGreaterThan(name!.x + name!.width);
   }
-  await card.getByRole("checkbox", { name: "Email me what they file" }).click();
+  await card.getByRole("switch", { name: "Email me what they file" }).click();
   await expect(page.getByText("Follow emails are paused. Your list is kept.")).toBeVisible();
   await card.getByRole("button", { name: /^Stop following/ }).click();
   await expect(card).toContainText("None yet. Open a company and press Follow by email");

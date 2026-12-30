@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { writtenAt } from "../lib/format";
-import { leftWord, refreshesLeft, refreshNotOnPlan, REFRESH_ON_BASIC, resetsWord, usageChanged, usedWord, useUsage, type RefreshState, type UsageRow } from "../lib/usage";
-import { DataTable, Skeleton, Working } from "./kit";
+import { leftWord, refreshesLeft, refreshNotOnPlan, REFRESH_ON_BASIC, usageChanged, useUsage, type RefreshState } from "../lib/usage";
+import { Working } from "./kit";
 
 /* One way every stored shared read says how old it is and lets a person read it again (R19, owner 7 Nov: "tell the user exactly like
  * last update 6th, allowing them then to also refresh for fresh data"): the company AI read, the market's headline read, the head-to-head
@@ -65,19 +65,4 @@ export function useStoredRefresh() {
     }
   };
   return { busy, state, run, clear: () => setState(null) };
-}
-
-/** Settings' "Your usage": every limit the app keeps for the person, from the same call as the Refresh notes. */
-export function UsageTable() {
-  const { usage, error } = useUsage();
-  if (error) return <p className="k-small k-muted">Your usage can't be shown just now. Open this page again in a minute.</p>;
-  if (!usage) return <Skeleton label="Reading your usage" lines={4} />;
-  return (
-    <DataTable label="Your usage" columns={[
-      { key: "l", header: "Limit", rowHeader: true, wrap: true, cell: (r: UsageRow) => r.label },
-      { key: "u", header: "Used", cell: (r) => usedWord(r) },
-      { key: "left", header: "Left", numeric: true, cell: (r) => (r.left == null ? "–" : String(r.left)) },
-      { key: "r", header: "Starts again", wrap: true, cell: (r) => resetsWord(r) },
-    ]} rows={usage.rows} rowKey={(r) => r.key} stack />
-  );
 }

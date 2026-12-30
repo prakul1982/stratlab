@@ -25,3 +25,11 @@ export function aiMissingRow(isAdmin: boolean): CheckLine {
 export function aiCountText(working: number, set: number, known: number): string {
   return known > set ? `${working} working of ${set} set up (${known} known)` : `${working} of ${set} working`;
 }
+
+const NUMBER = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+/** "Six of seven are working": the line that sums the check up, with what isn't. */
+export function checkSum(rows: { t: string; s: "pass" | "warn" | "fail"; d: string }[]): { name: string; line: string; ok: boolean; bad: boolean } {
+  const good = rows.filter((r) => r.s === "pass").length, word = (n: number) => NUMBER[n] ?? String(n), rest = rows.filter((r) => r.s !== "pass");
+  if (!rest.length) return { name: "Everything is working", line: `${rows.length} checks, all fine.`, ok: true, bad: false };
+  return { name: `${word(good)} of ${word(rows.length).toLowerCase()} are working`, line: rest.length > 3 ? `See ${rest.map((r) => r.t).slice(0, 3).join(", ")} and ${rest.length - 3} more below.` : rest.map((r) => `${r.t}: ${r.d.replace(/\.$/, "")}`).join(". ") + ".", ok: false, bad: rest.some((r) => r.s === "fail") };
+}

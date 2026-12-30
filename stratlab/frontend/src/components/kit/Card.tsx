@@ -2,6 +2,7 @@ import { isValidElement, useContext, useEffect, useId, useRef, type ReactNode } 
 import { createPortal } from "react-dom";
 import { PartBar, useCardBar } from "./barSlot";
 import { Info } from "../ui";
+import "./titlenote.css";
 import { SectionControls, SectionCtx, useSection, useSectionFrame } from "./Section";
 
 /** The one card: 24px padding (16px on a phone), 14px radius, 16px between its parts. `compact` lays its children in one
@@ -20,12 +21,15 @@ export function Card({ id, children, compact, label, testId, className }: { id?:
   );
 }
 
+/** A few quiet words after a card's title ("Newsletters  sent to your sign-in email"). The card's name, and the names built from it, leave them out: a count in them may change. */
+export const TitleNote = ({ children }: { children: ReactNode }) => <small className="k-title-note">{children}</small>;
+
 /** The words in a title, for names built from it ("About Markets"). */
 export function textOf(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textOf).join("");
-  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  if (isValidElement<{ children?: ReactNode }>(node)) return node.type === TitleNote ? "" : textOf(node.props.children);
   return "";
 }
 

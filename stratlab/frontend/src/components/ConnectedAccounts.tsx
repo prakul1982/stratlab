@@ -1,14 +1,18 @@
 import { zerodhaLine } from "../lib/zerodha";
 import { brokerBadge, brokerLine, type BrokerStatus } from "../lib/brokers";
-import { BrokerGuide } from "./BrokerGuide";
-import { GUIDE_BROKERS } from "../lib/brokerGuide";
-import { useCallback, useEffect, useState } from "react";
+import { useWays } from "./BrokerGuide";
+import { GUIDE_BROKERS, guideFor } from "../lib/brokerGuide";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { GmailSteps, INBOX_SAID, InboxCode, InboxOff, OutlookSteps, useInboxDo, type Inbox } from "./InboxPanel";
 import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { ago, dateOnly } from "../lib/format";
 import { aheadExample } from "../lib/dateInput";
-import { Badge, Card, CardHead, CheckField, ConfirmDialog, DataTable, DateField, Disclosure, Field, FormActions, FormGrid, Notice, Skeleton, UploadButton, UploadProblem, useUploadProblem, Working, type Column } from "./kit";
+import { Badge, Card, CardHead, CheckField, ConfirmDialog, DateField, Disclosure, Field, FormActions, FormGrid, Notice, Skeleton, UploadButton, UploadProblem, useUploadProblem, Working } from "./kit";
+import { OpenBoxes, Tag, type IconName, type OpenBox, type Tint } from "./kit/blocks";
+import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import "./connect.css";
 
 /* Settings -> Connected accounts, the "connect once" cards: the statement inbox, the broker logins (Zerodha, Upstox, Dhan),
  * Interactive Brokers, and the EPF, NPS and
@@ -46,6 +50,8 @@ function useConnect() {
 export function ConnectCards() {
   const { c, set, load } = useConnect();
   const { notify } = useApp();
+  // back from a broker's login: that broker's box stands open, whatever became of it
+  const [just] = useState(() => { const q = new URLSearchParams(window.location.search); return q.get("kite") ? "zerodha" : q.get("broker"); });
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const k = q.get("kite");
@@ -80,10 +86,8 @@ export function ConnectCards() {
   if (c === null) return null;
   return (
     <>
-      <BrokerGuide conn={c} where="settings" />
+      <BrokersCard c={c} set={set} just={just} />
       <InboxCard c={c} set={set} load={load} />
-      <BrokersCard c={c} set={set} />
-      <IbkrCard c={c} set={set} />
       <DocsCard c={c} set={set} />
     </>
   );
@@ -100,6 +104,7 @@ function InboxCard({ c, set, load }: P) {
   const [upPw, setUpPw] = useState("");
   const [remember, setRemember] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [steps, setSteps] = useState(false);
   const i = c.inbox;
 
   const { problem, clear: clearProblem, refused } = useUploadProblem();     // a wrong password or a file that isn't a statement stays beside the upload (RC6-010)
@@ -118,79 +123,61 @@ function InboxCard({ c, set, load }: P) {
   };
 
   return (
-    <Card id="inbox" label="Statement inbox">
-      <CardHead title="Statement inbox" info="Your statements from NSDL, CDSL, CAMS, KFintech and MF Central can reach StratLab by themselves (the depositories send one each month you trade, every six months otherwise). Set up one email filter, once, and your holdings and mutual funds update with each one. Each statement is read and then thrown away: only the holdings and transactions are kept."
+    <Card id="inbox" label="Statements by email">
+      <CardHead title={<>Statements by email <TitleNote>NSDL, CDSL, CAMS, KFintech and MF Central</TitleNote></>} info="Your statements from NSDL, CDSL, CAMS, KFintech and MF Central can reach StratLab by themselves (the depositories send one each month you trade, every six months otherwise). Set up one email filter, once, and your holdings and mutual funds update with each one. Each statement is read and then thrown away: only the holdings and transactions are kept."
         actions={<Badge tone={i.address ? "ok" : "plain"}>{!i.ready ? "Not set up yet" : i.address ? "On" : "Off"}</Badge>} />
       {!i.ready && <p className="k-small k-muted">The inbox isn't set up yet. You can still upload a statement below.</p>}
-      {i.ready && !i.address && (
-        <FormActions>
-          <button type="button" className="btn" disabled={busy} onClick={() => void go.turnOn()}>Set up my inbox</button>
-          <span className="k-small k-muted">Makes a private address for you. Nobody else can use it.</span>
-        </FormActions>
-      )}
-      {i.address && <>
-        {/* R15 #21 (owner, 7 Nov: "fix ui"): the address and Copy on one row; the password box with its buttons and the saved chip on
-            one row; the last statement one line; the upload by hand folded; turning it off a quiet link at the end */}
-        <div className="k-field">
-          <div className="k-label-row"><span className="k-lbl">Your address</span></div>
-          <div className="inbox-row inbox-address-row">
-            <code className="k-address" data-testid="inbox-address">{i.address}</code>
-            <button type="button" className="btn quiet sm" onClick={() => void go.copy(i.address)}>Copy</button>
-          </div>
-        </div>
-        <InboxCode box={i} />
-        <form className="inbox-row inbox-pw" aria-label="Statement password"
-          onSubmit={(e) => { e.preventDefault(); if (pw.trim()) void go.savePassword(pw).then((ok) => { if (ok) setPw(""); }); }}>
-          <Field label="Your statement password" type="password" autoComplete="off" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)}
-            placeholder={i.has_password ? "Saved. Type to replace it" : ""}
-            info="Statements arrive locked. NSDL and CDSL use your PAN in capital letters. CAMS and KFintech use the password you chose when you asked for the statement, so choose the same one every time. It is kept encrypted, never shown again, and used only to open your statements." />
-          <button type="submit" className="btn sm" disabled={busy || !pw.trim()}>{i.has_password ? "Save" : "Set your statement password"}</button>
-          {i.has_password && <button type="button" className="btn quiet sm" disabled={busy} onClick={() => void go.dropPassword()}>Remove</button>}
-          {i.has_password ? <Badge tone="ok">Password saved</Badge> : <Badge tone="warn">No password yet</Badge>}
-        </form>
-        <p className="k-small inbox-last" data-testid="inbox-last">
-          <b>Last received</b>{" · "}
-          <span className="k-muted">{i.last ? `${dateOnly(i.last.at)} · ${i.last.via === "upload" ? "uploaded by hand" : "by email"}${i.last.detail ? ` · ${i.last.detail}` : ""}` : "Nothing yet. Statements arrive once your filter is set up."}</span>
-          {i.last && <> <Badge tone={i.last.status === "ok" ? "ok" : "warn"}>{INBOX_SAID[i.last.status] ?? "Couldn't be read"}</Badge></>}
-        </p>
-        <Disclosure summary="Set up the filter, once" testId="inbox-steps">
-          <div className="k-stack">
-            <p><b>Gmail</b></p>
-            <GmailSteps />
-            <p><b>Outlook</b></p>
-            <OutlookSteps />
-            <p><b>Getting the statements</b></p>
-            <p className="k-small k-muted">NSDL and CDSL email you a statement every month when you hold shares. For mutual funds, ask CAMS or KFintech for a detailed statement, with the same password each time.</p>
-          </div>
-        </Disclosure>
-      </>}
-      <Disclosure summary="Upload a statement by hand" testId="inbox-upload" open={!i.address || undefined}>
-        <p className="k-small k-muted">If an email didn't arrive, upload the PDF here. It is read the same way.</p>
-        <FormGrid label="Upload a statement">
-          <div className="k-field-short"><Field label="Password" optional type="password" autoComplete="off" value={upPw} maxLength={64} onChange={(e) => setUpPw(e.target.value)}
-            info="Needed when no statement password is saved above. It is used once to open the file." /></div>
-          {/* on its own line under the box: squeezed into the grid's next 190px column its label ran over two lines (VR3-008) */}
-          {!i.has_password && i.ready && <div className="k-field wide"><CheckField label="Save this password for next time" checked={remember} onChange={setRemember} /></div>}
-          <FormActions><UploadButton label="Upload a statement" accept="application/pdf,.pdf" ariaLabel="Statement PDF" busy={busy} onFiles={(f, r) => void upload(f, r)} /></FormActions>
-        </FormGrid>
-        <UploadProblem problem={problem} />
-        {result && <Notice role="status" label="Statement result">{result}</Notice>}
-      </Disclosure>
+      <InboxCode box={i} />
+      <div className="set-bare"><SetBoxes n={2}>
+        {i.ready && !i.address && <SetBox icon="mail" tint="blue" name="Your private address" line="Makes a private address for you. Nobody else can use it.">
+          <button type="button" className="btn" disabled={busy} onClick={() => void go.turnOn()}>Set up my inbox</button></SetBox>}
+        {i.address && <>
+          <SetBox icon="mail" tint="blue" name="Your private address" line="Forward your statements here">
+            <div className="set-line"><code className="k-address" data-testid="inbox-address">{i.address}</code><button type="button" className="btn quiet" onClick={() => void go.copy(i.address)}>Copy</button></div></SetBox>
+          <SetBox icon="lock" tint="gold" name="Statement password" line="Kept encrypted, never shown again" tag={i.has_password ? <Tag tint="green">Password saved</Tag> : <Tag tint="orange">No password yet</Tag>}>
+            <form className="set-line" aria-label="Statement password" onSubmit={(e) => { e.preventDefault(); if (pw.trim()) void go.savePassword(pw).then((ok) => { if (ok) setPw(""); }); }}>
+              <Field label="Your statement password" type="password" autoComplete="off" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)}
+                placeholder={i.has_password ? "Saved. Type to replace it" : "Your PAN, or the one you chose"} />
+              <button type="submit" className="btn quiet" disabled={busy || !pw.trim()} aria-label={i.has_password ? undefined : "Set your statement password"}>Save</button>
+              {i.has_password && <button type="button" className="btn quiet" disabled={busy} onClick={() => void go.dropPassword()}>Remove</button>}
+            </form>
+            <p>NSDL and CDSL use your PAN in capital letters. CAMS and KFintech use the password you chose when you asked for the statement, so choose the same one every time. It is used only to open your statements.</p></SetBox>
+          <SetBox icon="check" tint="green" name="Set up the filter, once" line="Your mail does the rest by itself">
+            <button type="button" className="btn quiet" aria-expanded={steps} onClick={() => setSteps(!steps)}>{steps ? "Hide the steps" : "Show the steps"}</button></SetBox>
+        </>}
+        <SetBox icon="upload" tint="purple" name="Upload one by hand" line="If an email didn't arrive. The PDF is read the same way" testId="inbox-upload">
+          <div className="set-line"><Field label="Password" optional type="password" autoComplete="off" value={upPw} maxLength={64} placeholder="Password, optional" onChange={(e) => setUpPw(e.target.value)} />
+            <UploadButton label="Upload a statement" accept="application/pdf,.pdf" ariaLabel="Statement PDF" busy={busy} quiet onFiles={(f, r) => void upload(f, r)} /></div>
+          {!i.has_password && <p>A password is needed when none is saved above. It is used once to open the file.</p>}
+          {/* on its own line under the box: squeezed into the grid's next column its label ran over two lines (VR3-008) */}
+          {!i.has_password && i.ready && <CheckField label="Save this password for next time" checked={remember} onChange={setRemember} />}
+          <UploadProblem problem={problem} />
+          {result && <Notice role="status" label="Statement result">{result}</Notice>}</SetBox>
+        {i.address && steps && <SetBox name="Set up the filter, once" on wide testId="inbox-steps">
+          <div className="cn-two"><div><b>Gmail</b><GmailSteps /></div><div><b>Outlook</b><OutlookSteps /></div></div>
+          <p><b>Getting the statements.</b> NSDL and CDSL email you a statement each month you trade, every six months otherwise. For mutual funds, ask CAMS or KFintech for a detailed statement, with the same password each time.</p></SetBox>}
+      </SetBoxes></div>
+      {i.address && <p className="k-small inbox-last" data-testid="inbox-last">
+        <b>Last received</b>{" · "}
+        <span className="k-muted">{i.last ? `${dateOnly(i.last.at)} · ${i.last.via === "upload" ? "uploaded by hand" : "by email"}${i.last.detail ? ` · ${i.last.detail}` : ""}` : "Nothing yet. Statements arrive once your filter is set up."}</span>
+        {i.last && <> <Badge tone={i.last.status === "ok" ? "ok" : "warn"}>{INBOX_SAID[i.last.status] ?? "Couldn't be read"}</Badge></>}
+      </p>}
+      <p className="k-small k-muted k-hint-line">Each statement is read once and thrown away. Only your holdings and transactions are kept.</p>
       {i.address && <div><button type="button" className="linklike inbox-off" onClick={() => setAsking(true)}>Turn off the inbox</button></div>}
       {asking && <InboxOff busy={busy} onClose={() => setAsking(false)} onYes={() => { void go.turnOff(); setAsking(false); }} />}
     </Card>
   );
 }
 
-/* ---------- the broker logins: Zerodha, Upstox, Dhan ---------- */
+/* ---------- the brokers: a box each, one open at a time ---------- */
 const BROKER_NAMES: Record<string, string> = { upstox: "Upstox", dhan: "Dhan" };
 
 type BrokerRow = BrokerStatus & { id: string; path: string; line: string; lineId?: string };
 
-/** One table, a row a broker, the same for each (LIVE1B-042 and TABLES EVERYWHERE): a broker that isn't open or set up is one short
- * row, not a card with a pill and one sentence. Zerodha keeps its own line (it ends its login at about 06:00 IST every day). */
-function BrokersCard({ c, set }: P) {
-  const { fail, notify } = useApp();
+/** Every broker StratLab knows as a box (the owner's picture of 29 Dec 2026): its live login where it has one, in its real state, its holdings file and the statement by email. The box
+ * pressed is kept as the person's broker, so a returning person sees theirs first. Zerodha keeps its own line (it ends its login at about 06:00 IST every day). */
+function BrokersCard({ c, set, just }: P & { just: string | null }) {
+  const { fail, notify, me, savePrefs } = useApp(), { hash } = useLocation();
   const [busy, setBusy] = useState<{ key: string; what: string } | null>(null);
   const [asking, setAsking] = useState<BrokerRow | null>(null);
   const k = c.kite;
@@ -228,33 +215,62 @@ function BrokersCard({ c, set }: P) {
   };
   // only the rows whose badge says "Not open yet": a row not set up on the site says so itself (LIVE4-015: the note showed with no such row)
   const closed = rows.filter((b) => b.configured !== false && !b.available);
-  const columns: Column<BrokerRow>[] = [
-    { key: "name", header: "Broker", rowHeader: true, cell: (b) => <b>{b.name}</b> },
-    { key: "status", header: "Status", wrap: true, cell: (b) => {
-      const badge = brokerBadge(b);
-      return (
-        <span className="k-line-text">
-          <Badge tone={badge.tone}>{badge.text}</Badge>
+  const { how, act } = useWays(c, "settings");
+  const live = (b: BrokerRow) => {
+    const badge = brokerBadge(b);
+    return (
+      <div className="cn-live" data-testid={`broker-${b.key}`}>
+        <span className="k-line-text" data-testid="guide-connect">
+          <span><Badge tone={badge.tone}>{badge.text}</Badge></span>
           {b.line && <span className="k-sub-line" data-testid={b.lineId}>{b.line}</span>}
+          {b.available && !b.connected && <span className="k-sub-line">Log in to {b.name} once and your holdings are read for you. StratLab can't place orders or move money.</span>}
+          {closed.includes(b) && <span className="k-sub-line">Open to the site owner's own account for now, not yet to every account.</span>}
+          {b.configured === false && !b.line && <span className="k-sub-line">The live connection isn't switched on on this site yet.</span>}
           {b.available && b.detail && <span className="k-sub-line k-warn-text" role="status">{b.detail}</span>}
         </span>
-      );
-    } },
-    { key: "act", header: "", action: true, cell: (b) => !b.available ? null : !b.connected
-      ? <button type="button" className="btn broker-connect" disabled={!!busy} onClick={() => void login(b)}>Connect {b.name}</button>
-      : <span className="k-row">
-          <button type="button" className="btn" disabled={!!busy} aria-label={b.live ? `Refresh ${b.name}` : undefined} onClick={() => void (b.live ? refresh(b) : login(b))}>{b.live ? "Refresh" : `Log in to ${b.name}`}</button>
-          <button type="button" className="btn quiet" disabled={!!busy} aria-label={`Disconnect ${b.name}`} onClick={() => setAsking(b)}>Disconnect</button>
-        </span> },
-  ];
+        {!b.available ? null : !b.connected
+          ? <button type="button" className="btn broker-connect" disabled={!!busy} onClick={() => void login(b)}>Connect {b.name}</button>
+          : <span className="k-row">
+              <button type="button" className="btn" disabled={!!busy} aria-label={b.live ? `Refresh ${b.name}` : undefined} onClick={() => void (b.live ? refresh(b) : login(b))}>{b.live ? "Refresh" : `Log in to ${b.name}`}</button>
+              <button type="button" className="btn quiet" disabled={!!busy} aria-label={`Disconnect ${b.name}`} onClick={() => setAsking(b)}>Disconnect</button>
+            </span>}
+      </div>);
+  };
+  const rowOf = (id: string) => rows.find((r) => r.id === id);
+  const body = (id: string): ReactNode => {
+    const g = guideFor(id)!, b = rowOf(id);
+    return <>
+      <div className="cn-head"><h3>{g.name === "Other" ? "Any other broker" : g.name}</h3></div>
+      {b && live(b)}
+      {b && busy && <Working small label={`${busy.what}…`} />}
+      <SetBoxes n={2}>
+        <SetBox icon="upload" tint="blue" name="Upload a file" line="Any time" testId="guide-file">{how(g, "file")}{act(g, "file")}</SetBox>
+        <SetBox icon="mail" tint="gold" name="Email the statement" line="Every broker, by itself" testId="guide-email">{how(g, "email")}{act(g, "email")}</SetBox>
+      </SetBoxes></>;
+  };
+  // what a box says shut: how its live login stands, or that its file and the email are the ways
+  const line = (id: string): Pick<OpenBox, "what" | "due" | "tint"> => {
+    const b = rowOf(id);
+    if (!b || b.configured === false || !b.available) return { what: b && b.configured !== false ? "Not open yet: file or email" : "File or email", tint: "grey" };
+    if (!b.connected) return { what: "Log in once", tint: "blue" };
+    return b.live ? { what: `Connected${b.count != null ? `, ${count(b.count, "holding")}` : ""}`, tint: "green" } : { due: "Log in again", tint: "orange" };
+  };
+  const ib = c.ibkr, order = ["zerodha", "upstox", "dhan", "ibkr", "groww", "angelone", ...GUIDE_BROKERS.map((g) => g.id).filter((id) => !["zerodha", "upstox", "dhan", "groww", "angelone"].includes(id))];
+  const boxes: OpenBox[] = order.map((id) => id === "ibkr"
+    ? { id, icon: "bank", name: "Interactive Brokers", testId: "broker-ibkr", body: () => <IbkrPart c={c} set={set} />, ...(!ib.connected ? { what: "US stocks", tint: "blue" as Tint } : ib.status === "ok" ? { what: `Connected, ${count(ib.positions ?? 0, "US position")}`, tint: "green" as Tint } : { due: "Needs attention", tint: "orange" as Tint }) }
+    : { id, icon: "bank", name: id === "other" ? "Any other broker" : guideFor(id)!.name.replace(" / ", ", "), body: () => body(id), ...line(id) });
+  // which stands open: the one just logged in to, the one the address names, the person's own, else one that is connected
+  const asked = hash.replace("#", ""), known = (id: string | null | undefined) => (id && order.includes(id) ? id : null);
+  const [open, setOpen] = useState<string | null>(() => known(just) ?? known(asked) ?? known(me?.prefs?.broker) ?? rows.find((r) => r.available && r.connected)?.id ?? (ib.connected ? "ibkr" : null));
+  useEffect(() => { const id = known(asked); if (id) setOpen(id); }, [asked]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const press = (id: string | null) => { setOpen(id); if (id && id !== "ibkr" && id !== me?.prefs?.broker) void savePrefs({ broker: id }, true); };
   return (
-    <Card id="brokers" label="Brokers">
-      <CardHead title="Brokers" info={<>Log in to your broker and your holdings are read into My Holdings. It is read-only: StratLab can't place orders or move money,
+    <Card id="brokers" label="Your brokers">
+      <CardHead title={<>Your brokers <TitleNote>press one to connect it, or to see how to get its file</TitleNote></>} info={<>Log in to your broker and your holdings are read into My Holdings. It is read-only: StratLab can't place orders or move money,
         and never sees your broker password. Each broker ends its login by itself (Zerodha at about 06:00 IST, Upstox at 03:30 IST;
-        Dhan says when), so after that you log in once more. Refresh reads the holdings again while the login lasts.</>} />
-      <DataTable label="Broker logins" columns={columns} rows={rows} rowKey={(b) => b.key} rowAttrs={(b) => ({ id: b.id, "data-testid": `broker-${b.key}` })} />
-      {busy && <Working small label={`${busy.what}…`} />}
-      {closed.length > 0 && <p className="k-small k-muted">{closed.length === rows.length ? "None of these is open for your account yet." : `A broker marked "Not open yet" isn't available for your account yet.`} Upload your broker's holdings file in My Holdings meanwhile.</p>}
+        Dhan says when), so after that you log in once more. Refresh reads the holdings again while the login lasts. Every broker also has its holdings file, and the depository's statement by email lists your shares at every broker. Your pick is remembered.</>} />
+      <div id="pick-broker"><OpenBoxes label="Your broker" boxes={boxes} open={open} onOpen={press} testId="broker-boxes" /></div>
+      <p className="k-small k-muted k-hint-line">Read only: StratLab can never place an order with these.{closed.length > 0 && <> {closed.length === rows.length ? "None of the live logins is open for your account yet." : `A broker marked "Not open yet" isn't available for your account yet.`} Upload your broker's holdings file in My Holdings meanwhile.</>}</p>
       {asking && <ConfirmDialog title={`Disconnect ${asking.name}?`} confirmLabel="Disconnect" busy={!!busy} onClose={() => setAsking(null)} onConfirm={() => void drop(asking)}>
         Its stored login is deleted. Holdings already read stay in My Holdings. You can connect again any time.</ConfirmDialog>}
     </Card>
@@ -262,7 +278,7 @@ function BrokersCard({ c, set }: P) {
 }
 
 /* ---------- Interactive Brokers ---------- */
-function IbkrCard({ c, set }: P) {
+function IbkrPart({ c, set }: P) {
   const { fail, notify } = useApp();
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState("");
@@ -289,8 +305,8 @@ function IbkrCard({ c, set }: P) {
     try { set(await api<Conn>("/connect/ibkr", { method: "DELETE" })); notify("Interactive Brokers is disconnected and its token is deleted."); } catch (e) { fail(e); } finally { setBusy(false); setAsking(false); }
   };
   return (
-    <Card id="ibkr" label="US stocks">
-      <CardHead title="US stocks (Interactive Brokers)" info="Paste a read-only Flex token and query id from Interactive Brokers once. Every morning (India time) your US positions go to My Holdings and your closed trades to the trade journal. The token can't trade or move money."
+    <>
+      <CardHead title={<>Interactive Brokers <TitleNote>US positions and trades, read only</TitleNote></>} info="Paste a read-only Flex token and query id from Interactive Brokers once. Every morning (India time) your US positions go to My Holdings and your closed trades to the trade journal. The token can't trade or move money."
         actions={<Badge tone={b.connected ? (b.status === "ok" ? "ok" : "warn") : "plain"}>{b.connected ? (b.status === "ok" ? "Connected" : "Needs attention") : "Not connected"}</Badge>} />
       {b.connected ? <>
         <p className="k-small" data-testid="ibkr-line">{b.synced_at ? `Read ${ago(b.synced_at)} · ${count(b.positions ?? 0, "US position")}, ${count(b.trades ?? 0, "new trade")}` : "Not read yet"}{b.expires ? ` · token ends ${dateOnly(b.expires)}` : ""}</p>
@@ -314,7 +330,7 @@ function IbkrCard({ c, set }: P) {
       </Disclosure>
       {asking && <ConfirmDialog title="Disconnect Interactive Brokers?" confirmLabel="Disconnect" busy={busy} onClose={() => setAsking(false)} onConfirm={() => void drop()}>
         The stored token is deleted. Positions and trades already read stay.</ConfirmDialog>}
-    </Card>
+    </>
   );
 }
 
@@ -323,10 +339,10 @@ type Figure = { key: string; label: string; unit: string; value: string | number
 type Read = { kind: string; figures: Figure[]; lines: Record<string, unknown>[]; found: number };
 
 const DOCS = {
-  epf: { title: "EPF passbook", accept: "application/pdf,.pdf", help: "Download your passbook PDF from the member portal. The balance goes into Net worth." },
-  nps: { title: "NPS statement", accept: "application/pdf,.pdf", help: "Upload the statement PDF from your NPS account. The Tier I and II values go into Net worth." },
-  ais: { title: "AIS (annual information statement)", accept: "application/pdf,.pdf,application/json,.json", help: "Upload the JSON (best) or PDF from the income tax portal. Dividends and TDS can go to your tax tools." },
-} as const;
+  epf: { title: "EPF passbook", icon: "wallet", tint: "green", accept: "application/pdf,.pdf", help: "Download your passbook PDF from the member portal. The balance goes into Net worth." },
+  nps: { title: "NPS statement", icon: "download", tint: "blue", accept: "application/pdf,.pdf", help: "Upload the statement PDF from your NPS account. The Tier I and II values go into Net worth." },
+  ais: { title: "AIS, your tax statement", icon: "doc", tint: "orange", accept: "application/pdf,.pdf,application/json,.json", help: "Upload the JSON (best) or PDF from the income tax portal. Dividends and TDS can go to your tax tools." },
+} as const satisfies Record<string, { title: string; icon: IconName; tint: Tint; accept: string; help: string }>;
 
 function DocUpload({ kind, saved, set }: { kind: keyof typeof DOCS; saved: Record<string, unknown> | null; set: (c: Conn) => void }) {
   const { fail, notify } = useApp();
@@ -362,17 +378,15 @@ function DocUpload({ kind, saved, set }: { kind: keyof typeof DOCS; saved: Recor
   };
   const summary = saved ? kind === "ais" ? `Saved for ${Object.keys(saved).sort().map((y) => `${y}-${String(Number(y) + 1).slice(2)}`).join(", ")}` : `Saved${saved.as_of ? ` as of ${dateOnly(String(saved.as_of))}` : ""}` : "Nothing saved yet";
   return (
-    <div className="k-field wide" data-testid={`doc-${kind}`}>
-      <div className="k-line-row">
-        <span className="k-line-text"><b>{d.title}</b><span className="k-sub-line">{summary}</span></span>
-        {!read && <UploadButton label="Upload" accept={d.accept} ariaLabel={`${d.title} file`} busy={busy} quiet onFiles={(f, r) => void pick(f, r)} />}
-      </div>
+    <SetBox icon={d.icon} tint={d.tint} name={d.title} line={d.help} wide={!!read} on={!!read} testId={`doc-${kind}`} tag={saved ? <Tag tint="green">Saved</Tag> : undefined}>
       {!read && <>
-        <p className="k-small k-muted">{d.help}</p>
-        {/* LIVE1B-042: a password is a short box, not one as wide as the card */}
-        {kind !== "ais" && <div className="k-field-short"><Field label="File password" optional type="password" autoComplete="off" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)} /></div>}
+        <div className="set-line set-bare">
+          {kind !== "ais" ? <Field label="File password" optional type="password" autoComplete="off" placeholder="File password, optional" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)} /> : <p className="cn-fill">JSON is best, a PDF works too.</p>}
+          <UploadButton label="Upload" accept={d.accept} ariaLabel={`${d.title} file`} busy={busy} quiet onFiles={(f, r) => void pick(f, r)} />
+        </div>
         <UploadProblem problem={problem} />
       </>}
+      <p>{summary}</p>
       {read && (
         <FormGrid label={`${d.title} figures`} onSubmit={(e) => { e.preventDefault(); void save(); }}>
           {read.figures.map((f) => (
@@ -388,17 +402,19 @@ function DocUpload({ kind, saved, set }: { kind: keyof typeof DOCS; saved: Recor
           </FormActions>
         </FormGrid>
       )}
-    </div>
+    </SetBox>
   );
 }
 
 function DocsCard({ c, set }: P) {
   return (
     <Card id="docs" label="EPF, NPS and AIS">
-      <CardHead title="EPF, NPS and AIS" info="Figures that don't come in a statement email. StratLab looks in your file for them and shows what it found. You check the figures, and only then are they saved. The file itself is not kept." />
-      <DocUpload kind="epf" saved={c.docs.epf} set={set} />
-      <DocUpload kind="nps" saved={c.docs.nps} set={set} />
-      <DocUpload kind="ais" saved={c.docs.ais} set={set} />
+      <CardHead title={<>EPF, NPS and AIS <TitleNote>files from the government sites</TitleNote></>} info="Figures that don't come in a statement email. StratLab looks in your file for them and shows what it found. You check the figures, and only then are they saved. The file itself is not kept." />
+      <SetBoxes n={3}>
+        <DocUpload kind="epf" saved={c.docs.epf} set={set} />
+        <DocUpload kind="nps" saved={c.docs.nps} set={set} />
+        <DocUpload kind="ais" saved={c.docs.ais} set={set} />
+      </SetBoxes>
     </Card>
   );
 }

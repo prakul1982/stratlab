@@ -1,0 +1,7 @@
+/* Settings: the small page drawn in each theme's own colours, so they are the two themes' own values and not the page's */
+.set-art { display: flex; gap: 8px; width: 100%; height: 72px; padding: 10px; border: 1px solid var(--tile-line); border-radius: 9px; background: #F5F1E8; }
+.set-art > i { flex: none; width: 34px; border-radius: 5px; background: #FFFDF8; } .set-art > span { flex: 1; display: grid; grid-template-rows: 7px 1fr; gap: 8px; } .set-art b { width: 55%; border-radius: 4px; background: #1C1A15; } .set-art u { border-radius: 6px; background: #FFFDF8; }
+.set-art[data-of="dark"] { background: #141310; } .set-art[data-of="dark"] :is(i, u) { background: #2A2823; } .set-art[data-of="dark"] b { background: #F1ECE0; }
+.set-art[data-of="system"] { background: linear-gradient(105deg, #F5F1E8 50%, #141310 50.2%); } .set-art[data-of="system"] :is(i, u) { background: rgb(128 122 108 / .38); } .set-art[data-of="system"] b { background: #8C8573; }
+.fam-form { display: grid; gap: 12px; } .fam-line { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto auto; gap: 12px; align-items: end; } .fam-line > .btn { min-height: 42px; } .fam-consent { align-items: flex-start; flex-wrap: nowrap; font-size: 14px; } .fam-consent > input { flex: none; margin-top: 3px; }
+@media (max-width: 1000px) { .fam-line { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fam-line > .k-field:first-child { grid-column: 1 / -1; } }

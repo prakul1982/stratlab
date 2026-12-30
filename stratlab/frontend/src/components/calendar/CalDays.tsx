@@ -3,7 +3,7 @@ import { TYPES, type CalRow, type CalType } from "../../lib/calendarRows";
 import { CAL_ORDER, dayLines, KIND, KIND_MANY, spanName, type DayCell, type Grid } from "../../lib/calendarWeeks";
 import { fmtDate } from "../../lib/format";
 import { shortName } from "../../lib/ipoView";
-import { CardHead } from "../kit";
+import { CardHead, TitleNote } from "../kit";
 import { BoxRow, EmptyBox, Tag } from "../kit/blocks";
 import { useScrolls } from "../kit/blocks/parts";
 import { DayRows, type DayRow } from "../DayList";
@@ -22,7 +22,7 @@ const part = (d: string, o: Intl.DateTimeFormatOptions) => at(d).toLocaleDateStr
 export function CalDays({ grid, today, span, order, onOrder, picked, onPick, types }: { grid: Grid; today: string; span: string; order: string; onOrder: (v: string) => void; picked: string | null; onPick: (day: string) => void; /** the kinds this view can hold */ types: CalType[] }) {
   return (
     <>
-      <CardHead title={<>{spanName(today, span)} <small className="cal-hint">press a day to read it below</small></>} actions={<Pick label="Order in a day" value={order} fallback="kind" onChange={onOrder} options={CAL_ORDER} />} />
+      <CardHead title={<>{spanName(today, span)} <TitleNote>press a day to read it below</TitleNote></>} actions={<Pick label="Order in a day" value={order} fallback="kind" onChange={onOrder} options={CAL_ORDER} />} />
       <div data-testid="cal-weeks" className="cal-weeks">
         {grid.lead.length > 0 && <ol className="cal-lead">{grid.lead.map((c) => <Day key={c.date} {...{ c, today, order, onPick }} on={c.date === picked} />)}</ol>}
         <ol className="cal-grid" style={vars({ "--cols": grid.cols })}>{grid.cells.map((c) => <Day key={c.date} {...{ c, today, order, onPick }} on={c.date === picked} />)}</ol>

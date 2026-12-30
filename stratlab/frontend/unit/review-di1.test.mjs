@@ -176,7 +176,8 @@ test("DI-017, DI-018, DI-019: two kinds of alerts named apart; My space's menu h
   // IA-1: the Watchlist entry's Alerts tab, still found by its old name
   assert.equal(nav.pageAt("/alerts").page.label, "Alerts");
   assert.equal(nav.pageAt("/alerts").page.was, "Stock alerts");
-  assert.match(read("src/components/AlertSettings.tsx"), /title="Paper-trade alerts and the daily report"/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: "Where messages go", with what they are for beside it; never named "Alerts" as Invest's are)
+  assert.match(read("src/components/AlertSettings.tsx"), /Where messages go <TitleNote>for your alerts and the daily report<\/TitleNote>/);
   const shell = read("src/components/Shell.tsx");
   for (const t of ['"Watchlist"', '"Settings"']) assert.ok(shell.includes(t), t);
   // (changed on purpose, side97, owner 26 Nov: "b looks good"): the Calendar is a menu entry pinned under the space's home, in My space too
