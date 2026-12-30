@@ -282,6 +282,8 @@ def _build(region: str, theme: str, m: dict, src=None, *, ask=None, answers: dic
             if kind:
                 v.layer = kind[0]
                 v.reasons = list(v.reasons) + [f"{kind[1]}: placed in “{ctx.layer(kind[0]).name}”"]
+                if v.role == "core" and ctx.layer(kind[0]).role == "adjacent":      # ov252: listed there as the part's other companies are, never counted alone
+                    v.role = "adjacent"
             if to := CL.settled_part(cands[s], ctx, v.layer, mapped=CL.mapped_layer(cands[s], ctx) is not None):
                 v.layer = to[0]
                 v.reasons = list(v.reasons) + [to[1]]

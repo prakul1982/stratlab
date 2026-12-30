@@ -494,6 +494,23 @@ def workbook_for(r: str, theme: str, m: dict, dive: dict, profile: dict | None, 
         return None
 
 
+def look(model, about: dict, name: str, made) -> tuple[dict[str, list[dict]], list]:
+    """ov252 (the nightly check, app/engine_nightly.py): the theme's two documents and its workbook made as a download makes them and thrown away:
+    ({kind: the pages left out}, what fails)."""
+    from .. import engine_door as D
+    from .docs import workbook
+    left: dict[str, list[dict]] = {}
+    bad: list = []
+    for kind in KINDS:
+        try:
+            pages, left[kind] = checked_pages(model, kind, document(model, kind, about, None), None)
+            draw(pages, "pdf", name)
+        except D.Refused as e:
+            bad += e.findings
+        pages = None
+    return left, bad + D.workbook(workbook.to_bytes(model, made), *_holds(model))
+
+
 def _holds(model) -> tuple[list[tuple[str, float]], list[str]]:
     """What a theme's workbook must hold of its model: the theme's totals and count, and every company counted."""
     from .narrative.text import short_name

@@ -120,7 +120,7 @@ def hundred_coins(parts: list[dict], *, w: float, h: float, sign: str = "₹", s
         cx, cy = gx + (i // rows + 0.5) * pw, gy + (i % rows + 0.5) * ph
         a, b = seq[2 * i], seq[2 * i + 1]
         _coin(sc, cx, cy, r, a, b)
-        if 2 * r >= ms.lh(tk.FLOOR) + 0.02:
+        if len(sign) == 1 and 2 * r >= ms.lh(tk.FLOOR) + 0.02:          # ov252: a currency of three letters ("CNY") is said beside the coins, not on each
             _centred(sc, cx - r, cy, 2 * r, sign, tk.FLOOR, bold=True, align="center", color=COIN_FILL[a if a == b else b][1], role="coin")
     shown = list(reversed(parts))
     card_h = 0.0
@@ -313,7 +313,8 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
             bw = max([ms.width(x, nz, True) for x in lines] + [ms.width(val, tk.SMALL)]) + 0.01
             bh = len(lines) * ms.lh(nz) + lab
             half = math.hypot(bw / 2, bh / 2)
-            if len(lines) <= 2 and half <= r * 1.02 and not any(ms.width(x, nz, True) > bw for x in lines):
+            # (ov252: "Therapeutic" / "sMD" in its circle took the peers page out of a deck: a name of one long word stands beside its circle)
+            if len(lines) <= 2 and half <= r * 1.02 and not ms.cut_words(p["name"], nz, bw, True):
                 slack = max(0.0, r * 1.02 - half)
                 spots = [(0.0, 0.0)] + [(slack * k * math.cos(a * math.pi / 4), slack * k * math.sin(a * math.pi / 4)) for k in (0.5, 1.0) for a in range(8)]
                 for dx, dy in spots:
@@ -328,7 +329,7 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
         if done:
             continue
         nz = float(tk.SMALL)
-        nw = next((x for x in (NAME_W, 2.4, 3.2, 9.0) if len(ms.wrap(p["name"], nz, x, True)) <= 2))
+        nw = next((x for x in (NAME_W, 2.4, 3.2, 9.0) if len(ms.wrap(p["name"], nz, x, True)) <= 2 and not ms.cut_words(p["name"], nz, x, True)))
         lines = ms.wrap(p["name"], nz, nw, True)
         bw, bh = max([ms.width(x, nz, True) for x in lines] + [ms.width(val, nz)]) + 0.01, (len(lines) + 1) * lab
         # the layout gate (scene.mark_overlaps, L5) measures a label against the square a circle stands in; so does its place here

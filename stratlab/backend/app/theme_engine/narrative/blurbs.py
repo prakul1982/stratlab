@@ -142,7 +142,10 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:is|are|was|were)\s+(?:also\s+)?(?:publicly\s+)?(?:traded|listed|quoted)\b|"
                            r"^(?:shares?|stock|ADSs?|securities)\b.{0,60}\b(?:traded?|listed|quoted?)\b|"
                            r"^(?:is|are|was)\s+(?:headquartered|located|domiciled|incorporated|registered|organi[sz]ed)\b[^,;]*$|"
-                           r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|"
+                           r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|\b(?:executive|corporate|principal) offices?\b|"
+                           r"\b(?:vision|mission|strategy|goal|purpose) is\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
+                           r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
+                           r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
 
@@ -262,7 +265,7 @@ def weak(line: str, name: str = "") -> str:
         return "its name, listing or offices, not what it does"
     if any(_OWNED.search(_without_name(x, name).strip(" ,.")) for x in T.split_sentences(t)[:1]):
         return "only says who owns it, not what it does"
-    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e)\.?$", t):
+    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e|St|(?:through|with|of|its|their|and|by|for|from|the|a|an) proprietary|to individual|its|their|the|and|of|for|with|through|from|various)\.?$", t):
         return "cut or unfinished text"
     if re.match(r"^The\s+(?:company|group|firm|entity)\b", t, re.I) or re.match(r"^The\s+\w+\s+(?:verticals?|business(?:es)?)\s+of\s+the\s+company",
                                                                                t, re.I):
@@ -270,12 +273,22 @@ def weak(line: str, name: str = "") -> str:
     return ""
 
 
-_THE_COMPANY = re.compile(r"^The\s+(?:Company|company|Group|group)(?:['’]s)?\b")
+_THE_COMPANY = re.compile(r"^(?:The|Our)\s+(?:Company|company|Group|group)(?:['’]s)?\b")
+
+
+def headless(line: str, name: str) -> str:
+    """ov252 (step 5: "Service Offerings Angel One is India's largest ...", "MOFSL Group Services: The company offers ...", "Rating Services -
+    ICRA is ..."): a heading run into the sentence after it goes: words with no verb of their own before the company's name or "The company"."""
+    first = re.escape(T.short_name(name).split(" ")[0]) if name else ""
+    m = re.match(rf"^((?:[A-Z][\w&'’]*|of|and|the|in|&|,)(?:,?\s+(?:[A-Z][\w&'’]*|of|and|the|in|&))*)(?::\s+|\s+[-–]\s+|\s+)(?=(?:The\s+(?:company|group)\s|(?i:{first or 'The company'})\b)[^.]*\b(?:is|are|has|offers|provides|makes|operates)\b)", line)
+    if not m or _VERBS.search(m.group(1)) or (first and ":" not in m.group(0) and re.search(rf"\b{first}\b", m.group(1), re.I)) or m.group(1).split()[-1] in ("of", "and", "the", "in", "&", "The"):
+        return line
+    return line[m.end():]
 
 
 def named(line: str, name: str) -> str:
     """A line that opens on "The Company" with the company's short name in its place (its own words, said of it by name)."""
-    t = str(line or "").strip()
+    t = headless(str(line or "").strip(), name)
     m = _THE_COMPANY.match(t)
     if not m or not name:
         return t

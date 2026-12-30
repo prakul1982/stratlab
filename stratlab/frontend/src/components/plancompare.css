@@ -1,0 +1,9 @@
+/* Compare the plans (PlanCompare.tsx, picture 38 of 29 Dec 2026), on the Plans page and the public one */
+.pc-name { display: flex; align-items: center; gap: 12px; } .pc-name > span:last-child { min-width: 0; font-weight: 600; }
+.k-compare [data-plans-group="glance"] .k-table :is(td, th):not(:first-child) { text-align: center; } .k-compare [data-plans-group="glance"] .k-table td:not(:first-child) { font-weight: 600; } .k-compare [data-plans-group="glance"] .k-sub-line { font-weight: 400; }
+/* the reader's own plan: its column is lit, in the glance and in the full comparison */
+.k-compare.pc-own-free .k-table tr > :nth-child(2), .k-compare.pc-own-basic .k-table tr > :nth-child(3), .k-compare.pc-own-pro .k-table tr > :nth-child(4) { background: var(--on-box); }
+/* what a plan lacks: a list a kind, in as many columns as fit */
+.pc-lacks { columns: 3 260px; column-gap: 28px; font-size: 14.5px; } .pc-lacks h3 { margin: 0 0 6px; font-size: 15px; break-after: avoid; } .pc-lacks section { margin-bottom: 16px; }
+.pc-lacks ul { list-style: none; margin: 0; padding: 0; } .pc-lacks li { position: relative; padding: 3px 0 3px 16px; line-height: 1.4; break-inside: avoid; color: var(--ink-2); } .pc-lacks li::before { content: ""; position: absolute; left: 1px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+@media (max-width: 640px) { .pc-name > :not(:last-child) { display: none; } }

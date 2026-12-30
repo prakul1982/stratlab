@@ -38,6 +38,8 @@ export type WidthClass = "wide" | "narrow";
 
 /** What a dive carries under the engine's v2 mode (serve.py "v2"); absent otherwise, and then the page is the v1 page. */
 export type V2Page = { header?: WebHeader; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>; engine_mode?: string; web_grade?: string; engine_web_fallback?: string;
+  /** "not_ready": no build of the theme passes its checks (the map and the companies come alone) */
+  engine_fallback?: string;
   /** "gated": the model without the figures read from business updates and document reads (the viewer's plan has no business updates) */
   engine_plan?: string;
   /** serve170: the version served still has P0 findings (theme_engine/known_issues.py); absent when it has none */
@@ -66,6 +68,12 @@ export const PLAN_NOTE = "Operating figures that companies file between results 
 
 export function planNote(dive: V2Page | null | undefined): string | null {
   return dive?.engine_plan === "gated" ? PLAN_NOTE : null;
+}
+
+/** ov252: no build of the theme passes its checks, or its page doesn't (the server then sends the map and the companies alone): said, and what comes next. */
+export function heldNote(dive: V2Page | null | undefined): string | null {
+  return dive?.engine_fallback === "not_ready" || (dive?.engine_web_fallback && !hasV2Page(dive))
+    ? "This theme's full analysis is being checked: its newest build did not pass our checks. Its companies and their figures are here; the full page and its files open once a build passes. There is nothing you need to do." : null;
 }
 
 export const DASH = "–";

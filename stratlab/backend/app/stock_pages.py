@@ -42,7 +42,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale
+from . import figure_scale, old_quarters
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -2494,7 +2494,7 @@ def newest_day(days) -> str | None:
     return max((d for d in (str(x or "")[:10] for x in days) if ISO_DAY.match(d) and d <= cap), default=None)
 
 
-_NEWEST: dict = {}             # region -> (the index rows it was worked out from, their mark, the newest close)
+_NEWEST: dict = memguard.goes_with("screens index", {})             # region -> (the index rows it was worked out from, their mark, the newest close)
 
 
 def market_newest(region: str) -> str | None:
@@ -2506,7 +2506,8 @@ def market_newest(region: str) -> str | None:
     if hit is not None and hit[0] is rows and hit[1] == mark:
         return hit[2]
     newest = newest_day(r.get("price_at") for r in rows)
-    _NEWEST[region] = (rows, mark, newest)
+    if screens.version(region) == mark[0]:
+        _NEWEST[region] = (rows, mark, newest)
     return newest
 
 
@@ -2606,7 +2607,7 @@ class Pages:
             stored = _setting(key)
         except Exception:
             return None
-        facts = figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None))
+        facts = old_quarters.facts(figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None)))
         if facts and fresh(stored, region):
             self.mem.set(key, facts, 600)            # what _get keeps for a fresh stored page, so the next view skips the parse
         return with_reporting_name(region, symbol, facts)          # e77
@@ -2615,7 +2616,7 @@ class Pages:
 
     def get(self, region: str, symbol: str, co: dict) -> dict | None:
         """The company's facts as served: stored or built (see `_get`), with `adjust` applied."""
-        f = figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co)))          # e77, ov252
+        f = old_quarters.facts(figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co))))          # e77, ov252
         if f and self.adjust:
             try:
                 return self.adjust(region, symbol, f) or f
@@ -2775,7 +2776,7 @@ class Pages:
             except ValueError:
                 return 1
         with memguard.heavy("page-prices"):         # the pass parses every stored page of the market, one after another
-            for key, raw in rows:
+            for at_row, (key, raw) in enumerate(rows):
                 stored = db.json_value(raw, {}) if not isinstance(raw, dict) else raw
                 f = stored.get("facts") or {}
                 symbol = key[len(prefix):]
@@ -2797,9 +2798,9 @@ class Pages:
                     continue
                 if spent(symbol, long_stale(stored)):                # the source has no newer close for it yet (late retries: see LATE_RETRY)
                     continue
-                # only the sort key and the stored text are kept: parsed, thousands of due pages were some 70 MB held for the few
-                # hundred a run reads (MEM-001); a page is parsed again when its turn comes
-                due.append(((tries.get(symbol, 0), long_stale(stored), -(shown_cap(stored["facts"]) or 0)), symbol, raw))
+                # only the sort key and where the stored text is are kept: parsed, thousands of due pages were some 70 MB held for the few
+                # hundred a run reads (MEM-001), and as text some 130 (mem253); a page is unpacked and parsed again when its turn comes
+                due.append(((tries.get(symbol, 0), long_stale(stored), -(shown_cap(stored["facts"]) or 0)), symbol, at_row))
         # the largest companies first, and a page the source had no newer close for at an earlier try after the rest; a
         # page whose own last close is weeks old (a suspended or delisted company) after those a close or two behind: the
         # tries start again at every deploy, and such pages took every pass (R90-002: "0 updated" for 17 hours, the pages
@@ -2822,9 +2823,10 @@ class Pages:
             stopped, due_now = len(due[:limit]), []          # the source's login has ended: none asked for, none logged
         else:
             due_now = due[:limit]
-        for i, (_, symbol, raw) in enumerate(due_now):
+        for i, (_, symbol, at_row) in enumerate(due_now):
             if i and gap:
                 sleep(gap)
+            raw = rows[at_row][1]
             stored = db.json_value(raw, {}) if not isinstance(raw, dict) else raw
             try:
                 with memguard.heavy("page-prices"):       # a page's candles are read in its turn, not through the pause between pages
@@ -2930,7 +2932,7 @@ def _row_cap(region: str, r: dict | None):
     return cap
 
 
-_SIZED: dict = {}          # mem100: region -> (the inputs it was worked out from, the list): one market's list, not one per company page
+_SIZED: dict = memguard.goes_with("screens index", {})          # mem100: region -> (the inputs it was worked out from, the list): one market's list, not one per company page
 
 
 def _sized(region: str) -> list[dict]:
@@ -2964,11 +2966,12 @@ def _sized(region: str) -> list[dict]:
         kept.append((cap, r))
     kept.sort(key=lambda cr: -cr[0])
     out = [r for _, r in kept if _num(r.get("market_cap")) is not None]
-    _SIZED[region] = (rows, cos, mark, out)
+    if screens.version(region) == mark[0]:             # mem253: worked out from an index replaced meanwhile: not kept (it would hold the old rows)
+        _SIZED[region] = (rows, cos, mark, out)
     return out
 
 
-_VIEWS: dict = {}          # speed175: region -> (the _sized list it was worked out from, its view)
+_VIEWS: dict = memguard.goes_with("screens index", {})          # speed175: region -> (the _sized list it was worked out from, its view)
 
 
 def _sized_view(region: str) -> dict:
@@ -2994,7 +2997,9 @@ def _sized_view(region: str) -> dict:
     at_newest = [r.get("symbol") for r in sized if r.get("price_at") and str(r["price_at"])[:10] == newest] if newest else []
     view = {"sized": sized, "fresh": fresh, "ind": ind, "sector": sector, "own": own, "newest": newest,
             "at_newest": set(at_newest) if len(at_newest) <= 3 else None}
-    _VIEWS[region] = (sized, view)
+    kept = _SIZED.get(region)
+    if kept is not None and kept[3] is sized:
+        _VIEWS[region] = (sized, view)
     return view
 
 
@@ -3782,7 +3787,7 @@ _WORDS3 = {"THE", "AND", "FOR", "OIL", "GAS", "NEW", "ONE", "TWO", "SUN", "AIR",
            "GEM", "GUY", "HAT", "HIT", "INK", "INN", "ION", "JOY", "LEE", "LEG", "LID", "LOT", "MAP", "MET", "NUT", "ODD", "OLD", "ORE", "PAN",
            "PEN", "PIE", "PIN", "RIM", "ROW", "RUB", "SAT", "SET", "SON", "TAP", "TIE", "TIP", "TOW", "TUB", "URN", "VIA", "WAX", "ZEN", "ACT",
            "ADD", "ANT", "ASK", "ILL", "OFF", "SPA", "TRY", "FLY", "FRY", "SHY", "STY", "DRY", "CRY", "SLY", "SPY", "PLY", "GYM", "MRS", "INT",
-           "GAP", "PAR", "JOE"}
+           "GAP", "PAR", "JOE", "MID", "BAR", "BOW"}
 _KEEP_UPPER = {"IBM", "AMD", "AIG", "UPS", "PNC", "PPG", "ICE", "CME", "USA", "US", "UK", "LLC", "LP", "NV", "SA", "AG", "SE", "ETF",
                "REIT", "ADR", "II", "III", "IV", "NVIDIA", "ASML", "HSBC", "UBS", "BHP", "SAP", "TSMC", "KLA", "CSX", "AT&T",
                # fix20 (the live R75 decks: "Gatx Corp", "Caci International", "Veon", "Equinor Asa"): letters, and the legal forms ASA and SAB

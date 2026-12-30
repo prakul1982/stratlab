@@ -95,6 +95,29 @@ def test_an_owner_of_land_or_buildings_is_no_mortgage_trust():
         assert K.home("Mortgage REITs", wy, w2, "Real estate investment trusts", names) is None
 
 
+def test_a_power_company_is_in_the_part_of_its_own_fuel_wire_or_goods():
+    names = ["Thermal and hydro generation", "Renewable and hydro project developers", "Power transmission and grid networks", "City gas distribution",
+             "Power equipment and transformer makers (larger)", "Cable and wire makers"]
+    thermal, clean, grid, gas, goods, _wire = names
+
+    def to(layer, words, industry="Power Generation"):
+        got = K.home(layer, _c("X", industry), words, "Utilities", names)
+        return got[0] if got else layer
+    adani = "Adani Power, a part of the diversified Adani Group, is the largest private thermal power producer in India. Its group also runs renewable energy."
+    assert to(clean, adani) == thermal and to(thermal, adani) == thermal
+    assert to(thermal, "It is in the business of solar power generation and its transmission.") == clean
+    assert to(thermal, "Its power generation is from hydro and wind sources.") == thermal            # the part names water too
+    assert to(thermal, "The holding company of a group operating 5,160 MW thermal and 145 MW renewable, with 40 MW solar.") == thermal
+    assert to(thermal, "It is engaged in the business of manufacturing solar panels and modules of high efficiency.") == goods
+    assert to(grid, "It delivers precision-engineered gearbox solutions.", "Power - Transmission") == goods
+    assert to(clean, "It is engaged in generation of solar power and manufacturing of solar panels.") == clean
+    assert to(clean, "It aims to produce electricity completely through renewable sources. It also manufactures solar roofs.") == clean
+    assert to(gas, "It is in the business of sales and services related to electric vehicle chargers.", "Power Distribution") is None
+    assert to(gas, "It supplies natural gas in the city of Mumbai.", "LPG/CNG/PNG/LNG Supplier") == gas and to(gas, "") == gas
+    for layer in (thermal, clean, grid):
+        assert to(layer, "It generates and sells power to the states.") == layer
+
+
 def test_no_line_says_a_part_that_holds_companies_is_empty():
     out = K.plain_map({"sector": "Regional banks", "value_chain": _banks()})["value_chain"]
     assert out[0]["description"] == "" and out[1]["description"] == "Digital lenders."
@@ -132,3 +155,16 @@ def test_two_themes_shown_under_one_name_are_one_public_page(monkeypatch):
     monkeypatch.setattr(public_themes, "_gate", lambda row, m, pub: "")
     got = public_themes.entries("IN")
     assert [x["name"] for x in got] == ["non bank lender nbfc"] and "non-bank-lender" in got[0]["aliases"] and got[0]["slug"] == "non-bank-lenders"
+
+
+# ---------- what a company is read as (step 5's replay: Red Cat, a maker of drones, was read as a lender) ----------
+def test_a_form_or_a_name_makes_no_lender_or_holding_company_of_an_operating_one():
+    from app import industry
+    from app.intel import sec
+    forms = lambda *f: {"filings": {"recent": {"form": list(f)}}}          # noqa: E731
+    assert sec.company_kind({"sic": "7372", **forms("10-K", "N-2")}) is None
+    for sic in ("", "6726", "6799"):
+        assert sec.company_kind({"sic": sic, **forms("10-K", "N-2")}) == "bdc"
+    of = lambda name, *path: industry.classify({"name": name, "industry_path": list(path)})["group"]          # noqa: E731
+    assert of("CrowdStrike Holdings, Inc.", "Services", "Services-Prepackaged Software") == "general"
+    assert of("Bajaj Holdings & Investment Ltd", "Financial Services", "Holding Company") == "holding" and of("Some Holdings Ltd") == "holding"

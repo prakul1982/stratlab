@@ -316,6 +316,9 @@ test("Trend scan: the eight rules and how it is made are boxes, a rule pressed i
   await rules.getByRole("button", { name: "RSI oversold bounce" }).click();
   await expect(page.getByTestId("scan-grid")).toHaveAttribute("data-n", String(now));
   await expect(page.getByTestId("scan-n")).toHaveText(String(now));
+  // a small laptop keeps every figure beside the company, and the table still fits its card
+  if (!phone) { await page.setViewportSize({ width: 1280, height: 900 });
+    for (const c of ["Under its high", "Over 200-day", "Volume", "1 year"]) await expect(page.getByRole("columnheader", { name: c }).first(), c).toBeVisible(); }
   await sane(page, errors);
   const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() }), p2 = await free.newPage();
   const f = phone ? 321 : 315, e2 = await open(p2, "/research/scan", "The eight rules", sessionAs(`load-${f}`, `u-load-${f}`, `load${f}@example.com`));
@@ -382,4 +385,85 @@ test("Full chart: the company's name with where it trades, the range and the can
   await next.getByRole("link", { name: "Practise on it" }).click();
   await expect(page.locator(".rpl-picked")).toContainText("INFY", { timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Start replay" })).toBeEnabled();
+});
+
+test("Change market: a press picks and the last row uses it, a group with its limits, and your own candles", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 322 : 316, auth = { Authorization: `Bearer load-${n}` };       // Basic: up to 25 in a group here
+  const rules = { name: "Dip", tf: "1d", text: "", entry: [{ l: { t: "rsi", p: 14 }, op: "lt", r: { t: "num", v: 40 } }], exit: [{ l: { t: "rsi", p: 14 }, op: "gt", r: { t: "num", v: 60 } }], entryJoin: "all",
+    risk: { capital: 500000, riskPct: 1, maxAlloc: 100, sl: 4, tgt: 0, brokerage: 20, slippage: 0.05 } };
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Dip buyer", strategy: rules, instrument: "CRYPTO:BTC-USD" } })).json(), now = async () => (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: auth })).json());
+  const errors = await open(page, `/n/${nb.id}/market`, "Pick a market, a group", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), use = page.getByTestId("market-use"), boxes = page.getByTestId("market-boxes");
+  await expect(use).toContainText("This notebook tests on BTC/USD");
+  await expect(use.getByRole("link", { name: "Keep the old market" })).toHaveAttribute("href", `/n/${nb.id}`);
+  const markets = await (await request.get(`${API}/markets`, { headers: auth })).json();
+  await expect(boxes.getByRole("button")).toHaveCount(markets.length + 1);          // and the indices
+  // a press on a name changes nothing until it is used
+  await boxes.getByRole("button", { name: /^Crypto/ }).click();
+  await page.getByRole("button", { name: "ETH/USD", exact: true }).click();
+  await expect(use).toContainText("ETH/USD, Crypto"); await expect(use).toContainText(/Daily candles, up to \d+ years back/);
+  expect((await now()).instrument.id).toBe("CRYPTO:BTC-USD");
+  await sane(page, errors);
+  await use.getByRole("button", { name: "Use this market" }).click();
+  await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
+  expect((await now()).instrument.id).toBe("CRYPTO:ETH-USD");
+  // a group of my own: two shares, one open at a time, a fifth of the money
+  await page.goto(`/n/${nb.id}/market#group`);
+  await boxes.getByRole("button", { name: /^Indian shares/ }).click();
+  const group = page.getByRole("region", { name: "Test on a group" }), limits = page.getByTestId("group-limits");
+  await group.getByRole("button", { name: "Build my own" }).click();
+  for (const s of ["RELIANCE", "TCS"]) { await group.getByRole("combobox").fill(s); await page.getByRole("option", { name: new RegExp(`^${s}\\b`) }).first().click(); }
+  await expect(group.getByRole("button", { name: /^Remove / })).toHaveCount(2);
+  await expect(limits.getByTestId("group-money")).toContainText("Each trade gets at most 50% of the money: an equal share of the pot for 2 trades");
+  await limits.getByLabel("Most open at once").fill("9");
+  await expect(use.getByRole("button", { name: "Use this group" })).toBeDisabled();
+  await limits.getByLabel("Most open at once").fill("1"); await limits.getByLabel("Most money in each").fill("20");
+  await expect(limits.getByTestId("group-money")).toContainText("Each trade gets at most 20% of the money.");
+  await use.getByRole("button", { name: "Use this group" }).click();
+  await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
+  const kept = await now();
+  expect([kept.group.maxOpen, kept.group.members.map((m: { symbol: string }) => m.symbol), kept.strategy.risk.maxAlloc]).toEqual([1, ["RELIANCE", "TCS"], 20]);
+  // my own candles
+  await page.goto(`/n/${nb.id}/market`);
+  await boxes.getByRole("button", { name: /^Your own candles/ }).click();
+  const rows = Array.from({ length: 60 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1) + i * 86400_000).toISOString().slice(0, 10)},${100 + i},${103 + i},${98 + i},${101 + i},1000`);
+  await page.getByLabel("Choose a CSV file of candles").setInputFiles({ name: "copper.csv", mimeType: "text/csv", buffer: Buffer.from(`date,open,high,low,close,volume\n${rows.join("\n")}`) });
+  await expect(page.getByRole("region", { name: "Upload candles" })).toContainText("60 candles from 01/01/2026 to 01/03/2026");
+  await expect(page.getByRole("region", { name: "Upload candles" })).toContainText("Your own session hours · Costs: Brokerage you set");
+  await sane(page, errors);
+  await use.getByRole("button", { name: "Use this market" }).click();
+  await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test("A menu entry's own page: a card a page, the whole of it a press, with your own count, and the space's other entries beside the trail", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 337 : 334, auth = { Authorization: `Bearer load-${n}` };
+  const errors = await open(page, "/trade/g/practise", "Nothing here sends a real order", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), cards = page.getByTestId("group-card");
+  const me = await (await request.get(`${API}/me`, { headers: auth })).json();
+  await expect(cards.getByRole("heading", { level: 2 })).toHaveText(["Paper trading", "Options builder", "Forward test", "Chart replay"]);
+  await expect(cards.first()).toContainText(`${me.live_running} of ${me.live_limit} running`);
+  await sane(page, errors);
+  if (phone) await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("button", { name: /Practise/ }).click();
+  const desk = phone ? page.getByRole("menuitem", { name: "F&O desk" }) : page.getByTestId("group-tabs").getByRole("link", { name: "F&O desk" });
+  if (!phone) await expect(page.getByTestId("group-tabs").locator('[aria-current="page"]')).toHaveText("Practise");
+  await desk.click();
+  await expect(page).toHaveURL(/\/trade\/g\/fo-desk$/);
+  await expect(cards).toHaveCount(3);
+  // a press low in the card, on its sentence, opens the page as its name does
+  const box = (await cards.filter({ hasText: "F&O changes" }).locator(".nav-card-line").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/trade\/fo-changes$/);
+  expect(errors).toEqual([]);
+});
+
+test("A free account's plan note stands under the title and its buttons, never between them", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "a phone has the title, the note and the buttons one under another");
+  for (const width of [1280, 1440]) for (const path of ["/trade/positioning", "/trade/fo-changes"]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } }), page = await ctx.newPage();
+    await open(page, path, "Part of this page is on the Basic plan", sessionAs("load-9", "u-load-9", "load9@example.com"));
+    const at = async (sel: string) => (await page.locator(`main .calm-head > ${sel}`).boundingBox())!, head = await at(".k-page-head"), tools = await at(".calm-actions"), note = await at(".page-lock-slot");
+    expect(tools.y, `${path} ${width}: the buttons start on the title's row`).toBeLessThan(head.y + 40);
+    expect(tools.x + tools.width, `${path} ${width}: and end where the note does`).toBeCloseTo(note.x + note.width, 0);
+    expect(note.y, `${path} ${width}: the note is under both`).toBeGreaterThan(Math.max(head.y + head.height, tools.y + tools.height) - 1);
+    await ctx.close();
+  }
 });

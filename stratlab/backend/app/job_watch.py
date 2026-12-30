@@ -74,6 +74,12 @@ def _st(attr: str) -> Callable:
     return lambda m: dict(getattr(getattr(m, attr), "status", None) or {})
 
 
+def _memory(m) -> dict:
+    """mem253: the cleaner's last pass, and memory held over the mark for an hour or more (memguard.note_held) as its problem."""
+    at = job_status.passes("memory").get("ok_at")
+    return {"last_run": _iso(at) if at else None, "last_error": m.memguard.held_problem()}
+
+
 def _tick(attr: str) -> Callable:
     return lambda m: getattr(m, attr).tick(_utc())
 
@@ -270,7 +276,7 @@ LOOPS: tuple[Loop, ...] = (
          say=lambda st, m: [f"{st.get('rows', 0):,} companies checked"]),
     Loop("market-audit-us", ("audit-us",), "market-audit-us", key="market-audit-us", name="Company check, US", schedule="One company at a time, all day", status=_audit("market_audit_us"),
          say=lambda st, m: [f"{st.get('rows', 0):,} companies checked"]),
-    Loop("theme_recheck.job", ("theme-recheck", "engine-index", "sector-figures", "storage-clean"), "theme-recheck", on=_theme_on, name="Theme re-check",
+    Loop("theme_recheck.job", ("theme-recheck", "engine-index", "engine-nightly", "sector-figures", "storage-clean"), "theme-recheck", on=_theme_on, name="Theme re-check",
          schedule="After a rule change, one theme at a time; its idle turn runs the nightly theme and company reads", say=_theme_say),
     Loop("mood_job", ("mood-read",), "mood-read", name="Market mood read", schedule="After each market's open and close, once its prices settle", status=_mood,
          say=lambda st, m: [f"{r}: last written {d}" for r, d in (st.get("written") or {}).items()]),
@@ -287,7 +293,7 @@ LOOPS: tuple[Loop, ...] = (
          status=_platform),
     Loop("ai_providers.job", ("ai-models",), "ai-rerank-job", on=_rank_on, name="AI models' daily test", schedule="Looked at every 10 minutes; each model is tested again when its test is a day old", status=_models,
          say=lambda st, m: [f"{st.get('models', 0)} models on the last test"] + [f"{n}: {e}" for n, e in (st.get("errors") or {}).items()]),
-    Loop("memory-janitor", ("memory",), "memory-janitor", name="Memory cleaner", schedule="Every 5 minutes",
+    Loop("memory-janitor", ("memory",), "memory-janitor", name="Memory cleaner", schedule="Every 5 minutes", status=_memory,
          say=lambda st, m: [f"The server uses {m.memguard.rss_mb():,.0f} MB now"]),
     Loop("autofix", ("autofix",), "autofix", on=lambda m: m.autofix.ON, name="Self-fixer", schedule="Every 10 minutes: tries what failed again and emails you when that doesn't work",
          say=lambda st, m: [f"{len(m.autofix.load().get('open') or {})} checks open now"], note="The daily check of every feature looks after this one."),

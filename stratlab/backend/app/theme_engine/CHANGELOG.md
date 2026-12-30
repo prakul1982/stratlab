@@ -5,6 +5,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
+- 2026-12-30: gates 6, layout 19, narrative 8. Money axes and amounts know a filer's own currency ("CNY 150 bn"). A bar of the company the page is about is the marked
+  one, else the largest. A name filed in ordinary case keeps its initials in capitals (CEAT, BEML). "Non-bank lenders" is never read as a theme of banks.
 - 2026-12-30: membership 17. A company based abroad and listed in the US is counted like any other when it files a yearly report at the SEC (Form 20-F or 40-F),
   its figures in dollars, and the deck says how many of the counted ones are based abroad. One with no yearly report there (SK hynix, Infineon) has
   no filed figure of ours and stays listed apart; one whose industry and own words are of another family stays out (theme_data.abroad_unfiled, one rule for the
@@ -13,6 +15,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   opening says coal or gas first is not of a renewables theme; a company whose official industry is no money business is no bank. A bank over four times
   the next largest of a part named for small ones goes to the part its own words say (Ally Financial among "Small community banks"); an owner of
   land or buildings whose words name no loan is in no part for mortgage trusts (Weyerhaeuser).
+  A power company is in the part of its own fuel, wire or goods (a coal power company in no part for renewables); a company based abroad goes to the
+  part a theme keeps for groups based abroad when it has one (KB Financial and Bradesco among the US regional lenders).
 - 2026-12-30: figures 9. A company whose whole filing is tagged a thousand times too large (Universe Pharmaceuticals: $17.9 bn of revenue beside a $0.8 m
   market value, first counted with the companies based abroad) has its revenue, profit and margins held for a check, in no total: revenue above 1,000 times
   the market value, or with none stored 500 times the year before's (theme_data.filing_out_of_scale, one rule for the page and the deck). The years of such a company are in no
@@ -23,6 +27,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   only when enough of its companies have figures. What the three largest hold of the market value is stated nowhere while a large company has no market value stored
   (one page said the share, another that no share is stated), the workbook and the page included. A US margin has one decimal always ("7.0%").
 - 2026-12-30: docspec 25. An amount filed as nothing is printed as "nil", never "₹0.0 cr" or "$0 m".
+  A theme of banks or insurers whose filings hold no lending ratios speaks of income, with net margins; a figure nobody of a part has is no column and a ratio is
+  named only with its value ("a median claims ratio of stated"); no order in which goods move is said of lenders. "Largest" is said of companies only when
+  they are. Two figures printed alike in a shaded table have one shade.
 - 2026-12-30: gates 6. Every total, median and count is worked out again from the figures of the companies it names, and counts only its part's (F10, a P0). A
   section whose figures or words fail is left out of its document and said in the grade (Z0), where the whole build was refused (engine_door): our own words that
   recommend, name a data supplier, print an empty value or a nil amount (Z1), a table with no figure in it (Z2). A build graded by earlier checks is graded again before
@@ -32,6 +39,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-30: narrative 8. A company's line is of its business: never its legal name, its listing, its offices or its shares' exposure to a price; one it "is also
   engaged in" keeps its "also"; a name with "Inc." and a short form in brackets is no end of a sentence. A part with a company counted is never said to be one of
   companies listed only.
+  A heading run into the sentence after it goes ("Service Offerings Angel One is ..."), and a line on a slogan, a mission, a year's event or "these products"
+  is none. The largest company "with a P/E" or "with its holdings on file" is called that when a larger one has none (PNC beside Capital One).
 - 2026-12-30: layout 19. The appendix has one table of the figures to read with care, each said once, and one of the lines the pages had no room for, each
   beside its page's name (they were a table of two rows a section, three slides of them, and lines with no page to say what they are about). A long list of names
   is on rows of fifty, never one row taller than a page; the largest share's figure in a mix of ranked bars stays inside the picture. A total that lacks some of its companies says how many

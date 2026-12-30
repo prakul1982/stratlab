@@ -13,7 +13,7 @@ from datetime import date, timedelta
 import httpx
 
 from ..data_rules import fiscal_month_end, period_label
-from .. import figure_scale
+from .. import figure_scale, old_quarters
 from .net import SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
@@ -1211,6 +1211,8 @@ def company_kind(subs: dict | None, facts: dict | None = None) -> str | None:
     sic = str(subs.get("sic") or "")
     if sic == "6798":
         return "reit"
+    if sic and not sic.startswith("6"):         # ov252: Red Cat, a maker of drones filed under software, had one of these forms in its list, and its
+        return None                             # pages and themes read it as a lender (no EBITDA margin, "revenue" for sales)
     forms = _forms(subs)
     holdings = bool(((facts or {}).get("us-gaap") or {}).get("InvestmentOwnedAtFairValue"))
     if forms & {"10-K", "10-Q"} and (forms & BDC_FORMS or (holdings and sic in ("", "6726", "6799"))):
@@ -1808,7 +1810,7 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
         out["website"] = subs["website"]
     if scale_out:
         out["scale_left_out"], out["scale_note"] = scale_out, figure_scale.note(scale_out)
-    return figure_scale.tables_checked(out)
+    return old_quarters.tables(figure_scale.tables_checked(out))
 
 
 # SIC divisions (the first two digits), so a company's industry reads like the Indian sector › industry path
@@ -2995,11 +2997,11 @@ def filing_text(raw: str) -> str:
 # ---------- reading the filings themselves ----------
 def html_text(html: str) -> str:
     """Plain text of an SEC HTML filing: inline XBRL tags, tables and styling flattened to readable lines."""
-    from bs4 import BeautifulSoup
-    soup = BeautifulSoup(html, "html.parser")
-    for t in soup(["script", "style", "ix:header"]):
-        t.decompose()
-    text = soup.get_text("\n")
+    from ..html_tree import tree
+    with tree(html) as soup:
+        for t in soup(["script", "style", "ix:header"]):
+            t.decompose()
+        text = soup.get_text("\n")
     text = re.sub(r"[ \t ]+", " ", text)
     return re.sub(r"\n\s*\n+", "\n\n", text).strip()
 

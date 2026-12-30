@@ -20,7 +20,7 @@ export const PLACES: Place[] = [
   P("people", "leaving", "Why people leave", "The reasons people gave when they cancelled a plan.", "exit survey cancel churn"),
   P("people", "live", "Paper trading now", "Every paper trading session running at this moment.", "sessions stop"),
 
-  P("money", "payments", "Payments", "Read from Razorpay now. Nothing on this page changes anything there.", "razorpay subscription failed refund revenue webhook"),
+  P("money", "payments", "Payments", "Read from Razorpay now, and the switch that pauses new payments.", "pause stop accept razorpay subscription failed refund revenue webhook"),
   P("money", "decks", "Decks sold", "Company decks bought one at a time.", "deck pass 99 single"),
   P("money", "refunds", "Refund check", "Whether a buyer had already downloaded before asking for the money back.", "refund cancel"),
   P("money", "offers", "Offers and students", "The launch offer, the founding price and student requests.", "launch promo founding discount student college"),

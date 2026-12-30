@@ -1,5 +1,5 @@
 import { worldDate, expect, test } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { boxOpen, openRow } from "./calm-kit";
 import { NAV, startOf } from "../src/lib/nav";
 import { sessionAs, open, sane, touchable, API, tab, menu, watchSharing, shared, copied } from "./pages-kit";
 
@@ -43,6 +43,11 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   await expect(page.getByTestId("sample-deck-line")).toContainText('Free makes one theme deck a month as a PDF, marked "Made with StratLab"');
   const table = page.locator("#compare");        // one table for each group (how much, what each plan adds, on every plan), each with the plan names on top
   const row = (label: string) => table.locator("tr", { has: page.getByText(label, { exact: true }) }).locator("td");
+  // (changed on purpose, 30 Dec 2026, the approved Plans page: the folds under the table are boxes, one open at a time: Row by row, then On every plan)
+  await expect(table.locator('[data-plans-group="glance"] tbody tr')).toHaveCount(10);
+  await expect(row("Backtests a month")).toHaveText(["Backtests a month", "5", "100", "Unlimited"]);
+  await expect(table.getByTestId("paid-money")).toContainText(/Free\s*\d+ of \d+\s*Basic\s*\d+ of \d+\s*Pro\s*(\d+) of \1/);
+  await boxOpen(page, "row-by-row");
   // (updated on purpose, FREE-TIER: Free's 5 backtests, 1 deep dive, no decks but the sample deck, and 1 new theme a month)
   await expect(row("Backtests a month, each with a verdict")).toHaveText(["Backtests a month, each with a verdict", "5", "100", "Unlimited"]);
   // (changed on purpose, rel219: the deep dive is the full analysis now, its row named so)
@@ -53,14 +58,11 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   await expect(row("All 20+ indicators in strategy rules")).toHaveText(["All 20+ indicators in strategy rules", "–", "✓", "✓"]);
   await expect(row("Trade notifications")).toHaveText(["Trade notifications", "–", "✓", "✓"]);
   await expect(row("Indian F&O in notebooks and backtests")).toHaveText(["Indian F&O in notebooks and backtests", "–", "–", "✓"]);   // Basic's options paper trading is its own row (R54-008)
-  // (updated on purpose, NAV3, CX-1 "about 60 feature rows": 12 rows at a glance in view, every row above one fold below them)
-  await expect(table.locator('[data-plans-group="glance"] tbody tr')).toHaveCount(12);
-  await expect(row("Backtests a month")).toHaveText(["Backtests a month", "5", "100", "Unlimited"]);
-  await table.getByText("The full comparison, row by row").click();
   // what every plan has is one folded table, and what each plan adds is under its own subheadings (DP1-022, DI-032)
-  await expect(table.getByRole("heading", { name: "Trading" })).toBeVisible();
-  await expect(table.getByRole("heading", { name: "Money and tax" })).toBeVisible();
-  await table.getByText(/^On every plan \(\d+ tools\)$/).click();
+  const full = table.locator('[data-plans-group="full"]');
+  await expect(full.getByRole("heading", { name: "Trading" })).toBeVisible();
+  await expect(full.getByRole("heading", { name: "Money and tax" })).toBeVisible();
+  await boxOpen(page, "every-plan");
   await expect(row("Red flags on every company page")).toHaveText(["Red flags on every company page", "✓", "✓", "✓"]);
   await sane(page, errors);
   if (info.project.name === "phone") await touchable(page);

@@ -1,0 +1,189 @@
+"""ov252: what reading the finished company decks and comparisons as pictures found, each a rule with its test: accounts in yuan printed as dollars, a peer's bar in
+the company's colour, a reason of another multiple, costs said to be part of smaller sales, "from −64.1% to −64.1%", a tax rate on a loss."""
+import functools
+import re
+
+import pytest
+
+from app.company_engine.compare import doc as CD, refs as CR
+from app.company_engine.docs import deck, refs as R
+from app.company_engine.docs.sections import closing, market
+from app.company_engine.figures.long import accounts_in
+from app.company_engine.gates import run
+from app.company_engine.model import ratios
+from app.company_engine.narrative import headlines as H
+from app.theme_engine.contracts import to_json
+from app.theme_engine.docs import fmt
+from app.theme_engine.gates import money
+from app.theme_engine.narrative.text import short_name
+from app.theme_engine.viz import base
+from tests.company_engine import compare_fixtures as CF
+from tests.company_engine import fake_company as F
+
+
+def _in(m, cur: str):
+    return m.model_copy(update={"header": m.header.model_copy(update={"unit": f"{cur} million", "currency": cur})})
+
+
+@functools.lru_cache(maxsize=None)
+def _yuan():
+    m = _in(CF.model("msft"), "CNY")
+    return m, to_json(deck.build(m))
+
+
+def _cells(x, out):
+    if isinstance(x, dict):
+        if isinstance(x.get("text"), str) and x.get("ref"):
+            out.append((x["ref"], x["text"]))
+        for v in x.values():
+            _cells(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _cells(v, out)
+    return out
+
+
+# ---------- the money the accounts are in ----------
+def test_the_currency_of_the_accounts_is_the_one_their_unit_names():
+    assert accounts_in("CNY million", "US", "USD") == "CNY"             # a stored page's `currency` is what its share trades in
+    assert accounts_in("$ million", "US", "USD") == "USD"
+    assert accounts_in("₹ crore", "IN", None) == "INR"
+    assert accounts_in(None, "US") == "USD"
+    assert [fmt.other_money(u) for u in ("CNY million", "CAD million", "$ million", "₹ crore", "USD million", None)] == ["CNY", "CAD", "", "", "", ""]
+    assert fmt.amount(112600.0, "CNY million") == "CNY 112.6 bn"
+
+
+def test_a_filer_in_another_currency_has_its_accounts_in_it_and_its_market_value_in_dollars():
+    m, spec = _yuan()
+    got = _cells(spec, [])
+    accounts = [t for r, t in got if r.startswith(("st:sales@", "st:profit@", "per100:"))]
+    assert accounts and not [t for t in accounts if "$" in t] and any("CNY" in t for t in accounts)
+    assert {t[0] for r, t in got if r == f"co:{m.header.symbol}:cap"} == {"$"}
+    assert not [f for f in run.docs(m, spec, laid=False).findings if f.code == "N10"]
+
+
+def test_a_dollar_sign_on_an_amount_filed_in_another_currency_is_held_back():
+    _m, spec = _yuan()
+    bad = {"sections": [{"id": "size", "blocks": [{"id": "b", "cells": [{"text": "$112.6 bn", "ref": "st:sales@Dec 2025"}, {"text": "$70.7 bn", "ref": "co:X:cap"}]}]}]}
+    got = money.check(bad, "US", "company_deck", "CNY million")
+    assert [(f.code, f.severity) for f in got] == [("N10", "P0")] and "$112.6 bn" in got[0].message
+    assert money.check(bad, "US", "company_deck", "$ million") == []
+
+
+def test_an_axis_of_another_currency_says_it():
+    assert base.money_unit([{"value": 112600.0, "display": "CNY 112.6 bn"}, {"value": 90000.0, "display": "CNY 90.0 bn"}]) == "CNY million"
+    assert base.is_money("CNY million") and base.is_money("$ million") and not base.is_money("%")
+
+
+def test_companies_that_file_in_different_currencies_are_not_set_on_one_scale():
+    a, b = CF.model("msft"), _in(CF.model("USCO"), "CNY")
+    cs = CR.CompareSet({m.header.symbol: m for m in (a, b)}, [a.header.symbol, b.header.symbol])
+    spec = to_json(CD.build(cs))
+    blocks = {x["id"]: x for s in spec["sections"] for x in s["blocks"]}
+    assert not {"sales_years", "profit_years", "sales_latest", "net_worth_now", "net_worth", "fcf_years"} & set(blocks)
+    row = {r["key"]: r["cells"] for r in blocks["growth"]["rows"]}                       # each in its own money, side by side in words
+    assert row[a.header.symbol]["sales"]["text"].startswith("$") and row[b.header.symbol]["sales"]["text"].startswith("CNY ")
+    assert "different currencies" in str(blocks["not_compared"])
+    # one currency: compared as before
+    same = {x["id"] for s in to_json(CD.build(CF.compare_set(*CF.US_PAIR)))["sections"] for x in s["blocks"]}
+    assert "sales_years" in same and "sales" not in {c["id"] for s in to_json(CD.build(CF.compare_set(*CF.US_PAIR)))["sections"]
+                                                     for x in s["blocks"] if x["id"] == "growth" for c in x["columns"]}
+
+
+# ---------- words that fit the figures ----------
+def test_costs_above_the_sales_are_not_said_to_be_part_of_them(monkeypatch):
+    m = F.cement()
+    y = m.statements.years[-1].label
+    said = H.joined(H.business(m, m.header.symbol, y))
+    assert said.startswith("Operating costs took ") and " of the " in said
+    was = R.value
+    monkeypatch.setattr(R, "value", lambda mm, rid: 2 * was(mm, f"st:sales@{y}") if rid == f"st:expenses@{y}" else was(mm, rid))
+    said = H.joined(H.business(m, m.header.symbol, y))
+    assert said.startswith("Operating costs were ") and ", more than the " in said and " took " not in said
+
+
+def test_a_figure_that_prints_as_it_did_is_said_to_be_the_same():
+    m = F.cement()
+    a, b = m.statements.years[-2].label, m.statements.years[-1].label
+    one = H.first(m, ["Sales were ", H.Ref(f"st:sales@{b}"), " in ", b, ", from ", H.Ref(f"st:sales@{b}"), " in ", a])
+    assert H.joined(one).endswith(f" in {b}, the same as in {a}")
+    two = H.first(m, ["Sales were ", H.Ref(f"st:sales@{b}"), " in ", b, ", from ", H.Ref(f"st:sales@{a}"), " in ", a])
+    assert ", from " in H.joined(two)
+
+
+def test_tax_on_a_loss_is_no_rate_of_a_profit():
+    m = F.cement()
+    i = len(m.statements.years) - 1
+    assert "effective_tax" in ratios.compute(m.statements).series
+    lines = dict(m.statements.lines)
+    for k, v in (("pbt", -1960.0), ("tax_pct", 22.0)):
+        vals = list(lines[k])
+        vals[i] = vals[i].model_copy(update={"value": v, "state": "ok"})
+        lines[k] = vals
+    got = ratios.compute(m.statements.model_copy(update={"lines": lines})).series["effective_tax"][i]
+    assert got.value is None and got.state == "not_meaningful"
+
+
+def test_each_multiple_has_its_own_reason_for_a_peer_without_it():
+    assert "earnings" in market.SHORT_WHY["pe"] and "net worth" in market.SHORT_WHY["pb"] and "earnings" not in market.SHORT_WHY["pb"]
+
+
+def test_a_multiple_no_peer_has_is_said_in_plain_grammar():
+    from app.company_engine.docs.sections.base import Ctx
+    m = F.cement()
+    m = m.model_copy(update={"peers": m.peers.model_copy(update={"aggregates": {}, "members": []})})
+    assert " peers has an EV/EBITDA (an operating loss" in market._short_of(Ctx(m), "ev_ebitda", [], 7)
+    assert " peers has a P/B (a net worth" in market._short_of(Ctx(m), "pb", [], 7)
+
+
+def test_a_company_whose_part_is_not_stored_is_named_by_its_theme_alone():
+    assert closing._said("theme 'Affordable housing finance', layer ''") == " (“Affordable housing finance”)"
+    assert closing._said("theme 'Insurance', layer 'Life insurance underwriters'") == " (“Insurance”, its part “Life insurance underwriters”)"
+
+
+@pytest.mark.parametrize("name,short", [("CEAT Ltd", "CEAT"), ("IFCI Ltd", "IFCI"), ("Voltas Ltd", "Voltas")])
+def test_initials_filed_in_capitals_stay_in_capitals(name, short):
+    assert short_name(name) == short
+
+
+def test_a_non_bank_lender_is_no_bank():
+    from app.theme_engine.lens import library as L
+    for words in ("Non-bank lenders", "Non bank lenders", "Non-banking finance companies"):
+        assert L.theme_family(words)[0] == "nbfc" and L.named_family(words)[0] == "nbfc", words
+        # a company of such a theme whose part is not stored has the theme's name alone to go by
+        assert not L.says(L.load()["banks"].theme, words), words
+    assert L.theme_family("Private banks")[0] == "banks" == L.theme_family("Regional banking")[0]
+
+
+def test_a_reader_is_never_given_why_no_build_passes():
+    from app.intel import theme_routes as T
+    out = T.for_page({"theme": "X", "engine_not_ready": {"codes": ["F10"]}, "engine_fallback": "not_ready"})
+    assert "engine_not_ready" not in out and out["engine_fallback"] == "not_ready"
+
+
+def test_the_company_s_own_bar_is_the_marked_one():
+    from app.theme_engine.viz import bars
+
+    def drawn(own):
+        items = [{"name": n, "value": v, "display": str(v), **({"own": True} if n == own else {})} for n, v in (("Aco", 9.0), ("Bco", 5.0), ("Cco", 1.0))]
+        return repr(bars.share_bars(items, w=6, h=3))
+    # the largest is marked when nobody is the page's own; the company's bar when it is
+    assert drawn("") == drawn("Aco") != drawn("Bco") != drawn("Cco")
+
+
+def test_the_workbook_of_a_filer_in_another_currency_says_which_money_each_figure_is_in():
+    import io
+
+    import openpyxl
+    from app.company_engine.docs import workbook as W
+    m, _spec = _yuan()
+    book = openpyxl.load_workbook(io.BytesIO(W.to_bytes(m, "")))
+    v = {str(r[0].value): r[2].value for r in book["Valuation"].iter_rows(max_col=3) if r[0].value}
+    assert (v["Last close"], v["Market value"]) == ("$", "$ million")
+    assert v.get("Earnings a share", "CNY") == "CNY" and v.get("Borrowings", "CNY million") == "CNY million"
+    # its price in dollars is never set against accounts in yuan: the models ask for both in the accounts' money
+    said = [str(c.value) for ws in book for row in ws.iter_rows() for c in row if isinstance(c.value, str) and not c.value.startswith("=")]
+    assert "Today's price (CNY)" in said and not [t for t in said if "Today's price ($)" in t]
+    dcf = book["DCF (full)"]
+    at = next(r[0].row for r in dcf.iter_rows(max_col=1) if str(r[0].value).startswith("Today's price"))
+    assert dcf.cell(at, 2).value in (None, "")

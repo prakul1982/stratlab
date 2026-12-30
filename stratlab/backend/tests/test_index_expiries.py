@@ -83,7 +83,7 @@ def test_the_option_list_offers_banknifty_monthly_and_nifty_weekly():
 def test_a_broker_list_with_a_weekly_banknifty_date_is_cut_to_the_monthly(monkeypatch):
     data = OptionsData(FakeOptionsKite())
     data._load()
-    rows = data._rows["NFO"]
+    rows = data._rows["NFO"] = list(data._rows["NFO"])          # mem253: kept by column; a plain list here, to add a row to
     month_end = next(r for r in rows if r["name"] == "BANKNIFTY")["expiry"]
     weekly = (date.fromisoformat(month_end) - timedelta(days=7)).isoformat()
     rows.append({"symbol": "BANKNIFTYWEEKLYCE", "name": "BANKNIFTY", "type": "CE", "strike": 55000.0, "expiry": weekly, "lot": 35, "exchange": "NFO"})

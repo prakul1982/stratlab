@@ -9,9 +9,8 @@ from datetime import datetime, timezone
 import re
 
 import httpx
-from bs4 import BeautifulSoup
 
-from .. import figure_scale
+from .. import figure_scale, html_tree, old_quarters
 from .net import BROWSER_UA, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -105,7 +104,11 @@ def _row(table: dict | None, *prefixes: str) -> list:
 
 
 def parse(html: str) -> dict:
-    soup = BeautifulSoup(html, "html.parser")
+    with html_tree.tree(html) as soup:
+        return _parsed(html, soup)
+
+
+def _parsed(html: str, soup) -> dict:
     out: dict = {"name": _text(soup.find("h1")), "ratios": {}, "growth": {}, "pros": [], "cons": []}
     cid = re.search(r'data-company-id="(\d+)"', html)
     if cid:
@@ -947,7 +950,7 @@ class Screener(Source):
                 # ₹3.36 lakh cr). Busy: asked again later, the stored page kept meanwhile
                 raise con_busy
             if pages:
-                got = figure_scale.tables_checked(_pick(pages))
+                got = old_quarters.tables(figure_scale.tables_checked(_pick(pages)))
                 if (got.get("pl") or {}).get("cols") or reloaded or self.cache.get(("reloaded", sym)):
                     return got
                 # a company page that came without its results tables (a partial page under load) isn't kept for hours:

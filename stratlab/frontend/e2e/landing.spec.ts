@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { boxOpen } from "./calm-kit";
 
 // The public landing page, signed out: the three spaces (Trade first), alerts, plans that say exactly what the server's plans.py
 // enforces, the FAQ, and nothing a public page must never say (data sources, advice words).
@@ -290,14 +291,15 @@ test("/plans: one heading and one line, the cards in view, the public header, in
   // Free, Basic and Pro stand at the same x in each table (wide screens: a phone's tables scroll or wrap)
   if (info.project.name !== "phone") {
     // (updated on purpose, NAV3: the tables in view: the 12-row glance and, once opened, the full comparison's)
-    await page.locator("#compare summary", { hasText: "The full comparison, row by row" }).click();
-    const xs = await page.locator("#compare table").evaluateAll((ts) => ts.filter((t) => (t as HTMLElement).offsetParent !== null).map((t) => [...t.querySelectorAll("thead th")].slice(1).map((th) => Math.round(th.getBoundingClientRect().x))));
+    await boxOpen(page, "row-by-row");          // (changed on purpose, 30 Dec 2026, the approved Plans page: the fold is a box)
+    // (30 Dec 2026: the full comparison opens in a box of its own, a little narrower than the glance above it: its tables stand at one x, the glance's names over its own figures)
+    const xs = await page.locator('#compare [data-plans-group="full"] table').evaluateAll((ts) => ts.filter((t) => (t as HTMLElement).offsetParent !== null).map((t) => [...t.querySelectorAll("thead th")].slice(1).map((th) => Math.round(th.getBoundingClientRect().x))));
     // one table per group of features since DP1-022 (Trading, Research and alerts, Money and tax) and the limits: every one
     // with its plan columns at the same place
     expect(xs.length).toBeGreaterThanOrEqual(3);
     for (const x of xs.slice(1)) expect(x).toEqual(xs[0]);
   }
-  if (info.project.name === "phone") await page.locator("#compare summary", { hasText: "The full comparison, row by row" }).click();
+  if (info.project.name === "phone") await boxOpen(page, "row-by-row");          // (changed on purpose, 30 Dec 2026, the approved Plans page: the fold is a box)
   await expect(page.getByRole("row", { name: /Paper trading sessions at a time/ })).toContainText("1 (5-market-day trial)");
   await expect(page.getByRole("row", { name: /Paper trading sessions at once/ })).toContainText("1 (5-market-day trial)");          // the glance's row says it too
   expect(errors).toEqual([]);

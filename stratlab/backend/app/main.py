@@ -58,6 +58,7 @@ from . import exit_survey  # noqa: E402  (feat207cal: "What stopped you?" after 
 from . import social
 from . import money_mf
 from . import offers  # noqa: E402  (price102: founding-member and student prices)
+from . import pay_pause  # noqa: E402  (the owner's switch: no new payment while it is on)
 from . import growth, pro_pass, pro_trial, share_card  # noqa: E402  (auto105: hands-free growth loops and share preview pictures)
 from . import money_mf_nav
 from . import money_mf_ter
@@ -131,7 +132,7 @@ from . import email_kit
 from . import mail_pages
 from . import leader
 from . import swr
-from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, ideas, invite_rewards, library, lifecycle, mail_tokens, newsletter_prefs, public, push, referrals, risk, rotation, scan, screens, stock_alerts, stock_pages, weekly
+from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, ideas, invite_rewards, library, lifecycle, mail_tokens, newsletter_prefs, old_quarters, public, push, referrals, risk, rotation, scan, screens, stock_alerts, stock_pages, weekly
 from .newsletter import job as news
 from .newsletter import write as news_write
 from . import results as results_calendar
@@ -1258,6 +1259,26 @@ def admin_set_prices(req: PricesReq, _=Depends(admin.admin_profile)):
 
 class CurrencyPlansReq(BaseModel):
     currencies: list[str] = Field(default_factory=lambda: ["USD", "EUR", "GBP"], max_length=5)
+
+
+class PaymentsPauseReq(BaseModel):
+    on: bool
+
+
+@app.get("/admin/payments-pause")
+def admin_payments_pause(_=Depends(admin.admin_profile)):
+    """Admin → Money → Payments: whether new payments are paused, who set the switch and when, and its earlier changes (pay_pause.py)."""
+    return pay_pause.admin_view()
+
+
+@app.put("/admin/payments-pause")
+def admin_set_payments_pause(req: PaymentsPauseReq, who=Depends(admin.admin_profile)):
+    """Pause new payments, or take them again. Nothing changes at Razorpay: renewals, webhooks, cancelling and refunds go on either way."""
+    if not req.on and pay_pause.forced():
+        err(409, "payments_forced", "The server's own setting (PAYMENTS_PAUSED) holds the pause on. Remove it in Railway, then turn payments on here.")
+    out = pay_pause.set_on(req.on, who.get("email"))
+    log.info("admin %s: new payments %s", who.get("email"), "paused" if req.on else "on again")
+    return out
 
 
 @app.get("/admin/offers")
@@ -7363,7 +7384,7 @@ def screen_bt_deps():
     return SimpleNamespace(
         load=screen_bt_candles,
         bench=lambda region, days: research_hub.yahoo.chart(screen_backtest.BENCH[region][0], "1d", days, exact=True)["candles"],
-        facts=lambda region, symbol: ((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
+        facts=lambda region, symbol: old_quarters.facts((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
         rows=lambda region: screens.load_index(region).get("rows") or [],
         today=lambda: datetime.now(IST).date())
 
@@ -8360,6 +8381,7 @@ def not_viewing(profile) -> None:
 @app.post("/billing/subscribe")
 def subscribe(req: SubscribeReq, profile=Depends(current_profile), x_analytics: str | None = Header(None)):
     not_viewing(profile)
+    pay_pause.check()           # before the counts of tries and any other answer: it is why nothing starts
     if profile.get("_paid_plan", profile["_plan"]) == req.plan:
         err(400, "already_on_plan", f"You're already on {PLANS[req.plan]['name']}.")
     # a call can create a Razorpay subscription (an unpaid one for the same plan is used again: billing.create_subscription)
@@ -8455,6 +8477,7 @@ class TaxPassVerifyReq(BaseModel):
 def tax_pass_order(profile=Depends(current_profile)):
     """A one-time Razorpay order for the tax pass, and what Checkout needs to open it."""
     not_viewing(profile)
+    pay_pause.check()
     if not billing.enabled():
         err(503, "payments_off", "Payments aren't switched on yet.")
     try:
@@ -8547,6 +8570,7 @@ def deck_pass_order(req: DeckPassReq, profile=Depends(current_profile)):
     that can't be made (deck_pass.check draws its files first); 202 while its first build runs. The price is the server's; the request only
     names the company."""
     not_viewing(profile)
+    pay_pause.check()
     if not billing.enabled():
         err(503, "payments_off", "Payments aren't switched on yet.")
     region = deep_region(req.region)
@@ -8768,7 +8792,7 @@ def server_status() -> dict:
             "auto_login_configured": auto_login_configured(),
             # when the next automatic login runs, so a cancelled login says when it comes back (R46-001)
             "auto_login_next": next_auto_login(),
-            "billing_enabled": billing.enabled(), "billing_hook": billing.hook_status(), "ai": ai_health(),
+            "billing_enabled": billing.enabled(), "payments_paused": pay_pause.paused(), "billing_hook": billing.hook_status(), "ai": ai_health(),
             "research": {"finnhub": bool(settings.FINNHUB_API_KEY)},
             "promo_until": (promo_until().isoformat() if promo_active() else None), "option_recorder": recorder.status, "recent_errors": [{**e, "error": connect_redact.redact_ids(e.get("error"))} for e in reversed(fresh_errors(list(RECENT_ERRORS))[0])], "recent_errors_aged_out": fresh_errors(list(RECENT_ERRORS))[1], "recent_errors_keep_days": ERRORS_KEEP_DAYS, "server_started_at": SERVER_STARTED_AT,
             "calendar": calendar_status(), "invoice_seller": invoices.readiness(), "build": build_info.info(),

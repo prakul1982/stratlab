@@ -67,7 +67,7 @@ test("every figure, schedule, note, source and date of the server's is on the pa
 test("on a plan without the export the downloads are off, the lock is said once, and what each schedule holds still shows; an error can be tried again", async ({ page, request }, info) => {
   const n = info.project.name === "phone" ? 342 : 351;
   await request.post(`${API}/tax/import?mode=add&filename=t.csv`, { headers: H(n), data: Buffer.from("symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time\nINFY,INE009A01021,2025-06-02,NSE,EQ,EQ,buy,false,10.000000,1500.000000,1,1,2025-06-02T10:00:00\nINFY,INE009A01021,2025-09-02,NSE,EQ,EQ,sell,false,10.000000,1600.000000,2,2,2025-09-02T10:00:00") });
-  await page.route("**/money/itr*", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: { message: "The schedules couldn't be read just now." } }) }), { times: 1 });
+  await page.route((u) => u.href.startsWith(API) && u.pathname === "/money/itr", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: { message: "The schedules couldn't be read just now." } }) }), { times: 1 });
   const errors = await open(page, "/money/itr?fy=2025", TITLE, as(n));
   const again = page.getByRole("button", { name: "Try again" });
   await expect(page.getByText("The schedules couldn't be read just now.")).toBeVisible();
@@ -77,4 +77,14 @@ test("on a plan without the export the downloads are off, the lock is said once,
   await page.locator('[data-row="itr-cg"]').click();
   await expect(page.getByText("The full table is on the Pro plan.")).toBeVisible();
   await sane(page, errors);
+
+  // the downloads stand where they will stand before the schedules are in: the lock is known from the account
+  await page.route((u) => u.href.startsWith(API) && u.pathname === "/money/itr", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); }, { times: 1 });
+  await page.reload();
+  const top = () => page.locator(".itr-dl").evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  await expect(page.locator(".itr-soon")).toBeAttached({ timeout: 30_000 });
+  await expect(page.getByText("Part of this page is on the Pro plan.", { exact: false })).toBeVisible();
+  const before = await top();
+  await expect(page.locator(".itr-soon")).toHaveCount(0, { timeout: 30_000 });
+  expect(Math.abs(await top() - before), "the downloads kept their place").toBeLessThanOrEqual(1);
 });

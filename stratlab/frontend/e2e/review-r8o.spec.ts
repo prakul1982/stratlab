@@ -1,4 +1,4 @@
-import { openRow } from "./calm-kit";
+import { openRow, boxOpen } from "./calm-kit";
 import { worldDate, expect, test, type Page, type Route } from "@playwright/test";
 
 // Round 8 owner review of the live site (9 Oct 2026, India open): what the app draws, on the reviewer's examples. Every
@@ -88,7 +88,7 @@ test("R8O-002: Plans lists the fresh AI reads a day, Pro with no cap", async ({ 
   const errors = await open(page, "/plans", visitor, { "stratlab.currency": "INR" });
   await expect(page.locator("#compare")).toBeVisible({ timeout: 30_000 });          // (R11: the comparison is open under the cards)
   // (updated on purpose (nav3): 12 rows at a glance, every row of the full comparison one fold below them)
-  await page.locator("#compare summary", { hasText: "The full comparison, row by row" }).click();
+  await boxOpen(page, "row-by-row");          // (changed on purpose, 30 Dec 2026, the approved Plans page: the fold is a box)
   const row = page.getByRole("row", { name: /Fresh AI reads a day/ });
   await expect(row).toContainText("60", { timeout: 30_000 });
   await expect(row).toContainText("Unlimited");

@@ -151,6 +151,19 @@ class Store:
         return [(k, v) for k, v in self._run("select key, value from app_settings where key like %s escape '\\' order by key",
                                               (_like(prefix),), fetch=True)]
 
+    PAGE_ROWS = 400          # mem253: rows of a whole-prefix read held at once (some 10 MB of stored company pages)
+
+    def pages_with_prefix(self, prefix: str, page: int | None = None):
+        """all_with_prefix a page of rows at a time, by key: a caller that packs or totals them never holds the whole answer."""
+        page, after = page or self.PAGE_ROWS, None
+        while True:
+            rows = self._run("select key, value from app_settings where key like %s escape '\\'" + (" and key > %s" if after is not None else "")
+                             + " order by key limit %s", (_like(prefix), *([after] if after is not None else []), page), fetch=True)
+            yield [(k, v) for k, v in rows]
+            if len(rows) < page:
+                return
+            after = rows[-1][0]
+
     def matching(self, prefix: str, patterns: list[str], limit: int) -> list[tuple[str, str]]:
         """rel215: the settings under a prefix whose stored text matches one of these SQL patterns, any case: looked through here in one pass,
         only the matches sent."""

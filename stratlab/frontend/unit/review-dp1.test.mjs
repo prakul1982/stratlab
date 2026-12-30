@@ -148,8 +148,10 @@ test("DP1-021, DP1-022, DI-032, DP1-026: an honest Free line, decks one per comp
   for (const [f] of plans.FLAGS) assert.ok(groups.has(plans.FLAG_GROUP[f] ?? "research"), f);
   assert.ok(plans.FLAGS.filter(([f]) => plans.FLAG_GROUP[f] === "trade").length >= 10);
   const cmp = read("src/components/PlanCompare.tsx");
-  assert.match(cmp, /<Disclosure summary=\{`On every plan \(\$\{everyone\.length\} tools\)`\}>/);
-  assert.match(cmp, /import \{ Disclosure \} from "\.\/kit\/Disclosure";/);           // the landing page's small bundle
+  // (changed on purpose, 30 Dec 2026, the approved Plans page: the folds are boxes that open under their row; still nothing from the kit's whole index)
+  assert.match(cmp, /id: "every-plan"[^\n]+name: "On every plan", what: `\$\{everyone\.length\} tools`/);
+  assert.match(cmp, /from "\.\/kit\/blocks";/);
+  assert.doesNotMatch(cmp, /from "\.\/kit";/);           // the landing page's small bundle
   assert.equal(deepDiveLimitLine(1, 2, 1, 1), "Companies opened this month: 1 of 2. Decks: 1 of 1 (limit reached); a company's or a theme's PDF and PowerPoint are one deck. Opening a company again this month doesn't count.");
 });
 

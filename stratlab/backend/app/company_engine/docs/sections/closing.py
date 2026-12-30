@@ -2,6 +2,8 @@
 the company's basis, standalone beside consolidated, the quarters and the full peer table)."""
 from __future__ import annotations
 
+import re
+
 from ....data_rules import NOT_FOUND_IN, OTHER_INCOME
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
@@ -22,7 +24,7 @@ SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "busines
                  "returned": "Cash returned to shareholders", "seasons": "The seasons", "positives": "Overlooked positives"}
 # cdeck2b: phase 2 draws segments, the multiple over the years, management, trades and what moves the stock (each named above when it has
 # nothing to show); the checks of the filings that most investors miss come in a later release (plan section 11, phase 3)
-LATER = [("flags", "The checks of the filings that most investors miss: a later release")]
+LATER = [("flags", "Not drawn: the checks of its filings are not part of this deck yet")]
 
 
 def method(ctx: Ctx):
@@ -51,7 +53,7 @@ def method(ctx: Ctx):
         ev = next((e for e in h.family_evidence if e.text and not _digits(e.text)), None)
         from .lens import family_word
         rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {family_word(ctx.family, h.region)} family"
-                                                                          + (f", from {_evidence(ev.kind)}: {ev.text}" if ev else "") + ".")}))
+                                                                          + (f", from {_evidence(ev.kind)}{_said(ev.text)}" if ev else "") + ".")}))
     if m.peers.basis:
         rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
@@ -69,6 +71,9 @@ def method(ctx: Ctx):
     seen = set()
     for g in m.data_gaps:
         what = _plain(g.what)
+        name = page_name(ctx, g.section)
+        if what.lower().startswith(name.lower() + ": "):            # ov252: the row is named after its page, which its words don't say again
+            what = what[len(name) + 2:]
         if (g.section, g.what) in seen or not what or g.section in OWN_TABLES:
             continue
         seen.add((g.section, g.what))
@@ -193,6 +198,22 @@ def _digits(t: str) -> bool:
 
 def _evidence(kind: str) -> str:
     return {"theme_layer": "the theme it is counted in", "industry": "its filed industry", "words": "its own description"}.get(kind, kind)
+
+
+_LAYER = re.compile(r"theme '(.+?)', layer '(.*?)'(?: \(.*\))?$")
+
+
+def _said(text: str) -> str:
+    """The evidence in a reader's words (ov252: a deck printed "theme 'Insurance', layer 'Life insurance underwriters' (name says 'insur', theme says
+    'Insur')" and a file's name): the words that matched stay with the model, for Admin."""
+    if m := _LAYER.search(text):
+        return f" (“{m[1]}”, its part “{m[2]}”)" if m[2] else f" (“{m[1]}”)"          # counted in the theme, its part not stored
+    text = re.sub(r" \([\w.]+\.json\)$", "", text)
+    text = re.sub(r"'([^']+)'", r"“\1”", text)
+    if text.startswith("industry “"):
+        return f", {text[9:]}"
+    lead = "its own description says "
+    return f", which says {text[len(lead):]}" if text.startswith(lead) else f": {text}"
 
 
 def _peer_words(basis: str) -> str:

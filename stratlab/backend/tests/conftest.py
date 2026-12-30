@@ -141,6 +141,17 @@ def fresh_rate_limit():
 
 
 @pytest.fixture(autouse=True)
+def fresh_payments_pause():
+    """The payments pause kept for a few seconds (app/pay_pause.py) starts every test as a server that last read "off": one test's switch must not answer for the next, and a test with no database at all
+    is not one where the switch was never read (then nothing is sold: test_pay_pause.py)."""
+    pp = sys.modules.get("app.pay_pause")
+    if pp is not None:
+        pp.forget()
+        pp._kept["on"] = False
+    yield
+
+
+@pytest.fixture(autouse=True)
 def fresh_kept_answers():
     """The answers kept to serve at once (app/swr.py: deals, business updates) start empty in every test: one test's fake
     feed must not answer for the next."""

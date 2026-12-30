@@ -3,10 +3,10 @@
  "precedence": 0,
  "name": "Banks",
  "names": "\\bbanks?\\b|banking",
- "theme": "\\bbanks?\\b|banking",
+ "theme": "(?<!non-)(?<!non )\\bbanks?\\b|(?<!non-)(?<!non )\\bbanking",
  "vetoes": [
   {
-   "says": "non-?bank|NBFC|housing finance|insur",
+   "says": "non[- ]?bank|NBFC|housing finance|insur",
    "why": "a non-bank lender or an insurer has its own lens"
   }
  ],

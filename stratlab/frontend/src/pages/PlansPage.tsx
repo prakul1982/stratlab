@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { CANCEL_NOTE, DATA_LINE, TRUST_LINE } from "../content/trust";
 import { changeDay, graceLine } from "../lib/freeChange";
 import { AccountWait } from "../components/AccountWait";
-import { Badge, Card, ConfirmDialog, Disclosure, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
+import { Badge, Card, CardHead, ConfirmDialog, Disclosure, FieldGroup, FormGrid, Notice, PageHeader, Seg } from "../components/kit";
 import { Link } from "react-router-dom";
+import { CalmHead } from "../components/viz/Calm";
 import { LegalLinks } from "../components/LegalLinks";
 import { api, loadRazorpay } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -18,8 +19,14 @@ import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
 import { TaxPassCard } from "../components/TaxPass";
+import { PayPausedButton, PaymentsPausedNotice } from "../components/PaymentsPaused";
+import { usePaused } from "../lib/payPause";
 import { foundingOf, foundingPrice } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
+import { SetBox, SetBoxes } from "../components/SetBox";
+import { IconSquare, Tag, type IconName, type Tint } from "../components/kit/blocks";
+import { User } from "../components/Icons";
+import "./plans.css";
 import { track } from "../lib/analytics";
 import { inAndroidApp, MANAGE_LINE } from "../lib/androidApp";
 import { PRO_WHO } from "../lib/planCore";
@@ -28,6 +35,7 @@ import { KEY } from "../lib/planKeys";
 import { readViewAs } from "../lib/viewAs";
 import { canBuy, checkoutDescription, finePrint, paymentWindowLine, pricingIntro, rupeeCharge, switchEndsNote, viewingPlansNote, YEARLY_LABEL, YEARLY_LABEL_USD, YEARLY_SHORT, yearlySaving } from "../lib/offer";
 
+const LOOK: Record<PlanId, [IconName, Tint]> = { free: ["compass", "green"], basic: ["list", "gold"], pro: ["star", "blue"] };
 const planName = (p: PlanId) => ({ free: "Free", basic: "Basic", pro: "Pro" }[p]);
 
 export function PlansPage() {
@@ -37,7 +45,9 @@ export function PlansPage() {
   const viewAs = me ? viewAsMe : readViewAs();
   // feat207cal: a signed-in Free account that looks at the plans for a while and leaves without starting a checkout is asked, once in 30 days
   // on this device, what stopped them (lib/exitSurvey.ts; the card is the app frame's, after the next page opens)
-  const buying = usePlansLeave(me);
+  // (not while payments are paused: what stopped them is known)
+  const paused = usePaused();
+  const buying = usePlansLeave(paused ? null : me);
   const [busy, setBusy] = useState<string | null>(null);
   // rupees with "about $" beside each price (item 34), or US dollars on the "Prices in" switch (owner, 16 Nov): dollars for the US
   // region until the visitor picks, and a dollar price that checkout still charges in rupees says the rupee amount beside it
@@ -160,12 +170,13 @@ export function PlansPage() {
    * the others buy it. */
   const action = (p: PlanId, cur: boolean) => {
     const has = paid && RANK[p] <= RANK[paid as PlanId];
-    if (cur) return <button className="btn outline k-plan-btn" disabled>Current plan</button>;
+    if (cur) return <Link className="btn outline k-plan-btn" to="/account">Manage in Account</Link>;
     // the current plan isn't known until /me answers: no "Upgrade to Pro" for a Pro reader meanwhile
     if (!me) return <button className="btn outline k-plan-btn" disabled>Checking your plan…</button>;
     // Free is in every plan; a plan the owner gave already includes everything below it: nothing to buy there (R6V-009)
     if (p === "free" || (given && has)) return <button className="btn outline k-plan-btn" disabled data-testid="plan-included">Included in your {planName((paid ?? "free") as PlanId)} plan</button>;
     if (!billing) return <button className="btn outline k-plan-btn" disabled>Opens soon</button>;
+    if (paused) return <PayPausedButton className="k-plan-btn" />;
     return (
       <button className={`btn k-plan-btn ${p === "pro" ? "" : "outline"}`} disabled={!!busy || !!viewAs} onClick={() => ask(p as "basic" | "pro")}
         title={viewAs ? viewingPlansNote(planName(viewAs)) : undefined} aria-describedby={viewAs ? "plans-viewas" : undefined}>
@@ -185,10 +196,9 @@ export function PlansPage() {
   if (!ready || (session && !me)) return <div className="k-page"><PageHeader eyebrow="Account · Plans" title="Plans" /><Card label="Loading plans"><AccountWait label="Loading plans" /></Card></div>;
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Account · Plans" title="Plans"
-        lede={intro.lede}
-        actions={<Link to="/account" className="btn quiet sm">← Account</Link>} />
+      <CalmHead eyebrow="Account · Plans" title="Plans" lede={intro.lede}><Link to="/account" className="btn outline"><User size={16} />Account</Link></CalmHead>
       <PromoCountdown plansLink={false} />
+      <PaymentsPausedNotice />
       {!billing && me && (
         // the line above already says Basic and Pro aren't on sale yet: this box only offers the way to hear when they are (VR3-012)
         <Notice label="Paid plans aren't on sale yet" actions={<PlanInterestButton source="plans" />}>
@@ -205,7 +215,9 @@ export function PlansPage() {
             {founding?.badge && <span data-testid="founding-badge"><Badge tone="ok" dot={false}>{founding.badge}</Badge></span>}
           </FieldGroup>}
           {(usd || pricingStatus === "loading") && <FieldGroup label="Prices in"><CurrencySwitch cur={cur} auto={pc.auto} onChange={pc.choose} /></FieldGroup>}
-        </FormGrid></div>
+        </FormGrid>
+          {/* the terms stand beside each button that buys; where no card has one (a Pro reader), they are said here */}
+          {me && paid === "pro" && billing && <p className="pl-terms">{CANCEL_NOTE}</p>}</div>
       )}
       {/* price102 (GTM P1): the founding-member prices, said once above the cards with the deadline and the seats; the yearly cards show them */}
       {founding && billing && (
@@ -220,10 +232,12 @@ export function PlansPage() {
           const cur = paid === p;
           const price = priceOf(p, period);
           return (
-            <Card key={p} className={`k-plan${p === "pro" ? " pro" : ""}${picked === p ? " picked" : ""}`} testId={`plan-card-${p}`}>
-              <div className="k-stack tight">
-                <h2 className="k-card-title">{planName(p)}</h2>
-                <span className="k-small k-muted">{WHO[p]}</span>
+            <Card key={p} className={`k-plan${p === "pro" ? " pro" : ""}${cur ? " own" : ""}${picked === p ? " picked" : ""}`} testId={`plan-card-${p}`}>
+              <div className="pl-head">
+                <IconSquare icon={LOOK[p][0]} tint={LOOK[p][1]} />
+                <div className="k-stack tight"><h2 className="k-card-title">{planName(p)}</h2>
+                  <span className="k-small k-muted">{WHO[p]}</span></div>
+                {cur && <Tag tint="blue">Your plan</Tag>}
               </div>
               <div className="k-stack tight">
                 <div className="k-plan-price">{price.shown}<span>{p === "free" ? " always" : ` / ${period}`}</span>
@@ -243,26 +257,31 @@ export function PlansPage() {
                 {picked === p && p !== "free" && !cur && <p className="k-note" data-testid="plan-picked">The plan you picked before signing in.</p>}
                 {action(p, cur)}
                 {/* conv101 (P7): the Cancellation page's terms beside the button that buys */}
-                {p !== "free" && !cur && billing && me && <p className="k-note" data-testid={`cancel-note-${p}`}>{CANCEL_NOTE}</p>}
+                {p !== "free" && !cur && billing && !paused && me && <p className="k-note" data-testid={`cancel-note-${p}`}>{CANCEL_NOTE}</p>}
               </div>
             </Card>
           );
         })}
       </div>
-      {/* FREE-TIER: Free has no slide decks of its own: one real theme deck to download, so a Free reader or a visitor sees what one holds */}
-      <p className="k-small k-muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>
-      {/* price102 (GTM P2): Free makes one theme deck a month as a marked PDF; the sample deck shows what one holds */}
-      <p className="k-small k-muted" data-testid="sample-deck-line">Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, of a company or a theme, as PDF or PowerPoint{deckGrace ? ` (your Free account keeps ${deckGrace})` : ""}. <SampleDeckLink label="Download a sample deck" /><SampleDeckPageLink /></p>
-      <p className="k-small k-muted" data-testid="pro-who"><strong>Who Pro is for:</strong> {PRO_WHO}</p>
-      {billing && <StudentApply />}
       {/* pass146: the tax tools for one payment, for someone who doesn't want a plan */}
       {billing && <TaxPassCard source="plans" />}
       {me && paid !== "free" && me.billing.renews_or_ends && (
         <p className="k-small k-muted">{me.billing.cancel_at_period_end ? "Ends" : "Renews"} on {dateOnly(me.billing.renews_or_ends)}.</p>
       )}
-      <PlanCompare plans={me?.plans as Record<string, Partial<Limits>> | undefined} grace={me?.free_change} />
+      <PlanCompare plans={me?.plans as Record<string, Partial<Limits>> | undefined} grace={me?.free_change} own={me ? (paid as PlanId | undefined) : undefined} />
       {/* auto105: what the same coverage costs from separate tools (public list prices with sources), beside Pro's yearly price */}
       {(founding?.prices.pro ?? rupees("pro", "year")) > 0 && <SeparateTools proYear={founding?.prices.pro ?? rupees("pro", "year")} founding={!!founding} />}
+      <Card label="Good to know">
+        <CardHead title="Good to know" />
+        <SetBoxes n={billing ? 3 : 2} label="Good to know">
+          {billing && <SetBox icon="person" tint="purple" name="Students" line="Basic at a student price"><StudentApply /></SetBox>}
+          {/* FREE-TIER: one real theme deck to download, so a Free reader or a visitor sees what one holds.
+              price102 (GTM P2): Free makes one theme deck a month as a marked PDF; the sample deck shows what one holds */}
+          <SetBox icon="doc" tint="blue" name="See a deck first" line="A real one, as it was made">
+            <p data-testid="sample-deck-line">Free makes one theme deck a month as a PDF, marked "Made with StratLab"; Basic and Pro make more, of a company or a theme, as PDF or PowerPoint{deckGrace ? ` (your Free account keeps ${deckGrace})` : ""}. <SampleDeckLink label="Download a sample deck" /><SampleDeckPageLink /></p>
+          </SetBox>
+          <SetBox icon="wallet" tint="green" name="Who Pro is for" line="F&O, tax and daily testing"><p data-testid="pro-who">For {PRO_WHO}</p></SetBox>
+        </SetBoxes>
       {/* the small print, short and in one place (R11, owner 5 Nov: a wall of small print under the table) */}
       <Disclosure summary="How pricing works: GST, renewal, refunds, India pricing" testId="pricing-notes">
       <ul className="k-fineprint" aria-label="The small print">
@@ -278,9 +297,11 @@ export function PlansPage() {
         <li data-testid="usd-note">{cur === "USD" && usd ? usdPricesNote(usd, period, usdOn) : usdNote(rate, pricing?.usd_inr?.fallback, usd)}</li>
       </ul>
       </Disclosure>
+        <p className="k-small k-muted" data-testid="plans-trust">{TRUST_LINE} {DATA_LINE}</p>
+      </Card>
       <p className="k-small k-muted" data-testid="sebi-line">StratLab is a research and paper trading tool: it places no real orders and gives no investment advice, and past results don't predict future returns.</p>
       <LegalLinks blog />
-      {switching && (
+      {switching && !paused && (
         <ConfirmDialog title={paid !== "free" && me ? `Switch to ${planName(switching)}?` : `Subscribe to ${planName(switching)}?`}
           confirmLabel={`Continue to payment · ${chargeAmount(switching)}`} danger={false}
           onClose={() => setSwitching(null)} onConfirm={() => { const p = switching; setSwitching(null); void subscribe(p); }}>
