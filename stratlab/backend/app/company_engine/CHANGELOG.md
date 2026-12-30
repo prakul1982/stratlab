@@ -11,6 +11,12 @@ and what its artifacts now hold differently. A test checks that every current ve
   the ones in it, and the ones left out are named with the reason. A finding on the peers says how many of them have the figure, and is not made from under
   half of them. The results' move is "on its results of" their date. The same change of officers on one day is one line; a quote is printed once.
 - 2026-12-30: layout 14. The theme engine's layout 20.
+- 2026-12-30: model 20. A year of loss has no P/E today, and that is no gap left to read.
+- 2026-12-30, round 2, under the same versions: a growth card and the sales page draw the years their sentence names (ten years' growth: eleven year-ends). A tax rate, a
+  payout, a return on capital employed and a quarter's margin that India's tables state in whole points print whole ("23%", never "23.0%"). Other income far above
+  its other years' must also be a larger part of the profit than usual. A peer left out of a median is named with its own reason. A company with a multiple and no growth
+  is drawn in bars with its peers, never circles without it. Six years stand in one table. A promise told as done is no promise, one with no figure says "No figure
+  named", and dollars stay dollars. A holder's name that its filing cut loses the cut word. A page's own line of words goes to the appendix, never under the next title.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

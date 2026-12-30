@@ -8,7 +8,7 @@ from ...narrative import findings as FI
 from ...narrative import headlines as H
 from .. import drawn as DR
 from .. import refs as R
-from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table, years_behind
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -78,7 +78,7 @@ def cover(ctx: Ctx):
         tile(ctx, f"co:{sym}:{ret}", "Return on equity" if ret == "roe" else "Return on capital employed",
              [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], series(ctx, f"rs:{ret}", ctx.years)),
         tile(ctx, f"co:{sym}:{growth}", "Revenue growth" if ctx.lender or ctx.insurer else "Sales growth", [{"text": gwords[growth]}],
-             series(ctx, "st:sales", ctx.years)),
+             series(ctx, "st:sales", years_behind(ctx, growth))),
         None if ctx.lender or ctx.insurer else tile(ctx, f"co:{sym}:debt_equity", "Debt to equity",
                                                     [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], unbroken(ctx, "rs:debt_equity")),
     ]

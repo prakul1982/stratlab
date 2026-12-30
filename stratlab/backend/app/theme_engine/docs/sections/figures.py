@@ -115,7 +115,7 @@ def economics(ctx: Ctx) -> DocSection | None:
     pts = _series_points(ctx, "theme:ebitda:series")
     if len(pts) >= 2:
         blocks.append(S.visual("time_line", "margin_years", "The same companies' EBITDA margin together, year by year",
-                               {"points": pts, "headline": pts[-1]["cell"], "n": S.ref_cell(m, "theme:ebitda:median#n")},
+                               {"points": pts, "headline": pts[-1]["cell"], "unit": "%", "n": S.ref_cell(m, "theme:ebitda:median#n")},
                                "One line: the companies with every year's figures, their EBITDA over their revenue; the last point is the latest year.",
                                priority=3, span=12))
 

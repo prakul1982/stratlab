@@ -79,8 +79,12 @@ def _layer_rankings(model: ThemeModel) -> list[Insight]:
     return out
 
 
+NAMED = 3                        # parts a sentence names before its point
+
+
 def _family_rankings(model: ThemeModel) -> list[Insight]:
     """Layers of one family ranked on their median margin (two or more layers of the family with a median)."""
+    from ..narrative.text import number_word
     out = []
     fams: dict[str, list[str]] = {}
     for x in model.layers:
@@ -96,11 +100,24 @@ def _family_rankings(model: ThemeModel) -> list[Insight]:
                 continue
             order = sorted(vals, key=lambda k: (-vals[k], k))
             hi, lo = order[0], order[-1]
+            # ov r1 ("Of the parts in one line of business, ... the lowest, 5.7%", beside a part of another business at 3.9%): the parts set side by side are named
+            word = METRIC_WORDS[m]
+            others = [x.def_.id for x in model.layers if x.def_.id not in vals and (a := model.aggregates.get(f"layer:{x.def_.id}:{m}:median")) is not None and a.value is not None]
+            figs = "{agg:layer:" + hi + ":" + m + ":median}", "{agg:layer:" + lo + ":" + m + ":median}"
+            if others:
+                if len(vals) == 2:
+                    text = "{layer:" + hi + "} has a higher median " + word + " than {layer:" + lo + "}, " + figs[0] + " against " + figs[1]
+                else:
+                    # the shorter list is named: the parts compared, or the ones left out; else how many are
+                    named, out_ = [f"{{layer:{x}}}" for x in ids if x in vals], [f"{{layer:{x}}}" for x in others]
+                    start = ("Of " + ", ".join(named[:-1]) + " and " + named[-1] if len(named) <= NAMED else
+                             "Leaving out " + " and ".join(out_) if len(out_) < NAMED else f"Of the {number_word(len(named))} parts compared")
+                    text = start + ", {layer:" + hi + "} has the highest median " + word + ", " + figs[0] + ", and {layer:" + lo + "} the lowest, " + figs[1]
+            else:
+                text = "Of the parts with a median, {layer:" + hi + "} has the highest median " + word + ", " + figs[0] + ", and {layer:" + lo + "} the lowest, " + figs[1]
             out.append(Insight(id=f"family:{fam or 'other'}:{m}", kind="ranking", family=fam,
                                data_refs=[f"layer:{hi}:{m}:median", f"layer:{lo}:{m}:median"],
-                               text="Of the parts in one line of business, {layer:" + hi + "} has the highest median " + METRIC_WORDS[m]
-                                    + ", {agg:layer:" + hi + ":" + m + ":median}, and {layer:" + lo + "} the lowest, {agg:layer:" + lo + ":" + m
-                                    + ":median}"))
+                               text=text))
     return out
 
 

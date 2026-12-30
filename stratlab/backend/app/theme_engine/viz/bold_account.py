@@ -470,6 +470,7 @@ def _hundred(sc: Scene, x: float, y: float, side: float, v: float, fill: str = C
             sc.rect(sx, sy, max(sq * part, 0.004), sq, fill, role="seat")
 
 
+MOST_YEARS = 11
 CHANGE_MOST = 400.0             # a change past this has a year before too small to draw beside it
 TIMES_MOST = 16.0
 UNDER_LEAST = 1.0               # the least a picture under a card's words takes
@@ -512,7 +513,7 @@ def seats(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "
         full = bool(r.get("share")) and v is not None and 0 <= v <= 100
         bars = not full and len(pts) >= 2 and all(p[2] >= 0 for p in pts) and max(p[2] for p in pts) > 0
         side = min(ch - 2 * pad, wide * 0.44, 2.1) if beside else min(wide - 2 * pad, 2.4)
-        two = None if full or bars or v is None else (1 + v / 100, "Year before", "Now") if r.get("change") and -100 < v <= CHANGE_MOST else \
+        two = None if full or bars or v is None else (1 + v / 100, "Year before" if _wide("Year before", SMALL) + _wide("Now", SMALL) + 0.12 <= side else "Before", "Now") if r.get("change") and -100 < v <= CHANGE_MOST else \
             (v / 100, said(r["of"]), said(r["set"])) if r.get("of") and 0 < v <= CHANGE_MOST else None
         times = not full and not bars and not two and bool(r.get("times")) and v is not None and 0 < v <= TIMES_MOST
         pic = full or bars or bool(two) or times
@@ -570,7 +571,7 @@ def seats(rows: list[dict], *, w: float, h: float, title: str = "", how: str = "
                 sc.rect(bx, by, q * 0.88, q * 0.88, PIC["track"], radius=0.03, role="block")
                 sc.rect(bx, by, max(q * 0.88 * on, 0.01), q * 0.88, C["bar"], radius=0.03 if on >= 1 else 0.0, role="block")
         else:
-            pts = pts[-6:]
+            pts = pts[-MOST_YEARS if r.get("all_years") else -6:]          # ov r1: a growth over ten years stands on eleven
             z = SMALL
             tall, slot = side - 2 * LINE - 0.06, run / len(pts)
             each = all(_wide(p[1], z) <= slot - 0.02 and _wide(p[0], z) <= slot - 0.02 for p in pts)

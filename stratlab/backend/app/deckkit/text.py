@@ -104,7 +104,7 @@ def clean_name(name) -> str:
     t = str(name or "").strip()
     for rx, to, _ in NAME_FIXES:
         t = rx.sub(to, t)
-    return t.strip()
+    return re.sub(r"(?<=[A-Za-z])\((?=[A-Za-z])", " (", t).strip()          # ov r1: "First Custodian Fund(I)"
 
 
 # ---------- R27: the publication gate ----------

@@ -11,12 +11,12 @@ def _ctx(day="2026-12-22", fye=3):
 
 
 def _p(period, result="unchecked", said="2022-05-06"):
-    return NS(period=period, result=result, said_on=said)
+    return NS(period=period, result=result, said_on=said, target="10%")          # (ov r1: a promise that names a figure)
 
 
 def test_a_promise_whose_results_are_out_is_not_waited_for():
-    assert MG.result_words(_ctx(), _p("FY23")) == "No figure filed"
-    assert MG.result_words(_ctx(), _p("Q2 FY27")) == "No figure filed"            # to September 2026, reported by mid December
+    assert MG.result_words(_ctx(), _p("FY23")) == "Not checked"                   # (changed on purpose, ov r1: "No figure filed" was said of a tax rate the deck prints)
+    assert MG.result_words(_ctx(), _p("Q2 FY27")) == "Not checked"            # to September 2026, reported by mid December
     assert MG.result_words(_ctx(), _p("FY27")) == "Can't check yet"
     assert MG.result_words(_ctx(), _p("")) == "No period named"                   # (changed on purpose, ov252: nothing filed later can settle it)
     assert MG.result_words(_ctx(day=None), _p("FY23")) == "Can't check yet"

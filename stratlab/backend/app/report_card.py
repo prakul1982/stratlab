@@ -166,6 +166,8 @@ def unit_of(g: dict) -> str:
         return "%"                                   # R212 (Coca-Cola: "EPS growth of 2% to 3% versus $2.88" kept as 2 to 3 million)
     if given == "%" and said in ("crore", "million", "x"):
         return said                                  # the AI's "%" for an amount the target itself gives in money (or a multiple)
+    if given == "crore" and beside == "million":
+        return "million"                             # ov r1 (Sun Pharma: "US$ 100 million ... (amount is in US dollars, not crore)" printed as "100 crore")
     if given == "crore" and said == "million":
         return said                                  # R211 (Deere's deck: "5000 to 5500 crore"): dollars, whatever unit the form offered
     return given or said
@@ -332,7 +334,7 @@ def is_target(g: dict) -> bool:
     return not past_result(g)
 
 
-_PAST_VERB = re.compile(r"\b(?:was|were|grew|delivered|rose|fell|increased|decreased|declined|achieved|reported|posted|totall?ed|generated|spent|invested)\b", re.I)
+_PAST_VERB = re.compile(r"\b(?:was|were|grew|delivered|rose|fell|increased|decreased|declined|achieved|reported|posted|totall?ed|generated|spent|invested|done|did|clocked|registered|recorded)\b", re.I)
 _LOOKS_ON = re.compile(r"\b(?:guidance|outlook|forecast\w*|estimate\w*|range|to be)\b", re.I)
 _CLAUSE = re.compile(r"(?<!\d)[,;]|[,;](?!\d)|\.\s|\n|\band (?=(?:is|are|we|it|raised|expects?|full)\b)", re.I)
 
@@ -463,6 +465,15 @@ def with_figure(g: dict) -> dict:
     return {**g, "low": float(lo), "high": float(hi) if hi else None, "unit": "%"}
 
 
+_ASIDE = re.compile(r"\s*\((?:the )?(?:amounts?|figures?|units?) (?:is|are) in [^)]*\)", re.I)      # ov r1: the reader's own note on the unit, no word of the company's
+_DOLLARS = re.compile(r"\$|\busd\b|\bdollars?\b", re.I)
+
+
+def in_dollars(g: dict) -> bool:
+    """ov r1: an amount in millions that its own words give in dollars."""
+    return str(g.get("unit") or "") == "million" and bool(_DOLLARS.search(f"{g.get('what') or ''} {g.get('quote') or ''}"))
+
+
 def fix(g: dict) -> dict | None:
     """One pulled-out target as management said it: its measure and unit read again from its own words, a percentage written as a
     percentage, nothing kept that isn't a target of the company's. Applied to a new read and to a card stored before (no second reading
@@ -480,6 +491,8 @@ def fix(g: dict) -> dict | None:
     if unit == "million":
         low, high = in_millions(low, high, text)
     seg = segment_of(g)
+    if _ASIDE.search(str(g.get("what") or "")):
+        g = {**g, "what": _ASIDE.sub("", str(g["what"])).strip()}
     return {**g, "metric": metric, "low": low, "high": high, "unit": unit, **({"segment": seg} if seg else {})}
 
 

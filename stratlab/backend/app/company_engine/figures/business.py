@@ -132,6 +132,9 @@ def _target(r: dict, dollars: bool = False) -> str:
         return ""
     if unit == "million" and dollars:                           # R211: a US company's money in dollars ("5000 to 5500 crore" on Deere's deck)
         return _money(lo) if hi in (None, lo) else f"{_money(lo)} to {_money(hi)}"
+    from ...report_card import in_dollars
+    if in_dollars(r):                                            # ov r1: a dollar amount named by a company that files in rupees says so ("$100 mn")
+        return _target(r, True)
     sep = " " if unit and unit not in ("%", "x") else ""
     return f"{_n(lo)}{sep}{unit}" if hi in (None, lo) else f"{_n(lo)} to {_n(hi)}{sep}{unit}"
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ....data_rules import NOT_FOUND_IN, OTHER_INCOME
+from ....stock_pages import plain_industry
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
@@ -55,7 +56,7 @@ def method(ctx: Ctx):
         rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {family_word(ctx.family, h.region)} family"
                                                                           + (f", from {_evidence(ev.kind)}{_said(ev.text)}" if ev else "") + ".")}))
     if m.peers.basis:
-        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis))}))
+        rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis, h.region))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
         "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
         "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
@@ -69,6 +70,7 @@ def method(ctx: Ctx):
     # that part
     details: dict[str, list[str]] = {}
     seen, unread = set(), set()
+    small: dict[str, str] = {}          # ov r1 ("...is classified for the company; The next results date"): a line that follows a semicolon starts as it was written
     for g in m.data_gaps:
         what = _plain(g.what)
         name = page_name(ctx, g.section)
@@ -80,6 +82,7 @@ def method(ctx: Ctx):
         why = GAP_WORDS.get(g.why, g.why)
         line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
+        small[line] = f"{what[:1]}{line[1:]}"
         if g.why in ("not_read_yet", "source_unavailable"):
             unread.add(line)
     gaps = []
@@ -100,11 +103,11 @@ def method(ctx: Ctx):
             continue
         if not more:
             same[o["why"]] = len(gaps)
-        gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + more) + ".")}))
+        gaps.append(S.row(f"left:{o['id']}", {"where": text(where), "what": text("; ".join([f"Not drawn: {o['why']}"] + [small.get(x, x) for x in more]) + ".")}))
     for sec, lines in details.items():
         for k in range(0, len(lines), GAP_DETAILS):
             gaps.append(S.row(f"gap:{sec}:{k}", {"where": text(top_line(ctx, page_name(ctx, sec))),
-                                                 "what": text("; ".join(lines[k:k + GAP_DETAILS]) + ".")}))
+                                                 "what": text("; ".join(x if not i else small.get(x, x) for i, x in enumerate(lines[k:k + GAP_DETAILS])) + ".")}))
     gaps += annual_gaps(ctx)
     for i, what in enumerate(ctx.unread):          # one click (plan 6.3): a read started with this deck that has not landed yet
         if not _digits(what):
@@ -213,15 +216,17 @@ def _said(text: str) -> str:
     if m := _LAYER.search(text):
         return f" (“{m[1]}”, its part “{m[2]}”)" if m[2] else f" (“{m[1]}”)"          # counted in the theme, its part not stored
     text = re.sub(r" \([\w.]+\.json\)$", "", text)
-    text = re.sub(r"'([^']+)'", r"“\1”", text)
+    # ov r1 (“Commercial Banks, Nec”): the SEC's title as a reader knows it (stock_pages.plain_industry), without its "not elsewhere classified"
+    text = re.sub(r"'([^']+)'", lambda q: f"“{plain_industry(q[1]) if text.startswith('the SEC files') else q[1]}”", text)
     if text.startswith("industry “"):
         return f", {text[9:]}"
     lead = "its own description says "
     return f", which says {text[len(lead):]}" if text.startswith(lead) else f": {text}"
 
 
-def _peer_words(basis: str) -> str:
+def _peer_words(basis: str, region: str = "IN") -> str:
     kind, _, what = basis.partition(":")
+    what = plain_industry(what) if region == "US" and kind == "industry" else what
     if kind == "industry" and what and not _digits(what):
         return f"Companies of the same industry ({what}), the company itself left out of every median; three peers with a figure make a median."
     if kind == "near":
@@ -249,6 +254,15 @@ CF = [("Cash from operations", "st:cfo"), ("Cash from investing", "st:cfi"), ("C
 LENDER_OUT = {"st:ebitda", "rs:ebitda_margin", "st:operating_income", "rs:operating_margin", "st:receivable_days", "st:inventory_days", "st:payable_days", "st:ccc", "st:roce", "rs:debt_equity",
               "rs:interest_cover", "rs:cfo_to_profit", "rs:other_income_share_of_pbt"}
 CHUNK = 5
+WHOLE = 6                       # ov r1 (six years stored: five in one table and the latest alone on the next page): as many years stand in one table
+
+
+def spans_of_years(years: list[str]) -> list[list[str]]:
+    """The years of the statements' tables: all in one up to WHOLE of them, else two even halves, the older first."""
+    if len(years) <= WHOLE:
+        return [years] if years else []
+    half = max(len(years) - CHUNK, (len(years) + 1) // 2)
+    return [years[:half], years[half:]]
 QUARTER_COLS = 12
 
 
@@ -264,7 +278,7 @@ def appendix(ctx: Ctx):
     m = ctx.model
     years = ctx.years[-10:]
     # sweep198: a company with no stored year has no statement table (it is named on the method page), never a crash on an empty span
-    chunks = [years[i:i + CHUNK] for i in range(0, len(years), CHUNK)] if len(years) > CHUNK else ([years] if years else [])
+    chunks = spans_of_years(years)
     blocks = []
     basis = m.header.basis
     # cdeck2b: the three statements in one table a span of years, a band row naming each (one table taller than a page flows into the room

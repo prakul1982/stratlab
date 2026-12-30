@@ -246,6 +246,12 @@ def named(ctx: Ctx, idx: list[int]) -> Block | None:
 
 
 # ---------- what the filings show ----------
+def _behind(ctx: Ctx, c: dict, labels: list[str]) -> list[str]:
+    from .sections.base import years_behind
+    rid = str(c.get("ref") or "").split("#")[0].rsplit(":", 1)[-1]
+    return years_behind(ctx, rid) if "_cagr_" in rid else labels[-6:]
+
+
 def findings(ctx: Ctx, items: list[dict]) -> Block | None:
     """Each finding as a card: its sentence, its figure large, and the figure's own picture (the years behind a growth, a share as a hundred seats)."""
     lined = {"growth": ("st:sales", ctx.years), "profit": ("st:profit", ctx.years), "quarter": ("q:sales", [q.label for q in ctx.model.quarterly.quarters])}
@@ -258,7 +264,7 @@ def findings(ctx: Ctx, items: list[dict]) -> Block | None:
         prefix, labels = lined.get(i["key"], ("", []))
         cards.append({"name": i["text"], "cell": c, "share": i["key"] in ("margin", "returns", "holding"), "times": i["key"] == "debt",
                       **({"of": "Profit", "set": "Cash"} if i["key"] == "cash" and "%" in str(c.get("text") or "") else {}),
-                      "series": [{"label": y, "cell": cell(ctx, f"{prefix}@{y}")} for y in labels[-6:] if usable(ctx, f"{prefix}@{y}")] if prefix else []})
+                      "series": [{"label": y, "cell": cell(ctx, f"{prefix}@{y}")} for y in _behind(ctx, c, labels) if usable(ctx, f"{prefix}@{y}")] if prefix else [], **({"all_years": True} if i["key"] in ("growth", "profit") else {})})
     return draw("seats", "drawn_findings", cards, "Each card is a filed figure; a share is drawn as a hundred seats, a growth as the years behind it.", 3.4)
 
 

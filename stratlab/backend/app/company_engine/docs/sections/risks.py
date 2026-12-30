@@ -145,7 +145,7 @@ def risks(ctx: Ctx):
                                 "ix": cell(ctx, f"move:index_pct@{i}") if usable(ctx, f"move:index_pct@{i}") else text("–")})
                 for i in reversed(moves)]
         blocks.append(S.table("moves_table", "Results days: the share and the index", [S.col("date", "Results day"), *([S.col("when", "Out")] if timed else []),
-                              *([S.col("to", "Close of"), S.col("from", "against")] if spans else []), S.col("own", "The share", True), S.col("ix", "The index", True)], rows,
+                              *([S.col("to", "Close of"), S.col("from", "Against the close of")] if spans else []), S.col("own", "The share", True), S.col("ix", "The index", True)], rows,
                               "The change in the close: results out before the close, that day's against the day before's; results out after it, the "
                               "next session's against that day's" + ("" if all(ms[i].when for i in moves) else "; where the time isn't known, the session "
                               "after against the session before") + ".", priority=2))

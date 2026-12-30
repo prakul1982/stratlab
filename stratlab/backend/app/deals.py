@@ -89,9 +89,21 @@ _ROMAN = _re.compile(r"(?:II|III|IV|VI|VII|VIII|IX|XI|XII|XIII|XIV)")
 _FUND = _re.compile(r"\b(?:funds?|trust|series|scheme|partners|capital|holdings?|invest\w*|ltd|limited|llp|lp|aif|pte|inc|mauritius)\b", _re.I)
 
 
+CUT = 50                       # where some registrars' lists cut a holder's name
+
+
+def whole_words(name: str, names) -> str:
+    """ov r1 (Maruti Suzuki's holders: "... Account Kotak Consumptio"): a name its filing cut at its column's width (the longest of the quarter's names are
+    exactly that long) without the word it cut."""
+    if len(name) != CUT or max((len(n) for n in names), default=0) != CUT or " " not in name:
+        return name
+    return _re.sub(r"[\s,(]*(?:\bA/C)?[-\s,(]*$", "", name.rsplit(" ", 1)[0]) or name
+
+
 def letters_in_capitals(name: str | None) -> str:
     """A name filed in title case with its acronyms and its Roman numbers back in capitals; one filed in capitals, or right already, as it is."""
     name = str(name or "")
+    name = _re.sub(r"(?<=[a-z.)] )(?:Of|And|For|The)(?= [A-Z])", lambda m: m.group(0).lower(), name)          # ov r1: "Life Insurance Corporation Of India"
     fund = bool(_FUND.search(name))                 # "Fund Iv" is a number; a person may be called Vi or Xi
     return _re.sub(r"(?<![\w'.])[A-Z][a-z]{1,5}(?![\w'])", lambda m: m.group(0).upper() if (w := m.group(0).upper()) in _LETTERS or (fund and m.start() and _ROMAN.fullmatch(w)) else m.group(0), name)
 
@@ -101,7 +113,7 @@ def tidy_party(name: str | None) -> str | None:
     GOVRNMNT PENSION INVSTMNT FUND MUTB400045794"), without the code and in title case; a name already in its own case is kept."""
     if not name:
         return name
-    out = _expand(_CODE.sub("", str(name)).strip(" ,") or str(name))
+    out = _expand(_CODE.sub("", str(name)).strip(" ,-") or str(name))
     if _re.search(r"[a-z]", out):
         return letters_in_capitals(out)
 

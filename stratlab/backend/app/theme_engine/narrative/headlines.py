@@ -43,6 +43,11 @@ TEMPLATES: dict[str, list[str]] = {
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}, revenue {agg:layer:<L>:revenue:sum}",
               "{layer:<L>}: {agg:layer:<L>:members:count|company|companies}",
               "{layer:<L>}: its companies"],
+    # ov r1 (Airlines and travel: "the widest margin is in" a part at 6.5%, beside one of a single company at 38.9%): a part with too few companies for a median is not in it
+    "economics_some": ["Of the parts with companies enough for a median, {layer:<B>} has the widest EBITDA margin: {agg:layer:<B>:ebitda:median} against "
+                       "{agg:theme:ebitda:median} for the companies counted that file it",
+                       "Of the parts with companies enough for a median, {layer:<B>} has the best return on assets: {agg:layer:<B>:roa:median} against "
+                       "{agg:theme:roa:median} for the companies counted that file it"],
     "economics": ["The widest margin is in {layer:<B>}: a median EBITDA margin of {agg:layer:<B>:ebitda:median} against "
                   "{agg:theme:ebitda:median} for the companies counted that file it",
                   "The best return on assets is in {layer:<B>}: a median of {agg:layer:<B>:roa:median} against "
@@ -230,6 +235,12 @@ def best_layer(model: ThemeModel) -> str | None:
     return None
 
 
+def _part_with_no_median(model: ThemeModel) -> bool:
+    k = chart_margin(model)
+    aggs = [model.aggregates.get(f"layer:{x.def_.id}:{k}:median") for x in model.layers if x.members]
+    return any(a is None or not a.n or a.n < BEST_MIN_N or refs.value(model, a.id) is None for a in aggs)
+
+
 def largest_company(model: ThemeModel, key: str) -> str | None:
     """The largest counted company by market value that has `key` as a plain value."""
     def cap(s):
@@ -269,6 +280,10 @@ def for_section(kind: str, model: ThemeModel, layer_id: str | None = None) -> li
         p["L"] = largest_layer(model) or "-"
     if kind == "economics":
         p["LAST"] = last_label(model, "theme:ebitda:series") or "-"
+        if p["B"] != "-" and _part_with_no_median(model):
+            got = headline("economics_some", model, **p)
+            if any(s.get("ref") for s in got):
+                return got
     elif kind == "quarter":
         p["LAST"] = last_label(model, "theme:quarter_sales:series") or "-"
     elif kind == "sector_lens":

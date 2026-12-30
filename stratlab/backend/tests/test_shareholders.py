@@ -126,7 +126,8 @@ def test_company_view_changes(w):
     by = {h["name"]: h for h in v["holders"]}
     assert by["Ashish Kacholia"]["change"] == "same" and by["Ashish Kacholia"]["prev_pct"] == 1.84
     assert by["Invesco India Flexi Cap Fund"]["change"] == "new" and by["Invesco India Flexi Cap Fund"]["prev_pct"] is None
-    assert by["Icici Prudential Flexicap Fund"]["change"] == "up" and by["Icici Prudential Flexicap Fund"]["pct_change"] == 0.81
+    # changed on purpose (30 Dec 2026, the engine's review): a holder's letters stand in capitals ("Icici" was no name of anyone's)
+    assert by["ICICI Prudential Flexicap Fund"]["change"] == "up" and by["ICICI Prudential Flexicap Fund"]["pct_change"] == 0.81
     assert by["Shalini Sanjay Jatia"]["change"] == "down"
     assert "HSBC MUTUAL FUND - HSBC SMALL CAP FUND" in [d["name"] for d in v["dropped"]]
     assert v["holders"][0]["group"] == "promoter"                   # the promoter group first, then by stake

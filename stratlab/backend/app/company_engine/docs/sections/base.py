@@ -314,6 +314,13 @@ def dated(ctx: Ctx) -> list[dict]:
     return [{"text": "at the "}, cell(ctx, "header:prices_as_of"), {"text": " close"}] if usable(ctx, "header:prices_as_of") else []
 
 
+def years_behind(ctx: Ctx, rid: str) -> list[str]:
+    """ov r1 (Sun Pharma: "Sales grew +7.5% a year over ten years" over six bars that grew 11.8% a year): the years a growth rate stands on, its base
+    year to its last ("sales_cagr_10y": eleven year-ends)."""
+    m = re.search(r"_(\d+)y$", rid)
+    return ctx.years[-int(m[1]) - 1:] if m else ctx.years
+
+
 def series(ctx: Ctx, prefix: str, labels: list[str]) -> list[float]:
     return [raw(ctx, f"{prefix}@{y}") for y in labels if usable(ctx, f"{prefix}@{y}")]
 

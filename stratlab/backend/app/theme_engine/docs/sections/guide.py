@@ -219,7 +219,7 @@ def lanes(ctx: Ctx) -> DocSection | None:
     if not lanes_:
         ctx.omit("lanes", "the model has no layer with a member")
         return None
-    blocks = [S.visual("lanes", "lanes", "The parts and their largest companies", {"lanes": lanes_},
+    blocks = [S.visual("lanes", "lanes", "The parts and their largest companies by market value", {"lanes": lanes_},
                        "Each lane is one part of the industry: what it does, and its largest companies by market value.", min_h=3.0)]
 
     return S.section("lanes", "lanes", "The parts of the industry", H.for_section("lanes", m), blocks)
@@ -306,7 +306,7 @@ def numbers(ctx: Ctx) -> list[DocSection] | None:
         rest_ext = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and not shown_(k)]
         rest_ext_shown = [k["name"] for k in rows if k["id"] not in ids and not k.get("core", True) and shown_(k)]
         line = " ".join(x for x in (
-            ("Also read, on the previous pages: " + ", ".join(rest_core) + ".") if rest_core else "",
+            ("On the pages before this one: " + ", ".join(rest_core) + ".") if rest_core else "",
             ("Wider measures not stored for any company counted: " + ", ".join(rest_ext) + ".") if rest_ext else "",
             ("Wider measures disclosed, with no room for a card here: " + ", ".join(rest_ext_shown) + ".") if rest_ext_shown else "") if x)
         items = []

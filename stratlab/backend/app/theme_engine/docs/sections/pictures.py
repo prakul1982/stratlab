@@ -572,7 +572,7 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
             t(f" in a year. The thicker the band, the more that part {'earns from its customers' if lender else 'sells'}.")]
     b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
-                                                                "count": count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
+                                                                "count": [short[0], t(" companies")] if short else count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
                  "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
     return b if fits(b) else None
 

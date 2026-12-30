@@ -17,7 +17,8 @@ from ...narrative import headlines as H
 from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, section, text, usable
 
 RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "unchecked": "Can't check yet"}
-NO_FIGURE = "No figure filed"        # R211: its period is over and reported, and no filed figure says whether it was kept
+NO_FIGURE = "Not checked"            # R211: its period is over and reported, and no filed figure is set against it (ov r1: "No figure filed" of a tax rate the deck prints)
+NO_TARGET = "No figure named"        # ov r1 (Sun Pharma, "sales growth in the mid to high single digits": "No figure filed", over a filed growth): it named none to settle
 NO_PERIOD = "No period named"          # ov252: no year or quarter was said, so no filed figure can ever settle it ("Can't check yet" said it would)
 REPORTED_DAYS = 75                   # as report_card.check: a year's or quarter's results are out within this many days of its end
 TILE_SUBS = {"met": "the filed figures reached what was said", "missed": "the filed figures fell short",
@@ -64,6 +65,8 @@ def result_words(ctx: Ctx, p) -> str:
         today, said = date.fromisoformat(str(h.prices_as_of or h.built_at or "")[:10]), date.fromisoformat(str(p.said_on or "")[:10]) if p.said_on else None
     except ValueError:
         return RESULT_WORDS["unchecked"]
+    if not str(p.target or "").strip():
+        return NO_TARGET
     fye = h.fye_month or 3
     per = RC.parse_period(p.period, said, fye)
     return NO_FIGURE if per and (today - RC.period_end(per, fye)).days >= REPORTED_DAYS else RESULT_WORDS["unchecked"]

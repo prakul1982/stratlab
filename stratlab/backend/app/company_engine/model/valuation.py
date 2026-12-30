@@ -389,6 +389,8 @@ def assumes(val: Valuation, family: str, lender: bool, st: Statements, ratios, p
              "dividends not counted"]
     base = dict(grows=grows, per_share=per_share, issued=R.share_jumps(st), metric=metric, years=YEARS, price=val.close if val.close.price else None, start=now, exits=exits,
                 discount_rates=list(DISCOUNT_RATES), note=NOTE, inputs_named=named, company_history=hist, family_median=fam)
+    if now is not None and now.state == "n.a." and "loss" in now.flags:        # ov r1 (Emerald Leisures: "Today's P/E is not stated: not read yet" of a year of loss)
+        return Assumes(**base, state="not_meaningful", why=f"a year of loss has no {WORDS[metric]}")
     if now is None or not now.usable() or (now.value or 0) <= 0:
         return Assumes(**base, state="not_meaningful" if now is not None and now.usable() else "not_read_yet",
                        why=f"today's {WORDS[metric]} is " + ("nil or negative" if now is not None and now.usable() else "not stated"))
@@ -415,6 +417,6 @@ def history_and_assumes(val: Valuation, inputs: dict, daily_month_ends: list[Clo
     lead = hist.get(basis) or hist.get("pe")
     if lead is not None and lead.state != "ok":
         gaps.append(DataGap(section="valuation", what=f"the {WORDS[lead.metric]}'s month-end history: {lead.note or lead.state}", why="not_read_yet"))
-    if out.assumes.state != "ok":
+    if out.assumes.state not in ("ok", "not_meaningful"):          # one that has no meaning (a loss) is nothing left unread
         gaps.append(DataGap(section="assumes", what=f"what the price assumes: {out.assumes.why}", why="not_read_yet"))
     return out, gaps

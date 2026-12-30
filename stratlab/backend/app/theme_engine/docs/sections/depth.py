@@ -170,10 +170,10 @@ def _lender_flow(ctx: Ctx):
 
 
 # ---------- the parts side by side ----------
-MAKER_COLS = [("revenue_3y", "growth", "Revenue growth, 3 years a year", "higher"), ("ebitda", "median", "EBITDA margin", "higher"),
+MAKER_COLS = [("revenue_3y", "growth", "Revenue growth a year, 3 years", "higher"), ("ebitda", "median", "EBITDA margin", "higher"),
               ("roce", "median", "ROCE", "higher"), ("cfo_to_profit", "median", "Cash / profit", "higher"),
               ("debt_equity", "median", "Debt / equity", "lower"), ("pe", "median", "P/E", "lower")]
-LENDER_COLS = [("revenue_3y", "growth", "Income growth, 3 years a year", "higher"), ("roa", "median", "Return on assets", "higher"),
+LENDER_COLS = [("revenue_3y", "growth", "Income growth a year, 3 years", "higher"), ("roa", "median", "Return on assets", "higher"),
                ("nii_assets", "median", "NII / assets", "higher"), ("gnpa", "median", "Gross NPA", "lower"),
                ("roe", "median", "ROE", "higher"), ("pb", "median", "P/B", "lower")]
 
@@ -281,6 +281,15 @@ def _company_groups(ctx: Ctx, key: str = "sales") -> list[dict]:
     return out
 
 
+TWO_LINES = 212                  # characters a title of figures holds on its two lines
+
+
+def _of_drawn(ctx: Ctx, groups: list[dict]) -> list[dict]:
+    """ov r1 (Airlines and travel: "ends five years with the widest EBITDA margin of the parts, 16.6%", two parts drawn and another at 19.1% two pages
+    before): a part leads only the parts the page draws, and the title says so when the theme has more."""
+    return [] if len(groups) == len(counted_layers(ctx)) else [{"text": f"Of the {T.number_word(len(groups))} parts drawn, "}]
+
+
 def trend_revenue(ctx: Ctx) -> DocSection | None:
     m = ctx.model
     groups, gone = _groups(ctx, "sales")
@@ -304,12 +313,14 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
         return S.section("trend_revenue", "trend_revenue", "Five years: revenue", head, blocks)
     best = max(groups, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
     b = best["points"][-1]
-    head = [S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, the revenue of its companies "
+    head = [*_of_drawn(ctx, groups), S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, the revenue of its companies "
                                                    "that report every year reaching "}, b["cell"],
             {"text": f" in {b['label']}"}]
     g3 = f"layer:{best['key']}:revenue_3y:growth"
     if usable(ctx, g3):
-        head += [{"text": ", with growth of "}, S.ref_cell(m, g3), {"text": " a year over the last three"}]     # round 4: never "up +7.6%"
+        more = [{"text": ", with growth of "}, S.ref_cell(m, g3), {"text": " a year over the last three"}]     # round 4: never "up +7.6%"
+        if len("".join(s["text"] for s in head + more)) <= TWO_LINES:          # ov r1 (IT services: a title of three lines): the first clause says it all
+            head += more
     blocks = [S.visual("small_multiples", "trend_revenue", "Revenue of each part, the same companies every year",
                        {"groups": groups, "shared": False, "dropped": gone},
                        "One small chart a part, each on its own scale: the revenue of the companies that report every year shown, oldest on "
@@ -327,7 +338,8 @@ def trend_margin(ctx: Ctx) -> DocSection | None:
     best = max(groups, key=lambda g: g["points"][-1]["value"])
     b = best["points"][-1]
     word = "net" if metric == "net" else "EBITDA"
-    head = [S.layer_cell(m, best["key"]), {"text": f" ends {T.number_word(len(best['points']))} years with the widest {word} margin of the parts, "}, b["cell"],
+    some = _of_drawn(ctx, groups)
+    head = [*some, S.layer_cell(m, best["key"]), {"text": f" ends {T.number_word(len(best['points']))} years with the widest {word} margin{'' if some else ' of the parts'}, "}, b["cell"],
             {"text": f" in {b['label']}"}]
     blocks = [S.visual("small_multiples", "trend_margin", f"{word[:1].upper() + word[1:]} margin of each part, the same companies every year",
                        {"groups": groups, "shared": True, "dropped": gone},
@@ -365,7 +377,7 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
         [{"text": f"{'of' if usable(ctx, 'theme:revenue_3y:growth') else 'Of'} the {T.number_word(len(top))} largest, "},
          S.name_cell(m, fast["key"]),
          {"text": " grew fastest, at " if fast["x"] > 0 else " shrank least, at "}, fast["cells"]["x"], {"text": " a year"}]
-    meta = {"points": pts, "x_label": "Revenue growth, 3 years a year", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],
+    meta = {"points": pts, "x_label": "Revenue growth a year, 3 years", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],
             "dropped": gone}
     blocks = [S.visual("scatter", "growth_margin", f"Revenue growth against {label(yk)}, the largest companies", meta,
                        f"A dot a company, its colour its part: further right grew faster over three years, higher earns more "
@@ -473,6 +485,10 @@ def bridge(ctx: Ctx) -> DocSection | None:
 
 def bridge_headline(ctx: Ctx) -> list[dict]:
     m = ctx.model
+    if (raw(ctx, "theme:bridge_net:weighted") or 0) < 0:          # ov r1: nobody "keeps −0.1% of revenue as net profit"
+        return [{"text": "The "}, S.ref_cell(m, "theme:bridge_net:weighted#n"), {"text": " companies with all three figures (revenue, EBITDA and net margins) spend "
+                "more than they earn: "}, S.ref_cell(m, "theme:bridge_costs:weighted"), {"text": " of revenue goes on operating costs and "},
+                S.ref_cell(m, "theme:bridge_below:weighted"), {"text": " on depreciation, interest and tax"}]
     return [{"text": "The "}, S.ref_cell(m, "theme:bridge_net:weighted#n"), {"text": " companies with all three figures (revenue, EBITDA and "
             "net margins) keep "}, S.ref_cell(m, "theme:bridge_net:weighted"), {"text": " of revenue as net profit: "},
             S.ref_cell(m, "theme:bridge_costs:weighted"), {"text": " goes on operating costs and "}, S.ref_cell(m, "theme:bridge_below:weighted"),
@@ -513,8 +529,9 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     for k, lab in keys:
         if refs.usable(m, f"co:{sym}:{k}") and len(tiles) < 6:
             tiles.append({"key": k, "label": lab, "value": S.ref_cell(m, f"co:{sym}:{k}"), "sub": []})
-    trend = S.visual("small_multiples", f"profile:{sym}", "Five years", {"groups": groups, "shared": False, "cols": 2},
-                     "Each small chart is one of the company's own filed figures over its last five years, each on its own scale; the first "
+    n = max(len(g["points"]) for g in groups)
+    trend = S.visual("small_multiples", f"profile:{sym}", f"{T.number_word(n)[:1].upper()}{T.number_word(n)[1:]} years", {"groups": groups, "shared": False, "cols": 2},
+                     f"Each small chart is one of the company's own filed figures over its last {T.number_word(n)} years, each on its own scale; the first "
                      "and the latest year are printed.", min_h=2.4, span=8)
     tile_b = S.visual("kpi_tiles", f"profile_tiles:{sym}", "Its figures", {"tiles": tiles},
                       "Each tile is one of the company's figures: its latest filed figure, market value at the latest close.", min_h=1.4,
@@ -531,7 +548,9 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     # the sentence opens on the measure, never on the company's name (a name may start in lower case: N4)
     what = groups[0]["name"]
     head = [{"text": f"{what[:1].upper()}{what[1:]} at "}, S.name_cell(m, sym)]
-    if refs.usable(m, share):
+    if raw(ctx, f"layer:{lid}:members:count") == 1:
+        head += [{"text": ", the one company counted in "}, S.layer_cell(m, lid), {"text": ","}]          # ov r1: "with 100.0% of the revenue of" its own part
+    elif refs.usable(m, share):
         head += [{"text": ", with "}, S.ref_cell(m, share), {"text": " of the revenue of "}, S.layer_cell(m, lid), {"text": ","}]
     # sweep198 (Allcargo Global in the logistics and ports themes: "went from ₹5,642 cr in Mar 2024 8m to ₹12,758 cr in Mar 2026"): a part
     # year is never the start or the end of the change the headline states (its months' digit printed as a number, C1, and eight months

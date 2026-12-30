@@ -12,6 +12,7 @@ from .base import Ctx
 
 TIMES = 2.0                    # other income this many times the median of the other periods shown...
 PART = 0.15                    # ...and this much above it, as a share of the period's profit, lifts the period (base_effects' own two marks)
+MORE = 1.5                     # ov r1: ...and its share of the period's profit this many times the usual one: income that grew with the business lifts no year
 LEAST = 3                      # other periods a median needs
 QUARTER_PAGES = ("cover", "peers", "valuation", "assumes", "quarters")
 YEAR_PAGES = ("financials", "margins", "cash")
@@ -26,6 +27,9 @@ def _lifted(rows: list[tuple[str, float | None, float | None]]) -> list[str]:
         if o is None or not p or p <= 0 or len(others) < LEAST:
             continue
         m = median(others)
+        usual = [x[1] / x[2] for j, x in enumerate(rows) if j != i and x[1] is not None and x[2] and x[2] > 0]
+        if len(usual) >= LEAST and o / p < MORE * median(usual):
+            continue          # Maruti Suzuki, Mar 2025: 5,199 of 14,500, as 4,248 of 13,488 and 4,569 of 14,680 beside it
         if m > 0 and o >= TIMES * m and o - m >= PART * p:
             out.append(lab)
     return out

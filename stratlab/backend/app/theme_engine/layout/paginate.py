@@ -911,6 +911,14 @@ class _Paginator:
                 if not 0 <= j < len(self.pages) or (self.pages[j].kind == "appendix" and p.kind != "appendix"):
                     continue
                 q = self.pages[j]
+                blks = [self.blocks[pl.block] for pl in p.placements]
+                if where == "forward" and self.appendix and q.section.split("_")[0] != p.section.split("_")[0] and all(b.kind == "text" and not b.headline and b.appendix_ok and b.priority < 4 for b in blks) and not any(pl.part for pl in p.placements):
+                    # ov r1 (Maruti Suzuki: "Not found in the documents read so far: Electric share of units, ..." under its sales and profit): a line about one page
+                    # is no line of the next: it goes to the appendix beside its own page's name (a page of the same part, "numbers" and "numbers_seasons", still takes it; and a document of no appendix, the guide, gets none for a line)
+                    self.appendix += [(b, None) for b in blks]
+                    self.moves.append({"action": "appendix", "blocks": [b.id for b in blks], "why": "a page's own lines never stand under another's title"})
+                    del self.pages[i]
+                    break
                 room = CONTENT.bottom - q.bottom() - (ROW_GAP if q.placements else 0.0)
                 if h_p > room + 1e-6 and not (self.compress(q, h_p - room) if where == "back" else self.lower(q, h_p - room)):
                     continue

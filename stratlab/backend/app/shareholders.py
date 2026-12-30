@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 
 from . import db, job_status, leader, memguard
 from .auth import current_profile
-from .deals import letters_in_capitals
+from .deals import letters_in_capitals, whole_words
 from .intel import nse_archive
 from .intel.net import SourceError, TTLCache
 from .plans import FEATURE_PLAN, PLANS, allows, plan_of
@@ -566,10 +566,11 @@ def deck_backfill(symbol: str, nse=None, limit: int = DECK_READS, sleep=time.sle
 
 def _rows(qrow: dict | None) -> list[dict]:
     out = []
+    names = [str(r[0]) for r in (qrow or {}).get("rows") or [] if r]
     for r in (qrow or {}).get("rows") or []:
         try:
             name, kind, group, shares, pct = r
-            out.append({"name": str(name), "key": norm(name), "mkey": holder_key(name), "kind": str(kind), "group": str(group), "shares": int(shares), "pct": float(pct)})
+            out.append({"name": whole_words(str(name), names), "key": norm(name), "mkey": holder_key(name), "kind": str(kind), "group": str(group), "shares": int(shares), "pct": float(pct)})
         except (TypeError, ValueError):
             continue
     return out

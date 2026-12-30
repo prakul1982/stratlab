@@ -11,6 +11,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   measures the lower figure is the darker cell. "Median EBITDA margin" and "Median gross margin" both start their measure in lower case.
 - 2026-12-30: layout 20. A page with only lines of words is no page (they go to the back). Points stand by their date where a period is missing. One minus sign on axes
   and in tables. A rebased index carries no price of its own. One figure column's heading stands on one line. Ranked bars take the room there is.
+- 2026-12-30, round 2, under the same versions: a part is said to lead only the parts its page draws ("Of the two parts drawn, ..."); parts of one business set side by side
+  are named; a part with too few companies for a median is said to be outside the widest margin; companies that lose money together "spend more than they earn"; a part's one
+  company is said as that, never "100.0% of" it; the flow counts the companies with revenue; the guide says its companies are the largest by market value; "a year" once in
+  "Revenue growth a year, 3 years"; a company page's heading says how many years it draws. A line of words about one page never stands under the next page's title.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

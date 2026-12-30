@@ -7,7 +7,7 @@ from __future__ import annotations
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
-from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_with
+from .base import Ctx, cell, group, raw, section, series, text, top_line, us_line, usable, year_table, years_behind, years_with
 
 DEFERRED_WHY = "not a page of a lender's or an insurer's deck: its own pages (asset quality, funding and capital; or solvency and persistency) take its place"
 
@@ -22,7 +22,7 @@ def _restated_note(ctx: Ctx, lines: tuple[str, ...]) -> str:
 
 
 def financials(ctx: Ctx):
-    labels = years_with(ctx, "st:sales")
+    labels = years_with(ctx, "st:sales", len(years_behind(ctx, "sales_cagr_10y")) if usable(ctx, f"co:{ctx.sym}:sales_cagr_10y") else 10)     # ov r1: its base year too
     if len(labels) < 2:
         ctx.omit("financials", "fewer than two years of sales are stored")
         return None
@@ -37,7 +37,7 @@ def financials(ctx: Ctx):
                      ("profit_cagr_5y", "profit, five years")):
         ref = f"co:{ctx.sym}:{rid}"
         if usable(ctx, ref) or (ref and _nm(ctx, ref)):
-            tiles.append({"label": f"Growth a year, {lab}", "value": cell(ctx, ref), "sub": [], "series": []})
+            tiles.append({"label": f"Net profit, {lab.removeprefix('profit, ')}" if lab.startswith("profit") else f"{what}, {lab}", "value": cell(ctx, ref), "sub": [{"text": "a year"}], "series": []})
     if ctx.model.header.region == "US" or len(tiles) == 1:
         # us211 (the live US decks: one tile, "+7.7%", across the whole page): sales' and net profit's growth over the same years beside each
         # other, for whatever years there are, each with its line of years

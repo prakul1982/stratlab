@@ -918,6 +918,9 @@ def checks_word(k: str, r: dict) -> str:
     return CHECKS[k]
 
 
+NO_EBITDA = "no EBITDA margin is stored for the year to check it against"
+
+
 def verify_net(r: dict) -> None:
     """R44: a net margin a check finds unusual (beyond ±NET_UNUSUAL%, above the year's EBITDA margin, or with income outside operations
     above half the net profit) reconciled with the company's own filed figures for the same year (`filed`: revenue, net profit, EBITDA
@@ -982,7 +985,7 @@ def verify_net(r: dict) -> None:
                 f"; {gone}" if gone else "; the year's stored lines don't add up to it"))
     elif "net_unusual" in flags:
         if e is None:
-            ok, why = False, ["no EBITDA margin is stored for the year to check it against"]
+            ok, why = False, [NO_EBITDA]
         else:
             why.append(f"at or below its {gpts(e)} EBITDA margin" if net <= e else "")
     if ok and "other_income" in flags:          # the one-off that explains it, said

@@ -152,14 +152,30 @@ def line_kind(line: str) -> str:
     return "num"
 
 
-def _fv(fv: FigureValue | None, kind: str, unit: str = "") -> Resolved:
+def _fv(fv: FigureValue | None, kind: str, unit: str = "", whole: bool = False) -> Resolved:
     """A figure as printed: its state (n.m., n.a., –) in place of a value that is not a plain one."""
     if fv is None:
         return Resolved(None, kind, "unavailable", unit)
     state = fv.state if fv.state in fmt.STATE_TEXT else "ok"
     if fv.value is None and state == "ok":
         state = "unavailable"
-    return Resolved(fv.value, kind, state, unit)
+    return Resolved(fv.value, kind, state, unit, whole=whole and _in_points(fv.value))
+
+
+WHOLE_POINTS = frozenset({"opm", "tax_pct", "effective_tax", "dividend_payout", "roce"})
+
+
+def _in_points(v) -> bool:
+    return isinstance(v, (int, float)) and float(v).is_integer()
+
+
+def filed_in_points(model: CompanyModel, key: str, label: str = "") -> bool:
+    """ov r1 (Maruti Suzuki: a tax rate of "23.0%" beside a profit and a tax that make it 23.2%; a quarter's margin of "9.0%" that is 8.9%): India's tables
+    state these in whole points, so one is printed whole ("23%"), never with a decimal nobody filed; the theme engine's rule for the same tables. A
+    US figure is worked out from the filing and keeps its decimal, and so does the latest year's return on capital employed (stated to one)."""
+    if key == "roce" and model.statements.years and label == model.statements.years[-1].label:
+        return False
+    return key in WHOLE_POINTS and model.header.region != "US"
 
 
 def year_index(model: CompanyModel, label: str) -> int:
@@ -310,7 +326,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         fv = statement(model, line, lab, standalone=ref.startswith("sa:"))
         kind = line_kind(line)
         unit = amount_unit(model) if kind == "amt" else filed_price_unit(model) if kind == "price" else ""
-        return _fv(fv, kind, unit)
+        return _fv(fv, kind, unit, filed_in_points(model, line, lab))
     if ref.startswith(("fund:", "uses:", "pl:")) and "@" in ref:
         lab, _, line = ref.split(":", 1)[1].partition("@")
         if line not in AMOUNT_LINES:
@@ -325,7 +341,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         fv = _at(xs, i)
         if fv is not None and fv.period.label and fv.period.label != lab:          # a series kept on its own periods: read by label
             fv = next((x for x in xs if x.period.label == lab), None)
-        return _fv(fv, kind_of_figure(rid, fv.unit if fv is not None else ""))
+        return _fv(fv, kind_of_figure(rid, fv.unit if fv is not None else ""), whole=filed_in_points(model, rid, lab))
     if ref.startswith("q:") and "@" in ref:
         field, _, lab = ref[2:].partition("@")
         if field not in QUARTER_FIELDS:
@@ -337,7 +353,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         st = "ok" if v is not None else "unavailable"
         if field in ("sales", "profit") and q.state != "ok" and q.state in fmt.STATE_TEXT:
             st = q.state
-        return Resolved(v, kind, st, unit)
+        return Resolved(v, kind, st, unit, whole=filed_in_points(model, field) and _in_points(v))
     if ref.startswith("season:"):
         k = ref.split(":", 1)[1]
         s = model.quarterly.seasonality

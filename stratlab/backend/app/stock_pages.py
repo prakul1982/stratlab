@@ -4028,6 +4028,7 @@ def _proper_name(name: str | None, symbol: str | None = None) -> str | None:
             done.append(word(parts[i]))
             i += 1
     out = re.sub(r"\bAmazon Com\b", "Amazon.com", " ".join(done))
+    out = re.sub(r"(?<=[a-z]) Y (?=[A-Z][a-z])", " y ", out)            # ov r1: "Grupo Aval Acciones y Valores"
     return re.sub(r"\b(SAB?) De (CV)\b", r"\1 de \2", out)              # fix20: a Mexican "SAB DE CV" as written, "SAB de CV"
 
 

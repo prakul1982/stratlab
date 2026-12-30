@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 
+from ....stock_pages import plain_industry
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
@@ -87,7 +88,10 @@ def peers(ctx: Ctx):
             dropped.append({"member": s, "why": f"no {_label(x, ctx)} or {_label(y, ctx)} stored"})
     blocks = []
     xl, yl = _label(x, ctx), _label(y, ctx)
-    if len(pts) >= 3:
+    # ov r1 (RenovoRx, priced on its book value with no return stored: circles of four of its ten peers and not of itself): where the company has the
+    # multiple and no circle, the bars show it beside every peer that has it
+    alone = usable(ctx, f"co:{sym}:{y}") and not any(p.get("me") for p in pts)
+    if len(pts) >= 3 and not alone:
         # cfix191 (the live MARUTI deck's "P/E (%)"): each axis names its own measure's unit (a multiple "x", a return "%"), never the
         # chart's one default unit for both
         blocks.append(S.visual("scatter", "peer_scatter", f"{yl} against {xl}", {"points": pts, "x_label": _axis(ctx, x, xl),
@@ -98,7 +102,7 @@ def peers(ctx: Ctx):
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
                                f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
-        for k in [b] + [k for k, _l in cols if k != b]:          # the family's multiple, else the first measure two or more have
+        for k in dict.fromkeys([*([y] if alone else []), b, *(k for k, _l in cols)]):          # the family's multiple, else the first measure two or more have
             items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"),
                       **({"own": True} if s == sym else {})} for s in syms
                      if usable(ctx, f"co:{s}:{k}")]
@@ -176,7 +180,7 @@ def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> 
     missing: list[dict] = []
     gone = [d["member"] for d in dropped]
     if gone:
-        missing.append({"text": f"Not drawn, with no {xl} or {yl} stored: "})
+        missing.append({"text": f"Not drawn, with no {xl[:1].lower() + xl[1:] if xl[1:2].islower() else xl} or {yl} stored: "})
         for i, s in enumerate(gone):
             missing += [{"text": " and " if i == len(gone) - 1 else ", "}] if i else []
             missing.append({"text": H.short_name(ctx.model, s), "name": s})
@@ -213,17 +217,42 @@ def _left_out(ctx: Ctx, keys: list[str]) -> list[dict]:
     """ov r1 (the medians' "Peers with it" said six under a table that prints seven net margins, with no word why): the peers whose printed figure is in
     no median, each with its measures, and the reason; [] when every printed figure is in one."""
     by: dict[str, list[str]] = {}
+    why: dict[str, None] = {}
     for k in keys:
         for s in R.out_of_median(ctx.model, k) if usable(ctx, f"co:peers:{k}") else []:
             by.setdefault(s, []).append(HEAD_WORDS.get(k, _label(k, ctx)))
+            why[_out_why(R.peer(ctx.model, s).figures.get(k))] = None
     if not by:
         return []
     said: list[dict] = [{"text": "Printed in the table and not in the medians: "}]
     for i, (s, ks) in enumerate(by.items()):
         said += [{"text": " and " if i == len(by) - 1 else ", "}] if i else []
         said += [{"text": H.short_name(ctx.model, s), "name": s}, {"text": f" ({' and '.join(ks) if len(ks) < 3 else ', '.join(ks)})"}]
-    who = "Its profit" if len(by) == 1 else "The profit of each"
-    return [*said, {"text": f". {who} holds a gain from outside the business, or is above the operating profit with nothing stored to explain it."}]
+    said_why = [w for w in why if w] + ([CHECKED] if "" in why else [])
+    first = said_why[0]
+    who = ("Its {}" if len(by) == 1 else "The {} of each").format("figure" if first == CHECKED else "profit")
+    rest = [("its figure " if w == CHECKED else "") + w for w in said_why[1:]]
+    return [*said, {"text": f". {who} {', or '.join([first, *rest])}."}]
+
+
+CHECKED = "is under a check of ours"
+
+
+def _out_why(fv) -> str:
+    """ov r1 (United Credit's peers: three with losses, each said to hold "a gain from outside the business"): why a peer's printed figure is in no
+    median, from the figure's own state and flags, in words that follow "its profit"; "" for any other check of ours."""
+    from ....intel.theme_data import NO_EBITDA
+    from ....theme_engine.figures.marks import mark_of
+    if mark_of(fv) == "gain":
+        return "holds a gain from outside the business"
+    if mark_of(fv) != "unreconciled":
+        return ""
+    note = " ".join(fv.flags)
+    if NO_EBITDA in note:
+        return "has no operating profit stored to check it against"
+    if " above EBITDA (" in note:
+        return "is above the operating profit with " + ("only a part of it explained" if "covers part of it" in note else "nothing stored to explain it")
+    return "does not agree with the other lines it filed"
 
 
 def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:
@@ -265,9 +294,14 @@ def _basis_spans(ctx: Ctx) -> list[dict]:
     BAJAJ-AUTO, EICHERMOT, HEROMOTOCO, TVSMOTOR and OLAELEC's industry "2/3 Wheelers" printed as words failed C1 (P0)."""
     kind, _, what = (ctx.model.peers.basis or "").partition(":")
     if kind == "industry" and what:
-        return [{"text": "Peers: companies of the same industry ("}, {"text": what, "name": what},
+        return [{"text": "Peers: companies of the same industry ("}, {"text": _industry(ctx, what), "name": _industry(ctx, what)},
                 {"text": "), the company itself left out of every median."}]
     return [{"text": _basis_words(ctx)}]
+
+
+def _industry(ctx: Ctx, name: str) -> str:
+    """ov r1 ("Commercial Banks, Nec"): the peers' industry as a reader knows it, the SEC's title of it without its "not elsewhere classified"."""
+    return plain_industry(name) if ctx.model.header.region == "US" else name
 
 
 def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
@@ -276,7 +310,7 @@ def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
     if kind == "near":
         return "Peers: " + (w := NEAR_WORDS.get(what, NEAR_WORDS["industry"]))[:1].lower() + w[1:] + " The company itself is left out of every median."
     if kind == "industry" and what and with_name:
-        return f"Peers: companies of the same industry ({what}), the company itself left out of every median."
+        return f"Peers: companies of the same industry ({_industry(ctx, what)}), the company itself left out of every median."
     if kind == "theme":
         return "Peers: the companies counted in the same part of its theme, the company itself left out of every median."
     return "Peers: companies of the same industry, the company itself left out of every median."
