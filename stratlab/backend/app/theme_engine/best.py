@@ -250,6 +250,8 @@ def _admin():
 
 @router.get("/known-issues")
 def known_issues_route(_=Depends(_admin())):
-    """The themes being served with known issues, worst first (switch.known_issues_list), and the shadow themes whose would-be version has them."""
+    """The themes being served with known issues, worst first (switch.known_issues_list), and the shadow themes whose would-be version has them;
+    "refused": every subject whose newest build was refused or crashed, both engines, with its codes and place (engine_watch)."""
+    from .. import engine_watch
     from . import switch
-    return switch.known_issues_list()
+    return {**switch.known_issues_list(), "refused": engine_watch.rows()}

@@ -417,6 +417,12 @@ def title_of(kind: str, sector: str) -> str:
     return f"{sector}: theme deep dive" if kind == "analysis" else f"{sector}: how the industry works"
 
 
+def _failed(r: str, theme: str, m: dict | None, e: BaseException, part: str) -> None:
+    from .. import engine_watch
+    from . import serve
+    engine_watch.crashed("theme", r, serve.theme_id(theme, m), (m or {}).get("_library") or theme, e, part=part)
+
+
 def workbook_for(r: str, theme: str, m: dict, dive: dict, profile: dict | None, made, store=None) -> bytes | None:
     """wb211: the served dive's model as an Excel workbook (docs/workbook.py): the model its deck and page are drawn from, as the viewer's
     plan is shown it, with the same known-issues notice; None (no engine version, no model kept, any error: "not ready") as `file_for`."""
@@ -428,7 +434,7 @@ def workbook_for(r: str, theme: str, m: dict, dive: dict, profile: dict | None, 
         model = model_of(dive, profile, store if store is not None else Store())
         return None if model is None else workbook.to_bytes(model, made, dive.get("known_issues"))
     except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
-        print("theme engine: workbook not made:", type(e).__name__, str(e)[:160])
+        _failed(r, theme, m, e, "workbook")
         return None
 
 
@@ -454,5 +460,5 @@ def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profi
             mark = f"{deck.MADE_WITH} · {deck.theme_address(r, sector)}"
         return draw(pages_of(spec, dive.get("known_issues"), mark), fmt, title_of(kind, sector))
     except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
-        print("theme engine: file not drawn:", type(e).__name__, str(e)[:160])
+        _failed(r, theme, m, e, kind)
         return None

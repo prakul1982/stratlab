@@ -14,6 +14,7 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
+from ... import engine_watch
 from .. import serve as CS
 from . import doc
 from . import refs as R
@@ -119,7 +120,7 @@ def page_of(cs: R.CompareSet, audience: str = "") -> dict:
         found = doc.check(both[doc.WEB_KIND], cs) + S.parity([both[doc.KIND], both[doc.WEB_KIND]])
         p0 = [f for f in found if f.severity == "P0"]
         if p0:
-            print("compare: web page not served:", len(p0), "P0:", "; ".join(f"{f.code} {f.subject}" for f in p0[:3]))
+            engine_watch.refused("comparison", cs.models[0].header.region, "+".join(cs.order), "", engine_watch.of_findings(p0), part="web page")
             return {"engine_web_fallback": "gates"}
         js = to_json(both[doc.WEB_KIND])
         page = {"header": js["header"], "docspec_web": js, "scenes": serve_web.scenes_of(js), "warning": js["header"].get("warning") or "",
@@ -141,7 +142,7 @@ def v2_file(r: str, syms: list[str], fmt: str, names: dict[str, str], audience: 
             return got
         return file_of(got, fmt, audience)
     except Exception as e:
-        print("compare: file not drawn:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("comparison", r, "+".join(syms), "", e, part="deck")
         return CS.Final(503, "compare_not_ready", "The comparison couldn't be made just now. We have been told; try again in a few minutes.")
 
 
@@ -156,5 +157,5 @@ def v2_web(r: str, syms: list[str], names: dict[str, str], audience: str = "", s
             return {"engine_web_fallback": got.code, "message": got.message}
         return page_of(got, audience)
     except Exception as e:
-        print("compare: web page not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("comparison", r, "+".join(syms), "", e, part="web page")
         return {"engine_web_fallback": "error", "message": "The comparison couldn't be shown just now. Try again in a few minutes."}

@@ -24,6 +24,8 @@ import os
 import threading
 import time
 
+from .. import engine_watch
+
 MODES = ("v2", "last_good")
 RETIRED = ("v1", "shadow", "v2data")       # rm199: read as "v2" wherever they are still stored or set
 SHADOW_PER_HOUR = 6
@@ -264,6 +266,7 @@ def shadow(r: str, theme: str, m: dict, dive: dict, store=None, readers=None, wa
         except Exception as e:
             line = f"failed after {time.monotonic() - began:.0f}s: {type(e).__name__}: {str(e)[:160]}{_where(e)}"
             print(f"theme engine shadow: {r} {tid}: {line}")
+            engine_watch.crashed("theme", r, tid, (m or {}).get("_library") or theme, e)
             _note(r, tid, "failed", line)
             raise theme_routes.Logged(line) from e
         spent = time.monotonic() - began
@@ -355,7 +358,7 @@ def _dives(r: str, theme: str, m: dict, dive: dict, store, readers, env: dict | 
                 keep(b, store, r, tid)
             except Exception as e:              # rm199: a build that crashed gives way to the last passing build
                 crashed = f"the newest build crashed ({type(e).__name__}: {str(e)[:120]})"
-                print(f"theme engine: {r} {tid}: build failed: {type(e).__name__}: {str(e)[:160]}{_where(e)}")
+                engine_watch.crashed("theme", r, tid, (m or {}).get("_library") or theme, e)
                 b = None
             if b is not None and live:
                 note_opened(r, tid, b)
@@ -366,7 +369,7 @@ def _dives(r: str, theme: str, m: dict, dive: dict, store, readers, env: dict | 
             # serve170: the best version served (best.py): the new build and the last good one, graded with the same checks
             return [_best(md, r, tid, theme, m, dive, b, store, readers, ok, crashed) for ok in plans(b.model if b is not None else None)]
     except Exception as e:                  # the engine never breaks a page: the theme's own dive, said not ready (rm199)
-        print("theme engine: not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("theme", r, tid, (m or {}).get("_library") or theme, e, part="page")
         return [not_ready(dive, r, tid, theme, m, md, f"not served: {type(e).__name__}: {str(e)[:120]}")]
 
 
@@ -402,6 +405,7 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
                 summ = best.grade_build(store, r, tid, b, words, gate=lambda model, a, p: switch.doc_gate(model, a, p, builders))
             new = {**summ, "id": "new", "model_key": b.model_key}
             best.note_good(store, r, tid, b.model_key, new)
+            engine_watch.graded("theme", r, tid, (m or {}).get("_library") or theme, new)
         good, good_model = best.good_candidate(store, r, tid, b.model_key if b is not None else "",
                                                lambda model: words_for(r, theme, m, model, readers))
         cands = [c for c in (new, good) if c]
@@ -424,7 +428,7 @@ def _best(md: str, r: str, tid: str, theme: str, m: dict, dive: dict, b, store, 
         return _web(md, got, shown, r, tid, store, theme, m, readers, gated=shown is not model, words=words if served == "new" and words is not None else None,
                     builders=builders if served == "new" else None)
     except Exception as e:
-        print("theme engine: best version not chosen:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("theme", r, tid, (m or {}).get("_library") or theme, e, part="page")
         return not_ready(dive, r, tid, theme, m, md, f"the version served could not be chosen: {type(e).__name__}: {str(e)[:120]}")
 
 
