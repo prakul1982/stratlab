@@ -3697,6 +3697,8 @@ footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wr
 @media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important;grid-row:1}.co .stat>:is(b,small){grid-column:1/-1}.co .stat>span:not(.kb-ic){align-self:center}.co .stat b,.co .stat.long b{font-size:16px;margin-top:4px}.co .stat.long b{white-space:nowrap}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
 .peers td.pb,.peers th.pb{display:none}
 .qb{grid-auto-flow:row;gap:6px}.qb li{display:grid;grid-template-columns:52px minmax(0,1fr) 60px;gap:10px;font-size:13px}.qb-x{order:0}.qb-t{order:1;height:16px;justify-content:flex-start}.qb-t i{width:var(--v);height:100%;border-radius:0 4px 4px 0}.qb-v{order:2;text-align:right}}
+/* every tile of a row keeps its name, its figure and its line on the same three lines, whichever has the longer words */
+@supports (grid-template-rows:subgrid){.co .tiles{row-gap:0;margin-bottom:-12px}.co .stat{grid-row:span 3;grid-template-rows:subgrid;align-content:start;margin-bottom:12px}}
 """ + page_blocks.STYLE + """
 @media (max-width:640px){input,select,textarea,form.find input,form.find select{font-size:16px}}
 """
