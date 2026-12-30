@@ -750,11 +750,13 @@ export function lintPage(opts: LintOpts): LintResult {
   {
     const TOL = 2, ICON = ".kb-ic, .kb-date, .ic, .k-ic, .dl-pic";
     type Span = { top: number; bottom: number };
+    // an icon is hidden from a screen reader (aria-hidden), not from the eye, so it is measured here
+    const seen = (e: Element) => { const s = S(e); return R(e).width > 0 && R(e).height > 0 && s.visibility !== "hidden" && Number(s.opacity) !== 0; };
     const over = (a: Span | null, b: Span): Span => (a ? { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) } : { top: b.top, bottom: b.bottom });
     // what is seen of a thing, from its first line to its last: its lines of words (each as tall as its line height, so a small line and a large one are held to their
     // own middles), its pictures, and any box drawn inside it; not the empty room of a stretched wrapper
     const drawn = (e: Element): Span | null => {
-      if (!shown(e) || e.matches(".sr-only")) return null;
+      if (!seen(e) || e.matches(".sr-only")) return null;
       const st = S(e), edge = px(st.borderTopWidth) > 0 && st.borderTopStyle !== "none";
       if (e instanceof SVGElement || e.matches("img, canvas, input, select, textarea, .btn, .kb-tag, .kb-track, .kb-split") || e.matches(ICON) || edge || alpha(st.backgroundColor) > 0) return R(e);
       let got: Span | null = null;
@@ -768,7 +770,8 @@ export function lintPage(opts: LintOpts): LintResult {
     };
     const mid = (x: Span) => (x.top + x.bottom) / 2;
     for (const b of all) {
-      if (!shown(b) || closedDetails(b) || b.closest("table, .viz-plot, .k-seg, [role=dialog] .btn") || R(b).height > 320) continue;
+      // (a page's card is read from its heading down: R1 and R13 are about the room under it)
+      if (!shown(b) || closedDetails(b) || b.matches(".k-card") || b.closest("table, .viz-plot, .k-seg") || R(b).height > 320) continue;
       const st = S(b), boxed = px(st.borderTopWidth) > 0 && px(st.borderBottomWidth) > 0 && px(st.borderLeftWidth) > 0 && px(st.borderTopLeftRadius) > 0;
       const button = b.matches(".btn, button.kb-box, button.kb-share");
       if (!button && !(boxed && /flex|grid/.test(st.display))) continue;
@@ -776,18 +779,22 @@ export function lintPage(opts: LintOpts): LintResult {
       const aside = kids.filter(({ k }) => k instanceof SVGElement || k.matches(ICON) || k.matches(".btn, .kb-tools, .kb-val, .kb-turn, .sw-btn") || !!k.querySelector(":scope > .btn"));
       if (!button && (!aside.length || kids.length < 2)) continue;
       // two on one line: their middles
-      let said = false;
+      let said = false, beside = button && kids.length < 2;
       for (const a of aside) for (const w of kids) {
         if (said || w.k === a.k || Math.min(a.d.bottom, w.d.bottom) - Math.max(a.d.top, w.d.top) < Math.min(a.d.bottom - a.d.top, w.d.bottom - w.d.top) / 2) continue;
         const ar = R(a.k), wr = R(w.k); if (ar.left < wr.right - 1 && wr.left < ar.right - 1) continue;       // one over the other, not side by side
+        if (w.k.querySelector("h2, h3, h4, ul, ol, table, [role=list], [role=table], .kb-rows")) continue;                      // a day over its own list: the date heads the list, as a heading does
+        beside = true;
         const off = mid(a.d) - mid(w.d);
         if (Math.abs(off) > TOL) { add("R33", b, `${keyOf(a.k)} stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} the middle of ${keyOf(w.k)} beside it`); said = true; }
       }
-      if (said) continue;
+      if (said || !beside) continue;          // an icon over its words is a tile: held to the tiles beside it, not to its own middle
       // the lot, in the box
       const lot = button && !kids.length ? drawnText(b) : kids.reduce<Span | null>((g, x) => over(g, x.d), button ? drawnText(b) : null);
-      if (!lot || (!button && b.querySelector(":scope > .kb-below, :scope > .kb-under"))) continue;
-      const r = R(b), off = mid(lot) - (r.top + px(st.borderTopWidth) + r.bottom - px(st.borderBottomWidth)) / 2;
+      const r = R(b);
+      // a bar or a part under the line, the box's whole width: held at the foot, level with the ones beside it
+      if (!lot || (!button && kids.some(({ k, d }) => R(k).width > r.width * .8 && kids.every((o) => o.k === k || o.d.bottom <= d.top + 1)))) continue;
+      const off = mid(lot) - (r.top + px(st.borderTopWidth) + r.bottom - px(st.borderBottomWidth)) / 2;
       if (Math.abs(off) > TOL) add("R33", b, `what it holds stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} its middle`);
     }
     // the words written straight in a button
