@@ -168,7 +168,7 @@ test("MONEY-3: the ITR PDF pack downloads on the first click of a fresh page, sa
     headers: { ...auth(u), "Content-Type": "application/octet-stream" }, data: readFileSync(TRADEBOOKS + "zerodha_console_tradebook.csv") })).ok()).toBeTruthy();
   // the pack takes a moment, as a first one does on the live server
   await page.route("**/money/itr/export**", async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.fallback(); });
-  const errors = await open(page, "/money/itr", "Your year, laid out for the return", sessionAs(u.token, u.id, u.email));
+  const errors = await open(page, "/money/itr", "Your return, ready for your CA", sessionAs(u.token, u.id, u.email));
   await settle(page);
   const pdf = page.getByRole("button", { name: /PDF pack for your CA/ });
   await expect(pdf).toBeEnabled({ timeout: 30_000 });

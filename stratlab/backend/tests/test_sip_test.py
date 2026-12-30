@@ -47,6 +47,19 @@ def paid(monkeypatch):
 
 
 # ---------- the arithmetic ----------
+def test_the_average_cost_is_of_one_stock_and_counts_its_charges():
+    """Test a SIP says it beside each way the money went in (30 Dec 2026): what one share cost with its charges, and nothing for a split, where one figure would mean nothing."""
+    days = [f"2026-01-{d:02d}" for d in range(1, 29)]
+    leg = {"symbol": "A", "weight": 1.0, "closes": {d: 100.0 for d in days}, "days": days, "high": {}}
+    plan = {"mode": "amount", "amount": 1050.0, "qty": 1, "freq": "weekly", "dom": 1, "weekday": 0, "step_up": 0, "rule": "plain", "dip": 0.1, "extra": 0.5, "brokerage": 0.0, "lookback": 20}
+    r = S.simulate([leg], plan, days[0], days[-1])
+    assert r["avg_price"] == r["legs"][0]["avg_price"] == round(r["legs"][0]["spent"] / r["legs"][0]["units"], 2) > 100
+    once = S._once([leg], {**plan, "amount": r["invested"]}, r["start"], days[-1])
+    assert 100 < once["avg_price"] < 101
+    two = [{**leg, "weight": 0.5}, {**leg, "symbol": "B", "weight": 0.5}]
+    assert S.simulate(two, plan, days[0], days[-1])["avg_price"] is None and S._once(two, plan, r["start"], days[-1])["avg_price"] is None
+
+
 def test_schedule_lands_on_the_next_trading_day():
     days = weekdays("2024-01-01", 70)                 # 1 Jan 2024 is a Monday
     m = S.schedule(days, "2024-01-01", days[-1], "monthly", dom=6)

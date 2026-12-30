@@ -64,10 +64,11 @@ def trade_of(r: dict, region: str) -> Trade | None:
     kind, side, d = r.get("kind"), r.get("side"), _day(r.get("date"))
     if kind not in KINDS or side not in SIDES or not d:
         return None
-    v = _n(r.get("value"))
+    # ov252: a gift or a transfer is filed with a value of 0: that is no price paid, so it is no value, and no part of a net ("a net ₹0.0 cr")
+    v = _n(r.get("value")) or None
     div = CRORE if region == "IN" else 1e6
     return Trade(date=d, kind=kind, who=str(r.get("who") or ""), category=str(r.get("relation") or "other"), side=side,
-                 qty=_n(r.get("qty")), value=round(v / div, 4) if v is not None else None, pct_after=_n(r.get("pct_after")),
+                 qty=_n(r.get("qty")), value=(round(v / div, 4) or v / div) if v is not None else None, pct_after=_n(r.get("pct_after")),
                  url=str(r.get("url") or ""), filed=_day(r.get("filed")), mode=str(r.get("mode") or ""), price=_n(r.get("price")),
                  title=str(r.get("title") or ""), planned=bool(r.get("planned")))
 

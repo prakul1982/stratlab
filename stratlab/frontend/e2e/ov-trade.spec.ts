@@ -56,7 +56,7 @@ test("Inside a notebook: the last result on top with the run's own figures, the 
   await expect(page.getByRole("button", { name: "Run test 2" })).toBeEnabled();
   const tests = await openRow(page, "tests");
   await expect(tests.getByRole("link", { name: "First try" })).toBeVisible();
-  await expect((await openRow(page, "about")).getByLabel("Notebook name")).toHaveValue(`Dips ${info.project.name}`);
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(`Dips ${info.project.name}`);
   await expect((await openRow(page, "sip")).getByRole("link", { name: "Test as a SIP" })).toHaveAttribute("href", /\/money\/sip-test\?symbol=RELIANCE/);
   await sane(page, errors);
 });
@@ -151,5 +151,35 @@ test("Paper trading: every running session has its box with its Stop, the same r
   await expect(page.getByRole("table", { name: "Your sessions" }).locator("[data-session]")).toHaveCount(2);
   await openRow(page, "stopped");
   await expect(page.locator("#stopped")).toContainText("Old idea");
+  await sane(page, errors);
+});
+
+test("An open paper session: six figures, what is open beside the line, every closed trade with the charges of its two orders, and the rest in boxes", async ({ page }, info) => {
+  const day = (n: number, h = "15:30") => `2026-10-${n}T${h}:00+05:30`, o = (t: string, side: string, qty: number, px: number, why: string, pnl?: number) => ({ t, side, qty, px, why, sym: "RELIANCE", ...(pnl != null ? { pnl } : {}) });
+  const row = { id: "ov1", name: "Reliance breakout", status: "running", started_at: day(12, "09:20"), stopped_at: null, stop_reason: null, instrument: { id: "NSE:RELIANCE", symbol: "RELIANCE", exchange: "NSE", market: "IN", currency: "INR", type: "EQ" } };
+  const events = [o(day(13), "buy", 50, 1000, "Entry rule"), o(day(14), "sell", 50, 1040, "Exit rule", 1940), o(day(15), "buy", 50, 1030, "Entry rule"), o(day(16), "sell", 50, 1010, "Stop loss", -1050), o(day(19), "buy", 50, 1005, "Entry rule")];
+  const snap = { ...row, kind: "single", feed_connected: true, last_tick_at: "2026-10-28T05:29:00Z", last_price: 1030, charges: 140, strategy: { ...RSI, tf: "1d" }, bars: [], overlays: {}, oscillators: {}, orders: [], events,
+    equity_curve: [14, 15, 16, 19, 20, 21].map((d, i) => ({ t: day(d), eq: [101940, 101900, 100890, 101000, 101500, 102140][i] })),
+    account: { capital: 100000, equity: 102140, cash: 50640, qty: 50, side: "long", entry: 1005, stop: 955, target: 1055, unrealised: 1250, realised: 890, trades: 2, wins: 1 } };
+  await page.route(/\/live\/sessions$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([row]) }));
+  await page.route(/\/live\/sessions\/ov1$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(snap) }));
+  const errors = await open(page, "/paper/ov1", "Reliance breakout"), now = page.getByTestId("sess-now"), closed = page.getByTestId("sess-closed");
+  await expect(page.getByTestId("paper-account").getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByTestId("paper-account")).toContainText("₹1,02,140");
+  await expect(now).toContainText("₹1,005");
+  await expect(now).toContainText("₹955");
+  await expect(now).toContainText("₹1,055");
+  await expect(now).toContainText("+₹1,250");
+  // the gain between the two prices, less what the trade made: 50 × 40 − 1,940 and 50 × −20 + 1,050
+  const rows = closed.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Stop loss");
+  await expect(rows.first()).toContainText("−₹1,050");
+  await expect(rows.nth(1)).toContainText("+₹1,940");
+  if (info.project.name === "desktop") { await expect(rows.first()).toContainText("₹50"); await expect(rows.nth(1)).toContainText("₹60"); }
+  await openRow(page, "orders");
+  await expect(page.locator("#orders")).toContainText("Entry rule");
+  await openRow(page, "account");
+  await expect(page.locator("#account").getByRole("table")).toContainText("₹50,640");
   await sane(page, errors);
 });

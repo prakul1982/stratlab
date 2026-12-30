@@ -1,0 +1,7 @@
+/* a bar a start month (StartBars.tsx) */
+.startbars { display: grid; grid-template-rows: auto minmax(190px, 1fr) auto; gap: 10px; margin: 0; padding: 15px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); min-width: 0; }
+.startbars > figcaption, .startbars > p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.4; } .startbars > p { display: flex; justify-content: space-between; gap: 12px; }
+.startbars > ul { position: relative; display: flex; margin: 0; padding: 0; list-style: none; min-width: 0; touch-action: pan-y; } .startbars > ul > s { position: absolute; left: 0; right: 0; border-top: 1px solid var(--box-line); }
+.startbars li { position: relative; flex: 1 1 0; min-width: 0; } .startbars li > i { position: absolute; left: 12%; right: 12%; min-height: 2px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--blue) 72%, var(--card)); }
+.startbars li[data-tone="low"] > i { background: var(--down); } .startbars li[data-tone="high"] > i { background: var(--up); } .startbars li[data-on] > i { filter: brightness(1.25); }
+.startbars li > u, .startbars-key > u { position: absolute; left: 0; right: 0; border-top: 2px solid var(--orange); } .startbars-key { display: inline-flex; align-items: center; gap: 7px; } .startbars-key > u { position: static; width: 16px; }

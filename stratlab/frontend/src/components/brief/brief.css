@@ -29,6 +29,8 @@
   .brief-top:has(> :nth-child(2)) { grid-template-columns: minmax(0, var(--cells)) minmax(0, 1fr); grid-template-columns: minmax(0, calc(var(--cells) * 1fr)) minmax(0, 1fr); }
   /* side by side only where the two columns come out about as long (briefColumns in lib/news.ts); each column's cards share out what is left, so both end level */
   .brief-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .brief-cols > div > .brief-part { flex: 1 0 auto; }
+  /* the shorter column's last card shares out what is left: its rows grow a little, its days stand a little apart */
+  .brief-cols > div > .brief-part:last-child { display: flex; flex-direction: column; } .brief-cols > div > .brief-part:last-child > .kb-rows { flex: 1; grid-auto-rows: 1fr; } .brief-cols > div > .brief-part:last-child > .kb-rows:has(> .day) { grid-auto-rows: auto; align-content: space-between; }
   /* in half the page a stock's six months stand on a line of their own under its words, never squeezing them */
   .brief-cols .kb-row:has(.brief-spark) > .kb-tools { flex: 1 0 100%; order: 4; } .brief-cols .brief-spark { width: 100%; }
 }

@@ -156,7 +156,7 @@ test("/trade: the strip's reads go out with the account, before the page's code,
     if (/\/assets\/SpaceHomes-[\w-]+\.js$/.test(u)) order.push("page code");
   });
   await page.goto("/trade");
-  await expect(page.locator('[data-tile="vix"] b')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tile-vix").locator("b").filter({ hasText: /\d/ })).toBeVisible({ timeout: 30_000 });
   expect(order.indexOf("read vix?brief=true")).toBeGreaterThanOrEqual(0);
   expect(order.indexOf("read vix?brief=true")).toBeLessThan(order.indexOf("page code"));
   expect(order.filter((x) => x === "read vix?brief=true")).toHaveLength(1);           // taken by the page, not asked again

@@ -95,10 +95,15 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   await expect(page.getByRole("note")).toContainText("Pick the conditions; see every company that meets them.");
   // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still showed its first sentence with More; 30 Dec 2026, the approved page: a short line, the rest behind the (i): the fold is read on Market events)
   errors = errors.concat(await open(page, "/trade/events", "RBI policy"));
-  const lede = page.locator(".k-page-head .k-lede");
+  await expect(page.locator(".k-page-head .k-lede")).toContainText("exchange holidays on one calendar");
+  // (30 Dec 2026: that intro is one short line too, the rest behind its (i); the fold is read on the design kit's page, where it stays)
+  await page.locator(".k-page-head").getByRole("button", { name: "Where this comes from" }).click();
+  await expect(page.getByRole("note")).toContainText("Never a forecast. Facts, not advice.");
+  errors = errors.concat(await open(page, "/dev/kit", "One look, everywhere"));
+  const lede = page.locator(".k-page-head .k-lede").first();
   const rest = lede.getByTestId("lede-rest");
   await expect(rest).toBeHidden();
-  await expect(lede).toContainText("exchange holidays on one calendar");
+  await expect(lede).toContainText("Every kit component in its states.");
   await lede.getByRole("button", { name: "More" }).click();
   await expect(rest).toBeVisible();
   await expect(lede.getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");

@@ -45,8 +45,9 @@ test("MO-3c: the downloads share the width equally and the facts in words leave 
   assert.match(css, /\.k-downloads \.btn \{[^}]*white-space: normal; min-width: 0; \}/);
   assert.match(css, /\.k-dl\.facts \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(260px, 100%\), 1fr\)\); \}/);
   const src = read("src/pages/money/ItrExportPage.tsx");
-  assert.match(src, /const isFigure = /);
-  assert.match(src, /<dl className="k-dl facts" aria-label="This year's return">/);
+  // (changed on purpose, 30 Dec 2026, ITR export as approved: the return that fits is a box, what else is said in words a row of its own)
+  assert.match(read("src/lib/itr.ts"), /export const isFigure = /);
+  assert.match(src, /whichReturn\(fits\.value\)/); assert.match(src, /words\.filter\(\(s\) => s !== fits\)\.map/);
   assert.match(src, /\(v\?\.summary \?\? \[\]\)\.filter\(\(s\) => !isFigure\(s\.value\) && s\.label !== "Financial year"\)/);
   // LIVE1B-028: the figures are the two answers as tiles and the rest as a list, all taken from the lines that are figures
   assert.match(src, /const figs = \(v\?\.summary \?\? \[\]\)\.filter\(\(s\) => isFigure\(s\.value\)\);/);

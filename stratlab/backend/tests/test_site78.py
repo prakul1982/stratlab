@@ -1,4 +1,5 @@
 """Lane site78: the LIVE15A / LIVE15B site findings (live review after Release 77, Thu 19 Nov 2026)."""
+from tests import door_kit
 import json
 import time
 from datetime import date, datetime, timezone
@@ -163,26 +164,28 @@ def test_live15a_003_the_last_deck_that_passed_stays_the_sample_until_a_deck_of_
     Plans table and the Free list still promised a sample) until someone made a deck again."""
     from app import sample_deck as S
     # (changed on purpose, rm199: only a deck the theme engine drew is offered, its gate says "engine": true)
+    # (changed on purpose, ov252: a kept deck says today's last check passed that very file; one that says nothing is not offered)
     ok = {"items": [{"id": "a", "ok": True}], "engine": True}
     bad = {"items": [{"id": "a", "ok": False}], "engine": True}
-    old_good = {"id": "old", "label": "India IT services (PDF, 2026-11-18)", "region": "IN", "meta": {"versions": [1], "gate": ok}}
+    old_good = {"id": "old", "label": "India IT services (PDF, 2026-11-18)", "region": "IN", "meta": door_kit.passed({"versions": [1], "gate": ok})}
     assert S.pick([old_good], [2])["id"] == "old"                                     # after the release: the last good one
-    new_bad = {"id": "nb", "label": "Cement (PDF, 2026-11-19)", "region": "IN", "meta": {"versions": [2], "gate": bad}}
+    new_bad = {"id": "nb", "label": "Cement (PDF, 2026-11-19)", "region": "IN", "meta": door_kit.passed({"versions": [2], "gate": bad})}
     assert S.pick([new_bad, old_good], [2])["id"] == "old"                            # a new deck that failed its gate doesn't replace it
-    new_good = {"id": "ng", "label": "Consumer durables (PDF, 2026-11-19)", "region": "IN", "meta": {"versions": [2], "gate": ok}}
+    new_good = {"id": "ng", "label": "Consumer durables (PDF, 2026-11-19)", "region": "IN", "meta": door_kit.passed({"versions": [2], "gate": ok})}
     assert S.pick([new_good, new_bad, old_good], [2])["id"] == "ng"                   # one of today's versions passed: it is the sample
     assert S.pick([new_bad], [2])["id"] == "nb"                                       # nothing ever passed: as fix20 had it
-    assert S.pick([{**old_good, "meta": {"versions": [1]}}], [2]) is None             # an older release's deck with no gate: never
+    assert S.pick([{**old_good, "meta": door_kit.passed({"versions": [1]})}], [2]) is None             # an older release's deck with no gate: never
+    # ov252 (the owner's "ONE DOOR", December 2026): an older copy only while today's last check passes it
+    assert S.pick([{**old_good, "meta": {**old_good["meta"], "checks": "an earlier release's"}}], [2]) is None
 
 
 def test_live15a_003_the_link_to_the_last_good_deck_downloads_it(monkeypatch):
-    import base64
     from fastapi.testclient import TestClient
     from app import computed
     rows = [{"id": "old", "label": "India IT services (PDF, 2026-11-18)", "region": "IN",       # (changed on purpose, rm199: an engine deck)
-             "meta": {"versions": ["an earlier release"], "gate": {"items": [{"id": "a", "ok": True}], "engine": True}}}]
+             "meta": door_kit.passed({"versions": ["an earlier release"], "gate": {"items": [{"id": "a", "ok": True}], "engine": True}})}]
     monkeypatch.setattr(computed, "entries", lambda kind, q="", region="", limit=500: rows if kind == "deck:theme" else [])
-    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: {"value": base64.b64encode(b"%PDF-old").decode()} if hk == "old" else None)
+    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: door_kit.kept(b"%PDF-old") if hk == "old" else None)
     c = TestClient(main.app)
     info = c.get("/pricing/sample-deck/info").json()
     assert info == {"available": True, "theme": "India IT services", "region": "IN", "id": "old"}

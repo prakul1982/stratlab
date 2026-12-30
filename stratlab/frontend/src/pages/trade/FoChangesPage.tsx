@@ -123,7 +123,7 @@ export function FoChangesPage() {
   return (
     <div className="k-page fo-page">
       <CalmHead eyebrow="Trade · F&O desk" title="F&O changes" asOf={dateOnceIn(v ?? error, v?.as_of)} asOfLabel="Checked"
-        lede={<span data-testid="fo-line">{v?.events.length ? foLine(events, today, (d) => dayOnly(d).replace(/ /g, "\u00a0")) : "What the exchange changes in its F&O contracts, and from which day."}</span>}
+        lede={<span data-testid="fo-line">{v?.events.length ? foLine(events, today, (d) => dayOnly(d).replace(/ /g, "\u00a0")) : "What the exchange changes in its F&O contracts, and from which day: shares that join and leave, new lot sizes, and rules."}</span>}
         info={v ? <span data-testid="fo-asof">{v.sources.map((s) => `${s.label} ${s.as_of ? `as of ${longDay(s.as_of)}` : "not read yet"}${s.failed ? " (couldn't be refreshed since)" : ""}`).join(" · ")}. {v.note}</span> : undefined}
         infoLabel="Where this comes from">
         <AlertPop text={a?.on ? "Messages on" : "Tell me about my stocks"} on={!!a?.on} label="Alert" testId="fo-alert">
@@ -139,7 +139,7 @@ export function FoChangesPage() {
         </AlertPop>
       </CalmHead>
       {(!v || events.length > 0) && !error && <PickBoxes label="Kind" testId="fo-kind" value={f.kind} onChange={(x) => set({ kind: x === f.kind ? "" : x })} options={[{ value: "", name: "Every change", icon: "list", count: v ? others.length : "" },
-        ...KINDS.filter((k) => k !== "rename" || !v || k === f.kind || events.some((e) => e.kind === k)).map((k) => ({ value: k, name: KIND_BOX[k][0], icon: KIND_BOX[k][1], tint: KIND_BOX[k][2], count: v ? others.filter((e) => e.kind === k).length : "" }))]} />}
+        ...KINDS.filter((k) => k !== "rename" || k === f.kind || events.some((e) => e.kind === k)).map((k) => ({ value: k, name: KIND_BOX[k][0], icon: KIND_BOX[k][1], tint: KIND_BOX[k][2], count: v ? others.filter((e) => e.kind === k).length : "" }))]} />}
       <FilterBar onReset={clear} chips={chips}>
         <FindBox label="Find a stock or a notice" value={f.q} onChange={(q) => set({ q })} testId="fo-find" />
         <Pick label="When" value={f.when} fallback="" onChange={(x) => set({ when: x })} options={WHEN} custom={{ kind: "dates", min: ends[0], max: ends[ends.length - 1] }} testId="fo-when" />

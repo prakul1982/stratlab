@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { DOT_COLS, IdeaBox, RulesPicture, useRuleDots } from "../components/TradeHero";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
@@ -186,7 +186,7 @@ function TradeTools({ tools }: { tools: Tool[] }) {
   return (
     <nav className="trade-tools" aria-label="Trade tools">
       {tools.map((t) => <BoxRow key={t.to} to={t.to} icon={TOOL_ICON[t.to][0]} tint={TOOL_ICON[t.to][1]} name={t.title}>{t.line}
-        {t.status === null ? <span className="trade-now" aria-hidden="true"><span className="skel" /></span> : (t.status || t.go) && <span className={`trade-now${t.plain || !t.status ? "" : " live"}`} data-testid={t.testId}>{t.status || t.go}</span>}</BoxRow>)}
+        {t.status === null ? <span className="trade-now" aria-hidden="true"><span className="skel" /></span> : (t.status || t.go) && <span className={`trade-now${t.plain || !t.status ? "" : " live"}`} data-testid={t.testId} {...t.data}>{t.status || t.go}</span>}</BoxRow>)}
     </nav>);
 }
 
@@ -217,7 +217,10 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
   const none = notebooks ? !notebooks.length : had === "0";
   const [lines, setLines] = useState<Record<string, SmallRun> | null>(null), some = !!notebooks?.length;
   useEffect(() => { if (some) api<{ runs: Record<string, SmallRun> }>("/notebooks/lines").then((d) => setLines(d.runs), () => setLines({})); }, [some]);
-  if (notebooks === null && !none) return <Card className="space-next"><PanelSkel lines={3} label="Opening your notebooks" /></Card>;
+  // while the list is read the card holds the height it had the last time on this device at this width, else the start card's (tradehero.css), so nothing under it moves (LIVE7B-012)
+  const [stood] = useState((): CSSProperties | undefined => { try { const [w, h] = (localStorage.getItem(`${key}.h`) ?? "").split(":").map(Number); return w === window.innerWidth && h > 0 ? { minHeight: h } : undefined; } catch { return undefined; } });
+  useEffect(() => { const el = lines && document.querySelector<HTMLElement>("[data-testid=trade-recent]"); if (el) try { localStorage.setItem(`${key}.h`, `${window.innerWidth}:${el.offsetHeight}`); } catch { /* storage blocked */ } }, [lines, key]);
+  if (notebooks === null && !none) return <div className="trade-wait" style={stood}><Box label="Opening your notebooks"><PanelSkel lines={3} label="Opening your notebooks" /></Box></div>;
   if (none && hideStart) return null;
   if (none || !notebooks) return (
     <Box title="Start here: your first notebook" testId="trade-start">
@@ -228,19 +231,20 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
       </ol>
     </Box>
   );
+  const willDraw = (n: (typeof notebooks)[number]) => !n.summary?.last_legacy && !!n.summary?.experiments;   // its line is still being read: its room is kept
   const recent = [...notebooks].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).slice(0, count);
   return (
     // a new idea is the box at the top of the page: no second button for it here (Release 241, the calm rule)
     <Box title="Pick up where you left off" testId="trade-recent" tools={<Link to="/notebooks" className="btn quiet sm">All {notebooks.length} notebook{notebooks.length === 1 ? "" : "s"}</Link>}>
       <div className="trade-recent" data-n={recent.length}>
-        {recent.map((n) => { const run = n.summary?.last_legacy ? null : lines?.[n.id] ?? null, runs = n.summary?.experiments ?? 0; return (
+        {recent.map((n) => { const run = n.summary?.last_legacy ? null : lines?.[n.id] ?? null, runs = n.summary?.experiments ?? 0, read = !lines && willDraw(n); return (
           <Link key={n.id} to={`/n/${n.id}`} className="trade-idea" data-run={run ? "" : undefined}>
             <span className="trade-idea-head"><b>{n.name}</b>{n.summary?.last_legacy ? <span className="k-note">Last run's figures not shown</span> : <VerdictBadge v={n.summary?.last_verdict} label={n.summary?.last_verdict === "no_edge" && typeof n.summary.last_return === "number" && n.summary.last_return <= -100 ? "Capital lost" : undefined} />}</span>
             <span className="k-note">{[n.instrument && "symbol" in n.instrument ? n.instrument.symbol : "", runs ? `${runs} run${runs === 1 ? "" : "s"}` : "not run yet", ago(n.updated_at)].filter(Boolean).join(", ")}</span>
-            {run ? <Pair b={{ own: run.own, against: run.hold, shade: run.split, says: `The rule ended at ${pct(run.ret)}, holding at ${pct(run.buy_hold_ret)}` }} /> : <span className="trade-idea-none">{runs ? "Its line stands on its own page" : "Run it once and its line stands here"}</span>}
+            {run ? <Pair b={{ own: run.own, against: run.hold, shade: run.split, says: `The rule ended at ${pct(run.ret)}, holding at ${pct(run.buy_hold_ret)}` }} /> : read ? <span className="viz-sl-p" aria-hidden="true" /> : <span className="trade-idea-none">{runs ? "Its line stands on its own page" : "Run it once and its line stands here"}</span>}
           </Link>); })}
       </div>
-      {lines && recent.some((n) => lines[n.id]) && <p className="k-note">Blue is the rule after costs, grey the same money simply held. The tinted end was kept unseen while the rule was built.</p>}
+      {recent.some((n) => (lines ? lines[n.id] : willDraw(n))) && <p className="k-note">Blue is the rule after costs, grey the same money simply held. The tinted end was kept unseen while the rule was built.</p>}
     </Box>
   );
 }

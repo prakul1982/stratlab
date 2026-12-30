@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { boxOpen } from "./calm-kit";
 import { open, sane, sessionAs, settle, touchable } from "./pages-kit";
 
 // Help as approved (29 Dec 2026, picture 42)
@@ -9,11 +9,11 @@ test("help: quick boxes, the words and explanations open in place, every page by
   const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 12 : 15));
   await expect(page.getByTestId("help-quick").getByRole("link", { name: "Data status" })).toHaveAttribute("href", "/status");
   await expect(page.getByTestId("words").getByText("Share", { exact: true })).toBeVisible();                       // the first box of words stands open
-  await openRow(page, "words-chart");
+  await boxOpen(page, "words-chart");
   await expect(page.getByTestId("words").getByText("Golden cross", { exact: true })).toBeVisible();
-  await openRow(page, "how-1");
+  await boxOpen(page, "how-1");
   await expect(page.getByTestId("help-group").getByText("Walk-forward test", { exact: true })).toBeVisible();
-  await openRow(page, "where-invest");
+  await boxOpen(page, "where-invest");
   await expect(page.getByTestId("help-places").getByText(/^was /).first()).toBeVisible();
   await settle(page);
   if (phone) await touchable(page);

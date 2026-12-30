@@ -28,9 +28,8 @@ import re
 import statistics
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import Response
 
-from . import holding_moves
+from . import engine_door, holding_moves
 from .auth import current_profile
 from .branding import public_text
 from .intel.net import NotFound, SourceError
@@ -333,9 +332,13 @@ def _csv(head: list[str], rows: list[list]) -> bytes:
     return ("﻿" + buf.getvalue()).encode("utf-8")
 
 
-def _file(data: bytes, name: str, media: str) -> Response:
-    return Response(content=data, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"',
-                                                             "Cache-Control": "private, no-store"})
+def _file(data: bytes, name: str, media: str, rows: list | None = None):
+    """A table's file, checked before it is sent (engine_door): `rows`, a CSV's; a workbook is read back from the finished file."""
+    found = engine_door.lists(rows, "table") if rows is not None else engine_door.workbook(data)
+    if found:
+        engine_door.tell("company", "", name[:60], name, found, "table")
+        err(503, "table_not_ready", "This table is being checked: it did not pass our last check. We have been told.")
+    return engine_door.answer(engine_door.checked(data), media, name, {"Cache-Control": "private, no-store"})
 
 
 def _need_export(profile) -> None:
@@ -357,7 +360,7 @@ def peers_csv(region: str, symbol: str, profile=Depends(current_profile)):
     body = [[x["symbol"], x["name"], *(x[k] for k in PEER_KEYS)] for x in lines]
     if v["median"]:
         body.append(["", "Median of the peers", *(v["median"][k] for k in PEER_KEYS)])
-    return _file(_csv(head, body), f"stratlab-{sym}-peers.csv", "text/csv; charset=utf-8")
+    return _file(_csv(head, body), f"stratlab-{sym}-peers.csv", "text/csv; charset=utf-8", body)
 
 
 # ---------- statements ----------
@@ -665,7 +668,7 @@ def statements_file(region: str, symbol: str, fmt: str, basis: str | None = None
             body.append([])
         body.extend(rows)
     head, rest = body[0], body[1:]
-    return _file(_csv([str(x) for x in head], rest), f"{name}.csv", "text/csv; charset=utf-8")
+    return _file(_csv([str(x) for x in head], rest), f"{name}.csv", "text/csv; charset=utf-8", rest)
 
 
 # ---------- shareholding ----------
