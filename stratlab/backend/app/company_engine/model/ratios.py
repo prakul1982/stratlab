@@ -197,6 +197,12 @@ def _per_year(st: Statements, rid: str, fn, lender: bool) -> list[FigureValue]:
 
 
 MARGIN_MAX = 100.0          # deep206deck: a net margin above this (profit larger than sales) is not meaningful
+LOSS_MAX = 200.0            # ov252: a loss of more than twice the sales is none either; a smaller one (−150%) still says how much was lost on each sale
+
+
+def no_margin(v) -> bool:
+    """Whether a margin says nothing: a profit above the sales, or a loss of more than twice them (a company's own and its peers')."""
+    return v is not None and (v > MARGIN_MAX or v < -LOSS_MAX)
 
 
 def _div(a, b, scale=100.0, nm_if_not_positive=True, b_name="the denominator"):
@@ -268,10 +274,9 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
         return no_loss_beyond(got)
 
     def no_loss_beyond(got):
-        # ov252 (AgomAb: "The EBITDA margin was −5,509.0%"): a loss larger than the sales is no margin, the themes' own rule (theme_data.beyond_margin);
-        # the two amounts are printed
-        if got[0] == "ok" and got[1] is not None and got[1] < -MARGIN_MAX:
-            return "not_meaningful", None, "n.m.: the loss is larger than the sales"
+        # ov252 (AgomAb: "The EBITDA margin was −5,509.0%"): the two amounts are printed, not their ratio
+        if got[0] == "ok" and got[1] is not None and got[1] < -LOSS_MAX:
+            return "not_meaningful", None, "n.m.: the loss is more than twice the sales"
         return got
 
     def fcf_margin(i):

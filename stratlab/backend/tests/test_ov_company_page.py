@@ -189,7 +189,7 @@ def test_the_workbook_of_a_filer_in_another_currency_says_which_money_each_figur
     assert dcf.cell(at, 2).value in (None, "")
 
 
-def test_a_loss_larger_than_the_sales_is_no_margin():
+def test_a_loss_of_more_than_twice_the_sales_is_no_margin():
     m = F.cement()
     i = len(m.statements.years) - 1
     was = ratios.compute(m.statements).series
@@ -299,3 +299,15 @@ def test_a_peer_s_margin_beyond_its_sales_is_not_printed():
              "price_at": "2026-12-24", "built_at": "2026-12-24", "quarters": [], "growth": {}}
     got = P._member("CAMP", "Camp4", "US", facts).figures["net_margin"]
     assert got.value is None and not got.usable()
+
+
+def test_a_company_with_no_price_figure_has_a_cover_of_its_filed_ones():
+    from app.company_engine.model import ratios as R
+    m = F.cement()
+    st = F.statements(1)
+    st = st.model_copy(update={"lines": {k: v for k, v in st.lines.items() if k in ("sales", "profit")}})
+    bare = m.model_copy(update={"valuation": type(m.valuation)(), "statements": st, "ratios": R.compute(st)})
+    cover = next((s for s in to_json(deck.build(bare))["sections"] if s["id"] == "cover"), None)
+    assert cover, "no cover, so no deck"
+    tiles = next(b for b in cover["blocks"] if b["id"] == "cover_tiles")
+    assert [x["label"] for x in (tiles.get("meta") or tiles)["tiles"]] == ["Sales", "Net profit", "Net margin"]
