@@ -209,14 +209,14 @@ def page_faults(kind: str, pages: list, holds: Any, known: tuple = (), first: in
     out = []
     for n, sc in enumerate(pages, first):
         subj = f"{kind}:page {n}"
-        for it, *_ in sc.walk():
-            if not isinstance(it, Text):
-                continue
-            t = " ".join(it.lines)
+        words = [(it, " ".join(it.lines)) for it, *_ in sc.walk() if isinstance(it, Text)]
+        alone = {int(t) for _, t in words if t.isdigit() and len(t) < 3}
+        steps = next(k for k in range(1, 101) if k not in alone)          # 1, 2, 3, 4 standing alone on a page number its own steps
+        for it, t in words:
             if w := words_fault(t):
                 out.append(_f("Z3", subj, f"{w}: '{t[:80]}'"))
             t = _DRAWN.sub(lambda m: "" if int(m.group(1)) in drawn else m.group(0), t)          # "(n=56)": how many a chart draws, counted from its own rows
-            if it.role in ("tick", "footer", "notice") or sc.meta.get("page_kind") == "known_issues":
+            if it.role in ("tick", "footer", "notice") or sc.meta.get("page_kind") == "known_issues" or t.isdigit() and 0 < int(t) < steps:
                 continue
             if lost := [x for x in _NUMBER.findall(t) if x.rstrip(",").replace(",", "") not in have]:
                 out.append(_f("Z4", subj, f"{lost[0]} is on the page and not in its document: '{t[:80]}'"))

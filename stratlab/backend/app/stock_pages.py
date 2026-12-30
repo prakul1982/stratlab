@@ -42,7 +42,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
-from . import figure_scale
+from . import figure_scale, old_quarters
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -2606,7 +2606,7 @@ class Pages:
             stored = _setting(key)
         except Exception:
             return None
-        facts = figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None))
+        facts = old_quarters.facts(figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None)))
         if facts and fresh(stored, region):
             self.mem.set(key, facts, 600)            # what _get keeps for a fresh stored page, so the next view skips the parse
         return with_reporting_name(region, symbol, facts)          # e77
@@ -2615,7 +2615,7 @@ class Pages:
 
     def get(self, region: str, symbol: str, co: dict) -> dict | None:
         """The company's facts as served: stored or built (see `_get`), with `adjust` applied."""
-        f = figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co)))          # e77, ov252
+        f = old_quarters.facts(figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co))))          # e77, ov252
         if f and self.adjust:
             try:
                 return self.adjust(region, symbol, f) or f

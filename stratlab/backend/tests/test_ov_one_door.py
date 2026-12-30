@@ -148,6 +148,7 @@ def test_a_number_on_a_page_that_its_document_does_not_hold_is_found():
     got = D.page_faults("analysis", [_page("Sales of ₹1,243 crore")], spec)
     assert [(f.code, f.subject) for f in got] == [("Z4", "analysis:page 0")]
     assert D.page_faults("analysis", [_page("2000", role="tick")], spec) == []          # a chart's own scale
+    assert D.page_faults("analysis", [_page("1", "2", "3", "4")], spec) == [] and D.page_faults("analysis", [_page("1", "2", "4")], spec)          # numbered steps
     spec["sections"][0]["blocks"][0]["dots"] = [{"group": "A"}] * 56 + [{"group": "B"}] * 7
     assert D.page_faults("analysis", [_page("5.5% (n=56)")], spec) == [] and D.page_faults("analysis", [_page("5.5% (n=55)")], spec)
 
@@ -331,6 +332,16 @@ def test_an_amount_of_nothing_is_said_so():
 def test_a_line_filed_as_nil_is_no_step_of_the_bridge():
     got = next(b for s in CS.document_json(CF.golden("hdfclife"))["sections"] for b in s["blocks"] if b.get("id") == "where_sales_went")["meta"]["steps"]
     assert "Interest paid" not in [x["name"] for x in got] and all(x["value"] for x in got)
+
+
+def test_the_method_page_says_why_a_company_is_read_as_of_its_family_in_a_readers_words():
+    from app.company_engine.docs.sections.closing import _said
+    assert _said("theme 'Insurance', layer 'Life insurance underwriters' (name says 'insur', theme says 'Insur')") == " (“Insurance”, its part “Life insurance underwriters”)"
+    assert _said("industry 'Cement & Cement Products' (industries.json)") == ", “Cement & Cement Products”"
+    assert _said("its own description says 'makes cars'") == ", which says “makes cars”"
+    for slug in ("hdfclife", "tcs", "msft"):
+        page = json.dumps(next(s for s in CS.document_json(CF.golden(slug))["sections"] if s["id"] == "method"), ensure_ascii=False)
+        assert "says '" not in page and ".json" not in page and "layer '" not in page
 
 
 def test_a_trade_filed_with_no_price_has_no_value():

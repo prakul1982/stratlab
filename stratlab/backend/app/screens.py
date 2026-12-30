@@ -20,7 +20,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, figure_scale, job_status, leader, memguard, sector_members, stock_pages, surveillance, us_industry
+from . import db, deals, figure_scale, job_status, leader, memguard, old_quarters, sector_members, stock_pages, surveillance, us_industry
 from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
@@ -425,7 +425,7 @@ def build_index(region: str, store: bool = True) -> dict:
         sym = key[len(prefix):]
         ages[sym] = stored.get("ts") or 0
         scale_due = figure_scale.page_due(stored.get("facts"))                 # ov252: and shown without the wrong year until then
-        facts = figure_scale.facts_checked(stored.get("facts") or {})
+        facts = old_quarters.facts(figure_scale.facts_checked(stored.get("facts") or {}))
         versions.append({"v": facts.get("v"), "not_company": facts.get("not_company"), "no_numbers": facts.get("no_numbers")} if facts else None)
         # built again first when a large company's (see Indexer._due): nothing stored, or a page from before the facts
         # it shows now (every class of shares counted, one P/E: R7V-001, R7V-002; India's yield from its own dividends
