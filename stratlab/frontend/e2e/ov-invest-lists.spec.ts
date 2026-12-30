@@ -100,3 +100,24 @@ test("the trend scan: the rules' counts are the server's, and the alert is a row
   await expect(page.getByRole("group", { name: "The watchlist alert" })).toBeVisible();
   await end(page, info, errors);
 });
+
+test("on a small laptop no name, symbol or figure is broken inside a word, and a page's choices keep their height", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a computer's width"); test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  for (const [to, h1] of [["/research/results?look=two&scope=all&when=both", "Results"], ["/research/results?look=date&scope=all", "Results"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"], ["/research/pulse", "Market mood"], ["/invest/margin-funding", "borrowed"], ["/invest/ipos", "IPO"]] as const) {
+    await open(page, to, h1, who);
+    await page.waitForTimeout(1500);
+    const bad = await page.evaluate(() => {
+      const out: string[] = [], walk = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT), r = document.createRange();
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) for (const m of (t.nodeValue ?? "").matchAll(/[\p{L}\p{N}₹,.]{4,}/gu)) {
+        r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+        const tops = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+        if (tops.size > 1) out.push(`broken: ${m[0]}`);
+      }
+      for (const p of document.querySelectorAll<HTMLElement>("main .viz-controls .viz-pick")) if (p.getBoundingClientRect().height > 40) out.push(`tall choice: ${p.innerText}`);
+      for (const s of document.querySelectorAll(".pair-side")) { const a = s.querySelector(".pair-who b"), b = s.querySelector(".pair-px b"); if (!a || !b) continue; const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); if (x.right > y.left && x.bottom > y.top && x.top < y.bottom) out.push("a price over its name"); }
+      return out;
+    });
+    expect(bad, to).toEqual([]);
+  }
+});
