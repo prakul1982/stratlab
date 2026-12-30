@@ -1,5 +1,6 @@
 // The MONEY lane (Instinct deep QA, 1–2 Nov): imports, holdings, first clicks and small money fixes — the frontend side.
 // Run: npm run test:unit
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -24,10 +25,10 @@ test("MONEY-6a: the holdings upload names what it saved, shows the accepted colu
 });
 
 test("MONEY-6b/6c: the dividends tab opens its year once per reply (no state set inside another's updater), keys rows uniquely and names the file read", () => {
-  const p = read("src/pages/money/TaxToolsPage.tsx");
+  const p = taxTools();
   assert.doesNotMatch(p, /setFy\(\(cur\) => \{[^}]*setMovedFrom/);
   assert.match(p, /show\(r\.dividends, true\)/);
-  assert.match(p, /rowKey=\{\(c, i\) => `\$\{c\.country\}:\$\{c\.symbol\}:\$\{i\}`\}/);
+  assert.match(p, /key=\{`\$\{a\.symbol\}:\$\{a\.ex_date\}:\$\{i\}`\}/); assert.match(p, /key=\{`\$\{c\.country\}:\$\{c\.symbol\}`\}/);          // (changed on purpose, 30 Dec 2026, Tax tools as approved: a box a company, one each, and a box an ex-date)
   assert.match(p, /setNote\(`\$\{f\.name\}: \$\{r\.added\} dividend/);
   assert.match(p, /const savedFrom = v \? `Saved from \$\{v\.files\.map\(\(f\) => f\.name\)\.join\(", "\)\}\.` : "";/);          // (Release 246: said in the Upload box, which is there while the page reads)
 });

@@ -76,8 +76,9 @@ export function profitZone(f: Pick<PictureSums, "breakevens" | "at">, spot: numb
 /** The structure in one plain sentence or two: what is paid or collected, where it ends in profit, and the most it can lose. Facts, no advice. */
 export function structureWords(s: Pick<OptionStrategy, "structure" | "underlying">, p: Pictured, f: PictureSums): string {
   const hint = STRUCTURES.find((x) => x.id === s.structure)?.hint, z = profitZone(f, p.spot, p.tick), on = fmtDate(p.expiry, { weekday: true, year: false });
-  return [hint ? `${hint}.` : "", f.credit > 0 && f.maxProfit != null && Math.abs(f.maxProfit - f.credit) < 0.5 ? "You are paid at the start, and that is the most it can make." : `You ${f.credit >= 0 ? "collect" : "pay"} ${optMoney(Math.abs(f.credit))}.`, z ? `Held to the end it makes money if ${s.underlying} finishes ${z.text} on ${on}.` : "",
-    f.maxLoss == null ? "A big move against it costs you, with no limit." : f.maxLoss < 0 ? `The most it can lose is ${optMoney(Math.abs(f.maxLoss))}.` : ""].filter(Boolean).join(" ");
+  const allPaid = f.credit < 0 && f.maxLoss != null && Math.abs(f.maxLoss - f.credit) < 0.5;   // what is paid is all it can lose: said once, its figure is in the two tiles
+  return [hint ? `${hint}.` : "", allPaid ? "You pay at the start, and that is the most it can lose." : f.credit > 0 && f.maxProfit != null && Math.abs(f.maxProfit - f.credit) < 0.5 ? "You are paid at the start, and that is the most it can make." : `You ${f.credit >= 0 ? "collect" : "pay"} ${optMoney(Math.abs(f.credit))}.`, z ? `Held to the end it makes money if ${s.underlying} finishes ${z.text} on ${on}.` : "",
+    f.maxLoss == null ? "A big move against it costs you, with no limit." : f.maxLoss < 0 && !allPaid ? `The most it can lose is ${optMoney(Math.abs(f.maxLoss))}.` : ""].filter(Boolean).join(" ");
 }
 
 /** What someone thinks the price will do, and the trades of limited loss that make money if it does. A trade that can lose without limit is never pointed to. */

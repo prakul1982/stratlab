@@ -46,7 +46,7 @@ test("experiment page: one next-step block, counts that add up, forex decimals a
   // (a run that lost money says that in the title and the comparison on the line under it)
   await expect(page.getByTestId("verdict-line").or(page.getByRole("heading", { level: 1 })).filter({ hasText: /buy and hold/i })).toHaveCount(1);
   await expect(page.getByRole("region", { name: "The verdict", exact: true })).not.toContainText("buying and holding over the same period");
-  await expect(page.getByRole("region", { name: "The numbers", exact: true })).toContainText("Buy and hold");
+  await expect(await openRow(page, "numbers")).toContainText("Buy and hold");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens)
 
   // the open trade is counted the same way in the header and the trade list
   const open_ = exp.trades.filter((t: { exit_t: string | null }) => !t.exit_t).length;
@@ -54,11 +54,14 @@ test("experiment page: one next-step block, counts that add up, forex decimals a
   const counted = `${closed} trade${closed === 1 ? "" : "s"}${open_ ? ` + ${open_} still open` : ""}`;
   await expect(page.locator(".k-page").first()).toContainText(counted);
   const trades = page.getByRole("region", { name: "Every trade", exact: true });
-  await expect(trades).toContainText(`${closed} closed${open_ ? ` + ${open_} still open` : ""} · P&L and Return after costs`);
+  await expect(trades).toContainText(`${closed} closed${open_ ? ` + ${open_} still open` : ""}`);
+  await expect(trades).toContainText("P&L and Return after costs");
 
   // how the test filled its orders, with its own slippage, under the trades (Instinct, 2 Nov: the execution model said on the result)
-  await expect(trades.getByTestId("trades-fills")).toContainText(`fills at the next candle's open, ${exp.strategy?.risk?.slippage ?? 0.05}% worse for slippage`);
-  await expect(trades.getByTestId("trades-fills")).toContainText("at that candle's open when the price gapped past it");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: in the box "How the test works")
+  const how = await openRow(page, "how");
+  await expect(how.getByTestId("trades-fills")).toContainText(`fills at the next candle's open, ${exp.strategy?.risk?.slippage ?? 0.05}% worse for slippage`);
+  await expect(how.getByTestId("trades-fills")).toContainText("at that candle's open when the price gapped past it");
 
   // the unseen-data parts add up to the closed trades
   const unseen = exp.verdict.checks.find((c: { id: string }) => c.id === "unseen").data;

@@ -21,6 +21,22 @@ REBUILD_AFTER = 12 * 3600.0      # a kept page whose dive has not moved is built
 #                                  build reads beside the dive (business updates, document reads, filed lines) are not in the dive
 
 
+# ov252 (the live server near its monthly limit, its memory tight): a release that moves the engine's versions leaves every kept theme behind at
+# once, and each was built again as soon as somebody opened its page. Now a page whose only news is the release waits for a turn, one theme every
+# RELEASE_GAP seconds, and is served as it was kept meanwhile; a deck, guide or workbook someone asks for is built when it is asked for
+RELEASE_GAP = 300.0
+_release: dict = {"at": 0.0}
+
+
+def release_turn(now: float | None = None) -> bool:
+    """Whether a kept page made under an earlier release may be built again behind a view now; taking the turn starts the next wait."""
+    now = time.time() if now is None else now
+    if now - _release["at"] < RELEASE_GAP:
+        return False
+    _release["at"] = now
+    return True
+
+
 _due: set = set()                 # (market, theme id): a background build has kept something the next build reads (serve.shadow)
 
 

@@ -9,7 +9,7 @@ test("the picture draws every rule against holding, and one row of filters drive
   const show = (v: "Picture" | "List") => card.getByRole("radio", { name: v, exact: true }).click();
   await expect(rows).toBeVisible({ timeout: 30_000 });
   await expect(rows.getByRole("listitem")).toHaveCount(Number(await rows.getAttribute("data-n")));
-  await expect(card.getByRole("heading", { level: 2 })).toContainText(/beat simply holding/);
+  await expect(page.locator(".calm-head")).toContainText(/beat simply holding/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the count is under the page's title)
   const total = Number((await card.getByRole("status").innerText()).match(/^\d+/)![0]);
   expect(total).toBeGreaterThanOrEqual(10);
   await expect(table).toHaveCount(0);                                       // the list takes the picture's place, never both
@@ -47,17 +47,17 @@ test("the picture draws every rule against holding, and one row of filters drive
   await expect(table).toHaveCount(total, { timeout: 20_000 });
   const [file] = await Promise.all([page.waitForEvent("download"), card.getByRole("button", { name: /Download/ }).click()]);
   expect(file.suggestedFilename()).toMatch(/strategy-library.*\.csv$/);
-  // a rule says its figures, and pressing it goes to its row in the list, which has its rules and the Copy button
+  // a rule says its figures
   await show("Picture");
-  const first = rows.getByRole("button").first(), id = await first.getAttribute("data-id");
-  await first.focus();
-  await expect(page.locator(".lib-tip")).toContainText("After costs");
-  await first.click();
-  const row = page.locator(`tr[data-lib="${id}"]`);
-  await expect(row).toBeInViewport();
-  await row.getByRole("button", { name: /Rules and details/ }).click();
-  await expect(page.locator("tr.k-detail-row").first().getByText("Buy when").first()).toBeVisible();
-  await expect(row.getByRole("button", { name: /^Copy and re-test/ })).toBeVisible();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a pressed rule opens where it stands, with the rules, every other figure and the Copy button; its figures were a note by the pointer)
+  const first = rows.locator("li").first(), press = first.locator("button").first(), id = await press.getAttribute("data-id");
+  await expect(press).toHaveAccessibleName(/after costs, buy and hold/);
+  await press.click();
+  await expect(press).toHaveAttribute("aria-expanded", "true");
+  for (const words of ["Buys when", "The checks", "By", "Tested "]) await expect(first.locator(`[id="lib-${id}"]`)).toContainText(words);
+  await expect(first.getByRole("button", { name: /^Copy and re-test/ })).toBeVisible();
+  await rows.locator("li button[aria-expanded=false]").first().click();
+  await expect(rows.locator("li[data-open]")).toHaveCount(1);
   // how the figures are made is behind the title's (i)
   await page.getByRole("button", { name: "About the library" }).click();
   await expect(page.getByTestId("lib-list-notes")).toBeVisible();

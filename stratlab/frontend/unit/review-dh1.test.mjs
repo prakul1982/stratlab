@@ -1,6 +1,7 @@
 // Review DH (25 Oct 2026): tax report, Tax tools, ITR export and the money calendar, the frontend side.
 // Run: npm run test:unit
 import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,14 +29,14 @@ test("DH-005, DH-007: the gains table shows the losses and adds up; F&O lines ar
 });
 
 test("DH-012, DH-020, DH-021, DH-022: Tax tools' Form 67 date, the year still owing, the lock and the phone tabs", () => {
-  const src = read("src/pages/money/TaxToolsPage.tsx");
+  const src = taxTools();
   assert.doesNotMatch(src, /Form 67 before the return/);
   // (updated on purpose, Release 236: the form's name follows the year, lib/taxForms: Form 67, Form 44 from FY 2026-27)
   assert.match(src, /\{form\("ftc", y\.fy\)\} by the end of the assessment year \(31 March \{y\.fy \+ 2\}/);
   assert.match(src, /label="Tax still unpaid"/);
   assert.match(src, /data-testid="advance-owed-year"/);
   assert.match(src, /Taking off your TDS and payments, the amount still due by each date and the interest/);
-  assert.match(src, /\["ltcg", "Long-term exemption", "Exemption"\]/);
+  assert.match(src, /\["ltcg", "Tax-free gains", "Tax-free"\]/);          // (changed on purpose, 30 Dec 2026, Tax tools as approved: the tab's name in plain words; its address is the same)
   assert.match(src, /function PayableCard/);
 });
 

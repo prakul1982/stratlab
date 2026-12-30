@@ -77,17 +77,35 @@ export { libMeta, LIBRARY_FRAME, libraryTally, liveOptions, marketChoices, strat
 
 const line = (c: Cond) => `${refName(c.l)} ${opSay(c.op)} ${refName(c.r)}`;
 
-/** A strategy's rules, one line each: buy when, sell when, short when, cover when, and its stop. */
-export function Rules({ s }: { s: Strategy }) {
+/** What a strategy waits for, a name and a sentence each: buy when, sell when, short when, cover when. */
+export function ruleLines(s: Strategy): [string, string][] {
   const parts: [string, Cond[]][] = [["Buy when", s.entry], ["Sell when", s.exit], ["Short when", s.shortEntry ?? []], ["Cover when", s.shortExit ?? []]];
+  return parts.filter(([, cs]) => cs?.length).map(([label, cs]) => [label, cs.map(line).join(label === "Sell when" || label === "Cover when" || s.entryJoin === "any" ? " or " : " and ")]);
+}
+/** Its stop loss and target in a few words, or nothing. */
+export const stopLine = (s: Strategy): string => (s.risk?.sl ? `${s.risk.sl}${s.risk.stopType === "points" ? " points" : s.risk.stopType === "atr" ? "× ATR" : s.risk.stopType === "swing" ? " candles (swing)" : "%"}${s.risk.tgt ? ` · target ${s.risk.tgt}${s.risk.tgtType === "r" ? "R" : s.risk.tgtType === "points" ? " points" : "%"}` : ""}` : "");
+
+/** A strategy's rules, one line each, and its stop. */
+export function Rules({ s }: { s: Strategy }) {
   return (
     <div className="k-stack k-tight k-small">
-      {parts.filter(([, cs]) => cs?.length).map(([label, cs]) => (
-        <span key={label}><b>{label}</b> {cs.map(line).join(label === "Sell when" || label === "Cover when" || s.entryJoin === "any" ? " or " : " and ")}</span>
-      ))}
-      {s.risk?.sl ? <span className="k-muted">Stop {s.risk.sl}{s.risk.stopType === "points" ? " points" : s.risk.stopType === "atr" ? "× ATR" : s.risk.stopType === "swing" ? " candles (swing)" : "%"}{s.risk.tgt ? ` · target ${s.risk.tgt}${s.risk.tgtType === "r" ? "R" : s.risk.tgtType === "points" ? " points" : "%"}` : ""}</span> : null}
+      {ruleLines(s).map(([label, says]) => <span key={label}><b>{label}</b> {says}</span>)}
+      {stopLine(s) && <span className="k-muted">Stop {stopLine(s)}</span>}
     </div>
   );
+}
+
+/** What stands under a strategy's figures, in the list and in the picture's opened row: when it was tested, a split-off, why the result is what it is, what its author wrote and what its words mean. */
+export function LibraryNotes({ e, said }: { e: LibEntry; /** the reason stands beside its checks already */ said?: boolean }) {
+  return (
+    <>
+      {e.range && <p className="k-note lib-line" data-testid="lib-window">Tested {testedRange(e.range)}{e.stats.trades != null ? ` · ${e.stats.trades} trades` : ""}</p>}
+      <DemergerNote note={e.demerger_note} />
+      {e.reason && !said && <p className="k-note lib-line lib-reason">{e.reason}</p>}
+      {e.description && <p className="k-small lib-about">{plainTerms(e.description)}</p>}
+      {/* CX2 #7 (jargon): what the trading terms in its name mean, in plain words, with its rules (an (i) in the name widened the table past 1280) */}
+      {termMeanings(strategyName(e)).length > 0 && <p className="k-note lib-line" data-testid="lib-terms">{termMeanings(strategyName(e)).join(" ")}</p>}
+    </>);
 }
 
 type SortKey = "ret" | "bh" | "gap" | "mdd" | "unseen" | "checks";
@@ -145,12 +163,7 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
           <tr><th scope="row">{unseenLabel(e)}</th><td className="k-num">{fig(shownStats(e).unseen)}</td></tr>
         </tbody>
       </table>
-      {e.range && <p className="k-note lib-line" data-testid="lib-window">Tested {testedRange(e.range)}{e.stats.trades != null ? ` · ${e.stats.trades} trades` : ""}</p>}
-      <DemergerNote note={e.demerger_note} />
-      {e.reason && <p className="k-note lib-line lib-reason">{e.reason}</p>}
-      {e.description && <p className="k-small lib-about">{plainTerms(e.description)}</p>}
-      {/* CX2 #7 (jargon): what the trading terms in its name mean, in plain words, with its rules (an (i) in the name widened the table past 1280) */}
-      {termMeanings(strategyName(e)).length > 0 && <p className="k-note lib-line" data-testid="lib-terms">{termMeanings(strategyName(e)).join(" ")}</p>}
+      <LibraryNotes e={e} />
       {rules && <Rules s={e.strategy} />}
       {extra?.(e)}
     </div>

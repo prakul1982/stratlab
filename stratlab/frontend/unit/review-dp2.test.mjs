@@ -1,3 +1,4 @@
+import { taxTools } from "./fixtures/taxtools.mjs";
 // 25 Oct 2026, the deep audit of the plan locks and limits on the Money pages, the lock wording everywhere, the alerts form,
 // notifications, Account's usage panel and the invite page (DP2-003 .. DP2-037, with DP1-007, DP1-018, DP1-023, DP1-024): a
 // locked figure is "–" with the lock, one lock wording with the line icon, locked choices marked and explained when picked,
@@ -24,25 +25,26 @@ const acct = await import("../src/lib/account.ts");
 const inv = await import("../src/lib/invite.ts");
 
 test("DP2-003: a locked lot count is '–' with the lock, never 0", () => {
-  const p = read("src/pages/money/TaxToolsPage.tsx");
+  const p = taxTools();
   assert.match(p, /open_lt: \{ lots: number; gains: number; losses: number; with_gain: number \} \| null; soon_counts: Record<string, number> \| null;/);
-  // TABLE-SWEEP: the figures are rows of one table; a locked one is still '–' with the lock
-  assert.match(p, /const lockedFig = \(key: string, label: string\) => \(\{ key, label, value: <span aria-label=\{`\$\{label\}: on the Pro plan`\}><Lock \/>–<\/span>, note: "On the Pro plan" \}\);/);
-  assert.match(p, /v\.open_lt \? \{ key: "open", label: "Open long-term lots"[\s\S]*?: lockedFig\("open", "Open long-term lots"\)/);
-  assert.match(p, /v\.soon_counts \? \{ key: "soon", label: "Turning long-term soon"[\s\S]*?: lockedFig\("soon", "Turning long-term soon"\)/);
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: the figures are boxes; a locked one is still '–' with the lock)
+  assert.match(p, /const lockedFig = \(label: string\): FigureTile => \(\{ label, value: <span aria-label=\{`\$\{label\}: on the Pro plan`\}><Lock \/>–<\/span>, note: "On the Pro plan" \}\);/);
+  assert.match(p, /v\.open_lt \? \{ label: "Open long-term lots"[\s\S]*?: lockedFig\("Open long-term lots"\)/);
+  assert.match(p, /v\.soon_counts \? \{ label: "Turning long-term soon"[\s\S]*?: lockedFig\("Turning long-term soon"\)/);
 });
 
 test("DP2-004, DP2-012, DP2-013: Tax tools words each tab's lock at its top; reminders locked on Free; past dates marked", () => {
-  const p = read("src/pages/money/TaxToolsPage.tsx");
+  const p = taxTools();
   assert.match(p, /<div className="k-page" data-plan-notes="own">/);
   assert.match(read("src/components/PageLock.tsx"), /main \.plan-note:not\(\.page-lock\), main \[data-plan-notes\]/);
   // DH-021 reworded the advance tax lock to what Pro adds (the shares of the tax are shown on every plan)
   for (const note of ["Dividends by company, with the TDS expected", "the amount still due by each date", "Each open lot's long-term gain"]) assert.equal(p.split(note).length - 1, 1, note);
   assert.match(p, /\{v\.remind_locked\s*\? <p className="k-small k-muted" data-testid="advance-remind-locked">/);
   assert.match(p, /<FieldGroup label="Reminders" infoLabel="About advance tax reminders"/);
-  // TABLE-SWEEP: the due dates are a table, each marked in its When column; the assumptions numbered notes
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: the due dates are boxes, each named by what it stands at, and their file keeps the When column; the assumptions are boxes too)
+  assert.match(p, /name=\{STATE_NAME\[st\]\}/); assert.match(p, /passed: "Passed", next: "Next", ahead: "Ahead"/);
   assert.match(p, /\{ key: "s", header: "When", cell: \(d\) => \(d\.date < today \? <span className="k-muted">Passed<\/span> : d\.n === nextDue \? <b>Next<\/b> : "Ahead"\) \}/);
-  assert.match(p, /<h3 className="k-sub">Assumptions<\/h3>\s*<Notes label="Assumptions" items=\{v\.assumptions\} \/>/);
+  assert.match(p, /<h3 className="k-sub">Assumptions<\/h3>\s*<FactBoxes label="Assumptions" facts=\{v\.assumptions\.map\(/);
 });
 
 test("DP2-022, DP1-018: one limit wording, with the month's reset and what the next plan gives", () => {

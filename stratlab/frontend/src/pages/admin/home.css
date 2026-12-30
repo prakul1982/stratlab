@@ -1,4 +1,7 @@
 /* Admin → Home */
+/* the two halves end level: the jobs, whose squares wrap, take the wider one; the sources' rows share the height that is left */
+@media (min-width: 761px) and (max-width: 1400px) { section.k-card.home-two, .k-card.home-two.home-two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+@media (min-width: 761px) { .home-two > section + section { align-content: stretch; grid-template-rows: auto 1fr auto; } .home-two .home-sources { display: grid; grid-auto-rows: minmax(34px, 56px); align-content: space-between; } }
 .k-card.home-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; gap: 0; }
 .home-four > a { display: grid; grid-template-rows: auto auto 1fr auto; gap: 4px; min-width: 0; padding: 20px 22px; border-left: 1px solid var(--line); color: inherit; text-decoration: none; } .home-four > a:first-child { border-left: 0; }
 .home-four > a:hover { background: var(--paper-2); } .home-four > a:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }

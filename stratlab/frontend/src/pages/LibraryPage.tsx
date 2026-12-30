@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -6,11 +6,11 @@ import { COPY_ANY_PLAN, copyNeeds } from "../lib/rules";
 import { LIMITS } from "../lib/plans";
 import { GROUP_HOLD_SAID, VS_HOLD_SAID } from "../lib/termMeanings";
 import { LibraryTable, libMeta, marketChoices, shownStats, strategyName, trails, VERDICTS, type LibEntry, CHECKS_NOT_HOLD } from "../components/LibraryBits";
-import { LibraryPicture } from "../components/LibraryPicture";
+import { LibraryFigures, LibraryPicture } from "../components/LibraryPicture";
 import { Card, ConfirmDialog, CsvButton, EmptyState, ErrorState, Seg, Select, Skeleton, type Column } from "../components/kit";
 import { CalmHead, FilterBar, filterChips, FindBox, holdsOf, Pick } from "../components/viz";
 import { TF_NAME } from "../lib/format";
-import { LIB_FALL, LIB_HOLD, LIB_MADE, LIB_SIDE, LIB_YEARS, madeTrades, sift, worstFall, yearsTested } from "../lib/libraryPicture";
+import { LIB_FALL, LIB_HOLD, LIB_MADE, LIB_SIDE, LIB_YEARS, libFacts, madeTrades, sift, worstFall, yearsTested } from "../lib/libraryPicture";
 import { TYPED, useViewState } from "../lib/viewState";
 import { LIBRARY_DATES } from "../lib/libraryText";
 import "./trade/trade.css";
@@ -104,16 +104,6 @@ export function LibraryPage() {
 
   const listed = useMemo(() => sift(rows ?? [], view), [rows, view]);
   const tfs = [...new Set((rows ?? []).map((e) => e.tf))].sort((a, b) => Object.keys(TF_NAME).indexOf(a) - Object.keys(TF_NAME).indexOf(b));
-  // a rule pressed in the picture: its row in the list, once the list is drawn
-  const at = useRef("");
-  const openRule = (id: string) => { at.current = id; set({ show: "list" }); };
-  useEffect(() => {
-    if (view.show !== "list" || !at.current) return;
-    const row = document.querySelector<HTMLElement>(`[data-lib="${CSS.escape(at.current)}"]`);
-    at.current = "";
-    row?.scrollIntoView({ block: "center" });
-    row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-  }, [view.show]);
   const picks = (o: [string, string][]) => o.map(([value, label]) => ({ value, label }));
   const candles = [{ value: "", label: "Any" }, ...[...new Set([...tfs, ...(view.tf ? [view.tf] : [])])].map((t) => ({ value: t, label: TF_NAME[t] ?? t }))], all = rows ?? [], list = view.show === "list";
   const chips = filterChips([
@@ -128,10 +118,33 @@ export function LibraryPage() {
     { label: "Trades made", value: view.made, options: picks(LIB_MADE), unit: "trades", onRemove: () => set({ made: "" }) },
     { label: "Tested over", value: view.years, options: picks(LIB_YEARS), unit: "years", onRemove: () => set({ years: "" }) },
   ]);
+  const f = useMemo(() => libFacts(listed), [listed]);
+  const beat = !rows || failed || !listed.length ? undefined : `${!f.compared ? "No results to compare yet." : f.ahead ? `${f.ahead} of ${f.compared} beat simply holding.` : f.compared === 1 ? "This rule didn't beat simply holding." : `None of the ${f.compared} beat simply holding.`} Copy any of them and change it.`;
+  const copyIt = (e: LibEntry, long?: boolean) => <button type="button" className={long ? "btn sm" : "btn quiet sm"} disabled={busy === e.id} onClick={() => copy(e)} aria-label={`Copy and re-test ${strategyName(e)}, ${libMeta(e)}`}>{busy === e.id ? "Copying…" : long ? "Copy and change it" : "Copy"}</button>;
+  /** its plan note, and the report form or Take down: at the end of a row's details, in the picture and in the list */
+  const extra = (e: LibEntry) => (
+    <>
+      {e.mine && e.hidden && <p className="k-small k-down">Hidden from others after reports. The site owner will review it; editing and publishing again won't bring it back sooner.</p>}
+      {needs(e) && <span className="k-note" data-testid="lib-needs">{needs(e)}</span>}
+      {reporting?.id === e.id ? (
+        <div className="k-row">
+          <Select label="Why are you reporting this?" small value={reporting.reason} onChange={(v) => setReporting({ id: e.id, reason: v })} options={Object.entries(reasons).map(([k, n]) => ({ value: k, label: n }))} />
+          <button type="button" className="btn sm" disabled={busy === e.id} onClick={sendReport}>{busy === e.id ? "Sending…" : "Send report"}</button>
+          <button type="button" className="btn quiet sm" onClick={() => setReporting(null)}>Cancel</button>
+        </div>
+      ) : (
+        <div className="k-row">
+          {e.mine && <button type="button" className="btn quiet sm danger" onClick={() => setTaking(e)}>Take down</button>}
+          {!e.mine && (e.reported
+            ? <span className="k-note">Reported</span>
+            : <button type="button" className="btn quiet sm" onClick={() => setReporting({ id: e.id, reason: "spam" })}>Report</button>)}
+        </div>
+      )}
+    </>);
   const intro = ours ? "Rules StratLab tested itself, each with the result of its checks and its return beside buying and holding. Publish your own from a verdict, and copy any rule to test it yourself: a result here describes the past, not what comes next." : "Rules people using StratLab published from their own experiments, each with the result of its checks and its return beside buying and holding. Copy one and test it yourself: a result here describes the past, not what comes next.";
   return (
     <div className="k-page">
-      <CalmHead eyebrow="Trade · Strategies" title="Strategy library" infoLabel="About the library"
+      <CalmHead eyebrow="Trade · Strategies" title={ours ? "Well-known rules, honestly tested" : "Rules people have published"} label="Strategy library" lede={beat} infoLabel="About the library"
         info={<><p>{intro}</p><p>The rules whose checks failed are shown as plainly as the ones that passed. Publish yours from a verdict: Share verdict → Publish to the library.</p>
           {/* said once for the list, not on every card (DA-037), and why a copy's figures can differ from its card (DA-038) */}
           <p data-testid="lib-list-notes">
@@ -163,40 +176,14 @@ export function LibraryPage() {
           </EmptyState>
         ) : (
           <>
-            <LibraryPicture rows={listed} own={ours} onRule={openRule} tools={
-              <div className="lib-tools">
-                <span className="k-note lib-n" role="status">{listed.length === total ? total : `${listed.length} of ${total}`} strateg{total === 1 ? "y" : "ies"}</span>
+            <LibraryFigures rows={listed} />
+            <LibraryPicture rows={listed} extra={extra} actions={(e) => copyIt(e, true)}
+              note={<span role="status">{listed.length === total ? total : `${listed.length} of ${total}`} rule{total === 1 ? "" : "s"}{sort === "hold" && listed.length > 1 ? ", best first" : ""}</span>} tools={<>
                 <Pick label="Sort by" value={sort} fallback="hold" onChange={(v) => set({ sort: v })} options={SORTS} />
-                {list && <CsvButton name="strategy library" label="Strategies" columns={LIB_CSV} rows={listed} />}
                 <Seg label="Show the strategies as" value={view.show} options={SHOW} onChange={(show) => set({ show })} />
-              </div>}>
-            {list ? <>
-            {/* one table on every screen (TABLES EVERYWHERE, owner 4 Nov): the figures in sortable columns, the rules under each row */}
-            <LibraryTable key={`${q}|${Object.values(view).join("|")}`} rows={listed}
-              actions={(e) => (
-                <div className="k-row lib-buttons">
-                  <button type="button" className="btn quiet sm" disabled={busy === e.id} onClick={() => copy(e)} aria-label={`Copy and re-test ${strategyName(e)}, ${libMeta(e)}`}>{busy === e.id ? "Copying…" : "Copy"}</button>
-                </div>)}
-              extra={(e) => (
-                <>
-                  {e.mine && e.hidden && <p className="k-small k-down">Hidden from others after reports. The site owner will review it; editing and publishing again won't bring it back sooner.</p>}
-                  {needs(e) && <span className="k-note" data-testid="lib-needs">{needs(e)}</span>}
-                  {reporting?.id === e.id ? (
-                    <div className="k-row">
-                      <Select label="Why are you reporting this?" small value={reporting.reason} onChange={(v) => setReporting({ id: e.id, reason: v })} options={Object.entries(reasons).map(([k, n]) => ({ value: k, label: n }))} />
-                      <button type="button" className="btn sm" disabled={busy === e.id} onClick={sendReport}>{busy === e.id ? "Sending…" : "Send report"}</button>
-                      <button type="button" className="btn quiet sm" onClick={() => setReporting(null)}>Cancel</button>
-                    </div>
-                  ) : (
-                    <div className="k-row">
-                      {e.mine && <button type="button" className="btn quiet sm danger" onClick={() => setTaking(e)}>Take down</button>}
-                      {!e.mine && (e.reported
-                        ? <span className="k-note">Reported</span>
-                        : <button type="button" className="btn quiet sm" onClick={() => setReporting({ id: e.id, reason: "spam" })}>Report</button>)}
-                    </div>
-                  )}
-                </>)} />
-            </> : null}
+                <CsvButton name="strategy library" label="Strategies" columns={LIB_CSV} rows={listed} /></>}>
+              {/* one table on every screen (TABLES EVERYWHERE, owner 4 Nov): the figures in sortable columns, the rules under each row */}
+              {list ? <LibraryTable key={`${q}|${Object.values(view).join("|")}`} rows={listed} actions={(e) => <div className="k-row lib-buttons">{copyIt(e)}</div>} extra={extra} /> : null}
             </LibraryPicture>
           </>
         )}

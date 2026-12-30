@@ -491,6 +491,7 @@ function HoldingsPageInner() {
   const empty = !!view && !some;
   // (a file box itself is hidden behind its button and can't take the focus: it is opened, as a press on its button would)
   const goTo = (sel: string) => { const el = document.querySelector<HTMLInputElement>(sel); (el?.closest("label") ?? el)?.scrollIntoView({ block: "center" }); if (el?.type === "file") el.click(); else el?.focus({ preventScroll: true }); };
+  const importName = <span>Import<span className="pop-rest"> a file</span></span>, addName = <span>Add<span className="pop-rest"> a stock</span></span>;
   const seg = <Seg label="My Holdings view" value={xray ? "xray" : "positions"} onChange={toTab} options={[{ value: "positions", label: "Positions" }, { value: "xray", label: "X-ray", disabled: !some }]} />;
   const head = xray ? (
       <CalmHead eyebrow="Money · Portfolio" title="X-ray of your holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined} asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
@@ -498,18 +499,18 @@ function HoldingsPageInner() {
         {seg}
       </CalmHead>
   ) : (<>
-      <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
+      <CalmHead eyebrow="Money · Portfolio" title="My Holdings" label="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Each stock at its latest price: the last close when the market is shut."
         info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
         {seg}
         <InboxButton box={box} open={mail} onOpen={setMail} />
-        {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />Import a file</button>
-          : <PopButton label="Import from your broker" text="Import a file" icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
+        {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />{importName}</button>
+          : <PopButton label="Import from your broker" text={importName} icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
               <div className="hold-box" data-arrange="off"><CardHead title="Import from your broker" info={importInfo} />{importForm}{guide}</div></PopButton>}
-        {empty ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={() => goTo("#h-add input")}><Plus size={16} />Add a stock</button>
-          : <PopButton label="Add a stock by hand" text="Add a stock" icon={<Plus size={16} />} wide filled disabled={!view} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
+        {empty ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={() => goTo("#h-add input")}><Plus size={16} />{addName}</button>
+          : <PopButton label="Add a stock by hand" text={addName} icon={<Plus size={16} />} wide filled disabled={!view} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
       </CalmHead>
       {mail && box && <InboxPanel box={box} set={setBox} what="holdings" />}
   </>);
@@ -517,25 +518,27 @@ function HoldingsPageInner() {
   const sectors = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map((r) => r.sector))].sort().map((x) => ({ value: x, label: x }))], [rows]);
   const off = (k: (typeof HOLD_FILTERS)[number]) => () => set({ [k]: "" });
   const noFilings = facts?.filings === false;
-  const filters = (
-    <FilterBar label="Which holdings" end={<Seg label="Show my holdings as" value={f.show} options={SHOW} onChange={(show) => set({ show })} />} onReset={() => reset([...HOLD_FILTERS])} count={narrowed ? `${left.length} of ${rows.length} holdings` : undefined} moreSet={[f.worth, f.wt, f.mv, f.kind, f.fil, f.res].filter(Boolean).length}
-      chips={filterChips([{ label: "Account", value: f.acct, onRemove: off("acct") }, { label: "Market", value: f.mkt, options: HOLD_MARKETS, onRemove: off("mkt") }, { label: "Sector", value: f.sec, onRemove: off("sec") }, { label: "Gain or loss", value: f.gain, options: HOLD_GAINS, unit: "%", onRemove: off("gain") },
-        { label: "Trend", value: f.trend, options: HOLD_TRENDS, onRemove: off("trend") }, { label: "Holding", value: f.q, onRemove: off("q") }, { label: "Worth", value: f.worth, options: HOLD_WORTH, unit: "₹", onRemove: off("worth") }, { label: "Weight", value: f.wt, options: HOLD_WEIGHTS, unit: "%", onRemove: off("wt") },
-        { label: "Last session", value: f.mv, options: HOLD_MOVES, unit: "%", onRemove: off("mv") }, { label: "Kind", value: f.kind, options: HOLD_KINDS, onRemove: off("kind") }, { label: "Filings", value: f.fil, options: HOLD_FILINGS, onRemove: off("fil") }, { label: "Results meeting", value: f.res, options: HOLD_RESULTS, unit: "days", onRemove: off("res") }])}
-      more={[{ name: "Its size", children: <><Pick label="Worth" value={f.worth} fallback="" onChange={(worth) => set({ worth })} options={HOLD_WORTH} custom={{ kind: "range", unit: "₹", ...holdsOf(rows.map((r) => worthOf(r, rate))) }} />
-          <Pick label="Weight" value={f.wt} fallback="" onChange={(wt) => set({ wt })} options={HOLD_WEIGHTS} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.weight)) }} />
-          <Pick label="Kind" value={f.kind} fallback="" onChange={(kind) => set({ kind })} options={HOLD_KINDS} /></> },
-        { name: "What has happened", children: <><Pick label="Last session" value={f.mv} fallback="" onChange={(mv) => set({ mv })} options={HOLD_MOVES} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.day_pct)) }} />
-          <Pick label="Filings" value={f.fil} fallback="" disabled={noFilings} onChange={(fil) => set({ fil })} options={HOLD_FILINGS} />
-          <Pick label="Results meeting" value={f.res} fallback="" disabled={noFilings} onChange={(res) => set({ res })} options={HOLD_RESULTS} custom={{ kind: "days", unit: "days", min: 1, max: 365 }} />
-          {noFilings && <PlanNote>Each holding's red flags, recent filings and results date are on the {facts!.filings_plan} plan, with red flags across your watchlist.</PlanNote>}</> }]}>
+  // a phone has two rows of controls before the picture (30 Dec 2026; there were five): the page's own buttons, then "More filters", which holds every filter, beside Picture and List
+  const which = (<>
       <FindBox label="Find a holding" value={f.q} onChange={(q) => set({ q })} />
       <Pick label="Account" value={f.acct} fallback="" onChange={(acct) => set({ acct })} options={accounts} disabled={!some} />
       <Pick label="Market" value={f.mkt} fallback="" onChange={(mkt) => set({ mkt })} options={HOLD_MARKETS} disabled={!some} />
       <Pick label="Sector" value={f.sec} fallback="" onChange={(sec) => set({ sec })} options={sectors} disabled={!some} />
       <Pick label="Gain or loss" value={f.gain} fallback="" onChange={(gain) => set({ gain })} options={HOLD_GAINS} disabled={!some} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.pnl_pct)) }} />
       <Pick label="Trend" value={f.trend} fallback="" onChange={(trend) => set({ trend })} options={HOLD_TRENDS} disabled={!some} />
-    </FilterBar>
+  </>);
+  const filters = (
+    <FilterBar label="Which holdings" end={<Seg label="Show my holdings as" value={f.show} options={SHOW} onChange={(show) => set({ show })} />} onReset={() => reset([...HOLD_FILTERS])} count={narrowed ? `${left.length} of ${rows.length} holdings` : undefined} moreSet={[f.worth, f.wt, f.mv, f.kind, f.fil, f.res, ...(phone ? [f.q, f.acct, f.mkt, f.sec, f.gain, f.trend] : [])].filter(Boolean).length}
+      chips={filterChips([{ label: "Account", value: f.acct, onRemove: off("acct") }, { label: "Market", value: f.mkt, options: HOLD_MARKETS, onRemove: off("mkt") }, { label: "Sector", value: f.sec, onRemove: off("sec") }, { label: "Gain or loss", value: f.gain, options: HOLD_GAINS, unit: "%", onRemove: off("gain") },
+        { label: "Trend", value: f.trend, options: HOLD_TRENDS, onRemove: off("trend") }, { label: "Holding", value: f.q, onRemove: off("q") }, { label: "Worth", value: f.worth, options: HOLD_WORTH, unit: "₹", onRemove: off("worth") }, { label: "Weight", value: f.wt, options: HOLD_WEIGHTS, unit: "%", onRemove: off("wt") },
+        { label: "Last session", value: f.mv, options: HOLD_MOVES, unit: "%", onRemove: off("mv") }, { label: "Kind", value: f.kind, options: HOLD_KINDS, onRemove: off("kind") }, { label: "Filings", value: f.fil, options: HOLD_FILINGS, onRemove: off("fil") }, { label: "Results meeting", value: f.res, options: HOLD_RESULTS, unit: "days", onRemove: off("res") }])}
+      more={[...(phone ? [{ name: "Which ones", children: which }] : []), { name: "Its size", children: <><Pick label="Worth" value={f.worth} fallback="" onChange={(worth) => set({ worth })} options={HOLD_WORTH} custom={{ kind: "range", unit: "₹", ...holdsOf(rows.map((r) => worthOf(r, rate))) }} />
+          <Pick label="Weight" value={f.wt} fallback="" onChange={(wt) => set({ wt })} options={HOLD_WEIGHTS} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.weight)) }} />
+          <Pick label="Kind" value={f.kind} fallback="" onChange={(kind) => set({ kind })} options={HOLD_KINDS} /></> },
+        { name: "What has happened", children: <><Pick label="Last session" value={f.mv} fallback="" onChange={(mv) => set({ mv })} options={HOLD_MOVES} custom={{ kind: "range", unit: "%", ...holdsOf(rows.map((r) => r.day_pct)) }} />
+          <Pick label="Filings" value={f.fil} fallback="" disabled={noFilings} onChange={(fil) => set({ fil })} options={HOLD_FILINGS} />
+          <Pick label="Results meeting" value={f.res} fallback="" disabled={noFilings} onChange={(res) => set({ res })} options={HOLD_RESULTS} custom={{ kind: "days", unit: "days", min: 1, max: 365 }} />
+          {noFilings && <PlanNote>Each holding's red flags, recent filings and results date are on the {facts!.filings_plan} plan, with red flags across your watchlist.</PlanNote>}</> }]}>{phone ? null : which}</FilterBar>
   );
   const list = f.show === "list";
   const old = view && t && oldPart(view.sources, view.updated_at, t.count, (d) => daysOld(d), HOLDINGS_OLD_DAYS);
