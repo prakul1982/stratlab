@@ -164,9 +164,9 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   for (const [home, card, to] of [["/trade?open=dates", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
-    await expect((/open=/.test(home) ? page.locator(".behind-card", { has: c }) : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
+    await expect((/open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last() : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
     // (a part under the picture has its link on its own title line, beside its name)
-    const link = /open=/.test(home) ? page.locator(".behind-card", { has: c }).getByTestId("see-calendar") : c.getByTestId("see-calendar");
+    const link = /open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last().getByTestId("see-calendar") : c.getByTestId("see-calendar");
     await expect(link, home).toHaveAttribute("href", to);
     await expect(link).toContainText("See calendar");
   }
