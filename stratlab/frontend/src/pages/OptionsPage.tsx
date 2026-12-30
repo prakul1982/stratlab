@@ -19,7 +19,7 @@ import { onChain, onPreview } from "../lib/optionPicture";
 import { Behind, BehindPart, CalmHead, FilterBar, filterChips, parseCustom, Pick, PopButton, useOpenRow } from "../components/viz";
 import { useViewState } from "../lib/viewState";
 import { PayoffChart, type PayoffCurve, type PayoffMarker } from "../components/Charts";
-import { ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
+import { ATM_IV, AtmIv, ModelInputs, ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
 import type { OptionGreeks } from "../lib/greeks";
 import { Info } from "../components/ui";
 import { Lock } from "../components/Icons";
@@ -344,14 +344,14 @@ function Chain({ s }: { s: OptionStrategy }) {
   type CRow = OptChain["rows"][number];
   const q = (x: { bid: number | null; ask: number | null; ltp: number | null } | null) => x ? `${x.bid ?? "–"} / ${x.ask ?? "–"}` : "–";
   const greeks = view === "greeks" && !!chain?.model;
-  const g = (side: "ce_g" | "pe_g", f: (g: OptionGreeks) => string, key: string, header: string): Column<CRow> => ({
+  const g = (side: "ce_g" | "pe_g", f: (g: OptionGreeks) => ReactNode, key: string, header: string): Column<CRow> => ({
     key: `${side}${key}`, header, numeric: true, cell: (r) => { const x = r[side]; return x?.iv ? f(x) : "–"; } });
   const n = (v: number, dp: number) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(dp);
   const greekCols: Column<CRow>[] = [
-    g("ce_g", (x) => `${(x.iv! * 100).toFixed(1)}%${x.iv_from === "atm" ? "*" : ""}`, "iv", "Call IV"), g("ce_g", (x) => n(x.delta!, 2), "d", "Call delta"),
+    g("ce_g", (x) => <>{(x.iv! * 100).toFixed(1)}%{x.iv_from === "atm" && <AtmIv />}</>, "iv", "Call IV"), g("ce_g", (x) => n(x.delta!, 2), "d", "Call delta"),
     g("ce_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Call gamma"), g("ce_g", (x) => n(x.theta!, 2), "t", "Call theta"), g("ce_g", (x) => n(x.vega!, 2), "v", "Call vega"),
     { key: "k", header: "Strike", numeric: true, cell: (r) => <b>{r.strike.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</b> },
-    g("pe_g", (x) => `${(x.iv! * 100).toFixed(1)}%${x.iv_from === "atm" ? "*" : ""}`, "iv", "Put IV"), g("pe_g", (x) => n(x.delta!, 2), "d", "Put delta"),
+    g("pe_g", (x) => <>{(x.iv! * 100).toFixed(1)}%{x.iv_from === "atm" && <AtmIv />}</>, "iv", "Put IV"), g("pe_g", (x) => n(x.delta!, 2), "d", "Put delta"),
     g("pe_g", (x) => String(+x.gamma!.toPrecision(2)), "g", "Put gamma"), g("pe_g", (x) => n(x.theta!, 2), "t", "Put theta"), g("pe_g", (x) => n(x.vega!, 2), "v", "Put vega"),
   ];
   const quoteCols: Column<CRow>[] = [
@@ -382,7 +382,7 @@ function Chain({ s }: { s: OptionStrategy }) {
           <div data-testid={greeks ? "chain-greeks" : "chain-quotes"}>
             <DataTable grid label={greeks ? "Option chain, IV and Greeks" : "Option chain, bid and ask"} columns={greeks ? greekCols : quoteCols} rows={chain.rows} rowKey={(r) => String(r.strike)} rowAttrs={atm} />
           </div>
-          {greeks && chain.model && <ModelInputs m={chain.model} extra="Per option; an asterisk marks an IV taken from the at-the-money strike." />}
+          {greeks && chain.model && <ModelInputs m={chain.model} extra={chain.rows.some((r) => r.ce_g?.iv_from === "atm" || r.pe_g?.iv_from === "atm") ? `Per option. ${ATM_IV}` : "Per option."} />}
         </div>
       )}
     </>

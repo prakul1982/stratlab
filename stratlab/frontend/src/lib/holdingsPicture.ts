@@ -108,7 +108,7 @@ export function between(d: HoldDays, from: string, to: string): HoldDays {
   return { ...d, days: cut(d.days), value: cut(d.value), cost: cut(d.cost), flow: cut(d.flow).map((f, i) => (i ? f : 0)) };
 }
 
-/** How the holdings themselves did over the days, money put in or taken out left aside: the change in percent, and the deepest fall from a high. */
+/** How the holdings themselves did over the days, money put in or taken out left aside: the change in percent, and the worst fall from a high. */
 export function runOf(d: HoldDays): { change: number; fall: number } {
   let level = 1, high = 1, fall = 0;
   for (let i = 1; i < d.days.length; i++) {

@@ -108,7 +108,7 @@ def test_size_and_shares():
 def test_deepest_fall_with_dates_and_recovery():
     p = [("2024-01-01", 100.0), ("2024-01-02", 120.0), ("2024-01-03", 60.0), ("2024-01-04", 90.0), ("2024-01-05", 130.0)]
     f = X.deepest_fall([(2, p)], "2023-01-01")
-    # 2 shares: 200, 240, 120, 180, 260: the deepest fall is 240 -> 120, -50.0%, back above its peak on 5 Jan
+    # 2 shares: 200, 240, 120, 180, 260: the worst fall is 240 -> 120, -50.0%, back above its peak on 5 Jan
     assert f["fall_pct"] == -50.0 and f["peak"] == "2024-01-02" and f["trough"] == "2024-01-03" and f["recovered"] == "2024-01-05"
     assert f["peak_value"] == 240.0 and f["trough_value"] == 120.0
     # a rise only: no fall

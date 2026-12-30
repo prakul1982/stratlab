@@ -167,7 +167,7 @@ const PORTFOLIO: [string, string, string][] = [
   ["Tax tools", "Dividends with TDS, advance tax by due date, the exemption left.", "Dates and totals"],
   ["US stocks in Indian tax", "From a trade list or a realised-gains report: sales in rupees, the 24-month rule, tax credit, Schedule FA.", "For a resident individual"],
   ["ITR-ready export", "Your year laid out like the ITR schedules, as a spreadsheet or PDF.", "Not a filed return"],
-  ["Test a SIP", "An amount every day, week or month into stocks or ETFs: charges, XIRR and the deepest fall.", "Past prices only"],
+  ["Test a SIP", "An amount every day, week or month into stocks or ETFs: charges, XIRR and the worst fall.", "Past prices only"],
   ["Rates after tax", "Small savings rates, T-bill cut-offs and bond yields, each after tax at your rate.", "Dated rates"],
   ["Money calendar", "Tax dates, results, dividends, maturities and EMIs in one feed.", "Dates only"],
   ["Share cards and invites", "Share a company's facts as a card; invite friends for a month of Basic.", "A month of Basic each"],

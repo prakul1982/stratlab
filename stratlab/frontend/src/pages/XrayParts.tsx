@@ -198,7 +198,7 @@ const epCols: Column<Episode>[] = [
 const monthOf = (d: string) => dateOnly(d).split(" ").slice(1).join(" ");
 const between = (a: string, b: string) => (monthOf(a) === monthOf(b) ? monthOf(b) : a.slice(0, 4) === b.slice(0, 4) ? `${monthOf(a).split(" ")[0]} to ${monthOf(b)}` : `${monthOf(a)} to ${monthOf(b)}`);
 
-/** The falls at the shares held today: another sum than the strip under the line, so it has another name (both were "Deepest fall"; since 30 Dec 2026 each says what it covers: the shares as you held them, and today's shares all along). */
+/** The falls at the shares held today: another sum than the strip under the line, so it has another name (both were "Worst fall"; since 30 Dec 2026 each says what it covers: the shares as you held them, and today's shares all along). */
 function FallPart({ f, rs }: { f: NonNullable<Xray["fall"]>; rs: (v: number) => string }) {
   const r = f.result, eps = r?.episodes ?? [];
   return (

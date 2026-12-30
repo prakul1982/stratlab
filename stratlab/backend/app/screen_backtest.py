@@ -650,7 +650,7 @@ def verdict_of(checks: list[dict], n_trades: int, ret: float, years: float) -> d
     elif by.get("unseen") == "pass" and by.get("nearby") in ("pass", "skip") and by.get("excess") == "pass":
         v, s = "edge", "It beat the benchmark after costs, including on the unseen part, and settings near yours did too."
     else:
-        v, s = "mixed", "It made money after costs, but some checks pass and some don't."
+        v, s = "mixed", f"It made money after costs, but {V.mixed_words(checks)}."
     return {"verdict": v, "headline": V.HEADLINES[v], "summary": s + " Past results of a rule; not a recommendation.",
             "checks": checks, "passed": sum(1 for c in checks if c["status"] == "pass"), "total": sum(1 for c in checks if c["status"] != "skip")}
 

@@ -191,7 +191,7 @@ def cover(x: dict, line: dict, main: dict | None, picked: str) -> Scene:
         got += [(f"Same money, {main['name']}", pc(None if main["xirr"] is None else main["xirr"] * 100, signed=True), f"compared from {day(main['starts'])} only" if main.get("starts") else "on the same days", up(main["xirr"])),
                 ("Difference", points(main["gap_pp"]), "a year", up(main["gap_pp"]))]
     got += [("Largest stock", pc((c.get("largest") or {}).get("pct")), (c.get("largest") or {}).get("name") or "No stocks held directly", C["on_dark"])]
-    got += [("Deepest fall as held", pc(fall["pct"], signed=True), f"from its best, on {day(fall['low'])}" if fall["pct"] < 0 else "from its best", up(fall["pct"]))] if fall else \
+    got += [("Worst fall as held", pc(fall["pct"], signed=True), f"from its best, on {day(fall['low'])}" if fall["pct"] < 0 else "from its best", up(fall["pct"]))] if fall else \
            [("The five largest", pc(c["top5"]["pct"]), "of everything you hold", C["on_dark"])]
     gap = 0.16
     w = (tk.PAGE_W - 1.8 - gap * (len(got) - 1)) / len(got)

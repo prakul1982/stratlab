@@ -7825,7 +7825,7 @@ def start_live_group(req: GroupLiveReq, profile=Depends(current_profile)):
 
 @app.get("/live/overview")
 def live_overview(rows: bool = False, profile=Depends(current_profile)):
-    """Every running paper session together: open value, today, total P&L, worst day, deepest fall. `rows`: with every session of the person's, the stopped ones
+    """Every running paper session together: open value, today, total P&L, worst day, worst fall. `rows`: with every session of the person's, the stopped ones
     too, as a row with its value at each day's close and what holding the share would have been worth (the page's picture, paper_view.py)."""
     snaps, live = [], []
     for s in manager.user_running(profile["id"]):

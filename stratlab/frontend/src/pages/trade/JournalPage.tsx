@@ -278,7 +278,7 @@ export function JournalPage() {
           </>
         )}
         <TradeBoxes page="journal" label="More about your journal" rows={[
-          has && n > 0 && { id: "figures", icon: "grid", tint: "blue", name: "Every figure", what: "Averages, streaks, the deepest fall", body: () => <Stats s={s} /> },
+          has && n > 0 && { id: "figures", icon: "grid", tint: "blue", name: "Every figure", what: "Averages, streaks, the worst fall", body: () => <Stats s={s} /> },
           has && n > 0 && j.r && { id: "risk", icon: "target", tint: "red", name: "Against the risk", what: j.r.n ? `${j.r.n} of ${trades(j.r.of)} with a planned stop` : "Set a planned stop on a trade to see it", body: () => <RChart r={j.r!} /> },
           has && j.full && { id: "paper", icon: "scale", tint: "purple", name: "Paper vs real", what: "One of your setups beside its paper session", body: () => <PaperVsReal j={j} /> },
           has ? (tax || taxTrades > 0) && { id: "tax", icon: "receipt", tint: "gold", name: "From your tax report", tab: "Tax report", what: tax ? "F&O, commodity and currency, a total a year" : "Why its numbers differ from these", count: tax ? j.tax_totals.length : undefined, body: () => (
@@ -384,7 +384,7 @@ function Stats({ s }: { s: Summary }) {
         { label: "Average win", value: m(s.avg_win), tone: s.avg_win ? "up" : undefined }, { label: "Average loss", value: m(s.avg_loss), tone: s.avg_loss ? "down" : undefined },
         { label: "Expectancy", value: signed(s.expectancy), tone: tone(s.expectancy), note: "a trade's average result after charges" },
         { label: "Profit factor", value: s.profit_factor ?? (s.wins ? "No losses" : "–"), note: "made on winners for each 1 lost on losers" },
-        { label: "Deepest fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
+        { label: "Worst fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
         { label: "Longest streaks", value: `${st.longest_win}W · ${st.longest_loss}L`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
         { label: "Held on average", value: s.avg_hold_days == null ? "–" : s.avg_hold_days < 1 ? "Under a day" : `${Math.round(s.avg_hold_days).toLocaleString("en-IN")} day${Math.round(s.avg_hold_days) === 1 ? "" : "s"}` },
         { label: "Charges", value: m(s.charges), note: s.charges_pct != null ? `${s.charges_pct}% of gross` : undefined }]} />
@@ -531,7 +531,7 @@ function PaperVsReal({ j }: { j: Journal }) {
   const CMP: [string, string, (v: number | null) => string][] = [["n", "Trades", (v) => String(v ?? "–")], ["win_rate", "Win rate", (v) => (v == null ? "–" : `${v}%`)],
     ["avg_win", "Average win", (v) => m(v)], ["avg_loss", "Average loss", (v) => m(v)], ["expectancy", "Expectancy", (v) => signed(v)],
     ["profit_factor", "Profit factor", (v) => (v == null ? "–" : String(v))], ["net", "P&L after costs", (v) => signed(v)],
-    ["max_dd", "Deepest fall", (v) => (v == null ? "–" : m(-v))], ["avg_hold_days", "Average holding (days)", (v) => (v == null ? "–" : String(v))]];
+    ["max_dd", "Worst fall", (v) => (v == null ? "–" : m(-v))], ["avg_hold_days", "Average holding (days)", (v) => (v == null ? "–" : String(v))]];
   type C = (typeof CMP)[number];
   const cols: Column<C>[] = got ? [
     { key: "l", header: "", rowHeader: true, cell: (c) => c[1] },
@@ -581,7 +581,7 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
     { key: "out", header: "Out", numeric: true, csv: (t) => t.exit, sortValue: (t) => t.exit, cell: (t) => px(t.exit) },
     { key: "gross", header: "Before charges", numeric: true, csv: (t) => t.gross, sortValue: (t) => t.gross, cell: (t) => <span className={upDown(t.gross)}>{signed(t.gross)}</span> },
     { key: "ch", header: "Charges", numeric: true, csv: (t) => t.charges, sortValue: (t) => t.charges, cell: (t) => (
-      <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <sup aria-label="leaves STT out">*</sup>}</span>) },
+      <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <span className="k-sub-line">STT left out</span>}</span>) },
     { key: "net", header: "After charges", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
     { key: "pct", header: "After charges, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
     { key: "r", header: "Against the risk", numeric: true, csv: (t) => t.r, sortValue: (t) => t.r, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },
@@ -605,7 +605,7 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
       {rows.some((t) => t.side !== "long" && t.side !== "short") && <p className="k-note" data-testid="j-no-side">{rows.every((t) => t.side !== "long" && t.side !== "short") ? "Your files don't say whether these trades were long or short" : "Trades with no Long or Short under them: your file doesn't say which they were"}. Add it with Note on a trade.</p>}
       {/* site87 (owner: no "Show more"): every trade, the table a block sized to the screen that scrolls inside itself */}
       <DataTable stack compact={phone} label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
-      {noStt > 0 && <p className="k-note" data-testid="j-no-stt">* {noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
+      {noStt > 0 && <p className="k-note" data-testid="j-no-stt">{noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
       {j.overlap > 0 && <p className="k-note">{j.overlap} tax P&amp;L line{j.overlap === 1 ? " is" : "s are"} left out: your tradebook has the same trades, with their times.</p>}
       {j.count > j.trades.length && <p className="k-note">The latest {j.trades.length.toLocaleString("en-IN")} trades are listed; {cut ? "the filters look through these" : `the stats count all ${j.count.toLocaleString("en-IN")}`}.</p>}
     </Box>
@@ -807,7 +807,7 @@ function Settings({ j, onClose, onSaved }: { j: Journal; onClose: () => void; on
   return (
     <Modal title="Money and brokerage" onClose={onClose}>
       <div className="k-stack">
-        {field("Trading capital (₹)", cap, setCap, { optional: true, placeholder: "5,00,000", info: "Shows the deepest fall and the bad-luck drawdown as a % of it." })}
+        {field("Trading capital (₹)", cap, setCap, { optional: true, placeholder: "5,00,000", info: "Shows the worst fall and the bad-luck drawdown as a % of it." })}
         {field("Brokerage on a delivery order (₹)", del, setDel)}
         {field("Brokerage on an intraday, F&O, commodity or currency order (₹)", oth, setOth, { info: "A flat amount on each line of a tradebook, whatever its size. A broker that charges 0.03% up to ₹20 charges less on a small order: enter what you usually pay. Tax P&L lines keep the charges your broker listed." })}
         {/* DB-044: these are rupees for Indian trades; US stocks and crypto keep the charges entered with them */}

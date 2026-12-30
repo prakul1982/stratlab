@@ -296,17 +296,19 @@ export function DataTable<R>({ label, columns: allColumns, rows: allRows, rowKey
   // only for a long list (8 rows or more), and only on a phone, where the header row is hidden or too small to tap: until someone sorts, a
   // table looks and reads exactly as before (site88 CI). The options name the column and the direction, numbers high to low first.
   const sortCols = phone && !page && rows.length >= 8 ? columns.filter(canSort) : [];
+  const sorted = sortCols.find((c) => c.key === sortCol?.key && !!auto), sortedSays = (c: Column<R>, desc: boolean) => `${headText(c)}, ${c.numeric ? (desc ? "high to low" : "low to high") : desc ? "Z to A" : "A to Z"}`;
   const sortBy = sortCols.length > 0 && (
     <label className="k-sort-by">
-      <span className="sr-only">Sort the table by</span><span aria-hidden="true">Sort</span>
-      <select data-testid="k-sort-by" className="k-input" value={auto && sortCol ? `${auto.key}:${auto.desc ? "d" : "a"}` : ""} onChange={(e) => {
+      <span className="sr-only">Sort the table by</span><span aria-hidden="true">Sort</span><b aria-hidden="true" data-says={sorted && auto ? sortedSays(sorted, auto.desc) : "As listed"} />
+      <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <select data-testid="k-sort-by" value={auto && sortCol ? `${auto.key}:${auto.desc ? "d" : "a"}` : ""} onChange={(e) => {
         const [key, d] = e.target.value.split(":");
         setAuto(key ? { key, desc: d === "d" } : null);
       }}>
         <option value="">As listed</option>
         {/* the words in `label`, not as text: a search of the page for a column's name finds the column, not a hidden option */}
         {sortCols.flatMap((c) => [!!c.numeric, !c.numeric].map((desc) => (
-          <option key={`${c.key}:${desc}`} value={`${c.key}:${desc ? "d" : "a"}`} label={`${headText(c)}, ${c.numeric ? (desc ? "high to low" : "low to high") : desc ? "Z to A" : "A to Z"}`} />)))}
+          <option key={`${c.key}:${desc}`} value={`${c.key}:${desc ? "d" : "a"}`} label={sortedSays(c, desc)} />)))}
       </select>
     </label>);
   // SCROLL BY SCREEN (owner, site87): a table taller than the screen gives it scrolls inside its block, its header row kept at the top, whole

@@ -228,7 +228,7 @@ def test_summary_maths():
     assert s["avg_win"] == 200 and s["avg_loss"] == pytest.approx(-83.33) and s["expectancy"] == pytest.approx(58.33)
     assert s["profit_factor"] == pytest.approx(600 / 250) and s["net"] == 350 and s["charges"] == 60 and s["gross"] == 410
     assert s["charges_pct"] == pytest.approx(60 / 410 * 100, abs=0.05)
-    # running P&L 100, 50, 250, 150, 50, 350: deepest fall 200 from the 250 high (200 / 1,250 of capital)
+    # running P&L 100, 50, 250, 150, 50, 350: worst fall 200 from the 250 high (200 / 1,250 of capital)
     assert s["max_dd"] == 200 and s["max_dd_pct"] == pytest.approx(16.0)
     assert s["streaks"] == {"longest_win": 1, "longest_loss": 2, "current": {"kind": "win", "n": 1}}
     assert [p["v"] for p in s["equity"]] == [100, 50, 250, 150, 50, 350]

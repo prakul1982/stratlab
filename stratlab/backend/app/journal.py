@@ -982,7 +982,7 @@ def _r(v, dp: int = 2):
 
 
 def _dd(nets: list[float], capital: float | None) -> tuple[float, float | None]:
-    """(the deepest fall in rupees from a high of the running P&L, the same as a % of capital plus P&L at that high)."""
+    """(the worst fall in rupees from a high of the running P&L, the same as a % of capital plus P&L at that high)."""
     path = np.concatenate([[0.0], np.cumsum(nets)]) if nets else np.array([0.0])
     peak = np.maximum.accumulate(path)
     rupees = float(np.max(peak - path))
@@ -1008,7 +1008,7 @@ def _streaks(nets: list[float]) -> dict:
 
 
 def summary(ts: list[dict], capital: float | None = None) -> dict:
-    """Win rate, average win and loss, expectancy, profit factor, the deepest fall, streaks, charges against the gross
+    """Win rate, average win and loss, expectancy, profit factor, the worst fall, streaks, charges against the gross
     result, and the running P&L, for trades in order of their exit."""
     nets = [t["net"] for t in ts]
     wins, losses = [v for v in nets if v > 0], [v for v in nets if v < 0]
@@ -1237,7 +1237,7 @@ def check_costs(ts: list[dict], sym: str = "₹") -> dict:
     short = sum(1 for t in ts if t.get("no_stt"))
     if short and status == "pass":
         status = "warn"
-        detail += (f" But {'1 trade' if short == 1 else f'{short} trades'} (marked *) {'has' if short == 1 else 'have'} charges below the STT alone, "
+        detail += (f" But {'1 trade' if short == 1 else f'{short} trades'} (marked \"STT left out\") {'has' if short == 1 else 'have'} charges below the STT alone, "
                    "as the broker's file listed them, so the real charges are higher than counted here.")
     if short:
         data["no_stt"] = short
@@ -1280,7 +1280,7 @@ def decide(checks: list[dict], n: int, net: float, wins: int) -> dict:
                     "would still be in profit with charges doubled.")
     else:
         verdict_ = "mixed"
-        summary_ = "Your trades made money after charges, but some checks pass and some don't."
+        summary_ = f"Your trades made money after charges, but {V.mixed_words(checks)}."
     return {"verdict": verdict_, "headline": V.fact_headline(verdict_, checks, n, net, None), "summary": summary_,
             "passed": sum(1 for c in checks if c["status"] == "pass"),
             "total": sum(1 for c in checks if c["status"] != "skip"), "checks": checks}

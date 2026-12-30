@@ -22,6 +22,22 @@ export function niceTicks(lo: number, hi: number, count = 5): number[] {
   return out;
 }
 
+/** Whether a mark's words are the number it stands at: 22,02,500 written "₹22.02L" or 1,25,000 as "₹1.3L" are other places on the axis, and the steps between them
+ * read as uneven (30 Dec 2026, the paper account's own scale). Digits alone are compared, so a unit, a sign or a trailing zero never matters. */
+export function tellsTrue(label: string, v: number): boolean {
+  const digits = (s: string) => s.replace(/\D/g, "").replace(/^0+|0+$/g, "");
+  return digits(label) === digits(Math.abs(v) < 1e-9 ? "0" : Math.abs(v).toPrecision(6).replace(/e.*$/, ""));
+}
+
+/** Round marks for lo..hi, about `count` of them, each of whose words is its own number: a nearby count is tried where a format rounds one away; where none
+ * is true the plain ones stay (a format may round on purpose). */
+export function trueSteps(ticksAt: (count: number) => number[], count: number, format: (v: number) => string): number[] {
+  const ts = ticksAt(count), fine = (t: number[]) => t.length > 1 && t.every((v) => tellsTrue(format(v), v));
+  if (fine(ts)) return ts;
+  for (const c of [count + 1, count - 1, count + 2, count - 2, count + 3]) { const alt = c > 0 ? ticksAt(c) : []; if (alt.length <= count + 3 && fine(alt)) return alt; }
+  return ts;
+}
+
 /** Ticks whose labels tell the truth. A formatter that shows whole numbers turns the tick 22.5 into "23%", a label that
  * reads as another place on the axis (and 17.5 as "18%", 20 as "20%": uneven steps). When any fractional tick reads the
  * same as its rounded neighbour, another number of ticks is tried (2.5 apart becomes 2 or 5 apart), the nearest count to
@@ -29,7 +45,7 @@ export function niceTicks(lo: number, hi: number, count = 5): number[] {
  * is the number at its tick. */
 export function honestTicks(lo: number, hi: number, count: number, format: (v: number) => string): number[] {
   const lossy = (ts: number[]) => ts.some((t) => !Number.isInteger(t) && format(t) === format(Math.round(t)));
-  const ts = niceTicks(lo, hi, count);
+  const ts = trueSteps((c) => niceTicks(lo, hi, c), count, format);
   if (!lossy(ts)) return ts;
   for (const min of [3, 2]) {
     for (let d = 1; d <= count + 2; d++) {

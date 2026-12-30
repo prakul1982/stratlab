@@ -135,7 +135,7 @@ export function leadFacts(facts: BookFact[], most = 5): BookFact[] {
 /** The groups that can't be drawn as a part of a whole: what is owed or sold short. */
 export const below = (b: FundBook): FundBook["groups"] => b.groups.filter((g) => g.pct < 0);
 
-/** What a line of daily NAVs did between its first and its last day: the change, the same as a yearly rate past a year, its high, its low and its deepest fall. */
+/** What a line of daily NAVs did between its first and its last day: the change, the same as a yearly rate past a year, its high, its low and its worst fall. */
 export function navFacts(points: [string, number][]) {
   if (points.length < 2) return null;
   const [a, b] = [points[0], points[points.length - 1]], days = (Date.parse(b[0]) - Date.parse(a[0])) / 86_400_000;
