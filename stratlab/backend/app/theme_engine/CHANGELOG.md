@@ -21,7 +21,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   engaged in" keeps its "also"; a name with "Inc." and a short form in brackets is no end of a sentence. A part with a company counted is never said to be one of
   companies listed only.
 - 2026-12-30: layout 19. The appendix has one table of the figures to read with care, each said once, and one of the lines the pages had no room for, each
-  beside its page's name (they were a table of two rows a section, three slides of them, and lines with no page to say what they are about).
+  beside its page's name (they were a table of two rows a section, three slides of them, and lines with no page to say what they are about). A long list of names
+  is on rows of fifty, never one row taller than a page; the largest share's figure in a mix of ranked bars stays inside the picture. A total that lacks some of its companies says how many
+  it is from ("Of its 45 companies, 8 have a revenue figure: $80 m in a year").
 - 2026-12-30: gates 5. A build whose documents could not be made, or none of whose companies has a figure, fails (X0, a P0): the last good build stands and Admin
   is told. Companies that file no revenue (half of a gold miners' theme are explorers) are a caveat beside the grade, no longer "incomplete".
 

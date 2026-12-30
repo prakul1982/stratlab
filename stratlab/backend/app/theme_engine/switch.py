@@ -386,7 +386,8 @@ def whole_gate(built, words=None, gate=None):
     try:
         docs = gate(built.model, about, primer)
     except Exception as e:
-        docs = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
+        from ..engine_watch import place
+        docs = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]}) at {place(e)}"], grade="incomplete")
     return refused(combined(built.report, docs))
 
 

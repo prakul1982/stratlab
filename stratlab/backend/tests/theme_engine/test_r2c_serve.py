@@ -64,8 +64,9 @@ def test_under_v2_the_dive_carries_the_web_page_header_docspec_and_scenes_at_bot
     for v in got["scenes"].values():
         assert (v["wide"]["w"], v["narrow"]["w"]) == (12.133, 5.0) and v["wide"]["items"]
     assert got["scenes"]["cover_tiles"]["wide"]["kind"] == "kpi_tiles"
-    # the documents' gates ran on all three documents (P1, P2 with the guide) and found nothing; L1-L9 are builder A's, not in this build
-    assert got["web_grade"] in ("A", "incomplete") and got["web_counts"] == {"P0": 0, "P1": 0, "P2": 0}
+    # the documents' gates ran on all three documents. (changed on purpose, ov252: the real layout is measured now, so the design checks run too and
+    # find what a theme of six companies must: one page of the deck and one of the guide 58% full, under the 60% asked, D1; nothing else)
+    assert got["web_grade"] == "B" and got["web_counts"] == {"P0": 0, "P1": 2, "P2": 0}
 
 
 def test_a_page_whose_gates_fail_is_not_served_the_last_page_that_passed_is(monkeypatch):

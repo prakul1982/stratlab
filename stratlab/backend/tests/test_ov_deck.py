@@ -133,3 +133,45 @@ def test_the_page_and_the_deck_count_the_same_companies_and_print_the_same_total
         got = dive["sections"]["valuation"][k]
         if a is not None and got:
             assert got.get("median") == a.value and got.get("n", a.n) == a.n
+
+
+def test_a_long_list_of_names_takes_rows_of_fifty_and_never_runs_off_its_page():
+    from app.theme_engine.docs.sections import appendix as AP
+    model, about = _golden("us-software")
+    syms = sorted(model.companies)[:130]
+    rows = AP.names_rows(model, "x", "Part", syms)
+    assert [r["cells"]["group"]["text"] for r in rows] == ["Part", "Part (continued)", "Part (continued)"]
+    assert [sum(1 for c in r["cells"]["names"] if c["text"] != ", ") for r in rows] == [50, 50, 30]
+    big = max(model.layers, key=lambda x: len(x.members))
+    d = to_json(web.all_three(_bare(model, big.members), about)["analysis"])
+    assert not [f for f in GL.check_doc("analysis", d) if f.severity == "P0"]
+
+
+@pytest.mark.parametrize("w", [12.133, 5.0, 3.9])
+def test_the_largest_share_of_a_ranked_mix_stays_inside_its_picture(w):
+    from app.theme_engine.layout.grid import Box
+    from app.theme_engine.layout.scene import Scene
+    from app.theme_engine.viz import multiples as V
+    sc = Scene(w=w, h=2.4)
+    V._ranked(sc, Box(0, 0, w, 2.4), [{"name": "Residential developers", "value": 95.9, "display": "95.9%"}, {"name": "Mall owners", "value": 4.0, "display": "4.0%"}], 11)
+    d = sc.to_dict()
+    assert all(i["x"] + i["w"] <= w + 1e-6 for i in d["items"])
+
+
+def test_a_total_that_lacks_some_companies_says_how_many_it_is_from():
+    """"Its 45 companies sell $80 m" was said of a part where 8 have a revenue figure."""
+    def leads(o):
+        for v in (o.values() if isinstance(o, dict) else o if isinstance(o, list) else ()):
+            yield from leads(v)
+        if isinstance(o, dict) and isinstance(o.get("lead"), list):
+            yield "".join(x.get("text", "") for x in o["lead"])
+    model, about = _golden("us-software")
+    whole = list(leads(to_json(web.all_three(model, about)["analysis"])))
+    big = max(model.layers, key=lambda x: len(x.members))
+    short = list(leads(to_json(web.all_three(_bare(model, big.members[3:]), about)["analysis"])))
+    assert whole and short
+    n = len(big.members)
+    assert not [x for x in short if x.startswith(f"Its {n} companies sell")]
+    a = model.aggregates["theme:revenue:sum"]
+    assert [x for x in whole if x.startswith("Together the ")]
+    assert any(x.startswith("Together the companies ") for x in whole) == (a.n == a.of)

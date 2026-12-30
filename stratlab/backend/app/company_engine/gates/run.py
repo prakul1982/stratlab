@@ -164,7 +164,8 @@ def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
             spec = deck.build(built.model)
         d = docs(built.model, spec, kind, held=getattr(built, "flags", None))
     except Exception as e:
-        d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
+        from ...engine_watch import place
+        d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]}) at {place(e)}"], grade="incomplete")
     return held_under_a(refused(combined(model_report(built), d)))
 
 

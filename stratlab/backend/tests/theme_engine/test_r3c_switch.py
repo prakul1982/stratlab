@@ -218,7 +218,7 @@ def test_a_documents_build_that_fails_is_never_a_pass():
     def boom(model, about=None, primer=None):
         raise RuntimeError("layout")
     r = switch.whole_gate(fake_built("m", "A"), ({}, None), boom)
-    assert r.grade == "F" and not r.passed and "documents: not built (RuntimeError: layout)" in r.incomplete
+    assert r.grade == "F" and not r.passed and any(n.startswith("documents: not built (RuntimeError: layout) at ") and n.endswith(" whole_gate") for n in r.incomplete)
     s = switch.summary(r)
     assert s["counts"]["P0"] == 1 and s["passed"] is False and switch.judge(s)[0] is False
 
