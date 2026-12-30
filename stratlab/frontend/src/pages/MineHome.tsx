@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { asOf, dayIn, firstName, inr, inrCompact, inrCompactSteady, pct, price, signedInrCompact } from "../lib/format";
+import { asOf, dayIn, firstName, inr, inrCompact, inrCompactSteady, pct, price, signCls, signedInrCompact } from "../lib/format";
 import { mergeLiveNetWorth, netWorthDelta, pricedMarkets, restatedNote, sinceNote } from "../lib/networth";
 import { inWords, marketState, usTodayNote } from "../lib/marketHours";
 import { useMinute } from "../lib/clock";
@@ -261,7 +261,7 @@ function NetWorthCard({ read: [v, setV, again] }: { read: ReturnType<typeof useC
   const parts = ownedParts(v.allocation ?? [], 4), owes = v.totals.liabilities > 0, day = (d: string) => asOf(d) ?? d;
   return (
     <Card testId="mine-networth">
-      <CardHead title="Net worth" actions={<><span className="k-note mine-wide">what you own minus what you owe</span><Link className="btn quiet sm" to="/money/net-worth" aria-label="Open net worth">Open</Link></>} />
+      <CardHead title="Net worth" actions={<><Link className="btn quiet sm" to="/money/net-worth" aria-label="Open net worth">Open</Link></>} />
       <div className="mine-nw">
         <FigureTiles label="Net worth" cols={1} tiles={[{ label: `Worth on ${asOf(v.as_of) ?? "today"}`, value: inrCompactSteady(v.totals.net), on: true, note: diff !== null ? <><Delta value={diff}>{signedInrCompact(diff)}</Delta> {move && sinceNote(move, day, inrCompact)}</> : restated ?? "What you own minus what you owe" }]} />
         {parts.length > 0 && <div className="mine-part"><p className="k-note">{owes ? <>What you own, {inrCompact(v.totals.assets)}. You owe {inrCompact(v.totals.liabilities)}.</> : "What it is made of"}</p>
@@ -307,7 +307,6 @@ function useHoldings(on: boolean, uid: string | undefined) {
 }
 
 const way = (v: number | null | undefined) => (v ? (v > 0 ? "up" as const : "down" as const) : undefined);
-const tone = (v: number | null) => (v ? (v > 0 ? "k-up" : "k-down") : undefined);
 const signedInr = (v: number) => (v > 0 ? "+" : "") + inr(v);
 
 function PnlCard({ h, again, tall, later }: ReturnType<typeof useHoldings> & { later: boolean }) {
@@ -448,8 +447,8 @@ function WatchCard({ later }: { later: boolean }) {
                 {(() => { const y = past(m); return <>
                 <span className="sp">{y && <Spark values={y.line} height={24} tone={(y.year ?? 0) < 0 ? "down" : "up"} label={`${m.symbol}, the past year`} />}</span>
                 <span className="px">{m.q ? price(m.q.price, m.region === "US" ? "USD" : "INR") : <span className="k-muted" title="No price yet">–</span>}</span>
-                {m.q ? <span className={`mv ${tone(m.q.change_pct ?? 0) ?? ""}`}><span className="sr-only">On the day </span>{pct(m.q.change_pct, 2)}</span> : <span className="k-note k-muted">No price yet</span>}
-                <span className={`mv ${tone(y?.year ?? 0) ?? ""}`}>{y === undefined ? "…" : y?.year == null ? "–" : <><span className="sr-only">Over a year </span>{pct(y.year, 1)}</>}</span></>; })()}
+                {m.q ? <span className={`mv ${signCls(m.q.change_pct, pct(m.q.change_pct, 2))}`}><span className="sr-only">On the day </span>{pct(m.q.change_pct, 2)}</span> : <span className="k-note k-muted">No price yet</span>}
+                <span className={`mv ${signCls(y?.year, pct(y?.year, 1))}`}>{y === undefined ? "…" : y?.year == null ? "–" : <><span className="sr-only">Over a year </span>{pct(y.year, 1)}</>}</span></>; })()}
               </li>
             ))}
           </ul></ScrollList></div>

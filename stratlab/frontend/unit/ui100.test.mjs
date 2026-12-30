@@ -49,7 +49,7 @@ test("a fit table keeps a column of short words on one line", () => {
 });
 
 test("a card title made of parts flows as one line of words", () => {
-  assert.match(src("components/kit/Card.tsx"), /<span className="k-card-title-text">\{title\}<\/span>/);
+  assert.match(src("components/kit/Card.tsx"), /<span className="k-card-title-text">\{name\}<\/span>/);   // (30 Dec 2026: its quiet words stand after the heading, so the rest is `name`)
 });
 
 test("two charts side by side line up their plots", () => {

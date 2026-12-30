@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { inr, fmtDate, safeHref } from "../../lib/format";
 import { kindOfDate } from "../../lib/mine";
+import { resultsFor } from "../../lib/mineLayout";
 import { Copy, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
@@ -50,6 +51,8 @@ function feedUrl(path: string): string {
   return window.location.origin.replace(/\/$/, "") + path;
 }
 
+/** A results day says its quarter, as on every other calendar; the exchange's own words were "Financial Results" on each. */
+const inWords = (v: View): View => ({ ...v, events: v.events.map((e) => (e.kind === "results" ? { ...e, detail: resultsFor(e.detail, e.date) || e.detail } : e)) });
 /** The dates under This week, Next week and then the month, a row each: its day, what it is, its amount or its kind, and in how many days. */
 const kindOf = (e: Ev): DatedKind => (e.cat === "tax" ? "tax" : e.cat === "custom" || e.cat === "money" ? "own" : e.cat === "market" ? "market" : /^results/.test(e.kind) ? "result" : /^(ex|record)_/.test(e.kind) ? "dividend" : kindOfDate(e.title, ""));
 function Dates({ events, today, label = "Money dates", newest }: { events: Ev[]; today: string; label?: string; newest?: boolean }) {
@@ -135,7 +138,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
     const [s, e] = range();
     const n = ++seq.current;
     setError(null);
-    return api<View>(`/money/calendar?start=${s}&end=${e}`).then((v) => { if (n === seq.current) { setView(v); setRem((r) => r ?? v.reminders); } })
+    return api<View>(`/money/calendar?start=${s}&end=${e}`).then(inWords).then((v) => { if (n === seq.current) { setView(v); setRem((r) => r ?? v.reminders); } })
       .catch((err) => { if (n !== seq.current) return; setError(err instanceof Error ? err.message : "The calendar couldn't be read."); fail(err); });
   }, [range, fail]);
   useEffect(() => { load(); }, [load]);

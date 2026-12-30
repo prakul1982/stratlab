@@ -1,4 +1,5 @@
 import { marketOf, type HoldRow, type Rate } from "./holdingsPicture";
+import { shortCo } from "./viz";
 
 export type Mover = { id: string; name: string; full: string; day: number; pct: number | null };
 const largest = (rows: HoldRow[], rate: Rate, of: (r: HoldRow) => { v: number | null | undefined; pct: number | null }): Mover[] => {
@@ -8,7 +9,7 @@ const largest = (rows: HoldRow[], rate: Rate, of: (r: HoldRow) => { v: number | 
     if (x == null || !v) continue;
     const id = `${marketOf(r)}:${r.symbol}`, had = by.get(id);
     if (had) { had.day += x * v; had.pct = null; }        // one stock in two accounts is one bar
-    else by.set(id, { id, name: r.name && r.name.length <= 22 ? r.name : r.symbol, full: r.name || r.symbol, day: x * v, pct });
+    else by.set(id, { id, name: r.name && r.name.length <= 22 ? r.name : r.symbol, full: r.name ? shortCo(r.name) : r.symbol, day: x * v, pct });
   }
   return [...by.values()].sort((a, b) => Math.abs(b.day) - Math.abs(a.day));
 };

@@ -28,7 +28,7 @@ test("the person's stocks' dates: in date order, results before actions on a day
   assert.equal(rows[2].to, "/research/IN/M%26M");
   assert.equal(rows[2].symbol, "M&M");
   assert.match(rows[0].detail, /^Ex-date: Final dividend · ₹5\.50 a share · record date /);
-  assert.equal(rows[1].detail, "Financial Results");
+  assert.equal(rows[1].detail, "Quarter to Sep 2026");   // (30 Dec 2026: the exchange's "Financial Results" said nothing a results day does not)
   assert.equal(rows[2].detail, "Ex-date: Bonus 1:1");
   // a company without a stored name shows its symbol; a results day with no purpose has no detail (the card says "Results")
   assert.equal(resultRows([{ ...res[1], date: "2026-11-27" }], "2026-11-26")[0].name, "ITC");

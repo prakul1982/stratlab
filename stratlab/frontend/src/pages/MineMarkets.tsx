@@ -59,14 +59,14 @@ export function MarketsCard({ later, tiles, onTiles }: { later: boolean; tiles: 
           : s === null || s === undefined ? <span className="k-stat-d mine-mkt-none">Not available right now</span>
           : s.stale ? (
             <span className="mine-mkt-old" data-testid="mine-mkt-old" title={`Kept from your last visit, read ${fmtDateTime(s.at ?? 0, { tz: IST, zone: true, year: false })}`}>
-              <span className="mine-mkt-v">{level}{s.unit && <small>{s.unit}</small>}</span>
+              <span className="mine-mkt-v">{level}{s.unit && <small>{s.unit.replace(/^(?=\d)/, "for ")}</small>}</span>
               <span className="k-stat-d">{move != null ? <Delta value={move}>{pct(move, 2)}</Delta> : "No change to show"}
                 <span className="k-note nowrap"> read {fmtTime(s.at ?? 0, { tz: IST })}</span></span>
               {line}
             </span>
           ) : (
             <>
-              <span className="mine-mkt-v">{level}{s.unit && <small>{s.unit}</small>}</span>
+              <span className="mine-mkt-v">{level}{s.unit && <small>{s.unit.replace(/^(?=\d)/, "for ")}</small>}</span>
               <span className="k-stat-d">{move != null ? <Delta value={move}>{pct(move, 2)}</Delta> : "No change to show"}
                 {/* a move that isn't today's says its day (R7T-003); "on 16 Oct" stays together (R53-008), the long settling words wrap inside the tile (R89-003) */}
                 {w && <span className={`mine-mkt-when ${w.includes("settling") ? "k-note" : "k-note nowrap"}`} data-testid="mine-mkt-when"> {w}</span>}</span>

@@ -3,6 +3,7 @@
 import { fmtDate, price } from "./format";
 import { perShare } from "./perShare";
 import type { IpoRow } from "./ipo";
+import { resultsFor } from "./mineLayout";
 
 export type CalType = "results" | "action" | "ipo" | "event" | "call" | "money";
 export const TYPE_NAME: Record<CalType, string> = { results: "Results", action: "Corporate action", ipo: "IPO", event: "Market event", call: "Company call", money: "My money date" };
@@ -44,11 +45,11 @@ export interface ActionIn { id: string; region: string; symbol: string; name: st
 
 const companyTo = (region: string, symbol: string) => `/research/${region}/${encodeURIComponent(symbol)}`;
 
-/** Results days from `today` on, each its own row: the company, its page, and what the exchange filing says it is for. */
+/** Results days from `today` on, each its own row: the company, its page, and what it is for (which quarter, and what else the board decides). */
 export function resultRows(rows: ResultIn[], today: string): CalRow[] {
   return rows.filter((r) => r.date >= today).map((r) => ({
     id: `res:${r.region}:${r.symbol}:${r.date}`, date: r.date.slice(0, 10), type: "results" as const, name: r.name ?? r.symbol, symbol: r.symbol, mine: r.mine,
-    to: companyTo(r.region, r.symbol), line: r.purpose || "Results day", value: r.when ?? undefined, detail: [r.purpose, r.when].filter(Boolean).join(" · ") }));
+    to: companyTo(r.region, r.symbol), line: resultsFor(r.purpose, r.date, r.region === "US") || "Results day", value: r.when ?? undefined, detail: [resultsFor(r.purpose, r.date, r.region === "US"), r.when].filter(Boolean).join(" · ") }));
 }
 
 /** Corporate actions by ex-date up to `until`: the action, a dividend's amount a share, and the record date. */

@@ -233,7 +233,7 @@ test("my space: greets by first name, writes the dollar rate without a rupee sig
   const v = fx.locator(".mine-mkt-v");
   if (await v.count()) await expect(v).toHaveText(/^\d[\d,]*\.\d{2}$/);
   // (changed on purpose, 30 Dec 2026, the approved My space: gold is in rupees for 10 grams, India's own price, unless the person picks dollars)
-  await expect(page.locator('.mine-mkt[data-market="gold"]')).toContainText(/₹[\d,]+\s*10 g|Not available/);
+  await expect(page.locator('.mine-mkt[data-market="gold"]')).toContainText(/₹[\d,]+\s*for 10 g|Not available/);
   // VR4-owner-1: the dollar and gold are coloured by their own direction like the indices: a green or red pill and line, never grey and blue
   for (const id of ["usdinr", "gold"]) {
     const tile = page.locator(`.mine-mkt[data-market="${id}"]`);

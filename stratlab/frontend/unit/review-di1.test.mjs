@@ -115,9 +115,13 @@ test("DI-007: the holdings tile says the prices are missing when the buy prices 
 });
 
 test("DI-009: a results day reads the same whichever calendar it came from, and the rest are counted", () => {
-  assert.deepEqual(resultsLine("AAVAS", "Financial Results/Other business matters"), { title: "AAVAS results", detail: "Among your stocks · Other business matters" });
-  assert.deepEqual(resultsLine("BHARATCOAL", null, "after market"), { title: "BHARATCOAL results", detail: "Among your stocks · after market" });
-  assert.equal(resultsLine("TCS", "Financial Results").detail, "Among your stocks");
+  // (changed on purpose, 30 Dec 2026: every line said "Among your stocks", which told no two rows apart; it now says which quarter, and what else the board decides)
+  assert.deepEqual(resultsLine("AAVAS", "Financial Results/Other business matters", "2026-10-28"), { title: "AAVAS results", detail: "Quarter to Sep 2026, and other business matters" });
+  assert.deepEqual(resultsLine("BHARATCOAL", null, "2027-01-21", "after market"), { title: "BHARATCOAL results", detail: "Quarter to Dec 2026. After market" });
+  assert.equal(resultsLine("TCS", "Financial Results", "2026-07-10").detail, "Quarter to Jun 2026");
+  assert.equal(resultsLine("RELIANCE", "Financial Results/Dividend", "2026-05-02").detail, "Quarter to Mar 2026, and a dividend");
+  assert.equal(resultsLine("AAPL", "Quarterly results (fiscal Q4 2026)", "2026-10-29").detail, "Fiscal Q4 2026");
+  assert.equal(resultsLine("AAPL", "", "2026-10-29", "after the close", true).detail, "After the close", "an American company's quarter is never guessed");
   // (changed on purpose, site86 SCROLL, owner 21 Nov: every date is in the card's scrolling list; the link to the calendar stays)
   assert.doesNotMatch(read("src/pages/MineHome.tsx"), /\+\{more\} more in the calendar/);
   // (changed on purpose, 30 Dec 2026, the approved My space: one Calendar button at the card's top, not a second link under the list)

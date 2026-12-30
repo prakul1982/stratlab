@@ -252,10 +252,11 @@ export function useComingUpAll(enabled = true): [Up[] | null | "failed", () => v
       for (const e of money?.events ?? []) {
         if (e.date < today) continue;
         if (e.kind === "results_out") continue;          // results already filed are not "coming up" (R6O-016)
-        // a holding's results day reads as the results feed's does: "AAVAS results · Among your stocks" (DI-009)
-        const held = HELD.test(e.detail), detail = e.detail.replace(HELD, "").trim(), res = e.symbol && /result/i.test(e.title) ? resultsLine(e.symbol, detail) : null;
+        // a holding's results day reads as the results feed's does: "AAVAS results", and its quarter (DI-009)
+        const held = HELD.test(e.detail), rs = e.amount == null ? null : `₹${Math.round(e.amount).toLocaleString("en-IN")}`, own = /\s*On ([\d,.]+ shares?(?: \([^)]*\))?)\.?$/,
+          detail = e.detail.replace(HELD, "").replace(own, rs ? ` Your ${"$1"}: ${rs}.` : " Your $1.").trim(), res = e.symbol && /result/i.test(e.title) ? resultsLine(e.symbol, detail, e.date) : null;
         out.push({ key: `${e.date}|${e.symbol ?? ""}|${/result/i.test(e.title) ? "results" : e.title.toLowerCase()}`, date: e.date, title: res?.title ?? e.title, tag: CAT_TAG[e.cat] ?? "Money",
-          detail: res?.detail ?? [detail, e.amount != null && !e.title.includes(`₹${Math.round(e.amount).toLocaleString("en-IN")}`) ? `₹${Math.round(e.amount).toLocaleString("en-IN")}` : ""].filter(Boolean).join(" · "), to: e.url ?? "/money/calendar", tone: e.cat === "tax" ? "warn" : "plain", kind: kindOfDate(e.title, CAT_TAG[e.cat]), held });
+          detail: res?.detail ?? [detail, rs && !e.title.includes(rs) && !detail.includes(rs) ? rs : ""].filter(Boolean).join(" · "), to: e.url ?? "/money/calendar", tone: e.cat === "tax" ? "warn" : "plain", kind: kindOfDate(e.title, CAT_TAG[e.cat]), held });
       }
       // when the money calendar already carries the market events (its own switch), they are not listed twice
       // the nearest weekly expiry within a week too (R52-013: Monday's NIFTY expiry missing from "Next up"); later weeklies
@@ -267,7 +268,7 @@ export function useComingUpAll(enabled = true): [Up[] | null | "failed", () => v
       }
       for (const v of [inRes, usRes]) for (const w of v?.weeks ?? []) for (const r of w.rows) {
         if (r.date < today || r.date > end || r.out) continue;
-        out.push({ key: `${r.date}|${r.symbol}|results`, date: r.date, ...resultsLine(r.symbol, null, r.when),
+        out.push({ key: `${r.date}|${r.symbol}|results`, date: r.date, ...resultsLine(r.symbol, r.purpose, r.date, r.when, r.region === "US"),
           to: `/research/${r.region}/${encodeURIComponent(r.symbol)}`, tag: "Results", tone: "plain", kind: "result" });
       }
       const seen = new Set<string>();

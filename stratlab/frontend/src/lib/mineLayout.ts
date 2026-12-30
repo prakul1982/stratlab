@@ -66,9 +66,19 @@ export function slotSpans(shown: CardId[], alone: CardId[] = [], short: CardId[]
   return out;
 }
 
-/** A results day as one line whichever calendar it came from: "AAVAS results · Among your stocks", the purpose only when it
- * adds something ("Financial Results/Other business matters" said "results" twice, DI-009). */
-export function resultsLine(symbol: string, purpose: string | null | undefined, when?: string | null): { title: string; detail: string } {
-  const extra = String(purpose ?? "").replace(/\b(quarterly |financial |audited |unaudited )?results?\b(\s*(and|&|\/)\s*)?/gi, "").replace(/^[\s/,&-]+|[\s/,&-]+$/g, "").trim();
-  return { title: `${symbol} results`, detail: ["Among your stocks", extra || null, when || null].filter(Boolean).join(" · ") };
+const M3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** What a results day is for, in the reader's words, on every calendar: "Quarter to Sep 2026, and a dividend" where the exchange's own words were "Financial Results/Dividend".
+ * An Indian company reports the quarter that ended last (the law gives it 45 days, 60 for March's); an American one's quarter is its own ("Fiscal Q4 2026"), said only when the calendar says it. */
+export function resultsFor(purpose: string | null | undefined, date: string, us = /quarterly|fiscal|quarter ended/i.test(purpose ?? "")): string {
+  const said = String(purpose ?? ""), own = /\((fiscal Q\d \d{4}|quarter ended [A-Z][a-z]{2} \d{4})\)/.exec(said)?.[1];
+  const y = Number(date.slice(0, 4)), m = Math.floor((Number(date.slice(5, 7)) - 1) / 3) * 3, q = m ? `${M3[m - 1]} ${y}` : `Dec ${y - 1}`;
+  const extra = said.replace(/\([^)]*\)/g, "").replace(/\b(quarterly |financial |audited |unaudited )*results?\b/gi, "").split(/[/,&]|\band\b/i).map((x) => x.trim().toLowerCase()).filter(Boolean)
+    .map((x) => (x === "dividend" ? "a dividend" : x));
+  const first = own ? own[0].toUpperCase() + own.slice(1).replace("ended", "to") : us ? "" : `Quarter to ${q}`;
+  return [first, extra.length ? `${first ? "and " : ""}${extra.join(", ")}` : ""].filter(Boolean).join(", ");
+}
+
+/** A results day as one line whichever calendar it came from: "AAVAS results", then what it is for (DI-009; until 30 Dec 2026 every one said "Among your stocks", which told nothing apart). */
+export function resultsLine(symbol: string, purpose: string | null | undefined, date: string, when?: string | null, us?: boolean): { title: string; detail: string } {
+  return { title: `${symbol} results`, detail: [resultsFor(purpose, date, us), when ? `${when[0].toUpperCase()}${when.slice(1)}` : null].filter(Boolean).join(". ") };
 }
