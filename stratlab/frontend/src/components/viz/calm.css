@@ -8,12 +8,13 @@
 .calm-head > .k-page-head > .k-h1 { min-width: 0; }
 /* the (i) ends the title's line and the day of the figures has the line under it, at every width: beside a long row of buttons it used to drop there on some pages only (the redesign, Filings at 1280) */
 .calm-head > .k-page-head > .k-meta { display: contents; } .calm-head > .k-page-head > .k-eyebrow { order: -1; } .calm-head > .k-page-head > .k-lede { order: 3; }
-.calm-head .k-meta > :is(.k-badge, .k-meta-wait) { order: 2; flex: 1 0 100%; justify-content: flex-start; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 400; color: var(--muted); } .calm-head .k-meta-wait > .k-badge { display: flex; padding: 0; border: 0; font-size: 14px; font-weight: 400; }
+.calm-head .k-meta > :is(.k-badge, .k-meta-wait) { order: 2; flex: 1 0 100%; justify-content: flex-start; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 400; color: var(--muted); } .calm-head .k-meta-wait > .k-badge { padding: 0; border: 0; background: none; font-size: 14px; font-weight: 400; }
 /* a title of two lines keeps the (i) at its end, never on a line by itself, with a day under it or not */
-.calm-head > .k-page-head > .k-h1:has(+ .k-meta > .info) { max-width: calc(100% - 40px); }
-@media (max-width: 640px), (pointer: coarse) { .calm-head > .k-page-head > .k-h1:has(+ .k-meta > .info) { max-width: calc(100% - 60px); } }   /* a finger's (i) takes 44px */
+.calm-head > .k-page-head > .k-h1:has(~ .k-meta > .info) { max-width: calc(100% - 40px); }
+@media (max-width: 640px), (pointer: coarse) { .calm-head > .k-page-head > .k-h1:has(~ .k-meta > .info) { max-width: calc(100% - 60px); } }   /* a finger's (i) takes 44px */
+@media (max-width: 640px) { .calm-head[data-wait] > .k-page-head > .k-h1 { min-height: 2.2em; } }
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
-.calm-head .k-meta-wait > .k-badge { min-width: 200px; }
+.calm-head .k-meta-wait { display: flex; } .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */
 .viz-bar .viz-find { flex: 1 1 150px; max-width: 260px; min-width: 0; } .viz-bar .viz-find input { flex: 1; width: 100%; }
 .viz-headline > p { flex: 1 1 0; min-width: min(100%, 320px); margin: 0; }

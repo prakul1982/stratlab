@@ -94,7 +94,8 @@ test("VR6-013, R11: the plan cards are level, five short lines and one button ea
 test("VR6-024: a phone and a desktop draw every strategy row, with no Show 12 more", async ({ page }) => {
   await open(page, "/library?show=list", ADMIN, 390);          // (Release 241: a picture or the list, the address asks for the list)
   await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
-  const total = await page.getByText(/^\d+ strategies$/).innerText().then((t) => Number(t.split(" ")[0]));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the count beside the card's name says "16 rules, best first")
+  const total = await page.getByTestId("lib-picture").getByRole("status").innerText().then((t) => Number(t.split(" ")[0]));
   expect(total).toBeGreaterThan(12);
   // TABLES EVERYWHERE (owner, 4 Nov): one table; every row is in the page and a phone shows twelve of them at a time
   expect(await page.locator(".lib-table tbody tr:not(.k-detail-row):visible").count()).toBe(total);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
+import { findPrefill } from "../../lib/prefill";
 import { closestSafe } from "../../lib/closestSafe";
 import { useApp } from "../../lib/app";
 import { money, price, qty as qtyText, TF_NAME, fmtDate, fmtDateTime } from "../../lib/format";
@@ -84,6 +85,15 @@ function Setup({ ov, onStart }: { ov: Overview; onStart: (s: Session) => void })
   const [tf, setTf] = useState("1d");
   const [start, setStart] = useState(() => new Date(Date.now() - 400 * 86400_000).toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
+  // a chart's "Practise on it" hands over what to replay (/trade/replay?market=IN&symbol=INFY)
+  const [q] = useSearchParams(), want = { market: (q.get("market") ?? "").toUpperCase(), symbol: q.get("symbol") ?? "" }, wants = /^[A-Z]{2,6}$/.test(want.market) && /^[A-Za-z0-9&._=-]{1,40}$/.test(want.symbol);
+  useEffect(() => {
+    if (!wants) return;
+    let on = true;
+    setMid(want.market);
+    void findPrefill(want, api).then((i) => { if (on && i) setInst(i); });
+    return () => { on = false; };
+  }, [wants, want.market, want.symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = async (random: boolean) => {
     setBusy(true);
     setProblem(null);
@@ -366,7 +376,8 @@ export function ReplayPage() {
   const top = useRef<HTMLDivElement>(null);
   const load = useCallback(() => api<Overview>("/trade/replay").then((o) => { setOv(o); setFailed(false); }).catch((e) => { fail(e); setFailed(true); }), [fail]);
   useEffect(() => { load(); }, [load]);
-  const [opening, setOpening] = useState(false), [another, setAnother] = useState(false), phone = usePhone(), was = useRef(false);
+  const [query] = useSearchParams(), asked = query.has("symbol");
+  const [opening, setOpening] = useState(false), [another, setAnother] = useState(asked), phone = usePhone(), was = useRef(false);
   const open = useCallback(async (id: string) => {
     setOpening(true);
     try { setS(await api<Session>(`/trade/replay/${id}`)); setDone(null); } catch (e) { fail(e); void load(); } finally { setOpening(false); }
@@ -375,8 +386,8 @@ export function ReplayPage() {
   useEffect(() => {
     if (was.current || !ov?.allowed) return;
     was.current = true;
-    if (ov.sessions[0]) void open(ov.sessions[0].id);
-  }, [ov, open]);
+    if (ov.sessions[0] && !asked) void open(ov.sessions[0].id);
+  }, [ov, open]); // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = (ov?.sessions ?? []).filter((x) => x.id !== s?.id);
   const start = (x: Session) => { setS(x); setDone(null); setAnother(false); void load(); };
   const started = useRef(false);          // one just started comes into view; one opened by itself leaves the page at its top

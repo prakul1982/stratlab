@@ -187,7 +187,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
     if (ok(ipos)) parts.push(ipoRows([...(ipos.tabs.upcoming ?? []), ...(ipos.tabs.open ?? []), ...(ipos.tabs.closed ?? [])], today, until).filter(named));
     if (ok(ev)) parts.push(ev.events.filter((e) => inMarket(e, region)).map((e) => (region === "US" ? usClock(e) : e)).filter((e) => e.date >= today && e.date <= until).map((e) => ({
       id: `ev:${e.id}`, date: e.date, type: "event" as const, name: e.title, to: "/trade/events", tag: e.time ?? undefined, line: ev.kinds[e.kind] ?? "Market event",
-      fact: e.figure ? ["Published", e.figure] as [string, string] : e.time ? ["Time", `${e.time} ${region === "US" ? "ET" : "IST"}`] as [string, string] : undefined, detail: [e.time ? `${e.time} ${region === "US" ? "ET" : "IST"}` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })).filter(named));
+      fact: e.figure ? [e.time ? `Published, ${e.time} ${region === "US" ? "ET" : "IST"}` : "Published", e.figure] as [string, string] : e.time ? ["Time", `${e.time} ${region === "US" ? "ET" : "IST"}`] as [string, string] : undefined, detail: [e.time ? `${e.time} ${region === "US" ? "ET" : "IST"}` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })).filter(named));
     if (ok(money)) parts.push(money.events.filter((e) => e.date >= today && e.date <= until && (region !== "US" || e.cat !== "tax")).map((e) => ({
       id: `money:${e.id}`, date: e.date, type: "money" as const, name: e.title, to: "/money/calendar", line: e.detail || "My money date", detail: e.detail })).filter(named));
     const kinds = f.kinds.split(",").filter(Boolean);
@@ -282,7 +282,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
       {!loading && picked && <div ref={under} data-testid="cal-under"><Card label="The dates">
         <CardHead title={<>{every ? table.name : dayName} <TitleNote>{every ? `${total.toLocaleString("en-IN")}, ${title.replace(/^The/, "the")}` : `${picked.date === today ? "today, " : ""}${picked.count ? picked.count.toLocaleString("en-IN") : "no"} date${picked.count === 1 ? "" : "s"}`}</TitleNote></>} actions={<>
           <Seg label="Dates shown" value={every ? "all" : "day"} onChange={(v) => set({ day: v === "all" ? "all" : picked.date })} options={[{ value: "day", label: `This day, ${picked.count.toLocaleString("en-IN")}` }, { value: "all", label: `All ${total.toLocaleString("en-IN")}` }]} />
-          <CsvButton name="money calendar" label={every ? table.label : `Dates of ${dayName}`} columns={cols} rows={every ? rows : picked.rows} text="CSV" /></>} />
+          <CsvButton name="money calendar" label={every ? table.label : `Dates of ${dayName}`} columns={cols} rows={every ? rows : picked.rows} /></>} />
         {every ? <div data-testid="cal-all"><DataTable stack label={table.label} columns={cols} rows={rows} rowKey={(r) => r.id}
             more={hiddenResults > 0 ? { total, load: () => loadDay(), busy, noun: "dates" } : undefined}
             empty={show === "mine" ? "Nothing dated for your stocks in these days." : "Nothing dated in these days for this choice."} /></div>

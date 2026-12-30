@@ -6,7 +6,7 @@ import { test } from "node:test";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 const { dayLines, firstDay, spanName, weeksGrid } = await import("../src/lib/calendarWeeks.ts");
-const { actionRows, callRows } = await import("../src/lib/calendarRows.ts");
+const { actionRows, callRows, factWords } = await import("../src/lib/calendarRows.ts");
 const at = (type, name, more = {}) => ({ id: `${type}:${name}`, date: "2026-12-29", type, name, to: "/", detail: "", ...more });
 const cell = (rows, waiting = 0) => ({ date: "2026-12-29", rows, count: rows.length + waiting, weekend: false });
 const say = (lines) => lines.map((l) => ("row" in l ? l.row.name : `${l.n} ${l.type}`));
@@ -42,4 +42,9 @@ test("a call's time stands alone and an assumed zone is said in words; a dividen
   const [d] = actionRows([{ id: "9", region: "IN", symbol: "CANFIN", name: "Can Fin Homes", ex_date: "2026-12-29", kind: "dividend", label: "Interim dividend", amount: 8.5, currency: "INR", record_date: "2026-12-29" }], "2027-01-10");
   assert.equal(d.line, "Interim dividend, ex-date");
   assert.deepEqual(d.fact, ["Record date 29 Dec", "₹8.50 a share"]);
+  // on a long day, drawn as rows, nothing the box said is lost: the record date, a published figure's hour
+  assert.equal(factWords(d), "record date 29 Dec");
+  assert.equal(factWords({ fact: ["Record date", "29 Dec"] }), "record date");
+  assert.equal(factWords({ fact: ["Published, 16:00 IST", "4.2%"] }), "published, 16:00 IST");
+  assert.equal(factWords({ fact: ["Time", "16:00 IST"] }), null);
 });
