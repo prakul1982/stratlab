@@ -141,13 +141,13 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 - 30 Dec: Release 253, memory and the payments pause (task G's memory step and the owner's pause), live and checked.
 - 30 Dec: failure notices (the owner: some fifty a day): PR 611. A push to a draft tests nothing; the `report` label on a draft lists its failures once without red checks; ready for review runs the strict set. The overhaul's branch has it already. So: push the draft freely, take the label off and put it on again for a full list (about hourly), and mark ready only when a whole space is done.
 
-### Where it stands (30 Dec, 6:00 pm IST)
-- **Live:** Release 253 and the quieter tests (PR 611). Healthy, 0.8 GB. Payments pause on.
-- **Release 254, PR 612** (`claude/fx-rates-254`): a small currency's dollar rate was cut to four decimals (Chile, Korea, Colombia, Argentina): dollar values, P/E and P/B 1% to over 15% off. Merges by itself when green; then compare BCH, KB, PKX, EC, BBAR with `/tmp/hold/ov/fx-before-*.json`.
-- **Shared build** (PR 609, `claude/overhaul`): full run on f18805786: 13,246 server tests pass, 0 fail; 3,096 units; six different browser tests left (Trend scan x3, replay, the menu's "More below", Plans limits: last two fixed) and one layout fault (US Full analysis). Next run on 88bb09b07.
-- **Finished:** side menu; My space (lane B); Money and tax (lane A); the engine's steps 1 to 6 (52 of 53 themes and 1,654 companies built).
-- **Still building:** Trade (C, last faults), Invest (D, last checks), company, theme and Full analysis (`ov-p`).
-- **Reviewing:** My space and Money with fresh eyes (`ov-r`, files `/tmp/hold/ov/r2/`); the decks page by page (`ov-engine`, files `/tmp/hold/ov/r1/`): stop when two rounds in a row are clean.
-- **Next, as places free up:** F public pages and Admin; review of Trade and Invest; G held work and faults; H clean-up of everything.
-- **Told and shown to the owner:** real pictures of My space and Money, computer and phone (6 pm). Before any space goes live the owner sees its pictures with the boxes open.
+### Where it stands (30 Dec, 6:40 pm IST)
+- **At most THREE agents at a time** (owner, 30 Dec: the 5-hour limit was hit at 6:20 pm). Look at photos once per finished page, run only the tests a change touches, let GitHub run the full set.
+- **Live:** Release 254 (PR 612), small currencies' dollar rates; checked on the Full analysis of BCH, KB, PKX, EC, BBAR: P/E and P/B now sit beside the data supplier's own. The company overview page takes its ratios from the supplier and was never wrong.
+- **Shared build** (PR 609, `claude/overhaul`): run on 88bb09b07: 13,247 server tests pass; browser faults left are two phone filter rows and the phone's scan page (Trade lane), plus R10/R29 in the layout check.
+- **Finished:** side menu; My space; Money and tax; Invest built (wrapping up photos); the engine's steps 1 to 6.
+- **Running:** Trade (`ov-c`, last faults), Invest (`ov-d`, photos and report), company, theme and Full analysis (`ov-p`).
+- **Paused, work kept in their folders** (patches in `/tmp/hold/ov/wip-*.patch`): deck reviewer (`ov-eng`), My space and Money reviewer (`ov-r`). One comes back each time a place frees up.
+- **Then:** F public pages and Admin; review of Trade and Invest; G held work and faults; H clean-up of everything.
+- **Shown to the owner:** real pictures of My space and Money (6 pm). Before any space goes live the owner sees its pictures with the boxes open.
 - **Tests:** a push to the draft tests nothing; take the `report` label off and on for one full run that stays green, then read the logs.
