@@ -38,7 +38,7 @@ import { useShareCompany } from "../components/ShareCompany";
 import { seekTo } from "../lib/seekTo";
 import { AskDeck } from "../components/AskDeck";
 import { suggestions, type Suggestion } from "../components/CompanyCombobox";
-import { companyName, knownName, lineExpected, rememberLine, rememberName, useDocTitle } from "../lib/title";
+import { companyName, knownName, rememberName, useDocTitle } from "../lib/title";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { SaveButton } from "../components/SavedSearches";
 import { readSnap } from "../lib/savedSnap";
@@ -325,8 +325,7 @@ function CompanyView() {
   // the name and the symbol (R8O-009), as the first frame gives them: "Reliance Industries (RELIANCE) · StratLab", one pattern
   // with every other tab and no price (owner, 18 Nov); the name is kept for the next first frame (lib/title titleFor)
   useDocTitle(c ? companyName(c.name, c.symbol) : null);
-  useEffect(() => { if (c) { rememberName(region, c.symbol, c.name); rememberLine(region, c.symbol, !!c.what); } }, [c, region]);
-  const lineHeld = useMemo(() => lineExpected(region, sym), [region, sym]);      // as it was when the page was opened
+  useEffect(() => { if (c) rememberName(region, c.symbol, c.name); }, [c, region]);
   // the price and the day's change again each minute while the market trades; the rest of the page stays as read
   useLiveRefresh(!!c?.market_open && (c.quote?.at == null || liveQuote(c.quote.at)), () => {
     const s0 = c?.symbol;
@@ -389,7 +388,7 @@ function CompanyView() {
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span>{lineHeld && <span className="co-what co-what-wait" aria-hidden="true" />}</>} />
+        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span><span className="co-what co-what-wait" aria-hidden="true" /></>} />
         {!phone && place}
       </div>
       <CompanyCard c={null} region={region} symbol={sym} foot={phone && place} onRetry={() => setTries((n) => n + 1)} />
@@ -482,7 +481,9 @@ function CompanyView() {
       {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
           views as boxes. On a phone the price and its picture come first and the buttons after them, in one row */}
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span> : lineHeld && <span className="co-what co-what-wait" aria-hidden="true" />}</>} />
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>
+          // a company with no line says so in the line's own place: nothing moves when the page arrives, and no strip is left empty
+          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description of this company is written yet. Its results, owners and filings are in the boxes below.</span>}</>} />
         {!phone && buttons}
         {!phone && badges}
         {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}

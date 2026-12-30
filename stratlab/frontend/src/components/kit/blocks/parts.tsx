@@ -118,7 +118,10 @@ export function useScrolls<T extends HTMLElement>(most?: number) {
     if (!el || typeof ResizeObserver === "undefined") return;
     const read = () => {
       if (most) {
+        // rows as tall as their words: stretched ones (a list that fills its card) read taller, and the answer went back and forth with itself
+        el.style.gridAutoRows = "max-content";
         const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop, own = el.querySelectorAll(":scope > .kb-group > ul > li"), rows = Array.from(own.length ? own : el.children).map((c) => c.getBoundingClientRect().bottom - top);
+        el.style.gridAutoRows = "";
         const cut = scrollCut(rows, most), phone = !!window.matchMedia?.("(max-width: 640px)").matches;
         const over = cut.over && !(phone && phoneFlows(rows[rows.length - 1], document.documentElement.clientHeight, false, false));
         el.toggleAttribute("data-scroll", over);
