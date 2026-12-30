@@ -325,11 +325,10 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
             { id: "made", name: "How these figures are made", what: "where the names come from, and what is counted", body: () => <HowMade>
               <p className="k-note">{ans.note}</p>
               <p className="k-note">{ans.coverage.companies.toLocaleString("en-IN")} companies read{ans.coverage.queued > 0 ? `; ${ans.coverage.queued.toLocaleString("en-IN")} more filings being read` : ""}. Names that look like one holder are counted together; the spellings can be unticked one by one.</p>
-              <p className="k-note">Worth is the shares filed at the quarter’s end at the company’s last close, so it moves with the price. A company we hold no price for has its filed figures only.</p></HowMade> },
+              <p className="k-note">Worth is the shares filed at the quarter’s end at the company’s last close, so it moves with the price. A company we hold no price for has its filed figures only. Facts as each company filed them, not advice.</p></HowMade> },
           ]} />}
         </>
       )}
-      <p className="k-note inv-text">Facts as each company filed them. Not advice.</p>
     </div>
   );
 }

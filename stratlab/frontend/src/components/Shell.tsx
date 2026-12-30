@@ -52,6 +52,8 @@ export const MINE_LINKS = ["/news", "/alerts", "/research/watchlist", "/calendar
 export const MINE_GROUPS = ["watch", "calendar"];
 /** Pages that belong to the person, not to a space (Account, Settings, the assistant, the app, invites): they open Mine's menu. */
 const MINE_PAGES = ["/account", "/settings", "/assistant", "/app", "/invite"];
+/** The company and theme pages set out their own lone sentences; on every other page one rule boxes them (kit/blocks/blocks.css, data-boxed). */
+const OWN_NOTES = /^\/research\/(themes|(?:IN|US)\/)/;
 
 /** `ask`: the analytics question (Tracking), in the page column after the page (LIVE8B-004: above it, its arrival after the first paint
  * pushed the page down, CLS 0.19 a time). */
@@ -478,7 +480,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         <button type="button" aria-label="Search or ask anything" onClick={() => setSearch(true)}><Search /><span>Search</span></button>
       </nav>
       {sidebar}
-      <main className="main" data-space={space} id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at ? <HubTabs at={at} path={path} /> : onGroup && !onGroup.group.fixed && <GroupTabs at={onGroup} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
+      <main className="main" data-space={space} data-boxed={OWN_NOTES.test(path) ? undefined : ""} id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at ? <HubTabs at={at} path={path} /> : onGroup && !onGroup.group.fixed && <GroupTabs at={onGroup} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
       {ask}{/* after the page (LIVE8B-004): its coming and going never moves the page, and "Skip to content" lands on the page, not on it */}
       <Suspense fallback={null}>
         {search && <SearchPalette onClose={() => setSearch(false)} />}

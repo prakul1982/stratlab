@@ -337,8 +337,8 @@ test("stock lending: the days a period stands for, whose a share is, and a scale
   assert.equal(L.worthOf({ shares: 5, price: 10 }), 50); assert.equal(L.worthOf(rows[2]), null);
   assert.equal(L.feeEnd([0.4, 71.5]), 100); assert.equal(L.feeEnd([131]), 200); assert.equal(L.feeEnd([]), 5);
   assert.deepEqual(L.feeTicks(100).map((t) => t.text), ["0%", "2%", "5%", "10%", "20%", "50%", "100% a year"]);
-  assert.equal(L.lendHeadline(rows, "on 24 Dec 2026"), "1 share costs 20% a year or more to borrow");
-  assert.equal(L.lendHeadline(rows.slice(0, 1), "on 24 Dec 2026"), "1 share was lent on 24 Dec 2026");
+  assert.equal(L.lendHeadline(rows, "on 24 Dec 2026"), "1 company's shares cost 20% a year or more to borrow");
+  assert.equal(L.lendHeadline(rows.slice(0, 1), "on 24 Dec 2026"), "Shares of 1 company were lent on 24 Dec 2026");
 });
 
 test("margin funding: the book by week and month, how it compares, and what a price move does to the reader's own money", async () => {

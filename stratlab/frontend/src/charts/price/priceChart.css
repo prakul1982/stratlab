@@ -185,6 +185,8 @@
   .pc-dot { width: 32px; height: 32px; }
   .pc-text { width: 150px; }
 }
+/* on a phone a bar's menu opens under the bar at its full width: from its own button it ran off the screen's right edge (Indicators, 30 Dec 2026) */
+@media (max-width: 640px) { .pc-bar { position: relative; } .pc-bar > .pc-wrap { position: static; } .pc-bar > .pc-wrap > .pc-pop { left: 0; right: 0; max-width: none; } }
 .pc.pc-full .pc-main { flex: 1 1 auto; min-height: 0; align-items: stretch; }
 .pc-info.info-btn { position: relative; }
 .pc-info.info-btn::before { display: none; }

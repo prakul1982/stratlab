@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePopover } from "../kit/Dialog";
 import type { PickOption } from "./FilterBar";
 import "./scatter.css";
@@ -12,6 +12,13 @@ export function PickMenu({ label, options, on, onToggle, onClear, any = "Any", u
   const btn = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   const id = useId();
   usePopover(open, setOpen, btn, panel);
+  // a list opened near the right edge is moved left by what would run off the screen (on a phone it stood 35px outside)
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);
+    if (over > 0) el.style.left = `${-Math.ceil(over)}px`;
+  }, [open]);
   const picked = options.filter((o) => on.includes(o.value)), asUsual = !!usual && usual.length === picked.length && picked.every((o) => usual.includes(o.value));
   const text = !picked.length || asUsual ? any : picked.length === 1 ? picked[0].label.replace(/ \(.*\)$/, "") : `${picked.length} ${noun}`;
   return (

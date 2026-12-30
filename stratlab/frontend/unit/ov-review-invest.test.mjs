@@ -1,0 +1,37 @@
+// The review of the Invest pages (30 Dec 2026): one general rule for each thing found.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = (p) => readFileSync(p, "utf8");
+
+test("the days ahead ask for every kind of call by name: an empty kind was refused with a 400", () => {
+  assert.match(read("src/pages/InvestPicture.tsx"), /earnings-calls\?[^`]*&kind=all`/);
+});
+
+test("a long note comes in parts of whole sentences, none lost", async () => {
+  const { noteParts } = await import("../src/lib/noteParts.ts");
+  const long = Array.from({ length: 12 }, (_, i) => `Sentence number ${i} says one thing about a price, a NAV and the gap between them, at 1.5% or so.`).join(" ");
+  const parts = noteParts(long);
+  assert.ok(parts.length >= 4); assert.ok(parts.every((p) => p.length < 330 && p.endsWith("."))); assert.equal(parts.join(" "), long);
+  assert.deepEqual(noteParts("One line."), ["One line."]); assert.deepEqual(noteParts(""), []);
+});
+
+test("a range of gaps says its side once", async () => {
+  const { gapRange } = await import("../src/lib/etfGapMath.ts");
+  assert.equal(gapRange(1, 6), "1.0% to 6.0% above"); assert.equal(gapRange(-6, -1), "6.0% to 1.0% below");
+  assert.equal(gapRange(-1, 2), "1.0% below to 2.0% above"); assert.equal(gapRange(0.2, 0.2), "0.20% above"); assert.equal(gapRange(0, 2), "0.00% to 2.0% above");
+});
+
+test("lone sentences are boxed by one rule on every page; the company and theme pages set out their own", () => {
+  const shell = read("src/components/Shell.tsx"), own = new RegExp(shell.match(/const OWN_NOTES = \/(.+)\/;/)[1]);
+  assert.match(shell, /data-boxed=\{OWN_NOTES\.test\(path\) \? undefined : ""\}/);
+  for (const p of ["/research/IN/TCS", "/research/US/AAPL", "/research/themes", "/research/themes/steel"]) assert.ok(own.test(p), p);
+  for (const p of ["/research", "/research/watchlist", "/invest/funds", "/trade/journal", "/money"]) assert.ok(!own.test(p), p);
+  for (const f of ["kit/blocks/blocks.css", "viz/behind.css", "viz/behind-part.css"]) assert.doesNotMatch(read(`src/components/${f}`), /\[data-space="mine"\], \[data-space="money"\]/);
+  assert.match(read("src/components/kit/blocks/blocks.css"), /\.main\[data-boxed\] :is\(\.behind-body > p[^{]*\.k-page > p\.k-note:last-child/);
+});
+
+test("a list opened by the right edge moves onto the screen; the chart's own menus take its bar's width on a phone", () => {
+  assert.match(read("src/components/viz/PickMenu.tsx"), /getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\)/);
+  assert.match(read("src/charts/price/priceChart.css"), /@media \(max-width: 640px\) \{ \.pc-bar \{ position: relative; \} \.pc-bar > \.pc-wrap \{ position: static; \}/);
+});
