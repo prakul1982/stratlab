@@ -64,3 +64,24 @@ Tests: `cd trader && python -m pytest -q tests`.
 
 Mac Wi-Fi: `bash trader/mac/wifi.sh` reports on the connection, stops the Mac sleeping on power and installs a
 watcher that reconnects dead Wi-Fi and opens the sign-in page of a shared one (log: ~/stratlab-trader/wifi.log).
+
+## Looking for entries all day (30 Dec 2026)
+
+Entries are looked for every 15 minutes through the session (commodities 10:00-23:00, USDINR to 16:30, Nifty spreads
+9:45-14:30). An open trade's trailing stop and trend are still reviewed once a day, on completed daily candles. No new
+entry on the day a trade closed. A repeated reason for not trading is logged once a day.
+
+For gold and silver the entry trend counts the current price as today's close. TradingView, 1-hour bars, 1 Jan 2024 to
+30 Dec 2026, fixed size, before taxes and slippage:
+
+| Market | Once a day | All day, live price |
+|---|---|---|
+| Gold Petal, 10 lots | +31,740, PF 1.31, max drawdown 58,130 | +57,880, PF 1.72, 40,620 |
+| Silver Micro, 1 lot | +2,18,093, PF 2.23, 84,915 | +2,70,229, PF 2.87, 55,776 |
+| Crude Mini, 1 lot | +48,308, PF 1.61, 18,814 | +33,690, PF 1.33, 21,800 |
+
+So Crude Mini keeps its completed-candle signal and only the looking is all day (for margin or a limit that frees up).
+
+A signal that the account has no margin or room for is traded on paper as `<strategy>_paper`. Natural gas, zinc,
+aluminium and lead minis run on paper only. Paper results never count towards the real limits.
+An entry must leave 10% of the account as free margin (`TRADER_MARGIN_BUFFER`).

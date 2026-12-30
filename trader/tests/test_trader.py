@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from trader import config, indicators
+from trader import config, indicators, risk
 from trader.broker import Broker
 from trader.store import Store
 from trader.strategies import ExpiryZone, NiftyIntraday, BankNiftyCredit, CrudeMini, GoldPetal, NiftyCredit, UsdInr, ValueAdjust
@@ -1105,3 +1105,144 @@ def test_gold_call_waits_for_the_afternoon_on_its_first_day_only():
     gold = next(c for c in FORECAST_CALLS if c["id"] == "gold_jan")
     assert Forecast.opens(gold, date(2026, 12, 30)) == "15:00"
     assert Forecast.opens(gold, date(2026, 12, 31)) == Forecast.opens(gold, date(2027, 1, 1)) == "09:20"
+
+
+# ---- entries are looked for all day; what the money can't take runs on paper ----
+class DayKite:
+    """Gold in a downtrend; the margin and the price can change between two looks."""
+    free, need, ltp = 0, 5000, 12000
+
+    def __init__(self):
+        self.orders_sent = []
+
+    def basket_order_margins(self, orders, **k):
+        return {"final": {"total": self.need}}
+
+    def margins(self):
+        return {"equity": {"net": 100000, "available": {"live_balance": self.free}, "utilised": {}}, "commodity": {}}
+
+    def positions(self):
+        return {"net": []}
+
+    def quote(self, keys):
+        return {k: {"last_price": self.ltp, "depth": {"buy": [{"price": self.ltp}], "sell": [{"price": self.ltp}]}} for k in keys}
+
+
+class RealBroker:
+    live = True
+
+    def __init__(self):
+        self.sold = []
+
+    def sell(self, inst, qty, px, product, tag):
+        self.sold.append((tag, qty))
+        return px
+
+    buy = sell
+
+    def stop_gtt(self, *a, **k):
+        return 1
+
+    def cancel_gtt(self, *a):
+        pass
+
+
+GOLD = [{"name": "GOLDPETAL", "segment": "MCX-FUT", "exchange": "MCX", "tradingsymbol": "GOLDPETAL27JANFUT", "instrument_token": 1,
+         "expiry": date(2027, 1, 29), "lot_size": 1, "tick_size": 1, "instrument_type": "FUT", "strike": 0}]
+
+
+def _day_setup(monkeypatch, step=-20):
+    monkeypatch.setattr(config, "LIVE", True)
+    done = [{"open": 14000 + step * i, "high": 14050 + step * i, "low": 13950 + step * i, "close": 14000 + step * i} for i in range(90)]
+    monkeypatch.setattr("trader.strategies._candles", lambda *a, **k: list(done))
+    monkeypatch.setattr("trader.strategies.market_taken", lambda *a: None)
+    monkeypatch.setattr("trader.risk.can_open", lambda *a, **k: True)
+    return DayKite(), RealBroker(), Store(None, "live")
+
+
+def test_a_signal_without_margin_runs_on_paper_and_is_taken_for_real_later_the_same_day(monkeypatch):
+    k, b, store = _day_setup(monkeypatch)
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 0), GOLD)
+    assert not b.sold and not (store.get("gold_petal") or {}).get("open")
+    assert store.get("gold_petal_paper")["open"] and store.get("gold_petal_paper")["gtt"] is None
+    k.free = 100000
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 5), GOLD)
+    assert not b.sold                                   # the next look is 15 minutes later
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 16), GOLD)
+    assert len(b.sold) == 1 and store.get("gold_petal")["open"]
+    from trader.strategies import open_risk
+    assert open_risk(store) == store.get("gold_petal")["risk"]      # the paper trade takes no room
+
+
+def test_the_paper_copy_closes_on_paper(monkeypatch):
+    k, b, store = _day_setup(monkeypatch)
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 0), GOLD)
+    k.ltp = 13900
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 11, 1), GOLD)
+    assert not store.get("gold_petal_paper")["open"] and not b.sold
+    assert store.get("stats")["gold_petal_paper"]["n"] == 1 and "gold_petal" not in store.get("stats")
+
+
+def test_no_new_entry_on_the_day_a_trade_closed(monkeypatch):
+    k, b, store = _day_setup(monkeypatch)
+    k.free = 100000
+    store.put("gold_petal", {"open": False, "closed": "2027-01-06T09:30:00"})
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 0), GOLD)
+    assert not b.sold
+    GoldPetal(k, b, store).step(datetime(2027, 1, 7, 10, 0), GOLD)
+    assert len(b.sold) == 1
+
+
+def test_an_error_before_the_order_is_retried_but_not_one_after_it(monkeypatch):
+    k, b, store = _day_setup(monkeypatch)
+    k.free = 100000
+    good, k.quote = k.quote, lambda keys: (_ for _ in ()).throw(RuntimeError("connection"))
+    with pytest.raises(RuntimeError):
+        GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 0), GOLD)
+    k.quote = good
+    b.sell = lambda *a: (_ for _ in ()).throw(RuntimeError("timed out after sending"))
+    with pytest.raises(RuntimeError):
+        GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 16), GOLD)
+    b.sell = lambda *a: b.sold.append(a) or 12000
+    GoldPetal(k, b, store).step(datetime(2027, 1, 6, 10, 32), GOLD)
+    assert not b.sold
+
+
+def test_a_paper_market_never_gets_the_real_broker():
+    from trader.strategies import AluminiumMini, LeadMini, NatGasMini, ZincMini
+    for cls in (NatGasMini, ZincMini, AluminiumMini, LeadMini):
+        assert not cls(None, RealBroker(), Store(None, "live")).broker.live
+        assert cls.name in config.SHADOW
+
+
+def test_an_entry_leaves_a_margin_buffer(monkeypatch):
+    monkeypatch.setattr(config, "LIVE", True)
+    k = DayKite()
+    k.need, k.free = 5000, 14000                # account 1 lakh: 10,000 must stay free
+    assert not risk.margin_ok(k, Store(None, "live"), "x", [])
+    k.free = 16000
+    assert risk.margin_ok(k, Store(None, "live"), "x", [])
+
+
+def test_trim_buys_back_a_part_and_resizes_the_stop(monkeypatch):
+    from trader.strategies import Forecast
+    monkeypatch.setattr(config, "LIVE", True)
+    calls = []
+
+    class B(RealBroker):
+        def buy(self, inst, qty, px, product, tag):
+            calls.append(("buy", qty))
+            return px
+
+        def stop_gtt(self, inst, side, qty, trigger, ltp, product, tag, replace_id=None):
+            calls.append((side, qty, trigger, replace_id))
+            return 5
+    k, store = DayKite(), Store(None, "live")
+    k.ltp = 12440
+    k.positions = lambda: {"net": [{"tradingsymbol": "GOLDPETAL27JANFUT", "quantity": -26}]}
+    store.put("forecast_gold_jan", {"open": True, "inst": {"exchange": "MCX", "tradingsymbol": "GOLDPETAL27JANFUT"}, "qty": 26,
+                                    "entry": 12446, "stop": 12746, "gtt": 5, "risk": 7800, "risk0": 7800})
+    Forecast(k, B(), store).trim("forecast_gold_jan", 18)
+    st = store.get("forecast_gold_jan")
+    assert calls == [("buy", 8), ("BUY", 18, 12746, 5)]
+    assert (st["qty"], st["risk"], st["booked"]) == (18, 5400, 48)

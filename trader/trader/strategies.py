@@ -32,7 +32,7 @@ import time
 from datetime import date, datetime, time as dtime, timedelta
 
 from . import config, indicators, risk
-from .broker import OrderFailed
+from .broker import Broker, OrderFailed
 
 NIFTY_INDEX_TOKEN = 256265          # NSE:NIFTY 50
 
@@ -161,6 +161,10 @@ def replace_stop(kite, broker, store, name: str, st: dict, up: bool) -> None:
     store.log("ALERT_stop_missing", name, old=old, new=st["gtt"], stop=st["stop"])
 
 
+AGAIN = "again"
+log_once = risk.log_once
+
+
 def spread_frac(quote: dict) -> float:
     bid, ask = _best(quote, "buy"), _best(quote, "sell")
     return (ask - bid) / ask if bid and ask else 1.0
@@ -228,8 +232,9 @@ class NiftyCredit:
         if st.get("open"):
             if dtime(9, 20) <= t <= dtime(15, 25):
                 self.manage(st, now)
-        elif dtime(9, 45) <= t <= dtime(14, 30) and st.get("last_try") != now.date().isoformat():
-            st["last_try"] = now.date().isoformat()
+        elif dtime(9, 45) <= t <= dtime(14, 30) and now.isoformat() >= str(st.get("next_look") or "") \
+                and str(st.get("closed") or "")[:10] != now.date().isoformat():
+            st["next_look"] = (now + timedelta(minutes=15)).isoformat()
             self.store.put(self.name, st)
             self.enter(now, nfo)
 
@@ -272,7 +277,7 @@ class NiftyCredit:
 
     def enter(self, now: datetime, nfo: list[dict]) -> None:
         if now.date().isoformat() in config.SKIP_DAYS:
-            self.store.log("no_signal", self.name, reason="event day: no new spreads")
+            log_once(self.store, now, "no_signal", self.name, reason="event day: no new spreads")
             return
         candles = _candles(self.kite, self.INDEX_TOKEN, 120, now)
         direction = indicators.trend(candles)
@@ -280,25 +285,25 @@ class NiftyCredit:
         if direction is None:       # no trend: a put spread a full expected move out
             direction, mult = "up", self.EM_MULT_NEUTRAL
         elif against_3day(candles, direction):
-            self.store.log("no_signal", self.name, reason="last close broke the 3-day range against the trend")
+            log_once(self.store, now, "no_signal", self.name, reason="last close broke the 3-day range against the trend")
             return
         vix_rows = _candles(self.kite, self.VIX_TOKEN, 370, now)
         rank = self.iv_rank([r["close"] for r in vix_rows])
         vix = float(self.kite.ltp(["NSE:INDIA VIX"])["NSE:INDIA VIX"]["last_price"])
         if rank is None or rank < self.MIN_IV_RANK:
-            self.store.log("no_signal", self.name, reason="volatility too low to sell", vix=vix, iv_rank=rank)
+            log_once(self.store, now, "no_signal", self.name, reason="volatility too low to sell", vix=vix, iv_rank=rank)
             return
         spot = float(self.kite.ltp([self.INDEX_KEY])[self.INDEX_KEY]["last_price"])
         expiry = self.pick_expiry(nfo, now.date())
         if not expiry:
-            self.store.log("no_contracts", self.name, reason=f"no expiry {self.DTE_MIN}-{self.DTE_MAX} days out")
+            log_once(self.store, now, "no_contracts", self.name, reason=f"no expiry {self.DTE_MIN}-{self.DTE_MAX} days out")
             return
         dte = (expiry - now.date()).days
         em = self.expected_move(spot, vix, dte)
         chosen = None
         cap = budget(self.store, self.name, config.MAX_LOSS_PER_SPREAD)
         if cap <= 0:
-            self.store.log("benched", self.name)
+            log_once(self.store, now, "benched", self.name)
             return
         for short_i, long_i, width in reversed(self.candidates(nfo, expiry, spot, em, direction, mult)):
             short_i, long_i = _slim(short_i), _slim(long_i)
@@ -308,7 +313,7 @@ class NiftyCredit:
             if not bid_short or not ask_long:
                 continue
             if max(spread_frac(q[S]), spread_frac(q[L])) > self.MAX_LEG_SPREAD:
-                self.store.log("skip_width", self.name, width=width, reason="bid-ask too wide")
+                log_once(self.store, now, "skip_width", self.name, width=width, reason="bid-ask too wide")
                 continue
             credit, lot = bid_short - ask_long, int(short_i["lot_size"])
             max_loss = (width - credit) * lot
@@ -317,7 +322,7 @@ class NiftyCredit:
                 n = max(1, min(self.MAX_LOTS, int(cap // max_loss)))      # as many lots as the cap allows
                 chosen = (short_i, long_i, width, bid_short, ask_long, credit, lot * n, max_loss * n)
                 break
-            self.store.log("skip_width", self.name, width=width, credit=round(credit, 2), max_loss=round(max_loss))
+            log_once(self.store, now, "skip_width", self.name, width=width, credit=round(credit, 2), max_loss=round(max_loss))
         if not chosen:
             return
         short_i, long_i, width, bid_short, ask_long, credit, lot, max_loss = chosen
@@ -329,6 +334,10 @@ class NiftyCredit:
                  "price": bid_short, "product": "NRML"}]
         if self.broker.live and not risk.margin_ok(self.kite, self.store, self.name, legs):
             return
+        # one attempt a day once an order goes out, filled or not
+        st = self.store.get(self.name) or {}
+        st["next_look"] = (now + timedelta(days=1)).replace(hour=9, minute=0).isoformat()
+        self.store.put(self.name, st)
         try:     # the bought leg first: the account never holds a naked short option, and margin is lower
             paid = self.broker.buy(long_i, lot, ask_long, "NRML", self.name)
         except OrderFailed as e:
@@ -830,7 +839,9 @@ class TrendFuture:
     value of a 1-point move for one lot."""
     name = "gold_petal"
     SYMBOL, SEGMENT = "GOLDPETAL", "MCX-FUT"
-    HOURS = (dtime(10, 0), dtime(22, 0))      # when the daily decision is made
+    HOURS = (dtime(10, 0), dtime(23, 0))      # an open trade is reviewed once, from the start; entries are looked for all day
+    LOOK_EVERY = 15      # minutes between two looks for an entry
+    LIVE_SIGNAL = True   # the entry trend counts today's price as today's close (see README for the test)
     WATCH = (dtime(9, 5), dtime(23, 20))      # when a stop without a GTT is watched
     STOP_ATR = 1.5
     TRAIL_ATR = None     # distance of the trailing stop; None: the same as STOP_ATR
@@ -840,10 +851,35 @@ class TrendFuture:
     # trading days before expiry (28 Dec 2026: Gold Petal, three days before). Out before that.
     EXIT_DAYS = 7
     MAX_LOTS = 10
+    PAPER = False        # simulated fills only, whatever the account's mode
     guarded = None
 
     def __init__(self, kite, broker, store):
+        if self.PAPER and broker.live:       # whatever main passes: a paper strategy never holds the real broker
+            broker = Broker(kite, store, live=False)
         self.kite, self.broker, self.store = kite, broker, store
+        self.sent = False       # an order went out in this step: a failure after it must not lead to a second one
+
+    @property
+    def live(self) -> bool:
+        return config.LIVE and not self.PAPER
+
+    def twin(self):
+        """The paper copy that takes a signal the real strategy had no margin or room for (state '<name>_paper')."""
+        cls = type(self)
+        return type(cls.__name__ + "Paper", (cls,), {"name": self.name + "_paper", "PAPER": True})(
+            self.kite, Broker(self.kite, self.store, live=False), self.store)
+
+    def paper_instead(self, now: datetime, mcx: list[dict]) -> None:
+        if not self.live:
+            return
+        try:
+            t = self.twin()
+            st = self.store.get(t.name) or {}
+            if not st.get("open") and str(st.get("closed") or "")[:10] != now.date().isoformat():
+                t.enter(now, mcx)
+        except Exception as e:      # testing never stops the real strategy
+            self.store.log("paper_failed", self.name, error=str(e))
 
     @classmethod
     def pick_contract(cls, mcx: list[dict], today: date) -> dict | None:
@@ -858,6 +894,13 @@ class TrendFuture:
         return min(cls.MAX_LOTS, math.floor(cap / per_lot)) if per_lot > 0 else 0
 
     def step(self, now: datetime, mcx: list[dict]) -> None:
+        if self.live:
+            try:
+                t = self.twin()
+                if (self.store.get(t.name) or {}).get("open"):
+                    TrendFuture.step(t, now, mcx)
+            except Exception as e:
+                self.store.log("paper_failed", self.name, error=str(e))
         st = self.store.get(self.name) or {}
         today = now.date().isoformat()
         slot = now.strftime("%Y-%m-%d %H:%M")
@@ -872,17 +915,23 @@ class TrendFuture:
             return
         if st.get("retry_at") and now.isoformat() < st["retry_at"]:
             return
+        if not st.get("open") and not st.get("roll") and str(st.get("closed") or "")[:10] == today:
+            return                      # no new entry on the day a trade closed
+        was_open = bool(st.get("open"))
         st["last_day"] = today          # once a day: the signal is on daily candles
         st.pop("retry_at", None)
         self.store.put(self.name, st)
         try:
             if st.get("open"):
                 self.manage(st, now)
-            else:
-                self.enter(now, mcx)
+            elif self.enter(now, mcx) == AGAIN:
+                st = self.store.get(self.name) or {}
+                st["last_day"] = None
+                st["retry_at"] = (now + timedelta(minutes=self.LOOK_EVERY)).isoformat()
+                self.store.put(self.name, st)
         except Exception as e:
-            # Zerodha refused the order for the IP, so nothing was placed: decide again in 15 minutes, not tomorrow
-            if "not allowed to place orders" not in str(e):
+            # nothing was placed (no order sent yet, or refused for the IP): look again in 15 minutes, not tomorrow
+            if "not allowed to place orders" not in str(e) and (was_open or self.sent):
                 raise
             st = self.store.get(self.name) or {}
             st["last_day"] = None
@@ -894,40 +943,50 @@ class TrendFuture:
         candles = _candles(self.kite, int(inst["instrument_token"]), 120, now, continuous=True)
         return indicators.trend(candles), indicators.atr(candles), candles
 
-    def enter(self, now: datetime, mcx: list[dict]) -> None:
+    def enter(self, now: datetime, mcx: list[dict]) -> str | None:
+        """AGAIN when nothing was opened but a later look today may: a price, a margin or a limit can change."""
         inst = self.pick_contract(mcx, now.date())
         if not inst:
             self.store.log("no_contracts", self.name)
             return
         inst = _slim(inst)
-        direction, atr, _ = self._signal(inst, now)
+        direction, atr, done = self._signal(inst, now)
+        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+        if self.LIVE_SIGNAL and done:
+            direction = indicators.trend(done + [{"close": float(self.kite.quote([key])[key]["last_price"])}])
         if direction is None or not atr:
-            self.store.log("no_signal", self.name)
-            return
-        taken = market_taken(self.store, self.name, now.date().isoformat())
+            log_once(self.store, now, "no_signal", self.name)
+            return AGAIN
+        taken = None if self.PAPER else market_taken(self.store, self.name, now.date().isoformat())
         if taken:
-            self.store.log("blocked", self.name, reason=taken, direction=direction)
-            return
+            self.paper_instead(now, mcx)
+            log_once(self.store, now, "blocked", self.name, reason=taken, direction=direction)
+            return AGAIN
         cap = budget(self.store, self.name, config.MAX_RISK_PER_TRADE)
         if cap <= 0:
             self.store.log("benched", self.name)
             return
         lots = self.size(atr, cap)
+        if self.PAPER:
+            lots = max(1, lots)      # a market whose single lot is over the limit is tested all the same
         if lots < 1:
-            self.store.log("too_volatile", self.name, atr=atr)
-            return
-        key = f"{inst['exchange']}:{inst['tradingsymbol']}"
+            self.paper_instead(now, mcx)
+            log_once(self.store, now, "too_volatile", self.name, atr=atr)
+            return AGAIN
         q = self.kite.quote([key])[key]
         ltp = float(q["last_price"])
         side_px = _best(q, "sell" if direction == "up" else "buy") or ltp
         stop_dist = self.STOP_ATR * atr
         trade_risk = stop_dist * self.MULT * lots
-        if not risk.can_open(self.kite, self.store, self.name, trade_risk, open_risk(self.store), cap=cap + 0.01):
-            return
+        if not self.PAPER and not risk.can_open(self.kite, self.store, self.name, trade_risk, open_risk(self.store), cap=cap + 0.01):
+            self.paper_instead(now, mcx)
+            return AGAIN
         leg = {"exchange": inst["exchange"], "tradingsymbol": inst["tradingsymbol"], "quantity": lots, "price": side_px,
                "transaction_type": "BUY" if direction == "up" else "SELL", "product": "NRML"}
         if self.broker.live and not risk.margin_ok(self.kite, self.store, self.name, [leg]):
-            return
+            self.paper_instead(now, mcx)
+            return AGAIN
+        self.sent = True
         try:
             if direction == "up":
                 fill = self.broker.buy(inst, lots, side_px, "NRML", self.name)
@@ -938,7 +997,7 @@ class TrendFuture:
             return
         stop = fill - stop_dist if direction == "up" else fill + stop_dist
         try:
-            gtt = self.broker.stop_gtt(inst, "SELL" if direction == "up" else "BUY", lots, stop, ltp, "NRML", self.name)
+            gtt = None if self.PAPER else self.broker.stop_gtt(inst, "SELL" if direction == "up" else "BUY", lots, stop, ltp, "NRML", self.name)
         except Exception as e:      # no GTT (e.g. currency): the loop watches the stop every minute instead
             self.store.log("stop_watched", self.name, reason=f"GTT refused: {e}")
             gtt = None
@@ -950,7 +1009,7 @@ class TrendFuture:
                        stop=round(stop, 2), risk=round(trade_risk, 2))
 
     def _still_held(self, st: dict) -> bool:
-        if not config.LIVE:
+        if not self.live:
             return True
         fired = gtt_fired(self.kite, st.get("gtt"))
         if fired is not None:       # the GTT says it: right even when another strategy holds the same contract
@@ -959,7 +1018,7 @@ class TrendFuture:
         net = [p for p in (self.kite.positions().get("net") or []) if p["tradingsymbol"] == sym]
         return bool(net and int(net[0]["quantity"]) != 0)
 
-    def closed_outside(self, st: dict, now: datetime) -> None:
+    def closed_outside(self, st: dict, now: datetime, why: str = "closed_outside_the_bot") -> None:
         """Someone else closed the position: drop its stop, which would otherwise open a new trade, and forget it."""
         inst = st["inst"]
         if gtt_status(self.kite, st.get("gtt")) in (None, "active"):
@@ -969,16 +1028,22 @@ class TrendFuture:
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(self.name, st)
         record_result(self.store, self.name, pnl, float(st.get("risk0") or 0))
-        self.store.log("closed", self.name, reason="closed_outside_the_bot", pnl=pnl, estimated=True)
+        self.store.log("closed", self.name, reason=why, pnl=pnl, estimated=True)
 
     def guard(self, st: dict, now: datetime) -> bool:
         """True when the trade was closed outside the bot. A trade that is still held but lost its stop gets a new one."""
-        if not config.LIVE:
+        if not self.live:
             return False
         status = gtt_status(self.kite, st.get("gtt"))
+        gone = position_gone(self.kite, st, st["direction"])
         if status == "triggered":
-            return False
-        if position_gone(self.kite, st, st["direction"]):
+            if gone:
+                self.closed_outside(st, now, "stop_filled")
+            else:
+                # its order hasn't filled, or another strategy holds the same contract (the daily review books it)
+                log_once(self.store, now, "ALERT_stop_unfilled", self.name, stop=st["stop"], gtt=st.get("gtt"))
+            return gone
+        if gone:
             self.closed_outside(st, now)
             return True
         if status not in (None, "active"):
@@ -1003,7 +1068,7 @@ class TrendFuture:
         key = f"{inst['exchange']}:{inst['tradingsymbol']}"
         q = self.kite.quote([key])[key]
         ltp = float(q["last_price"])
-        paper_stopped = not config.LIVE and ((up and ltp <= st["stop"]) or (not up and ltp >= st["stop"]))
+        paper_stopped = not self.live and ((up and ltp <= st["stop"]) or (not up and ltp >= st["stop"]))
         near_expiry = (_day(inst["expiry"]) - now.date()).days < self.EXIT_DAYS
         broken = direction != st["direction"]
         if paper_stopped or near_expiry or broken:
@@ -1070,6 +1135,29 @@ class CrudeMini(TrendFuture):
     MULT = 10
     MAX_LOTS = 3
     MIN_DAYS, EXIT_DAYS = 7, 3      # settled in cash
+    LIVE_SIGNAL = False             # tested worse with today's price in the signal (see README)
+
+
+# Markets on paper only, to learn which ones the trend rules suit before any money goes in (the owner, 30 Dec 2026).
+class NatGasMini(TrendFuture):
+    """MCX Natural Gas Mini: price per mmBtu, one lot is 250."""
+    name, SYMBOL, MULT, MAX_LOTS, PAPER = "natgas_mini", "NATGASMINI", 250, 1, True
+    MIN_DAYS, EXIT_DAYS = 7, 3
+
+
+class ZincMini(TrendFuture):
+    """MCX Zinc Mini: price per kg, one lot is 1,000 kg."""
+    name, SYMBOL, MULT, MAX_LOTS, PAPER = "zinc_mini", "ZINCMINI", 1000, 1, True
+
+
+class AluminiumMini(TrendFuture):
+    """MCX Aluminium Mini: price per kg, one lot is 1,000 kg."""
+    name, SYMBOL, MULT, MAX_LOTS, PAPER = "aluminium_mini", "ALUMINI", 1000, 1, True
+
+
+class LeadMini(TrendFuture):
+    """MCX Lead Mini: price per kg, one lot is 1,000 kg."""
+    name, SYMBOL, MULT, MAX_LOTS, PAPER = "lead_mini", "LEADMINI", 1000, 1, True
 
 
 class CrudeBreakout(CrudeMini):
@@ -1083,6 +1171,7 @@ class CrudeBreakout(CrudeMini):
     RANGE, FRESH = 20, 3        # range length; a breakout counts for this many days
     TRAIL_ATR = 3.0
     MAX_TRIES = 3
+    LIVE_SIGNAL = False
 
     def step(self, now: datetime, mcx: list[dict]) -> None:
         st = self.store.get(self.name) or {}
@@ -1118,18 +1207,19 @@ class CrudeBreakout(CrudeMini):
         ok = (broke == "up" and ltp > level) or (broke == "down" and ltp < level)
         if not ok:
             last = done[-self.RANGE:]
-            self.store.log("forecast_waiting", self.name, call="TLB 18/12 #6", price=ltp,
+            log_once(self.store, now, "forecast_waiting", self.name, call="TLB 18/12 #6", price=ltp,
                            reason="no confirmed breakout yet", buy_above=max((c["high"] for c in last), default=None),
                            sell_below=min((c["low"] for c in last), default=None))
         return (broke if ok else None), atr, done
 
-    def enter(self, now: datetime, mcx: list[dict]) -> None:
-        super().enter(now, mcx)
+    def enter(self, now: datetime, mcx: list[dict]) -> str | None:
+        again = super().enter(now, mcx)
         st = self.store.get(self.name) or {}
         if st.get("open"):
             if not st.pop("roll", None):
                 st["tries"] = int(st.get("tries") or 0) + 1
             self.store.put(self.name, st)
+        return again
 
     def _exit(self, st: dict, now: datetime, why: str, px: float) -> bool:
         done = super()._exit(st, now, why, px)
@@ -1148,6 +1238,7 @@ class UsdInr(TrendFuture):
     MULT = 1000
     MAX_LOTS = 8
     MIN_DAYS, EXIT_DAYS = 7, 3      # settled in cash
+    LIVE_SIGNAL = False             # not tested with today's price in the signal
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -1357,7 +1448,31 @@ class Forecast:
         self.broker.cancel_gtt(st.get("gtt"), key)
         self._close(c, key, st, now, why, round((st["entry"] - fill) * c["mult"] * int(st["qty"]), 2))
 
+    def trim(self, key: str, to: int) -> None:
+        """Buy back a part of an open call, down to `to` lots (control row 'trim')."""
+        st = self.store.get(key) or {}
+        n = int(st.get("qty") or 0) - to
+        if not st.get("open") or to < 1 or n < 1 or (config.LIVE and position_gone(self.kite, st, "down")):
+            return
+        mult = next(c["mult"] for c in self.calls if f"forecast_{c['id']}" == key)
+        inst = st["inst"]
+        k = f"{inst['exchange']}:{inst['tradingsymbol']}"
+        q = self.kite.quote([k])[k]
+        fill = self.broker.buy(inst, n, _best(q, "sell") or float(q["last_price"]), "NRML", key)
+        pnl = round((st["entry"] - fill) * mult * n, 2)
+        share = to / int(st["qty"])
+        st.update({"qty": to, "booked": round(float(st.get("booked") or 0) + pnl, 2), "risk": round(st["risk"] * share, 2)})
+        self.store.put(key, st)
+        try:
+            st["gtt"] = self.broker.stop_gtt(inst, "BUY", to, st["stop"], float(q["last_price"]), "NRML", key, replace_id=st.get("gtt"))
+        except Exception as e:
+            st["gtt"] = None
+            self.store.log("stop_watched", key, reason=f"GTT refused: {e}")
+        self.store.put(key, st)
+        self.store.log("trimmed", key, bought=n, left=to, price=fill, pnl=pnl, risk=st["risk"])
+
     def _close(self, c, key, st, now, why, pnl) -> None:
+        pnl = round(pnl + float(st.get("booked") or 0), 2)
         st.update({"open": False, "closed": now.isoformat(), "last_pnl": pnl, "risk": 0})
         self.store.put(key, st)
         record_result(self.store, "forecast", pnl, float(st.get("risk0") or 0))

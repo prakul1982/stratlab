@@ -1,4 +1,5 @@
 """Account-level limits: an equity floor (stop everything), a daily loss limit and a cap on open risk."""
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import config
@@ -73,22 +74,36 @@ def day_pnl(kite, store=None) -> float:
                if mine is None or p.get("tradingsymbol") in mine)
 
 
+def log_once(store, now: datetime, kind: str, name: str, **detail) -> None:
+    """For a check that runs all day: the same outcome (kind and reason, whatever its numbers) is logged once a day."""
+    said = store.get("said") or {}
+    day = now.date().isoformat()
+    if said.get("day") != day:
+        said = {"day": day, "keys": []}
+    k = re.sub(r"[\d.]+", "#", f"{name}|{kind}|{detail.get('reason')}|{detail.get('width')}")
+    if k in said["keys"]:
+        return
+    said["keys"].append(k)
+    store.put("said", said)
+    store.log(kind, name, **detail)
+
+
 def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap: float | None = None) -> bool:
     """Whether a new trade with new_risk rupees at stake may open now. Logs the reason when it may not."""
     if store.get("halted"):
-        store.log("blocked", strategy, reason="halted: equity floor was hit; a person must clear trader.state 'halted'")
+        log_once(store, datetime.now(IST), "blocked", strategy, reason="halted: equity floor was hit; a person must clear trader.state 'halted'")
         return False
     g = float(store.get("size_mult") or 1.0)
     cap = config.MAX_RISK_PER_TRADE * g if cap is None else cap
     if new_risk > cap:
-        store.log("blocked", strategy, reason=f"risk {new_risk:.0f} over per-trade limit {cap:.0f}")
+        log_once(store, datetime.now(IST), "blocked", strategy, reason=f"risk {new_risk:.0f} over per-trade limit {cap:.0f}")
         return False
     if open_risk + new_risk > config.MAX_OPEN_RISK * g:
-        store.log("blocked", strategy, reason=f"open risk {open_risk + new_risk:.0f} over {config.MAX_OPEN_RISK * g:.0f}")
+        log_once(store, datetime.now(IST), "blocked", strategy, reason=f"open risk {open_risk + new_risk:.0f} over {config.MAX_OPEN_RISK * g:.0f}")
         return False
     pnl = day_pnl(kite, store)
     if pnl <= -config.MAX_DAILY_LOSS * g:
-        store.log("blocked", strategy, reason=f"day loss {pnl:.0f} hit the daily limit")
+        log_once(store, datetime.now(IST), "blocked", strategy, reason=f"day loss {pnl:.0f} hit the daily limit")
         return False
     eq = equity(kite)
     if config.LIVE and eq < config.EQUITY_FLOOR:
@@ -96,13 +111,13 @@ def can_open(kite, store, strategy: str, new_risk: float, open_risk: float, cap:
         if peak and eq < 0.5 * peak:
             # half the account gone is not what this book's trade sizes can lose: a withdrawal or a misread. Block
             # the trade, but do not halt for good
-            store.log("blocked", strategy, reason=f"account reads {eq:.0f} vs peak {peak:.0f}: suspect, not halting")
+            log_once(store, datetime.now(IST), "blocked", strategy, reason=f"account reads {eq:.0f} vs peak {peak:.0f}: suspect, not halting")
         else:
             store.put("halted", True)
             store.log("halted", strategy, equity=eq, floor=config.EQUITY_FLOOR)
         return False
     if config.LIVE and eq - open_risk - new_risk < config.EQUITY_FLOOR:
-        store.log("blocked", strategy, reason=f"account {eq:.0f} less all stops ({open_risk + new_risk:.0f}) "
+        log_once(store, datetime.now(IST), "blocked", strategy, reason=f"account {eq:.0f} less all stops ({open_risk + new_risk:.0f}) "
                                               f"would be under the floor {config.EQUITY_FLOOR:.0f}")
         return False
     return True
@@ -125,8 +140,8 @@ def margin_ok(kite, store, strategy: str, legs: list[dict]) -> bool:
         store.log("margin_check_failed", strategy, error=str(e)[:200])
         return True
     eq = equity(kite)
-    if need > free or (eq > 0 and need > config.MAX_MARGIN_FRAC * eq):
-        store.log("blocked", strategy, reason=f"margin {need:.0f} vs free {free:.0f}, account {eq:.0f}")
+    if need > free - config.MARGIN_BUFFER * max(eq, 0) or (eq > 0 and need > config.MAX_MARGIN_FRAC * eq):
+        log_once(store, datetime.now(IST), "blocked", strategy, reason=f"margin {need:.0f} vs free {free:.0f}, account {eq:.0f}")
         return False
     return True
 
@@ -137,6 +152,11 @@ def update_drawdown(kite, store) -> None:
     eq = equity_of(m, _net_positions(kite))
     if eq <= 0:
         return
+    free = sum(float((m.get(seg) or {}).get("net") or 0) for seg in ("equity", "commodity"))
+    today = datetime.now(IST).date().isoformat()
+    if config.LIVE and free < 0.03 * eq and store.get("margin_low_day") != today:
+        store.put("margin_low_day", today)
+        store.log("ALERT_margin_low", None, free=round(free), account=round(eq))
     old_peak = float(store.get("equity_peak") or 0)
     suspect = bool(old_peak and eq < 0.5 * old_peak)
     day = datetime.now(IST).date().isoformat()

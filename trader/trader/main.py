@@ -17,7 +17,7 @@ urllib3.util.connection.HAS_IPV6 = False
 from . import config, relay, risk
 from .broker import Broker
 from .store import Mirror, Store
-from .strategies import BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, NiftyCredit, NiftyIntraday, SilverMicro, UsdInr, ValueAdjust, correct_result
+from .strategies import AluminiumMini, BankNiftyCredit, CrudeBreakout, CrudeMini, ExpiryZone, Forecast, GoldPetal, LeadMini, NatGasMini, NiftyCredit, NiftyIntraday, SilverMicro, UsdInr, ValueAdjust, ZincMini, correct_result
 from .kite_token import IST, todays_token
 
 
@@ -218,6 +218,10 @@ def main() -> None:
                     if active and fix and store.get("correct_done") != str(fix):
                         store.put("correct_done", str(fix))
                         correct_result(store, fix["strategy"], float(fix["was"]), float(fix["now"]))
+                    trim = control.get("trim") or {}        # {"key": "forecast_<id>", "to": lots}: once
+                    if active and trim and store.get("trim_done") != str(trim):
+                        store.put("trim_done", str(trim))
+                        Forecast(kite, broker, store).trim(trim["key"], int(trim["to"]))
                     rerun = control.get("rerun") or {}       # {"date": today, "names": [...]}: decide again today
                     if rerun.get("date") == now.date().isoformat() and store.get("rerun_done") != str(rerun):
                         store.put("rerun_done", str(rerun))
@@ -243,7 +247,8 @@ def main() -> None:
                         time.sleep(config.LOOP_SECONDS)
                         continue
                     for cls, insts in ((NiftyCredit, nfo), (BankNiftyCredit, nfo), (NiftyIntraday, nfo), (ExpiryZone, nfo), (ValueAdjust, nfo), (GoldPetal, mcx), (SilverMicro, mcx),
-                                       (CrudeMini, mcx), (UsdInr, cds), (Forecast, mcx), (CrudeBreakout, mcx)):
+                                       (CrudeMini, mcx), (UsdInr, cds), (Forecast, mcx), (CrudeBreakout, mcx),
+                                       (NatGasMini, mcx), (ZincMini, mcx), (AluminiumMini, mcx), (LeadMini, mcx)):
                         if cls.name in config.STRATEGIES:
                             try:     # one strategy's failure doesn't stop the others
                                 cls(kite, shadow if cls.name in config.SHADOW else broker, store).step(now, insts)
