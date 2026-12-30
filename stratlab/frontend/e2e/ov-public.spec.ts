@@ -1,0 +1,102 @@
+import { expect, test, type Page } from "@playwright/test";
+import { settle, touchable } from "./pages-kit";
+
+// The public pages as approved (29 Dec 2026, pictures 61, 111, 112, 114 and 115): what a visitor sees in the shared boxes
+async function visit(page: Page, path: string, h1: string | RegExp) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (r) => {
+    const host = new URL(r.request().url()).hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "demo.supabase.co" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" });
+  });
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1, { timeout: 30_000 });
+  return errors;
+}
+async function fits(page: Page, phone: boolean, errors: string[]) {
+  await settle(page);
+  if (phone) await touchable(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "nothing sideways").toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+}
+/** An icon, the words beside it and the mark at the end of a box's head share a middle line. */
+const level = (page: Page, sel: string) => page.locator(sel).evaluateAll((all) => all.map((el) => {
+  const mid = (x: Element) => { const b = x.getBoundingClientRect(); return b.top + b.height / 2; }, at = [...el.children].filter((c) => c.getBoundingClientRect().height > 0).map(mid);
+  return Math.max(...at) - Math.min(...at);
+}));
+
+test("the landing: what each space holds opens one box at a time, and an address that names one opens it", async ({ page }, info) => {
+  const phone = info.project.name === "phone", errors = await visit(page, "/", "Is your trading idea skill or luck?");
+  const inside = page.getByRole("group", { name: "Everything inside StratLab" }), boxes = inside.locator("details");
+  await expect(boxes.first()).toBeVisible({ timeout: 30_000 });
+  const n = await boxes.count();
+  expect(n).toBeGreaterThanOrEqual(3);
+  await boxes.nth(0).locator("summary").click();
+  await expect(boxes.nth(0)).toHaveAttribute("open", "");
+  await boxes.nth(1).locator("summary").click();
+  await expect(boxes.nth(1)).toHaveAttribute("open", "");
+  await expect(inside.locator("details[open]")).toHaveCount(1);
+  expect(Math.max(...await level(page, '[aria-label="Everything inside StratLab"] summary'))).toBeLessThanOrEqual(1.5);
+  await page.evaluate(() => { location.hash = "#money"; });
+  await expect(inside.locator("details[open] summary")).toHaveAttribute("id", "money");
+  await fits(page, phone, errors);
+});
+
+test("sign in and sign up: two addresses of one page, the plan that was picked is kept, and what signing in gives stands beside the card", async ({ page }, info) => {
+  const phone = info.project.name === "phone", errors = await visit(page, "/login?plan=basic", /Sign in/);
+  const pair = page.getByRole("navigation", { name: "Sign in or sign up" });
+  await expect(pair.getByRole("link", { name: "Sign in" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".lp-in-why")).toContainText("Your money data stays yours");
+  const [card, why] = await Promise.all([page.locator(".lp-in-card").boundingBox(), page.locator(".lp-in-why").boundingBox()]);
+  if (phone) expect(why!.y, "under the card on a phone").toBeGreaterThanOrEqual(card!.y + card!.height - 1);
+  else expect(why!.x, "beside the card").toBeLessThan(card!.x);
+  await pair.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/signup\?plan=basic$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Sign up/);
+  await fits(page, phone, errors);
+});
+
+test("the library: every rule is a card, the order can be changed, and the same rules stand in one table", async ({ page }, info) => {
+  const phone = info.project.name === "phone", errors = await visit(page, "/library", /.+/);
+  const cards = page.getByTestId("rule-cards").locator("li");
+  await expect(cards.nth(5)).toBeVisible({ timeout: 30_000 });
+  const n = await cards.count();
+  expect(n).toBeGreaterThan(5);
+  await expect(cards.first().getByText("After costs")).toBeVisible();
+  await expect(cards.first().getByText("Holding", { exact: true })).toBeVisible();
+  await page.getByText("Every figure in one table").first().click();
+  await expect(page.locator(".lib-table tbody tr")).toHaveCount(n);
+  await page.getByRole("searchbox").first().fill("supertrend");
+  await expect(cards.first()).toContainText(/supertrend/i);
+  expect(await cards.count()).toBeLessThan(n);
+  await fits(page, phone, errors);
+});
+
+test("the policies: each part is a card of rows, the four pages are one press apart", async ({ page }, info) => {
+  const phone = info.project.name === "phone", errors = await visit(page, "/terms", /Terms/);
+  const pages = page.getByRole("navigation", { name: "Policy pages" });
+  await expect(pages.locator('[aria-current="page"]')).toHaveCount(1);
+  await pages.getByRole("link", { name: /Privacy/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Privacy/);
+  await fits(page, phone, errors);
+});
+
+test("the tax page: a visitor's own dates take the sample's place, and the questions are boxes", async ({ page }, info) => {
+  const phone = info.project.name === "phone", errors = await visit(page, "/tax/advance-tax", /Advance tax/);
+  await expect(page.getByTestId("tax-sample-ladder").getByText("Sample · made-up numbers")).toBeVisible();
+  await page.getByTestId("tax-quick").fill("200000");
+  await page.getByTestId("tax-first-cta").click();
+  await expect(page.getByTestId("tax-result")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tax-result").getByText("Sample · made-up numbers")).toHaveCount(0);
+  await expect(page.getByTestId("tax-instalments").locator("tbody tr")).toHaveCount(4);
+  await page.getByTestId("tax-q").locator("summary").first().click();
+  await expect(page.getByRole("group", { name: "Advance tax on share sales, in short" }).locator("details[open]")).toHaveCount(1);
+  await fits(page, phone, errors);
+});
+
+test("an address that isn't there says so and offers the places people look for, each a box to press", async ({ page }, info) => {
+  const phone = info.project.name === "phone", errors = await visit(page, "/nothing-here", "Page not found");
+  await expect(page.getByRole("link", { name: "Go to the StratLab home page" })).toBeVisible();
+  for (const [name, to] of [["Plans", "/pricing"], ["Strategy library", "/library"], ["Contact us", "/contact"]]) await expect(page.locator(`main a[href="${to}"]`, { hasText: name }).first()).toBeVisible();
+  await fits(page, phone, errors);
+});

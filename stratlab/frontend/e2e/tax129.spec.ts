@@ -55,13 +55,17 @@ test("first screen: the calculator with its four figures and the main button; th
   await expect(rows.nth(2)).toHaveAttribute("data-next", "1");
   await expect(page.getByTestId("tax-sample-next")).toHaveText("Next due 15 Dec: ₹12,675");
   const [c, l] = await Promise.all([calc.boundingBox(), ladder.boundingBox()]);
-  expect(l!.y, "the sample is under the calculator").toBeGreaterThanOrEqual(c!.y + c!.height);
+  // (changed on purpose, 30 Dec 2026, the overhaul: the card that takes the visitor's figure holds the broker's file too; the sample stands beside it on a wide screen and right
+  // under it on a phone, its own button inside it)
+  const wide = (page.viewportSize()?.width ?? 0) >= 900;
+  if (wide) expect(l!.x, "the sample is beside the calculator").toBeGreaterThanOrEqual(c!.x + c!.width);
+  else expect(l!.y, "the sample is under the calculator").toBeGreaterThanOrEqual(c!.y + c!.height);
   const up = (await page.getByTestId("tax-upload-row").boundingBox())!;
-  expect(up.y, "the broker-file row is between them").toBeGreaterThanOrEqual(c!.y + c!.height);
-  expect(l!.y, "and the sample right after it").toBeGreaterThanOrEqual(up.y + up.height);
+  expect(up.y, "the broker-file row is under the calculator's fields").toBeGreaterThanOrEqual((await page.getByTestId("tax-quick").boundingBox())!.y);
+  if (!wide) expect(l!.y, "and the sample right after it").toBeGreaterThanOrEqual(up.y + up.height);
   const sample = page.getByRole("button", { name: "See how this is worked out" });
-  const s = (await sample.boundingBox())!;
-  expect(s.y, "the sample's button is under the sample").toBeGreaterThanOrEqual(l!.y + l!.height);
+  const s = (await sample.boundingBox())!, last = (await rows.nth(3).boundingBox())!;
+  expect(s.y, "the sample's button is under the sample's rows").toBeGreaterThanOrEqual(last.y + last.height);
   await expect(page.getByTestId("tax-signup"), "no sign-up ask before a result").toHaveCount(0);
   await expect(page.getByTestId("tax-inapp")).toHaveCount(0);
   await expect(page.getByTestId("tax-example-answer")).toContainText("₹31,200", { timeout: 15_000 });

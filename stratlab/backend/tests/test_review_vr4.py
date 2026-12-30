@@ -40,7 +40,8 @@ def test_a_brief_does_not_show_the_scans_shorthand(w):
 def test_the_blog_list_gives_each_brief_its_figures_not_its_day_and_not_the_footer_line_again(w):
     blog.save_brief(issue_for("IN"), datetime(2026, 10, 1, 11, 0, tzinfo=timezone.utc))
     html = page(w["client"], "/blog")
-    card = re.search(r'<a class="post" href="/blog/india-market-brief-2026-10-01">.*?</a>', html, re.S).group(0)
+    # (changed on purpose, 30 Dec 2026, the overhaul: the newest brief is the page's own first card, "post newest")
+    card = re.search(r'<a class="post(?: newest)?" href="/blog/india-market-brief-2026-10-01">.*?</a>', html, re.S).group(0)
     assert "NIFTY 50 closed at 24,812.30 (+0.42%)" in card
     assert "Thursday 1 October 2026" not in card and "Facts, not advice" not in card
     assert "Facts, not advice" in html                      # the page's own lead says it once
