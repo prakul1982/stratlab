@@ -133,19 +133,23 @@ for (const paused of [true, false]) test(`a visitor's Plans, payments ${paused ?
   await sane(page, errors);
 });
 
-test("Admin's switch: the state, who and when, and Home says it while it is on", async ({ page }, info) => {
-  // one switch for the whole test server: the computer's run turns it, the phone's reads a page of its own (both run at once)
-  const phone = info.project.name === "phone";
-  if (phone) {
-    const v = { paused: true, forced: true, on: false, by: null, at: null, log: [], words: WORDS };
-    await page.route(`${API}/admin/payments-pause`, (r) => r.fulfill({ json: v }));
-    const errors = await open(page, "/admin/money/payments", "New payments", session);
-    const card = page.getByTestId("payments-pause");
-    await expect(card).toContainText("Paused by the server's own setting");
-    await expect(card.getByRole("button", { name: /Pause new|Accept/ })).toHaveCount(0);
-    await sane(page, errors);
-    return;
-  }
+/** Admin's switch for this page only. The test server is one for every spec at once: turned on there, a deck or a plan another spec buys at the same
+ *  moment is refused, as it should be. The server's own part (who may turn it, who and when, the refusals) is in backend tests/test_pay_pause.py. */
+async function switchHere(page: Page, forced = false) {
+  type Line = { on: boolean; by: string; at: string };
+  const log: Line[] = [], on = () => forced || !!log[0]?.on;
+  await page.route(`${API}/admin/payments-pause`, async (r) => {
+    if (r.request().method() === "PUT") log.unshift({ on: (r.request().postDataJSON() as { on: boolean }).on, by: "owner@example.com", at: "2026-10-28T05:20:00+00:00" });
+    await r.fulfill({ json: { paused: on(), forced, on: !!log[0]?.on, by: log[0]?.by ?? null, at: log[0]?.at ?? null, log, words: WORDS } });
+  });
+  await page.route((u) => u.pathname === "/admin/overview" && u.origin === API, async (r) => {
+    const res = await r.fetch(), j = await res.json();
+    await r.fulfill({ response: res, json: { ...j, server: { ...j.server, payments_paused: on() } } });
+  });
+}
+
+test("Admin's switch: the state, who and when, and Home says it while it is on", async ({ page }) => {
+  await switchHere(page);
   const errors = await open(page, "/admin/money/payments", "New payments", session);
   const card = page.getByTestId("payments-pause");
   await expect(card.getByTestId("payments-pause-line")).toHaveText("New payments are accepted.");
@@ -153,10 +157,7 @@ test("Admin's switch: the state, who and when, and Home says it while it is on",
   await expect(page.getByRole("dialog")).toContainText(WORDS);
   await page.getByRole("dialog").getByRole("button", { name: "Pause payments" }).click();
   await expect(card.getByTestId("payments-pause-line")).toContainText("Nobody can start a new payment.");
-  await expect(card.getByTestId("payments-pause-who")).toContainText(/^Paused .+, by owner@example\.com$/);
-  // the server itself refuses now, whatever a page shows
-  const refused = await page.request.post(`${API}/billing/tax-pass/order`, { headers: { Authorization: "Bearer free-token" } });
-  expect([refused.status(), (await refused.json()).detail.code]).toEqual([503, "payments_paused"]);
+  await expect(card.getByTestId("payments-pause-who")).toHaveText("Paused 28 Oct 2026, 10:50 IST, by owner@example.com");
   await page.goto("/admin");
   await expect(page.getByRole("region", { name: "Needs your attention" })).toContainText("New payments are paused", { timeout: 30_000 });
   await page.goto("/admin/money/payments");
@@ -164,5 +165,14 @@ test("Admin's switch: the state, who and when, and Home says it while it is on",
   await page.getByRole("dialog").getByRole("button", { name: "Accept payments" }).click();
   await expect(card.getByTestId("payments-pause-line")).toHaveText("New payments are accepted.");
   await expect(card).toContainText("Earlier changes");
+  await sane(page, errors);
+});
+
+test("Admin's switch while the server's own setting holds the pause: said, with no button that can't work", async ({ page }) => {
+  await switchHere(page, true);
+  const errors = await open(page, "/admin/money/payments", "New payments", session);
+  const card = page.getByTestId("payments-pause");
+  await expect(card).toContainText("Paused by the server's own setting");
+  await expect(card.getByRole("button", { name: /Pause new|Accept/ })).toHaveCount(0);
   await sane(page, errors);
 });
