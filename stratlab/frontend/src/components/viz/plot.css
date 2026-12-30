@@ -94,6 +94,3 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
 @media (pointer: coarse) { .viz-axis li { min-height: 32px; } }
 
 /* a few sides, each with its own bars on one scale */
-.viz-sidebars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 40px; } .viz-sidebars p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0 0 8px; }
-.viz-sidebar { display: grid; grid-template-columns: 58px minmax(0, 1fr) 92px; align-items: center; gap: 10px; min-height: 28px; } .viz-sidebar small { font-size: 13px; color: var(--muted); } .viz-sidebar b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.viz-sidebar em { display: block; height: 12px; border-radius: 2px; background: var(--dash); } .viz-sidebar em.orange { background: var(--orange); } .viz-sidebar em.blue { background: var(--blue); } .viz-sidebar em[data-light] { opacity: .5; }
