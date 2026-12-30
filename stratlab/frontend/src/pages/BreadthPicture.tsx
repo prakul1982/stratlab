@@ -114,10 +114,10 @@ function Shares({ data, avg, set }: { data: BreadthView | null; avg: string; set
   const lines = useMemo((): DayLine[] => (h ? on.map((k) => ({ values: get(h, k), tone: TONE[k], area: k === on[0] })) : []), [h, avg]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="viz-part bx-shares">
-      <div className="viz-headline"><h2>Share of stocks above their average</h2>{h && <span className="k-note">{on.map((k) => <span key={k} className={`viz-key ${TONE[k]}`}>{k}-day</span>)}</span>}</div>
+      <div className="viz-headline"><h2>Share of stocks above their average</h2></div>
       {!data || h ? (
         <>
-          <ViewControls label="Which averages"><PickMany whole label="Averages" options={AVERAGES} on={on} disabled={!h} onChange={(k) => { if (k.length) set({ avg: k.join(".") }); }} testId="bx-averages" /></ViewControls>
+          <ViewControls label="Which averages"><PickMany whole label="Averages" options={AVERAGES} on={on} disabled={!h} onChange={(k) => { if (k.length) set({ avg: k.join(".") }); }} testId="bx-averages" />{h && <span className="k-note bx-key">{on.map((k) => <span key={k} className={`viz-key ${TONE[k]}`}>{k}-day</span>)}</span>}</ViewControls>
           <DayPlot className="bx-ring" testId="bx-shares" days={h?.days ?? null} lines={lines} lo={0} hi={100} marks={HUNDRED}
             tip={(i) => h && <Facts name={shortDay(h.days[i])} rows={[...AVERAGES.map((x): [string, string] => [`Above ${x.label}`, share(get(h, x.value)[i])]), ["Rose / fell", `${count(h.adv[i])} / ${count(h.dec[i])}`]]} />}
             label={h ? `Share of ${data?.group.name} stocks above their averages, ${shortDay(h.days[0])} to ${shortDay(h.days[h.days.length - 1])}` : "the share above each average"} />

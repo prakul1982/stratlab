@@ -35,7 +35,7 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const card = page.getByTestId("invest-events");
   // (changed on purpose, 30 Dec 2026, the Invest pages as approved: a box a date, with its day as a tile, the company and what it is; a table before)
-  const list = card.getByRole("group", { name: "Coming up" }).getByTestId("coming-row");
+  const list = card.getByRole("group", { name: "Your companies ahead" }).getByTestId("coming-row");
   await expect(list.first()).toBeVisible({ timeout: 30_000 });
   const rows = await list.evaluateAll((rs) => rs.map((r) => ({ to: r.querySelector("a")?.getAttribute("href") ?? "", what: r.querySelector("em")?.textContent?.trim() ?? "", day: r.querySelector("time")?.getAttribute("datetime") ?? "" })));
   expect(rows.length).toBeGreaterThan(0);
@@ -63,7 +63,7 @@ test("no stocks: the market's events, labelled, with the way to add stocks", asy
   const why = page.getByTestId("invest-events").getByTestId("invest-coming-why");
   await expect(why).toHaveText("Market events (add stocks to see their dates)", { timeout: 30_000 });
   await expect(why.getByRole("link", { name: "add stocks" })).toHaveAttribute("href", "/research?region=IN");
-  await expect(page.getByTestId("invest-events").getByRole("group", { name: "Coming up" }).getByTestId("coming-row")).toHaveCount(4);          // (30 Dec 2026: boxes, a table before)
+  await expect(page.getByTestId("invest-events").getByRole("group", { name: "Your companies ahead" }).getByTestId("coming-row")).toHaveCount(4);          // (30 Dec 2026: boxes, a table before)
   await page.screenshot({ path: `test-results/inv96-none-${info.project.name}.png`, fullPage: true });
 });
 

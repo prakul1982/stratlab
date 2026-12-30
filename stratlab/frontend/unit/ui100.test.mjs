@@ -34,7 +34,8 @@ test("a period grid scrolled to its end starts on a whole column", () => {
 });
 
 test("the Coming up card's way to the Calendar is the size of the other cards' head links", () => {
-  assert.match(src("pages/SpaceHomes.tsx"), /<Link to=\{to\} className="link" data-testid="see-calendar">See calendar →<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the owner: one look for the way to the Calendar on every home, the outlined small button)
+  assert.match(src("pages/SpaceHomes.tsx"), /<Link to=\{to\} className="btn quiet sm" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
 });
 
 test("a notebook's card on Trade keeps its name readable: the verdict under it, never beside it squeezing it", () => {

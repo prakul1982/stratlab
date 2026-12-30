@@ -170,11 +170,11 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   for (const [home, card, to] of [["/trade", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
-    await expect((/open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last() : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
+    await expect((/open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last() : c).getByRole("heading", { name: home.startsWith("/invest") ? "Your companies ahead" : "Coming up" }), home).toBeVisible({ timeout: 30_000 });
     // (a part under the picture has its link on its own title line, beside its name)
     const link = /open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last().getByTestId("see-calendar") : c.getByTestId("see-calendar");
     await expect(link, home).toHaveAttribute("href", to);
-    await expect(link).toContainText(home === "/mine" ? "Calendar" : "See calendar");       // (30 Dec 2026: a button like My space's other cards')
+    await expect(link).toHaveText("Calendar");       // (30 Dec 2026: the same outlined button on every home; the Invest home's card says whose dates they are)
   }
   // following Money's lands on the money dates, inside Money's menu
   await page.getByTestId("mine-coming").getByTestId("see-calendar").click();

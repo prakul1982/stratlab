@@ -219,7 +219,7 @@ test("Invest's watchlist and Coming up are boxes with every fact on screen, Comi
     const ends = await watch.evaluate((l) => { const r = l.getBoundingClientRect(), last = l.lastElementChild!.getBoundingClientRect(); return r.right - last.right; });
     expect(ends, `${w}: the last row reaches the edge`).toBeLessThanOrEqual(2);
     await expect(page.locator(".inv-tile")).toHaveCount(0);
-    const coming = page.getByTestId("invest-events").getByRole("group", { name: "Coming up" }), dates = coming.getByTestId("coming-row");
+    const coming = page.getByTestId("invest-events").getByRole("group", { name: "Your companies ahead" }), dates = coming.getByTestId("coming-row");
     await expect(dates.first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("breadth-card")).toBeVisible({ timeout: 30_000 });
     expect(await halfEmpty(), `/invest ${w}`).toEqual([]);
