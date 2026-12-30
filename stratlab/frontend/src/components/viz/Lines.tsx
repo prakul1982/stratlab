@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { fmtDate } from "../../lib/format";
-import { dayMarks, labelSpots } from "../../lib/lines";
+import { dayMarks, labelSpots, runsThrough } from "../../lib/lines";
 import { niceStep } from "../../lib/scatter";
 import { useSize } from "./useSize";
 import "./scatter.css";
@@ -36,9 +36,10 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade,
     const fill = (row: (number | null)[]) => { const a = row.findIndex((y) => y != null), z = row.length - 1 - [...row].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(row)}L${X(z).toFixed(1)},${floor}L${X(a).toFixed(1)},${floor}Z`; };
     const us = under?.values.filter((v): v is number => v != null) ?? [], uhi = Math.max(0, ...us), ulo = Math.min(0, ...us), U = (v: number) => h - foot - strip + (uhi - v) / (uhi - ulo || 1) * strip;
     const uy = under ? under.values.map((v) => (v == null ? null : U(v))) : null, ends = uy ? [uhi, ulo].filter((v) => v !== 0) : [];
-    const words = base?.label ? base.label.length * 6.9 : 0;
-    const named = labelSpots(lines.flatMap((l, k) => (l.text ? [{ id: l.id, ys: ys[k], width: l.text.length * 7.3 }] : [])), iw, ih, words ? [{ x0: 0, x1: words, y0: Y(base!.value) - 18, y1: Y(base!.value) }] : []);
-    return { left, foot, X, Y, ys, ticks, say, path, fill, under: uy && { y: uy, zero: U(0), ends: ends.map((v) => ({ v, y: v > 0 ? U(v) + 9 : U(v) })), path: path(uy), fill: (() => { const a = uy.findIndex((y) => y != null), z = uy.length - 1 - [...uy].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(uy)}L${X(z).toFixed(1)},${U(0)}L${X(a).toFixed(1)},${U(0)}Z`; })() }, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw, undefined, tz) };
+    // the level's own name stands at the left; at the right when a line runs through it there and not here ("Started with" under a line that leaves it at once)
+    const words = base?.label ? base.label.length * 6.9 : 0, by = base ? Y(base.value) : 0, cut = (x0: number) => runsThrough(ys, iw, x0, x0 + words, by - 18, by - 2), right = words > 0 && cut(0) && !cut(iw - words);
+    const named = labelSpots(lines.flatMap((l, k) => (l.text ? [{ id: l.id, ys: ys[k], width: l.text.length * 7.3 }] : [])), iw, ih, words ? [{ x0: right ? iw - words : 0, x1: right ? iw : words, y0: by - 18, y1: by }] : []);
+    return { right, left, foot, X, Y, ys, ticks, say, path, fill, under: uy && { y: uy, zero: U(0), ends: ends.map((v) => ({ v, y: v > 0 ? U(v) + 9 : U(v) })), path: path(uy), fill: (() => { const a = uy.findIndex((y) => y != null), z = uy.length - 1 - [...uy].reverse().findIndex((y) => y != null); return a < 0 ? "" : `${path(uy)}L${X(z).toFixed(1)},${U(0)}L${X(a).toFixed(1)},${U(0)}Z`; })() }, named: new Map(named.map((s) => [s.id, s])), marks: dayMarks(days, iw, undefined, tz) };
   }, [days, lines, base, zero, under, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
   const move = (e: PointerEvent) => {
     if (!d) return;
@@ -55,7 +56,7 @@ export function Lines({ days, lines, base, fmt, mark, label, zero, facts, shade,
             onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
             {shade && shade.from > 0 && shade.from < last && <g className="viz-shade"><rect x={d.X(shade.from)} y={0} width={Math.max(0, d.X(last) - d.X(shade.from))} height={h - d.foot} />{(() => { const room = d.X(last) - d.X(shade.from) - 8, say = [shade.label, shade.short].find((t) => t && t.length * 7 < room); return say && <text x={d.X(shade.from) + 8} y={15}>{say}</text>; })()}</g>}
             {d.ticks.map((t) => <g key={t}><line className="viz-grid" x1={d.left} x2={w} y1={d.Y(t)} y2={d.Y(t)} /><text x={d.left - 8} y={d.Y(t) + 4} textAnchor="end">{d.say(t)}</text></g>)}
-            {base && <><line className="viz-avg" x1={d.left} x2={w} y1={d.Y(base.value)} y2={d.Y(base.value)} />{base.label && <text x={d.left} y={d.Y(base.value) - 6}>{base.label}</text>}</>}
+            {base && <><line className="viz-avg" x1={d.left} x2={w} y1={d.Y(base.value)} y2={d.Y(base.value)} />{base.label && <text x={d.right ? w - 6 : d.left} textAnchor={d.right ? "end" : undefined} y={d.Y(base.value) - 6}>{base.label}</text>}</>}
             {lines.map((l, k) => l.fill && <path key={`${uid}${l.id}`} className={`viz-lfill ${l.tone}`} d={d.fill(d.ys[k])} />)}
             {lines.map((l, k) => <path key={l.id} className={`viz-l ${l.tone}${l.dash ? " dash" : ""}`} d={d.path(d.ys[k])} />)}
             {lines.map((l, k) => { const y = d.ys[k][last]; return y == null ? null : <circle key={l.id} className={`viz-lend ${l.tone}`} cx={d.X(last)} cy={y} r="4" />; })}

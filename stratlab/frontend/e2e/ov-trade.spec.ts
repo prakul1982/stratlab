@@ -130,3 +130,26 @@ test("Options backtest: the sample's six figures come from its trades, the check
   for (const id of ["trades", "figures", "costs", "account", "checks", "made"]) { await openRow(page, id); await expect(page.locator(`[id="${id}"][data-open]`)).toBeVisible(); }
   await sane(page, errors);
 });
+
+test("Paper trading: every running session has its box with its Stop, the same rows as a table, and the figures add up to what the server gave", async ({ page }) => {
+  const at = "2026-10-21T03:50:00+00:00", inst = (symbol: string) => ({ id: `NSE:${symbol}`, symbol, exchange: "NSE", market: "IN", currency: "INR", type: "EQ" });
+  const list = ["Reliance breakout", "ITC dip", "Old idea"].map((name, i) => ({ id: `s${i}`, name, status: i === 2 ? "stopped" : "running", started_at: at, stopped_at: i === 2 ? "2026-10-22T10:00:00+00:00" : null, stop_reason: null, instrument: inst(["RELIANCE", "ITC", "TCS"][i]), strategy: { tf: "1d" } }));
+  await page.route(/\/live\/sessions$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(list) }));
+  await page.route(/\/live\/overview/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ currencies: [], sessions: [
+    { id: "s0", name: "Reliance breakout", kind: "notebook", currency: "INR", capital: 100000, pnl: 2000, today: 300, open_value: 51500, holding: true, qty: 50, entry: 1005, price: 1030, stop: 954.75, unrealised: 1250, trades: 2, wins: 1, charges: 90 },
+    { id: "s1", name: "ITC dip", kind: "notebook", currency: "INR", capital: 100000, pnl: -1200, today: 0, open_value: 0, holding: false, qty: 0, price: 404, unrealised: 0, trades: 3, wins: 1, charges: 60 }] }) }));
+  const errors = await open(page, "/paper", "Two running sessions together"), pic = page.getByTestId("paper-picture"), boxes = page.getByTestId("paper-boxes");
+  await expect(pic).toContainText("₹2,00,800");
+  await expect(pic).toContainText("+₹800 (+0.40%)");
+  await expect(pic).toContainText("5, and 2 made money");
+  await expect(boxes.locator("[data-session]")).toHaveCount(2);
+  await expect(boxes.locator("[data-session=s0]")).toContainText("₹1,005.00, ₹1,030.00");
+  await expect(boxes.locator("[data-session=s1]")).toContainText("nothing open");
+  await boxes.getByRole("button", { name: "Stop Reliance breakout" }).click();
+  await page.getByRole("dialog", { name: 'Stop "Reliance breakout"?' }).getByRole("button", { name: /Cancel|Close|Keep/ }).first().click();
+  await page.getByRole("radio", { name: "Table" }).click();
+  await expect(page.getByRole("table", { name: "Your sessions" }).locator("[data-session]")).toHaveCount(2);
+  await openRow(page, "stopped");
+  await expect(page.locator("#stopped")).toContainText("Old idea");
+  await sane(page, errors);
+});
