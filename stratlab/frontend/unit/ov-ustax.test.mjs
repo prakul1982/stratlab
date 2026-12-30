@@ -53,8 +53,8 @@ test("nothing of the page is lost: its states, its notes, its downloads", () => 
   for (const x of ["Your US stocks couldn't be opened", "No US trades yet", "These figures couldn't be updated", "The rupee rates couldn't be loaded", "Sold with no purchase in your trades", "couldn't be read, so no splits are applied", "no rupee rate for its dates yet",
     "Add its purchase", "Facts only: when each lot turns long term", "Estimated: each dividend the company paid", "Fill each company's address and ZIP code", "Pick another calendar year above", "are on the {v.plan} plan", "Estimate only", "Rule 115: the sale at SBI's TT buying rate",
     "W-8BEN", "Delete all your US trades?", "For an ESPP, use the market price", "from SBI's daily rate sheets"]) assert.ok(src.includes(x), x);
-  assert.equal((src.match(/<CsvButton /g) ?? []).length, 3);          // the sales, the dividends and the lots have their files too now; the trades and Schedule FA keep theirs
-  assert.match(src, /csv="US trades"/); assert.match(src, /schedule-fa\.csv/);
+  assert.equal((src.match(/<CsvButton /g) ?? []).length, 4);          // the sales, the dividends and the lots have their files too now; the trades (in the card's head) and Schedule FA keep theirs
+  assert.match(src, /<CsvButton name="US trades" label="US trades" columns=\{tradeCols\} rows=\{v\.trades\}/); assert.doesNotMatch(src, /See all \$\{/); assert.match(src, /schedule-fa\.csv/);
   // the cards are sections still: they close, move and go back
   for (const id of ["us-year", "each-sale-in-rupees", "shares-you-still-hold", "schedule-fa", "deadlines-and-rules", "your-us-trades"]) assert.ok(src.includes(`<Card id="${id}"`), id);
 });

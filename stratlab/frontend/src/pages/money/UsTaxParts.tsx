@@ -105,9 +105,10 @@ export function DividendsCard({ y }: { y: UsYear }) {
   return (
     <Card id="us-dividends-and-the-foreign-tax-credit" testId="us-dividends">
       <CardHead title="Dividends and US tax" info={`The US withholds 25% of dividends paid to an Indian resident who gave the broker a W-8BEN (India-US treaty, Article 10). India taxes the dividend at your slab rate and gives credit for the US tax, but never more than the Indian tax on that dividend. You claim it by filing ${ftc} by the end of the assessment year.`} infoLabel="How the credit works"
-        actions={rows.length > 0 && <>{sort}<CsvButton name={`US dividends ${y.label}`} label="US dividends and credit" columns={divCols} rows={rows} /></>} />
+        actions={rows.length > 0 && <><CsvButton name={`US dividends ${y.label}`} label="US dividends and credit" columns={divCols} rows={rows} /></>} />
       {!d || !rows.length ? <EmptyState title={`No US dividends in ${y.label}`}>Dividends from your US holdings show here with the US tax withheld.</EmptyState> : (
         <>
+          {sort && <div className="ut-bar"><span>What each stock paid</span>{sort}</div>}
           <div className="ut-pay"><SumRow label="US dividends and credit" parts={[
             { label: "US tax kept", value: inr(d.tax_inr), note: `${d.inr > 0 ? `${Math.round((d.tax_inr / d.inr) * 100)}% ` : ""}of ${inr(d.inr)}` },
             { op: "−", label: "Can't claim", value: inr(d.ftc.not_credited), note: "over India's tax" },
@@ -137,14 +138,15 @@ export function LotsCard({ v }: { v: UsView }) {
   const [rows, sort] = useSort(v.open_lots, LOT_SORTS, "As bought", "lots");
   return (
     <Card id="shares-you-still-hold" testId="us-lots">
-      <CardHead title={<>Shares you still hold<TitleNote>until long-term</TitleNote></>} actions={rows.length > 0 && <>{sort}<CsvButton name="US shares held" label="Open US lots" columns={lotCols} rows={rows} /></>} />
+      <CardHead title="Shares you still hold" actions={rows.length > 0 && <><CsvButton name="US shares held" label="Open US lots" columns={lotCols} rows={rows} /></>} />
       {!rows.length ? <EmptyState title="No US shares open">Your trades leave no US shares open.</EmptyState> : (
+        <><div className="ut-bar"><span>Until each turns long-term</span>{sort}</div>
         <Rows label="Open US lots" scroll={rows.length > 6 ? 560 : undefined}>
           {rows.map((l, i) => { const w = lotWay(l, v.as_of), long = l.term === "LT"; return (
             <BoxRow key={`${l.symbol}${l.bought}${l.qty}-${i}`} name={l.symbol} tags={<TermTag long={long}>{long ? "Long-term" : `long-term in ${w.months} month${w.months === 1 ? "" : "s"}`}</TermTag>} value={usd(l.cost_usd)} under="cost"
               below={<div className="ut-way"><SplitBar thin label={`${l.symbol} on its way to long-term`} parts={[{ id: "held", name: "Held", value: w.part, tint: long ? "green" : "blue" }, { id: "others", name: "Left", value: 1 - w.part }]} /></div>}>
               {qtyText(l.qty)} share{l.qty === 1 ? "" : "s"}, bought {dateOnly(l.bought)}{!long && <>, turns {dateOnly(l.long_from)}</>}</BoxRow>); })}
-        </Rows>)}
+        </Rows></>)}
       <p className="k-note">Facts only: when each lot turns long term under the 24-month rule.</p>
     </Card>);
 }
