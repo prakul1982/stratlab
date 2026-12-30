@@ -138,7 +138,7 @@ test("R13S-016: an impossible date says so; the other small fixes", async () => 
   assert.equal(parseDay("29/02/2024"), "2024-02-29");
   assert.equal(whyNotDay("tomorrow"), "Write the date day first, like 14 Aug 2025 or 14/08/2025.");
   assert.equal(whyNotDay("12/13/2026"), "Write the date day first, like 14 Aug 2025 or 14/08/2025.");
-  assert.match(read("src/components/ConnectedAccounts.tsx"), /placeholder=\{i\.has_password \? "Saved\. Type to replace it" : ""\}/);
+  assert.match(read("src/components/ConnectedAccounts.tsx"), /placeholder=\{i\.has_password \? "Saved\. Type to replace it" : "Your PAN, or the one you chose"\}/);
   assert.match(read("src/components/ImportStrategy.tsx"), /<span className="k-drop-hint">Drop a strategy file here, or<\/span>/);
   assert.match(read("src/pages/trade/trade.css"), /@media \(hover: none\) and \(pointer: coarse\) \{ \.k-drop-hint \{ display: none; \} \}/);
   const breadth = read("src/pages/BreadthPage.tsx");

@@ -7,7 +7,7 @@ import { EMAIL_STEPS, GUIDE_BROKERS, STATEMENT_SENDERS, guideFor, readLine, uplo
 import { zerodhaLine } from "../lib/zerodha";
 import { Badge, Card, CardHead, ChipBar, DataTable, Working, type Column } from "./kit";
 
-/* "Pick your broker" (owner, 5 Nov) on Settings -> Connected accounts and My Holdings: pick one and see its ways to bring holdings
+/* "Pick your broker" (owner, 5 Nov) on My Holdings (Settings -> Connected accounts has the same ways in each broker's own box since 29 Dec 2026): pick one and see its ways to bring holdings
  * in, a row each: the live connection (where there is one, in its real state), the holdings file (where that broker keeps it)
  * and the monthly statement by email. The pick is kept on the account, so a returning person sees their broker first. */
 
@@ -20,23 +20,10 @@ const TITLES: Record<GuideWay, { title: string; sub: string }> = {
   email: { title: "Email the statement", sub: "Every broker, by itself" },   // NSDL/CDSL send it monthly only in a month with a trade (LIVE4-015)
 };
 
-/** `where`: the page it's on (Settings links to My Holdings for the upload; My Holdings opens its own upload). */
-export function BrokerGuide({ conn: given, where, onUpload }: { conn?: GuideConn | null; where: "settings" | "holdings"; onUpload?: () => void }) {
-  const { me, savePrefs, notify, fail } = useApp();
-  const [picked, setPicked] = useState<string | null>(null);
-  const [fetched, setFetched] = useState<GuideConn | null | undefined>(given === undefined ? undefined : given);
+/** What each way asks for, and its button: the same words here and in the broker's own box on Settings (ConnectedAccounts.tsx). `where`: the page it's on. */
+export function useWays(conn: GuideConn | null | undefined, where: "settings" | "holdings", onUpload?: () => void) {
+  const { notify, fail } = useApp();
   const [busy, setBusy] = useState(false);
-  const conn = given !== undefined ? given : fetched;
-  useEffect(() => {
-    if (given !== undefined) return;
-    api<GuideConn>("/connect").then(setFetched).catch(() => setFetched(null));     // no connection facts: the steps still show
-  }, [given]);
-  const sel = guideFor(picked ?? me?.prefs?.broker ?? null);
-  const pick = (id: string) => {
-    setPicked(id);
-    if (id !== me?.prefs?.broker) void savePrefs({ broker: id }, true);
-  };
-
   const status = (b: GuideBroker): (KiteLike & { name: string; path: string }) | null => {
     if (!b.connect || b.connect === "none" || !conn) return null;
     if (b.connect === "kite") return { ...conn.kite, name: "Zerodha", path: "kite" };
@@ -101,6 +88,25 @@ export function BrokerGuide({ conn: given, where, onUpload }: { conn?: GuideConn
     return where === "settings"
       ? <a className="btn quiet" href="#inbox">Set up my inbox</a>
       : <Link className="btn quiet" to="/settings#inbox">Set up my inbox</Link>;
+  };
+  return { how, act };
+}
+
+/** `where`: the page it's on (Settings links to My Holdings for the upload; My Holdings opens its own upload). */
+export function BrokerGuide({ conn: given, where, onUpload }: { conn?: GuideConn | null; where: "settings" | "holdings"; onUpload?: () => void }) {
+  const { me, savePrefs } = useApp();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [fetched, setFetched] = useState<GuideConn | null | undefined>(given === undefined ? undefined : given);
+  const conn = given !== undefined ? given : fetched;
+  useEffect(() => {
+    if (given !== undefined) return;
+    api<GuideConn>("/connect").then(setFetched).catch(() => setFetched(null));     // no connection facts: the steps still show
+  }, [given]);
+  const { how, act } = useWays(conn, where, onUpload);
+  const sel = guideFor(picked ?? me?.prefs?.broker ?? null);
+  const pick = (id: string) => {
+    setPicked(id);
+    if (id !== me?.prefs?.broker) void savePrefs({ broker: id }, true);
   };
 
   const columns: Column<GuideWay>[] = sel ? [

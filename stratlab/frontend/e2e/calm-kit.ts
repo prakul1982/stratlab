@@ -12,6 +12,13 @@ export async function openRow(page: Page, id: string) {
   await expect(part).toHaveAttribute("data-open", "");
   return part;
 }
+/** A box of a page's own row of boxes (Settings' brokers), opened if it is shut. */
+export async function boxOpen(page: Page, id: string) {
+  const way = page.locator(`main [data-row="${id}"]`);
+  await expect(way).toBeVisible({ timeout: 30_000 });
+  if ((await way.getAttribute("aria-expanded")) !== "true") await way.click();
+  await expect(way).toHaveAttribute("aria-expanded", "true");
+}
 /** Every part under the picture at once, one under the other: "Show every part" (a page with no boxes shows them already), with how they are made. */
 export async function openAll(page: Page) {
   const under = page.getByTestId("behind");
