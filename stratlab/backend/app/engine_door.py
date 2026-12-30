@@ -399,6 +399,84 @@ def finite(x: Any, what: str) -> Any:
     return x
 
 
+def xray(x: dict) -> dict:
+    """A portfolio X-ray's answer (the page's and its PDF's): every figure is a number (`finite`), and its shares, its top 5 and 10 and what separates a
+    return from an index's are recomputed; else Refused. A finding names the place, never the person's figure (an alert is Admin's)."""
+    out: list[str] = []
+    near = lambda a, b, tol: a is None or b is None or abs(a - b) <= tol          # noqa: E731
+    finite(x, "xray")
+    for kind, rows in (x.get("mix") or {}).items():
+        if isinstance(rows, list) and rows and all(isinstance(p, dict) and {"value", "pct"} <= p.keys() for p in rows):
+            total = sum(p["value"] or 0 for p in rows)
+            if total and not all(near(p["pct"], (p["value"] or 0) / total * 100, 0.11) for p in rows):
+                out.append(f"mix.{kind}")
+    c = x.get("concentration") or {}
+    if total := c.get("total"):
+        rows = c.get("holdings") or []
+        if not all(near(h.get("pct"), (h.get("value") or 0) / total * 100, 0.06) for h in rows):
+            out.append("concentration.holdings")
+        for n in (5, 10):
+            if (top := c.get(f"top{n}")) and not near(top.get("value"), sum(h.get("value") or 0 for h in rows[:n]), 0.01 * n + 1e-6 * total):
+                out.append(f"concentration.top{n}")
+    for market in ("india", "us"):
+        b = (x.get("xirr") or {}).get(market) or {}
+        for i in b.get("index") or []:
+            if None not in (b.get("xirr"), i.get("xirr"), i.get("gap_pp")) and not near(i["gap_pp"], (b["xirr"] - i["xirr"]) * 100, 0.11):
+                out.append(f"xirr.{market}.{i.get('key')}")
+    if out:
+        raise Refused([_f("F10", f"xray:{w}", "does not add up from its own parts") for w in out])
+    return x
+
+
+_FIGURE = re.compile(r"(?P<cur>[₹$])\s?(?P<a>\d[\d,]*(?:\.\d+)?)(?P<unit>\s(?:crore|lakh)\b|m\b)?|(?P<b>\d[\d,]*(?:\.\d+)?)(?=%|\spoints\b)")
+_UNITS = {"crore": 1e7, "lakh": 1e5, "m": 1e6}
+
+
+def _leaves(x: Any) -> Iterator[float]:
+    if isinstance(x, dict | list | tuple):
+        for v in x.values() if isinstance(x, dict) else x:
+            yield from _leaves(v)
+    elif isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x):
+        yield abs(float(x))
+
+
+def report(pages: list, holds: Any, made: Any = ()) -> list:
+    """The faults of a report's finished pages drawn straight from an answer (the X-ray's PDF): a word or symbol no reader may be shown (Z3), an amount
+    or a percent that no figure of the answer (`holds`), or of what the report adds up itself (`made`), rounds to (Z4), text cut, too long for its
+    place or over other text (Z8), and a page with nothing on it (Z2). A finding never quotes the page: it is a person's own."""
+    from bisect import bisect_left
+
+    from .theme_engine.layout.scene import Text, label_overlaps
+    have, said = sorted({v * k for v in _leaves([holds, list(made)]) for k in (1.0, 100.0)}), _numbers(holds)
+
+    def known(n: str, unit: str) -> bool:
+        plain = n.replace(",", "")
+        if plain in said:
+            return True
+        v, half = float(plain) * _UNITS.get(unit, 1.0), 0.5 * 10 ** -len(plain.partition(".")[2]) * _UNITS.get(unit, 1.0)
+        if unit:                                  # an axis's or a tile's short form keeps three figures
+            half = max(half, v * 0.006)
+        i = bisect_left(have, v - half * 1.001)
+        return i < len(have) and have[i] <= v + half * 1.001
+    out = []
+    for n, sc in enumerate(pages):
+        subj, texts = f"report:page {n}", [it for it, *_ in sc.walk() if isinstance(it, Text)]
+        body = [it for it in texts if it.role not in ("footer", "tick") and not it.head]
+        if not body and not n == 0:
+            out.append(_f("Z2", subj, "a page with nothing on it"))
+        if sc.overflow or sc.cut or label_overlaps(sc):
+            out.append(_f("Z8", subj, "text cut, too long for its place or over other text"))
+        for it in texts:
+            t = " ".join(it.lines)
+            if words_fault(t):
+                out.append(_f("Z3", subj, "an empty value, a nil amount, a placeholder or a symbol"))
+            if it.role in ("footer", "tick"):
+                continue
+            if any(not known(m["a"] or m["b"], (m["unit"] or "").strip()) for m in _FIGURE.finditer(t)):
+                out.append(_f("Z4", subj, "an amount or a percent that is not in the report's own figures"))
+    return out
+
+
 def table(body: bytes, rows: list, what: str) -> bytes:
     """A CSV's or a brief's file given its slip when its rows pass (`lists`); else Refused."""
     if bad := lists(rows, what):

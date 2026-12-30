@@ -4719,7 +4719,7 @@ def xray_made(profile, vs: str = "", fd: float | None = None) -> dict:
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
     try:
-        engine_door.finite(got, "xray")                    # ov252 (one door)
+        engine_door.xray(got)                    # ov252 (one door)
     except engine_door.Refused as e:
         engine_door.tell("xray", "", "holdings", "Portfolio X-ray", e.findings, "answer")
         err(503, "xray_not_ready", "The X-ray is being checked: a figure in it did not pass our last check. We have been told.")
@@ -4772,8 +4772,12 @@ def holdings_xray_pdf(market: str = Query("IN", pattern="^(IN|US)$"), acct: str 
     keys = [k for k, _n, _s in xray.picks(vs, market, fd)]
     picked = [f"{'US' if market == 'US' else 'India'}", f"account: {xray_pdf.ACCOUNTS.get(acct, 'one account')}" if acct is not None else "", "funds left out" if market == "IN" and not funds else "",
               "dividends left out" if market == "IN" and not divs else "", f"from {xray_pdf.day(start)}" if start else "", f"to {xray_pdf.day(end)}" if end else ""]
-    body = xray_pdf.render(x, line, order=sorted(keys, key=lambda k: k != main), show=show, picked="The line and the figures below: " + ", ".join(p for p in picked if p) + ".")
-    return Response(body, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="stratlab-x-ray-{x["as_of"]}.pdf"', "Cache-Control": "no-store, private"})
+    try:                                                                # ov252 (one door): its pages are checked before they are a file
+        body = xray_pdf.render(x, line, order=sorted(keys, key=lambda k: k != main), show=show, picked="The line and the figures below: " + ", ".join(p for p in picked if p) + ".")
+    except engine_door.Refused as e:
+        engine_door.tell("xray", "", "holdings", "Portfolio X-ray", e.findings, "PDF report")
+        err(503, "xray_not_ready", "Your X-ray report is being checked: a figure in it did not pass our last check. We have been told.")
+    return engine_door.answer(body, "application/pdf", f'stratlab-x-ray-{x["as_of"]}.pdf', {"Cache-Control": "no-store, private"})
 
 
 @app.get("/holdings/history")
