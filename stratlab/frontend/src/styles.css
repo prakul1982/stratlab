@@ -1943,6 +1943,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .k-tbl-wrap[data-more], .k-tbl-wrap.pinhead[data-more] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }
 .k-scroll:focus-visible { outline-offset: -2px; border-radius: 8px; -webkit-mask-image: none; mask-image: none; }
 .k-tbl-wrap[data-over]:focus-visible { -webkit-mask-image: none; mask-image: none; }
+:is(.kb-rows, .kb-bars > ul, .cal-one, .viz-times ul, .brief-cal)[data-more]:not(:focus-visible) { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }   /* the shared rows and bars (useScrolls) */
 /* Release 225: a phone has no scrollbar to see, so a block that scrolls says how many rows it holds; a wider screen shows its bar */
 .k-scroll-note { display: none; }
 @media (max-width: 640px) { .k-scroll-note { display: block; margin: var(--s2) 0 0; font-size: 13px; color: var(--muted); } }

@@ -5,7 +5,7 @@ import { textOf } from "../Card";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { PARTS } from "./colours";
 import { evenRows, figureEms, fillPct, shareText, sharesOf, spread } from "./sums";
-import { phoneFlows, scrollCut } from "../../../lib/scrollRows";
+import { moreBelow, phoneFlows, scrollCut } from "../../../lib/scrollRows";
 
 export type Tone = "up" | "down" | "due";
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
@@ -130,11 +130,15 @@ export function useScrolls<T extends HTMLElement>(most?: number) {
         if (over) el.tabIndex = 0; else el.removeAttribute("tabindex");
       }
       el.toggleAttribute("data-over", el.scrollHeight > el.clientHeight + 1);
+      more();
     };
+    // cut at a row's end it read as the whole list on a screen with no scroll bar: it fades until its last row is reached, as tables do
+    const more = () => { el.toggleAttribute("data-more", /auto|scroll/.test(getComputedStyle(el).overflowY) && moreBelow(el.scrollTop, el.clientHeight, el.scrollHeight)); };
+    el.addEventListener("scroll", more, { passive: true });
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el); for (const c of el.children) ro.observe(c);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); el.removeEventListener("scroll", more); };
   });
   return ref;
 }

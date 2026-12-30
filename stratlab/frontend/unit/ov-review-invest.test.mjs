@@ -152,3 +152,12 @@ test("Money shows what the server works out: a loan's interest so far and next E
   const u = read("src/pages/money/UsTaxParts.tsx");
   assert.match(u, /atRate\(r\.initial_rate\)/); assert.match(u, /atRate\(r\.closing_rate\)/);
 });
+
+test("a list of rows that scrolls fades until its last row, a second heading in a part stands off, a long name keeps its download beside it on a phone", () => {
+  const p = read("src/components/kit/blocks/parts.tsx");
+  assert.match(p, /toggleAttribute\("data-more", \/auto\|scroll\/\.test\(getComputedStyle\(el\)\.overflowY\) && moreBelow\(/);
+  assert.match(p, /addEventListener\("scroll", more, \{ passive: true \}\)/); assert.match(p, /removeEventListener\("scroll", more\)/);
+  assert.match(read("src/styles.css"), /:is\(\.kb-rows, \.kb-bars > ul, \.cal-one, \.viz-times ul, \.brief-cal\)\[data-more\]:not\(:focus-visible\) \{ -webkit-mask-image/);
+  assert.match(read("src/components/viz/plot.css"), /\.viz-part > \* \+ \.viz-headline \{ margin-top: 14px; \}/);
+  assert.match(read("src/components/viz/behind.css"), /\.behind-bar:has\(> \.btn\) > \.behind-name \{ max-width: calc\(100% - 54px\); \}/);
+});
