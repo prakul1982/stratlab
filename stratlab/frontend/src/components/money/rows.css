@@ -12,3 +12,7 @@
 @media (max-width: 640px) { .kb-row .kb-cover { display: inline-flex; align-items: center; min-height: 32px; } }
 /* a slim row with a long button: on a phone the words keep a readable width and the button goes under them */
 @media (max-width: 640px) { .kb-slim > .kb-words { flex: 1 1 170px; } }
+/* on a phone a row that opens keeps its arrow at the right edge, level with its name, whatever else it holds */
+@media (max-width: 640px) { .kb-row:has(> .kb-tools > .kb-turn:only-child) { padding-right: 38px; } .kb-row > .kb-tools:has(> .kb-turn:only-child) { position: absolute; top: 22px; right: 12px; flex: none; } }
+/* a sum of five boxes: the figures stay on one line each */
+@media (min-width: 901px) { .kb-sum:has(> :nth-child(5)) { gap: 8px; } .kb-sum:has(> :nth-child(5)) .kb-sumcell { gap: 8px; } .kb-sum:has(> :nth-child(5)) .kb-tile { padding-inline: 12px; } .kb-sum:has(> :nth-child(5)) .kb-big { font-size: 20px; white-space: nowrap; } }

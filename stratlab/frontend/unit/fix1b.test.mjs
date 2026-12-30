@@ -1,4 +1,5 @@
 // FIX-1B (28 Oct 2026): the findings of the live-site review LIVE-1B, each with its check. Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -101,14 +102,16 @@ test("LIVE1B-019: a figure never breaks inside its digits; ₹100 crore and more
 
 // ---------- Tax report ----------
 test("LIVE1B-009, 010, 011: one tax figure beside the total; the notes said once; the workings folded; no card for one link", () => {
-  const t = read("src/pages/TaxReportPage.tsx");
+  const t = taxReport();
   assert.doesNotMatch(t, /<Stat label=\{<>Tax on share gains/);                                      // 009: no second tax figure in the gains card
   assert.match(t, /`Estimated tax for \$\{y\.label\}`/);                            // 010: the top figure is not the next card's heading again (changed on purpose, web246: the redesigned page, a figure over the picture)
   // (updated on purpose, site80 LIVE17B-004: the year is one unbroken phrase, "Total tax estimate, FY" / "2026-27" broke it on a phone)
-  assert.match(t, /<CardHead title=\{<>Total tax estimate, <span className="nowrap">\{y\.label\}<\/span><\/>\}/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the card is named for the year, and the sum in it says the rest)
+  assert.match(t, /name: `Your tax for \$\{y\.label\}`/);
   assert.doesNotMatch(t, /rep\?\.disclaimer/);                                                      // the long note was the "Covers only..." paragraph twice
-  assert.match(t, /for an individual of the age band and residency you choose\. House property, foreign income[^"]*advance tax and TDS already paid aren't included\./);
-  assert.match(t, /\{ id: "tax-steps", open: "side", name: "How we got here"/);                      // open to start with (R15 #6, owner 7 Nov); (changed on purpose, web246: the redesigned page, a card of its own beside the total, always open)
+  assert.match(t, /for an individual of the age band and residency you choose\.<[\s\S]{0,120}House property, foreign income[^"]*advance tax and TDS already paid aren't included\./);
+  assert.match(t, /\{ id: "tax-steps", name: "Step by step", icon: "list"/); // (changed on purpose, 30 Dec 2026, the tax report as approved: the total is a sum on the page's first card, and the lines behind it are the first box, "Step by step")
+                       // open to start with (R15 #6, owner 7 Nov); (changed on purpose, web246: the redesigned page, a card of its own beside the total, always open)
   assert.doesNotMatch(t, /<Card label="Tax tools">/);                                              // 011
   assert.match(t, /are in <Link className="link" to=\{fyLink\("\/money\/tax-tools", y\.fy\)\}>Tax tools<\/Link>\./);
 });
@@ -253,7 +256,7 @@ test("LIVE1B-028: the ITR page's answers are tiles, its other figures a list, it
 });
 
 test("LIVE1B-029: dividends left out of the total are said beside it", () => {
-  const t = read("src/pages/TaxReportPage.tsx");
+  const t = taxReport();
   assert.match(t, /dividends_left_out\?: number;/);
   assert.match(t, /<Notice tone="warn" label="Dividends left out"/);
   assert.match(t, /are not counted in this total\.<\/b>/);

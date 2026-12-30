@@ -6,7 +6,9 @@ import { track } from "../lib/analytics";
 import { fyLink } from "../lib/fy";
 import { rupees } from "../lib/rupees";
 import { editorLines, fyText, mergeRead, payKind, total, type PaidRow, type PaidYear, type Src, type TdsLine } from "../lib/advanceTax";
-import { Card, CardHead, DataTable, DateField, EmptyState, Field, FigureTable, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
+import { Card, CardHead, DataTable, DateField, EmptyState, Field, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
+import { FactBoxes, SumRow } from "./kit/blocks";
+import "./money/rows.css";
 
 /* tax106: the taxes already paid for a financial year (advance tax, self-assessment tax, TDS and TCS lines), typed in or
  * read from the AIS or Form 26AS, and the year's estimated tax less them as "still to pay" or "refund due", step by step.
@@ -17,7 +19,7 @@ export type Standing = {
   fee: number; net: number; status: "to_pay" | "refund" | "settled" | "empty"; amount: number; running: boolean; steps: string[];
 };
 /** What /money/advance-tax sends that this needs. */
-export type PaidView = { fy: number; label: string; locked: boolean; inputs?: PaidYear; standing?: Standing; sources?: Record<string, string>; dividend_tds?: number;
+export type PaidView = { fy: number; label: string; locked: boolean; inputs?: PaidYear; standing?: Standing; sources?: Record<string, string>; dividend_tds?: number; payable?: { total?: number } | null;
   /** a salary is entered and no TDS: the tax on the salary alone, asked about before any interest (Release 225) */
   tds_ask?: { salary: number; tax: number } | null };
 type Read = { source: "ais" | "26as"; fy: number | null; lines: (TdsLine & { entries?: number })[]; paid: PaidRow[]; notes: string[]; check: string };
@@ -33,23 +35,19 @@ export function NothingYet({ fy, label }: { fy: number; label: string }) {
 }
 
 /** The headline: still to pay, refund due or nothing, and how it is worked out. */
-export function StandingBlock({ st, label, plain }: { st: Standing; label: string; /** the page says what to add above it already */ plain?: boolean }) {
+export function StandingBlock({ st, label, plain, rounded }: { /** what the return rounds it to, when a year is over */ rounded?: number | null; st: Standing; label: string; /** the page says what to add above it already */ plain?: boolean }) {
   if (st.status === "empty") return plain ? <p className="k-small k-muted">Nothing is entered for {label} yet, so what you owe isn't known.</p> : <NothingYet fy={st.fy} label={label} />;
   const head = st.status === "to_pay" ? "Still to pay" : st.status === "refund" ? "Refund due" : "Still to pay";
   return (
     <div className="k-stack" data-testid="tax-standing">
-      <p className="k-small"><span className="k-muted">{head}, {label}{st.running ? " so far" : ""}: </span>
-        <b className={`k-big ${st.status === "to_pay" ? "k-down" : st.status === "refund" ? "k-up" : ""}`} aria-label={head}>{inr(st.amount)}</b></p>
-      <FigureTable label="Estimated tax less taxes paid" header="Line" valueHeader="Amount" noteHeader={null} rows={[
-        { key: "tax", label: "Estimated tax", value: inr(st.tax) },
-        { key: "tds", label: "Less TDS", value: inr(st.tds ? -st.tds : 0) },
-        ...(st.tcs ? [{ key: "tcs", label: "Less TCS", value: inr(-st.tcs) }] : []),
-        { key: "adv", label: "Less advance tax", value: inr(st.advance ? -st.advance : 0) },
-        { key: "sat", label: "Less self-assessment tax", value: inr(st.self_assessment ? -st.self_assessment : 0) },
-        ...(st.interest || st.fee ? [{ key: "int", label: st.fee ? "Interest and late fee" : "Interest", value: inr(st.interest + st.fee), tone: "down" }] : []),
-        { key: "net", label: <b>{st.status === "refund" ? "Refund due" : "Still to pay"}</b>, value: <b>{inr(st.amount)}</b> },
+      <SumRow label="Estimated tax less taxes paid" parts={[
+        { label: `${head}, ${label}${st.running ? " so far" : ""}`, value: inr(st.amount), note: st.status === "to_pay" && rounded != null && Math.round(rounded) !== Math.round(st.amount) ? `${inr(rounded)} as the return rounds it` : undefined, testId: "tax-standing-sum" },
+        { op: "=", label: "Estimated tax", value: inr(st.tax), note: st.running ? "the year so far" : "for the whole year" },
+        { op: "−", label: st.tcs ? "TDS and TCS" : "TDS", value: inr(st.tds + st.tcs), note: st.tcs ? `${inr(st.tds)} of TDS, ${inr(st.tcs)} of TCS` : "cut before you were paid" },
+        { op: "−", label: "Paid by you", value: inr(st.advance + st.self_assessment), note: `${inr(st.advance)} advance tax, ${inr(st.self_assessment)} self-assessment` },
+        (st.interest > 0 || st.fee > 0) && { op: "+", label: st.fee ? "Interest and late fee" : "Interest", value: inr(st.interest + st.fee), note: st.fee ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : "sections 234A, 234B and 234C" },
       ]} />
-      <Notes label="How still to pay is worked out" items={st.steps} />
+      <FactBoxes label="How still to pay is worked out" facts={st.steps.map((t, i) => ({ icon: (["receipt", "wallet", "scale", "percent", "check"] as const)[Math.min(i, 4)], tint: "blue", text: t }))} />
     </div>
   );
 }
@@ -97,17 +95,19 @@ export function usePaid(v: PaidView, onSaved: (next: PaidView) => void) {
 /** The year's taxes paid: two tables and a form for each, saved at once; the AIS or Form 26AS read first, then used. `apart`: the page has the two tables in
  * boxes of their own (Tax tools: under TDS and TCS, and Tax already paid). */
 export function TaxesPaid({ v, onSaved, apart }: { v: PaidView; onSaved: (next: PaidView) => void; apart?: boolean }) {
-  const { lines, paid, saving, save } = usePaid(v, onSaved), fy = v.fy;
+  const { lines, paid, saving, save } = usePaid(v, onSaved), fy = v.fy, [doing, setDoing] = useState<"pay" | "tds" | "read" | null>(null);
+  const forms = [["pay", "Add a payment"], ["tds", "Add TDS or TCS"], ["read", "Fill from AIS or Form 26AS"]] as const;
   return (
     <>
       {v.tds_ask && <TdsAsk ask={v.tds_ask} label={v.label} busy={saving}
         onCut={() => void save([...lines, { kind: "TDS", section: fy >= 2026 ? "392" : "192", who: "Employer, tax on salary", amount: v.tds_ask!.tax, src: "manual" }], paid, "TDS on your salary added. Still to pay is updated.")}
         onNone={() => void save(lines, paid, "Noted: no TDS on your salary.", true)} />}
-      {v.standing ? <StandingBlock st={v.standing} label={v.label} plain={apart} /> : <Skeleton label="Working out still to pay" lines={3} />}
-      {!apart && <PaymentsTable fy={fy} rows={paid} busy={saving} onChange={(next, said) => save(lines, next, said)} />}
-      {!apart && <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} onChange={(next, said) => save(next, paid, said)} />}
-      <StatementRead fy={fy} label={v.label} onUse={(r) => save(mergeRead(lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
-        mergeRead(paid, r.paid.map((p) => ({ ...p, src: r.source }))), `Used what was read from your ${r.source === "ais" ? "AIS" : "Form 26AS"}. Still to pay is updated.`)} />
+      {v.standing ? <StandingBlock st={v.standing} label={v.label} plain={apart} rounded={v.payable?.total} /> : <Skeleton label="Working out still to pay" lines={3} />}
+      {!apart && <PaymentsTable fy={fy} rows={paid} busy={saving} adding={doing === "pay"} onChange={async (next, said) => { const ok = await save(lines, next, said); if (ok) setDoing(null); return ok; }} />}
+      {!apart && <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} adding={doing === "tds"} onChange={async (next, said) => { const ok = await save(next, paid, said); if (ok) setDoing(null); return ok; }} />}
+      {!apart && <div className="k-row" role="group" aria-label="Add what was paid">{forms.map(([id, name]) => <button key={id} type="button" className="btn quiet" aria-expanded={doing === id} onClick={() => setDoing(doing === id ? null : id)}>{name}</button>)}</div>}
+      {(apart || doing === "read") && <StatementRead fy={fy} label={v.label} onUse={(r) => save(mergeRead(lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
+        mergeRead(paid, r.paid.map((p) => ({ ...p, src: r.source }))), `Used what was read from your ${r.source === "ais" ? "AIS" : "Form 26AS"}. Still to pay is updated.`)} />}
     </>
   );
 }
@@ -115,7 +115,7 @@ export function TaxesPaid({ v, onSaved, apart }: { v: PaidView; onSaved: (next: 
 type PayDraft = { i: number | null; d: string; amount: string; kind: "advance" | "self"; bsr: string; challan: string };
 const emptyPay: PayDraft = { i: null, d: "", amount: "", kind: "advance", bsr: "", challan: "" };
 
-export function PaymentsTable({ fy, rows, busy, onChange, level = 3 }: { /** the heading in its own box is the first there */ level?: 2 | 3; fy: number; rows: PaidRow[]; busy: boolean; onChange: (rows: PaidRow[], said: string) => Promise<boolean> }) {
+export function PaymentsTable({ fy, rows, busy, onChange, level = 3, adding = true }: { /** the form is there; else it comes with a press of Change */ adding?: boolean; /** the heading in its own box is the first there */ level?: 2 | 3; fy: number; rows: PaidRow[]; busy: boolean; onChange: (rows: PaidRow[], said: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<PayDraft>(emptyPay);
   const amount = num(draft.amount);
   const late = draft.kind === "advance" && draft.d > `${fy + 1}-03-31`;
@@ -145,9 +145,9 @@ export function PaymentsTable({ fy, rows, busy, onChange, level = 3 }: { /** the
     <section className="k-stack tp-part" aria-label="Advance and self-assessment tax paid">
       <CardHead title={`Advance and self-assessment tax paid, ${fyText(fy)}`} level={level}
         info="Each challan: its date, the amount, and the BSR code and serial number printed on it. Paid by 31 March, it is advance tax for the year; after that, self-assessment tax. The dates are what sections 234B and 234C interest is worked out from." />
-      <DataTable label="Tax payments" rows={list} rowKey={(r) => String(r.i)} columns={cols} empty="None entered yet. Add each payment below, with its date."
+      <DataTable label="Tax payments" rows={list} rowKey={(r) => String(r.i)} columns={cols} empty="None entered yet. Add each payment with its date."
         foot={list.length ? { d: "Total", kind: `${adv.length} advance, ${sat.length} self-assessment`, amount: inr(total(list)) } : undefined} />
-      <FormGrid label={draft.i == null ? "Add a payment" : "Change the payment"} onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void submit(); }}>
+      {(adding || draft.i != null) && <FormGrid label={draft.i == null ? "Add a payment" : "Change the payment"} onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void submit(); }}>
         <DateField label="Date paid" value={draft.d} onChange={(d) => setDraft((x) => ({ ...x, d }))} ariaLabel="Date paid" />
         <Field label="Amount" unit="₹" inputMode="decimal" placeholder="e.g. 25000" value={draft.amount} onChange={(e) => setDraft((x) => ({ ...x, amount: e.target.value }))} aria-label="Amount paid" />
         <Field label="Kind">{(id) => (
@@ -161,7 +161,7 @@ export function PaymentsTable({ fy, rows, busy, onChange, level = 3 }: { /** the
           <button type="submit" className="btn" disabled={!ok || busy}>{busy ? "Saving…" : draft.i == null ? "Add payment" : "Save the change"}</button>
           {draft.i != null && <button type="button" className="btn quiet" onClick={() => setDraft(emptyPay)}>Cancel</button>}
         </FormActions>
-      </FormGrid>
+      </FormGrid>}
     </section>
   );
 }
@@ -169,7 +169,7 @@ export function PaymentsTable({ fy, rows, busy, onChange, level = 3 }: { /** the
 type LineDraft = { i: number | null; kind: "TDS" | "TCS"; section: string; who: string; tan: string; amount: string };
 const emptyLine: LineDraft = { i: null, kind: "TDS", section: "", who: "", tan: "", amount: "" };
 
-export function LinesTable({ rows, busy, dividendTds, onChange, level = 3 }: { /** the heading in its own box is the first there */ level?: 2 | 3; rows: TdsLine[]; busy: boolean; dividendTds?: number; onChange: (rows: TdsLine[], said: string) => Promise<boolean> }) {
+export function LinesTable({ rows, busy, dividendTds, onChange, level = 3, adding = true }: { /** the form is there; else it comes with a press of Change */ adding?: boolean; /** the heading in its own box is the first there */ level?: 2 | 3; rows: TdsLine[]; busy: boolean; dividendTds?: number; onChange: (rows: TdsLine[], said: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState<LineDraft>(emptyLine);
   const amount = num(draft.amount);
   const ok = amount > 0;
@@ -197,9 +197,9 @@ export function LinesTable({ rows, busy, dividendTds, onChange, level = 3 }: { /
     <section className="k-stack tp-part" aria-label="TDS and TCS">
       <CardHead title="TDS and TCS" level={level}
         info={<>Tax deducted at source (TDS) and collected at source (TCS) for the year, one line per deductor and section, as Form 26AS or the AIS lists them: 192 salary, 194 dividends, 194A interest, 195 on a non-resident's payments (an NRI's broker), 206C TCS. Both come off the tax.{dividendTds ? ` The TDS expected on your dividends is ${inr(dividendTds)}.` : ""}</>} />
-      <DataTable label="TDS and TCS lines" rows={list} rowKey={(r) => String(r.i)} columns={cols} empty="None entered yet. Add each line below, or read them from your AIS or Form 26AS."
+      <DataTable label="TDS and TCS lines" rows={list} rowKey={(r) => String(r.i)} columns={cols} empty="None entered yet. Add each line, or read them from your AIS or Form 26AS."
         foot={list.length ? { who: "Total", kind: tcs.length ? `TDS ${inr(total(tds))} · TCS ${inr(total(tcs))}` : "TDS", amount: inr(total(list)) } : undefined} />
-      <FormGrid label={draft.i == null ? "Add a TDS or TCS line" : "Change the line"} onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void submit(); }}>
+      {(adding || draft.i != null) && <FormGrid label={draft.i == null ? "Add a TDS or TCS line" : "Change the line"} onSubmit={(e) => { e.preventDefault(); if (ok && !busy) void submit(); }}>
         <Field label="Kind">{(id) => (
           <Select id={id} label="TDS or TCS" value={draft.kind} onChange={(k) => setDraft((x) => ({ ...x, kind: k as LineDraft["kind"] }))}
             options={[{ value: "TDS", label: "TDS" }, { value: "TCS", label: "TCS" }]} />
@@ -211,7 +211,7 @@ export function LinesTable({ rows, busy, dividendTds, onChange, level = 3 }: { /
           <button type="submit" className="btn" disabled={!ok || busy}>{busy ? "Saving…" : draft.i == null ? "Add line" : "Save the change"}</button>
           {draft.i != null && <button type="button" className="btn quiet" onClick={() => setDraft(emptyLine)}>Cancel</button>}
         </FormActions>
-      </FormGrid>
+      </FormGrid>}
     </section>
   );
 }

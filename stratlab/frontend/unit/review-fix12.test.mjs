@@ -1,5 +1,6 @@
 // fix12 (17 Nov 2026): what fix11 left of LIVE10A / LIVE10B / CX2. Each test reads the source (or imports a pure module).
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -76,7 +77,7 @@ test("LIVE10B-026: holdings say each source once with its own one date, and the 
 });
 
 test("LIVE10B-034: the tax report's sources line names the fund sales it counts from the CAS, beside the files", () => {
-  const page = read("src/pages/TaxReportPage.tsx");
+  const page = taxReport();
   assert.match(page, /return mf\?\.allowed && mf\.count > 0 \? ` · and \$\{mf\.count\.toLocaleString\("en-IN"\)\} mutual fund sale\$\{mf\.count === 1 \? "" : "s"\} from your CAS on Mutual funds` : "";/);
   assert.match(page, /\{fundSalesLine\(rep\.mf\)\}/);
 });

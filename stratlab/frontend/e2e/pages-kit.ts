@@ -99,8 +99,9 @@ export const PAGES: [string, string][] = [
 /** Open "The same working in words" under the tax estimate's table, unless it is already open. (changed on purpose, web246:
  *  "How we got here" is a part of its own, always open, so only the words are folded.) */
 export async function openWorking(total: Locator) {
-  const fold = total.locator("details", { has: total.page().locator("summary", { hasText: "The same working in words" }) }).last();
-  if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator("summary", { hasText: "The same working in words" }).click();
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: a button in the "Step by step" box shows the words)
+  const words = total.getByRole("button", { name: "Read it in words" });
+  if (await words.getAttribute("aria-expanded") === "false") await words.click();
 }
 
 export const API = process.env.E2E_API ?? "http://127.0.0.1:8765";     // the fake backend (tests/visual_server.py)
