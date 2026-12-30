@@ -397,9 +397,10 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     else:
         return None
     if not lower and higher:
-        b, low = "every peer is priced higher", True
+        # ov252 (Alphabet at 15.1x, Nvidia too: "every peer is priced higher"): one that prints the same is priced neither higher nor lower
+        b, low = "every peer is priced higher" if higher == priced else "no peer is priced lower", True
     elif not higher and lower:
-        b, low = "every peer is priced lower", False
+        b, low = "every peer is priced lower" if lower == priced else "no peer is priced higher", False
     elif lower * 2 <= priced:
         b, low = (f"only {number_word(lower)} {'peer is' if lower == 1 else 'peers are'} priced lower", True) if lower else (None, True)
     else:

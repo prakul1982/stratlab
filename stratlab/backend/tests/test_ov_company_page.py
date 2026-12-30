@@ -268,3 +268,34 @@ def test_a_heading_run_into_a_company_s_text_is_not_printed():
     assert unheaded("Dhunseri operates as an investment company Business Overview: Dhunseri is an NBFC.") == "Dhunseri operates as an investment company. Dhunseri is an NBFC."
     assert unheaded("It makes tubes. Business Overview : It sells them.") == "It makes tubes. It sells them."
     assert unheaded("It gives a business overview to its clients.") == "It gives a business overview to its clients."
+
+
+def test_a_peer_that_prints_the_same_multiple_is_priced_neither_higher_nor_lower():
+    m = F.cement()
+    sym, own = m.header.symbol, R.value(m, f"co:{m.header.symbol}:pe")
+    peers = [p.symbol for p in m.peers.members]
+
+    def at(values):
+        mem = [p.model_copy(update={"figures": {**p.figures, "pe": p.figures["roe"].model_copy(update={"key": "pe", "unit": "x", "value": v, "state": "ok"})}})
+               for p, v in zip(m.peers.members, values)]
+        got = m.model_copy(update={"peers": m.peers.model_copy(update={"members": mem})})
+        return "".join(str(s.get("text") or s.get("name") or "") for s in H.peers_drawn(got, sym, "roe", "pe", peers))
+    assert "every peer is priced higher" in at([own + 5] * len(peers))
+    assert "no peer is priced lower" in at([own, *[own + 5] * (len(peers) - 1)])
+    assert "no peer is priced higher" in at([own, *[own - 5] * (len(peers) - 1)])
+
+
+def test_a_page_s_mark_up_in_a_company_s_text_is_not_printed():
+    from app.theme_engine.narrative import blurbs as B
+    raw = "{# https://www.suranasolar.com: 'Incorporated in 2006, Surana Solar Ltd makes solar cells'"
+    assert B.not_business(raw, "Surana Solar") and B.weak(raw, "Surana Solar")
+    assert not B.not_business("Surana Solar makes solar cells.", "Surana Solar")
+
+
+def test_a_peer_s_margin_beyond_its_sales_is_not_printed():
+    from app.company_engine.model import peers as P
+    facts = {"name": "Camp4", "region": "US", "symbol": "CAMP", "currency": "USD", "unit": "$ million", "industry": ["Manufacturing", "Pharmaceutical Preparations"],
+             "years": [{"year": "Dec 2025", "sales": 3.5, "profit": -80.4, "opm": None}], "net_margin": -2297.1, "market_cap": 259.0, "price": 5.0,
+             "price_at": "2026-12-24", "built_at": "2026-12-24", "quarters": [], "growth": {}}
+    got = P._member("CAMP", "Camp4", "US", facts).figures["net_margin"]
+    assert got.value is None and not got.usable()

@@ -150,9 +150,17 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
 
 
+_CODE = re.compile(r"[{}]|https?://")
+
+
+def _scraped(s: str) -> bool:
+    """ov252 (Surana Solar: "{# https://...: 'Incorporated in 2006, ...": the door held the whole deck): a page's own mark-up in the text, not a sentence."""
+    return bool(_CODE.search(s))
+
+
 def not_business(s: str, name: str = "") -> bool:
     """Whether a sentence is of a company's name, listing, law or offices and says nothing of what it does (the company deck's own line asks it too)."""
-    return bool(_NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", re.sub(r"^We\s+", "", _without_name(s, name).strip(" ,.")))))
+    return _scraped(s) or bool(_NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", re.sub(r"^We\s+", "", _without_name(s, name).strip(" ,.")))))
 
 
 def _not_a_fact(s: str, name: str) -> str:
@@ -720,6 +728,8 @@ def _we(t: str, short: str) -> str:
 def garbled(line: str) -> str:
     """Why a line reads as garbled or run together ("" when it does not): a missing article ("across globe"), a misspelling, a heading run
     into it ("Business Overview:"), two sentences with no stop between them, a word joined to itself ("Cement and Cement"), a cut name."""
+    if _scraped(str(line or "")):
+        return "a page's mark-up in it"
     for rx, why in _GARBLED:
         if rx.search(str(line or "")):
             return why

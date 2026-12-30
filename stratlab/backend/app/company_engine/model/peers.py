@@ -29,6 +29,7 @@ from ...theme_engine.figures.rows import NOT_FOR_LENDERS
 from ...theme_engine.model import aggregates
 from ..contracts import DataGap, PeerMember, Peers
 from ..family import INSURER_FAMILIES, LENDER_FAMILIES, by_industry, industry_path
+from .ratios import MARGIN_MAX
 
 MIN_PEERS = 3
 MAX_PEERS = 15
@@ -106,6 +107,9 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
         return PeerMember(symbol=sym, name=name, family=family)
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
     _year_debt(figs, facts)
+    for k in ("ebitda_margin", "net_margin"):       # ov252 (Camp4 beside Altimmune: "−2,297.1%"): the company's own rule (ratios.MARGIN_MAX) for its peers too
+        if k in figs and figs[k].value is not None and abs(figs[k].value) > MARGIN_MAX:
+            figs[k] = figs[k].model_copy(update={"state": "not_meaningful", "value": None})
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 
@@ -148,7 +152,7 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
     if not enough:
         gaps.append(DataGap(section="peers", what=f"too few peers: {len(counted)} with figures, {MIN_PEERS} needed for a median", why="too_few_peers"))
     if other_kind:
-        gaps.append(DataGap(section="peers", what=f"left out of the peers, their accounts being of another kind (a bank's, a lender's or an insurer's beside other companies'): {', '.join(other_kind)}", why="too_few_peers"))
+        gaps.append(DataGap(section="peers", what=f"left out, their accounts being of another kind (a bank's or an insurer's): {', '.join(other_kind)}", why="too_few_peers"))
     return Peers(basis=basis, family=family, min_peers=MIN_PEERS, enough=enough, members=members, aggregates=aggs, self_excluded=True), gaps
 
 
