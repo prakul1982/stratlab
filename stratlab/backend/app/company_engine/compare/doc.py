@@ -388,6 +388,8 @@ FINDINGS = {
                     "{A} borrowed more against {its} equity{yr}, {v} debt to equity, than {B}, {w}", "{A} had the same debt to equity{yr}, {v}"),
     "fcf": ("{A} generated the most free cash{yr}, {v}", "{B} the least, {w}", "{A} generated more free cash{yr}, {v}, than {B}, {w}",
             "{A} generated the same free cash{yr}, {v}"),
+    "cfo": ("{A} generated the most cash from {its} operations{yr}, {v}", "{B} the least, {w}", "{A} generated more cash from its operations{yr}, {v}, than {B}, {w}",
+            "{A} generated the same cash from their operations{yr}, {v}"),
     "pe": ("{A} {is} priced at the highest multiple of {its} earnings, {v}", "{B} at the lowest, {w}",
            "{A} {is} priced at a higher multiple of {its} earnings, {v}, than {B}, {w}", "{A} are priced at the same multiple of their earnings, {v}"),
     "pe_month": ("{A}'s P/E at the latest month end is the highest, {v}", "{B}'s the lowest, {w}", "{A}'s P/E at the latest month end, {v}, is higher than {B}'s, {w}",
@@ -431,8 +433,10 @@ LOSSES = {
     "fcf": ("{B} spent {w} more than {its} operations brought in", "{A} generated {v} of free cash{yr}; {B} spent {w} more than its operations brought in",
             "Every company spent more than its operations brought in{yr}: {A} the least, {v}", "{B} the most, {w}",
             "Both spent more than their operations brought in{yr}: {A} {v} more, {B} {w}", "{A} each spent {v} more than their operations brought in{yr}"),
+    "cfo": ("{B}'s operations used {w}", "{A}'s operations brought in {v}{yr}; {B}'s used {w}", "Every company's operations used cash{yr}: {A}'s the least, {v}",
+            "{B}'s the most, {w}", "Both companies' operations used cash{yr}: {A}'s {v}, {B}'s {w}", "{A}'s operations used the same cash{yr}, {v}"),
 }
-SIZED = ("net_margin", "fcf")          # the losses said as a size (refs.SIZE)
+SIZED = ("net_margin", "fcf", "cfo")          # the losses said as a size (refs.SIZE)
 
 
 def _fill(t: str, parts: dict, words: dict) -> list[dict]:
@@ -910,8 +914,11 @@ def cash(cmp: Cmp):
                                                                        own("cfo_to_profit_5y"))],
                   "Every company in the same year; capex is the cash spent on fixed assets as filed, or worked out from the balance sheet where "
                   "none is filed.", syms=ops)]
-    head = first_finding(cmp, ("fcf", at_year("st:fcf", cmp), ops, year_of(cmp, "st:fcf"))) or \
-        figures_line(cmp, f"Free cash flow{when(cmp, 'st:fcf')}", at_year("st:fcf", cmp), ops)
+    head = first_finding(cmp, ("fcf", at_year("st:fcf", cmp), ops, year_of(cmp, "st:fcf")),
+                         # ov r1 (two US banks' peers with no free cash flow stored: the page's title was its topic, "Cash flow"): what the operations brought in
+                         ("cfo", at_year("st:cfo", cmp), ops, year_of(cmp, "st:cfo"))) or \
+        figures_line(cmp, f"Free cash flow{when(cmp, 'st:fcf')}", at_year("st:fcf", cmp), ops) or \
+        figures_line(cmp, f"Cash from operations{when(cmp, 'st:cfo')}", at_year("st:cfo", cmp), ops)
     sec = section("cash", "cash", "Cash flow", head, _lead_first(blocks))
     if sec is None:
         cmp.omit("cash", "no cash flow is stored for two or more of these companies")

@@ -21,6 +21,11 @@ and what its artifacts now hold differently. A test checks that every current ve
   less is no multiple; the deck's own company is always named among its peers, and the ones drawn at the smallest size for want of a market value are named; a missing profit
   year is marked beside losses too; the comparison names companies that print the same share together, explains only the columns it has, says "end of" beside a balance, and
   points at its table by name; amounts are said to be rounded after growth and ratios are worked out.
+- 2026-12-30, round 4, under the same versions: two amounts that print the same are said once ("nearly all of the $19 m of sales"); a net profit of which a quarter or more was added
+  after the profit before tax, or that is above the year's whole sales, is not said to be earned on them; a description has its missing spaces, none of a filing's defined terms
+  and never says "we"; debt and net worth are "at the end of" a year; a promise met within the card's tolerance is "Met, just under", and its return on equity is the deck's own;
+  names in trades are written as names; one side of a balance sheet is a bar across the page, never one tower; names beside circles keep apart; the comparison's cash
+  page has a finding from the cash from operations where no free cash flow is stored.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

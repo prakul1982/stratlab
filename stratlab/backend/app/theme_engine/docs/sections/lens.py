@@ -194,7 +194,7 @@ def _seg_name(ctx: Ctx, tid: str) -> str:
 
 TREEMAP_HOW = {"reported": "Each area is a segment's share of the revenue the companies with a split report, mapped onto the family's "
                            "segments.",
-               "layers": "Each area is the revenue of the part or parts named on it, as a share of the revenue of the companies counted (no "
+               "layers": "Each area is the revenue of the part or parts named on it, as a share of the revenue of all the parts drawn (no "
                          "company's own split by segment is stored)."}
 MIX_MIN_COMPANIES = 3      # design round 3: a segment mix needs at least this many companies with a split
 MIX_MIN_REVENUE = 0.5      # ... and at least this share of the theme's revenue
@@ -253,7 +253,7 @@ def segment_blocks(ctx: Ctx, prefix: str) -> list[Block]:
                   "amount": S.ref_cell(m, x["ref"])} for x in mix]
         how = ("Each bar is a segment's share of the revenue the companies report by segment, their segment names mapped onto the "
                "family's segments." if seg["basis"] == "reported" else
-               "Each bar is the revenue of the part or parts named beside it, as a share of the revenue of the companies counted (no company's "
+               "Each bar is the revenue of the part or parts named beside it, as a share of the revenue of all the parts drawn (no company's "
                "own split by segment is stored).")
         # design round 2: many segments read better as areas (a treemap) than as a long list of thin bars
         kind = "treemap" if len(items) >= TREEMAP_FROM else "segment_mix"
@@ -343,7 +343,11 @@ def _mix_headline(ctx: Ctx, mix_block: Block | None) -> list[dict]:
         # integrated mill, JK Paper's office papers among them, only because the part is called "paper and board mills"): a share worked out from the
         # parts is said of the part, by its own name, never of a segment no company reports
         if mix_block.meta.get("basis") != "reported":
-            return [{"text": f"{best['name']}: "}, best["cell"], {"text": " of the revenue of "}] + (scope or [{"text": "the companies counted"}])
+            # ov r1 (Payment networks: "56.1% of the revenue of the companies counted", the card issuers' left out): whose revenue it is a share of
+            a = m.aggregates.get(best["cell"]["ref"])
+            whose = [{"text": "the companies counted"}] if a is None or not a.of or a.of >= (refs.value(m, "theme:members:count") or 0) else \
+                [{"text": "the "}, S.ref_cell(m, best["cell"]["ref"] + "#of"), {"text": f" {family_companies(m.lens.family)}"}]
+            return [{"text": f"{best['name']}: "}, best["cell"], {"text": " of the revenue of "}] + (scope or whose)
         if scope:            # design round 3: the title says whose split it is, never the whole family's from a subset
             return ([{"text": f"{best['name']} is the largest segment of the "}] + scope +
                     [{"text": " with a segment split, at "}, best["cell"], {"text": " of their revenue"}])
@@ -366,15 +370,15 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
     # ov r1 (US Media: "Median revenue growth +13.2% and EBITDA margin 0.2%", of its 6 software companies, the theme's own median margin being 7.5%): a
     # family that is a part of the companies counted is named with its number, never read as the theme
     of0, counted = _kpi_n(m, pop[0]["ref"])[1], refs.value(m, "theme:members:count")
-    part = bool(of0 and counted and of0 < counted * SCOPE_MIN)
+    part = bool(of0 and counted and of0 < counted)          # (US Homebuilders: 14 of 21, "Median EBITDA margin 10.5%" beside the theme's 8.2%)
     if part:
         spans += [{"text": "Of the "}, S.ref_cell(m, pop[0]["ref"] + "#of"), {"text": f" {fam_n}, "}]
     for i, k in enumerate(pop):
         name = k["name"] if not k["name"][1:2].islower() else k["name"][:1].lower() + k["name"][1:]
         spans += ([{"text": " and "}] if i else []) + [{"text": ("" if i else "median " if part else "Median ") + name + " "}, S.ref_cell(m, k["ref"])]
         n, of = _kpi_n(m, k["ref"])
-        if of and n < of * SCOPE_MIN and not part:
-            spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " with a figure)"}]
+        if of and n < of * SCOPE_MIN:
+            spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i and not part else ''}".rstrip() + " with a figure)"}]
     nd = refs.value(m, "lens:kpis_not_disclosed:count")
     of = refs.value(m, "lens:kpis_populated:count#of")
     if isinstance(nd, (int, float)) and nd and of and nd * 2 > of:

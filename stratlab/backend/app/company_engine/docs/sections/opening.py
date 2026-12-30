@@ -29,10 +29,11 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
-    from ....theme_engine.narrative.blurbs import not_business, unheaded
+    from ....theme_engine.narrative.blurbs import by_name, not_business, tidy, unheaded
     from .base import sentences
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
-    t = unheaded(" ".join(((s.text if s else "") or "").split()))
+    m_name = ctx.model.header.name or name
+    t = tidy(unheaded(" ".join(((s.text if s else "") or "").split())))
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
     kept = ""
@@ -41,7 +42,7 @@ def _about(ctx: Ctx) -> str:
             break
         if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
             continue
-        kept += x
+        kept += by_name(x, m_name)
     t = whole_clause(kept.strip(), 300) if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
 
@@ -80,7 +81,7 @@ def cover(ctx: Ctx):
         tile(ctx, f"co:{sym}:{growth}", "Revenue growth" if ctx.lender or ctx.insurer else "Sales growth", [{"text": gwords[growth]}],
              series(ctx, "st:sales", years_behind(ctx, growth))),
         None if ctx.lender or ctx.insurer else tile(ctx, f"co:{sym}:debt_equity", "Debt to equity",
-                                                    [{"text": f"in the year to {ctx.Y}"}] if ctx.Y else [], unbroken(ctx, "rs:debt_equity")),
+                                                    [{"text": f"at the end of {ctx.Y}"}] if ctx.Y else [], unbroken(ctx, "rs:debt_equity")),      # ov r1: a balance is of a day
     ]
     tiles = [t for t in tiles if t]
     if len(tiles) < 3 and ctx.Y:  # ov252 (Wheeler REIT: a market value held and nothing else priced, so no cover and no deck; EPR: one tile across the
@@ -119,7 +120,7 @@ def _shorter(about: str) -> list[str]:
 
 
 def _about_table(ctx: Ctx, about: str):
-    from .lens import family_word
+    from .lens import family_word, in_family
     lines = []
     if about:
         lines.append(S.row("about", {"what": text("What it does"), "text": text(about, ai=True)}))
@@ -127,7 +128,7 @@ def _about_table(ctx: Ctx, about: str):
     # ULTRACEMCO and HDFCBANK (a rating letter read, so a three-line AI row, and a two-line description) needed 2.80 in where the cover
     # has 2.66; the whole table, the disclaimer and the AI line with it, went to the appendix and left the cover half empty.
     fam = family_word(ctx.family, ctx.model.header.region) if ctx.family else ""
-    read_as = [{"text": f"A company of the {fam} family: its pages and measures are that family's."}] if fam else []
+    read_as = [{"text": f"A company of the {in_family(fam)} family: its pages and measures are that family's."}] if fam else []
     if ctx.holding:
         read_as = [{"text": "A holding company: read on its book value and the return on it, and on what it owns."}]
     if tl := _theme_line(ctx):

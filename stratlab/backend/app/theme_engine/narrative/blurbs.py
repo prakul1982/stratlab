@@ -156,7 +156,8 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"\b(?:vision|mission|strategy|goal|purpose) is\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
                            r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
                            r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
-                           r"^(?:is|are|was) (?:the |a )?(?:direct |indirect |ultimate )?(?:parent|holding company) of\b|"          # ov r1 ("Warner Music Group is the direct parent of WMG Holdings Corp")
+                           r"^(?:is|are|was) (?:the |a )?(?:publicly[- ](?:traded|listed|held) )?(?:direct |indirect |ultimate )?(?:parent|holding company) of\b|"
+                           r"\bpursuant to the\b[^.]{0,40}\bAct\b|"          # ov r1 ("Warner Music Group is the direct parent of WMG Holdings Corp")
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
 
@@ -686,6 +687,7 @@ def rewrite(sentence: str, name: str) -> str:
         cut = [m.start() for m in re.finditer(r",?\s+(?:with|having|since|from|across)\s", t[:fig.start()])]
         if cut and len(re.findall(r"[A-Za-z]+", t[:cut[-1]])) >= 6:
             t = t[:cut[-1]].rstrip(" ,")
+            t = re.sub(r"(?:\s+at\s+(?:base\s+)?\w+)?\s+(?:ranging|starting|beginning|priced|dating|valued)$", "", t)          # ov r1: "home styles at base prices ranging"
     subj_end = 0
     m = _SUBJ_ANY.match(t)
     if m:
@@ -747,6 +749,11 @@ def _third(v: str) -> str:
     return v + "s"
 
 
+# a verb said again after its first object ("acquire land and build homes"), before any word that opens a clause of its own
+_VERB_LATER = re.compile(r"^((?:(?!\b(?:that|which|who|to|help\w*|can|may|will|where|so|and)\b)[^.;,])+\s+and\s+)(build|sell|make|develop|operate|manage|provide|offer|manufacture|"
+                         r"distribute|design|own|lease|deliver|install|serve|produce|construct)\b(?=\s+[a-z])")
+
+
 def _we(t: str, short: str) -> str:
     """"We design, develop and sell chips for our customers." -> "<Name> designs, develops and sells chips for its customers."; "" when
     the sentence says "we" or "us" again (its verbs could not all be put right)."""
@@ -766,10 +773,36 @@ def _we(t: str, short: str) -> str:
             return ""
         for w in cand:
             more = re.sub(rf"\b{w}\b", _third(w), more, count=1)
+    rest = _VERB_LATER.sub(lambda x: x.group(1) + _third(x.group(2)), rest)          # ov r1: "acquires and develops land and build homes"
     rest = re.sub(r"\bour\b", "its", rest)
     rest = re.sub(r"\bOur\b", "Its", rest)
     rest = re.sub(r"\bours\b", "its", rest)
     return f"{short} {(m.group(1) or '')}{first}{more}{rest}"
+
+
+_FIRST_PERSON = re.compile(r"\b(?:we|us|we're|we've|our|ours|ourselves)\b", re.I)
+_DEFINED = re.compile(r"\s*\((?:(?:collectively|together|hereinafter|the|or|and|as|referred to)\s*,?\s+)*[“\"][^()]*\)")
+
+
+def tidy(text: str) -> str:
+    """ov r1 ("the subsidiary bank.It has", "Finance Company(NBFC)", "Triumph Financial, Inc. (“we,” “Triumph Financial” or the “Company”)"): a text's missing
+    spaces after a full stop and before a bracket put back, and a filing's defined terms in brackets left out."""
+    t = re.sub(r"(?<=[a-z]{3})\.(?=[A-Z][a-z])", ". ", str(text or ""))
+    t = re.sub(r"(?<=[A-Za-z]{3})\((?=[A-Z]{2,})", " (", t)
+    return re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", _DEFINED.sub("", t))
+
+
+def by_name(sentence: str, name: str) -> str:
+    """ov r1 ("What it does: We are a ..."): a sentence that speaks as "we" said of the company by its name; "" when it can't be put so, or tells its past
+    ("We initially served ..."). Any other sentence as it is."""
+    # "US" is a country and "we" a word: only the pronoun counts
+    said = lambda t: any(m.group(0) != "US" for m in _FIRST_PERSON.finditer(t))          # noqa: E731
+    if not said(sentence):
+        return sentence
+    if re.match(r"^We\s+(?:initially|originally|formerly|previously|commenced|began|started|were|was)\b", sentence):
+        return ""
+    t = rewrite(sentence.strip(), name)
+    return "" if not t or said(t) else t + " "
 
 
 def garbled(line: str) -> str:

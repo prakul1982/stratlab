@@ -84,9 +84,17 @@ def business(inputs: dict) -> tuple[Business, list[DataGap]]:
 
 
 # ---------- the report card's promises ----------
-def numbers(inputs: dict, tables: dict | None, lender: bool, fye: int) -> dict:
+def numbers(inputs: dict, tables: dict | None, lender: bool, fye: int, roe: dict | None = None) -> dict:
     """The reported numbers report_card.check settles a promise against (deepdive.numbers' shape): from the long piece's tables when the
-    statements are read from one, else from the stored page's years and quarters."""
+    statements are read from one, else from the stored page's years and quarters. `roe`: the model's own return on equity by year, which every page of
+    the deck prints (ov r1, Bajaj Finance: a promise settled at 18.4% beside 18.1% everywhere else, its page stored before the owners' profit was)."""
+    got = _numbers(inputs, tables, lender, fye)
+    if roe:
+        got["years"] = [{**y, "roe": roe.get(str(y.get("year")), y.get("roe"))} for y in got.get("years") or []]
+    return got
+
+
+def _numbers(inputs: dict, tables: dict | None, lender: bool, fye: int) -> dict:
     region = str(inputs.get("region") or "IN")
     if tables:
         from ... import deepdive
@@ -151,7 +159,7 @@ def _each(r: dict, dollars: bool, other: str = "") -> str:
     return f"{c}{lo:,.2f} a share" if hi in (None, lo) else f"{c}{lo:,.2f} to {c}{hi:,.2f} a share"
 
 
-def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple[list[Promise], list[DataGap]]:
+def promises(inputs: dict, tables: dict | None, lender: bool, fye: int, roe: dict | None = None) -> tuple[list[Promise], list[DataGap]]:
     card = inputs.get("report_card") if isinstance(inputs.get("report_card"), dict) else None
     if not card:
         return [], [DataGap(section="management", what="the management report card (targets from the calls and their results)",
@@ -161,7 +169,7 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
         today = date.fromisoformat(str(inputs.get("as_of") or "")[:10])
     except ValueError:
         today = None
-    v = report_card.view({k: x for k, x in card.items() if k != "score"}, numbers(inputs, tables, lender, fye), today) or {}
+    v = report_card.view({k: x for k, x in card.items() if k != "score"}, numbers(inputs, tables, lender, fye, roe), today) or {}
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
     region = str(inputs.get("region") or "IN")
     cur = accounts_in(pf.get("unit"), region, pf.get("currency") if region == "US" else None)
@@ -183,6 +191,7 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
                            actual="" if act is None else _amount(act, str(r.get("unit") or ""), dollars)
                            + (", worked out" if str(r.get("measured") or "").startswith("Worked out") else ""),
                            result=r.get("result") if r.get("result") in ("met", "missed", "pending", "unchecked") else "unchecked",
+                           near=r.get("result") == "met" and isinstance(act, (int, float)) and isinstance(r.get("low"), (int, float)) and act < r["low"],
                            quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
     return out, []
 
@@ -257,9 +266,9 @@ def management(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tup
     return m, gaps
 
 
-def management_and_coverage(inputs: dict, tables: dict | None, lender: bool, fye: int
+def management_and_coverage(inputs: dict, tables: dict | None, lender: bool, fye: int, roe: dict | None = None
                             ) -> tuple[Management, ChangesCoverage, list[DataGap]]:
-    ps, gaps = promises(inputs, tables, lender, fye)
+    ps, gaps = promises(inputs, tables, lender, fye, roe)
     ch = changes(inputs)
     cov = changes_coverage(inputs, ch)
     if cov.state != "ok":

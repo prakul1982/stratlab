@@ -130,6 +130,22 @@ def tidy_party(name: str | None) -> str | None:
     return " ".join(word(w, i == 0) for i, w in enumerate(out.split()))
 
 
+_FIRM = _re.compile(r"\b(?:LTD|LIMITED|LLP|LLC|INC|PLC|TRUST|TRUSTEES?|FUND|COMPANY|CORPORATION|HOLDINGS?|INVESTMENTS?|ENTERPRISES?|VENTURES?|SECURITIES|CAPITAL|FINANCE|BANK|"
+                    r"SOCIETY|FOUNDATION|PARTNERS|GROUP|INDUSTRIES|TRADERS|TRADING|SERVICES|WELFARE)\b")
+
+
+def tidy_who(name: str | None) -> str:
+    """ov r1 ("RAJEEV JAIN" and "BFL EMPLOYEE WELFARE TRUST" beside "BFL Employee Welfare Trust"): the name in a trade's filing, in capitals, as a name is
+    written: a firm's as a deal's party is (its short words are acronyms), a person's in title case with the initials kept ("S K Roy", "Raj Mehta")."""
+    t = " ".join(str(name or "").split())
+    if not t or _re.search(r"[a-z]", t):
+        return letters_in_capitals(t)
+    if _FIRM.search(t):
+        return tidy_party(t) or t
+    part = lambda m: m.group(0) if len(m.group(0)) < 3 or not _re.search(r"[AEIOUY]", m.group(0)) or m.group(0) in ("HUF", "NRI") else m.group(0).capitalize()          # noqa: E731
+    return _re.sub(r"[A-Z]+", part, t)
+
+
 def tidy_items(items: list[dict]) -> list[dict]:
     """Each deal with its parties' names tidied (bulk and block deals) and an ESOP trust marked (`trust`)."""
     out = []

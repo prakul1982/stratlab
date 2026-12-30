@@ -22,6 +22,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   the same first word and the same filed revenue are counted once; "connects" is no "connected TV"; a sentence that opens on another company's whole name, in the company's own
   "we" or on being a parent is no line of the company; a multiple's period is "Latest close"; a US measure never speaks of India; initials in capitals and the Mexican legal
   form left off; an amount that rounds to 0.0 prints two decimals.
+- 2026-12-30, round 4, under the same versions: a part of one or two companies has its market value on the size page and is named where medians are drawn; a measure a part's
+  business does not have is n.a., never a blank; a part whose median prints "few" is ranked nowhere, and "few" is explained by the whole of its rule; a page of closes with no P/E has
+  no chart of them; the dots' title says which parts are drawn; a family that is not all of the companies counted is named in its title, and so are the companies a share is of. One whose
+  own words say it builds homes stands in a homebuilders' part (theme_kinds). Initials stand before the surname the SEC files first ("D.R. Horton").
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

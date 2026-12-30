@@ -322,7 +322,7 @@ def test_panels_whose_ticks_have_no_unit_say_it_once():
     sc = multiples.small_multiples([{"name": n, "points": pts(252000.0, 414000.0)} for n in "abc"], w=9, h=3, shared=False)
     said = [" ".join(i.lines) for i in sc.items if hasattr(i, "lines")]
     ticks = [" ".join(i.lines) for i in sc.items if getattr(i, "role", "") == "tick" and "2" not in " ".join(i.lines)[:1]]
-    assert any("₹" in t for t in ticks) or said.count("Scales in ₹ crore") == 1
+    assert any("₹" in t for t in ticks) or said.count("Amounts in ₹ crore") == 1
 
 
 def test_a_family_is_said_in_words_a_sentence_can_hold():
@@ -342,3 +342,150 @@ def test_a_dropped_note_reads_as_sentences(monkeypatch):
     got = figures.dropped_note(None, [{"member": "Radio", "why": "no median P/E"}, {"member": "Studios", "why": "too few companies for a median P/E"},
                                       {"member": "Games", "why": "too few companies for a median P/E"}])
     assert got == "Radio: no median P/E. Too few companies for a median P/E: Studios and Games"
+
+
+# ---------- round 4 ----------
+def words(spans):
+    return "".join(s.get("text", "") for s in spans or [])
+
+
+def test_two_amounts_that_print_the_same_are_said_once():
+    from app.company_engine.narrative import headlines as H
+    from tests.test_ov_round1 import with_lines
+    m = CF.golden("tatapower")
+    Y = m.statements.years[-1].label
+    s = next(v.value for y, v in zip(m.statements.years, m.statements.lines["sales"]) if y.label == Y)
+    for cost, said in ((s + 0.1, "more than all"), (s, "all of"), (s - 0.1, "nearly all")):
+        got = words(H.business(with_lines(m, expenses=cost), m.header.symbol, Y))
+        assert said in got and got.count(R.display(m, f"st:sales@{Y}")) == 1
+    assert "Operating costs were" in words(H.business(with_lines(m, expenses=2 * s), m.header.symbol, Y))
+
+
+def test_a_profit_far_above_the_profit_before_tax_is_not_the_operations_alone():
+    from app.company_engine.docs import per100
+    from app.company_engine.narrative import headlines as H
+    from tests.test_ov_round1 import with_lines
+    m = CF.golden("maruti")
+    Y, sym = m.statements.years[-1].label, m.header.symbol
+    assert per100.outside(m, Y) == ""
+    more = with_lines(m, pbt=149.0, profit=317.0, other_income=73.0, tax_pct=20.0)
+    assert per100.outside(more, Y) == "after_tax" and per100.parts(more, Y) == []
+    assert "not from its operations alone" in words(H.cover(more, sym, Y)) and "above the profit before tax of" in words(H.business(more, sym, Y))
+    assert "associates" in per100.credit(more, Y) and per100.credit(with_lines(m, tax_pct=-12.0), Y) == "a tax credit"
+    assert per100.outside(with_lines(m, pbt=290.0, profit=317.0, other_income=73.0), Y) == ""          # a small tax credit
+    bare = with_lines(m, pbt=None, other_income=None, ebitda=None, sales=11.6, profit=143.2)
+    assert per100.outside(bare, Y) == "sales" and "above the year's sales of" in words(H.business(bare, sym, Y))
+
+
+def test_a_description_is_tidy_and_never_says_we():
+    from app.theme_engine.narrative import blurbs as B
+    assert B.tidy("It owns a bank.It has branches.") == "It owns a bank. It has branches."
+    assert B.tidy("a Non Banking Finance Company(NBFC)") == "a Non Banking Finance Company (NBFC)"
+    assert B.tidy("Triumph Financial, Inc. (“we,” “Triumph Financial” or the “Company”) is a holding company.") == "Triumph Financial, Inc. is a holding company."
+    assert B.by_name("We are a maker of ice cream.", "Bon Natural Life Ltd").startswith("Bon Natural Life is")
+    assert B.by_name("We initially served gamers.", "DouYu") == "" and B.by_name("It sells chips in the US.", "X Corp") == "It sells chips in the US."
+
+
+@pytest.mark.parametrize("said,name,got", [
+    ("We offer a variety of home styles at base prices ranging from $182,000 to $1,191,000 nationwide.", "Hovnanian Enterprises Inc", "Hovnanian Enterprises offers a variety of home styles"),
+    ("We acquire and develop land and build homes across the country.", "Green Brick Partners", "Green Brick Partners acquires and develops land and builds homes across the country."),
+    ("We design software that helps customers plan and build homes.", "X Corp", "X Corp designs software that helps customers plan and build homes.")])
+def test_a_sentence_cut_at_a_figure_or_with_a_later_verb_stays_a_sentence(said, name, got):
+    from app.theme_engine.narrative import blurbs as B
+    assert B.rewrite(said, name) == got
+
+
+def test_a_law_or_a_listed_parent_is_no_business():
+    from app.theme_engine.narrative import blurbs as B
+    assert B.not_business("We are the publicly traded indirect parent of United Wholesale Mortgage, LLC.", "UWM Holdings Corp")
+    assert B.not_business("The company operates pursuant to the Companies Act, 2013.", "X Ltd")
+
+
+def test_a_balance_is_of_a_day():
+    from app.company_engine.narrative import findings
+    m = CF.golden("maruti")
+    assert "in the year to" not in next(words(x["text"]) for x in findings.items(m) if x["key"] == "debt")
+
+
+def test_a_family_is_named_once():
+    assert lens.in_family("drug and biotech companies") == "drug and biotech" and lens.in_family("banks") == "banks"
+
+
+def test_a_promise_met_within_the_tolerance_says_so():
+    c = ctx("bajfinance")
+    near = [p for p in c.model.management.promises if p.near]
+    assert near and all(p.result == "met" for p in near) and {MG.result_words(c, p) for p in near} == {MG.NEAR}
+    roe = R.display(c.model, f"rs:roe@{c.Y}")
+    assert any(p.actual == roe for p in near)                       # the deck's own return on equity, not the stored page's
+
+
+@pytest.mark.parametrize("filed,said", [("RAJEEV JAIN", "Rajeev Jain"), ("BFL EMPLOYEE WELFARE TRUST", "BFL Employee Welfare Trust"), ("RAM KUMAR", "Ram Kumar"),
+                                        ("S K ROY", "S K Roy"), ("ABC HOLDINGS PVT LTD", "ABC Holdings Pvt Ltd"), ("Rajeev Jain", "Rajeev Jain")])
+def test_a_trader_s_name_is_written_as_a_name(filed, said):
+    assert deals.tidy_who(filed) == said
+
+
+@pytest.mark.parametrize("filed,said", [("HORTON D R INC /DE/", "D.R. Horton Inc"), ("Hunt J B Transport Services Inc", "J.B. Hunt Transport Services Inc"),
+                                        ("Telefonica S A", "Telefonica S A"), ("Adyen Nv-Unspon ADR", "Adyen NV"), ("M/i Homes, Inc.", "M/I Homes, Inc.")])
+def test_initials_stand_before_the_surname(filed, said):
+    assert SP.proper_name(filed) == said
+
+
+def test_one_side_of_a_balance_sheet_is_no_pair_of_towers():
+    c = ctx("maruti")
+    assert DR.balance(c, [("Net worth", "net_worth"), ("Borrowings", "borrowings")], []) is None
+
+
+def test_two_names_beside_circles_keep_apart():
+    from app.theme_engine.viz import bold_company as V
+    pts = [{"name": n, "x": x, "y": 20.0, "display_x": f"{x}%", "display_y": "20.0x", "size": 1.0} for n, x in
+           (("Chemical Mining Company", 10.0), ("Knife River Holding", 13.4), ("Third One", 20.0), ("Fourth One", 25.0))]
+    sc = V.peer_circles(pts, w=9, h=4)
+    tags = [i.ink() for i in sc.items if getattr(i, "role", "") == "label"]
+    for i, a in enumerate(tags):
+        for b in tags[i + 1:]:
+            if min(a.bottom, b.bottom) - max(a.y, b.y) > 0.05:
+                assert a.right + 0.05 <= b.x or b.right + 0.05 <= a.x
+
+
+def test_a_builder_of_homes_is_no_maker_of_their_parts():
+    from app.intel import theme_kinds as K
+    parts = ["Production homebuilding (larger)", "Luxury and custom homebuilding", "Residential building products makers", "Mortgage origination"]
+    at = lambda words, lay=parts[2]: (K._builder_home(lay, words, parts) or ("",))[0]          # noqa: E731
+    assert at("PulteGroup is an American residential home-construction company based in Atlanta.") == parts[0]
+    assert at("We design, build, market, sell, and arrange financing for an array of luxury residential single-family homes.") == parts[1]
+    assert at("We offer a variety of home styles at base prices ranging from $182,000.", parts[3]) == parts[0]
+    assert at("Masco designs, makes and sells products for new homes.") == "" and at("We are a supplier to homebuilders.") == ""
+    assert at("UWM is the largest home mortgage lender.", parts[3]) == ""
+    assert K._builder_home(parts[2], "It is a homebuilder.", parts[2:]) is None                     # the theme has no part for it
+
+
+def test_few_is_said_as_the_rule_makes_it():
+    from app.theme_engine.figures import marks
+    assert "small part of their group" in dict(marks.STATES)["few"]
+
+
+def test_every_golden_theme_names_all_its_parts_and_leaves_no_cell_blank():
+    from app.theme_engine.docs import refs as TR
+    from app.theme_engine.docs.sections import base as TB, figures as TF
+    from app.theme_engine.lens import insights
+    from tests.theme_engine import r2b_fixtures as F
+    small_seen = 0
+    for slug in F.golden_slugs():
+        m, _about = F.golden(slug)
+        c = TB.Ctx(m, "analysis")
+        small = TF.small_parts(c)
+        for sec in (TF.economics(c), TF.size_valuation(c), TF.balance(c)):
+            for b in sec.blocks if sec else []:
+                if b.kind == "table" and b.columns and b.columns[0]["id"] == "part":
+                    assert all(set(r["cells"]) == {x["id"] for x in b.columns} for r in b.rows), (slug, b.id)
+                if b.id in ("margins", "debt_bars") and small and b.id == "margins":
+                    assert set(small) <= {d["member"] for d in b.meta["dropped"]}, slug
+        val = next((b for b in TF.size_valuation(c).blocks if b.id == "valuation_table"), None)
+        assert {x.def_.id for x in m.layers if TR.usable(m, f"layer:{x.def_.id}:cap:sum")} <= {r["key"] for r in val.rows}, slug
+        small_seen += len(small)
+        for i in insights._family_rankings(m):
+            assert not any(TR.thin(m, m.aggregates[r]) for r in i.data_refs), (slug, i.id)
+        price = TF.price(c)
+        assert not any(b.kind == "visual" and b.visual == "valuation_dots" and not b.meta["dots"] for b in price.blocks) if price else True
+    assert small_seen

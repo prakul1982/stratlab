@@ -5611,6 +5611,11 @@
       "title": "Actual",
       "type": "string"
      },
+     "near": {
+      "default": false,
+      "title": "Near",
+      "type": "boolean"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -10909,6 +10914,11 @@
       "title": "Actual",
       "type": "string"
      },
+     "near": {
+      "default": false,
+      "title": "Near",
+      "type": "boolean"
+     },
      "period": {
       "default": "",
       "title": "Period",
@@ -13382,6 +13392,11 @@
     "default": "",
     "title": "Actual",
     "type": "string"
+   },
+   "near": {
+    "default": false,
+    "title": "Near",
+    "type": "boolean"
    },
    "period": {
     "default": "",

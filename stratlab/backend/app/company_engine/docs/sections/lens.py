@@ -102,6 +102,11 @@ def family_word(fam: str, region: str | None = "") -> str:
     return name if name[:2].isupper() or name[1:2] == "&" else name[:1].lower() + name[1:]
 
 
+def in_family(word: str) -> str:
+    """A family's name before the word "family" ("drug and biotech companies" -> "the drug and biotech family")."""
+    return re.sub(r"\s+(?:companies|company)$", "", word)
+
+
 LEASES_OUT = "leases left out"
 
 

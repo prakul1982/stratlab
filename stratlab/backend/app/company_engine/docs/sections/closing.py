@@ -52,8 +52,8 @@ def method(ctx: Ctx):
                                                                           "return on it, as a financial company is, and on what it owns.")}))
     elif ctx.family:
         ev = next((e for e in h.family_evidence if e.text and not _digits(e.text)), None)
-        from .lens import family_word
-        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {family_word(ctx.family, h.region)} family"
+        from .lens import family_word, in_family
+        rows.append(S.row("family", {"what": text("Family"), "text": text(f"Read as a company of the {in_family(family_word(ctx.family, h.region))} family"
                                                                           + (f", from {_evidence(ev.kind)}{_said(ev.text)}" if ev else "") + ".")}))
     if m.peers.basis:
         rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis, h.region))}))

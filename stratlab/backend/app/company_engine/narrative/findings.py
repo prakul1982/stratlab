@@ -45,7 +45,7 @@ def items(model, lender: bool = False) -> list[dict]:
                                     # rel247: with a loss in the years (the ratio is n.m.), the two amounts
                                     ["Cash from operations was ", Ref("sum:cfo@5y"), Made(" against a net profit of ", "sum:profit@5y",
                                                                                           " against a net loss of "), " over five years"]]),
-        ("debt", [] if lender else [_with_peer(["Debt was ", Ref(f"co:{sym}:debt_equity"), " equity in the year to ", Y], "debt_equity", model)]),
+        ("debt", [] if lender else [_with_peer(["Debt was ", Ref(f"co:{sym}:debt_equity"), " equity at the end of ", Y], "debt_equity", model)]),
         ("holding", [["Promoters held ", Ref(f"hold:{HQ}@promoter"), " of the shares in ", HQ]] if HQ else []),
         ("quarter", [["Sales in the ", Q, " quarter were ", Ref(f"q:sales@{Q}"), ", ", Ref(f"q:sales_yoy@{Q}"), " on a year before"]]
                     if Q else []),

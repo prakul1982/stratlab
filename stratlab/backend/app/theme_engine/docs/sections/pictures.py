@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, mostly_lenders, raw, size_why, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, layer_name, mostly_lenders, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -255,6 +255,9 @@ def economics_table(ctx: Ctx, table):
     cols[at:at] = [S.col("lo", "Lowest", True), S.col("hi", "Highest", True), S.col("n", "Companies", True)]
     cols = [c for c in cols if c["id"] == "part" or any(_has(r["cells"].get(c["id"])) for r in rows)]
     words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is the part's EBITDA over its revenue."
+    from .figures import small_parts
+    if few := [layer_name(ctx, x) for x in small_parts(ctx)]:
+        words += " Not shown, with too few companies for a median: " + (", ".join(few[:-1]) + " and " + few[-1] if len(few) > 1 else few[0]) + "."
     return _behind(table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "how_to_read": words, "excluded_note": words}),
                    H.for_section("economics", m))
 

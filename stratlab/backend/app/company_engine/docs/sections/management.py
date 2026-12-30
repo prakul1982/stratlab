@@ -17,6 +17,7 @@ from ...narrative import headlines as H
 from .base import CARDS_MIN, Ctx, card_cols, cell, quoted, section, text, usable
 
 RESULT_WORDS = {"met": "Met", "missed": "Missed", "pending": "Pending", "unchecked": "Can't check yet"}
+NEAR = "Met, just under"             # within the report card's tolerance of the least that was said
 NO_FIGURE = "Not checked"            # R211: its period is over and reported, and no filed figure is set against it (ov r1: "No figure filed" of a tax rate the deck prints)
 NO_TARGET = "No figure named"        # ov r1 (Sun Pharma, "sales growth in the mid to high single digits": "No figure filed", over a filed growth): it named none to settle
 NO_PERIOD = "No period named"          # ov252: no year or quarter was said, so no filed figure can ever settle it ("Can't check yet" said it would)
@@ -53,6 +54,8 @@ def no_reason(c) -> str:
 def result_words(ctx: Ctx, p) -> str:
     """R211 (Reliance's promises for the year to March 2023 still read "Can't check yet" in December 2026): a promise with no filed figure is
     waited for only while its period may still be reported; once its results have been out, the word says no filed figure settles it."""
+    if p.result == "met" and getattr(p, "near", False):        # ov r1 (Bajaj Finance, a return on equity of "19 to 20%", 18.1% filed: "Met", and "the filed figures reached what was said")
+        return NEAR
     if p.result != "unchecked":
         return RESULT_WORDS.get(p.result, RESULT_WORDS["unchecked"])
     if not str(p.period or "").strip():
@@ -97,7 +100,8 @@ def management(ctx: Ctx):
         return None
     blocks = []
     if mg.promises:
-        tiles = [{"label": RESULT_WORDS[k], "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": TILE_SUBS[k]}], "series": []}
+        subs = {**TILE_SUBS, **({"met": "the filed figures reached what was said, or came very close"} if any(getattr(p, "near", False) for p in mg.promises) else {})}
+        tiles = [{"label": RESULT_WORDS[k], "value": cell(ctx, f"mgmt:{k}"), "sub": [{"text": subs[k]}], "series": []}
                  for k in ("met", "missed", "pending", "unchecked")]
         show: list[int] = []
         settled = any(p.result in ("met", "missed") for p in mg.promises)

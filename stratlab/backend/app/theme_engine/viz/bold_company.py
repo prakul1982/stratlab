@@ -198,6 +198,9 @@ def _hits(b: Box, circles: list[tuple[float, float, float]], gap: float = 0.02) 
     return False
 
 
+NAMES_APART = 0.1               # clear space at each side of a name, in inches
+
+
 def peer_circles(points: list[dict], *, w: float, h: float, x_label: str = "Return", y_label: str = "P/E", unit: str = "", y_word: str = "",
                  sub: str = "", missing: str = "", title: str = "", how: str = "", vid: str = "peer_circles") -> Scene:
     """points: [{"name", "x", "y", "display_x", "display_y", "size" (market value), "me"}]. `y_word`: the multiple's short name, printed with
@@ -343,7 +346,8 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
                 b = Box(x, y, bw, bh)
                 if any(seg_hits_box(*s, b, 0.0) for s in leads):
                     continue
-                if not frame_.contains(b) or any(b.overlaps(q, 0.0) for q in squares) or any(b.overlaps(q) for q in placed):
+                wide = Box(x - NAMES_APART, y, bw + 2 * NAMES_APART, bh)          # ov r1 ("Chemical & Mining Co of Knife River"): two names never read as one line
+                if not frame_.contains(b) or any(b.overlaps(q, 0.0) for q in squares) or any(wide.overlaps(q) for q in placed):
                     continue
                 if gap:
                     ex, ey = min(max(cx, b.x), b.right), min(max(cy, b.y), b.bottom)

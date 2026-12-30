@@ -97,9 +97,9 @@ TEMPLATES: dict[str, list[str]] = {
     # polish171: the date is the company's own close (the theme's price date is said in the source line; a company's close may be older)
     "price": ["At its close of {agg:co:<S>:close_date}, the largest company by market value, {name:<S>}, trades at {agg:co:<S>:pe} its "
               "earnings",
-              "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+              "Latest closes, to {agg:header:prices_as_of}", "Prices"],
     "price_next": ["At its close of {agg:co:<S>:close_date}, {name:<S>}, the largest company by market value with a P/E, trades at {agg:co:<S>:pe} "
-                   "its earnings", "Prices at the close of {agg:header:prices_as_of}", "Prices"],
+                   "its earnings", "Latest closes, to {agg:header:prices_as_of}", "Prices"],
     "ownership_next": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value with its holdings on file",
                        "Who owns the companies: promoters, foreign and domestic institutions", "Ownership"],
     "ownership": ["Promoters hold {agg:co:<S>:holding:promoter} of {name:<S>}, the largest company by market value",

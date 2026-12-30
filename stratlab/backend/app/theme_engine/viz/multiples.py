@@ -102,7 +102,7 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         labels = axis_text(ticks, unit_, pw, size) if ticks else []
         if not scale and labels and is_money(unit_) and labels == tick_text(ticks, ""):
             # ov r1 (Telecom: "450,000" beside "₹4.14 lakh cr"): ticks with no room for their unit say it once under the panels
-            return small_multiples(groups, w=w, h=h, shared=shared, unit=unit, title=title, cols=cols, how=how, vid=vid, scale=f"Scales in {unit_}")
+            return small_multiples(groups, w=w, h=h, shared=shared, unit=unit, title=title, cols=cols, how=how, vid=vid, scale=f"Amounts in {unit_}")
         tw = (max(ms.width(t_, size) for t_ in labels) + tk.S1) if labels else 0.0
         px0, px1 = x0 + tw + tk.S1, x0 + pw - lw - tk.S1
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:

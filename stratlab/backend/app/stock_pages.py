@@ -3952,9 +3952,26 @@ def as_written(name: str | None) -> str | None:
     return (own_names().get(_squash(core)) or core) + end
 
 
+_SURNAME_FIRST = re.compile(r"^([A-Za-z][A-Za-z&'’-]+) ([A-Z]) ([A-Z])\b(?! [A-Z]\b)(.*)$")
+_LETTER_FORMS = {"SA", "NV", "AG", "SE", "AS", "AB", "LP", "BV", "PC"}          # a legal form in letters: "Telefonica S A"
+
+
+def _initials_first(name: str) -> str:
+    """ov r1 ("Horton D R Inc", "Hunt J B Transport Services Inc", as the SEC files a founder's name): the initials before the surname ("D.R. Horton Inc")."""
+    m = _SURNAME_FIRST.match(name)
+    return name if not m or m.group(2) + m.group(3) in _LETTER_FORMS else f"{m.group(2)}.{m.group(3)}. {m.group(1)}{m.group(4)}"
+
+
+_UNSPONSORED = re.compile(r"[\s,-]+un-?spon(?:sored|s)?\b.*$", re.I)
+
+
 def proper_name(name: str | None, symbol: str | None = None) -> str | None:
-    """A US company's name in one style (`_proper_name`), as the company itself writes it (`as_written`)."""
-    return as_written(_proper_name(name, symbol))
+    """A US company's name in one style (`_proper_name`), as the company itself writes it (`as_written`), with the words of an unsponsored depositary
+    receipt off it ("Adyen Nv-Unspon ADR" is Adyen NV's)."""
+    if name and _UNSPONSORED.search(name):
+        name = re.sub(r"\bNv$", "NV", _UNSPONSORED.sub("", name))
+    got = _proper_name(name, symbol)
+    return as_written(_initials_first(got) if got else got)
 
 
 def _proper_name(name: str | None, symbol: str | None = None) -> str | None:

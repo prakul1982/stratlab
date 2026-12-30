@@ -241,7 +241,7 @@ def balance(model, sym: str, Y: str) -> list[dict] | None:
     return first(model,
                  ["Debt was " if us else "Borrowings were ", Ref(f"st:borrowings@{Y}"), " against shareholders' equity of " if us else " against net worth of ",
                   Ref(f"st:net_worth@{Y}"), " in ", Y],
-                 ["Shareholders' equity was " if us else "Net worth was ", Ref(f"st:net_worth@{Y}"), " in the year to ", Y])
+                 ["Shareholders' equity was " if us else "Net worth was ", Ref(f"st:net_worth@{Y}"), " at the end of ", Y])
 
 
 def quarters(model, sym: str, Q: str) -> list[dict] | None:
@@ -308,7 +308,10 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
     cost, sales = Ref(f"st:expenses@{Y}"), Ref(f"st:sales@{Y}")
     c, s = (R.value(model, x.id) if R.usable(model, x.id) else None for x in (cost, sales))
     # ov252 (Ceribell: "Operating costs took $146 m of the $89 m of sales"): costs above the sales are no part of them
-    costs = (["Operating costs were ", cost, ", more than the ", sales, " of sales in ", Y] if c is not None and s is not None and c > s else
+    # ov r1 (Bon Natural Life: "Operating costs were $19 m, more than the $19 m of sales"): two amounts that print the same are said once
+    same = c is not None and s is not None and R.display(model, cost.id) == R.display(model, sales.id)
+    costs = (["Operating costs took " + ("more than all" if c > s else "all" if c == s else "nearly all") + " of the ", sales, " of sales in ", Y] if same else
+             ["Operating costs were ", cost, ", more than the ", sales, " of sales in ", Y] if c is not None and s is not None and c > s else
              ["Operating costs took ", cost, " of the ", sales, " of sales in ", Y])
     out = _outside(model, Y)
     return first(model,
@@ -317,6 +320,9 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                   ", on sales of ", Ref(f"st:sales@{Y}")] if out == "other_income" else None,
                  ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the operating profit (EBITDA) of ", Ref(f"st:ebitda@{Y}")]
                  if out == "ebitda" and not lost(model, f"st:ebitda@{Y}") else None,
+                 ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the profit before tax of ", Ref(f"st:pbt@{Y}")]
+                 if out == "after_tax" and not lost(model, f"st:pbt@{Y}") else None,
+                 ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the year's sales of ", Ref(f"st:sales@{Y}")] if out == "sales" else None,
                  [*costs,
                   Made(", and profit before tax was ", f"st:pbt@{Y}", ", and the loss before tax was ")],
                  ["On ", Ref(f"st:sales@{Y}"), " of sales in ", Y, Made("", f"st:pbt@{Y}", " the loss before tax was ")] if lost(model, f"st:pbt@{Y}") else
