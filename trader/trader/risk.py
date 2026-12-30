@@ -217,6 +217,18 @@ def account_snapshot(kite, store) -> None:
             for p in pos if p.get("quantity") or p.get("pnl")]
     mine = set(store.get("my_symbols") or [])
     owner = [r for r in rows if r["symbol"] not in mine]
+    try:
+        m = kite.margins()
+        used = [(m.get(seg) or {}).get("utilised") or {} for seg in SEGMENTS]
+        # Zerodha takes today's losses out of net at once and credits today's profits only at night
+        in_net = sum(_f(u.get("m2m_unrealised")) + _f(u.get("m2m_realised")) for u in used)
+        today = sum(_f(p.get("m2m")) for p in pos if str(p["tradingsymbol"])[-2:] not in ("CE", "PE"))
+        settled = equity_of(m, pos) - in_net
+        store.put("account_now", {"at": datetime.now(IST).strftime("%Y-%m-%d %H:%M"), "value": round(settled + today),
+                                  "settled": round(settled), "today": round(today), "in_net": round(in_net),
+                                  "free": round(sum(_f((m.get(seg) or {}).get("net")) for seg in SEGMENTS)), "positions": rows})
+    except Exception as e:
+        store.log("account_failed", None, error=str(e))
     key = str([(r["symbol"], r["qty"]) for r in rows])
     if store.get("account_key") == key and store.get("account_day") == datetime.now(IST).date().isoformat():
         return

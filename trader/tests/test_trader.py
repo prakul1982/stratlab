@@ -1272,3 +1272,19 @@ def test_the_additional_margin_is_still_the_accounts_money():
     m = {"equity": {"net": 10242.04, "available": {"cash": 105729.0}, "utilised": {"debits": 95486.96, "span": 85227.0,
          "exposure": 6526.2, "delivery": 3733.76, "additional": 3733.76}}}      # Zerodha, 30 Dec 2026, 16:00
     assert risk.equity_of(m, []) == pytest.approx(105729.0)
+
+
+@pytest.mark.parametrize("today,shown,net", [(2930, 0, 10242.04), (-3463, -3463, 6779.04)])
+def test_the_live_account_value_counts_todays_profit_and_loss_once(today, shown, net):
+    class K:
+        def positions(self):
+            return {"net": [{"tradingsymbol": "CRUDEOILM27JANFUT", "exchange": "MCX", "quantity": -2, "average_price": 7513.5,
+                             "last_price": 7236, "pnl": 5550, "m2m": today}]}
+
+        def margins(self):
+            return {"equity": {"net": net, "utilised": {"span": 85227.0, "exposure": 6526.2, "additional": 3733.76,
+                                                        "m2m_unrealised": shown}}}
+    store = Store(None, "live")
+    risk.account_snapshot(K(), store)
+    now = store.get("account_now")
+    assert (now["settled"], now["today"], now["value"]) == (105729, today, 105729 + today)
