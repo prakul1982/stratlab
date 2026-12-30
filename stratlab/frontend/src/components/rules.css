@@ -1,0 +1,6 @@
+/* the rules of a notebook (the overhaul, 30 Dec): three boxes, each said as sentences with the words that change in colour */
+.rule-box { min-width: 0; } .rule-in { display: grid; gap: 6px; min-width: 0; padding-left: 54px; } .rule-in > .k-notice { margin-top: 6px; } .rule-in > .k-disclosure { margin-top: 8px; }
+.rule-box .sentence { font-size: 17px; line-height: 1.9; } .rule-box .kb-tools .k-note { max-width: 260px; } .rule-box .cond-x { margin-top: 0; } .rule-box .kb-row { flex-wrap: wrap; }
+@media (max-width: 640px) { .rule-in { padding-left: 0; } .rule-box .sentence { font-size: 16px; } }
+.rule-box .token { font: 600 .94em/1.35 var(--sans); padding: 5px 10px; border-radius: 8px; } .rule-box .token::after { font-size: .8em; } .unit-tok { margin-left: 4px; }
+@media (max-width: 640px) { .rule-box .sentence { line-height: 2.55; } }

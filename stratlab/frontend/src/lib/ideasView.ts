@@ -7,7 +7,7 @@ import { parseCustom } from "../components/viz/chips";
 /** An idea's last run as the server draws it small (GET /notebooks/lines): both lines in percent of their own start. */
 export interface SmallRun { v: number | null; t: string[]; own: number[]; hold: number[]; split: number | null; ret: number | null; buy_hold_ret: number | null; n: number | null; win: number | null; mdd: number | null; buy_hold_mdd: number | null;
   checks: { id: string; status: CheckStatus }[] }
-export interface Idea { id: string; name: string; question: string; symbol: string; market: string; tf: string; verdict: VerdictKind | null; runs: number; updated: string; pinned: boolean; folder: string; run: SmallRun | null }
+export interface Idea { id: string; name: string; question: string; symbol: string; market: string; tf: string; verdict: VerdictKind | null; runs: number; updated: string; pinned: boolean; folder: string; run: SmallRun | null; /** what it is tested on: an instrument or a group from the lists, an uploaded file (kept in the browser), nothing picked yet */ on: "list" | "upload" | "" }
 
 const o = (value: string, label: string) => ({ value, label });
 export const VERDICTS = [o("", "Any"), o("edge", "Passed the checks"), o("mixed", "Mixed check results"), o("luck", "Failed a robustness check"), o("not_enough", "Too few trades"), o("no_edge", "Lost money after costs"), o("ahead", "Beat holding"), o("behind", "Behind holding"), o("none", "Not tested yet")];
@@ -22,7 +22,7 @@ export const IDEAS_FILTERS = ["verdict", "market", "tf", "folder", "q"] as const
 export function ideaOf(n: NotebookItem, runs: Record<string, SmallRun> | null): Idea {
   const inst = n.instrument && "symbol" in n.instrument ? n.instrument : null, question = (n.question ?? "").trim();
   return { id: n.id, name: n.name, question: question === n.name.trim() ? "" : question, symbol: inst?.symbol ?? "", market: inst?.market ?? "", tf: n.tf ?? "", verdict: n.summary?.last_verdict ?? null,
-    runs: n.summary?.experiments ?? 0, updated: n.updated_at, pinned: !!n.pinned, folder: n.folder ?? "", run: n.summary?.last_legacy ? null : runs?.[n.id] ?? null };
+    runs: n.summary?.experiments ?? 0, updated: n.updated_at, pinned: !!n.pinned, folder: n.folder ?? "", on: !inst ? "" : inst.market === "CSV" ? "upload" : "list", run: n.summary?.last_legacy ? null : runs?.[n.id] ?? null };
 }
 /** by how many points the last run ended ahead of simply holding; null with no run */
 export const aheadOf = (x: Idea): number | null => (x.run?.ret == null || x.run.buy_hold_ret == null ? null : x.run.ret - x.run.buy_hold_ret);

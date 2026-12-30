@@ -8,11 +8,13 @@ import { rangeProblem } from "../lib/validate";
 import { CANDLE_LIMITS, CANDLE_SIZES, CANDLE_UNITS, candleCheck } from "../lib/intervals";
 import { Info } from "./ui";
 import { Pencil } from "./Icons";
-import { Block, More } from "./More";
+import { More } from "./More";
 import { buildIdea, type Built } from "./IdeaComposer";
-import { Card, CardHead, ChipBar, Disclosure, Field, FormGrid, Notice, PlanNote, Select, TimeInput, usePopover } from "./kit";
+import { ChipBar, Disclosure, Field, FormGrid, Notice, PlanNote, Select, TimeInput, usePopover } from "./kit";
 import type { Cond, HigherTf, Op, Ref, RefType, Risk, Session, Strategy, Tf } from "../lib/types";
+import { Box, BoxRow, type IconName, type Tint } from "./kit/blocks";
 import "../pages/trade/trade.css";
+import "./rules.css";
 
 /* A highlighted word in a rule sentence that opens a small editor when clicked. */
 function Pop({ label, cls = "", children, title, plain }: { label: ReactNode; cls?: string; children: (close: () => void) => ReactNode; title: string;
@@ -115,7 +117,7 @@ function CondSentence({ c, lead, onChange, onDelete, allIndicators, tf, scored }
   c: Cond; lead: ReactNode; onChange: (c: Cond) => void; onDelete: () => void; allIndicators: boolean; tf: Tf; scored?: boolean;
 }) {
   const refTok = (side: "l" | "r") => (
-    <Pop title={side === "l" ? "Left side" : "Right side"} label={refName(c[side])} cls={c[side].t === "num" ? "plain" : ""}>
+    <Pop title={side === "l" ? "Left side" : "Right side"} label={refName(c[side])} cls={c[side].t === "num" ? "risk" : ""}>
       {() => <RefEditor value={c[side]} allowNum={side === "r"} allIndicators={allIndicators} tf={tf} onChange={(r) => onChange({ ...c, [side]: r })} />}
     </Pop>
   );
@@ -232,6 +234,11 @@ export function ConditionList({ conds, onChange, max }: { conds: Cond[]; onChang
         : <p className="k-note">{max} rules is the most a scan holds. Remove one to add another.</p>}
     </div>
   );
+}
+
+/** One of the three things the rules say (when it buys, when it sells, how much): its icon, what it is, a way to add to it, and its sentences. */
+function RuleBox({ icon, tint, title, info, add, children }: { icon: IconName; tint: Tint; title: string; info?: ReactNode; add?: ReactNode; children: ReactNode }) {
+  return <section className="rule-box" aria-label={title}><BoxRow icon={icon} tint={tint} name={title} tags={info} actions={add} below={<div className="rule-in">{children}</div>} /></section>;
 }
 
 export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noStop }: {
@@ -377,11 +384,10 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
   );
 
   return (
-    <Card id="rules-h" label="The rules">
-      <CardHead title="The rules" info={HELP.rules} infoLabel="About the rules" actions={
-        <button type="button" className="btn quiet sm" onClick={() => setRewrite(rewrite === null ? (s.text || "") : null)}>
+    <Box id="rules-h" label="The rules" title="The rules" note="press a coloured word to change it" tools={<><Info label="About the rules">{HELP.rules}</Info>
+        <button type="button" className="btn outline sm" onClick={() => setRewrite(rewrite === null ? (s.text || "") : null)}>
           <Pencil size={15} />{rewrite === null ? "Edit in words" : "Close"}
-        </button>} />
+        </button></>}>
       {rewrite !== null && (
         <div className="rewrite k-stack">
           <label className="k-small k-muted" htmlFor="rewrite">Describe the whole strategy the way you'd like it. The rules below are rebuilt from it; the market and your capital stay.</label>
@@ -400,7 +406,6 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
           {rewriteWarnings.map((w) => <Notice key={w} tone="warn" role="status">{w}</Notice>)}
         </div>
       )}
-      <p className="k-small k-muted">Tap any highlighted word to change it: the indicator, its length, the condition or a number.</p>
       {vwapRef && (
         <p className="k-note" data-testid="vwap-note">
           {intraday ? "VWAP here is the day's VWAP: it restarts at each trading day's open, so its length isn't used."
@@ -414,22 +419,22 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
         <Notice key={d} tone="warn" role="status">"{d}" can't mean anything as a rule. A run is refused while a rule that can never be true is in the notebook.</Notice>
       ))}
 
-      <Block title={both ? "Entry: long" : "Entry"}>
+      <RuleBox icon={short ? "download" : "upload"} tint={short ? "red" : "green"} title={short ? "When it sells short" : "When it buys"}
+        add={addBtn("entry", { l: { t: "price" }, op: short ? "lt" : "gt", r: { t: "sma", p: 50 } }, "Add an entry rule")}>
         {joinLine(s.entry, sideTok("long"))}
         {s.entry.length === 0 && <p className="sentence k-muted">{sideTok("long")} when… no entry rule yet.</p>}
         {list("entry", s.entry, (i) => s.entry.length > 1 || scored ? <span className="k-muted">{i + 1}.</span> : <b>{sideTok("long")} when</b>, true)}
-        {addBtn("entry", { l: { t: "price" }, op: short ? "lt" : "gt", r: { t: "sma", p: 50 } }, "Add an entry rule")}
-      </Block>
+      </RuleBox>
       {both && (
-        <Block title="Entry: short">
+        <RuleBox icon="download" tint="red" title="When it sells short" add={addBtn("shortEntry", { l: { t: "price" }, op: "lt", r: { t: "sma", p: 50 } }, "Add a short entry rule")}>
           {joinLine(shortEntry, "Sell short")}
           {shortEntry.length === 0 && <p className="sentence k-muted">No short entry rule yet.</p>}
           {list("shortEntry", shortEntry, entryLead(shortEntry, "Sell short"), true)}
-          {addBtn("shortEntry", { l: { t: "price" }, op: "lt", r: { t: "sma", p: 50 } }, "Add a short entry rule")}
-        </Block>
+        </RuleBox>
       )}
 
-      <Block title="Exit" info={s.entry.length > 0 ? <Info label="Crosses or is above?">{HELP.crosses}</Info> : undefined}>
+      <RuleBox icon={short ? "upload" : "download"} tint={short ? "green" : "red"} title={both ? "When it closes a trade" : short ? "When it buys back" : "When it sells"} info={s.entry.length > 0 ? <Info label="Crosses or is above?">{HELP.crosses}</Info> : undefined}
+        add={<>{exitPick("exit", both ? "Add a sell rule" : "Add an exit rule")}{both && exitPick("shortExit", "Add a buy-back rule")}</>}>
         {list("exit", s.exit, (i) => i === 0 ? <b>{short ? "Buy back" : "Sell"} when</b> : <b>or when</b>, false)}
         {both && list("shortExit", shortExit, (i) => i === 0 ? <b>Buy back a short when</b> : <b>or when</b>, false)}
         {!s.exit.length && !shortExit.length && <p className="sentence k-muted" data-testid="no-sell-rule">No sell rule yet.{intraday && sess.squareoff ? ` Every open trade closes at ${sess.squareoff}, the square-off time.` : ""}</p>}
@@ -439,11 +444,11 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
           {s.exit.length || shortExit.length ? "Also close" : <b>Close</b>}{r.sl > 0 ? " at a " : " with "}
           <NumTok title="Stop loss" value={r.sl} missing="no stop loss" max={stopType === "pct" ? 99 : 100000} step={stopType === "swing" ? 1 : 0.1}
             render={(v) => `${v}`} onChange={(v) => { setRisk({ sl: v }); setUnitNote(null); }} hint="0 turns it off. Tap the word after the number to change the unit." />
-          {/* "3% stop", never "3 % stop" (R6O-010): no space before a percent sign */}
-          {r.sl > 0 && <>{stopType === "pct" ? "" : " "}{unitTok("stop")}</>}{r.tgt > 0 ? (r.sl > 0 ? " or a " : " and at a ") : (r.sl > 0 ? ", with " : " and ")}
+          {/* "3% stop", never "3 % stop" (R6O-010): no space before the unit, the two words stand apart by their own margin */}
+          {r.sl > 0 && <span className="unit-tok">{unitTok("stop")}</span>}{r.tgt > 0 ? (r.sl > 0 ? " or a " : " and at a ") : (r.sl > 0 ? ", with " : " and ")}
           <NumTok title="Target" value={r.tgt} missing="no target" max={100000} render={(v) => `${v}`}
             onChange={(v) => setRisk({ tgt: v })} hint={tgtType === "r" ? "A multiple of the stop distance: 2 means twice what you risk." : "0 turns it off."} />
-          {r.tgt > 0 && <>{tgtType === "pct" ? "" : " "}{unitTok("tgt")}</>}.
+          {r.tgt > 0 && <span className="unit-tok">{unitTok("tgt")}</span>}.
           <Info label="What are a stop loss and a target?"><b>Stop loss:</b> {HELP.stop}<br /><br /><b>Target:</b> {HELP.target}<br /><br /><b>Units:</b> {HELP.stopUnits}</Info>
         </p>
         {/* a trailing stop is an exit like the stop loss: shown with the rules, not only inside More settings (DA-008) */}
@@ -468,12 +473,9 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
           </Notice>
         )}
         {unitNote && <Notice tone="warn" role="status" className="stop-unit-note">{unitNote}</Notice>}
-        {/* below the block's rules, like the entry's add button */}
-        {exitPick("exit", both ? "Add a sell rule" : "Add an exit rule")}
-        {both && exitPick("shortExit", "Add a buy-back rule")}
-      </Block>
+      </RuleBox>
 
-      <Block title="Size and candles">
+      <RuleBox icon="wallet" tint="gold" title="How much, and how often it looks">
         {(r.sizing ?? "risk") === "risk" && sizedWithoutStop(r) ? (
           <p className="sentence" data-testid="risk-line">
             <b>Position size:</b> {NO_STOP_SIZE_NOTE}{" "}
@@ -503,8 +505,6 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
             hint="Pretend money the test starts with." />{" "}checked on {candlePick}.
           <Info label="What do capital and candles mean?"><b>Capital:</b> {HELP.capital}<br /><br /><b>Candles:</b> {HELP.candles}</Info>
         </p>
-      </Block>
-
       <More id="rules" what={intraday ? "trailing stop, time limit, intraday limits, costs" : "trailing stop, time limit, costs, sizing"} on={moreOn}>
         <p className="sentence">
           Trailing stop:{" "}
@@ -556,6 +556,7 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
             under one box, the only one in the row) */}
         <p className="k-note">By risk: quantity = risk amount ÷ distance to the stop, capped by max capital per trade. Fixed capital: quantity = capital per trade × leverage ÷ price. Taxes and exchange fees are added for you per market.{currency === "INR" && " Indian stock costs: Automatic uses intraday (MIS) costs when the strategy squares off the same day, and delivery (CNC) costs otherwise."}</p>
       </More>
-    </Card>
+      </RuleBox>
+    </Box>
   );
 }

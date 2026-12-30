@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // MO-4: the notebook is one centred column with floating Lab notes, and Positioning leaves no dead space beside a short card.
 // Signed in as the site owner, tour seen.
@@ -23,80 +24,34 @@ async function open(page: Page, path: string) {
   return errors;
 }
 
-test("MO-4a: the notebook is centred like every page, and the Lab notes float, open, save, close and remember", async ({ page, request }, info) => {
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the notes are a box of the page's one column; they floated at the window's edge)
+test("MO-4a: the notebook is centred like every page, and the Lab notes open, save, shut and remember", async ({ page, request }, info) => {
   const nb = await (await request.post(`${API}/notebooks`, { headers: admin, data: { name: `Notes ${info.project.name}`, question: "Does the cross work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" } })).json();
   const errors = await open(page, `/n/${nb.id}`);
   await expect(page.getByRole("heading", { name: `Notes ${info.project.name}` })).toBeVisible({ timeout: 30_000 });
-  const phone = (page.viewportSize()?.width ?? 1440) <= 640;
-
-  // one column: the notebook's cards run the page's full width, the same as another page's; nothing sits beside them
-  const main = await page.locator(".page").boundingBox();
-  const card = await page.locator(".k-card").first().boundingBox();
+  // one column: the notebook's boxes run the page's full width, the same as another page's; nothing sits beside them
+  const main = await page.locator(".page").boundingBox(), card = await page.locator("#rules-h").boundingBox();
   expect(Math.abs(card!.x - main!.x), "the notebook starts at the page's left edge").toBeLessThan(2);
   expect(Math.abs((card!.x + card!.width) - (main!.x + main!.width)), "and runs to its right edge: no column beside it").toBeLessThan(2);
 
-  // the button: fixed at the bottom-right, no dot yet, the panel closed
-  const btn = page.getByTestId("lab-notes-btn");
-  await expect(btn).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("region", { name: "Lab notes" })).toBeHidden();
-  const vp = page.viewportSize()!;
-  const b = await btn.boundingBox();
-  // at the right: on a laptop an edge handle on the window's right edge, in the margin beside the page (LIVE1A-001: the bottom tab lay over cards), within a finger of the screen's on a phone
-  if (phone) {
-    expect(b!.x + b!.width, "at the right").toBeGreaterThan(vp.width - 40);
-    expect(b!.y + b!.height, "at the bottom").toBeGreaterThan(vp.height - 40);
-    expect(b!.height, "a finger-sized target").toBeGreaterThanOrEqual(44);
-  } else {
-    expect(b!.x + b!.width, "on the window's right edge").toBeGreaterThan(vp.width - 2);
-    expect(b!.x, "in the margin, clear of the page").toBeGreaterThanOrEqual(main!.x + main!.width - 1);
-    expect(b!.width, "a finger-sized target").toBeGreaterThanOrEqual(40);
-  }
-  await expect(btn.locator(".ln-dot")).toHaveCount(0);
-
-  // open: the notes get the focus, the panel is a labelled region, the placeholder and the tip are there
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
-  const panel = page.getByRole("region", { name: "Lab notes" });
-  await expect(panel).toBeVisible();
-  const box = page.getByPlaceholder("What did you notice? What do you want to try next?");
-  await expect(box).toBeFocused();
-  await expect(panel.getByRole("button", { name: "About lab notes" })).toBeVisible();
-  const pb = await panel.boundingBox();
-  if (phone) expect(pb!.width, "a bottom sheet across the screen").toBeGreaterThan(vp.width - 2);
-  else expect(pb!.width, "a card of about 380px").toBeLessThan(400);
-  expect(pb!.y + pb!.height, "inside the screen").toBeLessThanOrEqual(vp.height + 1);
-  expect(pb!.x + pb!.width, "inside the screen").toBeLessThanOrEqual(vp.width + 1);
-
-  // it autosaves, and a dot shows on the button once there are notes
+  const way = page.locator('[data-row="lab-notes"]'), box = page.getByPlaceholder("What did you notice? What do you want to try next?");
+  await expect(way).toContainText("Write what you learn");
+  await expect(box).toHaveCount(0);
+  const part = await openRow(page, "lab-notes");
+  await expect(box).toBeVisible();
+  await expect(part.getByRole("button", { name: "About lab notes" })).toBeVisible();
+  // it autosaves, and the shut box says what is in it
   await box.fill("Volume looks too strict; try 120%.");
   await expect.poll(async () => (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: admin })).json()).notes, { timeout: 10_000 }).toBe("Volume looks too strict; try 120%.");
-  await expect(btn.locator(".ln-dot")).toHaveCount(1);
-  await expect(btn).toContainText("this notebook has notes");
-
-  // Escape closes it and puts the focus back on the button; an open (i) tip takes the first Escape
-  await panel.getByRole("button", { name: "About lab notes" }).click();
-  // the tip is drawn on the page's top layer (a portal), not inside the panel, so no edge cuts it (owner, 5 Nov)
-  await expect(page.getByRole("note")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("note")).toHaveCount(0);
-  await expect(panel).toBeVisible();
-  await box.focus();
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
-  await expect(btn).toBeFocused();
-  await expect(btn).toHaveAttribute("aria-expanded", "false");
-
-  // the close button does the same, and the choice is remembered on this device
-  await btn.click();
-  await expect(box).toBeFocused();
-  await panel.getByRole("button", { name: "Close lab notes" }).click();
-  await expect(btn).toBeFocused();
-  await btn.click();
-  await expect(panel).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Lab notes" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByPlaceholder("What did you notice?")).toHaveValue("Volume looks too strict; try 120%.");
-  await expect(page.getByPlaceholder("What did you notice?"), "reopened from storage without grabbing the focus").not.toBeFocused();
+  await way.click();
+  await expect(box).toHaveCount(0);
+  await expect(way).toContainText("Volume looks too strict");
+  // open or shut is remembered on this device, and coming back takes no focus
+  await openRow(page, "lab-notes");
+  await page.goto("/notebooks");
+  await page.goto(`/n/${nb.id}`);
+  await expect(box).toHaveValue("Volume looks too strict; try 120%.", { timeout: 30_000 });
+  await expect(box, "reopened from storage without grabbing the focus").not.toBeFocused();
   expect(errors, "uncaught errors in the page").toEqual([]);
 });
 
