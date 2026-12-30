@@ -51,8 +51,9 @@ test("an open box stays the same one when the boxes come to stand in other rows:
     await page.setViewportSize({ width, height: 844 });
     await expect(page.getByTestId("kit-open").locator(".kb-panel")).toHaveCount(1);
     await expect(panel(page).locator(".kb-pane")).toHaveAttribute("data-same", "yes");
-    const q = (await panel(page).boundingBox())!, c = (await box(page, "k-check").boundingBox())!;
-    expect(q.y).toBeGreaterThan(c.y + c.height);
+    // under its own box, once the row has been measured at the new width
+    await expect.poll(async () => { const q = (await panel(page).boundingBox())!, c = (await box(page, "k-check").boundingBox())!; return q.y - c.y - c.height; }).toBeGreaterThan(0);
+    await expect(panel(page).locator(".kb-pane")).toHaveAttribute("data-same", "yes");
   }
 });
 
