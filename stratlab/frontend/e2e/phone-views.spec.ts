@@ -91,11 +91,12 @@ test("every page's filters: two picks and Filters on one line, at 390 and 360, s
       const off = await fold.evaluate((f, long) => {
         const bar = f.parentElement!, kept = [...bar.children].filter((e) => e.hasAttribute("data-keep")), mid = (e: Element) => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; };
         if (long) kept.forEach((e) => { const v = e.querySelector(".viz-pick-v"); if (v) v.textContent = "NIFTY Midcap 150 Momentum 50 companies"; });
-        return { apart: Math.max(...kept.map((e) => Math.abs(mid(e) - mid(f)))), kept: kept.length, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        return { apart: Math.max(...kept.map((e) => Math.abs(mid(e) - mid(f)))), kept: kept.length };
       }, long);
       expect(off.apart, `${path} at ${width}, ${shown ? "open" : "shut"}, ${long ? "long words" : "its own words"}`).toBeLessThan(4);
       expect(off.kept, path).toBeGreaterThan(0);
-      expect(off.wide, `${path} at ${width}: sideways`).toBeLessThanOrEqual(1);
+      // (a chart takes the new width a frame after the window does: the page is measured once it has)
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `${path} at ${width}: sideways` }).toBeLessThanOrEqual(1);
     }
     await fold.click();
   }
