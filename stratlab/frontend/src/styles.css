@@ -536,7 +536,7 @@ td.num, .num { font-family: var(--sans); }
 
 /* ---------- exchange surveillance flags: small, factual, not alarming ---------- */
 .surv { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; vertical-align: middle; max-width: 100%; }
-.surv-badge { font: 600 11.5px/1.5 var(--mono); padding: 0 6px; border-radius: 6px; border: 1px solid var(--line-2);
+.surv-badge { font: 600 12px/1.5 var(--mono); padding: 0 6px; border-radius: 6px; border: 1px solid var(--line-2);
   background: var(--chip); color: var(--ink-2); white-space: nowrap; }
 .surv .info { margin-left: 2px; }
 .surv-line { display: block; }
