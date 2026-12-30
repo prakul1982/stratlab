@@ -161,3 +161,10 @@ test("a list of rows that scrolls fades until its last row, a second heading in 
   assert.match(read("src/components/viz/plot.css"), /\.viz-part > \* \+ \.viz-headline \{ margin-top: 14px; \}/);
   assert.match(read("src/components/viz/behind.css"), /\.behind-bar:has\(> \.btn\) > \.behind-name \{ max-width: calc\(100% - 54px\); \}/);
 });
+
+test("a wide form opened from a button never lies over the side bar, has no box inside its box, and keeps three choices on one line", () => {
+  assert.match(read("src/components/viz/Calm.tsx"), /useLayoutEffect\(\(\) => \{ if \(open\) keepOnPage\(box\.current\); \}, \[open\]\)/);
+  assert.match(read("src/lib/keepInView.ts"), /closest\("main"\)\?\.getBoundingClientRect\(\)\.left \?\? 0\) \+ 12 - el\.getBoundingClientRect\(\)\.left/);
+  assert.match(read("src/components/viz/calm.css"), /\.pop-box \.k-inset:only-child \{ border: 0; padding: 0;/);
+  assert.match(read("src/styles.css"), /\.k-form\.k-form-trio > \.k-field > \.k-seg button \{ padding-inline: 10px; \}/);
+});
