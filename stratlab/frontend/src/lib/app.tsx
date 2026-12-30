@@ -13,6 +13,7 @@ import { identify, resetAnalytics, track, trackSignup } from "./analytics";
 import { accountSettled, holdForAccount } from "./analyticsGate";
 import { canBuy, plansCall } from "./offer";
 import { planPriceFor } from "./currency";
+import { pausedByAccount, refusedAsPaused } from "./payPause";
 import { JOINED, JOIN_LABEL, joinInterest, resetInterest } from "./planInterest";
 import { readViewAs, writeViewAs, type ViewAs } from "./viewAs";
 import { CFG } from "./config";
@@ -135,6 +136,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
   offer.current = me?.offer;
   const fail = useCallback((e: unknown) => {
     const err = e as ApiError;
+    if (refusedAsPaused(e)) return;               // new payments are paused: the shared notice opens, not a toast
     if (err?.status === 402) {
       // while no plan can be bought, "See plans" leads nowhere: offer to tell them when plans open instead
       const show = (msg: string) => {
@@ -171,6 +173,9 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
       setMeError((e as Error).message);
     }
   }, []);
+
+  // the newest /me says whether new payments are paused (lib/payPause.ts), before the page that shows them is painted
+  useLayoutEffect(() => { pausedByAccount(me?.offer); }, [me?.offer]);
 
   // the newest ask's answer is the one kept: an older list landing after it put a renamed notebook's old name back in the
   // sidebar until a reload (DB-024)
@@ -272,7 +277,7 @@ export function AppProvider({ children, goToPlans }: { children: ReactNode; goTo
 
   // conv101 (P8): a Free account that has used 3 of its 5 backtests or AI builds this month is told so once, with what Basic gives (lib/upgradeNudge)
   useEffect(() => {
-    if (!me) return;
+    if (!me || me.offer?.paused) return;          // not while payments are paused: said once they are on again
     const n = nudgeFor({ plan: me.plan, viewAs: me.view_as, usage: me.usage, seen: nudgeSeen,
       basic: { backtests: LIMITS.basic.backtests_per_month, ai: LIMITS.basic.ai_builds_per_month },
       founding: foundingOf(me.offer)?.year.basic ?? null });        // auto105: the prompt names the founding price while it runs

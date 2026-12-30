@@ -176,6 +176,8 @@ def founding_public(now: datetime | None = None) -> dict | None:
     left too, from the same count that closes the offer (paying_customers), when it can be read."""
     if not founding_open(now):
         return None
+    from . import pay_pause
+    paused = pay_pause.paused()
     was = {p: PLANS[p]["price_year"] for p in ("basic", "pro")}
     paid = paying_customers()
     left = max(0, FOUNDING_SEATS - paid) if isinstance(paid, int) else None
@@ -183,21 +185,22 @@ def founding_public(now: datetime | None = None) -> dict | None:
     return {"open": True, "until": FOUNDING_UNTIL.astimezone(timezone.utc).isoformat(), "seats": FOUNDING_SEATS, "left": left,
             # price210: Basic is sent at its one price (the same in both), so a page opened before the change still finds a figure for it;
             # the offer is a plan whose price is under what it was (frontend lib/founding.ts foundingPrice)
-            "prices": {**was, **FOUNDING_PRICE}, "was": was, **founding_words(was, left, month)}
+            "prices": {**was, **FOUNDING_PRICE}, "was": was, **founding_words(was, None if paused else left, month, paused)}
 
 
 def _rupees(v: int) -> str:
     return f"₹{v:,}"           # the prices are under a lakh, where Indian and Western grouping agree
 
 
-def founding_words(was: dict, left: int | None = None, month: dict | None = None) -> dict:
+def founding_words(was: dict, left: int | None = None, month: dict | None = None, paused: bool = False) -> dict:
     """The offer in words, once, for every page (the landing page's JavaScript budget is too tight to carry them): the deadline, the line
     above the plan cards, a yearly card's note (one line, LIVE20B-003), a lock's yearly price, the places left, the saving against paying
-    monthly ("Save up to 40%", from the prices) and that the offer is in rupees only (LIVE20B-004). Facts only."""
+    monthly ("Save up to 40%", from the prices) and that the offer is in rupees only (LIVE20B-004). Facts only. `paused` (pay_pause.py): the
+    price and its deadline stand, but it can't be bought just now: said so, and no saving or places left is held out."""
     day = f"{FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b %Y}, 11:59 pm IST"
     short = f"{FOUNDING_UNTIL.day} {FOUNDING_UNTIL:%b}"
     seats, p = FOUNDING_SEATS, FOUNDING_PRICE
-    save = max((int((1 - p[k] / (month[k] * 12)) * 100) for k in p if month and month.get(k)), default=0)
+    save = max((int((1 - p[k] / (month[k] * 12)) * 100) for k in p if month and month.get(k) and not paused), default=0)
     basic = f"Basic is {_rupees(was['basic'])} a year"
     extra = {"short": short,
              "card": {"basic": "", **{k: f"Founding price until {short}, kept on renewal" for k in p}},
@@ -210,7 +213,8 @@ def founding_words(was: dict, left: int | None = None, month: dict | None = None
              "inr_only": "The founding-member price is in rupees only; US dollar prices don't change."}
     return {"deadline": day, **extra,
             "line": (f"Founding-member price for the first {seats} members, until {day}: Pro {_rupees(p['pro'])} a year (was {_rupees(was['pro'])}). "
-                     f"The price stays the same for as long as you renew. {basic} for everyone. Monthly prices don't change."),
+                     f"The price stays the same for as long as you renew. {basic} for everyone. Monthly prices don't change."
+                     + (" It can't be bought while payments are paused." if paused else "")),
             "note": {"basic": "", **{k: f"Founding-member price for the first {seats} members, until {day}. Renews at {_rupees(p[k])} a year for as long as you keep it."
                                      for k in p}},
             "year": {"basic": f"{_rupees(was['basic'])} a year",
@@ -326,10 +330,10 @@ def checkout_plan(profile: dict, plan: str, period: str, charged: str, now: date
 
 def admin_view(now: datetime | None = None) -> dict:
     """Admin → Money → Prices outside India' offer box and Users' student requests: the plans, the deadline, the count against the 100, and why it is closed."""
-    from . import billing
+    from . import billing, pay_pause
     ids = plan_ids()
     return {"plans": [{"field": f, "label": LABEL[f], "id": ids[f], "amount": AMOUNT[f]} for f in FIELDS],
             "founding": {"until": FOUNDING_UNTIL.astimezone(timezone.utc).isoformat(), "seats": FOUNDING_SEATS, "paying": paying_customers(),
                          "prices": {"basic": BASIC_YEAR, **FOUNDING_PRICE}, "ready": founding_ready(), "payments": billing.enabled(),
-                         "closed": closed_why(now), "open": founding_open(now)},
+                         "closed": closed_why(now), "open": founding_open(now), "paused": pay_pause.paused()},
             "student_price": STUDENT_PRICE["basic"], "students": requests()}

@@ -55,7 +55,7 @@ export function pricingIntro(o: Offer | null | undefined, _pro: Record<string, u
         : "When the launch offer ends, each plan gets what its card lists.")
         // whether a plan's button sells something now, said outright (R68-009: "Continue with Google to get Pro" during a free offer),
         // and when what is bought starts: the subscription begins at payment, offer or not (R73-005)
-        + (o!.payments ? " Basic and Pro are on sale now too. A paid month or year starts on the day you pay, not when the offer ends."
+        + (o!.paused ? "" : o!.payments ? " Basic and Pro are on sale now too. A paid month or year starts on the day you pay, not when the offer ends."
           : ` Paid plans aren't on sale yet; ask us at ${email} for early access.`),
     };
   }
@@ -73,12 +73,14 @@ export function pricingIntro(o: Offer | null | undefined, _pro: Record<string, u
   return { title: "Plans", lede: "Every market and every space is on the Free plan. Paid plans raise the limits and add the deeper tools. Today's offer couldn't be loaded, so reload the page to see what is on sale." };
 }
 
-/** What a plan card's button does on the landing page: sign in (every button says it goes to Google), or nothing to sell yet (a note). */
-export function landingAction(o: Offer | null | undefined, plan: PlanId): { label: string; buy: boolean } | { note: string } {
+/** What a plan card's button does on the landing page: sign in (every button says it goes to Google), nothing to sell yet (a note), or
+ * payments paused for now (the shared button, components/PaymentsPaused.tsx). */
+export function landingAction(o: Offer | null | undefined, plan: PlanId): { label: string; buy: boolean } | { note: string } | { paused: true } {
   if (plan === "free") return { label: "Continue with Google", buy: false };
   // conv101 (P7, funnel: "…to see plans" read as if the plans were hidden): the plan the button is for, while the offer is still being read too
   if (offerMode(o) === "unknown") return { label: `Continue with Google to get ${plan === "pro" ? "Pro" : "Basic"}`, buy: true };
   if (!canBuy(o)) return { note: "Opens soon" };
+  if (o!.paused) return { paused: true };
   return { label: `Continue with Google to get ${plan === "pro" ? "Pro" : "Basic"}`, buy: true };
 }
 

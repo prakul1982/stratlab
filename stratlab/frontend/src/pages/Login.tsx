@@ -63,6 +63,7 @@ function MakerWhenNear() {
 // sign-in by email (owner, 16 Nov): on the sign-in page only while /config.js switches it on; its code loads only then
 import { EmailWay } from "../components/EmailWay";
 import { SampleDeckLink, SampleDeckPageLink, useSampleDeck } from "../components/SampleDeck";
+import { PayPausedButton, PaymentsPausedNotice } from "../components/PaymentsPaused";
 // LIVE16B-001: on the sign-in page itself the email form's code is asked for as this file runs, and drawn straight away once here, so the form
 // the start-up frame shows is never swapped for an empty slot while it downloads
 // (LIVE17B-002: lib/emailForm, so a plan card's email button asks for it before it opens this page)
@@ -689,13 +690,14 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
           {!loading && usd && <CurrencySwitch cur={cur} auto={pc.auto} onChange={pc.choose} />}
         </div>
         {/* LIVE20B-003/004 (auto105): the saving, the deadline and the places left in one line (the cards say the renewal); rupees only, said */}
-        {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.badge ? [founding.badge, founding.places].filter(Boolean).join(" · ") + "." : founding.line}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</p>}
+        {founding && !loading && <p className="small lp-center lp-founding" data-testid="founding-banner">{founding.badge && !offer?.paused ? [founding.badge, founding.places].filter(Boolean).join(" · ") + "." : founding.line}{cur === "USD" && founding.inr_only ? ` ${founding.inr_only}` : ""}</p>}
         {/* ux128 (C22-4): the rupee and the dollar prices are two price lists on purpose: said once, so a different figure reads as intent */}
         {/* its place is held from the start-up frame, whichever currency shows (and while the prices come): the line arriving 94 px tall moved the cards on a phone */}
         {/* plans149: the rupee line is the start-up frame's own words, from the first draw (the LCP on a phone: a longer line drawn later was a larger paint) */}
         {top && <p className="small muted lp-center lp-india" data-testid="india-pricing">{cur === "USD"
           ? (!loading && usd ? `US dollar prices. In India StratLab is billed in rupees: Basic ${rupees("basic")} and Pro ${rupees("pro")} a month.` : "")
           : loading || usd ? INDIA_PRICING_LINE : ""}</p>}
+        <PaymentsPausedNotice />
         <div className="lp-prices">
           {PLAN_IDS.map((p) => {
             const year = showYear && period === "year" && p !== "free";
@@ -736,6 +738,7 @@ function Pricing({ top }: { top?: { heading: string; error: string | null } } = 
                   )}
                 </div>
                 {"note" in act ? <span className="lp-plan-note small muted">{act.note}</span>
+                  : "paused" in act ? <div className="lp-plan-ways"><PayPausedButton /></div>
                   // LIVE11B-001: the Google and email buttons are ONE row of the card's four-row subgrid (name, price, ways in, list): as two
                   // children the email button took the list's row and the list ran under it, its ticks boxed under "Sign in with email"
                   : <div className="lp-plan-ways"><button type="button" className={`btn ${p === "pro" ? "" : "outline"}`} disabled={loading} onClick={() => void signIn(act.buy ? `/plans?plan=${p}` : null)}>{act.label}</button>
