@@ -12,6 +12,9 @@ const sums = async (page: Page, label: string) => (await page.getByRole("list", 
 test("the year's tax adds up, the next payment is Tax tools' own, and every part, filter and figure is there", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 326 : 329, auth = { Authorization: `Bearer load-${n}` };
   await giveTools(request, `load-${n}`);
+  // a US share sold in the year, so the part on US shares has a sale to show
+  expect((await request.delete(`${API}/money/us-tax`, { headers: auth })).ok()).toBeTruthy();
+  for (const [d, side, price] of [["2025-05-06", "B", 200], ["2026-06-10", "S", 230]]) expect((await request.post(`${API}/money/us-tax/trades`, { headers: auth, data: { d, side, sym: "AAPL", qty: 2, price, fees: 1 } })).ok()).toBeTruthy();
   const errors = await open(page, "/tax-report?fy=2026", TITLE, as(n));
   await settle(page);
   const y = (await (await request.get(`${API}/tax`, { headers: auth })).json()).years.find((x: { fy: number }) => x.fy === 2026), adv = await (await request.get(`${API}/money/advance-tax?fy=2026`, { headers: auth })).json();

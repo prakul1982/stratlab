@@ -72,7 +72,7 @@ test("TABLE-SWEEP: no half-empty column: a note column only when a row has a not
   // (changed on purpose, 30 Dec 2026, Net worth as approved: policies are rows, the date only on one that has it; the totals are a sum)
   assert.match(nw, /!!p\.next_due && \{ label: "Next due"/); assert.match(nw, /\.\.\.\(view\?\.insurance\.policies\.some\(\(p\) => p\.next_due\) \? \[csvCol<Policy>\("due", "Next due"/);   // no column of dashes
   assert.match(nw, /<SumRow label="Where you stand" parts=\{\[\{ label: "Net worth"/);
-  assert.match(read("src/pages/money/SipTestPage.tsx"), /\{ key: "name", header: "How the money went in", rowHeader: true/);
+  assert.match(read("src/pages/money/SipParts.tsx"), /\{ key: "name", header: "How the money went in", rowHeader: true/);
 });
 
 test("TABLE-SWEEP: the swept records: a loan's rate changes, a fund's falls, its costs, its holding, the lines an import left out", () => {
