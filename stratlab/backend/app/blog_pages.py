@@ -112,7 +112,7 @@ details.mk>summary:focus-visible{outline:2px solid var(--blue);outline-offset:2p
 /* VR7-005: a rule set's name in a card and the crumb links ("Blog", "Research") were 17px tall to tap: 45px by padding with a negative margin, so no line moves */
 .btbl.wide th[scope=row] a{display:inline-block;padding:14px 0;margin:-14px 0}article>p>a:only-child{display:inline-block;padding:14px 0;margin:-14px 0}.blog-eyebrow a{display:inline-block;padding:14px 4px;margin:-14px -4px}
 details.mk>p{margin:0;padding:0 14px 6px}details.mk .btbl{margin:0;border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0}.bar form.find{flex:1 1 260px;margin:0}
+.picks{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0}.picks form.find{flex:1 1 260px;margin:0}
 .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--press);border-radius:12px;background:var(--box)}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:9px;text-decoration:none;font-weight:600;font-size:14px;color:var(--ink-2)}
 .tabs a:hover{color:var(--ink)}.tabs a[aria-current=page]{background:var(--ink);color:var(--on-ink)}
 ul.posts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}ul.posts li{margin:0;display:grid}ul.posts .s2{grid-column:span 2}ul.posts .s3{grid-column:span 3}ul.posts .s6{grid-column:1/-1}
@@ -211,7 +211,7 @@ def _tabs(kind: str | None, market: str | None = None, find: str = "") -> str:
     places = "".join(f'<a href="{e(_at(kind, m, find))}"' + (' aria-current="page"' if m == market else "") + ("" if m is None else ' rel="nofollow"') + f">{label}</a>"
                      for m, label in ((None, "Both markets"), ("IN", "India"), ("US", "US")))
     keep = f'<input type="hidden" name="m" value="{market.lower()}">' if market else ""
-    return (f'<div class="bar"><form class="find" action="{PATHS[kind]}" method="get" role="search"><label class="skip" for="q">Find a post</label>'
+    return (f'<div class="picks"><form class="find" action="{PATHS[kind]}" method="get" role="search"><label class="skip" for="q">Find a post</label>'
             f'<input id="q" name="q" type="search" value="{e(find)}" placeholder="Find a post" autocomplete="off">{keep}<button class="btn ghost" type="submit">Find</button></form>'
             f'<nav class="tabs" aria-label="Blog sections">{kinds}</nav><nav class="tabs" aria-label="Market">{places}</nav></div>')
 

@@ -23,7 +23,7 @@ import { SignInSwitch, SignInWhy } from "../components/pub/SignInParts";
 import { Seg } from "../components/kit/Seg";
 import { publicGet } from "../lib/http";
 import { plainTerms } from "../content/seo";
-import { checksLine, LOST_CHECKS, lostMoney, underHeadline } from "../lib/tradeUi";
+import { checksLine, LOST_CHECKS, lostMoney, underHeadline } from "../lib/checksWords";
 import type { LibEntry } from "../components/LibraryBits";
 import { exampleEyebrow, heroExample, matchedHold, pickExamples } from "../lib/landingExamples";
 import { TRUST_LINE, DATA_LINE, CANCEL_NOTE } from "../content/trust";

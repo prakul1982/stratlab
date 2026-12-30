@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { hold, open as grow, shut, swap } from "../../../lib/move";
 import { IconSquare, Turn, type IconName, type Tint } from "./icons";
-import { evenRows } from "./sums";
+import { evenRows } from "./even";
 import { usePrinting } from "../../../lib/printing";
 
 export interface OpenBox {

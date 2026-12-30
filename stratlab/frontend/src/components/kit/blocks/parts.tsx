@@ -2,25 +2,16 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "rea
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
 import { IconSquare, type IconName, type Tint } from "./icons";
+export { Box, Tag } from "./card";
 import { PARTS } from "./colours";
-import { evenRows, fillPct, shareText, sharesOf, spread } from "./sums";
+import { evenRows } from "./even";
+import { fillPct, shareText, sharesOf, spread } from "./sums";
 import { phoneFlows, scrollCut } from "../../../lib/scrollRows";
 
 export type Tone = "up" | "down" | "due";
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
 const grid = (n: number, cols?: number) => { const g = evenRows(n, cols ?? spread(n)); return { set: { "--t": g.tracks, "--n": Math.min(n, cols ?? spread(n)) } as CSSProperties, at: (i: number) => ({ "--s": g.span[i] } as CSSProperties) }; };
 const tone = (t?: Tone) => (t ? ` kb-${t}` : "");
-
-export function Tag({ children, tint = "grey" }: { children: ReactNode; tint?: Tint }) { return <span className="kb-tag" data-tint={tint}>{children}</span>; }
-
-/** An outlined card on the page with its title line: name, a small count or date beside it, its own controls at the right end. */
-export function Box({ title, note, tools, children, id, testId, on, label }: { title?: ReactNode; note?: ReactNode; tools?: ReactNode; children: ReactNode; id?: string; testId?: string; /** the main one of its row: a blue outline */ on?: boolean; label?: string }) {
-  return (
-    <section className="kb-card" id={id} data-testid={testId} data-on={on ? "" : undefined} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
-      {(title || tools) && <header className="kb-head"><h2>{note ? <><span>{title}</span> <small>{note}</small></> : title}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
-      {children}
-    </section>);
-}
 
 export interface FigureTile { label: string; value: ReactNode; note?: ReactNode; tone?: Tone; icon?: IconName; tint?: Tint; on?: boolean; /** a line or a bar under it */ under?: ReactNode; to?: string; testId?: string }
 /** A few figures side by side, each in its own outlined tile: a label, the figure, what it is counted over. Every tile of a row keeps its lines level. */

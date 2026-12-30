@@ -62,3 +62,13 @@ def test_one_thing_has_one_icon():
 def test_the_menu_shows_where_the_visitor_is():
     html = sp._page(sp._head("T", "D", "https://x.test/themes"), None, "<h1>T</h1>", src="theme")
     assert html.count('<a href="/themes" aria-current=true>') == 2 == html.count("aria-current=true")      # the row, and the phone's menu
+
+
+def test_a_charts_bars_keep_their_own_look_and_a_box_has_one_arrow():
+    """30 Dec 2026: the blog's search row was named "bar" like the bars of its charts, so every bar was laid out as a row and drew nothing; and a post's own
+    "How these figures were worked out" had the box's arrow and the old one with "Show" beside it."""
+    from app import blog_pages
+    css = re.sub(r"/\*.*?\*/", "", Path(blog_pages.__file__).read_text(encoding="utf-8"), flags=re.S)
+    for name in ("bar", "track", "seg", "zero"):
+        assert not re.search(r"(?:^|[},])\s*\." + name + r"[ {,]", css, re.M), f"a bare .{name} rule reaches the charts"
+    assert ".kbx.how>summary::before,.kbx.how>summary::after{content:none}" in pb.STYLE

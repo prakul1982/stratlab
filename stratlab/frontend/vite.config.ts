@@ -60,7 +60,9 @@ export default defineConfig({
             { name: "kit-lite", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](Seg|Dialog)\.tsx|lib[\\/]focusTrap\.ts)$/ },
             // (30 Dec 2026, the overhaul: the plain blocks, a card, a row, a tile, an icon and their sums, with nothing of the opening boxes' movement, the sections'
             // controls or the tables behind them: a public page that draws a card downloads these alone)
-            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|icons|colours|sums|index)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
+            // (the card, the tag, the icons and the even rows apart from the tiles, the bars and the lists: the landing page draws only these four)
+            { name: "card", priority: 2, includeDependenciesRecursively: false, test: /src[\\/]components[\\/]kit[\\/]blocks[\\/](card|icons|even|index)\.tsx?$/ },
+            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|colours|sums)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
             // the kit pieces the public pages draw (the library, a shared verdict, the policies, the sign-in gate), on their
             // own: in the rest of the kit's file they brought the sign-in library and the account code with them, some
             // forty files and 100 kB a visitor's /library waited for (R8V-013); the market chips and the card's details fold are here too (MO-5)

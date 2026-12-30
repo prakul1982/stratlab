@@ -29,6 +29,10 @@
 
 /* the plans: each in its card, what is in it and every feature opening as the other boxes do */
 .lp #pricing .stack.g32 { gap: 18px; } .lp #pricing .lp-h2 { font: 600 clamp(24px, 2.6vw, 34px)/1.2 var(--serif); letter-spacing: -.015em; max-width: none; } .lp #pricing .lp-p { font-size: 15.5px; max-width: 80ch; } .lp .lp-price { padding: 20px; } .lp .lp-price .lp-amount { font-size: 38px; } .lp .lp-price-top { border-color: var(--blue); box-shadow: none; }
+/* the places held while the prices come are the size of what comes: the smaller heading, lede and price above (the parts below moved 82px when they arrived) */
+.lp #pricing .lp-skel-h { height: calc(clamp(24px, 2.6vw, 34px) * 1.2); } .lp #pricing .lp-skel-p { height: calc(15.5px * 1.6 * 2); width: min(80ch, 100%); } .lp #pricing .lp-skel-p.lp-skel-p-one { height: calc(15.5px * 1.6); }
+.lp #pricing .lp-skel-amount { height: calc(38px * 1.05 + 2px + 13.5px * 1.5); } .lp #pricing .lp-skel-amount.lp-skel-amount-one { height: calc(38px * 1.05); }
+@media (max-width: 640px) { .lp #pricing .lp-skel-h { height: calc(24px * 1.2 * 2); } .lp #pricing .lp-skel-p { height: calc(15.5px * 1.6 * 4); } }
 .lp .lp-all-features { margin: 0; } .lp .lp-all-features details, .lp .lp-phone-fold { padding: 0; border: 1px solid var(--box-line); border-radius: var(--r-card); background: var(--box); } .lp .lp-all-features details[open], .lp .lp-phone-fold[open] { border-color: var(--blue); }
 .lp .lp-all-features summary, .lp .lp-phone-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: 0; padding: 0 16px; border: 0; background: none; font: 600 15px/1.4 var(--sans); } .lp :is(.lp-all-features summary, .lp-phone-fold > summary)::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 12px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .lp :is(.lp-all-features details, .lp-phone-fold)[open] > summary::after { content: ""; margin-top: 4px; transform: rotate(225deg); } .lp .lp-all-features details > :not(summary), .lp .lp-phone-fold > :not(summary) { margin: 0; padding: 4px 16px 18px; } .lp .lp-all-features .lp-all-grid { gap: 20px; }
@@ -36,7 +40,7 @@
 /* the sample test: one card */
 .lp .lp-demo { gap: 14px; padding: 20px; } .lp-demo .lp-demo-bar { gap: 8px 12px; } .lp-demo .lp-demo-tabs { padding: 0; gap: 8px; background: none; border-radius: 0; }
 .lp-demo .lp-demo-tabs button { border: 1px solid var(--tile-line); border-radius: 10px; background: var(--tile); color: var(--ink-2); } .lp-demo .lp-demo-tabs button[aria-selected="true"] { border-color: var(--blue); background: var(--on-box); color: var(--ink); box-shadow: none; }
-.lp-demo .lp-sample { border: 0; border-radius: 7px; padding: 3px 9px; background: var(--t-grey); color: var(--t-grey-ink); font: 600 13px/1.35 var(--sans); } .lp-demo .lp-demo-pause { order: 4; min-height: 32px; margin: 0; color: var(--muted); }
+.lp-demo .lp-sample { border: 0; border-radius: 7px; padding: 3px 9px; background: var(--t-grey); color: var(--t-grey-ink); font: 600 13px/1.35 var(--sans); } .lp-demo .lp-demo-pause { order: 4; min-height: 40px; margin: 0; color: var(--muted); }
 .lp-demo .lp-demo-body { gap: 12px; } .lp-demo .lp-demo-idea { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink); } .lp-demo .lp-demo-rule { margin: 0; font-size: 14px; line-height: 2; }
 .lp-demo .lp-demo-verdict { gap: 8px; box-shadow: none; } .lp-demo .lp-verdict { font: 600 clamp(23px, 2.2vw, 28px)/1.25 var(--serif); letter-spacing: -.01em; } .lp-demo .lp-why { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
 .lp-demo .lp-checklist { display: grid; gap: 0; } .lp-demo .lp-checklist > div { min-height: 36px; align-items: center; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; } .lp-demo .lp-checklist > div:first-child { border-top: 0; } .lp-demo .lp-checklist b { font-weight: 600; }

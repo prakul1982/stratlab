@@ -1,5 +1,8 @@
 import type { CheckStatus } from "./types";
 import { currencySymbol, signCls } from "./format";
+import { CHECKS, checksLine, LOST_CHECKS, lostMoney } from "./checksWords";
+
+export { CHECKS, checksLine, LOST_CHECKS, lostMoney, underHeadline } from "./checksWords";
 
 /** A paper session's own page: options sessions at /options/s/<id>, a notebook signal's at /trade/signals/<id>, the rest at
  * /paper/<id> (R7T-011: an options session opened at /paper/<id> crashed the page). */
@@ -12,33 +15,11 @@ export function sessionPath(s: { id: string; kind?: string | null; instrument?: 
 /** The class for a gain or a loss in the kit's colours (green up, red down, nothing at zero or when unknown). */
 export const upDown = (v: number | null | undefined): string => signCls(v);
 
-/** The kit Badge tone for a check's status. */
-/** Every verdict runs the same four checks (unseen data, nearby settings, bad-luck drawdown, enough trades). */
-export const CHECKS = 4;
-
-/** "3 of 4 checks run · all 3 passed", "4 of 4 checks run · 2 passed": counted out of the same four everywhere (a check can be
- * skipped, say nearby settings on a group of stocks, but it is still one of the four), in the library's words (R60-002: a
- * card read "3 of 4 checks run · all 3 passed" over "3 of 4 checks passed · 1 not run"). `run` is how many weren't skipped. */
-export function checksLine(passed: number, run: number, notRun?: string[]): string {
-  if (run <= 0) return "No checks could be run";
-  const skipped = Math.max(0, CHECKS - run);
-  // with the names of the checks that didn't run, say which (R5O-014: "1 not run" alone left people guessing)
-  const which = notRun?.length === skipped && skipped ? ` · ${notRun.join(" and ")} not run` : "";
-  return `${run} of ${CHECKS} checks run · ${passed >= run ? `all ${run} passed` : `${passed} passed`}${which}`;
-}
-
 /** The checks as a count for a table cell, out of the same four: "2 of 4", "3 of 4 (1 not run)" (DA-031: the compare table's
  * cell read the verdict's sentence "4 of 4 checks run · 2 passed"). */
 export function checksCell(passed: number, run: number): string {
   const skipped = Math.max(0, CHECKS - Math.max(0, run));
   return `${Math.min(passed, CHECKS)} of ${CHECKS}${skipped ? ` (${skipped} not run)` : ""}`;
-}
-
-/** The checks line under a headline, or "" when the headline already says it (R61-007: "…; 3 of 4 checks run · all 3 passed."
- * over "3 of 4 checks run · all 3 passed" on the landing page's cards). */
-export function underHeadline(line: string, headline: string | null | undefined): string {
-  const lead = line.split(" · ")[0].toLowerCase();
-  return headline && headline.toLowerCase().includes(lead) ? "" : line;
 }
 
 /** A verdict's headline as two lines: the comparison with buying and holding as the headline, and the checks as their own
@@ -107,10 +88,6 @@ export function heroSummary(summary: string | null | undefined, caption = ""): s
 export function badgeLabel(v: { verdict: string; passed: number; total: number }): string | undefined {
   return v.verdict === "edge" && v.passed < v.total ? `Passed ${v.passed} of ${CHECKS} checks` : undefined;
 }
-
-/** A strategy that lost money after costs: no pass count is headlined for it (R16-006); its checks are shown for reference. */
-export const LOST_CHECKS = "Lost money after costs · its checks are shown for reference";   // the same words as the share card (R58-009): the checks did run
-export const lostMoney = (verdict?: string, ret?: number | null) => verdict === "no_edge" && ret != null && ret <= 0;
 
 /** "months" when the unseen part (the last 30% of the test range) spans under a year, else "years": a 6-month test has no
  * unseen years. Without a range, "years". */
