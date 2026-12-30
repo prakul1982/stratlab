@@ -33,7 +33,7 @@ const NOTEBOOKS = Array.from({ length: 8 }, (_, i) => ({ id: `nb-${i}`, name: `O
 /** One part as a line of the baseline: where, name, address, lock, marks. Its group's place in the menu may change (the design's); a wait ("Opens
  * in 8h") moves with the minute; and the account's longer words on a phone ("and settings") are not a loss. */
 const line = (x: Part) => plain([x.in.split("/")[0], x.name, x.to ?? "", ...(x.lock ? [`lock ${x.lock}`] : []), ...(x.marks ? [`marks ${x.marks.join(", ")}`] : [])].join(" | "));
-const plain = (l: string) => l.replace(/^(bar|menu) /, "menu ").replace(/ in (\d+[dhm] ?)+/, " in a while").replace(/^menu \| Account and settings/, "menu | Account").replace(/\s+/g, " ").trim();
+const plain = (l: string) => l.replace(/^(bar|menu) /, "menu ").replace(/ in (\d+[dhm] ?)+/, " in a while").replace(/^menu \| Account and settings ?/, "menu | Account").replace(/\s+/g, " ").trim();
 /** Named otherwise on purpose: [then, now]. Search keeps its action and says more; on a phone the bar's space button is the menu's button. */
 const RENAMED: [RegExp, RegExp][] = [
   [/^menu \| Ask or do anything \|$/, /^menu \| Ask or do anything: .+ \|$/],

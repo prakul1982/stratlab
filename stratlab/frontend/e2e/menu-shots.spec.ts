@@ -39,7 +39,7 @@ for (const scheme of ["light", "dark"] as const) test(`menu pictures, ${scheme}`
     await page.waitForTimeout(300);
     if (name === "invest") { await side.getByRole("button", { name: "Market today pages" }).click(); await page.screenshot({ path: `${SHOTS}/rail-page-${scheme}.png` }); await page.keyboard.press("Escape"); }
     await side.screenshot({ path: `${SHOTS}/rail-${name}-${scheme}.png` });
-    await side.getByRole("button", { name: "Show the menu" }).click();
+    await side.getByRole("button", { name: "Show the menu" }).click(); await page.mouse.move(900, 5);
   }
   await ctx.close();
 });

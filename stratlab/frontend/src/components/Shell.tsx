@@ -472,7 +472,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
       <nav className="phone-bar" aria-label="Spaces and search">
         {VIEWS.map(({ v, label, icon: Icon }) => (
           <button key={v} type="button" data-space={v} onClick={() => (v === space ? setOpen(true) : goSpace(v))}
-            {...(v === space ? { "aria-expanded": open, "aria-controls": "side-menu", className: "on" } : {})}><Icon size={20} /><span>{label}{v === space && <span className="sr-only">, open menu</span>}</span></button>
+            {...(v === space ? { "aria-label": `${label}, open menu`, "aria-expanded": open, "aria-controls": "side-menu", className: "on" } : {})}><Icon size={20} /><span>{label}</span></button>
         ))}
         <button type="button" aria-label="Search or ask anything" onClick={() => setSearch(true)}><Search /><span>Search</span></button>
       </nav>

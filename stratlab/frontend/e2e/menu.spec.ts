@@ -143,7 +143,7 @@ test("a phone's bottom bar: the four spaces and Search on every page; a space op
   test.skip(info.project.name !== "phone", "the phone's bar");
   const errors = await open(page, "/research/screens");
   const bar = page.getByRole("navigation", { name: "Spaces and search" });
-  await expect(bar.getByRole("button")).toHaveText(["My space", "Trade", "Invest, open menu", "Money", "Search"]);
+  await expect(bar.getByRole("button")).toHaveText(["My space", "Trade", "Invest", "Money", "Search"]);
   const vh = page.viewportSize()!.height, box = (await bar.boundingBox())!;
   expect(box.y + box.height).toBeCloseTo(vh, 0);
   for (const b of await bar.getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
