@@ -54,7 +54,8 @@ test("account: profile, plan and usage, invoices, sign-in and your data", async 
   const errors = await signIn(page, request, u, "/account");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Account" })).toBeVisible({ timeout: 30_000 });
-  for (const h of ["Profile", "Plan and usage", "Invoices", "Sign-in and security", "Your data"]) await expect(main.getByRole("heading", { name: h })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Account as approved: "Plan and usage" is "Your plan", signing out is in Profile, the limits are the nearest four with the rest in Settings)
+  for (const h of ["Profile", "Your plan", "Closest to a limit", "Invoices", "Shared research links", "Your data"]) await expect(main.getByRole("heading", { name: h })).toBeVisible();
 
   // who you are, as the app knows it
   const profile = main.locator("#profile");
@@ -62,7 +63,7 @@ test("account: profile, plan and usage, invoices, sign-in and your data", async 
   await expect(profile).toContainText(u.email);
   await expect(profile.getByText("Signed in with")).toBeVisible();
   await expect(profile).toContainText("Google");
-  await expect(main.locator("#plan")).toContainText("Backtests this month");
+  await expect(main.getByRole("link", { name: "See all usage" })).toHaveAttribute("href", "/settings#usage");
   await expect(main.getByText("Details on your invoices")).toBeVisible();
 
   // features that used to sit on this page have their own pages now
@@ -125,8 +126,8 @@ test("account: a plan the owner gave says so, with nothing to renew or cancel; t
   const errors = await signIn(page, request, u, "/account", null);          // a session that doesn't say how they signed in
   const main = page.locator("main");
   const plan = main.locator("#plan");
-  await expect(plan.getByText("Given by StratLab")).toBeVisible({ timeout: 30_000 });
-  await expect(plan.locator(".k-rows > div", { hasText: "Given by StratLab" })).toContainText("No end date");
+  await expect(plan.locator("dt", { hasText: "Given by StratLab" })).toBeVisible({ timeout: 30_000 });
+  await expect(plan.locator("dl > div", { hasText: "Given by StratLab" })).toContainText("No end date");
   await expect(plan).not.toContainText(/Renews on|Ends on|2099/);
   await expect(main.getByRole("button", { name: "Cancel subscription" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Compare plans" })).toHaveAttribute("href", "/plans");
@@ -148,16 +149,14 @@ test("account: Free's limits match the Plans page, and deleting all your data as
   });
   const errors = await signIn(page, request, u, "/account");
   const main = page.locator("main");
-  const plan = main.locator("#plan");
-  await expect(plan.getByText("Company analyses this month")).toBeVisible({ timeout: 30_000 });
-  for (const [label, n] of [["Company analyses this month", plans.free.deepdives_per_month]] as const) {
-    const row = plan.locator(".k-rows > div", { hasText: label });
-    await expect(row).toContainText(new RegExp(`(of ${n}$|Free has ${n} a month)`));
-  }
+  // (changed on purpose, 30 Dec 2026, Account as approved: the limits are rows of Settings' "Your usage")
+  await expect(main.getByTestId("near-theme").or(main.locator("#usage li").first()).first()).toBeVisible({ timeout: 30_000 });
+  await page.goto("/settings#usage");
+  for (const [row, n] of [["deepdive", plans.free.deepdives_per_month], ["deck", plans.free.decks_per_month], ["theme", plans.free.themes_per_month]] as const)
+    await expect(main.getByTestId(`usage-${row}`)).toContainText(new RegExp(`( of ${n}$|Free has ${n} a month)`), { timeout: 30_000 });
   // (changed on purpose, price102: the owner's GTM P2, Free makes one theme deck a month as a PDF, so the row counts it like the others)
   expect(plans.free.decks_per_month).toBe(1);
-  await expect(plan.locator(".k-rows > div", { hasText: "Slide decks this month" })).toContainText(new RegExp(`(of ${plans.free.decks_per_month}$|Free has ${plans.free.decks_per_month} a month)`));
-  await expect(plan.locator(".k-rows > div", { hasText: "New themes this month" })).toContainText(new RegExp(`of ${plans.free.themes_per_month}$`));
+  await page.goto("/account");
   // "Contact us" once on the page
   await expect(main.getByRole("link", { name: "Contact us" })).toHaveCount(1);
   // your own copy of everything, as one JSON file, with no secrets in it

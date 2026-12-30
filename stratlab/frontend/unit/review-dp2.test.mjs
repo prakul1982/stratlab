@@ -176,7 +176,9 @@ test("DP2-031: Account lists every kept limit and the trial's days left", () => 
   assert.equal(acct.trialUse({ ...me, trial: { started: true, active: false, ends_at: "2026-10-30T18:30:00+00:00", available: false, days: 5 } }),
     "0 of 1 · trial ended on 30 Oct");
   const p = read("src/pages/AccountPage.tsx");
-  assert.match(p, /api<\{ rows: KeptLimit\[\] \}>\("\/me\/limits"\)/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: the kept limits are rows of Settings' "Your usage", from GET /me/usage, which holds every row of /me/limits)
+  assert.match(p, /<ClosestCard \/>/);
+  assert.match(read("../backend/app/main.py"), /rows \+= \[\{"key": r\["key"\], "label": USAGE_LABELS\.get/);
   assert.match(p, /row\[0\] === "Given by StratLab" \? \[row\[0\], `\$\{row\[1\]\}\. Nothing renews and there's nothing to cancel\.`\]/);
 });
 
@@ -189,5 +191,5 @@ test("DP2-034, DP2-035: My stocks says what starts it; the invite page says its 
   const lines = inv.youGetLines({}, "basic");
   assert.equal(lines.length, 4);
   assert.equal(lines[3], "You're on Basic, so it's kept for you and starts only if your Basic plan stops.");
-  assert.match(read("src/pages/AccountPage.tsx"), /<Link to="\/invite" className="btn outline sm">Your invite link<\/Link>/);
+  assert.match(read("src/pages/AccountPage.tsx"), /<Link to="\/invite" className="btn quiet">Your invite link<\/Link>/);
 });

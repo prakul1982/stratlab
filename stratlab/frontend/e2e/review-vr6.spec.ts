@@ -156,7 +156,8 @@ test("VR6-018: on a wide screen the chart's view buttons are with the scale butt
 
 test("VR6-014: Account's usage list leaves no row alone beside an empty cell", async ({ page }) => {
   await open(page, "/account", ADMIN, 1440);
-  const rows = page.locator("#plan .k-rows.two > div");
+  // (changed on purpose, 30 Dec 2026, Account as approved: the four nearest limits, in one row)
+  const rows = page.locator("#usage li");
   await expect(rows.first()).toBeVisible({ timeout: 30_000 });
   // the list fills in stages (the kept limits arrive after the plan's own rows): measure the finished list, the one a reader sees, once
   // its row count has stopped changing (CI on 13 Nov measured 8 rows of the 15 the page settles on)

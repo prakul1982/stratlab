@@ -109,8 +109,8 @@ test("Fill rules as a class: only paper trading and chart replay say an order fi
   assert.deepEqual(says, ["src/components/OrderList.tsx", "src/lib/paperText.ts", "src/lib/replay.ts", "src/pages/trade/ReplayPage.tsx"]);
 });
 
-test("Table sweep as a rule: no page lays figures out as label/value pairs (k-rows) but the Account page's plan block (the owner's own layout, VR6/VR7)", () => {
-  assert.deepEqual(SRC.filter((f) => f.endsWith(".tsx") && /className=(\{`|")k-rows/.test(read(f))).sort(), ["src/pages/AccountPage.tsx"]);
+test("Table sweep as a rule: no page lays figures out as label/value pairs (k-rows)", () => {
+  assert.deepEqual(SRC.filter((f) => f.endsWith(".tsx") && /className=(\{`|")k-rows/.test(read(f))).sort(), []);          // (changed on purpose, 30 Dec 2026, Account as approved: its plan block is boxes with a bar now)
 });
 
 test("/tour as a class: every app address is sent to the app by the site, kept fresh and out of search engines (the public ones aside)", async () => {

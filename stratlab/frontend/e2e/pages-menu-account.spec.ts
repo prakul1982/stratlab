@@ -511,7 +511,7 @@ test("admin: invite rewards waiting for review are approved or rejected", async 
 });
 
 test("account: free Basic from invites shows on the plan", async ({ page }, info) => {
-  const errors = await open(page, "/account", "Plan and usage", sessionAs("load-3", "u-load-3", "load3@example.com"));
+  const errors = await open(page, "/account", "Your plan", sessionAs("load-3", "u-load-3", "load3@example.com"));
   await expect(page.getByText("Free Basic from invites")).toBeVisible();
   await expect(page.getByText("Basic (free from invites)")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);

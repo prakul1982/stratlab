@@ -147,8 +147,9 @@ test("VR7-013: the plans tables fit their cards at 390px and 360px", async ({ pa
 });
 
 test("VR7-012: a long value in Account's plan and usage reads from the left on a phone", async ({ page }) => {
-  await open(page, "/account", ADMIN, 390);
-  const row = page.locator("#plan .k-rows > div.long").first();
+  // (changed on purpose, 30 Dec 2026, Account as approved: a limit is a row of Settings' "Your usage"; its long words stand under its name)
+  await open(page, "/settings#usage", ADMIN, 390);
+  const row = page.getByTestId("usage-research_ai");
   await expect(row).toBeVisible({ timeout: 30_000 });
-  expect(await row.locator("b").evaluate((e) => getComputedStyle(e).textAlign)).toBe("left");
+  expect(["left", "start"]).toContain(await row.locator(".set-words > span").evaluate((e) => getComputedStyle(e).textAlign));
 });

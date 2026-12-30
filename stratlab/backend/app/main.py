@@ -1454,7 +1454,7 @@ def me(profile=Depends(current_profile)):
 
 @app.get("/me/limits")
 def my_limits(profile=Depends(current_profile)):
-    """Every kept-count limit the Plans page lists, with what the account holds against it, for Account's "Plan and usage"
+    """Every kept-count limit the Plans page lists, with what the account holds against it, for Account and Settings' "Your usage"
     (DP2-031: it showed the monthly counts only). Its own call, so /me, which every page opens with, reads no more. A
     limit of None is none; `used` is None where a count can't be read."""
     plan, uid = profile["_plan"], profile["id"]
@@ -1631,7 +1631,7 @@ def delete_my_account(req: DeleteMyDataReq, profile=Depends(current_profile)):
         err(403, "owner_account", "This is the site owner's account, so it can't be closed from here.")
     sub, status = profile.get("razorpay_subscription_id"), profile.get("plan_status")
     if sub and status not in billing.FINAL and not profile.get("cancel_at_period_end"):
-        err(409, "cancel_first", "Your plan is still billed. Cancel it first (Account, Plan and usage, Cancel subscription), "
+        err(409, "cancel_first", "Your plan is still billed. Cancel it first (Account, Your plan, Cancel subscription), "
                                  "then delete your account, so you aren't charged again.")
     throttle(profile, "delete-my-account", 5, 3600, "Too many tries. Try again in an hour.")
     out = user_data.close_account(profile["id"])
