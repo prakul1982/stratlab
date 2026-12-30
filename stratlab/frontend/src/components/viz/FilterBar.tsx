@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { customLabel, moreFiltersLabel, parseCustom, type CustomSpec, type FilterChip } from "./chips";
 import { CustomBox } from "./Custom";
+import { ownList, PickList } from "./PickList";
 
 export interface PickOption { value: string; label: string; /** options under one heading */ group?: string }
 
@@ -11,20 +12,24 @@ const CUSTOM = "custom";
  * data holds; the value is then one string (chips.ts parseCustom reads it), and the drop-down says it in words. */
 export function Pick({ label, value, options, onChange, fallback, testId, disabled, custom }: { label: string; value: string; options: PickOption[]; onChange: (v: string) => void;
   /** the default's value: anything else is marked as changed */ fallback?: string; testId?: string; /** the plan or the page doesn't offer it now */ disabled?: boolean; custom?: CustomSpec }) {
-  const [typing, setTyping] = useState(false), select = useRef<HTMLSelectElement>(null);
+  const [typing, setTyping] = useState(false), [list, setList] = useState(false), select = useRef<HTMLSelectElement>(null);
+  const press = useRef("mouse");
+  const choose = (v: string) => { setList(false); if (custom && v === CUSTOM) setTyping(true); else { setTyping(false); if (v !== value) onChange(v); } };
   const kind = parseCustom(value)?.kind, own = kind && (!custom || kind === (custom.kind === "days" ? "number" : custom.kind)) ? { value, label: customLabel(value, custom?.unit ?? (custom?.kind === "days" ? "days" : "")) } : null;   // without `custom` (the days held aren't read yet) a value typed before still says itself
   const now = own ?? options.find((o) => o.value === value) ?? options[0];
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const opt = (o: PickOption) => <option key={o.value} value={o.value}>{o.label}</option>;
   const pick = (
-    <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-off={disabled ? "" : undefined}>
+    <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-off={disabled ? "" : undefined} data-list={list ? "" : undefined}>
       <span className="viz-pick-k">{label}</span><span className="viz-pick-v" aria-hidden="true">{now?.label}</span>
       <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <select ref={select} aria-label={label} value={now?.value} disabled={disabled} onChange={(e) => { if (custom && e.target.value === CUSTOM) setTyping(true); else { setTyping(false); onChange(e.target.value); } }} data-testid={testId}>
+      <select ref={select} aria-label={label} value={now?.value} disabled={disabled}
+        onMouseDown={(e) => { if (e.button !== 0 || !ownList(press.current)) return; e.preventDefault(); select.current?.focus({ preventScroll: true }); setList(!list); }} onPointerDown={(e) => { press.current = e.pointerType; }} onChange={(e) => choose(e.target.value)} data-testid={testId}>
         {groups.map((g) => (g ? <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(opt)}</optgroup> : options.filter((o) => !o.group).map(opt)))}
         {own && opt(own)}
         {custom && <option value={CUSTOM}>Custom…</option>}
       </select>
+      {list && !disabled && <PickList select={select} options={own ? [...options, own] : options} value={now?.value} custom={custom ? CUSTOM : undefined} onPick={choose} onClose={() => setList(false)} />}
     </label>
   );
   if (!custom) return pick;

@@ -147,6 +147,10 @@ test("RC2A-040, 041, 038, 039: events, the account chip, Trade home and the watc
   assert.match(read("src/pages/WatchlistPage.tsx"), /<AddBox key=\{region\} market=\{region\} onAdd=\{add\}/);
 });
 
-test("RC2A-042: the chosen segment is filled in dark, as the chosen pills are", () => {
-  assert.match(read("src/styles.css"), /:root\[data-theme="dark"\] \.k-seg button\[aria-checked="true"\] \{ background: var\(--ink\); color: var\(--on-ink\); box-shadow: none; \}/);
+test("RC2A-042: the chosen segment is filled in both themes, never told by its letters alone", () => {
+  // (changed on purpose, 30 Dec: the owner's approved switch, 29 Dec: a filled marker that slides to the next choice, in each theme's own tone)
+  const css = read("src/styles.css");
+  assert.match(css, /\.kb-slide::before \{[^}]*background: var\(--pill\)/);
+  assert.match(css, /\.k-seg:not\(\[data-marked\]\) button\[aria-checked="true"\] \{ background: var\(--pill\); \}/);
+  assert.equal([...css.matchAll(/--pill: #/g)].length, 3);
 });

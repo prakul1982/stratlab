@@ -17,7 +17,7 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   await expect(page.getByTestId("bx-days").locator(".viz-daybar").first()).toBeAttached();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
   expect(await y("breadth-picture")).toBeLessThan(await y("breadth-today"));
-  await expect(page.getByRole("tab", { name: /Charts over time/ }).or(page.getByRole("combobox", { name: "More figures" })).first()).toBeVisible();
+  await expect(page.getByTestId("behind").getByRole("button", { name: /Charts over time/ })).toBeVisible();
   // what the page had is in the parts under it: the measures with their CSV, every chart, table and note
   await openRow(page, "today");
   const today = page.getByTestId("breadth-today");

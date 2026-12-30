@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useLayoutEffect, type KeyboardEvent } from "react";
+import { useMarker } from "./blocks/useMarker";
 
 /** `short`: the label a phone shows, so the choices fit on one line; the full label stays its name (DI-028). */
 export type Choice = { value: string; label: string; disabled?: boolean; short?: string };
@@ -6,7 +7,7 @@ export type Choice = { value: string; label: string; disabled?: boolean; short?:
 /** A switch for 2 to 4 choices, as wide as its choices and never stretched. A radio group for screen readers: one tab
  * stop, arrow keys move and choose. More than four choices belong in a ChipBar. `label` names the group ("Range"). */
 export function Seg({ label, options, value, onChange }: { label: string; options: Choice[]; value: string; onChange: (v: string) => void }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useMarker<HTMLDivElement>(value, '[aria-checked="true"]');
   if (import.meta.env.DEV && (options.length < 2 || options.length > 4)) console.warn(`Seg "${label}" has ${options.length} choices; use 2 to 4 (a ChipBar for more).`);
   // Where the choices don't fit in a row, they stack: two by two when there are four, else one under another, every button the same
   // width and none wrapping its words (UI-FIX-1, R4/R5). Measured, because only the browser knows how wide the words are.
@@ -39,7 +40,7 @@ export function Seg({ label, options, value, onChange }: { label: string; option
     window.requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-v="${CSS.escape(next.value)}"]`)?.focus());
   };
   return (
-    <div className="k-seg" role="radiogroup" aria-label={label} ref={box} onKeyDown={key}>
+    <div className="k-seg kb-slide" role="radiogroup" aria-label={label} ref={box} onKeyDown={key}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={o.value === value} data-v={o.value} disabled={o.disabled}
           tabIndex={o.value === stop ? 0 : -1} onClick={() => onChange(o.value)}>

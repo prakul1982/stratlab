@@ -1,9 +1,8 @@
 /* the parts of a view, one at a time (PartTabs.tsx) */
-.viz-parts { display: flex; gap: 0 var(--s5); min-width: 0; border-bottom: 1px solid var(--line); }
-.viz-parts > button { position: relative; flex: none; min-height: 44px; padding: 0; border: 0; background: none; font: 500 14.5px var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; }
-.viz-parts > button:hover, .viz-parts > button[aria-selected="true"] { color: var(--ink); } .viz-parts > button[aria-selected="true"] { font-weight: 600; }
-.viz-parts > button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px; background: var(--blue); }
-.viz-parts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 6px; }
+.viz-parts { display: flex; gap: 2px; min-width: 0; padding: 4px; border: 1px solid var(--box-line); border-radius: 13px; background: var(--card); }
+.viz-parts > button { flex: 1 1 auto; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: none; font: 600 14.5px var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; transition: color 150ms; }
+.viz-parts > button:hover, .viz-parts > button[aria-selected="true"] { color: var(--ink); } .viz-parts.kb-slide::before { border-radius: 9px; }
+.viz-parts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .viz-parts-s { display: none; }
 .viz-tabpart { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); min-width: 0; } .viz-tabpart[hidden] { display: none; }
-@media (max-width: 640px) { .viz-parts { justify-content: space-between; gap: 0 10px; } .viz-parts > button { font-size: 14px; } .viz-parts-l { display: none; } .viz-parts-s { display: inline; } }
+@media (max-width: 640px) { .viz-parts > button { min-height: 44px; padding: 0 8px; font-size: 14px; } .viz-parts-l { display: none; } .viz-parts-s { display: inline; } }

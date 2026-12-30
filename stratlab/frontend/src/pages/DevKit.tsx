@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useApp } from "../lib/app";
+import { DevBlocks } from "./DevBlocks";
 import { axisInr, CRORE, inr, inrCompact, pct, pctPlain, signed, signedInrCompact } from "../lib/format";
 import { LineChart } from "../components/Charts";
 import { Loading } from "../components/ui";
@@ -56,6 +57,7 @@ function Body() {
       <PageHeader eyebrow="Developer · Design kit" title="One look, everywhere" lede="Every kit component in its states. Figures here are examples; if a page needs something that is not on this page, add it here first."
         asOf="2026-09-30" info="A page's data date goes here, with where the numbers come from." actions={<Seg label="Theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} value={theme} onChange={(v) => setTheme(v as "light" | "dark" | "system")} />} />
 
+      <DevBlocks />
       <Spec name="Page header" rule="Where you are, the title, one line on what it is for, and when the data is from.">
         <Card><PageHeader eyebrow="Invest · Market view" title="Margin funding" lede="How much of the market is bought with money brokers lend, and what your own position costs." asOf="2026-09-30" info="Source note." /></Card>
         <Card><PageHeader eyebrow="Money · Tax" title="Tax report" /></Card>

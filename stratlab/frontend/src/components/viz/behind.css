@@ -1,8 +1,7 @@
-/* what stands under a page's picture (Behind.tsx): cards always open, one card of tabs, a link at the foot */
+/* what stands under a page's picture (Behind.tsx): cards always open, boxes that open, a link at the foot */
 .behind { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s4) 20px; min-width: 0; }
 .behind-card { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 80px; } .k-card.behind-card { padding: 0; gap: 0; align-content: start; }
 .behind-card[data-at="main"] { grid-column: span 7; } .behind-card[data-at="side"] { grid-column: span 5; }
-.behind-more > [role="tabpanel"] { scroll-margin-top: 130px; min-width: 0; }
 .behind-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 8px 24px 4px; }
 h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 .behind-n { flex: none; color: var(--muted); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -25,30 +24,20 @@ h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 .behind-bar > .btn { flex: none; margin: 0 -8px 0 auto; min-height: 34px; width: 34px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--muted); }
 .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: 0; }
 .behind-bar > .btn:hover { color: var(--ink); border-color: var(--line-2); } .behind-bar > .btn > span { display: none; }
-.behind-more > .behind-bar { flex-wrap: nowrap; align-items: flex-start; padding: 0 24px; border-bottom: 1px solid var(--line); }
-.behind-more > .behind-bar > .btn { min-height: 50px; } .behind-more > .behind-bar > .behind-i { height: 50px; align-items: center; margin-left: auto; } .behind-more > .behind-bar > .behind-i:not(:empty) ~ .btn { margin-left: 0; }
-.behind-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 26px; min-width: 0; margin-bottom: -1px; }
-.behind-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 50px; padding: 2px 0 0; border: 0; border-bottom: 2px solid transparent; background: none; font: 500 14.5px/1.4 var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; }
-.behind-tab:hover { color: var(--ink); } .behind-tab[aria-selected="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
-.behind-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; border-radius: 6px; }
+/* an opened box is the frame of what it holds */
+.behind-boxes { grid-column: 1 / -1; min-width: 0; } .kb-pane:has(> .behind-bar) { gap: 0; padding: 0; }
 .behind-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 6px 24px 20px; }
-.behind-more .behind-body { padding-top: 16px; }
 .behind-now { margin: 0; }
-.behind-pick { display: none; }
 .behind-foot { grid-column: 1 / -1; display: grid; gap: var(--s3); min-width: 0; } .behind-foot > div { display: flex; flex-wrap: wrap; gap: 4px 22px; } .behind-foot .link { font-size: 14px; color: var(--muted); } .behind-foot .link:hover { color: var(--ink); }
 .behind-foot .behind-body { padding-top: 18px; }
-@media (max-width: 1360px) { .behind-body { padding-inline: 20px; } .behind-body .k-tbl-wrap.stack.compact.k-fit .k-table :is(th, td) { padding-inline: 6px; } .k-tbl-wrap.k-fit .move-under { display: block; } .behind-bar, .behind-more > .behind-bar { padding-inline: 20px; } }
+@media (max-width: 1360px) { .behind-body { padding-inline: 20px; } .behind-body .k-tbl-wrap.stack.compact.k-fit .k-table :is(th, td) { padding-inline: 6px; } .k-tbl-wrap.k-fit .move-under { display: block; } .behind-bar { padding-inline: 20px; } }
 @media (max-width: 1080px) { .behind-card[data-at="main"], .behind-card[data-at="side"] { grid-column: 1 / -1; } }
 @media (max-width: 640px) {
   /* a long list runs down the whole page here: the foot's links stand over the first one, not thousands of pixels under it */
   .behind > .behind-foot { order: 1; } .behind > [data-after] { order: 2; }
-  .behind-bar { padding: 8px 16px 2px; } .behind-body { padding: 6px 16px 16px; } .behind-more > .behind-bar { padding: 0 16px; } .behind-bar > .btn { min-height: 44px; width: 44px; margin-right: -12px; } .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: auto; }
+  .behind-bar { padding: 8px 16px 2px; } .behind-body { padding: 6px 16px 16px; } .behind-bar > .btn { min-height: 44px; width: 44px; margin-right: -12px; } .behind-bar > .behind-slot:not(:empty) ~ .btn { margin-left: auto; }
   /* the controls on a line of their own under the name */
   .behind-bar > .behind-slot { order: 2; flex: 1 1 100%; justify-content: flex-start; margin: 0; }
   .behind-bar > .behind-slot:has(> .k-card-actions > a:only-child) { order: 0; flex: 0 1 auto; margin-left: auto; }
-  /* four tabs or fewer stand on one or two lines; more are one drop-down */
-  .behind-tabs { gap: 0 20px; } .behind-tab { min-height: 44px; }
-  .behind-bar[data-many] > .behind-tabs { display: none; } .behind-more > .behind-bar > .btn { min-height: 44px; } .behind-bar[data-many] > .btn { margin-top: 10px; } .behind-bar[data-many] > .behind-i { height: 64px; }
-  .behind-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--muted); font-size: 14px; } .behind-pick select { flex: 1 1 0; width: 0; min-width: 0; min-height: 44px; font-weight: 600; }
   .behind-foot .link { min-height: 44px; }
 }
