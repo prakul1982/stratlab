@@ -1,17 +1,15 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
 import { IconSquare, type IconName, type Tint } from "./icons";
-export { Box, Tag } from "./card";
+import { tone, type Tone } from "./card";
+export { Box, BoxRow, Rows, Tag, useScrolls, type Tone } from "./card";
 import { PARTS } from "./colours";
 import { evenRows } from "./even";
 import { fillPct, shareText, sharesOf, spread } from "./sums";
-import { phoneFlows, scrollCut } from "../../../lib/scrollRows";
 
-export type Tone = "up" | "down" | "due";
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
 const grid = (n: number, cols?: number) => { const g = evenRows(n, cols ?? spread(n)); return { set: { "--t": g.tracks, "--n": Math.min(n, cols ?? spread(n)) } as CSSProperties, at: (i: number) => ({ "--s": g.span[i] } as CSSProperties) }; };
-const tone = (t?: Tone) => (t ? ` kb-${t}` : "");
 
 export interface FigureTile { label: string; value: ReactNode; note?: ReactNode; tone?: Tone; icon?: IconName; tint?: Tint; on?: boolean; /** a line or a bar under it */ under?: ReactNode; to?: string; testId?: string }
 /** A few figures side by side, each in its own outlined tile: a label, the figure, what it is counted over. Every tile of a row keeps its lines level. */
@@ -87,49 +85,6 @@ export function FillBar({ label, used, of, tint = "blue" }: { label: string; use
   return <span className="kb-track kb-fill" role="img" aria-label={`${label}: ${used.toLocaleString("en-IN")} of ${of.toLocaleString("en-IN")} used`}>{pct > 0 && <u data-tint={tint} style={{ width: `${pct}%` }} />}</span>;
 }
 
-/** An outlined row: an icon or a date, a name, one line under it, a figure, and its own buttons inside it (assets, loans, policies, filings, funds, files). */
-export function BoxRow({ icon, tint, lead, name, tags, children, value, under, tone: t, actions, on, dashed, to, onOpen, open, below, testId, id }: { icon?: IconName; tint?: Tint; /** in place of the icon: a date tile */ lead?: ReactNode; name: ReactNode; tags?: ReactNode; /** the line under the name */ children?: ReactNode;
-  value?: ReactNode; under?: ReactNode; tone?: Tone; actions?: ReactNode; on?: boolean; dashed?: boolean; to?: string; onOpen?: () => void; /** it opens in place: whether it is */ open?: boolean; /** what stands inside it under the line (figures, a bar) */ below?: ReactNode; testId?: string; id?: string }) {
-  return (
-    <div className="kb-row" id={id} data-on={on || open ? "" : undefined} data-dashed={dashed ? "" : undefined} data-press={onOpen || to ? "" : undefined} data-testid={testId}>
-      {lead ?? (icon && <IconSquare icon={icon} tint={tint} />)}
-      <div className="kb-words"><b>{to ? <Link to={to} className="kb-cover">{name}</Link> : onOpen ? <button type="button" className="kb-cover" aria-expanded={open} onClick={onOpen}>{name}</button> : name}{tags && <span className="kb-tags">{tags}</span>}</b>{children && <em>{children}</em>}</div>
-      {(value != null || under != null) && <div className="kb-val"><b className={tone(t).trim() || undefined}>{minusNode(value)}</b>{under != null && <span>{under}</span>}</div>}
-      {actions && <div className="kb-tools">{actions}</div>}
-      {below && <div className="kb-below">{below}</div>}
-    </div>);
-}
-/** A list no taller than `most`: past it, it scrolls inside its card by whole rows, never for fewer than three hidden ones (then every row shows), and
- * on a phone it moves with the page unless it would bury the rest of it (the site's one rule: lib/scrollRows.ts). With no `most` it only marks a list
- * its page has made scroll, so that one alone keeps room for its scroll bar. */
-export function useScrolls<T extends HTMLElement>(most?: number) {
-  const ref = useRef<T>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const read = () => {
-      if (most) {
-        const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop, own = el.querySelectorAll(":scope > .kb-group > ul > li"), rows = Array.from(own.length ? own : el.children).map((c) => c.getBoundingClientRect().bottom - top);
-        const cut = scrollCut(rows, most), phone = !!window.matchMedia?.("(max-width: 640px)").matches;
-        const over = cut.over && !(phone && phoneFlows(rows[rows.length - 1], document.documentElement.clientHeight, false, false));
-        el.toggleAttribute("data-scroll", over);
-        el.style.maxHeight = over ? `${cut.fit + el.offsetHeight - el.clientHeight}px` : "";
-        if (over) el.tabIndex = 0; else el.removeAttribute("tabindex");
-      }
-      el.toggleAttribute("data-over", el.scrollHeight > el.clientHeight + 1);
-    };
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el); for (const c of el.children) ro.observe(c);
-    return () => ro.disconnect();
-  });
-  return ref;
-}
-/** Rows one under the other; a list taller than `scroll` scrolls inside the card, never a "show more". */
-export function Rows({ children, label, scroll, testId }: { children: ReactNode; label: string; /** taller than this scrolls inside */ scroll?: number; testId?: string }) {
-  const el = useScrolls<HTMLDivElement>(scroll);
-  return <div ref={el} className="kb-rows" role="group" aria-label={label} data-testid={testId}>{children}</div>;
-}
 /** The one line about the reader's own file or data: what it covers, bring it again, delete it. */
 export function SlimRow({ icon = "doc", tint = "grey", name, children, actions, dashed, testId }: { icon?: IconName; tint?: Tint; name: ReactNode; children?: ReactNode; actions?: ReactNode; dashed?: boolean; testId?: string }) {
   return <div className="kb-slim" data-dashed={dashed ? "" : undefined} data-testid={testId}><IconSquare icon={icon} tint={tint} size={34} /><div className="kb-words"><b>{name}</b>{children && <em>{children}</em>}</div>{actions && <div className="kb-tools">{actions}</div>}</div>;

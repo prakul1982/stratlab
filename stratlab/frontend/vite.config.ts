@@ -47,7 +47,7 @@ export default defineConfig({
             // and /library none of its own files more)
             // (Release 225: the tab titles and the 64-byte key of Market Watch's launcher too, which had become files of their own)
             // (Release 253: the payments' pause too, 3 kB every page reads: as two files of its own it took /library past its limit)
-            { name: "common", test: /src[\\/](lib[\\/](brand|titleLite|watchKey|format|marketHours|rotating|lazyRetry|ads|adsConfig|track|payPause)|components[\\/](IconsLite|Logo|ui|Tracking|FeedbackOpen|DemergerNote|PaymentsPaused))\.tsx?$/ },
+            { name: "common", test: /src[\\/](lib[\\/](brand|titleLite|watchKey|format|marketHours|rotating|lazyRetry|ads|adsConfig|track|payPause)|components[\\/](IconsLite|Logo|ui|Tracking|FeedbackOpen|PaymentsPaused))\.tsx?$/ },
             // the plans' prices and feature lists (14 kB) are the landing page's and the app's, not a policy page's: apart from this file they stay out of its download (R5V-020)
             // the plan cards' part (names, prices, limits, the cards' lines) is all the landing page downloads; the comparison table's rows
             // (plans.ts) are loaded by the app, the Plans page and the landing page's comparison fold (Release 43: the landing budget)
@@ -60,13 +60,14 @@ export default defineConfig({
             { name: "kit-lite", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](Seg|Dialog)\.tsx|lib[\\/]focusTrap\.ts)$/ },
             // (30 Dec 2026, the overhaul: the plain blocks, a card, a row, a tile, an icon and their sums, with nothing of the opening boxes' movement, the sections'
             // controls or the tables behind them: a public page that draws a card downloads these alone)
-            // (the card, the tag, the icons and the even rows apart from the tiles, the bars and the lists: the landing page draws only these four)
-            { name: "card", priority: 2, includeDependenciesRecursively: false, test: /src[\\/]components[\\/]kit[\\/]blocks[\\/](card|icons|even|index)\.tsx?$/ },
-            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|colours|sums)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
+            // (the card, the tag, the plain rows, the icons and the even rows apart from the tiles, the bars and the lists: the landing page draws only these)
+            { name: "card", priority: 2, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](card|icons|even|index)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
+            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|colours|sums)\.tsx?)$/ },
             // the kit pieces the public pages draw (the library, a shared verdict, the policies, the sign-in gate), on their
             // own: in the rest of the kit's file they brought the sign-in library and the account code with them, some
             // forty files and 100 kB a visitor's /library waited for (R8V-013); the market chips and the card's details fold are here too (MO-5)
-            { name: "kit-public", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](Badge|Card|ChipBar|DataTable|FactTable|Disclosure|Stat|States|Form|PageHeader|LinkCard|Signed|Spark|Section|ReportFigure|ScrollList|FilterSheet)\.tsx|components[\\/]kit[\\/]barSlot\.ts|lib[\\/](noOrphan|lede|sections|persist|lockSlot|resize|scrollRows)\.ts)$/ },
+            // (30 Dec 2026: and the note under a test over a demerger, which the library and a verdict draw and the landing page doesn't)
+            { name: "kit-public", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]DemergerNote\.tsx|components[\\/]kit[\\/](Badge|Card|ChipBar|DataTable|FactTable|Disclosure|Stat|States|Form|PageHeader|LinkCard|Signed|Spark|Section|ReportFigure|ScrollList|FilterSheet)\.tsx|components[\\/]kit[\\/]barSlot\.ts|lib[\\/](noOrphan|lede|sections|persist|lockSlot|resize|scrollRows)\.ts)$/ },
             { name: "kit", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](?!index|Notice|StockPicker|Seg|Dialog|barSlot)[^\\/]+\.tsx?|lib[\\/]dateInput\.ts)$/ },
             // Market Watch's launcher: the signed-in app has it in its first download, a visitor only when they press the button
             { name: "markets", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]watch[\\/]Launcher\.tsx|lib[\\/]watchLayout\.ts)$/ },

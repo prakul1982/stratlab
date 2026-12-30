@@ -58,6 +58,8 @@ test("sign in and sign up: two addresses of one page, the plan that was picked i
 
 test("the library: every rule is a card, the order can be changed, and the same rules stand in one table", async ({ page }, info) => {
   const phone = info.project.name === "phone", errors = await visit(page, "/library", /.+/);
+  // the search box is one line high: the workspace's stylesheet, loaded after this page's own, once stretched it to 260px (30 Dec 2026)
+  expect((await page.locator(".lib-find").boundingBox())!.height).toBeLessThanOrEqual(56);
   const cards = page.getByTestId("rule-cards").locator("> li");
   await expect(cards.nth(5)).toBeVisible({ timeout: 30_000 });
   const n = await cards.count();
@@ -66,7 +68,7 @@ test("the library: every rule is a card, the order can be changed, and the same 
   await expect(cards.first().getByText("Holding", { exact: true })).toBeVisible();
   await page.getByText("Every figure in one table").first().click();
   await expect(page.locator(".lib-table tbody tr")).toHaveCount(n);
-  await page.getByRole("searchbox").first().fill("supertrend");
+  await page.getByLabel("Search the library").fill("supertrend");
   await expect(cards.first()).toContainText(/supertrend/i);
   expect(await cards.count()).toBeLessThan(n);
   await fits(page, phone, errors);

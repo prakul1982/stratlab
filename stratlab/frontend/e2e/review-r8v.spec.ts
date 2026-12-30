@@ -63,7 +63,9 @@ test("a missing page names no canonical address (R8V-008)", async ({ page }) => 
 test("/library asks for its list once, alongside its code, and never downloads the sign-in library (R8V-013)", async ({ page }) => {
   const { errors, asked } = await open(page, "/library");
   await expect(h1(page)).toHaveText("StratLab's own strategies", { timeout: 30_000 });
-  await expect(page.getByTestId("lib-gap").first()).toBeVisible({ timeout: 30_000 });      // the list is one table (owner, 4 Nov): its gap column
+  // (changed on purpose, 30 Dec 2026, the approved picture 114: the rules are cards; the table with its gap column is the box under them, in the page)
+  await expect(page.getByTestId("rule-cards").locator("> li").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("lib-gap").first()).toBeAttached();
   const lists = asked.filter((u) => new URL(u).pathname === "/public/library");
   expect(lists, lists.join("\n")).toHaveLength(1);
   const code = asked.filter((u) => /\/assets\/[^/]+\.js$/.test(new URL(u).pathname)).map((u) => new URL(u).pathname.split("/").pop()!);
