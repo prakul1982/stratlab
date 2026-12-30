@@ -152,7 +152,7 @@ test("the ITR year select stays enabled while a year loads; the old view is dimm
   const src = read("src/pages/money/ItrExportPage.tsx");
   assert.match(src, /setLoadingFy\(fy\); setError\(null\);/);
   assert.doesNotMatch(src, /setV\(null\); setError\(null\);\s*\n\s*setMovedFrom/);
-  assert.match(src, /value=\{loadingFy \?\? v\?\.fy \?\? ""\} disabled=\{!v\}/);
+  assert.match(src, /value=\{String\(loadingFy \?\? v\?\.fy \?\? ""\)\} disabled=\{!v\}/);          // (30 Dec 2026: the year is a menu in the title row)
   assert.match(src, /aria-busy=\{loadingFy != null\}/);
 });
 

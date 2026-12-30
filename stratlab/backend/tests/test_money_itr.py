@@ -216,6 +216,13 @@ def test_preview_and_every_export(w):
     assert any(r[0] == "Advance tax" and r[2] == 4000 for r in by["tax_paid"]["rows"])
     assert by["fa"]["rows"] and by["fa"]["rows"][0][1] == "2-UNITED STATES OF AMERICA"
     assert v["sources"] and v["assumptions"][0] == I.LABEL
+    # the year at a glance: the same figures as the lines of the summary, and the return's own last date (business income, no audit: 31 August)
+    say, g = {x["label"]: x["value"] for x in v["summary"]}, v["glance"]
+    assert I.money(g["paid"]["advance"]) == say["Advance tax entered"] and I.money(g["paid"]["tds"]) == say["TDS entered"]
+    assert I.money(g["interest"]) == say["Interest under sections 234A, 234B and 234C"]
+    assert g["who"]["age"] == "below60" and g["who"]["resident"] is True and f"({g['who']['regime']} regime" in " ".join(say)
+    fits = say["Return that fits"].startswith("ITR-3")
+    assert g["due"]["date"] == ("2026-08-31" if fits else "2026-07-31") and g["due"]["belated"] == "2026-12-31" and g["due"]["audit"] is None
     # the workbook
     r = c.get("/money/itr/export?fy=2025&format=xlsx", headers=PRO)
     assert r.status_code == 200 and "spreadsheetml" in r.headers["content-type"]
