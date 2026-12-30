@@ -5,15 +5,14 @@ import { planLabel, trialLeft } from "../lib/account";
 import { closest, isClose, usageLines, usageOfMe, type UsageLine } from "../lib/usageRows";
 import { useUsage } from "../lib/usage";
 import { Card, CardHead, Skeleton, TitleNote } from "./kit";
-import { IconSquare, SlimRow, SplitBar, type IconName, type Tint } from "./kit/blocks";
+import { IconSquare, FillBar, SlimRow, type IconName, type Tint } from "./kit/blocks";
 import { LineRow, LineRows } from "./SetBox";
 import "./usage.css";
 
 /** How full a limit is: blue, and orange from four fifths on. */
 export function LimitBar({ row }: { row: UsageLine }) {
   if (!row.limit || row.used == null) return null;
-  const used = Math.min(row.used, row.limit);
-  return <span className="use-bar"><SplitBar thin label={row.name} parts={[{ id: "used", name: "used", value: used, tint: isClose(row) ? "orange" : "blue" }, { id: "left", name: "left", value: row.limit - used, tint: "grey" }]} /></span>;
+  return <span className="use-bar"><FillBar label={row.name} used={row.used} of={row.limit} tint={isClose(row) ? "orange" : "blue"} /></span>;
 }
 
 const LOOK: Record<string, [IconName, Tint]> = { research_ai: ["bolt", "blue"], search_ai: ["search", "blue"], theme: ["layers", "purple"], backtest: ["line", "blue"], ai: ["chip", "purple"], ai_day: ["chip", "purple"], deepdive: ["building", "green"],

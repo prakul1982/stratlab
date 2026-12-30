@@ -7,7 +7,7 @@ import { bonusLine, earned, FRIEND_GETS, youGet, youStart, type Invites } from "
 import { Share } from "../components/Icons";
 import "./invite.css";
 import { Card, CardHead, ErrorState, Field, PageHeader, Skeleton, TitleNote } from "../components/kit";
-import { FigureTiles, IconSquare, SplitBar, type IconName, type Tint } from "../components/kit/blocks";
+import { FigureTiles, FillBar, IconSquare, type IconName, type Tint } from "../components/kit/blocks";
 import { LineRow, LineRows, SetBox, SetBoxes } from "../components/SetBox";
 
 /** /invite: your own link, what a friend gets and what you get on your plan, and this year's count. */
@@ -70,7 +70,7 @@ function InviteCard() {
       <CardHead title={<>What you have earned <TitleNote>so far</TitleNote></>} />
       {/* TABLE-SWEEP (owner, 29 Oct): what your invites have earned, never a sentence with the counts in it */}
       <FigureTiles label="Your invites" testId="invite-status" cols={tiles.length % 3 ? undefined : 3} tiles={tiles.map((t) => ({ label: t.name, value: t.cap == null ? t.value : <><span>{t.value}</span><small className="inv-of"> of {t.cap}</small></>, note: t.note, icon: EARNED[t.id]?.[0] ?? "list", tint: EARNED[t.id]?.[1], testId: `earned-${t.id}`,
-        under: t.cap ? <SplitBar thin label={t.name} parts={[{ id: "done", name: "so far", value: Math.min(t.used ?? 0, t.cap), tint: "blue" }, { id: "left", name: "left", value: Math.max(0, t.cap - (t.used ?? 0)), tint: "grey" }]} /> : undefined }))} />
+        under: t.cap ? <FillBar label={t.name} used={t.used ?? 0} of={t.cap} /> : undefined }))} />
     </Card>
     <Card label="What you get">
       <CardHead title="What you get" />

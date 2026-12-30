@@ -1,3 +1,6 @@
-/* The quiet words after a card's title (Card.tsx, TitleNote) */
-.k-title-note { margin-left: 8px; color: var(--muted); font: 400 13.5px var(--sans); }
-@media (max-width: 640px) { .k-title-note { margin-left: 0; line-height: 1.4; } .k-title-note::before { content: "\A"; white-space: pre; } }   /* a line of its own under the title, never broken halfway beside it */
+/* The quiet words after a card's title (Card.tsx, TitleNote): beside it on a computer; on a phone a line of their own under the title and its (i), as wide as the card lets them */
+.k-title-note { color: var(--muted); font: 400 13.5px/1.4 var(--sans); }
+.k-card-titlerow[data-noted] { display: inline-flex; flex-wrap: wrap; gap: 2px var(--s2); }
+@media (max-width: 640px) { .k-card-titlerow[data-noted] { display: flex; flex: 1 1 auto; max-width: 100%; } .k-card-titlerow[data-noted] > .k-title-note { order: 1; flex: 1 0 100%; } .k-card-titlerow[data-noted] > .k-card-title { padding-right: 0; } .k-card-titlerow[data-noted] > .info { margin-left: -12px; } }
+/* the (i) is a finger wide on a phone, never a taller line: the row keeps the title's height */
+.k-card-titlerow > .info { margin-block: -12px; }

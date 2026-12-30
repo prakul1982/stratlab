@@ -12,6 +12,8 @@ export function sharesOf(values: readonly number[], dp = 1): number[] {
 }
 /** A share in words: "12.6%", and "under 0.1%" for a part that is there but smaller than that. */
 export const shareText = (pct: number, value: number, dp = 1): string => (pct === 0 && value > 0 ? `under ${1 / 10 ** dp}%` : `${pct}%`);
+/** How full a limit is, in percent of its track: 0 draws nothing, more than the limit is full. */
+export const fillPct = (used: number, of: number): number => (used > 0 && of > 0 ? Math.min(100, (used / of) * 100) : 0);
 /** How many tiles a row holds at the most: 5 stay on one line, 6 are three and three, 7 are four and three. */
 export const spread = (n: number): number => (n <= 5 ? Math.max(1, n) : n === 6 ? 3 : n === 9 ? 3 : n === 10 ? 5 : 4);
 

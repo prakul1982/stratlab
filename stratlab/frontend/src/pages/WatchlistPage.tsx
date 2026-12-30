@@ -25,7 +25,7 @@ import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import { SurvBadges } from "../components/Surveillance";
 import { openMarkets } from "../components/watch/Launcher";
 import { WatchPicture } from "../components/WatchPicture";
-import { Card, CardHead, CsvButton, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, Spark, usePhone, type Column } from "../components/kit";
+import { Card, CardHead, CsvButton, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, Spark, TitleNote, usePhone, type Column } from "../components/kit";
 import { BoxRow, FigureTiles, Rows, type Tint } from "../components/kit/blocks";
 import { AddBox, Behind, CalmHead, ColumnPick, FilterBar, filterChips, HowMade, Pick, RangeMark, shownColumns } from "../components/viz";
 import "./watchlist.css";
@@ -245,7 +245,7 @@ export function WatchlistPage() {
             { label: "Next", icon: "calendar", tint: "gold", value: now.next ? many(now.next.n, "date", "dates") : facts ? "Nothing dated" : "…", note: now.next ? `on ${day(now.next.date)}` : facts && "no results day or ex-date announced" }]} />
           <WatchPicture rows={left} view={f} set={set} days={known?.days ?? []} region={region} wait={facts === null} failed={facts === "failed"} /></>}
       {left.length > 0 && <Card id="list" testId="watch-list-row">
-        <CardHead title={<>{listName} <small className="watch-n">{many(left.length, "company", "companies")}</small></>} actions={<>
+        <CardHead title={<>{listName} <TitleNote>{many(left.length, "company", "companies")}</TitleNote></>} actions={<>
           <Pick label="Sort" value={f.sort} fallback="list" options={sorts} onChange={(sort) => set({ sort })} testId="watch-sort" />
           {!phone && <ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} />}
           <CsvButton name="watchlist" label="Your watchlist" columns={shown} rows={left} text="CSV" /></>} />
@@ -255,12 +255,12 @@ export function WatchlistPage() {
         {!canGlance && me && f.cols.split(",").some((c) => GLANCE.includes(c)) && <PlanNote>The sector's place, the checklist and the report card are on the Basic plan.</PlanNote>}
       </Card>}
       {dates.length > 0 && <Card id="dates" testId="watch-dates">
-        <CardHead title={<>Coming up <small className="watch-n">{many(dates.length, "date", "dates")} for {left.length === 1 ? "this company" : "these companies"}</small></>} actions={<>
+        <CardHead title={<>Coming up <TitleNote>{many(dates.length, "date", "dates")} for {left.length === 1 ? "this company" : "these companies"}</TitleNote></>} actions={<>
           <Link className="btn sm" to="/calendar">Calendar</Link><CsvButton name="watchlist dates" label="Dates ahead" columns={DATES} rows={dates} text="CSV" /></>} />
         <DayList two label="Dates ahead" today={today} rowId="watch-date" rows={dates.map((d) => ({ id: `${d.symbol}:${d.date}:${d.text}`, date: d.date, kind: aheadKind(d), title: d.name ?? d.symbol, line: d.text, to: `/research/${region}/${encodeURIComponent(d.symbol)}` }))} />
       </Card>}
       {others && others.length > 0 && <Card id="lists" testId="watch-other-lists">
-        <CardHead title={<>Your other lists <small className="watch-n">made in the Markets panel</small></>} info="The lists made in the Markets panel. Each opens there, with its prices and charts." />
+        <CardHead title={<>Your other lists <TitleNote>made in the Markets panel</TitleNote></>} info="The lists made in the Markets panel. Each opens there, with its prices and charts." />
         <div className="watch-lists"><Rows label="Your other lists">
           {others.map((l, i) => <BoxRow key={l.id} icon="book" tint={LIST_TINTS[i % LIST_TINTS.length]} name={l.name} actions={<button type="button" className="btn sm" aria-label={`Open ${l.name} in the Markets panel`} onClick={() => openMarkets({ open: true, list: l.id })}>Open</button>}>
             {many(l.items.length, "symbol", "symbols")}{l.items.length ? `: ${l.items.slice(0, 6).map(labelOf).join(", ")}${l.items.length > 6 ? ", …" : ""}` : ""}</BoxRow>)}

@@ -6,7 +6,7 @@
 .ut-pay .kb-big { font-size: 21px; white-space: nowrap; } .ut-way .kb-split > [data-tint="grey"] { background: var(--chip); }
 @media (max-width: 900px) { .ut-rows .kb-row > .kb-tools { flex: 1 0 100%; } }
 @media (max-width: 640px) { .ut-rows .kb-row > .kb-tools { position: relative; } .ut-rows .kb-row > .kb-tools > .kb-turn { position: absolute; top: -38px; right: 2px; } }
-.ut-page > .k-card > .k-card-head .k-card-title, .ut-page > .even-pair > .k-card > .k-card-head .k-card-title { font: 600 var(--t-body)/1.4 var(--sans); }
+
 /* the sum of the dividends needs its room, so the two cards stand side by side on a wider screen only */
 @media (max-width: 1340px) { .ut-page > .even-pair { grid-template-columns: minmax(0, 1fr); } }
 /* a card with nothing in it yet beside a list leaves a hole under it: each takes the row */

@@ -3,7 +3,7 @@
 .behind-card { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 80px; } .k-card.behind-card { padding: 0; gap: 0; align-content: start; }
 .behind-card[data-at="main"] { grid-column: span 7; } .behind-card[data-at="side"] { grid-column: span 5; }
 .behind-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 8px 24px 4px; }
-h2.behind-name { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
+h2.behind-name { margin: 0; font: 600 var(--t-card)/1.4 var(--sans); }
 .behind-n { flex: none; color: var(--muted); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
 /* a part's (i) beside its name, its own controls at the right */
 .behind-i { display: inline-flex; } .behind-i:empty { display: none; } .behind-i .info { margin-left: 0; }

@@ -1,5 +1,5 @@
 /* the calm rule's parts (Calm.tsx): a headline with its buttons at the end, small boxes under a button */
-.calm-head .k-h1 { font-size: clamp(26px, 2.35vw, 36px); text-wrap: balance; }
+.calm-head .k-h1 { text-wrap: balance; }
 /* a row for the title; an eyebrow and a line under it keep theirs */
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
@@ -47,7 +47,7 @@
 /* a page with a title and nothing under it: the title stands where every page's does, however tall the buttons beside it are, and the buttons are centred on it (ui-lint R17) */
 /* and so does a page with a short name and a sentence under it (30 Dec 2026: the screener's stood by the sentence, one line lower than every other page's) */
 @media (min-width: 901px) { .calm-head:has(> .calm-actions):not(:has(> .k-page-head > .k-eyebrow)):is([data-short], :not(:has(> .k-page-head > .k-lede))) { align-items: start; }
-  .calm-head:not(:has(> .k-page-head > .k-eyebrow)):is([data-short], :not(:has(> .k-page-head > .k-lede))) > .calm-actions { --t: calc(1.1 * clamp(26px, 2.35vw, 36px)); margin-block: calc((var(--t) - 44px) / 2); min-height: 44px; } }
+  .calm-head:not(:has(> .k-page-head > .k-eyebrow)):is([data-short], :not(:has(> .k-page-head > .k-lede))) > .calm-actions { --t: calc(1.1 * var(--t-h1)); margin-block: calc((var(--t) - 44px) / 2); min-height: 44px; } }
 .calm-actions > .k-seg { align-self: center; }      /* level with the button beside it */
 /* a plan's note comes after the title and its buttons: the note takes a whole row, and was drawn between the two, with the buttons on a third row inset from the edge (30 Dec 2026, every free account) */
 @media (min-width: 1081px) { .calm-head > .page-lock-slot { order: 1; } }      /* below that the title is one column already */

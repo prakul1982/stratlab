@@ -1,6 +1,6 @@
 /* Rates (30 Dec 2026): what is under the chart is the shared blocks; only their places are here */
 .rates-deps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .rates-deps > .rates-dep:last-child:nth-child(odd) { grid-column: 1 / -1; } .rates-dep { min-width: 0; } .rates-dep > .kb-row { height: 100%; }
-.rates-page .k-card-title { font: 600 var(--t-body)/1.4 var(--sans); }
+
 /* a box, or a figure under the chart, too narrow for its words takes a row with fewer */
 @media (min-width: 901px) and (max-width: 1399px) {
   .rates-page .viz-figures[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rates-page .viz-figures[data-n="6"] > .k-stat:nth-child(3n + 1) { border-left: 0; } .rates-page .viz-figures[data-n="6"] > .k-stat:nth-child(n + 4) { border-top: 1px solid var(--line); }

@@ -8,7 +8,7 @@ import { Copy, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
 import { Earlier } from "../../components/Earlier";
-import { Card, CardHead, CheckField, ConfirmDialog, DateField, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, Seg, Select, Skeleton } from "../../components/kit";
+import { Card, CardHead, CheckField, ConfirmDialog, DateField, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, Seg, Select, Skeleton, TitleNote } from "../../components/kit";
 import { BoxRow, DateList, DateTile, EmptyBox, FactBoxes, IconSquare, Rows, SlimRow, Tag, type DatedKind, type DatedRow, type IconName, type Tint } from "../../components/kit/blocks";
 import { Switch, SwitchBox } from "../../components/Switch";
 import { MemberScope, useActiveMember } from "../../components/MemberScope";
@@ -254,7 +254,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
       {head}
 
       <Card>
-        <CardHead title={<>{mode === "month" ? monthName(cursor.y, cursor.m) : "The next 90 days"} <small className="mc-count">{many(mode === "month" ? shown.length : upcoming.length)}</small></>} actions={<>
+        <CardHead title={<>{mode === "month" ? monthName(cursor.y, cursor.m) : "The next 90 days"} <TitleNote>{many(mode === "month" ? shown.length : upcoming.length)}</TitleNote></>} actions={<>
           {mode === "month" && <>
             <button type="button" className="btn quiet sm" onClick={() => step(-1)} aria-label="Previous month">‹ Prev</button>
             <button type="button" className="btn quiet sm" onClick={() => step(1)} aria-label="Next month">Next ›</button>

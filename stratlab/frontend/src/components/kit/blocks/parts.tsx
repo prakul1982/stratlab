@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { PARTS } from "./colours";
-import { evenRows, shareText, sharesOf, spread } from "./sums";
+import { evenRows, fillPct, shareText, sharesOf, spread } from "./sums";
 import { phoneFlows, scrollCut } from "../../../lib/scrollRows";
 
 export type Tone = "up" | "down" | "due";
@@ -17,7 +17,7 @@ export function Tag({ children, tint = "grey" }: { children: ReactNode; tint?: T
 export function Box({ title, note, tools, children, id, testId, on, label }: { title?: ReactNode; note?: ReactNode; tools?: ReactNode; children: ReactNode; id?: string; testId?: string; /** the main one of its row: a blue outline */ on?: boolean; label?: string }) {
   return (
     <section className="kb-card" id={id} data-testid={testId} data-on={on ? "" : undefined} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
-      {(title || tools) && <header className="kb-head"><h2>{title}{note && <small>{note}</small>}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
+      {(title || tools) && <header className="kb-head"><h2>{note ? <><span>{title}</span> <small>{note}</small></> : title}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
       {children}
     </section>);
 }
@@ -40,7 +40,7 @@ export function FigureTiles({ tiles, label, cols, testId }: { tiles: (FigureTile
 }
 
 /** A financial year in a label stays on one line ("Last 12 months, and FY 2026-27" broke after "2026-"). */
-const years = (t: string): ReactNode => (/FY \d{4}-\d{2}/.test(t) ? t.split(/(FY \d{4}-\d{2})/).map((x, i) => (i % 2 ? <span key={i} className="nowrap">{x}</span> : x)) : t);
+const years = (t: string): ReactNode => (/FY \d{4}-\d{2}/.test(t) ? <span>{t.split(/(FY \d{4}-\d{2})/).map((x, i) => (i % 2 ? <span key={i} className="nowrap">{x}</span> : x))}</span> : t);
 
 /** Figures that belong to one thing, on one outlined strip with a divider between them (a scheme, a loan, a tax rate). */
 export function FigureLine({ figures, label }: { figures: (Omit<FigureTile, "icon" | "tint"> | null | false | undefined)[]; label: string }) {
@@ -88,6 +88,12 @@ export function ShareBoxes({ parts, label, cols, testId }: { parts: SharePart[];
     <ul className="kb-shares" aria-label={label} data-testid={testId} style={g.set}>
       {list.map((p, i) => <li key={p.id} style={g.at(i)} data-id={p.id}>{p.to ? <Link className="kb-share" to={p.to}>{words(p, i)}</Link> : p.onOpen ? <button type="button" className="kb-share" onClick={p.onOpen}>{words(p, i)}</button> : <div className="kb-share">{words(p, i)}</div>}</li>)}
     </ul>);
+}
+
+/** How much of a limit is used: the used part in colour on a quiet track. Nothing used draws nothing; two parts of a whole (SplitBar) drew the part that is left as a full bar (Invite, 30 Dec 2026). */
+export function FillBar({ label, used, of, tint = "blue" }: { label: string; used: number; of: number; tint?: Tint }) {
+  const pct = fillPct(used, of);
+  return <span className="kb-track kb-fill" role="img" aria-label={`${label}: ${used.toLocaleString("en-IN")} of ${of.toLocaleString("en-IN")} used`}>{pct > 0 && <u data-tint={tint} style={{ width: `${pct}%` }} />}</span>;
 }
 
 /** An outlined row: an icon or a date, a name, one line under it, a figure, and its own buttons inside it (assets, loans, policies, filings, funds, files). */

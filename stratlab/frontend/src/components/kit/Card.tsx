@@ -1,4 +1,4 @@
-import { isValidElement, useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import { Fragment, isValidElement, useContext, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PartBar, useCardBar } from "./barSlot";
 import { Info } from "../ui";
@@ -23,6 +23,15 @@ export function Card({ id, children, compact, label, testId, className }: { id?:
 
 /** A few quiet words after a card's title ("Newsletters  sent to your sign-in email"). The card's name, and the names built from it, leave them out: a count in them may change. */
 export const TitleNote = ({ children }: { children: ReactNode }) => <small className="k-title-note">{children}</small>;
+
+/** A title and its quiet words apart: the words stand after the heading, so on a phone they take a whole line under it and the (i) stays at the title's end. */
+function parted(title: ReactNode): [ReactNode, ReactNode[]] {
+  if (!isValidElement<{ children?: ReactNode }>(title) || title.type !== Fragment || !Array.isArray(title.props.children)) return [title, []];
+  const isNote = (x: ReactNode) => isValidElement(x) && x.type === TitleNote, all = title.props.children as ReactNode[];
+  if (!all.some(isNote)) return [title, []];
+  const rest = all.filter((x) => x != null && typeof x !== "boolean" && !isNote(x) && !(typeof x === "string" && !x.trim())).map((x) => (typeof x === "string" ? x.trimEnd() : x));
+  return [rest.length === 1 ? rest[0] : <>{rest.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</>, all.filter(isNote)];
+}
 
 /** The words in a title, for names built from it ("About Markets"). */
 export function textOf(node: ReactNode): string {
@@ -52,17 +61,17 @@ export function CardHead({ title, info, infoLabel, actions, sub, level = 2 }: { 
   }, [mine, words, hid, setTitle, setHeadingId]);
   // ui100: a title made of parts ("Layer 2 · " and the layer's name; "Tax, " and the year) flows as one line of words: in the heading's flex row
   // each part was its own item, so on a phone "Layer / 2 ·" stacked in a column beside the name, and "Tax,   FY 2025-26" had a gap in it
-  const text = typeof title === "string" || typeof title === "number" ? title : <span className="k-card-title-text">{title}</span>;
-  const heading = info ? (
-    <div className="k-card-titlerow">
-      <H className="k-card-title" id={mine ? hid : undefined}>{text}</H>
-      <Info label={infoLabel ?? (words ? `About ${words}` : "About this card")}>{info}</Info>
+  const [name, notes] = parted(title), text = typeof name === "string" || typeof name === "number" ? name : <span className="k-card-title-text">{name}</span>;
+  const heading = info || notes.length ? (
+    <div className="k-card-titlerow" data-noted={notes.length ? "" : undefined}>
+      <H className="k-card-title" id={mine ? hid : undefined}>{text}</H>{notes.map((x, i) => <Fragment key={i}>{x}</Fragment>)}
+      {info && <Info label={infoLabel ?? (words ? `About ${words}` : "About this card")}>{info}</Info>}
     </div>
   ) : <H className="k-card-title" id={mine ? hid : undefined}>{text}</H>;
   // a part of Behind has its name on its own title line: the card's (i) and controls join it there, and the card's title is for a screen reader
   if (bar) return (
     <>
-      {bar.head === words ? <span className="sr-only" id={mine ? hid : undefined}>{text}</span> : <H className="sr-only" id={mine ? hid : undefined}>{text}</H>}
+      {bar.head === words ? <span className="sr-only" id={mine ? hid : undefined}>{text} {notes}</span> : <H className="sr-only" id={mine ? hid : undefined}>{text} {notes}</H>}
       {info && bar.info && createPortal(<Info label={infoLabel ?? (words ? `About ${words}` : "About this card")}>{info}</Info>, bar.info)}
       {actions && bar.tools && createPortal(<div className="k-card-actions">{actions}</div>, bar.tools)}
       {sub != null && <span className="k-small k-muted">{sub}</span>}
