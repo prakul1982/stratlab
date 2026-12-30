@@ -36,7 +36,9 @@ export function hold(el: HTMLElement | null, ms: number = MS.hold) {
   // above, and its scroll was taken for the reader's.) It is off for one frame, so that it chooses anew. Safari keeps none: there `keep` does it all.
   const root = document.documentElement, was = root.style.overflowAnchor, left = allBefore(el);
   root.style.overflowAnchor = "none"; for (const x of left) x.style.overflowAnchor = "none";
-  const stop = () => { if (!on) return; on = false; if (letGo === stop) letGo = null; root.style.overflowAnchor = was; for (const x of left) x.style.overflowAnchor = ""; ro?.disconnect(); window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
+  // a part that comes in while it is held (the companies in place of their grey lines) is a new one, with no such mark: the style sheet leaves it out by where it stands
+  el.setAttribute("data-held", "");
+  const stop = () => { if (!on) return; on = false; if (letGo === stop) letGo = null; root.style.overflowAnchor = was; for (const x of left) x.style.overflowAnchor = ""; el.removeAttribute("data-held"); ro?.disconnect(); window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
   const keep = () => {
     if (!on) return;
     if (!el.isConnected) { stop(); return; }
