@@ -9,9 +9,8 @@ from datetime import datetime, timezone
 import re
 
 import httpx
-from bs4 import BeautifulSoup
 
-from .. import figure_scale, old_quarters
+from .. import figure_scale, html_tree, old_quarters
 from .net import BROWSER_UA, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -105,7 +104,11 @@ def _row(table: dict | None, *prefixes: str) -> list:
 
 
 def parse(html: str) -> dict:
-    soup = BeautifulSoup(html, "html.parser")
+    with html_tree.tree(html) as soup:
+        return _parsed(html, soup)
+
+
+def _parsed(html: str, soup) -> dict:
     out: dict = {"name": _text(soup.find("h1")), "ratios": {}, "growth": {}, "pros": [], "cons": []}
     cid = re.search(r'data-company-id="(\d+)"', html)
     if cid:

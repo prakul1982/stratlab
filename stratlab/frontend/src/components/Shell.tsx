@@ -15,7 +15,7 @@ import { titleFor } from "../lib/title";
 import { usePersisted } from "../lib/persist";
 import { usePins } from "../lib/pins";
 import { PageBreadcrumb } from "./PageBreadcrumb";
-import { HubTabs } from "./HubTabs";
+import { GroupTabs, HubTabs } from "./HubTabs";
 import { Onboarding, openTour } from "./Onboarding";
 import { MarketsLauncher, openMarkets } from "./watch/Launcher";
 import { gateFor, gatePlan } from "../lib/gates";
@@ -478,7 +478,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         <button type="button" aria-label="Search or ask anything" onClick={() => setSearch(true)}><Search /><span>Search</span></button>
       </nav>
       {sidebar}
-      <main className="main" id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at && <HubTabs at={at} path={path} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
+      <main className="main" id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at ? <HubTabs at={at} path={path} /> : onGroup && !onGroup.group.fixed && <GroupTabs at={onGroup} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
       {ask}{/* after the page (LIVE8B-004): its coming and going never moves the page, and "Skip to content" lands on the page, not on it */}
       <Suspense fallback={null}>
         {search && <SearchPalette onClose={() => setSearch(false)} />}

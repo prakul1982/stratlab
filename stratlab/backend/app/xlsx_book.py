@@ -35,6 +35,8 @@ from functools import lru_cache
 from statistics import median as _median
 from xml.sax.saxutils import escape
 
+from . import memguard
+
 NS = ('xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
 HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -660,6 +662,7 @@ class _Parser:
         raise FormulaError(f"unexpected {v!r}")
 
 
+@memguard.while_used
 @lru_cache(maxsize=8192)                   # rel217: a workbook is worked out several times while it is written; a tree never changes
 def parse(formula: str):
     p = _Parser(tokens(formula))
@@ -728,6 +731,7 @@ def _round(x: float, n: int) -> float:
     return float(Decimal(f"{x:.15g}").quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP))
 
 
+@memguard.while_used
 @lru_cache(maxsize=8192)
 def _refs(tree) -> tuple[str, ...]:
     """The cells, ranges and names a formula's tree reads, each once, in order."""

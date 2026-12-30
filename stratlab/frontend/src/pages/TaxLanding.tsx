@@ -12,6 +12,7 @@ import { chromeIntent, inAppBrowser, TAX_ASSUME, TAX_BTN_SAMPLE, TAX_BTN_FULL, T
   taxSampleNext, taxTitle } from "../content/taxLanding";
 import { downloadCalendar } from "../lib/taxCalendar";
 import { TaxCalendar } from "../components/TaxCalendar";
+import { PaymentsPausedNotice } from "../components/PaymentsPaused";
 import { inr } from "../lib/format";
 import { doNotTrack, track, trackLeave } from "../lib/analytics";
 import { readAdsOnly, readChoice, trackersFor } from "../lib/ads";
@@ -388,6 +389,8 @@ export function TaxLanding() {
   };
   const done = phase.s === "done" ? phase.r : null;
   // a result shows under the buttons: bring it into view, or a tap on a phone seems to do nothing
+  // whether new payments are paused, for the note under the tax pass's price: asked after the page is up, it is on no first screen
+  useEffect(() => { void import("../lib/currency").then((m) => m.pricingRead()).catch(() => undefined); }, []);
   useEffect(() => { if (done) document.getElementById("txl-result")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [done]);
   const busy = phase.s === "busy";
   return (
@@ -501,6 +504,7 @@ export function TaxLanding() {
             {TAX_SIGNUP_LINES.map((l) => <p key={l} className="txl-su-p">{l}</p>)}
             <ul className="txl-next-list" data-testid="tax-next">{TAX_NEXT_LINES.map((l) => <li key={l}>{l}</li>)}</ul>
             <p className="small txl-pass" data-testid="tax-pass-line">{TAX_PASS_LINE}</p>
+            <PaymentsPausedNotice />
             <div className="txl-cal">
               <button type="button" className="btn outline" data-testid="tax-calendar" onClick={() => { track(TAX_CAL_EVENT, { kind: done.sample ? "sample" : "own", ...src }); downloadCalendar(done.advance.by_mar?.required ?? null, done.advance.by_mar?.date); }}>{TAX_CAL_BTN}</button>
               <span className="small muted">{TAX_CAL_NOTE}</span>

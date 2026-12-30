@@ -4,6 +4,7 @@ import time
 from datetime import date, timedelta
 
 from .engine import Contracts
+from ..columns import Columns, each
 from ..kite_service import ist_date
 from ..data.expiries import keep_listed
 from ..data.calendar import is_trading_day
@@ -156,10 +157,11 @@ class OptionsData:
                 return
             self.kite._require()
             rows: dict[str, list[dict]] = {}
+            x = None
             for exch in ("NFO", "BFO", "MCX", "CDS"):
                 self.kite._throttle()
                 out = []
-                for x in self.kite.kite.instruments(exch):
+                for x in self.kite.kite.instruments(exch):         # (not named: the client's list is let go as soon as it is read)
                     t = x.get("instrument_type")
                     if t not in ("CE", "PE", "FUT") or not x.get("expiry"):
                         continue
@@ -171,8 +173,16 @@ class OptionsData:
                     out.append({"symbol": x["tradingsymbol"], "name": x.get("name") or "", "type": t,
                                 "strike": float(x.get("strike") or 0), "expiry": x["expiry"].isoformat(),
                                 "lot": lot, "exchange": exch, "tick": float(x.get("tick_size") or 0) or None})
-                rows[exch] = out
+                rows[exch] = Columns.of(out)                       # mem253: some 180,000 contracts, 600 bytes each as dicts, 50 by column
             self._rows, self._day = rows, today
+
+    def _of(self, exchange: str, name: str, *fields: str):
+        """One underlying's contracts, in the exchange's order: these fields of each."""
+        rows = self._rows.get(exchange) or []
+        if isinstance(rows, Columns):
+            cols = [rows.column(f) for f in fields]
+            return [[c[i] for c in cols] for i in rows.places("name", name)]
+        return [[r.get(f) for f in fields] for r in rows if r["name"] == name]
 
     def underlyings(self) -> list[dict]:
         self._load()
@@ -182,16 +192,17 @@ class OptionsData:
             # today's expiry is gone once its contracts have stopped trading, as in expiries(): the "Nearest" the page names
             # is the one priced (R11C-007: "Nearest · Fri, 9 Oct" after USDINR's 12:30 expiry, priced on 16 Oct)
             gone = today if expired_today(exch) else None
-            for r in rows:
-                if r["type"] == "FUT" or r["expiry"] < today or r["expiry"] == gone:
+            for name, kind, expiry, lot in each(rows, "name", "type", "expiry", "lot"):
+                if kind == "FUT" or expiry < today or expiry == gone:
                     continue
-                k = (exch, r["name"])
-                u = seen.setdefault(k, {"exchange": exch, "name": r["name"], "lot": r["lot"], "lot_expiry": r["expiry"],
-                                        "expiries": set(), "lots": {}})
-                if r["expiry"] < u["lot_expiry"]:        # the lot of the nearest listed expiry
-                    u["lot"], u["lot_expiry"] = r["lot"], r["expiry"]
-                u["expiries"].add(r["expiry"])
-                u["lots"].setdefault(r["expiry"], r["lot"])
+                u = seen.get((exch, name))
+                if u is None:
+                    u = seen[(exch, name)] = {"exchange": exch, "name": name, "lot": lot, "lot_expiry": expiry, "expiries": set(), "lots": {}}
+                if expiry < u["lot_expiry"]:        # the lot of the nearest listed expiry
+                    u["lot"], u["lot_expiry"] = lot, expiry
+                if expiry not in u["lots"]:
+                    u["expiries"].add(expiry)
+                    u["lots"][expiry] = lot
         rank = {k: i for i, k in enumerate(POPULAR)}
         out = []
         for k, u in seen.items():
@@ -211,9 +222,8 @@ class OptionsData:
         self._load()
         today = ist_date().isoformat()
         gone = today if expired_today(exchange) else None
-        return keep_listed(exchange, name, sorted({r["expiry"] for r in self._rows.get(exchange, [])
-                                                   if r["name"] == name and r["type"] != "FUT" and r["expiry"] >= today
-                                                   and r["expiry"] != gone}))
+        return keep_listed(exchange, name, sorted({e for e, kind in self._of(exchange, name, "expiry", "type")
+                                                   if kind != "FUT" and e >= today and e != gone}))
 
     def pick_expiry(self, exchange: str, name: str, choice: str) -> str | None:
         ex = self.expiries(exchange, name)
@@ -232,8 +242,9 @@ class OptionsData:
         e = self.pick_expiry(exchange, name, choice)
         if not e:
             return None
-        rows = [{"opt": r["type"], "strike": r["strike"], "symbol": r["symbol"], "lot": r["lot"], "tick": r.get("tick")}
-                for r in self._rows.get(exchange, []) if r["name"] == name and r["expiry"] == e and r["type"] != "FUT"]
+        rows = [{"opt": kind, "strike": strike, "symbol": symbol, "lot": lot, "tick": tick}
+                for kind, strike, symbol, lot, tick, expiry in self._of(exchange, name, "type", "strike", "symbol", "lot", "tick", "expiry")
+                if expiry == e and kind != "FUT"]
         if not rows:
             return None
         return Contracts(rows, rows[0]["lot"], e, exchange)
@@ -243,9 +254,9 @@ class OptionsData:
             return INDEX_SPOT[(exchange, name)]
         if exchange in ("MCX", "CDS"):   # commodity and currency options follow the nearest future at or after expiry
             self._load()
-            futs = sorted((r for r in self._rows.get(exchange, []) if r["name"] == name and r["type"] == "FUT"
-                           and r["expiry"] >= (expiry or ist_date().isoformat())), key=lambda r: r["expiry"])
-            return f"{exchange}:{futs[0]['symbol']}" if futs else None
+            futs = sorted(((e, symbol) for e, symbol, kind in self._of(exchange, name, "expiry", "symbol", "type")
+                           if kind == "FUT" and e >= (expiry or ist_date().isoformat())), key=lambda x: x[0])
+            return f"{exchange}:{futs[0][1]}" if futs else None
         return f"NSE:{name}"
 
     # ---------- quotes ----------

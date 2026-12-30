@@ -140,7 +140,8 @@ test("IA-1: the menu is one short list of entries; the tabs show on each tab's p
   assert.match(shell, /<div className="side-list side-nav side-entries">/);
   // IA-2 (item 36): each heading now lists its pages under it, with an open/close button (unit/ia2.test.mjs); the old groups' button is not back
   assert.doesNotMatch(shell, /aria-label="Open or close this group"/);
-  assert.match(shell, /<div className="crumb-row"><PageBreadcrumb mine=\{space === "mine"\} space=\{space\} \/>\{at && <HubTabs at=\{at\} path=\{path\} \/>\}<\/div>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: an entry's own page has the space's entries in the same place)
+  assert.match(shell, /<div className="crumb-row"><PageBreadcrumb mine=\{space === "mine"\} space=\{space\} \/>\{at \? <HubTabs at=\{at\} path=\{path\} \/> : onGroup && !onGroup\.group\.fixed && <GroupTabs at=\{onGroup\} \/>\}<\/div>/);
   assert.match(read("src/styles.css"), /\.hub-tabs \{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 0 auto; \}/);          // on the breadcrumb's row: every title starts at one height (R17)
   assert.match(read("src/styles.css"), /@media \(max-width: 640px\) \{ \.hub-tabs \{ display: none; \} \}/);          // a phone has them in the breadcrumb's menu
   assert.match(read("src/components/PageBreadcrumb.tsx"), /const tabs = !one && phone \? group\.pages\.map/);

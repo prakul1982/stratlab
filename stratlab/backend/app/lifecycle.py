@@ -15,7 +15,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import alerts, db, job_status, leader
+from . import alerts, db, job_status, leader, pay_pause
 from . import email_kit as kit
 from .plans import IST, PLANS, _dt, access_plan, effective_plan, free_basic_until, promo_active, promo_until, trial_end
 
@@ -244,7 +244,10 @@ def _compose(subject: str, paras: list[str], cta: tuple[str, str] | None = None,
              transactional: bool = False, label: str = "Your account", tiles: list | None = None,
              extra: list | None = None) -> tuple[str, str, str]:
     """(subject, html, text) in the shared email kit. The first paragraph is the one-line summary under the title.
-    Tips carry the {unsubscribe_url} placeholder; account emails say why they can't be turned off."""
+    Tips carry the {unsubscribe_url} placeholder; account emails say why they can't be turned off. One that sends the reader to the plans
+    says so while no payment is taken (pay_pause.py)."""
+    if cta and cta[1] == "/plans" and pay_pause.paused():
+        paras = [*paras, pay_pause.WORDS]
     blocks = [kit.tiles(tiles)] if tiles else []
     blocks += [kit.para(p) for p in paras[1:]]
     if items:
@@ -800,7 +803,8 @@ def sweep(now: datetime | None = None) -> int:
     if grow:
         try:
             from . import offers
-            founding_end = offers.FOUNDING_UNTIL if offers.founding_open(now) else None
+            # not while payments are paused: it would send people to a price they can't buy
+            founding_end = offers.FOUNDING_UNTIL if offers.founding_open(now) and not pay_pause.paused() else None
             payers = offers._paying_ids() if founding_end else None
         except Exception as e:                 # no founding reminder this sweep, the rest go
             print("lifecycle: founding offer not read:", str(e)[:120])

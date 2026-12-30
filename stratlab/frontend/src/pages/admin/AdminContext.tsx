@@ -27,6 +27,8 @@ export interface Overview {
     recent_errors?: ServerError[];
     /** when this server started (India time, like each error's "at"), so errors kept from before it are told apart */
     server_started_at?: string | null;
+    /** new payments are paused (Payments' switch, or the server's own setting); older servers don't send it */
+    payments_paused?: boolean;
     billing_enabled: boolean; billing_hook?: { mode: string; last_at: string | null }; ai: AIRow[]; research?: { finnhub: boolean }; promo_until?: string | null;
     calendar?: CalendarStatus; invoice_seller?: InvoiceSeller;
     rules_watch?: { failing: { name: string; fails: number; error: string | null }[]; pending: string[] };

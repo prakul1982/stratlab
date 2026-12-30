@@ -52,7 +52,8 @@ test("an entry's page has one card for each of its tabs, and an old group's addr
     await expect(card, p.label).toHaveCount(1);
     await expect(card.getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", p.to);
     await expect(card.locator(".nav-card-line")).toHaveText(p.blurb);
-    await expect(card.getByRole("link", { name: `Open ${p.label}` })).toHaveAttribute("href", p.to);
+    // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the whole card is the link, so it has no second "Open" one)
+    await expect(card.getByRole("link")).toHaveCount(1);
   }
   // the breadcrumb ends at the entry, its menu entry is lit, and a card opens its page
   const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
@@ -73,7 +74,7 @@ test("an entry's page has one card for each of its tabs, and an old group's addr
     }
   }
   await closeMenu(page, phone);
-  await cards.filter({ hasText: "Margin funding" }).getByRole("link", { name: "Open Margin funding" }).click();
+  await cards.filter({ hasText: "Margin funding" }).getByRole("link", { name: "Margin funding" }).click();
   await expect(page).toHaveURL(/\/invest\/margin-funding$/);
   expect(errors).toEqual([]);
   // an unknown group goes to the list of every feature

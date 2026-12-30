@@ -417,7 +417,8 @@ def _pdf_text(data: bytes) -> str:
     import io
     from pypdf import PdfReader
     try:
-        return "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(data)).pages[:20])
+        with PdfReader(io.BytesIO(data)) as reader:
+            return "\n".join((p.extract_text() or "") for p in reader.pages[:20])
     except Exception as e:
         raise ValueError(f"The circular's PDF couldn't be read ({type(e).__name__}).") from None
 

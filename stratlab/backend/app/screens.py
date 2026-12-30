@@ -12,10 +12,12 @@ few at a time, through the pages' own per-minute ration, so the index grows with
 Saved screens live in one app_settings row per user (screens:user:<uid>). A saved screen can send a weekly note of the
 companies that newly match it, through the newsletter's schedule (run markers, so a restart never sends twice), the
 newsletter's confirmed-address rule and the stock alerts' per-user message limits."""
+import hashlib
 import json
 import math
 import re
 import secrets
+import sys
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -544,7 +546,10 @@ def with_moves(region: str, rows: list[dict]) -> list[dict]:
 
 
 def _changed(region: str) -> None:
+    """The market's index in memory was replaced, or a row of it changed: what was worked out from it is let go now (mem253: five stores each
+    kept the rows of the index they last read, so a market whose index had been read again held up to six whole copies of it)."""
     _version[region] = _version.get(region, 0) + 1
+    memguard.let_go("screens index", region)
 
 
 def version(region: str) -> int:
@@ -591,18 +596,58 @@ def _reread(region: str) -> bool:
     return True
 
 
+SAID_ONCE = ("sector", "division", "industry", "price_at", "sales_year", "sales_unit", "q_of", "report_currency")
+AT_READ = ("red_flags", "chg_1m", "chg_3m", "chg_1y", "vol_x")        # a row's figures put in when the index is read, from other stored lists
+
+
+def _still(region: str, read: str, twins: dict) -> dict | None:
+    """mem253: the index in memory, when the stored one is still the text it was read from: only the figures put in at a read (AT_READ) are read
+    again, in place, and what was worked out from the index stands unless one of them changed. Every ten minutes a market's whole index was read
+    and parsed into new rows beside the old ones, the same figures almost every time. None: read it whole."""
+    with _mem_lock:
+        hit = _mem.get(region)
+    if not hit or hit[1].get("_read") != (read, twins):
+        return None
+    rows = hit[1]["rows"]
+    if not all("vol_x" in r and "red_flags" in r for r in rows):         # a row of a page built since: it has no such figures yet
+        return None
+    was = [tuple(r[k] for k in AT_READ) for r in rows]
+    if region == "US":
+        with_us_red(rows)
+    with_moves(region, rows)
+    with _mem_lock:
+        now = _mem.get(region)
+        if now is None or now[1] is not hit[1]:                          # gathered again, or a page's row taken in, meanwhile
+            return None
+        _mem[region] = (time.time(), hit[1])
+        if was != [tuple(r[k] for k in AT_READ) for r in rows]:
+            _changed(region)
+    return hit[1]
+
+
 def _read_index(region: str) -> dict:
     """The market's index read from storage into memory."""
     try:
-        index = db.json_value(db.get_setting(INDEX_KEY + region), {})
+        raw = db.get_setting(INDEX_KEY + region)
+        read = hashlib.blake2b(str(raw or "").encode("utf-8", "replace"), digest_size=16).hexdigest()
     except Exception:            # storage down: an empty index, tried again next time
         return {"region": region, "at": None, "rows": []}
+    twins = {} if region == "US" else stock_pages.nse_twins()
+    if (same := _still(region, read, twins)) is not None:
+        return same
+    index = db.json_value(raw, {})
+    raw = None
     kept = {"insider_from": index["insider_from"]} if "insider_from" in index else {}      # RC3M-009
-    index = {"region": region, "at": index.get("at"), "rows": [r for r in index.get("rows") or [] if isinstance(r, dict) and r.get("symbol")], **kept}
+    index = {"region": region, "at": index.get("at"), "rows": [r for r in index.get("rows") or [] if isinstance(r, dict) and r.get("symbol")], **kept,
+             "_read": (read, twins)}
+    for r in index["rows"]:                      # mem253: the few hundred sectors, industries and days said once in memory, not once a company
+        for k in SAID_ONCE:
+            if type(v := r.get(k)) is str:
+                r[k] = sys.intern(v)
     if region == "US":
         with_us_red(index["rows"])               # always the newest stored count, whenever the index was built
     else:                                        # an index stored before: each company once, ranked by size
-        index["rows"] = with_ranks(one_per_company(index["rows"], stock_pages.nse_twins()))
+        index["rows"] = with_ranks(one_per_company(index["rows"], twins))
     with_moves(region, index["rows"])
     with _mem_lock:
         index = _with_prices(region, _with_built(region, index))

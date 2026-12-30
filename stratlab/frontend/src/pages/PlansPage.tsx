@@ -18,6 +18,8 @@ import { SampleDeckLink, SampleDeckPageLink } from "../components/SampleDeck";
 import { PlanInterestButton } from "../components/PlanInterest";
 import { StudentApply } from "../components/StudentApply";
 import { TaxPassCard } from "../components/TaxPass";
+import { PayPausedButton, PaymentsPausedNotice } from "../components/PaymentsPaused";
+import { usePaused } from "../lib/payPause";
 import { foundingOf, foundingPrice } from "../lib/founding";
 import { SeparateTools } from "../components/SeparateTools";
 import { track } from "../lib/analytics";
@@ -37,7 +39,9 @@ export function PlansPage() {
   const viewAs = me ? viewAsMe : readViewAs();
   // feat207cal: a signed-in Free account that looks at the plans for a while and leaves without starting a checkout is asked, once in 30 days
   // on this device, what stopped them (lib/exitSurvey.ts; the card is the app frame's, after the next page opens)
-  const buying = usePlansLeave(me);
+  // (not while payments are paused: what stopped them is known)
+  const paused = usePaused();
+  const buying = usePlansLeave(paused ? null : me);
   const [busy, setBusy] = useState<string | null>(null);
   // rupees with "about $" beside each price (item 34), or US dollars on the "Prices in" switch (owner, 16 Nov): dollars for the US
   // region until the visitor picks, and a dollar price that checkout still charges in rupees says the rupee amount beside it
@@ -166,6 +170,7 @@ export function PlansPage() {
     // Free is in every plan; a plan the owner gave already includes everything below it: nothing to buy there (R6V-009)
     if (p === "free" || (given && has)) return <button className="btn outline k-plan-btn" disabled data-testid="plan-included">Included in your {planName((paid ?? "free") as PlanId)} plan</button>;
     if (!billing) return <button className="btn outline k-plan-btn" disabled>Opens soon</button>;
+    if (paused) return <PayPausedButton className="k-plan-btn" />;
     return (
       <button className={`btn k-plan-btn ${p === "pro" ? "" : "outline"}`} disabled={!!busy || !!viewAs} onClick={() => ask(p as "basic" | "pro")}
         title={viewAs ? viewingPlansNote(planName(viewAs)) : undefined} aria-describedby={viewAs ? "plans-viewas" : undefined}>
@@ -189,6 +194,7 @@ export function PlansPage() {
         lede={intro.lede}
         actions={<Link to="/account" className="btn quiet sm">← Account</Link>} />
       <PromoCountdown plansLink={false} />
+      <PaymentsPausedNotice />
       {!billing && me && (
         // the line above already says Basic and Pro aren't on sale yet: this box only offers the way to hear when they are (VR3-012)
         <Notice label="Paid plans aren't on sale yet" actions={<PlanInterestButton source="plans" />}>
@@ -243,7 +249,7 @@ export function PlansPage() {
                 {picked === p && p !== "free" && !cur && <p className="k-note" data-testid="plan-picked">The plan you picked before signing in.</p>}
                 {action(p, cur)}
                 {/* conv101 (P7): the Cancellation page's terms beside the button that buys */}
-                {p !== "free" && !cur && billing && me && <p className="k-note" data-testid={`cancel-note-${p}`}>{CANCEL_NOTE}</p>}
+                {p !== "free" && !cur && billing && !paused && me && <p className="k-note" data-testid={`cancel-note-${p}`}>{CANCEL_NOTE}</p>}
               </div>
             </Card>
           );
@@ -280,7 +286,7 @@ export function PlansPage() {
       </Disclosure>
       <p className="k-small k-muted" data-testid="sebi-line">StratLab is a research and paper trading tool: it places no real orders and gives no investment advice, and past results don't predict future returns.</p>
       <LegalLinks blog />
-      {switching && (
+      {switching && !paused && (
         <ConfirmDialog title={paid !== "free" && me ? `Switch to ${planName(switching)}?` : `Subscribe to ${planName(switching)}?`}
           confirmLabel={`Continue to payment · ${chargeAmount(switching)}`} danger={false}
           onClose={() => setSwitching(null)} onConfirm={() => { const p = switching; setSwitching(null); void subscribe(p); }}>

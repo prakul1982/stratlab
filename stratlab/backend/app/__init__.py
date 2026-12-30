@@ -4,6 +4,7 @@ import logging as _logging
 from . import memguard as _memguard
 
 _memguard.tune_malloc()
+_memguard.tune_gc()
 
 # pypdf's notes about a file it read anyway ("fontTools is required to fully parse the encoding of a CFF Type1 font…", "Multiple
 # definitions in dictionary at byte … for key /Subtype") are warnings that no handler takes, so Python's last-resort handler wrote them to

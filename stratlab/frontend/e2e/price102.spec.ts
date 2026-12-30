@@ -62,6 +62,13 @@ test("plans: Pro's founding-member yearly price, its struck-through old price an
   const pro = page.getByTestId("plan-card-pro");
   await expect(pro.locator(".k-plan-price")).toContainText("₹14,999");
   await expect(page.getByTestId("was-pro")).toHaveText("₹19,999");
+  // the struck price stays inside its card where the three cards are narrow (30 Dec: at 1280 it ran over the Pro card's border)
+  if (info.project.name !== "phone") {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const [card, was] = await Promise.all([pro.boundingBox(), page.getByTestId("was-pro").boundingBox()]);
+    expect(was!.x + was!.width).toBeLessThanOrEqual(card!.x + card!.width - 16);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
   await expect(page.getByTestId("founding-pro")).toHaveText("Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST. Renews at ₹14,999 a year for as long as you keep it.");
   await expect(page.getByTestId("about-pro")).toContainText("about $");            // the offer's own dollar figure
   await pro.getByRole("button", { name: "Upgrade to Pro" }).click();

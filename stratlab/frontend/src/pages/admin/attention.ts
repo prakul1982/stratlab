@@ -194,9 +194,10 @@ export function services(ov: Overview | null, jobs: JobRow[] | null = null): Ser
   // Razorpay turning the server's reads down (twice in a row) is the owner's to fix (admin100); the last payment event's time is said
   const rz = sv.billing_enabled ? sourceRow(sv, "payments") : undefined;
   const lastEvent = sv.billing_hook?.last_at ? ` · last payment event ${ago(sv.billing_hook.last_at)}` : "";
+  const paused = sv.payments_paused ? "New payments paused · " : "";
   out.push({ key: "pay", label: "Payments", state: sv.billing_enabled ? (rz?.owner ? "bad" : noHook ? "warn" : "ok") : "warn",
     detail: !sv.billing_enabled ? "Not set up" : rz?.owner ? `Razorpay turns the server down: ${rz.error ?? "no answer"}`
-      : noHook ? "Connected, but Razorpay has never sent a payment event: send a test event before the first payment" : `Connected${lastEvent}`, to: "/admin/money/payments",
+      : noHook ? "Connected, but Razorpay has never sent a payment event: send a test event before the first payment" : `${paused}Connected${lastEvent}`, to: "/admin/money/payments",
     fix: rz?.owner ? rz.detail : undefined });
   if (sv.calendar?.days_left != null) {
     // the holidays on file and the exchange's live list are two facts: with the daily read failing the light says both, so
@@ -370,6 +371,8 @@ export function triage(ov: Overview | null, reported: Reported | null, jobs: Job
   out.push(...socialItems(sv.social));
   const invoice = invoiceWarning(sv.invoice_seller);
   if (invoice) out.push({ text: invoice, ...on("money/invoices"), bad: sv.billing_enabled });
+  // the owner's own switch, said for as long as it is on, so it is never forgotten
+  if (sv.payments_paused) out.push({ text: "New payments are paused: nobody can buy a plan, a tax pass or a deck until you accept payments again.", ...on("money/payments"), bad: false });
   if (sv.billing_enabled && s.pay.state === "warn") out.push({ text: `Payments: ${s.pay.detail}.`, ...on("money/payments"), bad: false });
   if (sv.billing_enabled && s.pay.state === "bad") out.push({ text: `Payments: ${s.pay.fix ?? s.pay.detail}`, ...on("money/payments"), bad: true });
   if (!sv.billing_enabled) out.push({ text: "Payments aren't connected, so paid plans show \"Coming soon\".", ...on("money/payments"), bad: false });

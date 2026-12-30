@@ -15,6 +15,6 @@
 .ut-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 36px; color: var(--muted); font: 400 13.5px/1.45 var(--sans); }
 /* on a phone two controls take the whole line under the card's title */
 @media (max-width: 640px) { .ut-page .k-card-head:has(> .k-sec):has(> .k-card-actions > :nth-child(2)) > .k-card-actions { flex: 1 1 100%; margin-right: -76px; max-width: none; } }
-@media (max-width: 640px) { .ut-page .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { align-items: center; } .ut-page .k-card-head > .k-card-actions:has(> [data-csv]:only-child) { height: auto; } }   /* one line of title: its middle is the button's */
+@media (max-width: 640px) { .ut-page .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { align-items: flex-start; } .ut-page .k-card-head:has(> .k-card-actions > [data-csv]:only-child) > .k-card-title { margin-top: calc((44px - 1.4em) / 2); } .ut-page .k-card-head > .k-card-actions:has(> [data-csv]:only-child) { height: auto; } }   /* the button is level with the title's first line, whether the title takes one line or two */
 /* in the box under its button the form stands three to a row: in six the date and "Purchase" were cut */
 @media (min-width: 561px) { .pop-box .us-add > .k-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

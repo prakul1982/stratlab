@@ -12,6 +12,7 @@ import { useAdmin } from "./AdminContext";
 import { invoiceWarning, withUsd } from "./attention";
 import { SUB_WORDS, THINGS, monthBars, periodDays, shortRupees, subState, thingLabel, type MonthBar, type Payment, type SubState } from "./money";
 import { subsSummary } from "./subs";
+import { PaymentsPausePanel } from "./PaymentsPausePanel";
 import "./payments.css";
 
 interface BillingCheck {
@@ -104,7 +105,8 @@ const STATES: { value: string; label: string }[] = [{ value: "all", label: "All"
 const PLANS = [{ value: "all", label: "All" }, ...THINGS.map((t) => ({ value: t.id as string, label: t.label }))];
 const PERIODS = [{ value: "3m", label: "3 months" }, { value: "6m", label: "6 months" }, { value: "12m", label: "12 months" }];
 
-/** Admin → Money → Payments: the money that came in by month and by what was bought, who is on which plan, what renews or failed, and every list closed under it. Read only. */
+/** Admin → Money → Payments: the money that came in by month and by what was bought, who is on which plan, what renews or failed, and every list closed under it. Read only, but for the switch
+ * that pauses new payments (PaymentsPausePanel.tsx). */
 export function PaymentsPage() {
   const { fail } = useApp();
   const { ov } = useAdmin();
@@ -147,13 +149,14 @@ export function PaymentsPage() {
   const err = (key: string) => act?.errors[key] && <p className="k-small k-down">{act.errors[key]}</p>;
   return (
     <>
-      <CalmHead title="Payments" lede="Read from Razorpay now. Nothing on this page changes anything there.">
+      <CalmHead title="Payments" lede="Read from Razorpay now. Nothing on this page changes anything there. New payments can be paused here.">
         <button type="button" className="btn outline sm" disabled={busy} onClick={run}>{busy ? "Asking Razorpay…" : "Check the setup"}</button>
         <a className="btn outline sm" href="https://dashboard.razorpay.com/" target="_blank" rel="noopener noreferrer">Open Razorpay</a>
       </CalmHead>
       {empty && (
         <Notice tone="warn" role="status" label="Invoice seller details" className="adm-invoice-warning" action={{ label: "Fill them in", onClick: () => go("/admin/money/invoices") }}>{empty}</Notice>
       )}
+      <PaymentsPausePanel />
       <FilterBar onReset={() => { setQ(""); reset(); }} chips={filterChips([
         { label: "Plan", value: view.plan, fallback: "all", options: PLANS, onRemove: () => set({ plan: "all" }) }, { label: "State", value: view.state, fallback: "all", options: STATES, onRemove: () => set({ state: "all" }) },
         { label: "Period", value: view.period, fallback: "6m", options: PERIODS, onRemove: () => set({ period: "6m" }) }])}>

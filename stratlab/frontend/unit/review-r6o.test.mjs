@@ -92,7 +92,7 @@ test("View as chips fit the menu, paper-trade messages say Basic, and locks and 
   assert.match(plans, /the Market Brief on News/);
   assert.match(plans, /the daily Market Brief and My Stocks by email/);
   // the page lock's own words (PageLock.lockWords), so the two never read differently (DP2-012)
-  assert.match(read("src/pages/money/ItrExportPage.tsx"), /Part of this page is on the \{v\.plan\} plan\. \{lockWords\(featureName\("itr_export"\), v\.plan, yours, false\)\}/);
+  assert.match(read("src/pages/money/ItrExportPage.tsx"), /Part of this page is on the \{lock\} plan\. \{lockWords\(featureName\("itr_export"\), lock, yours, false\)\}/);      // (30 Dec 2026: `lock` is the answer's plan, or the account's own before it comes)
   // (changed on purpose, 30 Dec 2026, Account as approved: said on both cards that show a limit)
   assert.match(read("src/components/UsageCards.tsx"), /me\.view_as \? <p[^>]*>Your own use this month, against the \{me\.plan_info\.name\} plan's limits/);
 });
