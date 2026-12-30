@@ -65,7 +65,7 @@ export const InboxOff = ({ busy, onYes, onClose }: { busy: boolean; onYes: () =>
 /** The title row's button: it opens the panel under the title; blue once an address is there. Nothing where this server has no inbox. */
 export function InboxButton({ box, open, onOpen }: { box: Inbox | null | undefined; open: boolean; onOpen: (open: boolean) => void }) {
   if (!box) return null;
-  return <button type="button" className="viz-pick pop-btn" data-on={box.address ? "" : undefined} aria-expanded={open} aria-controls="inbox-panel" data-testid="inbox-open" onClick={() => onOpen(!open)}><BoxIcon name="mail" size={16} />{box.address ? "Email is connected" : "Connect by email"}</button>;
+  return <button type="button" className="viz-pick pop-btn" data-on={box.address ? "" : undefined} aria-expanded={open} aria-controls="inbox-panel" data-testid="inbox-open" onClick={() => onOpen(!open)}><BoxIcon name="mail" size={16} />{box.address ? <span>Email<span className="pop-rest"> is connected</span></span> : <span><span className="pop-rest">Connect by </span><span className="pop-word">email</span></span>}</button>;
 }
 
 const Step = ({ n, name, text, children }: { n: number; name: string; text: ReactNode; children: ReactNode }) => (

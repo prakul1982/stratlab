@@ -426,25 +426,27 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   const year = page.locator("main");
   // the page opens on the year being filed now (the one before this year) when it has dividends; these are this year's
   await page.getByTestId("tools-year").selectOption(String(fy));
-  await expect(page.getByTestId("tools-picture").getByText("From your files")).toBeVisible();
+  await expect(page.locator('[id="div-year"]').getByText("From your files")).toBeVisible();
   await expect(year.getByLabel("Dividend income")).toHaveText("₹15,000");
-  const byCompany = year.getByRole("table", { name: "Dividends by company" });
-  await expect(byCompany.getByRole("row").filter({ hasText: "INFY" })).toContainText("₹1,200");        // 10% once over the threshold
-  await expect(byCompany.getByRole("row").filter({ hasText: "TCS" })).toContainText("₹0");             // under it
-  const inEstimate = page.getByRole("radiogroup", { name: "In the total tax estimate" });
-  await expect(inEstimate.getByRole("radio", { name: "Include in the tax estimate" })).toHaveAttribute("aria-checked", "true");
-  await inEstimate.getByRole("radio", { name: "Leave out" }).click();
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: a box a company, the estimate's choice a switch, the due dates and instalments four boxes)
+  const byCompany = page.getByTestId("dividend-bars").getByRole("listitem");
+  await expect(byCompany.filter({ hasText: "INFY" })).toContainText("TDS ₹1,200");        // 10% once over the threshold
+  await expect(byCompany.filter({ hasText: "TCS" })).toContainText("no TDS");             // under it
+  const inEstimate = page.getByRole("switch", { name: /Count these dividends in your tax estimate/ });
+  await expect(inEstimate).toHaveAttribute("aria-checked", "true");
+  await inEstimate.click();
   await expect(page.getByText("Left out of the total tax estimate.")).toBeVisible();
-  await inEstimate.getByRole("radio", { name: "Include in the tax estimate" }).click();
+  await inEstimate.click();
   await expect(page.getByText("Included in the total tax estimate.")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
 
   // advance tax: the four dates, the amounts after TDS and a payment, and reminders
   await page.getByRole("radio", { name: "Advance tax" }).click();
-  await expect(page.getByRole("table", { name: "Due dates" }).locator("tbody tr")).toHaveCount(4);          // TABLE-SWEEP: the four dates are a table
-  await expect(page.getByLabel("Tax for the year", { exact: true })).toBeVisible();
+  const dates = page.getByTestId("tools-dates").getByRole("listitem");
+  await expect(dates).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "What is left for the year", exact: true })).toContainText("Tax for the year");
   // (changed on purpose, tax106: TDS is a line with its section and deductor, and each payment is added on its own and saved at once)
-  await page.getByTestId("tools-tds").click();          // (web246: each under its own figure in the row over the picture)
+  await page.getByTestId("tools-tds").click();          // each opens under the sum it is in
   const paidCard = page.getByRole("group", { name: "TDS and TCS", exact: true });
   await paidCard.getByLabel("TDS or TCS amount").fill("50000");
   await paidCard.getByRole("button", { name: "Add line" }).click();
@@ -456,9 +458,7 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   await paidOn.getByLabel("Amount paid").fill("20000");
   await paidOn.getByRole("button", { name: "Add payment" }).click();
   await expect(page.getByText("Payment added. Still to pay is updated.")).toBeVisible();
-  const instalments = page.getByRole("table", { name: "Instalments" });
-  await expect(instalments.getByRole("row")).toHaveCount(5);
-  await expect(instalments.getByRole("row").nth(1)).toContainText("₹20,000");
+  await expect(dates.first()).toContainText("₹20,000 paid by then");
   await page.keyboard.press("Escape");
   const reminders = (await remindBox(page)).getByRole("radiogroup", { name: "Advance tax reminders" });
   await reminders.getByRole("radio", { name: "On" }).click();
@@ -473,7 +473,7 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
 
   // the long-term exemption, with the lots below cost next to it
   await page.keyboard.press("Escape");
-  await page.getByRole("radio", { name: "Long-term exemption" }).click();
+  await page.getByRole("radio", { name: "Tax-free gains" }).click();
   const ex = await openRow(page, "lots-year");
   await expect(ex.getByText(/doesn't carry forward/)).toBeVisible();
   await expect(ex.getByLabel("Exemption used")).toBeVisible();
