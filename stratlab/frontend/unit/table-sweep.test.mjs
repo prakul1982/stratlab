@@ -64,8 +64,9 @@ test("TABLE-SWEEP: no half-empty column: a note column only when a row has a not
   assert.match(read("src/components/kit/DataTable.tsx"), /data-blank=\{blank \? "" : undefined\}/);
   assert.match(css, /\.k-tbl-wrap\.stack \.k-table td\[data-blank\] \{ display: none; \}/);
   const nw = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(nw, /\.\.\.\(view\?\.insurance\.policies\.some\(\(p\) => p\.next_due\) \? \[\{ key: "due", header: "Next due"/);   // no column of dashes
-  assert.match(nw, /<FactTable label="Where you stand" itemHead="Total" figureHead="Now" numeric rows=\{\[/);      // R15 #3: the change is the headline's, beside the table
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: policies are rows, the date only on one that has it; the totals are a sum)
+  assert.match(nw, /!!p\.next_due && \{ label: "Next due"/); assert.match(nw, /\.\.\.\(view\?\.insurance\.policies\.some\(\(p\) => p\.next_due\) \? \[csvCol<Policy>\("due", "Next due"/);   // no column of dashes
+  assert.match(nw, /<SumRow label="Where you stand" parts=\{\[\{ label: "Net worth"/);
   assert.match(read("src/pages/money/SipTestPage.tsx"), /\{ key: "name", header: "How the money went in", rowHeader: true/);
 });
 

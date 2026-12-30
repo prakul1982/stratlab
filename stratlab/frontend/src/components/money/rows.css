@@ -1,5 +1,10 @@
 /* A list of outlined rows that scrolls: each row keeps its own height. Without it a row's fixed least height let a two-line row shrink into the next one once the list was taller than its place.
  * It belongs in kit/blocks/blocks.css (asked for on 30 Dec 2026); the Money pages carry it until then. */
+/* a tile whose name is a link is pressed anywhere on it, and on a phone the link itself is a finger high (asked for as part of the block, 30 Dec 2026) */
+.kb-tile:has(> .kb-k > a) { position: relative; } .kb-tile > .kb-k > a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; } .kb-tile > .kb-under { position: relative; z-index: 1; }
+@media (max-width: 640px) { .kb-tile > .kb-k > a { display: inline-flex; align-items: center; min-height: 32px; } }
 .kb-rows[data-scroll] { grid-auto-rows: max-content; }
 /* a long kind of filing wraps inside its row on a phone instead of running under the button */
 .kb-row .kb-tags { max-width: 100%; } .kb-row .kb-tags .kb-tag { white-space: normal; }
+/* rows whose line is a sentence or two (how a value is worked out): on a phone the words take the row's width and the value stands under them, with its date beside it */
+@media (max-width: 640px) { .rows-long .kb-row > .kb-words { flex: 1 1 calc(100% - 60px); } .rows-long .kb-row > .kb-val { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; text-align: left; } .rows-long .kb-row { align-items: flex-start; } }

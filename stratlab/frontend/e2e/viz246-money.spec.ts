@@ -37,7 +37,8 @@ test("what is owned, the tax and the dates are drawn from the pages' own figures
   // four figures, each a link to its page
   const more = page.getByTestId("money-more").getByRole("link");
   await expect(more).toHaveCount(4);
-  await expect(more.nth(3)).toContainText(`${year.count} lots`);
+  // (changed on purpose, 30 Dec 2026: the figure stands in the tile, whose name is the link)
+  await expect(page.getByTestId("money-more").locator(".kb-tile").nth(3)).toContainText(`${year.count} lots`);
   await expect(more.nth(3)).toHaveAttribute("href", `/tax-report?fy=${year.fy}`);
   // the tables the page had, and their files
   const h = await row(page, "holdings");

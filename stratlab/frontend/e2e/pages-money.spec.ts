@@ -38,7 +38,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   await page.reload();                                                                           // remembered on this device
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toBeVisible({ timeout: 30_000 });
   await openRow(page, "h-filings");
-  await expect(page.getByTestId("behind").getByText("Recent filings")).toBeVisible();
+  await expect(page.getByTestId("behind").getByRole("heading", { name: "Recent filings", exact: true })).toBeVisible();   // (30 Dec 2026: by its heading; the list under it carries the same name for a screen reader)
   expect(await page.locator("main").innerText()).not.toMatch(/\b(buy|sell|accumulate|avoid)\b/i);
   // R15 #4: Add or Start again once the file is picked, then Read this file
   // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)

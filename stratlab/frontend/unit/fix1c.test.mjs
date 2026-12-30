@@ -154,9 +154,11 @@ test("LIVE1C-055: the Money space's main button says Update holdings once there 
 test("LIVE1C-056: no repeated totals on Net worth, and the tax report's working is the table with the words behind a fold", () => {
   const nw = read("src/pages/money/NetWorthPage.tsx");
   // R15 #3 (owner, 7 Nov, changed on purpose): "Where you stand" is the headline beside a small table of what you own, owe and are worth
-  assert.match(nw, /\{ id: "assets", k: "What you own", v: inr\(t\.assets\) \},\n\s*\{ id: "loans", k: "What you owe", v: inr\(t\.liabilities\) \}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the same three figures as a sum, net worth = what you own less what you owe, each said once)
+  assert.match(nw, /label: "Net worth", value: inr\(t\.net\)[^\n]*\n\s*\{ op: "=", label: "What you own", value: inr\(t\.assets\)[^\n]*\n\s*\{ op: "−", label: "What you owe", value: inr\(t\.liabilities\)/);
   // (changed on purpose, Release 241, the owner's calm rule: the table of classes is under the picture; still only with more than one class)
-  assert.match(nw, /view\.allocation\.length > 1 && \{ id: "class"/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the classes are the picture itself now, so they stand whenever something is owned or owed)
+  assert.match(nw, /drawable && \{ id: "class"/);
   const tax = read("src/pages/TaxReportPage.tsx");
   assert.match(tax, /<Disclosure summary="The same working in words">/);
 });

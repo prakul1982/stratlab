@@ -180,7 +180,8 @@ test("LIVE13B-007: the funds' cost card has one plan note for what both parts ke
 
 test("LIVE12B-010: with nothing owed, the class table's total doesn't repeat the net worth a third time", () => {
   const nw = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(nw, /total=\{view\.totals\.liabilities > 0 \? \{ name: "All assets", value: inr\(view\.totals\.assets\), pct: 100 \} : undefined\}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the classes are boxes under one bar and carry no total row of their own at all)
+  assert.doesNotMatch(nw, /name: "All assets"|<ShareTable/);
 });
 
 test("LIVE13B-011: the signed-in page's analytics question waits for the page's calls to be back", () => {

@@ -41,27 +41,25 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
   await sane(page, errors);
 });
 
-test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; the History row opens the snapshots", async ({ page }, info) => {
-  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are under the picture; the address opens the totals read here)
+test("R15 #3: Where you stand is one sum, net worth = what you own less what you owe; the history opens every snapshot", async ({ page }, info) => {
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the headline and its small table are one sum of three boxes, which is the first card)
   const errors = await open(page, "/money/net-worth?open=stand", "Where you stand");
-  const card = page.getByRole("group", { name: "Totals" });
-  const head = card.getByTestId("nw-headline");
-  await expect(head.getByTestId("nw-figure")).toHaveText(/^₹[\d,]+$/);
-  const table = card.getByRole("table", { name: "Where you stand" });
-  for (const r of ["What you own", "What you owe"]) await expect(table.getByRole("row").filter({ hasText: r })).toHaveCount(1);
-  // (updated on purpose, LIVE9B-012: the net worth is the headline beside the table, not a third row repeating it)
-  await expect(table.getByRole("row").filter({ hasText: "Net worth" })).toHaveCount(0);
+  const card = page.getByRole("group", { name: "Totals" }), sum = card.getByRole("list", { name: "Where you stand" });
+  const box = (id: string) => sum.getByTestId(id), rupees = async (id: string) => Number((await box(id).locator("b").first().innerText()).replace(/[^\d]/g, ""));
+  for (const id of ["nw-net", "nw-own", "nw-owe"]) await expect(box(id)).toHaveCount(1);
+  expect(await rupees("nw-net")).toBe((await rupees("nw-own")) - (await rupees("nw-owe")));
   if (info.project.name === "desktop") {
-    // balanced edge to edge: the figure on the left half, the table on the right
-    const [c, f, t] = [await card.boundingBox(), await head.getByTestId("nw-figure").boundingBox(), await table.boundingBox()];
-    expect(f!.x).toBeLessThan(c!.x + c!.width / 2);
-    expect(t!.x).toBeGreaterThan(c!.x + c!.width / 2 - 40);
+    // balanced edge to edge: the net worth on the left, what you owe ends at the card's right edge
+    const [c, f, t] = [await card.boundingBox(), await box("nw-net").boundingBox(), await box("nw-owe").boundingBox()];
+    expect(f!.x).toBeLessThan(c!.x + c!.width / 3);
     expect(t!.x + t!.width).toBeGreaterThan(c!.x + c!.width - 60);
   }
   // the history has a tab of its own, with how many snapshots there are
   const history = page.locator("#history");
   await expect(rowCount(page, "history")).toHaveText(/^\d+$/);
   await openRow(page, "history");
+  const every = history.getByRole("button", { name: "See every date" });
+  if (await every.count()) await every.click();                       // folded only where a line is drawn (three snapshots or more)
   await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
   await sane(page, errors);
 });

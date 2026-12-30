@@ -62,9 +62,11 @@ test("DP2-006: a new FD isn't a gain; daily snapshots get a day axis; the snapsh
   assert.ok(two.length > 0 && two.every((t) => !/^\d\d:\d\d$/.test(t.label)), JSON.stringify(two));
   const page = read("src/pages/money/NetWorthPage.tsx");
   // (changed on purpose, Release 241, the owner's calm rule: the snapshots are a table under the chart in the History row, no longer folded away a second time)
-  assert.match(page, /\{hist\.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: with a line drawn the list takes its place by "See every date"; with no line yet it is open)
+  assert.match(page, /\{hist\.length > 0 && \(every \|\| hist\.length < 3\) && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
   // DP2-007 (updated on purpose, Release 241: the filters over the picture cut this table too, so its rows are the ones that fit them; still stacked on a phone)
-  assert.match(page, /<DataTable label="Assets" columns=\{assetCols\} rows=\{drawn\} rowKey=\{\(r\) => r\.id\} rowAttrs=[^\n]*stack \/>/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: a row each, outlined, in the order picked)
+  assert.match(page, /<Rows label="Assets">\{sortRows\(drawn, ASSET_WAYS, look\.assets\)\.map/);
   assert.match(page, /const drawn = \(view\?\.assets \?\? \[\]\)\.filter\(\(r\) => assetFits\(r, look\)\);/);
 });
 

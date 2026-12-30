@@ -16,18 +16,19 @@ test("own and owe are drawn to one scale, the filters move the picture and the t
     expect(r.ok(), await r.text()).toBeTruthy();
   }
   const errors = await open(page, "/money/net-worth?open=assets", "Net worth", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
-  const pic = page.getByTestId("nw-picture"), bar = page.getByTestId("filter-bar"), rows = page.getByRole("table", { name: "Assets", exact: true }).locator("tbody tr");
-  await expect(page.getByTestId("nw-title")).toContainText(/^You are worth ₹/);
+  const pic = page.getByTestId("nw-picture"), bar = page.getByTestId("filter-bar"), rows = page.getByRole("group", { name: "Assets", exact: true }).locator(".kb-row");   // (changed on purpose, 30 Dec 2026, Net worth as approved: outlined rows)
+  await expect(page.getByTestId("nw-net")).toContainText(/^Net worth₹/);
   const own = pic.getByRole("list", { name: "What you own" }), owe = pic.getByRole("list", { name: "What you owe" });
   await expect(own.getByRole("button")).toHaveCount(3);
   await expect(owe.getByRole("button")).toHaveCount(1);
-  const wide = async (l: typeof own) => (await l.getByRole("button").first().boundingBox())!.width;
-  expect(await wide(own), "₹9 lakh is drawn wider than a loan of under ₹8 lakh").toBeGreaterThan(await wide(owe));
+  // the bars over the boxes: a rupee is as wide in what is owed as in what is owned
+  const wide = async (name: string) => (await pic.getByRole("img", { name: new RegExp(`^${name}`) }).locator("i, span").first().boundingBox())!.width;
+  expect(await wide("What you own"), "₹9 lakh is drawn wider than a loan of under ₹8 lakh").toBeGreaterThan(await wide("What you owe"));
   await expect(rows).toHaveCount(3);
   await bar.getByLabel("Show", { exact: true }).selectOption("locked");
   await expect(rows).toHaveCount(1);
-  await expect(page.getByTestId("nw-picked")).toContainText(/picked ₹9(\.\d+)? lakh/);
-  await expect(own.locator("button.faint")).toHaveCount(2);
+  await expect(page.getByTestId("nw-picked")).toContainText(/^Picked by the filters: ₹9,\d\d,\d{3}, \d+% of what you own/);
+  await expect(own.getByText("left out by the filters")).toHaveCount(2);
   await expect(page).toHaveURL(/show=locked/);
   await bar.getByRole("button", { name: "Clear" }).click();
   await expect(rows).toHaveCount(3);
@@ -43,12 +44,12 @@ test("own and owe are drawn to one scale, the filters move the picture and the t
   await expect(rows).toHaveCount(3);
   // a pressed block shows its row in the table, which is always open
   await own.getByRole("button", { name: /^Deposits/ }).click();
-  await expect(page.locator("tr[data-nw]").filter({ hasText: "Bank FD" })).toBeInViewport();
+  await expect(rows.filter({ hasText: "Bank FD" })).toBeInViewport();
   // what the page had: a part each
   await openAll(page);
   await expect(page.getByRole("group", { name: "Totals" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Assets by class" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Loans" }).getByRole("button", { name: /^Prepay/ })).toBeAttached();
+  await expect(page.locator("#class").getByRole("button", { name: /CSV/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Loans", exact: true }).getByRole("button", { name: /^Prepay/ })).toBeAttached();
   for (const b of ["Add an entry", "Download CSV", "Delete my net worth data"]) await expect(page.getByRole("button", { name: b }).first()).toBeVisible();
   await sane(page, errors);
 });
