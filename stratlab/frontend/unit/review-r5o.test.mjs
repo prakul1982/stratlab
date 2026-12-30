@@ -159,7 +159,7 @@ test("notebook defaults invent nothing, and the sell question stays (R5O-010)", 
   assert.match(page, /patch\(\{ gaps: g \}, true\)/);                // the questions are saved with the notebook, in the same queue as the pick (DA-003)
   assert.match(page, /patch\(\{ gaps: null \}, true\)/);
   assert.match(page, /No sell rule is set:/);
-  assert.match(page, /const DEFAULT_DAILY_DAYS = 1825;/);         // "years of real prices": 5 years by default
+  assert.match(read("src/lib/testPeriods.ts"), /const DEFAULT_DAILY_DAYS = 1825;/);  /* (moved on purpose, 30 Dec: the notebooks' list runs an idea over the same years) */         // "years of real prices": 5 years by default
   assert.doesNotMatch(page, /useState\("365"\)/);
   const r = read("src/components/Rules.tsx");
   // the exit's add button opens a picker, and sits under the block's rules like the entry's

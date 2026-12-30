@@ -15,7 +15,7 @@ import { fitGaps, makeSaver, type SaveState } from "../lib/notebookSave";
 import { track, trackBacktest } from "../lib/analytics";
 import { dateSpan, spanCheck, spanDates, spanDays, SPAN_UNITS } from "../lib/intervals";
 import { addDays, showDay } from "../lib/dateInput";
-import { PERIODS } from "../lib/testPeriods";
+import { firstPeriod, PERIODS } from "../lib/testPeriods";
 import { GapsCard, type GapInfo } from "../components/Gaps";
 import { Copy, Download, Pin, Pulse, Sparkle, Trash } from "../components/Icons";
 import { RuleAlertButton } from "../components/RuleAlertButton";
@@ -38,7 +38,6 @@ import { DemergerFlag } from "../components/DemergerNote";
 /* /n/:id: one notebook: its question, what it tests on, the rules, and every experiment run on them. Built from the kit
  * (components/kit); the lab notes float at the bottom-right (components/LabNotes). */
 
-const DEFAULT_DAILY_DAYS = 1825;
 
 /** `page` names a sub-page of the notebook for the tab ("Run v2", "Compare runs"); the notebook's own page has none. */
 export function useNotebook(id: string | undefined, page?: string) {
@@ -260,7 +259,7 @@ function NotebookView() {
   const last = (nb.experiments ?? []).slice(-1)[0] as Experiment | undefined;
   // the test period the last run used, when this notebook still offers it: the next run starts there, not back at 5 years (round 39)
   const lastDays = last && last.tf === s.tf && periods.includes(last.days) ? last.days : undefined;
-  const fallbackPeriod = lastDays ?? (s.tf === "1d" ? [...periods].reverse().find((d) => d <= DEFAULT_DAILY_DAYS) : periods[Math.min(1, periods.length - 1)]);
+  const fallbackPeriod = lastDays ?? firstPeriod(s.tf, maxDays);
   const period = between ? Math.min(3650, Math.max(5, between.days)) : periods.includes(picked) || (picked >= 5 && picked <= maxDays) ? picked : fallbackPeriod ?? 365;
   const periodValue = between ? days : periods.includes(period) ? String(period) : days;
   // the period in use always has its chip, also one brought back from a run that this device never added

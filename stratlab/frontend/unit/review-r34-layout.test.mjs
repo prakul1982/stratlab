@@ -54,5 +54,5 @@ test("round 39: a long question stops at a clause break, not mid-clause, and the
 test("round 39: the test period starts at the last run's period, not back at 5 years", () => {
   const page = readFileSync(new URL("../src/pages/NotebookPage.tsx", import.meta.url), "utf8");
   assert.match(page, /const lastDays = last && last\.tf === s\.tf && periods\.includes\(last\.days\) \? last\.days : undefined;/);
-  assert.match(page, /const fallbackPeriod = lastDays \?\? \(s\.tf === "1d" \?/);
+  assert.match(page, /const fallbackPeriod = lastDays \?\? firstPeriod\(s\.tf, maxDays\);/);
 });
