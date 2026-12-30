@@ -9,15 +9,29 @@ export const SLIDE = 14;
 
 const can = (el: Element | null | undefined): el is HTMLElement => !!el && typeof (el as HTMLElement).animate === "function" && !prefersReducedMotion();
 
-/** Keeps what was pressed where it was on the screen while the page above it grows or shrinks. */
+/** The page was scrolled by the reader (or by a link they followed), not by its own growing: what was held has gone with the scroll. Not so when the browser itself kept the
+ * place (the page moved, what is held did not) or when a page grown shorter was moved up to its new foot. `gone` how far the held thing is from its place, `by` how far the page has
+ * scrolled since we last looked, `atEnd` it stands at its foot. */
+export const readerMoved = (gone: number, by: number, atEnd: boolean) => Math.abs(by) > 1 && !(atEnd && by < 0) && Math.sign(gone) === -Math.sign(by) && Math.abs(gone) > Math.abs(by) / 2;
+
+let letGo: (() => void) | null = null;
+/** Keeps what was pressed where it was on the screen while the page above it grows or shrinks. It never holds the reader: it ends the moment they scroll, and at the next press. */
 export function hold(el: HTMLElement | null, ms: number = MS.hold) {
+  letGo?.();
   if (!el || typeof requestAnimationFrame === "undefined") return;
   const y = el.getBoundingClientRect().top, end = performance.now() + (prefersReducedMotion() ? 0 : ms);
+  let on = true, mine = window.scrollY;
+  const stop = () => { on = false; if (letGo === stop) letGo = null; window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
+  letGo = stop;
+  window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });
   const step = () => {
-    if (!el.isConnected) return;
-    const d = el.getBoundingClientRect().top - y;
+    if (!on) return;
+    if (!el.isConnected) { stop(); return; }
+    const d = el.getBoundingClientRect().top - y, foot = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    if (readerMoved(d, window.scrollY - mine, foot)) { stop(); return; }
     if (Math.abs(d) > .5) window.scrollBy({ top: d, behavior: "instant" as ScrollBehavior });
-    if (performance.now() < end) requestAnimationFrame(step);
+    mine = window.scrollY;
+    if (performance.now() < end) requestAnimationFrame(step); else stop();
   };
   requestAnimationFrame(step);
 }
