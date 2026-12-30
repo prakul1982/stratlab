@@ -280,3 +280,28 @@ test("Stock futures: five boxes count the stocks of the picture and pick them, t
   await expect(one.getByRole("list", { name: "RELIANCE figures" })).toContainText(/% a year, share ₹/);
   await sane(page, errors);
 });
+
+test("Closing auction: five figures counted from the shares, the boxes shut until pressed, and an expiry day's own box with the person's legs", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 319 : 313, headers = { Authorization: `Bearer load-${n}` };
+  const got = await (await request.get(`${API}/trade/closing-auction`, { headers })).json() as { stocks: { symbol: string; gap: number | null }[]; expiry: object };
+  // an expiry day, in this page only: two series, and one practice trade with a sold call
+  await page.route((u) => u.pathname === "/trade/closing-auction", async (r) => (r.request().resourceType() === "document" ? r.fallback() : r.fulfill({ json: { ...got, expiry: { ...got.expiry, series: ["NIFTY", "BANKNIFTY"],
+    positions: [{ session: "x1", name: "Iron condor", underlying: "NIFTY", settle_on: 25000, basis: "the index's indicative close", open_pnl: 1500, closed_pnl: -200, legs: [{ sym: "NIFTY25100CE", side: "sell", opt: "CE", strike: 25100, qty: 75, entry: 20, value: 0, pnl: 1500 }] }] } } })));
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const gaps = got.stocks.map((s) => s.gap).filter((g): g is number => g != null), tiles = page.getByRole("list", { name: "The auction in figures" });
+  await expect(page.getByTestId("cas-up")).toContainText(String(gaps.filter((g) => g > 0.005).length));
+  await expect(page.getByTestId("cas-down")).toContainText(String(gaps.filter((g) => g < -0.005).length));
+  await expect(tiles.getByRole("listitem")).toHaveCount(5);
+  await expect(tiles).toContainText(got.stocks.reduce((a, s) => ((s.gap ?? -9) > (a.gap ?? -9) ? s : a)).symbol);
+  await expect(page.locator("#cas-times, #cas-past, #cas-expiry")).toHaveCount(0);
+  const expiry = page.locator('[data-row="cas-expiry"]');
+  await expect(expiry).toContainText("Expiry today: NIFTY, BANKNIFTY");
+  await expiry.click();
+  const legs = page.locator("#cas-expiry");
+  await expect(legs.getByRole("link", { name: "Iron condor" })).toHaveAttribute("href", "/options/s/x1");
+  await expect(legs).toContainText("Sold 25100 CE");
+  await expect(legs).toContainText("Open legs ₹1,500 before charges");
+  const kept = await openRow(page, "cas-past");
+  await expect(kept.locator("tr[data-cas-day]").first()).toBeVisible();
+  await sane(page, errors);
+});

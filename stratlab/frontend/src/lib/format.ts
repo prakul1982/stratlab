@@ -36,7 +36,7 @@ export function money(v: number | null | undefined, currency?: string | null, dp
 export function price(v: number | null | undefined, currency?: string | null, dp?: number): string {
   if (v == null || !Number.isFinite(v)) return "–";
   const a = Math.abs(v);
-  return money(v, currency, dp ?? (a >= 1000 ? 2 : a >= 1 ? 2 : a >= 0.01 ? 4 : 8));
+  return money(v, currency, dp ?? (a >= 1 || a === 0 ? 2 : a >= 0.01 ? 4 : 8));
 }
 
 /** The decimals an instrument's prices are quoted in, where its size alone doesn't say: spot forex in 5 (a pipette;
