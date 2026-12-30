@@ -138,7 +138,8 @@ test("LIVE1C-050, LIVE1C-051: Money home's figures never break inside their digi
   assert.match(css, /\.money-panels \.k-stat-v \{ font-size: clamp\(20px, 1\.7vw, 28px\); white-space: nowrap; overflow-wrap: normal; \}/);
   assert.match(css, /\.money-panels \.k-stats:has\(> \.k-stat:nth-child\(4\)\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.money-panels \.k-stats \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}\n  \.money-panels \.k-stats > \.k-stat:last-child:nth-child\(odd\)/);
-  assert.match(read("src/pages/MoneyHome.tsx"), /<Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit">/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /name="Tax audit \(section 44AB\)" open=\{audit\} onOpen=\{\(\) => setAudit\(!audit\)\} testId="tax-audit"/);   // still folded till asked for
 });
 
 test("LIVE1C-055: the Money space's main button says Update holdings once there are holdings", async () => {

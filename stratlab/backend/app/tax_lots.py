@@ -304,7 +304,8 @@ def with_total(y: dict, business: list[dict], inputs: dict | None, dividends: fl
                                y["intraday"]["pnl"], biz["net"], dividends=dividends, brought=brought)
     turnover = (y["intraday"].get("turnover") or 0) + biz["turnover"]
     return {**y, "business": biz, "total": total, "inputs": {**v, "saved": bool(inputs)}, "units": units,
-            "other_regime": {"regime": other["regime"], "total": other.get("total")} if other.get("available") else None,
+            # its steps too: Money home's bars that climb to the tax follow the regime picked at the top
+            "other_regime": {k: other.get(k) for k in ("regime", "total", "slab_tax", "special_tax", "rebate", "surcharge", "surcharge_rate", "cess")} if other.get("available") else None,
             "filing": tax_total.filing_facts(y["fy"], turnover, bool(biz["segments"]) or y["intraday"]["count"] > 0),
             "audit": tax_total.audit_fact(y["fy"], turnover, bool(biz["segments"]) or y["intraday"]["count"] > 0),
             "turnover": _r(turnover)}

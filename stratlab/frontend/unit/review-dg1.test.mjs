@@ -36,7 +36,8 @@ test("DG-001, DG-050: a gain of one line of nine is labelled as such, on Holding
   assert.equal(H.pnlLabel("Unrealised P&L", { priced: 1, lines: 9 }), "Unrealised P&L · 1 of 9 lines");
   assert.equal(H.pnlLabel("Gain or loss", null), "Gain or loss");
   assert.match(read("src/pages/HoldingsPage.tsx"), /pnlLabel\("Unrealised P&L", t\.pnl_partial\)/);
-  assert.match(read("src/pages/MoneyHome.tsx"), /pnlLabel\("Gain or loss", h\.totals\.pnl_partial\)/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /pnlLabel\("Gain or loss", t\.pnl_partial\)/);
 });
 
 test("DG-005: Friday's move on a Sunday is the last session's, and the US line reads plainly", async () => {

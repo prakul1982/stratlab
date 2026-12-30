@@ -110,7 +110,8 @@ test("DI-007: the holdings tile says the prices are missing when the buy prices 
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const src = read("src/pages/MoneyHome.tsx");
   assert.match(src, /if \(t\.priced === 0 && noCost < t\.count\) return "Needs today's prices, not in yet";/);
-  assert.match(src, /<span className="k-muted">\{gainMissing\(h\.totals\)\}<\/span>/);          // in the totals table the gain's cell says why it is missing (RES-1)
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(src, /t\.pnl == null \? gainMissing\(t\)/);          // where the gain would stand it says why it is missing (RES-1)
 });
 
 test("DI-009: a results day reads the same whichever calendar it came from, and the rest are counted", () => {

@@ -23,7 +23,8 @@ test("what is owned, the tax and the dates are drawn from the pages' own figures
   const year = tax.years.find((y: { count: number }) => y.count > 0);
   await expect(page.getByTestId("money-tax-total")).toHaveText(rupees(year.total.available ? year.total.total : year.tax_with_cess));
   await expect(page.getByRole("heading", { name: `Tax, ${year.label}` })).toBeVisible();
-  await expect(page.getByTestId("money-tax-bars").getByRole("listitem")).toHaveCount(4);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the bar is what was made and where it goes, and the four figures and more are lines of figures)
+  await expect(page.getByTestId("money-tax-bars")).toContainText("Of that, tax-free");
   await expect(page.getByTestId("money-tax-bars")).toContainText(rupees(year.ltcg.net));
   if (year.other_regime?.total != null) { await page.getByTestId("money-regime").selectOption(year.other_regime.regime); await expect(page.getByTestId("money-tax-total")).toHaveText(rupees(year.other_regime.total)); await expect(pic).toContainText(`under the ${year.other_regime.regime} regime`); }
   // the dates: six months to begin with, any number of days typed
@@ -40,7 +41,7 @@ test("what is owned, the tax and the dates are drawn from the pages' own figures
   await expect(more.nth(3)).toHaveAttribute("href", `/tax-report?fy=${year.fy}`);
   // the tables the page had, and their files
   const h = await row(page, "holdings");
-  await expect(h.getByTestId("holdings-summary")).toContainText(/Value · \d+ stocks/);
+  await expect(h.getByTestId("holdings-summary")).toContainText(/Value, \d+ stocks/);
   const [file] = await Promise.all([page.waitForEvent("download"), h.getByRole("button", { name: /CSV/ }).click()]);
   expect(file.suggestedFilename()).toMatch(/money-holdings/);
   await expect((await row(page, "tax")).getByTestId("tax-summary")).toContainText("An estimate to check with your CA.");
