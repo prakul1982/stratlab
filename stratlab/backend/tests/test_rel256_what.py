@@ -74,3 +74,15 @@ def test_a_page_opened_before_the_entry_was_read_gets_its_line_with_the_entry(mo
     assert first == {"what": None, "what_url": None}
     entry = {"extract": "Late Ltd manufactures valves and pumps for water works.", "url": "https://en.wikipedia.org/wiki/Late"}
     assert routes.what_line("IN", "LATE", {"about": {"wiki": entry}}) == {"what": "Late Ltd manufactures valves and pumps for water works", "what_url": entry["url"]}
+
+
+def test_a_public_page_credits_the_encyclopedia_by_a_link_and_its_licence_never_by_name(monkeypatch):
+    import re
+
+    from app import stock_pages, what_it_does
+    monkeypatch.setattr(what_it_does, "said", lambda *a, **k: {"text": "Acme makes paint", "url": "https://en.wikipedia.org/wiki/Acme"})
+    line = stock_pages._what_line("in", "ACME", "Acme")
+    assert 'href="https://en.wikipedia.org/wiki/Acme"' in line and "CC BY-SA" in line
+    assert "wikipedia" not in re.sub(r"<[^>]*>", " ", line).lower()
+    monkeypatch.setattr(what_it_does, "said", lambda *a, **k: {"text": "Acme makes paint", "url": None})
+    assert "<a " not in stock_pages._what_line("in", "ACME", "Acme")
