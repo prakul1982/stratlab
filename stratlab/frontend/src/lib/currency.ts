@@ -45,7 +45,7 @@ export function pricingRead(now = Date.now()): Promise<Pricing> {
 }
 
 /** Asked now, not from the kept copy (the payments notice, opened on a page left open). */
-export function pricingAgain(): Promise<Pricing> { shared = null; return pricingRead(); }
+export function pricingAgain(): Promise<Pricing> { shared = null; return pricingRead(Date.now()); }
 
 /** Prices, from /pricing: always shown in rupees, the currency every card is charged in, with "about $" beside each (item 34,
  * owner 29 Oct: no browser locale or saved choice shows dollars alone, LIVE1B-067/078). `rate` is the USD/INR rate the dollar
@@ -94,7 +94,7 @@ export function usePlanPrice(plan: "basic" | "pro" | null | undefined): string |
     return () => { live = false; };
   }, [plan]);
   if (!plan || !p) return null;
-  return withPause(planPriceLine(plan, p, shownCur(), usdCheckoutOn()));
+  return planPriceLine(plan, p, shownCur(), usdCheckoutOn());
 }
 
 /** The currency the plans are shown in on this device, outside a component (the visitor's choice, else the region's). */
@@ -102,10 +102,12 @@ const shownCur = (): PriceCur => pickPriceCur(savedPriceCur(local()), homeRegion
 
 /** The same line outside a component (a 402's toast, DP2-022): from the one shared read of /pricing, null when it can't be read. */
 export function planPriceFor(plan: "basic" | "pro"): Promise<string | null> {
-  return pricingRead().then((r) => withPause(planPriceLine(plan, r, shownCur(), usdCheckoutOn()))).catch(() => null);
+  return pricingRead().then((r) => planPriceLine(plan, r, shownCur(), usdCheckoutOn())).catch(() => null);
 }
 
 export { money, planPriceLine } from "./planPrice";
 export { aboutMoney } from "./rupeeCharge";
 export { aboutUsd, inrWithUsd, rupees, usdNote, usdRate, USD_INR_FALLBACK } from "./usdAbout";
-import { planPriceLine } from "./planPrice";
+import { planPriceLine as priceWords } from "./planPrice";
+/** The line as a lock or a toast says it: with the pause after it while new payments are paused (lib/payPause.ts). */
+const planPriceLine = (...a: Parameters<typeof priceWords>): string | null => withPause(priceWords(...a));

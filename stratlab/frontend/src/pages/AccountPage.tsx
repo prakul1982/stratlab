@@ -14,6 +14,7 @@ import { InvoicesCard } from "../components/InvoicesCard";
 import { ResearchSharesCard } from "../components/ResearchSharesCard";
 import { Badge, Card, CardHead, ConfirmDialog, Field, FormActions, FormGrid, LinkCard, Notice, PageHeader } from "../components/kit";
 import { FreeChangeNotice } from "../components/FreeChangeNotice";
+import { PaymentsPausedNotice } from "../components/PaymentsPaused";
 import { LIMITS } from "../lib/plans";
 import { AccountWait } from "../components/AccountWait";
 import { Modal } from "../components/ui";
@@ -126,6 +127,7 @@ export function AccountPage() {
       <Card id="plan" label="Plan and usage">
         <CardHead title="Plan and usage" info={HELP.experimentsQuota}
           actions={<Badge tone="plain" dot={false}>{me.pro_trial && !me.promo ? trialLeft(me.pro_trial) : <>{planName}{me.promo ? " (launch offer)" : me.free_basic_until ? " (free from invites)" : ""}</>}</Badge>} />
+        <PaymentsPausedNotice />
         {/* auto105: the trial's end said honestly, with the founding prices while they run, and the way to choose a plan */}
         {me.pro_trial && !me.promo && <Notice label="Pro trial" actions={<Link className="btn sm" to="/plans">See plans</Link>}><span data-testid="trial-prompt">{trialPrompt(me.pro_trial, foundingOf(me.offer)?.line)}</span></Notice>}
         {/* View as shows the viewed plan's limits beside the account's own use: said, so "5 of 2" never reads as a fault (R6O-013) */}

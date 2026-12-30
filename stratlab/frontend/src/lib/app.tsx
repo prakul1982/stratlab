@@ -1,5 +1,5 @@
 import { rememberMarket } from "./homeMarket";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/auth-js";
 import { api, ApiError, bootPublic, setApiHandlers, supabase } from "./api";
 import { publicGet } from "./http";
