@@ -18,7 +18,7 @@ export function BesideHolding({ e, label }: { e: LibEntry; label: string }) {
 export function RuleCards({ rows, label = "Strategies" }: { rows: LibEntry[]; label?: string }) {
   const at = useScrolls<HTMLUListElement>(760);
   return (
-    <ul ref={at} className="rc-grid" aria-label={label} data-testid="rule-cards">
+    <ul ref={at} className="rc-grid" aria-label={label} data-testid="rule-cards" data-shared="">
       {rows.map((e) => { const { pill, rest } = labelParts(e.verdict.label), more = !shownStats(e).ran ? "Not run" : checksBeyond(checksOf(e), e.verdict.label), stops = pricesStop(e.range, e.ran_at ?? e.published_at); return (
         <li key={e.id} className="rc" data-lib={e.id}>
           <div className="rc-name"><Link to={`/library/${encodeURIComponent(e.id)}`} aria-label={`Open the verdict and rules of ${strategyName(e)}, ${libMeta(e)}`}>{strategyName(e)}</Link><span>{libMeta(e)}</span></div>
