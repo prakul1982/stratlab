@@ -406,7 +406,7 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
             for the page is the one highlighted item (ui-lint R7) */}
         <button className="side-new" onClick={goMain}>{main.icon}<span className="side-long">{main.label}</span><span className="side-short" aria-hidden="true">{main.short}</span></button>
         <button className="search-btn" onClick={() => setSearch(true)} aria-keyshortcuts={/Mac/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
-          <Sparkle size={16} /><span className="sr-only">Ask or do anything: </span><span className="side-long">Company, page, question</span><span className="side-short">Search</span>
+          {wide ? <Sparkle size={16} /> : <Search />}<span className="sr-only">Ask or do anything: </span><span className="side-long">Company, page, question</span><span className="side-short">Search</span>
           {/* no keyboard shortcut on a touch screen (R50-016) */}
           {!window.matchMedia?.("(pointer: coarse)").matches && <kbd>{/Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>}
         </button>

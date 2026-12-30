@@ -299,7 +299,7 @@ a.link { margin-inline: -2px; }
 .nb-pin { flex: none; display: inline-flex; color: var(--muted); }
 .side-list.side-sub a.nb-more { padding-left: 30px; color: var(--muted); }
 .side-list.side-sub a.nb-more:hover { color: var(--ink); }
-.side-note { display: flex; align-items: center; height: 30px; padding-left: 30px; }
+.side-note { display: flex; align-items: center; height: 30px; padding-left: 8px; }
 
 /* the foot: one box with the account (its plan under it) and India's market */
 .side-foot { flex: none; position: relative; display: flex; align-items: center; margin: 0 12px 12px; border: 1px solid var(--tile-line); border-radius: 13px; background: var(--box); }

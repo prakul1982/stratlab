@@ -30,6 +30,16 @@ const WHO = { admin: ["admin-token", "u-admin", "owner@example.com"], free: ["fr
 const VIEWS = { mine: "/mine", trade: "/trade", notebooks: "/notebooks", invest: "/invest", money: "/money" };
 const NOTEBOOKS = Array.from({ length: 8 }, (_, i) => ({ id: `nb-${i}`, name: `Opening range breakout ${i}`, pinned: i < 2, instrument: { market: "IN", symbol: "RELIANCE" }, summary: { experiments: 2, last_verdict: "robust" } }));
 
+/** One part as a line of the baseline: where, name, address, lock, marks. Its group's place in the menu may change (the design's); a wait ("Opens
+ * in 8h") moves with the minute; and the account's longer words on a phone ("and settings") are not a loss. */
+const line = (x: Part) => plain([x.in.split("/")[0], x.name, x.to ?? "", ...(x.lock ? [`lock ${x.lock}`] : []), ...(x.marks ? [`marks ${x.marks.join(", ")}`] : [])].join(" | "));
+const plain = (l: string) => l.replace(/^(bar|menu) /, "menu ").replace(/ in (\d+[dhm] ?)+/, " in a while").replace(/^menu \| Account and settings/, "menu | Account").replace(/\s+/g, " ").trim();
+/** Named otherwise on purpose: [then, now]. Search keeps its action and says more; on a phone the bar's space button is the menu's button. */
+const RENAMED: [RegExp, RegExp][] = [
+  [/^menu \| Ask or do anything \|$/, /^menu \| Ask or do anything: .+ \|$/],
+  [/^menu \| Open menu \|$/, /^menu \| (My space|Trade|Invest|Money), open menu \|$/],
+];
+
 /** The menu's parts in every space and state, by who and view. */
 async function readMenu(page: Page, who: keyof typeof WHO, phone: boolean) {
   const [token, id, email] = WHO[who];
@@ -83,4 +93,17 @@ test("every link, button and mark the menu held is still in it, for each plan, a
   await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
   now.visitor = { library: await page.locator("aside.sidebar").count() ? await parts(page, "menu", "aside.sidebar") : [] };
   if (process.env.MENU_PARTS_OUT) writeFileSync(`${process.env.MENU_PARTS_OUT}-${phone ? "phone" : "desktop"}.json`, JSON.stringify(now, null, 1));
+  const then = JSON.parse(readFileSync("e2e/fixtures/menu-parts.json", "utf8"))[phone ? "phone" : "desktop"] as Record<string, Record<string, string[]>>;
+  const gone: string[] = [];
+  for (const [view, ws] of Object.entries(then)) for (const who of Object.keys(WHO)) {
+    const have = now[who][view].map(line);
+    for (const l of [...ws.everyone, ...ws[who]].map(plain)) {
+      const as = RENAMED.find(([from]) => from.test(l))?.[1];
+      const at = have.findIndex((h) => (as ? as.test(h) : h === l));
+      if (at < 0) gone.push(`${who}, ${view}: ${l}`);
+      else have.splice(at, 1);                // each line of the baseline needs its own part: two of a name stay two
+    }
+  }
+  expect(gone, "parts of the menu that are gone").toEqual([]);
+  expect(now.visitor.library, "a visitor has no menu, as before").toEqual([]);
 });

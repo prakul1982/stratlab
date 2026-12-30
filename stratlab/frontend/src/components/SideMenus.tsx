@@ -150,10 +150,10 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
         <span className="avatar" aria-hidden="true">{initialOf(me)}</span>
         {/* "Account", not the start of the sign-in email: the chip is on every screen, and a screen share showed the owner's address (RC2A-041); the full address is in the menu */}
         <span className="acct-words">
-          <span className="acct-name">Account</span><span className="acct-more"> and settings</span>{" "}
+          <span className="acct-name">Account</span><span className="acct-more"> and settings<br /></span>{" "}
           {plan && <span className="plan-tag" data-testid="plan-chip" title={planFull}>{plan}</span>}
           <span className="sr-only">{plan ? " plan" : ""}, account menu</span>
-          <span className="acct-more acct-what" aria-hidden="true">Plan, connections, help</span>
+          <span className="acct-more acct-what" aria-hidden="true">{plan && !me?.pro_trial ? " plan, connections, help" : ""}</span>
         </span>
       </button>
       {open && <>
