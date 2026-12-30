@@ -15,3 +15,4 @@
 /* the page's own row is only what is set, with one Clear */
 [data-testid="filter-bar"] > .viz-filters:empty { display: none; }
 .mood-pic .viz-controls { flex: 0 1 auto; }
+.mood-csv { margin-left: auto; }          /* the sectors' file ends the title's line, not a line of its own under the choices */

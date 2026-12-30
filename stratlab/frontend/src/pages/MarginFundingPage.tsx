@@ -14,7 +14,7 @@ import { AlertButton } from "../components/AlertForm";
 import { Info } from "../components/ui";
 import { Behind, BehindPart, CalmHead, ColumnPick, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, PictureWait, shownColumns, spanName, SpanPick, ViewControls } from "../components/viz";
 import { Card, CardHead, ChartFrame, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, PlanNote, Skeleton, StockPicker, usePhone, useRange, type Column } from "../components/kit";
-import { BoxRow, GainBars, ShareBoxes, SplitBar } from "../components/kit/blocks";
+import { BoxRow, GainBars, ShareBoxes, SplitBar, Tag } from "../components/kit/blocks";
 import { EvenGrid } from "../components/invest/EvenGrid";
 import "./margin.css";
 import { Figures } from "../components/invest/Figures";
@@ -271,8 +271,8 @@ export function MarginFundingPage() {
             <div className="viz-headline"><h2>Your shares</h2><span className="k-note">{funded.length > 0 ? `${funded.length} of ${mine.length} you hold or watch had money lent against them on ${day}` : "margin funding on what you hold or watch"}</span></div>
             {!yours.length ? <p className="k-small">Add Indian stocks to <Link className="link" to="/holdings">My Holdings</Link> or your <Link className="link" to="/research/watchlist">watchlist</Link>, or look one up above.</p>
               : !funded.length ? <p className="k-small">{mine.length ? "None of them had margin funding in the newest disclosure." : "None of them matches these filters."}</p>
-              : <EvenGrid cols={3} label="Your shares with money lent against them">{[...funded.slice(0, 8).map((r) => <div className="gap-card" key={r.symbol} data-id={r.symbol}><BoxRow icon="bank" tint="blue" name={r.symbol} onOpen={() => open(r.symbol)} value={cr(r.crore)} under={r.d30 ? `${pct(r.d30.pct, 1)} in 30 days` : "lent against it"}>
-                {r.held ? "You hold it" : "Watchlist"}{r.pct_shares != null ? `, ${pctPlain(r.pct_shares, 2)} of its shares` : ""}</BoxRow></div>),
+              : <EvenGrid cols={3} label="Your shares with money lent against them">{[...funded.slice(0, 8).map((r) => <div className="gap-card" key={r.symbol} data-id={r.symbol}><BoxRow icon="bank" tint="blue" name={r.symbol} tags={<Tag tint={r.held ? "blue" : "grey"}>{r.held ? "Held" : "Watching"}</Tag>} onOpen={() => open(r.symbol)} value={cr(r.crore)} under={r.d30 ? `${pct(r.d30.pct, 1)} in 30 days` : "lent against it"}>
+                {r.pct_shares != null ? `${pctPlain(r.pct_shares, 2)} of its shares` : null}</BoxRow></div>),
                 <BoxRow key="add" icon="search" tint="grey" dashed name="Add a stock" to="/research/watchlist">to your watchlist, or look one up above</BoxRow>]}</EvenGrid>}
           </div>
         </Card>)}

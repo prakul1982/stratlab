@@ -41,7 +41,7 @@ function CompanyBox({ co, q, line }: { co: YourCo; q: WatchQuote | null | undefi
   return (
     <div className="lookup-co" data-testid="your-company">
       <div className="lookup-co-head">
-        <div><Link className="kb-cover" to={`/research/${co.region}/${encodeURIComponent(co.symbol)}`}>{co.name || co.symbol}</Link><small>{co.symbol}</small></div>
+        <div><Link className="kb-cover" to={`/research/${co.region}/${encodeURIComponent(co.symbol)}`}>{co.name || co.symbol}</Link>{co.name && co.name !== co.symbol && <small>{co.symbol}</small>}</div>
         <div><b>{q === undefined ? <span className="skel" /> : q?.price != null ? price(q.price, co.region === "IN" ? "INR" : "USD") : "–"}</b>
           <span>{q === undefined ? "" : q?.change_pct != null ? <Delta value={q.change_pct}>{pct(q.change_pct, 2)}</Delta> : "–"}</span></div>
       </div>
