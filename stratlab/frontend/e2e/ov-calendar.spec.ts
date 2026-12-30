@@ -41,6 +41,10 @@ test("a day pressed is read whole under the boxes, its kinds named, and the keyb
   await expect(page).toHaveURL(new RegExp(`day=${day}`));
   await expect(page.getByTestId("cal-day")).toHaveAttribute("aria-label", new RegExp(`${Number(day!.slice(8))} `));
   await expect(page.getByTestId("cal-day")).toBeInViewport();
+  // the file of the day, and of every date once all are shown
+  await expect(page.getByTestId("cal-under").getByRole("button", { name: /^Download CSV: Dates of / })).toBeVisible();
+  await page.getByRole("radiogroup", { name: "Dates shown" }).getByRole("radio", { name: /^All / }).click();
+  await expect(page.getByTestId("cal-under").getByRole("button", { name: "Download CSV: Every date, the next two weeks" })).toBeVisible();
   await sane(page, errors);
 });
 

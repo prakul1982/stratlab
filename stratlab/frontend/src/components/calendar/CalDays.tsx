@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { TYPES, type CalRow, type CalType } from "../../lib/calendarRows";
+import { factWords, TYPES, type CalRow, type CalType } from "../../lib/calendarRows";
 import { CAL_ORDER, dayLines, KIND, KIND_MANY, spanName, type DayCell, type Grid } from "../../lib/calendarWeeks";
 import { fmtDate } from "../../lib/format";
 import { shortName } from "../../lib/ipoView";
@@ -59,7 +59,7 @@ export function CalDay({ cell, busy }: { cell: DayCell; /** how many of the day 
   if (!cell.count) return <EmptyBox icon="calendar" tint="grey" name="Nothing on file yet for this day">A date further out is fuller as it comes nearer: most companies announce a results day one to three weeks before it.</EmptyBox>;
   const boxes = rows.filter((r) => BOXED.includes(r.type)), asBoxes = boxes.length <= MOST_BOXES, groups = KIND.filter((k) => (asBoxes ? !BOXED.includes(k) : true) && (rows.some((r) => r.type === k) || (k === "results" && busy > 0)));
   const yours = (r: CalRow): ReactNode => (r.mine ? <Tag tint="blue">Yours</Tag> : undefined);
-  const line = (r: CalRow): DayRow => ({ id: r.id, date: r.date, kind: KINDED[r.type], ...KIND_LOOK[r.type], title: r.name, to: r.to, line: r.line || r.detail || KIND_LINE[r.type], value: (r.value ?? r.fact?.[1]) && <span className="cal-at" data-none={r.value === "no time given" ? "" : undefined}>{r.value ?? r.fact![1]}</span>, tag: r.mine ? "Yours" : undefined });
+  const line = (r: CalRow): DayRow => ({ id: r.id, date: r.date, kind: KINDED[r.type], ...KIND_LOOK[r.type], title: r.name, to: r.to, line: [r.line || r.detail || KIND_LINE[r.type], factWords(r)].filter(Boolean).join(", "), value: (r.value ?? r.fact?.[1]) && <span className="cal-at" data-none={r.value === "no time given" ? "" : undefined}>{r.value ?? r.fact![1]}</span>, tag: r.mine ? "Yours" : undefined });
   return (
     <div className="cal-one" ref={scroll} tabIndex={0} role="group" aria-label={`The dates of ${fmtDate(cell.date, { weekday: true, year: false })}`} data-testid="cal-day">
       {asBoxes && boxes.length > 0 && <div className="cal-facts">{boxes.map((r) => (
