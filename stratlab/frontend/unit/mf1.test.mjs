@@ -1,5 +1,6 @@
 // MF-1 (RC2B-047, 045, 046, 049): the Mutual funds page says each scheme once.
 // Run: npm run test:unit
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -91,10 +92,10 @@ test("RC2B-045: one US stock's value is its row's, not said again above the tabl
 });
 
 test("RC2B-046: Tax tools' dividend card says the Indian total only when there is a US one beside it", () => {
-  const t = read("src/pages/money/TaxToolsPage.tsx");
-  assert.match(t, /\.\.\.\(y\.us \? \[\{ key: "india", label: "Indian companies"/);          // TABLE-SWEEP: a row of the dividends table
-  assert.match(t, /!y\.us \? \(y\.tds\.threshold != null/);
-  assert.equal((t.match(/<CardHead title="Your dividends"/g) ?? []).length, 1);          // only when there is no year to show
+  const t = taxTools();
+  assert.match(t, /\.\.\.\(y\.us \? \[\{ label: "Indian companies"/);          // (changed on purpose, 30 Dec 2026, Tax tools as approved: a box beside the year's dividends)
+  assert.match(t, /!y\.us && t\.threshold == null \? ", exempt that year"/);
+  assert.equal((t.match(/<EmptyState title=\{y \? `No dividends in \$\{y\.label\}` : "No dividends yet"\}/g) ?? []).length, 1);          // only when there is no year to show
 });
 
 test("RC2B-049: a dividend on a phone Holdings page is a line in its card, not a card in a card", () => {

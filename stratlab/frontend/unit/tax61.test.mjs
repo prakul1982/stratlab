@@ -1,3 +1,4 @@
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -25,8 +26,8 @@ test("the year's tax by what it is on: nothing for a part that has none, and not
 });
 
 test("the exemption's bar is what is used and what is left", () => {
-  assert.deepEqual(T.exemptionBar({ limit: 125000, used: 25000, left: 100000 }, "x").parts.map((p) => [p.name, p.value]), [["₹25,000 used", 25000], ["₹1,00,000 left", 100000]]);
-  assert.equal(T.exemptionBar({ limit: 125000, used: 125000, left: 0 }, "x").parts.length, 1); assert.equal(T.exemptionBar({ limit: 125000, used: 0, left: 125000 }, "x").end, "₹0 of ₹1,25,000 used");
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: the shared bar draws it, from the server's own two figures, which stand above it)
+  assert.match(taxTools(), /part=\{ex\.used\} whole=\{ex\.used \+ ex\.left\} tint="green" name="Used" rest="Left"/); assert.match(taxTools(), /note: `of \$\{inr\(ex\.limit\)\}`/);
 });
 
 const P = (symbol, amount, more = {}) => ({ symbol, name: `${symbol} Ltd`, country: "IN", amount, last: "2026-06-01", tds_expected: amount > 10000 ? amount / 10 : 0, ...more });
@@ -40,21 +41,20 @@ test("dividends by company: each filter keeps what it names, the order follows t
   assert.equal(T.cutOf(PAID[2]), 225); assert.equal(T.cutOf(PAID[0]), 0);
 });
 
-test("the open lots: days ahead picked or typed, the term, the gain, and a scale of whole quarters", () => {
+test("the open lots: days ahead picked or typed, the term, the gain, and how much of the twelve months is behind a lot", () => {
   assert.equal(T.daysAhead("90"), 90); assert.equal(T.daysAhead("c:45"), 45); assert.equal(T.daysAhead(""), null);
   assert.equal(T.inDays("c:1"), "1 day"); assert.equal(T.inDays("180"), "6 months"); assert.equal(T.inDays(""), "the coming year");
   const lot = (gain, term = "ST") => ({ name: "Wipro", term, gain }), ok = (r, f) => T.passesLot(r, { ...T.LOTS_VIEW, ...f });
   assert.ok(ok(lot(5), { gain: "up" }) && !ok(lot(-5), { gain: "up" }) && ok(lot(-5), { gain: "down" }) && !ok(lot(5), { term: "LT" }) && ok(lot(5, "LT"), { term: "LT", q: "wip" }) && !ok(lot(5), { q: "tcs" }) && ok(lot(500), { gain: "c:100..600" }));
-  const s = T.lotScale([{ bought: "2025-11-07", long_from: "2026-11-08" }], "2026-10-28");
-  assert.deepEqual([s.from, s.to, s.ticks[0].label, s.ticks.length], ["2025-10-01", "2027-01-01", "Oct 2025", 5]);
+  assert.deepEqual(T.heldSoFar({ bought: "2025-11-07", long_from: "2026-11-08", days_left: 11 }), { gone: 355, left: 11 });
 });
 
 test("the page: the tab's button sits in the title row, nothing drawn is worked out again, and a look at the other regime saves nothing", () => {
-  const p = read("src/pages/money/TaxToolsPage.tsx");
+  const p = taxTools();
   assert.match(p, /createPortal\(children, at\)/);
   assert.match(p, /f\.regime \? \{ regime: f\.regime \} : \{\}/);
   assert.match(p, /your saved choice is the \{saved\} one, and nothing is changed/);
   assert.equal((p.match(/ filled /g) ?? []).length, 1, "one filled button on the page");
   // the parts always open and the ones that share tabs
-  for (const id of ["due-dates", "payable-now", "what-due", "tax-paid-tools", "filed-return", "advance-made", "div-companies", "div-year", "div-ahead", "div-made", "lots-soon", "lots-long", "lots-year", "lots-below", "lots-made"]) assert.ok(p.includes(`id: "${id}"`), id);
+  for (const id of ["due-dates", "payable-now", "what-due", "tax-paid-tools", "filed-return", "advance-working", "advance-rules", "div-companies", "div-year", "div-ahead", "div-made", "lots-soon", "lots-long", "lots-year", "lots-all", "lots-below", "lots-made"]) assert.ok(p.includes(`id: "${id}"`), id);
 });
