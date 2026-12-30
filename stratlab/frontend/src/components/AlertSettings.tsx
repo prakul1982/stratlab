@@ -136,7 +136,7 @@ export function AlertSettingsCard() {
           <TipsSwitch />
         </SetBoxes>
         {/* which alerts are chosen elsewhere: an alert email's "Manage emails" opens the page its alerts were set on, and the rest land here (R69-002) */}
-        <p className="k-small k-muted k-hint-line" data-testid="alert-where">Price alerts, scan and filing alerts, event and money reminders and screen emails are each turned on or off on their own page; their emails all go to the address above.</p>
+        <p className="k-small k-muted k-hint-line" data-testid="alert-where">Price alerts, scan and filing alerts, event and money reminders and screen emails are each turned on or off on their own page.{ch.email ? " Their emails all go to the address above." : ""}</p>
       </Card>
     </>
   );

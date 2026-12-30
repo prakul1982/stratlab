@@ -36,7 +36,7 @@ export function FamilyCard() {
       {failed && <p className="k-small k-muted">Couldn't read your family members. Try again in a moment.</p>}
       {adding && family && <AddMember family={family} onClose={() => setAdding(false)} onDone={() => { changed(); setAdding(false); notify("Family member added."); }} fail={fail} />}
       {family && (limit > 0 || family.members.length > 0) && (
-        <SetBoxes n={2} label="Family members">
+        <SetBoxes n={family.members.length ? 2 : 1} label="Family members">
           <You />
           {family.members.map((m) => <MemberBox key={m.id} member={m} onDelete={() => setAsking(m)} />)}
         </SetBoxes>

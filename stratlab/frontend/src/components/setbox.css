@@ -4,7 +4,7 @@
 .set-tag { flex: none; align-self: center; }
 .set-box { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 16px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); scroll-margin-top: 90px; } .set-box[data-on] { border-color: var(--blue); background: var(--on-box); } .set-box[data-wide] { grid-column: 1 / -1; } .set-box[data-danger] { border-color: color-mix(in srgb, var(--down) 45%, var(--tile-line)); }
 .set-box > header { display: flex; align-items: center; gap: 12px; min-width: 0; } .set-box[data-tall] > header { flex-wrap: wrap; align-items: flex-start; } .set-box[data-tall] > header > .set-words { flex: 1 0 100%; gap: 4px; }
-.set-box:not(:has(> .set-do)) { justify-content: center; }
+.set-box:not(:has(> .set-do), [data-tall]) { justify-content: center; }
 .set-do { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; } .set-box > .set-do { flex: 1; } .set-do > * { margin: 0; } .set-do > p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .set-do .btn { justify-content: center; } .set-do > .btn { width: 100%; } .set-box[data-tall] > .set-do { align-content: end; }
 /* a box to type in and its button on one line; the box's name is the label, still read by a screen reader */
