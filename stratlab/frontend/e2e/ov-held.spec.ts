@@ -51,9 +51,10 @@ test("a company whose deck is held back says so under its files, and its full an
   const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "Company slides");
   await expect(page.getByTestId("company-web-none")).toContainText("is held back: its newest build did not pass our checks", { timeout: 60_000 });
   const files = page.getByTestId("company-downloads");
-  for (const [id, n] of [["company-deck", 1], ["company-deck-pptx", 2]] as const) {
+  // (changed on purpose, 30 Dec 2026: the line stood once a button pressed; the same words are said once, unit/ov-say-once.test.mjs)
+  for (const id of ["company-deck", "company-deck-pptx"]) {
     await page.getByTestId(id).click({ timeout: 30_000 });
-    await expect(files.getByRole("status").filter({ hasText: /is being checked\. We have been told\. No download was used up/ })).toHaveCount(n);
+    await expect(files.getByRole("status").filter({ hasText: /is being checked\. We have been told\. No download was used up/ })).toHaveCount(1);
     await expect(page.getByTestId(id)).toBeEnabled();
   }
   expect(count()).toEqual({ asked: 2, saved: 0 });

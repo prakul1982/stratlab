@@ -3868,7 +3868,43 @@ def _own_words(symbol: str | None) -> dict[str, str]:
             and w.lower() not in ("the", "and", "of", "for", "plc")}
 
 
+_NAME_END = re.compile(r"[\s,]+(?:Inc|Incorporated|Corp|Corporation|Co|Company|Ltd|Limited|plc|LLC|N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|ASA|AB|L\.?P)\.?,?$", re.I)
+
+
+def name_and_ending(name: str) -> tuple[str, str]:
+    """("EOG Resources", ", Inc."): a company's name without its legal ending, and the ending as it stands."""
+    core = str(name or "").strip()
+    whole = core
+    while (m := _NAME_END.search(core)) and m.start() > 0:
+        core = core[:m.start()]
+    return core, whole[len(core):]
+
+
+@lru_cache(maxsize=1)
+def own_names() -> dict[str, str]:
+    """{a name's letters: the name as its company writes it} (data/own_names.json, made by tools/own_names.py from the companies' own words)."""
+    try:
+        return json.loads((Path(__file__).parent / "data" / "own_names.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        print("company names: the companies' own spellings were not read:", str(ex)[:100])
+        return {}
+
+
+def as_written(name: str | None) -> str | None:
+    """ov252 ("Eog Resources", "Crisil", "Nike"): a name as its own company writes it ("EOG Resources", "CRISIL", "NIKE") where the app has read it, its
+    legal ending as it stands; any other name as it is. The last step of every maker of a name: `proper_name`, `tidy_in_name` and the decks' short name."""
+    if not name:
+        return name
+    core, end = name_and_ending(name)
+    return (own_names().get(_squash(core)) or core) + end
+
+
 def proper_name(name: str | None, symbol: str | None = None) -> str | None:
+    """A US company's name in one style (`_proper_name`), as the company itself writes it (`as_written`)."""
+    return as_written(_proper_name(name, symbol))
+
+
+def _proper_name(name: str | None, symbol: str | None = None) -> str | None:
     """A company name that arrives in capitals from a filing ("MICROSOFT CORP") in title case ("Microsoft Corp"); acronyms
     (IBM, AT&T, a short run of consonants like CVS) and a name that already has lower case are left as they are; a filing's
     state suffix ("APPLIED MATERIALS INC /DE", "REALTY /MD/") or a re-registration mark ("COSTCO WHOLESALE CORP /NEW") is
@@ -3913,7 +3949,7 @@ def proper_name(name: str | None, symbol: str | None = None) -> str | None:
             return w.replace("PLC", "plc").replace("DR", "Dr")
         if core == "SPA" and w == name.split(" ")[-1]:          # fix20 (the live R75 US Oil and gas deck: "Eni Spa"): an Italian SpA
             return w.replace("SPA", "SpA")
-        if core in _KEEP_UPPER or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
+        if core in _KEEP_UPPER or core in _IN_ACRONYMS or (len(core) <= 4 and not re.search(r"[AEIOUY]", core)) or re.search(r"[A-Za-z]&[A-Za-z]", w):
             return w
         if len(core) == 3 and core.isalpha() and core not in _WORDS3 and (re.search(r"[^AEIOUY]{2}", core) or sym == core or (len(sym) == 4 and sym.startswith(core))):
             return w                                  # three letters with two consonants together that aren't a word are letters: "UFJ", "GSI" (rel1, LIVE9A-011)
@@ -3961,7 +3997,7 @@ def tidy_in_name(name: str | None) -> str | None:
             out.append(w if keep else "-".join(x[:1] + x[1:].lower() for x in w.split("-")))
         else:
             out.append(w)
-    return " ".join(out)
+    return as_written(" ".join(out))
 
 
 # ---------- a company's own words: one short paragraph and the questions its page can answer (SEO-1) ----------

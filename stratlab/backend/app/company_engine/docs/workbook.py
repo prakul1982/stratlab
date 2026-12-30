@@ -46,6 +46,7 @@ from ...xlsx_styles import (DAYS, INPUT_BLUE, INPUT_FILL, MISSING_FILL, MONEY, M
                             S_FOOT, S_HEAD, S_HEAD_L, S_LABEL, S_LABEL_B, S_LINK, S_MARK, S_MISSING, S_NOTE, S_SECTION, S_SHARE,
                             S_STATE, S_SUBTOTAL, S_TEXT, S_TOTAL, S_UNIT, S_YOURS, TIMES)
 from ..contracts import CompanyModel
+from ..model import ratios as RT
 from . import refs as R
 from . import workbook_dcf as D
 from . import workbook_models as V
@@ -53,7 +54,7 @@ from .sections import assumes as A_SEC
 from .sections import lens as L_SEC
 from .sections.base import DISCLAIMER, Ctx
 
-VERSION = 4                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
+VERSION = 5                        # part of the kept file's key (serve.v2_workbook): raised when what a workbook holds or looks like changes
 YEARS_MAX = 11                     # ten years of change and the year before the first (the model keeps eleven: figures/long.YEARS_KEPT)
 QUARTERS_MAX = 13
 GAPS_MOST = 8                      # the data gaps the cover lists
@@ -530,7 +531,7 @@ class _Builder:
         row = self.part(sh, row, "Worked out", last)
         first = row
         if "sales" in at and "profit" in at:
-            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i)), "Net profit over sales; n.m. where sales are nil or below.")
+            worked("Net margin", lambda i: _div_f(S("profit", i), S("sales", i), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales; n.m. where sales are nil or below.")
         for field, label in (("sales", "Revenue" if self.lender else "Sales"), ("profit", "Net profit")):
             if field not in at:
                 continue
@@ -544,7 +545,7 @@ class _Builder:
 
     # ---------- ratios ----------
     def ratios_sheet(self) -> None:
-        sh = self.annual_sheet("Ratios", "ratios by year", "C55A11", "Live formulas over the statement sheets. n.m.: not meaningful, over a nil or negative figure.")
+        sh = self.annual_sheet("Ratios", "ratios by year", "C55A11", "Live formulas over the statement sheets. n.m.: not meaningful, over a nil or negative figure or one too small to measure by.")
         P = lambda line, c: self.a("pl", line, c) if c is not None else None  # noqa: E731
         B = lambda line, c: self.a("bs", line, c) if c is not None else None  # noqa: E731
         C = lambda line, c: self.a("cf", line, c) if c is not None else None  # noqa: E731
@@ -572,20 +573,20 @@ class _Builder:
 
         def returns(row: int) -> int:
             if not self.lender and P("ebitda", C0) and P("sales", C0):
-                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c)), "EBITDA over sales.")
+                row = W(row, "ebitda_margin", "EBITDA margin", PCT, lambda c: _div_f(P("ebitda", c), P("sales", c), low=-RT.LOSS_MAX), "EBITDA over sales.")
             if P("profit", C0) and P("sales", C0):
-                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c)), "Net profit over sales.")
+                row = W(row, "net_margin", "Net margin", PCT, lambda c: _div_f(P("profit", c), P("sales", c), -RT.LOSS_MAX, RT.MARGIN_MAX), "Net profit over sales.")
             if P("profit", C0) and B("net_worth", C0):
                 row = W(row, "roe", "Return on equity (ROE)", PCT, lambda c: _roe_f(_own_f(P("profit_owners", c), P("profit", c)), B("net_worth", c), self._worth_before(c)),
                         ("The shareholders' profit" if P("profit_owners", C0) else "Net profit") + " over the average of the year's and the year before's net worth (the year's own where the year before is not stored)."
                         + (f" {self.years[0]} takes {self.all_years[self.off - 1]}'s, a year before the first column." if self.off and self.years else ""))
             if not self.lender:
                 if C("cfo", C0) and P("profit", C0):
-                    row = W(row, "cfo_to_profit", "Cash from operations over net profit", PCT, lambda c: _div_f(C("cfo", c), P("profit", c)))
+                    row = W(row, "cfo_to_profit", "Cash from operations over net profit", PCT, lambda c: _div_f(C("cfo", c), P("profit", c), -RT.TIMES_PROFIT, RT.TIMES_PROFIT))
                 if C("capex", C0) and P("dep", C0):
                     row = W(row, "capex_to_dep", "Capital spending over depreciation", TIMES, lambda c: _div_f(C("capex", c), P("dep", c)))
                 if P("sales", C0) and (C("fcf", C0) or (C("cfo", C0) and C("capex", C0))):
-                    row = W(row, "fcf_margin", "Free cash flow margin", PCT, lambda c: _div_f(_fcf_e(C("fcf", c), C("cfo", c), C("capex", c)), P("sales", c)),
+                    row = W(row, "fcf_margin", "Free cash flow margin", PCT, lambda c: _div_f(_fcf_e(C("fcf", c), C("cfo", c), C("capex", c)), P("sales", c), low=-RT.LOSS_MAX),
                             "Free cash flow (cash from operations less capital spending) over sales.")
             return row
         row = block(row, "Margins and returns", returns)
@@ -607,7 +608,7 @@ class _Builder:
             if not self.lender and B("cwip", C0) and B("fixed_assets", C0):
                 row = W(row, "cwip_share", "Work in progress over fixed assets", PCT, lambda c: _div_f(B("cwip", c), B("fixed_assets", c)))
             if P("other_income", C0) and P("pbt", C0):
-                row = W(row, "other_income_share_of_pbt", "Other income over profit before tax", PCT, lambda c: _div_f(P("other_income", c), P("pbt", c)))
+                row = W(row, "other_income_share_of_pbt", "Other income over profit before tax", PCT, lambda c: _div_f(P("other_income", c), P("pbt", c), -RT.TIMES_PROFIT, RT.TIMES_PROFIT))
             for line, label in (("tax_pct", "Tax rate, as stated"), ("dividend_payout", "Dividend payout, as stated")):
                 if P(line, C0):
                     row = W(row, line, label, PCT, lambda c, line=line: _link_f(P(line, c)))
@@ -1166,7 +1167,7 @@ class _Builder:
         for k, v, st in (("Blue on yellow", "Yours to change (the model sheets" + (" and Valuation" if self.assumes else "") + "). Everything else follows.", X.Style(bold=True, color=INPUT_BLUE, fill=INPUT_FILL)),
                          ("Black", "Filed figures and formulas over them.", S_LABEL_B), ("Red", "A figure below nil.", S_LABEL_B.but(color="C00000")),
                          ("Grey cell", "Not in the stored filings for that year, or does not apply. Never a nil.", S_LABEL_B.but(fill=MISSING_FILL)),
-                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure, or growth from a loss or a tiny first year.", S_LABEL_B)):
+                         ("n.m.", "Not meaningful: a ratio over a nil or negative figure or one too small to measure by, or growth from a loss or a tiny first year.", S_LABEL_B)):
             sh.set(row, 1, k, st)
             self.para(sh, row, 2, last, v, S_TEXT)
             row += 1
@@ -1305,11 +1306,14 @@ def _sum_if_all(refs: list[str | None]) -> str | None:
     return f'IF(AND({",".join(f"ISNUMBER({b})" for b in bare)}),{"+".join(refs).replace("+-", "-")},"")'
 
 
-def _div_f(a: str | None, b: str | None) -> str | None:
-    """a over b: blank where either is not stated, n.m. where b is nil or negative (model/ratios._div)."""
+def _div_f(a: str | None, b: str | None, low: float | None = None, high: float | None = None) -> str | None:
+    """a over b: blank where either is not stated, n.m. where b is nil or negative (model/ratios._div), or where the answer in percent is
+    past `low` or `high`: the deck's own limits (model/ratios: MARGIN_MAX, LOSS_MAX, TIMES_PROFIT), so the two never print two answers."""
     if a is None or b is None:
         return None
-    return f'IF(OR(NOT(ISNUMBER({a})),NOT(ISNUMBER({b}))),"",IF({b}<=0,"n.m.",{a}/{b}))'
+    past = "".join(f",{a}{op}{lim / 100:g}*{b}" for op, lim in (("<", low), (">", high)) if lim is not None)
+    nm = f"OR({b}<=0{past})" if past else f"{b}<=0"
+    return f'IF(OR(NOT(ISNUMBER({a})),NOT(ISNUMBER({b}))),"",IF({nm},"n.m.",{a}/{b}))'
 
 
 def _fcf_e(fcf: str | None, cfo: str | None, capex: str | None) -> str | None:

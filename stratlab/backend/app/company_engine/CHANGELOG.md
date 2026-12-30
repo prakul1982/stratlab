@@ -5,6 +5,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
+- 2026-12-30: model 19, docspec 35. An amount of more than ten times a year's profit is no share of it, whatever the amount (cash from operations, and now
+  other income: "Other income, share of profit before tax 1,150.0%"); the workbook's ratios keep the deck's limits. The line on AI says AI wrote the
+  description only where the deck prints one.
 - 2026-12-30: a loss of more than twice the sales is no margin (n.m.), the company's or a peer's, and cash of more than ten times
   the profit is no share of it, so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
   listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once

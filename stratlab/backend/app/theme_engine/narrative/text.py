@@ -239,14 +239,18 @@ _SMALL = {"and", "of", "the", "for", "in", "on", "at", "to", "&"}
 def _cased(name: str) -> str:
     """A name filed all in capitals in ordinary case ("MICROSOFT CORP" -> "Microsoft Corp"); short words that are acronyms (KLA, NVE, IBM)
     and any name with a lower-case letter stay as filed."""
+    from ...stock_pages import _IN_ACRONYMS, _KEEP_UPPER, _SPELLED, _WORDS3, _squash, as_written, spellings
     if re.search(r"[a-z]", name):
-        return name
-    from ...stock_pages import _WORDS3, _squash, spellings
+        return as_written(name) or name         # ov252: "Eog Resources", "Crisil": the one table of the names companies write their own way
     own = spellings()                       # Release 227: a word the US market list spells its own way ("Lam Research", "Eli Lilly", "AbbVie")
     out = []
     for i, w in enumerate(name.split(" ")):
         core = re.sub(r"[^A-Za-z]", "", w)
-        if i and core.lower() in _SMALL:
+        if core in _SPELLED:                    # ov252: "Nvidia" beside the pages' "NVIDIA", "Icici Bank", "NNN Reit"
+            out.append(w.replace(core, _SPELLED[core]))
+        elif core in _KEEP_UPPER or core in _IN_ACRONYMS:
+            out.append(w)
+        elif i and core.lower() in _SMALL:
             out.append(w.lower())
         elif i and core.lower() in ("inc", "ltd", "corp", "co", "llc", "plc"):
             out.append(w[:1] + w[1:].lower())
@@ -258,7 +262,8 @@ def _cased(name: str) -> str:
             out.append(w[:1] + w[1:].lower())
         else:
             out.append(w)
-    return " ".join(out)
+    t = " ".join(out)
+    return as_written(t) or t
 
 
 def _wordy(t: str) -> int:

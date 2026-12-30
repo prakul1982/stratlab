@@ -15,8 +15,11 @@ LENDERS = frozenset({"banks", "nbfc"})
 INSURERS = frozenset({"insurance", "life_insurance", "mortgage_insurance"})
 DISCLAIMER = ("For information only: reported figures, filed facts and the company's own words, with their sources. Not investment advice, "
               "not a recommendation and not a valuation.")
-AI_USE = ("How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. "
-          "Every figure comes from the stored filings and closes, worked out once and checked against its source.")
+_FIGURES = "Every figure comes from the stored filings and closes, worked out once and checked against its source."
+AI_USE = "How AI was used: AI read the company's documents and wrote the description of the business in plain words; it wrote no figure. " + _FIGURES
+# ov252: said only where it is so: a deck with no such description has words AI read from the company's documents (its customers, risks or plans), or none
+AI_READ = "How AI was used: AI read the company's documents for what they say of its customers, risks and plans; it wrote no figure. " + _FIGURES
+AI_NONE = "How AI was used: no words in this deck are written by AI. " + _FIGURES
 
 # cdeck3b (builder A's rating-letter read, figures/ratings.read_letters): said where a rating in the model was read from the agency's letter
 AI_LETTERS = (" Where a rating filing's summary named no action, AI read the agency's rating letter; a read is kept only when the sentence it "
@@ -38,11 +41,14 @@ def annual_printed(model, audience: str = "") -> bool:
 
 
 def ai_use(model, audience: str | None = None) -> str:
-    """The AI-use line (S3: on the cover and the method page): AI_USE, and the rating letters' read when a rating of the model came from one
+    """The AI-use line (S3: on the cover and the method page): AI_USE where the deck prints a description AI wrote, else AI_READ or AI_NONE, and the rating letters' read when a rating of the model came from one
     (source_ref.kind "rating_letter_ai"). The method page (`audience` given) adds the annual report's read when a check this reader gets
     rests on it; the cover keeps its line as it was (a longer cover line moves the paginator, cdeck3b)."""
     read = any(getattr(r.source_ref, "kind", "") == LETTER_KIND for r in getattr(model, "ratings", []) or [] if r.source_ref is not None)
-    return AI_USE + (AI_LETTERS if read else "") + (AI_ANNUAL if audience is not None and annual_printed(model, audience) else "")
+    from .opening import _about
+    b = model.business
+    use = AI_USE if _about(Ctx(model)) else AI_READ if b.customers or b.drivers or b.risks_named or b.capex_plans else AI_NONE
+    return use + (AI_LETTERS if read else "") + (AI_ANNUAL if audience is not None and annual_printed(model, audience) else "")
 
 
 @dataclass

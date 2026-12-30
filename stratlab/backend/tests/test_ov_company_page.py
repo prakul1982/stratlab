@@ -372,3 +372,36 @@ def test_a_business_page_with_no_margin_to_state_says_the_two_amounts():
         st = st.model_copy(update={"lines": {"sales": F.line("sales", [42.0], years=[Y]), "profit": F.line("profit", [profit], years=[Y])}})
         got = H.business(m.model_copy(update={"statements": st, "ratios": R.compute(st)}), m.header.symbol, Y)
         assert got and str(got).count(says) == 1 and "on sales of" in str(got)
+
+
+def test_other_income_of_more_than_ten_times_the_profit_is_no_share_of_it_in_the_deck_and_the_workbook():
+    from app import xlsx_book as X
+    from app.company_engine.docs import workbook as W
+    from app.company_engine.model import ratios as R
+    st = F.statements(3)
+    years = [y.label for y in st.years]
+    st = st.model_copy(update={"lines": {**st.lines, "other_income": F.line("other_income", [30.0, 230.0, -900.0], years=years), "pbt": F.line("pbt", [100.0, 20.0, 10.0], years=years)}})
+    got = {v.period.label: v for v in R.compute(st).series["other_income_share_of_pbt"]}
+    assert [got[y].state for y in years] == ["ok", "not_meaningful", "not_meaningful"] and got[years[0]].value == 30.0
+    book = X.Book()
+    sh = book.sheet("a")
+    for i, (a, b) in enumerate(((30.0, 100.0), (230.0, 20.0), (-900.0, 10.0), (5.0, 0.0))):
+        sh.set(i + 1, 1, a)
+        sh.set(i + 1, 2, b)
+    ev = X.Evaluator(book)
+    at = lambda i, *lim: ev.ev(X.parse(W._div_f(f"A{i}", f"B{i}", *lim)), "a")          # noqa: E731
+    ten = (-R.TIMES_PROFIT, R.TIMES_PROFIT)
+    assert [at(i, *ten) for i in (1, 2, 3, 4)] == [0.3, "n.m.", "n.m.", "n.m."] and at(2) == 11.5
+    assert at(3, -R.LOSS_MAX) == "n.m." and at(1, -R.LOSS_MAX, R.MARGIN_MAX) == 0.3
+
+
+def test_the_line_on_ai_says_ai_wrote_a_description_only_where_one_is_printed():
+    from app.company_engine.contracts import AiText, Business, Quoted
+    from app.company_engine.docs.sections import base
+    m = F.cement()
+    of = lambda **kw: base.ai_use(m.model_copy(update={"business": Business(**kw)}))          # noqa: E731
+    assert of(summary=AiText(text="It makes cement and sells it to builders.")).startswith(base.AI_USE)
+    assert of().startswith(base.AI_NONE) and "wrote the description" not in of()
+    assert of(risks_named=[Quoted(text="Fuel prices")]).startswith(base.AI_READ)
+    # one with a figure in it is not printed, so nothing says that it was written
+    assert of(summary=AiText(text="It earned 40% more in 2025.")).startswith(base.AI_NONE)
