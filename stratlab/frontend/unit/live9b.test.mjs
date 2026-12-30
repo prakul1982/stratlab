@@ -184,7 +184,7 @@ test("LIVE9B-027: My space's net worth keeps its two decimals; the company heade
   assert.equal(inrCompactSteady(800000), "₹8.00 lakh");
   assert.equal(inrCompactSteady(1850000), "₹18.5 lakh");
   assert.equal(inrCompactSteady(925), "₹925");
-  assert.match(read("src/pages/MineHome.tsx"), /value=\{inrCompactSteady\(v\.totals\.net\)\}/);
+  assert.match(read("src/pages/MineHome.tsx"), /value: inrCompactSteady\(v\.totals\.net\)/);
   // updated on purpose (ui-lint R4 in CI: three to a row left 103px buttons whose labels ran on 3-4 lines): the main action a row of its own, the rest two to a row
   const inv = read("src/styles-invest.css");
   assert.match(inv, /\.inv-actions \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: var\(--s2\); \}/);
@@ -204,9 +204,9 @@ test("LIVE9B-030, 031: a fold card's count is in its button's name, not hidden t
   const f = read("src/components/kit/FoldCard.tsx");
   assert.match(f, /aria-label=\{said \? `\$\{title\}, \$\{said\}` : undefined\}/);
   assert.doesNotMatch(f, /<span className="sr-only">, \{said\}<\/span>/);
-  const m = read("src/pages/MineHome.tsx");
+  const m = read("src/pages/MineMarkets.tsx");      // (30 Dec 2026: the Markets card has its own file)
   assert.match(m, /useState<IndiaGold \| null \| undefined>\(undefined\)/);
-  assert.match(m, /series\.gold && gold !== undefined \? goldLineParts/);
+  assert.match(m, /g && gold !== undefined && withGold \? goldLineParts/);
 });
 
 test("LIVE9B-033: an industry's name inside a sentence keeps its acronyms", async () => {

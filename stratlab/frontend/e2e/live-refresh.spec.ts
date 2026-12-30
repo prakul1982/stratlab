@@ -31,52 +31,50 @@ function counter(page: Page, part: string) {
 const WED_OPEN = "2026-10-28T05:00:00Z";      // 10:30 IST on a Wednesday: India trades, the dollar and gold trade; the US opens at 19:00 IST
 const SAT = "2026-10-31T06:00:00Z";           // 11:30 IST on a Saturday: India, the US, the dollar and gold are all shut
 
+// (changed on purpose, 30 Dec 2026, the approved My space: twelve tiles, and one read for all of them, GET /watch/board, where each tile asked for its own chart)
 test("live: My space's market tiles and gold are read again each minute while a market is open, and the time under them moves", async ({ page }) => {
-  const nifty = counter(page, "/research/chart/IN/");
-  const dollar = counter(page, "/chart/candles/FX");
+  const tiles = counter(page, "/watch/board");
   const gold = counter(page, "/money/gold");
   await signIn(page, "/mine", WED_OPEN);
   const strip = page.getByTestId("mine-markets");
-  await expect(strip.locator(".mine-mkt")).toHaveCount(6, { timeout: 30_000 });
+  await expect(strip.locator(".mine-mkt")).toHaveCount(12, { timeout: 30_000 });
   await expect(strip.locator(".k-skel")).toHaveCount(0, { timeout: 30_000 });
-  await expect(strip.getByTestId("mine-mkt-at")).toContainText(/Levels read at 10:[0-5]\d IST/, { timeout: 30_000 });
-  const first = [nifty(), dollar(), gold()];
+  await expect(strip.getByTestId("mine-mkt-at")).toContainText(/Read at 10:[0-5]\d IST/, { timeout: 30_000 });
+  const first = [tiles(), gold()];
   expect(first.every((n) => n >= 1), "each is read once on opening").toBe(true);
   const stamp1 = await strip.getByTestId("mine-mkt-at").innerText();
   await page.clock.runFor(61_000);
-  await expect.poll(() => [nifty(), dollar(), gold()].every((n, i) => n > first[i]), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => [tiles(), gold()].every((n, i) => n > first[i]), { timeout: 15_000 }).toBe(true);
   await expect(strip.getByTestId("mine-mkt-at")).not.toHaveText(stamp1, { timeout: 15_000 });         // the time moves with the levels
-  const second = [nifty(), dollar(), gold()];
+  const second = [tiles(), gold()];
   await page.clock.runFor(60_000);
-  await expect.poll(() => nifty() > second[0], { timeout: 15_000 }).toBe(true);
-  // nothing jumps: the six tiles are still there, none back to a placeholder
-  await expect(strip.locator(".mine-mkt")).toHaveCount(6);
+  await expect.poll(() => tiles() > second[0], { timeout: 15_000 }).toBe(true);
+  // nothing jumps: the twelve tiles are still there, none back to a placeholder
+  await expect(strip.locator(".mine-mkt")).toHaveCount(12);
   await expect(strip.locator(".k-skel")).toHaveCount(0);
 });
 
 test("live: My space's tiles are not read again while every market they show is shut", async ({ page }) => {
-  const nifty = counter(page, "/research/chart/IN/");
-  const sp = counter(page, "/research/chart/US/");
-  const dollar = counter(page, "/chart/candles/FX");
+  const tiles = counter(page, "/watch/board");
   const gold = counter(page, "/money/gold");
   await signIn(page, "/mine", SAT);
   const strip = page.getByTestId("mine-markets");
-  await expect(strip.locator(".mine-mkt")).toHaveCount(6, { timeout: 30_000 });
+  await expect(strip.locator(".mine-mkt")).toHaveCount(12, { timeout: 30_000 });
   await expect(strip.locator(".k-skel")).toHaveCount(0, { timeout: 30_000 });
   await expect(strip.getByTestId("mine-mkt-at")).toBeVisible({ timeout: 30_000 });
-  const first = [nifty(), sp(), dollar(), gold()];
+  const first = [tiles(), gold()];
   await page.clock.runFor(5 * 60_000);
   await page.waitForTimeout(500);
-  expect([nifty(), sp(), dollar(), gold()], "no tile is read again on a Saturday").toEqual(first);
+  expect([tiles(), gold()], "no tile is read again on a Saturday").toEqual(first);
 });
 
 test("live: a hidden tab reads nothing, and the tab coming back into view reads at once", async ({ page }) => {
-  const nifty = counter(page, "/research/chart/IN/");
+  const tiles = counter(page, "/watch/board");
   await signIn(page, "/mine", WED_OPEN);
   const strip = page.getByTestId("mine-markets");
   await expect(strip.locator(".k-skel")).toHaveCount(0, { timeout: 30_000 });
   await expect(strip.getByTestId("mine-mkt-at")).toBeVisible({ timeout: 30_000 });
-  const first = nifty();
+  const first = tiles();
   const view = (state: "hidden" | "visible") => page.evaluate((v) => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -84,9 +82,9 @@ test("live: a hidden tab reads nothing, and the tab coming back into view reads 
   await view("hidden");
   await page.clock.runFor(3 * 60_000);
   await page.waitForTimeout(500);
-  expect(nifty(), "nothing is read while the tab is out of view").toBe(first);
+  expect(tiles(), "nothing is read while the tab is out of view").toBe(first);
   await view("visible");
-  await expect.poll(nifty, { timeout: 15_000 }).toBeGreaterThan(first);                   // and once on coming back
+  await expect.poll(tiles, { timeout: 15_000 }).toBeGreaterThan(first);                   // and once on coming back
 });
 
 test("live: My space's P&L card reads the holdings again each minute while India trades and says when its prices are from", async ({ page }) => {

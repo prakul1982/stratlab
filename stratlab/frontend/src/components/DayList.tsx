@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { fmtDate, istToday } from "../lib/format";
+import { DATED, DateTile, daysTo, IconSquare, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "./kit/blocks";
+import "./daylist.css";
+
+/* Coming dates a day at a time (the owner's approval, 29 Dec 2026): one date tile, and that day's rows in one outlined box beside it, each with the drawing of its kind. My space,
+ * Today's brief and the Calendar use it where a day has many things; a list of one thing a day is the shared DateList. */
+
+const DRAW: Record<DatedKind, IconName> = { result: "doc", tax: "receipt", dividend: "coins", split: "split", ipo: "gift", market: "globe", call: "news", own: "wallet", expiry: "clock", holiday: "calendar" };
+export interface DayRow { id: string; date: string; kind: DatedKind; title: ReactNode; line?: ReactNode; /** the whole of a line that is cut */ full?: string; to?: string; tag?: ReactNode; /** tax: said to a screen reader, as its colour says it */ due?: boolean; value?: ReactNode; tint?: Tint; icon?: IconName; testId?: string }
+
+export function DayList({ rows, label, today = istToday(), scroll, testId, rowId }: { rows: DayRow[]; label: string; today?: string; /** taller than this scrolls inside */ scroll?: number; testId?: string; rowId?: string }) {
+  const days = [...new Set(rows.map((r) => r.date))].sort();
+  return (
+    <Rows label={label} scroll={scroll} testId={testId}>
+      {days.map((d) => { const list = rows.filter((r) => r.date === d), n = daysTo(d, today), day = fmtDate(d, { weekday: true, year: false }); return (
+        <section key={d} className="day" aria-label={day}>
+          <div className="day-at"><DateTile date={d} tint={n === 0 ? "orange" : list.some((r) => r.due) ? "orange" : "blue"} /><span>{n >= 0 && n <= 1 ? inDays(d, today) : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span></div>
+          <ul className="day-rows">
+            {list.map((r) => (
+              <li key={r.id} data-testid={r.testId ?? rowId} data-kind={r.kind} data-scroll-row="">
+                <IconSquare icon={r.icon ?? DRAW[r.kind]} tint={r.tint ?? (r.kind === "tax" ? "orange" : DATED[r.kind])} size={34} />
+                <span className="day-words">{r.to ? <Link to={r.to}><b>{r.title}</b></Link> : <b>{r.title}</b>}{r.line && <span title={r.full}>{r.line}</span>}</span>
+                {r.value}{r.tag && <Tag tint="blue">{r.tag}</Tag>}{r.due && <span className="sr-only"> · Tax date</span>}
+              </li>))}
+          </ul>
+        </section>); })}
+    </Rows>);
+}

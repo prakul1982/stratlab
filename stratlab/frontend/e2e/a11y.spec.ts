@@ -451,7 +451,7 @@ test("a number that refreshes by itself is not in a live region, and what has fo
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, lasting);
   await page.clock.install({ time: new Date(at) });
   await page.goto("/mine");
-  await expect(page.getByTestId("mine-markets").locator(".mine-mkt")).toHaveCount(6, { timeout: 30_000 });
+  await expect(page.getByTestId("mine-markets").locator(".mine-mkt")).toHaveCount(12 /* 30 Dec 2026: twelve tiles */, { timeout: 30_000 });
   // the first load is over before listening: a lower card still reading when the faked clock jumps a minute shows its
   // "Still loading…" note (rightly announced), which is the first load's, not the refresh's (R2: the cards now start as soon
   // as the first screen's calls are back, LIVE1B-085, so the jump could land while the calendars were out)

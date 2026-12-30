@@ -1,44 +1,41 @@
-/* A brief as pictures (Release 241, picture 55) */
+/* A brief as pictures (picture 25, approved 29 Dec 2026): the words and four boxes on top, a card a part, and every past brief as a calendar */
 /* the three briefs by their short names at every width, so the day stays on one line; the full names are what a screen reader hears */
 .news-page .k-seg .k-seg-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .news-page .k-seg .k-seg-short { display: inline; }
-.brief { padding: 0; } .brief-lead { display: grid; gap: var(--s2); padding: 18px 24px; } .brief-lead p { margin: 0; max-width: 110ch; }
-.brief-lead > .k-lede { font-size: 16px; } .brief-lead > h2 { margin: 0; font: 600 18px/1.4 var(--sans); text-wrap: balance; } .brief-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.brief-parts { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; align-items: stretch; }
-.brief-part { grid-column: 1 / -1; min-width: 0; padding: 18px 24px; border-top: 1px solid var(--line); }
-.brief-part .viz-headline { margin-bottom: 10px; } .brief-part h2 { margin: 0; font: 600 15px/1.4 var(--sans); }
-.brief-foot { padding: 12px 24px; border-top: 1px solid var(--line); }
-.brief-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 28px; }
-.brief-cell { display: grid; gap: 2px; align-content: start; min-width: 0; } .brief-cell > b { font-size: 24px; line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; } .brief-move { font-weight: 600; min-height: 1.4em; }
-.brief-year { position: relative; height: 4px; margin: 10px 0 6px; border-radius: 2px; background: var(--line-2); } .brief-year > i { position: absolute; top: -4px; left: clamp(0px, calc(var(--at) - 6px), calc(100% - 12px)); width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
-.brief-split { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 4px; } .brief-split > i { flex: 0 1 0; min-width: 2px; background: var(--line-2); } .brief-split > .up { background: var(--up); } .brief-split > .down { background: var(--down); }
-.brief-part ul { margin: 0; padding: 0; list-style: none; }
-.brief-bars > li { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) max(92px, 7.2em); gap: 12px; align-items: center; min-height: 30px; padding: 3px 0; border-top: 1px solid var(--line); font-size: 13.5px; } .brief-bars > li:first-child { border-top: 0; }
-.brief-bars > li > b, .brief-fig { text-align: right; font-variant-numeric: tabular-nums; } .brief-bars > li[data-gap] { margin-top: 10px; border-top-style: dashed; border-top-color: var(--line-2); }
-.brief-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; overflow-wrap: anywhere; } .brief-name > .link { padding-block: 0; } .brief-name small { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
-.brief-bar { position: relative; display: block; height: 14px; } .brief-bar > i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; background: var(--line-2); } .brief-bar > .up { background: var(--up); } .brief-bar > .down { background: var(--down); }
-.brief-bars .brief-bar::before { content: ""; position: absolute; top: -8px; bottom: -8px; left: var(--at); border-left: 1px solid var(--line-2); }
-.brief-stage > li { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(60px, 1.4fr) auto auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .brief-stage > li:first-child { border-top: 0; } .brief-stage p { grid-column: 1 / -1; margin: 0; } .brief-stage span, .brief-stage > li > b { font-variant-numeric: tabular-nums; }
-.brief-spark { min-width: 0; height: 28px; } .brief-spark .k-spark { width: 100%; }
-.brief-news > li, .brief-days > li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; } .brief-news > li:first-child, .brief-days > li:first-child { border-top: 0; }
-.brief-news small { font-size: 12.5px; } .brief-news .link, .brief-days .link, .brief-bars .link, .brief-moved .link { font-weight: inherit; } .brief-said { margin: 0 0 6px; font-size: 14px; line-height: 1.5; }
-.brief-moved > li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); } .brief-moved > li:first-child { border-top: 0; padding-top: 2px; } .brief-moved .brief-bar { margin-top: 4px; }
-.brief-moved small, .brief-paper small { display: block; } .brief-moved .brief-name small { display: inline; } .brief-fig small { color: var(--ink-3); font-size: 12px; }
-.brief-moved > li > ul { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-.brief-paper > li { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; font-size: 14px; }
-/* the briefs before this one: a tile a day, tinted by how far its lead index moved; the rows past the second scroll in their own block */
-.brief-past { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; max-height: 186px; margin: 0; padding: 3px; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
-.brief-past button { display: grid; gap: 2px; width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: 8px; text-align: left; color: var(--ink); font: 13px/1.35 var(--sans); cursor: pointer; background: color-mix(in srgb, var(--tint, var(--soft)) var(--k, 100%), var(--card)); }
-.brief-past button[data-tone="up"] { --tint: var(--up); } .brief-past button[data-tone="down"] { --tint: var(--down); } .brief-past button[aria-current="true"] { outline: 2px solid var(--ink); outline-offset: 1px; } .brief-past b { font-weight: 600; }
-.brief-wait { min-height: 980px; }
+.brief { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); } .brief .k-card, .brief-past { gap: var(--s3); border-color: var(--box-line); border-radius: 16px; }
+.brief-lead { display: grid; } .brief-lead p { margin: 0; max-width: 110ch; } .brief-lead > .k-lede { font-size: 16px; } .brief-lead > h2 { margin: 0; font: 600 18px/1.4 var(--sans); text-wrap: balance; } .brief-lead > .brief-words { font-size: 17px; line-height: 1.6; text-wrap: pretty; }
+.brief-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.brief-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .brief-top .kb-v small { font-size: 14.5px; font-weight: 600; } .brief-rose b { font-weight: 600; } .brief-rose small { margin-right: 6px; color: var(--muted); font-weight: 400 !important; } .brief-top .kb-under { display: grid; gap: 8px; } .brief-top .kb-range { height: 8px; }
+.brief-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: stretch; } .brief-part { min-width: 0; } .brief-parts > .brief-part { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.brief-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 36px; } .brief-head h2 { margin: 0; font: 600 17px/1.4 var(--sans); } .brief-head > .btn { margin-left: auto; }
+.brief-sides { display: grid; gap: 12px; } .brief-side { padding: 12px 15px 6px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .brief-side h3 { margin: 0 0 2px; font: 600 14px/1.4 var(--sans); }
+.brief-side .kb-bars > ul { gap: 0 14px; grid-template-columns: minmax(0, 1.5fr) minmax(70px, 1fr) max-content; } .brief-side .kb-bars li { min-height: 50px; border-top: 1px solid var(--tile-line); } .brief-side .kb-bars li:first-child { border-top: 0; } .brief-side .kb-track { height: 11px; }
+/* each box draws its own longest bar whole; this brings both boxes to one scale */
+.brief-side .kb-track u { scale: var(--of) 1; transform-origin: left; }
+.brief-line { font-weight: 400; } .brief-when { flex: none; display: grid; place-items: center; min-width: 58px; min-height: 40px; padding: 4px 8px; border-radius: 10px; background: var(--t-blue); color: var(--t-blue-ink); font: 600 13.5px/1.25 var(--sans); font-variant-numeric: tabular-nums; text-align: center; } .brief-part .kb-words > em > .k-sub-line { display: block; }
+.brief-said { margin: 0; font-size: 14.5px; line-height: 1.55; } .brief-spark { display: block; width: 150px; } .brief-spark .k-spark { width: 100%; } .brief-part .kb-val { order: 3; min-width: 76px; } .brief-part .kb-below { order: 4; }
+.brief-bar { display: block; width: 170px; height: 10px; border-radius: 5px; background: var(--chip); overflow: hidden; } .brief-bar > i { display: block; width: calc(var(--of) * 100%); min-width: 3px; height: 100%; border-radius: 5px; background: var(--dash); } .brief-bar > [data-tone="up"] { background: var(--up); } .brief-bar > [data-tone="down"] { background: var(--down); }
+.brief-lines { display: grid; gap: 4px; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--tile-line); list-style: none; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; } .brief-lines .link { font-weight: inherit; }
+.brief-foot { padding: 0; }
+/* the past briefs: a row a week, six on show, the rest scroll in their own block */
+.brief-cal { --cols: 44px repeat(5, minmax(0, 1fr)); display: grid; gap: 8px; max-height: 566px; overflow-y: auto; overscroll-behavior: contain; padding: 0 3px 3px; } .brief-cal[data-over] { padding-right: 10px; } .brief-cal[data-week] { --cols: 44px repeat(5, minmax(0, 1fr)) 14px minmax(0, 1.15fr); }
+.brief-cal-head, .brief-cal-row { display: grid; grid-template-columns: var(--cols); gap: 8px; } .brief-cal-head { position: sticky; top: 0; z-index: 2; padding: 4px 0; background: var(--card); color: var(--muted); font-size: 13.5px; } .brief-cal-head i, .brief-cal-head s { font-style: normal; text-decoration: none; } .brief-cal-w { grid-column: 8; display: grid; gap: 8px; } .brief-cal-row > .brief-cal-w { position: relative; } .brief-cal-row > .brief-cal-w::before { content: ""; position: absolute; top: 0; bottom: 0; left: -15px; width: 1px; background: var(--box-line); }
+.brief-cal-m { padding-top: 10px; font: 600 14px var(--sans); }
+.brief-cal-t { display: grid; align-content: center; gap: 4px; min-width: 0; min-height: 82px; padding: 10px 14px; border: 1px solid transparent; border-radius: 10px; color: var(--ink); font: 14px/1.35 var(--sans); text-align: left; background: color-mix(in srgb, var(--tint, var(--soft)) var(--k, 100%), var(--card)); } button.brief-cal-t { cursor: pointer; } button.brief-cal-t:hover { border-color: var(--press); } .brief-cal-t b { font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.brief-cal [data-tone="up"], .brief-cal-legend [data-tone="up"] { --tint: var(--up); } .brief-cal [data-tone="down"], .brief-cal-legend [data-tone="down"] { --tint: var(--down); } .brief-cal-t[aria-current="true"] { outline: 2px solid var(--ink); outline-offset: 0; }
+.brief-cal-t[data-none] { border: 1px dashed var(--box-line); background: none; color: var(--muted); } .brief-cal-t[data-none] em { font-style: normal; } .brief-cal-t[data-faded] { opacity: .35; }
+.brief-cal-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin: 0; } .brief-cal-legend { display: inline-flex; align-items: center; gap: 6px; } .brief-cal-legend i { width: 26px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--tint) var(--k), var(--card)); }
+.brief-wait { min-height: 1700px; }
 @media (min-width: 900px) {
-  .brief-parts:has(> [data-part="breadth"]) > [data-part="indices"] { grid-column: 1 / 10; }
-  .brief-parts > [data-part="indices"] + [data-part="breadth"] { grid-column: 10 / -1; border-left: 1px solid var(--line); }
+  .brief-top:has(> :nth-child(2)) { grid-template-columns: minmax(0, var(--cells)) minmax(0, 1fr); grid-template-columns: minmax(0, calc(var(--cells) * 1fr)) minmax(0, 1fr); }
   /* side by side only where the two columns come out about as long (briefPlaces in lib/news.ts) */
-  .brief-part[data-side="left"] { grid-column: 1 / 7; } .brief-part[data-side="right"] { grid-column: 7 / -1; border-left: 1px solid var(--line); }
+  .brief-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; } .brief-part[data-part] { grid-column: 1 / -1; } .brief-part[data-side="left"] { grid-column: 1; } .brief-part[data-side="right"] { grid-column: 2; }
   .brief-part[data-span="2"] { grid-row: span 2; } .brief-part[data-span="3"] { grid-row: span 3; }
 }
+@media (max-width: 900px) { .brief-cal-t { padding: 8px 10px; } .brief-cal-t b { font-size: 15px; } }
 @media (max-width: 640px) {
-  .brief-lead, .brief-part, .brief-foot { padding-left: 16px; padding-right: 16px; } .brief-cells { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; } .brief-cell > b { font-size: 20px; }
-  .brief-bars > li { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) max-content; min-height: 44px; } .brief-news > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .brief-moved > li { grid-template-columns: minmax(0, 1.2fr) minmax(0, .7fr) auto; } .brief-past { max-height: 250px; } .brief-wait { min-height: 2100px; }
+  .brief-side .kb-bars > ul { grid-template-columns: minmax(0, 1fr) auto; } .brief-side { padding: 11px 12px 6px; } .brief-bar, .brief-spark { width: 100%; } .brief-part .kb-row:has(> .kb-tools) > .kb-tools { flex: 1 0 100%; order: 4; } .brief-part .kb-below { order: 5; }
+  /* the day and its move in five narrow tiles, the week's own on a line over them */
+  .brief-cal, .brief-cal[data-week] { --cols: repeat(5, minmax(0, 1fr)); max-height: 620px; } .brief-cal-head > :first-child, .brief-cal-head s, .brief-cal-head > .brief-cal-w { display: none; } .brief-cal-row { gap: 5px; } .brief-cal-row > .brief-cal-w { grid-column: 1 / -1; order: 1; } .brief-cal-row > .brief-cal-w::before { display: none; } .brief-cal-m { grid-column: 1 / -1; padding: 4px 0 0; order: 0; } .brief-cal-m:empty { display: none; } .brief-cal-row > .brief-cal-t { order: 2; }
+  .brief-cal-t { min-height: 56px; padding: 6px 4px; justify-items: center; text-align: center; font-size: 12px; } .brief-cal-t b { font-size: 13px; } .brief-cal-t[data-none] em { font-size: 12px; line-height: 1.2; } .brief-cal-w > .brief-cal-t { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 6px 12px; }
+  .brief-wait { min-height: 3300px; }
 }

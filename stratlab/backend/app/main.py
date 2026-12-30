@@ -1650,7 +1650,7 @@ def set_prefs(req: PrefsReq, profile=Depends(current_profile)):
     the market pages with both open on (Release 225)."""
     given = {k: getattr(req, k) for k in PREF_KEYS}
     if req.mine is not None:
-        given["mine"] = req.mine.model_dump()
+        given["mine"] = req.mine.model_dump(exclude_none=True)
     prefs = change_prefs(profile["id"], lambda cur: {**cur, **{k: v for k, v in given.items() if v}})
     return {"prefs": prefs_out(prefs)}
 
@@ -10371,13 +10371,25 @@ def news_list(kind: str = "market", region: str = "IN", limit: int = 20, profile
     if kind not in news.KINDS:
         err(400, "bad_kind", "Pick the market brief or my stocks.")
     scope = ("US" if region.upper() == "US" else "IN") if kind == "market" else profile["id"]
-    return {"issues": [{**{k: i.get(k) for k in ("id", "kind", "region", "day", "weekly", "subject")},
+    recent = news.recent(kind, scope, max(1, min(60, limit)))
+    return {**({"closed": _news_closed(scope, [i["day"] for i in recent])} if kind == "market" and recent else {}), "issues": [{**{k: i.get(k) for k in ("id", "kind", "region", "day", "weekly", "subject")},
                         # the title names the lead index's move and the brief's table every index's: the preview starts after them (LIVE11B-015)
                         # Release 241: the lead index's own move, which colours the brief's tile among the past ones, and the sections it has
                         "move": next((x.get("change_pct") for x in i.get("indices") or news._indices_of(i) if x.get("change_pct") is not None), None),
                         "close_day": news_write.close_day(i),
                         "preview": email_kit.short_line(news_write.past_today(news_write.without_moves(i.get("summary"), i.get("indices"), i.get("sections")), i, _news_today(i)), 200) or None}
-                       for i in news.recent(kind, scope, max(1, min(60, limit)))]}
+                       for i in recent]}
+
+
+def _news_closed(region: str, days: list[str]) -> list[str]:
+    """The weekdays the market was shut, from the week of the oldest brief listed to the end of the newest one's: the past briefs' calendar says "market
+    closed" on them and nothing it doesn't know on another day without a brief."""
+    if not days:
+        return []
+    first, last = date.fromisoformat(min(days)), date.fromisoformat(max(days))
+    first -= timedelta(days=first.weekday())
+    every = (first + timedelta(days=n) for n in range((last - first).days + 7))
+    return [d.isoformat() for d in every if d.weekday() < 5 and not trading_calendar.is_trading_day(region, d)]
 
 
 def _news_today(issue: dict) -> str:

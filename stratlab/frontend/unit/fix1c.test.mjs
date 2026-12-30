@@ -226,8 +226,9 @@ test("LIVE1C-090, LIVE1C-091: few watched stocks stack the Invest cards and fill
   // (changed on purpose, site85 LIVE21B-003: as many dated rows as the watchlist card shows, two at least; it was still 150px taller live)
   // (changed on purpose again, site86 SCROLL, owner 21 Nov: every date, scrolling inside the card; a long list gives way to a shorter neighbour)
   assert.doesNotMatch(mine, /coming\.slice\(0,/);
-  assert.match(mine, /<ScrollList label="Coming up, every date" testId="mine-coming-list"><ul className="mine-tl">/);
-  assert.match(mine, /<span className="sr-only">\{d\.w\} \{d\.d\} \{d\.m\}: <\/span>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the dates stand a day at a time, each day named to a screen reader)
+  assert.match(mine, /<ScrollList label="Coming up, every date" testId="mine-coming-list"><DayList /);
+  assert.match(read("src/components/DayList.tsx"), /<section key=\{d\} className="day" aria-label=\{day\}>/);
 });
 
 test("LIVE1C-092, R11: the cards are short and the full comparison is the open table under them, not a lone folded card", () => {

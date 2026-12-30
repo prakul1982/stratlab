@@ -71,11 +71,12 @@ test("R89-002: the US prints count as settling for 50 minutes after a traded clo
   const src = read("src/pages/ResearchScans.tsx");
   assert.match(src, /asOfLabel=\{provisional \? "Provisional closes \(prints still settling\) up to" : "Closes up to"\}/);
   assert.match(src, /region === "US" && !!out\?\.as_of && out\.as_of\.slice\(0, 10\) === dayIn\(now, marketTz\("US"\)\)/);
-  assert.match(read("src/pages/MineHome.tsx"), /usSettling\(id === "US"/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /usSettling\(id === "US"/);
 });
 
 test("R89-003: the tile's long 'closing prints settling' words wrap inside the tile; 'on 16 Oct' stays together", () => {
-  assert.match(read("src/pages/MineHome.tsx"), /className=\{`mine-mkt-when \$\{w\.includes\("settling"\) \? "k-note" : "k-note nowrap"\}`\} data-testid="mine-mkt-when"/);
+  assert.match(read("src/pages/MineMarkets.tsx"), /className=\{`mine-mkt-when \$\{w\.includes\("settling"\) \? "k-note" : "k-note nowrap"\}`\} data-testid="mine-mkt-when"/);
 });
 
 test("R89-005: the previous close shows after the close and while prints settle, not only while the market trades", () => {

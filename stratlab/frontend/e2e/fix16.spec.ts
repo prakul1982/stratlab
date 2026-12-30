@@ -197,7 +197,8 @@ test("My space's tiles share one layout and its card titles are level (LIVE12B-0
   await page.goto("/mine");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("mine-mkt-when").first()).toBeVisible({ timeout: 30_000 });
-  for (const w of await page.getByTestId("mine-mkt-when").all()) await expect(w).toHaveCSS("display", "block");
+  // (changed on purpose, 30 Dec 2026, the approved My space: the day stands beside the change where it fits, and under it on a narrow tile; in every tile it starts level with the change or below it)
+  for (const w of await page.getByTestId("mine-mkt-when").all()) expect(await w.evaluate((e) => e.getBoundingClientRect().top - e.parentElement!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1);
   await page.waitForTimeout(2000);
   const tops = await page.locator(".mine-slot .k-card-head .k-card-title").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top * 10) / 10));
   for (const a of tops) for (const b of tops) if (Math.abs(a - b) < 12) expect(Math.abs(a - b), `titles at ${a} and ${b}`).toBeLessThan(1);

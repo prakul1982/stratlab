@@ -1,0 +1,8 @@
+/* Coming dates a day at a time (DayList.tsx) */
+.day { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: start; }
+.day-at { display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; text-align: center; } .day-at > .kb-date { width: 52px; } .day-at > span::first-letter { text-transform: uppercase; }
+.day-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); min-width: 0; }
+.day-rows > li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 9px 14px; border-top: 1px solid var(--tile-line); } .day-rows > li:first-child { border-top: 0; }
+.day-words { flex: 1; min-width: 0; display: grid; gap: 1px; } .day-words b { font-weight: 600; font-size: 14.5px; } .day-words > span { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.day-words a { color: inherit; text-decoration: none; } .day-words a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; } .day-rows > li:has(a):hover b { text-decoration: underline; } .day-words a:focus-visible { outline: 0; } .day-words a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: -2px; }
+@media (max-width: 640px) { .day { grid-template-columns: 48px minmax(0, 1fr); gap: 8px; } .day-at > .kb-date { width: 46px; } .day-rows > li { flex-wrap: wrap; gap: 6px 10px; padding: 9px 11px; } .day-rows > li > .kb-tag { margin-left: 44px; } }

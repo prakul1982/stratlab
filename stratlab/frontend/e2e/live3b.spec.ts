@@ -238,8 +238,9 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
         .map((r) => ({ name: (r.querySelector("th a")?.getAttribute("href") ?? "").split("/").pop() ?? "", day: r.querySelector("td")?.textContent?.trim() ?? "" })));
       await page.goto("/mine");
       const mine = page.getByTestId("mine-coming");
-      await expect(mine.locator(".mine-tl-i").first()).toBeVisible({ timeout: 30_000 });
-      const mineText = await mine.innerText();
+      await expect(mine.getByTestId("mine-coming-row").first()).toBeVisible({ timeout: 30_000 });
+      // (30 Dec 2026: the dates stand a day at a time; a day is the name of its part, not words in each row)
+      const mineText = `${(await mine.locator(".day").evaluateAll((ds) => ds.map((d) => `${d.getAttribute("aria-label")}:`))).join(" ")} ${await mine.innerText()}`;
       const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const dayKey = (m: RegExpMatchArray) => MONTHS.indexOf(m[2]) * 100 + Number(m[1]);
       const last = Math.max(...[...mineText.matchAll(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec):/g)].map(dayKey));

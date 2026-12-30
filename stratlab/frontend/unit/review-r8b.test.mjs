@@ -32,7 +32,9 @@ test("R8B-005: the PCR table says how many strikes were read, never an 'All stri
 
 test("R8B-007: a brief's web page shows the AI's words under the facts line", () => {
   const page = read("src/pages/NewsPage.tsx");
-  assert.ok(page.indexOf("{issue.summary && <p className=\"k-lede\">") < page.indexOf("{issue.ai_summary && <p data-testid=\"news-ai-summary\">"));
+  // (changed on purpose, 30 Dec 2026, the approved brief: the facts line is what it says beyond the boxes; unit/ov-brief.test.mjs)
+  const facts = page.indexOf("{more && <p className=\"k-lede\">"), words = page.indexOf("{issue.ai_summary && <p className=\"brief-words\" data-testid=\"news-ai-summary\">");
+  assert.ok(facts > 0 && facts < words);
   assert.match(read("src/lib/news.ts"), /ai_summary\?: string \| null/);
 });
 

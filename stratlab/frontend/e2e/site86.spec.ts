@@ -121,8 +121,8 @@ for (const width of [1280, 1440]) {
     expect(Math.abs(b.page - a.page), `the page was ${a.page}px with 24 stocks, ${b.page}px with 30`).toBeLessThanOrEqual(2);
     // the calendar link stays
     // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): "See calendar" opens the one Calendar
-    await expect(page.getByTestId("mine-coming").getByRole("link", { name: /^See calendar/ })).toHaveAttribute("href", "/calendar");   // (changed on purpose, site115 LIVE20B-015)
-    await expect(page.getByTestId("mine-coming-more")).toHaveAttribute("href", "/money/calendar");
+    // (changed on purpose, 30 Dec 2026, the approved My space: one Calendar button at the card's top; the second link under the list went)
+    await expect(page.getByTestId("mine-coming").getByRole("link", { name: "Open the calendar" })).toHaveAttribute("href", "/calendar");
   });
 }
 

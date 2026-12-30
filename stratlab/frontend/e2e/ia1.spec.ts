@@ -168,7 +168,7 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
     // (a part under the picture has its link on its own title line, beside its name)
     const link = /open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last().getByTestId("see-calendar") : c.getByTestId("see-calendar");
     await expect(link, home).toHaveAttribute("href", to);
-    await expect(link).toContainText("See calendar");
+    await expect(link).toContainText(home === "/mine" ? "Calendar" : "See calendar");       // (30 Dec 2026: a button like My space's other cards')
   }
   // following Money's lands on the money dates, inside Money's menu
   await page.getByTestId("mine-coming").getByTestId("see-calendar").click();
