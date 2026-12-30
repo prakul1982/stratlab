@@ -57,7 +57,7 @@ export async function touchable(page: Page) {
   const small = await page.evaluate(() => Array.from(document.querySelectorAll("main button, main select, main a, main [role=button], main input:not([type=range]):not([type=checkbox]):not([type=radio])"))
     .filter((el) => {
       const b = (el.matches(".kb-cover") ? el.closest(".kb-tile, .kb-row") ?? el : el).getBoundingClientRect();   // a box is pressed anywhere on it, as in spaces.spec (30 Dec)
-      if (!b.width || !b.height || el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, [aria-hidden=true]")) return false;
+      if (!b.width || !b.height || el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, .hm-tile, [aria-hidden=true]")) return false;   // (.hm-tile, 30 Dec 2026: a company's tile on the heatmap is as large as its value; every company is in the list under the map as well)
       if (el.matches(".info-btn, .chip-x") || getComputedStyle(el).display === "inline") return false;
       return b.height < 32;
     }).map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || (el as HTMLInputElement).placeholder || "").trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`));
