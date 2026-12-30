@@ -4,3 +4,7 @@
 .open-turn { display: block; pointer-events: none; } .open-turn > svg { display: block; transition: transform 200ms var(--ease); } .open-turn[data-open] > svg { transform: rotate(180deg); }
 .open-detail { padding-top: 10px; border-top: 1px solid var(--line); }
 @container (max-width: 600px) { .pick-list { gap: 8px; } .pick-list > * { flex-basis: calc(50% - 4px); min-height: 54px; padding: 8px 12px; } }
+.step-no { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--chip); color: var(--muted); font: 600 16px/1 var(--sans); } .step-no[data-now] { background: var(--ink); color: var(--paper); } .step-no[data-done] { background: var(--t-green); color: var(--t-green-ink); }
+.pair-lines { display: grid; margin: 0; font-size: 14px; } .pair-lines > div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .pair-lines dt { color: var(--muted); } .pair-lines dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .step-no { width: 34px; height: 34px; } }
+@media (max-width: 640px) { .kb-tools > .open-turn { flex: none !important; margin-left: auto; align-self: center; } }

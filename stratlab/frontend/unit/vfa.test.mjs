@@ -183,5 +183,5 @@ test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Jour
   assert.match(j, /waiting=\{!has && taxTrades > 0 && j\.show !== "practice"\}[\s\S]*\{!waiting && <button type="button" className="btn outline"/);
   assert.match(read("src/pages/trade/journal.css"), /\[data-testid="j-how"\] \.k-disclosure-body \{ padding-left: 0; max-width: 72ch; \}/);
   const sig = read("src/pages/trade/SignalsPage.tsx");
-  assert.match(sig, /<div className="k-field wide"><CheckField label="Allow short positions" checked=\{short\} onChange=\{setShort\} \/><\/div>\s*<FormActions>/);       // (LIVE1A-025: the option is a box of the form, the button has its own row)
+  assert.match(sig, /<div className="sg-new-go">[\s\S]{0,260}<CheckField label="Allow short positions" checked=\{short\} onChange=\{setShort\} \/>\s*<button type="submit" className="btn"/);       // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the option and the button end the form's first step together, under the boxes)
 });

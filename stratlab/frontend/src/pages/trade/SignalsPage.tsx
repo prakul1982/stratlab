@@ -1,24 +1,30 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError, CFG } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { money, pct, price, fmtDateTime, tzOf } from "../../lib/format";
 import type { Instrument } from "../../lib/types";
 import { InstrumentSearch } from "../../components/InstrumentSearch";
 import { STATUS_NAME } from "../../components/ui";
-import { Earlier } from "../../components/Earlier";
 import { capitalField, stoppable, testQty, testSignalId, upDown } from "../../lib/tradeUi";
-import { Badge, Card, CardHead, CheckField, ConfirmDialog, DataTable, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, Notice, PageHeader, Select, Skeleton, type Column } from "../../components/kit";
+import { Badge, Card, CheckField, ConfirmDialog, CsvButton, DataTable, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, Seg, Select, Skeleton, Spark, type Column } from "../../components/kit";
+import { Box, BoxRow, FactBoxes, FigureTiles, IconSquare, Rows, Tag, type IconName, type Tint } from "../../components/kit/blocks";
+import { OpenRow, PairLines, StepNo } from "../../components/trade/PickBoxes";
+import { TradeBoxes } from "../../components/trade/TradeBoxes";
+import { BehindPart, CalmHead } from "../../components/viz";
+import { SAMPLE_NAME, SAMPLE_START, sampleSession, type SampleRow } from "../../lib/forwardTest";
 import { LockedPreview } from "../../components/LockedPreview";
 import { INDIA_FEED, offlineLine } from "../../lib/dataBack";
 import "./trade.css";
-import { SessionPicture, usePaperFacts } from "../../components/paper/SessionPicture";
+import { SessionPicture, usePaperFacts, type PaperSessions } from "../../components/paper/SessionPicture";
 import "./paper.css";
+import "./signals.css";
 
 /* /trade/signals: forward-test outside signals (Trade, Pro). A secret webhook URL for TradingView or Chartink alerts;
  * each signal moves one of the user's own paper sessions, filled at StratLab's live price (not the alert's) with the
  * usual charges. Every signal is logged with its arrival time and what happened to it, and after 30 closed trades the
- * verdict's luck checks run on the forward test. Paper only: no real orders. Facts, not advice. */
+ * verdict's luck checks run on the forward test. Paper only: no real orders. Facts, not advice.
+ * The overhaul (30 Dec): what it does in three pictures, three numbered steps, the sessions (a marked sample until there is one), and the message's format in a box. */
 
 type Hook = { created: string; hint: string; last_used: string | null } | null;
 type Row = { id: string; name: string; symbol: string; status: string; started_at: string; stopped_at: string | null; market?: string | null; tz?: string | null };
@@ -49,7 +55,10 @@ const curOf = (i: Instrument) => i.currency || "INR";
 
 const statusTone = (s: string) => (s === "running" ? "ok" : s === "paused" ? "warn" : "plain") as "ok" | "warn" | "plain";
 
-function UrlCard({ ov, reload, children }: { ov: Overview; reload: () => void; children?: ReactNode }) {
+const KEY = "Paste it into a TradingView alert's Webhook URL (or a Chartink alert's webhook). Anyone who has it can move your signal sessions' paper positions, so keep it private. It's stored only as a fingerprint, so it can be shown once only.";
+
+/** Step 2: the reader's private address, made after a yes and shown once. */
+function AddressStep({ ov, reload, open, show }: { ov: Overview; reload: () => void; open: boolean; /** opens this step, or shuts it */ show: (on: boolean) => void }) {
   const { fail, notify } = useApp();
   const [fresh, setFresh] = useState<string | null>(null);
   const [ask, setAsk] = useState<"first" | "new" | "off" | null>(null);
@@ -57,40 +66,36 @@ function UrlCard({ ov, reload, children }: { ov: Overview; reload: () => void; c
     setAsk(null);
     try {
       const r = await api<{ path: string }>("/trade/signals/hook", { method: "POST" });
-      setFresh(CFG.API_BASE + r.path); reload();
-      if (!ov.hook) notify("Your URL is on.", { label: "Turn it off", run: () => void off() });
+      setFresh(CFG.API_BASE + r.path); show(true); reload();
+      if (!ov.hook) notify("Your address is on.", { label: "Turn it off", run: () => void off() });
     } catch (e) { fail(e); }
   };
   const off = async () => {
     setAsk(null);
-    try { await api("/trade/signals/hook", { method: "DELETE" }); setFresh(null); reload(); notify("The URL is off."); } catch (e) { fail(e); }
+    try { await api("/trade/signals/hook", { method: "DELETE" }); setFresh(null); reload(); notify("The address is off."); } catch (e) { fail(e); }
   };
   const copy = () => { if (fresh) navigator.clipboard?.writeText(fresh).then(() => notify("Copied."), () => {}); };
-  return (
-    <Card label="Your webhook URL">
-      <CardHead level={2} title="Your webhook URL" info="Paste it into a TradingView alert's Webhook URL (or a Chartink alert's webhook). Anyone who has it can move your signal sessions' paper positions, so keep it private. It's stored only as a fingerprint, so it can be shown once only." infoLabel="About the webhook URL" />
-      {fresh ? (
-        <div className="k-stack k-tight">
-          <div className="k-row">
-            <input className="k-input k-grow" readOnly value={fresh} aria-label="Webhook URL" onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" className="btn sm" onClick={copy}>Copy</button>
-          </div>
-          <p className="k-note" role="status">Copy it now: it isn't shown again. Make a new one any time.</p>
-        </div>
-      ) : ov.hook ? (
-        <p className="k-small" data-testid="sg-hook">A URL starting <code>…/hooks/signal/{ov.hook.hint}</code> is on, made {at(ov.hook.created)}. {ov.hook.last_used ? `Last signal ${at(ov.hook.last_used)}.` : "No signal yet."}</p>
-      ) : <p className="k-small k-muted">No URL yet.</p>}
-      <div className="k-row">
-        <button type="button" className="btn sm" onClick={() => setAsk(ov.hook || fresh ? "new" : "first")}>{ov.hook || fresh ? "Make a new URL" : "Make my URL"}</button>
-        {(ov.hook || fresh) && <button type="button" className="btn sm quiet danger" onClick={() => setAsk("off")}>Turn off</button>}
-      </div>
-      <p className="k-note">At most {ov.limits.per_minute} signals a minute and {ov.limits.per_day.toLocaleString("en-IN")} a day, each up to {ov.limits.bytes.toLocaleString("en-IN")} bytes.</p>
-      {ask === "first" && <ConfirmDialog title="Make your URL?" confirmLabel="Make my URL" onConfirm={make} onClose={() => setAsk(null)} danger={false}>Anyone who has it can move your signal sessions' paper positions. It is shown once only, and can be turned off at any time.</ConfirmDialog>}
-      {ask === "new" && <ConfirmDialog title="Make a new URL?" confirmLabel="Make a new URL" onConfirm={make} onClose={() => setAsk(null)}>The old one stops working at once, so alerts using it must be updated.</ConfirmDialog>}
-      {ask === "off" && <ConfirmDialog title="Turn the URL off?" confirmLabel="Turn it off" onConfirm={off} onClose={() => setAsk(null)}>Every signal sent to it is refused from now on.</ConfirmDialog>}
-      {children}
-    </Card>
-  );
+  return (<>
+    <OpenRow testId="sg-step-2" open={open} onOpen={() => show(!open)} lead={<StepNo n={2} now={open} done={!!ov.hook} />} name="Copy your address"
+      actions={<button type="button" className="btn outline sm" onClick={() => setAsk(ov.hook || fresh ? "new" : "first")}>{ov.hook || fresh ? "Make a new one" : "Make my address"}</button>}
+      detail={() => (
+        <div className="k-stack k-tight" role="region" aria-label="Your webhook address">
+          {fresh && <>
+            <div className="k-row">
+              <input className="k-input k-grow" readOnly value={fresh} aria-label="Webhook URL" onFocus={(e) => e.currentTarget.select()} />
+              <button type="button" className="btn sm" onClick={copy}>Copy</button>
+            </div>
+            <p className="k-note" role="status">Copy it now: it isn't shown again. Make a new one any time.</p></>}
+          <p className="k-note">{KEY}</p>
+          <p className="k-note">At most {ov.limits.per_minute} signals a minute and {ov.limits.per_day.toLocaleString("en-IN")} a day, each up to {ov.limits.bytes.toLocaleString("en-IN")} bytes.</p>
+          {(ov.hook || fresh) && <div className="k-row"><button type="button" className="btn sm quiet danger" onClick={() => setAsk("off")}>Turn off</button></div>}
+        </div>)}>
+      {ov.hook ? <span data-testid="sg-hook">One starting <code>…/hooks/signal/{ov.hook.hint}</code> is on, made {at(ov.hook.created)}. {ov.hook.last_used ? `Last signal ${at(ov.hook.last_used)}.` : "No signal yet."}</span> : "Your private link, where the alerts are sent. None made yet."}
+    </OpenRow>
+    {ask === "first" && <ConfirmDialog title="Make your address?" confirmLabel="Make my address" onConfirm={make} onClose={() => setAsk(null)} danger={false}>Anyone who has it can move your signal sessions' paper positions. It is shown once only, and can be turned off at any time.</ConfirmDialog>}
+    {ask === "new" && <ConfirmDialog title="Make a new address?" confirmLabel="Make a new address" onConfirm={make} onClose={() => setAsk(null)}>The old one stops working at once, so alerts using it must be updated.</ConfirmDialog>}
+    {ask === "off" && <ConfirmDialog title="Turn the address off?" confirmLabel="Turn it off" onConfirm={off} onClose={() => setAsk(null)}>Every signal sent to it is refused from now on.</ConfirmDialog>}
+  </>);
 }
 
 function NewSession({ onStarted }: { onStarted: (id: string) => void }) {
@@ -118,86 +123,130 @@ function NewSession({ onStarted }: { onStarted: (id: string) => void }) {
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   return (
-    <Card label="New signal session">
-      <CardHead level={2} title="New signal session" />
-      <div className="k-stack">
-        {live.length > 1 && (
-          <FormGrid label="Pick the instrument">
-            <Field label="Market">{(id) => <Select id={id} value={market?.id ?? ""} onChange={(v) => { setMid(v); setInst(null); }} options={live.map((m) => ({ value: m.id, label: `${m.name}${m.status === "offline" ? " (offline)" : ""}` }))} />}</Field>
-          </FormGrid>
-        )}
-        {inst ? (
-          <div className="k-row"><Badge tone="ok">{inst.symbol}</Badge><button type="button" className="btn quiet sm" onClick={() => setInst(null)}>Pick another</button></div>
-        ) : market && offline ? (
-          <Notice tone="warn">{INDIA_FEED.has(market.id) ? offlineLine(market.name, me?.data_note) : `Market data for ${market.name} is offline right now. Try again later.`}</Notice>
-        ) : market ? <InstrumentSearch market={market} compact onPick={setInst} /> : <p className="k-small k-muted">Market data is offline right now.</p>}
-        <FormGrid label="Session settings" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-          <Field label="Name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="My breakout alert" />
-          <Field label="Paper capital" inputMode="decimal" value={capital} onChange={(e) => setCapital(e.target.value)} placeholder={cap.placeholder} unit={cap.unit} />
-          {/* the option is a box of the form and the button has a row of its own with its caption under it: all three in one row made the primary action look like one more control (LIVE1A-025) */}
-          <div className="k-field wide"><CheckField label="Allow short positions" checked={short} onChange={setShort} /></div>
-          <FormActions>
-            <span className="k-stack k-tight">
-              <button type="submit" className="btn" disabled={!inst || busy}>{busy ? "Starting…" : "Start session"}</button>
-              {!inst && !busy && <span className="k-note">Pick an instrument first.</span>}
-            </span>
-          </FormActions>
-        </FormGrid>
-        <p className="k-note">Each session counts toward your plan's paper sessions. For F&amp;O and Indian commodity or currency futures, a signal's qty counts lots.</p>
+    <form className="sg-new" aria-label="New signal session" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+      <div className="sg-new-row">
+        {live.length > 1 && <Field label="Market">{(id) => <Select id={id} value={market?.id ?? ""} onChange={(v) => { setMid(v); setInst(null); }} options={live.map((m) => ({ value: m.id, label: `${m.name}${m.status === "offline" ? " (offline)" : ""}` }))} />}</Field>}
+        <div className="k-field sg-new-what"><span className="sg-new-label">Stock, index or F&amp;O</span>
+          {inst ? (
+            <div className="k-row sg-new-inst"><Badge tone="ok">{inst.symbol}</Badge><button type="button" className="btn quiet sm" onClick={() => setInst(null)}>Pick another</button></div>
+          ) : market && offline ? (
+            <Notice tone="warn">{INDIA_FEED.has(market.id) ? offlineLine(market.name, me?.data_note) : `Market data for ${market.name} is offline right now. Try again later.`}</Notice>
+          ) : market ? <InstrumentSearch market={market} compact onPick={setInst} /> : <p className="k-small k-muted">Market data is offline right now.</p>}</div>
+        <Field label="Name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="My breakout alert" />
+        <Field label="Pretend money" inputMode="decimal" value={capital} onChange={(e) => setCapital(e.target.value)} placeholder={cap.placeholder} unit={cap.unit} />
       </div>
-    </Card>
+      <div className="sg-new-go">
+        <p className="k-note">Each session counts toward your plan's paper sessions. For F&amp;O and Indian commodity or currency futures, a signal's qty counts lots.</p>
+        <CheckField label="Allow short positions" checked={short} onChange={setShort} />
+        <button type="submit" className="btn" disabled={!inst || busy} title={inst ? undefined : "Pick a stock, index or future first"}>{busy ? "Starting…" : "Start session"}</button>
+      </div>
+    </form>
   );
 }
 
-/** The steps for a TradingView alert, in order (DA-039: the page never said what to do with the URL, outside its lock note). In the URL's
- * card, under it (R15 #19, owner 7 Nov: "fix ui"): the two short cards stacked beside the tall form left a gap and uneven edges. */
-function HowTo({ format }: { format: Record<string, unknown> }) {
-  return (
-    <section className="sg-howto" aria-label="Connect a TradingView alert">
-      <h3 className="k-card-title">Connect a TradingView alert</h3>
-      <ol className="k-list">
-        <li>Make your URL above and copy it. Start a session for the instrument the alert is on.</li>
-        <li>In TradingView, create an alert on that chart. Under Notifications, tick Webhook URL and paste your URL.</li>
-        <li>In the alert's Message box, put the message below with your session's id, and <code>buy</code>, <code>sell</code> or <code>exit</code> as the action.</li>
-        <li>When the alert fires, the signal shows in the session's log with its fill. </li>
-        <li>For a Chartink alert, use the URL with <code>?session=your session's id&amp;action=buy&amp;qty=1</code> at its end as the alert's webhook. Chartink sends its own message, so there is none to write; the signal counts when the scan names the session's stock.</li>
-      </ol>
-      {/* the message of step 3, right under the steps (what each field means is in "The alert's message" below) */}
+/** Step 3, for each of the two services: where the address goes and what the alert says. */
+function HowTo({ format, app }: { format: Record<string, unknown>; app: string }) {
+  const step = (icon: IconName, tint: Tint, name: string, text: ReactNode) => ({ icon, tint, name, text });
+  return app === "chartink" ? (
+    <section className="k-stack k-tight" aria-label="Connect a Chartink alert">
+      <FactBoxes label="Connect a Chartink alert" facts={[
+        step("link", "blue", "The webhook box", <>Put your address in the alert's webhook, with <code>?session=your session's id&amp;action=buy&amp;qty=1</code> at its end.</>),
+        step("mail", "teal", "The message", "Chartink sends its own message, so there is none to write; the signal counts when the scan names the session's stock."),
+        step("list", "green", "After it fires", "The signal shows in the session's log with its fill.")]} />
+    </section>
+  ) : (
+    <section className="k-stack sg-how" aria-label="Connect a TradingView alert">
+      <FactBoxes label="Connect a TradingView alert" facts={[
+        step("bell", "orange", "Make the alert", "In TradingView, create an alert on the chart of what your session follows."),
+        step("link", "blue", "The Webhook URL box", "Under Notifications, tick Webhook URL and paste your address."),
+        step("mail", "teal", "The Message box", <>Put the message below in it, with your session's id, and <code>buy</code>, <code>sell</code> or <code>exit</code> as the action.</>),
+        step("list", "green", "After it fires", "The signal shows in the session's log with its fill.")]} />
       <pre className="sg-code" aria-label="The alert's message"><code>{JSON.stringify(format, null, 2)}</code></pre>
     </section>
   );
 }
 
-function Format({ format, ov, code = true }: { format: Record<string, unknown>; ov?: Overview; code?: boolean }) {
+/** The three steps, one open at a time: the first until there is a session, then the address until there is one. */
+function SetUp({ ov, reload, onStarted }: { ov: Overview; reload: () => void; onStarted: (id: string) => void }) {
+  const [step, setStep] = useState(() => (!ov.sessions.length ? 1 : ov.hook ? 0 : 2)), [app, setApp] = useState("tradingview");
+  const flip = (n: number) => setStep(step === n ? 0 : n);
   return (
-    <Card label="The alert's message">
-      <CardHead level={3} title="The alert's message" />
-      {/* on the overview the message itself is under the steps, beside the form (R15 #19); here, what each field means */}
-      {code && <pre className="sg-code"><code>{JSON.stringify(format, null, 2)}</code></pre>}
-      <ul className="k-list muted">
-        <li><code>action</code> is <code>buy</code>, <code>sell</code> or <code>exit</code> (closes the whole position, with no <code>qty</code>).</li>
-        <li><code>symbol</code>, if sent, must match the session's: a guard against pasting the URL into the wrong alert.</li>
-        <li><code>id</code> stops a repeated alert from filling twice; <code>price</code> and <code>time</code> are kept to compare with StratLab's fill and arrival time.</li>
-        <li>Fills are at StratLab's live price when the signal arrives, in market hours only. {ov ? `A signal more than ${ov.limits.late_s} seconds after its own time is marked late; over ${ov.limits.stale_s / 60} minutes it's refused.` : ""}</li>
-        <li>Any other field, or anything that isn't plain JSON, refuses the whole signal. Nothing in a signal is ever run.</li>
-      </ul>
-    </Card>
+    <Box testId="sg-setup" title="Set it up" note="three steps, a few minutes">
+      <Rows label="The three steps">
+        <OpenRow testId="sg-step-1" open={step === 1} onOpen={() => flip(1)} lead={<StepNo n={1} now={step === 1} done={ov.sessions.length > 0} />} name="Pick what to test" detail={() => <NewSession onStarted={onStarted} />}>One session for each stock, index or future</OpenRow>
+        <AddressStep ov={ov} reload={reload} open={step === 2} show={(on) => setStep(on ? 2 : 0)} />
+        <OpenRow testId="sg-step-3" open={step === 3} onOpen={() => flip(3)} lead={<StepNo n={3} now={step === 3} done={!!ov.hook?.last_used} />} name="Paste it in your alert"
+          actions={<Seg label="Where your alert is" value={app} onChange={(x) => { setApp(x); setStep(3); }} options={[{ value: "tradingview", label: "TradingView" }, { value: "chartink", label: "Chartink" }]} />} detail={() => <HowTo format={ov.format} app={app} />}>
+          TradingView: under Notifications, tick Webhook URL. Chartink: the alert's webhook box</OpenRow>
+      </Rows>
+    </Box>);
+}
+
+const Line = () => (
+  <Box label="What a forward test does" testId="sg-line">
+    <ol className="sg-line">
+      {([["bell", "orange", "Your alert fires", "in TradingView or Chartink"], ["wallet", "blue", "We act, with pretend money", "at the live price, with charges"], ["pulse", "green", "You see the result", "every trade, every rupee"]] as [IconName, Tint, string, string][]).map(([icon, tint, b, em]) => (
+        <li key={b}><IconSquare icon={icon} tint={tint} size={56} /><b>{b}</b><em>{em}</em></li>))}
+    </ol>
+  </Box>);
+
+const SAMPLE_COLS: Column<SampleRow>[] = [
+  { key: "a", header: "Alert", rowHeader: true, cell: (r) => `${r.side === "in" ? `Bought ${r.qty}` : "Closed"}, ${r.at}` },
+  { key: "p", header: "Our price", numeric: true, line: true, cell: (r) => price(r.price, "INR") },
+  { key: "c", header: "Charges", numeric: true, line: true, cell: (r) => money(r.charges, "INR", 0) },
+  { key: "r", header: "Result", numeric: true, brief: true, cell: (r) => (r.result == null ? "closed" : <span className={upDown(r.result)}>{signed0(r.result)}</span>) }];
+const signed0 = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.abs(v), "INR", 0)}`;
+/** What a session looks like, until the reader has one: made-up alerts, said to be so. */
+function SampleOne() {
+  const x = sampleSession();
+  return (
+    <Box testId="sg-sample" title="Your sessions" note="a sample, until you start your own" tools={<Tag>Sample</Tag>}>
+      <div className="sg-sample">
+        <BoxRow name={SAMPLE_NAME} below={<><p className={`sg-made ${upDown(x.made)}`}>{signed0(x.made)}</p><Spark values={x.curve} tone={x.made < 0 ? "down" : "up"} area height={64} label="The sample's value after each trade" />
+          <PairLines rows={[["Started with", money(SAMPLE_START, "INR", 0)], ["Made money", `${x.won} of ${x.trades}`], ["Worst fall", <span className="k-down">−{x.fall.toFixed(1)}%</span>]]} /></>}>{x.rows.length} alerts since {x.rows[0].at.slice(0, -6)}</BoxRow>
+        <DataTable stack tap sort={false} label="The sample's alerts" columns={SAMPLE_COLS} rows={[...x.rows].reverse()} rowKey={(r) => r.at} />
+      </div>
+      <p className="k-note">Made-up alerts, to show the page. The six add up as a real session's do.</p>
+    </Box>);
+}
+
+/** What each field of the alert's message means, in boxes. */
+function Format({ format, ov }: { format: Record<string, unknown>; ov?: Overview }) {
+  return (
+    <div className="k-stack">
+      <pre className="sg-code"><code>{JSON.stringify(format, null, 2)}</code></pre>
+      <FactBoxes label="What each field means" facts={[
+        { icon: "bolt", tint: "orange", name: "action", text: <><code>buy</code>, <code>sell</code> or <code>exit</code> (closes the whole position, with no <code>qty</code>).</> },
+        { icon: "tag", tint: "blue", name: "symbol", text: "If sent, it must match the session's: a guard against pasting the address into the wrong alert." },
+        { icon: "key", tint: "teal", name: "id, price and time", text: <><code>id</code> stops a repeated alert from filling twice; <code>price</code> and <code>time</code> are kept to compare with StratLab's fill and arrival time.</> },
+        { icon: "clock", tint: "green", name: "When it fills", text: <>At StratLab's live price when the signal arrives, in market hours only. {ov ? `A signal more than ${ov.limits.late_s} seconds after its own time is marked late; over ${ov.limits.stale_s / 60} minutes it's refused.` : ""}</> },
+        { icon: "shield", tint: "red", name: "Anything else", text: "Any other field, or anything that isn't plain JSON, refuses the whole signal. Nothing in a signal is ever run." },
+        ov ? { icon: "scale", tint: "gold", name: "How many", text: `At most ${ov.limits.per_minute} signals a minute and ${ov.limits.per_day.toLocaleString("en-IN")} a day, each up to ${ov.limits.bytes.toLocaleString("en-IN")} bytes.` } : null]} />
+    </div>
   );
 }
+const LIMITS = (ov: Overview | null) => (ov ? `The message format, what each field means, and the limits: ${ov.limits.per_minute} a minute, ${ov.limits.per_day.toLocaleString("en-IN")} a day` : "The message format and what each field means");
 
 function SignalLog({ rows, cur }: { rows: Sig[]; cur: string }) {
   const cols: Column<Sig>[] = [
-    { key: "at", header: "Arrived", cell: (s) => <>{at(s.at)}{s.delay_s != null && <span className="k-sub-line">{Math.round(s.delay_s)} s after the alert</span>}</> },
-    { key: "sig", header: "Signal", wrap: true, cell: (s) => <><code>{s.action}</code>{s.qty != null && ` ${s.qty}`}{s.note && <span className="k-sub-line">{s.note}</span>}</> },
-    { key: "what", header: "What happened", wrap: true, cell: (s) => <>{STATUS[s.status] ?? s.status}{s.reason && <span className="k-sub-line">{s.reason}</span>}</> },
-    { key: "fill", header: "Fill", numeric: true, cell: (s) => (s.px != null ? price(s.px, cur) : "–") },
+    { key: "at", header: "Arrived", rowHeader: true, cell: (s) => <>{at(s.at)}{s.delay_s != null && <span className="k-sub-line">{Math.round(s.delay_s)} s after the alert</span>}</> },
+    { key: "sig", header: "Signal", wrap: true, brief: true, cell: (s) => <><code>{s.action}</code>{s.qty != null && ` ${s.qty}`}{s.note && <span className="k-sub-line">{s.note}</span>}</> },
+    { key: "what", header: "What happened", wrap: true, line: true, cell: (s) => <>{STATUS[s.status] ?? s.status}{s.reason && <span className="k-sub-line">{s.reason}</span>}</> },
+    { key: "fill", header: "Fill", numeric: true, line: true, cell: (s) => (s.px != null ? price(s.px, cur) : "–") },
     { key: "alert", header: "Alert's price", numeric: true, cell: (s) => (s.alert_px != null ? price(s.alert_px, cur) : "–") },
   ];
-  if (!rows.length) return <p className="k-small k-muted">No signals yet. Send a test one above, or fire your alert.</p>;
-  return <DataTable sort={false} label="Signal log" columns={cols} rows={rows.slice().reverse()} rowKey={(s) => `${s.at}${s.action}${s.id ?? ""}`} rowAttrs={(s) => ({ "data-status": s.status })} />;
+  if (!rows.length) return <p className="k-small k-muted">No signals yet. Send a test one, or fire your alert.</p>;
+  return <DataTable sort={false} label="Signal log" stack tap columns={cols} rows={rows.slice().reverse()} rowKey={(s) => `${s.at}${s.action}${s.id ?? ""}`} rowAttrs={(s) => ({ "data-status": s.status })} />;
 }
 
-function SessionView({ sid, onGone }: { sid: string; onGone: () => void }) {
+/** The reader's sessions as rows, each with what it has made. */
+const SessionRows = ({ list, facts, sid, label }: { list: Row[]; facts: PaperSessions; sid?: string; label: string }) => (
+  <Rows label={label}>{list.map((r) => { const f = facts.rows?.find((x) => x.id === r.id), made = f?.pnl ?? null; return (
+    <BoxRow key={r.id} testId="sg-session" icon="pulse" tint={r.status === "running" ? "green" : "grey"} name={r.name} to={`/trade/signals/${r.id}`} on={r.id === sid} tags={<Tag tint={r.status === "running" ? "green" : r.status === "paused" ? "orange" : "grey"}>{STATUS_NAME?.[r.status as keyof typeof STATUS_NAME] ?? r.status}</Tag>}
+      value={made == null ? undefined : signed(made, f!.currency)} tone={made ? (made > 0 ? "up" : "down") : undefined} under={f && f.trades > 0 ? `${f.wins} of ${f.trades} trades made money` : f ? "no closed trade yet" : undefined}>
+      {`${r.symbol}${r.started_at ? ` · started ${fmtDateTime(r.started_at, { tz: tzOf({ market: r.market ?? undefined, tz: r.tz ?? undefined }), year: false, zone: true })}` : ""}`}</BoxRow>); })}</Rows>);
+
+function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void; /** the reader's other sessions, in a box at the foot */ others: Row[] }) {
   const { fail, notify, refreshMe } = useApp();
   const [snap, setSnap] = useState<Snap | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -255,76 +304,91 @@ function SessionView({ sid, onGone }: { sid: string; onGone: () => void }) {
   const v = snap.verdict;
   type Tr = Snap["trade_list"][number];
   const tradeCols: Column<Tr>[] = [
-    { key: "closed", header: "Closed", cell: (t) => at(t.exit_t) },
-    { key: "side", header: "Side", cell: (t) => (t.side === "short" ? "Short" : "Long") },
+    { key: "closed", header: "Closed", rowHeader: true, cell: (t) => at(t.exit_t) },
+    { key: "side", header: "Side", line: true, cell: (t) => (t.side === "short" ? "Short" : "Long") },
     { key: "qty", header: "Qty", numeric: true, cell: (t) => t.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 }) },
-    { key: "px", header: "Entry → exit", numeric: true, cell: (t) => `${price(t.entry, cur)} → ${price(t.exit, cur)}` },
+    { key: "px", header: "Entry → exit", numeric: true, line: true, cell: (t) => `${price(t.entry, cur)} → ${price(t.exit, cur)}` },
     { key: "ch", header: "Charges", numeric: true, cell: (t) => money(t.costs, cur, 2) },
-    { key: "net", header: "Net", numeric: true, cell: (t) => <span className={upDown(t.pnl)}>{signed(t.pnl, cur)}</span> },
+    { key: "net", header: "Net", numeric: true, brief: true, cell: (t) => <span className={upDown(t.pnl)}>{signed(t.pnl, cur)}</span> },
   ];
+  const made = a.equity - a.capital, tone = (x: number) => (x > 0 ? "up" as const : x < 0 ? "down" as const : undefined), status = STATUS_NAME?.[snap.status as keyof typeof STATUS_NAME] ?? snap.status;
+  const trades = snap.trade_list.slice().reverse();
   return (
-    <div className="k-page">
-      <div className="k-spread k-session-head">
-        <div className="k-stack k-tight">
-          <span className="k-eyebrow">{snap.instrument.symbol} · signal session · {running ? (snap.market_open ? "market open" : "market closed") : snap.status}</span>
-          <h2 className="k-session-name" data-testid="sg-name">{snap.name}</h2>
-          <span className="k-note">Session id <code data-testid="sg-id">{snap.id}</code></span>
-        </div>
+    <>
+      <CalmHead eyebrow="Trade · Practise" title={snap.name} label="Forward test" lede={`${snap.instrument.symbol}, ${running ? (snap.market_open ? "market open" : "market closed") : snap.status}. Pretend money, live prices.`}>
         {/* a paused session (saved as running, not attached anywhere right now) is stopped like a running one, then deleted */}
         {stoppable(snap.status)
-          ? <div className="k-row">{!running && <Badge tone={statusTone(snap.status)}>{STATUS_NAME?.[snap.status as keyof typeof STATUS_NAME] ?? snap.status}</Badge>}<button type="button" className="btn danger sm" onClick={() => setAsk("stop")}>Stop session</button></div>
-          : <div className="k-row"><Badge tone={statusTone(snap.status)}>{STATUS_NAME?.[snap.status as keyof typeof STATUS_NAME] ?? snap.status}</Badge><button type="button" className="btn danger sm" onClick={() => setAsk("delete")}>Delete</button></div>}
-      </div>
+          ? <div className="k-row"><Badge tone={statusTone(snap.status)}>{status}</Badge><button type="button" className="btn danger sm" onClick={() => setAsk("stop")}>Stop session</button></div>
+          : <div className="k-row"><Badge tone={statusTone(snap.status)}>{status}</Badge><button type="button" className="btn danger sm" onClick={() => setAsk("delete")}>Delete</button></div>}
+      </CalmHead>
       {!running && snap.stop_reason && <Notice>Stopped: {snap.stop_reason}</Notice>}
       {snap.status === "paused" && <Notice tone="warn" role="status">Paused: the session is saved as running, but nothing is running it right now, so signals sent to it are refused. Stop it to delete it.</Notice>}
       {problem && <Notice tone="warn" role="status">{problem} Showing the last figures read; trying again.</Notice>}
-      <SessionPicture sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve ?? []} cur={cur} tz={tzOf(snap.instrument)} intraday step="signal" info={`From the starting ${money(a.capital, cur, 0)} of fake money.`}>
-        <div><p className="pp-k">Equity</p><p className="pp-big" data-testid="sg-equity">{money(a.equity, cur, 2)}</p>
-          <p className={`pp-ch ${upDown(a.equity - a.capital)}`}>{signed(a.equity - a.capital, cur)} ({pct((a.equity / a.capital - 1) * 100, 2)})</p></div>
-        <FactTable label="Paper account" itemHead="Item" figureHead="Figure" numeric rows={[
-          { id: "pos", k: "Position", v: <span data-testid="sg-position">{a.qty ? `${a.side === "short" ? "Short" : "Long"} ${a.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 })} at ${price(a.entry ?? 0, cur)}` : "None"}</span> },
-          { id: "open", k: "Open P&L", v: <span className={upDown(a.unrealised)}>{signed(a.unrealised, cur)}</span> },
-          { id: "shut", k: "Closed P&L after charges", v: <span className={upDown(a.realised)}>{signed(a.realised, cur)}</span> },
-          { id: "n", k: "Closed trades", v: `${a.trades} (${a.wins} won)` },
-          { id: "last", k: "Last price", v: snap.last_price != null ? price(snap.last_price, cur) : "–" }]} />
-      </SessionPicture>
-      {running && <Card label="Send a test signal">
-        <CardHead level={3} title="Send a test signal" />
-          <FormGrid label="A test signal">
-            <Field label="Test qty" aria-label="Test quantity" inputMode="decimal" value={qty} onChange={(e) => { setQty(e.target.value); setQtyNote(null); }}
-              error={qtyNote ?? undefined}
-              info="A test signal goes through every check a real alert does, and fills on paper the same way. It's marked as a test in the log." />
-            <FormActions>
-              {["buy", "sell", "exit"].map((x) => <button type="button" key={x} className="btn outline sm" disabled={sending} onClick={() => void test(x)} aria-label={`Send a test ${x} signal`}>Test <code>{x}</code></button>)}
-              {sending && <span className="k-note" role="status">Sending…</span>}
-            </FormActions>
-          </FormGrid>
-      </Card>}
-      <Card label="The verdict's checks on this forward test">
-        <CardHead level={3} title="The verdict's checks on this forward test" />
+      <FigureTiles label="Paper account" testId="sg-account" cols={6} tiles={[
+        { label: "Paper account", value: <span data-testid="sg-equity">{money(a.equity, cur, 2)}</span>, note: `started with ${money(a.capital, cur, 0)}` },
+        { label: "Made so far", value: signed(made, cur), tone: tone(made), note: `${pct((a.equity / a.capital - 1) * 100, 2)}, after charges` },
+        { label: "Position", value: <span data-testid="sg-position">{a.qty ? `${a.side === "short" ? "Short" : "Long"} ${a.qty.toLocaleString("en-IN", { maximumFractionDigits: 6 })}` : "None"}</span>, note: a.qty ? <>at <span data-testid="sg-entry">{price(a.entry ?? 0, cur)}</span>{snap.last_price != null && `, last ${price(snap.last_price, cur)}`}</> : snap.last_price != null ? `last price ${price(snap.last_price, cur)}` : "no price yet" },
+        { label: "Open P&L", value: signed(a.unrealised, cur), tone: tone(a.unrealised), note: a.qty ? "on what is held now" : "nothing is held" },
+        { label: "Closed P&L", value: signed(a.realised, cur), tone: tone(a.realised), note: "after charges" },
+        { label: "Closed trades", value: a.trades, note: `${a.wins} made money` }]} />
+      <div className="sg-two-up">
+        <SessionPicture boxed sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve ?? []} cur={cur} tz={tzOf(snap.instrument)} intraday step="signal" info={`From the starting ${money(a.capital, cur, 0)} of fake money.`} />
+        <Box title={running ? "Send a test signal" : "This session"}>
+          {running && <>
+            <FormGrid label="A test signal">
+              <Field label="Test qty" aria-label="Test quantity" inputMode="decimal" value={qty} onChange={(e) => { setQty(e.target.value); setQtyNote(null); }}
+                error={qtyNote ?? undefined}
+                info="A test signal goes through every check a real alert does, and fills on paper the same way. It's marked as a test in the log." />
+              <FormActions>
+                {["buy", "sell", "exit"].map((x) => <button type="button" key={x} className="btn outline sm" disabled={sending} onClick={() => void test(x)} aria-label={`Send a test ${x} signal`}>Test <code>{x}</code></button>)}
+                {sending && <span className="k-note" role="status">Sending…</span>}
+              </FormActions>
+            </FormGrid></>}
+          <PairLines rows={[["Session id, for your alert's message", <code key="id" data-testid="sg-id" className="sg-id">{snap.id}</code>], ["Signals so far", snap.signals.length.toLocaleString("en-IN")], ["Started", at(snap.started_at)]]} />
+        </Box>
+      </div>
+      <Box title="Signal log" note={snap.signals.length ? `${snap.signals.length} signal${snap.signals.length === 1 ? "" : "s"}, newest first` : undefined}><SignalLog rows={snap.signals} cur={cur} /></Box>
+      <Box title="Closed trades" note={trades.length ? String(trades.length) : undefined} tools={trades.length > 0 && <CsvButton name={`${snap.name} trades`} label="Closed trades" columns={tradeCols} rows={trades} />}>
+        {trades.length ? <DataTable stack tap label="Closed trades" columns={tradeCols} rows={trades} rowKey={(t) => `${t.exit_t}${t.qty}${t.entry}`} /> : <p className="k-small k-muted">None yet.</p>}
+      </Box>
+      <Box title="Skill or luck" note="the verdict's checks on this forward test">
         {!v.ready ? <p className="k-small k-muted" data-testid="sg-verdict-wait">{v.trades} of {v.need} closed trades: the luck checks run once there are {v.need}.</p> : (
           <div className="k-stack">
             <p><b>{v.headline}</b> {v.summary}</p>
-            <ul className="k-list">
-              {v.checks?.map((c) => <li key={c.id} data-check={c.id}><b>{c.title}</b> ({STATUS_NAME?.[c.status as keyof typeof STATUS_NAME] ?? c.status}): {c.detail}</li>)}
-            </ul>
+            <Rows label="The checks">
+              {v.checks?.map((c) => <div key={c.id} data-check={c.id}><BoxRow icon={c.status === "pass" ? "check" : c.status === "fail" ? "warn" : "question"} tint={c.status === "pass" ? "green" : c.status === "fail" ? "red" : "grey"} name={c.title} value={STATUS_NAME?.[c.status as keyof typeof STATUS_NAME] ?? c.status}>{c.detail}</BoxRow></div>)}
+            </Rows>
           </div>
         )}
-      </Card>
-      <Card label="Signal log">
-        <CardHead level={3} title="Signal log" />
-        <SignalLog rows={snap.signals} cur={cur} />
-      </Card>
-      <Card label="Closed trades">
-        <CardHead level={3} title="Closed trades" />
-        {snap.trade_list.length ? <DataTable label="Closed trades" columns={tradeCols} rows={snap.trade_list.slice().reverse()} rowKey={(t) => `${t.exit_t}${t.qty}${t.entry}`} />
-          : <p className="k-small k-muted">None yet.</p>}
-      </Card>
-      <Format format={snap.format} />
+      </Box>
+      <TradeBoxes page="forward-session" label="More about this session" rows={[
+        { id: "sg-format", icon: "key", name: "For people who write their own messages", what: LIMITS(null), body: () => <BehindPart label="The alert's message"><Format format={snap.format} /></BehindPart> },
+        others.length > 0 && { id: "sg-others", icon: "pulse", tint: "blue", name: "Your other sessions", count: others.length, what: "each with what it has made", body: () => <SessionRows label="Your other sessions" list={others} facts={facts} /> }]} />
       {ask === "stop" && <ConfirmDialog title="Stop this session?" confirmLabel="Stop session" onConfirm={stop} onClose={() => setAsk(null)}>Signals sent to it are refused from now on.</ConfirmDialog>}
       {ask === "delete" && <ConfirmDialog title={`Delete "${snap.name}"?`} confirmLabel="Delete session" onConfirm={remove} onClose={() => setAsk(null)}>Its signal log goes with it. This can't be undone.</ConfirmDialog>}
-    </div>
+    </>
   );
+}
+
+/** The page before a session is opened: what it does, the steps, the sessions and the rest in boxes. */
+function Home({ ov, reload, current, stopped, onStarted }: { ov: Overview; reload: () => void; current: Row[]; stopped: Row[]; onStarted: (id: string) => void }) {
+  const facts = usePaperFacts(), own = ov.sessions.length > 0;
+  const mine = own && (
+    <Box testId="sg-sessions" title="Your sessions" note={current.length ? `${current.length} running` : "none running"}>
+      {current.length > 0 ? <SessionRows label="Your sessions" list={current} facts={facts} /> : <p className="k-note">The stopped ones are in the box at the foot of the page.</p>}
+    </Box>);
+  return (
+    <>
+      <Line />
+      {mine}
+      <SetUp ov={ov} reload={reload} onStarted={onStarted} />
+      {!own && <SampleOne />}
+      <TradeBoxes page="forward" label="More about forward tests" rows={[
+        { id: "sg-format", icon: "key", name: "For people who write their own messages", what: LIMITS(ov), body: () => <BehindPart label="The alert's message"><Format format={ov.format} ov={ov} /></BehindPart> },
+        stopped.length > 0 && { id: "sg-stopped", icon: "clock", name: "Stopped sessions", count: stopped.length, what: "each with what it made", body: () => <SessionRows label="Stopped sessions" list={stopped} facts={facts} /> },
+        ov.misses.length > 0 && { id: "sg-misses", icon: "warn", tint: "orange", name: "Signals that reached no session", count: ov.misses.length, what: "when each came, and why it was refused", body: () => (
+          <Rows label="Signals that reached no session" scroll={420}>{ov.misses.map((m, i) => <BoxRow key={i} icon="warn" tint="orange" name={m.reason}>{at(m.at)}</BoxRow>)}</Rows>) }]} />
+    </>);
 }
 
 export function SignalsPage() {
@@ -341,56 +405,24 @@ export function SignalsPage() {
   const onGone = useCallback(() => { void load(); nav("/trade/signals"); }, [load, nav]);
   const current = (ov?.sessions ?? []).filter((r) => r.status === "running" || r.status === "paused");
   const stopped = (ov?.sessions ?? []).filter((r) => !current.includes(r));
-  const card = (r: Row) => (
-    <Link key={r.id} to={`/trade/signals/${r.id}`} className="k-sess-link" aria-current={r.id === sid ? "page" : undefined}>
-      <b>{r.name}</b><span className="k-note">{r.symbol}{r.started_at ? ` · started ${fmtDateTime(r.started_at, { tz: tzOf({ market: r.market ?? undefined, tz: r.tz ?? undefined }), year: false, zone: true })}` : ""}</span><Badge tone={statusTone(r.status)}>{r.status}</Badge>
-    </Link>
-  );
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Trade · Practise" title="Forward test"
+      {!(sid && ov?.allowed) && <PageHeader eyebrow="Trade · Practise" title="Forward test"
         // what it is for, in the line itself and not only in the lock note (DA-039)
-        lede="A forward test tries a strategy on days that have not happened yet: connect your TradingView or Chartink alerts, and each one is filled on paper at StratLab's live price, with charges, and logged."
+        lede="Try a strategy on days that have not happened yet, with pretend money"
         infoLabel="How this works"
-        info="Point your TradingView or Chartink alerts at a secret URL. Each signal fills at StratLab's own live price with charges, every signal is logged, and the verdict's checks run once there are enough trades. Paper only: no real orders. Facts, not advice." />
+        info="Point your TradingView or Chartink alerts at a secret address. Each signal fills at StratLab's own live price with charges, every signal is logged, and the verdict's checks run once there are enough trades. Paper only: no real orders. Facts, not advice." />}
       {failed && !ov ? <ErrorState title="Your signal sessions couldn't be read" action={{ label: "Try again", onClick: () => { void load(); } }}>Nothing was changed.</ErrorState>
         : !ov && !lockedNow ? <Card><Skeleton label="Opening signal sessions" /></Card> : lockedNow || !ov?.allowed ? (
         // the lock note above already offers the plans: one "See plans", not two (DA-040)
-        <LockedPreview title="Forward test" actions={false} points={[
+        <><Line /><LockedPreview title="Forward test" actions={false} points={[
           "A secret webhook address for your TradingView or Chartink alerts.",
           "Each alert fills on paper at StratLab's own live price, with charges, never as a real order.",
           "Every signal is logged with what was filled and why one was skipped.",
           "Once there are enough trades, the verdict's honesty checks run on the results.",
-        ]} />
+        ]} /></>
       ) : (
-        <>
-          {(current.length > 0 || stopped.length > 0) && (
-            <Card label="Your signal sessions">
-              <CardHead level={2} title="Your signal sessions" />
-              <div className="k-sessions">{current.map(card)}</div>
-              {!current.length && <p className="k-small k-muted">None running.</p>}
-              <Earlier label="Stopped sessions" count={stopped.length} open={!!sid && stopped.some((r) => r.id === sid)}>
-                <div className="k-sessions">{stopped.map(card)}</div>
-              </Earlier>
-            </Card>
-          )}
-          {sid ? <SessionView key={sid} sid={sid} onGone={onGone} /> : (
-            <>
-              {/* the webhook URL and the how-to are one card beside the new-session form, the two ending level (MO-4b; R15 #19) */}
-              <div className="k-two sg-two">
-                <UrlCard ov={ov} reload={load}><HowTo format={ov.format} /></UrlCard>
-                <NewSession onStarted={(id) => { refreshMe(); load(); nav(`/trade/signals/${id}`); }} />
-              </div>
-              {!ov.sessions.length && <EmptyState title="No signal sessions yet">Start one above, then put its session id and your URL into an alert.</EmptyState>}
-              <Format format={ov.format} ov={ov} code={false} />
-              <Earlier label="Signals that reached no session" count={ov.misses.length}>
-                <ul className="k-list">
-                  {ov.misses.map((m, i) => <li key={i}>{at(m.at)}: {m.reason}</li>)}
-                </ul>
-              </Earlier>
-            </>
-          )}
-        </>
+        sid ? <SessionView key={sid} sid={sid} onGone={onGone} others={ov.sessions.filter((r) => r.id !== sid)} /> : <Home ov={ov} reload={load} current={current} stopped={stopped} onStarted={(id) => { refreshMe(); load(); nav(`/trade/signals/${id}`); }} />
       )}
     </div>
   );

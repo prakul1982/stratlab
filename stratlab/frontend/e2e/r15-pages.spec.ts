@@ -279,20 +279,20 @@ const r15 = (info: { repeatEachIndex: number; project: { name: string } }, base:
   return { token: `r15-${n}`, id: `u-r15-${n}`, email: `r15${n}@example.com` };
 };
 
-test("R15 #19: Forward test: the URL and the steps are one card, level with the new-session form; Start session is a solid button", async ({ page }, info) => {
+test("R15 #19: Forward test: the form, the address and the alert's steps are three rows of one box; Start session is a solid button", async ({ page }, info) => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: two cards side by side became three numbered steps, one open at a time)
   const who = r15(info, 0);
-  const errors = await open(page, "/trade/signals", "New signal session", sessionAs(who.token, who.id, who.email));
-  const url = page.getByRole("region", { name: "Your webhook URL" });
-  const form = page.getByRole("region", { name: "New signal session" });
-  await expect(url.getByRole("region", { name: "Connect a TradingView alert" })).toBeVisible();
-  if (info.project.name === "desktop") {
-    const [a, b] = [await url.boundingBox(), await form.boundingBox()];
-    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
-    expect(Math.abs(a!.height - b!.height), "the two cards end level").toBeLessThan(2);
-  }
-  const start = form.getByRole("button", { name: "Start session" });
+  const errors = await open(page, "/trade/signals", "Set it up", sessionAs(who.token, who.id, who.email));
+  const form = page.getByRole("form", { name: "New signal session" }), start = form.getByRole("button", { name: "Start session" });
   await expect(start).toBeDisabled();
   expect(await start.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
+  await page.getByRole("button", { name: "Copy your address" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your webhook address" })).toContainText("a minute");
+  await page.getByRole("button", { name: "Paste it in your alert" }).click();
+  await expect(page.getByRole("region", { name: "Connect a TradingView alert" })).toContainText("tick Webhook URL");
+  await page.getByRole("radio", { name: "Chartink" }).or(page.getByRole("button", { name: "Chartink", exact: true })).first().click();
+  await expect(page.getByRole("region", { name: "Connect a Chartink alert" })).toBeVisible();
   await sane(page, errors);
 });
 

@@ -171,15 +171,16 @@ test("the instrument search lists a stock, its futures, then a few options, the 
   expect(errors).toEqual([]);
 });
 
-test("the forward test's Start session button has a row of its own with its caption under it (LIVE1A-025)", async ({ page }) => {
+test("the forward test's Start session button ends the first step, level with its option or under it (LIVE1A-025)", async ({ page }) => {
   const errors = await open(page, "/trade/signals");
   const btn = page.getByRole("button", { name: "Start session" });
   await expect(btn).toBeVisible({ timeout: 30_000 });
   const check = page.getByLabel("Allow short positions");
   const [b, c] = [(await btn.boundingBox())!, (await check.boundingBox())!];
-  expect(b.y, "the button is under the checkbox, not beside it").toBeGreaterThan(c.y + c.height - 2);
-  const note = page.getByText("Pick an instrument first.");
-  if (await note.count()) expect((await note.boundingBox())!.y).toBeGreaterThan(b.y + b.height - 2);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: on a computer the option, then the button at the row's right end; on a phone the button has the row under it)
+  if (page.viewportSize()!.width > 700) { expect(b.x, "the button is after the option").toBeGreaterThan(c.x + c.width); expect(Math.abs(b.y + b.height / 2 - c.y - c.height / 2)).toBeLessThan(4); }
+  else expect(b.y, "the button is under the option, not beside it").toBeGreaterThan(c.y + c.height - 2);
+  await expect(btn).toHaveAttribute("title", "Pick a stock, index or future first");
   expect(errors).toEqual([]);
 });
 

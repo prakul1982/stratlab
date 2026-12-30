@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Card, CardHead } from "./kit";
+import { Box, BoxRow, Rows } from "./kit/blocks";
 import { PlanActions } from "./PlanInterest";
 
 /** What a locked page holds, under its lock note, so the page isn't blank below the banner (DP1-019: Business updates, Named
@@ -12,11 +12,11 @@ export function LockedPreview({ title, points, free, actions = true }: {
   actions?: boolean;
 }) {
   return (
-    <Card label={`What ${title} shows`} testId="locked-preview">
-      <CardHead title={`What ${title} shows`} level={2} />
-      <ul className="k-list">{points.map((p) => <li key={p}>{p}</li>)}</ul>
+    <Box title={`What ${title} shows`} testId="locked-preview">
+      {/* a row each, not a bulleted list (the overhaul, 30 Dec) */}
+      <Rows label={`What ${title} shows`}>{points.map((p) => <BoxRow key={p} icon="check" tint="green" name={p} />)}</Rows>
       {free && <p className="k-note">{free}</p>}
       {actions && <div className="k-row"><PlanActions source="lock" /></div>}
-    </Card>
+    </Box>
   );
 }

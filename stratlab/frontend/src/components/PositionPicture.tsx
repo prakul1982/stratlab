@@ -6,6 +6,7 @@ import { signTone } from "../lib/format";
 import { Link } from "react-router-dom";
 import { Seg, Signed, Skeleton, type Column } from "./kit";
 import { Box, BoxRow, FigureTiles, SlimRow, SplitBar, type FigureTile, type IconName, type Tint } from "./kit/blocks";
+import { PairLines } from "./trade/PickBoxes";
 import { Lines, PickMenu, useSize } from "./viz";
 import "./positionpic.css";
 
@@ -81,8 +82,7 @@ function WhoBoxes({ rows, k, chg, since }: { rows: PRow[]; /** the contracts, as
             below={<>
               <SplitBar thin label={`${w.name}, contracts`} parts={[{ id: "bought", name: "bought", value: long, tint: "blue" }, { id: "sold", name: "sold", value: short, tint: "grey" }]} />
               <p className="pos-sides2"><span>{contracts(long)} bought</span><span>{contracts(short)} sold</span></p>
-              <dl className="pos-lines2"><div><dt>Bought less sold</dt><dd><Signed value={net} fmt={signed} /></dd></div>
-                {day != null && <div><dt>{since}</dt><dd><Signed value={day} fmt={signed} /></dd></div>}</dl></>}>
+              <PairLines rows={[["Bought less sold", <Signed value={net} fmt={signed} />], day != null && [since, <Signed value={day} fmt={signed} />]]} /></>}>
             {share == null ? "nothing open" : <span className={share > 50 ? "k-up" : share < 50 ? "k-down" : undefined}>{pct(share)} bought</span>}
           </BoxRow>);
       })}
