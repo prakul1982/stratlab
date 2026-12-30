@@ -377,15 +377,16 @@ function Stats({ s }: { s: Summary }) {
   const st = s.streaks;
   return (
     <BehindPart label="Every figure">
-      <FigureTiles label="Stats" cols={5} tiles={[
+      <FigureTiles label="Stats" cols={4} tiles={[
         { label: "P&L after charges", value: signed(s.net), tone: tone(s.net), note: `${signed(s.gross)} before them` },
-        { label: "Win rate", value: s.win_rate == null ? "–" : `${s.win_rate}%`, note: `${s.wins}W · ${s.losses}L` },
+        { label: "Win rate", value: s.win_rate == null ? "–" : `${s.win_rate}%`, note: `${s.wins} won, ${s.losses} lost${s.flat ? `, ${s.flat} even` : ""}` },
         // a missing average (no wins, no losses) and a fall of nothing are neutral, not red (LIVE10B-009)
         { label: "Average win", value: m(s.avg_win), tone: s.avg_win ? "up" : undefined }, { label: "Average loss", value: m(s.avg_loss), tone: s.avg_loss ? "down" : undefined },
         { label: "Expectancy", value: signed(s.expectancy), tone: tone(s.expectancy), note: "a trade's average result after charges" },
         { label: "Profit factor", value: s.profit_factor ?? (s.wins ? "No losses" : "–"), note: "made on winners for each 1 lost on losers" },
+        ...(s.best != null && s.worst != null ? [{ label: "Best trade", value: signed(s.best), tone: tone(s.best) }, { label: "Worst trade", value: signed(s.worst), tone: tone(s.worst) }] : []),
         { label: "Worst fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
-        { label: "Longest streaks", value: `${st.longest_win}W · ${st.longest_loss}L`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
+        { label: "Longest streaks", value: `${st.longest_win} won, ${st.longest_loss} lost`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
         { label: "Held on average", value: s.avg_hold_days == null ? "–" : s.avg_hold_days < 1 ? "Under a day" : `${Math.round(s.avg_hold_days).toLocaleString("en-IN")} day${Math.round(s.avg_hold_days) === 1 ? "" : "s"}` },
         { label: "Charges", value: m(s.charges), note: s.charges_pct != null ? `${s.charges_pct}% of gross` : undefined }]} />
       <p className="k-note">Charges are STT/CTT, exchange and SEBI fees, stamp duty, GST and brokerage in India. For US stocks and crypto, the ones you entered. The fall is a % of your capital plus the P&amp;L at that high, once you've entered your capital.</p>
@@ -575,7 +576,7 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
         {t.expired && <span className="k-sub-line">Expired: counted at {money(0, t.currency)}</span>}</>) },
     { key: "in", header: "Bought", numeric: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => <DayCell iso={t.entry_t} /> },
     { key: "exit", header: "Sold", numeric: true, csv: (t) => t.exit_t, sortValue: (t) => t.exit_t, cell: (t) => <DayCell iso={t.exit_t} /> },
-    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => <span className="j-day">{holdText(t)}</span> },
+    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => <span className="j-day j-held">{holdText(t)}</span> },
     { key: "qty", header: "Quantity", numeric: true, csv: (t) => t.qty, sortValue: (t) => t.qty, cell: (t) => qtyText(t.qty) },
     { key: "px", header: "In", numeric: true, csv: (t) => t.entry, sortValue: (t) => t.entry, cell: (t) => px(t.entry) },
     { key: "out", header: "Out", numeric: true, csv: (t) => t.exit, sortValue: (t) => t.exit, cell: (t) => px(t.exit) },
@@ -591,7 +592,9 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
     { key: "fills", header: "Fills", numeric: true, csv: (t) => t.fills, sortValue: (t) => t.fills, cell: (t) => t.fills },
     { key: "note", header: "", action: true, cell: (t) => <button type="button" className="btn quiet sm" onClick={() => onEdit(t)} aria-label={`Journal: ${t.symbol} ${when(t.exit_t)}`}>{Object.keys(t.note).length ? "Edit" : "Note"}</button> },
   ];
-  const cols = shownColumns(all, picked, MORE), noStt = rows.filter((t) => t.no_stt).length, view = VIEWS.find(([k]) => k === by), label = view?.[1] ?? "";
+  // a column with nothing in it on any row waits under Columns: until a trade has a planned stop, "Against the risk" was a dash in every row
+  const extra = ts.some((t) => t.r != null) ? MORE : ["r", ...MORE];
+  const cols = shownColumns(all, picked, extra), noStt = rows.filter((t) => t.no_stt).length, view = VIEWS.find(([k]) => k === by), label = view?.[1] ?? "";
   const breakPick = <Pick label="Break the P&L down by" value={view ? by : ""} fallback="" onChange={setBy} options={[{ value: "", label: "Nothing" }, ...VIEWS.map(([k, l]) => ({ value: k, label: l }))]} />;
   const head = { id: "trades", testId: "j-trades", label: "Every trade", title: "Every trade", note: `${n.toLocaleString("en-IN")} closed` };
   if (view) return (
@@ -601,7 +604,7 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
     </Box>
   );
   return (
-    <Box {...head} tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={MORE} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
+    <Box {...head} tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={extra} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
       {rows.some((t) => t.side !== "long" && t.side !== "short") && <p className="k-note" data-testid="j-no-side">{rows.every((t) => t.side !== "long" && t.side !== "short") ? "Your files don't say whether these trades were long or short" : "Trades with no Long or Short under them: your file doesn't say which they were"}. Add it with Note on a trade.</p>}
       {/* site87 (owner: no "Show more"): every trade, the table a block sized to the screen that scrolls inside itself */}
       <DataTable stack compact={phone} label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />

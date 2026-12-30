@@ -2019,6 +2019,8 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
   .k-tbl-wrap.stack.compact .k-table tr::before { content: ""; order: -1; flex-basis: 100%; height: 0; }
   .k-tbl-wrap.stack.compact .k-table th[scope="row"] { order: -3; flex: 1 1 0; min-width: 0; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief { order: -2; flex: none; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  /* words under the figure never take the name's room: they wrap in their own half (a signal's "Test from the StratLab page" broke its time over three lines) */
+  .k-tbl-wrap.stack.compact .k-table td.k-brief:has(.k-sub-line) { max-width: 50%; } .k-tbl-wrap.stack.compact .k-table td.k-brief .k-sub-line { white-space: normal; text-wrap: balance; }
   .k-tbl-wrap.stack.compact .k-table td { flex: none; font-size: var(--t-note); white-space: nowrap; }
   .k-tbl-wrap.stack.compact .k-table td[data-label]::before { display: inline; margin-right: 4px; }
   .k-tbl-wrap.stack.compact .k-table td.k-brief { font-size: var(--t-label); }

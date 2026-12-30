@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
+import { textOf } from "../Card";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { PARTS } from "./colours";
 import { evenRows, figureEms, fillPct, shareText, sharesOf, spread } from "./sums";
@@ -29,7 +30,7 @@ export function FigureTiles({ tiles, label, cols, testId }: { tiles: (FigureTile
   if (!list.length) return null;
   const g = grid(list.length, cols);
   return (
-    <div className="kb-tiles" role="list" aria-label={label} data-testid={testId} style={{ ...g.set, "--w": figureEms(list.map((t) => t.value)).toFixed(2) } as CSSProperties} data-odd={list.length % 2 ? "" : undefined}>
+    <div className="kb-tiles" role="list" aria-label={label} data-testid={testId} style={{ ...g.set, "--w": figureEms(list.map((t) => textOf(t.value))).toFixed(2) } as CSSProperties} data-odd={list.length % 2 ? "" : undefined}>
       {list.map((t, i) => (
         <div key={t.label} className="kb-tile" style={g.at(i)} role="listitem" data-on={t.on ? "" : undefined} data-testid={t.testId}>
           <span className="kb-k">{t.icon && <IconSquare icon={t.icon} tint={t.tint} size={26} />}{t.to ? <Link to={t.to}>{years(t.label)}</Link> : years(t.label)}</span>

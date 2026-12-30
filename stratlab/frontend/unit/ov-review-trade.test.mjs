@@ -79,3 +79,16 @@ test("words on a chart's edge and in a small tag are 12px or more", () => {
   const css = src("styles.css");
   for (const c of ["rot-tick", "rot-label", "mc-more", "side-chip", "ch-tick", "mc-t", "space-tag"]) for (const m of css.matchAll(new RegExp(`\\.${c} \\{[^}]*font-size: ([\\d.]+)px`, "g"))) assert.ok(+m[1] >= 12, `${c} ${m[1]}`);
 });
+
+test("what a forward test's session sends is on its page: when each trade opened, its share, the cash, the charges and how it trades", () => {
+  const p = src("pages/trade/SignalsPage.tsx");
+  for (const s of ["entry_t ? at(", "t.ret != null", "a.cash", "of charges`", "How it trades", "allow_short", "slippage}% slippage"]) assert.ok(p.includes(s), s);
+  assert.match(src("pages/trade/StockFuturesPage.tsx"), /key: "feq"/);
+  assert.match(src("pages/trade/JournalPage.tsx"), /label: "Best trade"[\s\S]*label: "Worst trade"/);
+  assert.match(src("pages/trade/JournalPage.tsx"), /ts\.some\(\(t\) => t\.r != null\) \? MORE : \["r", \.\.\.MORE\]/);
+});
+
+test("a dialog's words may hold a list, and a figure that is not plain text still sizes its row", () => {
+  assert.ok(!/<p className="k-small k-muted">\{children\}<\/p>/.test(src("components/kit/ConfirmDialog.tsx")));
+  assert.match(src("components/kit/blocks/parts.tsx"), /figureEms\(list\.map\(\(t\) => textOf\(t\.value\)\)\)/);
+});
