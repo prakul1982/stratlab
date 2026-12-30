@@ -1,5 +1,5 @@
 import { NoBreak } from "../components/NoBreak";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -236,8 +236,8 @@ type NwView = {
 };
 
 /** A card with nothing in it yet: one slim dashed box with the button that brings it (the owner's approval, 29 Dec 2026). */
-export function NothingYet({ testId, icon, tint, name, children, to, action }: { testId: string; icon: IconName; tint: Tint; name: string; children: string; to?: string; action?: string }) {
-  return <div className="mine-none" data-testid={testId}><EmptyBox icon={icon} tint={tint} name={name} action={to ? <Link className="btn sm" to={to}>{action}</Link> : undefined}>{children}</EmptyBox></div>;
+export function NothingYet({ testId, icon, tint, name, children, to, action, also }: { testId: string; icon: IconName; tint: Tint; name: string; children: string; to?: string; action?: string; /** the page the card is of, when the button goes elsewhere */ also?: ReactNode }) {
+  return <div className="mine-none" data-testid={testId}><EmptyBox icon={icon} tint={tint} name={name} action={to ? <>{also}<Link className="btn sm" to={to}>{action}</Link></> : undefined}>{children}</EmptyBox></div>;
 }
 
 function NetWorthCard({ read: [v, setV, again] }: { read: ReturnType<typeof useCardRead<NwView>> }) {
@@ -426,7 +426,7 @@ function WatchCard({ later }: { later: boolean }) {
   const rows = movers ?? earlier?.rows ?? null;
   const days = (rows ?? []).filter((m) => m.q).map((m) => day(m));
   const sameDay = days.length > 1 && days[0] && days.every((d) => d === days[0]) ? days[0] : null;
-  if (!failed && items && !items.length) return <NothingYet testId="mine-watch" icon="eye" tint="blue" name="Your watchlist is empty" to="/research" action="Find a company">Press Watch on any company to follow it here, with its price today.</NothingYet>;
+  if (!failed && items && !items.length) return <NothingYet testId="mine-watch" icon="eye" tint="blue" name="Your watchlist is empty" to="/research" action="Find a company" also={<Link className="btn quiet sm" to="/research/watchlist" aria-label="Open the watchlist">Open</Link>}>Press Watch on any company to follow it here, with its price today.</NothingYet>;
   return (
     <Card testId="mine-watch">
       <CardHead title={movers?.length && movers.every((m) => !m.q || day(m)) ? "Your watchlist" : "Your watchlist today"} actions={<>{items && items.length > 0 && <span className="k-note mine-n">{items.length} stock{items.length === 1 ? "" : "s"}</span>}<Link className="btn quiet sm" to="/research/watchlist" aria-label="Open the watchlist">Open</Link></>} />

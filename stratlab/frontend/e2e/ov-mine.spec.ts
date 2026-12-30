@@ -9,7 +9,7 @@ const card = (page: Page, id: string) => page.getByTestId(`mine-${id}`);
 test("Markets: Edit takes a tile off, adds another, changes the period and the money, and the account keeps it", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 273 : 272, headers = { Authorization: `Bearer load-${n}` };
   await request.put(`${API}/me/prefs`, { headers, data: { focus: "both", level: "some", space: "all", mine: { order: [], hidden: [] } } });
-  const kept = async () => (await (await request.get(`${API}/me/prefs`, { headers })).json()).mine?.tiles;
+  const kept = async () => (await (await request.get(`${API}/me`, { headers })).json()).prefs.mine?.tiles;
   const errors = await open(page, "/mine", "Markets", as(n));
   const tiles = card(page, "markets").locator(".mine-mkt");
   await expect(tiles).toHaveCount(12, { timeout: 30_000 });

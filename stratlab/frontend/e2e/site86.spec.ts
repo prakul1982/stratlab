@@ -10,7 +10,7 @@ const SHOTS = process.env.S86_SHOTS;
 const SYMS = ["RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "SBIN", "ITC", "LT", "AXISBANK", "KOTAKBANK", "BHARTIARTL", "MARUTI", "TITAN", "ONGC", "WIPRO",
   "SUNPHARMA", "NTPC", "POWERGRID", "TATASTEEL", "HINDALCO", "ADANIPORTS", "ASIANPAINT", "ULTRACEMCO", "NESTLEIND", "BAJFINANCE", "COALINDIA", "DRREDDY", "CIPLA", "GRASIM", "JSWSTEEL"];
 
-async function world(page: Page, { watch, dates, theme = "dark" }: { watch: number; dates: number; theme?: "dark" | "light" }) {
+async function world(page: Page, { watch, dates, theme = "dark", order }: { watch: number; dates: number; theme?: "dark" | "light"; /** the cards as the person arranged them */ order?: string[] }) {
   const user = { id: "u-pro", aud: "authenticated", email: "u-pro@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} };
   await page.addInitScript(([u, th]) => {
     try {
@@ -20,7 +20,7 @@ async function world(page: Page, { watch, dates, theme = "dark" }: { watch: numb
       localStorage.setItem("stratlab-theme", th);
     } catch { /* none */ }
   }, [user, theme] as const);
-  await page.route(`${API}/me`, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
+  await page.route(`${API}/me`, async (r) => { const res = await r.fetch(), me = await res.json(); await r.fulfill({ response: res, json: { ...me, established: true, ...(order ? { prefs: { ...me.prefs, mine: { order, hidden: [] } } } : {}) } }); });
   const items = SYMS.slice(0, watch).map((s) => ({ region: "IN", symbol: s, name: `${s} Ltd` }));
   await page.route((u) => u.pathname === "/research/watchlist", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { items } }) : r.fallback()));
   await page.route((u) => u.pathname === "/research/quotes", (r) => {
@@ -162,13 +162,14 @@ test("SCROLL: phone 390: a list moves with the page, no scroll of its own; one t
   await expect(wl.getByRole("link", { name: /^POWERGRID/ })).toBeInViewport();
   // 90 dates with more of the page under them: that list keeps its own scroll, in whole rows, and says how many it holds
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  await world(page, { watch: 18, dates: 90 });
+  // (changed on purpose, 30 Dec 2026: an empty card is one slim box now, so the alerts, sessions and net worth of this bare account are too little to bury; the person has put the
+  // dates over their 18 stocks here. Before, since Release 246, the alerts were what stood under them)
+  await world(page, { watch: 18, dates: 90, order: ["pnl", "moved", "markets", "coming", "watch"] });
   await ready(page, 18);
-  // (changed on purpose, Release 246: the watchlist comes before the dates now, and the alerts are what stands under them)
-  const under = await page.evaluate(() => { const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top; return y("mine-alerts") > y("mine-coming"); });
+  const under = await page.evaluate(() => { const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top; return y("mine-watch") > y("mine-coming"); });
   expect(under, "the long list has another card under it").toBe(true);
   const b = await measure(page);
-  expect(b.cl.over, "90 dates above the alerts scroll in their card").toBe(true);
+  expect(b.cl.over, "90 dates above the watchlist scroll in their card").toBe(true);
   expect(await wholeRows(page, "mine-coming-list")).toBe(true);
   await expect(page.getByTestId("mine-coming").getByTestId("k-scroll-note")).toContainText("in view. Scroll inside the list for the rest.");
 });

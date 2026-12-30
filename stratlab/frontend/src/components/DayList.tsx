@@ -23,14 +23,22 @@ export function DayRows({ rows, rowId, two, label }: { rows: DayRow[]; rowId?: s
     </ul>);
 }
 
-export function DayList({ rows, label, today = istToday(), scroll, testId, rowId }: { rows: DayRow[]; label: string; today?: string; /** taller than this scrolls inside */ scroll?: number; testId?: string; rowId?: string }) {
-  const days = [...new Set(rows.map((r) => r.date))].sort();
-  return (
-    <Rows label={label} scroll={scroll} testId={testId}>
-      {days.map((d) => { const list = rows.filter((r) => r.date === d), n = daysTo(d, today), day = fmtDate(d, { weekday: true, year: false }); return (
+/** How many days stand in the first of two columns, so that both end as level as they can. */
+export function firstColumn(counts: number[]): number {
+  const all = counts.reduce((a, b) => a + b, 0); let at = 0, best = 0, off = Infinity;
+  counts.forEach((c, i) => { at += c; if (Math.abs(all - 2 * at) < off) { off = Math.abs(all - 2 * at); best = i + 1; } });
+  return best;
+}
+
+export function DayList({ rows, label, today = istToday(), scroll, testId, rowId, two }: { /** the days in two columns where there is room, read down the first and then the second */ two?: boolean; rows: DayRow[]; label: string; today?: string; /** taller than this scrolls inside */ scroll?: number; testId?: string; rowId?: string }) {
+  const days = [...new Set(rows.map((r) => r.date))].sort(), left = two ? firstColumn(days.map((d) => rows.filter((r) => r.date === d).length)) : 0;
+  const draw = (list: string[]) => list.map((d) => { const list = rows.filter((r) => r.date === d), n = daysTo(d, today), day = fmtDate(d, { weekday: true, year: false }); return (
         <section key={d} className="day" aria-label={day}>
           <div className="day-at"><DateTile date={d} tint={n === 0 ? "orange" : list.some((r) => r.due) ? "orange" : "blue"} /><span>{n >= 0 && n <= 1 ? inDays(d, today) : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span></div>
           <DayRows rows={list} rowId={rowId} />
-        </section>); })}
+        </section>); });
+  return (
+    <Rows label={label} scroll={scroll} testId={testId}>
+      {left > 0 && left < days.length ? <div className="day-cols"><div>{draw(days.slice(0, left))}</div><div>{draw(days.slice(left))}</div></div> : draw(days)}
     </Rows>);
 }
