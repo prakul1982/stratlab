@@ -127,7 +127,7 @@ test("16 and 21: 1.5 years is 18 months, and a test runs between two dates", asy
   test.setTimeout(120_000);
   const nb = await (await request.post(`${API}/notebooks`, { headers: pro, data: { name: "Dates", strategy: strategy(40, "BTC/USD"), instrument: "CRYPTO:BTC-USD" } })).json();
   const errors = await open(page, `/n/${nb.id}`);
-  const row = page.locator("#exp-h")          /* (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the card is "Test it again", its button "Run test 1") */;
+  const row = page.locator('[data-section="exp-h"]')          /* (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the card is "Test it again", its button "Run test 1") */;
   await row.getByRole("button", { name: "+ Custom" }).click({ timeout: 30_000 });
   await row.getByRole("textbox", { name: "How many" }).fill("1.5y");
   await row.getByRole("button", { name: "Use this" }).click();

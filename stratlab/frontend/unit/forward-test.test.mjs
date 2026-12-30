@@ -14,6 +14,6 @@ test("Forward test's sample adds up as a real session does, and is said to be a 
   // charges on both sides are taken off: 40 shares from 1,398 to 1,431.50 less 40 and 42
   assert.ok(Math.abs(results[0] - (40 * 33.5 - 82)) < 1e-9);
   const page = readFileSync(new URL("../src/pages/trade/SignalsPage.tsx", import.meta.url), "utf8");
-  assert.match(page, /title="Your sessions" note="a sample, until you start your own" tools=\{<Tag>Sample<\/Tag>\}/);
+  assert.match(page, /<KeptBox id="sample" testId="sg-sample" name="Your sessions" note="a sample, until you start your own" tools=\{<Tag>Sample<\/Tag>\}/);  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the box can be closed and moved again)
   assert.match(page, /\{!own && <SampleOne \/>\}/);
 });

@@ -13,7 +13,7 @@ import { IdeaComposer, type Built } from "../components/IdeaComposer";
 import { ImportStrategy } from "../components/ImportStrategy";
 import { Upload } from "../components/Icons";
 import { Badge, ChipBar, Notice, } from "../components/kit";
-import { Box, BoxIcon, BoxRow, Tag, type Tint } from "../components/kit/blocks";
+import { Box, BoxIcon, BoxRow, KeptBox, Tag, type Tint } from "../components/kit/blocks";
 import { StepNo } from "../components/trade/PickBoxes";
 import { CalmHead } from "../components/viz";
 import { Info } from "../components/ui";
@@ -247,12 +247,12 @@ export function NewNotebook({ hide = [] }: { hide?: string[] }) {
       </Box>
       {importing && (
         <div ref={importRef}>
-          <Box title="Import a strategy" tools={<><Info label="About imports">A StratLab export, TradingView Pine Script, Python, MetaTrader, AmiBroker, or a written description. It becomes a notebook you can test like any other.</Info><button type="button" className="btn quiet sm" onClick={() => setImporting(false)}>Close</button></>}>
-            <ImportStrategy onBuilt={create} market={where.market} /></Box>
+          <KeptBox id="import" name="Import a strategy" tools={<><Info label="About imports">A StratLab export, TradingView Pine Script, Python, MetaTrader, AmiBroker, or a written description. It becomes a notebook you can test like any other.</Info><button type="button" className="btn quiet sm" onClick={() => setImporting(false)}>Close</button></>}>
+            <ImportStrategy onBuilt={create} market={where.market} /></KeptBox>
         </div>
       )}
       <section id="classic-ideas" aria-label="Classic ideas">
-        <Box title="Or start from a classic idea" note="press one, then change it"><Starters where={where} /></Box>
+        <KeptBox id="classics" name="Or start from a classic idea" note="press one, then change it"><Starters where={where} /></KeptBox>
       </section>
       {/* the import button is in the header and the library is in the menu: each is offered once here (LIVE1A-003) */}
       <Explore title="More you can do" hide={[...hide, "/import", "/library"]} space="trade" />
