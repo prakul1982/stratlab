@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { API, open, sane, sessionAs } from "./pages-kit";
+import { readFileSync } from "node:fs";
+import { API, open, sane, sessionAs, TAXPNL } from "./pages-kit";
 import { openRow } from "./calm-kit";
 
 // The Trade pages as the owner approved them on 29 Dec 2026 (one test a page: what is new on it, on a phone and a computer).
@@ -181,5 +182,101 @@ test("An open paper session: six figures, what is open beside the line, every cl
   await expect(page.locator("#orders")).toContainText("Entry rule");
   await openRow(page, "account");
   await expect(page.locator("#account").getByRole("table")).toContainText("₹50,640");
+  await sane(page, errors);
+});
+
+test("Trade journal: the sum beside the running result, three breakdowns that each add up to it, the checks and every trade open, the rest in boxes", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 307 : 304, headers = { Authorization: `Bearer load-${n}` };
+  expect((await request.delete(`${API}/trade/journal`, { headers })).ok()).toBeTruthy();
+  const up = await request.post(`${API}/trade/journal/import?filename=z.zip&mode=add`, { headers: { ...headers, "Content-Type": "application/octet-stream" }, data: readFileSync(`${TAXPNL}zerodha_taxpnl_2024_2025.zip`) });
+  expect(up.ok(), await up.text()).toBeTruthy();
+  const j = (await up.json()).journal, rs = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")}`, num = (t: string) => Number(t.replace(/[^\d−-]/g, "").replace("−", "-"));
+  const errors = await open(page, "/trade/journal", "Running profit", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), sums = page.getByRole("region", { name: "Figures of these trades" });
+  await expect(sums).toContainText(rs(j.summary.net));
+  await expect(sums).toContainText(`${j.summary.wins} of ${j.summary.n}`);
+  for (const by of ["instrument", "weekday", "hold"]) {
+    const figs = await page.getByTestId(`j-by-${by}`).locator("li > b").allInnerTexts();
+    expect(figs.length).toBeLessThanOrEqual(8);
+    expect(Math.abs(figs.reduce((a, t) => a + num(t), 0) - j.summary.net), `${by} adds up to the whole`).toBeLessThanOrEqual(figs.length);
+  }
+  await expect(page.locator("#checks [data-check]")).toHaveCount(j.verdict.checks.length);
+  await expect(page.locator("#checks [data-check=costs]")).toContainText(rs(j.verdict.checks.find((c: { id: string }) => c.id === "costs").data.doubled));
+  // a breakdown's own line opens the table broken down the same way, every line of it
+  await page.getByRole("button", { name: /^All \d+, with trades won$/ }).click();
+  await expect(page.getByRole("table", { name: "P&L by instrument" }).locator("tbody tr")).toHaveCount(j.breakdowns.instrument.length);
+  await page.getByLabel("Break the P&L down by").selectOption("");
+  await openRow(page, "figures");
+  await expect(page.locator("#figures").getByRole("list", { name: "Stats" })).toContainText("Longest streaks");
+  await openRow(page, "risk");
+  await expect(page.locator("#risk")).toContainText("R-multiples");
+  await sane(page, errors);
+  await request.delete(`${API}/trade/journal`, { headers });
+});
+
+test("Chart replay: what came next is hidden, a trade with its stop and target in one order, the account beside it, and the list of practice trades adds up", async ({ page, request }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 313 : 310, headers = { Authorization: `Bearer load-${n}` };
+  expect((await request.delete(`${API}/trade/journal`, { headers })).ok()).toBeTruthy();
+  expect((await request.delete(`${API}/trade/replay`, { headers })).ok()).toBeTruthy();
+  // one replay played before, so the list has a trade to add to
+  const first = await (await request.post(`${API}/trade/replay`, { headers, data: { random: true, tf: "1d" } })).json();
+  expect((await request.post(`${API}/trade/replay/${first.id}/finish`, { headers, data: { cursor: first.first + 5, save: true, orders: [{ i: first.first - 1, action: "short", qty: 3 }, { i: first.first + 2, action: "flat" }] } })).ok()).toBeTruthy();
+  await request.post(`${API}/trade/replay`, { headers, data: { random: true, tf: "1d" } });
+  const errors = await open(page, "/trade/replay", "Hidden stock", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`)), box = page.getByTestId("rp-player");
+  await expect(box).toContainText("What came next is hidden");          // the one left unfinished stands open where it was left
+  if (phone) { await page.getByRole("button", { name: /^Start another replay/ }).click(); await expect(page.getByTestId("rp-new")).toBeVisible(); }
+  const buy = box.getByRole("button", { name: /^Buy at the last close/ }), at = Number((await buy.innerText()).replace(/[^\d.]/g, "")), round = (v: number) => Math.round(v * 100) / 100;
+  await box.getByLabel("Quantity").fill("10");
+  await box.getByLabel("Stop price").fill(String(round(at * 1.1)));          // on the wrong side: said, and nothing is bought
+  await buy.click();
+  await expect(page.getByText(/^After buying, a stop goes below the last close/)).toBeVisible();
+  await expect(page.getByTestId("rp-position")).toHaveText("Nothing");
+  await box.getByLabel("Stop price").fill(String(round(at * 0.5)));
+  await box.getByLabel("Target price").fill(String(round(at * 2)));
+  await buy.click();
+  await expect(page.getByTestId("rp-position")).toHaveText("10 shares");
+  await box.getByRole("button", { name: "Remove target" }).click();
+  await expect(box.getByRole("button", { name: "Remove target" })).toHaveCount(0);
+  await expect(box.getByRole("button", { name: "Remove stop" })).toBeVisible();
+  await box.getByRole("button", { name: "Next candle" }).click();
+  await box.getByRole("button", { name: "Close the trade" }).click();
+  await expect(page.getByTestId("rp-closed")).toHaveText(/^1, (1|none) made money$/);
+  await box.getByRole("radio", { name: "Sell" }).or(box.getByRole("button", { name: "Sell", exact: true })).first().click();
+  await expect(box).toContainText("no limit to what it can lose");
+  await sane(page, errors);
+  await box.getByRole("button", { name: "Finish and save to journal" }).click();
+  await expect(page.getByTestId("rp-done")).toContainText("1 practice trade saved to your");
+  const p = (await (await request.get(`${API}/trade/replay`, { headers })).json()).practice, list = page.getByTestId("rp-practice-box");
+  expect(p.trades.length).toBe(2);
+  expect(Math.abs(p.trades.reduce((a: number, t: { net: number }) => a + t.net, 0) - p.net)).toBeLessThan(0.02);
+  await expect(list.getByRole("table", { name: "Practice trades" }).locator("tbody tr").filter({ hasText: /₹/ })).toHaveCount(2);
+  await expect(list).toContainText(p.trades[0].symbol);
+  await expect(page.getByTestId("rp-practice")).toContainText("2 practice trades in your journal");
+  await openRow(page, "how");
+  await expect(page.locator("#how")).toContainText("the stop counts first");
+  await sane(page, errors);
+  await request.delete(`${API}/trade/journal`, { headers });
+});
+
+test("Stock futures: five boxes count the stocks of the picture and pick them, the plain names with the market's own in the notes, one stock's own card", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 317 : 311, headers = { Authorization: `Bearer load-${n}` };
+  const errors = await open(page, "/trade/positioning/stocks", "Price across, open contracts up", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const t = (await (await request.get(`${API}/trade/futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
+  const count = async (id: string) => Number((await page.getByTestId(`pick-${id}`).innerText()).trim().split(/\s+/).at(-1)), dots = page.getByTestId("sf-scatter"), table = page.getByRole("table", { name: "Stock futures by stock" });
+  for (const b of ["LB", "SB", "SC", "LU"]) expect(await count(b), b).toBe(t.rows.filter((r) => r.b === b).length);
+  const near = t.rows.filter((r) => (r.m ?? 0) >= t.watch_at).length;
+  expect(await count("near")).toBe(near);
+  const all = Number(await dots.getAttribute("data-n"));
+  await page.getByTestId("pick-near").click();
+  await expect(dots).toHaveAttribute("data-n", String(near));
+  await expect(table.locator("tbody tr[data-stock]")).toHaveCount(near);
+  expect(await count("LB"), "the other boxes still count every stock").toBe(t.rows.filter((r) => r.b === "LB").length);
+  await page.getByTestId("pick-near").click();
+  await expect(dots).toHaveAttribute("data-n", String(all));
+  await openRow(page, "made");
+  await expect(page.locator("#made")).toContainText("Sellers leaving, the market's short covering");
+  await table.getByRole("link", { name: "RELIANCE" }).click();
+  const one = page.locator("#sf-detail");
+  await expect(one.getByRole("button", { name: /^Alert on MWPL use/ })).toBeVisible();
+  await expect(one.getByRole("list", { name: "RELIANCE figures" })).toContainText(/% a year, share ₹/);
   await sane(page, errors);
 });

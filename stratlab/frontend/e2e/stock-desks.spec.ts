@@ -62,7 +62,7 @@ test("stock futures: every F&O stock's buildup, rollover, basis and MWPL use, an
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(9);
   await expect(rows.first()).toHaveAttribute("data-stock", "AMBUJACEM");                 // alphabetical: no ranking
-  await expect(table.locator("tr[data-stock=RELIANCE]")).toContainText("Long buildup");
+  await expect(table.locator("tr[data-stock=RELIANCE]")).toContainText("New buying");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the kinds in plain words, the market's own in the "i" and in a stock's card)
   await expect(table.locator("tr[data-stock=AMBUJACEM]")).toContainText("F&O ban");
   await expect(page.getByRole("radiogroup", { name: "Positioning view" }).getByRole("radio", { name: "Index and participants" })).toBeVisible();
   await expect(page.getByTestId("sf-status")).toContainText("trading days of history");
@@ -72,7 +72,7 @@ test("stock futures: every F&O stock's buildup, rollover, basis and MWPL use, an
   await expect(table.locator("tr[data-stock=SAIL], tr[data-stock=AMBUJACEM]")).not.toHaveCount(0);
   await expect(table.locator("tr[data-stock=RELIANCE]")).toHaveCount(0);
   await page.getByTestId("sf-m").selectOption("");
-  await page.getByTestId("sf-b").selectOption("LB");
+  await page.getByTestId("pick-LB").click();          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the kinds are boxes)
   await expect(table.locator("tr[data-stock=RELIANCE]")).toBeVisible();
   await expect(table.locator("tr[data-stock=AMBUJACEM]")).toHaveCount(0);
   await clearFilters(page);
@@ -83,7 +83,7 @@ test("stock futures: every F&O stock's buildup, rollover, basis and MWPL use, an
   const dots = page.getByTestId("sf-scatter");
   await expect(dots).toHaveAttribute("data-n", "9");
   await page.getByTestId("sf-across").selectOption("r");
-  await expect(page.getByRole("heading", { name: "Later months against open interest change" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Later months across, open contracts up" })).toBeVisible();
   await page.getByTestId("sf-across").selectOption("pc");
   await typeCustom(page, "sf-m", "95", "");
   await expect(rows).toHaveCount(1);
@@ -91,13 +91,13 @@ test("stock futures: every F&O stock's buildup, rollover, basis and MWPL use, an
   await expect(page.getByTestId("saved-mark")).toBeVisible();
   await clearFilters(page);
   await page.getByTestId("sf-month").selectOption("next");
-  await expect(page.getByTestId("sf-picture")).toContainText("Open interest in the next month");
+  await expect(page.getByTestId("sf-picture")).toContainText("Open contracts in the next month");
   await clearFilters(page);
   await table.getByRole("link", { name: "RELIANCE" }).click();
   await expect(page).toHaveURL(/s=RELIANCE/);
   const panel = page.locator("#sf-detail");
   await expect(panel.getByRole("heading", { name: "RELIANCE futures" })).toBeVisible();
-  await expect(panel.getByText(/long buildup, \d+ days in a row/)).toBeVisible();
+  await expect(panel.getByText(/new buying, the market's long buildup, \d+ days in a row/)).toBeVisible();
   await expect(panel.getByRole("img", { name: /RELIANCE futures open interest by day/ })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/stock-futures-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);

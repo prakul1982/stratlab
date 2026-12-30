@@ -8,8 +8,10 @@ export const FUT_VIEW = { s: "", b: "", m: "", sector: "", month: "", ban: "", q
 export const FUT_FILTERS = ["b", "m", "sector", "month", "ban", "q", "pc", "oc", "r", "ba", "days"] as const;
 export type FutView = typeof FUT_VIEW;
 export const BUILDUPS: Buildup[] = ["LB", "SB", "SC", "LU"];
-/** What each did on the day, under its count. */
-export const DID: Record<Buildup, string> = { LB: "price up, positions up", SB: "price down, positions up", SC: "price up, positions down", LU: "price down, positions down" };
+/** The four kinds in plain words (30 Dec 2026, the approved page); the market's own names for them are the server's labels, said in the "i", in a stock's own card and under Where the numbers come from. */
+export const KIND: Record<Buildup, string> = { LB: "New buying", SB: "New selling", SC: "Sellers leaving", LU: "Buyers leaving" };
+/** What each did on the day, under its name. */
+export const DID: Record<Buildup, string> = { LB: "price up, contracts up", SB: "price down, contracts up", SC: "price up, contracts down", LU: "price down, contracts down" };
 
 const o = (value: string, label: string) => ({ value, label });
 export const LIMIT = [o("", "Any"), o("95", "95% or more"), o("80", "80% or more"), o("50", "50% or more"), o("c:..50", "Up to 50%")];
@@ -21,9 +23,9 @@ export const ROW = [o("", "Any"), o("2", "2 or more"), o("3", "3 or more"), o("5
 
 /** A stock's measures, for an axis, a circle's size or a column. */
 export type Measure = "pc" | "oc" | "m" | "r" | "bp" | "ba" | "streak" | "value" | "vol";
-export const MEASURES = [o("pc", "Price change"), o("oc", "Open interest change"), o("m", "Limit used"), o("r", "Later months"), o("bp", "Over spot"), o("ba", "Over spot, a year"), o("streak", "Days in a row"), o("value", "Value of open interest"), o("vol", "Volume")];
-export const SIZES = [o("m", "Limit used"), o("value", "Value of open interest"), o("vol", "Volume"), o("", "All alike")];
-export const COLOURS = [o("", "Buildup"), o("limit", "Limit used"), o("spot", "Over or under spot")];
+export const MEASURES = [o("pc", "Price change"), o("oc", "Open contracts"), o("m", "Limit used"), o("r", "Later months"), o("bp", "Over spot"), o("ba", "Over spot, a year"), o("streak", "Days in a row"), o("value", "Worth of open contracts"), o("vol", "Volume")];
+export const SIZES = [o("m", "Limit used"), o("value", "Worth of open contracts"), o("vol", "Volume"), o("", "All alike")];
+export const COLOURS = [o("", "Kind"), o("limit", "Limit used"), o("spot", "Over or under spot")];
 /** Measured on a scale of multiples: a stock's open interest is worth a hundred times another's. */
 export const LOGS: Measure[] = ["value", "vol"];
 export const FUT_ALLOWED = { m: ["", "95", "80", "50", TYPED], pc: ["", TYPED], oc: ["", TYPED], r: ["", "50", "25", TYPED], ba: ["", "10", TYPED], days: ["", "2", "3", "5", TYPED], month: ["", "near", "next", "far", "week"], ban: ["", "in", "out"], b: ["", ...BUILDUPS],
@@ -66,16 +68,16 @@ export const keysOf = (rows: FutRow[], colour: string, labels: Record<Buildup, s
 };
 
 export const tally = (rows: FutRow[]) => Object.fromEntries(BUILDUPS.map((b) => [b, rows.filter((r) => r.b === b).length])) as Record<Buildup, number>;
-const SAID: Record<Buildup, string> = { LB: "rose while open positions grew", SB: "fell while open positions grew", SC: "rose while open positions shrank", LU: "fell while open positions shrank" };
+const SAID: Record<Buildup, string> = { LB: "rose while contracts were added", SB: "fell while contracts were added", SC: "rose while contracts were closed", LU: "fell while contracts were closed" };
 /** The page's first sentence: the busiest corner of the day, when one is the busiest. */
 export function futLine(rows: FutRow[], day: string): string {
-  const n = tally(rows), top = [...BUILDUPS].sort((a, b) => n[b] - n[a]), many = `${rows.length} share${rows.length === 1 ? "" : "s"} on ${day}.`;
-  return !n[top[0]] ? many : n[top[0]] === n[top[1]] ? `${many} As many ${SAID[top[0]]} as ${SAID[top[1]]}: ${n[top[0]]} each.` : `${many} ${n[top[0]]} ${SAID[top[0]]}, the busiest corner.`;
+  const n = tally(rows), top = [...BUILDUPS].sort((a, b) => n[b] - n[a]), first = n[top[0]];
+  return !first ? `${rows.length} share${rows.length === 1 ? "" : "s"} on ${day}` : first === n[top[1]] ? `As many shares ${SAID[top[0]]} as ${SAID[top[1]]}: ${first} each` : `${first} share${first === 1 ? "" : "s"} ${SAID[top[0]]}, the busiest corner`;
 }
 export const futParams = (f: FutView): Record<string, string> => Object.fromEntries(FUT_FILTERS.filter((k) => f[k]).map((k) => [k, f[k]]));
 /** What a saved set of filters showed: each stock, and how many. */
 export const futSnap = (rows: FutRow[]) => ({ rows: Object.fromEntries(rows.map((r) => [r.symbol, [r.symbol, null] as [string, null]])), figures: { stocks: rows.length } });
 /** A saved set's filters, as the page reads them. */
 export const futFrom = (p: Record<string, string>): FutView => ({ ...FUT_VIEW, ...Object.fromEntries(FUT_FILTERS.filter((k) => p[k]).map((k) => [k, p[k]])) });
-/** How a saved set names itself: "Short buildup, limit used 80% or more". */
+/** How a saved set names itself: "Kind New selling, limit used 80% or more". */
 export const futName = (chips: { label: string; value: string }[]) => (chips.length ? chips.map((c) => `${c.label} ${c.value}`).join(", ").slice(0, 80) : "Every stock's futures");

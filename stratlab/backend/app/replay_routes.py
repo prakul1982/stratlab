@@ -20,6 +20,7 @@ from .plans import FEATURE_PLAN, PLANS, allows
 
 router = APIRouter(prefix="/trade/replay", tags=["replay"])
 STARTS_PER_HOUR = 40
+MAX_SHOWN = 200                     # practice trades the page lists; the journal keeps them all
 
 
 def _m():
@@ -59,6 +60,17 @@ def _brokerage(uid: str, inst: dict, tf: str) -> float:
     return s["brokerage_delivery"] if R.cost_kind(inst) in ("in_eq", "in_etf") and tf == "1d" else s["brokerage_other"]
 
 
+def _played(j: dict, practice: list[dict]) -> list[dict]:
+    """The newest practice trades, last played first, with the day each was played and how it closed (None on one saved before those were kept)."""
+    order = {m["id"]: (n, m) for n, m in enumerate(j["practice"])}
+    out = []
+    for t in sorted(practice, key=lambda t: order.get(t["id"], (0, {}))[0], reverse=True)[:MAX_SHOWN]:
+        m = order.get(t["id"], (0, {}))[1]
+        out.append({**{k: t[k] for k in ("id", "symbol", "side", "qty", "entry", "exit", "entry_t", "exit_t")}, "charges": round(t["charges"], 2),
+                    "net": round(t["net"], 2), "why": m.get("why"), "played": m.get("played")})
+    return out
+
+
 @router.get("")
 def overview(profile=Depends(current_profile)):
     """The user's unfinished sessions and the practice trades already in the journal."""
@@ -73,7 +85,8 @@ def overview(profile=Depends(current_profile)):
                                   "symbol": None if s.get("hidden") else s["inst"].get("symbol"), "start": None if s.get("hidden") else s["start"],
                                   "first": s["first"], "candles": max(0, len(s["bars"]) - s["first"]),
                                   "currency": s["inst"].get("currency") or "INR"} for s in rows],
-                    "practice": {**R.summary(practice), "last": practice[-1]["exit_t"][:10] if practice else None},
+                    "practice": {**R.summary(practice), "last": practice[-1]["exit_t"][:10] if practice else None,
+                                 "trades": _played(j, practice)},
                     "tfs": list(R.TFS), "note": R.NOTE})
 
 
@@ -173,7 +186,7 @@ def finish(rid: str, req: FinishReq, profile=Depends(current_profile)):
     rupees = (inst.get("currency") or "INR") == "INR"
     if req.save and trades and rupees:
         j = J.load(uid)
-        rows = R.journal_rows(s, trades)
+        rows = R.journal_rows(s, trades, today().isoformat())
         room = J.MAX_PRACTICE - len(j["practice"])
         if room < len(rows):
             j["practice"] = j["practice"][len(rows) - room:]      # the oldest practice trades make way

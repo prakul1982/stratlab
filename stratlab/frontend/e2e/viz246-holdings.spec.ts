@@ -66,13 +66,13 @@ test("everything the page had is a press away, and an answer to a file is said o
   await expect(page.getByRole("radio", { name: "X-ray" })).toBeDisabled();
   await page.getByRole("button", { name: "Add a stock" }).click();
   await expect(page.locator("#h-add input").first()).toBeFocused();
-  await page.getByLabel("Holdings file").setInputFiles(FILE);
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(FILE);
   await expect(page.getByTestId("holdings-result")).toContainText(/stocks? saved/, { timeout: 20_000 });
   await expect(page.getByTestId("holdings-picture")).toBeVisible({ timeout: 20_000 });
   // the title row's boxes: the import with its broker guide, and a stock by hand
   await page.getByTestId("holdings-import").click();
   const box = page.getByRole("group", { name: "Import from your broker" });
-  await expect(box.getByLabel("Holdings file")).toBeAttached();
+  await expect(box.getByLabel("Holdings file", { exact: true })).toBeAttached();
   await expect(box.getByText("Pick your broker", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);

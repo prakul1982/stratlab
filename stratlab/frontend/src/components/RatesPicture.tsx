@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { dateOnly, pctPlain } from "../lib/format";
-import { barName, kept, ratesLine, type RateBar } from "../lib/ratesPicture";
+import { barName, kept, ratesLine, taxTaken, type RateBar } from "../lib/ratesPicture";
 import type { Figure } from "../lib/viz";
 import { Card } from "./kit";
 import { FigureStrip, useSize } from "./viz";
@@ -21,7 +21,7 @@ export function RatesPicture({ bars, taxRate, taxText, figures, basis, onPick }:
     const a = el.getBoundingClientRect(), b = box?.getBoundingClientRect();
     if (b) setOn({ r, top: Math.max(0, Math.min(a.bottom - b.top + 2, b.height - 170)), left: Math.max(8, Math.min(b.width - 288, b.width * 0.55)) });
   };
-  const said = (r: RateBar) => `${r.name}: you keep ${two(r.after_tax!)} a year of ${two(r.rate)} quoted${r.tax === "eee" ? ", tax free" : `, ${two(r.gross - r.after_tax!)} goes in tax`}`;
+  const said = (r: RateBar) => `${r.name}: you keep ${two(r.after_tax!)} a year of ${two(r.rate)} quoted${r.tax === "eee" ? ", tax free" : `, ${two(taxTaken(r)!)} goes in tax`}`;
   return (
     <Card label="What you keep after tax" className="viz-hero" testId="rates-picture">
       <section className="mp-pic" ref={root}>
@@ -47,11 +47,11 @@ export function RatesPicture({ bars, taxRate, taxText, figures, basis, onPick }:
             <b>{on.r.name}</b>
             <span>Quoted <strong>{two(on.r.rate)}</strong>{on.r.effective != null && <>, {two(on.r.effective)} a year compounded</>}</span>
             <span>You keep <strong>{two(on.r.after_tax!)}</strong></span>
-            {on.r.tax !== "eee" && <span>Goes in tax <strong>{two(on.r.gross - on.r.after_tax!)}</strong></span>}
+            {on.r.tax !== "eee" && <span>Goes in tax <strong>{two(taxTaken(on.r)!)}</strong></span>}
             <span>{on.r.how}</span><span>{taxText[on.r.tax]}{on.r.c80 && on.r.tax !== "eee" ? "; the deposit counts under 80C" : ""}</span>
             {on.r.from && on.r.to && <span>{dateOnly(on.r.from)} to {dateOnly(on.r.to)}</span>}{on.r.as_of && <span>As on {dateOnly(on.r.as_of)}</span>}
           </div>)}
-        <p className="k-note">Press a bar for its full row. Where interest compounds within the year, the bar runs to what it comes to over a year. Rates as published, not a ranking of where to put money.</p>
+        <p className="k-note">Press a bar for its full row. Where interest compounds, it runs to what a year comes to. Published rates, not a ranking.</p>
       </section>
       <FigureStrip figures={figures} label="Rates today" />
     </Card>

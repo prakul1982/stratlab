@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from app import billing, db, deck_pass as P, invoices, lifecycle, one_time, plans, tax_pass
+from app import billing, db, deck_pass as P, engine_door, invoices, lifecycle, one_time, plans, tax_pass
 from app.company_engine import serve
 from app.config import settings
 from tests import world as W
@@ -353,8 +353,8 @@ def test_it_opens_that_company_and_counts_against_nothing(w, monkeypatch):
     from tests import fake_fundamentals
     fake_fundamentals.install(monkeypatch, main.research_hub.screener)
     monkeypatch.setattr(main, "company_deck_reads", lambda *a: {})
-    monkeypatch.setattr(serve, "v2_file", lambda *a, **k: b"%PDF-1.4")
-    monkeypatch.setattr(serve, "v2_workbook", lambda *a, **k: b"PK")
+    monkeypatch.setattr(serve, "v2_file", lambda *a, **k: engine_door.checked(b"%PDF-1.4"))          # (changed on purpose, ov252: a file the last check passed)
+    monkeypatch.setattr(serve, "v2_workbook", lambda *a, **k: engine_door.checked(b"PK"))
     monkeypatch.setattr(serve, "v2_web", lambda *a, **k: {"engine_mode": "v2", "docspec_web": {"sections": []}})
     urls = ["/research/deep/{}/deck?format=pdf", "/research/deep/{}/deck?format=pptx", "/research/deep/{}/workbook"]
     for u in urls:

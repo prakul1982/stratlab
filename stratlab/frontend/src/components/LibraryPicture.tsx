@@ -59,7 +59,7 @@ export function LibraryPicture({ rows, note, tools, actions, extra, children }: 
       <div className="lib-pic" ref={root}>
         {children ?? <>{marks.length > 0 && (
           <div className="lib-rows" data-testid="lib-rows" data-n={marks.length} data-long={marks.length > 15 ? "" : undefined}>
-            <div className="lib-axis" aria-hidden="true"><span>Rule</span><span className="lib-track">{scale.ticks.map((t) => <i key={t} style={left(X(t))}>{whole(t)}</i>)}</span><span className="lib-fig">The rule</span><span className="lib-fig">Holding</span><span className="lib-fig">Worst fall</span><span className="lib-fig">Result</span><span /></div>
+            <header className="lib-axis" aria-hidden="true"><span>Rule</span><span className="lib-track">{scale.ticks.map((t) => <i key={t} style={left(X(t))}>{whole(t)}</i>)}</span><span className="lib-fig">The rule</span><span className="lib-fig">Holding</span><span className="lib-fig">Worst fall</span><span className="lib-fig">Result</span><span /></header>
             <ul aria-label="Each rule against buy and hold">{marks.map((m) => { const { e, ret, hold, gap } = m, good = gap != null && gap > 0, st = shownStats(e), open = on === e.id; return (
               <li key={e.id} className="lib-row" data-open={open ? "" : undefined}>
                 <button type="button" aria-label={said(m)} aria-expanded={open} aria-controls={open ? `lib-${e.id}` : undefined} onClick={() => setOn(open ? "" : e.id)} data-id={e.id}>

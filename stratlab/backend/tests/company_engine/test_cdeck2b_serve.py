@@ -149,7 +149,7 @@ def test_page_thirteen_is_in_the_served_file_only_for_its_audience(settings, mon
     store = Store(MemoryBackend())
     drawn = []
     real = serve.draw
-    monkeypatch.setattr(serve, "draw", lambda js, fmt, title, note=None: (drawn.append([s["kind"] for s in js["sections"]]), real(js, fmt, title, note))[1])
+    monkeypatch.setattr(serve, "draw", lambda m, js, *a: (drawn.append([s["kind"] for s in js["sections"]]), real(m, js, *a))[1])          # (ov252: draw takes the model it is checked by)
     rich = lambda r, s, st: built(F2.cement_full())          # noqa: E731
     plain = serve.v2_file("IN", "ACME", "pdf", "Acme Cement Ltd", store=store, builder=rich, wait=30)
     wide = serve.v2_file("IN", "ACME", "pdf", "Acme Cement Ltd", store=store, builder=rich, wait=0, audience="admin")

@@ -108,7 +108,7 @@ test("R13S-013: the axe items listed in the review", () => {
   const draw = read("src/charts/price/DrawToolbar.tsx");
   assert.doesNotMatch(draw, /Show all drawings" : "Hide all drawings"\} [^>]*pressed=/);          // a label that flips is not also a toggle
   assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<AlertPop [^\n]* label="Alert" /);       // (updated on purpose, web249: the alert is a button that opens a named box)
-  assert.match(read("src/pages/trade/ReplayPage.tsx"), /<CardHead title="Unfinished" \/>/);
+  assert.match(read("src/pages/trade/ReplayPage.tsx"), /<Box id="unfinished" testId="rp-unfinished" title="Unfinished"/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box with its own heading)
   assert.match(read("src/pages/trade/SignalsPage.tsx"), /<Box testId="sg-setup" title="Set it up"/);   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: every card of the page is a box with its own heading)
   assert.match(read("src/pages/admin/AuditPanel.tsx"), /"Whole-market findings by area" : "Data audit findings by area"/);
   assert.match(read("src/pages/MarketPage.tsx"), /className="chip-row" role="group" [^>]*tabIndex=\{0\}/);

@@ -10,7 +10,7 @@ import { useAskedFy } from "../../lib/useFy";
 import { useEvenPairs } from "../../lib/evenPairs";
 import { tradeProblems } from "../../lib/validate";
 import type { Trade, UsView } from "../../lib/usTax";
-import { Card, CardHead, type Column, ConfirmDialog, DataTable, DateField, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, PlanNote, Select, Skeleton, UploadButton, useUploadProblem } from "../../components/kit";
+import { Card, CardHead, type Column, ConfirmDialog, CsvButton, DataTable, DateField, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, PlanNote, Select, Skeleton, UploadButton, useUploadProblem } from "../../components/kit";
 import { SlimRow } from "../../components/kit/blocks";
 import { CalmHead, Pick, PopButton } from "../../components/viz";
 import { download as saveFile } from "../../lib/share";
@@ -41,7 +41,7 @@ function UsTaxPageInner() {
   const [note, setNote] = useState<string | null>(null);
   const { problem: uploadError, clear: clearProblem, refused } = useUploadProblem();      // a refused file stays on the page, not only in a toast (RC2B-015)
   const [getting, setGetting] = useState(false);
-  const [asking, setAsking] = useState(false), [adding, setAdding] = useState(false), [listed, setListed] = useState(false);
+  const [asking, setAsking] = useState(false), [adding, setAdding] = useState(false);
   useEvenPairs();
 
   const load = useCallback((fy?: number, cy?: number) => {
@@ -221,10 +221,9 @@ function UsTaxPageInner() {
       {v && <GoodToKnow v={v} />}
       {v && some && (
         <Card id="your-us-trades" testId="us-trades">
-          <CardHead title="Your US trades" actions={<><button type="button" className="btn quiet sm" aria-expanded={listed} onClick={() => setListed(!listed)}>{listed ? "Hide the trades" : n === 1 ? "See the trade" : `See all ${n} trades`}</button>
-            <button type="button" className="btn quiet sm ut-delete" aria-label="Delete all US trades" onClick={() => setAsking(true)}><Trash size={16} />Delete all</button></>} />
+          <CardHead title="Your US trades" actions={<><CsvButton name="US trades" label="US trades" columns={tradeCols} rows={v.trades} /><button type="button" className="btn quiet sm ut-delete" aria-label="Delete all US trades" onClick={() => setAsking(true)}><Trash size={16} />Delete all</button></>} />
           <p className="k-small k-muted">{n} trade{n === 1 ? "" : "s"} added, the last on {dateOnly(last)}{v.files.length ? `; last file ${ago(v.files[v.files.length - 1].at)}` : ""}.</p>
-          {listed && <DataTable csv="US trades" stack label="US trades" columns={tradeCols} rows={v.trades} rowKey={(t) => t.id || `${t.d}${t.sym}${t.qty}${t.price}`} />}
+          <DataTable stack label="US trades" columns={tradeCols} rows={v.trades} rowKey={(t) => t.id || `${t.d}${t.sym}${t.qty}${t.price}`} />
         </Card>
       )}
       {v && <p className="k-small k-muted" role="note" aria-label="Estimate only"><b>Estimate only.</b> Arithmetic on your own trades, not tax advice, for a resident individual. Check it with a chartered accountant (CA) before you file.</p>}

@@ -1,5 +1,5 @@
 import { worldDate, expect, test, type Page } from "@playwright/test";
-import { openAll } from "./calm-kit";
+import { boxOpen } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -71,19 +71,23 @@ test("rates: the Reserve Bank's rates, small savings and a deposit after tax, at
   const errors = await open(page, "/money/rates", "Rates and your yield after tax", n);
   // your own estimate: ₹20 lakh of salary is in the 20% slab, 20.8% with cess
   await expect(page.getByText(/After-tax figures use 20.8%: the tax on the next ₹10,000 of interest/)).toBeVisible({ timeout: 30_000 });
-  // (changed on purpose, Release 241: the tables are under the picture)
-  await openAll(page);
+  // (changed on purpose, 30 Dec 2026, Rates as approved: the tables are behind boxes under the chart, one open at a time; the deposits are boxes that stand open)
+  const deposit = page.getByTestId("rates-deposits").getByRole("list", { name: "Bank FD, in figures" });
+  await expect(page.getByTestId("rates-deposits")).toContainText("Bank FD");
+  await expect(deposit).toContainText(/Rate7\.00%You keep5\.54%/);        // 7 × 0.792
+  await boxOpen(page, "market");
   const market = page.getByRole("table", { name: "Market rates" });
   await expect(market.getByText("91-day Treasury bill")).toBeVisible();
   await expect(market.getByText("5.52%")).toBeVisible();
   await expect(market.getByText("Policy repo rate")).toBeVisible();
+  await boxOpen(page, "small");
   const small = page.getByRole("table", { name: "Small savings rates" });
   const ppf = small.getByRole("row").filter({ hasText: "Public Provident Fund" });
   await expect(ppf).toContainText("7.10%");
-  await expect(ppf).toContainText("Tax-free");
+  await expect(ppf).toContainText("No tax");
+  await expect(page.locator("#small")).toContainText("Tax-free: the deposit (under 80C), the interest and the maturity");
   await expect(small.getByRole("row").filter({ hasText: "National Savings Certificate" })).toContainText("6.10%");     // 7.7 × 0.792
   await expect(page.getByRole("table", { name: "Small savings rates" })).toContainText("8.05%");
-  await expect(page.getByRole("table", { name: "Your deposits" }).getByText("Bank FD")).toBeVisible();
 
   // a slab picked instead
   await page.getByTestId("filter-bar").getByLabel("Your tax rate", { exact: true }).selectOption("30");      // (one control for it since Release 241)

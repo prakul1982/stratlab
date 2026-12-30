@@ -6,21 +6,11 @@
 .j-verdict-head { font-size: clamp(24px, 3vw, 34px); margin: 0; }
 .j-verdict-head.not_enough { font-size: clamp(20px, 2.4vw, 26px); }   /* DB-044: a non-verdict in smaller type */
 .j-verdict-sum { margin: 0; font-size: var(--t-body); line-height: 1.5; color: var(--ink-2); max-width: 820px; }
-/* the four checks side by side, two by two on a small laptop, one under the other on a phone; each with its badge under its title so a title that wraps never
-   pushes a badge or the text below it out of line with its neighbour's (LIVE1B-057) */
-.j-checks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.j-check { min-width: 0; display: grid; gap: var(--s3); align-content: start; padding: 4px 20px; } .j-check:first-child { padding-left: 0; } .j-check:last-child { padding-right: 0; } .j-check + .j-check { border-left: 1px solid var(--line); }
-.j-check .k-card-head { flex-direction: column; align-items: flex-start; gap: var(--s2); }
-.j-check p { margin: 0; }
-@media (max-width: 1100px) { .j-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) 0; } .j-check:nth-child(odd) { padding-left: 0; border-left: 0; } .j-check:nth-child(even) { padding-right: 0; } }
-@media (max-width: 640px) { .j-checks { grid-template-columns: minmax(0, 1fr); gap: var(--s4); } .j-check, .j-check + .j-check { padding: 0; border-left: 0; } .j-check + .j-check { padding-top: var(--s4); border-top: 1px solid var(--line); } }
 .j-brought { margin: 0; } .j-brought p { margin: 0; }
-.j-big { font-family: var(--serif); font-size: 44px; line-height: 1; letter-spacing: -0.03em; }
 .j-pos { fill: var(--blue); }
 .j-neg { fill: var(--orange); }
 .j-zero { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .j-bar { display: block; width: 100%; min-width: 90px; height: 12px; }
-.j-half { flex: none; }
 .j-rbars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; height: 170px; align-items: stretch; }
 .j-rcol { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; min-width: 0; text-align: center; }
 .j-rcol > .k-note { line-height: 1.2; min-height: 2.4em; }
@@ -31,7 +21,8 @@
 /* a form inside a dialog never makes the dialog wider than the screen */
 .modal-back { grid-template-columns: minmax(0, 1fr); }
 .modal .k-form { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
-/* VR1-094: the "How this works" text in a column of about 70 characters, on the cards' left edge, not three paragraphs of 170 characters starting 16px in */
-.j-page [data-testid="j-how"] .k-disclosure-body { padding-left: 0; max-width: 72ch; }
 .j-tag { font-weight: 600; color: var(--ink-2); }
 @media (max-width: 640px) { .pop-box .j-bring-row { display: grid; } .pop-box .j-bring-row > * { width: 100%; box-sizing: border-box; } }
+/* the trades' eleven columns, the button last: every one in view from 1280 */
+[data-testid="j-trades"] .k-tbl-wrap.k-fit .k-table.k-table :is(th, td) { padding-inline: 5px; }
+@media (min-width: 641px) and (max-width: 1360px) { [data-testid="j-trades"] .k-tbl-wrap.k-fit .k-table.k-table { td:has(.j-day) { white-space: normal; } .j-day { display: inline-block; width: 48px; } :is(th, td) { padding-inline: 4px; } tbody > tr > :first-child { overflow-wrap: anywhere; min-width: 120px; } .btn { padding-inline: 10px; } } }

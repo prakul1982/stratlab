@@ -25,8 +25,10 @@ test("one month's open interest is that month's amount and change, so its buildu
   assert.equal(F.monthsOf([...rows, r("FFF", 1, 1, { roll_window: false })], () => "29 Dec").at(-1).label, "In their expiry week (5)");
 });
 test("the first sentence names the busiest corner, and says when two are level", () => {
-  assert.equal(F.futLine([...rows, r("FFF", -1, 3)], "24 Dec"), "6 shares on 24 Dec. 2 fell while open positions grew, the busiest corner.");
-  assert.match(F.futLine(rows, "24 Dec"), /As many rose while open positions grew as fell while open positions grew: 1 each\./); assert.equal(F.futLine([rows[4]], "24 Dec"), "1 share on 24 Dec.");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: contracts added or closed, the day and the count of shares in the picture's own head)
+  assert.equal(F.futLine([...rows, r("FFF", -1, 3)], "24 Dec"), "2 shares fell while contracts were added, the busiest corner");
+  assert.equal(F.futLine(rows, "24 Dec"), "As many shares rose while contracts were added as fell while contracts were added: 1 each"); assert.equal(F.futLine([rows[4]], "24 Dec"), "1 share on 24 Dec");
+  assert.deepEqual(F.KIND, { LB: "New buying", SB: "New selling", SC: "Sellers leaving", LU: "Buyers leaving" });
 });
 test("a saved set of filters keeps only the filters, opens with them, and counts its stocks", () => {
   const p = F.futParams(v({ b: "SB", m: "c:80..", across: "r", s: "SAIL" })); assert.deepEqual(p, { b: "SB", m: "c:80.." });

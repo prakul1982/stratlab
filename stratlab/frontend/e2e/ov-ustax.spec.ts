@@ -12,7 +12,7 @@ async function give(request: APIRequestContext, n: number, trades: readonly (rea
   if (!trades.length) return;
   const csv = "Date,Symbol,Amount,TDS,Currency\n2025-05-15,AAPL,40.5,10.13,USD\n2025-08-14,AAPL,38.2,9.55,USD\n2025-09-11,MSFT,16.6,4.15,USD\n";
   expect((await request.post(`${API}/money/dividends/import?filename=us.csv`, { headers: { ...H(n), "Content-Type": "text/csv" }, data: Buffer.from(csv) })).ok()).toBeTruthy();
-  expect((await request.put(`${API}/tax/inputs`, { headers: H(n), data: { fy: 2025, salary: 2400000, other: 0, regime: "new", age: "below60", resident: true } })).ok()).toBeTruthy();
+  expect((await request.put(`${API}/tax/inputs`, { headers: H(n), data: { fy: 2025, salary: 2400000, other: 2400000, regime: "new", age: "below60", resident: true } })).ok()).toBeTruthy();
 }
 
 test("the year, each sale, the dividends and the lots are the server's own, and every part is there", async ({ page, request }, info) => {
@@ -65,7 +65,8 @@ test("the year, each sale, the dividends and the lots are the server's own, and 
     await know.locator(`[data-row="${id}"]`).click();
     for (const w of words) await expect(know).toContainText(w);
   }
-  await page.getByTestId("us-trades").getByRole("button", { name: `See all ${v.trades.length} trades` }).click();
+  // (30 Dec 2026: every trade stands in its card from the start: no "See all", as on every list)
+  await expect(page.getByTestId("us-trades").getByRole("row")).toHaveCount(v.trades.length + 1);
   await expect(page.getByRole("table", { name: "US trades", exact: true })).toContainText("GOOG");
   await expect(page.getByRole("note", { name: "Estimate only" })).toBeVisible();
   await sane(page, errors);
@@ -81,6 +82,7 @@ test("with nothing added the form stands open; a trade typed in brings the page,
   await expect(page.getByTestId("us-upload-help")).toContainText("Vested");
   await box.getByRole("button", { name: "Add trade" }).click();
   await expect(box.getByRole("alert").first()).toBeVisible();                    // each box says what it needs
+  await box.getByLabel("Trade date", { exact: true }).fill("2025-08-14");
   await box.getByLabel("Ticker").fill("aapl");
   await box.getByLabel("Shares").fill("3");
   await box.getByLabel("Price in dollars").fill("200");

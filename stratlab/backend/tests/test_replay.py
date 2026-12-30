@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app import db, journal as J, main, replay as R
+from app import db, journal as J, main, replay as R, replay_routes
 from app.config import settings
 from app.engine import costs as C
 from tests import world
@@ -253,7 +253,11 @@ def test_start_play_and_finish_into_the_journal(w):
     assert practice[-1]["entry_t"] == s["bars"][f - 1]["t"][:10]            # the real date, no time for a daily candle
     assert practice[-1]["charges"] == pytest.approx(out["trades"][0]["charges"], abs=0.01)
     assert c.get(f"/trade/replay/{s['id']}", headers=PRO).status_code == 404          # finished: gone
-    assert c.get("/trade/replay", headers=PRO).json()["practice"]["n"] == 2
+    p = c.get("/trade/replay", headers=PRO).json()["practice"]
+    assert p["n"] == 2
+    # the page's own list: the last one played first, how it closed and the day it was played, and the results add up to the total
+    assert [t["why"] for t in p["trades"]] == ["End of replay", "Flat"] and {t["played"] for t in p["trades"]} == {replay_routes.today().isoformat()}
+    assert round(sum(t["net"] for t in p["trades"]), 2) == p["net"] and p["trades"][1]["entry_t"] == s["bars"][f - 1]["t"][:10]
     # the journal's switch: real trades only, practice only, both
     c.post("/trade/journal/trades", headers=PRO, json={"symbol": "INFY", "side": "long", "entry_date": "2026-03-02", "exit_date": "2026-03-03",
                                                        "qty": 1, "entry_price": 10, "exit_price": 11})

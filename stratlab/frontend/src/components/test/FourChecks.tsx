@@ -34,10 +34,10 @@ function Luck({ d }: { d: Check["data"] }) {
 }
 /** A square a trade, won or lost, oldest first; a long list is a bar of the two. */
 type Done = Pick<Trade, "exit_t" | "pnl"> & Partial<Pick<Trade, "symbol" | "ret">>;
-function Enough({ d, trades }: { d: Check["data"]; trades?: Done[] }) {
+export function Enough({ d, trades, most = 48 }: { d: { trades: number }; trades?: Done[]; /** more than this many are a bar */ most?: number }) {
   const done = (trades ?? []).filter((t) => t.exit_t), won = done.filter((t) => t.pnl > 0).length;
   if (!done.length || done.length !== d.trades) return <b className="rp-big">{d.trades}</b>;
-  if (done.length > 48) return <ul className="rp-two"><li><span>Won</span><i aria-hidden="true"><em className="up" style={wide(won, done.length)} /></i><b>{won}</b></li><li><span>Lost</span><i aria-hidden="true"><em className="down" style={wide(done.length - won, done.length)} /></i><b>{done.length - won}</b></li></ul>;
+  if (done.length > most) return <ul className="rp-two"><li><span>Won</span><i aria-hidden="true"><em className="up" style={wide(won, done.length)} /></i><b>{won}</b></li><li><span>Lost</span><i aria-hidden="true"><em className="down" style={wide(done.length - won, done.length)} /></i><b>{done.length - won}</b></li></ul>;
   return <div className="rp-dots" role="img" aria-label={`${won} of ${done.length} trades won`}>{done.map((t, i) => <i key={i} className={t.pnl > 0 ? "up" : "down"} title={t.ret == null ? undefined : `${t.symbol ? `${t.symbol} ` : ""}${pct(t.ret)}`} />)}</div>;
 }
 
