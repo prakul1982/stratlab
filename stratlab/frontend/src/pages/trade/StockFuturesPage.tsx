@@ -171,14 +171,13 @@ export function StockFuturesPage() {
     return [{ id: r.symbol, name: r.symbol, x, y, size: f.size ? measureOf(r, f.size) ?? 0 : undefined, tone: toneOf(r, f.colour, t!.ban_at, t!.watch_at), strong: r.symbol === pick, href: href(r.symbol), facts: [...facts(r), ...own] }];
   }), [t, rows, across, up, f.size, f.colour, pick, params]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const lots = (r: FutRow) => (oiLots(r) != null ? `${oiLots(r)!.toLocaleString("en-IN")} lots` : sharesShort(r.oi));
   const some = f.month && f.month !== "week" ? `${months.find((m) => m.value === f.month)!.label.replace(/, near$/, "")} only. ` : "";
   const cols: Column<FutRow>[] = t ? [
     { key: "stock", header: "Stock", rowHeader: true, sortValue: (r) => r.symbol, csv: (r) => r.symbol, cell: (r) => <a className="link" href={href(r.symbol)} onClick={(e) => { e.preventDefault(); open(r.symbol); }}><b>{r.symbol}</b></a> },
     { key: "b", header: "Buildup", line: true, info: BUILDUPS.map((b) => `${t.labels[b]}: ${t.about[b]}`).join(" "), sortValue: (r) => (r.b ? t.labels[r.b] : null), csv: (r) => (r.b ? t.labels[r.b] : "No change"), cell: (r) => (r.b ? <span className="sf-buildup" data-buildup={r.b}><i className={`sf-dot ${toneOf(r, "", 0, 0)}`} aria-hidden="true" />{t.labels[r.b]}</span> : <span className="k-muted">No change</span>) },
     { key: "px", header: "Futures", numeric: true, brief: true, sortValue: (r) => r.px, csv: (r) => r.px, csvHeader: "Futures price (₹)", cell: (r) => r.px?.toLocaleString("en-IN", { maximumFractionDigits: 2 }) ?? "–" },
     { key: "pc", header: "Day", numeric: true, brief: true, sortValue: (r) => r.pc, csv: (r) => r.pc, csvHeader: "Price change (%)", cell: (r) => <Signed value={r.pc}>{signedPct(r.pc)}</Signed> },
-    { key: "oi", header: "Open interest", info: `${some}${t.about.oi} Shown in contracts (lots); the shares are a column of their own.`, numeric: true, sortValue: (r) => r.oi, csv: (r) => oiLots(r), csvHeader: "Open interest (lots)", cell: lots },
+    { key: "oi", header: "Open interest, lots", info: `${some}${t.about.oi} Shown in contracts (lots); the shares are a column of their own.`, numeric: true, sortValue: (r) => r.oi, csv: (r) => oiLots(r), csvHeader: "Open interest (lots)", cell: (r) => oiLots(r)?.toLocaleString("en-IN") ?? sharesShort(r.oi) },
     { key: "oc", header: "Change", numeric: true, sortValue: (r) => r.oc, csv: (r) => r.oc, csvHeader: "Open interest change (%)", cell: (r) => <Signed value={r.oc}>{signedPct(r.oc)}</Signed> },
     { key: "m", header: "Limit used", line: true, info: t.about.mwpl, sortValue: (r) => r.m, csv: (r) => r.m, csvHeader: "Limit used (%)", cell: (r) => <Mwpl r={r} ban={t.ban_at} watch={t.watch_at} /> },
     { key: "r", header: "Later months", info: t.about.rollover, numeric: true, sortValue: (r) => r.r, csv: (r) => r.r, csvHeader: "In later months (%)", cell: (r) => <>{plainPct(r.r)}{r.td != null && !same && <span className="k-sub-line">{r.td} days to expiry</span>}</> },

@@ -79,11 +79,13 @@ test("the verdict page: the loudest line is the verdict, the numbers and costs a
     return Object.values(lines);
   });
   for (const l of lede) expect(l.trim().startsWith("·"), `a line of the header starts with a dot: ${l}`).toBeFalsy();
-  // (updated on purpose, web249) the rules beside the numbers on a computer, one over the other on a phone, with no empty block under either; the costs line by line are a tab
-  const rules = page.getByRole("region", { name: "Rules tested", exact: true }), numbers = page.getByRole("region", { name: "The numbers", exact: true });
-  const [br, bn] = [(await rules.boundingBox())!, (await numbers.boundingBox())!];
-  if (info.project.name === "phone") expect(bn.y).toBeGreaterThan(br.y + br.height - 2);
-  else { expect(Math.abs(bn.y - br.y)).toBeLessThan(2); expect(Math.abs(bn.height - br.height), "cards of one height").toBeLessThan(2); }
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the rules and the numbers are boxes, each opened as wide as the page, so neither stands over an empty block)
+  const wide = (await page.getByTestId("run-trades").boundingBox())!.width;
+  for (const [id, words] of [["rules", "As tested"], ["numbers", "Worst fall"]]) {
+    const part = await openRow(page, id);
+    await expect(part).toContainText(words);
+    expect(Math.abs((await page.locator(".kb-panel").boundingBox())!.width - wide), `${id} as wide as the page`).toBeLessThan(2);
+  }
   // (changed on purpose, 30 Dec: a box that opens under its row, no longer a tab)
   await expect(await openRow(page, "keep")).toContainText("Profit before costs");
   // the next steps: on a phone one column of full-width buttons of at least 44px

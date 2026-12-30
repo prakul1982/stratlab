@@ -204,7 +204,7 @@ export function NewNotebook({ hide = [] }: { hide?: string[] }) {
   const prefill = usePrefill(setWhere, setMissing);
   const loc = useLocation();
   const [importing, setImporting] = useState(new URLSearchParams(loc.search).has("import"));
-  const importRef = useRef<HTMLElement>(null);
+  const importRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (importing && new URLSearchParams(loc.search).has("import")) importRef.current?.scrollIntoView({ behavior: scrollBehavior() }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (where.market || !markets.length) return;
@@ -246,10 +246,10 @@ export function NewNotebook({ hide = [] }: { hide?: string[] }) {
         </section>
       </Box>
       {importing && (
-        <section ref={importRef} aria-label="Import a strategy">
+        <div ref={importRef}>
           <Box title="Import a strategy" tools={<><Info label="About imports">A StratLab export, TradingView Pine Script, Python, MetaTrader, AmiBroker, or a written description. It becomes a notebook you can test like any other.</Info><button type="button" className="btn quiet sm" onClick={() => setImporting(false)}>Close</button></>}>
             <ImportStrategy onBuilt={create} market={where.market} /></Box>
-        </section>
+        </div>
       )}
       <section id="classic-ideas" aria-label="Classic ideas">
         <Box title="Or start from a classic idea" note="press one, then change it"><Starters where={where} /></Box>

@@ -47,14 +47,14 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   const errors = await open(page, `/n/${id}/e/1`);
   await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".calm-head .k-lede")).toContainText(NAME(40, "BTC/USD"));             // the name it ran under (web249: under the verdict, which is the title)
-  const rules = page.getByRole("region", { name: "Rules tested", exact: true }).first();
+  const rules = await openRow(page, "rules");             // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens)
   await expect(rules).toContainText("RSI 14 is below 40");
   await expect(rules).toContainText("BTC/USD, daily candles");
   await expect(page.getByTestId("old-run-note")).toContainText("These buttons use v1's own rules on BTC/USD");
   await openRow(page, "checks");
   await expect(page.getByTestId("unseen-basis")).toContainText("as a share of the starting $10,000");
   await expect(page.getByTestId("unseen-account")).toContainText("the account itself went from $");
-  await expect(page.getByRole("listitem").filter({ hasText: "Buy and hold's worst fall" })).toContainText("−");
+  await expect((await openRow(page, "numbers")).getByRole("row").filter({ hasText: "Buy and hold's worst fall" })).toContainText("−");
   await snap(page, info, "verdict-old");
 
   // use them again: the notebook has v1's rules, market and name, and what it held can be put back
