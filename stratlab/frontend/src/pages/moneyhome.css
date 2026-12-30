@@ -26,5 +26,5 @@
 @media (max-width: 640px) { .money-stocks { grid-template-columns: minmax(0, 1fr) auto auto; } .money-stocks li { row-gap: 6px; padding: 9px 0; } .money-stocks .bar { grid-row: 2; grid-column: 1 / -1; } }
 /* My Holdings' three totals in a narrow card: as wide as each needs, and a figure is never split */
 [data-testid="holdings-summary"] .kb-line { grid-template-columns: repeat(var(--n), auto); } [data-testid="holdings-summary"] .kb-line > div { padding: 9px 10px; } [data-testid="holdings-summary"] .kb-line .kb-v { font-size: 15px; overflow-wrap: normal; }
-/* twelve bars in half a phone's width: a hidden month's name kept its room, so the bars ran into each other and "Oct" over the box's edge */
-.money-rest .kb-months li { grid-template-columns: minmax(0, 1fr); } .money-rest .kb-months li:first-child > [aria-hidden] { justify-self: start; } .money-rest .kb-months li:last-child > [aria-hidden] { justify-self: end; }
+/* the two month names under the bars stand at the ends of the row, so "Oct" stays in its box on a phone */
+.money-rest .kb-months li:first-child > [aria-hidden] { justify-self: start; } .money-rest .kb-months li:last-child > [aria-hidden] { justify-self: end; }
