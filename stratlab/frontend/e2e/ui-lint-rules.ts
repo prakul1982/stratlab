@@ -316,7 +316,8 @@ export function lintPage(opts: LintOpts): LintResult {
     const rowsIn = (box: Element): Element[] => {
       const body = box.querySelector(":scope > table > tbody, :scope > tbody");
       if (body) return Array.from(body.children).filter((c) => R(c).height > 0);
-      const list = box.matches("ul, ol") ? box : box.querySelector(":scope > ul, :scope > ol, :scope > div > ul, :scope > div > ol, :scope > div");
+      // the kit's rows (kit/blocks Rows) are the box's own children: looking a level deeper counted the first row's words as its rows
+      const list = box.matches("ul, ol, .kb-rows") ? box : box.querySelector(":scope > ul, :scope > ol, :scope > div > ul, :scope > div > ol, :scope > div");
       return list ? Array.from(list.children).filter((c) => R(c).height > 0) : [];
     };
     for (const box of all) {
@@ -454,6 +455,8 @@ export function lintPage(opts: LintOpts): LintResult {
     if (Array.from(b.querySelectorAll("*")).some((d) => /^(block|flex|grid|list-item|table)/.test(S(d).display) && textOf(d))) continue;   // a tile, not a label
     // a word in a line of text that opens its meaning (kit/Term, Release 225): inline, with no box of its own, so it wraps as the words around it do
     if (S(b).display === "inline" && parseFloat(S(b).borderTopWidth) === 0 && parseFloat(S(b).paddingLeft) === 0 && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(S(b).backgroundColor)) continue;
+    // a row's own name that opens the row (kit/blocks BoxRow, 30 Dec 2026): what is pressed is the whole row (its ::after covers it), and the name wraps as any row's does
+    if (b.matches(".kb-row .kb-cover")) continue;
     const tops: number[] = [];
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
