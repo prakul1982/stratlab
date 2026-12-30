@@ -44,8 +44,8 @@ function lineOf(r: UsageRow, me: UsageMe, now: Date): string {
   return [r.left === 0 ? "limit reached" : left, again].filter(Boolean).join(", ") || "when you remove one, it frees up";
 }
 
-/** "6 of 40", "3, no limit"; a count that isn't known says the limit alone. The journal has no count: it keeps the last of them. */
-const textOf = (r: UsageRow) => (r.key === "journal_trades" ? (r.limit == null ? "Every trade" : `The last ${r.limit}`) : r.used == null ? (r.limit == null ? "No limit" : `Up to ${cap(r.limit)}`) : usedWord(r).replace(" (no limit)", ", no limit"));
+/** "6 of 40", "3, no limit"; a count that isn't known says the limit alone (the journal's: it keeps the last of them). */
+const textOf = (r: UsageRow) => (r.key === "journal_trades" && r.used == null ? (r.limit == null ? "Every trade" : `The last ${r.limit}`) : r.used == null ? (r.limit == null ? "No limit" : `Up to ${cap(r.limit)}`) : usedWord(r).replace(" (no limit)", ", no limit"));
 
 /** Every row, the paper sessions with them. */
 export function usageLines(usage: Usage, me: UsageMe, now: Date = new Date()): UsageLine[] {

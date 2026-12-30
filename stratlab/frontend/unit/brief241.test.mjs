@@ -51,7 +51,7 @@ test("parts stand side by side only where the two columns are about as long, and
   const cols = (parts) => briefColumns(parts).map((c) => [c.left.map((p) => p.id).join(" "), c.right.map((p) => p.id).join(" ")]);
   assert.deepEqual(cols([bars("industries", 14), bars("movers", 12)]), [["industries", "movers"]]);
   assert.deepEqual(cols([bars("industries", 14), bars("movers", 3)]), [["industries", ""], ["movers", ""]]);          // three bars beside fourteen would leave half a card empty
-  assert.deepEqual(cols([stage(2), heads(1), next(4)]), [["stage2 headlines", "next"]]);
+  assert.deepEqual(cols([stage(2), heads(1), next(5)]), [["stage2 headlines", "next"]]);
   assert.deepEqual(cols([heads(6)]), [["headlines", ""]]);
   for (const day of [[stage(1), heads(6), next(5)], [stage(3), heads(1), next(6)], [bars("industries", 9), bars("movers", 9), stage(2), heads(4), next(3)]])
     assert.deepEqual(briefColumns(day).flatMap((c) => [...c.left, ...c.right]).map((p) => p.id), day.map((p) => p.id), "never another order");

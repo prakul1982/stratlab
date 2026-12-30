@@ -8,7 +8,7 @@
 .set-do { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; } .set-box > .set-do { flex: 1; } .set-do > * { margin: 0; } .set-do > p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .set-do .btn { justify-content: center; } .set-do > .btn { width: 100%; } .set-box[data-tall] > .set-do { align-content: end; }
 /* a box to type in and its button on one line; the box's name is the label, still read by a screen reader */
-.set-line { display: flex; align-items: flex-end; gap: 8px; min-width: 0; } .set-line > .k-field, .set-line > .k-address { flex: 1 1 0; min-width: 0; } .set-line > .btn { flex: none; min-height: 42px; } .set-line > .k-address { padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.set-line { display: flex; align-items: flex-end; gap: 8px; min-width: 0; } .set-line > .k-field, .set-line > .k-address { flex: 1 1 0; min-width: 0; } .set-line > .btn { flex: none; min-height: 42px; } .set-line:has(> .k-address) { align-items: center; } .set-line > .k-address { padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 .set-bare .k-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .set-bare .k-field { position: relative; }
 .set-btns { display: flex; flex-wrap: wrap; gap: 8px; } .set-btns > .btn { flex: 1 1 0; min-width: max-content; padding-inline: 8px; white-space: nowrap; }
 .set-do > .k-seg { display: flex; width: 100%; } .set-do > .k-seg button { flex: 1 1 0; padding-inline: 6px; }

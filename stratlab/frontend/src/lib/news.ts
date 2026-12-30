@@ -119,20 +119,20 @@ export function partHeight(p: BriefPart): number {
   const sum = <T>(rows: T[] | undefined, of: (r: T) => number) => 78 + (rows ?? []).reduce((t, r) => t + of(r), 0);
   switch (p.id) {
     case "industries": case "movers": return sum<MoveRow>(p.rows, () => 31);
-    case "stage2": return sum(p.rows, () => 128);                                    // (its six months on a line under its words, in half the page)
-    case "headlines": return sum(p.rows, (r) => 44 + 21 * lines(r.text, 42) + 21 * (r.lines?.length ?? 0));
+    case "stage2": return sum(p.rows, () => 145);                                    // (its six months on a line under its words, in half the page)
+    case "headlines": return sum(p.rows, (r) => 64 + 21 * lines(r.text, 42) + 21 * (r.lines?.length ?? 0));
     case "moved": return sum(p.rows, (r) => 52 + r.lines.reduce((t, x) => t + 21 * lines(x.t, 70) + 4, 0));
     case "paper": return sum(p.rows, () => 56);
     case "next": case "dates": case "same": {                                        // a day at a time: a tile beside that day's rows
       const days = new Map<string, number>();
       for (const r of p.rows ?? []) days.set(r.when, (days.get(r.when) ?? 0) + 36 + 21 * lines(r.name ?? r.text, 38) + (r.name || r.at ? 20 * lines(`${r.name ? r.text : ""} ${r.at ?? ""}`, 44) - 20 : 0));
-      return sum(p.said, (x) => 21 * lines(x, 52) + 6) + sum([...days.values()], (h) => 12 + Math.max(84, h)) - 78;
+      return sum(p.said, (x) => 21 * lines(x, 52) + 6) + sum([...days.values()], (h) => 12 + Math.max(71, h)) - 78;
     }
     default: return 0;
   }
 }
 /** Which parts stand side by side on a computer, group by group: the first ones in the left column and the rest in the right, cut where the two come out most even, when the shorter is
- * at least 78% of the longer; else each part takes the whole width. Reading down the left and then the right is the order the brief's email has, so the order in the page never changes. */
+ * at least 76% of the longer; else each part takes the whole width. Reading down the left and then the right is the order the brief's email has, so the order in the page never changes. */
 export function briefColumns(parts: BriefPart[]): { left: BriefPart[]; right: BriefPart[] }[] {
   const GROUPS = [["industries", "movers"], ["stage2", "headlines", "next"], ["moved", "dates", "paper", "same"]], at = (p: BriefPart) => GROUPS.findIndex((g) => g.includes(p.id)), out: { left: BriefPart[]; right: BriefPart[] }[] = [];
   for (let i = 0; i < parts.length;) {
@@ -141,7 +141,7 @@ export function briefColumns(parts: BriefPart[]): { left: BriefPart[]; right: Br
     const on = parts.slice(i, j), tall = on.map(partHeight), all = tall.reduce((a, b) => a + b, 0);
     let best = 0, cut = 0, left = 0;
     for (let k = 1; k < on.length; k += 1) { left += tall[k - 1]; const even = Math.min(left, all - left) / Math.max(left, all - left); if (even > best) { best = even; cut = k; } }
-    if (best >= 0.78) out.push({ left: on.slice(0, cut), right: on.slice(cut) }); else out.push(...on.map((p) => ({ left: [p], right: [] })));
+    if (best >= 0.76) out.push({ left: on.slice(0, cut), right: on.slice(cut) }); else out.push(...on.map((p) => ({ left: [p], right: [] })));
     i = j;
   }
   return out;
