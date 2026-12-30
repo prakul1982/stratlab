@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from .. import engine_watch
 from .bridge import a_block
 from .bridge import adapt as _adapt  # noqa: F401  (the mapping, bridge.py)
 from .contracts import Contract, ThemeModel, to_json
@@ -140,6 +141,8 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
     try:
         got = page(model, builders, resolver)
         report = got.pop("report")
+        engine_watch.graded("theme", r, tid, model.header.name, {"counts": report.counts, "passed": report.passed,
+                                                                 **engine_watch.of_findings(report.findings)}, part="web page")
         if report.passed:
             store.put("docspec", _lkg_key(r, tid, variant), {**got, "grade": report.grade}, label=tid, region=r)
             return {**dive, **got, "engine_mode": "v2", "web_grade": report.grade, "web_counts": report.counts}
@@ -149,7 +152,7 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
         print("theme engine: no v2 page yet, missing", str(e)[:120])
     except Exception as e:                      # the page never breaks the dive
         why = "error"
-        print("theme engine: v2 page not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("theme", r, tid, model.header.name, e, part="web page")
     try:
         kept = store.get("docspec", _lkg_key(r, tid, variant))
     except Exception:

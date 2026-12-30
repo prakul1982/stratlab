@@ -236,6 +236,56 @@ OTHER_LINES = (
     ("study-abroad and immigration advice", re.compile(r"\b(?:immigration|visa) (?:consult\w*|advi[sc]\w*|services)\b|\bstudy[- ]abroad\b|\b(?:overseas|foreign) education\b", re.I),
      re.compile(r"\beducat|\bimmigrat|\blearning|\bschool|\bconsult|\bstaffing", re.I)),
 )
+# The owner, December 2026 (hotels among the airlines, makers of lubricants among the car makers): an official industry that is a whole trade of its
+# own, with themes of its own, whatever a map's wide reading of a theme's name takes in ("travel", "automotive"): (the trade, its official
+# industry, the themes it is of by their name)
+OWN_TRADES = (
+    ("hotels", re.compile(r"^\s*(?:hotels?\b|resorts?\b)", re.I),
+     re.compile(r"\bhotels?\b|\bhospitality\b|\bresorts?\b|\blodging\b|\btouris|\bleisure\b|\bcasinos?\b|\bgaming\b|\bgambl|\bentertain|\breal estate\b|\bREITs?\b|\bpropert|"
+                r"\bconsum|\bdiscretionary\b|\bservices\b|\bmonopol", re.I)),
+    ("lubricants", re.compile(r"^\s*lubricants?\b", re.I),
+     re.compile(r"\blubric|\boils?\b|\bpetro|\benergy\b|\bchemical|\brefin|\bcommodit|\bmonopol", re.I)),
+)
+
+
+def own_trade(industry: str, theme: str) -> str:
+    """The trade of its own (OWN_TRADES) a company's official industry is, when the theme's name says nothing of it; "" else."""
+    return next((what for what, ind, home_ in OWN_TRADES if ind.search(str(industry or "")) and not home_.search(str(theme or ""))), "")
+
+
+# A theme named for renewable power alone is not of a company whose own opening says it runs on coal or gas (Adani Power, "the largest private
+# thermal power producer", under Renewable energy); one that names wind, sun or water first, or both together, is
+RENEWABLE_THEME = re.compile(r"\brenewables?\b|\bsolar\b|\bwind (?:power|energy|farms?|turbines?)\b|\b(?:clean|green) (?:energy|power)\b", re.I)
+_ALL_POWER = re.compile(r"\butilit|\belectric(?:ity)?\b|\bthermal\b|\bcoal\b|\bpower,|\bpower and\b|\band power\b", re.I)
+_FOSSIL_SAYS = re.compile(r"\bthermal power\b|\bthermal (?:generation|plants?|energy)\b|\bcoal[- ](?:based|fired|fuell?ed)\b|\blignite[- ](?:based|fired)\b|\bgas[- ](?:based|fired) power\b", re.I)
+_CLEAN_SAYS = re.compile(r"\brenewable\b|\bsolar\b|\bwind\b|\bhydro(?:power|electric\w*|gen)?\b|\bbiomass\b|\bgreen (?:energy|power)\b|\bclean energy\b", re.I)
+FOSSIL_HEAD = 500
+
+
+def fossil_power(words: str, theme: str) -> str:
+    """The words of a company's own opening that say its power comes from coal or gas, in a theme named for renewable power, when they come before
+    any word of wind, sun or water; "" else."""
+    if not RENEWABLE_THEME.search(str(theme or "")) or _ALL_POWER.search(str(theme or "")):
+        return ""
+    head = words[:FOSSIL_HEAD]
+    m = _FOSSIL_SAYS.search(head)
+    end = (re.search(r"[.;](?:\s|$)", head[m.end():]) if m else None)
+    return _said(m) if m and not _CLEAN_SAYS.search(head[:m.end() + end.start() if end else len(head)]) else ""
+
+
+# what a company in a theme of banks may be filed under besides a bank's own code: money held, lent, insured or managed. Jack Henry, which sells
+# software to banks ("Computer Integrated Systems Design"), was counted among the lenders of Regional banks
+_MONEY_INDUSTRY = re.compile(r"\bbank|\bfinanc|\bcredit\b|\bloans?\b|\blend|\bsavings\b|\btrust|\binvest|\binsur|\bsecurit|\bbrok|\basset|\bmortgage|\bholding|\bblank check", re.I)
+
+
+def no_bank(c: dict, words: str, theme: str) -> str:
+    """Why a company is no bank in a theme named for banks alone: its official industry is one of no money business at all; "" else."""
+    ind = str(c.get("industry") or "")
+    if not ind or not bank_part(theme) or _MONEY_INDUSTRY.search(ind) or is_bank(c, words) is not False:
+        return ""
+    return f"its official industry is “{ind}”: it is no bank"
+
+
 LINE_HEAD = 260               # characters of its own words read for its main business: a line named later is one of several
 _PAST = re.compile(r"\b(?:was|were) (?:originally |previously |formerly |earlier |initially )?(?:engaged )?in (?:the )?(?:business (?:of|as) |activities of )?(?P<x>[^.;]{3,150})", re.I)
 _PAST_VERB = re.compile(r"(?:^|[.:!?] )\W*(?:[\w&'’.-]+ ){1,5}used to (?P<x>(?:manufactur|mak|produc|operat|run|trad)\w* [^.;]{3,120})", re.I)
@@ -359,6 +409,12 @@ def outside(c: dict, words: str | None, theme: str, money=None, layer: str = "")
     line, said = other_line(w, theme)
     if line:
         return f"its own words say its main business is {line} (“{said}”)"
+    if trade := own_trade(ind, theme):
+        return f"its official industry is “{ind}”: {trade} are a trade of their own, not a part of this theme"
+    if said := fossil_power(w, theme):
+        return f"its own words say its main power is from coal or gas (“{said}”)"
+    if why := no_bank(c, w, theme):
+        return why
     if CHIP_THEME.search(str(theme or "")):
         m = RUNS_NETWORK.search(w) if _PHONE_INDUSTRY.search(ind) else None
         if m:
@@ -404,12 +460,30 @@ def _drug_home(layer: str, c: dict, words: str, names: list[str], money) -> tupl
     return None
 
 
+# A part for the trusts that lend on property holds no owner of land or buildings (the live US REITs theme's "Mortgage REITs" counted Weyerhaeuser's
+# timberland, Alexandria's laboratories and Lamar's billboards, each sent there because it is where most of its official industry's companies are)
+_MORTGAGE_PART = re.compile(r"\bmortgage (?:REITs?|(?:real estate )?(?:investment )?trusts?)\b", re.I)
+_LENDS_SAYS = re.compile(r"\bmortgages?\b|\bloans?\b|\blend(?:s|er|ers|ing)\b|\bcredit\b|\bdebt\b|\bMBS\b|\bfinance company\b|\bfinancing\b|\bservicing\b", re.I)
+_ANY_OWNER_PART = re.compile(r"\bniche\b|\bspeciali[sz]ed\b|\bspecialty\b|\bdiversified\b", re.I)
+_OWNS_SAYS = re.compile(r"\bacres\b|\btimberlands?\b|\bfarms\b|\bcampus(?:es)?\b|\blife science\b|\badvertising\b|\bcorrection(?:s|al)\b|\bground leases?\b|"
+                        r"\b(?:own|owns|owned|owning|owner)\b[^.;]{0,80}\b(?:propert(?:y|ies)|buildings?|real estate|land|assets|facilities)\b|\bproperty portfolio\b", re.I)
+
+
+def _owner_home(lay: str, w: str, names: list[str]) -> tuple[str, str] | None:
+    to = next((n for n in names if _ANY_OWNER_PART.search(n) and not _MORTGAGE_PART.search(n)), None)
+    if to is None or not _MORTGAGE_PART.search(lay) or _LENDS_SAYS.search(w) or not (m := _OWNS_SAYS.search(w)):
+        return None
+    return to, f"its own words are of property it owns or runs (“{_said(m)}”) and name no loan, and “{lay}” is a part for lenders on property"
+
+
 def home(layer: str, c: dict, words: str | None, theme: str, names: list[str], money=None) -> tuple[str | None, str] | None:
     """(the name of the part it belongs in, why) for a company in a part of the theme it can't be of; (None, why) when the theme has no part for
     it; None when it is where it belongs or nothing it says shows otherwise. `names`: the theme's parts; `money(c)`: its latest year's (revenue, margin)."""
     lay = HALF.sub("", str(layer or ""))
     w = _words(c, words)
     got = _bank_home(lay, c, w, names)
+    if got is None:
+        got = _owner_home(lay, w, names)
     if got is None and CHIP_THEME.search(str(theme or "")):
         got = _chip_home(lay, c, w, names)
     if got is None and DRUG_THEME.search(str(theme or "")):
@@ -539,8 +613,29 @@ def needs_words(theme: str) -> bool:
     return bool(CHIP_THEME.search(str(theme or "")) or DRUG_THEME.search(str(theme or "")))
 
 
+# a part's words that say it is empty ("No companies are placed here.", the live Indian banks page's line for the eight small finance banks placed there
+# after the line was written) or speak of one company ("This company makes cement ...", on a part of four) describe no part that holds companies
+NOT_A_PART = re.compile(r"^(?:No|Not any|There (?:are|is) no)\s+(?:companies|company|members?)\b|^(?:This|The) (?:company|firm)\b|\bplaced here\b", re.I)
+
+
+def described(vc: list[dict]) -> list[dict]:
+    """The parts of a map, none with a line that its own companies contradict (NOT_A_PART): such a sentence is left out, the others stand."""
+    out = []
+    for v in vc:
+        line = str(v.get("description") or "") if isinstance(v, dict) else ""
+        if line and NOT_A_PART.search(line) or line and any(NOT_A_PART.search(s) for s in re.split(r"(?<=[.!?])\s+", line)):
+            n = len(v.get("companies") or [])
+            keep = [s for s in re.split(r"(?<=[.!?])\s+", line) if not NOT_A_PART.search(s) or n == 1 and re.match(r"(?:This|The) (?:company|firm)\b", s, re.I)]
+            v = {**v, "description": " ".join(keep) if n else line}
+        out.append(v)
+    return out
+
+
 def plain_map(m: dict, industry_of=None) -> dict:
-    """A stored map as a page shows it: each part under its plain name (plain_part), and that name wherever the map's own lines say the old one."""
+    """A stored map as a page shows it: each part under its plain name (plain_part), and that name wherever the map's own lines say the old one, with
+    no line its own companies contradict (described)."""
+    if isinstance(m.get("value_chain"), list):
+        m = {**m, "value_chain": described(m["value_chain"])}
     return said_plainly(m, m, industry_of)
 
 
@@ -598,6 +693,53 @@ def recut_halves(vc: list[dict], money) -> None:
                 v["model"] = {**v["model"], "line": re.sub(r"(?<= half of one group by )(?:market value|yearly revenue)(?=; )", ("yearly revenue", "market value")[cut[2] - 1], str(v["model"]["line"]))}
 
 
+# ---------- a part named for small banks holds no large one ----------
+_SMALL_PART = re.compile(r"\bsmall(?:er)?\b(?! finance)|\bcommunity\b|\bmicro\b", re.I)
+_LARGE_PART = re.compile(r"\blarge(?:st|r)?\b|\bbig\b|\bmega\b|\bmid[- ]?(?:sized?|cap|tier)\b|\bmoney[- ]cent(?:er|re)\b", re.I)
+_NOT_BY_SIZE = re.compile(r"\bforeign\b|\bcustody\b|\bfunds?\b|\bsoftware\b", re.I)
+SIZE_APART = 4.0               # times the next largest of a part for small companies
+SIZE_LEAST = 5                 # companies with a market value the part must hold for its sizes to say anything
+
+
+def misfit_sizes(parts: list[tuple[str, list[tuple[str, float]]]], says=None) -> list[tuple[str, str, str, str]]:
+    """The large banks in a part named for small ones (the owner, December 2026: Ally Financial, $11 billion, among "Small community banks" whose
+    next largest is $1.8 billion): [(symbol, its part, the part it belongs in, why)]. `parts`: (name, [(symbol, market value)]). It belongs in the
+    bank or lender part its own words say the most of (`says(symbol, part)`: how many of the part's words they say), the one whose middle
+    company is nearest its size where they say as much of two; never in one named for a size, whose companies its size alone can't place it among."""
+    rows = []
+    med = {n: statistics.median([c for _s, c in cs if c > 0]) for n, cs in parts if sum(1 for _s, c in cs if c > 0) >= 3}
+    for name, cs in parts:
+        base = HALF.sub("", name)
+        if not _SMALL_PART.search(base) or _LARGE_PART.search(base) or not bank_part(base):
+            continue
+        known = sorted(((c, s) for s, c in cs if c > 0), reverse=True)
+        homes = [n for n in med if n != name and (bank_part(n) or _OTHER_LENDERS.search(n)) and not _NOT_BY_SIZE.search(n) and not _SMALL_PART.search(n) and not _LARGE_PART.search(n)]
+        while homes and len(known) > SIZE_LEAST and known[0][0] >= SIZE_APART * known[1][0]:
+            own, s = known.pop(0)
+            to = max(homes, key=lambda n: (says(s, n) if says else 0, -abs(math.log(own / med[n]))))
+            rows.append((s, name, to, f"“{base}” is a part for small banks, and its market value is over {int(SIZE_APART)} times that of the next largest in it"))
+    return rows
+
+
+def words_say(text: str, part: str, theme: str) -> int:
+    """How many words of a part's name a company's own words say, but the theme's own and the ones every bank says."""
+    from . import theme_base as B
+    return B.kind_score({"layer": part}, B._kind_read(B.own_text(text or "")), B.kind_stems(str(theme or "").lower()) | B.kind_stems("bank banks lender lenders lending"))[0]
+
+
+def sized_right(vc: list[dict], say=None, theme: str = "") -> tuple[list[dict], list[dict]]:
+    """misfit_sizes over a map: (its parts, a row for each company moved)."""
+    named = {v["layer"]: v for v in vc if v.get("layer") and not v.get("official")}
+    num = lambda c: float(c["cap"]) if isinstance(c.get("cap"), (int, float)) else 0.0      # noqa: E731
+    rows: list[dict] = []
+    for s, frm, to, why in misfit_sizes([(n, [(c.get("ticker"), num(c)) for c in v.get("companies") or []]) for n, v in named.items()],
+                                        lambda s, n: words_say(say(s) if say else "", n, theme)):
+        c = next(x for x in named[frm]["companies"] if x.get("ticker") == s)
+        _move(c, frm, named[to], why, rows)
+        named[frm]["companies"] = [x for x in named[frm]["companies"] if x is not c]
+    return vc, rows
+
+
 def by_words(theme: str) -> bool:
     """Whether the theme's rules read what its companies say, not only their official industry and name: every theme's do since rel236 (a business
     left, another main line)."""
@@ -645,6 +787,8 @@ def settle(vc: list[dict], words_of, theme: str, other: str = "", money=None, in
     if made and rest["companies"]:
         vc.append(rest)
     vc, same = merged_parts(vc)
+    vc, sized = sized_right(vc, say, theme)
+    same += sized
     if money:
         recut_halves(vc, money)
     held = {_name(v) for v in vc if v["companies"]}

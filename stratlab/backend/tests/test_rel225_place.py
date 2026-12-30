@@ -261,7 +261,7 @@ def test_the_first_screen_says_how_many_a_median_is_of_and_who_is_left_out(chips
     n = next(t["value"]["text"] for t in blocks["cover_tiles"]["meta"]["tiles"] if t["label"] == "Companies counted")
     assert tiles["Median EBITDA margin"].endswith(f" of {n} companies") and tiles["Median P/E"].endswith(f" of {n} companies")
     said = "".join(x["text"] for x in blocks["not_counted"]["rows"][0]["spans"])
-    assert said.startswith("Listed in the US but based abroad, so in no total, median or chart here: Taiwan Semiconductor")
+    assert said.startswith("Based abroad, with no annual report at the SEC, so in no total, median or chart here: ")
 
 
 def test_a_share_worked_out_from_the_parts_is_named_by_the_parts(chips_model):

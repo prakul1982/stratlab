@@ -393,13 +393,19 @@ def _money_ticks(ticks: list[float], unit: str) -> list[str]:
 
 MONEY_AXIS_SHARE = 0.16     # deep206deck: the most of a plot's width a money axis's labels take; past it (a narrow panel) the plain numbers
 
+MONEY_AXIS_MORE = 0.16      # ...unless the words take no more than this many inches over them
+
 
 def axis_text(ticks: list[float], unit: str, avail_w: float, size: float = tk.SMALL) -> list[str]:
     """A value axis's labels: a money axis in the deck's words where they take at most MONEY_AXIS_SHARE of the width the chart has, else
     (a narrow panel, the web's narrow width) the plain numbers, as before, so the plot keeps its room."""
     got = tick_text(ticks, unit)
-    if unit in MONEY_UNITS and got and max(ms.width(t, size) for t in got) > MONEY_AXIS_SHARE * avail_w:
-        return tick_text(ticks, "")
+    if unit in MONEY_UNITS and got:
+        wide = max(ms.width(t, size) for t in got)
+        plain = tick_text(ticks, "")
+        # ov252: the plain numbers only where they win the plot some room ("140,000" is as wide as "$140 bn", and says no unit)
+        if wide > MONEY_AXIS_SHARE * avail_w and wide > max(ms.width(t, size) for t in plain) + MONEY_AXIS_MORE:
+            return plain
     return got
 
 

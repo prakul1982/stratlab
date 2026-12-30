@@ -10,6 +10,7 @@ Ids (what a cell's or span's "ref" holds):
   "co:<SYM>:share:<layer id>" (its share of its layer's revenue, model.lens.peer_shares);
 - "header:prices_as_of" | "header:figures_as_of": the model's dates;
 - "model:layers": the layers shown; "model:layers:counted": those with a company counted; "model:listed": members listed, never counted; "model:listed:<layer id>": those of one layer;
+  "model:abroad": the companies counted that are based abroad and listed in the US;
 - "co:<SYM>:kpi:<family>:<kpi id>": one company's value of a lens measure (design round 2);
 - "co:<SYM>:hist:<metric>:<label>": one year of its stored history (sales, profit, ebitda %, net %, debt, cfo, capex_pct_sales);
 - "co:<SYM>:event:<i>:date": the date of its i-th event (model.events); "co:<SYM>:holding:<promoter|fii|dii|period_end>": its latest
@@ -42,9 +43,11 @@ class UnknownRef(KeyError):
     pass
 
 
-def _whole(xs) -> bool:
+def _whole(model: ThemeModel, xs) -> bool:
+    """Whether the margins are stored in whole points, as India's tables state them. A US margin is worked out from the filing: one that comes to 7.0%
+    is 7.0%, never "7%" in a column of one decimal (Semiconductors, December 2026)."""
     xs = [x for x in xs if x is not None]
-    return bool(xs) and all(float(x) == int(float(x)) for x in xs)
+    return model.header.region != "US" and bool(xs) and all(float(x) == int(float(x)) for x in xs)
 
 
 def company_figure(model: ThemeModel, sym: str, key: str) -> FigureValue | None:
@@ -84,6 +87,13 @@ def thin(model: ThemeModel, a) -> bool:
     return speaks_for_few(a.members, syms, {s: getattr(company_figure(model, s, "revenue"), "value", None) for s in syms})
 
 
+def abroad_counted(model: ThemeModel) -> list[str]:
+    """The companies counted that are listed in the US and based abroad (their membership's reason says so: universe/roles.decide)."""
+    from ...intel.theme_data import ABROAD_COUNTED
+    return sorted({s for x in model.layers for s in x.members
+                   if any(str(r).startswith(ABROAD_COUNTED) for r in model.companies[s].decision.reasons)})
+
+
 def _agg(model: ThemeModel, ref: str) -> Resolved:
     base, _, part = ref.partition("#")
     a = model.aggregates.get(base)
@@ -98,15 +108,19 @@ def _agg(model: ThemeModel, ref: str) -> Resolved:
         if part == "cover":
             return Resolved(a.extra[part], "pct")
         v = a.extra[part]
-        whole = a.metric == "ebitda" and _whole([v])
+        whole = a.metric == "ebitda" and _whole(model, [v])
         return Resolved(v, kind, unit=a.unit, whole=whole)
     if thin(model, a):
         # polish171 (live hospitals: "bed occupancy median 68.0%" of 1 of 50): a median needs MEDIAN_MIN_N companies; under that it prints
         # "too few" everywhere (the companies' own figures are printed where a page lists them), and no page reads it as a value
         return Resolved(None, kind, "too_few", unit=a.unit)
+    if a.metric == "cap" and base.endswith(":cap:top3") and (total := model.aggregates.get(base[:-5] + ":sum")) is not None and not total.complete:
+        # a share of a total that lacks a large company is no share of the theme (the Gold miners deck said "the three largest hold 46.4%" on one page
+        # and "no share of it is stated" on another): it is stated nowhere
+        return Resolved(None, kind, "unavailable", unit=a.unit)
     whole = False
     if a.metric == "ebitda" and a.method in ("median", "min", "max"):
-        whole = _whole([(company_figure(model, s, "ebitda") or FigureValue(key="ebitda")).value for s in a.members])
+        whole = _whole(model, [(company_figure(model, s, "ebitda") or FigureValue(key="ebitda")).value for s in a.members])
     return Resolved(a.value, kind, unit=a.unit, whole=whole)
 
 
@@ -154,7 +168,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
                 raise UnknownRef(ref)
             pct = metric in ("ebitda", "net", "capex_pct_sales", "roa", "gnpa", "nnpa", "roe")
             return Resolved(h.value, "pct" if pct else "amt", h.state, None if pct else _amount_unit(model),
-                            whole=metric == "ebitda" and _whole([h.value]))
+                            whole=metric == "ebitda" and _whole(model, [h.value]))
         if key.startswith("kpi:"):                   # design round 2: one company's value of a lens measure ("co:<SYM>:kpi:<family>:<kpi id>")
             from ..lens import library as LIB
             _, fam, kid = (key.split(":", 2) + ["", ""])[:3]
@@ -183,7 +197,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         kind = fmt.kind_of(key, unit=fv.unit)
         code = marks.mark_of(fv)
         state = "not_meaningful" if code == "check" and out_of_range(fv.value, kind, fv.flags) else fv.state
-        return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole([fv.value]))
+        return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole(model, [fv.value]))
     if ref.startswith("header:"):
         v = getattr(model.header, ref.split(":", 1)[1], None)
         return Resolved(v, "date")
@@ -193,6 +207,8 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
         return Resolved(len([x for x in model.layers if x.members]), "count")
     if ref == "model:listed":
         return Resolved(len({s for x in model.layers for s in x.adjacent}), "count")
+    if ref == "model:abroad":                   # how many of the companies counted are listed in the US and based abroad
+        return Resolved(len(abroad_counted(model)), "count")
     if ref.startswith("model:listed:"):
         lid = ref.split(":", 2)[2]
         x = next((x for x in model.layers if x.def_.id == lid), None)

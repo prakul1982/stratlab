@@ -14,6 +14,7 @@ Fill rule: a page under 45% full first lets its visuals grow to their maximum he
 Every move is recorded in the report, and whatever still breaks a rule is left for the gates (checks.py)."""
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
@@ -1018,10 +1019,47 @@ class _Paginator:
     def section_of(self, sid: str) -> SectionSpec:
         return next(s for s in self.sections if s.id == sid)
 
+    def appendix_one_of_each(self):
+        """What the pages had no room for, each kind of it once (the owner, December 2026: three slides of tiny tables of two rows each, every one with the
+        same four headings, and lines of words with no page to say what they are about): the "Figures to read with care" tables are one table, a figure said once and none the
+        companies' notes already say; the lines of words are one table, each beside the name of the page it is about."""
+        marks = [(b, t) for b, t in self.appendix if b.kind == "table" and t is not None and b.id.startswith("marks:")]
+        words = [b for b, _t in self.appendix if b.kind == "text" and not b.id.endswith(":note")]
+        out = [x for x in self.appendix if not any(x[0] is b for b, _t in marks) and not any(x[0] is b for b in words)]
+        if marks:
+            said = {r[0] for b, t in out if b.id == "notes" and t is not None for r in t.rows}
+            first, t0 = max(marks, key=lambda bt: len(bt[1].head))        # (a column with nothing in it was left out of a table: each cell goes under its own heading)
+            rows, tags, seen = [], [], set()
+            for _b, t in marks:
+                at = [t.head.index(h) if h in t.head else None for h in t0.head]
+                for i, r in enumerate(t.rows):
+                    row = [r[k] if k is not None else "" for k in at]
+                    if tuple(row) in seen or f"{row[0]}, {row[1]}" in said:
+                        continue
+                    seen.add(tuple(row))
+                    rows.append(row)
+                    tags.append([t.tag(i, k) if k is not None else "" for k in at])
+            if rows:
+                one = replace(t0, rows=rows, tags=tags, bands=None, short={k: v for _b, t in marks for k, v in t.short.items()})
+                self.blocks[first.id] = replace(first, table=one)
+                out.append((self.blocks[first.id], one))
+            if len(marks) > 1 or not rows:
+                self.moves.append({"action": "merge", "blocks": [b.id for b, _t in marks], "why": "one table of the figures to read with care"})
+        if words:
+            page_of = {b.id: s.title for s in self.sections for b in s.blocks}
+            rows = [[page_of.get(b.id, ""), re.sub(r"^What the figures show: (\w)", lambda m: m.group(1).upper(), " ".join(p for p in b.paras if p))] for b in words]
+            one = TableSpec(["Page", "More about it"], rows, [False, False])
+            blk = LayoutBlock(words[0].id, kind="table", priority=3, table=one, title="More about the pages before")
+            self.blocks[blk.id] = blk
+            out.append((blk, one))
+            self.moves.append({"action": "merge", "blocks": [b.id for b in words], "why": "the lines the pages had no room for, each beside its page's name"})
+        self.appendix = out
+
     def appendix_pages(self):
         """Blocks moved to the appendix: tables and notes one after another on a page while they fit (design round 1: a page each left
         most appendix pages half empty); a table taller than a page in parts a page each, as even as they can be, header repeated; a
         two-up table (the companies) in even parts two to a page, side by side."""
+        self.appendix_one_of_each()
         if not self.appendix:
             return
         sec = SectionSpec("appendix", "Appendix", "")

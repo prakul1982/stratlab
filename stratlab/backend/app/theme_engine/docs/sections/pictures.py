@@ -332,8 +332,10 @@ def part(ctx: Ctx, x) -> DocSection | None:
                      "cells": {k: S.ref_cell(m, f"co:{s}:{k}") for k in keys}, **({"does": S.blurb_cell(m, s, line)} if line else {})})
     med = f"layer:{lid}:{keys[0]}:median"
     does = ("has an income of", "have an income of") if lender else ("sells", "sell")                 # a lender has income, not sales
+    short = _with_revenue(ctx, f"layer:{lid}:revenue:sum")
     lead = [t("Its "), *count_spans(ctx, f"layer:{lid}:members:count", f"company {does[0]}", f"companies {does[1]}"), t(" "),
-            S.ref_cell(m, f"layer:{lid}:revenue:sum"), t(" in a year")]
+            S.ref_cell(m, f"layer:{lid}:revenue:sum"), t(" in a year")] if not short else \
+        [t("Of its "), short[1], t(" companies, "), short[0], t(f" {'has' if short[0]['value'] == 1 else 'have'} a revenue figure: "), S.ref_cell(m, f"layer:{lid}:revenue:sum"), t(" in a year")]
     if usable(ctx, med):
         lead += [t(f"; the median {label(keys[0])} is " if keys[0] == "ebitda" else "; the median return on assets is "), S.ref_cell(m, med)]
     lead.append(t("."))
@@ -549,12 +551,21 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
         text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})
     lender = theme_margin_key(ctx) == "roa"
-    lead = [t(f"Together the companies {'have an income of' if lender else 'sell'} "), S.ref_cell(m, "theme:revenue:sum"),
+    short = _with_revenue(ctx, "theme:revenue:sum")
+    lead = [*([t("Together the "), short[0], t(" of "), short[1], t(" companies with a revenue figure ")] if short else [t("Together the companies ")]),
+            t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
             t(f" in a year. The thicker the band, the more that part {'earns from its customers' if lender else 'sells'}.")]
     b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
                                                                 "count": count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
                  "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
     return b if fits(b) else None
+
+
+def _with_revenue(ctx: Ctx, ref: str) -> tuple[dict, dict] | None:
+    """(how many have the figure, of how many) when a total lacks some of the companies counted, else None: "its 45 companies sell $80 m" was said of
+    a part where most have no revenue at all (Gold miners' explorers)."""
+    a = ctx.model.aggregates.get(ref)
+    return (S.ref_cell(ctx.model, f"{ref}#n"), S.ref_cell(ctx.model, f"{ref}#of")) if a is not None and a.of and a.n < a.of else None
 
 
 def order_line(ctx: Ctx, stages: list[dict]):

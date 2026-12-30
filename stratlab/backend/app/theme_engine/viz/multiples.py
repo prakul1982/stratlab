@@ -316,7 +316,7 @@ def _ranked(sc: Scene, box: Box, shown: list[dict], size: float) -> Scene:
         bw = max(0.02, (box.w - vw) * it["value"] / top)
         sc.rect(box.x, y + lab_h + 0.03, bw, 0.2, tk.C["accent"] if k == 0 else tk.C["bar"], role="bar",
                 tip=f"{it['name']}: {show(it['value'], it.get('display'))}")
-        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + 0.1 - lab_h / 2, vw, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
+        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + 0.1 - lab_h / 2, vw - tk.S1, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
                 bold=True, color=tk.C["ink"], role="value", group="treemap:values")
     sc.meta["form"] = "ranked"
     return sc

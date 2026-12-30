@@ -82,6 +82,15 @@ test("the year's line says the same high and low as the page, on the days they c
   const f = V.yearFacts(p, 60, 150);
   assert.deepEqual([f.hi.i, f.hi.v, f.lo.i, f.lo.v], [50, 150, 90, 60]);
   assert.ok(Math.abs(f.avg200 - p.slice(-200).reduce((a, x) => a + x.c, 0) / 200) < 1e-9);
+  // one figure for one thing: a candle past the page's own 52-week high or low (INFY's 1,805.83 beside 1,728) never draws a second one
+  const far = p.map((x) => ({ ...x })); far[50].h = 157.2; far[90].l = 55;
+  const g = V.yearFacts(far, 60, 150);
+  assert.deepEqual([g.hi.i, g.hi.v, g.hi.on, g.lo.i, g.lo.v, g.lo.on], [50, 150, true, 90, 60, true]);
+  // the range reached on a day the candles don't hold: its figure, and no day said
+  const away = V.yearFacts(p, 50, 170);
+  assert.deepEqual([away.hi.v, away.hi.on, away.lo.v, away.lo.on], [170, false, 50, false]);
+  const said = V.yearWords("Acme", away, p, "INR");
+  assert.ok(/high ₹170[^,]*, low ₹50/.test(said) && !/ on \d/.test(said), said);
   assert.equal(V.yearFacts(p.slice(0, 150)).avg200, null);              // under 200 days there is no 200-day average
   assert.equal(V.yearFacts(p.slice(0, 1)), null);
   assert.equal(V.rangeLine(74, 50, 100), "26% under its high, 48% over its low");

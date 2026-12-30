@@ -30,6 +30,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from .. import engine_watch
+
 SHADOW_AGAIN = 6 * 3600.0        # seconds a click's build stays fresh (a later click is served from it)
 CLICK_WAIT = 8.0                 # seconds a v2 click waits for its build before answering 202
 RETRY_AFTER = 10
@@ -220,7 +222,7 @@ def _click_build(r: str, sym: str, store, builder) -> None:
         keep(b, store, r, sym)
         _clicks[k] = {"state": "done", "at": time.time(), "began": began, "built": b}
     except Exception as e:
-        print(f"company engine: {r} {sym}: deck not built: {type(e).__name__}: {str(e)[:160]}")
+        engine_watch.crashed(SUBJECT, r, sym, sym, e)
         _clicks[k] = {"state": "failed", "at": time.time(), "built": None}
 
 
@@ -378,6 +380,7 @@ def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dic
         summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
         new = {**summ, "id": "new", "model_key": b.model_key}
         best.note_good(store, r, sym, b.model_key, new, SUBJECT)
+        engine_watch.graded(SUBJECT, r, sym, name or sym, new)
         _grade_click(r, sym, b, store, name)
     good, good_model = best.good_candidate(store, r, sym, b.model_key if b is not None else "", None, None, SUBJECT)
     cands = [c for c in (new, good) if c]
@@ -431,7 +434,7 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
             _file_put(fk, body)
         return body
     except Exception as e:
-        print("company engine: v2 file not drawn:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="deck")
         not_served(r, sym, name, f"the file could not be drawn: {type(e).__name__}: {str(e)[:120]}")
         return not_ready(name, sym)
 
@@ -474,7 +477,7 @@ def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait
             _file_put(fk, body)
         return body
     except Exception as e:
-        print("company engine: workbook not made:", r, sym, type(e).__name__, str(e)[:160])
+        engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="workbook")
         return workbook_not_ready(name, sym)
 
 
@@ -533,8 +536,9 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             page = web_page(model, audience, unread, got.note)
             rep, par = page.pop("report"), page.pop("parity")
             if rep.counts.get("P0") or any(f.severity == "P0" for f in par):
-                print(f"company engine: {r} {sym}: web page not served: {rep.counts.get('P0')} P0, {len(par)} parity findings")
+                engine_watch.refused(SUBJECT, r, sym, name or model.header.name, engine_watch.of_findings(list(rep.findings) + list(par)), part="web page")
                 return {"engine_mode": "v2", "engine_web_fallback": "gates", "web_grade": rep.grade}
+            engine_watch.passed(SUBJECT, r, sym, part="web page")
             page.update({"engine_mode": "v2", "web_grade": rep.grade, "parity": "ok" if not par else f"{len(par)} P1"})
             body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
             _file_put(fk, body)
@@ -546,5 +550,5 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             page["results_note"] = note
         return page
     except Exception as e:
-        print("company engine: web page not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="web page")
         return {"engine_mode": "v2", "engine_web_fallback": "error"}

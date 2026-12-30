@@ -400,7 +400,10 @@ def test_candles_after_the_reports_day_and_before_its_year_are_not_held_to_it():
 def test_the_public_pages_candles_are_held_to_the_report_in_the_data_path():
     src = open(main.__file__, encoding="utf-8").read()
     body = src[src.index("def stock_page_bars("):src.index("_class_pages: dict")]
-    assert "fit_to_exchange_range" in body and "official_close.ranges()" in body
+    # (changed on purpose, ov252: in the one shared step, stock_pages.held_to_exchange)
+    import inspect
+    held = inspect.getsource(stock_pages.held_to_exchange)
+    assert "held_to_exchange(" in body and "fit_to_exchange_range" in held and "official_close.ranges()" in held
 
 
 # ---------- R10V-004: a price without numbers, and a market value from a cover page ----------

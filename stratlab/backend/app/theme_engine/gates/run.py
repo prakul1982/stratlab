@@ -102,6 +102,19 @@ def _has_docs(docs: dict) -> bool:
     return any(isinstance(v, dict) and "sections" in v or hasattr(v, "sections") for v in (docs or {}).values())
 
 
+NOTHING_TO_READ = ("documents: not built", "figures: none")
+
+
+def refused(report: GateReport) -> GateReport:
+    """A build whose documents could not be made, or none of whose companies has a figure, is no build to serve (the owner, December 2026: "a deck offered
+    while graded incomplete"): a P0, so the last good build stands and Admin is told, where it was a note beside a grade that passed."""
+    why = [n for n in report.incomplete if n.startswith(NOTHING_TO_READ)]
+    if not why or any(f.code == "X0" for f in report.findings):
+        return report
+    r = grade([Finding(code="X0", severity="P0", subject=n.split(":")[0], message=n) for n in why] + list(report.findings), report.incomplete)
+    return r.model_copy(update={"stage": report.stage, "input_hash": report.input_hash})
+
+
 def combined(*reports: GateReport) -> GateReport:
     """One grade over several reports' findings (e.g. the model's run_gates and its documents' run_docs)."""
     findings = _sorted([f for r in reports for f in r.findings])

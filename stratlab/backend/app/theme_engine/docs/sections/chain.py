@@ -17,6 +17,7 @@ from .base import (LEADERS, Ctx, by_revenue, counted_layers, is_lender_layer, la
 
 TOP_N = 5            # the largest companies a part's page shows (all of them are in the appendix)
 OWN_MIN = 3          # a part has a page of its own from this many companies counted
+FIGURES = ("ebitda", "net", "roce", "roa", "pe", "pb", "cap")        # besides revenue, what a part's page says of a company
 OWN_MAX = 6          # at most this many parts have a page of their own, the largest by revenue
 LARGEST = 3          # the largest companies the value chain names under each part
 DOES = 3             # the largest companies whose own line a part's page prints
@@ -50,12 +51,15 @@ def does_line(ctx: Ctx, sym: str) -> str:
 
 
 def own_page_layers(ctx: Ctx) -> list:
-    """The parts with a page of their own: OWN_MIN or more companies counted, the OWN_MAX largest by revenue, in the chain's order; the largest
+    """The parts with a page of their own: OWN_MIN or more companies counted that have figures to show, the OWN_MAX largest by revenue, in the chain's order; the largest
     part, and one that holds a company among the theme's LEADERS largest, from two companies on (rel236: Defence's largest part, Hindustan
     Aeronautics and one more, had none)."""
     sized, lead = sized_layers(ctx), set(largest_companies(ctx, LEADERS))
-    must = {x.def_.id for x in sized if len(x.members) > 1 and (x is sized[0] or lead & set(x.members))}
-    can = [x for x in sized if x.def_.id in must or (len(x.members) >= OWN_MIN and x in counted_layers(ctx))]
+    # a page of a part is of its companies' figures: one whose companies have too few of them (the Gold miners deck's explorers, a page of names and
+    # dashes) has no page, its companies are in the tables at the back
+    told = {x.def_.id: sum(1 for s in x.members if usable(ctx, f"co:{s}:revenue") or sum(usable(ctx, f"co:{s}:{k}") for k in FIGURES) > 1) for x in sized}
+    must = {x.def_.id for x in sized if told[x.def_.id] > 1 and (x is sized[0] or lead & set(x.members))}
+    can = [x for x in sized if x.def_.id in must or (told[x.def_.id] >= OWN_MIN and x in counted_layers(ctx))]
     can.sort(key=lambda x: x.def_.id not in must)
     keep = {x.def_.id for x in can[:OWN_MAX]}
     return [x for x in ctx.model.layers if x.def_.id in keep]

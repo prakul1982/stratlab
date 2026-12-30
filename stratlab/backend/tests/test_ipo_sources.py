@@ -314,3 +314,36 @@ def test_summarise_asks_the_ai_once_and_checks_its_answer(iambic, monkeypatch):
     got = D.summarise(ex, (None, None))
     assert got["business"]["text"] == "A drug discovery company." and len(asked) == 1
     assert "using ONLY the passages" in asked[0][0] and "[Cover]" in asked[0][1]
+
+
+def test_a_sale_by_the_present_owners_is_never_read_as_new_shares_however_it_is_worded():
+    # ov252: Transline Technologies, December 2026, "comprising of Offer of sale up to 16,191,500 Equity Shares": read as all new shares
+    from app import ipo
+    from app.intel import ipo_sources as S
+    N = 16_191_500
+    said = "Initial Public Offering comprising of Offer of sale up to 16,191,500 Equity Shares. (Including Anchor allocation portion of 48,57,450 Equity Shares)"
+    for text in (said, "Initial Public Offer of 16,191,500 Equity Shares through an Offer for Sale", "Initial public offer: offer-for-sale of 16,191,500 equity shares",
+                 "Initial Public Offering, a sale by the Selling Shareholders of up to 16,191,500 Equity Shares"):
+        got = S.issue_split(text)
+        assert got["ofs"] == N and got["fresh"] is None, text
+    assert S.issue_split("Initial Public Offer of 45,56,400 Equity Shares")["fresh"] == 4_556_400
+    both = S.issue_split("Fresh issue up to 1,36,00,000 Equity Shares and Offer of Sale up to 34,00,000 Equity shares")
+    assert (both["fresh"], both["ofs"]) == (13_600_000, 3_400_000)
+
+    # a row kept from the earlier reading is right without a new read, and a new read leaves nothing of the old one beside it
+    row = {"id": "x", "market": "IN", "name": "X", "low": 252.0, "high": 265.0, "fresh": N, "size_shares": N, "issue_text": said, "open": "2026-12-28", "close": "2026-12-30"}
+    assert ipo.sizes(row)["amount"] == 429.07
+    pub = ipo.public(row)
+    assert pub.get("fresh") is None and pub["ofs"] == N and pub["size"] == 429.07 and "_parts" not in pub
+    assert ipo.sizes(ipo.apply_detail(dict(row), S.issue_split(said)))["amount"] == 429.07
+
+    # words that don't say which kind it is: the offer document's own table settles it
+    plain = {**row, "issue_text": "Initial Public Offer of 16,191,500 Equity Shares"}
+    assert ipo.public(plain)["fresh"] == N
+    split = {"rows": [{"key": "total", "shares": N}, {"key": "ofs", "shares": N}], "before": 89_675_000, "after": 89_675_000}
+    pub = ipo.public(plain, split=split)
+    assert pub.get("fresh") is None and pub["ofs"] == N and pub["size"] == 429.07
+    # a real two-part issue is left alone
+    two = {**row, "issue_text": "Fresh issue up to 1,36,00,000 Equity Shares and Offer for Sale up to 34,00,000 Equity shares"}
+    pub = ipo.public(two, split={"rows": [{"key": "total", "shares": 17_000_000}, {"key": "fresh", "shares": 13_600_000}, {"key": "ofs", "shares": 3_400_000}]})
+    assert (pub["fresh"], pub["ofs"]) == (13_600_000, 3_400_000)

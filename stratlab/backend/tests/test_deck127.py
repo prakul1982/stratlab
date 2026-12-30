@@ -77,6 +77,6 @@ def test_a_diversified_company_with_a_small_theme_segment_is_adjacent_not_core()
     assert "BFG" in adj and adj["BFG"]["kind"] == td.MINOR_KIND and "6.5% of revenue" in adj["BFG"]["text"]
     assert "MIX" not in adj and "LMT" not in adj and "BFG" in by
     assert "adjacent participant" in td.adjacent_label(adj["BFG"]) and "small share" in td.adjacent_said(adj["BFG"])
-    assert dive["population_rule"] == td.POPULATION == 4
+    assert dive["population_rule"] == td.POPULATION == 5          # (ov252: 5)
     assert "BFG" not in [x["symbol"] for x in dive["sections"]["size"]["biggest"]]
 

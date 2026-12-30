@@ -144,17 +144,17 @@
    "high"
   ],
   "ARM": [
-   "adjacent",
+   "core",
    "Licensing and royalty companies",
    "high"
   ],
   "ASML": [
-   "adjacent",
+   "core",
    "Chip equipment and subsystem suppliers",
    "medium"
   ],
   "ASX": [
-   "adjacent",
+   "core",
    "Outsourced packaging and test",
    "high"
   ],
@@ -209,7 +209,7 @@
    "medium"
   ],
   "DQ": [
-   "adjacent",
+   "core",
    "Makers of other semiconductor products",
    "medium"
   ],
@@ -229,7 +229,7 @@
    "high"
   ],
   "GFS": [
-   "adjacent",
+   "core",
    "Contract wafer foundries",
    "high"
   ],
@@ -244,12 +244,12 @@
    "medium"
   ],
   "HIMX": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
   "ICG": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
@@ -264,7 +264,7 @@
    "high"
   ],
   "IMOS": [
-   "adjacent",
+   "core",
    "Analog and power integrated device makers",
    "high"
   ],
@@ -309,7 +309,7 @@
    "medium"
   ],
   "LAES": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
@@ -339,9 +339,9 @@
    "medium"
   ],
   "MAR": [
-   "unconfirmed",
+   "excluded",
    null,
-   "low"
+   "medium"
   ],
   "MCHP": [
    "core",
@@ -369,8 +369,8 @@
    "medium"
   ],
   "MTLK": [
-   "adjacent",
-   "Fabless chip design",
+   "excluded",
+   null,
    "medium"
   ],
   "MTSI": [
@@ -394,7 +394,7 @@
    "medium"
   ],
   "NA": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
@@ -464,7 +464,7 @@
    "medium"
   ],
   "POET": [
-   "adjacent",
+   "core",
    "Makers of other semiconductor products",
    "medium"
   ],
@@ -504,12 +504,12 @@
    "high"
   ],
   "SELXF": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
   "SIMO": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
@@ -554,17 +554,17 @@
    "medium"
   ],
   "SPCB": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
   "SQNS": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "high"
   ],
   "STM": [
-   "adjacent",
+   "core",
    "Analog and power integrated device makers",
    "high"
   ],
@@ -584,17 +584,17 @@
    "medium"
   ],
   "TOYO": [
-   "adjacent",
+   "core",
    "Suppliers of semiconductor parts and materials",
    "medium"
   ],
   "TSEM": [
-   "adjacent",
+   "core",
    "Contract wafer foundries",
    "high"
   ],
   "TSM": [
-   "adjacent",
+   "core",
    "Contract wafer foundries",
    "high"
   ],
@@ -609,7 +609,7 @@
    "medium"
   ],
   "UMC": [
-   "adjacent",
+   "core",
    "Contract wafer foundries",
    "high"
   ],
@@ -619,7 +619,7 @@
    "medium"
   ],
   "VLN": [
-   "adjacent",
+   "core",
    "Fabless chip design",
    "medium"
   ],
@@ -638,49 +638,49 @@
   },
   {
    "id": "fabless-chip-design",
-   "members": 26,
+   "members": 35,
    "name": "Fabless chip design",
    "role": "core"
   },
   {
    "id": "makers-of-their-own-products",
-   "members": 4,
+   "members": 6,
    "name": "Makers of other semiconductor products",
    "role": "core"
   },
   {
    "id": "chip-equipment-and-subsystem-suppliers",
-   "members": 5,
+   "members": 6,
    "name": "Chip equipment and subsystem suppliers",
    "role": "core"
   },
   {
    "id": "contract-wafer-foundries",
-   "members": 1,
+   "members": 5,
    "name": "Contract wafer foundries",
    "role": "core"
   },
   {
    "id": "analog-and-power-integrated-device-makers",
-   "members": 24,
+   "members": 26,
    "name": "Analog and power integrated device makers",
    "role": "core"
   },
   {
    "id": "outsourced-packaging-and-test",
-   "members": 1,
+   "members": 2,
    "name": "Outsourced packaging and test",
    "role": "core"
   },
   {
    "id": "designs-licensed-for-royalties",
-   "members": 0,
+   "members": 1,
    "name": "Licensing and royalty companies",
    "role": "core"
   },
   {
    "id": "parts-component-and-ingredient-makers",
-   "members": 3,
+   "members": 4,
    "name": "Suppliers of semiconductor parts and materials",
    "role": "core"
   },
