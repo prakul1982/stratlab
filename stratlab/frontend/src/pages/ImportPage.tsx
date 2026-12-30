@@ -1,5 +1,5 @@
 import { ImportStrategy } from "../components/ImportStrategy";
-import { Box, BoxRow, type IconName, type Tint } from "../components/kit/blocks";
+import { BoxRow, KeptBox, type IconName, type Tint } from "../components/kit/blocks";
 import { Info } from "../components/ui";
 import { CalmHead } from "../components/viz";
 import { useCreateNotebook } from "./Home";
@@ -18,11 +18,11 @@ export function ImportPage() {
   return (
     <div className="k-page">
       <CalmHead eyebrow="Trade · Strategies" title="Bring in a strategy you already use" label="Import a strategy" lede="We work out what it is and set it up in the right place" />
-      <Box title="Bring it in" note="one file, or paste it"><ImportStrategy onBuilt={create} /></Box>
-      <Box title="Where it ends up" note="we work out which one it is"
+      <KeptBox id="bring" name="Bring it in" note="one file, or paste it"><ImportStrategy onBuilt={create} /></KeptBox>
+      <KeptBox id="ends" name="Where it ends up" note="we work out which one it is"
         tools={<Info label="About where it ends up">StratLab reads what you bring and puts it in the place that fits. Anything that can't be carried over, such as order types, spread filters or broker logins, is listed on the notebook so nothing is silently dropped.</Info>}>
         <ul className="imp-ends">{ENDS.map((e) => <li key={e.name}><BoxRow icon={e.icon} tint={e.tint} name={e.name} below={e.then}>{e.on}</BoxRow></li>)}</ul>
-      </Box>
+      </KeptBox>
     </div>
   );
 }

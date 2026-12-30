@@ -189,7 +189,7 @@ def test_the_workbook_of_a_filer_in_another_currency_says_which_money_each_figur
     assert dcf.cell(at, 2).value in (None, "")
 
 
-def test_a_loss_larger_than_the_sales_is_no_margin():
+def test_a_loss_of_more_than_twice_the_sales_is_no_margin():
     m = F.cement()
     i = len(m.statements.years) - 1
     was = ratios.compute(m.statements).series
@@ -299,3 +299,76 @@ def test_a_peer_s_margin_beyond_its_sales_is_not_printed():
              "price_at": "2026-12-24", "built_at": "2026-12-24", "quarters": [], "growth": {}}
     got = P._member("CAMP", "Camp4", "US", facts).figures["net_margin"]
     assert got.value is None and not got.usable()
+
+
+def test_a_company_with_no_price_figure_has_a_cover_of_its_filed_ones():
+    from app.company_engine.model import ratios as R
+    m = F.cement()
+    st = F.statements(1)
+    st = st.model_copy(update={"lines": {k: v for k, v in st.lines.items() if k in ("sales", "profit")}})
+    bare = m.model_copy(update={"valuation": type(m.valuation)(), "statements": st, "ratios": R.compute(st)})
+    cover = next((s for s in to_json(deck.build(bare))["sections"] if s["id"] == "cover"), None)
+    assert cover, "no cover, so no deck"
+    tiles = next(b for b in cover["blocks"] if b["id"] == "cover_tiles")
+    assert [x["label"] for x in (tiles.get("meta") or tiles)["tiles"]] == ["Sales", "Net profit", "Net margin"]
+
+
+def test_a_bank_in_a_theme_of_other_lenders_is_still_a_bank():
+    from app.company_engine import family
+    of = lambda ind, theme: family.pick({"region": "IN", "symbol": "X", "page_facts": {"industry": ind}, "themes": [{"theme": theme, "layer": "NBFCs"}]}).family  # noqa: E731
+    assert family.industry_path({"page_facts": {"industry": ["Banks", "Private Sector Bank"]}})
+    assert of(["Banks", "Private Sector Bank"], "Non-bank lenders") == "banks"
+    assert of(["Insurance", "Life Insurance"], "Non-bank lenders") == "insurance"
+    assert of(["Finance", "Non Banking Financial Company (NBFC)"], "Non-bank lenders") == "nbfc"
+
+
+def test_cash_of_more_than_ten_times_the_profit_is_no_share_of_it():
+    from app.company_engine.model import ratios as R
+    st = F.statements(3)
+    years = [y.label for y in st.years]
+    st = st.model_copy(update={"lines": {**st.lines, "cfo": F.line("cfo", [120.0, 1200.0, -500.0], years=years), "profit": F.line("profit", [100.0, 100.0, 10.0], years=years)}})
+    got = {v.period.label: v for v in R.compute(st).series["cfo_to_profit"]}
+    assert [got[y].state for y in years] == ["ok", "not_meaningful", "not_meaningful"] and got[years[0]].value == 120.0
+
+
+def test_a_small_word_typed_twice_is_printed_once_and_a_trailing_heading_goes():
+    from app.theme_engine.narrative import blurbs as B
+    said = "Consolidated Construction Limited is is an integrated turnkey construction company."
+    assert "is an integrated" in B.unheaded(said) and "is is" not in B.unheaded(said)
+    assert B.undoubled("engaged in In Vitro Fertilization") == "engaged in In Vitro Fertilization"
+    line = B.from_words("GTL Infrastructure Ltd provides telecom towers to to the mobile networks of India.", "GTL Infrastructure Ltd")
+    assert line and "to the mobile" in line and "to to" not in line
+    # the theme's own rule (tel182) stands beside the company page's: a heading at the end of a description with no full stop is cut
+    gtl = B.from_words("GTL Infrastructure Ltd provides passive telecom infrastructure sharing and energy management solutions Business", "GTL Infrastructure Ltd")
+    assert gtl and "Business" not in gtl
+
+
+def test_a_heading_or_a_list_run_into_a_company_s_text_is_not_printed():
+    from app.theme_engine.narrative.blurbs import unheaded
+    said = {
+        "X gives pathology and Radiology Services Business Overview: a) X provides tests b) X sells kits": "X gives pathology and Radiology Services.",
+        "X offers clinical research solutions Services Offered: a) Trials: Patient care": "X offers clinical research solutions.",
+        "X makes tiles. X is in the business of: a) Tiles b) Glass": "X makes tiles.",
+        "X serves health care organizations Business. The company is a partner.": "X serves health care organizations. The company is a partner.",
+        "X makes tiles. Business. X Granito is a tile company.": "X makes tiles. X Granito is a tile company.",
+        "X dyes fancy Yarns Business Overview: : X is a dyer.": "X dyes fancy Yarns. X is a dyer.",
+        "X makes pipes. Business Profile & Market Position: X is a pipe maker.": "X makes pipes. X is a pipe maker.",
+        "X gives energy management solutions Business": "X gives energy management solutions",
+        # and what is no heading stays
+        "X is in the Chemical Business. The company sells acids.": "X is in the Chemical Business. The company sells acids.",
+        "X is a Non-Banking Financial Company.": "X is a Non-Banking Financial Company.",
+        "X is a next generation IT solutions & services Company. It has offices.": "X is a next generation IT solutions & services Company. It has offices.",
+        "X runs FMCG, Paperboards and Agri Business.": "X runs FMCG, Paperboards and Agri Business."}
+    assert {t: unheaded(t) for t in said} == said
+
+
+def test_a_business_page_with_no_margin_to_state_says_the_two_amounts():
+    from app.company_engine.model import ratios as R
+    from app.company_engine.narrative import headlines as H
+    m = F.cement()
+    for profit, says in ((168.0, "Net profit was"), (-400.0, "The net loss was")):
+        st = F.statements(1)
+        Y = st.years[0].label
+        st = st.model_copy(update={"lines": {"sales": F.line("sales", [42.0], years=[Y]), "profit": F.line("profit", [profit], years=[Y])}})
+        got = H.business(m.model_copy(update={"statements": st, "ratios": R.compute(st)}), m.header.symbol, Y)
+        assert got and str(got).count(says) == 1 and "on sales of" in str(got)

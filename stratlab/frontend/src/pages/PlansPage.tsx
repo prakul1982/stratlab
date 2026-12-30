@@ -255,9 +255,9 @@ export function PlansPage() {
                 <ul className="k-plan-list">{KEY[p].map((f) => <li key={f}><span aria-hidden="true">✓</span>{f}</li>)}</ul>
                 {p === "free" && cur && me?.free_change && <p className="k-note" data-testid="plan-grace">{graceLine(me.free_change)} <Link className="link" to="/account#free-change">See what changes</Link></p>}
                 {picked === p && p !== "free" && !cur && <p className="k-note" data-testid="plan-picked">The plan you picked before signing in.</p>}
-                {action(p, cur)}
-                {/* conv101 (P7): the Cancellation page's terms beside the button that buys */}
+                {/* conv101 (P7): the Cancellation page's terms beside the button that buys, above it, so the three buttons stand level */}
                 {p !== "free" && !cur && billing && !paused && me && <p className="k-note" data-testid={`cancel-note-${p}`}>{CANCEL_NOTE}</p>}
+                {action(p, cur)}
               </div>
             </Card>
           );

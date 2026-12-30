@@ -30,7 +30,7 @@ test("MO-4a: the notebook is centred like every page, and the Lab notes open, sa
   const errors = await open(page, `/n/${nb.id}`);
   await expect(page.getByRole("heading", { name: `Notes ${info.project.name}` })).toBeVisible({ timeout: 30_000 });
   // one column: the notebook's boxes run the page's full width, the same as another page's; nothing sits beside them
-  const main = await page.locator(".page").boundingBox(), card = await page.locator("#rules-h").boundingBox();
+  const main = await page.locator(".page").boundingBox(), card = await page.locator('[data-section="rules-h"]').boundingBox();
   expect(Math.abs(card!.x - main!.x), "the notebook starts at the page's left edge").toBeLessThan(2);
   expect(Math.abs((card!.x + card!.width) - (main!.x + main!.width)), "and runs to its right edge: no column beside it").toBeLessThan(2);
 

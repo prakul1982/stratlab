@@ -313,7 +313,9 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
                   Ref(f"st:dep@{Y}")],
                  [Made("Operating profit (EBITDA) was ", f"st:ebitda@{Y}", "The operating loss (EBITDA) was "), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")],
                  # deep206deck: a filer whose account is stored as its top line and net profit alone (a US bank's page) still has a finding
-                 [Made("Net profit kept ", f"rs:net_margin@{Y}", "The net loss was "), " of the year's sales in ", Y])
+                 [Made("Net profit kept ", f"rs:net_margin@{Y}", "The net loss was "), " of the year's sales in ", Y],
+                 # ov252 (Coherus: a profit of four times the sales, its margin n.m., and the page had its topic for a title): the two amounts
+                 [Made("Net profit was ", f"st:profit@{Y}", "The net loss was "), " in ", Y, ", on sales of ", Ref(f"st:sales@{Y}")])
 
 
 def coins(model, sym: str, Y: str, fin: bool = False) -> list[dict] | None:

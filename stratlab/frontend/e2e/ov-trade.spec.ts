@@ -261,7 +261,7 @@ test("Chart replay: what came next is hidden, a trade with its stop and target i
 test("Stock futures: five boxes count the stocks of the picture and pick them, the plain names with the market's own in the notes, one stock's own card", async ({ page, request }, info) => {
   const n = info.project.name === "phone" ? 317 : 311, headers = { Authorization: `Bearer load-${n}` };
   const errors = await open(page, "/trade/positioning/stocks", "Price across, open contracts up", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
-  const t = (await (await request.get(`${API}/trade/futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
+  const t = (await (await request.get(`${API}/trade/stock-futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
   const count = async (id: string) => Number((await page.getByTestId(`pick-${id}`).innerText()).trim().split(/\s+/).at(-1)), dots = page.getByTestId("sf-scatter"), table = page.getByRole("table", { name: "Stock futures by stock" });
   for (const b of ["LB", "SB", "SC", "LU"]) expect(await count(b), b).toBe(t.rows.filter((r) => r.b === b).length);
   const near = t.rows.filter((r) => (r.m ?? 0) >= t.watch_at).length;
@@ -331,7 +331,7 @@ test("Compare two tests: the two in blue and orange, eight figures that are the 
   const n = info.project.name === "phone" ? 328 : 319, auth = { Authorization: `Bearer load-${n}` };
   const rule = (a: number, b: number) => ({ name: "Two tests", tf: "1d", entry: [{ l: { t: "ema", p: a }, op: "xa", r: { t: "ema", p: b } }], exit: [{ l: { t: "ema", p: a }, op: "xb", r: { t: "ema", p: b } }],
     risk: { capital: 100000, riskPct: 2, sl: 4, tgt: 0, brokerage: 0, slippage: 0.05 } });
-  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "NSE:RELIANCE" } })).json();
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "IN:RELIANCE" } })).json();
   for (const [a, b] of [[10, 30], [8, 24], [15, 45]]) {
     await request.put(`${API}/notebooks/${nb.id}`, { headers: auth, data: { strategy: rule(a, b) } });
     expect((await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: auth, data: { days: 1095 } })).ok()).toBeTruthy();
@@ -468,5 +468,39 @@ test("A free account's plan note stands under the title and its buttons, never b
     expect(tools.x + tools.width, `${path} ${width}: and end where the note does`).toBeCloseTo(note.x + note.width, 0);
     expect(note.y, `${path} ${width}: the note is under both`).toBeGreaterThan(Math.max(head.y + head.height, tools.y + tools.height) - 1);
     await ctx.close();
+  }
+});
+
+test("Boxes that stand open close to their title and move, kept after a reload, on every Trade page that has them; Reset order puts them back; the menu ends the title's line", async ({ page, request }) => {
+  const nb = await (await request.post(`${API}/notebooks`, { headers: as, data: { name: "Boxes that move", question: "Does it?", strategy: RSI, instrument: "IN:RELIANCE" } })).json();
+  const at: [path: string, first: string, second: string][] = [["/import", "bring", "ends"], ["/trade", "rules", "dates"], ["/trade/signals", "sample", "setup"], [`/n/${nb.id}`, "rules-h", "exp-h"], [`/n/${nb.id}/market`, "group-h", "limits"]];
+  for (const [path, a, b] of at) {
+    await page.goto(path);
+    const kept = page.locator("main [data-section]"), one = (id: string) => page.locator(`main [data-section="${id}"]`);
+    // a page with sessions of its own shows them where the sample stood
+    const first = path === "/trade/signals" && await (async () => { await expect(one(b)).toBeVisible({ timeout: 30_000 }); return await one("sessions").count(); })() ? one("sessions") : one(a), second = one(b);
+    await expect(first, path).toBeVisible({ timeout: 30_000 });
+    await expect(second, path).toBeVisible();
+    for (const s of await kept.all()) {
+      const h = (await s.locator("h2").first().boundingBox())!, m = (await s.locator(".k-sec").first().boundingBox())!;
+      expect(m.y - h.y, `${path}: the menu stands on the title's first line`).toBeLessThan(12);
+    }
+    const above = async () => { const [x, y] = [(await first.boundingBox())!, (await second.boundingBox())!]; return x.y < y.y || (x.y === y.y && x.x < y.x); };
+    const wasAbove = await above();
+    await second.getByRole("button", { name: "Close section" }).click();
+    await expect(second.getByRole("button", { name: "Open section" })).toBeVisible();
+    await page.reload();
+    await expect(second.getByRole("button", { name: "Open section" }), `${path}: closed is kept`).toBeVisible({ timeout: 30_000 });
+    await second.getByRole("button", { name: "Open section" }).click();
+    const menu = (s: typeof first) => s.getByRole("button", { name: /^(Move section|Section menu)$/ }).first();
+    await menu(wasAbove ? second : first).click();
+    await page.getByRole("menuitem", { name: "Move up" }).click();
+    await expect.poll(above, { message: `${path}: it moved` }).toBe(!wasAbove);
+    await page.reload();
+    await expect(second).toBeVisible({ timeout: 30_000 });
+    await expect.poll(above, { message: `${path}: the order is kept` }).toBe(!wasAbove);
+    await menu(first).click();
+    await page.getByRole("menuitem", { name: "Reset order" }).click();
+    await expect.poll(above, { message: `${path}: put back` }).toBe(wasAbove);
   }
 });

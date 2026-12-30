@@ -29,7 +29,7 @@ import { isLegacyEmptied, legacyNote } from "../lib/legacyRun";
 import { IdeaComposer } from "../components/IdeaComposer";
 import { LastResult } from "../components/test/LastResult";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
-import { Box } from "../components/kit/blocks";
+import { KeptBox } from "../components/kit/blocks";
 import { CalmHead } from "../components/viz";
 import "./trade/trade.css";
 import "./notebook.css";
@@ -425,7 +425,7 @@ function NotebookView() {
     else if (action === "options") nav(`/options?enter=rules&nb=${nb.id}`);
     else if (action === "paper_trade") paperTrade();
     else if (action === "note") { nav({ search: loc.search, hash: "#lab-notes" }, { replace: true }); window.setTimeout(() => document.getElementById("notes")?.focus(), 400); }
-    else if (action === "edit_rules") document.getElementById("rules-h")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    else if (action === "edit_rules") document.querySelector('[data-section="rules-h"]')?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else if (action === "loosen_entry") setStrategy({ ...s, entry: s.entry.map((c) => ({ ...c, op: c.op === "xa" ? "gt" : c.op === "xb" ? "lt" : c.op })) });
     else if (action === "trend_filter") setStrategy({ ...s, entryJoin: "all", entry: [...s.entry, { l: { t: "price" }, op: s.side === "short" ? "lt" : "gt", r: { t: "sma", p: 200 } }] });
     if (["loosen_entry", "trend_filter", "longer_period"].includes(action)) notify("Rules updated. Run the next experiment to compare.");
@@ -435,8 +435,8 @@ function NotebookView() {
   const steps = [
     // a group is something to test on too (R11C-017: a library copy set to a group showed step 1 as next)
     { done: !!inst || !!group, text: "Pick what to test it on", act: () => nav(`/n/${nb.id}/market`) },
-    { done: s.entry.length > 0, text: "Check the rules", act: () => document.getElementById("rules-h")?.scrollIntoView({ behavior: scrollBehavior() }) },
-    { done: experiments.length > 0, text: "Run a test", act: () => document.getElementById("exp-h")?.scrollIntoView({ behavior: scrollBehavior() }) },
+    { done: s.entry.length > 0, text: "Check the rules", act: () => document.querySelector('[data-section="rules-h"]')?.scrollIntoView({ behavior: scrollBehavior() }) },
+    { done: experiments.length > 0, text: "Run a test", act: () => document.querySelector('[data-section="exp-h"]')?.scrollIntoView({ behavior: scrollBehavior() }) },
   ];
   const nextStep = steps.findIndex((x) => !x.done);
 
@@ -518,7 +518,7 @@ function NotebookView() {
         onRebuilt={(g) => saveGaps(rebuiltGaps(gaps, gaps ? { ...g, instName: gaps.instName, instMarket: gaps.instMarket, usedAI: gaps.usedAI, fallback: gaps.fallback } : g))} />
 
 
-      <Box id="exp-h" label="Test it again" title={experiments.length ? "Test it again" : "Test it"} tools={!isUpload && <div className="nb-period">
+      <KeptBox id="exp-h" name="Test it again" title={experiments.length ? "Test it again" : "Test it"} tools={!isUpload && <div className="nb-period">
         <ChipBar label="Test period" wrap value={periodValue} onChange={setDays}
           options={periodChips}
           custom={{ storageKey: `stratlab.chips.period.${me?.id ?? "anon"}`, units: SPAN_UNITS, defaultUnit: "months", validate: spanCheck(maxDays, 5), dates: { min: earliest, max: today, minDays: 20 } }} />
@@ -548,7 +548,7 @@ function NotebookView() {
             {!outOfRuns && (inst || group) && <span className="kbd-hint"> Or press <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"}</kbd>+<kbd>Enter</kbd>.</span>}{" "}
             <Info label="What happens when I run a test?">{HELP.runExperiment}</Info>
           </p>}
-      </Box>
+      </KeptBox>
 
       <TradeBoxes page="notebook" label="More of this notebook" min={230} rows={[
         { id: "tests", icon: "list", tint: "blue", name: "Every test", count: experiments.length || null, what: experiments.length > 1 ? "Open one, or compare two" : experiments.length ? "One so far" : "None yet", testId: "every-test", body: () => (

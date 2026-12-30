@@ -12,7 +12,7 @@ import { More } from "./More";
 import { buildIdea, type Built } from "./IdeaComposer";
 import { ChipBar, Disclosure, Field, FormGrid, Notice, PlanNote, Select, TimeInput, usePopover } from "./kit";
 import type { Cond, HigherTf, Op, Ref, RefType, Risk, Session, Strategy, Tf } from "../lib/types";
-import { Box, BoxRow, type IconName, type Tint } from "./kit/blocks";
+import { BoxRow, KeptBox, type IconName, type Tint } from "./kit/blocks";
 import "../pages/trade/trade.css";
 import "./rules.css";
 
@@ -384,7 +384,7 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
   );
 
   return (
-    <Box id="rules-h" label="The rules" title="The rules" note="press a coloured word to change it" tools={<><Info label="About the rules">{HELP.rules}</Info>
+    <KeptBox id="rules-h" name="The rules" note="press a coloured word to change it" tools={<><Info label="About the rules">{HELP.rules}</Info>
         <button type="button" className="btn outline sm" onClick={() => setRewrite(rewrite === null ? (s.text || "") : null)}>
           <Pencil size={15} />{rewrite === null ? "Edit in words" : "Close"}
         </button></>}>
@@ -557,6 +557,6 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
         <p className="k-note">By risk: quantity = risk amount ÷ distance to the stop, capped by max capital per trade. Fixed capital: quantity = capital per trade × leverage ÷ price. Taxes and exchange fees are added for you per market.{currency === "INR" && " Indian stock costs: Automatic uses intraday (MIS) costs when the strategy squares off the same day, and delivery (CNC) costs otherwise."}</p>
       </More>
       </RuleBox>
-    </Box>
+    </KeptBox>
   );
 }
