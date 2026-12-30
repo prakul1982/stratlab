@@ -75,8 +75,7 @@ export const sparseNotes = (withNote: number, rows: number): boolean => withNote
 
 /** Whether the page is at phone width (where a `stack` table is a list of cards). A page offering a shorter card on a
  * phone reads it too (DA-027). */
-export function usePhone(): boolean {
-  const q = "(max-width: 640px)";
+export function usePhone(/** another width to know of */ q = "(max-width: 640px)"): boolean {
   const [on, setOn] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(q).matches);
   useEffect(() => {
     const m = window.matchMedia?.(q);
@@ -84,7 +83,7 @@ export function usePhone(): boolean {
     const f = () => setOn(m.matches);
     m.addEventListener?.("change", f);
     return () => m.removeEventListener?.("change", f);
-  }, []);
+  }, [q]);
   return on;
 }
 

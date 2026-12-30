@@ -82,3 +82,11 @@ test("the row of filters over a tax year's sales is one row: five at most, the r
   assert.equal((row.match(/<(Pick|ColumnPick)\b/g) ?? []).length, 4);
   assert.match(p, /name: "How a sale is shown", children: <><Pick label="Colour by"/);
 });
+
+test("everything stands on one middle line in the shared boxes (the owner, 30 Dec 2026)", () => {
+  const css = readFileSync(new URL("../src/components/kit/blocks/blocks.css", import.meta.url), "utf8");
+  assert.match(css, /\.kb-row, \.kb-slim \{ align-content: center; \}/);                              // buttons that went to a second line stay with the words, in the box's middle
+  assert.match(css, /\.kb-line > div \{ grid-row: span 3; grid-template-rows: subgrid;/);             // the figures of a strip on one line, whatever a name over them takes
+  for (const f of ["components/kit/blocks/blocks.css", "components/holdpic.css", "components/invest/invest.css", "components/viz/actionsPicture.css", "pages/features.css", "pages/money/itr.css"])
+    assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /(\.kb-row|\.kb-facts > li|\.feat-boxes > \*|\.itr-dl \.btn) \{[^}]*align-items: (flex-)?start/, f);
+});

@@ -21,11 +21,11 @@ const bars = (rows: Mover[]) => rows.map((r) => ({ id: r.id, name: r.full, value
 /** Each holding's part of the day's change and of what was gained since it was bought, the largest first, in rupees, each with its total. The page's own read of the holdings:
  * nothing is asked again. Four rows a box, the rest scroll in it. */
 export function MovedCard({ h, tall }: { h: Holdings | null | "failed"; tall: boolean }) {
-  const ok = h && h !== "failed" ? h : null;
+  const ok = h && h !== "failed" ? h : null, small = usePhone("(min-width: 641px) and (max-width: 1360px)");      // there the three figures beside it take two lines, and a fifth row fits
   const all = useMemo(() => (ok ? movedBy(ok.rows, rateOf(ok.usd_inr), ok.totals.session) : []), [ok]), since = useMemo(() => (ok ? gainedBy(ok.rows, rateOf(ok.usd_inr)) : []), [ok]);
   if (h === null) return <Card testId="mine-moved"><Skeleton label="Reading what moved" lines={tall ? 8 : 4} /></Card>;
   if (ok && !ok.rows.length) return <NothingYet testId="mine-moved" icon="bars" tint="green" name="What moved your money">Each stock's part of the day's change shows here once your holdings are in.</NothingYet>;
-  const when = ok && (isFresh(ok) || !ok.totals.session ? "Today" : `On ${fmtDate(ok.totals.session, { year: false })}`), MOST = 8, left = all.length - MOST, high = since.length > 0 ? 184 : undefined;
+  const when = ok && (isFresh(ok) || !ok.totals.session ? "Today" : `On ${fmtDate(ok.totals.session, { year: false })}`), MOST = 8, left = all.length - MOST, high = since.length > 0 ? (small ? 228 : 184) : undefined;
   return (
     <Card testId="mine-moved">
       <CardHead title="What moved your money" />

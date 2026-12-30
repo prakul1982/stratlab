@@ -12,7 +12,7 @@
 /* holdings and what moved them: the pictures take what is left of the taller card */
 .mine .mine-slot > [data-testid="mine-pnl"]:has(.mine-chart) { grid-template-rows: auto; } .mine [data-testid="mine-pnl"] > .mine-part { flex: 1; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
 .mine-chart { min-height: 220px; display: grid; } .mine-chart > .viz-lines-box { grid-template-rows: minmax(0, 1fr) auto; } .mine-chart .viz-lines { height: 100%; min-height: 200px; } .mine-chart > p { place-self: center; margin: 0; } .mine-chart > * { min-width: 0; min-height: 0; }
-.mine [data-testid="mine-moved"] > .mine-part { flex: 1; }
+.mine [data-testid="mine-moved"] > .mine-part { flex: 1; } .mine [data-testid="mine-moved"] > .mine-part:has(> .kb-bars) { align-content: stretch; grid-template-rows: auto minmax(0, 1fr); } .mine [data-testid="mine-moved"] .kb-bars > ul:not([data-over]) { grid-auto-rows: 1fr; }
 /* the markets: rows of six, left aligned, the month's line along the foot */
 .mine-mkts { display: grid; gap: 8px; } .mine-mkts > .kb-h { margin: 0; font-size: 13.5px; color: var(--ink-2); }
 .mine .mine-markets { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); } @container (min-width: 720px) { .mine .mine-markets { grid-template-columns: repeat(var(--t), minmax(0, 1fr)); } .mine .mine-mkt { grid-column: span var(--s); } }
@@ -38,8 +38,10 @@
 @container (max-width: 480px) {  .mine-movers .sp, .mine-mv-head .sp { display: none; } }
 /* alerts: how near each is, on a bar */
 .mine-bar { display: block; width: 132px; } .mine-bar > progress { appearance: none; display: block; width: 100%; height: 9px; border: 0; border-radius: 5px; background: var(--chip); overflow: hidden; } .mine-bar > progress::-webkit-progress-bar { background: var(--chip); } .mine-bar > progress::-webkit-progress-value { border-radius: 5px; background: var(--blue); } .mine-bar > progress::-moz-progress-bar { border-radius: 5px; background: var(--blue); } .mine-bar[data-close] > progress::-webkit-progress-value { background: var(--t-orange-ink); } .mine-bar[data-close] > progress::-moz-progress-bar { background: var(--t-orange-ink); }
-/* a money figure is never broken after its sign: three to half a page are a size smaller */
-@media (min-width: 641px) { .mine-slot:not([data-span="12"]) .kb-tiles > .kb-tile:nth-child(3):last-child .kb-v, .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3)) > .kb-tile .kb-v { font-size: 18px; } }
+/* a money figure is never broken: three to half a page are a size smaller, and on a smaller computer the first has a line of its own */
+@media (min-width: 641px) { .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) .kb-v { font-size: 18px; } }
+@media (min-width: 641px) and (max-width: 1360px) { .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) > .kb-tile { grid-column: auto; } .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; }
+  .mine-slot:not([data-span="12"]) .kb-bars > ul { grid-template-columns: fit-content(200px) minmax(52px, 1fr) max-content; } .mine-slot .kb-bars li > .kb-words { min-width: min-content; } }      /* and a name breaks between its words, never in one */
 [data-testid="mine-near"] .kb-val { order: 3; min-width: 72px; }
 /* net worth: the figure, what it is made of and its line side by side where there is room */
 [data-testid="mine-networth"] { container-type: inline-size; } .mine-nw { display: grid; gap: 12px; } .mine-nw > .kb-tiles { grid-template-rows: 1fr; } .mine-nw .kb-tile .kb-v { font-size: 28px; } .mine-over { grid-template-rows: auto 1fr; } .mine-over .k-spark { align-self: end; }
