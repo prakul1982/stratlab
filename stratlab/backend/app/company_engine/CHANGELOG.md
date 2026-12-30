@@ -10,7 +10,9 @@ and what its artifacts now hold differently. A test checks that every current ve
   listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once
   that nothing is stored, with names and not symbols for the peers of another kind. A company with no price figure has its year's sales and profit on the cover (Wheeler
   REIT had no cover and so no deck). A peer at the same multiple is priced neither higher nor lower, and a text with a web page's mark-up in it is not printed. A bank or an insurer is
-  read as one whatever theme it is listed in (IndusInd Bank, "of the non-bank lenders family").
+  read as one whatever theme it is listed in (IndusInd Bank, "of the non-bank lenders family"). A small word typed twice in a
+  company's text ("Limited is is an") is printed once, in theme decks too. A heading run into it ("... solutions Business",
+  "Business Overview: a) ...") and the list after one are not printed, one rule for both engines (narrative/blurbs.unheaded).
 - 2026-12-30: figures 21, docspec 35. A company that files its accounts in another currency has them printed in it ("CNY 112.6 bn", its axes and its workbook too)
   and its market value in dollars: NetEase's yuan were printed as "$112.6 bn". The currency is the one the figures' unit names (figures/long.accounts_in). A comparison
   of companies that file in different currencies sets no amount of theirs on one scale and says so.
