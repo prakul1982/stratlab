@@ -26,16 +26,26 @@ export function hold(el: HTMLElement | null, ms: number = MS.hold) {
   if (!el || typeof requestAnimationFrame === "undefined") return;
   const y = el.getBoundingClientRect().top, from = performance.now();
   let end = from + (prefersReducedMotion() ? 0 : ms), on = true, mine = window.scrollY;
-  const stop = () => { on = false; if (letGo === stop) letGo = null; window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
-  letGo = stop;
-  window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });
-  const step = () => {
+  // the browser's own keeping of the place is off meanwhile: it keeps another part of the page, and its scroll can't be told from the reader's (on a phone it let the box go)
+  const root = document.documentElement, was = root.style.overflowAnchor;
+  root.style.overflowAnchor = "none";
+  const stop = () => { if (!on) return; on = false; if (letGo === stop) letGo = null; root.style.overflowAnchor = was; ro?.disconnect(); window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
+  const keep = () => {
     if (!on) return;
     if (!el.isConnected) { stop(); return; }
-    const d = el.getBoundingClientRect().top - y, foot = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    const d = el.getBoundingClientRect().top - y, foot = window.scrollY + window.innerHeight >= root.scrollHeight - 1;
     if (readerMoved(d, window.scrollY - mine, foot)) { stop(); return; }
     if (Math.abs(d) > .5) window.scrollBy({ top: d, behavior: "instant" as ScrollBehavior });
     mine = window.scrollY;
+  };
+  // each frame, and when the page's height changes: that is told before the frame is drawn, so what came in never shows the box in another place first
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keep);
+  for (const x of [document.body, document.querySelector("main")]) if (x) ro?.observe(x);
+  letGo = stop;
+  window.addEventListener("wheel", stop, { passive: true }); window.addEventListener("touchmove", stop, { passive: true });
+  const step = () => {
+    keep();
+    if (!on) return;
     const now = performance.now();
     if (now - from < HOLD_MOST && waitsAbove(el, document.querySelectorAll("main .k-skel"))) end = Math.max(end, now + ms);
     if (now < end) requestAnimationFrame(step); else stop();

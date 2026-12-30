@@ -411,5 +411,7 @@ test("Free is told about indicators and saved charts in the chart itself", async
 test("the Plans page lists the new limits", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "desktop only");
   await open(page, "/plans", { who: "pro" });
+  // (changed on purpose, 30 Dec 2026, the redesign: every limit stands in the comparison's "Row by row" box, opened by a press)
+  await page.locator('[data-row="row-by-row"]').click();
   for (const row of ["Market Watch lists", "Symbols in one Market Watch list", "Charts that keep your drawings and indicators", "Indicators on one chart"]) await expect(page.getByText(row).first()).toBeAttached();
 });
