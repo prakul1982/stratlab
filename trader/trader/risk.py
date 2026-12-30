@@ -27,8 +27,15 @@ def breakdown(m: dict) -> dict:
         a, u = d.get("available") or {}, d.get("utilised") or {}
         out[seg] = {"net": _f(d.get("net")), **{k: _f(a.get(k)) for k in ("opening_balance", "live_balance", "cash",
                     "intraday_payin", "collateral")}, **{k: _f(u.get(k)) for k in ("debits", "span", "exposure",
-                    "option_premium", "m2m_realised", "m2m_unrealised", "payout")}}
+                    "option_premium", "m2m_realised", "m2m_unrealised", "payout")},
+                    **{f"used_{k}": _f(v) for k, v in u.items() if _f(v)}}      # every block, also undocumented ones
     return out
+
+
+def unnamed_block(m: dict) -> float:
+    """Margin inside Zerodha's debits that is neither SPAN nor exposure: equity() doesn't add it back yet."""
+    return sum(_f(((m.get(seg) or {}).get("utilised") or {}).get(k)) * sign for seg in SEGMENTS
+               for k, sign in (("debits", 1), ("span", -1), ("exposure", -1)))
 
 
 def options_at_cost(positions: list[dict]) -> float:
@@ -160,7 +167,11 @@ def update_drawdown(kite, store) -> None:
     old_peak = float(store.get("equity_peak") or 0)
     suspect = bool(old_peak and eq < 0.5 * old_peak)
     day = datetime.now(IST).date().isoformat()
-    if suspect or store.get("margins_day") != day:     # the amounts behind the number, once a day and when odd
+    extra = unnamed_block(m)
+    moved = abs(extra - float(store.get("unnamed_block") or 0)) > 500
+    if moved:
+        store.put("unnamed_block", extra)
+    if moved or suspect or store.get("margins_day") != day:     # the amounts behind the number, once a day and when odd
         store.put("margins_day", day)
         store.log("margins", None, value=eq, suspect=suspect, segments=breakdown(m))
     if suspect:

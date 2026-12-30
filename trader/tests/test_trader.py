@@ -1246,3 +1246,9 @@ def test_trim_buys_back_a_part_and_resizes_the_stop(monkeypatch):
     st = store.get("forecast_gold_jan")
     assert calls == [("buy", 8), ("BUY", 18, 12746, 5)]
     assert (st["qty"], st["risk"], st["booked"]) == (18, 5400, 48)
+
+
+def test_margin_that_zerodha_does_not_name_is_logged():
+    m = {"equity": {"net": 33256.39, "utilised": {"debits": 72472.61, "span": 67263.0, "exposure": 3720.45, "additional": 1489.16}}}
+    assert risk.unnamed_block(m) == pytest.approx(1489.16)
+    assert risk.breakdown(m)["equity"]["used_additional"] == 1489.16
