@@ -23,7 +23,9 @@
 /* a card, and the tiles and lines in it */
 .kb-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s3); min-width: 0; padding: 20px; border: 1px solid var(--box-line); border-radius: 16px; background: var(--card); scroll-margin-top: 90px; } .kb-card[data-on] { border-color: var(--blue); }
 .kb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-width: 0; } .kb-head :is(h2, h3) { margin: 0; font: 600 17px/1.4 var(--sans); } .kb-head small { margin-left: 8px; color: var(--muted); font: 400 13.5px var(--sans); }
-.kb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .kb-h { margin: 0 0 10px; font: 600 14.5px/1.4 var(--sans); }
+.kb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* KeptBox: its menu and arrow end the title line, as on every page's sections */ .kb-kept { justify-content: flex-end; gap: 6px; } .kb-kept > .k-sec { position: static; }
+@media (max-width: 640px) { .kb-kept { margin-left: auto; } }
+.kb-h { margin: 0 0 10px; font: 600 14.5px/1.4 var(--sans); }
 .kb-tiles { display: grid; grid-template-columns: repeat(var(--t), minmax(0, 1fr)); gap: 12px; min-width: 0; }
 .kb-tile { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 12px 15px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .kb-tile[data-on] { border-color: var(--blue); background: var(--on-box); }
 .kb-tiles > .kb-tile { grid-column: span var(--s); grid-row: span 4; grid-template-rows: subgrid; row-gap: 3px; } .kb-tiles { grid-auto-rows: auto; row-gap: 0; } .kb-tiles > .kb-tile { margin-bottom: 12px; } .kb-tiles { margin-bottom: -12px; }

@@ -3,6 +3,7 @@
 import "./blocks.css";
 export { BoxIcon, IconSquare, Turn, type IconName, type Tint } from "./icons";
 export { DATED, OWNED, PARTS, SPACE_TINT, type DatedKind } from "./colours";
+export { KeptBox } from "./KeptBox";
 export { OpenBoxes, type OpenBox } from "./OpenBoxes";
 export { Swap } from "./Swap";
 export { Box, BoxRow, EmptyBox, FactBoxes, FigureLine, FigureTiles, Rows, ShareBoxes, SlimRow, SplitBar, SumRow, Tag, type FigureTile, type SharePart, type SumPart } from "./parts";
