@@ -62,7 +62,7 @@ def test_a_lenders_pages_seven_to_nine_wait_and_it_is_never_shown_ebitda_or_a_ca
     method = section(spec, "method")
     gaps = next(b for b in method.blocks if b.id == "gaps")
     said = " ".join(text_of(c) for row in gaps.rows for c in row["cells"].values())
-    assert "Profit into cash" in said and "later release" in said
+    assert "Profit into cash" in said and "are not part of this deck yet" in said          # (changed on purpose, ov252: "a later release" is our own plan, not a reader's words)
 
 
 def test_the_industrys_own_measures_are_on_a_hospitals_deck_with_what_is_not_disclosed_named():

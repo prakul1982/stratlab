@@ -109,7 +109,6 @@ def _theme(x: dict, store) -> tuple[list, list[tuple[str, str]]]:
     from .intel.theme_routes import kept_about
     from .theme_engine import files
     from .theme_engine.contracts import model_from_json
-    from .theme_engine.docs import workbook
     from .theme_engine.gates import figures as F
     raw = store.get_model(x["key"]) if x["key"] else None
     if raw is None:
@@ -118,15 +117,8 @@ def _theme(x: dict, store) -> tuple[list, list[tuple[str, str]]]:
     about_of = kept_about(x["region"])
     about = {s: t for s in model.companies if (t := about_of(s))}
     out = [f for f in F.check(model, {}) if D.blocks(f)]
-    for kind in files.KINDS:
-        try:
-            pages, left = files.checked_pages(model, kind, files.document(model, kind, about, None), None)
-            out += [_left(kind, y) for y in left]
-            files.draw(pages, "pdf", x["name"])
-        except D.Refused as e:
-            out += e.findings
-        pages = None
-    out += D.workbook(workbook.to_bytes(model, datetime.now(IST).date()), *files._holds(model))
+    left, bad = files.look(model, about, x["name"], datetime.now(IST).date())
+    out += [_left(kind, y) for kind, ys in left.items() for y in ys] + bad
     return out, [(s, model.companies[s].company.name or s) for y in model.layers for s in y.members]
 
 

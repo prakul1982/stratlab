@@ -910,7 +910,7 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
       if (kind === "share_bars")
         return <Frame title={block.title} kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
           <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1}
-            color={c.pts.some((p) => p.ci != null) ? (i) => CAT(c.pts[i].ci ?? i) : undefined} /></Frame>;
+            color={c.pts.some((p) => p.ci != null) ? (i) => CAT(c.pts[i].ci ?? i) : c.pts.some((p) => p.own) ? (i) => (c.pts[i].own ? "var(--series-2)" : "var(--series-1)") : undefined} /></Frame>;
       return (
         <Frame title={block.title} kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
           <ColumnChart pts={c.pts} highlightLast={c.highlightLast} height={heightOf("columns", c.pts.length, phone)} label={block.title || "Columns"} />

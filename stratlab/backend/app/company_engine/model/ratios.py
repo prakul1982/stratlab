@@ -245,6 +245,12 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
     def stated_line(k):
         return lambda i: ("ok", S[k][i], "") if S[k][i] is not None else ("unavailable", None, "not stated for the year")
 
+    def effective_tax(i):
+        # ov252 (InterGlobe Aviation: "Effective tax rate 22.0%" beside a loss before tax): tax on a loss is no share of a profit
+        if S["pbt"][i] is not None and S["pbt"][i] <= 0:
+            return "not_meaningful", None, "n.m.: a loss before tax"
+        return stated_line("tax_pct")(i)
+
     def interest_cover(i):
         pbt, it = S["pbt"][i], S["interest"][i]
         if pbt is None or it is None:
@@ -280,7 +286,7 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
         "interest_cover": interest_cover,
         "cwip_share": lambda i: _div(S["cwip"][i], S["fixed_assets"][i], b_name="fixed assets"),
         "other_income_share_of_pbt": lambda i: _div(S["other_income"][i], S["pbt"][i], b_name="profit before tax"),
-        "effective_tax": stated_line("tax_pct"),
+        "effective_tax": effective_tax,
         "dividend_payout": stated_line("dividend_payout"),
     }
     if any(v is not None for v in S["operating_income"]):          # rel225: only a company that files the line (a US one) has the ratio

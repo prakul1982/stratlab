@@ -14,7 +14,7 @@ import { countsLine, marginCell, quarterText } from "../lib/themeFormat";
 import { decksWord, useUsage } from "../lib/usage";
 import { SampleDeckLink } from "./SampleDeck";
 import { DocSpecView } from "./theme/DocSpecView";
-import { hasV2Page, knownIssues, planNote } from "./theme/docspec";
+import { hasV2Page, heldNote, knownIssues, planNote } from "./theme/docspec";
 import { LineChart } from "./Charts";
 import { bizChange, bizValue, periodName } from "../lib/biz";
 import { filedOn } from "./BizUpdates";
@@ -739,7 +739,8 @@ export function ThemeV2({ dive, later, onWhole }: { dive: Dive; later?: string[]
 /** serve170: the known-issues notice at the top of a theme page served by the engine with P0 findings: one calm line, and the list behind
  *  "See known issues". Nothing at all when the dive carries none (every v1 dive, every passing engine version). */
 export function KnownIssuesNote({ dive }: { dive: Dive | null | undefined }) {
-  const k = knownIssues(dive);
+  const k = knownIssues(dive), held = heldNote(dive);
+  if (held) return <p className="k-note" role="status" data-testid="theme-held">{held}</p>;
   if (!k) return null;
   return (
     <div className="k-note" data-testid="theme-known-issues">

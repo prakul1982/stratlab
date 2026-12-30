@@ -20,6 +20,7 @@ import re
 from datetime import date
 
 from ...theme_engine.contracts import SourceRef
+from .long import accounts_in
 from ..contracts import AiText, Business, CapexPlan, ChangesCoverage, DataGap, Management, ManagementChange, Promise, Quoted
 
 CHANGE_CATEGORIES = ("kmp_resign", "officer_change", "auditor_resign", "8k_5_02", "8k_4_01", "resign_unnamed")
@@ -141,8 +142,9 @@ def per_share(r: dict) -> bool:
     return report_card.per_share(r) and str(r.get("unit") or "") in ("million", "crore")
 
 
-def _each(r: dict, dollars: bool) -> str:
-    lo, hi, c = r["low"], r.get("high"), "$" if dollars else "₹"
+def _each(r: dict, dollars: bool, other: str = "") -> str:
+    """`other`: the currency of a company that files in neither dollars nor rupees."""
+    lo, hi, c = r["low"], r.get("high"), "$" if dollars else other + " " if other else "₹"
     return f"{c}{lo:,.2f} a share" if hi in (None, lo) else f"{c}{lo:,.2f} to {c}{hi:,.2f} a share"
 
 
@@ -158,7 +160,9 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
         today = None
     v = report_card.view({k: x for k, x in card.items() if k != "score"}, numbers(inputs, tables, lender, fye), today) or {}
     pf = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else {}
-    dollars = str(inputs.get("region") or "IN") == "US" and str(pf.get("currency") or "USD") in ("USD", "$")
+    region = str(inputs.get("region") or "IN")
+    cur = accounts_in(pf.get("unit"), region, pf.get("currency") if region == "US" else None)
+    dollars, other = cur == "USD", "" if cur in ("USD", "INR") else cur
     out = []
     for r in v.get("rows") or []:                               # the view's score is never read (plan 9.1)
         if not isinstance(r, dict) or not str(r.get("what") or "").strip():
@@ -166,8 +170,8 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
         act = r.get("actual")
         if per_share(r):
             done = r.get("result") in ("met", "missed") and act is not None      # R212: settled by the company's own later words ("$3.71 per share")
-            out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_each(r, dollars),
-                               actual=_each({"low": act}, dollars) if done else "", result=r["result"] if done else "unchecked",
+            out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_each(r, dollars, other),
+                               actual=_each({"low": act}, dollars, other) if done else "", result=r["result"] if done else "unchecked",
                                quote=str(r.get("quote") or ""), said_on=_day(r.get("said_at")), source_ref=_src(r.get("source"), "transcript")))
             continue
         out.append(Promise(what=str(r["what"]).strip(), period=str(r.get("period") or ""), target=_target(r, dollars),

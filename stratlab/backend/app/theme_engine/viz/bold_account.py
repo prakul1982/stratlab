@@ -236,7 +236,8 @@ def tracks(rows: list[dict], *, w: float, h: float, title: str = "", how: str = 
             put(sc, min(max(X(pv), tx0 + pw / 2), tx1 - pw / 2), ty + 0.15, said(r["peer"]), SMALL, bold=True, color=C["accent"], align="center", role="value")
         else:
             at_best = abs(own - best) < 1e-9
-            t = "its best of these years" if at_best else f"its best of these years: {said(r['best'])} in {r.get('best_on')}"
+            flat = len({round(float(v), 1) for v in r.get("series") or []}) == 1
+            t = "the same in each of these years" if at_best and flat else "its best of these years" if at_best else f"its best of these years: {said(r['best'])} in {r.get('best_on')}"
             pw = _wide(t, SMALL)
             if not at_best:
                 sc.line(X(best), ty - 0.13, X(best), ty + 0.13, C["muted"], 1.5, role="best")
@@ -889,7 +890,7 @@ def coins_over(rows: list[dict], *, w: float, h: float, title: str = "", how: st
             _ringed(sc, cx, cy, r, fill, C["accent"], min(0.035, r * 0.25), role="coin")
         else:
             sc.circle(cx, cy, r, fill, role="coin")
-        if 2 * r >= ms.lh(SMALL) + 0.02:
+        if len(sign) == 1 and 2 * r >= ms.lh(SMALL) + 0.02:
             put(sc, cx, cy - ms.lh(SMALL) / 2, sign, SMALL, bold=True, align="center", color=ink, role="coin")
     gw = c1 * pit
     by = gy + rows_ * pit + 0.05

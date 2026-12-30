@@ -270,11 +270,11 @@ def _coins(ctx: Ctx):
     split = per100.parts(m, Y)
     if not split:
         return None
-    fin, us = ctx.lender or ctx.insurer, m.header.region == "US"
-    coin = "dollar" if us else "rupee"
+    fin = ctx.lender or ctx.insurer
+    sign, coin = R.coin(m)
     took = "of revenue it earned" if fin else "it billed"
     meta = {"parts": [{"key": p["key"], "name": p["name"], "value": p["value"], "cell": cell(ctx, f"per100:{p['key']}@{Y}")} for p in split],
-            "sign": "$" if us else "₹", "deck_only": True,
+            "sign": sign, "deck_only": True,
             "sub": [{"text": f"Each coin stands for one {coin} in a hundred of the "}, cell(ctx, f"st:sales@{Y}"), {"text": f" {took} in the year to {Y}."}],
             "kept": [cell(ctx, f"st:profit@{Y}"), {"text": " of net profit in the year"}]}
     own = [p for p in m.peers.members if usable(ctx, f"co:{p.symbol}:net_margin")]

@@ -99,12 +99,13 @@ def peers(ctx: Ctx):
                                f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
         for k in [b] + [k for k, _l in cols if k != b]:          # the family's multiple, else the first measure two or more have
-            items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}")} for s in syms
+            items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"),
+                      **({"own": True} if s == sym else {})} for s in syms
                      if usable(ctx, f"co:{s}:{k}")]
             if len(items) >= 2:
                 what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
                 blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers",
-                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top.", min_h=2.0))
+                                       {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top; its own is marked.", min_h=2.0))
                 break
     blocks.append(table)
     med_rows = []
@@ -186,6 +187,11 @@ def _own(ctx: Ctx, k: str):
         return None
 
 
+# ov252: why a peer has no such multiple, by what the multiple is over (a lender's page gave the P/E's reason for its P/B)
+SHORT_WHY = {"pe": "a loss in the year, or no earnings a share on today's share count, leaves one out", "pb": "a net worth not stored, or below zero, leaves one out",
+             "ev_ebitda": "an operating loss, or a debt not stored, leaves one out"}
+
+
 def _short_of(ctx: Ctx, b: str, cols: list, n: int) -> str:
     """us211: why the page's own multiple has no median of the peers': how many of them have one, in words ("" when it has a median)."""
     from ....theme_engine.narrative.text import number_word
@@ -194,8 +200,8 @@ def _short_of(ctx: Ctx, b: str, cols: list, n: int) -> str:
     k = sum(1 for p in ctx.model.peers.members if usable(ctx, f"co:{p.symbol}:{b}"))
     lab = _label(b, ctx)
     have = "None" if not k else "Only " + number_word(k)
-    return (f"{have} of its {number_word(n)} peers {'has' if k == 1 else 'have'} a {lab} (a loss in the year, or no earnings a share on today's share count, leaves "
-            f"one out), so no median of it is printed: three are needed.")
+    return (f"{have} of its {number_word(n)} peers {'has' if k <= 1 else 'have'} {'an' if b == 'ev_ebitda' else 'a'} {lab} ({SHORT_WHY.get(b, 'the figures it needs are not stored for the others')}), "
+            f"so no median of it is printed: three are needed.")
 
 
 def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:
