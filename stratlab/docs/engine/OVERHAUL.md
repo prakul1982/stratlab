@@ -140,7 +140,12 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 ## Done
 (nothing yet)
 
-### Where it stands (30 Dec, 11:55 am IST)
-- Shared boxes: PR 609 (draft, `claude/overhaul`). First full browser run: about 20 of 2,400 failed; one real fault (an opened box loaded its contents twice when its row changed), the rest old tests that looked for a part now inside a box. Fixed, being run again.
-- Memory: built and reviewed, PR 610 (draft, `claude/memory-253`), for the first release after 3:45 pm IST. To read on live after it: the "memguard:" lines (memory half an hour after the start, "in neither", whole collections).
-- Payments pause (`ov-pay`), side menu (`ov-menu`), engine (`ov-engine`), Money and tax (`ov-a`), My space and account (`ov-b`): being built, saved in their own branches.
+### Where it stands (30 Dec, 1:05 pm IST)
+- **Tonight's release (253):** PR 610 (draft, `claude/memory-253`): far less memory, and the switch that pauses new payments. After 3:45 pm IST: ready, merge, check live, turn the pause on, read the "memguard:" lines half an hour later.
+- **Shared branch:** PR 609 (draft, `claude/overhaul`), merged from every lane about hourly; every browser test passed on its last pushed version, the merged one is being tested. In it: the side menu, the shared boxes, and
+  - Money: home, Holdings, X-ray, Net worth, Mutual funds. Left: tax pages, SIP, Rates and the rest (lane A, `ov-a`).
+  - My space, Today's brief, Calendar, Watchlist, Settings, AI assistant, Account. Left: help; Plans last, once the payments pause is in (lane B, `ov-b`).
+  - Trade: home, Options builder, Positioning, F&O changes, Forward test, inside a notebook. Left: the rest (lane C, `ov-c`).
+  - Invest: started, nothing in yet (lane D, `ov-d`). The theme page, company page and Full analysis come after it, by a new builder.
+- **Engine** (`ov-engine`): milestone 1 is in (alerts, companies based abroad counted, the deck flaws by rule). The cause of the old Gold miners US deck was not found locally: the new alert names it after release. Now on milestone 2. Not to be released before the one-time rebuild of every deck is shown to go slowly (memory and the hosting limit).
+- **Before any page goes live:** pictures looked at with the boxes open, parts counted before and after, the owner sees the pictures first.
