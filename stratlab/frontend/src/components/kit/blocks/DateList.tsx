@@ -24,8 +24,8 @@ export function DateList({ rows, label, today = istToday(), scroll, empty, testI
     <Rows label={label} scroll={scroll} testId={testId ?? "date-list"}>
       {groups.map((g) => (
         <section key={g.name} className="kb-group" aria-label={g.name}>{!flat && <h4>{g.name}</h4>}
-          {g.rows.map((r) => (
-            <BoxRow key={r.id} lead={<DateTile date={r.date} tint={dateTint(r.kind, r.date, today)} />} name={r.title} tags={r.tags} value={minusNode(r.amount)} under={inDays(r.date, today)} to={r.to} onOpen={r.onOpen} open={r.open} actions={r.actions} below={r.open ? r.detail : undefined} testId={r.testId}>{r.line}</BoxRow>))}
+          <ul>{g.rows.map((r) => (
+            <li key={r.id}><BoxRow lead={<DateTile date={r.date} tint={dateTint(r.kind, r.date, today)} />} name={r.title} tags={r.tags} value={minusNode(r.amount)} under={inDays(r.date, today)} to={r.to} onOpen={r.onOpen} open={r.open} actions={r.actions} below={r.open ? r.detail : undefined} testId={r.testId}>{r.line}</BoxRow></li>))}</ul>
         </section>))}
     </Rows>);
 }
