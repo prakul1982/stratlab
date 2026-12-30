@@ -23,7 +23,7 @@ import hashlib
 import math
 import re
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -165,9 +165,13 @@ _DRAWN = re.compile(r"\(n=(\d+)\)")
 
 
 def _lengths(x: Any) -> set[int]:
+    """How many rows each list of a document has, and how many of them each of its groups has (a chart's dots, part by part)."""
     if isinstance(x, dict):
         return set().union(*(_lengths(v) for v in x.values())) if x else set()
-    return {len(x)}.union(*(_lengths(v) for v in x)) if isinstance(x, list | tuple) else set()
+    if not isinstance(x, list | tuple):
+        return set()
+    groups = Counter(str(v["group"]) for v in x if isinstance(v, dict) and v.get("group"))
+    return {len(x), *groups.values()}.union(*(_lengths(v) for v in x))
 
 
 def _f(code: str, subject: str, message: str):
