@@ -19,4 +19,4 @@
 .ps-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding-top: 10px; border-top: 1px solid var(--line); } .ps-end > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pp-side .pair-lines :is(dt, dd), .ps-one .pair-lines dd { white-space: nowrap; } .pp .k-tbl-wrap.k-fit .k-table.k-table :is(th, td) { padding-inline: 5px; }
 @media (max-width: 900px) { .ps-list { grid-template-columns: minmax(0, 1fr); } .ps-one { grid-column: auto; } .pp-top { grid-template-columns: minmax(0, 1fr); gap: 18px; } .pp-top > .pp-side { padding-right: 0; border-right: 0; } }
-@media (max-width: 640px) { .pp-main .viz-lines { min-height: 220px; } .ps-one h3 a, .ps-one .k-title-link { display: inline-block; min-height: 24px; } }
+@media (max-width: 640px) { .pp-main .viz-lines { min-height: 220px; } .ps-one h3 a, .ps-one .k-title-link { display: inline-flex; align-items: center; min-height: 32px; } }

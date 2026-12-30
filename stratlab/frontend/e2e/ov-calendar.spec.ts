@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, sane, sessionAs } from "./pages-kit";
+import { open, sane, sessionAs, settle } from "./pages-kit";
 
 const WHO = sessionAs("load-2", "u-load-2", "load2@example.com");
 // The Calendar's two pages as approved (30 Dec 2026, pictures 48 and 49): eight boxes whose counts are what they open, a day read under the two weeks, and the reader's own dates
@@ -64,5 +64,29 @@ test("my money dates: a kind switched off leaves the list, and reminders switche
   await remind.click();
   expect((await saved).postDataJSON().on).toBe(was !== "true");
   await expect(page.getByRole("button", { name: "Delete my money calendar" })).toBeVisible();
+  await sane(page, errors);
+});
+
+// 30 Dec 2026: "Yours" that went under a company's name stood 10px in from it, and a call's time stood under the drawing, far from its "Yours"
+test("on a phone 'Yours' stands beside the name or level under it, and beside a call's time", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "one column is the phone's");
+  const errors = await open(page, "/calendar?show=mine", "My stocks' dates");
+  const day = page.getByTestId("cal-day");
+  await expect(day.locator(".kb-tag").first()).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  const off = await day.evaluate((el) => {
+    const left = (x: Element) => x.getBoundingClientRect().left, out: string[] = [];
+    for (const tag of el.querySelectorAll(".cal-facts .kb-tag")) {
+      const name = tag.closest("b")!.firstElementChild!, under = tag.getBoundingClientRect().top >= name.getBoundingClientRect().bottom - 2;
+      if (under && Math.abs(left(tag) - left(name)) > 1) out.push(`${name.textContent}: ${left(tag) - left(name)}px in`);
+    }
+    for (const tag of el.querySelectorAll(".day-rows > li > .kb-tag")) {
+      const words = tag.parentElement!.querySelector(".day-words")!, first = words.nextElementSibling!;
+      if (Math.abs(left(first) - left(words)) > 1) out.push(`${words.textContent}: ${left(first) - left(words)}px in`);
+      if (first !== tag && left(tag) - first.getBoundingClientRect().right > 12) out.push(`${words.textContent}: far from its time`);
+    }
+    return out;
+  });
+  expect(off).toEqual([]);
   await sane(page, errors);
 });
