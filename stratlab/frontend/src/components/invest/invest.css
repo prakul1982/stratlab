@@ -33,7 +33,9 @@
 @media (max-width: 1240px) { .inv-even { grid-template-columns: repeat(2, minmax(0, 1fr)); } .inv-even > div { grid-column: auto; } .inv-even > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .inv-even { grid-template-columns: minmax(0, 1fr); gap: 8px; } .inv-even > :last-child:nth-child(odd) { grid-column: auto; } }
 /* what is paid and what it holds, a small pair of bars inside a box */
-.gap-card { display: grid; min-width: 0; container-type: inline-size; } :is(.gap-card, .act-card) > .kb-row { align-content: space-between; }
+.gap-card { display: grid; min-width: 0; container-type: inline-size; } .gap-card > .kb-row { align-content: space-between; }
+/* a corporate action beside one of more lines: its date and words stand in the middle of the spare height, its figure on the foot. All of it between the two was a blank stripe (30 Dec 2026). A tag that wraps starts under the name */
+.act-card > .kb-row { display: grid; grid-template: 1fr auto / auto minmax(0, 1fr); } .act-card > .kb-row > .kb-below { grid-column: 1 / -1; } .act-card .kb-words > b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; } .act-card .kb-tags { margin-left: 0; }
 /* four across at 1280 leave a card 190px: the bar goes under its name and figure as on a phone (a price of ₹1,000.00 stood past the card's edge) */
 @container (max-width: 230px) { .gap-card .kb-bars > ul { grid-template-columns: minmax(0, 1fr) auto; } .gap-card .kb-bars li { gap: 4px 12px; padding: 5px 0; } .gap-card .kb-bars li > .kb-track { grid-row: 2; grid-column: 1 / -1; height: 10px; } .gap-card .kb-bars li > b { justify-self: end; } }
  .gap-card .kb-bars > ul { grid-template-columns: max-content minmax(24px, 1fr) max-content; column-gap: 10px; } .gap-card .kb-bars li { min-height: 28px; } @media (max-width: 640px) { .gap-card .kb-bars > ul { grid-template-columns: minmax(0, 1fr) auto; } }
