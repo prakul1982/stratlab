@@ -111,7 +111,7 @@ def _valuation(fig, lender: bool) -> tuple[Valuation, list[DataGap]]:
             vals[k] = FigureValue(key=fv.key, unit=fv.unit, state="n.a.", flags=["does not apply to a lender"], source=fv.source,
                                   period=fv.period)
     gaps = [DataGap(section="valuation", what=f"{VALUATION_NAMES[k]}: "
-                    + ((fv.flags[0] if fv.flags else "not on the stored page") if fv is not None else "not on the stored page"),
+                    + ((fv.flags[0] if fv.flags else "not stored for the company") if fv is not None else "not stored for the company"),
                     why="not_read_yet")
             for k, fv in vals.items() if (fv is None or fv.value is None) and not (fv is not None and fv.state == "n.a.")]
     return Valuation(close=Close(price=fig.close.price, date=fig.close.date), **vals), gaps

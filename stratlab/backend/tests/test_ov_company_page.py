@@ -187,3 +187,115 @@ def test_the_workbook_of_a_filer_in_another_currency_says_which_money_each_figur
     dcf = book["DCF (full)"]
     at = next(r[0].row for r in dcf.iter_rows(max_col=1) if str(r[0].value).startswith("Today's price"))
     assert dcf.cell(at, 2).value in (None, "")
+
+
+def test_a_loss_larger_than_the_sales_is_no_margin():
+    m = F.cement()
+    i = len(m.statements.years) - 1
+    was = ratios.compute(m.statements).series
+    assert was["ebitda_margin"][i].state == "ok"
+    lines = dict(m.statements.lines)
+    for k in ("ebitda", "profit"):
+        vals = list(lines[k])
+        vals[i] = vals[i].model_copy(update={"value": -55.0 * lines["sales"][i].value, "state": "ok"})
+        lines[k] = vals
+    got = ratios.compute(m.statements.model_copy(update={"lines": lines})).series
+    for k in ("ebitda_margin", "net_margin"):
+        assert got[k][i].state == "not_meaningful" and got[k][i].value is None, k
+
+
+def test_a_line_on_the_company_s_law_or_offices_is_not_what_it_does():
+    from app.theme_engine.narrative.blurbs import not_business
+    assert not_business("We are a sociedade anônima organized under the laws of Brazil.", "Bank Bradesco")
+    assert not not_business("Bank Bradesco takes deposits and lends to people and companies in Brazil.", "Bank Bradesco")
+    assert not not_business("It earns mainly from interest on loans.", "Bank Bradesco")
+
+
+def test_a_small_currency_s_rate_is_read_the_way_round_that_has_all_its_figures():
+    import pytest
+    from app import pricing
+    from app.intel import theme_data as D
+    quotes = {"EURUSD=X": 1.0677, "CLPUSD=X": 0.001, "USDCLP=X": 929.4, "COPUSD=X": 0.0003, "JPYUSD=X": 0.0062, "USDKRW=X": 1451.2}
+
+    def quote(pair):
+        if pair not in quotes:
+            raise OSError("no such pair")
+        return quotes[pair]
+    assert pricing.usd_per("EUR", quote) == 1.0677
+    assert abs(pricing.usd_per("CLP", quote) * 929.4 - 1) < 1e-9 and abs(pricing.usd_per("KRW", quote) * 1451.2 - 1) < 1e-9
+    assert pricing.usd_per("COP", quote) is None               # only the coarse quote: no rate, never one off by a fifth
+    assert pricing.usd_per("JPY", quote) == 0.0062
+    with pytest.raises(OSError):
+        pricing.usd_per("ARS", quote)
+    # a page stored before the rule, with the cut rate: the theme doesn't convert with it
+    page = {"unit": "CLP million", "report_currency": "CLP", "fx": {"rate": 0.001, "at": "2026-12-22"}}
+    assert D.report_fx(page, "US")[1] is None
+    assert D.report_fx({**page, "fx": {"rate": 1 / 929.4, "at": "2026-12-22"}}, "US")[1] == 1 / 929.4
+
+
+def test_a_price_to_book_that_would_print_as_nil_is_held():
+    from app.intel import theme_data as D
+    base = {"years": [], "revenue": 1.1, "cap": 2.4, "profit": -66.8}
+    assert D.validate_row({**base, "pb": 0.0}, {}, None)["pb"] is None
+    assert D.validate_row({**base, "pb": 0.1}, {}, None)["pb"] == 0.1
+
+
+def test_the_peers_page_has_a_finding_with_no_close_stored():
+    m = F.cement()
+    m = m.model_copy(update={"header": m.header.model_copy(update={"prices_as_of": None}), "peers": m.peers.model_copy(update={"enough": True})})
+    said = lambda spans: "".join(str(s.get("text") or s.get("name") or "") for s in spans)      # noqa: E731
+    # the table's own page, behind the circles
+    sec = next(s for s in to_json(deck.build(m))["sections"] if s["id"] == "peers")
+    behind = said(next(b for b in sec["blocks"] if b["id"] == "peer_table")["meta"]["headline_spans"])
+    assert behind.startswith("Its ") and "against a peer median of" in behind
+    # none of its own: the peers' median
+    own = m.model_copy(update={"valuation": type(m.valuation)(), "ratios": type(m.ratios)()})
+    assert said(H.peers(own, own.header.symbol, "pe", "earnings", [("roe", "ROE")])).startswith(("Its ROE was", "The median ROE of its peers was"))
+
+
+def test_a_page_left_out_says_once_that_nothing_is_stored():
+    m = CF.golden("maruti")
+    m = m.model_copy(update={"quarters": []})
+    sec = next(s for s in to_json(deck.build(m))["sections"] if s["id"] == "method")
+    rows = next(b for b in sec["blocks"] if b["id"] == "gaps")["rows"]
+    words = [str(r["cells"]["what"].get("text")) for r in rows]
+    left = [w for w in words if w.startswith("Not drawn: ")]
+    assert left and not any(w.endswith((": not read yet.", ": its source could not be read.")) for w in left)
+
+
+def test_a_heading_run_into_a_company_s_text_is_not_printed():
+    from app.theme_engine.narrative.blurbs import unheaded
+    assert unheaded("Dhunseri operates as an investment company Business Overview: Dhunseri is an NBFC.") == "Dhunseri operates as an investment company. Dhunseri is an NBFC."
+    assert unheaded("It makes tubes. Business Overview : It sells them.") == "It makes tubes. It sells them."
+    assert unheaded("It gives a business overview to its clients.") == "It gives a business overview to its clients."
+
+
+def test_a_peer_that_prints_the_same_multiple_is_priced_neither_higher_nor_lower():
+    m = F.cement()
+    sym, own = m.header.symbol, R.value(m, f"co:{m.header.symbol}:pe")
+    peers = [p.symbol for p in m.peers.members]
+
+    def at(values):
+        mem = [p.model_copy(update={"figures": {**p.figures, "pe": p.figures["roe"].model_copy(update={"key": "pe", "unit": "x", "value": v, "state": "ok"})}})
+               for p, v in zip(m.peers.members, values)]
+        got = m.model_copy(update={"peers": m.peers.model_copy(update={"members": mem})})
+        return "".join(str(s.get("text") or s.get("name") or "") for s in H.peers_drawn(got, sym, "roe", "pe", peers))
+    assert "every peer is priced higher" in at([own + 5] * len(peers))
+    assert "no peer is priced lower" in at([own, *[own + 5] * (len(peers) - 1)])
+    assert "no peer is priced higher" in at([own, *[own - 5] * (len(peers) - 1)])
+
+
+def test_a_page_s_mark_up_in_a_company_s_text_is_not_printed():
+    from app.theme_engine.narrative import blurbs as B
+    raw = "{# https://www.suranasolar.com: 'Incorporated in 2006, Surana Solar Ltd makes solar cells'"
+    assert B.not_business(raw, "Surana Solar") and B.weak(raw, "Surana Solar")
+    assert not B.not_business("Surana Solar makes solar cells.", "Surana Solar")
+
+
+def test_a_peer_s_margin_beyond_its_sales_is_not_printed():
+    from app.company_engine.model import peers as P
+    facts = {"name": "Camp4", "region": "US", "symbol": "CAMP", "currency": "USD", "unit": "$ million", "industry": ["Manufacturing", "Pharmaceutical Preparations"],
+             "years": [{"year": "Dec 2025", "sales": 3.5, "profit": -80.4, "opm": None}], "net_margin": -2297.1, "market_cap": 259.0, "price": 5.0,
+             "price_at": "2026-12-24", "built_at": "2026-12-24", "quarters": [], "growth": {}}
+    got = P._member("CAMP", "Camp4", "US", facts).figures["net_margin"]
+    assert got.value is None and not got.usable()

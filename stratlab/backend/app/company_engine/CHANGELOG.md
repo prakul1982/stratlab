@@ -5,6 +5,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
+- 2026-12-30: a loss larger than the sales is no margin (n.m., the themes' own rule), so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
+  listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once
+  that nothing is stored, with names and not symbols for the peers of another kind.
 - 2026-12-30: figures 21, docspec 35. A company that files its accounts in another currency has them printed in it ("CNY 112.6 bn", its axes and its workbook too)
   and its market value in dollars: NetEase's yuan were printed as "$112.6 bn". The currency is the one the figures' unit names (figures/long.accounts_in). A comparison
   of companies that file in different currencies sets no amount of theirs on one scale and says so.

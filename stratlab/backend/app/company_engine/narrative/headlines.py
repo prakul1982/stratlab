@@ -255,7 +255,11 @@ def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[s
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its peers are compared below"],
                  *([*valued, "; its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")]
                    for k, words in (measures or [])),
-                 [*valued, "; its peers are compared below"])
+                 [*valued, "; its peers are compared below"],
+                 # ov252 (HUDCO, ADTRAN: no close stored, and the page fell back to its title): a measure of the filings, which needs no close; with none
+                 # of its own, the peers' median
+                 *(["Its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")] for k, words in (measures or [])),
+                 *(["The median " + words + " of its peers was ", Ref(f"co:peers:{k}")] for k, words in (measures or [])))
 
 
 def ownership(model, sym: str, Q: str, Q0: str | None, moved: set | None = None) -> list[dict] | None:
@@ -393,9 +397,10 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     else:
         return None
     if not lower and higher:
-        b, low = "every peer is priced higher", True
+        # ov252 (Alphabet at 15.1x, Nvidia too: "every peer is priced higher"): one that prints the same is priced neither higher nor lower
+        b, low = "every peer is priced higher" if higher == priced else "no peer is priced lower", True
     elif not higher and lower:
-        b, low = "every peer is priced lower", False
+        b, low = "every peer is priced lower" if lower == priced else "no peer is priced higher", False
     elif lower * 2 <= priced:
         b, low = (f"only {number_word(lower)} {'peer is' if lower == 1 else 'peers are'} priced lower", True) if lower else (None, True)
     else:

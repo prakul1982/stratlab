@@ -20,6 +20,7 @@ from statistics import median
 
 from .. import old_quarters, stock_pages
 from .. import screens
+from ..pricing import coarse_rate
 from . import sector_metrics, sector_ops, theme_metal
 
 # a company that runs several businesses: its figures are the whole company's, not those of one layer's work
@@ -189,6 +190,8 @@ def report_fx(f: dict, region: str) -> tuple[str, float | None, str | None]:
     if not rate and (b := _RATE_B.search(note)) and b.group(2) == cur:
         back = num(b.group(1).replace(",", ""))
         rate = 1 / back if back else None
+    if coarse_rate(rate):                  # ov252: a page stored with a rate cut to four decimals: its amounts would be off by up to a fifth
+        rate = None
     if home != "USD":                      # the app keeps dollar rates only: a company reporting in another currency in an Indian theme has none
         return cur, None, None
     return cur, rate, (str(at)[:10] if at else (str(f.get("built_at") or "")[:10] or None))
@@ -570,7 +573,7 @@ RECONCILE_TOL = 0.5           # R44: points within which a margin's own componen
 CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page": "net margin and net profit of opposite signs",
           "other_income": "income outside operations above half the net profit", "net_unusual": f"net margin beyond ±{NET_UNUSUAL:.0f}%",
           "ebitda_unusual": f"EBITDA margin above {EBITDA_UNUSUAL:.0f}%", "neg_equity": "return on equity with negative equity",
-          "neg_book": "price to book with negative equity",
+          "neg_book": "price to book with negative equity", "pb_scale": "a price under a twentieth of the book value, more likely a share count out of date",
           "revenue_scale": "revenue above 200 times market value and out of scale with the company's own profit or loss",
           "filing_scale": "every amount of the year's filing out of scale: revenue above 1,000 times market value, or with no market value to set it "
                           "against, 500 times the year before's",
@@ -585,6 +588,7 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
 PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
 REVENUE_PROFIT_MIN = 0.002    # ...whose years' profit or loss never reached this share of it is out of scale with the filing (a unit slip)
+PB_MIN = 0.05                 # ov252: a P/B under this prints as 0.0x and says nothing
 FILING_CAP_MAX = 1000        # ov252: ...and above this many times it whatever the profit: the whole filing is tagged too large (Universe Pharmaceuticals:
 #                               $17.9 bn of revenue and a $3.7 bn loss beside a $0.8 m value; the next of 2,273 companies read was at 154 times)
 FILING_BIG = 1000.0           # with no market value to set it against: a year's revenue YEAR_GAP times the year before's and this large ($ m, ₹ crore)
@@ -1120,6 +1124,10 @@ def validate_row(r: dict, f: dict, last: dict | None) -> dict:
         r["neg_equity"] = True               # y57: kept, so a loss larger than revenue on negative equity reads as distress (distress_of)
         hold(r, "roe", "neg_equity")
         hold(r, "pb", "neg_book")
+    # ov252 (AgomAb: a market value of $2.4 m beside EUR 160 m of equity printed "0.0x"): a price so far under the book is a share count not brought to
+    # date far more often than a price
+    if r.get("pb") is not None and abs(r["pb"]) < PB_MIN:
+        hold(r, "pb", "pb_scale", state=UNVERIFIED)
     verify_ebitda(r)
     verify_net(r)
     one_off_year(r)

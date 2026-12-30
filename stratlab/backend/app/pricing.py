@@ -113,6 +113,36 @@ def cross_rate(code: str, quote) -> float:
     return usd_inr / per_usd
 
 
+COARSE = 0.05                 # ov252: the source prints a pair to four decimals, so below this the quote is off by a thousandth or more
+TOO_COARSE = 0.005            # ...and below this by a hundredth or more: no rate to convert an amount with
+
+
+def coarse_rate(rate) -> bool:
+    """Whether a rate is a quote cut to four decimals that is off by a hundredth or more (the Colombian peso's 0.0003, the Chilean one's 0.001)."""
+    return bool(rate) and 0 < rate < TOO_COARSE and abs(round(rate, 4) - rate) < 1e-9
+
+
+def usd_per(code: str, quote) -> float | None:
+    """US dollars to one unit of `code`. ov252 (Banco de Chile's 2,690,785 million pesos shown as $2,691 m: the source's "CLPUSD=X" is 0.001, four
+    decimals): a small currency's rate is read the other way round (pesos to the dollar), which has all its figures. `quote(pair)` may fail; a
+    failure of both is raised as it came. None when neither gives a rate fine enough."""
+    rate, failed = None, None
+    try:
+        rate = float(quote(f"{code}USD=X") or 0) or None
+    except Exception as e:
+        failed = e
+    if rate and rate >= COARSE:
+        return rate
+    try:
+        back = float(quote(f"USD{code}=X") or 0)
+        if back > 0:
+            return 1 / back
+    except Exception:
+        if failed:
+            raise
+    return None if coarse_rate(rate) else rate
+
+
 def refresh_rates(fetch) -> dict:
     """Read every currency's rate (rupees per unit) with `fetch(code)`; keep the last good one for any that fails.
     "read_at" has each rate's own time of reading, and "at" moves only when every rate was read: a rate kept from an
