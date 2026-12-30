@@ -115,7 +115,8 @@ test("DP2-011: the ITR downloads look alike and say why they're off", () => {
   const p = read("src/pages/money/ItrExportPage.tsx");
   assert.match(p, /<button key=\{f\} type="button" className="btn outline" disabled=\{!v \|\| v\.locked/);
   assert.doesNotMatch(p, /f === "pdf" \? "" : " quiet"/);
-  assert.match(p, /\{v\?\.locked && <div id="itr-why-off"><PlanNote>Part of this page is on the \{v\.plan\} plan\./);       // the lock is said once (RC2B-017)
+  assert.match(p, /\{lock && <div id="itr-why-off"><PlanNote>Part of this page is on the \{lock\} plan\./); assert.match(p, /const lock = v \? \(v\.locked \? v\.plan : null\) : me\?\.plan_info\?\.features\?\.itr_export === false/);   // (changed on purpose, 30 Dec 2026: the same lock, known from the account before the answer comes)
+        // the lock is said once (RC2B-017)
 });
 
 test("DP2-014: Money's home cards carry their plan tags and read in full on a phone", () => {

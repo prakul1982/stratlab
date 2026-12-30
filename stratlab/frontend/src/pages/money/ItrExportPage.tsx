@@ -207,7 +207,7 @@ function ItrExportPageInner() {
           {/* the three stand alike, and when they're off the reason is over them (DP2-011) */}
           <div className="k-downloads itr-dl">
             {FORMATS.map(([f, label, hint, tint]) => (
-              <button key={f} type="button" className="btn outline" disabled={!v || !!lock || !!getting || loadingFy != null} onClick={() => download(f)}
+              <button key={f} type="button" className="btn outline" disabled={!v || v.locked || !!getting || loadingFy != null} onClick={() => download(f)}
                 aria-describedby={lock ? "itr-why-off" : undefined} title={lock ? `On the ${lock} plan` : undefined}>
                 <IconSquare icon="doc" tint={tint} /><span>{getting === f ? "Making it…" : label}<small>{hint}</small></span>{lock ? <Lock size={16} /> : <Download size={18} />}
               </button>
