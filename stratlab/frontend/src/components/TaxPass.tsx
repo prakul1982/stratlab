@@ -5,6 +5,8 @@ import { usePricing } from "../lib/currency";
 import { openCheckout, type OneTimeOrder } from "../lib/checkout";
 import { track } from "../lib/analytics";
 import { TAX_PASS_REFUND } from "../lib/refundWords";
+import { usePaused } from "../lib/payPause";
+import { PayPausedButton, PaymentsPausedNotice } from "./PaymentsPaused";
 import { Card, Notice } from "./kit";
 
 /** pass146 (owner, 6 Dec: a tax pass, "keep a competitive pricing"): the tax tools for one payment until the 31 October after it (the last ITR
@@ -14,6 +16,7 @@ export function TaxPassCard({ source }: { source: "plans" | "tax_tools" }) {
   const { me, notify, fail, refreshMe, viewAs } = useApp();
   const { pricing } = usePricing();
   const [busy, setBusy] = useState(false);
+  const paused = usePaused();
   const offer = pricing?.tax_pass;
   const held = me?.tax_pass;
   const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -50,8 +53,10 @@ export function TaxPassCard({ source }: { source: "plans" | "tax_tools" }) {
           <span className="small muted">Every tax tool without a plan: advance tax amounts, the tax report's CSV and PDF, the ITR-ready schedules and
             pack for your CA, and US shares in Indian tax. It covers the March instalment and the return, whichever date yours is due: 31 July, 31 August with F&O or intraday income, 31 October with a tax audit. Nothing renews. {TAX_PASS_REFUND}</span>
         </div>
-        <button type="button" className="btn" disabled={busy} onClick={() => void buy()} data-testid="tax-pass-buy">{busy ? "Opening…" : "Get the tax pass"}</button>
+        {paused ? <PayPausedButton />
+          : <button type="button" className="btn" disabled={busy} onClick={() => void buy()} data-testid="tax-pass-buy">{busy ? "Opening…" : "Get the tax pass"}</button>}
       </div>
+      {source === "tax_tools" && <PaymentsPausedNotice />}
     </Card>
   );
 }

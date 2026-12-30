@@ -707,7 +707,7 @@ def offer_state(now: datetime | None = None, promo: bool = True) -> dict:
     a plan, so every feature is open and only some Free limits apply); else "paid".
     free_now: the Free plan's limits as they apply today (in early access most are lifted to Pro's).
     promo=False leaves the launch offer out, as the site owner sees it while viewing as a plan."""
-    from . import billing, offers
+    from . import billing, offers, pay_pause
     payments = billing.enabled()
     until = promo_until() if promo and promo_active(now) else None
     info = plan_info("free")
@@ -715,6 +715,8 @@ def offer_state(now: datetime | None = None, promo: bool = True) -> dict:
     return {
         "mode": "promo" if until else "paid" if payments else "early",
         "payments": payments,
+        # new payments are paused for now (pay_pause.py): the prices above and below stand, and a pay button shows the notice instead
+        "paused": payments and pay_pause.paused(),
         # price102: a year can be bought on the founding-member plans while that offer runs, even before the standard yearly plans are set
         "yearly": billing.yearly_enabled() or bool(founding),
         # price102 (GTM P1): the founding-member yearly prices while they can be bought (offers.founding_public), else None

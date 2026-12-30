@@ -24,7 +24,7 @@ def test_kept_answers_count_in_the_one_budget():
 
 
 def test_the_sizes_line_names_what_is_held(monkeypatch, capsys):
-    monkeypatch.setattr(memguard, "_mem252_store", {i: "z" * 1024 for i in range(4096)}, raising=False)
+    monkeypatch.setattr(memguard, "_mem252_store", {i: f"{i:1024d}" for i in range(4096)}, raising=False)
     rows = memguard.module_sizes()
     row = next(r for r in rows if r[0] == "memguard._mem252_store")
     assert row[1] == 4096 and 3 < row[2] < 8

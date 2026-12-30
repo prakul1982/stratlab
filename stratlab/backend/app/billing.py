@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import razorpay
 from razorpay.errors import BadRequestError, SignatureVerificationError
 
-from . import db, invite_rewards, invoices, lifecycle, pricing, product_analytics
+from . import db, invite_rewards, invoices, lifecycle, pay_pause, pricing, product_analytics
 from .config import settings
 
 _client = None
@@ -254,6 +254,7 @@ def create_subscription(profile: dict, plan: str, period: str = "month", currenc
     then the subscription's for every renewal. `expect_offer`: the offer the page showed (None for the standard price); when checkout
     would charge another, offers.OfferChanged is raised before anything is made at Razorpay."""
     from . import offers
+    pay_pause.check()
     if not enabled():
         raise ValueError("Payments aren't set up on the server yet.")
     own = pricing.plan_id(currency, plan, period)

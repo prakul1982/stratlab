@@ -123,21 +123,21 @@ def pdf_read(data: bytes, pages: int = PAGES) -> tuple[str, list[str]]:
         texts, _ = pdf_proc.page_texts(data, pages)
         return "\n".join(t for t in texts if t), []
     from pypdf import PdfReader
-    reader = PdfReader(io.BytesIO(data))
     text, uris = [], []
-    for page in reader.pages[:pages]:
-        try:
-            text.append(page.extract_text() or "")
-        except Exception:
-            continue
-        try:
-            for a in page.get("/Annots") or []:
-                act = (a.get_object() or {}).get("/A")
-                uri = act.get_object().get("/URI") if act is not None else None
-                if uri:
-                    uris.append(str(uri))
-        except Exception:
-            continue
+    with PdfReader(io.BytesIO(data)) as reader:
+        for page in reader.pages[:pages]:
+            try:
+                text.append(page.extract_text() or "")
+            except Exception:
+                continue
+            try:
+                for a in page.get("/Annots") or []:
+                    act = (a.get_object() or {}).get("/A")
+                    uri = act.get_object().get("/URI") if act is not None else None
+                    if uri:
+                        uris.append(str(uri))
+            except Exception:
+                continue
     return "\n".join(text), uris
 
 

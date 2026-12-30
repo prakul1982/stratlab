@@ -8,6 +8,7 @@ import { FigureReports } from "./components/FigureReportHost";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppProvider, sessionUnconfirmed, useApp } from "./lib/app";
 import { api } from "./lib/api";
+import { pricingAgain } from "./lib/currency";
 import { takeNext } from "./lib/returnTo";
 import { isPublicForAll } from "./lib/entry";
 import { applySeo, seoFor } from "./lib/seo";
@@ -17,6 +18,7 @@ import { openTour } from "./components/Onboarding";
 import { PageLock } from "./components/PageLock";
 import { ViewAsBanner } from "./components/ViewAs";
 import { Toast } from "./components/Toast";
+import { PaymentsPausedHost } from "./components/PaymentsPaused";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { Tracking } from "./components/Tracking";
 import { VisitorApp } from "./visitor/VisitorApp";
@@ -377,6 +379,12 @@ function AppFeedback() {
   return open ? <Suspense fallback={null}><FeedbackDialog onClose={() => setOpen(false)} me={!!me} send={(body) => api("/feedback", { method: "POST", body })} notify={notify} /></Suspense> : null;
 }
 
+/** The payments-paused notice, over any page; opening it reads the account (or the public prices) again (lib/payPause.ts). */
+function AppPaymentsPaused() {
+  const { me, refreshMe } = useApp();
+  return <PaymentsPausedHost onOpen={() => void (me ? refreshMe() : pricingAgain().catch(() => undefined))} />;
+}
+
 function App() {
   const nav = useNavigate();
   const goToPlans = useCallback(() => nav("/plans"), [nav]);
@@ -385,6 +393,7 @@ function App() {
       <Routed />
       {/* Help & feedback: one dialog for every page, signed in or not (owner, 4 Nov) */}
       <AppFeedback />
+      <AppPaymentsPaused />
       {/* "Report an error in this figure" and the note when one is fixed (owner, 12 Nov) */}
       <FigureReports />
       <Toast />

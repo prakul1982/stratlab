@@ -79,6 +79,8 @@ class Settings:
     RAZORPAY_KEY_ID = _env("RAZORPAY_KEY_ID")
     RAZORPAY_KEY_SECRET = _env("RAZORPAY_KEY_SECRET")
     RAZORPAY_WEBHOOK_SECRET = _env("RAZORPAY_WEBHOOK_SECRET")
+    # "true" pauses new payments whatever Admin's switch says (pay_pause.py); prices, renewals, webhooks and refunds go on
+    PAYMENTS_PAUSED = _env("PAYMENTS_PAUSED", "false").strip().lower() in ("true", "1", "yes", "on")
     RAZORPAY_PLAN_BASIC = _env("RAZORPAY_PLAN_BASIC")
     RAZORPAY_PLAN_PRO = _env("RAZORPAY_PLAN_PRO")
     RAZORPAY_PLAN_BASIC_YEAR = _env("RAZORPAY_PLAN_BASIC_YEAR")     # Basic's old ₹6,999 year: only to know a subscription already on it (price210, billing.plan_ids)
