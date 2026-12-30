@@ -320,3 +320,12 @@ def test_a_bank_in_a_theme_of_other_lenders_is_still_a_bank():
     assert of(["Banks", "Private Sector Bank"], "Non-bank lenders") == "banks"
     assert of(["Insurance", "Life Insurance"], "Non-bank lenders") == "insurance"
     assert of(["Finance", "Non Banking Financial Company (NBFC)"], "Non-bank lenders") == "nbfc"
+
+
+def test_cash_of_more_than_ten_times_the_profit_is_no_share_of_it():
+    from app.company_engine.model import ratios as R
+    st = F.statements(3)
+    years = [y.label for y in st.years]
+    st = st.model_copy(update={"lines": {**st.lines, "cfo": F.line("cfo", [120.0, 1200.0, -500.0], years=years), "profit": F.line("profit", [100.0, 100.0, 10.0], years=years)}})
+    got = {v.period.label: v for v in R.compute(st).series["cfo_to_profit"]}
+    assert [got[y].state for y in years] == ["ok", "not_meaningful", "not_meaningful"] and got[years[0]].value == 120.0

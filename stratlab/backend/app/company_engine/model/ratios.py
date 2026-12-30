@@ -198,6 +198,7 @@ def _per_year(st: Statements, rid: str, fn, lender: bool) -> list[FigureValue]:
 
 MARGIN_MAX = 100.0          # deep206deck: a net margin above this (profit larger than sales) is not meaningful
 LOSS_MAX = 200.0            # ov252: a loss of more than twice the sales is none either; a smaller one (−150%) still says how much was lost on each sale
+CASH_TIMES = 1000.0         # ov252 (Wolfspeed: "Cash from operations to net income −4,618.0%"): more than ten times the profit is a profit too small to measure by
 
 
 def no_margin(v) -> bool:
@@ -285,12 +286,18 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
             f = S["cfo"][i] - S["capex"][i]
         return no_loss_beyond(_div(f, S["sales"][i], b_name="sales"))
 
+    def cash_of_profit(i):
+        got = _div(S["cfo"][i], S["profit"][i], b_name="net profit")
+        if got[0] == "ok" and got[1] is not None and abs(got[1]) > CASH_TIMES:
+            return "not_meaningful", None, "n.m.: the profit is under a tenth of the cash from operations"
+        return got
+
     makers = {
         "ebitda_margin": lambda i: no_loss_beyond(_div(S["ebitda"][i], S["sales"][i], b_name="sales")),
         "net_margin": net_margin,
         "roe": roe,
         "roce": stated_line("roce"),
-        "cfo_to_profit": lambda i: _div(S["cfo"][i], S["profit"][i], b_name="net profit"),
+        "cfo_to_profit": cash_of_profit,
         "capex_to_dep": lambda i: _div(S["capex"][i], S["dep"][i], 1.0, b_name="depreciation"),
         "fcf_margin": fcf_margin,
         "debt_equity": lambda i: _div(S["borrowings"][i], S["net_worth"][i], 1.0, b_name="net worth"),

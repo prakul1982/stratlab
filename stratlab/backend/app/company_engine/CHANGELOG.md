@@ -5,7 +5,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
-- 2026-12-30: a loss of more than twice the sales is no margin (n.m.), the company's or a peer's, so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
+- 2026-12-30: a loss of more than twice the sales is no margin (n.m.), the company's or a peer's, and cash of more than ten times
+  the profit is no share of it, so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
   listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once
   that nothing is stored, with names and not symbols for the peers of another kind. A company with no price figure has its year's sales and profit on the cover (Wheeler
   REIT had no cover and so no deck). A peer at the same multiple is priced neither higher nor lower, and a text with a web page's mark-up in it is not printed. A bank or an insurer is
