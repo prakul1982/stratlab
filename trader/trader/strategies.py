@@ -1195,11 +1195,17 @@ class Forecast:
                     st["checked"] = now.strftime("%Y-%m-%d %H:%M")
                     self.manage(c, key, st, now)
             elif not st.get("done") and c["start"] <= now.date().isoformat() <= c.get("entry_until", c["end"]) \
-                    and now.strftime("%H:%M") >= c.get("enter_after", "09:20") and now.minute % 15 == 0 \
+                    and now.strftime("%H:%M") >= self.opens(c, now.date()) and now.minute % 15 == 0 \
                     and st.get("tried") != now.strftime("%Y-%m-%d %H:%M"):
                 st["tried"] = now.strftime("%Y-%m-%d %H:%M")
                 self.store.put(key, st)
                 self.enter(c, key, now, mcx)
+
+    @staticmethod
+    def opens(c: dict, today: date) -> str:
+        """'enter_after' holds on the call's first day only (gold is called flat until 30 Dec): on the days it is
+        called to fall, a price that confirms in the morning is not left until the afternoon."""
+        return c.get("enter_after", "09:20") if today.isoformat() == c["start"] else "09:20"
 
     def _contract(self, c: dict, mcx: list[dict], today: date) -> dict | None:
         futs = sorted((i for i in mcx if i.get("name") == c["symbol"] and i.get("segment") == "MCX-FUT"),

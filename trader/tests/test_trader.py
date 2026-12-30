@@ -1098,3 +1098,10 @@ def test_a_wrong_result_can_be_corrected():
     correct_result(store, "gold_petal", -1998.21, 1436)
     s = store.get("stats")["gold_petal"]
     assert (s["n"], s["wins"], s["win_sum"], s["loss_sum"]) == (1, 1, 1436, 0)
+
+
+def test_gold_call_waits_for_the_afternoon_on_its_first_day_only():
+    from trader.strategies import Forecast, FORECAST_CALLS
+    gold = next(c for c in FORECAST_CALLS if c["id"] == "gold_jan")
+    assert Forecast.opens(gold, date(2026, 12, 30)) == "15:00"
+    assert Forecast.opens(gold, date(2026, 12, 31)) == Forecast.opens(gold, date(2027, 1, 1)) == "09:20"
