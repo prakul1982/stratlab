@@ -139,7 +139,8 @@ test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout"
   assert.match(read("src/components/test/FourChecks.tsx"), /<span className="k-note">\{checksLine\(v\.passed, v\.total\)\}<\/span><Info label="About the strength of evidence">/);
   assert.match(read("src/components/test/runpicture.css"), /\.rp-strength \{ display: inline-flex; align-items: center;/);
   const cmp = read("src/pages/CompareExperiments.tsx");
-  assert.match(cmp, /<Card label="Pick two runs">\s*\{selects\}\s*<div className="k-stack k-tight" data-testid="what-changed">/);   // LIVE1A-009: one card
+  // LIVE1A-009: the pickers and what changed stand together. (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: two boxes, and one row right under them)
+  assert.match(cmp, /\{pickers\([^\n]*\)\}\s*<BoxRow [^>]*testId="what-changed"/);
 });
 
 test("VR1-070, VR1-071, VR1-072, VR1-073: Positioning", async () => {

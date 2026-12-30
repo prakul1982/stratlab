@@ -21,6 +21,7 @@ import { useViewState } from "../lib/viewState";
 import "../components/holdpic.css";
 import "./alerts.css";
 import { Figures } from "../components/invest/Figures";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
 import { Box, EmptyBox } from "../components/kit/blocks";
 import { useEvenPairs } from "../lib/evenPairs";
@@ -183,12 +184,15 @@ export function AlertsPage() {
           {fired.earlier.length > 0 && <Box title="Fired earlier" note={fired.earlier.length}><FiredRows label="Fired earlier" rows={fired.earlier} words={words} acts={firedActs} dated /></Box>}
         </div>
         <Box title="Kinds you can set" note={open.length < ownKinds.length ? `${open.length} of ${ownKinds.length} on your plan, the rest on ${planOf("etf_gaps") === "basic" ? "Basic" : "a paid plan"}` : "press one to start"} testId="alerts-kinds"><KindBoxes onPick={(c) => { setCond(c); setAdding(true); }} /></Box>
-        <Behind page="alerts" title="More on your alerts" rows={[
+        {/* the two boxes stay shut until they are pressed: each alert stands on the page once, in its own row (30 Dec 2026: Behind draws a page's first part open, so every alert stood there two and three times) */}
+        <TradeBoxes page="alerts" label="More on your alerts" rows={[
           left.length > 0 && { id: "scale", testId: "alerts-scale", icon: "pulse", tint: "orange", name: "How far each price has to move", what: "all on one scale, by percent or in usual days", body: () => <AlertPicture rows={left} view={f} set={set} wait={wait} /> },
           left.length > 0 && { id: "list", testId: "alerts-list", icon: "list", tint: "blue", name: "The full list", count: left.length, what: "every column, with your notes, and a download", csv: { name: "stock alerts", label: "Your alerts", columns: shown, rows: left },
             body: () => <BehindPart label="The full list" tools={!phone && <ViewControls label="The list's columns"><ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} /></ViewControls>}>
               <div className={held ? "alert-held" : undefined} aria-busy={held || undefined}><DataTable label="Alerts that are on" stack rows={left} rowKey={(r) => r.id} columns={shown} rowAttrs={row} sort={{ key: f.sort.replace("-", ""), desc: alertSortDown(f.sort), onSort: (k) => set({ sort: nextAlertSort(f.sort, k) }) }} /></div>
             </BehindPart> },
+        ]} />
+        <Behind page="alerts" title="How these figures are made" rows={[
           { id: "made", name: "How these figures are made", what: "where each level comes from, in plain words", body: () => <HowMade>
             <p className="k-note">To go is how far the price now is from the level, as a share of the price: a bar is full at its level and empty 15% or more away. A price alert uses the level you typed. An average is worked out from the stored daily closes with the price now as the last one, so its level moves a little each day. A day's move is measured from the previous close. The 52-week high and low are the company page's.</p>
             <p className="k-note">Usual days compares the distance with the size of that stock's average daily change over its last 60 sessions. It says how big the move is, not how likely.</p>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Card, CardHead, type Column, CsvButton, DataTable, EmptyState, Select, TitleNote } from "../../components/kit";
+import { Card, CardHead, type Column, CsvButton, DataTable, EmptyState, TitleNote } from "../../components/kit";
 import { BoxRow, FactBoxes, FigureLine, FigureTiles, OpenBoxes, Rows, SlimRow, SplitBar, SumRow, Tag, Turn } from "../../components/kit/blocks";
 import { Download } from "../../components/Icons";
 import { Pick } from "../../components/viz";
@@ -169,7 +169,7 @@ export function ForeignList({ fa, years, onYear, getting, onCsv }: { fa: Fa; yea
     <Card id="schedule-fa" label="Schedule FA">
       <CardHead title="Foreign shares list for your return" info="Residents list every foreign asset held at any time in the calendar year (1 January to 31 December) in Schedule FA of ITR-2 or ITR-3. Table A3 takes one line per purchase lot of foreign shares, with the initial, peak and closing value and the income. The initial value is the lot's cost at Rule 115's rate (SBI's TT buying rate on the last day of the month before the purchase), as in the gains table; the peak, closing value and income are at SBI's TT buying rate on their own dates. The income is the dividends: from your dividend file where you uploaded one, else the company's declared payouts times the lot's shares on each payment's date, not the trades entered here." infoLabel="What Schedule FA is"
         actions={<>
-          <Select small label="Calendar year" value={fa.cy} onChange={(c) => onYear(Number(c))} options={years.map((c) => ({ value: c, label: String(c) }))} />
+          <Pick label="Year" testId="us-fa-year" value={String(fa.cy)} onChange={(c) => onYear(Number(c))} options={years.map((c) => ({ value: String(c), label: String(c) }))} />
           {n > 0 && <button type="button" className="btn quiet sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the lines" : n === 1 ? "See the line" : `See the ${n} lines`}</button>}
           <button type="button" className="btn quiet sm" disabled={getting} onClick={onCsv}><Download size={16} />{getting ? "Making the CSV…" : "Download CSV"}</button>
         </>} />

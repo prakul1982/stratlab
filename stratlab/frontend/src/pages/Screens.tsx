@@ -407,10 +407,13 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
         {!meta && metaError ? <ErrorState title="The filters couldn't be loaded" action={{ label: "Try again", onClick: () => setMetaTries((t) => t + 1) }}>{metaError}</ErrorState>
           : !meta ? <div className="screens-filters-wait" data-open={pic.view.group ? "" : undefined}><Skeleton label="Loading the filters" lines={1} /></div>
             : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, said: saidOf(g) }))}>
-              {group && <>
-                {group.choices.some((c) => choices[c]) && <div className="scr-choices">{group.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
-                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} coming={owns.filter((id) => !ownList(spreadsOf).includes(id))} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
-              </>}
+              {(id) => {
+                const g = groups.find((x) => x.id === id);
+                return g && <>
+                  {g.choices.some((c) => choices[c]) && <div className="scr-choices">{g.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
+                  <RangeFilters key={g.id} title={g.title} ids={g.ranges} meta={meta} spreads={spreads} coming={owns.filter((x) => !ownList(spreadsOf).includes(x))} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
+                </>;
+              }}
             </FilterGroups></FilterBar>}
       </Card>
 

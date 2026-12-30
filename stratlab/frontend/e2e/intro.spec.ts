@@ -62,7 +62,7 @@ test("every tour, step by step: its page opens, the ring is on a real thing on s
     for (const [i, step] of tour.steps.entries()) {
       await expect(dlg.getByRole("heading", { name: step.title })).toBeVisible({ timeout: 30_000 });
       await expect(note(page)).toBeVisible();
-      await expect(dlg).toContainText(`${tour.name} · ${i + 1} of ${tour.steps.length}`);
+      await expect(dlg).toContainText(`${tour.name}, step ${i + 1} of ${tour.steps.length}`);          // (changed on purpose, 30 Dec 2026: "Getting around, step 1 of 6", as approved)
       // its own page (a company step: any company's)
       const here = step.here ?? (step.go ? new RegExp(`^${step.go.replace(/[/]/g, "\\/")}(\\?|$)`) : null);
       if (here) await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search, `${step.id}: its page`).toMatch(here);

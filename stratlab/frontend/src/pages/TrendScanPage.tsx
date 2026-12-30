@@ -20,11 +20,12 @@ import { buildIdea } from "../components/IdeaComposer";
 import { Plus } from "../components/Icons";
 import { RegionSwitch } from "../components/Research";
 import { ConditionList } from "../components/Rules";
-import { Badge, Card, ConfirmDialog, DataTable, Delta, EmptyState, ErrorState, Field, PlanNote, Select, Signed, Spark, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, HowMade, Key, Pick, PictureWait, PopButton, RuleGrid, shownColumns, ViewControls, type GridCol } from "../components/viz";
+import { Badge, Card, ConfirmDialog, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, PlanNote, Select, Signed, Spark, usePhone, type Column } from "../components/kit";
+import { BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, HowMade, Key, Pick, PictureWait, PopButton, RuleGrid, shownColumns, ViewControls, type GridCol } from "../components/viz";
 import "./trendScan.css";
 import { Figures } from "../components/invest/Figures";
-import { SlimRow, Tag, type Tint } from "../components/kit/blocks";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { Box, FactBoxes, SlimRow, Tag, type Tint } from "../components/kit/blocks";
 
 const RULE_TINT: Record<ReturnType<typeof kindOf>, Tint> = { up: "green", gold: "gold", down: "red", blue: "blue" };
 
@@ -154,8 +155,15 @@ export function ScanPage() {
   const fig = (x: number) => (out ? String(x) : "–");
   const skipped = out ? [...out.missing, ...out.problems, ...(own?.missing ?? []), ...(own?.problems ?? []).filter((p) => !out.problems.includes(p))] : [], high = lines.length * (phone ? 42 : 30) + (cur?.stored ?? /500$/.test(f.set) ? 32 : 94), small = !!cur && !cur.stored;
 
+  const eight = (<DataTable stack label="The eight rules" rows={scans} rowKey={(s) => s.id} rowAttrs={(s) => ({ "data-rule": s.id, "data-kind": kindOf(s.id) })} columns={[
+      { key: "n", header: "Rule", rowHeader: true, sortable: false, cell: (s) => (pro ? <button type="button" className="link link-btn" aria-pressed={picked === s.id} onClick={() => { pickRule(s.id); window.scrollTo({ top: 0 }); }}>{s.name}</button> : <b>{s.name}</b>) },
+      { key: "t", header: "What it finds", wrap: true, sortable: false, cell: (s) => s.text },
+      { key: "r", header: "As a rule", wrap: true, narrow: false, sortable: false, cell: (s) => s.rules.join("; ") },
+      { key: "w", header: "Held on", wrap: true, sortable: false, cell: (s) => counts(s.within) },
+      ...(pro && !err && !setsFailed ? [{ key: "c", header: "Match now", numeric: true, sortable: false, cell: (s: ScanInfo) => (out ? out.counts[s.id] ?? 0 : "–") }] : [])]} />);
+
   return (
-    <div className="k-page">
+    <div className="k-page ts-page">
       <CalmHead eyebrow={eyebrowOf("/research/scan")} title="Trend scan" asOf={dateOnceIn(!pro || setsFailed || !!err || (!!sets && !group) || !!out, out?.as_of)} asOfTz={marketTz(region)}
         lede={out?.live ? "Companies that meet one of eight chart rules as they stand now." : "Companies that meet one of eight chart rules at the last close."}
         infoLabel="Which rules" info="The rules: Stage 2 with the Supertrend up, a 52-week high breakout, a golden cross, an RSI bounce, a volume surge, a Bollinger squeeze breakout, a stock near its 52-week low, or a pullback in an uptrend. Or build your own from up to five rules. Each match is a fact about the chart on a date, not advice.">
@@ -170,27 +178,27 @@ export function ScanPage() {
       {known === false && <PlanNote>The trend scans and the Stage 2 + Supertrend alert are on the Basic plan.</PlanNote>}
       {pro && (setsFailed ? <Card><ErrorState title="The groups to scan couldn't be loaded" action={{ label: "Try again", onClick: () => setSetsTry((x) => x + 1) }}>They couldn't be read just now.</ErrorState></Card> : <>
         <FilterBar onReset={clear} chips={chips}>
+          <FindBox label="Find a company" value={f.q} onChange={(q) => set({ q })} />
           <Pick label="Group" value={group} onChange={(v) => set({ set: v, sec: "" })} options={GROUP.length ? GROUP : [{ value: "", label: "NIFTY 50 stocks, 50" }]} disabled={!sets} testId="scan-group" />
           <Pick label="Rule" value={picked} fallback="" onChange={pickRule} options={RULE} testId="scan-rule-pick" />
           <Pick label="Held on" value={f.held} fallback="" onChange={(x) => set({ held: x })} options={HELD} custom={{ kind: "range", unit: "sessions", min: 1, max: WITHIN }} testId="scan-held" />
           <Pick label="Sector" value={f.sec} fallback="" onChange={(x) => set({ sec: x })} options={SEC} />
-          <FindBox label="Find a company" value={f.q} onChange={(q) => set({ q })} />
         </FilterBar>
 
         {emptyWatch && <Card compact><EmptyState title={`Your ${REGION_NAME[region]} watchlist is empty`} action={{ label: "Find a company", to: `/research?region=${region}` }}>Press Watch on company pages to add stocks, or scan a ready-made group.</EmptyState></Card>}
         {err && !busy ? (err.code === "not_stored" ? <Card compact><EmptyState title={`${cur?.name ?? "This group"} hasn't been read yet`}>This group is worked out once a day after the market closes. Scan a smaller group meanwhile.</EmptyState></Card>
-          : <ErrorState title="The scan didn't run" action={err.code === "data_offline" ? undefined : { label: "Try again", onClick: () => read() }}>{err.text}</ErrorState>) : <Card className="viz-card inv-board" label="Which rule each company meets" testId="scan-picture">
+          : <ErrorState title="The scan didn't run" action={err.code === "data_offline" ? undefined : { label: "Try again", onClick: () => read() }}>{err.text}</ErrorState>) : <>
           <Figures label="The scan in figures" figures={[
             { label: "Meet a rule", icon: "check" as const, tint: "green" as const, value: fig(told.any), note: !out ? `of ${cur?.count ?? 50} read` : f.sec || f.q ? `of the ${everyone.length} picked` : `of ${out.checked.toLocaleString("en-IN")}${out.asked > out.checked ? ` read, ${out.asked} asked` : " read"}`, testId: "scan-any" }, { label: "Two rules or more", icon: "list" as const, tint: "blue" as const, value: fig(told.two), note: "at once", testId: "scan-two" },
             ...(told.fresh == null ? [{ label: "In Stage 2 + Supertrend", icon: "upload" as const, tint: "green" as const, value: fig(told.both), note: "fresh or already, from the next close" }] : [{ label: "Fresh Stage 2 + Supertrend", icon: "upload" as const, tint: "green" as const, value: fig(told.fresh), note: `turned up in the last ${sets?.fresh_days ?? 5} days` }, { label: "Already in it", icon: "line" as const, tint: "teal" as const, value: fig(told.already ?? 0), note: "Stage 2 + Supertrend" }]),
             { label: "In Stage 2 only", icon: "pulse" as const, tint: "orange" as const, value: told.stage2 == null ? "–" : fig(told.stage2), note: "the Supertrend is down" }]} />
-          <div className={`viz-part${busy && out ? " ts-busy" : ""}`} aria-busy={busy || undefined}>
-            <div className="viz-headline"><h2>{picked ? `${lines.find((l) => l.id === picked)?.name}${out ? `: ${out.name}` : ""}` : "Rules down, companies across"}</h2><span className="k-note">a dot is a match at the last close; press one for its company</span>
-              <ViewControls label="How the picture is drawn">
-                <Pick label="Show" value={f.show} fallback="hit" onChange={(x) => set({ show: x })} options={SHOW} />
-                <Pick label="Order" value={f.ord} fallback="rule" onChange={(x) => set({ ord: x })} options={ORDER} />
-                <Pick label="Colour by" value={f.col} fallback="kind" onChange={(x) => set({ col: x })} options={COLOUR} />
-              </ViewControls></div>
+          <Box label="Which rule each company meets" testId="scan-picture" title={picked ? `${lines.find((l) => l.id === picked)?.name}${out ? `: ${out.name}` : ""}` : "Rules down, companies across"} note="a dot is a match at the last close" tools={
+            <ViewControls label="How the picture is drawn">
+              <Pick label="Show" value={f.show} fallback="hit" onChange={(x) => set({ show: x })} options={SHOW} />
+              <Pick label="Order" value={f.ord} fallback="rule" onChange={(x) => set({ ord: x })} options={ORDER} />
+              <Pick label="Colour by" value={f.col} fallback="kind" onChange={(x) => set({ col: x })} options={COLOUR} />
+            </ViewControls>}>
+          <div className={`ts-picture${busy && out ? " ts-busy" : ""}`} aria-busy={busy || undefined}>
             {scan && <p className="k-small" data-testid="scan-rule">{scan.text} <span className="k-muted">{scan.within === 1 ? "Counts as a match when it held on the latest close." : `Counts as a match when it held on any of the last ${scan.within} closes.`}</span></p>}
             {own?.rules && (picked === OWN || !picked) && <p className="k-small" data-testid="custom-rules-said">Your own rules: {own.rules.join("; ")}. <span className="k-muted">{own.within === 1 ? "A match is a stock where they held on the latest candle." : `A match is a stock where they held on any of the last ${own.within} candles.`}</span></p>}
             {!out ? <div className="ts-wait"><PictureWait high={high} label="Reading which rules each company meets" />{busy && <Scanning count={cur?.count} />}</div>
@@ -198,44 +206,46 @@ export function ScanPage() {
               : <RuleGrid testId="scan-grid" lines={lines.map((l) => ({ id: l.id, name: l.name, count: n[l.id] ?? 0 }))} cols={cols} label={`${cols.length} companies and the rules each meets: ${lines.map((l) => `${l.name} ${n[l.id] ?? 0}`).join(", ")}. The list below has every one.`} />}
             <div className="ts-key">
               <Key items={[...(f.col === "when" ? [{ tone: "blue" as const, text: "Matched on the latest close" }, { tone: "sand" as const, text: "A session or more before it" }] : f.col === "year" ? [{ tone: "up" as const, text: "Up over the past year" }, { tone: "down" as const, text: "Down over it" }] : [{ tone: "up" as const, text: "Strength" }, { tone: "gold" as const, text: "A turn or a pause" }, { tone: "down" as const, text: "Weakness" }]), ...(own && f.col === "kind" ? [{ tone: "blue" as const, text: "Your own rules" }] : [])]} />
-              <p className="k-note">A match is a fact about the chart{out?.as_of ? ` on ${fmtDate(out.as_of, { year: false })}` : " at the last close"}. It says nothing about what comes next.</p>
+              <p className="k-note">A match is a fact about the chart{out?.as_of ? ` on ${fmtDate(out.as_of, { year: false })}` : " at the last close"}. It says nothing about what comes next. Press a dot for its company.</p>
             </div>
             {out && busy && <Scanning count={cur?.count} />}
           </div>
+          </Box>
           <div className="ts-alert" role="group" aria-label="The watchlist alert">
             <SlimRow icon="bell" tint="orange" name="Tell me when a watchlist share newly matches" actions={<>
               <Pick label="Rule" value={alertRule} onChange={setAlertRule} options={scans.map((s) => ({ value: s.id, label: sets?.alert_rules?.includes(s.id) ? `${s.name} (on)` : s.name }))} testId="scan-alert-rule" />
               <button type="button" className="btn quiet sm" aria-pressed={alertOn} disabled={!sets} onClick={() => void toggleAlert()} data-testid="scan-alert">{alertOn ? "Turn off" : "Turn on"}</button></>}>after each close, on your phone, Telegram or email</SlimRow>
             {!!sets?.alert_rules?.length && sets.channels?.length === 0 && <p className="k-note" data-testid="scan-alert-nowhere">The alert is on, but nothing is set up to reach you: add a phone, Telegram or a confirmed email in <Link className="link" to="/settings#notifications">Settings</Link>.</p>}
           </div>
-        </Card>}
+        </>}
       </>)}
 
-      <Behind page="scan" rows={[
-        pro && !err && !setsFailed && { id: "scan-companies", testId: "scan-companies", open: "wide", name: picked ? `Match ${picked === OWN ? "your own rules" : nameOf(picked)}` : f.show === "all" ? "The companies" : "Companies that match a rule", count: out ? rows.length : null, what: "each company, the rules it meets, when it matched and the numbers",
-          csv: out && { name: `scan ${out.name}`, label: "The companies", columns: table.filter((c) => c.key !== "l"), rows }, body: () => (!out ? <PictureWait high={560} lines={8} label="Reading the companies" /> :
-            <BehindPart label="The companies" tools={<><button type="button" className="btn quiet sm" onClick={() => void testIt()}>Backtest Stage 2 + Supertrend on this group</button><ColumnPick all={table} value={f.cols} extra={extra} onChange={(x) => set({ cols: x })} /></>}>
+      {pro && !err && !setsFailed && <Box id="scan-companies" testId="scan-companies" title={picked ? `Match ${picked === OWN ? "your own rules" : nameOf(picked)}` : f.show === "all" ? "The companies" : "Companies that match a rule"} note={out ? <span data-testid="scan-n">{rows.length}</span> : undefined}
+        tools={out && <><button type="button" className="btn quiet sm" onClick={() => void testIt()}>Backtest Stage 2 + Supertrend on this group</button><ColumnPick all={table} value={f.cols} extra={extra} onChange={(x) => set({ cols: x })} />
+          <CsvButton name={`scan ${out.name}`} label="The companies" columns={table.filter((c) => c.key !== "l")} rows={rows} /></>}>
+        {!out ? <PictureWait high={560} lines={8} label="Reading the companies" /> : <>
               {(label || out.updated_at) && <p className="k-note" data-testid="scan-price-day">{label ? `Prices: ${label}` : ""}{label && out.updated_at ? " · " : ""}{out.updated_at ? `worked out after the close, ${asOf(out.updated_at, { tz: marketTz(region) })}` : ""}</p>}
               {out.last_close && <p className="k-note" data-testid="scan-last-close">{REGION_NAME[region]}'s live market data is offline, so this scan read the stocks the daily run doesn't cover from their daily candles up to the last close{out.as_of ? `, ${fmtDate(out.as_of, { year: false })}` : ""}.</p>}
               {out.live && <p className="k-note" data-testid="scan-live-note">The session is still going: each price is the last price so far, not a close. A volume rule holds a whole day's volume against an average, so it is judged on the last whole session.</p>}
               <DataTable stack label={`${out.name}: ${picked ? lines.find((l) => l.id === picked)?.name : "the rules each company meets"}`} columns={shownColumns(table, f.cols, extra)} rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-scan-stock": r.symbol })} empty="No stock matches this rule right now." />
               {all.notes.map((x) => <p key={x} className="k-note" data-testid="scan-sessions-note">{x}</p>)}
               {skipped.length > 0 && <p className="k-note">Skipped: {skipped.join(" · ")}</p>}
-              {cur?.as_of && !cur.stored && <p className="k-note">{cur.name}: the list of {cur.as_of}.</p>}
-            </BehindPart>) },
-        { id: "scan-rules", testId: "scan-rules", icon: "list", tint: "blue", name: "The eight rules", what: "what each one looks for, in plain words", body: () => (
+              {cur?.as_of && !cur.stored && <p className="k-note">{cur.name}: the list of {cur.as_of}.</p>}</>}
+      </Box>}
+
+      {/* with no plan for the scans the rules themselves are the page, so they stand open */}
+      {!pro && <Box id="scan-rules" testId="scan-rules" title="The eight rules" note="what each one looks for">{eight}</Box>}
+      <TradeBoxes page="scan" label="More about the trend scan" rows={[
+        pro && { id: "scan-rules", testId: "scan-rules", icon: "list", tint: "blue", name: "The eight rules", what: "what each one looks for, in plain words", body: () => (
           <BehindPart label="The eight rules">
-            <DataTable stack label="The eight rules" rows={scans} rowKey={(s) => s.id} rowAttrs={(s) => ({ "data-rule": s.id, "data-kind": kindOf(s.id) })} columns={[
-              { key: "n", header: "Rule", rowHeader: true, sortable: false, cell: (s) => (pro ? <button type="button" className="link link-btn" aria-pressed={picked === s.id} onClick={() => { pickRule(s.id); window.scrollTo({ top: 0 }); }}>{s.name}</button> : <b>{s.name}</b>) },
-              { key: "t", header: "What it finds", wrap: true, sortable: false, cell: (s) => s.text },
-              { key: "r", header: "As a rule", wrap: true, narrow: false, sortable: false, cell: (s) => s.rules.join("; ") },
-              { key: "w", header: "Held on", wrap: true, sortable: false, cell: (s) => counts(s.within) },
-              ...(pro && !err && !setsFailed ? [{ key: "c", header: "Match now", numeric: true, sortable: false, cell: (s: ScanInfo) => (out ? out.counts[s.id] ?? 0 : "–") }] : [])]} />
+            {eight}
           </BehindPart>) },
-        { id: "scan-made", name: "How these figures are made", body: () => (
-          <HowMade><p className="k-note">Each rule is a short list of conditions on a stock's daily candles, all of which must hold. The largest 500 companies of each market are read once a day after the close; a company outside them has its own chart read when its group is scanned. "Scan now" reads the charts of a group of up to 100 as they stand.</p>
-            <p className="k-note">Under its high is the price against the highest of the past year, volume the last day's against its average of the 20 sessions before, and over 200-day the last close against the average of the last 200. A rising average is one whose 20-day slope is up.</p>
-            <p className="k-note">Past signals don't predict future returns, and nothing here is investment advice.</p></HowMade>) }]} />
+        { id: "scan-made", icon: "doc", tint: "grey", name: "How these figures are made", what: "worked out after each close", body: () => (
+          <HowMade><FactBoxes label="How these figures are made" facts={[
+            { icon: "check", tint: "green", name: "A rule", text: "Each rule is a short list of conditions on a stock's daily candles, all of which must hold." },
+            { icon: "clock", tint: "blue", name: "When they are read", text: "The largest 500 companies of each market are read once a day after the close; a company outside them has its own chart read when its group is scanned. \"Scan now\" reads the charts of a group of up to 100 as they stand." },
+            { icon: "percent", tint: "gold", name: "The columns", text: "Under its high is the price against the highest of the past year, volume the last day's against its average of the 20 sessions before, and over 200-day the last close against the average of the last 200. A rising average is one whose 20-day slope is up." },
+            { icon: "warn", tint: "orange", name: "Not advice", text: "Past signals don't predict future returns, and nothing here is investment advice." }]} /></HowMade>) }]} />
     </div>
   );
 }

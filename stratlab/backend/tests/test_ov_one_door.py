@@ -53,7 +53,7 @@ def test_every_file_of_ours_leaves_by_the_door():
 
 def test_the_renderers_are_called_only_by_what_checks_the_file():
     """What draws a deck or writes a workbook is called only where its result is checked and given its slip."""
-    may = {"theme_engine/files.py", "company_engine/serve.py", "company_engine/compare/serve.py", "theme_engine/rollup_view.py"}
+    may = {"theme_engine/files.py", "company_engine/serve.py", "company_engine/compare/serve.py", "theme_engine/rollup_view.py", "xray_pdf.py"}
     for p in sorted(APP.rglob("*.py")):
         text, rel = p.read_text(encoding="utf-8"), p.relative_to(APP).as_posix()
         for n in ast.walk(ast.parse(text)) if any(x in text for x in ("files.draw", "pdf.render", "pptx.render", "pages_of(", "workbook.to_bytes")) else ():
@@ -361,3 +361,39 @@ def test_an_older_deck_is_given_only_when_it_passes(theme, monkeypatch):
     n.clear()
     monkeypatch.setattr(best, "good_candidate", lambda *a, **k: ({"counts": {"P0": 0}}, theme))
     assert D.has_slip(files.file_for(*args, store=store, readers=(None,)))
+
+
+# ---------- the portfolio X-ray and its PDF ----------
+def _xray(level="pro"):
+    from app import xray as X, xray_line as L
+    from tests import test_ov_xray as T
+    long = "A Company With A Really Rather Long Name For One Line Of A Page (Formerly Another Company) Limited"
+    view = {"rows": T.VIEW["rows"] + [{**T.VIEW["rows"][0], "symbol": f"S{i}", "name": f"{long} {i}", "sector": f"A sector with a long name of its own, number {i}"} for i in range(9)], "usd_inr": 90.0}
+    x = {**T.built("nifty50,gold,metal,fd", 7.0, level, view=view), "plan": "Basic", "plan_pro": "Pro", "flags_themes": None}
+    return x, L.against(level, view, T.ITEMS, {}, T.TRADES, T.DIVS, T.charts, now="2026-06-01", vs="nifty50,gold,metal,fd", fd=7.0), X
+
+
+@pytest.mark.parametrize("level,show", [("pro", "value"), ("free", "gain"), ("basic", "pct")])
+def test_the_xrays_report_passes_the_last_check_with_long_names_and_a_holding_held_only_through_a_fund(level, show):
+    from app import xray_pdf as P
+    x, line, _ = _xray(level)
+    h = x["concentration"]["holdings"][0]
+    h.update(direct=0.0, via=[{"fund": "A fund", "value": h["value"]}])
+    pages = P.pages(x, line, order=["nifty50", "gold"], show=show, picked="India.")
+    assert D.report(pages, [x, line], P.made_here(x)) == [] and D.has_slip(P.render(x, line, order=["nifty50", "gold"], show=show))
+    assert "₹0" not in "".join(" ".join(getattr(it, "lines", [])) for sc in pages for it, *_ in sc.walk() if getattr(it, "role", "") != "tick")
+
+
+def test_a_wrong_figure_in_the_xray_is_refused_and_the_alert_names_no_figure_of_the_persons():
+    from app import xray_pdf as P
+    x, line, _ = _xray()
+    pages = P.pages(x, line, order=["nifty50"], picked="India.")
+    pages[1].text(1, 1, 3, "₹98,76,543", 9)
+    got = D.report(pages, [x, line], P.made_here(x))
+    assert "Z4" in {f.code for f in got} and "98,76" not in " ".join(f.message for f in got)
+    for spoil in (lambda y: y["concentration"]["top5"].update(value=y["concentration"]["top5"]["value"] + 500), lambda y: y["mix"]["sector"][0].update(pct=99.0),
+                  lambda y: next(i for i in y["xirr"]["india"]["index"] if i["gap_pp"] is not None).update(gap_pp=55.5), lambda y: y["concentration"].update(total=float("nan"))):
+        y, line, _ = _xray()
+        spoil(y)
+        with pytest.raises(D.Refused):
+            P.render(y, line, order=["nifty50"])
