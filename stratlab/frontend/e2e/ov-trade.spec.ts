@@ -280,3 +280,45 @@ test("Stock futures: five boxes count the stocks of the picture and pick them, t
   await expect(one.getByRole("list", { name: "RELIANCE figures" })).toContainText(/% a year, share ₹/);
   await sane(page, errors);
 });
+
+test("Closing auction: five figures counted from the shares, the boxes shut until pressed, and an expiry day's own box with the person's legs", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 319 : 313, headers = { Authorization: `Bearer load-${n}` };
+  const got = await (await request.get(`${API}/trade/closing-auction`, { headers })).json() as { stocks: { symbol: string; gap: number | null }[]; expiry: object };
+  // an expiry day, in this page only: two series, and one practice trade with a sold call
+  await page.route((u) => u.pathname === "/trade/closing-auction", async (r) => (r.request().resourceType() === "document" ? r.fallback() : r.fulfill({ json: { ...got, expiry: { ...got.expiry, series: ["NIFTY", "BANKNIFTY"],
+    positions: [{ session: "x1", name: "Iron condor", underlying: "NIFTY", settle_on: 25000, basis: "the index's indicative close", open_pnl: 1500, closed_pnl: -200, legs: [{ sym: "NIFTY25100CE", side: "sell", opt: "CE", strike: 25100, qty: 75, entry: 20, value: 0, pnl: 1500 }] }] } } })));
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const gaps = got.stocks.map((s) => s.gap).filter((g): g is number => g != null), tiles = page.getByRole("list", { name: "The auction in figures" });
+  await expect(page.getByTestId("cas-up")).toContainText(String(gaps.filter((g) => g > 0.005).length));
+  await expect(page.getByTestId("cas-down")).toContainText(String(gaps.filter((g) => g < -0.005).length));
+  await expect(tiles.getByRole("listitem")).toHaveCount(5);
+  await expect(tiles).toContainText(got.stocks.reduce((a, s) => ((s.gap ?? -9) > (a.gap ?? -9) ? s : a)).symbol);
+  await expect(page.locator("#cas-times, #cas-past, #cas-expiry")).toHaveCount(0);
+  const expiry = page.locator('[data-row="cas-expiry"]');
+  await expect(expiry).toContainText("Expiry today: NIFTY, BANKNIFTY");
+  await expiry.click();
+  const legs = page.locator("#cas-expiry");
+  await expect(legs.getByRole("link", { name: "Iron condor" })).toHaveAttribute("href", "/options/s/x1");
+  await expect(legs).toContainText("Sold 25100 CE");
+  await expect(legs).toContainText("Open legs ₹1,500 before charges");
+  const kept = await openRow(page, "cas-past");
+  await expect(kept.locator("tr[data-cas-day]").first()).toBeVisible();
+  await sane(page, errors);
+});
+
+test("Trend scan: the eight rules and how it is made are boxes, a rule pressed in one draws it, Filters keeps the first line on a phone, and a plan without scans reads the rules", async ({ page }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 322 : 316;
+  const errors = await open(page, "/research/scan?region=IN&set=nifty50", "Rules down, companies across", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  await expect(page.locator("#scan-rules, #scan-made")).toHaveCount(0);
+  if (phone) { const a = (await page.getByTestId("scan-group").boundingBox())!, b = (await page.getByTestId("filters-fold").boundingBox())!; expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2), "one line").toBeLessThan(4); }
+  const rules = await openRow(page, "scan-rules"), now = Number(await rules.locator('tr[data-rule="rsi_bounce"] td').last().innerText().then((t) => t.match(/\d+$/)![0]));
+  await rules.getByRole("button", { name: "RSI oversold bounce" }).click();
+  await expect(page.getByTestId("scan-grid")).toHaveAttribute("data-n", String(now));
+  await expect(page.getByTestId("scan-n")).toHaveText(String(now));
+  await sane(page, errors);
+  const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() }), p2 = await free.newPage();
+  const f = phone ? 321 : 315, e2 = await open(p2, "/research/scan", "The eight rules", sessionAs(`load-${f}`, `u-load-${f}`, `load${f}@example.com`));
+  await expect(p2.getByTestId("scan-rules").locator("tr[data-rule]")).toHaveCount(8);
+  await sane(p2, e2);
+  await free.close();
+});

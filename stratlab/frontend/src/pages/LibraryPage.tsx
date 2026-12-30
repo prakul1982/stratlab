@@ -165,7 +165,7 @@ export function LibraryPage() {
         <FindBox label="Search the library" value={q} onChange={setQ} />
         {/* only the markets that have strategies, each with how many (MO-5b) */}
         <Pick label="Market" value={market} fallback="" onChange={(v) => set({ market: v })} options={choices} />
-        <Pick label="Result" value={verdict} fallback="" onChange={(v) => set({ verdict: v })} options={picks(VERDICTS)} />
+        <Pick label="Result" value={verdict} fallback="" onChange={(v) => set({ verdict: v })} options={picks([["", "Any"], ...VERDICTS.slice(1)])} />
         <Pick label="Whose" value={whose} fallback="official" onChange={(v) => set({ whose: v })} options={WHOSE} />
       </FilterBar>
       {rows === null ? <Card><Skeleton label="Opening the library" page /></Card>
