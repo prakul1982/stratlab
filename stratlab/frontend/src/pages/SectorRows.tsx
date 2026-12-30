@@ -83,7 +83,7 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
     ...spans.map((k, i): Column<SectorRow> => ({ key: `m${i}`, header: k, numeric: true, cell: (r) => <Signed value={r.mid[i]} fmt={(x) => pts(x, 1)} />, sortValue: (r) => r.mid[i], csv: (r) => (r.mid[i] == null ? null : Math.round(r.mid[i]! * 100) / 100), csvHeader: `Middle company, ${k} (${against ? "pts against the index" : "%"})` })),
     { key: "b", header: "Rose most", cell: (r) => (r.first?.r[p] == null ? "–" : <>{r.first.s} <span className="move-under"><Signed value={r.first.r[p]} fmt={(x) => pct(x, 1)} /></span></>), sortValue: (r) => r.first?.r[p] ?? null, csv: (r) => r.first?.s ?? null },
     { key: "w", header: "Fell most", cell: (r) => (r.last?.r[p] == null ? "–" : <>{r.last.s} <span className="move-under"><Signed value={r.last.r[p]} fmt={(x) => pct(x, 1)} /></span></>), sortValue: (r) => r.last?.r[p] ?? null, csv: (r) => r.last?.s ?? null },
-    { key: "m", header: "Market value", numeric: true, cell: (r) => bigMoney(r.cap * unit, ccy), sortValue: (r) => r.cap, csv: (r) => Math.round(r.cap), csvHeader: `Market value (${heatmap?.cap_unit ?? ""})` },
+    { key: "m", header: "Market value", numeric: true, cell: (r) => (r.cap > 0 ? bigMoney(r.cap * unit, ccy) : "–"), sortValue: (r) => r.cap || null, csv: (r) => (r.cap > 0 ? Math.round(r.cap) : null), csvHeader: `Market value (${heatmap?.cap_unit ?? ""})` },
   ];
   const about = `Each figure is the ${word}'s middle company: half of its companies did better, half worse. One very large or very small company doesn't move it.`;
   const every = `Every ${word}: its middle company over ${spans.length > 6 ? "seven" : "six"} periods`;
