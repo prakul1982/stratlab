@@ -1619,7 +1619,7 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                 return hit["value"], hit.get("at")
             # r60b (R60): a US financial filer's piece kept before its page kept its revenue's lines (stock_pages.basis_missing) is taken
             # again once the stored page keeps them, so the deck says its revenue basis; until then the deck says it is not stored
-            from ..stock_pages import basis_missing, figure_rule_due, revenue_part_due
+            from ..stock_pages import basis_missing, figure_rule_behind, figure_rule_due, revenue_part_due
             # e78: likewise a US piece whose revenue is below its net profit, kept from a page built before the principal revenue line was read
             # (Camden Property Trust's $13 m): taken again once its stored page is built with it
             if revenue_part_due(hit["value"]) and callable(R.public_facts):
@@ -1629,12 +1629,15 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                     return page, (kept or {}).get("at")
                 return hit["value"], hit.get("at")
             # Release 236: likewise a piece kept from before today's rules for EBITDA and capex, once its page is built under them
-            if figure_rule_due(hit["value"]) and callable(R.public_facts):
+            # ov252 (BOX: 9.9% of EBITDA in a theme, its operating profit alone, beside a page that had been built again): a company of any size, as its
+            # page is built again at its next opening whatever its size
+            if figure_rule_behind(hit["value"]) and callable(R.public_facts):
                 page = R.public_facts(region, sym)
-                if page and not figure_rule_due(page):
+                if page and not figure_rule_behind(page):
                     kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
                     return page, (kept or {}).get("at")
-                return hit["value"], hit.get("at")
+                if figure_rule_due(hit["value"]):
+                    return hit["value"], hit.get("at")
             # e79 (LIVE15A-017/008: Camden's $13 m kept in the theme's piece after its page was rebuilt to $1,574 m): a piece whose newest
             # year's revenue the company's page, as the screens' index has it now, gives otherwise for the same year is taken again
             if restated_since(region, sym, hit["value"]) and callable(R.public_facts):

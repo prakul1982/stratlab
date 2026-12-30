@@ -28,3 +28,19 @@ def test_the_decks_leave_it_out_too():
     from app.theme_engine.figures.facts import Piece
     got = C.company_figures("US", "AGMB", Piece(symbol="AGMB", region="US", facts=AGMB, hash="x"), "").figures
     assert got["cap"].state == "check" and got["cap"].value is None and not got["pb"].usable()
+
+
+def test_a_themes_piece_of_a_small_company_takes_the_page_built_under_todays_ebitda_rule(monkeypatch):
+    """BOX in a captured theme: 9.9% of EBITDA, its operating profit alone, from before Release 236, whatever its page said since."""
+    from app import data_rules
+    from app.intel import theme_routes as TR
+    old = {"region": "US", "symbol": "BOX", "v": SP.FACTS_VERSION, "market_cap": 900.0, "years": [{"year": "Jan 2026", "sales": 1177.25, "profit": 115.0, "opm": 9.9}]}
+    new = {**old, "fig_rule": data_rules.FIGURE_RULE, "years": [{**old["years"][0], "opm": None}]}
+    page = {"now": old}
+    monkeypatch.setattr(TR.computed, "get", lambda *a, **k: {"value": old, "at": 1.0})
+    monkeypatch.setattr(TR.computed, "put", lambda *a, **k: {"at": 2.0})
+    monkeypatch.setattr(TR._routes(), "public_facts", lambda r, s: page["now"])
+    monkeypatch.setattr(TR, "restated_since", lambda *a, **k: False)
+    assert TR.facts_piece("US", "BOX") == (old, 1.0)                                              # its page not built again yet: the piece stays
+    page["now"] = new
+    assert TR.facts_piece("US", "BOX") == (new, 2.0)

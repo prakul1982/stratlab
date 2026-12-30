@@ -1708,10 +1708,17 @@ def figure_rule_due(f: dict | None) -> bool:
     amortisation: AbbVie's 25.9% margin is 38.0%) and capex (an Indian company's filed purchases: TCS's 14,969 crore is 4,146): it is built again,
     the largest first, in the ration every other rebuild waits in; a page built under the rules is never built again by it. A bank, lender or
     insurer shows neither figure; a smaller company's page gets them at its next usual build."""
-    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+    if not figure_rule_behind(f):
         return False
     least = FIGURE_RULE_MIN.get(str(f.get("region")))
-    return least is not None and (f.get("fig_rule") or 0) < FIGURE_RULE and (_num(f.get("market_cap")) or 0) >= least
+    return least is not None and (_num(f.get("market_cap")) or 0) >= least
+
+
+def figure_rule_behind(f: dict | None) -> bool:
+    """Whether a page or a theme's kept piece of it, of a company of any size, is from before today's rules for EBITDA and capex."""
+    if not isinstance(f, dict) or f.get("bank") or f.get("no_numbers") or f.get("not_company") or not f.get("years"):
+        return False
+    return (f.get("fig_rule") or 0) < FIGURE_RULE
 
 
 CAP_CHECKS = 3                 # the version of cap_problem's checks a page was built under: raised when they let through values they hid
