@@ -13,7 +13,7 @@ import { UNFINISHED_SIGNIN } from "../lib/signinError";
 import { hasSavedSession, wantsTryOut } from "../lib/entry";
 import { LoadFailed } from "../components/LoadGuard";
 import { useDocTitle, withBrand } from "../lib/title";
-import { InstallSteps, onPhone } from "../components/InstallSteps";
+import { AppLink, InstallSteps, onPhone } from "../components/InstallSteps";
 import { EmailSignIn } from "../components/EmailSignIn";
 import { SignInFrame } from "../components/SiteFrame";
 
@@ -73,6 +73,7 @@ export function SignInGate() {
       <Card label="Install StratLab">
         <CardHead title="Install StratLab" level={2} />
         <InstallSteps ios={/iphone|ipad|ipod/i.test(navigator.userAgent)} phone={onPhone()} />
+        {!onPhone() && <AppLink />}
       </Card>
       <div className="gate-actions">
         <SignInButton />

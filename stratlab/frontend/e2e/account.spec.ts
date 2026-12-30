@@ -338,7 +338,7 @@ test("get the app: install and phone notifications have their own page", async (
   const errors = await signIn(page, request, who(287, phone), "/app");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Get the app" })).toBeVisible({ timeout: 30_000 });
-  await expect(main.getByRole("heading", { name: "Install StratLab" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "StratLab on your phone" })).toBeVisible();
   await expect(main.getByRole("heading", { name: "Notifications on this device" })).toBeVisible();
   await expect(main.getByRole("button", { name: /Turn on notifications|Send a test/ })).toBeVisible();
   await sane(page, errors, phone);
@@ -363,7 +363,7 @@ test("invite: the link has its own page", async ({ page, request }, info) => {
   await expect(page.locator("main").getByLabel("Your invite link")).toHaveValue(/\/\?ref=/, { timeout: 30_000 });
   // a Pro user (given by the owner) is told what they actually get: time kept for when Pro stops, never "a month of Basic" now
   const words = page.getByTestId("invite-reward-line");
-  await expect(words).toContainText("You're on Pro, so it's kept for you and starts only if your Pro plan stops.");
+  await expect(page.getByTestId("invite-start")).toContainText("You're on Pro, so it's kept for you and starts only if your Pro plan stops.");
   await expect(words).not.toContainText("You get a month of Basic");
   await expect(page.locator("main")).not.toContainText(/Use: \d|Extra: \d/);
   await sane(page, errors, phone);

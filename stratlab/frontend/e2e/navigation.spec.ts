@@ -189,22 +189,28 @@ test("All features lists every page by space and group, is linked from the accou
   await expect(page).toHaveURL(/\/features$/);
   const features = page.getByTestId("features-page");
   await expect(features.getByRole("heading", { name: "All features", level: 1 })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, All features as approved: a box a space, one open at a time; a page is a box under its entry)
+  const openSpace = async (name: string) => { const box = features.getByRole("radio", { name, exact: true }); await box.click(); await expect(box).toBeChecked(); };
+  const boxes = features.getByTestId("feature");
   // every page, each under its entry (the shared Calendar once, under Invest), linking to its address, with a line on what it is for
+  let at = "";
   for (const { group, page: p } of ALL_PAGES) {
     const space = ALL_GROUPS.find((x) => x.group === group)!.space;
+    if (space !== at) { at = space; await openSpace(NAV[space].label); }
     const section = features.getByRole("region", { name: `${NAV[space].label}: ${group.label}` });
-    const row = section.locator("li").filter({ has: page.getByRole("link", { name: p.label, exact: true }) });
+    const row = section.getByTestId("feature").filter({ has: page.getByRole("link", { name: p.label, exact: true }) });
     await expect(row, `${p.label} under ${group.label}`).toHaveCount(1);
     await expect(row.getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", p.to);
-    await expect(row.locator(".feat-line")).toHaveText(p.line);
+    await expect(row).toContainText(p.line);
   }
+  await openSpace("Invest");
   await expect(features.getByRole("link", { name: "Market data", exact: true })).toHaveAttribute("href", groupPath("invest", "market-data"));
   // no "New" tags: everything is new at launch (owner, 25 Oct)
-  await expect(features.getByRole("region", { name: "Invest: Market data" }).locator("li").filter({ hasText: "Margin funding" })).not.toContainText(/\bNew\b/);
+  await expect(features.getByRole("region", { name: "Invest: Market data" }).getByTestId("feature").filter({ hasText: "Margin funding" })).not.toContainText(/\bNew\b/);
   // a renamed tab says its old name, and the list narrows by it
   await features.getByLabel("Narrow the list of features").fill("screener");
   await expect(features.getByRole("link", { name: "Screener", exact: true })).toBeVisible();   // (changed on purpose, site115 LIVE20B-008: one name per tool)
-  await expect(features.locator("li").filter({ hasText: "Screener" }).first()).toContainText("was Figures");
+  await expect(boxes.filter({ hasText: "Screener" }).first()).toContainText("was Figures");
   // narrowing, and a friendly message when nothing matches
   await features.getByLabel("Narrow the list of features").fill("tax");
   await expect(features.getByRole("link", { name: "Tax report", exact: true })).toBeVisible();
@@ -212,6 +218,7 @@ test("All features lists every page by space and group, is linked from the accou
   await features.getByLabel("Narrow the list of features").fill("zzzzzz");
   await expect(features.getByText("No page matches that")).toBeVisible();
   await features.getByRole("button", { name: "Show everything" }).click();
+  await openSpace("Trade");
   await expect(features.getByRole("link", { name: "Chart replay", exact: true })).toBeVisible();
 
   // ⌘K: the empty box offers it, and typing finds it
@@ -267,20 +274,20 @@ test("Forward test explains itself in one plain line, and the old Signal forward
 });
 
 test("Back lands where the page was left, and a new page opens at its top (R53-003)", async ({ page }) => {
-  const errors = await open(page, "/features");
+  const errors = await open(page, "/features?space=invest");          // (changed on purpose, 30 Dec 2026, All features as approved: one space open at a time, which one is in the address; Invest is the longest)
   const features = page.getByTestId("features-page");
   await expect(features.getByRole("heading", { name: "All features", level: 1 })).toBeVisible({ timeout: 30_000 });
-  const last = ALL_PAGES[ALL_PAGES.length - 1];
+  const last = ALL_PAGES.filter((x) => x.space === "invest").slice(-1)[0];
   const section = features.getByRole("region", { name: `${NAV[last.space].label}: ${last.group.label}` });
   const link = section.getByRole("link").first();
   await link.scrollIntoViewIfNeeded();
   const left = await page.evaluate(() => window.scrollY);
   expect(left).toBeGreaterThan(300);
   await link.click();                                                     // straight after scrolling: still kept
-  await expect(page).not.toHaveURL(/\/features$/);
+  await expect(page).not.toHaveURL(/\/features/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
   await page.goBack();
-  await expect(page).toHaveURL(/\/features$/);
+  await expect(page).toHaveURL(/\/features\?space=invest$/);
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 6_000 }).toBeGreaterThan(left - 5);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThan(left + 5);
   expect(errors).toEqual([]);
