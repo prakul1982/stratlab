@@ -92,6 +92,7 @@ def test_deep_view_has_checklist_and_deck_and_investor_home(api):  # noqa: F811
     assert [x["symbol"] for x in rows] == ["ACME", "NOPE"]
     assert rows[0]["name"] == "Acme Industries" and rows[0]["checks"]["pass"] >= 3 and rows[0]["red"] == 0
     assert rows[1]["checks"] is None and "Screener" not in (rows[1]["problem"] or "")
+    assert rows[1]["problem"] and "{" not in rows[1]["problem"] and "'code'" not in rows[1]["problem"]     # 30 Dec 2026: an error's own sentence, not its wrapping
 
 
 def test_pdf_deck_has_the_same_slides_as_the_powerpoint():

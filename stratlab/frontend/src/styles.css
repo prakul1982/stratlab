@@ -1088,7 +1088,6 @@ body:has(.k-coach) .consent { visibility: hidden; }
 @media (min-width: 641px) { .check-group .k-table :is(th, td):nth-child(2) { width: 30%; } .check-group .k-table :is(th, td):nth-child(3) { width: 172px; } }
 .check-group .k-table thead th:first-child { color: var(--ink-2); font-weight: 600; }
 
-.inv-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
 /* ---------- phones ---------- */
 @media (max-width: 640px) {

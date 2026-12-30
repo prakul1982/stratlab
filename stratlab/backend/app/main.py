@@ -14,6 +14,7 @@ import re
 from types import SimpleNamespace
 import secrets
 import sys
+import textwrap
 import threading
 import time
 import traceback
@@ -4193,7 +4194,9 @@ def investor_home(region: str = "IN", profile=Depends(current_profile)):
         try:
             p = deep_base_us(sym)["p"] if us else india_lines(sym, with_industry(sym, research_hub.screener.company(bse_code(sym) or sym)))
         except Exception as e:
-            p, problem = None, public_text(str(e))[:120]
+            # our own error's sentence, never its code and wrapping ("502: {'code': …" stood on the card), and never cut inside a word
+            d = getattr(e, "detail", None)
+            p, problem = None, textwrap.shorten(public_text(str((d.get("message") if isinstance(d, dict) else d) or e)), 160, placeholder="…")
         fsum = None
         if not us:                        # exchange filings are Indian; US companies have no red-flag feed here
             try:

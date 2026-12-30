@@ -161,12 +161,14 @@ export function IpoPicture({ tabs, market, today, view, set, show, empty, tools 
   return (
     <Card className="viz-card inv-board" label="IPOs at a glance" testId="ipo-picture">
       {n > 0 && <div className="viz-part">
+        <div className="viz-headline"><h2 className="ipo-h">Each issue's days</h2><span className="k-note">{india ? "bids, allotment and listing" : "pricing and first trade"}</span>
+          {n > 1 && <ViewControls label="How the rows are ordered"><Pick label="Order by" value={view.order} fallback="size" onChange={(order) => set({ order })}
+            options={[{ value: "size", label: "Largest" }, { value: "opens", label: india ? "Opens first" : "Prices first" }, { value: "lists", label: "Lists first" }, { value: "bids", label: "Most bid for" }].filter((o) => india || (o.value !== "lists" && o.value !== "bids"))} /></ViewControls>}
+        </div>
         <Now t={t} market={market} today={today} />
         <div className="ipo-foot">
           <Key items={india ? [t.parts.upcoming.length > 0 && { tone: "blue" as const, shape: "bar" as const, text: "Opens for bids next" }, t.parts.open.length > 0 && { tone: "up" as const, shape: "bar" as const, text: "Open for bids now" }, t.parts.closed.length > 0 && { tone: "flat" as const, shape: "bar" as const, text: "Bidding over" },
             { tone: "gold" as const, text: "Allotment" }, { tone: "blue" as const, shape: "mark" as const, text: "Lists (lighter: the expected day)" }].filter((x) => !!x) : [{ tone: "blue", shape: "mark", text: "Prices (lighter: the expected day)" }]} />
-          {n > 1 && <ViewControls label="How the rows are ordered"><Pick label="Order by" value={view.order} fallback="size" onChange={(order) => set({ order })}
-            options={[{ value: "size", label: "Largest" }, { value: "opens", label: india ? "Opens first" : "Prices first" }, { value: "lists", label: "Lists first" }, { value: "bids", label: "Most bid for" }].filter((o) => india || (o.value !== "lists" && o.value !== "bids"))} /></ViewControls>}
         </div>
       </div>}
       {listed.length > 0 && <Listed rows={listed} market={market} view={view} set={set} />}

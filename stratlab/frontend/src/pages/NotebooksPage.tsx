@@ -39,7 +39,7 @@ function IdeaBox({ x, f, verdict, wait, more, running, onRun }: { x: Idea; f: ty
   const r = x.run, d = useMemo(() => (r ? drawnRun(r, f) : null), [r, f]), end = (row: number[]) => pct(row[row.length - 1], 1);
   const says = !d ? "" : `${x.name}, ${fmtDate(d.t[0])} to ${fmtDate(d.t[d.t.length - 1])}: ${f.draw === "gap" ? `${end(d.own)} against holding` : `the rule ${end(d.own)}, holding ${end(d.hold!)}`}`;
   const figures: [string, string, string?][] = [["Rule", r ? pct(r.ret) : NONE, upDown(r?.ret)], ["Holding", r ? pct(r.buy_hold_ret) : NONE], ["Trades", String(r?.n ?? NONE)], ["Won", r?.n ? `${(r.win ?? 0).toFixed(0)}%` : NONE], ["Worst fall", r ? fall(r.mdd) : NONE]];
-  const what = [x.symbol, TF_NAME[x.tf as keyof typeof TF_NAME]].filter(Boolean).join(", ") + (x.question ? `${x.symbol ? ". " : ""}${x.question}` : "");
+  const what = [x.symbol, TF_NAME[x.tf as keyof typeof TF_NAME]].filter(Boolean).join(", ") + (x.question ? `${x.symbol || x.tf ? ". " : ""}${x.question}` : "");
   // what one press can do from here: run it, or open it where something has to be chosen first
   const press = x.on === "list" ? <button type="button" className="btn outline sm" disabled={running} onClick={onRun}>{running ? "Running…" : x.runs ? "Run it again" : "Run it"}</button>
     : <Link className="btn outline sm" to={x.on === "" ? `/n/${x.id}/market` : `/n/${x.id}`}>{x.on === "" ? "Pick what to test it on" : "Open it to run it"}</Link>;

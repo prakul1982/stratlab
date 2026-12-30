@@ -35,3 +35,18 @@ test("a list opened by the right edge moves onto the screen; the chart's own men
   assert.match(read("src/components/viz/PickMenu.tsx"), /getBoundingClientRect\(\)\.right - \(document\.documentElement\.clientWidth - 12\)/);
   assert.match(read("src/charts/price/priceChart.css"), /@media \(max-width: 640px\) \{ \.pc-bar \{ position: relative; \} \.pc-bar > \.pc-wrap \{ position: static; \}/);
 });
+
+test("At a glance is built of the shared blocks, and says every figure it is sent", () => {
+  const p = read("src/pages/InvestorHome.tsx");
+  for (const x of ["<FigureTiles", "<SplitBar", "<PairLines", "<EvenGrid", "r.amber", "r.has_read", "r.fund_raise"]) assert.ok(p.includes(x), x);
+  assert.doesNotMatch(p, /<StatRow|inv-cell/);
+});
+
+test("an idea with no market yet still has a full stop between its candles and its question", () => {
+  assert.match(read("src/pages/NotebooksPage.tsx"), /x\.symbol \|\| x\.tf \? "\. " : ""/);
+});
+
+test("the IPO picture's order stands on its title line like every other picture's", () => {
+  const p = read("src/components/viz/IpoPicture.tsx");
+  assert.ok(p.indexOf('label="How the rows are ordered"') < p.indexOf("<Now t={t}"));
+});

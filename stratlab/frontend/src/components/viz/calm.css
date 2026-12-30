@@ -1,5 +1,5 @@
 /* the calm rule's parts (Calm.tsx): a headline with its buttons at the end, small boxes under a button */
-.calm-head .k-h1 { text-wrap: balance; } @media (max-width: 640px) { .calm-head > .k-page-head > .k-h1:has(~ .k-meta > .info) { text-wrap: wrap; } }   /* two even lines left the (i) alone at the far right: the first line now runs up to it */
+.calm-head .k-h1 { text-wrap: balance; } .calm-head > .k-page-head > .k-h1:has(~ .k-meta > .info) { text-wrap: wrap; }   /* two even lines left the (i) alone at the far right: the first line now runs up to it */
 /* a row for the title; an eyebrow and a line under it keep theirs */
 .calm-head > .k-page-head { flex-flow: row wrap; align-items: center; gap: var(--s2) var(--s3); }
 .calm-head > .k-page-head > .k-eyebrow, .calm-head > .k-page-head > .k-lede { flex: 1 0 100%; }
