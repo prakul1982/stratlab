@@ -63,6 +63,7 @@ async function readMenu(page: Page, who: keyof typeof WHO, phone: boolean) {
     const side = page.locator("aside.sidebar");
     await expect(side.getByRole("navigation", { name: "Main" })).toBeVisible();
     await expect(side.getByTestId("plan-chip")).toBeVisible();
+    await expect(side.locator(".mkt-btn")).toContainText("markets open");      // the hours have come (it waits for them)
     if (view === "notebooks") await expect(side.locator(".nb-more")).toBeAttached();
     got.push(...await parts(page, "menu", "aside.sidebar"));
     if (view === "mine") {

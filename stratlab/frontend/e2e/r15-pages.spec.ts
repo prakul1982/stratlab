@@ -328,7 +328,7 @@ test("R15 #21: Settings' statement inbox: address and Copy on a row, the passwor
   const auth = { Authorization: `Bearer ${who.token}` };
   await request.delete(`${API}/connect/inbox`, { headers: auth });
   expect((await request.post(`${API}/connect/inbox`, { headers: auth })).ok()).toBeTruthy();
-  const errors = await open(page, "/settings#inbox", "Statement inbox", sessionAs(who.token, who.id, who.email));
+  const errors = await open(page, "/settings#inbox", "Statements by email", sessionAs(who.token, who.id, who.email));
   const inbox = page.locator("#inbox");
   const address = inbox.getByTestId("inbox-address");
   const copy = inbox.getByRole("button", { name: "Copy" });
@@ -340,8 +340,8 @@ test("R15 #21: Settings' statement inbox: address and Copy on a row, the passwor
   if (info.project.name === "desktop") expect(Math.abs((await set.boundingBox())!.y + (await set.boundingBox())!.height - ((await pw.getByLabel("Your statement password", { exact: true }).boundingBox())!.y + (await pw.getByLabel("Your statement password", { exact: true }).boundingBox())!.height))).toBeLessThan(6);
   await expect(inbox.getByTestId("inbox-last")).toContainText("Last received · Nothing yet");
   const upload = inbox.getByTestId("inbox-upload");
-  await expect(upload.locator("summary")).toHaveText("Upload a statement by hand");
-  expect(await upload.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+  // (changed on purpose, the overhaul of 29 Dec 2026: a box beside the others, no longer a fold)
+  await expect(upload.getByRole("button", { name: "Upload a statement" })).toBeVisible();
   const off = inbox.getByRole("button", { name: "Turn off the inbox" });
   await expect(off).not.toHaveClass(/\bbtn\b/);
   await sane(page, errors);

@@ -14,3 +14,12 @@ export function groupsWithRoom(groups: NavGroup[], room: number, chosen: Record<
   for (const g of many) if (!out.has(g.id) && chosen[g.id] === undefined && tall(g) <= left) { out.add(g.id); left -= tall(g); }
   return out;
 }
+
+/** What is open in a space that shows one section at a time (Invest): of the sections saved as open, only the one the person is in, else the
+ * first in the menu's order. An older menu let several stay open, and they were remembered. */
+export function firstOpenOnly(groups: NavGroup[], chosen: Record<string, boolean>, current: string | null): Record<string, boolean> {
+  const open = groups.filter((g) => chosen[g.id]).map((g) => g.id);
+  if (open.length < 2) return chosen;
+  const stays = current && open.includes(current) ? current : open[0];
+  return { ...chosen, ...Object.fromEntries(open.map((id) => [id, id === stays])) };
+}

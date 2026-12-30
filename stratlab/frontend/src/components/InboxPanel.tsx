@@ -79,7 +79,7 @@ export function InboxPanel({ box, set, what }: { box: Inbox; set: (c: HasInbox) 
   const save = async () => { if (!pw.trim()) return; const made = box.address ? true : await go.turnOn(); if (made && await go.savePassword(pw.trim())) { setPw(""); setChange(false); } };
   const password = (
     <form className="ibx-line" aria-label="Statement password" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <Field label="Statement password" type="password" autoComplete="off" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)} placeholder={box.has_password ? "Saved. Type to replace it" : funds ? "Your password" : "Your PAN"} />
+      <Field label="Statement password" type="password" autoComplete="off" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)} placeholder={box.has_password ? "Saved. Type to replace it" : funds ? "The one you will use in step 2" : "Your PAN, in capital letters"} />
       <button type="submit" className="btn quiet" disabled={go.busy || !pw.trim()}>Save</button>
     </form>);
   const said = !last ? "Nothing has come yet. Forward your statement to your address." : last.status === "ok" ? `Last statement read on ${dateOnly(last.at)}${last.detail ? `: ${last.detail}` : ""}` : `Last one came on ${dateOnly(last.at)}. ${INBOX_SAID[last.status] ?? "Couldn't be read"}${last.detail ? `: ${last.detail}` : ""}`;

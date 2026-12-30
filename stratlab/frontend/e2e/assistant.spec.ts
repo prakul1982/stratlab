@@ -49,9 +49,9 @@ test("AI assistant: make a key, use it, see the log, revoke it", async ({ page }
   await expect(card).toContainText("Facts only, not advice");
 
   await card.getByLabel("Name of the assistant").fill("Claude test");
-  await card.getByRole("checkbox").check();
+  await card.getByRole("radio", { name: "Read, and place paper orders" }).click();      // (changed on purpose, the overhaul of 29 Dec 2026: what a key may do is two boxes)
   await card.getByRole("button", { name: "Make a key" }).click();
-  const fresh = card.locator(".k-callout");
+  const fresh = card;
   const shown = fresh.getByLabel("Key", { exact: true });
   await expect(shown).toContainText(/^slm_[A-Za-z0-9_-]{40,}$/);
   const token = (await shown.innerText()).trim();
@@ -60,7 +60,7 @@ test("AI assistant: make a key, use it, see the log, revoke it", async ({ page }
   await expect(fresh.getByLabel("Command")).toContainText(`--header "Authorization: Bearer ${token}"`);
   await expect(fresh.getByLabel("Command")).toContainText("/mcp");
   await expect(card.getByText("Claude test").first()).toBeVisible();
-  await expect(card.getByText("Paper orders", { exact: true })).toBeVisible();
+  await expect(card.getByText("Reads, paper orders", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/assistant$/);
 
   // nothing on the card reads as advice or names a data source; nothing scrolls sideways, even with the code blocks open
@@ -84,11 +84,11 @@ test("AI assistant: make a key, use it, see the log, revoke it", async ({ page }
   expect((await r.json()).result.isError).toBe(false);
   await card.getByRole("button", { name: "Done" }).click();
   await page.reload();
-  await expect(card.getByText("get_watchlist").first()).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByTestId("assistant-call").filter({ hasText: "Watchlist" }).first()).toBeVisible({ timeout: 30_000 });
   await expect(card).not.toContainText(token);                 // never shown again
 
   // revoke: the endpoint refuses the key at once, and it folds under Revoked keys
-  await card.getByRole("button", { name: "Revoke" }).first().click();
+  await card.getByRole("button", { name: /^Revoke/ }).first().click();
   const ask = page.getByRole("dialog", { name: /^Revoke "Claude test"\?$/ });
   await expect(ask).toContainText("stops reaching StratLab at once");
   await ask.getByRole("button", { name: "Revoke key" }).click();

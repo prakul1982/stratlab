@@ -352,7 +352,8 @@ test("LIVE1B-044, 045, 041, 087: the alerts page has no second 'space', the tour
 
 test("LIVE1B-066, 040, 042: a bad email is said in the app's words; the email box takes the row; no Zerodha offer where it isn't open", () => {
   const a = read("src/components/AlertSettings.tsx");
-  assert.match(a, /<FormGrid label="Alerts" noValidate/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: the same form, its boxes side by side)
+  assert.match(a, /<form id="alert-form"[^>]*aria-label="Alerts" noValidate/);
   assert.match(a, /That email address doesn't look right\./);
   assert.match(a, /<Field label="Email" optional wide/);
   // R11 (owner, 5 Nov: Upstox and Dhan) changed this on purpose: the offer names the brokers the server says this

@@ -35,5 +35,8 @@ def test_the_parts_rows_are_drawn_compact_where_they_would_not_fit():
 def test_a_money_axis_falls_back_to_plain_numbers_where_its_words_do_not_fit():
     ticks = [0, 300000, 600000, 900000]
     assert VB.axis_text(ticks, VB.RUPEE_CR, 9.0) == ["0", "₹3 lakh cr", "₹6 lakh cr", "₹9 lakh cr"]
-    assert VB.axis_text(ticks, VB.RUPEE_CR, 1.5) == VB.tick_text(ticks, "")          # a narrow panel keeps its room
+    # (changed on purpose, ov252: "₹3 lakh cr" takes 0.09 in more than "300,000", and the plain numbers said no unit beside panels that did)
+    assert VB.axis_text(ticks, VB.RUPEE_CR, 1.5) == ["0", "₹3 lakh cr", "₹6 lakh cr", "₹9 lakh cr"]
+    wide = [0, 15000, 30000, 45000]
+    assert VB.axis_text(wide, VB.RUPEE_CR, 1.5) == VB.tick_text(wide, "")            # a narrow panel keeps its room where the words cost it some
     assert VB.axis_text(ticks, "%", 1.5) == VB.tick_text(ticks, "%")

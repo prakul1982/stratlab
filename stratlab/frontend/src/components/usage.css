@@ -1,0 +1,6 @@
+/* How full each limit is (UsageCards.tsx) */
+.use-bar { flex: 0 1 180px; min-width: 60px; } .use-bar .kb-split[data-thin] { height: 10px; } .use-bar .kb-split i[data-tint="grey"] { background: var(--chip); }
+.use-n { flex: 0 0 108px; color: var(--muted); font: 400 14px/1.4 var(--sans); font-variant-numeric: tabular-nums; text-align: right; } .use-n > b { color: var(--ink); font-weight: 600; font-size: 15px; }
+.use-two { align-items: start; }
+@media (max-width: 1000px) { .use-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .set-rows > li:has(> .use-bar) { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .set-rows > li > .use-bar { grid-row: 2; grid-column: 1 / -1; } .use-n { flex: none; } }

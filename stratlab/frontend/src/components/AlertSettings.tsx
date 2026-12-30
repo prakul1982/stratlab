@@ -5,25 +5,31 @@ import { alertsApi } from "../lib/alerts";
 import { useApp } from "../lib/app";
 import { HELP } from "../lib/help";
 import { telegramState } from "../lib/telegramState";
-import { Badge, Card, CardHead, CheckField, Field, FieldGroup, FormActions, FormGrid, Notice, PlanNote } from "./kit";
+import { Badge, Card, CardHead, Field, Notice, PlanNote } from "./kit";
+import { Tag } from "./kit/blocks";
+import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SwitchBox } from "./Switch";
+import { TipsSwitch } from "./TipsCard";
 
-/** Settings → Notifications → Alerts: what to send (the report after each market closes, a message for every paper trade)
- * and where (Telegram, email; the phone is on the Get the app page). One Save for all of it, the same call as before. */
+/** Settings → Notifications: where messages go (email, Telegram; the phone is on the Get the app page), saved with Save, and what to send
+ * (the report after each market closes, a message for every paper trade, tips), each kept as its switch is pressed. */
 export function AlertSettingsCard() {
   const { me, fail, notify, refreshMe } = useApp();
   const feats = me?.plan_info.features;
   const canReport = feats ? !!feats.daily_report : true, canAlert = feats ? !!feats.alerts : true;
-  const [alerts, setAlerts] = useState({ enabled: false, tg: "", email: "", daily: true });
+  const [alerts, setAlerts] = useState({ tg: "", email: "" });
   // where an alert can go right now (a phone, Telegram, a confirmed email): a test needs one of them
   const [routes, setRoutes] = useState<string[] | null>(null);
   const [code, setCode] = useState("");
   const [testNote, setTestNote] = useState<string | null>(null);
   useEffect(() => { alertsApi.list().then((p) => setRoutes(p.channels)).catch(() => setRoutes(null)); }, [me?.alerts.telegram_chat_id, me?.alerts.email]);
 
-  useEffect(() => {
-    if (me) setAlerts({ enabled: me.alerts.enabled, tg: me.alerts.telegram_chat_id || "", email: me.alerts.email || "", daily: me.alerts.daily_report ?? true });
-  }, [me]);
+  // only when what is kept changes: a switch pressed below never empties a box half typed
+  const kept = { tg: me?.alerts.telegram_chat_id || "", email: me?.alerts.email || "" };
+  useEffect(() => { setAlerts({ tg: kept.tg, email: kept.email }); }, [kept.tg, kept.email]);
+  const [sending, setSending] = useState<"daily" | "enabled" | null>(null);
   if (!me) return null;
+  const daily = me.alerts.daily_report ?? true, every = me.alerts.enabled;
   const ch = me.alerts.channels ?? { push: true, telegram: true, email: true };
   // why "Send a test" is off, in words that name only what this page has (the Telegram and email boxes show only where the
   // server can send by them; the phone is on the Get the app page)
@@ -42,10 +48,19 @@ export function AlertSettingsCard() {
     if (alerts.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(alerts.email.trim())) { setEmailErr("That email address doesn't look right. It needs an @ and a domain, like name@example.com."); return; }
     setEmailErr(null);
     try {
-      await api("/me/alerts", { method: "PUT", body: { alerts_enabled: canAlert && alerts.enabled, telegram_chat_id: alerts.tg.trim() || null, alert_email: alerts.email.trim() || null, daily_report: alerts.daily, ...(emailsBackOn ? { alert_emails: true } : {}) } });
+      await api("/me/alerts", { method: "PUT", body: { alerts_enabled: canAlert && every, telegram_chat_id: alerts.tg.trim() || null, alert_email: alerts.email.trim() || null, daily_report: daily, ...(emailsBackOn ? { alert_emails: true } : {}) } });
       await refreshMe(); setCode("");
       notify(emailsBackOn ? "Alert emails are on again." : "Alert settings saved.");
     } catch (e) { fail(e); }
+  };
+  // a switch keeps its own answer and leaves the two addresses as they are kept
+  const turn = async (what: "daily" | "enabled", on: boolean) => {
+    setSending(what);
+    try {
+      await api("/me/alerts", { method: "PUT", body: { alerts_enabled: what === "enabled" ? on : canAlert && every, telegram_chat_id: kept.tg || null, alert_email: kept.email || null, daily_report: what === "daily" ? on : daily } });
+      await refreshMe();
+      notify(what === "daily" ? `The daily report is ${on ? "on" : "off"}.` : `Messages for paper trades are ${on ? "on" : "off"}.`);
+    } catch (e) { fail(e); } finally { setSending(null); }
   };
   const sendCode = async () => {
     try { await api("/me/alerts/telegram/code", { method: "POST" }); notify("Code sent to your Telegram chat."); } catch (e) { fail(e); }
@@ -67,54 +82,62 @@ export function AlertSettingsCard() {
     }
   };
 
+  const basic = <Badge tone="warn">Basic</Badge>;
   return (
-    // named apart from Invest's stock alerts (/alerts): these are the paper trades' messages and the daily report (DI-017)
-    <Card id="alerts" label="Paper-trade alerts and the daily report">
-      <CardHead title="Paper-trade alerts and the daily report" info={HELP.alerts} actions={!canReport ? <Badge tone="warn">Basic</Badge> : undefined} />
-      <FormGrid label="Alerts" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <FieldGroup label="What to send" wide>
-          <div className="k-stack">
-            {/* off and marked Basic on a plan without it, never ticked-and-grey as if it were on (DP2-030) */}
-            <CheckField checked={canReport && alerts.daily} disabled={!canReport} onChange={(on) => setAlerts({ ...alerts, daily: on })}
-              label={<>A short report after each market closes{!canReport && <span className="k-inline-badge"><Badge tone="warn">Basic</Badge></span>}</>} />
-            <CheckField checked={alerts.enabled} disabled={!canAlert} onChange={(on) => setAlerts({ ...alerts, enabled: on })}
-              label={<>A message for every paper trade{!canAlert && <span className="k-inline-badge"><Badge tone="warn">Basic</Badge></span>}</>} />  {/* on Basic, as Plans lists it (R6O-012) */}
-          </div>
-        </FieldGroup>
-        {ch.telegram && <Field label="Telegram chat ID" optional wide info="Open the StratLab bot and press Start, then message @userinfobot to find your chat ID."
-          value={alerts.tg} disabled={!canReport} inputMode="numeric" maxLength={40} onChange={(e) => setAlerts({ ...alerts, tg: e.target.value })} />}
-        {ch.telegram && tgState === "verified" && <p className="k-small k-hint-line" data-testid="telegram-verified">Verified</p>}
-        {ch.telegram && tgState === "unsaved" && !!alerts.tg.trim() && <p className="k-small k-muted k-hint-line">After you save, we'll send a code to this chat. Enter it here to turn on Telegram alerts.</p>}
-        {ch.telegram && tgState === "confirm" && <div className="k-stack" data-testid="telegram-confirm">
-          <p className="k-small k-muted k-hint-line">Confirm this chat to keep Telegram alerts: we'll send a code. Until then nothing is sent to it.</p>
-          <Field label="Code from Telegram" value={code} inputMode="numeric" maxLength={6} onChange={(e) => setCode(e.target.value)} />
-          <FormActions>
-            <button type="button" className="btn" disabled={!/^\d{6}$/.test(code.trim())} onClick={() => void confirmCode()}>Confirm</button>
-            <button type="button" className="btn outline" onClick={() => void sendCode()}>Send code again</button>
-          </FormActions>
-        </div>}
-        {/* empty, alerts go to the address you sign in with: shown in the box, so an empty box doesn't read as "no email" (DP2-030) */}
-        {/* LIVE1B-040, 070: the box takes the row (the address was cut off at 190px and its hint squeezed beneath it), and its placeholder
-            says what an empty box means instead of an address that reads as filled in */}
-        {ch.email && <Field label="Email" optional wide type="email" value={alerts.email} disabled={!canReport} maxLength={200} placeholder={me.email ? "Your sign-in email" : ""}
-          hint={!alerts.email.trim() && me.email ? "Empty: alerts go to the email you sign in with, once it is confirmed." : undefined} error={emailErr}
-          onChange={(e) => { setAlerts({ ...alerts, email: e.target.value }); setEmailErr(null); }} />}
-        {/* which alerts this card holds and which are chosen elsewhere: an alert email's "Manage emails" opens the page its
-            alerts were set on, and the rest land here (R69-002); across the form's width, not squeezed into one column (DP2-030) */}
-        {ch.email && <p className="k-small k-muted k-hint-line k-form-wide" data-testid="alert-where">Price alerts, scan and filing alerts, event
-          and money reminders and screen emails are each turned on or off on their own page; they all go to this email.</p>}
-        {ch.email && me.alerts.email_off && <p className="k-small k-muted k-hint-line" data-testid="alert-emails-off">Alert emails are off: you used the unsubscribe link in one.{" "}
-          {me.alerts.email && <button type="button" className="link" disabled={!canReport} onClick={() => void save(true)}>Turn alert emails back on</button>}</p>}
-        <FormActions>
-          <button type="submit" className="btn" disabled={!canReport}>Save</button>
-          <button type="button" className="btn outline" disabled={!!testWhy} title={testWhy ?? undefined} aria-describedby={testWhy ? "alert-test-why" : undefined} onClick={() => void test()}>Send a test</button>
-        </FormActions>
-      </FormGrid>
-      {/* a disabled test says why, right under the buttons, and only names what is on this page */}
-      {testWhy && !testNote && <p id="alert-test-why" className="k-small k-muted k-hint-line" role="status">{testWhy}</p>}
-      {!canReport && <PlanNote plan="basic">The report after each close, a message for every paper trade and sending them by Telegram or email are on the Basic plan.</PlanNote>}
-      {testNote && <Notice tone="warn" role="status">{testNote}</Notice>}
-      {ch.push && <p className="k-small k-muted k-hint-line">The simplest way is a notification on your phone: <Link className="link" to="/app">Get the app</Link> and turn them on.</p>}
-    </Card>
+    <>
+      {/* named apart from Invest's stock alerts (/alerts): the places the paper trades' messages and the daily report go, and every other alert with them (DI-017) */}
+      <Card id="alerts" label="Where messages go">
+        <CardHead title={<>Where messages go <TitleNote>for your alerts and the daily report</TitleNote></>} info={HELP.alerts} actions={<>
+          {!canReport && basic}
+          <button type="button" className="btn quiet" disabled={!!testWhy} title={testWhy ?? undefined} aria-describedby={testWhy ? "alert-test-why" : undefined} onClick={() => void test()}>Send a test</button>
+          <button type="submit" form="alert-form" className="btn" disabled={!canReport}>Save</button>
+        </>} />
+        <form id="alert-form" className="set-bare" aria-label="Alerts" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <SetBoxes n={[ch.email, ch.telegram, ch.push].filter(Boolean).length}>
+            {/* empty, alerts go to the address you sign in with: said in the box, so an empty box doesn't read as "no email" (DP2-030) */}
+            {ch.email && <SetBox icon="mail" tint="blue" name="Email" line={alerts.email.trim() ? "Alerts go to this address" : "Empty: it goes to your sign-in email"} tag={me.alerts.email_off ? <Tag tint="orange">Off</Tag> : undefined}>
+              <Field label="Email" optional wide type="email" value={alerts.email} disabled={!canReport} maxLength={200} placeholder={me.email ? "Your sign-in email" : ""}
+                hint={!alerts.email.trim() && me.email ? "Empty: alerts go to the email you sign in with, once it is confirmed." : undefined} error={emailErr}
+                onChange={(e) => { setAlerts({ ...alerts, email: e.target.value }); setEmailErr(null); }} />
+              {me.alerts.email_off && <p data-testid="alert-emails-off">Alert emails are off: you used the unsubscribe link in one.{" "}
+                {me.alerts.email && <button type="button" className="link" disabled={!canReport} onClick={() => void save(true)}>Turn alert emails back on</button>}</p>}
+              <p>Newsletters and follow emails use your sign-in email.</p>
+            </SetBox>}
+            {ch.telegram && <SetBox icon="bolt" tint="purple" name="Telegram" line={tgState === "verified" ? <span data-testid="telegram-verified">Verified</span> : tgState === "confirm" ? "Waiting for its code" : tgState === "unsaved" ? "Not saved yet" : "Not set up"} tag={tgState === "verified" ? <Tag tint="green">On</Tag> : undefined}>
+              <Field label="Telegram chat ID" optional wide value={alerts.tg} disabled={!canReport} inputMode="numeric" maxLength={40} placeholder="Your chat ID" onChange={(e) => setAlerts({ ...alerts, tg: e.target.value })} />
+              {tgState === "unsaved" && !!alerts.tg.trim() && <p>After you save, we'll send a code to this chat. Enter it here to turn on Telegram alerts.</p>}
+              {tgState === "confirm" && <div className="k-stack" data-testid="telegram-confirm">
+                <p className="k-small k-muted k-hint-line">Confirm this chat to keep Telegram alerts: we'll send a code. Until then nothing is sent to it.</p>
+                <Field label="Code from Telegram" placeholder="The six figures we sent" value={code} inputMode="numeric" maxLength={6} onChange={(e) => setCode(e.target.value)} />
+                <div className="set-btns">
+                  <button type="button" className="btn" disabled={!/^\d{6}$/.test(code.trim())} onClick={() => void confirmCode()}>Confirm</button>
+                  <button type="button" className="btn quiet" onClick={() => void sendCode()}>Send code again</button>
+                </div>
+              </div>}
+              {tgState !== "confirm" && <p>Open the StratLab bot and press Start, then message @userinfobot to find your chat ID.</p>}
+            </SetBox>}
+            {ch.push && <SetBox icon="download" tint="green" name="Phone" line="The simplest way">
+              <Link className="btn quiet" to="/app">Get the app</Link>
+              <p>Then allow notifications on your phone.</p>
+            </SetBox>}
+          </SetBoxes>
+        </form>
+        {/* a disabled test says why, right under the boxes, and only names what is on this page */}
+        {testWhy && !testNote && <p id="alert-test-why" className="k-small k-muted k-hint-line" role="status">{testWhy}</p>}
+        {testNote && <Notice tone="warn" role="status">{testNote}</Notice>}
+        {!canReport && <PlanNote plan="basic">The report after each close, a message for every paper trade and sending them by Telegram or email are on the Basic plan.</PlanNote>}
+      </Card>
+      <Card id="emails" label="What to send">
+        <CardHead title={<>What to send <TitleNote>press a switch to change it</TitleNote></>} info="The daily report is a short report on your paper trades after each market closes. Tips and reminders are a welcome, a nudge to test your first strategy, a reminder before your trial or the launch offer ends, and what's new if you've been away: each comes once. Payment receipts always come." />
+        <SetBoxes n={3}>
+          {/* off and marked Basic on a plan without it, never on-and-grey as if it were sent (DP2-030) */}
+          <SwitchBox name="Daily report" line={canReport ? "A short report after each market closes" : "After each close. On the Basic plan"} icon="list" tint="blue" on={canReport && daily} disabled={!canReport || sending === "daily"} onChange={(on) => void turn("daily", on)} />
+          <SwitchBox name="Every paper trade" line={canAlert ? "A message as each one happens" : "As each one happens. On the Basic plan"} icon="candles" tint="orange" on={canAlert && every} disabled={!canAlert || sending === "enabled"} onChange={(on) => void turn("enabled", on)} />
+          <TipsSwitch />
+        </SetBoxes>
+        {/* which alerts are chosen elsewhere: an alert email's "Manage emails" opens the page its alerts were set on, and the rest land here (R69-002) */}
+        <p className="k-small k-muted k-hint-line" data-testid="alert-where">Price alerts, scan and filing alerts, event and money reminders and screen emails are each turned on or off on their own page; their emails all go to the address above.</p>
+      </Card>
+    </>
   );
 }
