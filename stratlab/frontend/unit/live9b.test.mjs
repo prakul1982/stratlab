@@ -13,10 +13,12 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("LIVE9B-001: a company page's wait holds the header's final shape (name, the exchange line, both date chips)", () => {
   const src = read("src/pages/Research.tsx");
-  const wait = src.slice(src.indexOf("if (!c) return ("), src.indexOf("const ccy = c.currency"));
+  // (updated on purpose, 30 Dec 2026: the buttons and the chips stand under the picture on a phone, so their places are written once, above the two ways to draw them)
+  const wait = src.slice(src.indexOf("const place = !c"), src.indexOf("const ccy = c.currency"));
   assert.match(wait, /title=\{knownName\(region, sym\) \?\? sym\}/);          // the name this device last saw, not the bare symbol
   // (updated on purpose, Release 244) the "NSE · TCS" line's place, and under it the place of what the company does
-  assert.match(wait, /lede=\{<><span className="k-meta-wait">\{sym\}<\/span><span className="co-what co-what-wait"/);
+  assert.match(wait, /lede=\{<><span className="k-meta-wait">\{sym\}<\/span>\{lineHeld && <span className="co-what co-what-wait"/);
+  assert.match(wait, /\{!phone && place\}/); assert.match(wait, /foot=\{phone && place\}/);
   assert.equal((wait.match(/className="k-meta-wait"><Badge>/g) || []).length, 2);   // both chips' places
   assert.match(wait, /<CompanyCard c=\{null\}[^\n]*onRetry=\{\(\) => setTries\(\(n\) => n \+ 1\)\} \/>/);   // the card itself, empty (Release 241)
   assert.match(read("src/components/company/CompanyCard.tsx"), /<Skeleton label=\{`Pulling live data for \$\{symbol\}`\} lines=\{3\} onRetry=\{onRetry\} page \/>/);   // the footer waits below the fold

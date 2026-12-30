@@ -179,3 +179,15 @@ test("on a phone with an alert on, Watch, Set alert, the count and More still st
   }
   expect(errors).toEqual([]);
 });
+
+for (const path of ["/research/IN/RELIANCE", "/research/US/AAPL"])
+  test(`the wait has the page's own shape, so nothing moves when the company arrives: ${path}`, async ({ page }) => {
+    await page.addInitScript(() => { const w = window as unknown as { __moved: number }; w.__moved = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__moved += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+    // the company answers late, so the wait is seen
+    await page.route(/\/research\/company\/(IN|US)\/[A-Z]+(\?|$)/, async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.fallback(); });
+    for (const visit of ["first", "second"]) {
+      if (visit === "first") await open(page, path); else { await page.reload(); await expect(page.getByTestId("company-price")).toBeVisible({ timeout: 45_000 }); }
+      await page.waitForTimeout(2500);
+      expect(await page.evaluate(() => (window as unknown as { __moved: number }).__moved), `${visit} visit`).toBeLessThan(0.02);
+    }
+  });

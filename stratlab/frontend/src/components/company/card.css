@@ -6,6 +6,8 @@
 .co-returns li { position: relative; min-height: 38px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; } .co-returns .kb-track { height: 8px; background: none; } .co-returns .kb-words > b { font-weight: 400; font-size: 14.5px; }
 .co-returns button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .co-returns button::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
 .co-returns li:hover { border-color: var(--box-line); } .co-returns li:has([aria-pressed="true"]) { border-color: var(--blue); background: var(--on-box); } .co-returns button:focus-visible { outline: 0; } .co-returns button:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 1px; }
+/* the picture's controls have a line of their own, so they stay where they are when the words beside its name come or go */
+.co-card .viz-headline > .viz-controls { flex: 1 0 100%; }
 .co-day { min-height: 78px; } .co-day .kb-line { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .co-day[data-r="2"] .kb-line { grid-template-columns: repeat(2, minmax(0, 1.75fr)); } .co-day[data-r="1"] .kb-line { grid-template-columns: minmax(0, 1.75fr); }
 .co-day .kb-line .kb-d { padding-top: 5px; } .co-card .viz-line { stroke: var(--blue); } .co-span i { font-style: normal; font-weight: 400; color: var(--muted); }
 .co-figures-wait { min-height: 96px; }

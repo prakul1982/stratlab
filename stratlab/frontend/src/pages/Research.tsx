@@ -38,7 +38,7 @@ import { useShareCompany } from "../components/ShareCompany";
 import { seekTo } from "../lib/seekTo";
 import { AskDeck } from "../components/AskDeck";
 import { suggestions, type Suggestion } from "../components/CompanyCombobox";
-import { companyName, knownName, rememberName, useDocTitle } from "../lib/title";
+import { companyName, knownName, lineExpected, rememberLine, rememberName, useDocTitle } from "../lib/title";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { SaveButton } from "../components/SavedSearches";
 import { readSnap } from "../lib/savedSnap";
@@ -325,7 +325,8 @@ function CompanyView() {
   // the name and the symbol (R8O-009), as the first frame gives them: "Reliance Industries (RELIANCE) · StratLab", one pattern
   // with every other tab and no price (owner, 18 Nov); the name is kept for the next first frame (lib/title titleFor)
   useDocTitle(c ? companyName(c.name, c.symbol) : null);
-  useEffect(() => { if (c) rememberName(region, c.symbol, c.name); }, [c, region]);
+  useEffect(() => { if (c) { rememberName(region, c.symbol, c.name); rememberLine(region, c.symbol, !!c.what); } }, [c, region]);
+  const lineHeld = useMemo(() => lineExpected(region, sym), [region, sym]);      // as it was when the page was opened
   // the price and the day's change again each minute while the market trades; the rest of the page stays as read
   useLiveRefresh(!!c?.market_open && (c.quote?.at == null || liveQuote(c.quote.at)), () => {
     const s0 = c?.symbol;
@@ -381,18 +382,19 @@ function CompanyView() {
   );
   // the wait holds the page's final shape: the name this device last saw (or the symbol), the line where "TCS on NSE" goes, the row of buttons, the date
   // chips' places and the first card, each at its own height; nothing drops when they arrive (LIVE9B-001: CLS 0.3 desktop, 0.65 phone)
+  const place = !c && <>
+    <div className="inv-actions-wait" aria-hidden="true" />
+    <div className="viz-title-foot" aria-hidden="true"><span className="k-meta-wait"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
+      <span className="k-meta-wait"><Badge>Latest results: quarter to Sep 2026</Badge></span></div></>;      // the page's buttons and its chips: under the name, on a phone under the picture
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span><span className="co-what co-what-wait" aria-hidden="true" /></>} />
-        <div className="inv-actions-wait" aria-hidden="true" />
-        <div className="viz-title-foot" aria-hidden="true"><span className="k-meta-wait"><Badge>Prices as of 16 Nov 2026, 15:30 IST</Badge></span>
-          <span className="k-meta-wait"><Badge>Latest results: quarter to Sep 2026</Badge></span></div>
+        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span>{lineHeld && <span className="co-what co-what-wait" aria-hidden="true" />}</>} />
+        {!phone && place}
       </div>
-      <CompanyCard c={null} region={region} symbol={sym} onRetry={() => setTries((n) => n + 1)} />
+      <CompanyCard c={null} region={region} symbol={sym} foot={phone && place} onRetry={() => setTries((n) => n + 1)} />
     </div>
   );
-
   const ccy = c.currency || (region === "IN" ? "INR" : "USD");
   const wiki = c.about.wiki;
   const shownFacts = c.facts.filter((f) => !/market cap/i.test(f.label) && !(/^listed$/i.test(f.label) && f.value.includes(c.symbol)));
@@ -480,7 +482,7 @@ function CompanyView() {
       {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
           views as boxes. On a phone the price and its picture come first and the buttons after them, in one row */}
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what && <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>} />
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span> : lineHeld && <span className="co-what co-what-wait" aria-hidden="true" />}</>} />
         {!phone && buttons}
         {!phone && badges}
         {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
