@@ -90,9 +90,10 @@ def test_rollback_flips_a_company_and_every_company_to_the_last_passing_build(se
 # ---------- the route ----------
 @pytest.fixture
 def route(api, settings, monkeypatch):  # noqa: F811
-    from app import main
+    from app import engine_door, main
     c, who, _calls, usage = api
     who["p"] = {"id": "u1", "plan": "pro", "_plan": "pro"}
+    [engine_door.checked(x) for x in (b"%PDF-engine", b"PK-engine")]          # (changed on purpose, ov252: the stand-ins are files the last check passed)
     monkeypatch.setattr(main, "deep_base", lambda sym, region="IN", years=2, trades=True: {"sym": sym, "p": {"name": "Acme Cement Ltd"}})
     clicked = []
 

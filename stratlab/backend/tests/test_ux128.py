@@ -1,4 +1,5 @@
 """ux128: the investor page's quarter summary, the investor pages' script that never fetches, the footer's wording."""
+from tests import door_kit
 import pytest
 
 from app import main  # noqa: F401, I001  (first: the app loads its jobs before the modules built on it)
@@ -78,7 +79,7 @@ def test_the_sample_deck_page_is_drawn_once_and_the_edge_may_serve_it_stale(w, m
     row = {"id": "deck-1", "label": "India defence (PDF, 2026-11-20)", "region": "IN", "meta": {}}
     calls = []
     monkeypatch.setattr(sample_deck, "chosen", lambda deck_id=None: calls.append(1) or row)
-    monkeypatch.setattr(sample_deck.computed, "get_hk", lambda kind, hk: {"value": "JVBERi0xLjQK"})
+    monkeypatch.setattr(sample_deck.computed, "get_hk", lambda kind, hk: door_kit.kept(b"%PDF-1.4\n"))
     c = w["client"]
     a, b = c.get("/sample-deck"), c.get("/sample-deck")
     assert a.status_code == b.status_code == 200 and a.text == b.text
