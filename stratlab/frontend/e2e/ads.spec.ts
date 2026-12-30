@@ -12,10 +12,12 @@ const WHO = { free: session("free-token", "u-free", "free@example.com"), basic: 
 const LONG = ["Oil to chemicals still brings the most sales, and its profit follows the gap between crude and fuel prices, which the company does not set.",
   "The telecom arm earns more from each user every year, because plans were priced up and people moved to dearer packs with more data.",
   "Retail added stores in small towns, while sales from older stores grew slowly, so new space did most of the work last year.",
-  "The company spends heavily each year on new energy plants, and says these start selling panels and batteries in stages over three years."];
+  "The company spends heavily each year on new energy plants, and says these start selling panels and batteries in stages over three years.",
+  "Debt has stayed close to one year of operating profit, because the telecom arm now pays for its own towers and spectrum out of what it earns.",
+  "A fall in fuel margins lasting two or three quarters would show first in the oil business, which still pays for much of the spending elsewhere."];
 const READ = { summary: "Runs refineries, a telecom network and retail stores.", valuation_note: "P/E 24 against 20-28 over five years.",
   facts: [{ id: "growth", label: "Growth", items: [{ label: "Sales, 3 years", text: "11.6% a year" }] }],
-  bull: ["Jio has 470 million users.", ...LONG.slice(0, 2)], bear: ["Refining margins move with crude.", ...LONG.slice(2)], segments: [], position: "", watch: [], ideas: [], get generated_at() { return worldDate().getTime() / 1000; } };
+  bull: ["Jio has 470 million users.", ...LONG.slice(0, 3)], bear: ["Refining margins move with crude.", ...LONG.slice(3)], segments: [], position: "", watch: [], ideas: [], get generated_at() { return worldDate().getTime() / 1000; } };
 
 /** Google's script, stood in for: it draws a grey 250px box into the next unfilled slot, as a filled ad would. */
 const FAKE_ADS = `(function(){var q=window.adsbygoogle||[];function fill(){var i=document.querySelector("ins.adsbygoogle:not([data-adsbygoogle-status])");if(!i)return;
