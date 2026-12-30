@@ -140,12 +140,13 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 ## Done
 (nothing yet)
 
-### Where it stands (30 Dec, 1:05 pm IST)
-- **Tonight's release (253):** PR 610 (draft, `claude/memory-253`): far less memory, and the switch that pauses new payments. After 3:45 pm IST: ready, merge, check live, turn the pause on, read the "memguard:" lines half an hour later.
-- **Shared branch:** PR 609 (draft, `claude/overhaul`), merged from every lane about hourly; every browser test passed on its last pushed version, the merged one is being tested. In it: the side menu, the shared boxes, and
-  - Money: home, Holdings, X-ray, Net worth, Mutual funds. Left: tax pages, SIP, Rates and the rest (lane A, `ov-a`).
-  - My space, Today's brief, Calendar, Watchlist, Settings, AI assistant, Account. Left: help; Plans last, once the payments pause is in (lane B, `ov-b`).
-  - Trade: home, Options builder, Positioning, F&O changes, Forward test, inside a notebook. Left: the rest (lane C, `ov-c`).
-  - Invest: started, nothing in yet (lane D, `ov-d`). The theme page, company page and Full analysis come after it, by a new builder.
-- **Engine** (`ov-engine`): milestone 1 is in (alerts, companies based abroad counted, the deck flaws by rule). The cause of the old Gold miners US deck was not found locally: the new alert names it after release. Now on milestone 2. Not to be released before the one-time rebuild of every deck is shown to go slowly (memory and the hosting limit).
+### Where it stands (30 Dec, 2:40 pm IST)
+- **Tonight's release (253):** PR 610 (draft, `claude/memory-253` at bf18f2782), every test green. After 3:45 pm IST: ready, merge, check live, turn the pause on, read the "memguard:" lines half an hour later.
+- **Shared branch:** PR 609 (draft, `claude/overhaul`), full tests running on 3c417c834. The run before it: 105 browser tests failed (most looked for a page's old layout) and 86 layout faults; now 49 layout faults, sorted per lane and sent. In it: the side menu, the shared boxes, and
+  - Money: home, Holdings, X-ray, Net worth, Mutual funds, Tax report, Tax tools, US stocks tax, Test a SIP. Left: ITR, Rates and the rest (lane A, `ov-a`).
+  - My space, Today's brief, Calendar, Watchlist, Settings, AI assistant, Account, Help, the pop-ups, invite, app, All features. Left: Plans, built, waits for the payments pause to be merged in (lane B, `ov-b`).
+  - Trade: home, Options builder, Positioning, F&O changes, Forward test, notebook, test result, library, import, options backtest, paper trading. Left: the rest (lane C, `ov-c`).
+  - Invest: home, the market pages, funds, ETFs, IPOs, groups, filings, results, calls, alerts, compare, screener, themes list (lane D, `ov-d`), being checked. The theme page, company page and Full analysis come after it, by a new builder.
+- **Shared fixes found by the tests:** a phone page ran wider than its screen (breadth), headings step by one, links a finger high on every touch screen, names in tables no longer leave an empty line, two parts stand side by side only while about as tall.
+- **Engine** (`ov-engine`): milestone 1 is in; the check every deck, guide, workbook, comparison, list and brief goes through before it is served is in too. Not to be released before the one-time rebuild is shown to go slowly.
 - **Before any page goes live:** pictures looked at with the boxes open, parts counted before and after, the owner sees the pictures first.
