@@ -16,7 +16,7 @@ test("an old link still opens the part of the overview it names", () => {
   assert.equal(overviewTab("", null), "numbers");
   assert.equal(overviewTab("", "chart"), "chart");
   assert.equal(overviewTab("", "nonsense"), "numbers");
-  for (const [id, tab] of [["co-chart", "chart"], ["co-numbers", "numbers"], ["co-owners", "numbers"], ["co-quarters", "numbers"], ["co-trend", "trend"], ["co-about", "about"], ["co-news", "news"]]) assert.equal(overviewTab(id, "about"), tab, id);
+  for (const [id, tab] of [["co-chart", "chart"], ["co-numbers", "numbers"], ["co-owners", "owners"], ["co-holders", "owners"], ["co-quarters", "trend"], ["co-trend", "trend"], ["co-about", "about"], ["co-news", "news"]]) assert.equal(overviewTab(id, "about"), tab, id);
 });
 
 test("quarters come from the stored statements when the reader has them, else from the page itself; a period with nothing is left out", () => {
@@ -51,20 +51,20 @@ test("who owns it: the move is from the first quarter shown to the last; a group
   assert.equal(ownersOf({ shareholding: null }, { available: false, quarters: [] }), null);
 });
 
-test("every key number stands in the strip, the table or the line of those with no figure, each once", () => {
+// (changed on purpose, 30 Dec 2026, the owner's approved company page: one table for every figure, with a usual range or without; there was a strip for the ones without)
+test("every key number stands in the table or the line of those with no figure, each once", () => {
   const groups = [{ title: "Valuation", items: [{ label: "P/B", value: 41, unit: "x", note: "Book value as of Sep 2026" }, { label: "Book value", value: 129, unit: "money", note: "as of Sep 2026" }, { label: "Face value", value: 10, unit: "money" }] },
     { title: "Sales growth", items: [{ label: "Latest YoY", value: 25.9, unit: "%±", note: "Sep 2026 vs Sep 2025" }, { label: "10Y CAGR", value: 18.1, unit: "%±" }] },
     { title: "Stock price CAGR", items: ["1Y", "3Y", "5Y", "10Y", "15Y"].map((label) => ({ label, value: 5, unit: "%±" })) }, { title: "Profit growth", items: [{ label: "5Y CAGR", value: null, unit: "%±", text: "n/m" }] }];
-  const rows = keyRows(groups), { strip, table, none } = splitKeys(rows);
-  assert.equal(strip.length + table.length + none.length, rows.length);
-  assert.equal(strip.length, 6);
-  assert.ok(table.some((r) => r.name === "Share price, 1 year"), "the one the card above says already gives way");
+  const rows = keyRows(groups), { table, none } = splitKeys(rows);
+  assert.equal(table.length + none.length, rows.length);
+  assert.deepEqual([...table, ...none].map((r) => r.id).sort(), rows.map((r) => r.id).sort());
+  assert.ok(table.some((r) => r.name === "Share price, 1 year")); assert.ok(table.some((r) => r.name === "Face value"), "one with no usual range too");
   assert.deepEqual(none.map((r) => r.name), ["Profit growth, 5 years"]);
   assert.equal(plainMeasure("Latest YoY", "Sales growth"), "Sales growth, latest");
   assert.equal(asOfWords({ note: "Book value as of Sep 2026" }, "P/B"), "Book value, Sep 2026");
   assert.equal(asOfWords({ note: "Sep 2026 vs Sep 2025" }, "Latest YoY"), "Sep 2026 on Sep 2025");
   assert.equal(asOfWords({}, "3Y CAGR"), "A year");
-  // one figure alone is no strip
   assert.equal(splitKeys(keyRows([{ title: "Per share", items: [{ label: "EPS TTM", value: 6.5, unit: "money" }] }])).table.length, 1);
 });
 
@@ -77,7 +77,16 @@ test("a place among the similar companies", () => {
 test("the overview still holds every part it held: the chart, the figures, the tables, the read, the news", () => {
   const page = read("src/pages/Research.tsx"), nums = read("src/components/company/OverviewNumbers.tsx");
   for (const part of [/<PriceChart region=/, /<EtfGapDetailView/, /<TrendBars points=\{trend\.rev/, /data-testid="trend-lakh"/, /<MarginCascade/, /<EarningsBars/, /<AIRead region/, /<QuoteTable region=\{region\} symbols=\{c\.peers\}/, /<NewsList items/, /label="Facts about the company"/, /Read the full entry/]) assert.match(page, part);
-  for (const part of [/<MetricsGrid groups/, /<Shareholding s=/, /<QuarterTable q=/, /10 years in the full analysis/]) assert.match(nums, part);
+  for (const part of [/<MetricsGrid groups/, /<PeriodTable label=/, /<NamedHoldersPanel symbol=/, /<UsOwnersCard symbol=/, /in a year</, /10 years in the full analysis/]) assert.match(nums, part);
   // the chart is drawn when it is first opened, then kept as it was left
   assert.match(page, /charted && <div className="viz-tabpart" hidden=\{tab !== "chart"\}/);
+});
+
+test("the table under the bars has every line of the stored statement for the periods drawn, else the figures the bars are drawn from", async () => {
+  const { periodTable } = await import("../src/lib/companyView.ts"), words = { sales: "Sales", net: "Net profit", op: "Operating profit", margin: "Operating margin" };
+  const full = periodTable(st, "quarters", quartersOf({}, st), words);
+  assert.deepEqual(full.cols, ["Mar 2026", "Jun 2026"]);
+  assert.deepEqual(full.rows.map((r) => [r.label, r.values]), [["Sales", [50, 60]], ["Operating Profit", [5, 7]], ["Net Profit", [4, -6]]]);
+  const own = periodTable(null, "quarters", quartersOf({ quarters: { cols: ["Mar 2026", "Jun 2026"], sales: [9, 10], profit: [1, -2], opm: [11, null] } }, null), words);
+  assert.deepEqual(own.rows.map((r) => [r.label, r.kind, r.values]), [["Sales", "money", [9, 10]], ["Net profit", "money", [1, -2]], ["Operating margin", "pct", [11, null]]]);
 });

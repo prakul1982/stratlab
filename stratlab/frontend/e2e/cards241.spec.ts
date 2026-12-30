@@ -17,10 +17,10 @@ test("a company's first card: its price, returns, year, figures and files, and a
   const errors = await open(page, "/research/IN/RELIANCE");
   const card = page.getByTestId("company-card");
   await expect(card.getByTestId("company-price")).toBeVisible({ timeout: 30_000 });
-  await expect(card.getByTestId("returns").getByRole("row").first()).toBeVisible();
+  await expect(card.getByTestId("returns").getByRole("button", { name: "1 year" })).toHaveAttribute("aria-pressed", "true");      // (changed on purpose, 30 Dec 2026, the owner's approved company page: a row is pressed to draw its period)
   const year = card.getByTestId("year-line").locator("svg");
   await expect(year).toBeVisible({ timeout: 30_000 });
-  await expect(card.getByTestId("day-facts")).toContainText("52-week range");
+  await expect(card.getByTestId("day-facts")).toContainText("52 weeks, low to high");
   await expect(page.getByText("Market value").first()).toBeVisible();
   if (info.project.name !== "phone") {
     await year.scrollIntoViewIfNeeded();
@@ -29,8 +29,13 @@ test("a company's first card: its price, returns, year, figures and files, and a
     await expect(card.locator(".viz-tip")).toBeVisible();
   }
   // every button the header had
-  for (const name of [/Test a strategy/, /Watch/, /alert/i, /Follow/, /More/]) await expect(page.locator(".inv-actions").getByRole("button", { name }).first()).toBeVisible();
-  for (const name of ["Full analysis", "Compare"]) await expect(page.locator(".inv-actions").getByRole("link", { name, exact: true })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: on a phone one row of three, the rest inside More; the full analysis is one of the four boxes of the page's views)
+  for (const name of [/Watch/, /alert/i, /More/]) await expect(page.locator(".inv-actions").getByRole("button", { name }).first()).toBeVisible();
+  if (info.project.name === "phone") await page.getByTestId("company-more").click();
+  for (const name of [/Test a strategy/, /Follow/]) await expect(page.locator(".inv-actions").getByRole("button", { name }).first()).toBeVisible();
+  await expect(page.locator(".inv-actions").getByRole("link", { name: "Compare", exact: true })).toBeVisible();
+  if (info.project.name === "phone") { await expect(page.locator(".inv-actions").getByRole("button", { name: "Test a SIP" })).toBeVisible(); await page.keyboard.press("Escape"); }
+  await expect(page.getByRole("radiogroup", { name: "Show" }).getByRole("radio", { name: "Full analysis" })).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });

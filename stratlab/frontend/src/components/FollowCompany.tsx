@@ -10,14 +10,14 @@ import { Mail } from "./Icons";
 /** follow211: "Follow by email" on a company's page. The button only opens a sheet: what is mailed, how often, where to and the plan's
  * number are said there, and nothing is followed until the person presses Follow on it. The public page's link (?follow=1) opens the same
  * sheet after sign-in. Followed, the button says so and the sheet stops it. Hidden while the emails are off (Admin), unless followed. */
-export function FollowButton({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
+export function FollowButton({ region, symbol, name, row }: { region: "IN" | "US"; symbol: string; name: string; /** a second one, in the row of its next results: short words, and the public page's link is the first one's to answer */ row?: boolean }) {
   const { notify, fail } = useApp();
   const { follows, follow, unfollow } = useFollows();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [params, setParams] = useSearchParams();
   const asked = useRef(false);
-  const wants = params.get("follow") === "1";
+  const wants = !row && params.get("follow") === "1";
   useEffect(() => {
     if (!wants || !follows || asked.current) return;
     asked.current = true;
@@ -25,7 +25,7 @@ export function FollowButton({ region, symbol, name }: { region: "IN" | "US"; sy
     setParams((p) => { p.delete("follow"); return p; }, { replace: true });
   }, [wants, follows, setParams]);
   // its place is held from the first paint: drawn when the list came, it took the row of buttons to a second line and moved the page (0.2)
-  if (!follows) return <span className="btn quiet sm star-btn follow-hold" aria-hidden="true"><Mail size={17} />Follow by email</span>;
+  if (!follows) return row ? null : <span className="btn quiet sm star-btn follow-hold" aria-hidden="true"><Mail size={17} />Follow by email</span>;
   const mine = isFollowed(follows, region, symbol);
   if (!follows.available && !mine) return null;
   const full = !mine && follows.used >= follows.limit;
@@ -40,9 +40,9 @@ export function FollowButton({ region, symbol, name }: { region: "IN" | "US"; sy
   const kinds = region === "US" ? FOLLOW_KINDS_US : FOLLOW_KINDS;
   return (
     <>
-      <button type="button" className={`btn quiet sm star-btn${mine ? " on" : ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)} data-testid="follow-company"
+      <button type="button" className={`btn quiet sm star-btn${mine ? " on" : ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)} data-testid={row ? "follow-results" : "follow-company"}
         title={mine ? `You get an email when ${name} files something new` : `An email when ${name} files something new`}>
-        <Mail size={17} />{mine ? "Following" : "Follow by email"}
+        <Mail size={17} />{mine ? "Following" : row ? "Email me" : "Follow by email"}
       </button>
       {open && (
         <Dialog title={mine ? `You follow ${name}` : `Follow ${name} by email?`} onClose={() => setOpen(false)}>

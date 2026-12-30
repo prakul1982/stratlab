@@ -33,7 +33,8 @@ test("DD-010, DD-011: a first session is against the issue price, and a new list
   assert.match(c, /q\.ref === "issue" \? "Issue price" : "Previous close"/);
   const card = read("src/components/company/CompanyCard.tsx");   // Release 241: said over the year's picture and beside the range
   assert.match(card, /r52\?\.since \? `Since it listed on \$\{fmtDate\(r52\.since\)\}`/);
-  assert.match(card, /r52\?\.since \? "Range since listing"/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: the range is a line on the day's strip)
+  assert.match(card, /r52\?\.since \? "Since listing, low to high"/);
 });
 
 test("DD-012: a merged company's page says what became of it and offers nothing live", async () => {
@@ -43,8 +44,9 @@ test("DD-012: a merged company's page says what became of it and offers nothing 
     + "The figures below are its last reported ones. Its last price on record is ₹2,724.00.");
   assert.match(delistedLine("Xyz Ltd", { how: "delisted" }, (d) => d), /the exchange lists it as delisted\./);
   const page = read("src/pages/Research.tsx");
-  assert.match(page, /\{!c\.delisted && <StarButton/);
-  assert.match(page, /\{!c\.delisted && <AlertButton/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: the buttons are a file of their own; a company that no longer trades gets More alone, before any other is drawn)
+  const buttons = read("src/components/company/CompanyButtons.tsx"), only = buttons.indexOf('if (c.delisted) return <div className="k-row inv-actions"><MoreMenu');
+  for (const b of ["<StarButton", "<AlertButton", "<FollowButton", "Test a strategy</button>"]) assert.ok(only > 0 && buttons.indexOf(b) > only, b);
   // (updated on purpose, web246: the chart stands behind its tab in the overview's parts, which a company that no longer trades doesn't have)
   const live = page.slice(page.indexOf('{!c.delisted && (\n        <div className="k-view" hidden={view !== "overview"}'), page.indexOf('{c.delisted && (\n        <div className="k-view"'));
   assert.match(live, /<Card id="co-chart">/);

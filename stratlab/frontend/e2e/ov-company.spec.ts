@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
+
+// The company page as the owner approved it (30 Dec 2026): the price with its returns beside its picture, the day on a strip, six figures, its files in rows, and the page's four views as boxes.
+const API = process.env.E2E_API!;
+async function open(page: Page, path: string) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/*", (r) => { const h = new URL(r.request().url()).hostname; return h === "127.0.0.1" || h === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
+  await page.route(`${API}/me`, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
+  await page.addInitScript(() => { localStorage.setItem("sb-demo-auth-token", JSON.stringify({ access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 8640000, refresh_token: "r",
+    user: { id: "u-admin", aud: "authenticated", email: "reader@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } })); localStorage.setItem("stratlab.tour.v1", "1"); });
+  await page.goto(path);
+  await expect(page.getByTestId("company-price")).toBeVisible({ timeout: 45_000 });
+  return errors;
+}
+const get = (page: Page, path: string) => page.evaluate(async ([a, p]) => (await fetch(a + p, { headers: { Authorization: "Bearer admin-token" } })).json(), [API, path] as const);
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test("pressing a return draws that period beside it, as a line or as candles, and the year's high is one figure on the whole page", async ({ page }) => {
+  test.setTimeout(120_000);
+  // a stray daily high over the year's, as INFY had (1,805.83 beside a 52-week high of 1,728)
+  await page.route(/\/research\/chart\/IN\/TATASTEEL\?/, async (r) => { const res = await r.fetch(), j = await res.json(); if (j.candles?.length > 60) j.candles[j.candles.length - 40].h *= 1.4; await r.fulfill({ response: res, json: j }); });
+  const errors = await open(page, "/research/IN/TATASTEEL"), card = page.getByTestId("company-card"), year = card.getByTestId("year-line"), svg = year.locator("svg");
+  await expect(svg).toBeVisible({ timeout: 30_000 });
+  const c = await get(page, "/research/company/IN/TATASTEEL?lean=1"), high = `₹${c.range52.high.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  await expect(card.getByTestId("day-facts")).toContainText(high);
+  await expect(svg).toContainText(`High ${high}`);
+  const returns = await get(page, "/research/returns/IN/TATASTEEL");
+  expect(returns.bases ?? returns).toBeTruthy();
+  for (const [row, words] of [["6 months", "The past 6 months"], ["5 years", "The past 5 years"]]) {
+    await card.getByTestId("returns").getByRole("button", { name: row }).click();
+    await expect(card.getByRole("heading", { name: words })).toBeVisible();
+    await expect(svg).toHaveAttribute("aria-label", new RegExp(`over the past ${row}`), { timeout: 30_000 });
+    expect(Number((await svg.locator(".viz-said").first().innerText().catch(() => svg.locator(".viz-said").first().textContent()))!.replace(/[^\d.]/g, "")), `${row}: no high over the year's own`).toBeLessThanOrEqual(c.range52.high + 0.01);
+  }
+  await card.getByRole("combobox", { name: "Draw as" }).selectOption("candles");
+  await expect(year).toHaveAttribute("data-kind", "candles");
+  expect(await svg.locator(".viz-candle").count()).toBeGreaterThan(20);
+  await card.getByRole("combobox", { name: "Period" }).selectOption("1Y");
+  await expect(card.getByTestId("returns").getByRole("button", { name: "1 year" })).toHaveAttribute("aria-pressed", "true");
+  await card.getByRole("button", { name: "Full chart" }).click();
+  await expect(page.locator("#co-chart")).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/part=chart/);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("the four views are boxes of one choice, by a press or by the arrow keys", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await open(page, "/research/IN/TATASTEEL"), views = page.getByRole("radiogroup", { name: "Show" });
+  await expect(views.getByRole("radio")).toHaveCount(4);
+  await expect(views.getByRole("radio", { name: "Overview" })).toHaveAttribute("aria-checked", "true");
+  await views.getByRole("radio", { name: "Filings and deals" }).click();
+  await expect(page.getByTestId("view-filings")).toBeVisible(); await expect(page).toHaveURL(/view=filings/);
+  await page.keyboard.press("ArrowRight");
+  await expect(views.getByRole("radio", { name: "Value it yourself" })).toBeFocused(); await expect(page).toHaveURL(/view=dcf/);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("view-overview")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the table under the bars has every line the server gave, for the periods drawn", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const errors = await open(page, "/research/IN/TATASTEEL?part=trend"), table = page.locator("#co-trend table").first();
+  await expect(table).toBeVisible({ timeout: 45_000 });
+  const st = await get(page, "/research/company/IN/TATASTEEL/statements"), q = st.quarters;
+  await expect(table.locator("tbody tr")).toHaveCount(q.rows.length);
+  await expect(table.locator("tbody th").first()).toContainText(q.rows[0].label);
+  // the newest quarter's column, every line of it
+  const last = await table.locator("tbody tr td:last-child").allInnerTexts();
+  q.rows.forEach((r: { label: string; values: (number | null)[] }, i: number) => { const v = r.values[r.values.length - 1]; if (v == null) expect(last[i]).toMatch(/^[–-]?$/); else expect(Math.abs(Number(last[i].replace(/[^\d.]/g, "")) - Math.abs(v)), r.label).toBeLessThan(0.51); });
+  if (info.project.name === "phone") await expect(page.locator("#co-trend").getByRole("button", { name: "Earlier" })).toBeEnabled();
+  // by the year, the same table follows the picture
+  await page.locator("#co-trend").getByRole("combobox", { name: "Show" }).selectOption("years");
+  await expect(table.locator("tbody tr")).toHaveCount(st.sections.find((s: { key: string }) => s.key === "pl").rows.length);
+  await openRow(page, "co-made");
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("who owns it: a column a quarter, each owner's share as the server gave it, then the named holders", async ({ page }) => {
+  const errors = await open(page, "/research/IN/TATASTEEL?part=owners"), list = page.getByRole("list", { name: "Each owner's share" });
+  await expect(list).toBeVisible({ timeout: 45_000 });
+  const h = await get(page, "/research/company/IN/TATASTEEL/shareholding"), now = h.quarters[h.quarters.length - 1];
+  for (const [k, name] of [["promoters", "Promoters"], ["fiis", "Foreign funds"], ["diis", "Indian funds"], ["public", "Public"]]) if (now[k]) await expect(list.getByRole("listitem").filter({ hasText: name })).toContainText(`${now[k].toFixed(1)}%`);
+  await expect(page.getByTestId("co-owners-bands")).toHaveAttribute("data-n", String(h.quarters.length));
+  await expect(page.locator("#co-holders")).toBeVisible();
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("its next results say the day and offer its filings by email; every figure of the card is on the first screens of a phone", async ({ page }, info) => {
+  const errors = await open(page, "/research/IN/TATASTEEL"), files = page.getByTestId("company-downloads");
+  await expect(files.getByText(/Results (on|filed)/)).toBeVisible({ timeout: 30_000 });
+  await expect(files.getByRole("button", { name: /Excel/ })).toBeVisible();
+  const mail = page.getByTestId("follow-results");
+  if (await mail.count()) { await mail.click(); await expect(page.getByTestId("follow-sheet")).toBeVisible(); await page.keyboard.press("Escape"); }
+  if (info.project.name === "phone") {
+    const y = async (s: string) => (await page.locator(s).first().boundingBox())!.y;
+    expect(await y(".viz-year")).toBeLessThan(await y('[data-testid="returns"]')); expect(await y('[data-testid="returns"]')).toBeLessThan(await y(".inv-actions"));
+    expect(await page.locator(".inv-actions > *").count(), "one row: watch, alert, more").toBe(3);
+    await page.getByTestId("company-more").click();
+    for (const n of [/Follow/, /Test a strategy/, "Share", "Test a SIP"]) await expect(page.getByRole("group", { name: /^More for/ }).getByRole("button", { name: n })).toBeVisible();
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});

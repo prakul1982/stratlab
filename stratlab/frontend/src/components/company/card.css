@@ -1,0 +1,29 @@
+/* a company's price, its day and its figures (CompanyCard.tsx), its files and the page's four views */
+.co-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.co-card .viz-hero-side { gap: 10px; min-height: 388px; padding: 0 22px 0 0; } .co-card .viz-hero-main { padding: 0 0 0 22px; }
+.co-card .inv-quote .k-stat-v { font-size: 38px; line-height: 1.15; white-space: nowrap; }
+.co-returns { margin-top: auto; } .co-returns .kb-bars > ul { grid-template-columns: max-content minmax(50px, 1fr) max-content; column-gap: 10px; row-gap: 2px; }
+.co-returns li { position: relative; min-height: 38px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; } .co-returns .kb-track { height: 8px; background: none; } .co-returns .kb-words > b { font-weight: 400; font-size: 14.5px; }
+.co-returns button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .co-returns button::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.co-returns li:hover { border-color: var(--box-line); } .co-returns li:has([aria-pressed="true"]) { border-color: var(--blue); background: var(--on-box); } .co-returns button:focus-visible { outline: 0; } .co-returns button:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 1px; }
+.co-day { min-height: 78px; } .co-day .kb-line { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .co-day[data-r="2"] .kb-line { grid-template-columns: repeat(2, minmax(0, 1.75fr)); } .co-day[data-r="1"] .kb-line { grid-template-columns: minmax(0, 1.75fr); }
+.co-day .kb-line .kb-d { padding-top: 5px; } .co-card .viz-line { stroke: var(--blue); } .co-span i { font-style: normal; font-weight: 400; color: var(--muted); }
+.co-figures-wait { min-height: 96px; }
+.co-files .dl-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; } .co-files .kb-words { min-width: 128px; } .co-files .kb-tools { margin-left: auto; } .co-files .dl-note:empty { display: none; }
+.co-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .co-view { min-width: 0; border-radius: 12px; cursor: pointer; } .co-view > .kb-row { height: 100%; flex-wrap: nowrap; } .co-view:hover > .kb-row:not([data-on]) { border-color: var(--press); }
+.co-view > .kb-row[data-on] { background: var(--on-box); } .co-view:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.co-more { display: grid; gap: 8px; min-width: 210px; } .co-more .btn { width: 100%; justify-content: flex-start; }
+@media (min-width: 1341px) { .co-card [data-testid="company-figures"] { grid-template-columns: minmax(0, 1.3fr) repeat(5, minmax(0, 1fr)); } .co-card [data-testid="company-figures"] > * { grid-column: auto; } }
+@media (min-width: 901px) and (max-width: 1340px) { .co-card [data-testid="company-figures"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .co-card [data-testid="company-figures"] > * { grid-column: auto; } .co-day .kb-line > div { padding-inline: 11px; } .co-day .kb-line .kb-v { font-size: 15px; } }
+@media (min-width: 641px) and (max-width: 1180px) { .co-files .dl-files { grid-template-columns: repeat(2, minmax(0, 1fr)); } .co-files .dl-files > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .co-views { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .co-day .kb-line, .co-day[data-r] .kb-line { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } .co-card .viz-hero-side { min-height: 0; } }
+/* a phone: the price, then its picture, then its returns; the page's buttons come after them in one row */
+@media (max-width: 760px) {
+  .co-card .viz-hero-top { display: grid; gap: 14px; } .co-card .viz-hero-side { display: contents; } .co-card .viz-hero-main { order: 1; padding: 0; border: 0; } .co-returns { order: 2; margin: 0; }
+  .co-returns .kb-bars li { grid-template-columns: 74px minmax(0, 1fr) 62px; gap: 0 12px; padding: 0 10px; } .co-returns .kb-bars > ul { display: block; } .co-returns .kb-bars li > :last-child { text-align: right; } .co-day .kb-v { font-size: 15px; }
+  .co-card > .viz-title-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .co-returns .kb-bars li > .kb-track { grid-row: auto; grid-column: auto; height: 8px; }
+  .co-views { gap: 10px; } .co-view .kb-words > em { display: none; } .co-files .dl-files { grid-template-columns: minmax(0, 1fr); }
+  .co-row > .k-chip { grid-column: 1 / -1; order: 4; justify-self: start; }
+  .inv-actions.co-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .inv-actions.co-row > * { grid-column: auto; } .co-row .pop-btn { width: 100%; justify-content: center; }
+}

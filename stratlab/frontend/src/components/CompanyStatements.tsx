@@ -15,11 +15,16 @@ import "./companyTables.css";
 const BASIS: Record<string, string> = { consolidated: "Consolidated", standalone: "Standalone" };
 const VIEW = { stmt: "pl", scols: "" };
 
-export function StatementsCard({ region, symbol, v, error, again }: { region: Region; symbol: string; /** as the picture above it read them */ v: Statements | null; error: string | null; again: () => void }) {
-  const { fail } = useApp();
-  const { view: picked, set, reset, changed } = useViewState("company-statements", VIEW);
-  const view = picked.stmt;
-  const [getting, setGetting] = useState<string | null>(null);
+/** A table of periods: one line a figure, one column a year or a quarter, the newest last. */
+export const periodColumns = (cols: string[], region: Region, quarters: boolean): Column<StatementRow>[] => [
+  { key: "label", header: quarters ? "Quarter" : "Year", rowHeader: true, wrap: true,
+    // LIVE12B-017 (owner pattern 9): a star with its note under the table, never a "·" left at the label's end with its meaning out of sight
+    cell: (r) => <>{r.label}{r.worked && <sup className="ct-worked" title="Worked out from the figures above">*<span className="sr-only"> worked out from the figures above</span></sup>}</> },
+  ...cols.map((c, i): Column<StatementRow> => ({ key: `c${i}`, header: quarters ? c : yearLabel(c, region), numeric: true,
+    cell: (r) => cellText(r.values[i], r.kind, region, r.kind === "pct" && wholeOnly(r.values)), csvHeader: c, csv: (r) => r.values[i] ?? "" })),
+];
+/** It on the page: every period on a computer, the few that fit on a phone with Earlier and Later. `at`: what is shown, so another statement starts at its newest period again. */
+export function PeriodTable({ label, rows, columns: kept, at, view }: { label: string; rows: StatementRow[]; columns: Column<StatementRow>[]; at: string; view?: string }) {
   // LIVE11B: on a phone, three periods at a time (the newest first), stepped with Earlier / Later, so the table fits the card instead of
   // scrolling 1,164px sideways in a 322px card
   const phone = usePhone();
@@ -28,13 +33,35 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
   // sideways: a window that doesn't fit drops a period (to two at the least) until it does, and the label names the periods in view
   const PHONE_PERIODS = 3;
   const [per, setPer] = useState(PHONE_PERIODS);
-  const box = useRef<HTMLDivElement>(null), basis = v?.basis;
-  useEffect(() => { setBack(0); setPer(PHONE_PERIODS); }, [view, basis, symbol]);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { setBack(0); setPer(PHONE_PERIODS); }, [at]);
   useLayoutEffect(() => {
     const wrap = box.current?.querySelector<HTMLElement>(".k-tbl-wrap");
     if (phone && wrap && per > 2 && wrap.scrollWidth > wrap.clientWidth + 1) setPer((n) => Math.max(2, n - 1));
   });
 
+  const periods = kept.slice(1), win = periodWindow(periods.length, phone ? per : periods.length, back), inView = [kept[0], ...periods.slice(win.from, win.to)];
+  const nameAt = (i: number) => (typeof periods[i]?.header === "string" ? (periods[i].header as string) : "");
+  return (
+    <>
+      {phone && periods.length > win.to - win.from && (
+        <div className="k-row ct-window" data-testid="ct-window">
+          <button type="button" className="btn quiet sm" disabled={!win.earlier} onClick={() => setBack((b) => b + 1)}>Earlier</button>
+          <span className="k-small">{nameAt(win.from)} to {nameAt(win.to - 1)}</span>
+          <button type="button" className="btn quiet sm" disabled={!win.later} onClick={() => setBack((b) => Math.max(0, b - 1))}>Later</button>
+        </div>
+      )}
+      <div className="ct-statement" data-view={view} ref={box}>
+        <DataTable label={label} rows={rows} rowKey={(r) => r.label} columns={inView} stack={false} scrollEnd />
+      </div>
+    </>);
+}
+
+export function StatementsCard({ region, symbol, v, error, again }: { region: Region; symbol: string; /** as the picture above it read them */ v: Statements | null; error: string | null; again: () => void }) {
+  const { fail } = useApp();
+  const { view: picked, set, reset, changed } = useViewState("company-statements", VIEW);
+  const view = picked.stmt;
+  const [getting, setGetting] = useState<string | null>(null);
   const file = async (what: "statements.xlsx" | "statements.csv") => {
     setGetting(what);
     try {
@@ -53,17 +80,7 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
   const quarters = shown === "quarters" && v.quarters;
   const cols = quarters ? v.quarters!.cols : v.cols;
   const rows: StatementRow[] = quarters ? v.quarters!.rows : (v.sections.find((s) => s.key === shown)?.rows ?? []);
-  const columns: Column<StatementRow>[] = [
-    { key: "label", header: quarters ? "Quarter" : "Year", rowHeader: true, wrap: true,
-      // LIVE12B-017 (owner pattern 9): a star with its note under the table, never a "·" left at the label's end with its meaning out of sight
-      cell: (r) => <>{r.label}{r.worked && <sup className="ct-worked" title="Worked out from the figures above">*<span className="sr-only"> worked out from the figures above</span></sup>}</> },
-    ...cols.map((c, i): Column<StatementRow> => ({ key: `c${i}`, header: quarters ? c : yearLabel(c, region), numeric: true,
-      cell: (r) => cellText(r.values[i], r.kind, region, r.kind === "pct" && wholeOnly(r.values)), csvHeader: c })),
-  ];
-  // the years picked, then on a phone the few of them that fit
-  const kept = shownColumns(columns, picked.scols), periods = kept.slice(1), win = periodWindow(periods.length, phone ? per : periods.length, back), inView = [kept[0], ...periods.slice(win.from, win.to)];
-  const nameAt = (i: number) => (typeof periods[i]?.header === "string" ? (periods[i].header as string) : "");
-  const what = quarters ? "quarter" : region === "IN" ? "financial year" : "fiscal year";
+  const columns = periodColumns(cols, region, !!quarters), what = quarters ? "quarter" : region === "IN" ? "financial year" : "fiscal year";
   return (
     <>
       <div className="behind-tools">
@@ -76,16 +93,7 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
         {changed > 0 && <button type="button" className="viz-reset" onClick={() => reset()}>Reset</button>}
       </div>
       <p className="k-small k-muted">{BASIS[v.basis] ?? v.basis} figures in {v.unit}, by {what}{v.full ? `; ${v.years_stored} year${v.years_stored === 1 ? "" : "s"} stored` : ""}.{v.basis_note ? ` ${v.basis_note}` : ""}</p>
-      {phone && periods.length > win.to - win.from && (
-        <div className="k-row ct-window" data-testid="ct-window">
-          <button type="button" className="btn quiet sm" disabled={!win.earlier} onClick={() => setBack((b) => b + 1)}>Earlier</button>
-          <span className="k-small">{nameAt(win.from)} to {nameAt(win.to - 1)}</span>
-          <button type="button" className="btn quiet sm" disabled={!win.later} onClick={() => setBack((b) => Math.max(0, b - 1))}>Later</button>
-        </div>
-      )}
-      <div className="ct-statement" data-view={shown} ref={box}>
-        <DataTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} rowKey={(r) => r.label} columns={inView} stack={false} scrollEnd />
-      </div>
+      <PeriodTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} columns={shownColumns(columns, picked.scols)} view={shown} at={`${view}|${v.basis}|${symbol}`} />
       {rows.some((r) => r.worked) && <p className="k-note" data-testid="ct-worked-note">* Worked out from two figures of the same period, not a figure the company reports.</p>}
       {(quarters || shown === "pl") && v.profit_note && <p className="k-note" data-testid="ct-profit-note">{v.profit_note}</p>}
       {/* the "–" note only under a table that has one */}

@@ -68,12 +68,14 @@ test("company page: the name with its buttons, then one card: the price beside i
   await expect(card.locator(".viz-year svg")).toBeVisible({ timeout: 30_000 });
   for (const width of info.project.name === "phone" ? [390] : [1440, 1280, 1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    const acts = await at(page.locator(".inv-actions")), px = await at(page.getByTestId("company-price")), year = await at(card.locator(".viz-hero-main")), figs = await at(page.locator(".viz-figures"));
-    expect(acts.y + acts.height, `at ${width}: the buttons are over the card`).toBeLessThanOrEqual(px.y);
+    const acts = await at(page.locator(".inv-actions")), px = await at(page.getByTestId("company-price")), year = await at(card.locator(".viz-hero-main")), figs = await at(page.getByTestId("company-figures"));
+    // (changed on purpose, 30 Dec 2026, the owner's approved company page: on a phone the price and its picture come first, then one row of buttons)
+    if (info.project.name === "phone") { expect(acts.y, "the buttons under the picture").toBeGreaterThanOrEqual(year.y + year.height); expect(acts.height, "one row of them").toBeLessThan(60); expect(year.y + year.height, "the price and its picture on the first screen").toBeLessThan(844); }
+    else expect(acts.y + acts.height, `at ${width}: the buttons are over the card`).toBeLessThanOrEqual(px.y);
     if (info.project.name !== "phone" && width >= 1024) expect(year.x, `at ${width}: the year beside the price`).toBeGreaterThan(px.x + 100);
     else if (info.project.name === "phone") expect(year.y, "stacked: the price, then its year").toBeGreaterThan(px.y + px.height - 1);
     expect(figs.y, `at ${width}: the figures under the picture`).toBeGreaterThanOrEqual(year.y + year.height - 2);
-    const spill = await page.locator(".viz-figures > *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    const spill = await page.getByTestId("company-figures").locator(":scope > *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     expect(spill, `at ${width}: a figure past its box`).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
   }

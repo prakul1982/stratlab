@@ -89,7 +89,40 @@ export function returnRows(b: ReturnBases | null, now: number | null | undefined
 }
 
 /* ---------- a year's line ---------- */
-export interface Point { t: string; c: number; h?: number | null; l?: number | null }
+export interface Point { t: string; c: number; o?: number | null; h?: number | null; l?: number | null }
+const DAY = 86_400_000;
+/** Daily candles whose last year is held to the page's own year high and low. The 52-week pair is the one the page prints (India: the exchange's own report; the US: the company's
+ * quote), so a day's candle that says more (a stray print, another basis) never draws a second high beside it, on any period the picture shows. */
+export function heldToYear(pts: Point[], low?: number | null, high?: number | null): Point[] {
+  if (!pts.length || (low == null && high == null)) return pts;
+  const from = new Date(Date.parse(`${pts[pts.length - 1].t.slice(0, 10)}T00:00:00Z`) - 366 * DAY).toISOString().slice(0, 10);
+  return pts.map((p) => {
+    if (p.t.slice(0, 10) < from) return p;
+    const h = p.h != null && high != null && p.h > high ? Math.max(high, p.c) : p.h, l = p.l != null && low != null && p.l < low ? Math.min(low, p.c) : p.l;
+    return h === p.h && l === p.l ? p : { ...p, h, l };
+  });
+}
+/** The days of one period: from the close its return is counted from, else as many months back as it is long. */
+export function periodPoints(pts: Point[], period: Period, since?: string | null): Point[] {
+  if (!pts.length) return pts;
+  const last = new Date(`${pts[pts.length - 1].t.slice(0, 10)}T00:00:00Z`), n = Number(period.slice(0, -1)) * (period.endsWith("Y") ? 12 : 1);
+  last.setUTCMonth(last.getUTCMonth() - n);
+  const from = since ?? last.toISOString().slice(0, 10);
+  return pts.filter((p) => p.t.slice(0, 10) >= from);
+}
+/** Candles of several days each, so that every one is wide enough to read: never more than `most`. */
+export function fewerCandles(pts: Point[], most: number): Point[] {
+  const k = Math.max(1, Math.ceil(pts.length / Math.max(1, most)));
+  if (k === 1) return pts;
+  const out: Point[] = [];
+  for (let end = pts.length; end > 0; end -= k) {
+    const part = pts.slice(Math.max(0, end - k), end);
+    out.unshift({ t: part[part.length - 1].t, c: part[part.length - 1].c, o: part[0].o ?? part[0].c, h: Math.max(...part.map((p) => p.h ?? p.c)), l: Math.min(...part.map((p) => p.l ?? p.c)) });
+  }
+  return out;
+}
+/** Even steps between a picture's lowest and highest price, both ends said. */
+export const priceSteps = (min: number, max: number, n = 5): number[] => (max > min ? Array.from({ length: n }, (_, i) => max - (max - min) * i / (n - 1)) : [max]);
 export interface YearLineFacts { hi: { i: number; v: number; on: boolean }; lo: { i: number; v: number; on: boolean }; avg200: number | null; min: number; max: number }
 
 /** What a year's line is drawn with: the day of its high and its low (the day's own extremes, as the 52-week range is), and the 200-day average. `low` and
@@ -174,9 +207,9 @@ export function madeOf(parts: Part[]): { shown: MadePart[]; small: MadePart[]; t
 }
 
 /** The line a year's picture is read out as. */
-export function yearWords(name: string, f: YearLineFacts, pts: Point[], currency: string): string {
+export function yearWords(name: string, f: YearLineFacts, pts: Point[], currency: string, over = "the past year"): string {
   const day = (i: number) => fmtDate(pts[i].t.slice(0, 10));
-  return `${name} over the past year: from ${price(pts[0].c, currency)} to ${price(pts[pts.length - 1].c, currency)} (${pct((pts[pts.length - 1].c / pts[0].c - 1) * 100)}); high ${price(f.hi.v, currency)}${f.hi.on ? ` on ${day(f.hi.i)}` : ""}, low ${price(f.lo.v, currency)}${f.lo.on ? ` on ${day(f.lo.i)}` : ""}${f.avg200 ? `; 200-day average ${price(f.avg200, currency)}` : ""}.`;
+  return `${name} over ${over}: from ${price(pts[0].c, currency)} to ${price(pts[pts.length - 1].c, currency)} (${pct((pts[pts.length - 1].c / pts[0].c - 1) * 100)}); high ${price(f.hi.v, currency)}${f.hi.on ? ` on ${day(f.hi.i)}` : ""}, low ${price(f.lo.v, currency)}${f.lo.on ? ` on ${day(f.lo.i)}` : ""}${f.avg200 ? `; 200-day average ${price(f.avg200, currency)}` : ""}.`;
 }
 
 /** A company's name without its legal ending, for a label in a picture ("Hindustan Aeronautics Ltd" is "Hindustan Aeronautics"). */

@@ -20,16 +20,21 @@ async function open(page: Page, path: string, who = "admin") {
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const tab = (page: Page, name: string) => page.getByTestId("co-tabs").getByRole("tab", { name });
 
-test("the overview opens on the key numbers: a picture of the quarters, who owns it, and each number against its usual range", async ({ page }) => {
+// (changed on purpose, 30 Dec 2026, the owner's approved company page: the quarters and the owners have tabs of their own beside the key numbers)
+test("the overview opens on the key numbers against their usual range; the quarters and who owns it are a tab each", async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await open(page, "/research/IN/TCS");
-  await expect(page.getByTestId("co-bars").getByRole("img")).toHaveAttribute("aria-label", /Newest: Sales/, { timeout: 45_000 });
-  await expect(page.getByRole("list", { name: "Each owner's share" })).toContainText("Promoters");
   const table = page.getByRole("table", { name: "Key numbers" });
-  await expect(table.getByRole("row").filter({ hasText: "P/E" }).first()).toContainText(/\d+x? to \d+/);
-  // under it the quarters are always open, and the owners, every number and the written read are tabs; the read is asked for only when its tab is
-  for (const [id, holds] of [["co-quarters", "Net profit"], ["co-owners", "Promoter"], ["co-every", "10 years in the full analysis"]]) await expect(await openRow(page, id)).toContainText(holds);
+  await expect(table.getByRole("row").filter({ hasText: "P/E" }).first()).toContainText(/\d+x? to \d+/, { timeout: 45_000 });
+  // beside the similar companies instead of the usual range
+  await page.getByRole("combobox", { name: "Compare with" }).selectOption({ label: "Similar companies" });
+  await expect(page.getByTestId("key-numbers")).toContainText("Infosys", { timeout: 30_000 });
+  // under it every number and the written read are boxes; the read is asked for only when its box is
+  await expect(await openRow(page, "co-every")).toContainText("10 years in the full analysis");
   await expect(page.getByTestId("ai-row")).toHaveCount(0);
+  await tab(page, "Sales and profit").click();
+  await expect(page.getByTestId("co-bars").getByRole("img")).toHaveAttribute("aria-label", /Newest: Sales/, { timeout: 45_000 });
+  await expect(page.locator("#co-quarters")).toContainText(/Net profit/i);
   // a number of quarters of the reader's own, kept in the address
   const how = page.getByRole("combobox", { name: "Quarters", exact: true });
   await how.selectOption({ label: "Custom…" });
@@ -37,9 +42,9 @@ test("the overview opens on the key numbers: a picture of the quarters, who owns
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("co-bars")).toHaveAttribute("data-n", "3");
   await expect(page).toHaveURL(/n=c%3A3|n=c:3/);
-  // beside the similar companies instead of the usual range
-  await page.getByRole("combobox", { name: "Compare with" }).selectOption({ label: "Similar companies" });
-  await expect(page.getByTestId("key-numbers")).toContainText("Infosys", { timeout: 30_000 });
+  await tab(page, "Who owns it").click();
+  await expect(page.getByRole("list", { name: "Each owner's share" })).toContainText("Promoters", { timeout: 30_000 });
+  await expect(page.locator("#co-holders")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
@@ -67,7 +72,7 @@ test("the price chart is behind its own tab, is drawn when it is opened, and sta
   expect(errors).toEqual([]);
 });
 
-for (const [hash, name] of [["co-chart", "Price chart"], ["co-quarters", "Key numbers"], ["co-trend", "Sales and profit"], ["co-about", "What they do"], ["co-news", "News"]] as const) {
+for (const [hash, name] of [["co-chart", "Price chart"], ["co-owners", "Who owns it"], ["co-numbers", "Key numbers"], ["co-trend", "Sales and profit"], ["co-about", "What they do"], ["co-news", "News"]] as const) {
   test(`an old link to #${hash} opens the tab it is in`, async ({ page }) => {
     const errors = await open(page, `/research/IN/TCS#${hash}`);
     await expect(tab(page, name)).toHaveAttribute("aria-selected", "true", { timeout: 45_000 });
@@ -78,8 +83,10 @@ for (const [hash, name] of [["co-chart", "Price chart"], ["co-quarters", "Key nu
 
 test("a US company and a Free reader get the same page from their own figures", async ({ page }) => {
   test.setTimeout(120_000);
-  let errors = await open(page, "/research/US/AAPL");
+  let errors = await open(page, "/research/US/AAPL?part=trend");
   await expect(page.getByTestId("co-bars").getByRole("img")).toHaveAttribute("aria-label", /Newest: Revenue/, { timeout: 45_000 });
+  await tab(page, "Who owns it").click();
+  await expect(page.getByTestId("us-owners")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("co-who")).toHaveCount(0);                                     // no split of its owners is filed there
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
