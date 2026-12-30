@@ -209,7 +209,7 @@ def test_the_cost_check_is_not_passed_on_charges_that_leave_stt_out():
     assert J.check_costs(ts)["status"] == "pass"
     marked = [{**t, "no_stt": i < 2} for i, t in enumerate(ts)]
     c = J.check_costs(marked)
-    assert c["status"] == "warn" and "2 trades (marked \"STT left out\") have charges below the STT alone" in c["detail"] and c["data"]["no_stt"] == 2
+    assert c["status"] == "warn" and "2 trades (marked \"no STT\") have charges below the STT alone" in c["detail"] and c["data"]["no_stt"] == 2
     assert J.verdict(marked)["verdict"] != "edge"
 
 

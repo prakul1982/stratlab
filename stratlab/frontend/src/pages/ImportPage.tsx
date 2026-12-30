@@ -9,7 +9,7 @@ import "./trade/trade.css";
 
 const ENDS: { icon: IconName; tint: Tint; name: string; on: string; then: string }[] = [
   { icon: "pulse", tint: "blue", name: "Rules on one thing", on: "A stock, index, coin or pair", then: "Opens as a notebook. Test it, check it for luck, then paper trade it." },
-  { icon: "list", tint: "green", name: "Rules that scan a list", on: "NIFTY 50, F&O or your own list", then: "Opens as a notebook for the whole group, sharing one pot of money, and paper trades as a group." },
+  { icon: "list", tint: "green", name: "Rules that scan a list", on: "NIFTY 50, F&O, your list", then: "Opens as a notebook for the whole group, sharing one pot of money, and paper trades as a group." },
   { icon: "percent", tint: "orange", name: "An options trade", on: "Straddles, condors, any legs", then: "Straddles, strangles and the rest open in the options builder, for live paper trading, same-day only." },
 ];
 

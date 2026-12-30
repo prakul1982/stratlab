@@ -1040,11 +1040,11 @@ body:has(.k-coach) .consent { visibility: hidden; }
   :root:not([data-theme="light"]) .rot-tint { opacity: .1; }
   :root:not([data-theme="light"]) .rot-trail { stroke-opacity: .7; }
 }
-.rot-tick { font: 11px var(--sans); font-variant-numeric: tabular-nums; fill: var(--muted); }
+.rot-tick { font: 12px var(--sans); font-variant-numeric: tabular-nums; fill: var(--muted); }
 .rot-axis { font: 12px var(--sans); fill: var(--muted); }
 .rot-quad { font: 600 12px var(--sans); fill: var(--ink-2); letter-spacing: .02em; }
 .rot-label { font: 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
-@media (max-width: 640px) { .rot-label { font-size: 11px; } }
+@media (max-width: 640px) { .rot-label { font-size: 12px; } }
 .rot-tip { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 3px; min-width: 180px; max-width: 216px;
   padding: 8px 10px; background: var(--card); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow); pointer-events: none; font-size: 13px; }
 .q-tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -1273,7 +1273,7 @@ a.explore-card, a.explore-card:hover { text-decoration: none; color: var(--ink);
   .welcome { gap: var(--s3); }
 }
 @media (max-width: 760px) { .lp-spaces { grid-template-columns: minmax(0, 1fr); } }
-.space-tag { flex: none; align-self: center; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.space-tag { flex: none; align-self: center; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
 
 /* ---------- Money: instrument badges (holdings, tax report) and the money calendar ---------- */
 .badge[class*="kind-"] { background: var(--blue-soft); color: var(--blue-ink); font-size: 11.5px; padding: 1px 8px; vertical-align: 1px; }
@@ -1289,8 +1289,8 @@ a.explore-card, a.explore-card:hover { text-decoration: none; color: var(--ink);
 .mc-dots { display: none; gap: 3px; flex-wrap: wrap; }
 .mc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .mc-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mc-t { font-size: 11.5px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mc-more { font-size: 11px; color: var(--muted); }
+.mc-t { font-size: 12px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-more { font-size: 12px; color: var(--muted); }
 .mc-url { width: 100%; min-width: 0; font-family: var(--mono); font-size: 12.5px; }
 /* RC2B-041: the two columns end together; "start" left the add-a-date card 190px short of the reminders beside it */
 .mc-grid { align-items: stretch; }
@@ -1387,7 +1387,7 @@ ul.trade-lines > li:first-child { border-top: 0; }
 .order-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 ul.order-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .order-sym { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.side-chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+.side-chip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 12px; font-weight: 700; }
 .side-chip.buy { background: var(--blue-soft); color: var(--blue-ink); }
 .side-chip.sell { background: var(--orange-soft); color: var(--orange-ink); }
 .order-num { font-family: var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1460,7 +1460,7 @@ table:has(td.num:nth-child(2)) th:nth-child(2) { text-align: right; }
 .ch-plot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ch-svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none; }
 .ch-svg text, .ch-tick, .ch-end, .ch-note { font-family: var(--sans); font-variant-numeric: tabular-nums; }
-.ch-tick { font-size: 11px; fill: var(--muted); }
+.ch-tick { font-size: 12px; fill: var(--muted); }
 .ch-tick.strong { fill: var(--ink); }
 .ch-end { font-size: 12px; fill: var(--ink-2); }
 .ch-svg .ch-note { font: italic 13px var(--serif); fill: var(--ink); }
@@ -1588,7 +1588,9 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 /* lede170 (the owner, 11 Dec, the Airlines theme summary ending two-thirds across its card: "the text is still not distributed evenly"): a card's summary fills the card's width, its lines balanced */
 .k-lede { font-size: var(--t-body); line-height: 1.6; color: var(--ink-2); max-width: none; text-wrap: pretty; }
 /* a page's own heading keeps its lede as it was (a heading's line, sized for it; its height is held while late answers arrive: LIVE7B-012) */
-.k-page-head > .k-lede { font-size: var(--t-lede); line-height: inherit; max-width: 64ch; text-wrap: wrap; }
+.k-page-head > .k-lede { font-size: var(--t-lede); line-height: inherit; max-width: 64ch; }
+/* no small print ends in a line of one word ("is.", "close."); the number of lines stays the same */
+.k-note, .k-small, .kb-d, .kb-words em, .behind-made p, .kb-sub { text-wrap: pretty; }
 /* a long intro's "More" (owner, 18 Nov): a quiet text button on the intro's line, its tap area 32px tall without making the line taller */
 .k-lede-more { display: inline-block; font: inherit; font-size: var(--t-label); font-weight: 600; line-height: 18px; border: 0; background: none; padding: 7px 4px; margin: -7px -2px; color: var(--blue-ink); cursor: pointer; white-space: nowrap; }
 .k-lede-more:hover { text-decoration: underline; }
@@ -1608,7 +1610,7 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 @media (max-width: 640px) {
   .k-card-titlerow { display: block; }
   /* the (i)'s own room is held at the end of the title's last word, so the two wrap together: never the (i) alone on a line under the title */
-  .k-card-titlerow > .k-card-title { display: inline; padding-right: 28px; }
+  .k-card-titlerow > :is(.k-card-title, .k-sub) { display: inline; padding-right: 28px; }
   .k-card-titlerow > .info { margin-left: -20px; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { flex-wrap: nowrap; align-items: flex-start; }
   .k-card-head:has(> .k-card-actions > [data-csv]:only-child) > .k-card-actions { flex: none; height: calc(var(--t-card) * 1.5); }
@@ -2298,6 +2300,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .k-tbl-wrap[data-grid]:not(.stack):has(tbody th[scope="row"]:first-child) .k-table :is(thead, tfoot) th:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--line); }
 .k-tbl-wrap[data-grid]:not(.stack):has(tbody th[scope="row"]:first-child) .k-table thead th:first-child { background: var(--paper-2); z-index: 2; }
 .k-tbl-wrap[data-grid]:not(.stack) .k-table tbody tr:hover th[scope="row"]:first-child { background: var(--paper-2); }
+.k-tbl-wrap .k-table.k-table tbody tr[data-atm] :is(td, th) { background: var(--chip); }   /* the at-the-money strike: the whole row, its first cell too (each page had its own, and one left the pinned cell out) */
 /* LIVE9B-015: the period half under the row names fades out beside them, instead of half-cut figures ("·7,966") read as whole ones */
 .k-tbl-wrap[data-grid][data-scrolled]:not(.stack) .k-table tbody th[scope="row"]:first-child::after,
 .k-tbl-wrap[data-grid][data-scrolled]:not(.stack):has(tbody th[scope="row"]:first-child) .k-table :is(thead, tfoot) th:first-child::after {
@@ -2497,7 +2500,7 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .nav-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--s4); }
 /* no card alone beside a hole: three share a row, and the last of five or seven takes the whole of its own */
 @media (min-width: 1360px) { .nav-cards:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 1359px) { .nav-cards > :nth-child(3):last-child { grid-column: 1 / -1; } } .nav-cards > :last-child:nth-child(odd):not(:nth-child(3)) { grid-column: 1 / -1; }
-.nav-cards > .kb-card { position: relative; } .nav-cards > .kb-card:hover { border-color: var(--ink); } .nav-cards .kb-head h2 { display: flex; align-items: center; gap: 12px; } .nav-cards .kb-turn { transform: rotate(-90deg); color: var(--muted); }
+.nav-cards > .kb-card { position: relative; } .nav-cards > .kb-card:hover { border-color: var(--ink); } .nav-cards .kb-head h2, .nav-cards .kb-head h2 > span:has(> a) { display: flex; align-items: center; gap: 12px; } .nav-cards .kb-turn { transform: rotate(-90deg); color: var(--muted); }
 .nav-cards > .kb-card { display: flex; flex-direction: column; } .nav-card { display: flex; flex-direction: column; flex: 1; gap: var(--s3); }
 .nav-card-line { margin: 0; flex: 1; color: var(--muted); font-size: var(--t-label); }
 .nav-card-foot { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }

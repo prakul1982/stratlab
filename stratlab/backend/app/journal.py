@@ -1237,7 +1237,7 @@ def check_costs(ts: list[dict], sym: str = "₹") -> dict:
     short = sum(1 for t in ts if t.get("no_stt"))
     if short and status == "pass":
         status = "warn"
-        detail += (f" But {'1 trade' if short == 1 else f'{short} trades'} (marked \"STT left out\") {'has' if short == 1 else 'have'} charges below the STT alone, "
+        detail += (f" But {'1 trade' if short == 1 else f'{short} trades'} (marked \"no STT\") {'has' if short == 1 else 'have'} charges below the STT alone, "
                    "as the broker's file listed them, so the real charges are higher than counted here.")
     if short:
         data["no_stt"] = short

@@ -116,7 +116,7 @@ export function TradeHome() {
       <Top onSteps={setSteps} compact />
       {rules !== "none" && <RulesPicture got={rules}>{dots.length > 0 && <TradeBoxes page="trade" label="The rules behind the picture" rows={[
         { id: "rules", icon: "layers", tint: "orange", name: "Every rule we tested", count: dots.length, what: `After costs, against holding, worst fall, trades and result: ${beat} of ${dots.length} ended ahead of holding`, csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
-          body: () => <BehindPart label="The rules we tested"><DataTable grid compact label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
+          body: () => <BehindPart label="The rules we tested"><DataTable stack compact tap label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
       ]} />}</RulesPicture>}
       {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
       <TradeDates />

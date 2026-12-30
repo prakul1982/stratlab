@@ -18,6 +18,7 @@ import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { BehindPart, CalmHead, ColumnPick, FilterBar, Pick, shownColumns } from "../components/viz";
 import { RunPicture } from "../components/test/RunPicture";
 import { AgainPicks } from "../components/test/AgainPicks";
+import { checkName, CheckTag } from "../components/test/FourChecks";
 import { hasCosts, listed, MARKS, PART, reportRows, RUN_VIEW, sampleWords, SHOW } from "../lib/runView";
 import { useViewState } from "../lib/viewState";
 import { csvName } from "../lib/csv";
@@ -166,9 +167,8 @@ export function CheckCard({ c, cur, capital, account }: { c: Check; cur: string;
   capital?: number; account?: ReturnType<typeof unseenAccount> }) {
   const d = c.data;
   return (
-    <Card label={c.title}>
-      <CardHead level={3} title={c.title} info={HELP[c.id]} infoLabel={`About ${c.title.toLowerCase()}`} />
-      <div className="k-row"><Badge tone={checkTone(c.status)}>{STATUS_NAME[c.status]}</Badge></div>
+    <Card label={checkName(c)}>
+      <CardHead level={3} title={checkName(c)} info={HELP[c.id]} infoLabel={`About ${checkName(c).toLowerCase()}`} actions={<CheckTag status={c.status} />} />
       {c.id === "unseen" && d && (
         <SplitBars built={d.built_ret} unseen={d.unseen_ret}
           builtLabel={`Built on ${yearSpan(d.built_from, d.built_to)} · ${withOpen(d.built_trades, d.open_built ?? 0)}`}
@@ -191,11 +191,9 @@ export function CheckCard({ c, cur, capital, account }: { c: Check; cur: string;
         <>
           <Heatmap grid={d.grid} yours={d.yours} hold={d.hold ?? null} label={d.hold != null ? `Returns for ${d.total} nearby settings; ${d.beat} beat buy and hold` : `Returns for ${d.total} nearby settings; ${d.profitable} profitable`} />
           <div className="k-spread k-note">
-            <span>{d.col_label} {d.cols[0]} → {d.cols[d.cols.length - 1]}</span>
-            {d.row_label && <span>{d.row_label} {d.rows[0]} → {d.rows[d.rows.length - 1]}</span>}
+            <span>{d.col_label} from {d.cols[0]} to {d.cols[d.cols.length - 1]}</span>
+            {d.row_label && <span>{d.row_label} from {d.rows[0]} to {d.rows[d.rows.length - 1]}</span>}
           </div>
-          {/* the check's line below already counts how many made money; this says only which cell is yours (DA-023) */}
-          <p className="k-small k-muted">Yours is outlined.</p>
         </>
       )}
       {c.id === "shuffle" && d && <DrawdownBand yours={d.yours} p95={d.p95} worst={d.worst} />}

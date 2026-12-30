@@ -22,7 +22,7 @@
 .wc-plot { position: relative; min-width: 0; }
 .wc-svg { display: block; max-width: 100%; overflow: visible; font-family: var(--sans); font-variant-numeric: tabular-nums; }
 .wc-svg text { font-family: var(--sans); }
-.wc-tick { font-size: 11px; fill: var(--muted); }
+.wc-tick { font-size: 12px; fill: var(--muted); }
 .wc-axis { font-size: 12px; fill: var(--muted); }
 .wc-val, .wc-lab { font-size: 12px; fill: var(--ink-2); }
 .wc-val.strong, .wc-lab.strong { font-size: 13px; font-weight: 600; fill: var(--ink); }

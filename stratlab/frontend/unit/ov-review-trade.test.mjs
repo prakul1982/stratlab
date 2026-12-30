@@ -48,3 +48,34 @@ test("no star or raised mark beside a figure: the words stand with it", () => {
   for (const f of files("")) assert.ok(!/<sup\b/.test(src(f)) && !/%.*\? "\*" : ""/.test(src(f)), f);
   assert.match(src("components/OptionModel.tsx"), /export const AtmIv/);
 });
+
+test("a row of figures is as large as its longest figure lets it be, and no figure is broken over two lines", async () => {
+  const { figureEms } = await import("../src/components/kit/blocks/sums.ts");
+  assert.ok(figureEms(["$99,998.50", "2"]) > figureEms(["₹1,200"]) && figureEms(["–"]) === 0);
+  assert.match(src("components/kit/blocks/parts.tsx"), /"--w": /);
+  assert.match(src("components/kit/blocks/blocks.css"), /container-type: inline-size/);
+});
+
+test("a check has one name, one word for its result and a box of its own on every page", () => {
+  const four = src("components/test/FourChecks.tsx");
+  assert.match(four, /export const checkName/);
+  assert.match(four, /export const CheckTag/);
+  for (const f of ["pages/ExperimentPage.tsx", "pages/trade/JournalPage.tsx", "components/test/LastResult.tsx"]) assert.match(src(f), /checkName\(/, f);
+  assert.match(src("pages/trade/trade.css"), /\.k-checks-slot > \.k-card \{[^}]*border: 1px solid/);
+});
+
+test("two lists side by side end on one line, and a page waiting for its Run is as tall as its words", () => {
+  assert.match(src("components/test/runpicture.css"), /\.rp-pair > \.kb-card > \.rp-steps \{ flex: 1; align-content: space-between; \}/);
+  assert.ok(!/obt-wait \{ min-height: (3[5-9]|4)\d0?px/.test(src("components/test/optpicture.css")));
+});
+
+test("on a phone a note goes under its item, and the days a chart drew are a plain table with short headings", () => {
+  assert.match(src("components/kit/FactTable.tsx"), /noteUnder = true/);
+  assert.match(src("pages/PositioningPage.tsx"), /label="The days drawn" grid=\{byDay\.length < 5\}/);
+  assert.match(src("components/PositionPicture.tsx"), /header: NAMES\[id\]\.name, csvHeader:/);
+});
+
+test("words on a chart's edge and in a small tag are 12px or more", () => {
+  const css = src("styles.css");
+  for (const c of ["rot-tick", "rot-label", "mc-more", "side-chip", "ch-tick", "mc-t", "space-tag"]) for (const m of css.matchAll(new RegExp(`\\.${c} \\{[^}]*font-size: ([\\d.]+)px`, "g"))) assert.ok(+m[1] >= 12, `${c} ${m[1]}`);
+});

@@ -11,8 +11,9 @@ h2.behind-name { margin: 0; font: 600 var(--t-card)/1.4 var(--sans); }
 /* the card is the frame: a table in it has no box of its own, and its first and last columns stand on the card's own edges */
 @media (min-width: 641px) {
   .behind-body .k-act > .chip-x { margin-right: -4px; }          /* press areas end inside the table */ .behind-body .k-table td:last-child .link { margin-right: 0; }
-  .behind-body .k-tbl-wrap:not(.pinhead) { border: 0; border-radius: 0; background: none; }
-  .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):first-child { padding-left: 0; } .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):last-child:not(.k-act) { padding-right: 0; } .behind-body .k-tbl-wrap th:first-child .k-th-hit { left: 0; } .behind-body .k-tbl-wrap th:last-child .k-th-hit { right: 0; }
+  /* its words stand on the card's own edges and its tints (the header's band, a shaded row, the row under the pointer) reach 10px past them: the words touched the band's edge (30 Dec 2026) */
+  .behind-body .k-tbl-wrap:not(.pinhead) { border: 0; border-radius: 8px; background: none; margin-inline: -10px; }
+  .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):first-child { padding-left: 10px; } .behind-card .behind-body .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td):last-child:not(.k-act) { padding-right: 10px; }
   /* Holdings' totals are centred in their columns, so the outer columns keep the same space on both sides */
   .behind-card .behind-body .h-sum.wide .k-tbl-wrap.k-tbl-wrap.k-tbl-wrap .k-table :is(th, td) { padding-inline: 14px; }
 }

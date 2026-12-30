@@ -98,9 +98,11 @@ export function WhoPick({ view, set }: { view: PosView; set: (p: Partial<PosView
 }
 const whatOf = (view: PosView) => `${view.seg === "idx" ? "Index" : "Stock"} ${OF_WORD[view.of as PosOf]}`;
 /** The lines drawn, as a table's columns: the day, then a figure for each of them. */
+/** What the drawn days count, once, over the table: said in each heading it took three lines a day on a phone. */
+export const drawnSays = (view: PosView) => `${whatOf(view)}, ${view.show === "share" ? "the share that is bought" : "bought less sold, in contracts"}`;
 export function drawnDays(view: PosView): Column<PartPoint>[] {
   const k = posKey(view.seg as "idx" | "stk", view.of as PosOf, view.show as "share" | "net"), share = view.show === "share", at = (p: PartPoint, id: string) => p[id as "fii"]?.[k] ?? null;
-  return [{ key: "day", header: "Day", rowHeader: true, cell: (p) => dayName(p.day), sortValue: (p) => p.day, csv: (p) => p.day.slice(0, 10) }, ...whoOf(view).map((id): Column<PartPoint> => ({ key: id, header: `${NAMES[id].name}, ${whatOf(view).toLowerCase()} ${share ? "bought, %" : "net, contracts"}`, numeric: true,
+  return [{ key: "day", header: "Day", rowHeader: true, cell: (p) => dayName(p.day), sortValue: (p) => p.day, csv: (p) => p.day.slice(0, 10) }, ...whoOf(view).map((id): Column<PartPoint> => ({ key: id, header: NAMES[id].name, csvHeader: `${NAMES[id].name}, ${whatOf(view).toLowerCase()} ${share ? "bought, %" : "net, contracts"}`, numeric: true,
     cell: (p) => { const v = at(p, id); return v == null ? "–" : share ? pct(v) : <Signed value={v} fmt={signed} />; }, sortValue: (p) => at(p, id), csv: (p) => at(p, id) ?? "" }))];
 }
 

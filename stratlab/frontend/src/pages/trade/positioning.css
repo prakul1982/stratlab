@@ -6,7 +6,6 @@
 .pos-split .pos-bar { width: 56px; }
 .pos-sides { display: flex; flex-direction: column; gap: 4px; }   /* the long/short bar over the other side, in the note line (VR1-070) */
 .pos-chart { min-width: 0; }
-.k-table tr[data-atm] td, .k-table tr[data-atm] th { background: var(--chip); }
 .sf-mwpl { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; } .k-fit .sf-mwpl { display: inline-grid; gap: 0; }   /* a narrow screen: the ban under the figure, so all eleven columns fit (ui-lint R27, 30 Dec) */
 .sf-meter { width: 44px; height: 8px; flex: none; }
 @media (min-width: 641px) and (max-width: 1380px) { .sf-meter { display: none; } }   /* a laptop: every column fits, the figure says it without its bar */

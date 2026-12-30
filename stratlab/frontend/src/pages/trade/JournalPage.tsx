@@ -12,7 +12,7 @@ import { JOURNAL_COVERS, JOURNAL_LEDE, journalSavedNote, journalVsTax } from "..
 import { breakBy, HELD, JOURNAL_FILTERS, JOURNAL_VIEW, narrow, narrowed, periodDays, periods, PLANNED, SIDES, sumUp, TRADES, type JRow, type JSummary, type JTrade } from "../../lib/journalView";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, Pick, PictureWait, PopButton, shownColumns } from "../../components/viz";
-import { Enough } from "../../components/test/FourChecks";
+import { checkName, Enough } from "../../components/test/FourChecks";
 import { PairLines } from "../../components/trade/PickBoxes";
 import { TradeBoxes } from "../../components/trade/TradeBoxes";
 import { Box, BoxRow, FactBoxes, FigureTiles, Rows, Tag, type IconName, type Tint } from "../../components/kit/blocks";
@@ -273,7 +273,7 @@ export function JournalPage() {
                 locked={j.full ? null : <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" />}
                 foot={<>{s.gross <= 0 && <><span>Before charges the trades came to {signedMoney(s.gross, j.currency)}; the charges were on top of that.</span> </>}
                   {j.show !== "real" && practice > 0 && <span>Practice trades come from <Link className="link" to="/trade/replay">chart replay</Link>: a simulation on past candles, not real trades.</span>}</>} />)}
-            {n > 0 && (j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} ts={cut ? null : shown} /> : <Box id="checks" title="Your trades, checked like a backtest"><Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad-luck drawdown, charges)`} /></Box>)}
+            {n > 0 && (j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} ts={cut ? null : shown} /> : <Box id="checks" title="Your trades, checked like a backtest"><Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad luck, charges)`} /></Box>)}
             {n > 0 && <Trades j={j} ts={shown} n={n} cut={cut} by={f.by} setBy={(by) => set({ by })} picked={f.cols} setCols={(cols) => set({ cols })} onEdit={setEditing} />}
           </>
         )}
@@ -451,7 +451,7 @@ function CheckCard({ c, ts }: { c: Check; ts: JTrade[] | null }) {
   const { m, signed } = useMoney();
   const d = c.data;
   return (
-    <BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={<>{c.title} <Info label={`About ${c.title}`}>{CHECK_HELP[c.id]}</Info></>} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
+    <BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={<>{checkName(c)} <Info label={`About ${checkName(c)}`}>{CHECK_HELP[c.id]}</Info></>} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
         {c.id === "sample" && d && <Enough d={d} most={100} trades={ts?.map((t) => ({ exit_t: t.exit_t, pnl: t.net, symbol: t.symbol }))} />}
         {c.id === "luck" && d && <Halves a={d.earlier} b={d.later} an={d.earlier_n} bn={d.later_n} />}
         {c.id === "shuffle" && d && d.unit === "pct" && <><Shuffled d={d} text={(v) => fall(v)} /><p className="k-small">Yours <span className="nowrap">{fall(d.yours)}</span> · 95% of reshuffles at or above <span className="nowrap">{fall(d.p95)}</span> · worst <span className="nowrap">{fall(d.worst)}</span></p></>}
@@ -581,7 +581,7 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
     { key: "out", header: "Out", numeric: true, csv: (t) => t.exit, sortValue: (t) => t.exit, cell: (t) => px(t.exit) },
     { key: "gross", header: "Before charges", numeric: true, csv: (t) => t.gross, sortValue: (t) => t.gross, cell: (t) => <span className={upDown(t.gross)}>{signed(t.gross)}</span> },
     { key: "ch", header: "Charges", numeric: true, csv: (t) => t.charges, sortValue: (t) => t.charges, cell: (t) => (
-      <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <span className="k-sub-line">STT left out</span>}</span>) },
+      <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <span className="k-sub-line">no STT</span>}</span>) },
     { key: "net", header: "After charges", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
     { key: "pct", header: "After charges, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
     { key: "r", header: "Against the risk", numeric: true, csv: (t) => t.r, sortValue: (t) => t.r, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },

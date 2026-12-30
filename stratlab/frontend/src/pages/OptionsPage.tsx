@@ -715,24 +715,24 @@ export function OptionsPage() {
         { id: "opt-when", icon: "calendar", tint: "orange", name: "When it trades", what: whenText, testId: "opt-when-row", body: () => (
           <BehindPart label="When it trades" info={HELP.optRisk}>
         <div className="k-stack">
-          <p className="k-sentence">
+          <div className="k-sentence">
             <b>Enter</b>
             <Seg label="When to enter" value={ruleMode ? "rules" : "time"}
               options={[{ value: "time", label: "At a set time" }, { value: "rules", label: `When a notebook's rules say so${signalOk ? "" : " (Pro)"}`, disabled: !signalOk && !ruleMode }]}
               onChange={(v) => { setRuleMode(v === "rules"); if (v === "time") patch({ signal: null }); }} />
             {/* the option itself says "(Pro)": the line beside it only points to the plans, so the lock is said once (LIVE1A-019) */}
             {!signalOk && !ruleMode && <Link className="link k-small" to="/plans">See the plans</Link>}
-          </p>
+          </div>
           {ruleMode ? (
             <>
-              <p className="k-sentence">
+              <div className="k-sentence">
                 <b>Enter when</b>{" "}
                 <Select small label="Notebook with the rules" value={s.signal?.notebook ?? ""} disabled={sigBusy} onChange={pickRules}
                   options={[...(s.signal ? [] : [{ value: "", label: "Use a notebook's rules…" }]),
                     ...(s.signal?.notebook && !(notebooks ?? []).some((n) => n.id === s.signal?.notebook) ? [{ value: s.signal.notebook, label: s.signal.name }] : []),
                     ...(notebooks ?? []).map((n) => ({ value: n.id, label: `${n.name}${n.tf ? ` (${n.tf})` : ""}` }))]} />{" "}
                 signals a trade, from <InTime label="Earliest entry" value={t.entry} onChange={(v) => setTiming({ entry: v })} /> to <InTime label="Last entry" value={t.lastEntry} onChange={(v) => setTiming({ lastEntry: v })} />.
-              </p>
+              </div>
               {s.signal && <p className="k-note" data-testid="opt-signal-asof">{signalLine(s.signal)}. They are read again right before Start.{" "}
                 {s.signal.notebook && <button type="button" className="link" disabled={sigBusy} onClick={() => void pickRules(s.signal!.notebook!)}>Read them again now</button>}</p>}
               {s.signal?.stopDefault && <p className="k-note" data-testid="opt-default-stop">{addedStop(s.signal.rules.risk)} Change it in the notebook.</p>}
@@ -800,7 +800,7 @@ export function OptionsPage() {
             <NumField label="Extra slippage" value={c.slippageTicks} max={100} whole unit="ticks" onChange={(v) => setC({ slippageTicks: Math.round(v) })} />
             {/* left empty, the exchange's own limit, shown in the box (DB-008: it read 0); one box in the grid like the rest (LIVE1A-018) */}
             <NumField label="Freeze limit" value={c.freeze} max={100000} whole unit={s.underlying} info={HELP.optFreeze}
-              placeholder={und?.freeze ? `${und.freeze.toLocaleString("en-IN")}, the exchange's` : "the exchange's"} onChange={(v) => setC({ freeze: Math.round(v) })} />
+              placeholder={und?.freeze ? und.freeze.toLocaleString("en-IN") : "the exchange's"} onChange={(v) => setC({ freeze: Math.round(v) })} />
             {hasShort && (
               <div className="k-field wide"><CheckField label={<>Re-centre when the market moves<Info>{HELP.optRecenter}</Info></>} checked={rc.enabled} onChange={(on) => setRc({ enabled: on })} /></div>
             )}

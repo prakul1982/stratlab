@@ -171,7 +171,7 @@ export function PaperList() {
           <>
           <Box label="All sessions together" testId="paper-picture">
             <div className="pp-top">
-              <PaperSide title={mine.length === 1 ? mine[0].name : `${several(mine.length, on && !f.show ? "running session" : "session")} together`} t={t} cur={cur}>
+              <PaperSide title={mine.length === 1 ? mine[0].name : `${several(mine.length, on && !f.show ? "running session" : "session")} together${curs.length > 1 ? `, in ${cur === "INR" ? "rupees" : cur === "USD" ? "dollars" : cur}` : ""}`} t={t} cur={cur}>
                 {curs.length > 1 && <ViewControls label="Which money"><Pick label="Money" value={cur} fallback={curs[0]} onChange={(x) => set({ cur: x === curs[0] ? "" : x })} options={curs.map((x) => ({ value: x, label: x === "INR" ? "Rupees" : x === "USD" ? "Dollars" : x }))} /></ViewControls>}
               </PaperSide>
               <div className="pp-main">

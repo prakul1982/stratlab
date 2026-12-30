@@ -62,7 +62,7 @@ test("LIVE10B-011: the journal offers the tax report's newer trades only while b
 
 test("LIVE10B-039: a delivery trade whose file's charges leave STT out is marked, with a note under the trades", () => {
   const page = read("src/pages/trade/JournalPage.tsx");
-  assert.match(page, /\{t\.no_stt && <span className="k-sub-line">STT left out<\/span>\}/);
+  assert.match(page, /\{t\.no_stt && <span className="k-sub-line">no STT<\/span>\}/);
   assert.match(page, /data-testid="j-no-stt"/);
   assert.match(page, /the file leaves STT out, so/);
 });
