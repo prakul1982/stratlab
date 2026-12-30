@@ -1,11 +1,13 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { Card, CardHead, EmptyState, PageHeader, TitleNote } from "../components/kit";
-import { BoxRow } from "../components/kit/blocks";
+import { Box, BoxRow, IconSquare, Tag, Turn } from "../components/kit/blocks";
 import { ChoiceBoxes } from "../components/SetBox";
 import { PageTags } from "../components/PageTags";
 import { TileGrid } from "../components/TileGrid";
-import { ALL_GROUPS, NAV, SPACE_LIST, groupPath, locateGroup, startOf, type NavPage } from "../lib/nav";
+import { ALL_GROUPS, NAV, SPACE_LIST, groupPath, locateGroup, startOf, type NavPage, type SpaceId } from "../lib/nav";
+import { useApp } from "../lib/app";
+import { factsOf } from "../lib/pageFacts";
 import { pageLook, SPACE_LOOK } from "../lib/pageLook";
 import { HOME_LINE, MINE_PAGES } from "../lib/minePages";
 import { MINE_NAME } from "../lib/spaces";
@@ -15,19 +17,16 @@ import "./features.css";
  * and "All features" (/features). Both are drawn from lib/nav.ts, so a page added there appears in the sidebar, here,
  * in the breadcrumb and in ⌘K together. */
 
-/** One page as a card: its name, what it is for in a line, and the way in. */
-function FeatureCard({ page }: { page: NavPage }) {
+/** One page as a card, the whole of it a press (picture 104): its drawing and name, what it is for in a sentence, and a few short facts. */
+function FeatureCard({ page, space }: { page: NavPage; space: SpaceId }) {
+  const { me, notebooks } = useApp(), [icon, tint] = pageLook(page.to, space), facts = factsOf(page.to, me, notebooks?.length ?? null);
   return (
-    <Card testId="group-card">
+    <Box testId="group-card" label={page.label} title={<><IconSquare icon={icon} tint={tint} /><Link className="kb-cover" to={page.to}>{page.label}</Link></>} note={page.was && `was ${page.was}`} tools={<Turn />}>
       <div className="nav-card">
-        <h2 className="k-card-title"><Link to={page.to}>{page.label}</Link>{page.was && <span className="k-note k-muted nav-was"> was {page.was}</span>}</h2>
         <p className="nav-card-line">{page.blurb}</p>
-        <div className="nav-card-foot">
-          <Link className="btn quiet sm" to={page.to} aria-label={`Open ${page.label}`}>Open</Link>
-          <PageTags page={page} />
-        </div>
+        <div className="nav-card-foot">{facts.map((x) => <Tag key={x} tint="grey">{x}</Tag>)}<PageTags page={page} /></div>
       </div>
-    </Card>
+    </Box>
   );
 }
 
@@ -44,7 +43,7 @@ export function GroupPage() {
     <div className="stack nav-page" data-testid="group-page" data-group={g.group.id}>
       <PageHeader eyebrow={`${NAV[g.space].label} · ${g.group.label}`} title={g.group.label} lede={g.group.blurb} />
       <TileGrid className="nav-cards" fill>
-        {g.group.pages.map((p) => <FeatureCard key={p.to} page={p} />)}
+        {g.group.pages.map((p) => <FeatureCard key={p.to} page={p} space={g.space} />)}
       </TileGrid>
     </div>
   );
