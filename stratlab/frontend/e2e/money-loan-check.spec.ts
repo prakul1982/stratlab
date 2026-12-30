@@ -64,7 +64,8 @@ test("loan check: a repo-linked loan against repo + spread, each change's effect
   expect((await request.post(`${API}/money/net-worth/items`, { headers: auth, data: { kind: "loan", loan_type: "home", lender: "Example Bank", principal: 5000000, rate: 8.5,
     tenure_months: 240, start: "2024-04-01", benchmark: "repo", reset_months: 3, last_reset: "2026-07-01", current_rate: 7.65 } })).ok()).toBeTruthy();
 
-  const errors = await open(page, "/money/net-worth?open=all", "What you own minus what you owe", n);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the sentence is behind the title's "i"; the sum's own words say the page is there)
+  const errors = await open(page, "/money/net-worth?open=all", "Where you stand", n);
   // (changed on purpose, Release 241, the owner's calm rule: the check is a part named by its question; the address picks it)
   const card = page.getByRole("group", { name: "Floating-rate loan check" });
   await expect(page.locator("#loan-check")).toContainText("Is your rate following its benchmark?", { timeout: 30_000 });

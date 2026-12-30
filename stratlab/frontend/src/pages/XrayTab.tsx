@@ -8,6 +8,7 @@ import { marketOf } from "../lib/holdingsPicture";
 import { offeredRanges } from "../lib/range";
 import { download as saveFile } from "../lib/share";
 import { inrWithUsd, usdRate } from "../lib/usdAbout";
+import { useEvenPairs } from "../lib/evenPairs";
 import { useViewState } from "../lib/viewState";
 import { accountsOf, aheadOf, bestAndWorst, drawn, LINES_MOST, lineQuery, pdfQuery, pickedOf, sameMoney, vsName, XRAY_ALLOWED, XRAY_LINES, XRAY_VIEW, XRAY_VS, xrayQuery, type XrayLine } from "../lib/xrayPage";
 import { Card, EmptyState, ErrorState, PlanNote, Seg } from "../components/kit";
@@ -25,6 +26,7 @@ const tone = (v: number | null | undefined) => (v ? (v > 0 ? "k-up" as const : "
 const ALL = "all";
 export function XrayTab({ rows, onReport }: { /** the page's own holdings */ rows: HoldRow[]; /** saves the CSV of every table (its names, columns and rows) */ onReport: (parts: ReportPart[], day: string) => void }) {
   const [x, setX] = useState<Xray | null>(null), [failed, setFailed] = useState(false), [tick, setTick] = useState(0);
+  useEvenPairs();
   const { view: f, set } = useViewState("xray", XRAY_VIEW, XRAY_ALLOWED);
   const words = xrayQuery(f), [reading, setReading] = useState(false), { notify } = useApp(), [making, setMaking] = useState(false);
   const [whole, setWhole] = useState<XrayLine | null>(null), [line, setLine] = useState<XrayLine | null | "failed">(null), [asking, setAsking] = useState(false);

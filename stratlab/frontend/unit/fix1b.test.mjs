@@ -1,4 +1,5 @@
 // FIX-1B (28 Oct 2026): the findings of the live-site review LIVE-1B, each with its check. Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
 import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -222,11 +223,12 @@ test("LIVE1B-026: the loan sentence is not a live region; LIVE1B-073: a full pla
   assert.match(read("src/pages/money/NetWorthPage.tsx"), /\{view\.limit != null && !full && <span className="k-note">/);
 });
 
-test("LIVE1B-027: each sale in rupees is eight columns, the rate under each rupee figure", () => {
-  const p = read("src/pages/money/UsTaxPage.tsx");
-  const cols = p.slice(p.indexOf("const saleCols"), p.indexOf("const divCols"));
-  assert.equal((cols.match(/\{ key: "/g) ?? []).length, 8);
-  assert.doesNotMatch(cols, /header: "Rate used"/);
+test("LIVE1B-027: each sale in rupees is a row that fits, the rate under each rupee figure", () => {
+  const p = usTax(), row = p.slice(p.indexOf('testId="us-sale"'), p.indexOf("Rule 115: the sale"));
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row with four figures and the rate under two of them, the dollars, the days and the tax in its box, in place of a table of eight columns)
+  assert.match(row, /label: "Cost", value: inr\(r\.indexed_cost \?\? r\.cost\), note: `\$\{atRate\(r\.rate_buy\)\}/);
+  assert.match(row, /label: "Sale", value: inr\(r\.sale\), note: atRate\(r\.rate_sell\)/);
+  for (const x of ["Shares", "Gain", "Bought", "Cost in dollars", "Sale in dollars", "Taxed at"]) assert.ok(row.includes(`label: "${x}"`), x);
 });
 
 test("LIVE1B-060, 061: the add-a-trade form says what is wrong under each box", async () => {

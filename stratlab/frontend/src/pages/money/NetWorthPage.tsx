@@ -20,6 +20,7 @@ import { iconOfClass, tintOfClass } from "../../lib/owned";
 import { sortRows, type SortWay } from "../../lib/sortRows";
 import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, spanName, SpanPick, useOpenRow, ViewControls } from "../../components/viz";
 import { NW_BLOCKS, NW_LEAST, NW_ORDER, NW_SHOW, NW_VALUED, NW_VIEW, assetFits, nwFacts, oweBlocks, ownBlocks, soonRows, type Block } from "../../lib/netWorthPicture";
+import { useEvenPairs } from "../../lib/evenPairs";
 import { TYPED, useViewState } from "../../lib/viewState";
 import "../../components/moneypic.css";
 import "./networth.css";
@@ -326,6 +327,7 @@ function NetWorthPageInner() {
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { view: look, set: setLook, reset, changed } = useViewState("networth", NW_VIEW, NW_ALLOWED);
+  useEvenPairs();
   const openRow = useOpenRow("networth");
   const [kind, setKind] = useState<Kind>("cash");
   const [busy, setBusy] = useState(false);
@@ -453,7 +455,9 @@ function NetWorthPageInner() {
     { key: "x", header: "", action: true, cell: (h) => (
       <button type="button" className="btn quiet sm" onClick={() => askRemoveSnapshot(h.d)} aria-label={`Remove the snapshot of ${dateOnly(h.d)}`} title="Remove this snapshot"><Trash size={14} /></button>) },
   ];
-  const snaps = [...hist].reverse(), snapsTable = <DataTable sort={false} label="The history's snapshots" rows={snaps} rowKey={(h) => h.d} columns={snapCols} />;
+  // on the page the loans stand under the assets, so a side card holds crores without a sideways swipe; the CSV keeps a column for each
+  const snapSeen = snapCols.filter((c) => c.key !== "l").map((c) => (c.key === "a" ? { ...c, header: "Assets, and loans", cell: (h: Snapshot) => <>{inr(h.assets)}<span className="k-sub-line">{h.liabilities ? `${inr(h.liabilities)} owed` : "no loans"}</span></> } : c));
+  const snaps = [...hist].reverse(), snapsTable = <DataTable sort={false} label="The history's snapshots" rows={snaps} rowKey={(h) => h.d} columns={snapSeen} />;
   // "Prices as of" only over market prices: with none on the page the server dates it today, and "Prices as of 19 Oct" stood
   // before that day's open (R60-008)
   const drawn = (view?.assets ?? []).filter((r) => assetFits(r, look));

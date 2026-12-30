@@ -56,7 +56,7 @@ test("the year's tax adds up, the next payment is Tax tools' own, and every part
 
   // the title row's three buttons
   await page.getByTestId("tax-download").click();
-  for (const f of ["Download Excel", "Download CSV", "Download PDF summary"]) await expect(page.getByRole("button", { name: f })).toBeVisible();
+  for (const f of ["Download Excel", "Download CSV", "Download PDF summary"]) await expect(page.getByRole("button", { name: f, exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("tax-income")).toBeVisible(); await expect(page.getByTestId("tax-upload")).toBeVisible();
 

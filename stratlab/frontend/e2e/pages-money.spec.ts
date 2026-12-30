@@ -24,8 +24,8 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toHaveCount(0);                 // the extra columns wait behind a click
   if (info.project.name === "desktop") {                                                         // so the table fits a 1280px screen
     await page.setViewportSize({ width: 1280, height: 900 });
-    const wrap = await table.evaluate((t) => ({ scroll: t.parentElement!.scrollWidth, width: t.parentElement!.clientWidth }));
-    expect(wrap.scroll, "the positions table needs a sideways swipe at 1280px").toBeLessThanOrEqual(wrap.width + 1);
+    // (30 Dec 2026: the table measures its new box a frame after the window changes, so this waits for it to settle)
+    await expect.poll(() => table.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth), { message: "the positions table needs a sideways swipe at 1280px" }).toBeLessThanOrEqual(1);
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
   // (changed on purpose, Release 246: "Columns" names each extra one, in place of one button for all of them)
@@ -43,7 +43,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   // R15 #4: Add or Start again once the file is picked, then Read this file
   // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
   await holdingsBox(page, "import");
-  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "groww_holdings_statement.xlsx");
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "groww_holdings_statement.xlsx");
   await page.getByRole("radio", { name: "Add to my holdings" }).click();
   await page.getByRole("button", { name: "Read this file" }).click();
   await expect(page.getByText("Read as a Groww file")).toBeVisible({ timeout: 30_000 });   // matching a first file reads the stock lists
@@ -185,7 +185,8 @@ test("tax report: tradebooks from several brokers, one year's gains, lots below 
   const reliance = sales.getByTestId("tax-sale").filter({ hasText: "RELIANCE" }).first();
   await expect(reliance).toContainText("10 May 2023"); await expect(reliance).toContainText("14 Jun 2024");
   await expect(page.getByRole("table", { name: "Open lots below cost" }).getByText("TCS")).toBeVisible();
-  await expect(page.getByText("Shares held on 31 Jan 2018").first()).toBeVisible();
+  await openRow(page, "tax-check");      // (changed on purpose, 30 Dec 2026, the tax report as approved: shares held on 31 Jan 2018 are rows under Worth checking, each naming its share)
+  await expect(page.getByTestId("tax-fmv").first()).toContainText("price on 31 January 2018");
   await expect(page.locator('[id="tax-below"]').getByText(/wash-sale/)).toBeVisible();          // a box in its part, not behind an "i"
 
   const text = await page.locator("main").innerText();
@@ -246,7 +247,7 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
   const segs = page.getByRole("table", { name: "F&O by segment" });
   for (const s of ["F&O", "Commodity", "Currency"]) await expect(segs.getByText(s, { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "F&O by underlying" }).getByText("BANKNIFTY")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Returns and tax audit" }).getByText(/ITR-3/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Returns and tax audit" }).getByText(/ITR-3/).first()).toBeVisible();         // (30 Dec 2026: the form is named in two of the boxes)
   if (info.project.name === "phone") await touchable(page);
 
   // other income and the regime: saved, and the estimate follows
@@ -362,7 +363,8 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
 
   await openRow(page, "mf-gains");
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2025");
-  await expect(page.getByRole("table", { name: "Gains by rate" }).getByText("Short-term at your slab rate (debt and other funds)")).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the rates are rows of the shared blocks, a named group)
+  await expect(page.getByRole("group", { name: "Gains by rate" }).getByText("Short-term at your slab rate (debt and other funds)")).toBeVisible();
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2024");
   await expect(page.getByTestId("mf-sales-pointer")).toContainText("Each is listed under its scheme");
   // the year's sales are under their scheme, with every year it sold in

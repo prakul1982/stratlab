@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns, useOpenRow } from "../../components/viz";
 import { besideOf, FUND_FILTERS, FUND_GAINS, FUND_GAPS, FUND_PLANS, FUND_SHOW, FUND_SORTS, FUND_VIEW, FUND_VS, FUND_WORTH, FUND_YEARS, fundsLede, kindName, kindTints, passes, sorted, sums, type Benches } from "../../lib/myFunds";
+import { useEvenPairs } from "../../lib/evenPairs";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { FundsBeside, FundsHold, FundsStand } from "./FundsPicture";
 import { FundRows, KIND_SHORT, rate, type Figure as Fig, type Kind, type Sale, type SaleIn, type Scheme } from "./FundRows";
@@ -70,6 +71,8 @@ const FUND_ALLOWED = { show: vals(FUND_SHOW), plan: vals(FUND_PLANS), gain: vals
 const EXTRA = ["gap"];      // a column there to be added, off until picked
 const MAX_MB = 5;
 const xirrText = (x: number | null) => (x == null ? "–" : pct(x * 100));
+/** An amount that is the whole of one just said says so, not the same figure again. */
+const ofIt = (v: number, whole: number) => (v !== 0 && Math.abs(v - whole) < 0.5 ? "all of it" : inr(v));
 const nOf = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 function MutualFundsPageInner() {
@@ -230,6 +233,7 @@ function MutualFundsPageInner() {
   const narrowed = FUND_FILTERS.some((k) => f[k] !== FUND_VIEW[k]), whole = !narrowed && t && held.length > 0;
   const each = (of: (s: Scheme) => string) => [{ value: "", label: "All" }, ...[...new Set(schemes.map(of))].filter(Boolean).sort().map((x) => ({ value: x, label: x }))];
   const taxedAs = [{ value: "", label: "All" }, ...(Object.keys(KIND_SHORT) as Kind[]).filter((k) => schemes.some((s) => s.kind === k)).map((k) => ({ value: k, label: KIND_SHORT[k] }))];
+  useEvenPairs();
   const openRow = useOpenRow("my-funds"), ready = !!view, some = schemes.length > 0;
   // a link that asks for a year ("?fy=2025") asks for its gains
   useEffect(() => { if (asked != null && some) openRow("mf-gains"); }, [asked, some]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -383,7 +387,7 @@ function MutualFundsPageInner() {
                       { label: "Dividends paid out", value: inr(y.dividends), note: "income at your slab rate" }]} />
                     {y.buckets.length > 0 && <div className="mf-rows"><Rows label="Gains by rate">{y.buckets.map((k) => (
                       <BoxRow key={k.key} name={k.label} testId="mf-rate" actions={<FigureLine label={`${k.label}, ${y.label}`} figures={[
-                        { label: "Gains", value: inr(k.gains), tone: signTone(k.gains) }, { label: "After set-off", value: inr(k.after_setoff) }, { label: "Exempt", value: inr(k.exempt) }, { label: "Taxable", value: inr(k.taxable) },
+                        { label: "Gains", value: inr(k.gains), tone: signTone(k.gains) }, { label: "After set-off", value: ofIt(k.after_setoff, k.gains) }, { label: "Exempt", value: inr(k.exempt) }, { label: "Taxable", value: ofIt(k.taxable, k.gains) },
                         { label: "Tax", value: k.slab ? "At your slab" : inr(k.tax) }]} />}>{k.slab ? "taxed with your income" : `taxed at ${rate(k.rate)}`}</BoxRow>))}</Rows></div>}
                     <p className="k-note">The long-term exemption here counts your funds alone. The <Link className="link" to="/tax-report">tax report</Link> adds these gains to your shares', shares the exemption and set-off between them, and includes them in the year's total tax estimate.</p>
                     {/* the split by scheme is under each scheme in the list, with all its years (it was a table of every scheme again) */}

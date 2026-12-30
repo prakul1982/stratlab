@@ -11,7 +11,7 @@ import { dateOnly, inr, money, qty as qtyText, signTone } from "../../lib/format
 import { fyLink } from "../../lib/fy";
 import { fundName } from "../../lib/myFunds";
 import { form } from "../../lib/taxForms";
-import { cutOf, dateState, dueColumns, heldSoFar, inDays, partLines, STATE_NAME, type Advance, type Ahead, type Company, type DateState, type DivYear, type Dividends, type DueDate, type Ltcg, type LtLot, type Payable, type Schedule, type SoonLot } from "../../lib/taxTools";
+import { cutOf, dateState, dueColumns, heldSoFar, inDays, partLines, roundedSaid, STATE_NAME, type Advance, type Ahead, type Company, type DateState, type DivYear, type Dividends, type DueDate, type Ltcg, type LtLot, type Payable, type Schedule, type SoonLot } from "../../lib/taxTools";
 import { usSharesNote } from "../../lib/usGains";
 import "../../components/holdpic.css";
 import "./taxtools.css";
@@ -67,12 +67,12 @@ export function LeftForYear({ v, other, saved, onSaved, onIncome, onOpen, exempt
     <div className="tt-left" data-testid={s && !v.empty ? "tools-left" : undefined}>
       <AskTds v={v as PaidView} held={held} />
       {s && st && !v.empty ? <SumRow label="What is left for the year" parts={[
-        { label: head, value: inr(st.amount), testId: "tax-standing-sum", note: st.status === "to_pay" && rounded != null && Math.round(rounded) !== Math.round(st.amount) ? `${inr(rounded)} as the return rounds it` : st.running ? "for the whole year, so far" : "for the whole year" },
+        { label: head, value: inr(st.amount), testId: "tax-standing-sum", note: roundedSaid(st, rounded, inr) || (st.running ? "for the whole year, so far" : "for the whole year") },
         { op: "=", label: "Tax for the year", value: inr(st.tax), note: <span className="tt-note"><span>an estimate, from your {from}</span>{v.income && button("income", "Your income")}</span> },
         { op: "−", label: "TDS and TCS", value: inr(cut), note: <span className="tt-note"><span>{v.tds_ask ? "none entered: was it cut on your salary?" : cut > 0 ? (s.tcs ? `${inr(s.tds)} of TDS, ${inr(s.tcs)} of TCS` : "as you entered it") : "none entered"}</span>{v.inputs && button("tds", cut > 0 ? "Edit" : "Add")}</span> },
         { op: "−", label: "Tax you paid", value: inr(own), note: <span className="tt-note"><span>{paid.length ? `${plural(paid.length, "payment")}${st.self_assessment > 0 ? `, ${inr(st.self_assessment)} of it self-assessment` : ""}` : "none entered"}</span>{v.inputs && button("paid", paid.length ? "Edit" : "Add")}</span> },
         (s.due || extra > 0) && { op: "+", label: st.fee ? "Interest and late fee" : "Interest", value: v.tds_ask ? "–" : inr(extra),
-          note: v.tds_ask ? "once the TDS on your salary is entered" : st.fee ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : st.running ? "so far, section 234C" : "sections 234A, 234B and 234C" },
+          note: v.tds_ask ? "once the TDS on your salary is entered" : st.fee ? (st.interest > 0 ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : "all of it the late fee, section 234F") : st.running ? "so far, section 234C" : "sections 234A, 234B and 234C" },
       ]} /> : <>
         {v.empty && <NothingYet fy={v.fy} label={v.label} />}
         {(v.income || v.inputs) && <div className="tt-items" role="group" aria-label="Enter what the year is worked out on">

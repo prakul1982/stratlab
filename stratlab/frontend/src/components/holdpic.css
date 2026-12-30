@@ -31,3 +31,10 @@
   .viz-bar[aria-label="Which holdings"] .viz-filters-end { flex: 1; width: auto; } .viz-bar[aria-label="Which holdings"] .viz-filters-end > .k-seg { flex: 1; width: auto; }
 }
 @media (max-width: 350px) { .calm-head[data-page-name="My Holdings"] > .calm-actions { flex-wrap: wrap; } }
+/* By sector on a row of its own: two sectors a line */
+@media (min-width: 901px) { #h-sectors[data-alone] .kb-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } #h-sectors[data-alone] .kb-rows > .kb-row:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  .kb-tools:has(> .h-delete) > .btn { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
+  /* a filing's kind on one line of its own, from the edge of the name over it */
+  #h-filings .kb-row { gap: 8px; } #h-filings .kb-row .kb-tags { display: flex; margin: 2px 0 0; } #h-filings .kb-tags .kb-tag { padding-inline: 6px; font-size: 12px; } #h-filings .kb-row .kb-tools > .btn { padding-inline: 7px; } #h-filings .kb-row .kb-date { width: 40px; }
+}
