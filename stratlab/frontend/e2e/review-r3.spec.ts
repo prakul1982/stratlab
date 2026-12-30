@@ -49,7 +49,7 @@ test("a company page is about its own company, in one unit, and says when its pr
 });
 
 test("compare fills both companies, with units, and says when there's no AI comparison (R3-004)", async ({ page }) => {
-  const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY", "The numbers side by side");
+  const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY", "Their numbers, side by side");      // (changed on purpose, the redesign, picture 98, 30 Dec 2026)
   // one table a section, each labelled (R5O-021: "5Y CAGR" of sales and of profit were one unlabelled row)
   const quality = page.getByRole("table", { name: "Returns and quality for both companies" });
   const debt = quality.getByRole("row").filter({ hasText: /^Debt/ }).first();
@@ -59,7 +59,7 @@ test("compare fills both companies, with units, and says when there's no AI comp
   await expect(page.getByRole("table", { name: "Profit growth for both companies" })).toBeVisible();
   expect(await pe.locator("td").last().innerText()).not.toBe("–");                    // Infosys has its numbers
   // the AI's part always has its place: the comparison, or one line saying there's none right now
-  await expect(page.getByRole("heading", { name: "AI comparison" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where they differ" })).toBeVisible();
   const off = page.getByTestId("compare-ai-off");
   if (await off.count()) await expect(off).toContainText("No AI comparison right now");
   expect(errors).toEqual([]);

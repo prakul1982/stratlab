@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { addRecent, readRecent } from "../lib/recent";
-import { asOf, dayIn, fmtDate, fmtTime, marketTz, pct, price, safeHref } from "../lib/format";
+import { asOf, dayIn, fmtDate, fmtTime, marketTz, safeHref } from "../lib/format";
 import { HELP } from "../lib/help";
 import { eyebrowOf } from "../lib/eyebrow";
 import {
-  REGION_NAME, atPrice, holderRowName, STARTER_TICKERS, bigMoney, canonTicker, linkLabel, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, withMore,
+  REGION_NAME, atPrice, holderRowName, STARTER_TICKERS, canonTicker, linkLabel, indexWhen, metricText, monthsOld, priceLabel, pulseClosedDay, pulseDelayedAt, pulseLede, researchApi, resultsFiled, scaleFor, staleQuarter, trendValue, useRegion, withMore,
   type Company, type CompareAI, type Idea, type IndexLevel, type PulseAI, type PulseData, type Quote, type Region,
 } from "../lib/research";
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
@@ -24,10 +24,10 @@ import { AlertButton } from "../components/AlertForm";
 import { FollowButton } from "../components/FollowCompany";
 import { CompanyDownloads } from "../components/CompanyDownloads";
 import { comparePage } from "../lib/compareDeck";
+import { DifferBoxes, figureWords, ownersCsv, PairDeck, PairFlags, PairOwners, PairPicture, PairSide, wordsOf } from "../components/invest/ComparePair";
 import { CompanyCard } from "../components/company/CompanyCard";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
 import { DcfCard } from "../components/company/DcfCard";
-import { Layers } from "../components/Icons";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { useShareCompany } from "../components/ShareCompany";
 import type { WebState } from "../lib/companyPage";
@@ -56,7 +56,7 @@ import { IndexBadges } from "../components/IndexBadges";
 import { CompanyFilings } from "../components/company/CompanyFilings";
 import { CompanyYears } from "../components/company/CompanyYears";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, Delta, EmptyState, ErrorState, Field, FormGrid, PageHeader, PageNav, Seg, Skeleton, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, EmptyState, ErrorState, Field, PageHeader, PageNav, Seg, Skeleton, StockPicker,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
@@ -810,53 +810,62 @@ export function ComparePage() {
     return <>{metricText(m, c.currency)}{foot && <sup className="cmp-foot-mark" aria-label={`see note ${foot.n}`}>{foot.n}</sup>}
       {(m as { period?: string }).period && <span className="k-sub-line">{(m as { period?: string }).period}</span>}</>;
   };
+  const words = useMemo(() => (res ? figureWords(res.a, res.b) : []), [res]), dates = (c: Company) => (c.quote?.kept ? "" : priceLabel(c, today, dayText).label ?? "");
+  const [ca, cb] = res ? [res.a, res.b] : [null, null], yearAgo = `${Number((today ?? "2026").slice(0, 4)) - 1}${(today ?? "2026-01-01").slice(4)}`;
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research/compare")} title="Two companies, side by side" lede="Line up two companies' numbers with an AI summary of where they differ, or compare two to four and download the comparison as a deck." />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>
-      <Card>
-        <FormGrid label="The two companies" pair>
-          <Field label="First company">{(id) => <StockPicker id={id} market={region} value={a} placeholder={a ? `Change ${a}…` : "Name or symbol, e.g. TCS"} onPick={(s) => setSide("a", s)} />}</Field>
-          <Field label="Second company">{(id) => <StockPicker id={id} market={region} value={b} placeholder={b ? `Change ${b}…` : "Name or symbol, e.g. Infosys"} onPick={(s) => setSide("b", s)} />}</Field>
-        </FormGrid>
-        {/* feat207cmp: the same two (and up to two more) page by page, as one deck. rel219 (the owner, 24 Dec: "write somewhere that you can compare
-            and make a deck"): said and offered before anything is picked too, never only after */}
-        <div className="k-row" data-testid="cmp-to-deck">
-          <Link className="btn quiet sm" to={comparePage(region, same ? [a.toUpperCase()] : [a, b].filter(Boolean).map((s) => s.toUpperCase()))}>
-            <Layers size={16} />{a && b && !same ? "Make a deck of these two" : "Compare 2 to 4 companies as a deck"}</Link>
-          <span className="k-small k-muted">Growth, margins, returns, valuation, ownership and flags side by side, as a page, a PDF or a PowerPoint.</span>
-        </div>
-      </Card>
+      {/* picture 98 (the owner's approval, 30 Dec 2026): the two as boxes with their colour on the page, their numbers facing each other, their prices from the same 100, where they
+          differ, the deck, and every table as a box under it */}
+      <CalmHead eyebrow={eyebrowOf("/research/compare")} title="Two companies, side by side" lede="Any two from the same country" infoLabel="About this page"
+        info="Two companies' numbers lined up, their prices from the same start and an AI summary of where they differ; or compare two to four and download the comparison as a deck.">
+        <RegionSwitch region={region} setRegion={setRegion} />
+      </CalmHead>
+      <div className="pair-sides" role="group" aria-label="The two companies">
+        {([0, 1] as const).map((k) => <PairSide key={k} k={k} region={region} sym={(k ? b : a).toUpperCase()} c={k ? cb : ca} today={today} dayText={dayText} onPick={(s) => setSide(k ? "b" : "a", s)} />)}
+      </div>
       {same && <EmptyState title={`${a.toUpperCase()} is in both boxes`}>Pick a different company in one of them to line the two up.</EmptyState>}
       {sameMsg && <EmptyState title="That's one company twice">{sameMsg}</EmptyState>}
       {error && <ErrorState title="The two couldn't be compared">{error}</ErrorState>}
       {(!a || !b) && !error && <EmptyState title="Pick two companies">Type a name in each box above. Their numbers, prices and an AI read of the differences line up here.</EmptyState>}
       {a && b && !same && !sameMsg && !res && !error && <Card><Skeleton label={`Comparing ${a} and ${b}`} lines={4} /></Card>}
+      {/* rel219 (the owner, 24 Dec: "write somewhere that you can compare and make a deck"): said and offered before anything is picked too, never only after */}
+      {!res && <PairDeck region={region} syms={same ? [a.toUpperCase()] : [a, b].filter(Boolean).map((s) => s.toUpperCase())} />}
       {res && (
         <>
-          {/* the two companies as one table (UI-CO item 11, LIVE1A-050): the name (a link to its page), the price and its move, the market value and Watch: the same
-              four columns for both, so nothing is said twice and no button repeats the link */}
-          <Card>
-            <DataTable label="The two companies" rows={[res.a, res.b]} rowKey={(c) => c.symbol} stack
-              columns={[
-                { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (c) => <span className="cmp-cell"><Link className="link" to={`/research/${region}/${encodeURIComponent(c.symbol)}`}><b>{c.name}</b></Link><span className="k-note">{c.symbol}</span></span> },
-                { key: "p", header: "Price", numeric: true, cell: (c) => (
-                  <span className="cmp-cell end"><b>{c.quote?.price != null ? price(c.quote.price, c.currency) : "–"}</b>
-                    <span className="k-note">{c.quote?.kept ? priceLabel({ ...c, kept: true }, today, dayText).label : `${priceLabel(c, today, dayText).label ?? ""}${priceLabel(c, today, dayText).since ? ` ${priceLabel(c, today, dayText).since}` : ""}`}</span></span>) },
-                { key: "d", header: "Change", numeric: true, cell: (c) => (c.quote?.change_pct != null ? <Delta value={c.quote.change_pct}>{pct(c.quote.change_pct, 2)}</Delta> : "–") },
-                { key: "m", header: "Market value", numeric: true, cell: (c) => bigMoney(c.market_cap, c.currency) },
-                { key: "w", header: "", action: true, cell: (c) => <StarButton region={region} symbol={c.symbol} name={c.name} /> },
-              ]} />
-          </Card>
-          {/* the two prices on one % scale, from the start of the range shown (DD-060) */}
-          <Card id="cmp-chart"><PriceChart region={region} symbol={res.a.symbol} currency={res.a.currency} price={res.a.quote?.price} compareWith={res.b.symbol} /></Card>
-          <Card>
+          <Card className="viz-card inv-board" label="The two, side by side">
             {/* EXPORT: every section's measures for both companies in one CSV, as the tables show them */}
-            <CardHead title="The numbers side by side" actions={<CsvButton name={`compare ${res.a.symbol} ${res.b.symbol}`} label="the numbers side by side"
+            <PairPicture a={res.a} b={res.b} csv={<CsvButton name={`compare ${res.a.symbol} ${res.b.symbol}`} label="the numbers side by side"
               rows={sections.flatMap((sec) => sec.labels.map((l) => ({ sec, l })))}
               columns={[{ key: "s", header: "Section", cell: (x) => x.sec.title }, { key: "m", header: "Measure", cell: (x) => x.l },
                 { key: "a", header: res.a.symbol, cell: (x) => show(ra[key(x.sec.title, x.l)], res.a, footsOf(x.sec)) },
                 { key: "b", header: res.b.symbol, cell: (x) => show(rb[key(x.sec.title, x.l)], res.b, footsOf(x.sec)) }]} />} />
+            {/* the AI's read comes after the figures it reads (LIVE1A-049) */}
+            <section className="viz-part" aria-label="Where they differ">
+              <div className="viz-headline"><h2>Where they differ</h2><span className="k-note">{res.ai && !res.ai.error && res.ai.verdict ? "an AI read of the figures above" : "from the figures above"}</span>
+                {res.ai && !res.ai.error && res.ai.verdict && <StoredStamp at={res.ai.generated_at} tz={marketTz(region)} busy={rf.busy} onRefresh={refreshAI} />}</div>
+            {res.ai && !res.ai.error && res.ai.verdict ? (
+              <>
+                <StoredNote busy={rf.busy} state={rf.state} at={res.ai.generated_at} tz={marketTz(region)} />
+                <p className="inv-summary">{res.ai.verdict}</p>
+                {res.ai.differences.length > 0 && <DifferBoxes words={wordsOf(res.ai.differences)} testId="pair-ai" />}
+                {/* R19: the comparison kept on the account, opened again from the saved list */}
+                <div className="k-row"><SaveButton kind="compare" label="Save comparison" name={`${res.a.symbol} vs ${res.b.symbol}`} params={{ region, a: res.a.symbol, b: res.b.symbol }} snap={() => readSnap(res.ai.generated_at ?? null)} /></div>
+              </>
+            ) : (
+              // no comparison is one calm line and one button, like the company page's AI read, under what the figures alone say
+              <>
+              {words.length > 0 && <DifferBoxes words={words} testId="pair-words" />}
+              <div className="k-row ai-read-off" role="status" data-testid="compare-ai-off">
+                <span className="k-small k-muted">No AI comparison right now{aiReason(res.ai?.error ?? null)} {words.length > 0 ? "These lines are worked out from the figures above." : "The numbers above don't depend on it."}</span>
+                {!aiLimited(res.ai?.error ?? null) && <button type="button" className="btn quiet sm" disabled={asking === shownKey} onClick={askAgain}>{asking === shownKey ? "Asking…" : "Ask again"}</button>}
+              </div></>
+            )}
+            </section>
+          </Card>
+          <PairDeck region={region} syms={[res.a.symbol, res.b.symbol]} />
+          <Behind page="comparepair" title="More on the two" rows={[
+            { id: "table", icon: "list", tint: "blue", name: "The full table", count: sections.reduce((n, s) => n + s.labels.length, 0), what: "every measure either company has", body: () => (
+              <BehindPart label="The numbers side by side">
             {/* every section's columns line up: the same widths in each table, so TCS and INFY never shift (DD-060) */}
             <div className="k-stack cmp-sections">
             {sections.map((sec) => {
@@ -872,39 +881,18 @@ export function ComparePage() {
               </div>
               );
             })}
-            {owners.length > 0 && (
-              <div className="k-stack" data-testid="cmp-owners">
-                <span className="k-eyebrow">Who owns it</span>
-                <DataTable stack label="Who owns each company" rows={owners} rowKey={(l) => l}
-                  columns={[{ key: "m", header: "Holder", rowHeader: true, cell: (l) => holderRowName(l) },
-                    { key: "a", header: res.a.symbol, numeric: true, cell: (l) => held(res.a, l) },
-                    { key: "b", header: res.b.symbol, numeric: true, cell: (l) => held(res.b, l) }]} />
-                <span className="k-note">From each company's latest shareholding pattern: {[res.a, res.b].map((c) => `${c.symbol} as of ${c.shareholding?.as_of ?? "–"}`).join(", ")}.</span>
-              </div>
-            )}
             </div>
-          </Card>
-          {/* the AI's read comes after the figures it reads: a five-line paragraph above the two companies and the chart pushed them
-              down the page (LIVE1A-049) */}
-          <Card>
-            <CardHead title="AI comparison" actions={res.ai && !res.ai.error && res.ai.verdict
-              ? <StoredStamp at={res.ai.generated_at} tz={marketTz(region)} busy={rf.busy} onRefresh={refreshAI} /> : undefined} />
-            {res.ai && !res.ai.error && res.ai.verdict ? (
-              <>
-                <StoredNote busy={rf.busy} state={rf.state} at={res.ai.generated_at} tz={marketTz(region)} />
-                <p className="inv-summary">{res.ai.verdict}</p>
-                {res.ai.differences.length > 0 && <ul className="k-list">{res.ai.differences.map((d) => <li key={d}>{d}</li>)}</ul>}
-                {/* R19: the comparison kept on the account, opened again from the saved list */}
-                <div className="k-row"><SaveButton kind="compare" label="Save comparison" name={`${res.a.symbol} vs ${res.b.symbol}`} params={{ region, a: res.a.symbol, b: res.b.symbol }} snap={() => readSnap(res.ai.generated_at ?? null)} /></div>
-              </>
-            ) : (
-              // no comparison is one calm line and one button, like the company page's AI read
-              <div className="k-row ai-read-off" role="status" data-testid="compare-ai-off">
-                <span className="k-small k-muted">No AI comparison right now{aiReason(res.ai?.error ?? null)} The numbers below don't depend on it.</span>
-                {!aiLimited(res.ai?.error ?? null) && <button type="button" className="btn quiet sm" disabled={asking === shownKey} onClick={askAgain}>{asking === shownKey ? "Asking…" : "Ask again"}</button>}
-              </div>
-            )}
-          </Card>
+              </BehindPart>) },
+            owners.length > 0 && { id: "owners", icon: "people", tint: "orange", name: "Who owns them", what: "promoters, funds and the public", csv: ownersCsv(res.a, res.b, owners, holderRowName, held), body: () => <BehindPart label="Who owns each company"><PairOwners a={res.a} b={res.b} owners={owners} holder={holderRowName} held={held} /></BehindPart> },
+            { id: "flags", icon: "warn", tint: "red", name: "Red flags and promises", what: "what each filed, and what it said it would do", body: () => <BehindPart label="Red flags and promises"><PairFlags a={res.a} b={res.b} from={yearAgo} /></BehindPart> },
+            { id: "chart", icon: "line", tint: "teal", name: "The full price chart", what: "candles, volume and drawings, both on one % scale", body: () => <BehindPart label="The full price chart"><PriceChart region={region} symbol={res.a.symbol} currency={res.a.currency} price={res.a.quote?.price} compareWith={res.b.symbol} /></BehindPart> },
+            { id: "made", name: "How these figures are made", what: "each company's own filings, and the closes both traded", body: () => (
+              <HowMade>
+                <p>Each figure is the one on the company's own page, from its latest filings, with the period it covers. The longest bar of a row is the larger figure and the other is drawn against it.</p>
+                <p>Share prices start together at 100 on the first day both traded; each day after is the close against that day's.{dates(res.a) ? ` ${res.a.symbol}'s price is ${dates(res.a)}, ${res.b.symbol}'s ${dates(res.b)}.` : ""}</p>
+                <p>Facts, not advice.</p>
+              </HowMade>) },
+          ]} />
         </>
       )}
     </div>

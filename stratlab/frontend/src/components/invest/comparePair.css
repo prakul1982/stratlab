@@ -1,0 +1,15 @@
+/* Two companies side by side (ComparePair.tsx): the two boxes at the top, where they differ, what each filed. */
+.pair-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.pair-side { position: relative; display: flex; align-items: center; gap: 12px 16px; min-width: 0; min-height: 84px; padding: 14px 18px 14px 40px; border: 1px solid var(--box-line); border-radius: 14px; background: var(--card); }
+.pair-side::before { content: ""; position: absolute; left: 18px; top: 16px; bottom: 16px; width: 8px; border-radius: 4px; background: var(--tk); }
+.pair-side > .k-field { flex: 1; min-width: 0; } .pair-who, .pair-px { display: grid; gap: 2px; min-width: 0; } .pair-who { flex: 1; } .pair-who b, .pair-px b { font-size: 17px; font-weight: 600; } .pair-side small { font-size: 13px; color: var(--muted); }
+.pair-px { text-align: right; font-variant-numeric: tabular-nums; } .pair-do { display: flex; align-items: center; gap: 8px; }
+.pair-word { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; gap: 8px 12px; padding: 14px 16px; border: 1px solid var(--box-line); border-radius: 12px; background: var(--tile); }
+.pair-word > b { font-weight: 600; } .pair-word > p { grid-column: 1 / -1; margin: 0; line-height: 1.5; }
+.pair-deck { display: grid; gap: 8px; } .pair-deck > .k-note { margin: 0; }
+.pair-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } .pair-two > section { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.pair-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding-left: 12px; border-left: 4px solid var(--tk); font: 600 15px/1.4 var(--sans); }
+.inv-board .cmp-lines { padding-top: 18px; }
+@media (max-width: 1100px) { .pair-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .pair-sides { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+@media (max-width: 640px) { .pair-side { flex-wrap: wrap; padding: 12px 14px 12px 32px; min-height: 76px; } .pair-side::before { left: 14px; top: 14px; bottom: 14px; width: 6px; } .pair-do { margin-left: auto; } .pair-who { flex-basis: 45%; } }

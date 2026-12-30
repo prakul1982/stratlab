@@ -100,11 +100,12 @@ test("item 8 (LIVE1A-048): a long note on a compared figure is a numbered note u
   assert.match(r, /data-testid="cmp-note"/);
 });
 
-test("item 11: Compare shows its two companies as one table; a link with no market tries the other market once", () => {
+test("item 11: Compare shows each of its two companies once, in a box; a link with no market tries the other market once", () => {
   const r = read("src/pages/Research.tsx");
-  assert.match(r, /<DataTable label="The two companies"/);
-  assert.ok(r.indexOf('label="The two companies"') < r.indexOf('title="The numbers side by side"'));
-  assert.ok(r.indexOf('title="The numbers side by side"') < r.indexOf('<CardHead title="AI comparison"'));       // the figures first, the AI paragraph after (LIVE1A-049)
+  // (changed on purpose, the redesign, picture 98, 30 Dec 2026: a box each, in the colour it has on the page, instead of a table of two rows)
+  assert.match(r, /aria-label="The two companies">\s*\{\(\[0, 1\] as const\)\.map\(\(k\) => <PairSide/);
+  assert.ok(r.indexOf('aria-label="The two companies"') < r.indexOf("<PairPicture a={res.a}"));
+  assert.ok(r.indexOf("<PairPicture a={res.a}") < r.indexOf('aria-label="Where they differ"'));       // the figures first, the AI's words after (LIVE1A-049)
   assert.match(r, /if \(!params\.get\("region"\) && !t\.tried\)/);                                              // LIVE2-021
 });
 

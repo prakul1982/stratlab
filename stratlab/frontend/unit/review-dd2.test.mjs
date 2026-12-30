@@ -193,7 +193,8 @@ test("DD-060, DD-061: compare lines its columns up, draws both prices, shows who
   const page = read("src/pages/Research.tsx");
   assert.match(page, /<PriceChart region=\{region\} symbol=\{res\.a\.symbol\} currency=\{res\.a\.currency\} price=\{res\.a\.quote\?\.price\} compareWith=\{res\.b\.symbol\} \/>/);
   assert.match(page, /<div className="k-stack cmp-sections">/);
-  assert.match(page, /data-testid="cmp-owners"/);
+  // (changed on purpose, the redesign, picture 98, 30 Dec 2026: the owners face each other as bars, in a box of their own)
+  assert.match(read("src/components/invest/ComparePair.tsx"), /data-testid="cmp-owners"/); assert.match(page, /<PairOwners a=\{res\.a\} b=\{res\.b\} owners=\{owners\}/);
   assert.match(page, /const same = !!a && !!b && canonTicker\(region, a\) === canonTicker\(region, b\);/);
   assert.match(page, /\(e as ApiError\)\.code === "same_symbol"/);
   assert.match(read("src/styles-invest.css"), /\.cmp-sections \.k-table \{ table-layout: fixed;/);
