@@ -5,7 +5,7 @@ import { session } from "./pages-kit";
 test("on a small laptop no table under a picture is wider than its card", async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "a phone draws its tables as lists");
   test.setTimeout(120_000);
-  const pages = [["/trade?open=all", "/options?open=all", "/invest", "/research/pulse"], ["/invest/ipos", "/invest/heatmap", "/invest/movers", "/research/corporate-actions"], ["/money/net-worth", "/trade/positioning?open=all", "/invest/funds", "/invest/stock-lending"]];
+  const pages = [["/trade?open=all", "/options?open=all", "/invest", "/research/pulse?open=all"], ["/invest/ipos", "/invest/heatmap", "/invest/movers", "/research/corporate-actions"], ["/money/net-worth", "/trade/positioning?open=all", "/invest/funds", "/invest/stock-lending"]];
   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the Trade pages' tables are in boxes, so the address opens them)
   const wide = await Promise.all(pages.map(async (list) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), page = await ctx.newPage(), out: string[] = [];

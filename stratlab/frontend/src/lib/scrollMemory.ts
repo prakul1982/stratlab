@@ -45,16 +45,24 @@ export function useScrollMemory() {
     if (!y) return seekPart(loc.hash);
     let stopped = false;
     const stop = () => { stopped = true; };
-    for (const ev of ["wheel", "touchstart", "keydown"]) window.addEventListener(ev, stop, { passive: true, capture: true });
+    for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) window.addEventListener(ev, stop, { passive: true, capture: true });
     const started = Date.now();
+    let at: number | null = null;
     const tick = () => {
       if (stopped) return;
-      if (document.documentElement.scrollHeight - window.innerHeight >= y - 2) { window.scrollTo(0, y); return; }
+      if (document.documentElement.scrollHeight - window.innerHeight >= y - 2) {
+        if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+        // what stands above it may still grow a little, and the browser then slides the page along with it: the place is held for half
+        // a second, or the reader moves (All features on a phone came back 30px too low, 30 Dec 2026)
+        at ??= Date.now();
+        if (Date.now() - at < 500) requestAnimationFrame(tick);
+        return;
+      }
       // F5 (Release 225): a long page drawn in pieces says so (components/theme/usePieces): its place is waited for while they come
       const waited = Date.now() - started;
       if (waited < 4000 || (waited < 30_000 && document.querySelector("[data-pieces-left]"))) window.setTimeout(tick, 100);
     };
     tick();
-    return () => { stopped = true; for (const ev of ["wheel", "touchstart", "keydown"]) window.removeEventListener(ev, stop, { capture: true }); };
+    return () => { stopped = true; for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) window.removeEventListener(ev, stop, { capture: true }); };
   }, [loc.key, nav, loc.hash]);
 }
