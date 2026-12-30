@@ -91,6 +91,8 @@ def piece_of(page: dict, region: str, symbol: str, other: dict | None = None, ke
            "basis_note": page.get("basis_note") or "", "name": page.get("name") or "", "industry_path": list(page.get("industry_path") or [])[:4],
            "about": str(page.get("about") or "")[:1200], "bank": bool(page.get("bank")), "unit": page.get("unit") or "",
            "url": page.get("url") or "", "fetched_at": page.get("fetched_at") or "", "tables": tables, "other": oth}
+    if page.get("scale_left_out"):               # ov252: the years filed at the wrong scale, for the deck to say so (figure_scale)
+        out["scale_left_out"] = [str(y) for y in page["scale_left_out"]]
     if page.get("results_days"):                 # R211: a US company's earnings releases' days (figures/us_long), for its results-day moves
         out["results_days"] = [str(d)[:10] for d in page["results_days"]][-RESULTS_DAYS_MAX:]
     if page.get("results_when") and out.get("results_days"):         # rel225: and whether each came out before the open, in the session or after it

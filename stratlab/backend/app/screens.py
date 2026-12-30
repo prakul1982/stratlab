@@ -20,7 +20,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, deals, job_status, leader, memguard, sector_members, stock_pages, surveillance, us_industry
+from . import db, deals, figure_scale, job_status, leader, memguard, sector_members, stock_pages, surveillance, us_industry
 from .intel.screener import ROE_WORDS
 from .newsletter import job as news_job
 
@@ -424,7 +424,8 @@ def build_index(region: str, store: bool = True) -> dict:
         stored = db.json_value(raw, {})
         sym = key[len(prefix):]
         ages[sym] = stored.get("ts") or 0
-        facts = stored.get("facts") or {}
+        scale_due = figure_scale.page_due(stored.get("facts"))                 # ov252: and shown without the wrong year until then
+        facts = figure_scale.facts_checked(stored.get("facts") or {})
         versions.append({"v": facts.get("v"), "not_company": facts.get("not_company"), "no_numbers": facts.get("no_numbers")} if facts else None)
         # built again first when a large company's (see Indexer._due): nothing stored, or a page from before the facts
         # it shows now (every class of shares counted, one P/E: R7V-001, R7V-002; India's yield from its own dividends
@@ -436,6 +437,7 @@ def build_index(region: str, store: bool = True) -> dict:
         # r581: a bank's or insurer's page with its net profit above its revenue (built before the sector schema) is built again first,
         # at most once in a FRESH period (a source that still gives the same line is not asked again and again)
         due = due or (stock_pages.financial_mismatch(facts) and started - (ages[sym] or 0) >= stock_pages.FRESH)
+        due = due or scale_due and started - (ages[sym] or 0) >= stock_pages.FRESH
         # r60b: a US financial filer's page built before its revenue's lines were kept is built again (once: the build keeps the key)
         due = due or (stock_pages.basis_missing(facts) and started - (ages[sym] or 0) >= stock_pages.FRESH)
         # e78: a US page whose revenue is below its net profit, built before the principal revenue line was read: built again (once)

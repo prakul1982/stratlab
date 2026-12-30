@@ -3588,7 +3588,7 @@ def us_price_ratios(p: dict, sym: str) -> dict:
                            "the figures are the company's, and its price isn't used for market value or P/E.")
     else:
         p.update(us_split_adjusted(p, sym))
-        p["ratios"] = sec.ratios(p, m.get("price"), m.get("high52"), m.get("low52"))
+        p.update(sec.price_ratios(p, m.get("price"), m.get("high52"), m.get("low52")))
     return m
 
 
@@ -3611,7 +3611,7 @@ def deep_base_us(sym: str, years: int = 2) -> dict:
     # the market trading: the quote is a live price; the valuation stands on the last close, as on the public page (rel1)
     in_session = bool(m.get("price") and m.get("prev_close") and not sec.non_common(sym) and research_hub_market_open("US"))
     if in_session:
-        p["ratios"] = sec.ratios(p, m["prev_close"], m.get("high52"), m.get("low52"))
+        p.update(sec.price_ratios(p, m["prev_close"], m.get("high52"), m.get("low52")))
     try:
         wiki = research_hub.wiki.company(p.get("name") or sym) or {}
         p["about"] = wiki.get("extract") or ""
@@ -6077,7 +6077,7 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
         # from the dividends the price history lists for the year to that close: none in the year is a real 0%, a
         # history that couldn't be read is n/a (the filings' dividend line is missing for many foreign filers)
         p = us_split_adjusted(p, sym)
-        p["ratios"] = sec.ratios(p, close, prices.get("high52"), prices.get("low52"))
+        p = sec.price_ratios(p, close, prices.get("high52"), prices.get("low52"))
         # the app's own dividends list first (its Corporate actions card), so both pages have one yield (R7O-004)
         us_divs = us_page_dividends(sym, close, prices.get("price_at"))
         if us_divs.get("div_yield") is None:

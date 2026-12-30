@@ -13,6 +13,7 @@ from datetime import date, timedelta
 import httpx
 
 from ..data_rules import fiscal_month_end, period_label
+from .. import figure_scale
 from .net import SizedDict, Source, SourceError
 
 # the SEC asks automated users to say who they are; 10 requests a second at most
@@ -1405,6 +1406,9 @@ def drop_scale_slips(facts: dict) -> dict:
     operating margin of 13,000%). For one period and concept, filings that give two values a power of 1000 apart: the
     value most filings agree on stands, else the one nearer the scale of the concept's other periods. Per-share and
     share counts are left alone (a reverse split restates them by such a ratio for a reason)."""
+    wrong = wrong_filings(facts)              # ov252: a whole filing first, or its figures would weigh in what a concept's scale is taken to be
+    if wrong:
+        facts = _without_filings(facts, wrong)
     out = dict(facts)
     for ns in ("us-gaap", "ifrs-full"):
         changed = {}
@@ -1444,10 +1448,74 @@ def drop_scale_slips(facts: dict) -> dict:
     return out
 
 
+WHOLE_FILING = 3                  # the least figures of one filing at another scale than the company's other reports give for the same periods
+
+
+def wrong_filings(facts: dict) -> set[str]:
+    """The filings whose unit is wrong: at least WHOLE_FILING of their amounts a power of 1000 from what another report gives for the same concept and
+    period, more of them so than agree with another report, and further out than every report they differ from (two reports that differ and nothing to
+    tell them apart by: neither)."""
+    slips: dict = {}
+    agree: dict = {}
+    against: dict = {}
+    groups = []
+    for ns in ("us-gaap", "ifrs-full"):
+        for body in (facts.get(ns) or {}).values():
+            for unit, rows in (body.get("units") or {}).items():
+                if "/" in unit or unit in ("shares", "pure") or len(rows) < 2:
+                    continue
+                by: dict = {}
+                for f in rows:
+                    if f.get("val") and f.get("accn"):
+                        by.setdefault((f.get("start"), f["end"]), {})[f["accn"]] = abs(float(f["val"]))
+                for g in by.values():
+                    if len(g) < 2:
+                        continue
+                    groups.append(g)
+                    lo, hi = min(g.values()), max(g.values())
+                    if hi / lo < 900 or not _slip(hi / lo):
+                        continue
+                    small = [a for a, v in g.items() if v <= lo * 1.05]
+                    big = [a for a, v in g.items() if v >= hi / 1.05]
+                    for a in small + big:
+                        slips[a] = slips.get(a, 0) + 1
+                        against.setdefault(a, set()).update(big if a in small else small)
+    if not any(n >= WHOLE_FILING for n in slips.values()):
+        return set()
+    for g in groups:
+        vals = sorted(g.values())
+        for a in g:
+            if a in slips and sum(1 for v in vals if g[a] / 1.05 <= v <= g[a] * 1.05) > 1:
+                agree[a] = agree.get(a, 0) + 1
+    out_by = {a: n - agree.get(a, 0) for a, n in slips.items()}
+    return {a for a, n in slips.items() if n >= WHOLE_FILING and out_by[a] > 0 and all(out_by[b] < out_by[a] for b in against[a])}
+
+
+def _without_filings(facts: dict, wrong: set) -> dict:
+    """The facts without every amount of the filings whose unit is wrong (ov252: Universe Pharmaceuticals' report for the year to Sep 2025, a thousand
+    times too large: its new year has no other report to be compared with, and is as wrong as its earlier years). Counts of shares stay."""
+    out = dict(facts)
+    for ns in ("us-gaap", "ifrs-full"):
+        if facts.get(ns):
+            out[ns] = {name: {**b, "units": {u: rows if u in ("shares", "pure") else [f for f in rows if f.get("accn") not in wrong]
+                                             for u, rows in (b.get("units") or {}).items()}} for name, b in facts[ns].items()}
+    return out
+
+
+def left_out_years(before: dict, after: dict) -> list[str]:
+    """The year ends an annual report gave results for that are gone since the filings at the wrong scale were left out, as a table's columns name them."""
+    def ends(facts: dict) -> set[str]:
+        return {f["end"] for ns in ("us-gaap", "ifrs-full") for n in NET_INCOME for rows in (((facts.get(ns) or {}).get(n) or {}).get("units") or {}).values()
+                for f in rows if f.get("start") and _days(f["start"], f["end"]) >= 350}
+    return [_label(e) for e in sorted(ends(before) - ends(after))]
+
+
 def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: str = "") -> dict:
     """The company in the deep dive's shape: P&L, balance sheet and cash flow by year, the last twelve quarters,
     and the industry path, in millions of the currency the company reports in (US dollars for nearly all)."""
-    facts = drop_scale_slips(facts_json.get("facts") or {})
+    raw = facts_json.get("facts") or {}
+    facts = drop_scale_slips(raw)
+    scale_out = left_out_years(raw, facts)
     subs = subs or {}
     cur = currency(facts) or "USD"
     rev_a, rev_q = revenue(facts, "annual", cur), revenue(facts, "quarter", cur)
@@ -1738,7 +1806,9 @@ def build(facts_json: dict, subs: dict | None = None, years: int = 12, symbol: s
         out["currency_name"] = CURRENCY_NAMES.get(cur, cur)
     if subs.get("website"):
         out["website"] = subs["website"]
-    return out
+    if scale_out:
+        out["scale_left_out"], out["scale_note"] = scale_out, figure_scale.note(scale_out)
+    return figure_scale.tables_checked(out)
 
 
 # SIC divisions (the first two digits), so a company's industry reads like the Indian sector › industry path
@@ -2751,6 +2821,22 @@ def _year_value(table: dict, label: str):
     vals = (table.get("rows") or {}).get(label) or []
     years = [v for c, v in zip(cols, vals) if c != "TTM"]
     return years[-1] if years else None
+
+
+def price_ratios(p: dict, price: float | None, high: float | None = None, low: float | None = None) -> dict:
+    """`p` with its ratios at a price, and without the years its market value shows to be filed at the wrong scale (figure_scale.tables_checked): the
+    one place a US company's price meets its figures, for its page, its deck and its Excel."""
+    p = {**p, "ratios": ratios(p, price, high, low)}
+    ok = figure_scale.tables_checked(p)
+    if ok is p:
+        return p
+    gone, end = ok["scale_left_out"], str(p.get("year_end") or "")
+    if end and _label(end) in gone:                 # the latest year is out: what is worked out on it is worked out on the year before it
+        last = next((str(c) for c in reversed((ok.get("pl") or {}).get("cols") or []) if str(c).upper() != "TTM"), "")
+        back = int(_label(end)[-4:]) - int(last[-4:]) if last[-4:].isdigit() else 0
+        ok.update(year_end=f"{int(end[:4]) - back}{end[4:]}" if back > 0 else None, eps=None)
+    ok["ratios"] = ratios(ok, price, high, low)
+    return ok
 
 
 def ratios(p: dict, price: float | None, high: float | None = None, low: float | None = None) -> dict:
