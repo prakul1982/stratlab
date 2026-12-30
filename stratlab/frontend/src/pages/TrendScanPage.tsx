@@ -160,7 +160,7 @@ export function ScanPage() {
       { key: "t", header: "What it finds", wrap: true, sortable: false, cell: (s) => s.text },
       { key: "r", header: "As a rule", wrap: true, narrow: false, sortable: false, cell: (s) => s.rules.join("; ") },
       { key: "w", header: "Held on", wrap: true, sortable: false, cell: (s) => counts(s.within) },
-      ...(out ? [{ key: "c", header: "Match now", numeric: true, sortable: false, cell: (s: ScanInfo) => out.counts[s.id] ?? 0 }] : [])]} />);
+      ...(pro && !err && !setsFailed ? [{ key: "c", header: "Match now", numeric: true, sortable: false, cell: (s: ScanInfo) => (out ? out.counts[s.id] ?? 0 : "–") }] : [])]} />);
 
   return (
     <div className="k-page ts-page">

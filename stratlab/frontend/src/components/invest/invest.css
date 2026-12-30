@@ -19,7 +19,7 @@
 /* the next dates: two beside each other where the part has the whole row */
 .coming-fit { container-type: inline-size; } @container (min-width: 860px) { .coming-fit .kb-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } .coming-fit .kb-rows > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* the doors to other pages */
-.inv-doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } @media (max-width: 1180px) { .inv-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 640px) { .inv-doors { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.inv-doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; grid-auto-rows: 1fr; } @media (max-width: 1180px) { .inv-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 640px) { .inv-doors { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 /* boxes two a row where there is room; an odd last one takes the whole row */
 .inv-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; } .inv-pairs > * { display: grid; min-width: 0; } .inv-pairs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (max-width: 820px) { .inv-pairs { grid-template-columns: minmax(0, 1fr); } .inv-pairs > :last-child:nth-child(odd) { grid-column: auto; } }

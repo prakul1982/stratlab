@@ -157,8 +157,10 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     // (changed on purpose, Release 246, owner: the important cards are always open: the watchlist with what is coming beside it, over the page's width between them)
     if (info.project.name !== "phone") {
       const [w, r] = [await page.locator("#watch").boundingBox(), await page.locator("#coming").boundingBox()];
-      expect(Math.abs(w!.y - r!.y)).toBeLessThanOrEqual(2);
-      expect(r!.x).toBeGreaterThan(w!.x + w!.width);
+      // (changed on purpose, 30 Dec 2026: the two stand side by side only while they are about as tall; a longer watchlist takes the whole width, as in the approved picture,
+      // with what is ahead right under it: either way no hole beside the shorter one)
+      if (Math.abs(w!.y - r!.y) <= 2) { expect(r!.x).toBeGreaterThan(w!.x + w!.width); expect(Math.abs(w!.height - r!.height)).toBeLessThanOrEqual(2); }
+      else { expect(Math.abs(w!.width - r!.width)).toBeLessThanOrEqual(2); expect(r!.y - (w!.y + w!.height)).toBeGreaterThan(0); expect(r!.y - (w!.y + w!.height)).toBeLessThan(40); }
       expect(r!.x + r!.width - w!.x).toBeGreaterThan(900);
     }
     await card.getByRole("link", { name: /^At a glance/ }).click();

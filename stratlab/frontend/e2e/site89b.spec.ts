@@ -54,9 +54,11 @@ test("FORMS: Business updates' choices are in one card, each under its label, th
   //  row of filters, each with its name and what it stands at, instead of a card of pills)
   const card = page.getByTestId("filter-bar");
   await expect(card.getByText("Kind", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(card.getByText("Charts", { exact: true })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026: how far back the charts go is asked beside the charts themselves, so it is on the card they are in)
+  const charts = page.locator(".inv-board").getByRole("combobox", { name: "Charts" });
+  await expect(charts).toBeVisible();
   await expect(card.getByRole("combobox", { name: "Kind" })).toHaveValue("autos");
-  await expect(card.getByRole("combobox", { name: "Charts" })).toHaveValue("24");
+  await expect(charts).toHaveValue("24");
   if (info.project.name === "desktop") {
     const tops = await card.locator(".viz-pick, .viz-find").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
     expect(Math.max(...tops) - Math.min(...tops), "every filter on one line").toBeLessThanOrEqual(2);
