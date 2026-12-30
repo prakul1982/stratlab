@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { openRow, boxOpen } from "./calm-kit";
 
 // VR-5 (28 Oct 2026): what a harsh phone-first visual review found, checked on the drawn pages. Each test sets its own width (390 or 360),
 // so it is the same on the desktop and phone projects.
@@ -94,7 +94,7 @@ test("VR5-011: the Free column's trial note in the plan table stays two lines at
   await open(page, "/plans", ADMIN, 390);
   // (R11: the comparison tables are open under the cards; updated on purpose (nav3): the row is in the full comparison, one fold below
   // the 12 rows at a glance)
-  await page.locator("#compare summary", { hasText: "The full comparison, row by row" }).click();
+  await boxOpen(page, "row-by-row");          // (changed on purpose, 30 Dec 2026, the approved Plans page: the fold is a box)
   const row = page.getByRole("row", { name: /Paper trading sessions at a time/ });
   await expect(row).toContainText("1 (5-market-day trial)", { timeout: 30_000 });
   const h = await row.locator(".k-sub-line").first().evaluate((e) => e.getBoundingClientRect().height);

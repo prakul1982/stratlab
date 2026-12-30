@@ -78,7 +78,8 @@ test("VR6-013, R11: the plan cards are level, five short lines and one button ea
   await expect(page.locator(".k-plans details")).toHaveCount(0);                                         // no "3 more included in Free" folds
   for (const card of await page.locator(".k-plans > .k-card").all()) {
     await expect(card.locator(".k-plan-list li")).toHaveCount(5);
-    await expect(card.locator("button")).toHaveCount(1);
+    await expect(card.locator(".k-plan-btn")).toHaveCount(1);          // (30 Dec 2026, the approved Plans page: the reader's own plan has a link to Account in the button's place)
+    expect(await card.locator("button").count()).toBeLessThanOrEqual(1);
   }
   const boxes = await page.locator(".k-plans > .k-card").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
   expect(new Set(boxes.map((b) => b[0])).size, `card tops ${boxes}`).toBe(1);
