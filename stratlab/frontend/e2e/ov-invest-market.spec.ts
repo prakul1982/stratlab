@@ -118,6 +118,7 @@ test("Sector rotation: the tiles are the picture's own first, last and count, an
   await expect(tile(page, "Led over 1 month")).toContainText(names[0]);
   await expect(tile(page, "Last over 1 month")).toContainText(names[n - 1]);
   await expect(tile(page, "Sectors that rose")).toContainText(`of ${n}`);
+  await expect(page.locator(".sr-how")).toContainText("The upright line in each row is the sector's middle company");
   await expect(page.getByTestId("sr-table")).toHaveAttribute("data-open", "");
   await expect(page.getByTestId("sr-table").locator("tbody tr")).toHaveCount(n);
   await openRow(page, "companies");

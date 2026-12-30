@@ -30,7 +30,8 @@ const call = (page: Page, n: number, method: "GET" | "POST" | "PUT", path: strin
 /** One gated page: the page, what its plan is, and an action the server refuses below that plan. */
 const CASES: { path: string; ready: RegExp; plan: Plan; feature: string; action: [("GET" | "POST" | "PUT"), string, object?] }[] = [
   { path: "/research/scan", ready: /Trend scan/, plan: "basic", feature: "scans", action: ["PUT", "/research/scan/alerts", { on: true }] },
-  { path: "/trade/replay", ready: /Chart replay/i, plan: "basic", feature: "chart_replay", action: ["POST", "/trade/replay", { instrument: "CRYPTO:BTC-USD", tf: "1d", random: true }] },
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the title says what the page does)
+  { path: "/trade/replay", ready: /Trade the past/i, plan: "basic", feature: "chart_replay", action: ["POST", "/trade/replay", { instrument: "CRYPTO:BTC-USD", tf: "1d", random: true }] },
   { path: "/invest/breadth", ready: /breadth/i, plan: "basic", feature: "breadth", action: ["POST", "/invest/breadth/alerts", { group: "nifty50", level: 50 }] },
   { path: "/money/us-tax", ready: /US/, plan: "pro", feature: "us_tax", action: ["GET", "/money/us-tax/schedule-fa.csv?cy=2025"] },
 ];

@@ -243,9 +243,9 @@ export function CorpActionsPage() {
     <div className="k-page">
       <CalmHead eyebrow={eyebrowOf("/research/corporate-actions")} title={!data && !error ? "Dividends, bonuses and splits" : data ? actionsHeadline(aheadN, goneN, !!days2) : "Dividends, bonuses and splits"} label="Dividends, bonuses and splits"
         asOf={data?.updated_at} asOfPending={!data && !error} asOfLabel="Updated" asOfTz={marketTz(region)}
-        info={region === "US" ? <>Dividends and splits of the S&amp;P 500 and the US companies you follow, by ex-date. Dividends ahead are the ones companies have declared, from the US market calendar, for the next four weeks, with the record and pay dates the company gave.
+        info={region === "US" ? <>Own the share before its ex-date to get the dividend or split. Dividends and splits of the S&amp;P 500 and the US companies you follow, by ex-date. Dividends ahead are the ones companies have declared, from the US market calendar, for the next four weeks, with the record and pay dates the company gave.
           Past ex-dates, and splits, are read once a day from each company's price history: the S&P 500 and StratLab's own groups{data?.universe?.companies ? ` (${data.universe.companies.toLocaleString("en-IN")} companies read)` : ""}, plus any US stock you follow. A split ahead isn't listed until its ex-date. Amounts are per share.</>
-          : "Dividends, bonus issues, splits, buybacks, rights issues and demergers by ex-date, as companies announced them to the exchange."}
+          : "Own the share before its ex-date to get the dividend, bonus or split. Dividends, bonus issues, splits, buybacks, rights issues and demergers by ex-date, as companies announced them to the exchange."}
         infoLabel={region === "US" ? "About the US list" : "About this list"}>
         <RegionSwitch region={region} setRegion={setRegion} short />
         <Seg label="Which companies" value={scope} onChange={setScope} options={SCOPE_OPTIONS} />

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { openRow, typeCustom } from "./calm-kit";
+import { moreFilters, openRow, typeCustom } from "./calm-kit";
 import { API, HOLDINGS_FILES, open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 246, My Holdings: the value against the money put in, what it is made of and the sectors lead; the list is one press away and the other tables are
