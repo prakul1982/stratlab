@@ -1,7 +1,11 @@
 /* The results calendar's picture and its choices (web246, the owner's pick 47): two weeks, a circle a company. */
 import { parseCustom } from "../components/viz/chips";
 
-export const RESULTS_VIEW = { size: "", sector: "", index: "", fo: "", purpose: "", on: "", sort: "cap", big: "cap", tint: "state" };
+export const RESULTS_VIEW = { size: "", sector: "", index: "", fo: "", purpose: "", on: "", sort: "cap", big: "cap", tint: "state", look: "date", when: "" };
+/** The page's boxes (the redesign, 30 Dec 2026): which companies stand under them. "both" is the two weeks together, with no box lit. */
+export const RESULT_GROUPS = ["this", "next", "later", "mine", "held"] as const;
+export type ResultGroup = (typeof RESULT_GROUPS)[number] | "both";
+export const RESULT_LOOKS = [{ value: "date", label: "By date" }, { value: "two", label: "Two weeks" }, { value: "list", label: "List" }];
 export const RESULTS_FILTERS = ["size", "sector", "index", "fo", "purpose", "on"] as const;
 export const MEETINGS = [{ value: "", label: "All meetings" }, { value: "results", label: "Results only" }, { value: "more", label: "With other business" }];
 export const RESULT_SIZES = [{ value: "cap", label: "Market value" }, { value: "same", label: "All alike" }];
@@ -45,4 +49,31 @@ export function weekDays<R extends Row>(weeks: WeekOf<R>[]): { date: string; cou
     }
     return out;
   });
+}
+
+/** Where the page opens: this week while something in it is still ahead, else the next week that has any, else what is announced for later. */
+export function groupNow(weeks: WeekOf<Row>[], later: number, today: string): ResultGroup {
+  const [a, b] = weeks.map((w) => tally([w], today));
+  return a?.ahead ? "this" : b?.all ? "next" : a?.all ? "this" : later ? "later" : "this";
+}
+/** The weeks a box stands for: a week, or both cut to the companies that have been. What is announced for later is no week of these two. */
+export function groupWeeks<R extends Row, W extends WeekOf<R>>(weeks: W[], group: ResultGroup, today: string): W[] {
+  if (group === "later") return [];
+  if (group === "this" || group === "next") return weeks.filter((w, i) => (weeks.length > 1 ? i === (group === "this" ? 0 : 1) : (w.label === "Next week") === (group === "next")));
+  if (group !== "held") return weeks;
+  return weeks.map((w) => {
+    const rows = w.rows.filter((r) => r.date < today || !!r.out), out = (d: string) => rows.filter((r) => r.date === d).length;
+    return { ...w, rows, days: w.days?.map((d) => (d.date < today ? d : { ...d, count: out(d.date), shown: out(d.date) })).filter((d) => d.count > 0) };
+  }).filter((w) => w.rows.length > 0);
+}
+/** The days of a list, those still ahead first and then those gone by, newest first: what is next is what a reader came for. */
+export function daysInOrder<R extends Row>(rows: R[], counts: { date: string; count: number }[] | undefined, today: string): { date: string; rows: R[]; count: number }[] {
+  const dates = [...new Set(rows.map((r) => r.date))].sort(), ahead = dates.filter((d) => d >= today), past = dates.filter((d) => d < today).reverse();
+  return [...ahead, ...past].map((date) => { const on = rows.filter((r) => r.date === date); return { date, rows: on, count: Math.max(on.length, counts?.find((c) => c.date === date)?.count ?? 0) }; });
+}
+const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+/** "Wednesday, tomorrow", "Monday, held": a day in words, beside its date tile. */
+export function dayWords(iso: string, today: string, reported = "held"): string {
+  const name = DAY.format(new Date(`${iso}T12:00:00Z`));
+  return iso === today ? `${name}, today` : iso === dayAfter(today) ? `${name}, tomorrow` : iso < today ? `${name}, ${reported}` : name;
 }

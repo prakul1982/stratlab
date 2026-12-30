@@ -11,3 +11,5 @@
 @media (max-width: 1340px) { .ut-page > .even-pair { grid-template-columns: minmax(0, 1fr); } }
 /* on a phone a card's own controls take the whole line under its title */
 @media (max-width: 640px) { .ut-page .k-card-head:has(> .k-sec) > .k-card-actions { flex: 1 1 100%; margin-right: -76px; max-width: none; } }
+/* in the box under its button the form stands three to a row: in six the date and "Purchase" were cut */
+@media (min-width: 561px) { .pop-box .us-add > .k-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

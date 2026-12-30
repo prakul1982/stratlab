@@ -13,7 +13,7 @@ const phone = (name: string) => name.startsWith("phone");
 for (const width of [1280, 1440]) test(`results by day at ${width}: the quarter stands on two lines, and a heading keeps its "i" beside it`, async ({ page }, info) => {
   test.skip(phone(info.project.name), "a phone's row has no quarter column");
   await page.setViewportSize({ width, height: 900 });
-  await open(page, "/research/results?region=IN");
+  await open(page, "/research/results?region=IN&look=list");
   const day = page.getByTestId("results-day").first(), cell = day.locator(".res-q").first();
   await expect(cell).toContainText("previous quarter, to Jun 2026", { timeout: 60_000 });
   const lines = await cell.evaluate((e) => [...e.querySelectorAll(":scope > span")].flatMap((s) => [...s.getClientRects(), ...[...s.childNodes].flatMap((n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()]; })]).map((r) => r.bottom).sort((a, b) => a - b).filter((b, i, all) => !i || b - all[i - 1] > 9).length);     // feet more than half a line apart

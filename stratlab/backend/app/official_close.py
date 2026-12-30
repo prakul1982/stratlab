@@ -135,6 +135,12 @@ def stored(day) -> dict[str, float] | None:
     return rows or None
 
 
+def read_ahead(days) -> None:
+    """The stored closes of several days in one call, for a page that looks at many of them (the IPO list: the listing day of each of some
+    170 issues). Each day was its own trip to the database, so the list's first open after a restart took about 7 seconds (30 Dec 2026)."""
+    db.prefetch_settings([KEY + d for d in sorted({_day(x) for x in days if x}) if _mem.get(("day", d)) is None])
+
+
 def save(day, rows: dict[str, float]) -> int:
     d = _day(day)
     rows = {str(k).upper(): round(float(v), 2) for k, v in (rows or {}).items() if isinstance(v, (int, float)) and v > 0}

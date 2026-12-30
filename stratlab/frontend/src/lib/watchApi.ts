@@ -23,28 +23,29 @@ export async function getQuotes(keys: string[]): Promise<Record<string, WatchQuo
  * of every line still on its way (MWR1-014: five reads of the same seven lines in the first seconds). */
 const sparkKept = new Map<string, { at: number; v: number[] }>();
 const sparkWait = new Map<string, Promise<number[] | undefined>>();
-export async function getSparks(keys: string[]): Promise<Record<string, number[]>> {
+export async function getSparks(keys: string[], year = false): Promise<Record<string, number[]>> {
+  const at = (k: string) => (year ? `${k}|1y` : k);      // the past year's line and the last three months' are two lines
   const now = Date.now(), out: Record<string, number[]> = {}, need: string[] = [], waits: [string, Promise<number[] | undefined>][] = [];
   for (const k of keys) {
-    const hit = sparkKept.get(k);
+    const hit = sparkKept.get(at(k));
     if (hit && now - hit.at < 30 * 60_000) out[k] = hit.v;
-    else if (sparkWait.has(k)) waits.push([k, sparkWait.get(k)!]);
+    else if (sparkWait.has(at(k))) waits.push([k, sparkWait.get(at(k))!]);
     else need.push(k);
   }
   if (need.length) {
-    const read = api<{ sparks: Record<string, number[]> }>(`/watch/spark?ids=${ids(need)}`).then((r) => r.sparks ?? {});
+    const read = api<{ sparks: Record<string, number[]> }>(`/watch/spark?ids=${ids(need)}${year ? "&year=1" : ""}`).then((r) => r.sparks ?? {});
     for (const k of need) {
       const one = read.then((got) => got[k], () => undefined);
-      sparkWait.set(k, one);
+      sparkWait.set(at(k), one);
       waits.push([k, one]);
     }
-    read.then(() => undefined, () => undefined).then(() => { for (const k of need) sparkWait.delete(k); });
+    read.then(() => undefined, () => undefined).then(() => { for (const k of need) sparkWait.delete(at(k)); });
     try { await read; } catch (e) { if (!waits.length) throw e; }
   }
   for (const [k, w] of waits) {
     const v = await w;
     if (v) {
-      sparkKept.set(k, { at: now, v }); out[k] = v;
+      sparkKept.set(at(k), { at: now, v }); out[k] = v;
       if (sparkKept.size > 300) sparkKept.delete(sparkKept.keys().next().value!);
     }
   }

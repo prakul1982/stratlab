@@ -18,6 +18,7 @@ import math
 import openpyxl  # noqa: E402  (the test reader only: the CI installs it beside pytest)
 import pytest
 
+from app import engine_door
 from app import xlsx_book as X
 from app.company_engine.docs import workbook as W
 from app.company_engine.gates.advice import banned_in
@@ -348,7 +349,7 @@ def test_the_route_follows_a_company_decks_plan_rules_and_counts_only_a_file_sen
         answer[0] = serve.preparing("Acme Cement Ltd")
         r = c.get("/research/deep/ACME/workbook")
         assert r.status_code == 202 and r.headers["retry-after"] and counted == []
-        answer[0] = b"PK-workbook"
+        answer[0] = engine_door.checked(b"PK-workbook")          # (changed on purpose, ov252: a file the last check passed)
         r = c.get("/research/deep/ACME/workbook")
         assert r.status_code == 200 and r.content == b"PK-workbook" and r.headers["content-type"].startswith(serve.XLSX_MIME)
         assert 'filename="ACME-model.xlsx"' in r.headers["content-disposition"]

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
-const { cutWeeks, serverDay, tally, weekDays } = await import("../src/lib/resultsView.ts");
+const { cutWeeks, daysInOrder, dayWords, groupNow, groupWeeks, serverDay, tally, weekDays } = await import("../src/lib/resultsView.ts");
 
 const row = (symbol, date, out = null) => ({ symbol, date, out });
 const weeks = [
@@ -46,4 +46,27 @@ test("a day kept from an earlier visit stands only while it is ahead", async () 
   assert.equal(dayStands("c:2026-09-01..2026-09-09", "2026-09-09", "2026-10-28"), false);
   assert.equal(dayStands("c:2026-10-26..2026-10-27", "2026-10-27", "2026-10-28"), true);        // this week's days gone by are on the page
   assert.equal(dayStands("nonsense", null, "2026-10-28"), false);
+});
+
+// the redesign (picture 60, 30 Dec 2026): five boxes, each with the companies under it, and the days by what is next
+test("the page opens on this week while something in it is ahead, else on the next days that have any", () => {
+  assert.equal(groupNow(weeks, 5, "2026-10-28"), "this");
+  assert.equal(groupNow(weeks, 5, "2026-10-31"), "next");
+  assert.equal(groupNow([weeks[0], { ...weeks[1], rows: [], days: [] }], 5, "2026-10-31"), "this", "a week gone by still says more than nothing");
+  assert.equal(groupNow(weeks.map((w) => ({ ...w, rows: [], days: [] })), 5, "2026-10-31"), "later");
+  assert.equal(groupNow([], 0, ""), "this");
+});
+test("a box's companies: a week, both, or the ones that have been, today's filed ones with them", () => {
+  assert.deepEqual(groupWeeks(weeks, "next", "2026-10-28").map((w) => w.label), ["Next week"]);
+  assert.equal(groupWeeks(weeks, "both", "2026-10-28"), weeks);
+  assert.deepEqual(groupWeeks(weeks, "later", "2026-10-28"), []);
+  const held = groupWeeks(weeks, "held", "2026-10-28");
+  assert.deepEqual(held.map((w) => w.rows.map((r) => r.symbol)), [["A", "B"]]);
+  assert.deepEqual(held[0].days.map((d) => d.count), [9, 1]);
+});
+test("days still ahead come first, then those gone by, each in words", () => {
+  const list = daysInOrder([row("A", "2026-10-26"), row("C", "2026-10-28"), row("D", "2026-11-03")], [{ date: "2026-10-26", count: 9 }], "2026-10-28");
+  assert.deepEqual(list.map((d) => [d.date, d.count]), [["2026-10-28", 1], ["2026-11-03", 1], ["2026-10-26", 9]]);
+  assert.deepEqual(["2026-10-28", "2026-10-29", "2026-10-30", "2026-10-26"].map((d) => dayWords(d, "2026-10-28")), ["Wednesday, today", "Thursday, tomorrow", "Friday", "Monday, held"]);
+  assert.equal(dayWords("2026-10-26", "2026-10-28", "reported"), "Monday, reported");
 });

@@ -55,14 +55,15 @@ test("a theme read is offered as already read, says when it was updated, and Ref
   const already = page.getByTestId("theme-already");
   await expect(already).toBeVisible({ timeout: 30_000 });
   // LIVE6-012: the shared library, never one person's reading ("Ready to open", the date the map was updated; no "Already read")
-  await expect(already).toContainText("Ready to open:");
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  await expect(already).toContainText("Ready to open");
   await expect(already).not.toContainText(/Already read|, read \d/);
   // (updated on purpose, fix13 LIVE11A-013: under the India tab a chip no longer repeats "· India")
   // (updated on purpose, owner 18 Nov: a chip says the theme's short name; its full name and the day it was updated are its title)
   // (changed on purpose, site87, owner: the updated day small inside the chip, not a hover box over the next row; the full name and day are its name)
   // (changed on purpose, site89, owner: no "updated" date in the chip's spoken name either)
-  await expect(already.getByRole("button", { name: /steel/i }).first()).toHaveAttribute("aria-label", /steel/i);
-  expect(await already.locator("button[aria-label*='updated']").count()).toBe(0);
+  await expect(already.getByRole("button", { name: /steel/i }).first()).toHaveAccessibleName(/steel/i);
+  await expect(already.getByRole("button", { name: /updated/ })).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/r19-theme-${info.project.name}.png`, fullPage: false });
   await sane(page, errors);
 });

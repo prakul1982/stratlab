@@ -241,7 +241,10 @@ function TaxReportPageInner() {
   const openIncome = useCallback(() => setIncome(true), []);
   // the year's next payment and what is paid, for the card on top and the box that holds them; only the year running and the one being filed have them
   const advance = useAdvanceYear(rep && y && y.fy >= rep.current_fy - 1 && !taxYearEmpty(y) ? y.fy : null, y ? taxStamp(y) : ""), paid = paidSaid(advance);
-  const openRow = useOpenRow("tax-report"), openPart = useCallback((id: string) => { openRow(id); requestAnimationFrame(() => document.getElementById(`${id}-tab`)?.scrollIntoView({ block: "start", behavior: "smooth" })); }, [openRow]);
+  const openRow = useOpenRow("tax-report"), openPart = useCallback((id: string, part?: string) => {
+    openRow(id); requestAnimationFrame(() => document.getElementById(`${id}-tab`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    if (part) window.setTimeout(() => document.getElementById(part)?.scrollIntoView({ block: "center", behavior: "smooth" }), 420);          // a part further down the box, once it stands open
+  }, [openRow]);
   // To check opens on its own when something in it waits for the reader, once a visit and never over a part they came for
   const checks = rep ? rep.holdings_check.length + rep.unmatched_sales.length + rep.pre_2018.length : 0, offered = useRef(false);
   useEffect(() => { if (!has || !checks || offered.current) return; offered.current = true; if (!hash && !new URLSearchParams(window.location.search).get("open")) openRow("tax-check"); }, [has, checks, hash, openRow]);

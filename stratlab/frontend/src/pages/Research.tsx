@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { addRecent, readRecent } from "../lib/recent";
+import { addRecent } from "../lib/recent";
+import { useEvenPairs } from "../lib/evenPairs";
 import { asOf, dayIn, fmtDate, fmtTime, marketTz, safeHref } from "../lib/format";
 import { HELP } from "../lib/help";
 import { eyebrowOf } from "../lib/eyebrow";
@@ -13,7 +14,7 @@ import {
 import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../lib/pulseLoad";
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
 import {
-  AIRead, aiLimited, aiReason, EarningsBars, MarginCascade, MetricsGrid, NewsList, PriceChart, QuarterTable, QuoteTable, RegionSwitch,
+  AIRead, aiLimited, aiReason, EarningsBars, MarginCascade, MetricsGrid, newestFirst, NewsList, PriceChart, QuarterTable, QuoteTable, RegionSwitch,
   Shareholding, SourcesNote, StarButton, TrendBars,
 } from "../components/Research";
 import { prefetchCompanyChart, preloadPriceChart } from "../charts/price/lazy";
@@ -24,6 +25,10 @@ import { AlertButton } from "../components/AlertForm";
 import { FollowButton } from "../components/FollowCompany";
 import { CompanyDownloads } from "../components/CompanyDownloads";
 import { comparePage } from "../lib/compareDeck";
+import { Box, BoxRow, type IconName, type Tint } from "../components/kit/blocks";
+import { Info } from "../components/ui";
+import { EvenGrid } from "../components/invest/EvenGrid";
+import { YourCompanies } from "../components/invest/YourCompanies";
 import { DifferBoxes, figureWords, ownersCsv, PairDeck, PairFlags, PairOwners, PairPicture, PairSide, wordsOf } from "../components/invest/ComparePair";
 import { CompanyCard } from "../components/company/CompanyCard";
 import { CompanyWebPage } from "../components/company/CompanyWebPage";
@@ -147,37 +152,59 @@ function PulseLevels({ p }: { p: ReturnType<typeof usePulse> }) {
 /* ================= Companies (home) ================= */
 /** "Look up a company": finding a company, with the market's levels and headlines beside it. It is not a second home:
  * themes and tools are on the Invest home and in the menu (DD-002). */
+/** The other ways to a company, for a reader who has no name yet; each opens on the market picked at the top. */
+const WAYS_IN: { to: string; icon: IconName; tint: Tint; name: string; line: string }[] = [
+  { to: "/research/themes", icon: "layers", tint: "green", name: "Themes", line: "Every company in an industry" },
+  { to: "/research/screens", icon: "search", tint: "blue", name: "Screener", line: "Find by growth, debt and price" },
+  { to: "/research/compare", icon: "scale", tint: "purple", name: "Compare", line: "Two companies side by side" },
+  { to: "/invest/holders", icon: "person", tint: "gold", name: "Named holders", line: "What big investors own" },
+];
+/** Headlines shown before "Read all": about as tall as the index levels beside them. */
+const HEADLINES = 4;
+
+/** The levels and the headlines, two cards side by side while they are about as tall as each other. */
+function MarketNow({ region }: { region: Region }) {
+  const p = usePulse(region), news = p.data ? newestFirst(p.data.headlines) : null;
+  const [all, setAll] = useState(false);
+  const today = dayIn(new Date(), marketTz(region)), fresh = news?.filter((n) => n.at && dayIn(new Date(n.at), marketTz(region)) === today).length ?? 0;
+  return (
+    <div className="even-pair lookup-now">
+      <Box title={<>{REGION_NAME[region]} today <Info label={`${REGION_NAME[region]} today`}>{HELP.researchPulse}</Info></>} label={`${REGION_NAME[region]} today`} testId="lookup-levels" tools={<Link to={`/research/pulse?region=${region}`} className="btn sm">Market mood</Link>}>
+        <PulseLevels p={p} />
+      </Box>
+      {p.state === "loading" ? <Box title="Headlines"><Skeleton label="Reading the headlines" lines={4} /></Box>
+        : !!news?.length && <Box title="Headlines" note={fresh ? `${fresh} today` : undefined} label="Market headlines" testId="lookup-news"
+          tools={news.length > HEADLINES ? <button type="button" className="btn sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Read all ${news.length}`}</button> : undefined}>
+          <NewsList items={all ? news : news.slice(0, HEADLINES)} />
+        </Box>}
+    </div>);
+}
+
 export function ResearchHome() {
+  useEvenPairs();
   const [region, setRegion] = useRegion();
   // ?q= (Ctrl K's "deep dive …" for a name it couldn't place): the box opens with it typed, its matches listed
   const [params] = useSearchParams();
   const q = (params.get("q") ?? "").slice(0, 40);
-  const p = usePulse(region);
-  const pulse = p.data;
-  const { me } = useApp();
-  const recent = useMemo(() => readRecent(me?.id), [me?.id]);
   return (
     <div className="k-page">
       <PageHeader eyebrow={eyebrowOf("/research")} title="Look up a company"
-        lede={<>Search any Indian or US company for its price, valuation, growth, news and an AI read. Your watchlist, results days and red flags are on the <Link to="/invest" className="link">Invest home</Link>.</>} />
-      <div className="k-toolbar"><RegionSwitch region={region} setRegion={setRegion} /></div>
-      <Card>
-        <CardHead title="Find a company" />
-        <OpenCompany key={q} region={region} autoFocus={typingFirst()} query={q || undefined} />
-        <div className="k-row">
-          <span className="k-small k-muted">Try</span>
-          {STARTER_TICKERS[region].map((s) => <Link key={s} to={`/research/${region}/${s}`} className="btn quiet sm">{s}</Link>)}
+        lede={<>Price, results, filings and a full analysis of any listed Indian or US company. Your watchlist, results days and red flags are on the <Link to="/invest" className="link">Invest home</Link>.</>} />
+      <Box label="Find a company" testId="lookup-find">
+        <div className="lookup-find">
+          <RegionSwitch region={region} setRegion={setRegion} />
+          <OpenCompany key={q} region={region} autoFocus={typingFirst()} query={q || undefined} />
+          <div className="k-row">
+            <span className="k-small k-muted">Try</span>
+            {STARTER_TICKERS[region].map((s) => <Link key={s} to={`/research/${region}/${s}`} className="btn quiet sm">{s}</Link>)}
+          </div>
         </div>
-        {recent.length > 0 && <div className="k-row" data-testid="recent-companies">
-          <span className="k-small k-muted">Opened lately</span>
-          {recent.map((x) => <Link key={`${x.region}-${x.symbol}`} to={`/research/${x.region}/${encodeURIComponent(x.symbol)}`} className="btn quiet sm" title={x.name}>{x.symbol}</Link>)}
-        </div>}
-      </Card>
-      <Card>
-        <CardHead title={`${REGION_NAME[region]} today`} info={HELP.researchPulse} actions={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood in full →</Link>} />
-        <PulseLevels p={p} />
-      </Card>
-      {pulse && pulse.headlines.length > 0 && <Card><CardHead title="Market headlines" /><NewsList items={pulse.headlines} /></Card>}
+      </Box>
+      <YourCompanies />
+      <Box title="Not sure which one?" note="other ways in" testId="lookup-ways">
+        <EvenGrid cols={4} label="Other ways to a company">{WAYS_IN.map((w) => <BoxRow key={w.to} to={`${w.to}?region=${region}`} icon={w.icon} tint={w.tint} name={w.name}>{w.line}</BoxRow>)}</EvenGrid>
+      </Box>
+      <MarketNow key={region} region={region} />
     </div>
   );
 }

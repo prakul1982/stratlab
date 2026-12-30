@@ -200,6 +200,11 @@ def _steps(ctx: Ctx, order: list | None = None) -> list[dict]:
     return out
 
 
+def _bars(steps: list[dict]) -> list[dict]:
+    """The steps drawn: ov252, a line filed as nil is no step (an insurer's "Interest paid" drew an empty one), as it is no bar in _year_bars."""
+    return [s for s in steps if s["kind"] == "total" or s["value"]]
+
+
 US_STEPS = [("sales", "Sales", "total", 1), ("expenses", "Operating costs", "delta", -1), ("ebitda", "EBITDA", "total", 1),
             ("dep", "Depreciation", "delta", -1), ("after_ebitda", "Interest, tax and other items", "delta", -1), ("profit", "Net profit", "total", 1)]
 
@@ -291,15 +296,15 @@ def business(ctx: Ctx):
     steps = _steps(ctx)
     ebitda = [] if ctx.lender or ctx.insurer else _steps(ctx, FROM_EBITDA)
     if reconciles(steps):
-        lead = S.visual("waterfall", "where_sales_went", f"Where the {top_line(ctx, 'sales')} of the year to {Y} went", {"steps": steps, "unit": ""},
+        lead = S.visual("waterfall", "where_sales_went", f"Where the {top_line(ctx, 'sales')} of the year to {Y} went", {"steps": _bars(steps), "unit": ""},
                         top_line(ctx, "Sales on the left; each cost drawn down and other income up, to the profit before tax left."), min_h=2.8)
     elif us := _us_steps(ctx):             # us211: a US account, its costs line and what lies between EBITDA and net profit worked out
-        lead = S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went", {"steps": us, "unit": ""},
+        lead = S.visual("waterfall", "where_sales_went", f"Where the sales of the year to {Y} went", {"steps": _bars(us), "unit": ""},
                         "Sales on the left; operating costs drawn down to EBITDA, then depreciation, interest, tax and other items to the net "
                         "profit left.", min_h=2.8)
     elif reconciles(ebitda):               # the costs line is not stored: from the operating profit (EBITDA) as filed
         lead = S.visual("waterfall", "where_sales_went", f"From operating profit to profit before tax, the year to {Y}",
-                        {"steps": ebitda, "unit": ""}, "Operating profit (EBITDA) on the left; other income drawn up and depreciation and "
+                        {"steps": _bars(ebitda), "unit": ""}, "Operating profit (EBITDA) on the left; other income drawn up and depreciation and "
                                                        "interest down, to the profit before tax left.", min_h=2.8)
     else:
         lead = _year_bars(ctx)

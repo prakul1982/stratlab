@@ -2300,13 +2300,14 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 /* Release 236: a table squeezed to the screen gives each column at least its longest word: no word is ever split across two lines ("Revenu / e") */
 :is(.dd-fit, .coming-fit, .ca-table, .check-group, .screens-ranges) .k-table :is(th, td) { overflow-wrap: break-word !important; }
 .k-table .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
+.k-table a:has(> .k-sub-line) { display: inline-block; vertical-align: middle; padding-block: 0; }   /* a name with its line under it is one block: an inline link left an empty third line under it (30 Dec 2026) */
 .k-table td.k-wrap, .k-table th.k-wrap { white-space: normal; min-width: 160px; }
 @media (min-width: 900px) { .rates-page .k-table th.k-wrap[scope="row"] { min-width: 260px; } }
 /* LIVE1C-062: the market and small-savings tables share their column positions (the Rate and After tax figures of one sat left of the other's) */
 @media (min-width: 900px) {
   .rates-page .k-table { table-layout: fixed; width: 100%; }
-  .rates-page .k-table th:nth-child(1) { width: 30%; } .rates-page .k-table th:nth-child(2) { width: 15%; } .rates-page .k-table th:nth-child(3) { width: 11%; }
-  .rates-page .k-table th:nth-child(4) { width: 21%; } .rates-page .k-table th:nth-child(5) { width: 23%; }
+  .rates-page .k-table th:nth-child(1) { width: 40%; } .rates-page .k-table th:nth-child(2) { width: 10%; } .rates-page .k-table th:nth-child(3) { width: 11%; }
+  .rates-page .k-table th:nth-child(4) { width: 13%; } .rates-page .k-table th:nth-child(5) { width: 26%; }
 }   /* VR1-151: "Government bond, 6.20% GS 2029" over three lines beside a Tax column with room to spare */
 .k-table td.k-act, .k-table th.k-act { text-align: right; width: 1%; padding-left: var(--s1); }
 .k-table td.k-act .k-row { justify-content: flex-end; flex-wrap: nowrap; }
