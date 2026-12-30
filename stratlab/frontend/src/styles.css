@@ -2140,7 +2140,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .theme-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .theme-chip-name { overflow: hidden; text-overflow: ellipsis; }
 .theme-chip.idea { background: none; border-color: var(--line); }
-.theme-ideas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px var(--s2); }   /* LIVE10A-021 */
+.theme-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s2); }   /* LIVE10A-021 */
 @media (max-width: 560px) {
   /* R72 (ui-lint R18): on a phone the ideas wrap as chips, none cut by the edge of a sideways row */
   .theme-ideas { row-gap: var(--s2); }

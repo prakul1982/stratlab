@@ -36,9 +36,9 @@ test("before a search: the names most companies name, a press away", async ({ pa
   await expect(bars.getByRole("button", { name: "Follow Ashish Kacholia" })).toBeVisible();
   await bars.locator("li", { hasText: "Ashish Kacholia" }).getByRole("button").first().click();
   await expect(page.getByTestId("holder-count")).toContainText("Listed in 3 companies");
-  // one company has a price here: too few circles, so the stakes are bars and the page says why
-  await expect(page.getByTestId("holder-stakes")).toContainText("3.91%");
-  await expect(page.locator("#holder")).toContainText("shows the stakes alone");
+  // (changed on purpose, picture 97, 30 Dec 2026: the companies stand on one line by the stake, which needs no price, so all three are drawn whatever is priced)
+  await expect.poll(() => drawn(page)).toHaveLength(3);
+  await expect(page.getByTestId("holder-companies")).toContainText("3.91%");
   await fits(page);
   expect(errors).toEqual([]);
 });

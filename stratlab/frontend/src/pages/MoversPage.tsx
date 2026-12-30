@@ -178,7 +178,7 @@ export function MoversPage() {
   return (
     <div className="k-page mv-page">
       <CalmHead eyebrow={eyebrowOf("/invest/movers")} title="Movers">
-        <Seg label="Market" value={region} onChange={(x) => { if (x !== region) setRegion(x as Region, (q) => { for (const k of ["u", "min", "sec"]) q.delete(k); }); }} options={[{ value: "IN", label: "₹ India" }, { value: "US", label: "$ United States" }]} />
+        <Seg label="Market" value={region} onChange={(x) => { if (x !== region) setRegion(x as Region, (q) => { for (const k of ["u", "min", "sec"]) q.delete(k); }); }} options={[{ value: "IN", label: "India" }, { value: "US", label: "US" }]} />
       </CalmHead>
       <Lead testId="mv-lead" ready={!!error || (!!view && !mine.wait)}>{lead}</Lead>
       {locked && <PlanNote plan="basic">Free shows every company in the picture and the top 5 of each list for the market's main index. Every row, any index, the filters and the CSV are on the {view?.plan ?? "Basic"} plan.</PlanNote>}

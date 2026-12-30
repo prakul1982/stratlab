@@ -11,6 +11,7 @@
 .calm-head .k-meta > :is(.k-badge, .k-meta-wait) { order: 2; flex: 1 0 100%; justify-content: flex-start; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 400; color: var(--muted); } .calm-head .k-meta-wait > .k-badge { padding-inline: 0; border-color: transparent; font-size: 14px; }
 /* a title of two lines keeps the (i) at its end, never on a line by itself, with a day under it or not */
 .calm-head > .k-page-head > .k-h1:has(+ .k-meta > .info) { max-width: calc(100% - 40px); }
+@media (max-width: 640px), (pointer: coarse) { .calm-head > .k-page-head > .k-h1:has(+ .k-meta > .info) { max-width: calc(100% - 60px); } }   /* a finger's (i) takes 44px */
 /* while the day is read its place is as wide as the day itself, so it doesn't drop to a second line and move the page when it comes (LIVE3-012, a phone) */
 .calm-head .k-meta-wait > .k-badge { min-width: 200px; }
 /* one row of filters: the search box gives way first */

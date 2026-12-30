@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { API, open, sane, screenGroup, touchable } from "./pages-kit";
+import { API, open, sane, screenGroup, sessionAs, touchable } from "./pages-kit";
 
 // The redesign of the Invest pages (the owner's approval of 30 Dec 2026), the ones that find a company: Compare (picture 98), Search inside filings (99), Screener (58),
 // Themes (59), Results (60) and Look up a company (57). The figures on a page are the server's, for India and the US.
+const who = sessionAs("pro-token", "u-pro", "pro@example.com");
 const get = async (page: Page, path: string, method: "get" | "post" = "get", data?: unknown) => (await page.request[method](`${API}${path}`, { headers: { Authorization: "Bearer pro-token" }, data })).json();
 
 for (const region of ["IN", "US"] as const) {
@@ -46,7 +47,7 @@ for (const [region, a, b] of [["IN", "TCS", "INFY"], ["US", "AAPL", "MSFT"]] as 
 const READY = Array.from({ length: 17 }, (_, i) => ({ name: ["Cement (Indian cement makers and their suppliers)", "Defence", "Private banks", "Fertilisers and agro"][i] ?? `Theme ${String.fromCharCode(65 + i)}`, at: null, day: null, members: 10 + i, searched: 1 }));
 for (const region of ["IN", "US"] as const) {
   test(`${region} Themes: every ready theme is a box with its companies and its year, sorted and picked, and a press opens it`, async ({ page }, info) => {
-    const rows = READY.map((r) => ({ ...r, q: r.name.toLowerCase(), region }));
+    const rows = READY.map((r) => { const name = region === "IN" ? r.name : r.name.replace(/Indian /g, ""); return { ...r, name, q: name.toLowerCase(), region }; });   // a US list never shows a theme named for India
     await page.route("**/research/theme-library/suggest**", (r) => { const typed = new URL(r.request().url()).searchParams.get("q")!.toLowerCase(); return r.fulfill({ json: { items: rows.filter((x) => x.q.includes(typed)) } }); });
     await page.route("**/research/theme-library/years**", (r) => r.fulfill({ json: { day: "2026-10-27", items: Object.fromEntries(rows.slice(0, 15).map((x, i) => [x.q, { year: i === 1 ? 28.4 : 5 - i, of: 8, listed: i === 0 ? 9 : null }])) } }));
     const errors = await open(page, `/research/themes?region=${region}`, "Ready to open");
@@ -75,7 +76,7 @@ for (const region of ["IN", "US"] as const) {
 
 for (const region of ["IN", "US"] as const) {
   test(`${region} Results: five boxes count the companies, the chosen ones stand by their day, and a row opens to its earlier results days`, async ({ page }, info) => {
-    const errors = await open(page, `/research/results?region=${region}&scope=all`, "Results this week and next");
+    const errors = await open(page, `/research/results?region=${region}&scope=all`, "Results this week and next", who);
     const want = await get(page, `/research/results?region=${region}&scope=all`) as { groups: Record<string, number> };
     for (const [id, n] of Object.entries(want.groups)) await expect(page.getByTestId(`results-${id}`).locator(".kb-val b")).toHaveText(n.toLocaleString("en-IN"), { timeout: 30_000 });
     const list = page.getByTestId("results-by-date");
@@ -104,7 +105,7 @@ for (const region of ["IN", "US"] as const) {
   test(`${region} Look up a company: the companies opened lately with their price and year, the other ways in, the levels and the headlines`, async ({ page }, info) => {
     const list = region === "IN" ? [["TCS", "Tata Consultancy Services"], ["INFY", "Infosys"], ["ITC", "ITC"]] : [["AAPL", "Apple"], ["NVDA", "NVIDIA"]];
     await page.addInitScript(([r, l]) => localStorage.setItem("stratlab.recent.co.u-pro", JSON.stringify((l as string[][]).map(([symbol, name]) => ({ region: r, symbol, name })))), [region, list] as const);
-    const errors = await open(page, `/research?region=${region}`, "Look up a company");
+    const errors = await open(page, `/research?region=${region}`, "Look up a company", who);
     const mine = page.getByTestId("your-companies"), boxes = mine.getByTestId("your-company");
     await expect(boxes).toHaveCount(list.length);
     const ids = list.map(([s]) => `${region}:${s}`), want = (await get(page, `/watch/quotes?ids=${ids.join(",")}`) as { quotes: Record<string, { price: number }> }).quotes;

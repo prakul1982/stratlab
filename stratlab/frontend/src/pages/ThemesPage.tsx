@@ -18,7 +18,8 @@ import { countedPrices, members as countedOf } from "../lib/themeCard";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
-import { Badge, Card, CardHead, CardNote, DataTable, ErrorState, Notice, PageHeader, PageNav, Working } from "../components/kit";
+import { Badge, Card, CardHead, CardNote, DataTable, ErrorState, Notice, PageNav, Working } from "../components/kit";
+import { CalmHead } from "../components/viz";
 import { watchSize } from "../lib/resize";
 import { foreignTheme, ideasBeside, sameByName, twinNames, type Market } from "../lib/themeMarket";
 import { emptyLayerLines, fundName, themeFunds } from "../lib/themeFormat";
@@ -257,7 +258,7 @@ export function ThemesPage() {
   return (
     <div className="k-page">
       {/* owner, 18 Nov ("fix ui dude"): one line under the title; how a theme is mapped is behind the (i) */}
-      <PageHeader eyebrow={eyebrowOf("/research/themes")} title="Pick an industry, see every company in it"
+      <CalmHead eyebrow={eyebrowOf("/research/themes")} title="Pick an industry, see every company in it"
         lede="Each theme opens with its parts, its companies and their numbers." infoLabel="How a theme is mapped"
         info="Every listed company the exchange classifies in the theme's industries is in it; the AI maps them along the chain and adds companies from other industries, each checked against its own description. The margins, growth and prices beside them are worked out from reported figures." />
       <ThemeBox region={region} setRegion={switchMarket} text={text} setText={setText} current={q} busy={busy} items={items} ready={!!library.items || library.failed} onGo={go} />

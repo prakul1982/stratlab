@@ -177,7 +177,7 @@ export function AlertsPage() {
         </Card>
         {/* today's and earlier ones both stand open (the owner, 30 Dec 2026), one box each: set it again or delete it */}
         <div className="even-pair" data-testid="alerts-fired">
-          <Box title="Fired today" note={firedNow} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>
+          <Box title="Fired today" note={firedNow || undefined} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>
             {firedNow === 0 ? <EmptyBox icon="check" tint="grey" name="None today">An alert that goes off is listed here, with what it found</EmptyBox> : <FiredRows label="Fired today" rows={fired.today} words={words} acts={firedActs} />}
           </Box>
           {fired.earlier.length > 0 && <Box title="Fired earlier" note={fired.earlier.length}><FiredRows label="Fired earlier" rows={fired.earlier} words={words} acts={firedActs} dated /></Box>}
