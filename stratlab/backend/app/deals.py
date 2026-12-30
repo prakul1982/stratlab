@@ -104,8 +104,10 @@ def letters_in_capitals(name: str | None) -> str:
     """A name filed in title case with its acronyms and its Roman numbers back in capitals; one filed in capitals, or right already, as it is."""
     name = str(name or "")
     name = _re.sub(r"(?<=[a-z.)] )(?:Of|And|For|The)(?= [A-Z])", lambda m: m.group(0).lower(), name)          # ov r1: "Life Insurance Corporation Of India"
+    from .stock_pages import known_letters
+    letters = _LETTERS | known_letters()
     fund = bool(_FUND.search(name))                 # "Fund Iv" is a number; a person may be called Vi or Xi
-    return _re.sub(r"(?<![\w'.])[A-Z][a-z]{1,5}(?![\w'])", lambda m: m.group(0).upper() if (w := m.group(0).upper()) in _LETTERS or (fund and m.start() and _ROMAN.fullmatch(w)) else m.group(0), name)
+    return _re.sub(r"(?<![\w'.])[A-Z][a-z]{1,5}(?![\w'])", lambda m: m.group(0).upper() if (w := m.group(0).upper()) in letters or (fund and m.start() and _ROMAN.fullmatch(w)) else m.group(0), name)
 
 
 def tidy_party(name: str | None) -> str | None:

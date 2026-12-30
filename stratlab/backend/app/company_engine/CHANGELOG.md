@@ -31,6 +31,13 @@ and what its artifacts now hold differently. A test checks that every current ve
   call carries its own unit (a ton, branches, million, MW) and its rupee sign, and one with a figure in its words is not said to name none (report_card, so the page too);
   a figure with no meaning is "n.m." in the peers' table; a family's median and the peers' are told apart; a cost that was a gain is said by its size; the deck opens on
   its company's name; a sentence is never cut inside a name.
+- 2026-12-30, round 6, under the same versions: the peers' bars are of a measure the company has; half of the peers are not "only" five; cash from operations below nil is said as
+  its two amounts, never "-184.9% of net profit"; one whole year of quarters is no average; words a document's text broke in two are joined ("ba se"); a period starts with a
+  capital and is worded one way ("Six months to Sep 2026"); cells of words start with a capital; "Reg." ends no sentence; a comparison of two says "Neither company", and an industry's
+  measures as "The measures of banks".
+- 2026-12-30, round 7: the coins of ₹100 or $100 add up whole; the page read line by line keeps the statement's order and says why a line
+  is missing; the bars say how many of its peers have the figure; a peer left out for its kind is not "too few peers"; the first line about
+  the company stands by itself; a name's legal ending, initials and "U.S." before a name end no sentence.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

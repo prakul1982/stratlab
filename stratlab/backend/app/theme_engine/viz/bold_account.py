@@ -865,7 +865,9 @@ def coins_over(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     if narrow(w):
         return rows_only(sc, note(sc, box, foot), [(count, said(total))] + [(r["name"], said(r["cell"])) for r in rs])
     box = _foot(sc, box, foot)
-    n = max(101, math.ceil(whole - 1e-9))
+    # ov r1 (Vivo Bio Tech: four whole coins for "₹3.24 more than comes in"): to the nearest half coin, as the coins of a year with a profit are
+    half_coins = max(201, int(whole * 2 + 0.5))
+    n = -(-half_coins // 2)
     rows_ = 10 if n <= 200 else 20
     over = n - 100
     c1, c2 = 100 // rows_, -(-over // rows_)
@@ -887,11 +889,15 @@ def coins_over(rows: list[dict], *, w: float, h: float, title: str = "", how: st
         cx = box.x + (j // rows_ + 0.5) * pit + (c1 * pit + gap if past else 0.0)
         cy = gy + (j % rows_ + 0.5) * pit
         fill, ink = OVER_FILL[key_at(i + 0.5 if i + 0.5 < whole else whole - 1e-6)]
+        cut = i == n - 1 and half_coins % 2 == 1
         if past:
-            _ringed(sc, cx, cy, r, fill, C["accent"], min(0.035, r * 0.25), role="coin")
+            _ringed(sc, cx, cy, r, C["card"] if cut else fill, C["accent"], min(0.035, r * 0.25), role="coin")
+            if cut:
+                q = r - min(0.035, r * 0.25)
+                sc.poly([(cx - q * math.sin(t * math.pi / 24), cy - q * math.cos(t * math.pi / 24)) for t in range(25)], fill, role="coin")
         else:
             sc.circle(cx, cy, r, fill, role="coin")
-        if len(sign) == 1 and 2 * r >= ms.lh(SMALL) + 0.02:
+        if len(sign) == 1 and 2 * r >= ms.lh(SMALL) + 0.02 and not cut:
             put(sc, cx, cy - ms.lh(SMALL) / 2, sign, SMALL, bold=True, align="center", color=ink, role="coin")
     gw = c1 * pit
     by = gy + rows_ * pit + 0.05

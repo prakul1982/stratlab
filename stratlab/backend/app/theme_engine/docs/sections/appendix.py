@@ -9,6 +9,7 @@ from .. import derived as D
 from .. import spec as S
 from ..refs import abroad_counted
 from ..refs import usable as ref_usable
+from ...figures import consolidation
 from ...universe.roles import FLOOR_SAYS
 
 FLOOR_WHY = "adjacent, under the size and quality floor"
@@ -70,6 +71,8 @@ def listed_why(m, x, s: str) -> str:
         return "groups that don't file this business's figures apart"
     if d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
         return FLOOR_WHY          # vet round 2: one compact line, after the others
+    if d.role == "adjacent" and any(str(r).startswith(consolidation.SAME_SAYS) for r in d.reasons):
+        return "the same accounts as another company here, counted once"
     if d.role == "adjacent":      # rel225: the reason in a reader's words
         from .overview import ABROAD, PART, left_out_kind
         said = {ABROAD: "based abroad, with no annual report at the SEC", PART: "only one of their segments is the theme's business"}.get(left_out_kind(d))
@@ -98,16 +101,20 @@ def appendix(ctx: Ctx) -> DocSection | None:
     # ov252: US banks and insurers file no return on assets here: their net margin stands in its place, never a column of dashes
     if "roa" in keys and not any(D.fig(m, s, "roa") is not None for x in m.layers for s in x.members):
         keys = tuple("net" if k == "roa" else k for k in keys)
-    rows, listed_rows, bare = [], [], []
+    rows, listed_rows, bare, valued = [], [], [], []
     for x in m.layers:
         lid = x.def_.id
         # a counted company with no figure under any of the table's headings is named in one line a part, never a row of dashes (the owner, December
         # 2026: four pages of the Gold miners deck were explorers with a dash in every cell)
-        said = [s for s in by_revenue(ctx, list(x.members)) if figured(ctx, s, keys)]
-        none = [s for s in x.members if s not in set(said)]
+        # ov r1 (the live theme page's deck: "Cerebras Systems - - - - - - $31.9 bn"): one with its market value alone is named with it, no row of dashes
+        said = [s for s in by_revenue(ctx, list(x.members)) if figured(ctx, s, [k for k in keys if k != "cap"])]
+        priced = [s for s in x.members if s not in set(said) and ref_usable(m, f"co:{s}:cap")]
+        none = [s for s in x.members if s not in set(said) | set(priced)]
         if said:
             rows.append(_band(f"band:{lid}", x.def_.name))
             rows += [_company_row(ctx, s, keys) for s in said]
+        if priced:
+            valued.append((x.def_.name, by_cap(ctx, priced)))
         if none:
             bare.append((x.def_.name, by_cap(ctx, none)))
         listed: dict[str, list[str]] = {}
@@ -115,7 +122,7 @@ def appendix(ctx: Ctx) -> DocSection | None:
             listed.setdefault(listed_why(m, x, s), []).append(s)
         for why, syms in sorted(listed.items(), key=lambda t: "size and quality floor" in t[0]):
             listed_rows.append((f"{x.def_.name}: {why}", syms))
-    if not rows and not listed_rows and not bare:
+    if not rows and not listed_rows and not bare and not valued:
         ctx.omit("appendix", "no company named")
         return None
     from ...contracts import DocSection as _DS
@@ -128,6 +135,10 @@ def appendix(ctx: Ctx) -> DocSection | None:
             update={"meta": {"appendix": True, "two_up": up > 1, "up": up}})
         marked = marked_cells(m, _DS(id="appendix", kind="appendix", blocks=[companies]))
         blocks.append(companies)
+    if valued:
+        named = [row for i, (part, syms) in enumerate(valued) for row in names_rows(m, f"valued:{i}", part, syms, link=True, value="cap")]
+        blocks.append(S.table("companies_valued", "Companies counted that have a market value and no filed figure stored yet",
+                              [S.col("group", "Counted, with a market value alone"), S.col("names", "Companies, and their market value")], named, appendix=True))
     if bare:
         named = [row for i, (part, syms) in enumerate(bare) for row in names_rows(m, f"bare:{i}", part, syms, link=True)]
         blocks.append(S.table("companies_bare", "Companies counted that have no figure stored yet", [S.col("group", "Counted, with no figure yet"), S.col("names", "Companies")],
@@ -173,15 +184,16 @@ def company_url(m, s: str) -> str:
 NAMES_A_ROW = 50        # about seven lines of a names column
 
 
-def names_rows(m, key: str, label: str, syms: list[str], link: bool = False, cols: tuple[str, str] = ("group", "names")) -> list[dict]:
+def names_rows(m, key: str, label: str, syms: list[str], link: bool = False, cols: tuple[str, str] = ("group", "names"), value: str = "") -> list[dict]:
     """A part's companies along a row, the names after the first fifty on rows of their own: a table is split between rows, so one row of hundreds of
-    names (Biotech, 303 companies with no revenue) ran off its page and over the page's foot."""
+    names (Biotech, 303 companies with no revenue) ran off its page and over the page's foot. `value`: a figure of each, after its name."""
     out = []
     for n, at in enumerate(range(0, len(syms), NAMES_A_ROW)):
         names: list[dict] = []
         for k, sy in enumerate(syms[at:at + NAMES_A_ROW]):
             c = S.name_cell(m, sy)
-            names += ([{"text": ", "}] if k else []) + [{**c, "url": company_url(m, sy)} if link else c]
+            names += ([{"text": ", "}] if k else []) + [{**c, "url": company_url(m, sy)} if link else c] + \
+                ([{"text": " "}, S.ref_cell(m, f"co:{sy}:{value}")] if value else [])
         out.append(S.row(f"{key}:{n}" if n else key, {cols[0]: S.text_cell(f"{label} (continued)" if n else label), cols[1]: names}))
     return out
 

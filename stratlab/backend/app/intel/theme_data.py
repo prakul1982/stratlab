@@ -210,7 +210,7 @@ def shown_name(*names) -> str:
     k = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())        # noqa: E731
     same = [c for c in cands if k(c) == k(cands[0])]
     best = next((c for c in same if "'" in c or "’" in c), cands[0])
-    return _IRISH_O.sub("O'", best)
+    return stock_pages.as_written(_IRISH_O.sub("O'", best)) or best          # ov r1: a name stored as "Asml" is shown as the company writes it, on the page as in the deck
 
 
 def member_name(region: str, symbol: str, listed: str | None, own: str | None, f: dict | None = None) -> str:

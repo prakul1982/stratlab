@@ -6,8 +6,8 @@ from __future__ import annotations
 import re
 
 
-_SENT_END = re.compile(r"(?<![A-Z]\.)(?<!\b[A-Z])(?<!\bInc)(?<!\bINC)(?<!\bCorp)(?<!\bLtd)(?<!\bCo)(?<!\bPvt)(?<!\bNo)(?<!\bSt)(?<!\bDr)"
-                       r"(?<!\bvs)(?<!\bU\.S)[.!?](?= )")
+_SENT_END = re.compile(r"(?<![A-Z]\.)(?<!\b[A-Z])(?<!\bInc)(?<!\bINC)(?<!\bCorp)(?<!\bLtd)(?<!\bCo)(?<!\bco)(?<!\bPvt)(?<!\bNo)(?<!\bSt)(?<!\bDr)"
+                       r"(?<!\bvs)(?<!\bU\.S)(?<!\bReg)(?<!\bRegs)(?<!\bSec)(?<!\bRs)(?<!\bMr)(?<!\bMs)(?<!\bMrs)[.!?](?= )")
 
 
 def sentences(text: str, limit: int) -> str:

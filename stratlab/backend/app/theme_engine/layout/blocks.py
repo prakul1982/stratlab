@@ -131,7 +131,7 @@ def _own(rows, meta, b):
 
 
 def _scatter(rows, meta, b):
-    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians")
+    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians", "lead")
 
 
 def _dots(rows, meta, b):

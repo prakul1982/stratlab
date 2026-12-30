@@ -32,6 +32,15 @@ and what its artifacts now hold differently. A test checks that every current ve
   undisclosed; the economics title is of the measure drawn; a part's words lose the clauses that set one part of the map apart from another ("layer" is said as "part");
   a company's line is not cut before its figure or its place, says no word twice, takes its article and is about its business. A held multiple of nil or below is n.m.;
   a waterfall's step just under zero has its amount below it; the UK insurers' protection share is looked for in India alone.
+- 2026-12-30, round 6, under the same versions: a company with nothing filed but a market value is named with it in one line a part, never a row of dashes; what is left after
+  running costs is told of the companies that file it ("the 24 that file both figures keep 17.7%"); a part left out of a ranking is left out for a reason said; the market value of
+  the companies that have one ("the 84 companies with a market value are worth ..."); the company a chart's title names is named on the chart; the panels of a row start at one
+  height; a share that prints 0.0% is not said; names: letters in capitals wherever they stand ("ASML", "KLA", "Fund IV"), both halves of a double name ("Cleveland-Cliffs"); a
+  company's line leaves out its history, its headings and "In particular", and "believes" is said as "says it is".
+- 2026-12-30, round 7: one company's accounts filed under its subsidiaries' names count once; a part's line is the company's own business
+  (never its officers, its law, its listing, another subject or an encyclopedia's article on a word), cut only at the end of a clause and
+  after a whole sentence ("U.S. LNG", "Ste. Marie"); plain verbs take only deeds ("Building materials" is none); a margin not reconciled and
+  beyond ±100% prints n.m.; the capitals inside a name (NextEra, MetLife, HubSpot).
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

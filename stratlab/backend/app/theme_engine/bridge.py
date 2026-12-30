@@ -210,7 +210,7 @@ def adapt(kind: str, meta: dict, title: str) -> tuple[str, list[dict], dict]:
         return "margin_growth", [{"name": txt(p.get("name")), "x": num(p.get("x"), (p.get("cells") or {}).get("x")),
                                   "y": num(p.get("y"), (p.get("cells") or {}).get("y")), "size": p.get("size"),
                                   "group": p.get("group") or ""} for p in meta.get("points") or []], \
-            {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label") if k in meta}}
+            {**m, **{k: meta[k] for k in ("x_label", "y_label", "unit", "label", "lead") if k in meta}}
     if kind == "icons":
         rows = _items_rows(meta.get("items") or [])
         if meta.get("drawn"):          # guide201: cards led by a drawn icon (viz/illustrate.icon_cards)

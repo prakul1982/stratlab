@@ -32,6 +32,35 @@ def _twins(companies: dict[str, Company], counted: set[str], figs: dict) -> dict
     return out
 
 
+SAME_SAYS = "the accounts stored for it are those of"
+NEAR = 0.005            # two registrants' one set of accounts, each turned into dollars at its own filing's rate
+
+
+def same_accounts(counted: set[str], figs: dict) -> dict[str, str]:
+    """ov r1 (Oil and gas: TC Energy and its wholly owned TransCanada PipeLines, $10.7 bn and a 70.9% margin each; Electric utilities: Eversource,
+    Connecticut Light & Power and NSTAR Electric, $13.5 bn each): {the one left out: the one kept} for counted members with one set of accounts,
+    the holder's: the same year, revenue, EBITDA margin and net margin. Kept: the one with the larger market value. Two revenues a hair apart
+    (one filing turned into dollars twice) count as one only where one of the two has no market value, the held company's sign."""
+    def val(s, k):
+        v = figs[s].figures.get(k)
+        return v.value if v is not None and v.usable() else None
+    groups: dict = {}
+    for s in sorted(counted):
+        if figs.get(s) and (val(s, "revenue") or 0) >= SAME_MIN and val(s, "ebitda") is not None and val(s, "net"):
+            groups.setdefault((str(figs[s].figures["revenue"].period or ""), val(s, "ebitda"), val(s, "net")), []).append(s)
+    out: dict[str, str] = {}
+    for syms in groups.values():
+        kept: list[str] = []
+        for s in sorted(syms, key=lambda s: (-(val(s, "cap") or 0), s)):
+            rev = val(s, "revenue")
+            same = next((k for k in kept if (kr := val(k, "revenue")) == rev or (val(s, "cap") is None and abs(kr - rev) <= NEAR * kr)), None)
+            if same:
+                out[s] = same
+            else:
+                kept.append(s)
+    return out
+
+
 def links(companies: dict[str, Company], counted: set[str], figs: dict | None = None) -> dict[str, dict]:
     """{subsidiary: {"parent", "pct"}} for each counted member whose parent is counted too; with `figs`, one business's accounts filed twice as well (_twins)."""
     out = {}

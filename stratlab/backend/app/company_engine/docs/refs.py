@@ -159,8 +159,12 @@ def _fv(fv: FigureValue | None, kind: str, unit: str = "", whole: bool = False) 
     state = fv.state if fv.state in fmt.STATE_TEXT else "ok"
     if fv.value is None and state == "ok":
         state = "unavailable"
+    if fv.key in SHARES and state == "ok" and fv.value < 0:          # ov r1 (Vivo Bio Tech: "Other income, share of profit before tax: −3.3%"): what is below nil is no share
+        return Resolved(None, kind, "not_meaningful", unit)
     return Resolved(fv.value, kind, state, unit, whole=whole and _in_points(fv.value))
 
+
+SHARES = frozenset({"other_income_share_of_pbt"})
 
 WHOLE_POINTS = frozenset({"opm", "tax_pct", "effective_tax", "dividend_payout", "roce"})
 

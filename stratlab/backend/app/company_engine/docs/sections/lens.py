@@ -215,7 +215,8 @@ def reason(k, gap: str | None) -> str:
 
 _SPAN = re.compile(r"^\s*(\d+)\s+months?\s+to\s+", re.I)
 _MONTH_YEAR = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (?:19|20)\d{2}\b")
-SPAN_WORDS = {"3": "quarter to ", "6": "half year to ", "9": "nine months to ", "12": "year to "}
+# ov r1 (HDFC Life: "Six months to Sep 2026" and "half year to Sep 2026" on one page of cards): one wording, with the capital the read ones have; `mid` lowers it
+SPAN_WORDS = {"3": "Quarter to ", "6": "Six months to ", "9": "Nine months to ", "12": "Year to "}
 
 
 def mid(t: str) -> str:
@@ -230,14 +231,14 @@ _BALANCE_OVER = re.compile(r"^\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov
 
 
 def period_words(label: str) -> str:
-    """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "half year
+    """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "Six months
     to Sep 2026, annualised"): no digit is printed that is not a period's month and year (C1). int198: a balance over a year's flow (US
-    inventory days, "Dec 2025, over the fiscal year to Dec 2025") is said once, "year to Dec 2025", so a tile's period stays on one line;
+    inventory days, "Dec 2025, over the fiscal year to Dec 2025") is said once, "Year to Dec 2025", so a tile's period stays on one line;
     a balance dated before the year's end keeps both ("Sep 2025; year to Dec 2025")."""
     b = _BALANCE_OVER.match(str(label or ""))
     if b:
-        return f"year to {b.group(2)}" if b.group(1) == b.group(2) else f"{b.group(1)}; year to {b.group(2)}"
-    t = _SPAN.sub(lambda m: SPAN_WORDS.get(m.group(1), "months to "), str(label or ""))
+        return f"Year to {b.group(2)}" if b.group(1) == b.group(2) else f"{b.group(1)}; year to {b.group(2)}"
+    t = _SPAN.sub(lambda m: SPAN_WORDS.get(m.group(1), "Months to "), str(label or ""))
     if _digits(_MONTH_YEAR.sub("", t)):
         got = _MONTH_YEAR.findall(t)
         return got[-1] if got else "–"
@@ -587,7 +588,7 @@ def unit_around(unit: str, name: str = "") -> tuple[str, str]:
 def in_period(label: str) -> str:
     """" in the quarter to Sep 2026", " in Sep 2026": a period inside a title's sentence."""
     t = mid(period_words(label))
-    return " in " + ("the " if re.match(r"(?:quarter|half year|nine months|year|months) to\b", t) else "") + t
+    return " in " + ("the " if re.match(r"(?:quarter|half year|six months|nine months|year|months) to\b", t) else "") + t
 
 
 def said(m: dict, ref: str, unit: bool = True) -> list:

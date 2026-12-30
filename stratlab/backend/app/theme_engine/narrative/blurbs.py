@@ -40,7 +40,9 @@ def _under_other_name(sentence: str, name: str) -> bool:
     m = _SUBJECT.match(sentence)
     if not m:
         return True
-    return not (_words(m.group(1)) <= _words(name))
+    # ov r1: "Dr. Agarwal’s Health Care" of "Dr Agarwals Health Care Ltd", "PathLabs" of "Path Labs"
+    own = "".join(re.findall(r"[a-z0-9]+", name.lower()))
+    return not (_words(m.group(1)) <= _words(name) or "".join(re.findall(r"[a-z0-9]+", re.sub(r"\b(?:limited|ltd)\b", "", m.group(1).lower()))) in own)
 
 
 _SELF = {"we", "our", "bank", "firm", "trust", "reit", "partnership", "fund", "it", "they", "this", "entity", "issuer", "registrant"}
@@ -77,8 +79,19 @@ def _without_name(s: str, name: str) -> str:
     return s
 
 
+_A_WORDS_ARTICLE = re.compile(r"^\s*An? [a-z][\w-]*(?: [a-z][\w-]*){0,3}(?: \([^()]*\))? (?:is|are|refers to) (?:an?|the|any)\b")
+
+
 def _text_of(about) -> str:
-    """A description as text: a stored profile may be a dict ({"profile": ...}) or its JSON."""
+    """A description as text, "" for one that is an encyclopedia's article on a word of the company's name or ticker (ov r1: Shell plc's "A shell
+    corporation is a company ... with no significant assets", so its line read "Shell companies may be registered to the address of a company that
+    provides incorporation services"; a gold miner's "A mineral resource is a reasonable estimate ...")."""
+    t = _stored_text(about)
+    return "" if _A_WORDS_ARTICLE.match(t) else t
+
+
+def _stored_text(about) -> str:
+    """A stored profile may be a dict ({"profile": ...}) or its JSON."""
     import json
     if isinstance(about, str) and about.lstrip().startswith("{"):
         try:
@@ -161,6 +174,12 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"\bdoing business as\b|\bis an? (?:\w+ )+corporation\W*$|"
                            r"\bpursuant to the\b[^.]{0,40}\bAct\b|"          # ov r1 ("Warner Music Group is the direct parent of WMG Holdings Corp")
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
+                           # ov r1 (Paccar's "What it does": "traces its predecessors to Seattle Car Manufacturing Company"; Kitex: "was incorporated in 1992 and is
+                           # promoted by Mr. ..."): where it came from and who promotes it
+                           r"^traces?\b.{0,40}\b(?:predecessors?|roots?|origins?|history|beginnings?|heritage|lineage)\b|"
+                           r"^(?:was|is) (?:incorporated|founded|established|formed|set up)\b[^,;]{0,40}\b(?:is|was) promoted by\b|^(?:is|was) promoted by\b[^,;]*$|"
+                           r"^(?:is|was) (?:surrounded by|no longer|now a subsidiary)\b|\bcredit rating of\b|^went about\b|^(?:is|are) headquarter\b|\bfree from\b.{0,30}\bcontrols\b|"
+                           r"^Inspired by\b|\bwhat (?:started|began) (?:with|as|in)\b|"          # Halliburton: "what started with a single product ... is now a global enterprise"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
 
 
@@ -249,13 +268,36 @@ _VERBS = re.compile(r"\b(?:is|are|was|has|have|makes?|manufactures?|provides?|of
                     r"constructs?|executes?|installs?|maintains?|licenses?|publishes?|broadcasts?|hosts?|connects?|caters?|underwrites?)\b", re.I)
 # round 4: a line on the company's past ("was the first 'scheduled bank' in Kerala", "before acquiring its licence, operated as ...")
 _HISTORY = re.compile(r"^(?:was|were)\s+(?:(?:a\s+)?pioneers?|the\s+first|established|incorporated|founded|set up|formed|originally|earlier|formerly)\b|"
-                      r"\bbefore\s+(?:acquiring|becoming|converting|getting|receiving)\b|^(?:went into|was declared|has been granted)\b", re.I)
-_ENGAGED = re.compile(r"\b(?:is|are)\s+(?:primarily\s+|mainly\s+|principally\s+|also\s+|chiefly\s+)?(?:engaged|involved)\s+in\b", re.I)
+                      r"\bbefore\s+(?:acquiring|becoming|converting|getting|receiving)\b|^(?:went into|was declared|has been granted)\b|\bhas evolved\b(?!.*\binto\b)", re.I)
+_ENGAGED = re.compile(r"\b(?:is|are)\s+(?:[a-z]+ly\s+|also\s+)?(?:engaged|involved)\s+(?:involved\s+)?in\b", re.I)
 # round 2 (the coordinator: "Fortis Healthcare is a hospital." is not a line): "<name> is a(n) <kind> (company)" and nothing more
 # us211 (the live US software theme: minutes on one page's words): up to seven words, each ended by a space or a comma, so a line is read once
 # (the words' run was a repeat of a repeat with nothing between them needed: a long line was tried in some millions of ways). The same lines match
 _ONLY_KIND = re.compile(r"(?:is|are)\s+(?:an?|the|(?:one of|among|amongst) (?:the|India['’]s|its))\s+"
                         r"[\w&'’\-]+(?:(?:\s+,?\s*|,\s*)[\w&'’\-]+){0,6}\s*,?\s*", re.I)
+
+
+_ELSEWHERE = re.compile(r"\b(?:listed|outlined|described|shown|defined|set out|set forth) (?:below|above|herein)\b|\b(?:following|above) table\b|\bas follows\b|\bthe following (?:[a-z-]+ ){0,4}(?:subsidiaries|segments|companies)\b|"
+                        r"\b(?:of|in|to|for|from|at|with|accommodate) (?:these|those|such)\b", re.I)
+_LAW = re.compile(r"\b(?:executive officers|subsidiary registrants?|separate,? (?:independent,? )?(?:legal )?entit\w+|believes|may or may not|partnership status|for tax \w* ?purposes|limited by shares|with limited liability|federal income tax|"
+                  r"no material assets|has made the decision|(?:common|ordinary) (?:stock|shares?)\b.{0,30}\b(?:is|are) (?:listed|traded|quoted))\b", re.I)
+
+
+def _not_its_own(t: str, name: str) -> str:
+    """ov r1 (the lines of the US themes: "The digital economy continues to grow" for Digital Realty, "The executive officers of AEP ... are employees of AEPSC",
+    "The Utility generates ..." for PG&E, "(the Bank) was the Company's principal subsidiary", "Evergy operates through the following ... subsidiaries listed
+    below"): a line whose subject is another thing than the company, that points to words not on the page, or that is of its law and not its business."""
+    first = first_sentence(t)
+    if t.startswith("(") or _ELSEWHERE.search(first):
+        return "points to words that are not on the page"
+    if _LAW.search(_without_name(first, name)):
+        return "of its legal form or its officers, not what it does"
+    if name and re.match(r"(?!The (?:company|group|firm|entity|\w+ (?:verticals?|business(?:es)?) of the company)\b)(?:The|An?|Under|Each|[A-Z][a-z]+ing even|Value-added)\b", first, re.I):
+        verb = _VERBS.search(first)
+        said = " ".join(re.findall(r"[A-Z][\w&'’]*", first[:verb.start()] if verb else first))          # ("the digital economy" is not Digital Realty)
+        if not _name_words(said) & _name_words(name):
+            return "says something of another thing than the company"
+    return ""
 
 
 def weak(line: str, name: str = "") -> str:
@@ -291,9 +333,11 @@ def weak(line: str, name: str = "") -> str:
         return f"garbled: {g}"
     if _NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", bare)):
         return "its name, listing or offices, not what it does"
+    if (why := _not_its_own(t, name)):
+        return why
     if any(_OWNED.search(_without_name(x, name).strip(" ,.")) for x in T.split_sentences(t)[:1]):
         return "only says who owns it, not what it does"
-    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e|St|(?:through|with|of|its|their|and|by|for|from|the|a|an) proprietary|to individual|its|their|the|and|of|for|with|through|from|various|Rs|Re|with an? (?:\w+ )?presence)\.?$", t) \
+    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e|St|that|which|who|, [A-Z][a-z]|(?:through|with|of|its|their|and|by|for|from|the|a|an) proprietary|to individual|its|their|the|and|of|for|with|through|from|various|Rs|Re|with an? (?:\w+ )?presence|has an? product range|(?:provides|offers) (?:various|diversified|diverse) (?:services|products)|has grown|has been (?:partnering|associated with [\w.& -]+)| [a-z])\.?$", t) \
             or len(re.findall(r"(?<!\w)['‘](?=\w)", t)) > len(re.findall(r"(?<=[\w.])['’](?!\w)", t)):
         # ov r1 ("has received an initial Rs.", "a diversified lender with a presence.", "given IREDA the 'Navaratna Status."): cut before its figure, its place, its closing mark
         return "cut or unfinished text"
@@ -307,7 +351,7 @@ _THE_COMPANY = re.compile(r"^(?:The|Our)\s+(?:Company|company|Group|group)(?:['�
 
 
 _HEAD_WORDS = (r"(?:(?:Key|Core|Our|Brief)\s+)?(?:(?:Busines{1,2}|Buisness|Company|Products?|Industry)\s+(?:Overview|Profile|Portfolio)"
-               r"|(?:Busines{1,2}|Company)\s+(?:Segments?|Verticals?|Highlights?)(?=\s*:|\s+[a-e]\)))"
+               r"|(?:Busines{1,2}|Company)\s+(?:Segments?|Verticals?|Highlights?|Operations?)(?=\s*:|\s+[a-e]\))|Milestones?(?=\s*:|\s+The\s+Co))"
                r"(?:\s*(?:&|and)\s+(?:[A-Z][a-z]+\s+)?[A-Z][a-z]+(?=\s*:))?")
 _HEADING_IN = re.compile(rf"([.!?]?)\s*\*{{0,2}}\s*\b{_HEAD_WORDS}\s*\*{{0,2}}\s*(?::\s*)*\*{{0,2}}\s*(?<=[\s*])(?=[A-Z]|[a-e]\)\s)")
 _ITEM = re.compile(r"(?:^|\s+)[a-e]\)\s+")                                   # "a) ..." opens a list
@@ -315,6 +359,10 @@ _ITEM = re.compile(r"(?:^|\s+)[a-e]\)\s+")                                   # "
 _STUB = re.compile(r"(?<=[.!?])\s+(?:Business|Company|Products?|Industry)(?:\s+(?:Overview|Profile))?\s*(?:[:.](?=\s|$)|$)")
 _STUB_AFTER = re.compile(r"((?:^|\s)(?!(?:the|our|its|and|own|new)\s)(?:[a-z]{3,}|India)) Business(?=\.\s)")      # "in the Chemical Business." is no heading
 _TITLE = re.compile(r"\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*:$")                   # "... research solutions Services Offered:"
+
+
+_BARE = r"(?:purchase|sell|make|develop|design|manufacture|distribute|trade|export|import|provide|produce|operate|build|process|market|buy|install|refine)"
+_VERB_LIST = re.compile(rf"\b({_BARE}s),\s+({_BARE})\s+(?:and|&)\s+({_BARE}s)\b", re.I)
 
 
 _TWICE = re.compile(r"\b(is|are|was|has|the|of|and|an|in|to|for|with|by|on)\s+\1\b(?!-)")
@@ -326,6 +374,14 @@ def undoubled(text: str) -> str:
     joined to it, and a lone short name takes its article ("is NBFC that provides gold loans")."""
     t = re.sub(r"\b([a-z]{3,}?)(e?s)\s+\1ing\b", r"\1\2", _TWICE.sub(r"\1", str(text or "")))
     t = re.sub(r"\b([Nn]on)-\s+(?=[A-Za-z])", r"\1-", t)
+    # ov r1 ("... Banking Operations.(Source : Company Web-site ) Business Profile", "markets.(Source : 201903 Annual Report Page No: 98)"): a note of where it was read
+    t = re.sub(r"\s*\(\s*Source\s*:[^()]*\)\.?\s*", " ", t, flags=re.I).strip()
+    # ov r1 ("Milestones The Co.enjoys", "Alcoholic Beverages /liquids", "manufactures, purchase and sells"): the company's word whole, a slash with its
+    # words, and every verb of a list like its first and last
+    t = re.sub(r"\b(The|the) Co\.\s*(?=[a-z]{3})", r"\1 Company ", t)
+    t = re.sub(r"(?<![/-])\b([a-z]+ing)(?:/ | /| / )([a-z]+ing)\b(?!/)", r"\1 and \2", re.sub(r"\bIndias\b", "India's", t))          # "manufacturing/ trading of", "one of Indias leading"
+    t = re.sub(r"(?<=[a-z]{3}) /\s?(?=[a-z]{3})", "/", t)
+    t = _VERB_LIST.sub(lambda m: f"{m.group(1)}, {_third(m.group(2))} and {m.group(3)}", t)
     return re.sub(r"\b(is|are)\s+(?=([A-Z]{3,5})\s+(?:that|which|engaged|offering|providing)\b)", lambda m: f"{m.group(1)} {_an(m.group(2))} ", t)
 
 
@@ -358,11 +414,19 @@ def unheaded(text: str) -> str:
     return t if t[-1:] in ".!?" else _RUN_IN.sub("", t)
 
 
+_HEAD_COLON = re.compile(r"^(?:[A-Z][\w&'’-]*|of|and|the|in|&)(?: (?:[A-Z][\w&'’-]*|of|and|the|in|&)){0,4}\s*:\s+(?=[A-Z])")
+
+
 def headless(line: str, name: str) -> str:
     """ov252 (step 5: "Service Offerings Angel One is India's largest ...", "MOFSL Group Services: The company offers ...", "Rating Services -
     ICRA is ..."): a heading run into the sentence after it goes: words with no verb of their own before the company's name or "The company"."""
+    if (m := _HEAD_COLON.match(line)) and _VERBS.search(line[m.end():]) and not _LEANS.match(line[m.end():]):          # ov r1: "Market Position: UltraTech Cement, is the world's largest"
+        return line[m.end():]
     first = re.escape(T.short_name(name).split(" ")[0]) if name else ""
-    m = re.match(rf"^((?:[A-Z][\w&'’]*|of|and|the|in|&|,)(?:,?\s+(?:[A-Z][\w&'’]*|of|and|the|in|&))*)(?::\s+|\s+[-–]\s+|\s+)(?=(?:The\s+(?:company|group)\s|(?i:{first or 'The company'})\b)[^.]*\b(?:is|are|has|offers|provides|makes|operates)\b)", line)
+    # "Market Position Garware is a leading producer", "Focus on Low-Income Financing Aadhar Housing Finance is": the name again after the heading's words
+    if first and (m := re.match(rf"^(?:Market Position|Focus on [A-Z][\w-]*(?: [A-Z][\w-]*)?)\s+(?=(?:The (?:[Bb]ank|[Cc]ompany|[Gg]roup)|(?i:{first}))\b)", line)):
+        return line[m.end():]
+    m = re.match(rf"^((?:[A-Z][\w&'’]*|of|and|the|in|&|,)(?:,?\s+(?:[A-Z][\w&'’]*|of|and|the|in|&))*)(?::\s+|\s+[-–]\s+|\s+)(?=(?:The\s+(?:company|group)\s|(?i:{first or 'The company'})\b)[^.]*\b(?:is|are|has|offers|provides|makes|operates|lends|enjoys|sells|manufactures|produces|serves|runs)\b)", line)
     if not m or _VERBS.search(m.group(1)) or (first and ":" not in m.group(0) and re.search(rf"\b{first}\b", m.group(1), re.I)) or m.group(1).split()[-1] in ("of", "and", "the", "in", "&", "The"):
         return line
     return line[m.end():]
@@ -445,7 +509,7 @@ def opening(line: str) -> str:
     return re.sub(r"^((?:[A-Z0-9][\w.&'’-]*\s+){1,5}(?:(?:is|are)\s+)?)also\s+(?=[a-z])", r"\1", line)
 
 
-_ABBR = re.compile(r"(?:\b(?:Dr|Mr|Mrs|Ms|Ltd|Inc|Co|Corp|No|Nos|St|Pvt|Bros|Jr|Sr|vs|approx|U\.S|e\.g|i\.e)|\b[A-Z])\.$")
+_ABBR = re.compile(r"(?:\b(?:viz|Dr|Mr|Mrs|Ms|Ltd|Inc|Co|Corp|No|Nos|St|Pvt|Bros|Jr|Sr|vs|approx|U\.S|e\.g|i\.e)|\b[A-Z])\.$")
 
 
 def first_sentence(t: str) -> str:
@@ -520,7 +584,8 @@ def fewer(line: str, most: int, name: str = "") -> str:
     ("X offers AI accelerators, microprocessors and graphic processing units."); "" when it is no such list or fewer than two items fit."""
     first = first_sentence(str(line or "").strip()).rstrip(" .")
     items = re.split(r",\s+(?:and\s+)?|\s+and\s+(?=[^,]*$)", first)
-    if len(items) < 4 or re.search(r"\s(?:at|in|across|from|through|used|with|for|to|that|which|involving|including)\s", items[0]) or not _SAYS_WHAT.search(_without_name(items[0], name)) or any(len(x.split()) > 6 or _VERBS.search(x) for x in items[1:-1]):
+    if len(items) < 4 or re.search(r"\s(?:at|in|across|from|through|used|with|for|to|that|which|involving|including)\s", items[0]) or not _SAYS_WHAT.search(_without_name(items[0], name)) or any(len(x.split()) > 6 or _VERBS.search(x) for x in items[1:-1]) or \
+            any(x.startswith("such as ") for x in items):          # ov r1: "provides various services; such as personal banking; corporate banking"
         return ""
     for n in range(len(items) - 1, 1, -1):
         cand = T.join_and(items[:n]) + "."
@@ -543,6 +608,10 @@ def trimmed(line: str, most: int, name: str = "") -> str:
     for i, m in enumerate(marks):
         # tel182: the ", and" of a list ("engineering, procurement, and construction (EPC) services") ends no clause: cut there, the line
         # read "provides engineering, procurement."
+        # ov r1 ("business aviation; ship construction and repair.", "three reportable segments: Americas."): nor does a mark inside a list set out with a
+        # colon or semicolons
+        if ":" in first[:m.start()] or m.group(0).startswith(";") and sum(1 for x in marks if x.group(0).startswith(";")) > 1:
+            continue
         if m.start() <= most - 1 and not (_SERIAL.match(m.group(0)) and "," in first[(marks[i - 1].end() if i else 0):m.start()]):
             cuts.append(m.start())
     for at in reversed(cuts):
@@ -582,11 +651,13 @@ _ACTS = {
     "transporting": "transports", "transmission": "transmits", "transmitting": "transmits", "acquisition": "acquires", "acquiring": "acquires", "management": "manages", "managing": "manages",
 }
 _ACT = "(?:" + "|".join(sorted(map(re.escape, _ACTS), key=len, reverse=True)) + ")"
-_ACT_LIST = re.compile(rf"^(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_ACT})*)\b(\s+of\s+(?:the\s+)?)?", re.I)
-_OPENER = re.compile(r"^(?:is|are)\s+(?:primarily\s+|mainly\s+|principally\s+|chiefly\s+|also\s+)?(?:(?:engaged|involved)\s+in(?:to)?|in)\s+"
+# ov r1 ("Building materials", "packing activities", "manufacturing activities related to"): words that make the one before them a kind of thing, not a deed
+_KIND_OF = r"(?:(?<=providing)|(?<=offering)|(?<=running)|(?<=owning)|(?<=operating)|(?!\s+(?:materials?|activit\w+|services?|business(?:es)?|solutions?|industry|sector|units?|facilit\w+|plants?)\b))"
+_ACT_LIST = re.compile(rf"^(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_ACT})*)\b{_KIND_OF}(\s+of\s+(?:the\s+)?)?", re.I)
+_OPENER = re.compile(r"^(?:is|are)\s+(?:[a-z]+ly\s+|also\s+)?(?:(?:engaged|involved)(?:\s+(?:and\s+)?involved)?\s+in(?:to)?|in)\s+"
                      r"(?:the\s+)?(?:business\s+of\s+)?|^(?:does|carries\s+on(?:\s+the\s+business\s+of)?)\s+", re.I)
-_MID_OPENER = re.compile(r"(?<=[a-z,)])(?<!\bis)(?<!\bare)(?<!\balso)(\s+(?:is|are)(?:\s+also)?)?\s+(?:primarily\s+|mainly\s+|principally\s+)?engaged\s+in\s+(?:the\s+)?(?:business\s+of\s+)?"
-                         rf"(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_ACT})*)\b(\s+of\s+(?:the\s+)?)?", re.I)
+_MID_OPENER = re.compile(r"(?<=[a-z,)])(?<!\bis)(?<!\bare)(?<!\balso)(?<!ly)(\s+(?:is|are)(?:\s+also)?)?\s+(?:[a-z]+ly\s+)?engaged\s+in\s+(?:the\s+)?(?:business\s+of\s+)?"
+                         rf"(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:the\s+)?{_ACT})*)\b{_KIND_OF}(\s+of\s+(?:the\s+)?)?", re.I)
 _SUBJ_ANY = re.compile(r"^(?:The\s+Co\b\.?|The\s+Company\b|The\s+company\b|Company\b|The\s+Group\b|The\s+group\b|The\s+Bank\b|The\s+bank\b|"
                        r"(?:The\s+)?\(?the\s+[“\"]Company[”\"]\)?)", re.I)
 _GARBLED = (
@@ -599,8 +670,14 @@ _GARBLED = (
     (re.compile(r"^(?:Ltd|Limited|Inc|Pvt|Private|Corp)\b"), "opens on a cut name"),
     (re.compile(r",\s+(?:the (?:group|company)|it|they)\s+(?:has|have|is|was|are)\b", re.I), "two sentences joined by a comma"),
     (re.compile(r"\s[A-Z]\.$"), "ends on a person's initial"),
+    # ov r1 ("is principal business activity of the company is Real Estate Development", "is a pharmaceutical company is an integrated", "designs develop and
+    # manufacture", "related services. leading pharmaceutical Company:.", "Under the name of, Yogi Ltd.")
+    (re.compile(r"\bis (?:(?!(?:that|which|what|who|where|when|as|and|or|but|because|whose|while|how|it)\b)[\w'’&-]+ ){1,8}is (?:an?|the|one|[A-Z])|\b(?:is|are|was) that [a-z]+s\b"), "two verbs for one subject"),
+    (re.compile(r"[:,;]\s*\.|\.\.$|\bof,|\bviz\.?$|\bapprox\.?$|(?<=[a-z]{4})\. [a-z]{3,} |\b([A-Z]\w{3,}), \1 &"), "a stop out of its place"),
+    # ov r1 (BCL Industries: "being a grain-based Ethanol producers")
+    (re.compile(r"\ban? (?:(?!(?:of|and|or|to|for|by|with|from|that|which|in|on|supplier|partner|vendor)\b)[\w-]+ ){0,4}(?:producers|manufacturers|makers|suppliers|exporters|distributors|traders)(?=$|[.,;]| (?:of|in|and)\b)", re.I), "one of a kind told as many"),
 )
-_OWNED = re.compile(r"(?:^|\s)(?:is|are)\s+(?:a\s+|the\s+)?(?:part|member|subsidiary|unit|division|company|flagship|associate)\s+(?:company\s+)?(?:of|in)\s+"
+_OWNED = re.compile(r"(?:^|\s)(?:is|are)\s+(?:now\s+)?(?:an?\s+|the\s+)?(?:part|member|subsidiary|unit|division|company|flagship|associate)\s+(?:company\s+)?(?:of|in)\s+"
                     r"(?:the\s+)?[A-Z][\w.&\- ]*(?:Group|group|Limited|Ltd|Inc|Corporation)\b\.?$|^(?:belongs|is\s+owned|is\s+promoted)\b|"
                     r"(?:^|\s)(?:is|are)\s+(?:a\s+)?part\s+of\s+the\s+[\w.&\- ]{2,40}\s+group(?:\s+conglomerate)?,?\s+(?:which|that)\b", re.I)
 
@@ -609,13 +686,25 @@ def _common() -> frozenset:
     return T.common_words()
 
 
+_OF_A_PLACE = re.compile(r"(?:Indi|Asi|Russi|Itali|Canadi|Braz\w*i|Austr\w*i|Persi|Arabi|Iran|Ameri|Afri|Europ|Germ|Mexi)(?:an|ans|can|cans|ean|a|ca)$|(?:British|English|Spanish|Turkish|Japanese|Chinese|"
+                         r"French|Swedish|Danish|Dutch|Korean|Gulf|Delhi|Mumbai|Chennai|Bengaluru|Gujarat|Punjab|Kerala|Kolkata|Pune)$")
+
+
 def _lower_common(t: str) -> str:
     """An object filed in title case ("Cement and Ready Mix Concrete") in ordinary case; names and acronyms stay ("Chetak", "TP", "India"),
     but a capitalised word that follows an ordinary one in the same phrase goes with it ("cement Clinker" -> "cement clinker")."""
-    out, prev = [], False
-    for tok in re.split(r"(\s+)", t):
+    # ov r1 ("fair and Handsome", "non-resident indian", "hotel hyatt regency chennai"): brands named as such, a place's word and two names on end stay
+    m = re.search(r"\b(?:brands?|brand names?|names)\b[^.;]{0,30}?(?:\bsuch as\b|\blike\b|[-:–]|\bincluding\b)|\bunder the\b", t)
+    t, kept = (t[:m.end()], t[m.end():]) if m else (t, "")
+    out, prev, toks = [], False, re.split(r"(\s+)", t)
+    names = {i for i in range(0, len(toks) - 2, 2) for a, b in [(toks[i], toks[i + 2])]
+             if all(re.fullmatch(r"[A-Z][a-z]{2,}[,;.]?", x) and re.sub(r"\W", "", x).lower() not in _common() for x in (a, b)) and a[-1:].isalpha()}
+    for i, tok in enumerate(toks):
         m = re.fullmatch(r"([A-Z][a-z]{2,})([,;.]?)", tok)
-        if m and (m.group(1).lower() in _common() or prev):
+        if m and (i in names or i - 2 in names or _OF_A_PLACE.match(m.group(1))):
+            out.append(tok)
+            prev = False
+        elif m and (m.group(1).lower() in _common() or prev):
             out.append(m.group(1).lower() + m.group(2))
             prev = not m.group(2)
         elif tok.strip():
@@ -623,7 +712,7 @@ def _lower_common(t: str) -> str:
             prev = bool(re.fullmatch(r"[a-z][a-z\-]+", tok)) and tok not in ("and", "or", "of", "the", "in", "for", "with", "to")
         else:
             out.append(tok)
-    return _hyphen_related("".join(out))
+    return _hyphen_related("".join(out) + kept)
 
 
 def _stem(w: str) -> str:
@@ -666,13 +755,13 @@ def _activity(rest: str) -> str | None:
     obj = re.sub(rf"\b(and|,)\s+(?:the\s+)?({_ACT}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:the\s+)?{_ACT})*)\s+of\s+(?:the\s+)?",
                  lambda x: f"{x.group(1)} {_verbs(x.group(2))} " if _verbs(x.group(2)) else x.group(0), obj, flags=re.I)
     if gerund_only:                     # "providing loans and making investments" -> "provides loans and makes investments"
-        obj = re.sub(rf"\b(and|,)\s+({_ACT})\s+(?!of\b)", lambda x: f"{x.group(1)} {_ACTS[x.group(2).lower()]} "
+        obj = re.sub(rf"\b(and|,)\s+({_ACT}){_KIND_OF}\s+(?!of\b)", lambda x: f"{x.group(1)} {_ACTS[x.group(2).lower()]} "
                      if x.group(2).lower().endswith("ing") else x.group(0), obj, flags=re.I)
     return f"{verbs} {_lower_common(obj.strip())}"
 
 
 def _hyphen_related(t: str) -> str:
-    return re.sub(r"\b(?!(?:and|or|the|for|with)\b)([a-z]{3,}) (related|based)\b(?=\s+[a-z])", r"\1-\2", t)
+    return re.sub(r"\b(?!(?:and|or|the|for|with)\b)([a-z]{3,}) (related|based)\b(?=\s+(?!(?:out|in|at|on|to|with|from|upon)\b)[a-z])", r"\1-\2", t)
 
 
 def rewrite(sentence: str, name: str) -> str:
@@ -688,6 +777,7 @@ def rewrite(sentence: str, name: str) -> str:
     t = re.sub(r"\s*\((?:[A-Z][A-Za-z&.\- ]{0,12}|the\s+[“\"][^”\"]+[”\"])\)", "", t)
     t = re.sub(r"\s*\((?:also known as|popularly known as|known as|hereinafter)\b[^()]*\)", "", t, flags=re.I)   # "(also known as HDFC)"   # "(NVCL)", "(J&K Bank)", (the "Company")
     t = re.sub(r"\s+,", ",", t)
+    t = re.sub(r"^(?:In particular|Specifically|Overall|In general|Generally), (?=[A-Za-z])", "", t)          # ov r1: "In particular, Martin Marietta supplies"
     t = re.sub(r"^(?:Incorporated|Established|Founded|Set up|Formed)\s+in\s+[^,]{2,40},\s*", "", t)   # "Incorporated in 1986, ..."
     # rel236 (AMD: "For data centers, we offer AI accelerators, microprocessors ..." was refused, and its line was its networking): whom it is for
     # said last
@@ -703,16 +793,20 @@ def rewrite(sentence: str, name: str) -> str:
     fig = re.search(r"\d", t)
     if fig:                                                        # "... with over 4 decades of experience": a closing aside with a figure
         cut = [m.start() for m in re.finditer(r",?\s+(?:with|having|since|from|across)\s", t[:fig.start()])]
+        if cut and re.match(r",?\s+(?:with|having)\s+(?:up to|less|fewer|under|below|between|at least|no more|a capacity)\b", t[cut[-1]:]) and re.search(r"\bthe (?:[\w'’]+ )?(?:leading|largest|biggest|only|first|top)\b", t[:cut[-1]]):
+            return ""          # ov r1 ("Embraer is the leading manufacturer of jets", of "... with up to 150 seats"): the first of its kind only with what is cut
         if cut and len(re.findall(r"[A-Za-z]+", t[:cut[-1]])) >= 6:
             t = t[:cut[-1]].rstrip(" ,")
             t = re.sub(r"(?:\s+at\s+(?:base\s+)?\w+)?\s+(?:ranging|starting|beginning|priced|dating|valued)$", "", t)          # ov r1: "home styles at base prices ranging"
+            # "a business corporation that has, since 1925, been", "a company that was spun off from 3M in 2024", "projects, along with 1.2 GW"
+            t = re.sub(r"(?:,?\s+(?:that|which)\s+(?:has|have|had|was|were|is|are)(?:\s+been(?:\s+in\s+operation)?|\s+spun\s+off)?|,?\s+(?:along|together|as well))$", "", t)
     subj_end = 0
     m = _SUBJ_ANY.match(t)
     if m:
         subj_end = m.end()
     else:
         verb = re.search(r"\s(?=(?:is|are|was|has|have|does|deals|operates|makes|manufactures|provides|offers|engages|produces|sells|"
-                         r"supplies|runs|owns|builds|trades|distributes|markets|designs|develops)\b)", t)
+                         r"supplies|runs|owns?|builds|trades|distributes|markets|designs|develops)\b)", t)
         for v in (verb, re.search(r",", t)):           # the subject up to its verb ("i3 Verticals, Inc. is"), else up to a comma
             if not v or not 0 < v.start() <= 90:
                 continue
@@ -738,8 +832,17 @@ def rewrite(sentence: str, name: str) -> str:
             if act:                                       # (what it "is also engaged in" is not what it mainly does: Newmont's copper, after its gold)
                 also = "also " if "also" in o.group(0).lower().split() else ""
                 t = f"{short}{aside} {also}{act}"
+    # ov r1 ("Southern Copper believes Southern Copper Corporation is one of the largest ..."): what a company believes of itself, its name said once
+    if (m := re.match(re.escape(short) + r"\s+(?:also\s+)?believes\s+(?:that\s+)?(.{1,60}?)\s+is\s+(?=(?:a|an|one|the|among)\b)", t)) and \
+            (m.group(1).lower() in ("it", "the company") or _name_words(m.group(1)) <= _name_words(name) | {"the"}):
+        t = f"{short} says it is {t[m.end():]}"
     t = _MID_OPENER.sub(_mid, t)
     t = re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", re.sub(r"\s+", " ", t)).strip()
+    # ov r1: "GlaxoSmithKline Pharmaceuticals research, manufacture and make available", "Reliance Communications own and operate": one company, one voice
+    if (m := re.match(re.escape(short) + rf"\s+({_VERBS_OF_WORK}(?:, {_VERBS_OF_WORK})*,? and {_VERBS_OF_WORK})\b(?= \w)", t)):
+        t = t[:m.start(1)] + re.sub(r"\b(?!and\b)[a-z]+", lambda v: _third(v.group(0)), m.group(1)) + t[m.end():]
+    t = re.sub(rf"\bdoes\s+({_ACT})\s+of\s+(?=\w)", lambda m: (_verbs(m.group(1)) or "does") + " ", t, flags=re.I)          # "and does Generation of Power"
+    t = re.sub(rf"^({re.escape(short)}), (?=is\b)", r"\1 ", t)          # "UltraTech Cement, is the world's largest"
     return t if not t or t.startswith(short) else t[:1].upper() + t[1:]
 
 
@@ -756,10 +859,15 @@ def _mid(m) -> str:
 _WE_VERB = {"are": "is", "have": "has", "do": "does", "were": "was", "go": "goes"}
 
 
+_AS_IS = {"built", "grew", "sold", "made", "began", "became", "had", "did", "can", "could", "may", "might", "will", "would", "should", "must"}
+
+
 def _third(v: str) -> str:
     low = v.lower()
     if low in _WE_VERB:
         return _WE_VERB[low]
+    if low in _AS_IS or low.endswith("ed") and not re.search(r"(?:ee|embe|she|we)d$", low):          # ov r1 ("Relmada substantially redesigned"): said of the past, or a "will"
+        return v
     if re.search(r"(?:s|sh|ch|x|z|o)$", low):
         return v + "es"
     if re.search(r"[^aeiou]y$", low):
@@ -772,10 +880,15 @@ _VERB_LATER = re.compile(r"^((?:(?!\b(?:that|which|who|to|help\w*|can|may|will|w
                          r"distribute|design|own|lease|deliver|install|serve|produce|construct)(?:\s+(?:or|and)\s+(?:build|sell|operate|manage|control|own|lease|install|deliver))?)\b(?=\s+[a-z])")
 
 
+_VERBS_OF_WORK = "(?:research|acquire|develop|redevelop|own|operate|manage|lease|build|sell|make|provide|design|manufacture|market|distribute)"
+_BARE_LIST = re.compile(rf"(?<=, ){_VERBS_OF_WORK}(?:, {_VERBS_OF_WORK})*,? and {_VERBS_OF_WORK}\b(?= [a-z])")
+_AND_BARE = re.compile(r"^((?:(?!\b(?:that|which|who|to|help\w*|can|may|will|where)\b)[^.;])+\s+and\s+)(report|conduct|do)\b(?=\s+(?:not\s+)?[a-z])")
+
+
 def _we(t: str, short: str) -> str:
     """"We design, develop and sell chips for our customers." -> "<Name> designs, develops and sells chips for its customers."; "" when
     the sentence says "we" or "us" again (its verbs could not all be put right)."""
-    m = re.match(r"^We\s+((?:primarily|also|mainly|currently|principally|now)\s+)?([a-z]+)((?:\s*,\s*[a-z]+)*(?:\s*,?\s+and\s+[a-z]+)?)\b", t)
+    m = re.match(r"^We\s+((?:also|now|(?!supply|apply|rely|comply)[a-z]+ly)\s+)?([a-z]+)((?:\s*,\s*[a-z]+)*(?:\s*,?\s+and\s+[a-z]+)?)\b", t)
     if not m:
         return ""
     rest = t[m.end():]
@@ -792,6 +905,9 @@ def _we(t: str, short: str) -> str:
         for w in cand:
             more = re.sub(rf"\b{w}\b", _third(w), more, count=1)
     rest = _VERB_LATER.sub(lambda x: x.group(1) + re.sub(r"\b(?!(?:and|or)\b)[a-z]+", lambda v: _third(v.group(0)), x.group(2)), rest)          # ov r1: "acquires and develops land and build homes"
+    # ov r1: "owns, operates, manages, provides lending for, acquire, develop and redevelop", "provides products and report results", "owns nothing and do not operate"
+    rest = _BARE_LIST.sub(lambda x: re.sub(r"\b(?!and\b)[a-z]+", lambda v: _third(v.group(0)), x.group(0)), rest)
+    rest = _AND_BARE.sub(lambda x: x.group(1) + _third(x.group(2)), rest)
     rest = re.sub(r"\bour\b", "its", rest)
     rest = re.sub(r"\bOur\b", "Its", rest)
     rest = re.sub(r"\bours\b", "its", rest)
@@ -807,6 +923,8 @@ def tidy(text: str) -> str:
     spaces after a full stop and before a bracket put back, and a filing's defined terms in brackets left out."""
     t = re.sub(r"(?<=[a-z]{3})\.(?=[A-Z][a-z])", ". ", str(text or ""))
     t = re.sub(r"(?<=[A-Za-z]{3})\((?=[A-Z]{2,})", " (", t)
+    t = re.sub(r"(?<=[a-z]{3})(?: -|- )(?=(?:based|led|focused|driven|owned|related|grade|scale)\b)", "-", t)          # "a trading -led company"
+    t = re.sub(r"^((?:(?!\b(?:an?|the|as|by|our|its|this)\b|[.!?] ).)*(?<![\w-])[a-z-]+s) Company(?=\.? *$|\. )", r"\1", t)          # "with secured business loans Company."
     return re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", _DEFINED.sub("", t))
 
 

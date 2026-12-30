@@ -1,6 +1,8 @@
 """F: the company deck's opening pages (company plan section 4): 0 the cover, 1 what the filings show, 2 the business and how it earns."""
 from __future__ import annotations
 
+import re
+
 from ....data_rules import OTHER_INCOME
 from ....theme_engine.docs import spec as S
 from ...gates.advice import banned_in
@@ -8,7 +10,7 @@ from ...narrative import findings as FI
 from ...narrative import headlines as H
 from .. import drawn as DR
 from .. import refs as R
-from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table, years_behind
+from .base import DISCLAIMER, ai_use, Ctx, card_cols, cell, cell_words, dated, on_first_page, quoted, raw, section, series, text, tile, top_line, usable, year_table, years_behind
 
 BASIS_LABEL = {"pe": ("P/E", "earnings"), "pb": ("P/B", "book value"), "ev_ebitda": ("EV/EBITDA", "EBITDA"), "p_ev": ("P/EV", "embedded value")}
 
@@ -25,6 +27,25 @@ def basis(ctx: Ctx) -> str:
     return b
 
 
+_IT_IS = re.compile(r"^It(?=\s+(?:is (?:primarily|mainly|engaged|an?|the|one)|designs|makes|manufactures|offers|provides|produces|operates|owns|deals|sells)\b)")
+_NO_BUSINESS = re.compile(r"\b(?:graduated|(?:son|brother|father|sister|daughter)-in-law|University|Bachelor|is an? (?:[A-Z]\w+ )?public limited (?:liability )?company)\b")
+_LEANS_TOO = re.compile(r"^(?:However|Collectively|Apart from (?:this|that)|As (?:such|a result)|For example|Similarly|Therefore|Accordingly|Consequently)\b")
+_LISTED = re.compile(r"(?<![\w(])(?:[ivx]+|[a-z]|\d)\)")          # "i) millimeter wavelength ...": a list's mark, no bracket
+
+
+def _says(x: str, first: bool) -> bool:
+    """Whether a sentence stands on the page by itself: its brackets whole, four words or more, of the business and not of a person or the company's legal
+    form, and the first one leaning on none before it (ov r1, the captured companies: "Department of Defense) providing a ...", "Government and allies.",
+    "Yosef Eichorn graduated from ...", "This segment develops ...", "In addition, a new plant is ...")."""
+    from ....theme_engine.narrative.blurbs import _LEANS
+    depth = 0
+    for c in _LISTED.sub("", x):
+        depth += (c == "(") - (c == ")")
+        if depth < 0:
+            return False
+    return depth == 0 and len(x.split()) >= 4 and not _NO_BUSINESS.search(x) and not (first and (_LEANS_TOO.match(x) or _LEANS.match(x) and not _IT_IS.match(x)))
+
+
 def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
@@ -34,6 +55,8 @@ def _about(ctx: Ctx) -> str:
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
     m_name = ctx.model.header.name or name
     t = tidy(unheaded(" ".join(((s.text if s else "") or "").split())))
+    if t.startswith("From its own filings:"):          # ov r1: a list of its notices' titles says nothing of what it does (blurbs.candidates' rule)
+        return ""
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
     kept = ""
@@ -42,7 +65,9 @@ def _about(ctx: Ctx) -> str:
             break
         if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
             continue
-        said = by_name(x, m_name)
+        if not _says(x, not kept):
+            continue
+        said = _IT_IS.sub(name, x) if not kept and _IT_IS.match(x) else by_name(x, m_name)
         kept += said if kept or not said else named(said, m_name) + " "          # ov r1 (Kimco: "The Company is the leading owner of ..." on its cover): first by its name
     t = whole_clause(kept.strip(), 300) if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
@@ -115,6 +140,11 @@ def _shorter(about: str) -> list[str]:
     out = [about] if about else []
     for n in (200, 160, 120, 90, 60):
         t = whole_clause(about, n) if about else ""
+        rest = about[len(t):] if about.startswith(t) else ""
+        if rest.startswith(",") and ", " in t.rsplit(". ", 1)[-1] and re.match(r"[^.]*, and ", rest):
+            continue          # ov r1 (Voltas: "... other cooling products, home appliances through its Voltbek venture."): cut inside a list, with no "and" for its last
+        if t and about.endswith(".") and t[-1] not in ".!?…":          # ov r1 (Fifth Third: "... of 1956, as amended" on the cover's page): a clause that stands as the sentence ends as one
+            t += "."
         if t and len(t) < len(out[-1]) and not t.endswith("…"):
             out.append(t)
     return out + [""]
@@ -255,8 +285,10 @@ def reconciles(steps: list[dict]) -> bool:
     return abs(run - steps[-1]["value"]) <= TOL
 
 
-PL_BARS = [("sales", "Sales"), ("expenses", "Operating costs"), ("interest", "Interest"), ("other_income", OTHER_INCOME),
-           ("dep", "Depreciation"), ("pbt", "Profit before tax"), ("profit", "Net profit")]
+# ov r1 (RACL Geartech: interest first, and no operating profit at all): the lines in the order the bridge takes them, a lender's interest right after its revenue; the
+# operating profit stands where the operating costs are not stored
+PL_BARS = [("sales", "Sales"), ("expenses", "Operating costs"), ("ebitda", "EBITDA"), ("other_income", OTHER_INCOME), ("dep", "Depreciation"),
+           ("interest", "Interest"), ("pbt", "Profit before tax"), ("profit", "Net profit")]
 
 
 def _year_bars(ctx: Ctx):
@@ -267,6 +299,10 @@ def _year_bars(ctx: Ctx):
         names.update(sales="Revenue", interest="Interest paid", other_income="Other income")
     # deep206deck: a line filed as nil is no bar (an insurer's "Interest paid ₹0.0 cr" drew an empty row)
     keys = [k for k, _n in PL_BARS if usable(ctx, f"pl:{Y}@{k}") and (raw(ctx, f"pl:{Y}@{k}") or 0) > 0]
+    if "expenses" in keys or ctx.lender or ctx.insurer:
+        keys = [k for k in keys if k != "ebitda"]
+    if ctx.lender or ctx.insurer:
+        keys.sort(key=lambda k: {"sales": 0, "interest": 1}.get(k, 2))
     items = [{"name": names[k], "value": raw(ctx, f"pl:{Y}@{k}"), "cell": cell(ctx, f"pl:{Y}@{k}")} for k in keys]
     if len(items) < 3:
         return None
@@ -326,7 +362,7 @@ def business(ctx: Ctx):
     else:
         lead = _year_bars(ctx)
     if lead is None:
-        ctx.omit("business", "the latest year's account is not stored line by line")
+        ctx.omit("business", "too few lines of the latest year's account are stored to draw it")
         return None
     blocks = [lead]
     biz = m.business
@@ -353,8 +389,8 @@ def business(ctx: Ctx):
         blocks = [b for b in blocks if b is not None]
     plans = [p for p in biz.capex_plans if p.what][:6]
     if plans:
-        prow = [S.row(f"plan:{i}", {"what": quoted(p.what, "company"), "timeline": quoted(p.timeline or "–", "company"),
-                                    "status": text(p.status or "–")}) for i, p in enumerate(plans)]
+        prow = [S.row(f"plan:{i}", {"what": quoted(p.what, "company"), "timeline": quoted(cell_words(p.timeline), "company"),
+                                    "status": text(cell_words(p.status))}) for i, p in enumerate(plans)]
         blocks.append(S.table("capex_plans", "Capex plans the company has stated", [S.col("what", "Plan"), S.col("timeline", "When"),
                                                                                     S.col("status", "Status")], prow, priority=3))
     head = H.business(m, sym, Y)

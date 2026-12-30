@@ -71,7 +71,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         med_w = ms.width(med_txt, size) + tk.S1 if med_txt else 0.0
         beside = med_txt and ms.width(g["name"], size, True) + med_w <= pw
         t = sc.text(x0, y0, pw - (med_w if beside else 0.0), g["name"], size, bold=True, max_lines=2, color=tk.C["ink"], role="name")
-        top = y0 + t.need_h() + tk.S1
+        # ov r1 (Steel: one panel's axis lower than its neighbours'): the panels of a row start at one height, that of its longest name
+        head = max(min(2, len(ms.wrap(q["name"], size, pw, True))) for q in shown[r * cols:(r + 1) * cols]) * lab_h if not any(_median(q) is not None for q in shown) else 0.0
+        top = y0 + max(t.need_h(), head) + tk.S1
         if med_txt:          # cdeck2b (additive): the family median, beside the panel's name (else under it) and as a dashed line
             my = y0 if beside else top - tk.S1
             sc.text(x0 + pw - med_w + tk.S1, my, med_w - tk.S1, med_txt, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"],

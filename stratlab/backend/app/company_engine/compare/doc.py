@@ -1092,7 +1092,7 @@ def flags(cmp: Cmp):
         yrs += [cmp.name(x), {"text": " "}, cmp.cell(x, "events:years")]
     blocks.append(S.words("flag_years", yrs + [{"text": "."}], priority=2))
     if len(read) == len(cmp.syms) and all((cmp.raw(x, "events:red") or 0) == 0 for x in read):
-        head = [{"text": "None of the companies filed a red-flag filing over the years read"}]
+        head = [{"text": ("Neither company" if len(read) == 2 else "None of the companies") + " filed a red-flag filing over the years read"}]
     else:
         head = (first_finding(cmp, ("red", lambda x: "events:red", read)) if len(read) == len(cmp.syms) else None) or \
             figures_line(cmp, "Red-flag filings over the years read", lambda x: "events:red", read)
@@ -1168,7 +1168,7 @@ def method(cmp: Cmp, warning: str):
     defs = [("reading", "Reading the figures", "Growth is compound a year between the years named. Years and quarters are labelled by the month "
              "they end in; two companies' years ending within a quarter of each other share a column, both named. Marks: n.m. not "
              "meaningful (a tiny base), n.a. not a measure of the company's business, – not stored (never a zero)."),
-            ("units", "Units", "Amounts in each company's own unit (named above); percentages and multiples as filed or worked out once.")]
+            ("units", "Units", "Amounts in each company's own unit (in the table of the companies); percentages and multiples as filed or worked out once.")]
     # (the companies' industries are said on the first page, with what can't be compared and why: the definitions stay short, so they
     # share this page with how it is made and the sources)
     if cmp.omitted:
@@ -1228,10 +1228,10 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
             continue
         seen.add(key)
         fam = cmp.family(s)
-        what = f"The {L.family_word(fam, cmp.region)} industry's measures: " if fam else "Measures of one industry: "
+        what = f"The measures of {L.family_word(fam, cmp.region)}: " if fam else "Measures of one industry: "          # ov r1: "The banks industry's measures"
         listed = what + ", ".join(names[:4]) + (" and others" if len(names) > 4 else "")
-        out.append((f"kpi_{len(out)}", [{"text": safe_words(listed, what.rstrip(": ").replace("measures", "own measures"))}],
-                    [cmp.name(x) for x in lack], "Not measures of their industry: compared only between the companies that report them."))
+        out.append((f"kpi_{len(out)}", [{"text": safe_words(listed, what.rstrip(": "))}],
+                    [cmp.name(x) for x in lack], f"Not measures of {'its' if len(lack) == 1 else 'their'} industry: compared only between the companies that report them."))
     bases = {s: cmp.m(s).header.basis for s in cmp.syms}
     if len(set(bases.values())) > 1:
         odd = [s for s in cmp.syms if bases[s] == "standalone"]

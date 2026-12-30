@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 
 from ....theme_engine.contracts import Block, DocSection
 from ....theme_engine.docs import spec as S
+from ....theme_engine.narrative.text import ends_none
+from ....stock_pages import plain_industry
 from ...contracts import CompanyModel
 from .. import refs as R
 
@@ -146,6 +148,12 @@ def text(t: str, **kw) -> dict:
     return S.text_cell(t, **kw)
 
 
+def sec_industry(name: str) -> str:
+    """The SEC's industry title as a reader says it (stock_pages.plain_industry), without what it says it is not (ov r1: "Biological products, (no diagnostic
+    substances)", printed inside a bracket of its own)."""
+    return re.sub(r"\s*,?\s*\((?:no|not|except)\b[^)]*\)", "", plain_industry(name), flags=re.I)
+
+
 def name_cell(ctx: Ctx, sym: str) -> dict:
     from ...narrative.headlines import short_name
     return {"text": short_name(ctx.model, sym), "name": sym}
@@ -154,8 +162,14 @@ def name_cell(ctx: Ctx, sym: str) -> dict:
 def quoted(t: str, src: str = "filing") -> dict:
     """Another's words printed as they are (a filing's title, a holder's name): never read for a figure of ours (theme spec PROPER).
     sweep198: words the store kept cut, with an ellipsis at their end, are printed to their last whole clause (uncut)."""
-    from ...words import uncut
-    return {"text": uncut(str(t or "")), "outlet": src}
+    from ...words import rejoined, uncut
+    return {"text": rejoined(uncut(str(t or ""))), "outlet": src}
+
+
+def cell_words(t: str | None) -> str:
+    """ov r1 ("promoter (Bank or financial institution)", "planned"): a cell's words start with a capital, as every other cell's do."""
+    t = str(t or "").strip() or "–"
+    return t if t[1:2].isupper() else t[:1].upper() + t[1:]
 
 
 
@@ -220,6 +234,8 @@ def sentences(t: str) -> list[str]:
     t = str(t or "")
     out, at = [], 0
     for m in _SENTENCE.finditer(t):
+        if ends_none(t[max(at, m.end() - 24):m.end()], t[m.end():m.end() + 40]):          # ov r1: "Innodata Inc." alone on its cover, of "Innodata Inc. (Nasdaq: INOD) is ..."
+            continue
         if m.end() > at:
             out.append(t[at:m.end()])
             at = m.end()

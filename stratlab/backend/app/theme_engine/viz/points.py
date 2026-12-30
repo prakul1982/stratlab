@@ -82,9 +82,9 @@ def _fence(vals: list[float]) -> tuple[float, float]:
 def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Revenue growth, 3-year a year", y_label: str = "EBITDA margin",
                   unit: str = "%", label: list[str] | None = None, most: int = 8, medians: bool = True, title: str = "",
                   how: str = "A dot a company: further right grew faster, higher earns more on its sales; dashed lines are the medians.",
-                  vid: str = "margin_growth", _reserve: bool = False) -> Scene:
+                  vid: str = "margin_growth", lead: str = "", _reserve: bool = False) -> Scene:
     """points: [{"name", "x" (growth), "y" (margin), "group" (layer), "size" (revenue, for which to name), "display_x", "display_y"}].
-    `label`: the names to print (default: the largest and the extremes, at most `most`)."""
+    `label`: the names to print (default: the largest and the extremes, at most `most`). `lead`: the one the page's title names, placed first."""
     sc, box = frame("margin_growth", w, h, title, how, vid)
     shown = []
     for p in points:
@@ -168,7 +168,9 @@ def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Rev
                       tip=f"{p['name']}: {show(p['x'], p.get('display_x'), unit)} growth, {show(p['y'], p.get('display_y'), unit)} margin")
         dots.append(c.box())
     named = [p for p in shown if p["name"] in label] if label is not None else _pick(shown, ("x", "y"), most)
-    named = [p for p in shown if id(p) in off] + [p for p in named if id(p) not in off]
+    # ov r1 (Steel: "Of the ten largest, Southern Copper grew fastest", its dot without a name): the title's company is named before any other
+    first = [p for p in shown if lead and p["name"] == lead]
+    named = [p for p in shown if id(p) in off] + [p for p in first + [q for q in named if q not in first] if id(p) not in off]
 
     def text(p):
         if id(p) not in off:
@@ -184,7 +186,7 @@ def margin_growth(points: list[dict], *, w: float, h: float, x_label: str = "Rev
     gone = [n for n in asked if n in off_names]
     if gone and left_room is None:          # drawn again with a line kept for the names it leaves off (no blank line otherwise)
         return margin_growth(points, w=w, h=h, x_label=x_label, y_label=y_label, unit=unit, label=label, most=most, medians=medians,
-                             title=title, how=how, vid=vid, _reserve=True)
+                             title=title, how=how, vid=vid, lead=lead, _reserve=True)
     if gone and left_room is not None:
         for k in range(len(gone), -1, -1):
             line = (LEFT_OFF + ", ".join(gone[:k]) + (f" and {len(gone) - k} more" if k < len(gone) else "") + "." if k else

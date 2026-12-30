@@ -5,7 +5,7 @@ left out; the order is fixed (growth, margin, returns, cash, debt, ownership, th
 from __future__ import annotations
 
 from . import headlines as H
-from .headlines import Grew, Made, Ref
+from .headlines import Grew, Made, Ref, _below
 
 MOST = 7
 
@@ -39,7 +39,8 @@ def items(model, lender: bool = False) -> list[dict]:
         ("returns", [_with_peer(["Return on equity was ", Ref(f"co:{sym}:roe"), " in the year to ", Y], "roe", model)] if lender else
                     [_with_peer(["Return on capital employed was ", Ref(f"co:{sym}:roce"), " in the year to ", Y], "roce", model),
                      _with_peer(["Return on equity was ", Ref(f"co:{sym}:roe"), " in the year to ", Y], "roe", model)]),
-        ("cash", [] if lender else [["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"),
+        ("cash", [] if lender else [None if _below(model, f"co:{sym}:cfo_to_profit_5y") else          # ov r1 ("-48.9% of net profit"): then the two amounts too
+                                    ["Cash from operations was ", Ref(f"co:{sym}:cfo_to_profit_5y"),
                                      (" of" if (model.ratios.values.get("cfo_to_profit_5y") is not None
                                                 and model.ratios.values["cfo_to_profit_5y"].unit == "%") else "") + " net profit over five years"],
                                     # rel247: with a loss in the years (the ratio is n.m.), the two amounts

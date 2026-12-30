@@ -388,7 +388,7 @@ def raw_marked(model, kind: str, spec: Any) -> list[Finding]:
                 continue
             _, sym, key = ref.split(":", 2)
             fv = refs.company_figure(model, sym, key)
-            if fv is not None and marks.mark_of(fv) == "check":
+            if fv is not None and marks.mark_of(fv) in ("check", "unreconciled"):
                 kind_ = refs.resolve(model, ref).kind
                 if refs.out_of_range(fv.value, kind_, fv.flags) and text.strip() != "n.m.":
                     seen.add(ref)

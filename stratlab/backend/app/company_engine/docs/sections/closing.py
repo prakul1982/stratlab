@@ -5,15 +5,14 @@ from __future__ import annotations
 import re
 
 from ....data_rules import NOT_FOUND_IN, OTHER_INCOME
-from ....stock_pages import plain_industry
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import refs as R
 from . import statements
-from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, section, text, top_line, usable, year_table
+from .base import DISCLAIMER, ai_use, Ctx, cell, quoted, safe, sec_industry, section, text, top_line, usable, year_table
 
 GAP_WORDS = {"not_disclosed": NOT_FOUND_IN, "not_read_yet": "not read yet", "not_filed_in_market": "not filed in this market",
-             "source_unavailable": "its source could not be read", "too_few_peers": "too few peers to compare"}
+             "source_unavailable": "its source could not be read", "too_few_peers": ""}          # ov r1 (Ulta, of nine peers: "Left out ...: Banco Santander: too few peers to compare"): each such gap says it in its own words
 SECTION_WORDS = {"cover": "Cover", "findings": "What the filings show", "business": "The business and how it earns",
                  "financials": "Sales and profit over the years", "margins": "Margins and returns", "cash": "Profit into cash",
                  "working_capital": "Working capital", "balance": "Balance sheet", "quarters": "The quarters", "peers": "Peers and valuation",
@@ -197,7 +196,7 @@ def _plain(t: str) -> str:
     import re
 
     from ...gates.advice import banned_in
-    t = " ".join(str(t or "").split())
+    t = re.sub(r" \([^()]*\bparsed\)", "", " ".join(str(t or "").split()))          # ov r1: "(stored filings read before pledges were parsed)" is the store's own reason
     for w, x in PLAIN_WORDS.items():
         t = re.sub(rf"\b{w}\b", x, t)
     return "" if not t or _digits(t) or banned_in(t) else t
@@ -221,7 +220,7 @@ def _said(text: str) -> str:
         return f" (“{m[1]}”, its part “{m[2]}”)" if m[2] else f" (“{m[1]}”)"          # counted in the theme, its part not stored
     text = re.sub(r" \([\w.]+\.json\)$", "", text)
     # ov r1 (“Commercial Banks, Nec”): the SEC's title as a reader knows it (stock_pages.plain_industry), without its "not elsewhere classified"
-    text = re.sub(r"'([^']+)'", lambda q: f"“{plain_industry(q[1]) if text.startswith('the SEC files') else q[1]}”", text)
+    text = re.sub(r"'([^']+)'", lambda q: f"“{sec_industry(q[1]) if text.startswith('the SEC files') else q[1]}”", text)
     if text.startswith("industry “"):
         return f", {text[9:]}"
     lead = "its own description says "
@@ -236,7 +235,7 @@ def _family_median(ctx: Ctx) -> bool:
 
 def _peer_words(basis: str, region: str = "IN") -> str:
     kind, _, what = basis.partition(":")
-    what = plain_industry(what) if region == "US" and kind == "industry" else what
+    what = sec_industry(what) if region == "US" and kind == "industry" else what
     if kind == "industry" and what and not _digits(what):
         return f"Companies of the same industry ({what}), the company itself left out of every median; three peers with a figure make a median."
     if kind == "near":

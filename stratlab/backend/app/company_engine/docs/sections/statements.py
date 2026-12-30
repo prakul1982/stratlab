@@ -24,7 +24,7 @@ def _restated_note(ctx: Ctx, lines: tuple[str, ...]) -> str:
 def financials(ctx: Ctx):
     labels = years_with(ctx, "st:sales", len(years_behind(ctx, "sales_cagr_10y")) if usable(ctx, f"co:{ctx.sym}:sales_cagr_10y") else 10)     # ov r1: its base year too
     if len(labels) < 2:
-        ctx.omit("financials", "fewer than two years of sales are stored")
+        ctx.omit("financials", f"fewer than two years of {'revenue' if ctx.lender or ctx.insurer else 'sales'} are stored")
         return None
     items = [{"name": y, "value": raw(ctx, f"st:sales@{y}"), "cell": cell(ctx, f"st:sales@{y}")} for y in labels]
     what = "Revenue" if ctx.lender or ctx.insurer else "Sales"
@@ -295,11 +295,13 @@ def seasons(ctx: Ctx):
     for i, q in enumerate(qs):
         a, b = _quarter_months(fye, i + 1)
         words.append({"text": ("; " if i else "") + f"{q} runs from {a} to {b}"})
-    words.append({"text": ". Averaged over "})
+    one = raw(ctx, "season:n") == 1          # ov r1 (Gensol: "brings 37.3% of a year's sales on average", of one year): one year is no average
+    words.append({"text": ". Worked out from " if one else ". Averaged over "})
     words.append(cell(ctx, "season:n"))
-    words.append({"text": " whole " + ("year" if raw(ctx, "season:n") == 1 else "years") + " of quarters."})
+    words.append({"text": " whole " + ("year" if one else "years") + " of quarters."})
     blocks.append(S.words("seasons_months", words, priority=2))
     top = max(qs, key=lambda q: sh[q])
     a, b = _quarter_months(fye, qs.index(top) + 1)
-    head = H.first(m, ["The " + a + " to " + b + " quarter brings ", H.Ref(f"season:{top}"), " of a year's " + what + " on average"])
+    head = H.first(m, ["The " + a + " to " + b + " quarter brought ", H.Ref(f"season:{top}"), " of the year's " + what + ", the one whole year stored"] if one else
+                   ["The " + a + " to " + b + " quarter brings ", H.Ref(f"season:{top}"), " of a year's " + what + " on average"])
     return section("seasons", "seasons", "The seasons", head, blocks)

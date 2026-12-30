@@ -5,12 +5,11 @@ from __future__ import annotations
 
 import re
 
-from ....stock_pages import plain_industry
 from ....theme_engine.docs import spec as S
 from ...narrative import headlines as H
 from .. import drawn as DR
 from .. import refs as R
-from .base import Ctx, card_cols, cell, name_cell, quoted, raw, section, stated, text, top_line, usable
+from .base import Ctx, card_cols, cell, cell_words, name_cell, quoted, raw, sec_industry, section, stated, text, top_line, usable
 from .opening import BASIS_LABEL, basis
 
 # us211: how a US company's peers are chosen (figures/us_peers), by the last step taken
@@ -51,9 +50,23 @@ def _scatter_axes(ctx: Ctx, b: str, cols: list[str] | None = None) -> tuple[str,
     return default
 
 
+def _barred(order: list[str], has: dict[str, list[str]], sym: str) -> list[str]:
+    """ov r1 (Paccar, PayPal, Ocugen: the P/E of two of ten peers, none of the company's own, one of them in the company's colour): the measures for the
+    peers' bars, best first: one that the company and two or more peers have, then one of three peers, then any two; as given within each."""
+    return sorted(order, key=lambda k: 0 if sym in has[k] and len(has[k]) >= 3 else 1 if len(has[k]) >= 3 else 2)
+
+
 # cfix193: the peers page's finding with no multiple of the company's own: one of its returns or margins against the peers' median
 HEAD_WORDS = {"roce": "ROCE", "roe": "ROE", "ebitda_margin": "EBITDA margin", "net_margin": "net margin",
               "sales_cagr_5y": "sales growth over five years"}
+
+
+def _who(every: int, with_it: int) -> str:
+    """ov r1 (Kiniksa: ten peers in its medians, nine bars, and nothing said): whose bars these are, with how many of the peers have one where not all do."""
+    from ....theme_engine.narrative.text import number_word
+    if with_it >= every or not with_it:
+        return "its peers"
+    return f"the {number_word(with_it)} of its {number_word(every)} peers with the figure"
 
 
 def peers(ctx: Ctx):
@@ -101,14 +114,17 @@ def peers(ctx: Ctx):
                                f"A dot a company: across, its {xl.lower() if not xl[:2].isupper() else xl}; up, its "
                                f"{yl.lower() if not yl[:2].isupper() else yl}. " + _marked(ctx, pts, x, y), min_h=3.2))
     else:
-        for k in dict.fromkeys([*([y] if alone else []), b, *(k for k, _l in cols)]):          # the family's multiple, else the first measure two or more have
+        order = list(dict.fromkeys([*([y] if alone else []), b, *(k for k, _l in cols)]))          # the family's multiple, else the first measure two or more have
+        for k in _barred(order, {k: [s for s in syms if usable(ctx, f"co:{s}:{k}")] for k in order}, sym):
             items = [{"name": H.short_name(m, s), "value": raw(ctx, f"co:{s}:{k}"), "cell": cell(ctx, f"co:{s}:{k}"),
                       **({"own": True} if s == sym else {})} for s in syms
                      if usable(ctx, f"co:{s}:{k}")]
             if len(items) >= 2:
                 what = BASIS_LABEL[k][0] if k in BASIS_LABEL else _label(k, ctx)
                 own = any(i.get("own") for i in items)        # ov252 (Wheeler REIT, its own market value held): the chart is of its peers then
-                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and its peers" if own else f"{what} of its peers",
+                every, with_it = len([s for s in syms if s != sym]), len(items) - own
+                who = _who(every, with_it)
+                blocks.append(S.visual("share_bars", "peer_bars", f"{what} of the company and {who}" if own else f"{what} of {who}",
                                        {"items": items, "top_n": len(items)}, "A bar a company, the largest at the top" + ("; its own is marked." if own else "."),
                                        min_h=2.0))
                 break
@@ -313,7 +329,7 @@ def _basis_spans(ctx: Ctx) -> list[dict]:
 
 def _industry(ctx: Ctx, name: str) -> str:
     """ov r1 ("Commercial Banks, Nec"): the peers' industry as a reader knows it, the SEC's title of it without its "not elsewhere classified"."""
-    return plain_industry(name) if ctx.model.header.region == "US" else name
+    return sec_industry(name) if ctx.model.header.region == "US" else name
 
 
 def _basis_words(ctx: Ctx, with_name: bool = True) -> str:
@@ -350,7 +366,7 @@ def _named_only(ctx: Ctx):
               "value": raw(ctx, f"named:pct@{i}"), "cell": cell(ctx, f"named:pct@{i}")} for i, h in got]
     blocks = [S.visual("share_bars", "named_bars", "Holders of one per cent or more", {"items": items, "top_n": len(items)},
                        "A bar a holder, the largest at the top: its stake as filed in the shareholding pattern.", min_h=2.6)]
-    rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+    rows = [S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(cell_words(h.kind)), "pct": cell(ctx, f"named:{i}:pct"),
                                  "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else {"text": "–"},
                                  "q": text(h.quarter or "–")}) for i, h in got]
     blocks.append(S.table("named_holders", "The holders, their stakes and the change on the quarter", [S.col("who", "Holder"),
@@ -399,7 +415,7 @@ def ownership(ctx: Ctx):
     for i, h in enumerate(m.ownership.named[:10]):
         if not usable(ctx, f"named:{i}:pct"):
             continue
-        rows.append(S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(h.kind or "–"), "pct": cell(ctx, f"named:{i}:pct"),
+        rows.append(S.row(f"named:{i}", {"who": quoted(h.holder, "holder"), "kind": text(cell_words(h.kind)), "pct": cell(ctx, f"named:{i}:pct"),
                                          "chg": cell(ctx, f"named:{i}:change_pts") if usable(ctx, f"named:{i}:change_pts") else {"text": "–"},
                                          "q": text(h.quarter or "–")}))
     if rows:

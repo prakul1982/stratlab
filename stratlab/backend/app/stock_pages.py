@@ -3869,6 +3869,7 @@ def _forget_us_list() -> None:
     global _SPELLINGS, _SP500_SECTORS
     _SPELLINGS = _SP500_SECTORS = None
     _us_list.cache_clear()
+    known_letters.cache_clear()
 
 
 universes.sp500_changed.append(_forget_us_list)
@@ -3949,7 +3950,33 @@ def as_written(name: str | None) -> str | None:
     if not name:
         return name
     core, end = name_and_ending(name)
-    return (own_names().get(_squash(core)) or core) + end
+    return (own_names().get(_squash(core)) or letters_up(_initials_first(core))) + end          # ov r1: a stored "Horton D R" too
+
+
+# words of a company's name that have no vowel and are words all the same
+_NO_VOWEL_WORDS = {"LTD", "MR", "MRS", "MS", "DR", "ST", "MFG", "PVT", "JR", "SR", "GRP", "HLDG", "HLDGS", "SVCS", "INTL", "BROS", "MKTG", "MGMT", "TRST", "NV", "LP", "PLC", "FT", "MT", "NTH", "RX"}
+_WORDS_TOO = {"ICE", "UPS", "SAIL", "HAL", "RITES", "US", "SE", "SA", "AG", "AI", "UK", "SAP", "ASA", "SAB", "VEON"}          # letters in one name, a word or a person's in another
+
+
+@lru_cache(maxsize=1)
+def known_letters() -> frozenset:
+    """The words that are letters wherever they stand in a name: a company's and a holder's alike (deals.letters_in_capitals)."""
+    return frozenset((_KEEP_UPPER | _IN_ACRONYMS | {w for w in spellings().values() if w.isupper()}) - _WORDS_TOO)
+
+
+def letters_up(name: str) -> str:
+    """ov r1 (the Theme page's "Asml", "Kla", "Icici Bank", "Dsp"): a stored name in title case with its letters in capitals again: what the tables know as
+    letters (`_KEEP_UPPER`, `_IN_ACRONYMS`, the US list's), what has no vowel and is no word, a Roman number after the first word, a closing "Ai"."""
+    known, inner = known_letters(), {**{k.upper(): v for k, v in spellings().items()}, **_SPELLED}
+
+    def one(m: re.Match) -> str:
+        w, up = m.group(0), m.group(0).upper()
+        if up in known or not re.search(r"[AEIOUY]", up) and len(up) <= 5 and up not in _NO_VOWEL_WORDS:
+            return up
+        if re.search(r"[a-z][A-Z]", inner.get(up, "")):          # "Nextera Energy", "Metlife": the capital inside a word, as the US list writes it
+            return inner[up]
+        return up if m.start() and (re.fullmatch(r"II|III|IV|VI|VII|VIII|IX", up) or up == "AI" and m.end() == len(name)) else w
+    return re.sub(r"(?<![\w'’.&/-])[A-Z][a-z]{1,16}(?![\w'’&/]|-\w)", one, name)
 
 
 _SURNAME_FIRST = re.compile(r"^([A-Za-z][A-Za-z&'’-]+) ([A-Z]) ([A-Z])\b(?! [A-Z]\b)(.*)$")
@@ -4052,7 +4079,7 @@ def _proper_name(name: str | None, symbol: str | None = None) -> str | None:
 _IN_SMALL = {"of", "and", "the", "for", "in", "to", "on", "at", "by"}
 # four- and five-letter names that are letters, not words, though they have a vowel in them
 _IN_ACRONYMS = {"ONGC", "BHEL", "SAIL", "GAIL", "NHPC", "NMDC", "NTPC", "IRFC", "RVNL", "SJVN", "IFCI", "IDBI", "HUDCO", "ICICI", "IRCON", "HAL", "ITC", "LIC", "UCO", "IOC", "BPCL", "HPCL",
-                "CESC", "MRPL", "KPIT", "NBCC", "RITES", "TVS", "BSE", "NSE", "MCX", "CDSL", "NSDL", "IIFL", "L&T", "ABB", "SKF", "UPL", "DLF", "GMR", "JSW", "NLC", "NALCO", "MOIL", "RBL"}
+                "CESC", "MRPL", "KPIT", "NBCC", "RITES", "TVS", "BSE", "NSE", "MCX", "CDSL", "NSDL", "IIFL", "L&T", "ABB", "SKF", "UPL", "DLF", "GMR", "JSW", "NLC", "NALCO", "MOIL", "RBL", "SBI", "UTI", "AIF", "IDFC"}
 
 
 def tidy_in_name(name: str | None) -> str | None:

@@ -94,6 +94,16 @@ def spent(model: CompanyModel, year: str) -> list[dict]:
     return _spent(model, year) or _two(model, year, True)
 
 
+def _whole(out: list, sales: float, total: float) -> list[dict]:
+    """The parts of a hundred of sales as they are printed (two decimals), which add up to `total` for whoever adds them (ov r1, HBG Hotels: "₹9.83, ₹12.39, ₹3.35
+    and ₹74.47" came to ₹100.04: the filed lines miss their total by their own rounding, and each part was rounded apart). The running costs, first in the
+    list and by far the largest, are what is left after the others."""
+    got = [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+    if got and got[0]["key"] == "costs":
+        got[0]["value"] = round(total - sum(round(p["value"], 2) for p in got[1:]), 2)
+    return got
+
+
 def _parts(model: CompanyModel, year: str) -> list[dict]:
     if not year:
         return []
@@ -139,7 +149,7 @@ def _parts(model: CompanyModel, year: str) -> list[dict]:
     out.append(("profit", "Profit kept", profit))
     if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
         return []
-    return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+    return _whole(out, sales, 100.0)
 
 
 def _spent(model: CompanyModel, year: str) -> list[dict]:
@@ -182,7 +192,7 @@ def _spent(model: CompanyModel, year: str) -> list[dict]:
         return []
     if any(x < 0 for _k, _n, x in out) or out[0][2] <= 0:
         return []
-    return [{"key": k, "name": n, "value": x / sales * 100.0} for k, n, x in out if x / sales * 100.0 >= 0.005]
+    return _whole(out, sales, 100.0 + round(-profit / sales * 100.0, 2))
 
 
 def _tax_name(model: CompanyModel, year: str, pbt: float, profit: float) -> str:

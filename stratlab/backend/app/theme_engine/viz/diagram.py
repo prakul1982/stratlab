@@ -123,7 +123,7 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
                 break
     rh = heights(size)
     if cards and rows > 0:       # the cards share the height they are given, a row's cards alike
-        spare = box.h - sum(rh) - tk.S3 * (rows - 1)
+        spare = box.h - sum(rh) - tk.S3 * (rows - 1) - 0.08          # ov r1 (Public sector banks): the last row stood on the footer's rule
         if spare > 0:
             rh = [x + min(spare / rows, 0.6) for x in rh]
     gap = tk.S3 if rows < 2 or cards else min(LIST_GAP_MAX, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))

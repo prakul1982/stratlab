@@ -196,7 +196,7 @@ def resolve(model: ThemeModel, ref: str) -> Resolved:
             return Resolved(None, fmt.kind_of(key), "unavailable")
         kind = fmt.kind_of(key, unit=fv.unit)
         code = marks.mark_of(fv)
-        state = "not_meaningful" if code == "check" and out_of_range(fv.value, kind, fv.flags) else fv.state
+        state = "not_meaningful" if code in ("check", "unreconciled") and out_of_range(fv.value, kind, fv.flags) else fv.state          # ov r1: "−17,954.6%", not reconciled, too
         return Resolved(fv.value, kind, state, fv.unit, whole=key == "ebitda" and _whole(model, [fv.value]))
     if ref.startswith("header:"):
         v = getattr(model.header, ref.split(":", 1)[1], None)

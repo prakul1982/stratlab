@@ -5,12 +5,12 @@ from app.theme_engine.viz import mix
 
 
 def test_a_balance_over_a_years_flow_is_said_once_on_one_line():
-    assert L.period_words("Dec 2025, over the fiscal year to Dec 2025") == "year to Dec 2025"
-    assert L.period_words("Jan 2026, over the fiscal year to Jan 2026") == "year to Jan 2026"
+    assert L.period_words("Dec 2025, over the fiscal year to Dec 2025") == "Year to Dec 2025"
+    assert L.period_words("Jan 2026, over the fiscal year to Jan 2026") == "Year to Jan 2026"
     assert L.period_words("Sep 2025, over the fiscal year to Dec 2025") == "Sep 2025; year to Dec 2025"
     # every other period as before
     assert L.period_words("Mar 2026") == "Mar 2026"
-    assert L.period_words("6 months to Sep 2026, annualised") == "half year to Sep 2026, annualised"
+    assert L.period_words("6 months to Sep 2026, annualised") == "Six months to Sep 2026, annualised"
 
 
 def test_a_segment_stated_at_zero_has_an_empty_tile_and_the_rest_are_laid_out():

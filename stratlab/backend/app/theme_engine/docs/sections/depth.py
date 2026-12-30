@@ -110,9 +110,19 @@ def _maker_flow(ctx: Ctx):
              {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:net:median", "tax and dividends, from a median net margin of ", "tax and dividends, from the profit",
                                                 "tax; the median net margin is a loss, ")}]
     head = ([{"text": "Customers pay the companies "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
-            ([{"text": "; "}, S.ref_cell(m, "theme:ebitda:weighted"), {"text": " of it is left after running costs"}]
+            (_left_of_it(ctx)
              if usable(ctx, "theme:ebitda:weighted") and (raw(ctx, "theme:ebitda:weighted") or 0) > 0 and not _thin(ctx, "theme:ebitda:weighted") else [{"text": ", which pays suppliers, staff, lenders and the state"}]))
     return items, flows, head
+
+
+def _left_of_it(ctx: Ctx) -> list[dict]:
+    """ov r1 (Cybersecurity: "Customers pay the companies $50.1 bn a year; 17.7% of it is left", with CrowdStrike's EBITDA not stored): the share left is "of it"
+    only where every company with a revenue figure files an EBITDA margin; else it is told of the companies that do."""
+    m, a, r = ctx.model, ctx.model.aggregates.get("theme:ebitda:weighted"), ctx.model.aggregates.get("theme:revenue:sum")
+    share = S.ref_cell(m, "theme:ebitda:weighted")
+    if a is None or r is None or a.n >= r.n:
+        return [{"text": "; "}, share, {"text": " of it is left after running costs"}]
+    return [{"text": "; the "}, S.ref_cell(m, "theme:ebitda:weighted#n"), {"text": " that file both figures keep "}, share, {"text": " after running costs"}]
 
 
 def _thin(ctx: Ctx, ref: str) -> bool:
@@ -377,7 +387,7 @@ def growth_margin(ctx: Ctx) -> DocSection | None:
          S.name_cell(m, fast["key"]),
          {"text": " grew fastest, at " if fast["x"] > 0 else " shrank least, at "}, fast["cells"]["x"], {"text": " a year"}]
     meta = {"points": pts, "x_label": "Revenue growth a year, 3 years", "y_label": label(yk), "unit": "%", "members": [p["key"] for p in pts],
-            "dropped": gone}
+            "dropped": gone, "lead": S.name_cell(m, fast["key"])["text"]}
     blocks = [S.visual("scatter", "growth_margin", f"Revenue growth against {label(yk)}, the largest companies", meta,
                        f"A dot a company, its colour its part: further right grew faster over three years, higher earns more "
                        f"({label(yk)}); the dashed lines are the medians; the largest and the outliers are named where there is room.",

@@ -213,6 +213,12 @@ def margins(model, sym: str, Y: str, lender: bool) -> list[dict] | None:
                  ["Return on equity was ", Ref(f"rs:roe@{Y}"), " in the year to ", Y])
 
 
+def _below(model, ref: str) -> bool:
+    from ..docs import refs as R
+    v = R.value(model, ref)
+    return v is not None and v < 0
+
+
 def cash(model, sym: str, Y: str, Y0: str | None = None, drawn: bool = True) -> list[dict] | None:
     """fix200 (the MSFT deck: "Cash from operations was 131.0% of net profit over five years" over a chart whose latest point read 136.8%:
     the title said the five years added up, the chart a point a year): the title states the chart's own figures, the latest year's point
@@ -222,10 +228,12 @@ def cash(model, sym: str, Y: str, Y0: str | None = None, drawn: bool = True) -> 
     # cdeck2b: "1.1x net profit" as a multiple, "156.1% of net profit" as the percentage model/ratios.py keeps
     fv = next((v for v in reversed(model.ratios.series.get("cfo_to_profit") or []) if v is not None), None)
     of = " of net profit" if fv is not None and fv.unit == "%" else " net profit"
+    # ov r1 (Gensol: "Cash from operations was -184.9% of net profit in Mar 2024, from -900.0% in Mar 2020"): cash below nil is no share of a profit
+    now, then = (y and not _below(model, f"rs:cfo_to_profit@{y}") for y in (Y, Y0))
     return first(model,
                  ["Cash from operations was ", Ref(f"rs:cfo_to_profit@{Y}"), of + " in ", Y, ", from ", Ref(f"rs:cfo_to_profit@{Y0}"),
-                  " in ", Y0] if drawn and Y0 and Y0 != Y else None,
-                 ["Cash from operations was ", Ref(f"rs:cfo_to_profit@{Y}"), of + " in the year to ", Y] if drawn else None,
+                  " in ", Y0] if drawn and Y0 != Y and now and then else None,
+                 ["Cash from operations was ", Ref(f"rs:cfo_to_profit@{Y}"), of + " in the year to ", Y] if drawn and now else None,
                  ["Cash from operations was ", Ref(f"st:cfo@{Y}"), " in ", Y, Made(" against net profit of ", f"st:profit@{Y}", " against a net loss of ")])
 
 
@@ -437,10 +445,10 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
         b, low = f"every {peer1} is priced higher" if higher == priced else f"no {peer1} is priced lower", True
     elif not higher and lower:
         b, low = f"every {peer1} is priced lower" if lower == priced else f"no {peer1} is priced higher", False
-    elif lower * 2 <= priced:
+    elif lower * 2 < priced:          # ov r1 (Asahi India Glass: "only five peers are priced lower", of its ten): half of them is not "only"
         b, low = (f"only {number_word(lower)} {peer1 + ' is' if lower == 1 else peers1 + ' are'} priced lower", True) if lower else (None, True)
     else:
-        b, low = f"{number_word(lower)} {peers1} are priced lower", False
+        b, low = (f"{number_word(lower)} {peers1} are priced lower", False) if lower * 2 != priced else (f"half of its {peers1} are priced lower", None)
     if not b:
         return None
     return spans(model, [Name(sym), a + (", yet " if high == low else ", and ") + b])
