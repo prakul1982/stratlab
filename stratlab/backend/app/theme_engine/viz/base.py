@@ -343,7 +343,7 @@ def _clear(anchor: tuple[float, float], b: Box, k: int, placed: list[Box], lines
 
 RUPEE_CR, USD_M = "₹ crore", "$ million"
 MONEY_UNITS = (RUPEE_CR, USD_M)
-_MONEY = re.compile(r"^[−-]?(?P<cur>[₹$])\s?(?P<num>[\d,]+(?:\.\d+)?)\s*(?P<word>lakh cr|cr|tn|bn|m)$")
+_MONEY = re.compile(r"^[−-]?(?P<cur>[₹$]|(?!USD|INR)[A-Z]{3} )\s?(?P<num>[\d,]+(?:\.\d+)?)\s*(?P<word>lakh cr|cr|tn|bn|m)$")
 _MULT = {("₹", "cr"): 1.0, ("₹", "lakh cr"): 1e5, ("$", "m"): 1.0, ("$", "bn"): 1e3, ("$", "tn"): 1e6}
 
 
@@ -358,16 +358,21 @@ def money_unit(points: list[dict]) -> str:
         if not d:
             continue
         m = _MONEY.match(d)
-        if not m or (cur and m["cur"] != cur) or (m["cur"], m["word"]) not in _MULT:
+        key = m and ("$" if m["cur"][0].isalpha() else m["cur"], m["word"])
+        if not m or (cur and m["cur"] != cur) or key not in _MULT:
             return ""
         cur = m["cur"]
         if v is not None:
-            want = float(m["num"].replace(",", "")) * _MULT[(m["cur"], m["word"])]
+            want = float(m["num"].replace(",", "")) * _MULT[key]
             dp = len(m["num"].partition(".")[2])               # R217: agreement to the decimals printed ($1,050 m prints as "$1.1 bn")
-            if abs(abs(float(v)) - want) > max(0.02 * want, 0.51 * _MULT[(m["cur"], m["word"])] * 10 ** -dp):
+            if abs(abs(float(v)) - want) > max(0.02 * want, 0.51 * _MULT[key] * 10 ** -dp):
                 return ""
         seen += 1
-    return "" if not seen else RUPEE_CR if cur == "₹" else USD_M
+    return "" if not seen else RUPEE_CR if cur == "₹" else USD_M if cur == "$" else cur + "million"
+
+
+def is_money(unit: str) -> bool:
+    return unit in MONEY_UNITS or bool(re.match(r"^[A-Z]{3} million$", unit or ""))       # ov252: a filer in another currency ("CNY million")
 
 
 def _money_ticks(ticks: list[float], unit: str) -> list[str]:
@@ -377,7 +382,8 @@ def _money_ticks(ticks: list[float], unit: str) -> list[str]:
     if unit == RUPEE_CR:
         scale, pre, suf = (1e5, "₹", " lakh cr") if big >= 1e5 else (1.0, "₹", " cr")
     else:
-        scale, pre, suf = (1e6, "$", " tn") if big >= 1e6 else (1e3, "$", " bn") if big >= 1e3 else (1.0, "$", " m")
+        sign = "$" if unit == USD_M else unit[:4]
+        scale, pre, suf = (1e6, sign, " tn") if big >= 1e6 else (1e3, sign, " bn") if big >= 1e3 else (1.0, sign, " m")
     xs = [t / scale for t in ticks]
     dp = 0
     while dp < 2 and any(abs(x * 10 ** dp - round(x * 10 ** dp)) > 1e-6 for x in xs):
@@ -400,7 +406,7 @@ def axis_text(ticks: list[float], unit: str, avail_w: float, size: float = tk.SM
     """A value axis's labels: a money axis in the deck's words where they take at most MONEY_AXIS_SHARE of the width the chart has, else
     (a narrow panel, the web's narrow width) the plain numbers, as before, so the plot keeps its room."""
     got = tick_text(ticks, unit)
-    if unit in MONEY_UNITS and got:
+    if is_money(unit) and got:
         wide = max(ms.width(t, size) for t in got)
         plain = tick_text(ticks, "")
         # ov252: the plain numbers only where they win the plot some room ("140,000" is as wide as "$140 bn", and says no unit)
@@ -412,7 +418,7 @@ def axis_text(ticks: list[float], unit: str, avail_w: float, size: float = tk.SM
 def tick_text(ticks: list[float], unit: str = "") -> list[str]:
     """Tick labels with one shared precision (L7): the fewest decimals that tell every tick apart. deep206deck: a money axis (unit
     "₹ crore" or "$ million", money_unit) says its amounts as the deck's figures do ("₹2.5 lakh cr", "$12 bn")."""
-    if unit in MONEY_UNITS:
+    if is_money(unit):
         return _money_ticks(ticks, unit)
     dp = 0
     while dp < 3 and any(abs(t * 10 ** dp - round(t * 10 ** dp)) > 1e-6 for t in ticks):

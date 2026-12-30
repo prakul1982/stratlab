@@ -144,7 +144,7 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:is|are|was)\s+(?:headquartered|located|domiciled|incorporated|registered|organi[sz]ed)\b[^,;]*$|"
                            r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|\b(?:executive|corporate|principal) offices?\b|"
                            r"\b(?:vision|mission|strategy|goal|purpose) is\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
-                           r"^(?:is|are) (?:head-?quartered|based) in\b|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
+                           r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
                            r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)

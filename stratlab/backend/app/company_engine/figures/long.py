@@ -184,13 +184,23 @@ def _deep_numbers(tables: dict, region: str, lender: bool) -> dict:
 
 
 # ---------- FigureValues ----------
+def accounts_in(unit, region: str, said=None) -> str:
+    """The currency a company's accounts are in: the one its figures' unit names ("CNY million"), whatever its page says its share trades in (ov252:
+    a stored page's `currency` is its market's, so a filer in yuan was read as one in dollars), else the one said, else its market's."""
+    from ...theme_engine.docs.fmt import other_money
+    if "$" in str(unit or "") or "₹" in str(unit or ""):
+        return "USD" if "$" in str(unit) else "INR"
+    return other_money(unit) or str(said or ("USD" if region == "US" else "INR"))
+
+
 def _unit(line: str, money: str, region: str) -> str:
     if line in PCT_LINES:
         return "%"
     if line in DAYS_LINES:
         return "days"
     if line == "eps":
-        return "$" if region == "US" else "₹"
+        from ...theme_engine.docs.fmt import other_money
+        return f"{o} " if (o := other_money(money)) else "$" if region == "US" else "₹"
     if line == "shares":
         return "million shares" if region == "US" else "crore shares"
     return money
@@ -263,7 +273,7 @@ def from_tables(piece: dict, region: str, symbol: str, lender: bool, breaks: lis
     tables = with_owners(piece, tables, region)
     basis = "standalone" if piece.get("basis") == "standalone" else "consolidated"
     money = str(piece.get("unit") or ("$ million" if region == "US" else "₹ crore"))
-    currency = "USD" if region == "US" else "INR"
+    currency = accounts_in(money, region)
     h = str(piece.get("hash") or hashing.content_hash({k: tables.get(k) for k in ("pl", "balance", "cashflow", "ratios_table")}))
     as_of = str(piece.get("fetched_at") or "")[:10] or None
     years, keys, raw_cols = _years_and_keys(tables.get("pl"))
@@ -367,7 +377,7 @@ def consolidation(st: Statements) -> ConsolidationGap:
 def from_page(pf: dict, region: str, symbol: str, lender: bool, breaks: list[tuple[str, str]]) -> Statements:
     """Statements from the stored page facts' years (5 at most) and its Ratios table rows. No capex amount (NO_CAPEX_ON_PAGE)."""
     money = str(pf.get("unit") or ("$ million" if region == "US" else "₹ crore"))
-    currency = str(pf.get("currency") or ("USD" if region == "US" else "INR"))
+    currency = accounts_in(money, region, pf.get("currency"))
     h = hashing.content_hash({"region": region, "symbol": symbol, "facts": pf})
     as_of = str(pf.get("built_at") or "")[:10] or None
     rows, basis, _left = page_rows(pf)

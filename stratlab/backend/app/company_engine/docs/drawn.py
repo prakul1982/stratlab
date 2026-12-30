@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ...theme_engine.contracts import Block
 from ...theme_engine.docs import spec as S
+from . import refs as R
 from .sections.base import Ctx, cell, quoted, raw, text, top_line, us_line, usable
 
 COINS_MOST = 400
@@ -69,8 +70,8 @@ def coins_over(ctx: Ctx) -> Block | None:
     split = per100.spent(m, Y)
     if not split or not usable(ctx, f"per100:spent@{Y}") or raw(ctx, f"per100:spent@{Y}") > COINS_MOST or raw(ctx, f"per100:short@{Y}") < 0.005:
         return None
-    fin, us = ctx.lender or ctx.insurer, m.header.region == "US"
-    coin, sign = ("dollar", "$") if us else ("rupee", "₹")
+    fin = ctx.lender or ctx.insurer
+    sign, coin = R.coin(m)
     rows = [{"key": p["key"], "name": p["name"], "cell": cell(ctx, f"per100:{p['key']}@{Y}")} for p in split]
     return draw("coins_over", "coins", rows, f"A coin is one {coin} in a hundred of the year's {'revenue' if fin else 'sales'}: the ringed ones are spent beyond what "
                 "comes in.", 4.4, sign=sign, total=cell(ctx, f"per100:spent@{Y}"), count=[{"text": "Spent for every "}, cell(ctx, f"per100:all@{Y}"),

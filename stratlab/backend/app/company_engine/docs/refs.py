@@ -95,8 +95,29 @@ def amount_unit(model: CompanyModel) -> str:
     return u or ("$ million" if model.header.region == "US" else "₹ crore")
 
 
+def market_unit(model: CompanyModel) -> str:
+    """What a market value is counted in: the money its shares trade in, whatever its accounts are filed in (ov252)."""
+    return "$ million" if model.header.region == "US" else "₹ crore"
+
+
+def own_unit(model: CompanyModel, key: str) -> str:
+    return market_unit(model) if key == "cap" else amount_unit(model)
+
+
+def coin(model: CompanyModel) -> tuple[str, str]:
+    """(the sign before an amount of its accounts, one unit of them in words): ("$", "dollar"), ("₹", "rupee"), ("CNY ", "part")."""
+    if cur := fmt.other_money(amount_unit(model)):
+        return cur + " ", "part"
+    return ("$", "dollar") if amount_unit(model).startswith("$") else ("₹", "rupee")
+
+
 def price_unit(model: CompanyModel) -> str:
     return "$" if model.header.region == "US" or "$" in (model.header.unit or "") else "₹"
+
+
+def filed_price_unit(model: CompanyModel) -> str:
+    """What a figure a share of the accounts is counted in (its earnings, its book value): the accounts' money, not the share's (ov252: yuan as "$")."""
+    return coin(model)[0]
 
 
 def kind_of_figure(key: str, unit: str = "") -> str:
@@ -223,7 +244,7 @@ def _company(model: CompanyModel, sym: str, key: str) -> Resolved:
         if part in ("n", "of"):
             return Resolved(getattr(a, part), "count")
         kind = kind_of_figure(base, a.unit)
-        unit = a.unit if kind != "amt" else (a.unit or amount_unit(model))
+        unit = a.unit if kind != "amt" else (a.unit or own_unit(model, base))
         if part:
             if part not in (a.extra or {}):
                 raise UnknownRef(f"co:peers:{key}")
@@ -240,13 +261,13 @@ def _company(model: CompanyModel, sym: str, key: str) -> Resolved:
             return Resolved(model.valuation.close.date, "date")
         fv = own_figure(model, key)
         kind = kind_of_figure(key, fv.unit if fv else "")
-        return _fv(fv, kind, amount_unit(model) if kind == "amt" else (fv.unit if fv else ""))
+        return _fv(fv, kind, own_unit(model, key) if kind == "amt" else (fv.unit if fv else ""))
     p = peer(model, sym)
     if p is None:
         raise UnknownRef(f"co:{sym}:{key}")
     fv = p.figures.get(key)
     kind = kind_of_figure(key, fv.unit if fv else "")
-    return _fv(fv, kind, amount_unit(model) if kind == "amt" else (fv.unit if fv else ""))
+    return _fv(fv, kind, own_unit(model, key) if kind == "amt" else (fv.unit if fv else ""))
 
 
 SIZE = "#size"                # R211: "<a growth's id>#size": the same figure printed as its size, after words that say it fell ("fell 8.0% a year")
@@ -279,7 +300,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         line, _, lab = ref[3:].partition("@")
         fv = statement(model, line, lab, standalone=ref.startswith("sa:"))
         kind = line_kind(line)
-        unit = amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else ""
+        unit = amount_unit(model) if kind == "amt" else filed_price_unit(model) if kind == "price" else ""
         return _fv(fv, kind, unit)
     if ref.startswith(("fund:", "uses:", "pl:")) and "@" in ref:
         lab, _, line = ref.split(":", 1)[1].partition("@")
@@ -303,7 +324,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         q = quarter(model, lab)
         kind = QUARTER_FIELDS[field]
         v = getattr(q, field, None)
-        unit = amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else ""
+        unit = amount_unit(model) if kind == "amt" else filed_price_unit(model) if kind == "price" else ""
         st = "ok" if v is not None else "unavailable"
         if field in ("sales", "profit") and q.state != "ok" and q.state in fmt.STATE_TEXT:
             st = q.state
@@ -372,7 +393,7 @@ def resolve(model: CompanyModel, ref: str) -> Resolved:
         r = xs[int(i)]
         kind = line_kind(r.line)
         v = getattr(r, field)
-        unit = amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else ""
+        unit = amount_unit(model) if kind == "amt" else filed_price_unit(model) if kind == "price" else ""
         return Resolved(v, kind, "ok" if v is not None else "unavailable", unit)
     if ref.startswith("event:"):
         _, i, field = (ref.split(":") + ["", ""])[:3]
@@ -876,7 +897,7 @@ def _changes(model: CompanyModel, ref: str) -> Resolved:
         if field in ("qoq", "yoy"):
             return _ok(row.get(field), "pts" if row.get("change_kind") == "pts" else "chg")
         kind = CHG_RESULT[key]
-        return _ok(row.get(field), kind, amount_unit(model) if kind == "amt" else price_unit(model) if kind == "price" else "")
+        return _ok(row.get(field), kind, amount_unit(model) if kind == "amt" else filed_price_unit(model) if kind == "price" else "")
     if field.startswith("hold_"):
         part = field[5:]
         row = next((x for x in ((c.get("holding") or {}).get("rows") or []) if x.get("category") == key), None)
@@ -926,12 +947,12 @@ def _per100(model: CompanyModel, ref: str) -> Resolved:
         if a is None:
             raise UnknownRef(ref)
         ok = usable(model, f"co:{PEERS}:net_margin")
-        return Resolved(a.value if ok else None, "price", "ok" if ok else "unavailable", price_unit(model))
+        return Resolved(a.value if ok else None, "price", "ok" if ok else "unavailable", coin(model)[0])
     key, _, year = body.partition("@")
     v = per100.value(model, key, year)
     if v is None:
         raise UnknownRef(ref)
-    return Resolved(v, "price", "ok", price_unit(model), whole=key == per100.ALL)
+    return Resolved(v, "price", "ok", coin(model)[0], whole=key == per100.ALL)
 
 
 def _year_cash(model: CompanyModel, ref: str) -> Resolved:

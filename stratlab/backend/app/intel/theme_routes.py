@@ -1952,6 +1952,7 @@ WEB_UNREAD = frozenset({"years", "sector_src", "verify", "capital_missing", "sec
 def for_page(dive: dict) -> dict:
     """The dive as the page gets it: every company's row without WEB_UNREAD (frontend unit/r236.test.mjs holds the page to that). The kept dive
     itself is not changed."""
+    dive = {k: v for k, v in dive.items() if k != "engine_not_ready"}         # ov252: why no build passes is Admin's (codes, an error's type), never a reader's
     layers = dive.get("layers")
     if not isinstance(layers, list):
         return dive

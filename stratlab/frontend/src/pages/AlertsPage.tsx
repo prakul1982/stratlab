@@ -22,7 +22,6 @@ import { useViewState } from "../lib/viewState";
 import "../components/holdpic.css";
 import "./alerts.css";
 import { Figures } from "../components/invest/Figures";
-import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
 import { Box, EmptyBox } from "../components/kit/blocks";
 import { useEvenPairs } from "../lib/evenPairs";
@@ -192,8 +191,6 @@ export function AlertsPage() {
             body: () => <BehindPart label="The full list" tools={!phone && <ViewControls label="The list's columns"><ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} /></ViewControls>}>
               <div className={held ? "alert-held" : undefined} aria-busy={held || undefined}><DataTable label="Alerts that are on" stack rows={left} rowKey={(r) => r.id} columns={shown} rowAttrs={row} sort={{ key: f.sort.replace("-", ""), desc: alertSortDown(f.sort), onSort: (k) => set({ sort: nextAlertSort(f.sort, k) }) }} /></div>
             </BehindPart> },
-        ]} />
-        <Behind page="alerts" title="How these figures are made" rows={[
           { id: "made", name: "How these figures are made", what: "where each level comes from, in plain words", body: () => <HowMade>
             <p className="k-note">To go is how far the price now is from the level, as a share of the price: a bar is full at its level and empty 15% or more away. A price alert uses the level you typed. An average is worked out from the stored daily closes with the price now as the last one, so its level moves a little each day. A day's move is measured from the previous close. The 52-week high and low are the company page's.</p>
             <p className="k-note">Usual days compares the distance with the size of that stock's average daily change over its last 60 sessions. It says how big the move is, not how likely.</p>

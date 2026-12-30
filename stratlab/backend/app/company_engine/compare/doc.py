@@ -16,6 +16,7 @@ beside a March one, both named in the column's label, and said on the first page
 the same year (the latest year all of them filed), never one company's newer year beside another's older one. Facts only: no score, no rank, no verdict, no buy or sell words."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -41,6 +42,9 @@ AI_USE = ("How AI was used: none of this comparison is written by AI. Every figu
 
 
 # ---------- the context ----------
+from ...theme_engine.gates.money import ACCOUNTS  # noqa: E402
+
+
 @dataclass
 class Cmp:
     cs: R.CompareSet
@@ -61,8 +65,13 @@ class Cmp:
     def m(self, s: str) -> CompanyModel:
         return self.cs.members[s]
 
+    def apart(self, inner: str) -> bool:
+        """ov252: an amount from the accounts when the companies file in different currencies: each is printed in its own, never set on one scale."""
+        return inner.startswith(ACCOUNTS) and len({R.CR.amount_unit(m) for m in self.cs.members.values()}) > 1 and R.CR.line_kind(
+            re.split(r"[:@]", inner)[1]) == "amt"
+
     def ok(self, s: str, inner: str) -> bool:
-        return R.usable(self.cs, R.ref(s, inner))
+        return not self.apart(inner) and R.usable(self.cs, R.ref(s, inner))
 
     def cell(self, s: str, inner: str) -> dict:
         return S.ref_cell(self.cs, R.ref(s, inner), R)
@@ -168,7 +177,7 @@ def year_cols(cmp: Cmp, prefix: str, syms: list[str] | None = None, most: int = 
     for s in syms or cmp.syms:
         for y in cmp.m(s).statements.years:
             e = _end(y.label, y.end)
-            if e is not None and cmp.ok(s, f"{prefix}@{y.label}"):
+            if e is not None and R.usable(cmp.cs, R.ref(s, f"{prefix}@{y.label}")):
                 pts.append((e, s, y.label))
     return columns(pts, most)
 
@@ -202,6 +211,8 @@ def lines(cmp: Cmp, bid: str, title: str, prefix: str, how: str, syms: list[str]
           span: int = 12) -> Block | None:
     """A line a company over the aligned periods (a period-led id prefix "st:sales"): one measure, every company on one scale."""
     syms = syms or cmp.syms
+    if cmp.apart(prefix):
+        return None
     cols = cols if cols is not None else year_cols(cmp, prefix, syms)
     series = []
     for s in syms:
@@ -249,6 +260,8 @@ def why_missing(cmp: Cmp, s: str, got, inner: str | None) -> str:
         return "not a measure of its business"
     if isinstance(got, tuple):
         return got[1][:1].lower() + got[1][1:]
+    if inner and cmp.apart(inner):
+        return f"filed in {cmp.m(s).header.currency}"
     st = R.state(cmp.cs, R.ref(s, inner)) if inner else ""
     return {"not_meaningful": "not meaningful: its base is too small", "n.a.": "not applicable"}.get(st, "no figure stored for it")
 
@@ -661,7 +674,9 @@ def size(cmp: Cmp):
               "A line a company, a point a year, oldest on the left, on one scale; each company's filed figure.", span=6)
     b = lines(cmp, "profit_years", "Net profit by year", "st:profit",
               "A line a company, a point a year, on one scale; each company's filed net profit.", span=6)
-    t = table(cmp, "growth", "Growth a year", [
+    # ov252: accounts in different currencies have no chart of their amounts: each company's own stand in the table
+    own_money = [("sales", f"{top}{when(cmp, 'st:sales')}", at_year("st:sales", cmp)), ("profit", "Net profit", at_year("st:profit", cmp))] if cmp.apart("st:sales") else []
+    t = table(cmp, "growth", "Growth a year", [*own_money,
         ("s3", f"{top}, three years", own("sales_cagr_3y")), ("s5", f"{top}, five years", own("sales_cagr_5y")),
         ("s10", f"{top}, ten years", own("sales_cagr_10y")), ("p3", "Profit, three years", own("profit_cagr_3y")),
         ("p5", "Profit, five years", own("profit_cagr_5y")), ("p10", "Profit, ten years", own("profit_cagr_10y"))],
@@ -1197,6 +1212,11 @@ def not_compared(cmp: Cmp) -> list[tuple[str, list, list[dict], str]]:
         out.append(("basis", [{"text": "Consolidated figures"}], [cmp.name(s) for s in odd],
                     "Filed as standalone statements only (the company alone); the others' are consolidated (with their subsidiaries). Each is "
                     "printed as filed and named so on every page's source line."))
+    if len({R.CR.amount_unit(cmp.m(s)) for s in cmp.syms}) > 1:                       # ov252: a filer in yuan beside one in dollars
+        said = "; ".join(f"{cmp.short(s)}: {cmp.m(s).header.currency}" for s in cmp.syms)
+        out.append(("currency", [{"text": "Amounts from the accounts"}], [cmp.name(s) for s in cmp.syms],
+                    safe_words(f"The accounts are filed in different currencies ({said}). Each amount is printed in its own; none is set against another.",
+                               "The accounts are filed in different currencies. Each amount is printed in its own; none is set against another.")))
     months = {}
     for s in cmp.syms:
         ys = cmp.m(s).statements.years
