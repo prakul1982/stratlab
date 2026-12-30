@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API, open, sane } from "./pages-kit";
+import { API, open, sane, sessionAs } from "./pages-kit";
 import { openRow } from "./calm-kit";
 
 // The Trade pages as the owner approved them on 29 Dec 2026 (one test a page: what is new on it, on a phone and a computer).
@@ -112,5 +112,21 @@ test("Import: drop or paste side by side, what is read, the three places it can 
   await expect(page.getByRole("region", { name: "Where it ends up" }).getByRole("listitem")).toHaveCount(3);
   await box.getByRole("button", { name: "Import and build my notebook" }).click();
   await expect(box.getByRole("status")).toContainText("Choose a file or paste your strategy first.");
+  await sane(page, errors);
+});
+
+test("Options backtest: the sample's six figures come from its trades, the checks stand under it, every expiry beside the big moves, and the rest are boxes", async ({ page }, info) => {
+  const errors = await open(page, "/options/backtest", "Running profit, and every expiry under it", sessionAs("load-218", "u-load-218", "load218@example.com"));
+  const { result: r } = await page.evaluate(async (api) => (await fetch(`${api}/options/backtest/sample`, { headers: { Authorization: "Bearer load-218" } })).json(), API) as { result: { trades: { pnl: number; exit_t: string | null; expiry: string }[]; stats: { n: number; win: number }; verdict: { checks: unknown[] } } };
+  const tile = (name: string) => page.getByRole("list", { name: "Figures of this test" }).getByRole("listitem").filter({ hasText: name });
+  const won = r.trades.filter((t) => t.exit_t && t.pnl > 0).length;
+  await expect(tile("Made money")).toContainText(`${won} of ${r.stats.n} trades`);
+  await expect(tile("After costs")).toContainText(Math.round(r.trades.reduce((a, t) => a + t.pnl, 0)).toLocaleString("en-IN").slice(0, -1));   // the last rupee is a rounding
+  await expect(page.getByRole("region", { name: "The four checks" }).getByTestId("options-bt-verdict")).toBeVisible();
+  const table = page.getByTestId("obt-expiries"), move = page.getByTestId("obt-move-part");
+  expect(await table.locator("tbody tr:not(.k-detail-row)").count()).toBe(new Set(r.trades.map((t) => t.expiry)).size);
+  const [a, b] = [(await table.boundingBox())!, (await move.boundingBox())!];
+  if (info.project.name === "phone") expect(b.y).toBeGreaterThanOrEqual(a.y + a.height); else if ((page.viewportSize()!.width) >= 1360) expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  for (const id of ["trades", "figures", "costs", "account", "checks", "made"]) { await openRow(page, id); await expect(page.locator(`[id="${id}"][data-open]`)).toBeVisible(); }
   await sane(page, errors);
 });

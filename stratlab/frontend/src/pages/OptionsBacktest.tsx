@@ -12,8 +12,10 @@ import { TYPED, useViewState } from "../lib/viewState";
 import { HELP } from "../lib/help";
 import type { Notebook, OptBtAnswer, OptBtProgress, OptBtResult, OptBtTrade, OptionStrategy } from "../lib/types";
 import { XYChart } from "../components/Charts";
-import { Badge, Card, DataTable, FactTable, Notice, PlanNote, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, HowMade, Pick, PictureWait, shownColumns } from "../components/viz";
+import { Badge, Card, CsvButton, DataTable, FactTable, Notice, PlanNote, type Column } from "../components/kit";
+import { Box } from "../components/kit/blocks";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, HowMade, Pick, PictureWait, shownColumns } from "../components/viz";
 import { MovePicture, OptPicture } from "../components/test/OptPicture";
 import { CheckCard } from "./ExperimentPage";
 import "./trade/trade.css";
@@ -58,24 +60,27 @@ function Structure({ s, hold }: { s: OptionStrategy; hold: number }) {
     </div>);
 }
 
+/** the legs in a few words: "Sell 1 call and 1 put, with its stop" */
+const tradeSays = (s: OptionStrategy) => (["buy", "sell"] as const).map((side) => { const n = (o: string) => s.legs.filter((l) => l.side === side && l.opt === o).reduce((a, l) => a + (l.lots ?? 1), 0), c = n("CE"), p = n("PE"); return [c && `${c} call${c === 1 ? "" : "s"}`, p && `${p} put${p === 1 ? "" : "s"}`].filter(Boolean).join(" and ").replace(/^(?=.)/, `${side} `); }).filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) + ", with its limits";
+
 const EXTRA = ["trades", "gross", "costs"], TEXTRA = ["strike", "premium", "gross", "costs"];
 
 /** Everything under the picture of one result. */
 function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: Partial<OptView>) => void; structure?: { s: OptionStrategy; hold: number } }) {
-  const st = r.stats, all = useMemo(() => steps(r), [r]), rows = useMemo(() => shown(all, f.show).slice().reverse(), [all, f.show]), says = useMemo(() => moveSays(r.trades, r.underlying), [r]), avg = averages(r.trades);
+  const st = r.stats, all = useMemo(() => steps(r), [r]), rows = useMemo(() => shown(all, f.show).slice().reverse(), [all, f.show]), says = useMemo(() => moveSays(r.trades, r.underlying), [r]), avg = averages(r.trades), years = new Set(all.map((x) => x.id.slice(0, 4))).size;
   const num = <T,>(key: string, header: string, val: (x: T) => number | null, cell: (x: T) => React.ReactNode): Column<T> => ({ key, header, numeric: true, csv: val, sortValue: val, cell });
   const cols: Column<Step>[] = [
-    { key: "expiry", header: "Expiry", rowHeader: true, csv: (c) => c.id, sortValue: (c) => c.id, cell: (c) => fmtDate(c.id, { weekday: true }) },
+    { key: "expiry", header: "Expiry", rowHeader: true, csv: (c) => c.id, sortValue: (c) => c.id, cell: (c) => <span className="nowrap">{fmtDate(c.id, { weekday: true, year: years > 1 })}</span> },
     num<Step>("trades", "Trades", (c) => c.trades.length, (c) => c.trades.length),
     num<Step>("strike", "Strike", (c) => c.strike, (c) => (c.strike == null ? "–" : c.strike.toLocaleString("en-IN"))),
     num<Step>("premium", "Net premium", (c) => c.premium, (c) => money(c.premium, "INR", 0)), num<Step>("back", "Paid back", (c) => c.back, (c) => money(c.back, "INR", 0)),
-    num<Step>("move", r.underlying, (c) => c.move, (c) => moved(c.move)),
-    { key: "ended", header: "Ended by", csv: (c) => (c.ended ? ENDED[c.ended] : ""), sortValue: (c) => c.ended ?? "", cell: (c) => (c.ended ? ENDED[c.ended] : "–") },
+    { ...num<Step>("move", r.underlying, (c) => c.move, (c) => moved(c.move)), line: true },
+    { key: "ended", header: "Ended by", line: true, csv: (c) => (c.ended ? ENDED[c.ended] : ""), sortValue: (c) => c.ended ?? "", cell: (c) => (c.ended ? ENDED[c.ended] : "–") },
     num<Step>("gross", "Before costs", (c) => c.gross, (c) => rs(c.gross)), num<Step>("costs", "Costs", (c) => c.costs, (c) => money(c.costs, "INR", 0)),
-    num<Step>("pnl", "After costs", (c) => c.pnl, (c) => <>{rs(c.pnl)}{c.open ? " (open)" : ""}</>),
+    { ...num<Step>("pnl", "After costs", (c) => c.pnl, (c) => <>{rs(c.pnl)}{c.open ? " (open)" : ""}</>), brief: true },
   ];
   const tcols: Column<OptBtTrade>[] = [
-    { key: "in", header: "Entered", rowHeader: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => fmtDate(t.entry_t) },
+    { key: "in", header: "Entered", rowHeader: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => <span className="nowrap">{fmtDate(t.entry_t)}</span> },
     { key: "out", header: "Exited", csv: (t) => t.exit_t ?? "open", sortValue: (t) => t.exit_t ?? "9999", cell: (t) => (t.exit_t ? fmtDate(t.exit_t) : "open") },
     num<OptBtTrade>("held", "Days held", (t) => t.held, (t) => t.held),
     { key: "why", header: "Ended by", wrap: true, csv: (t) => t.why, sortValue: (t) => t.why, cell: (t) => t.why },
@@ -86,19 +91,22 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
   ];
   const trades = r.trades.slice().reverse(), skipped = Object.entries(r.skips ?? {}), drawn = r.trades.filter((t) => moveOf(t) != null).length;
   return (
-    <Behind page="options-test" rows={[
-      { id: "expiries", open: "main", name: rows.length === 1 ? "The expiry" : "Every expiry", count: rows.length, testId: "obt-expiries", what: "Each expiry's trades together, the newest first", csv: { name: `options-test-${r.underlying.toLowerCase()}`, label: "Expiries", columns: cols, rows }, body: () => (
-        <BehindPart label="By expiry cycle" tools={<><Pick label="Show" value={f.show} fallback="" onChange={(x) => set({ show: x })} options={SHOWN} testId="obt-show" /><ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} /></>}>
-          <DataTable label="Each expiry cycle" columns={shownColumns(cols, f.cols, EXTRA)} rows={rows} rowKey={(c) => c.id} empty="No expiry fits this choice." stack />
-        </BehindPart>) },
-      drawn > 2 && { id: "moves", open: "side", name: says?.title ?? `${r.underlying}'s move and the result`, testId: "obt-move-part", what: "Each trade by how far the underlying went while it was held", body: () => <BehindPart label="The move and the result"><MovePicture r={r} /></BehindPart> },
-      structure && { id: "structure", name: "The structure", testId: "obt-structure", what: "The legs, and what of the builder's settings the test uses", body: () => <BehindPart label="The structure tested"><Structure {...structure} /></BehindPart> },
-      { id: "trades", name: "Every trade", count: trades.length, what: "Each trade with its days, how it ended and its legs", csv: { name: `options-test-trades-${r.underlying.toLowerCase()}`, label: "Trades", columns: tcols, rows: trades }, body: () => (
+    <>
+    <div className="obt-pair">
+      <Box title={rows.length === 1 ? "The expiry" : "Every expiry"} note={rows.length} testId="obt-expiries" tools={<><Pick label="Show" value={f.show} fallback="" onChange={(x) => set({ show: x })} options={SHOWN} testId="obt-show" /><ColumnPick all={cols} value={f.cols} extra={EXTRA} onChange={(x) => set({ cols: x })} />
+        <CsvButton name={`options-test-${r.underlying.toLowerCase()}`} label="Expiries" columns={cols} rows={rows} text="CSV" /></>}>
+        <DataTable label="Each expiry cycle" columns={shownColumns(cols, f.cols, EXTRA)} rows={rows} rowKey={(c) => c.id} empty="No expiry fits this choice." stack tap />
+      </Box>
+      {drawn > 2 && <Box title={says?.title ?? `${r.underlying}'s move and the result`} label="The move and the result" testId="obt-move-part"><MovePicture r={r} /></Box>}
+    </div>
+    <TradeBoxes page="options-test" label="More about this test" rows={[
+      structure && { id: "structure", icon: "percent", tint: "blue", name: "The trade", testId: "obt-structure", what: tradeSays(structure.s), body: () => <BehindPart label="The structure tested"><Structure {...structure} /></BehindPart> },
+      { id: "trades", icon: "swap", tint: "teal", name: "Every trade", count: trades.length, what: "Its days, how it ended and its legs", csv: { name: `options-test-trades-${r.underlying.toLowerCase()}`, label: "Trades", columns: tcols, rows: trades }, body: () => (
         <BehindPart label="Every trade" tools={<ColumnPick all={tcols} value={f.tcols} extra={TEXTRA} onChange={(x) => set({ tcols: x })} />}>
           <DataTable label="Every trade" columns={shownColumns(tcols, f.tcols, TEXTRA)} rows={trades} rowKey={(t) => `${t.entry_t}-${t.expiry}`} stack
             detail={trades.some((t) => t.legs?.length) ? { label: "Its legs", render: (t) => <ul className="k-list">{(t.legs ?? []).map((l, i) => <li key={i}>{l.side === "sell" ? "Sold" : "Bought"} {l.qty} × {l.strike.toLocaleString("en-IN")} {l.opt} at {money(l.entry, "INR", 2)}, {t.exit_t ? "closed" : "last"} at {l.exit == null ? "–" : money(l.exit, "INR", 2)}</li>)}</ul> } : undefined} />
         </BehindPart>) },
-      { id: "figures", name: "Every figure", what: "The numbers of the test in full", body: () => (
+      { id: "figures", icon: "list", tint: "grey", name: "Every figure", what: "The numbers of the test in full", body: () => (
         <BehindPart label="The numbers" testId="obt-figures">
           <FactTable label="The numbers" itemHead="Figure" figureHead="Value" numeric rows={[
             { id: "net", k: "After costs", v: <><Rs v={st.net} signed />, {pct(st.ret)} of the {money(r.capital, "INR", 0)} set</> }, { id: "gross", k: "Before costs", v: <Rs v={st.gross} signed /> }, { id: "costs", k: "Costs paid", v: <Rs v={st.costs} /> },
@@ -108,14 +116,14 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
             { id: "pf", k: "Won for each rupee lost", v: st.pf == null ? "–" : money(st.pf, "INR", 2) }, { id: "mdd", k: "Worst fall from a peak in the curve", v: pct(-st.mdd) }, { id: "held", k: "Days held, on average", v: st.avg_held == null ? "–" : st.avg_held.toFixed(1) },
             { id: "days", k: "Trading days read", v: `${r.range.days.toLocaleString("en-IN")}${r.missing_days ? `, ${r.missing_days} without a file` : ""}` }, ...skipped.map(([k, n]) => ({ id: `s-${k}`, k: `Entries left out: ${k}`, v: String(n) }))]} />
         </BehindPart>) },
-      { id: "costs", name: "Where the costs went", tab: "Costs", what: "Each charge over the whole test", body: () => (
+      { id: "costs", icon: "wallet", tint: "gold", name: "Costs", what: `${money(st.costs, "INR", 0)}: each charge, added up`, body: () => (
         <BehindPart label="Where the costs went"><FactTable label="Where the costs went" itemHead="Charge" figureHead="Amount" numeric rows={[...r.costs.map((c) => ({ id: c.key, k: c.label, v: <Rs v={c.amount} /> })), { id: "all", k: <b>All of them</b>, v: <b><Rs v={r.costs.reduce((a, c) => a + c.amount, 0)} /></b> }]} /></BehindPart>) },
-      { id: "account", name: "The account up close", what: "The account day by day, to zoom into", body: () => (
+      { id: "account", icon: "pulse", tint: "green", name: "The account up close", what: "Its value day by day, to zoom into", body: () => (
         <BehindPart label="The account up close" info={<>{money(r.capital, "INR", 0)} start. {HELP.equity}</>}>
           <XYChart ariaLabel="Account value over the test, with the unseen part shaded" times={r.series.t} height={260} format={(x) => money(x, "INR")} axisFormat={(x) => moneyCompact(x, "INR")} refs={[{ v: r.capital }]} split={r.series.split}
             series={[{ id: "strategy", label: "Structure", values: r.series.equity, color: "var(--ink)", width: 2 }]} />
         </BehindPart>) },
-      { id: "checks", name: "The checks in full", what: "Each check with its whole picture and how it is made", body: () => (
+      { id: "checks", icon: "check", tint: "blue", name: "The checks in full", what: "How each one was decided", body: () => (
         <BehindPart label="The checks in full" titled>
           <section className="k-checks" aria-label="Each check in full">
             {[0, 1].map((col) => (
@@ -124,12 +132,13 @@ function Parts({ r, f, set, structure }: { r: OptBtResult; f: OptView; set: (p: 
               </div>))}
           </section>
         </BehindPart>) },
-      { id: "made", name: "What this does and doesn't cover", what: "How the prices, the charges and the lots are taken", body: () => (
+      { id: "made", icon: "news", tint: "purple", name: "What it cannot see", what: "One price a day, no margin; how charges and lots are taken", body: () => (
         <HowMade>{r.notes.map((n) => <p key={n} className="k-note">{n}</p>)}
           <p className="k-note">Data: {r.source}, {fmtDate(r.range.from)} to {fmtDate(r.range.to)} ({r.range.days} trading days{r.missing_days ? `, ${r.missing_days} without a file` : ""}).</p>
           <p className="k-note">Days before expiry and days held are trading days.</p>
           <p className="k-note">{r.underlying}'s move is from its forward at the entry to the final settlement, or to its forward at an earlier exit.</p></HowMade>) },
     ]} />
+    </>
   );
 }
 
@@ -203,15 +212,15 @@ export function OptionsBacktest() {
         <OptPicture r={r} view={f} set={set} foot={<><span>{EOD_NOTE}</span> <span>Past prices describe what a structure did, not what it will do. Margin isn't modelled: the figures are rupees of profit and loss.</span></>} />
         <Parts r={r} f={f} set={set} structure={allowed ? { s: as, hold } : undefined} />
       </> : !allowed ? <Card className="viz-card" label="The sample result"><div className="viz-part"><PictureWait high={640} label="Reading the sample" /></div></Card> : (
-        <Card className="viz-card" label="The structure" testId="obt-start">
-          <div className="viz-part obt-wait">
+        <Box title="What will be tested" label="The structure" testId="obt-start">
+          <div className="obt-wait">
             {progress ? <><h2>Reading the prices</h2><div className="obt-prog" aria-hidden="true"><i style={share(progress)} /></div>
               <p className="k-note" role="status" data-testid="options-bt-progress">Reading the exchange's files for {progress.name}: {progress.done} of {progress.total} days{left ? `, about ${Math.max(1, Math.round(progress.eta_s / 60))} min left` : ""}. They are kept, so the next backtest on these days starts at once.</p></>
               : busy ? <h2 role="status">Testing it…</h2> : <h2>Press Run the backtest to see what every expiry made</h2>}
             <Structure s={as} hold={hold} />
           </div>
-          <p className="k-note viz-part">{EOD_NOTE} Past prices describe what a structure did, not what it will do. Margin isn't modelled: the figures are rupees of profit and loss.</p>
-        </Card>)}
+          <p className="k-note rp-foot">{EOD_NOTE} Past prices describe what a structure did, not what it will do. Margin isn't modelled: the figures are rupees of profit and loss.</p>
+        </Box>)}
     </div>
   );
 }
