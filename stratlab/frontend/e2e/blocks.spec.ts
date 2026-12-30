@@ -43,6 +43,19 @@ test("a box opens under its row at the full width, one at a time, and shuts agai
   expect(errors).toEqual([]);
 });
 
+test("an open box stays the same one when the boxes come to stand in other rows: what is in it is never read twice", async ({ page }) => {
+  await kit(page, "dark");
+  await box(page, "k-check").click();
+  await panel(page).locator(".kb-pane").evaluate((e) => { (e as HTMLElement).dataset.same = "yes"; });
+  for (const width of [1440, 700, 390, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByTestId("kit-open").locator(".kb-panel")).toHaveCount(1);
+    await expect(panel(page).locator(".kb-pane")).toHaveAttribute("data-same", "yes");
+    const q = (await panel(page).boundingBox())!, c = (await box(page, "k-check").boundingBox())!;
+    expect(q.y).toBeGreaterThan(c.y + c.height);
+  }
+});
+
 test("the switch's marker stands under the chosen one, and a mouse opens the site's own list", async ({ page }, info) => {
   await kit(page, "dark");
   const seg = page.getByTestId("kit-tabs").getByRole("radiogroup", { name: "Period" });

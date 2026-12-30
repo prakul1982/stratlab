@@ -86,7 +86,7 @@ test("VR7-004: the signed-out library keeps every card in the page, on a phone t
 });
 
 test("VR7-006 (UI-CO item 2): Key numbers' groups are tables of one width, in two columns on a wide page", async ({ page }) => {
-  await open(page, "/research/IN/RELIANCE", ADMIN, 1440);
+  await open(page, "/research/IN/RELIANCE?open=co-every", ADMIN, 1440);      // (changed on purpose, 30 Dec: every key number is a box that opens, asked for in the address)
   const cols = page.locator(".inv-metrics > .inv-mt");
   await expect(cols.first()).toBeVisible({ timeout: 30_000 });
   const boxes = await cols.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));

@@ -8,6 +8,9 @@ export interface OpenBox {
   /** what is inside, in a few words */ what?: ReactNode; /** something in it waits for the reader: said in orange */ due?: ReactNode; count?: number | null; body: () => ReactNode; testId?: string;
 }
 
+/** An opened box: where its row ends, and the number of its panel. */
+type Stand = { id: string; end: number; n: number };
+
 const GAP = 12;
 /** How many boxes a row has room for, from the width there is. */
 function useCols(el: HTMLElement | null, min: number) {
@@ -26,15 +29,15 @@ function useCols(el: HTMLElement | null, min: number) {
 
 /** The panel under a row: it opens to its height, changes its contents in place when another box of its row is pressed, and its point stands under the pressed box. */
 function Panel({ box, at, x, leaving, onGone, id }: { box: OpenBox; at: number; x: number; leaving: boolean; onGone: () => void; id: string }) {
-  const el = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), was = useRef({ at, h: 0 }), gone = useRef(onGone);
+  const el = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), was = useRef({ id: box.id, at, h: 0 }), gone = useRef(onGone);
   gone.current = onGone;
   useLayoutEffect(() => { grow(el.current); }, []);
   useLayoutEffect(() => { if (leaving) shut(el.current, () => gone.current()); }, [leaving]);
   useLayoutEffect(() => {
     const prev = was.current;
-    if (prev.at !== at) swap(el.current, pane.current, prev.h, at > prev.at ? 1 : -1);
-    was.current = { at, h: el.current?.offsetHeight ?? 0 };
-  }, [at]);
+    if (prev.id !== box.id) swap(el.current, pane.current, prev.h, at > prev.at ? 1 : -1);          // (the same box in another place, a box having come before it, is no change)
+    was.current = { id: box.id, at, h: el.current?.offsetHeight ?? 0 };
+  }, [at, box.id]);
   // the height it stands at just before the next change, whatever its contents did meanwhile (a table that came later, a part opened in it)
   useLayoutEffect(() => {
     if (!el.current || typeof ResizeObserver === "undefined") return;
@@ -53,15 +56,16 @@ function Panel({ box, at, x, leaving, onGone, id }: { box: OpenBox; at: number; 
 export function OpenBoxes({ boxes, open, onOpen, label, min = 250, testId }: { boxes: OpenBox[]; /** the open one's id: the page keeps it (its address) */ open?: string | null; onOpen?: (id: string | null) => void; label: string;
   /** the narrowest a box may be before a row holds one fewer */ min?: number; testId?: string }) {
   const [own, setOwn] = useState<string | null>(null), [grid, setGrid] = useState<HTMLDivElement | null>(null), cols = useCols(grid, min), rows = evenRows(boxes.length, cols);
-  const [leaving, setLeaving] = useState<{ id: string; row: number } | null>(null), [x, setX] = useState(0);
-  const at = open === undefined ? own : open, i = boxes.findIndex((b) => b.id === at), end = i < 0 ? -1 : rows.end[i];
-  const last = useRef<{ id: string; end: number } | null>(null);
-  // a panel that closes, or that another row's panel takes over from, stays until it has shut
-  useLayoutEffect(() => {
-    const prev = last.current;
-    if (prev && prev.end !== end && boxes.some((b) => b.id === prev.id)) setLeaving({ id: prev.id, row: prev.end });
-    last.current = i < 0 ? null : { id: boxes[i].id, end };
-  }, [at, end]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [x, setX] = useState(0), at = open === undefined ? own : open, i = boxes.findIndex((b) => b.id === at), end = i < 0 ? -1 : rows.end[i];
+  // one panel, `n`, while the box stays open or another box of its row is pressed: also when the boxes come to stand in other rows (a screen turned, a box that came later), so
+  // what is in it is never read twice. A panel that closes, or that another row's panel takes over from, stays until it has shut
+  const [{ cur, leaving }, setPanels] = useState<{ cur: Stand | null; leaving: Stand | null; n: number }>(() => ({ cur: i < 0 ? null : { id: boxes[i].id, end, n: 0 }, leaving: null, n: 0 }));
+  if ((i < 0 ? undefined : boxes[i].id) !== cur?.id || (cur && end !== cur.end))
+    setPanels((p) => {
+      if (i < 0) return { ...p, cur: null, leaving: p.cur };
+      const same = p.cur && (p.cur.id === boxes[i].id || p.cur.end === end), n = same ? p.cur!.n : p.n + 1;
+      return { cur: { id: boxes[i].id, end, n }, leaving: same ? p.leaving : p.cur, n: Math.max(p.n, n) };
+    });
   useLayoutEffect(() => {
     const b = grid?.querySelector<HTMLElement>(`[data-row="${CSS.escape(at ?? "")}"]`);
     if (b && grid) setX(b.offsetLeft + b.offsetWidth / 2 - grid.offsetLeft - (b.offsetParent === grid ? -grid.offsetLeft : 0));
@@ -70,12 +74,12 @@ export function OpenBoxes({ boxes, open, onOpen, label, min = 250, testId }: { b
   if (!boxes.length) return null;
   const panel = (row: number) => {
     const out: ReactNode[] = [];
-    if (leaving && leaving.row === row && row !== end) { const b = boxes.find((q) => q.id === leaving.id); if (b) out.push(<Panel key={`row-${row}`} box={b} at={0} x={x} id="" leaving onGone={() => setLeaving(null)} />); }
-    if (row === end) out.push(<Panel key={`row-${row}`} box={boxes[i]} at={i} x={x} id={boxes[i].id} leaving={false} onGone={() => undefined} />);
+    if (leaving && leaving.end === row && row !== end) { const b = boxes.find((q) => q.id === leaving.id); if (b) out.push(<Panel key={`panel-${leaving.n}`} box={b} at={0} x={x} id="" leaving onGone={() => setPanels((p) => (p.leaving === leaving ? { ...p, leaving: null } : p))} />); }
+    if (row === end && cur) out.push(<Panel key={`panel-${cur.n}`} box={boxes[i]} at={i} x={x} id={boxes[i].id} leaving={false} onGone={() => undefined} />);
     return out;
   };
   // where a row ends, as the grid stands now; a panel that is leaving keeps the place it had
-  const ends = new Set([end, leaving?.row ?? -1]);
+  const ends = new Set([end, leaving?.end ?? -1]);
   return (
     <div ref={setGrid} className="kb-boxes" role="group" aria-label={label} data-testid={testId} style={{ gridTemplateColumns: `repeat(${rows.tracks}, minmax(0, 1fr))` }}>
       {boxes.flatMap((b, k) => [

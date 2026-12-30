@@ -125,7 +125,7 @@ for (const width of [1440, 390]) {
 // wrapping to seven lines, "₹11,808 cr" broken over two)
 test("a company page's quarters and Key numbers fit a phone: no sideways table, each value on one line (LIVE7B-010)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const errors = await open(page, "/research/IN/TCS", "Key numbers");
+  const errors = await open(page, "/research/IN/TCS?open=co-every", "Key numbers");      // (changed on purpose, 30 Dec: every key number is a box that opens, asked for in the address)
   const q = page.locator("[aria-label^='The last quarters']").first();
   await q.scrollIntoViewIfNeeded();
   await expect(q).toBeVisible({ timeout: 30_000 });

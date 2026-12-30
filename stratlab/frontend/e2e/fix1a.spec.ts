@@ -108,8 +108,8 @@ test("the verdict page: the loudest line is the verdict, the numbers and costs a
   const [br, bn] = [(await rules.boundingBox())!, (await numbers.boundingBox())!];
   if (info.project.name === "phone") expect(bn.y).toBeGreaterThan(br.y + br.height - 2);
   else { expect(Math.abs(bn.y - br.y)).toBeLessThan(2); expect(Math.abs(bn.height - br.height), "cards of one height").toBeLessThan(2); }
-  await openRow(page, "keep");
-  await expect(page.getByRole("tabpanel", { name: "What you'd keep" })).toContainText("Profit before costs");
+  // (changed on purpose, 30 Dec: a box that opens under its row, no longer a tab)
+  await expect(await openRow(page, "keep")).toContainText("Profit before costs");
   // the next steps: on a phone one column of full-width buttons of at least 44px
   const steps = page.getByRole("toolbar", { name: "Next step" });
   if (info.project.name === "phone") {

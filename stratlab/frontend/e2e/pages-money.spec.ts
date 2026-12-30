@@ -38,7 +38,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   await page.reload();                                                                           // remembered on this device
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toBeVisible({ timeout: 30_000 });
   await openRow(page, "h-filings");
-  await expect(page.getByTestId("behind").getByText("Recent filings")).toBeVisible();
+  await expect(page.getByTestId("behind").getByRole("heading", { name: "Recent filings" })).toBeVisible();
   expect(await page.locator("main").innerText()).not.toMatch(/\b(buy|sell|accumulate|avoid)\b/i);
   // R15 #4: Add or Start again once the file is picked, then Read this file
   // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
@@ -172,6 +172,7 @@ test("tax report: tradebooks from several brokers, one year's gains, lots below 
   await expect(page.getByText("Estimate only.")).toHaveCount(1);                                  // once, at the top
 
   await page.getByRole("combobox", { name: "Tax year" }).selectOption("2024");
+  await openRow(page, "tax-rates");      // (changed on purpose, 30 Dec: by rate is a box that opens; the total and how it is worked out stand open)
   await expect(page.getByRole("heading", { name: "How FY 2024-25 adds up" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Gains by rate" }).getByText("Long-term, sold from 23 Jul 2024")).toBeVisible();
   await expect(page.getByText("1 same-day round trip", { exact: false })).toBeVisible();          // INFY, kept apart
@@ -224,6 +225,7 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
   await expect(page.getByRole("button", { name: "Show FY 2024-25" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "ETFs and gold bonds" }).getByText("Gold ETF")).toBeVisible();
   // the year with the sales
+  await openRow(page, "tax-rates");      // (changed on purpose, 30 Dec: by rate is a box that opens; the total and how it is worked out stand open)
   await expect(page.getByRole("heading", { name: "How FY 2024-25 adds up" })).toBeVisible();
   await expect(page.getByText("2 same-day round trips", { exact: false })).toBeVisible();
   await expect(page.getByText("Estimate only.")).toHaveCount(1);
