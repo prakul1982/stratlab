@@ -1,0 +1,6 @@
+/* a few kinds to pick from, each a box; and a row that opens in place (PickBoxes.tsx) */
+.pick-boxes { container-type: inline-size; } .pick-list { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; } .pick-list > * { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; min-height: 60px; padding: 10px 14px; background: var(--card); } .pick-list > * > :first-child { width: 32px !important; height: 32px !important; }
+@container (max-width: 1000px) { .pick-list > * { flex-basis: 30%; } }
+.open-turn { display: block; pointer-events: none; } .open-turn > svg { display: block; transition: transform 200ms var(--ease); } .open-turn[data-open] > svg { transform: rotate(180deg); }
+.open-detail { padding-top: 10px; border-top: 1px solid var(--line); }
+@container (max-width: 600px) { .pick-list { gap: 8px; } .pick-list > * { flex-basis: calc(50% - 4px); min-height: 54px; padding: 8px 12px; } }
