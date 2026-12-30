@@ -22,6 +22,10 @@ test("the tax card, the stocks, the climbing tax and the dates carry the server'
   await expect(d).not.toContainText("paid by today");
   await d.getByRole("button", { name: /ITR due date for FY 2025-26 \(audit cases\)/ }).first().click();
   await expect(d.getByRole("link", { name: "Open the calendar" })).toBeVisible();
+  // the year's dividends, a bar a month: no bar on its neighbour, and the last month's name inside the box (on a phone they ran together)
+  const bars = page.getByRole("list", { name: "Dividends by month" }).first();
+  if (await bars.count()) expect(await bars.evaluate((ul) => { const at = [...ul.querySelectorAll("li > .kb-col")].map((x) => x.getBoundingClientRect()), name = ul.querySelector("li:last-child > [aria-hidden]:not(.kb-col)")!.getBoundingClientRect();
+    return at.every((b, i) => !i || b.left >= at[i - 1].right) && name.right <= ul.getBoundingClientRect().right + 1; })).toBe(true);
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
 });
