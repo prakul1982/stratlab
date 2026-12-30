@@ -146,9 +146,10 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 - **Live:** Release 254 (PR 612), small currencies' dollar rates; checked on the Full analysis of BCH, KB, PKX, EC, BBAR: P/E and P/B now sit beside the data supplier's own. The company overview page takes its ratios from the supplier and was never wrong.
 - **Shared build** (PR 609, `claude/overhaul`): run on 88bb09b07: 13,247 server tests pass; browser faults left are two phone filter rows and the phone's scan page (Trade lane), plus R10/R29 in the layout check.
 - **Finished:** side menu; My space; Money and tax; Invest built (wrapping up photos); the engine's steps 1 to 6.
-- **Running:** Trade (`ov-c`, last faults), Invest (`ov-d`, photos and report), company, theme and Full analysis (`ov-p`) waits for a place.
+- **Running:** Trade (`ov-c`, last faults), company, theme and Full analysis (`ov-p`). Invest (`ov-d`) is finished and merged.
 - **Paused, work kept in their folders** (patches in `/tmp/hold/ov/wip-*.patch`): deck reviewer (`ov-eng`), My space and Money reviewer (`ov-r`). One comes back each time a place frees up.
 - **`ov-p` is paused, don't merge it yet** (last commit 2886560fa is half done). Company page built, checks open (parts, layout, older browser tests). Full analysis written, never opened in a browser: update the unit tests that name the old layout, look at it, fix the "Operating margin" heading (10px off at 1280, US AAPL), test "No period named". Then the parts and layout checks for both (before copies in `/tmp/hold/ov/p/before/`), then the theme page, with "No companies are placed here."
 - **Then:** F public pages and Admin; review of Trade and Invest; G held work and faults; H clean-up of everything.
-- **Shown to the owner:** real pictures of My space and Money (6 pm). Before any space goes live the owner sees its pictures with the boxes open.
+- **Invest: the owner saw the real pictures and said "looks good to go"** (30 Dec, 6:50 pm). Its small faults are in `/tmp/hold/ov/r3/INVEST-SEEN.md`, for the review.
+- **Shown to the owner:** real pictures of My space and Money (6 pm), Invest (6:45 pm); Trade next. Before any space goes live the owner sees its pictures with the boxes open.
 - **Tests:** a push to the draft tests nothing; take the `report` label off and on for one full run that stays green, then read the logs.
