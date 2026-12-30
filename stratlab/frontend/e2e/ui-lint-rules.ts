@@ -1121,7 +1121,10 @@ export function lintPage(opts: LintOpts): LintResult {
       // the page's column: the cards' rightmost edge or the page header's, whichever reaches further (a page of three tiles ends its cards early
       // but its column does not; a column cut short, as /new's was at 920px, does)
       const head = h1.closest("header") || h1.parentElement;
-      frame = { h1Top: Math.round(R(h1).top + window.scrollY), h1Left: Math.round(R(h1).left), right: Math.round(Math.max(head ? R(head).right : 0, ...cards.map((e) => R(e).right))) };
+      // 30 Dec: the approved homes (/, My space, Trade, Invest, Money) may open with a line of their own over the title ("Good morning", "Money, seen only by you"): there, and
+      // only there, the page starts at that line. Everywhere else a line over the title still counts as a title that starts too low.
+      const line = /^\/(mine|trade|invest|money)?$/.test(location.pathname) ? h1.parentElement?.querySelector(":scope > .k-eyebrow") : null;
+      frame = { h1Top: Math.round(R(line && shown(line) ? line : h1).top + window.scrollY), h1Left: Math.round(R(h1).left), right: Math.round(Math.max(head ? R(head).right : 0, ...cards.map((e) => R(e).right))) };
     }
   }
 

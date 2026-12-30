@@ -2521,8 +2521,8 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .k-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .k-toolbar .k-seg { align-self: center; }
 
-.k-crumb { margin: 0 0 var(--s3); font-size: var(--t-label); }
-.k-crumb ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; }
+.k-crumb { margin: 0 0 var(--s3); font-size: var(--t-label); }      /* the list starts 8px early, so its first word stands where the title under it does (each word carries 8px of its own for the pointer) */
+.k-crumb ol { list-style: none; margin: 0 0 0 -8px; padding: 0; display: flex; flex-wrap: wrap; align-items: center; }
 .k-crumb li { display: inline-flex; align-items: center; position: relative; min-width: 0; }
 .k-crumb a, .k-crumb-btn, .k-crumb li > [aria-current="page"] { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 8px; border-radius: 8px; font-size: inherit; }
 .k-crumb a { color: var(--muted); text-decoration: none; }
