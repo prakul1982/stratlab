@@ -177,3 +177,7 @@ test("on Tax tools a row that waits for the income stays one line; the results p
 test("a pair's name keeps its line beside a long answer", () => {
   assert.match(read("src/components/trade/pickboxes.css"), /\.pair-lines dt \{ flex: none; max-width: 60%; color: var\(--muted\); \}/);
 });
+
+test("on a phone a title of two lines keeps its (i) beside it, never on the note under it", () => {
+  assert.match(read("src/components/kit/titlenote.css"), /\.k-card-titlerow\[data-noted\]:has\(> \.info\) > \.k-card-title \{ max-width: calc\(100% - 28px\); \}/);
+});
