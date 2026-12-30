@@ -105,7 +105,7 @@ test("any dates, gap, number and cost can be typed; Run again is strong only whe
 test("Backtest on the filters takes them along as a formula, and the formula comes back when it is changed", async ({ page }, info) => {
   await signIn(page, who("pro", info.project.name === "phone") + 12);
   await page.goto("/research/screens?region=IN&roce_min=15");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("match");
+  await expect(page.getByRole("heading", { level: 2, name: /companies match$/ })).toBeVisible();      // (the count is the results card's title, 30 Dec 2026, picture 58: the page's is "Screener")
   await page.getByRole("radio", { name: "Backtest" }).click();
   await expect(page.getByTestId("bt-formula")).toContainText("ROCE");
   await page.getByRole("link", { name: "Change the formula" }).click();

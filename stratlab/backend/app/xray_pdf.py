@@ -36,6 +36,10 @@ def pc(v: float | None, dp: int = 1, signed: bool = False) -> str:
 def cash(v: float | None, us: bool = False, signed: bool = False) -> str:
     if v is None:
         return "–"
+    if not v:
+        return "nil"                 # ov252: nothing is said so, never "₹0"
+    if not round(abs(v)):
+        return f"{MINUS if v < 0 else ''}<{'$' if us else '₹'}1"
     n = f"${abs(v):,.0f}" if us else f"₹{indian(round(abs(v)))}"
     return f"{MINUS if v < 0 and round(abs(v)) else '+' if signed and round(abs(v)) else ''}{n}"
 
@@ -59,8 +63,8 @@ class Book:
         if note:
             sc.text(x, tk.MARGIN + 0.32, W - 0.5, note, tk.SMALL, max_lines=2, color=C["muted"])
         sc.line(X0, tk.PAGE_H - 0.52, X0 + W, tk.PAGE_H - 0.52)
-        sc.text(X0, tk.PAGE_H - 0.44, W - 1.2, self.foot, tk.SMALL, max_lines=1, color=C["muted"])
-        sc.text(X0 + W - 1.1, tk.PAGE_H - 0.44, 1.1, f"Page {len(self.out) + 1}", tk.SMALL, color=C["muted"], align="right")
+        sc.text(X0, tk.PAGE_H - 0.44, W - 1.2, self.foot, tk.SMALL, max_lines=1, color=C["muted"], role="footer")
+        sc.text(X0 + W - 1.1, tk.PAGE_H - 0.44, 1.1, f"Page {len(self.out) + 1}", tk.SMALL, color=C["muted"], align="right", role="footer")
         self.sc, self.y = sc, TOP
         return sc
 
@@ -216,6 +220,8 @@ def _nice(lo: float, hi: float, n: int = 5) -> list[float]:
 
 def short(v: float, us: bool) -> str:
     a, sign = abs(v), MINUS if v < 0 else ""
+    if not v:
+        return "0"
     if us:
         return f"{sign}${a / 1e6:,.3g}m" if a >= 1e6 else f"{sign}${a:,.0f}"
     return f"{sign}₹{a / 1e7:,.3g} crore" if a >= 1e7 else f"{sign}₹{a / 1e5:,.3g} lakh" if a >= 1e5 else f"{sign}₹{indian(round(a))}"
@@ -247,7 +253,7 @@ def lines_page(book: Book, x: dict, line: dict, order: list[str], show: str) -> 
     y = lambda v: y0 + h * (1 - (v - lo) / (hi - lo))  # noqa: E731
     for v in _nice(lo, hi):
         sc.line(x0, y(v), x0 + w, y(v), C["line"], 0.5)
-        sc.text(X0, y(v) - 0.1, 1.05, pc(v, 0) if show == "pct" else short(v, us), tk.SMALL, max_lines=1, align="right", color=C["muted"])
+        sc.text(X0, y(v) - 0.1, 1.05, pc(v, 0) if show == "pct" else short(v, us), tk.SMALL, max_lines=1, align="right", color=C["muted"], role="tick")
 
     def path(row, y_of, color, width):
         was = None
@@ -467,6 +473,20 @@ def pages(x: dict, line: dict, *, order: list[str], show: str = "value", picked:
     return [first, *book.out]
 
 
+def made_here(x: dict) -> list[float]:
+    """What the report adds up itself: a holding's worth through all funds, the parts after the fifth together, and the 5% a fall is counted from."""
+    themes = ((x.get("flags_themes") or {}).get("themes") or {})
+    parts = [*(x["mix"].get(k) or [] for k in ("sector", "size", "funds")), (themes.get("themes") or []) + ([themes["none"]] if themes.get("none") else [])]
+    return [5.0, *(sum(v["value"] for v in h["via"]) for h in x["concentration"]["holdings"]), *(sum(q["pct"] or 0 for q in [q for q in p if q.get("pct")][5:]) for p in parts)]
+
+
 def render(x: dict, line: dict, **k) -> bytes:
+    """The report as a file, its pages through the last check first (engine_door.report); engine_door.Refused when one does not pass."""
+    from . import engine_door
+    engine_door.xray(x)
+    engine_door.finite(line, "xray line")
     with ms.measuring():
-        return pdf.render(pages(x, line, **k), "X-ray of your holdings")
+        got = pages(x, line, **k)
+        if bad := engine_door.report(got, [x, line], made_here(x)):
+            raise engine_door.Refused(bad)
+        return engine_door.checked(pdf.render(got, "X-ray of your holdings"))

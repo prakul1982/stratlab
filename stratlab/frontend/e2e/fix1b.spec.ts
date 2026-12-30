@@ -69,7 +69,7 @@ test("LIVE1B-043: Help is at the page's width and its explanations are under gro
   const errors = await open(page, "/help");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
-  expect(await main.getByTestId("help-topics").getByRole("button", { name: /explained/ }).count(), "a box a group").toBeGreaterThanOrEqual(4);          // (changed on purpose, 30 Dec 2026, Help as approved)
+  await expect.poll(() => main.getByTestId("help-topics").getByRole("button", { name: /explained/ }).count(), { message: "a box a group", timeout: 30_000 }).toBeGreaterThanOrEqual(4);          // (changed on purpose, 30 Dec 2026, Help as approved)
   if (info.project.name !== "phone") {
     const w = (await main.locator(".k-page").first().boundingBox())?.width ?? 0;
     expect(w, "Help is as wide as the other pages").toBeGreaterThan(600);

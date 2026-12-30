@@ -207,6 +207,10 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   expect(await fire(`<div class="row"><div class="k-card tall">Long card<p>x</p></div><div class="k-card">Short</div></div>`), "R1 short card beside a tall one").toContain("R1");
   expect(await fire(`<div class="row"><div class="k-card tall" style="height:260px">A<p>${"line ".repeat(200)}</p></div><div class="k-card" style="height:260px">B<p>${"line ".repeat(200)}</p></div></div>`), "R1 two full cards").not.toContain("R1");
   // R1 with the short card stretched by the row: its border is as tall, but it is empty inside
+  // cards half below a scrolling list's fold: their words below the fold are theirs (30 Dec 2026), and a real hole there is still one
+  const fold = (a: number, b: number) => `<div style="height:60px;overflow-y:auto"><div class="row" style="align-items:stretch">${[a, b].map((n) => `<div class="k-card"><p style="margin:0;line-height:20px;width:100px">${"line<br>".repeat(n)}</p></div>`).join("")}</div></div>`;
+  expect(await fire(fold(10, 10)), "R1 two full cards cut by the fold").not.toContain("R1");
+  expect(await fire(fold(10, 2)), "R1 a short card beside a long one cut by the fold").toContain("R1");
   expect(await fire(`<div class="row" style="align-items:stretch"><div class="k-card" style="min-height:400px"><p>${"line ".repeat(500)}</p></div><div class="k-card">Short</div></div>`), "R1 stretched short card").toContain("R1");
   // R2 sparse wide card
   expect(await fire(`<div class="k-card" style="width:1100px;height:200px"><h3>Two figures</h3><div style="display:flex;gap:30px"><b class="k-stat-v">12</b><b class="k-stat-v">34</b></div></div>`), "R2 wide card with two figures").toContain("R2");
