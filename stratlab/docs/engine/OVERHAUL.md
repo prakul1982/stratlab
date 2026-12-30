@@ -139,3 +139,8 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 
 ## Done
 (nothing yet)
+
+### Where it stands (30 Dec, 11:55 am IST)
+- Shared boxes: PR 609 (draft, `claude/overhaul`). First full browser run: about 20 of 2,400 failed; one real fault (an opened box loaded its contents twice when its row changed), the rest old tests that looked for a part now inside a box. Fixed, being run again.
+- Memory: built and reviewed, PR 610 (draft, `claude/memory-253`), for the first release after 3:45 pm IST. To read on live after it: the "memguard:" lines (memory half an hour after the start, "in neither", whole collections).
+- Payments pause (`ov-pay`), side menu (`ov-menu`), engine (`ov-engine`), Money and tax (`ov-a`), My space and account (`ov-b`): being built, saved in their own branches.
