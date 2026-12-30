@@ -148,6 +148,7 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 - **Finished:** side menu; My space; Money and tax; Invest built (wrapping up photos); the engine's steps 1 to 6.
 - **Running:** Trade (`ov-c`, last faults), Invest (`ov-d`, photos and report), company, theme and Full analysis (`ov-p`) waits for a place.
 - **Paused, work kept in their folders** (patches in `/tmp/hold/ov/wip-*.patch`): deck reviewer (`ov-eng`), My space and Money reviewer (`ov-r`). One comes back each time a place frees up.
+- **`ov-p` is paused, don't merge it yet** (last commit 2886560fa is half done). Company page built, checks open (parts, layout, older browser tests). Full analysis written, never opened in a browser: update the unit tests that name the old layout, look at it, fix the "Operating margin" heading (10px off at 1280, US AAPL), test "No period named". Then the parts and layout checks for both (before copies in `/tmp/hold/ov/p/before/`), then the theme page, with "No companies are placed here."
 - **Then:** F public pages and Admin; review of Trade and Invest; G held work and faults; H clean-up of everything.
 - **Shown to the owner:** real pictures of My space and Money (6 pm). Before any space goes live the owner sees its pictures with the boxes open.
 - **Tests:** a push to the draft tests nothing; take the `report` label off and on for one full run that stays green, then read the logs.
