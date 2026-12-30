@@ -122,6 +122,14 @@ def crashed(kind: str, region: str, sid: str, name: str, e: BaseException, part:
         print("engine watch: crash not noted:", type(x).__name__, str(x)[:120])
 
 
+def missing(kind: str, region: str, sid: str, name: str, words: str, part: str = "build") -> None:
+    """A file that could not be made or given out though nothing crashed: said and listed with why. Never raises."""
+    try:
+        _note(kind, region, sid, part, name, "not made", words, {"codes": ["not made"]})
+    except Exception as x:
+        print("engine watch: missing file not noted:", type(x).__name__, str(x)[:120])
+
+
 def passed(kind: str, region: str, sid: str, part: str = "build") -> None:
     """A build of the subject passed: its entry, if any, is closed. Costs one kept read when there is none. Never raises."""
     k = f"{kind}:{region}:{sid}:{part}"

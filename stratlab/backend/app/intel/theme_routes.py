@@ -2882,11 +2882,13 @@ def _made_page(r: str, theme: str, m: dict, refresh: bool, by: str | None, first
           f"engine {time.monotonic() - worked:.0f}s)")
 
 
-def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool = False, by: str | None = None, wait: float | None = None) -> dict:
+def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool = False, by: str | None = None, wait: float | None = None,
+              asked: bool = False) -> dict:
     """us211: the dive a theme's page and decks are served from, never built inside the request: the kept one (theme_engine/served) at once,
     looked at again behind the page (marked "updating" when it is known to be behind the theme's map, the newest close or the engine's
     versions, or a Refresh is being made); with none kept, its first one is made behind the request, waited for at most PAGE_WAIT, then
-    Preparing. With READ_BEHIND off (the test suite) it is worked out in the call, as before."""
+    Preparing. With READ_BEHIND off (the test suite) it is worked out in the call, as before. ov252: a page behind only the engine's versions (a
+    release) is built again in its turn (served.release_turn), or at once when a file of it is asked for (`asked`)."""
     if not BEHIND_ON:
         return engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile)
     from ..theme_engine import plan_gate, serve, served
@@ -2898,8 +2900,15 @@ def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool =
     key = ("theme-page", r, tid)
     stamp = computed.hkey(dive_key(r, theme, m))
     if entry is not None and not refresh:
-        late = bool(m.get("_older")) or served.behind(entry, stamp) or _newer_close(r, entry["dive"])
+        late = bool(m.get("_older")) or entry.get("map") != stamp or _newer_close(r, entry["dive"])
         now = time.time()
+        if not late and not asked and (r, tid) not in served._due and entry.get("code") != served.code():
+            if now - _looked.get((r, tid), 0.0) <= served.LOOK_EVERY:
+                return entry["dive"]
+            if not served.release_turn(now):            # looked at again when the next turn is due, answered from memory until then
+                _looked[(r, tid)] = now - served.LOOK_EVERY + served.RELEASE_GAP
+                return entry["dive"]
+        late = late or served.behind(entry, stamp)
         if late or (r, tid) in served._due or now - _looked.get((r, tid), 0.0) > served.LOOK_EVERY:
             j = later(key, lambda: _make_page(r, theme, m), wait=0)
             if j.get("code") != "busy":
@@ -3148,7 +3157,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))     # a part read since is in a new file
     # R29 (P0, the live R27 Banks deck: 7 of 19 banks' filed figures): the dive first, so the key says how many companies' filed figures it
     # still waits for; a deck made while they are read is kept under that count and made again from the fuller dive once they are in
-    dive = page_dive(r, theme, m, profile) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
+    dive = page_dive(r, theme, m, profile, asked=True) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     waiting = figures_waiting(dive)
     # polish171: an engine version's deck is the engine's own laid-out document, the one its gates graded (theme_engine/files.py), under a
     # key of its own; rm199: with no engine version served, none (never v1's, nor one kept from before)
@@ -3250,7 +3259,7 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     replaced_n = (m.get("placements") or {}).get("replaced")
     seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
-    dive = page_dive(r, theme, m, profile) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
+    dive = page_dive(r, theme, m, profile, asked=True) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     drawn = engine_drawn(r, theme, m, dive)          # polish171: the engine draws the guide (an engine version served)
     if not drawn:
         raise DeckNotReady(theme, "guide")     # rm199: the guide comes only from the engine (docs/guide.py)
@@ -3278,7 +3287,7 @@ def refresh_sample(profile: dict) -> str | None:
     nothing was due (no sample, its dive still at the deck's close, being worked out, or tried at this close already).
     Release 232 (25 Dec, a holiday: Release 230 took the symbols out of every deck, and the sample kept them until Monday's close): one drawn
     by an earlier release's pages is due at the same close too."""
-    from .. import sample_deck
+    from .. import engine_watch, sample_deck
     from ..theme_engine import files
     row = sample_deck.chosen()
     # rm199: with no engine-drawn sample kept yet (a v1 file is never offered), the sample theme's deck is made
@@ -3306,11 +3315,12 @@ def refresh_sample(profile: dict) -> str | None:
     try:
         deck_file(R, r, theme, m, profile, "pdf", False)
     except DeckNotReady as e:                  # rm199: no engine version passes: no sample made at this close
-        print("sample deck: not made:", str(e)[:160])
+        engine_watch.missing("theme", r, sample_deck.SAMPLE_NAME, theme, str(e)[:200], part=sample_deck.PART)
         return None
     if computed.last_unkept.get("deck:theme"):       # Release 229: "made again" was said every night of a deck past the store's limit, and none was offered
-        print("sample deck: made and not kept (too big):", r, theme, computed.last_unkept["deck:theme"])
+        engine_watch.missing("theme", r, sample_deck.SAMPLE_NAME, theme, f"made and not kept, too big: {computed.last_unkept['deck:theme']}", part=sample_deck.PART)
         return None
+    engine_watch.passed("theme", r, sample_deck.SAMPLE_NAME, part=sample_deck.PART)
     return close
 
 
@@ -3351,7 +3361,7 @@ def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None
     memory only: it is made in a second or two), else made behind the request (_file_behind). With no version that passes, DeckNotReady."""
     from ..theme_engine import files
     from ..theme_engine.docs import workbook
-    dive = page_dive(r, theme, m, profile, wait=wait)
+    dive = page_dive(r, theme, m, profile, wait=wait, asked=True)
     if not files.renders(r, theme, m, dive):
         raise DeckNotReady(theme, "workbook")
     today = market_day(r)
@@ -3448,7 +3458,7 @@ def theme_dive_companies_csv(q: str, region: str = "IN", profile=Depends(current
                              "message": "Preparing the list: the AI map is being written."}, status_code=202)
     try:
         rows = kept_or_preparing(r, theme, m)
-        body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT), profile))
+        body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT, asked=True), profile))
     except Preparing as e:
         return preparing(str(e))
     today = datetime.now(R.IST).date()

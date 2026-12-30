@@ -22,6 +22,8 @@ and what its artifacts now hold differently. A test checks that every current ve
   as nil ("$0.3 m", "<$0.1 m"). A company counted with no figure is named in one line of its part at the back, never a row of dashes; a part has a page of its own
   only when enough of its companies have figures. What the three largest hold of the market value is stated nowhere while a large company has no market value stored
   (one page said the share, another that no share is stated), the workbook and the page included. A US margin has one decimal always ("7.0%").
+- 2026-12-30: model 7. A part's own words are held to the companies counted in it (model/part_words): a sentence that names a company the part doesn't count, by its
+  name or as the one of its kind ("a nuclear fuel supplier" in Major gold producers, which counts Agnico Eagle alone), is cut back or left out.
 - 2026-12-30: narrative 8. A company's line is of its business: never its legal name, its listing, its offices or its shares' exposure to a price; one it "is also
   engaged in" keeps its "also"; a name with "Inc." and a short form in brackets is no end of a sentence. A part with a company counted is never said to be one of
   companies listed only.

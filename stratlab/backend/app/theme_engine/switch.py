@@ -423,6 +423,9 @@ def _listed(summ: dict | None) -> dict | None:
     return {**{k: v for k, v in summ.items() if k != "findings"}, "findings": list(summ.get("findings") or [])[:LISTED_FINDINGS]}
 
 
+SHADOW_PART = "check after a build"               # its name in engine_watch: a build made behind the page, not yet one a visitor was served
+
+
 def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, readers=None, *, base: str | None = None, env: dict | None = None,
                 gate=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
     """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. Never raises."""
@@ -431,7 +434,8 @@ def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, re
     try:
         return _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate, rebuild, words, alert, keep)
     except Exception as e:
-        print("theme engine: switch build not graded:", type(e).__name__, str(e)[:160])
+        from .. import engine_watch
+        engine_watch.crashed("theme", r, tid, (m or {}).get("_library") or theme, e, part=SHADOW_PART)
         return None
 
 
@@ -475,6 +479,8 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
         else:
             held_now = True
     _keep_findings(store, r, tid, "v2", v2s)
+    from .. import engine_watch
+    engine_watch.graded("theme", r, tid, (m or {}).get("_library") or theme, v2s, part=SHADOW_PART)
     out: dict = {}
 
     def fn(d):
