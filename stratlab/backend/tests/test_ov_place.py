@@ -126,6 +126,16 @@ def test_no_line_says_a_part_that_holds_companies_is_empty():
     assert K.described([{"layer": "x", "description": line, "companies": []}])[0]["description"] == line
 
 
+def test_the_page_s_own_figures_say_it_no_more_than_the_map_does():
+    """30 Dec 2026: the map had left the line out, the kept dive beside it still carried it for the eight small finance banks."""
+    from app.intel import theme_routes
+    kept = {"layers": [{"layer": "Small finance banks", "description": "No companies are placed here.", "companies": [{"symbol": f"S{i}"} for i in range(8)]},
+                       {"layer": "Large banks", "description": "They lend. This company is large.", "companies": [{"symbol": "A"}, {"symbol": "B"}]}, {"layer": "Empty", "description": "No companies are placed here.", "companies": []}]}
+    got = theme_routes.for_page(kept)["layers"]
+    assert [x["description"] for x in got] == ["", "They lend.", "No companies are placed here."] and len(got[0]["companies"]) == 8
+    assert kept["layers"][0]["description"] == "No companies are placed here."          # the kept dive itself is as it was
+
+
 def test_a_theme_is_listed_once_under_one_name(monkeypatch):
     from app import computed
     from app.intel import theme_base, theme_library
