@@ -1,6 +1,5 @@
-import { SendToZerodha } from "../components/SendToZerodha";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { money, pct, price, qtyShort, TF_NAME, tzOf, when, fmtDate } from "../lib/format";
@@ -10,9 +9,15 @@ import { PriceChart, strategyStudies, type Tf } from "../charts/price/lazy";
 import type { PriceLevel } from "../charts/price/engine";
 import { Info } from "../components/ui";
 import { Badge, Card, ConfirmDialog, EmptyState, ErrorState, FactTable, Notice, Skeleton } from "../components/kit";
-import { Behind, BehindPart, CalmHead } from "../components/viz";
+import { Box, BoxRow, EmptyBox, FigureTiles, RangeBar } from "../components/kit/blocks";
+import { BehindPart, CalmHead } from "../components/viz";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { PairLines } from "../components/trade/PickBoxes";
+import { AlertButton } from "../components/AlertForm";
+import { ClosedTrades } from "../components/paper/ClosedTrades";
+import { daysRun } from "../lib/paperTrades";
 import { PaperList } from "../components/paper/PaperList";
-import { SessionPicture, SessionSwitch, usePaperFacts } from "../components/paper/SessionPicture";
+import { SessionPicture, SessionSwitch, todayTile, useDeepest, usePaperFacts } from "../components/paper/SessionPicture";
 import { gainText } from "../lib/paperView";
 import { HELP } from "../lib/help";
 import { sessionFeed } from "../lib/marketHours";
@@ -21,14 +26,16 @@ import { SurvBadges, survRegion } from "../components/Surveillance";
 import { FoBadges } from "../components/FoBadges";
 import { foSymbol } from "../lib/foChanges";
 import { Earlier, splitToday } from "../components/Earlier";
+import { SendToZerodha, useZerodha } from "../components/SendToZerodha";
 import { OrderList, type PaperOrder } from "../components/OrderList";
-import { fillsLine, rulesLines, STOP_DIALOG, stoppedOpenLine } from "../lib/paperText";
-import { addedStop, opSay, refName, stopWords } from "../lib/rules";
+import { fillsLine, STOP_DIALOG, stoppedOpenLine } from "../lib/paperText";
+import { SessionRules } from "../components/paper/SessionRules";
 import "./trade/trade.css";
 import "./trade/paper.css";
+import "../components/paper/session.css";
 
-/* /paper: every paper session together (components/paper/PaperList). /paper/:sid: one session as the same picture, larger: its value against holding the share, its
- * account beside it, then its live chart, its orders and its rules. */
+/* /paper: every paper session together (components/paper/PaperList). /paper/:sid: one session as the same picture, larger: what the account was worth against holding the
+ * share, what is open now beside it with the session's rules, every closed trade, then its live chart, its orders and its account in boxes. */
 
 /** The session's candles, updated in place every few seconds: the forming candle is the server's (its open, high and low from the
  * day's real figures, LIVE10B-013), else it grows from the prices seen so far (an older server sent the close alone). */
@@ -63,8 +70,8 @@ export function withLists(s: LiveSnapshot): LiveSnapshot {
 }
 
 function SessionView({ sid }: { sid: string }) {
-  const { fail, refreshMe, markets } = useApp();
-  const nav = useNavigate(), facts = usePaperFacts(), onDeleted = () => nav("/paper");
+  const { fail, refreshMe, markets, notebooks } = useApp();
+  const nav = useNavigate(), facts = usePaperFacts(), zerodha = useZerodha(), onDeleted = () => nav("/paper");
   const [snap, setSnap] = useState<LiveSnapshot | null>(null);
   const [ask, setAsk] = useState<"stop" | "delete" | null>(null);
   // one stop or delete at a time: a second click while it is in flight is dropped
@@ -75,6 +82,7 @@ function SessionView({ sid }: { sid: string }) {
     try { await f(); } finally { acting.current = false; }
   };
 
+  const deep = useDeepest(facts, sid, snap?.account?.capital ?? 0);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const told = useRef(false);          // a failing poll is said once, not every 3 seconds
@@ -176,12 +184,14 @@ function SessionView({ sid }: { sid: string }) {
   const curve = snap.equity_curve.length && snap.equity_curve[0].t > snap.started_at ? [{ t: snap.started_at, eq: a.capital }, ...snap.equity_curve] : snap.equity_curve;
   const market = markets.find((m) => m.id === snap.instrument.market);
   const s = snap.strategy;
-  const cond = (c: (typeof s.entry)[number]) => `${refName(c.l)} ${opSay(c.op)} ${refName(c.r)}`;
-  const closedTrades = orders.filter((e) => e.side && e.pnl != null), gain = a.equity - a.capital;
-  const away = (x: number) => (snap.last_price ? `${pct((x / snap.last_price - 1) * 100, 1)} from the price` : undefined);
-  const figures = a.qty ? [{ label: "Stop", value: a.stop ? price(a.stop, cur) : "None", note: a.stop ? away(a.stop) : undefined }, { label: "Target", value: a.target ? price(a.target, cur) : "None", note: a.target ? away(a.target) : undefined }] : [];
+  const gain = a.equity - a.capital, cents = Math.abs(gain) < 100 ? 2 : 0, open = a.qty > 0, short = a.side === "short";
+  const away = (x: number) => (snap.last_price ? `, ${pct((x / snap.last_price - 1) * 100, 1)} from the price` : "");
+  const opened = open ? [...orders].reverse().find((e) => e.side && e.pnl == null)?.t ?? deep.row?.since ?? null : null, px = running ? snap.last_price : a.valued_at ?? snap.last_price;
+  const ran = daysRun(snap.started_at, running ? Date.now() : snap.stopped_at ?? Date.now()), todays = running ? todayTile(facts, deep.row, cur || "INR", a.capital) : null;
+  // the notebook it was started from, by its name and what it trades, as the notebook finds its session; none when two of them fit
+  const from = (notebooks ?? []).filter((n) => n.name === snap.name && (n.instrument as { id?: string } | null)?.id === inst.id), region = inst.market === "US" ? "US" as const : inst.market === "IN" && inst.type !== "INDEX" ? "IN" as const : null;
+  const flip = short ? -1 : 1, sold = short ? "sold short" : "bought";
 
-  const pair = snap.events.length > 0;            // with no order yet its one line is a short card of its own, not a hole beside the rules
   return (
     <div className="k-page">
       <CalmHead eyebrow="Trade · Paper trading" title={snap.name} label="Paper trading"
@@ -200,40 +210,58 @@ function SessionView({ sid }: { sid: string }) {
         </Notice>
       )}
 
-      <SessionPicture sid={sid} facts={facts} capital={a.capital} curve={curve} cur={cur || "INR"} tz={tz} intraday={intraday} figures={figures} info={`From the starting ${money(a.capital, cur, 0)} of fake money.`}>
-        <div data-testid="paper-account"><p className="pp-k">Equity <Info label="What is Equity?">{HELP.equityLive}</Info></p><p className="pp-big">{money(a.equity, cur, 2)}</p>
-          <p className={`pp-ch ${upDown(gain)}`}>{gainText(gain, cur, 2)} ({pct((a.equity / a.capital - 1) * 100, 2)})</p></div>
-        {/* TABLE-SWEEP: the account's figures as one table, item and figure (owner, 29 Oct) */}
-        <FactTable label="Paper account" itemHead="Item" figureHead="Figure" numeric
-          rows={rows.map(([k, v, sign, help]) => ({ id: k, k: <>{k}{help && <Info label={`What is ${k}?`}>{help}</Info>}</>, v: <span className={upDown(sign)}>{v}</span> }))} />
-      </SessionPicture>
+      <div className="ses-tiles"><FigureTiles label="The session in figures" testId="paper-account" cols={6} tiles={[
+        { label: "Paper account", value: money(a.equity, cur, 0), note: `started with ${money(a.capital, cur, 0)}` },
+        { label: "Made so far", value: gainText(gain, cur, cents), tone: gain > 0 ? "up" : gain < 0 ? "down" : undefined, note: `${pct((a.equity / a.capital - 1) * 100, 2)}, after charges` },
+        todays ?? (snap.charges != null && { label: "Charges so far", value: money(snap.charges, cur, 0), note: "brokerage, taxes and fees" }),
+        { label: "Closed trades", value: String(a.trades), note: a.trades ? `${a.wins} made money` : "none yet" },
+        { label: "Worst fall", value: deep.fall ? pct(deep.fall.pct, 1) : "–", tone: deep.fall ? "due" : undefined, note: deep.fall ? `on ${fmtDate(deep.fall.date, { year: false })}` : "none yet" },
+        { label: running ? "Running for" : "Ran for", value: `${ran} day${ran === 1 ? "" : "s"}`, note: `since ${fmtDate(snap.started_at, { tz, year: false })}` }]} /></div>
 
-      <Behind page="paper-session" rows={[
-        { id: "chart", name: running ? "Live chart" : "Chart", testId: "sess-chart", open: "wide", now: priceHead && <span data-testid="sess-price">{priceHead}</span>, body: () => (
+      <div className="ses-pair">
+        <SessionPicture boxed fall={false} sid={sid} facts={facts} capital={a.capital} curve={curve} cur={cur || "INR"} tz={tz} intraday={intraday} info={`From the starting ${money(a.capital, cur, 0)} of fake money.`} />
+        <Box title={running ? "Open now" : "Open at the stop"} note={open ? "1 trade" : "nothing"} testId="sess-now">
+          <div className="ses-now">
+            {open ? <BoxRow icon={short ? "download" : "upload"} tint={short ? "orange" : "green"} name={`${inst.symbol}, ${sold} ${qtyShort(a.qty, inst.market)}`} value={gainText(a.unrealised, cur, 0)} tone={a.unrealised > 0 ? "up" : a.unrealised < 0 ? "down" : undefined}
+              below={a.stop && a.target && px != null
+                ? <div className="ses-scale"><RangeBar min={flip * a.stop} max={flip * a.target} low={flip * a.stop} high={flip * a.target} value={flip * px} label={`The price is ${price(px, cur)}, between the stop at ${price(a.stop, cur)} and the target at ${price(a.target, cur)}`} />
+                  <p className="ses-ends"><span>Stop loss <b>{price(a.stop, cur)}</b></span><span>Target <b>{price(a.target, cur)}</b></span></p></div>
+                : <PairLines rows={[["Stop loss", a.stop ? <>{price(a.stop, cur)}{away(a.stop)}</> : "None"], ["Target", a.target ? <>{price(a.target, cur)}{away(a.target)}</> : "None"]]} />}>
+              {opened && <>{intraday ? when(opened, tz, true) : fmtDate(opened, { tz, year: false })} </>}at {price(a.entry ?? 0, cur)}{px != null && <>, now {price(px, cur)}</>}</BoxRow>
+              : <EmptyBox icon="clock" tint="grey" name={running ? "Nothing is open" : "Nothing was open when it stopped"}>{running && "An order goes when your rules fire on a closed candle."}{snap.last_price != null && <> {inst.symbol} is at {price(snap.last_price, cur)}.</>}</EmptyBox>}
+            <SessionRules s={s} cur={cur} stopDefault={snap.instrument.stopDefault} />
+            <PairLines rows={[["Cash", money(a.cash, cur, 0)], a.trades > 0 && ["Made on closed trades", <span className={upDown(a.realised)}>{gainText(a.realised, cur, 0)}</span>], todays && snap.charges != null && ["Charges so far", money(snap.charges, cur, 0)]]} />
+            {(from.length === 1 || region) && <div className="ses-acts">{from.length === 1 && <Link className="btn" to={`/n/${from[0].id}`}>Open the notebook</Link>}{region && <AlertButton region={region} symbol={inst.symbol} label={`Alert me on ${inst.symbol}`} />}</div>}
+          </div>
+        </Box>
+      </div>
+
+      <ClosedTrades events={orders} total={a.trades} cur={cur} tz={tz} intraday={intraday} market={inst.market} name="paper session closed trades" />
+
+      <TradeBoxes page="paper-session" label="More about this session" rows={[
+        { id: "chart", icon: "candles", tint: "teal", name: running ? "Live chart" : "Chart", testId: "sess-chart", what: snap.last_price != null ? `${inst.symbol} at ${price(snap.last_price, cur)}, with your orders` : "Its candles, with your orders", now: priceHead && <span data-testid="sess-price">{priceHead}</span>, body: () => (
           <BehindPart label={running ? "Live chart" : "Chart"} info={<span data-testid="sess-fills">{fillsLine(s.risk, market?.costs, money(s.risk.brokerage, cur, 2))}</span>}>
             <div className="sess-chart">{snap.bars.length ? <LiveChart snap={snap} cur={cur} note={chartNote} /> : <p className="k-small k-muted">The chart fills in as candles close.</p>}</div>
           </BehindPart>) },
-        { id: "orders", name: "Orders", testId: "sess-orders", open: pair ? "main" : "wide", count: orders.length, body: () => (
+        { id: "orders", icon: "list", tint: "blue", name: "Orders", testId: "sess-orders", count: orders.length, what: "Every order, with its time", body: () => (
           <BehindPart label="Orders">
             {today.length ? <OrderList events={today} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} />
               : <p className="k-small k-muted">{!snap.events.length ? "No orders yet. They appear when your rules fire on a closed candle." : "No orders today."}</p>}
-            {/* broker148: your own rules' latest order, as a Kite order you review and place yourself (Indian shares only) */}
-            {zerodhaOrder && <SendToZerodha source="paper_session" label="Place this order on Zerodha" orders={[zerodhaOrder]} />}
             <Earlier label="Earlier orders" count={earlier.length} className="in-card" open
               note={<><span className={upDown(closedPnl)}>{money(closedPnl, cur)}</span> on closed trades</>}>
               <OrderList events={earlier} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} />
             </Earlier>
           </BehindPart>) },
-        { id: "rules", name: "Rules", open: pair ? "side" : "wide", testId: "sess-rules-card", body: () => (
-          <BehindPart label="Rules">
-            <ul className="k-list" data-testid="sess-rules">
-              {rulesLines(s, cond).map((x) => <li key={x}>{x}</li>)}
-              <li>{s.risk.sl ? `A ${stopWords(s.risk.sl, s.risk.stopType)}` : "No stop"}{s.risk.tgt ? `, a ${s.risk.tgt}${s.risk.tgtType === "points" ? "-point" : s.risk.tgtType === "r" ? "R" : "%"} target` : ", no target"}; {money(s.risk.capital, cur, 0)} of fake money.</li>
-              {snap.instrument.stopDefault && s.risk.sl > 0 && <li data-testid="sess-default-stop">{addedStop(s.risk)}</li>}
-            </ul>
+        { id: "account", icon: "wallet", tint: "grey", name: "What Equity means", what: "Cash plus what the open trade is worth", body: () => (
+          <BehindPart label="Paper account">
+            <p className="k-small"><b>Equity {money(a.equity, cur, 2)}.</b> {HELP.equityLive} It is the cash and the open trade at that candle's price.</p>
+            {/* TABLE-SWEEP: the account's figures as one table, item and figure (owner, 29 Oct) */}
+            <FactTable label="Paper account" itemHead="Item" figureHead="Figure" numeric
+              rows={rows.map(([k, v, sign, help]) => ({ id: k, k: <>{k}{help && <Info label={`What is ${k}?`}>{help}</Info>}</>, v: <span className={upDown(sign)}>{v}</span> }))} />
           </BehindPart>) },
-        // nothing to list until a trade has closed: the account beside the picture already says "Closed trades 0" (RC2A-033: a full-width card of "None yet")
-        closedTrades.length > 0 && { id: "closed", name: "Closed trades", count: a.trades, body: () => <BehindPart label="Closed trades"><OrderList events={closedTrades} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={marketClose} /></BehindPart> },
+        // broker148: your own rules' latest order, as a Kite order you review and place yourself (Indian shares only)
+        zerodhaOrder && zerodha && { id: "zerodha", icon: "upload", tint: "orange", name: "Place this on Zerodha", what: "You press the button there, never us", body: () => (
+          <BehindPart label="Place this on Zerodha"><SendToZerodha source="paper_session" label="Place this order on Zerodha" orders={[zerodhaOrder]} /></BehindPart>) },
       ]} />
       {ask === "stop" && <ConfirmDialog title="Stop this session?" confirmLabel="Stop session" onConfirm={stop} onClose={() => setAsk(null)}>
         {STOP_DIALOG}</ConfirmDialog>}

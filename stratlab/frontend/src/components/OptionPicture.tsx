@@ -58,7 +58,7 @@ export function StructurePicks({ name, value, onChange }: { name: string; value:
 }
 
 /** What it makes or loses at each level of the underlying, at expiry (and today when asked), with the level now, the break-evens and the usual range marked. */
-function PayoffPicture({ p, name, view }: { p: Pictured; name: string; view: OptView }) {
+export function PayoffPicture({ p, name, view }: { p: Pictured; name: string; view: OptView }) {
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const f = useMemo(() => pictureSums(p, reachOf(view.reach)), [p, view.reach]);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // An options paper session's page, from a saved snapshot, at a fixed moment: today's activity first (the open trade with
 // its orders folded under it, the trades closed today), the earlier trades folded under one line with their total, and
@@ -51,7 +52,8 @@ async function open(page: Page, body: unknown, now: string) {
   // a first visit asks what the person came for; answer it like a new user would
   const ask = page.getByText("What brings you here?");
   await ask.waitFor({ timeout: 4000 }).then(() => page.getByRole("button", { name: /All of it/ }).first().click()).catch(() => undefined);
-  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: what is open now is the box "Open legs", every finished trade a row of the table "Session results", its orders under it once opened)
+  await expect(page.getByTestId("opt-now")).toBeVisible();
 }
 
 async function noSideScroll(page: Page) {
@@ -61,19 +63,18 @@ async function noSideScroll(page: Page) {
 
 test("options session, flat before the open: one line for today, the earlier trades folded with their total", async ({ page }, info) => {
   await open(page, snap({}), at(MONDAY, "03:10"));                       // 08:40 IST on a Monday
-  const today = page.locator("section", { has: page.getByRole("heading", { name: "Today" }) });
+  const today = page.getByTestId("opt-now");
   await expect(today).toContainText("No trades today. Next entry 09:30.");
   await expect(today.locator("table")).toHaveCount(0);                   // no empty table, nothing that looks open
   await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);   // no separate list of every order
-  const fold = page.locator("details.earlier", { hasText: "Earlier trades" });
-  await expect(fold.locator("summary")).toContainText("Earlier trades (20)");
-  await expect(fold.locator("summary")).toContainText("₹24,500 after costs · 19 won");
-  await expect(fold).toHaveAttribute("open", "");                        // open by default: the earlier trades are the history people look for
-  await expect(fold.locator("table")).toHaveCount(0);                    // each trade is one line; its orders open on a tap
+  const fold = page.getByTestId("session-results"), rows = fold.locator("tbody tr:not(.k-detail-row)");
+  await expect(fold).toContainText("20 trades finished");
+  await expect(fold).toContainText("₹24,500 after costs, 19 won");
+  await expect(fold.locator(".order-list")).toHaveCount(0);              // each trade is one row; its orders open on a tap
   await noSideScroll(page);
   await page.screenshot({ path: `test-results/stale-options-flat-${info.project.name}.png`, fullPage: true });
-  await expect(fold.locator(".trade-line")).toHaveCount(20);
-  await expect(fold.locator(".trade-line").first()).toContainText(/20 Sep/);   // newest first
+  await expect(rows).toHaveCount(20);
+  await expect(rows.first()).toContainText(/20 Sep/);   // newest first
   await noSideScroll(page);
 });
 
@@ -91,38 +92,49 @@ test("options session, mid-day: the open trade with its orders folded under it, 
     account: { capital: 2000000, equity: 1968154, cash: 1968154, realised: -31846, today: -56346, halted: false, entries_today: 2, trades: 21, wins: 19, unrealised: 10000 },
   });
   await open(page, body, at(MONDAY, "07:30"));                           // 13:00 IST
-  const today = page.locator("section", { has: page.getByRole("heading", { name: "Today" }) });
+  const today = page.getByTestId("opt-now");
   await expect(today).toContainText("Open since 5 Oct, 12:00");
-  const own = today.locator("details.earlier", { hasText: "Orders in this trade" });
-  await expect(own.locator("summary")).toContainText("Orders in this trade (2)");
-  await expect(own.locator(".order-group")).toHaveCount(0);             // folded until asked
-  await own.locator("summary").click();
-  await expect(own.locator(".order-sym")).toHaveText(["NIFTY 22450 CE", "NIFTY 22450 PE"]);
-  // the trade closed today, its orders under its row
-  await expect(today.getByText("Closed today")).toBeVisible();
-  await expect(today.locator(".trade-line")).toHaveCount(1);
-  const toggle = today.getByRole("button", { name: /Show the orders of the trade opened 5 Oct, 09:30/ });
+  // six figures of the open trade: what it can make is its premium (3,380 units of 265.80), and a sold straddle's loss has no limit
+  const tiles = page.getByTestId("opt-tiles").getByRole("listitem");
+  await expect(tiles).toHaveCount(6);
+  await expect(tiles.nth(0)).toContainText("+₹10,000");
+  await expect(tiles.nth(1)).toContainText("₹8,98,404");
+  await expect(tiles.nth(2)).toContainText("No limit");
+  await expect(tiles.nth(3)).toContainText("22,184 and 22,716");
+  await expect(today.getByRole("listitem")).toHaveCount(2);
+  await expect(today.getByRole("listitem").first()).toContainText("22,450 call");
+  await expect(page.getByTestId("session-payoff").locator("svg path").first()).toBeVisible();
+  const own = page.locator('[data-row="orders"]');
+  await expect(own).toContainText("Orders in this trade");
+  await expect(own).toContainText("2");
+  await expect(page.locator(".order-group")).toHaveCount(0);             // shut until asked
+  await openRow(page, "orders");
+  await expect(page.locator("#orders .order-sym")).toHaveText(["NIFTY 22450 CE", "NIFTY 22450 PE"]);
+  // the trade closed today is the first row, its orders under it
+  const results = page.getByTestId("session-results"), first = results.locator("tbody tr").first();
+  await expect(results).toContainText("21 trades finished, 1 today");
+  await expect(first).toContainText("5 Oct, 09:30–11:30 IST");
+  const toggle = first.getByRole("button", { name: /Its orders|Every figure of/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
-  await expect(today.getByRole("button", { name: /Hide the orders/ })).toHaveAttribute("aria-expanded", "true");
-  const groups = today.locator(".trade-orders .order-group");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const groups = results.locator(".order-group");
   await expect(groups).toHaveCount(2);
   const stop = groups.nth(1);
   await expect(stop.locator(".order-head")).toContainText("Stop loss");
   await expect(stop.locator(".order-head .order-num")).toHaveText("−₹33,631");     // the two legs' P&L added up
   await expect(stop.locator(".order-sym")).toHaveText(["NIFTY 22450 PE", "NIFTY 22450 CE"]);   // read from the symbol, then saved
   await expect(stop.getByRole("img", { name: "Buy" })).toHaveCount(2);
-  await expect(page.locator("details.earlier", { hasText: "Earlier trades" }).locator("summary")).toContainText("Earlier trades (20)");
   await noSideScroll(page);
   await page.screenshot({ path: `test-results/stale-options-midday-${info.project.name}.png`, fullPage: true });
-  await today.getByRole("button", { name: /Hide the orders/ }).click();
+  await toggle.click();
   await expect(groups).toHaveCount(0);
 });
 
 test("options session, stopped: nothing today, every trade under Earlier", async ({ page }) => {
   await open(page, snap({ status: "stopped", stopped_at: at("2026-10-02", "10:00") }), at(MONDAY, "07:30"));
-  const today = page.locator("section", { has: page.getByRole("heading", { name: "Today" }) });
+  const today = page.getByTestId("opt-now");
   await expect(today).toContainText("No trades today.");
   await expect(today).not.toContainText("Next entry");
-  await expect(page.locator("details.earlier summary", { hasText: "Earlier trades" })).toContainText("(20)");
+  await expect(page.getByTestId("session-results")).toContainText("20 trades finished");
 });

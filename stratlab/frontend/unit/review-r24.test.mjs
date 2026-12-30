@@ -99,8 +99,10 @@ test("R24-007: the session's costs are over the orders the list shows", async ()
   assert.equal(costsLine("₹930", [{ slices: 1 }, {}]), "Costs so far ₹930 over the 2 orders in this trade.");
   assert.equal(costsLine("₹0", [{ slices: 0 }]), "Costs so far ₹0 over the 0 orders in this trade.");    // a settlement isn't an order
   const page = read("src/pages/OptionsSession.tsx");
-  assert.match(page, /costsLine\(inr\(p\.costs\), openOrders\)/);
-  assert.match(page, /count=\{openOrders\.length\}/);
+  // (moved on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the line stands under the open legs, over the same orders the box lists)
+  assert.match(page, /<OpenLegs snap=\{snap\} orders=\{openOrders\} \/>/);
+  assert.match(read("src/components/paper/OptionSession.tsx"), /costsLine\(inr\(p\.costs\), orders\)/);
+  assert.match(page, /count: openOrders\.length/);
 });
 
 test("R24-009: the builds are written plainly, and the bundle's stamp reads only the host's commit names", async () => {

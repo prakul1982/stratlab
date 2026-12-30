@@ -21,7 +21,7 @@ test("R81-020: the journal offers the tax report's newer trades and says how far
 });
 
 test("R81-012: an options trade's note about paused prices is shown on the session page", () => {
-  assert.match(read("src/pages/OptionsSession.tsx"), /\{x\.note && <span className="k-note" data-testid="trade-gap">\{x\.note\}\.<\/span>\}/);
+  assert.match(read("src/components/paper/OptionSession.tsx"), /\{x\.note && <span className="k-note" data-testid="trade-gap">\{x\.note\}\.<\/span>\}/);
 });
 
 test("R82-005: on Free and Basic the instrument search says F&O contracts are on Pro", () => {

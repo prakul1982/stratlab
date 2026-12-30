@@ -1,31 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { fmtDate, money, pct, price, tzLabel, when } from "../lib/format";
+import { fmtDate, money, pct, price, when } from "../lib/format";
 import { dayStat, upDown } from "../lib/tradeUi";
 import { HELP } from "../lib/help";
-import type { HeldGreeks, OptionSnapshot } from "../lib/types";
+import type { OptionSnapshot } from "../lib/types";
 import { OPTIONS_STOP_DIALOG } from "../lib/paperText";
-import { atExpiry, costsLine, flatLine, STT_NOTE, legName, legWords, levelText, priceGrid, type HeldLeg } from "../lib/options";
-import { ModelPanel, RollPreview, type ModelRow } from "../components/OptionModel";
-import { SessionPicture, usePaperFacts } from "../components/paper/SessionPicture";
+import { flatLine, legWords } from "../lib/options";
+import { NothingOpen, OpenLegs, OpenPayoff, openTiles, pictured, SessionModel, SessionResults, TradeGreeks, useHeldModel } from "../components/paper/OptionSession";
+import { SessionPicture, SessionSwitch, todayTile, useDeepest, usePaperFacts } from "../components/paper/SessionPicture";
+import { daysRun } from "../lib/paperTrades";
 import { gainText } from "../lib/paperView";
 import { Info } from "../components/ui";
-import { Badge, Card, CardHead, ConfirmDialog, DataTable, Disclosure, ErrorState, FactTable, Notice, PageHeader, Skeleton, type Column } from "../components/kit";
-import { Earlier, splitToday } from "../components/Earlier";
-import { contract, OrderList, ordersBetween, ordersSince } from "../components/OrderList";
+import { Badge, Card, ConfirmDialog, ErrorState, FactTable, Notice, PageHeader, Skeleton } from "../components/kit";
+import { BoxRow, FigureTiles, Tag } from "../components/kit/blocks";
+import { BehindPart, CalmHead } from "../components/viz";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { splitToday } from "../components/Earlier";
+import { OrderList, ordersSince } from "../components/OrderList";
 import "./trade/trade.css";
 import "./trade/options.css";
 import "./trade/paper.css";
+import "../components/paper/session.css";
 import { optionsMarket, sessionFeed } from "../lib/marketHours";
 
 const TZ = "Asia/Kolkata";
 const inr = (v: number | null | undefined) => money(v, "INR");
-const t = (iso: string) => when(iso, TZ, true);
 
-/* /options/s/:sid: one options paper session: its rules, the open trade, today's closed trades, the earlier ones, the model's
- * Greeks and payoff for what is open, and the account's curve. Built from the kit (components/kit). */
+/* /options/s/:sid: one options paper session: what the open trade makes at each level, its legs beside its Greeks, every trade it finished, then the model in full, the account's
+ * curve, its rules, its orders and what the VIX filter held back in boxes (components/paper/OptionSession). */
 
 export function OptionsSession() {
   const { sid = "" } = useParams();
@@ -33,9 +37,7 @@ export function OptionsSession() {
   const nav = useNavigate();
   const [snap, setSnap] = useState<OptionSnapshot | null>(null);
   const [ask, setAsk] = useState<"stop" | "delete" | null>(null);
-  const facts = usePaperFacts();
-  const [shown, setShown] = useState<Set<string>>(new Set());     // closed trades whose orders are open
-  const toggle = (k: string) => setShown((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const facts = usePaperFacts(), model = useHeldModel(snap), deep = useDeepest(facts, sid, snap?.account?.capital ?? 0);
 
   // why there's nothing to show: no session at this address (polling stops), or it couldn't be read (said once, retried)
   const [problem, setProblem] = useState<{ missing: boolean; text: string } | null>(null);
@@ -69,7 +71,7 @@ export function OptionsSession() {
   if (!snap) return <div className="k-page"><PageHeader eyebrow="Trade · Practise" title="Options session" /><Card><Skeleton label="Connecting to the session" /></Card></div>;
   const running = snap.status === "running";
   const a = snap.account, p = snap.position, s = snap.strategy;
-  const { today, earlier } = splitToday(snap.trades, (x) => x.closed, TZ);
+  const { today } = splitToday(snap.trades, (x) => x.closed, TZ);
   // the order log also keeps a line when the India VIX filter held an entry back; those aren't orders
   const orders = snap.events.filter((e) => e.kind !== "skip");
   const skips = snap.events.filter((e) => e.kind === "skip").slice(-5).reverse();
@@ -95,25 +97,17 @@ export function OptionsSession() {
   const fig = (k: string, v: number | null, text?: string | null) => ({ id: k, k, v: <span className={upDown(v ?? 0)}>{text ?? inr(v)}</span> });
   const results = [fig("Open trade, after costs", p ? p.net : null, p ? null : "No open trade"), ...(day ? [fig(day.label, day.value ?? null, day.text)] : []), fig("All closed trades", a.realised)];
 
-  type Leg = OptionSnapshot["legs"][number];
-  const legCols: Column<Leg>[] = [
-    { key: "leg", header: "Leg", rowHeader: true, cell: (l) => <span title={l.sym}>{contract(l)}{!l.open && " (closed)"}</span> },
-    { key: "side", header: "Side", cell: (l) => (l.side === "sell" ? "Sold" : "Bought") },
-    { key: "qty", header: "Qty", numeric: true, cell: (l) => l.qty.toLocaleString("en-IN") },
-    { key: "entry", header: "Entry", numeric: true, cell: (l) => price(l.entry, "INR") },
-    { key: "now", header: "Now", info: HELP.optMark, numeric: true, cell: (l) => price(l.mark, "INR") },
-    { key: "pnl", header: "P&L", numeric: true, cell: (l) => <span className={upDown(l.pnl)}>{inr(l.pnl)}</span> },
-  ];
+  const live = running && !!p && snap.legs.some((l) => l.open), pic = live ? pictured(snap, model) : null, name = snap.instrument.underlying, gain = a.equity - a.capital;
+  const ran = daysRun(snap.started_at, running ? Date.now() : snap.stopped_at ?? Date.now());
 
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Trade · Practise" title={snap.name}
+      <CalmHead eyebrow="Trade · Practise" title={snap.name} label="Options session"
         lede={<><Link to="/options" className="link">← Options builder</Link> · {snap.instrument.underlying} options · {snap.instrument.exchange}{snap.expiry ? ` · expiry ${fmtDate(snap.expiry, { weekday: true })}` : ""} · started {when(snap.started_at, TZ, true, true)}</>}
-        actions={<>
-          {running && <span className="k-row"><Badge tone={feed.tone}>{feed.text}</Badge><Info>{HELP.optFeed}</Info></span>}
-          {running ? <button type="button" className="btn danger" onClick={() => setAsk("stop")}>Stop session</button>
-            : <><Badge tone={snap.status === "paused" ? "warn" : "plain"}>{snap.status}</Badge><button type="button" className="btn danger sm" onClick={() => setAsk("delete")}>Delete</button></>}
-        </>} />
+        actions={running ? <span className="k-row"><Badge tone={feed.tone}>{feed.text}</Badge><Info>{HELP.optFeed}</Info></span> : <Badge tone={snap.status === "paused" ? "warn" : "plain"}>{snap.status}</Badge>}>
+        <SessionSwitch facts={facts} sid={sid} />
+        {running ? <button type="button" className="btn danger" onClick={() => setAsk("stop")}>Stop session</button> : <button type="button" className="btn danger" onClick={() => setAsk("delete")}>Delete</button>}
+      </CalmHead>
       {!running && snap.stop_reason && <Notice>Stopped: {snap.stop_reason}</Notice>}
       {snap.notice && <Notice tone="warn">{snap.notice}</Notice>}
       {p?.held && <Notice tone="warn">{p.held}</Notice>}
@@ -123,79 +117,57 @@ export function OptionsSession() {
       {/* a "waiting for prices" note left from the last tick isn't shown while the market is shut: nothing is awaited (R92-005) */}
       {running && snap.note && !p && !(a.halted && /loss cap/i.test(snap.note)) && !(feed === closed && /^Waiting for (live prices|the option chain)/.test(snap.note)) && <Notice>{snap.note}</Notice>}
       {snap.signal && (
-        <Card label="Signal">
-          <div className="k-row">
-            <span className="k-eyebrow">Signal</span>
-            <span><b>{snap.signal.name}</b> on {snap.instrument.underlying} {snap.signal.tf} candles</span>
-            <Badge tone={snap.signal.position === "long" ? "ok" : snap.signal.position === "short" ? "warn" : "plain"}>
-              {snap.signal.position === "long" ? "Rules long" : snap.signal.position === "short" ? "Rules short" : "Rules flat"}</Badge>
-            {snap.signal.last_candle && <span className="k-note">last candle {new Date(snap.signal.last_candle).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST{snap.signal.price != null ? ` · ${price(snap.signal.price, "INR")}` : ""}</span>}
-            {!snap.signal.ok && <span className="k-note k-down">Couldn't fetch the latest candles; retrying.</span>}
-          </div>
-        </Card>
+        <BoxRow icon="bell" tint={snap.signal.position === "long" ? "green" : snap.signal.position === "short" ? "orange" : "grey"} name={<>Signal: {snap.signal.name}</>} testId="opt-signal"
+          tags={<Tag tint={snap.signal.position === "long" ? "green" : snap.signal.position === "short" ? "orange" : "grey"}>{snap.signal.position === "long" ? "Rules long" : snap.signal.position === "short" ? "Rules short" : "Rules flat"}</Tag>}
+          tone={snap.signal.ok ? undefined : "down"}>
+          on {name} {snap.signal.tf} candles{snap.signal.last_candle && <>, last candle {new Date(snap.signal.last_candle).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST{snap.signal.price != null ? ` at ${price(snap.signal.price, "INR")}` : ""}</>}
+          {!snap.signal.ok && <span className="k-down">. Couldn't fetch the latest candles; retrying.</span>}</BoxRow>
       )}
 
-      <SessionPicture sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve} cur="INR" tz={TZ} intraday step="minute" info={`From the starting ${money(a.capital, "INR", 0)} of fake money, after costs.`}>
-        <div data-testid="opt-account"><p className="pp-k">Paper account</p><p className="pp-big">{inr(a.equity)}</p>
-          <p className={`pp-ch ${upDown(a.equity - a.capital)}`}>{gainText(a.equity - a.capital, "INR")} ({pct((a.equity / a.capital - 1) * 100, 2)})</p></div>
-        <FactTable label="Session results" itemHead="Item" figureHead="Figure" numeric rows={results} />
-      </SessionPicture>
+      <div className="ses-tiles"><FigureTiles label="The session in figures" cols={6} testId="opt-tiles" tiles={live ? openTiles(snap, pic) : [
+        { label: "Paper account", value: inr(a.equity), note: `started with ${inr(a.capital)}` },
+        { label: "Made so far", value: gainText(gain, "INR"), tone: gain > 0 ? "up" : gain < 0 ? "down" : undefined, note: `${pct((a.equity / a.capital - 1) * 100, 2)}, after charges` },
+        day?.value != null ? todayTile(facts, deep.row && { ...deep.row, today: day.value }, "INR", a.capital) ?? { label: day.label, value: gainText(day.value, "INR") } : { label: "Today", value: "–", note: day?.text ?? undefined },
+        { label: "Closed trades", value: String(a.trades), note: a.trades ? `${a.wins} made money` : "none yet" },
+        { label: "Worst fall", value: deep.fall ? pct(deep.fall.pct, 1) : "–", tone: deep.fall ? "due" : undefined, note: deep.fall ? `on ${fmtDate(deep.fall.date, { year: false })}` : "none yet" },
+        { label: running ? "Running for" : "Ran for", value: `${ran} day${ran === 1 ? "" : "s"}`, note: `since ${fmtDate(snap.started_at, { tz: TZ, year: false })}` }]} /></div>
 
-      <section className="k-card rules-strip" aria-label="Rules">
-        <CardHead title="Rules" level={3} />
-        <ul className="k-list">
-          <li>{s.legs.map((l) => `${l.side === "sell" ? "Sell" : "Buy"} ${legWords(l, s.offsetUnit)}${l.lots > 1 ? ` × ${l.lots}` : ""}`).join(", ")}</li>
-          {s.vix && <li data-testid="rule-vix">Enter only while India VIX is {s.vix.min && s.vix.max ? `between ${s.vix.min} and ${s.vix.max}` : s.vix.max ? `at or below ${s.vix.max}` : `at or above ${s.vix.min}`}</li>}
-          <li>Enter {s.timing.entry}–{s.timing.lastEntry}, up to {s.timing.maxEntries} a day{s.timing.cooldown ? `, ${s.timing.cooldown} min apart` : ""}</li>
-          <li>Square off {s.timing.squareoff}</li>
-          {s.risk.stopType !== "none" && s.risk.stop > 0 && <li>Stop at {s.risk.stopType === "amount" ? inr(s.risk.stop) : `${s.risk.stop}% of premium`}</li>}
-          {s.risk.tgtType !== "none" && <li>Target {s.risk.tgtType === "amount" ? inr(s.risk.tgt) : `${s.risk.tgt}% of premium`}</li>}
-          {s.risk.trailAfter > 0 && s.risk.trailBy > 0 && <li>Trail after {inr(s.risk.trailAfter)} by {inr(s.risk.trailBy)}</li>}
-          {s.risk.legStopPct > 0 && <li>Stop a sold leg at +{s.risk.legStopPct}%</li>}
-          {s.risk.dailyLoss > 0 && <li>Daily loss cap {inr(s.risk.dailyLoss)}</li>}
-          {s.recenter.enabled && <li>Re-centre every {s.recenter.every} min after a {s.recenter.threshold}-strike move ({s.recenter.roll === "all" ? "every leg" : "sold legs"})</li>}
-          <li>{s.sizing.mode === "margin" ? `As much as margin allows on ${inr(s.sizing.capital)}` : `${s.sizing.lots} unit${s.sizing.lots === 1 ? "" : "s"}`}</li>
-        </ul>
-        {((s.risk.stopType !== "none" && s.risk.stop > 0) || s.risk.dailyLoss > 0) && <p className="k-small k-muted">A stop or the daily cap is checked on each price update and closes at the next prices the market shows, so a fast move can close past it.</p>}
-      </section>
+      {live && <OpenPayoff snap={snap} pic={pic} m={model} />}
+      {live ? <div className="ses-pair"><OpenLegs snap={snap} orders={openOrders} /><TradeGreeks m={model} name={name} /></div>
+        : p ? <OpenLegs snap={snap} orders={openOrders} /> : <NothingOpen says={flatLine(snap, today.length, optionsMarket(markets, s.exchange))} spot={snap.spot} name={name} note={!snap.trades.length} />}
+      {snap.trades.length > 0 && <SessionResults trades={snap.trades} events={orders} realised={a.realised} today={today.length} />}
 
-      <Card label="Today">
-        <CardHead level={3} title="Today" actions={snap.spot != null ? <span className="k-small">{snap.instrument.underlying} {price(snap.spot, "INR")}</span> : undefined} />
-        {!p ? <p className="k-small k-muted">{flatLine(snap, today.length, optionsMarket(markets, s.exchange))}</p> : (
-          <>
-            <p className="k-small k-muted">Open since {when(p.opened, TZ, true, true)} with {snap.instrument.underlying} at {p.spot_in.toLocaleString("en-IN")} (centre {p.center}). {p.credit >= 0 ? "Premium collected" : "Premium paid"}{p.rolls ? " over every leg opened, re-centred ones included," : ""} {inr(Math.abs(p.credit))}.
-              {" "}Best {inr(p.best)}, worst {inr(p.worst)} so far.{p.rolls ? ` Re-centred ${p.rolls} time${p.rolls === 1 ? "" : "s"}.` : ""} {costsLine(inr(p.costs), openOrders)}</p>
-            <DataTable csv="options session open legs" label="Open legs" columns={legCols} rows={snap.legs} rowKey={(l, i) => `${i}:${l.sym}:${l.side}`} rowAttrs={(l): Record<string, string> => (l.open ? {} : { "data-closed": "1" })} />
-            <Earlier label="Orders in this trade" count={openOrders.length} className="in-card">
-              <OrderList events={openOrders} cur="INR" tz={TZ} />
-            </Earlier>
-          </>
-        )}
-        {today.length > 0 && (
-          <div className="k-stack k-tight">
-            {p && <span className="k-eyebrow">Closed today</span>}
-            <TradeList rows={today} events={orders} shown={shown} toggle={toggle} />
-          </div>
-        )}
-        {skips.length > 0 && (
-          <Earlier label="Entries the India VIX filter held back" count={skips.length} className="in-card">
-            <ul className="k-list muted" data-testid="vix-skips">
-              {skips.map((e) => <li key={e.t}>{when(e.t, TZ, true, true)}: {e.why}</li>)}
+      <TradeBoxes page="options-session" label="More about this session" rows={[
+        live && { id: "model", icon: "sliders", tint: "blue", name: "The model", testId: "session-model", what: "What if it moves, each leg's Greeks, rolling a leg", body: () => <SessionModel snap={snap} m={model} /> },
+        { id: "account", icon: "line", tint: "green", name: "The account, day by day", what: `${inr(a.equity)}, from ${inr(a.capital)}`, body: () => (
+          <BehindPart label="The account, day by day">
+            <div data-testid="opt-account"><SessionPicture boxed sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve} cur="INR" tz={TZ} intraday step="minute" info={`From the starting ${money(a.capital, "INR", 0)} of fake money, after costs.`} />
+              <p className="k-small"><b>Paper account {inr(a.equity)}</b>, <span className={upDown(gain)}>{gainText(gain, "INR")} ({pct((a.equity / a.capital - 1) * 100, 2)})</span></p>
+              <FactTable label="Session results" itemHead="Item" figureHead="Figure" numeric rows={results} /></div>
+          </BehindPart>) },
+        { id: "rules", icon: "flag", tint: "purple", name: "Its rules", what: "When it enters, exits and stops", body: () => (
+          <BehindPart label="Its rules">
+            <ul className="ses-list" data-testid="opt-rules">
+              <li>{s.legs.map((l) => `${l.side === "sell" ? "Sell" : "Buy"} ${legWords(l, s.offsetUnit)}${l.lots > 1 ? ` × ${l.lots}` : ""}`).join(", ")}</li>
+              {s.vix && <li data-testid="rule-vix">Enter only while India VIX is {s.vix.min && s.vix.max ? `between ${s.vix.min} and ${s.vix.max}` : s.vix.max ? `at or below ${s.vix.max}` : `at or above ${s.vix.min}`}</li>}
+              <li>Enter {s.timing.entry}–{s.timing.lastEntry}, up to {s.timing.maxEntries} a day{s.timing.cooldown ? `, ${s.timing.cooldown} min apart` : ""}</li>
+              <li>Square off {s.timing.squareoff}</li>
+              {s.risk.stopType !== "none" && s.risk.stop > 0 && <li>Stop at {s.risk.stopType === "amount" ? inr(s.risk.stop) : `${s.risk.stop}% of premium`}</li>}
+              {s.risk.tgtType !== "none" && <li>Target {s.risk.tgtType === "amount" ? inr(s.risk.tgt) : `${s.risk.tgt}% of premium`}</li>}
+              {s.risk.trailAfter > 0 && s.risk.trailBy > 0 && <li>Trail after {inr(s.risk.trailAfter)} by {inr(s.risk.trailBy)}</li>}
+              {s.risk.legStopPct > 0 && <li>Stop a sold leg at +{s.risk.legStopPct}%</li>}
+              {s.risk.dailyLoss > 0 && <li>Daily loss cap {inr(s.risk.dailyLoss)}</li>}
+              {s.recenter.enabled && <li>Re-centre every {s.recenter.every} min after a {s.recenter.threshold}-strike move ({s.recenter.roll === "all" ? "every leg" : "sold legs"})</li>}
+              <li>{s.sizing.mode === "margin" ? `As much as margin allows on ${inr(s.sizing.capital)}` : `${s.sizing.lots} unit${s.sizing.lots === 1 ? "" : "s"}`}</li>
             </ul>
-          </Earlier>
-        )}
-        <p className="k-note" data-testid="opt-stt-note">{STT_NOTE}</p>
-      </Card>
-
-      {running && p && snap.legs.some((l) => l.open) && <SessionModel snap={snap} />}
-
-      {earlier.length > 0 && (
-        <Card label="Earlier trades">
-          <Earlier label="Earlier trades" count={earlier.length} open note={<Totals rows={earlier} />}>
-            <TradeList rows={earlier} events={orders} shown={shown} toggle={toggle} />
-          </Earlier>
-        </Card>
-      )}
+            {((s.risk.stopType !== "none" && s.risk.stop > 0) || s.risk.dailyLoss > 0) && <p className="k-small k-muted">A stop or the daily cap is checked on each price update and closes at the next prices the market shows, so a fast move can close past it.</p>}
+          </BehindPart>) },
+        p && { id: "orders", icon: "list", tint: "orange", name: "Orders in this trade", count: openOrders.length, what: "Each leg, with its time", body: () => <BehindPart label="Orders in this trade"><OrderList events={openOrders} cur="INR" tz={TZ} /></BehindPart> },
+        skips.length > 0 && { id: "skips", icon: "warn", tint: "gold", name: "Entries the India VIX filter held back", count: skips.length, what: "The newest, each with its reason", body: () => (
+          <BehindPart label="Entries the India VIX filter held back"><ul className="ses-list" data-testid="vix-skips">
+            {skips.map((e) => <li key={e.t}>{when(e.t, TZ, true, true)}: {e.why}</li>)}
+          </ul></BehindPart>) },
+      ]} />
 
       {ask === "stop" && <ConfirmDialog title="Stop this session?" confirmLabel="Stop session" onConfirm={stop} onClose={() => setAsk(null)}>
         {OPTIONS_STOP_DIALOG}</ConfirmDialog>}
@@ -203,102 +175,4 @@ export function OptionsSession() {
         Its orders go with it. This can't be undone.</ConfirmDialog>}
     </div>
   );
-}
-
-/** The open trade through the pricing model: its Greeks, its payoff today beside the one at expiry, and (on Pro) the
- * what-if sliders and the roll preview. Refreshed every 30 seconds from the live quotes; model estimates. */
-function SessionModel({ snap }: { snap: OptionSnapshot }) {
-  const { me } = useApp();
-  const p = snap.position!, s = snap.strategy, inst = snap.instrument;
-  const open = snap.legs.filter((l) => l.open);
-  const held: HeldLeg[] = open.map((l) => ({ side: l.side, opt: l.opt, strike: l.strike, qty: l.qty, fill: l.entry }));
-  const key = JSON.stringify(held);
-  const booked = snap.legs.filter((l) => !l.open).reduce((n, l) => n + l.pnl, 0);     // legs closed earlier in this trade
-  const [g, setG] = useState<HeldGreeks | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [rollOpen, setRollOpen] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    const load = () => api<HeldGreeks>("/options/greeks", { method: "POST", body: { exchange: inst.exchange, underlying: inst.underlying, expiry: p.expiry,
-      legs: JSON.parse(key), brokerage: s.costs.brokerage, freeze: s.costs.freeze } })
-      .then((x) => { if (alive) { setG(x); setErr(null); } }).catch((e: ApiError) => { if (alive) setErr(e.message); });
-    load();
-    const h = window.setInterval(() => { if (!document.hidden) load(); }, 30_000);
-    return () => { alive = false; window.clearInterval(h); };
-  }, [key, inst.exchange, inst.underlying, p.expiry, s.costs.brokerage, s.costs.freeze]);
-  const view = useMemo(() => {
-    if (!g) return null;
-    let m = 0;
-    const rows: ModelRow[] = held.map((h, i) => ({ label: legName(h.side, h.strike, h.opt), held: h, g: g.legs[i], m: g.legs[i]?.iv ? g.model_legs[m++] ?? null : null }));
-    const xs = priceGrid(g.spot, held.map((h) => h.strike));
-    const ys = xs.map((x) => booked + atExpiry(held, x));
-    return { rows, xs, ys };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g, key, booked]);
-  const charges = g?.close_charges ? p.costs + g.close_charges.total : null;
-  return (
-    <Card label="Open trade: Greeks and payoff" testId="session-model">
-      <CardHead level={3} title="Open trade: Greeks and payoff" actions={<span className="k-note">model estimates</span>} />
-      {!g || !view ? <p className="k-small k-muted">{err ?? "Pricing the open legs…"}</p> : (
-        <>
-          <ModelPanel model={g.model} rows={view.rows} xs={view.xs} base={booked} charges={charges} chargesLabel="the charges paid and to close"
-            whatif={!!me?.plan_info?.features?.options_whatif} plan="Pro" name={inst.underlying} testId="session-model-panel"
-            ariaLabel="The open trade's profit or loss at expiry and today across prices"
-            expiry={[{ id: "expiry", label: "At expiry", values: view.ys },
-              ...(charges != null ? [{ id: "after", label: "After charges", values: view.ys.map((y) => y - charges), dash: "4 4", width: 1.4 }] : [])]}
-            markers={[{ x: g.spot, label: `Spot ${levelText(g.spot, g.model.tick)}`, kind: "spot" }]} />
-          <p className="k-note">From the fills of the open legs{booked ? ", plus the legs already closed in this trade" : ""}. After charges takes off {inr(p.costs)} paid so far
-            {g.close_charges ? ` and about ${inr(g.close_charges.total)} to close what's open` : ""}. The session itself squares off at {s.timing.squareoff}.</p>
-          {me?.plan_info?.features?.options_whatif && (
-            <Disclosure className="opt-charge-lines" testId="roll-fold" summary="Roll a leg: preview" onToggle={setRollOpen}>
-              {rollOpen && <RollPreview legs={view.rows.map(({ label, held: h }) => ({ label, held: h }))} exchange={inst.exchange} underlying={inst.underlying}
-                expiry={p.expiry} brokerage={s.costs.brokerage} freeze={s.costs.freeze} />}
-              <p className="k-note">A preview only: the session keeps trading its own rules.</p>
-            </Disclosure>
-          )}
-        </>
-      )}
-    </Card>
-  );
-}
-
-type Trade = OptionSnapshot["trades"][number];
-type OrderEvent = OptionSnapshot["events"][number];
-
-/** "5 Oct, 09:30–11:30 IST", or both dates when a trade was held overnight. */
-function span(x: Trade): string {
-  const a = t(x.opened), b = t(x.closed), [da] = a.split(", "), [db, tb] = b.split(", ");
-  return `${da === db ? `${a}–${tb}` : `${a} → ${b}`} ${tzLabel(TZ)}`;
-}
-
-/** Closed trades, newest first, one line each; tapping one opens its orders under it. */
-function TradeList({ rows, events, shown, toggle }: { rows: Trade[]; events: OrderEvent[]; shown: Set<string>; toggle: (k: string) => void }) {
-  return (
-    <ul className="trade-lines">{[...rows].reverse().map((x) => {
-      const key = x.opened + x.closed, open = shown.has(key);
-      const orders = ordersBetween(events, x.opened, x.closed);
-      return (
-        <li key={key} className={open ? "open" : undefined}>
-          <button className="trade-line" aria-expanded={open} disabled={!orders.length} onClick={() => toggle(key)}
-            aria-label={`${open ? "Hide" : "Show"} the orders of the trade opened ${t(x.opened)}`}>
-            <span className="chev" aria-hidden>{open ? "▾" : "▸"}</span>
-            <span className="trade-main">
-              <span className="trade-when">{span(x)}</span>
-              <span className="k-note">{x.why}{x.rolls ? `, ${x.rolls} roll${x.rolls === 1 ? "" : "s"}` : ""} · premium {inr(x.credit)} · before costs {inr(x.gross)} · costs {inr(x.costs)}</span>
-              {/* why a stop came late: the prices were away (R81-012) */}
-              {x.note && <span className="k-note" data-testid="trade-gap">{x.note}.</span>}
-            </span>
-            <b className={`trade-pnl ${upDown(x.pnl)}`}>{inr(x.pnl)}</b>
-          </button>
-          {open && <div className="trade-orders"><OrderList events={orders} cur="INR" tz={TZ} /></div>}
-        </li>
-      );
-    })}</ul>
-  );
-}
-
-/** "12 trades · −₹56,346 after costs · 4 won": the folded trades added up. */
-function Totals({ rows }: { rows: Trade[] }) {
-  const pnl = rows.reduce((n, x) => n + x.pnl, 0), won = rows.filter((x) => x.pnl > 0).length;
-  return <><span className={upDown(pnl)}>{inr(pnl)}</span> after costs · {won} won</>;
 }
