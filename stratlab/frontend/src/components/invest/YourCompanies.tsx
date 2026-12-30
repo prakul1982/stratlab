@@ -10,8 +10,7 @@ import type { WatchQuote } from "../../lib/watch";
 import { getQuotes, getSparks } from "../../lib/watchApi";
 import { coId, eachOnce, firstKind, YOUR_KINDS, YOUR_MOST, yearTone, type YourCo, type YourKind } from "../../lib/yourCompanies";
 import { Delta, ErrorState, ScrollList, Seg, Skeleton, Spark } from "../kit";
-import { EmptyBox } from "../kit/blocks";
-import { KeptBox } from "./KeptBox";
+import { EmptyBox, KeptBox } from "../kit/blocks";
 import { EvenGrid } from "./EvenGrid";
 import "./lookUp.css";
 

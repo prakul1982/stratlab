@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { PartTabs, partProps, Pick } from "../components/viz";
 import { Seg } from "../components/kit";
 import {
-  Box, BoxRow, DateList, DividendBlock, EmptyBox, FactBoxes, FallBars, FigureLine, FigureTiles, FilingRow, GainBars, IndexBars, OpenBoxes, RangeBar, Rows, ShareBoxes, SlimRow, SplitBar, SumRow, Swap, Tag,
+  Box, KeptBox, BoxRow, DateList, DividendBlock, EmptyBox, FactBoxes, FallBars, FigureLine, FigureTiles, FilingRow, GainBars, IndexBars, OpenBoxes, RangeBar, Rows, ShareBoxes, SlimRow, SplitBar, SumRow, Swap, Tag,
   type DatedRow, type SharePart,
 } from "../components/kit/blocks";
 
@@ -56,6 +56,7 @@ export function DevBlocks() {
           <EmptyBox name="No insurance yet" action={<button type="button" className="btn quiet sm">Add a policy</button>}>Its cover and its next premium will stand here.</EmptyBox>
         </Rows>
       </Spec>
+      <Spec name="KeptBox" rule="A Box the reader can close and move among the boxes beside it, kept for them: a page whose boxes always stand open."><KeptBox id="kept-one" name="Your companies" note="5 names"><SlimRow name="TCS">Up 0.4% on the day</SlimRow></KeptBox></Spec>
       <Spec name="DateList" rule="Every list of coming dates, under its week or its month."><Box title="Coming up" note="5 dates"><DateList label="Coming up" rows={DATES} today="2026-10-28" /></Box></Spec>
       <Spec name="DividendBlock" rule="Dividends wherever they are shown."><DividendBlock tiles={[{ label: "Last 12 months", value: "₹18,700", note: "from 9 stocks" }, { label: "Announced", value: "₹2,340", note: "2 to come" }]} months={MONTHS} today="2026-10-28" coming={DATES.slice(1, 2)} paid={[{ id: "p1", date: "2026-08-12", kind: "dividend", title: "Infosys", amount: "₹4,100" }, { id: "p2", date: "2026-07-03", kind: "dividend", title: "Tata Motors", amount: "₹1,800" }]} /></Spec>
     </>);
