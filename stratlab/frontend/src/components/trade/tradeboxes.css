@@ -1,0 +1,2 @@
+/* the boxes of a page whose every part is a box (TradeBoxes.tsx) */
+.trade-boxes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; } .trade-boxes > .behind-foot { grid-column: 1; }

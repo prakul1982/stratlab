@@ -1,6 +1,6 @@
 import { download } from "../lib/share";
 import { SendToZerodha } from "../components/SendToZerodha";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -9,10 +9,12 @@ import { axisInrFor, dayIn, money, price, fmtDate, fmtDateTime, IST, tzLabel } f
 import { chainStamp, exchangeTime, optionsMarket } from "../lib/marketHours";
 import { HELP } from "../lib/help";
 import { optionsOfflineLine } from "../lib/dataBack";
-import { blankOptions, clampTyped, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
+import { blankOptions, clampTyped, firstExpiry, limitOn, FALLBACK_HOURS, convertOptLimit, expiryChoices, IMPORTED, isAutoName, OPTIONS_DRAFT, OPTIONS_NOTES, legName, legWords, levelText, lotOf, mergeDraft, offsetsIn, optMoney, payoff, pickedExpiry, PICKS, POPULAR_FALLBACK, rangeText, recordedLine, sameExpiryNote, sessionFor, signalFrom, startWhenText, signalLine, spotText, staleQuoteLine, STRUCTURES, STT_NOTE, timingIssues } from "../lib/options";
 import { addedStop } from "../lib/rules";
 import type { LiveRow, Notebook, OptChain, OptCharges, OptionStrategy, OptLeg, OptPreview, StrikePick, Underlying } from "../lib/types";
-import { OPT_VIEW, OPT_VIEW_ALLOWED, OptionPicture, StructureShapes } from "../components/OptionPicture";
+import { BoxRow, Rows, SlimRow } from "../components/kit/blocks";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { OPT_VIEW, OPT_VIEW_ALLOWED, OptionPicture, StructurePicks } from "../components/OptionPicture";
 import { onChain, onPreview } from "../lib/optionPicture";
 import { Behind, BehindPart, CalmHead, FilterBar, filterChips, parseCustom, Pick, PopButton, useOpenRow } from "../components/viz";
 import { useViewState } from "../lib/viewState";
@@ -28,7 +30,7 @@ import { foSymbol } from "../lib/foChanges";
 import {
   Badge, Card, CardHead, CheckField, ConfirmDialog, CsvButton, DataTable, Disclosure, Field, FieldGroup, FormGrid, Notice, Seg, Select, Skeleton,
   TimeInput,
-  Stat, StatRow, type Column, type TileGroup,
+  Stat, StatRow, type Column,
 } from "../components/kit";
 import "./trade/trade.css";
 import "./trade/options.css";
@@ -390,12 +392,8 @@ function Chain({ s }: { s: OptionStrategy }) {
 const LOTS = [...[1, 2, 3, 5, 10, 20, 50].map((n) => ({ value: String(n), label: n === 1 ? "One lot" : `${n} lots` })), { value: "fit", label: "What the capital fits" }];
 const REACH = [{ value: "fit", label: "That matter" }, { value: "5", label: "5% either side" }, { value: "10", label: "10% either side" }], LINE = [{ value: "expiry", label: "At expiry" }, { value: "today", label: "Today too" }];
 
-/** The structures as tiles, in the groups people look for them in. */
-const TILE_GROUPS: { title: string; ids: string[] }[] = [
-  { title: "Sell premium", ids: ["short_straddle", "short_strangle", "iron_fly", "iron_condor"] },
-  // eight tiles, two full rows of four: seven left empty cells and "Custom legs" stood alone in a group of its own (LIVE1A-019)
-  { title: "Buy a move, a spread, or your own", ids: ["long_straddle", "bull_call_spread", "bear_put_spread", "buy_call", "buy_put", "sell_call", "sell_put", "custom"] },
-];
+/** "Profitability of Individual Traders in the Equity Derivatives Segment (FY25-FY26)", SEBI, August 2026: "The share of loss-making individuals declined 3.2 percentage points, to 87.7% in FY26" (net, after costs). */
+const SEBI_STUDY = "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233506209.pdf";
 
 export function OptionsPage() {
   const { fail, notify, refreshMe, notebooks, me, markets, dataOffline, dataNote } = useApp();
@@ -417,6 +415,8 @@ export function OptionsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [rows, setRows] = useState<LiveRow[] | null>(null);
   const [notes, setNotes] = useState<string[]>(loadNotes);
+  // a page with nothing kept from before opens on the next expiry that isn't today (the owner, 29 Dec)
+  const fresh = useRef(!hadDraft()), freshExpiry = (list: Underlying[]) => firstExpiry(list.find((u) => u.exchange === "NFO" && u.name === "NIFTY")?.expiries, dayIn(new Date(), IST) ?? "");
   const live = (rows ?? []).filter((x) => x.status === "running" || x.status === "paused");     // the stopped ones fold away
 
   useEffect(() => {
@@ -424,7 +424,11 @@ export function OptionsPage() {
     // LIVE18B-008: one answer, never a 503 while the feed is offline (it was a 503 on every load, then /options/recorded: a second round trip)
     // (a plain list, the answer without ?offline=list, is the live list)
     api<{ offline: string | null; rows: Underlying[] } | Underlying[]>("/options/underlyings?offline=list")
-      .then((u) => { setUnds(Array.isArray(u) ? u : u.rows ?? []); setOffline(Array.isArray(u) ? null : u.offline ?? null); })
+      .then((u) => {
+        const list = Array.isArray(u) ? u : u.rows ?? [];
+        setUnds(list); setOffline(Array.isArray(u) ? null : u.offline ?? null);
+        if (fresh.current) { const e = freshExpiry(list); if (e !== "current") setS((x) => ({ ...x, expiry: e })); }
+      })
       .catch((e: ApiError) => { setOffline(e.message); setUnds([]); });
     if (recheck) return;                             // the sessions, the draft and an imported structure are read once
     api<LiveRow[]>("/live/sessions").then((r) => setRows(r.filter((x) => x.instrument?.type === "OPTIONS"))).catch(() => setRows([]));
@@ -433,14 +437,14 @@ export function OptionsPage() {
       if (imp) {
         sessionStorage.removeItem(IMPORTED);
         const d = JSON.parse(imp) as { strategy: OptionStrategy; notes: string[] };
-        setS(mergeDraft(blankOptions(), d.strategy)); setNotes(d.notes || []); setRestored(false);
+        fresh.current = false; setS(mergeDraft(blankOptions(), d.strategy)); setNotes(d.notes || []); setRestored(false);
       }
     } catch { /* nothing imported */ }
   }, [recheck]);
   useEffect(() => { try { localStorage.setItem(DRAFT, JSON.stringify(s)); } catch { /* storage off */ } }, [s]);
   useEffect(() => { try { if (notes.length) localStorage.setItem(NOTES, JSON.stringify(notes)); else localStorage.removeItem(NOTES); } catch { /* storage off */ } }, [notes]);
 
-  const patch = useCallback((p: Partial<OptionStrategy>) => { setS((x) => ({ ...x, ...p })); setPreview(null); }, []);
+  const patch = useCallback((p: Partial<OptionStrategy>) => { fresh.current = false; setS((x) => ({ ...x, ...p })); setPreview(null); }, []);
   const und = unds?.find((u) => u.exchange === s.exchange && u.name === s.underlying);
   const popular = (unds?.length ? unds.filter((u) => u.popular) : POPULAR_FALLBACK.map((u) => ({ ...u, venue: u.exchange === "BFO" ? "BSE" : u.exchange === "MCX" ? "MCX" : u.exchange === "CDS" ? "NSE currency" : "NSE" }))).slice(0, 5);
   // offline, only an index with a recorded chain can be priced (on that recording); the others wait for the live feed
@@ -454,6 +458,8 @@ export function OptionsPage() {
       ...named(`${name} ${st ? st.name.toLowerCase() : "options"}`) });
   };
   const openRow = useOpenRow("options");
+  // (the chain had a box of its own until 30 Dec: a link kept from then opens the one it is in now)
+  useEffect(() => { if (new URLSearchParams(location.search).get("open")?.split(",").includes("opt-chain")) openRow("opt-more"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pickStructure = (id: string) => {
     // legs of your own: a made-up name stops naming a structure it no longer is (R61-003: "NIFTY short straddle" over three legs)
     if (id === "custom") { patch({ structure: "custom", ...named(`${s.underlying} options`) }); openRow("opt-legs"); return; }
@@ -544,6 +550,11 @@ export function OptionsPage() {
       } else patch({ signal, ...named(`${s.underlying} options on ${nb.name}`) });
     } catch (e) { fail(e); } finally { setSigBusy(false); }
   };
+  useEffect(() => {   // "Bull call spread every week" on Trade home opens that structure
+    const id = new URLSearchParams(location.search).get("structure");
+    if (id && STRUCTURES.some((x) => x.id === id)) pickStructure(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {   // "Trade it with options" on a verdict hands over its notebook
     // its rules are read now even when the draft already has that notebook: the copy in the draft may be days old
     const id = new URLSearchParams(location.search).get("nb");
@@ -608,13 +619,6 @@ export function OptionsPage() {
     { label: "Levels", value: view.reach, fallback: "fit", options: REACH, unit: "% either side", onRemove: () => resetView(["reach"]) },
     { label: "Line", value: view.line, fallback: "expiry", options: LINE, onRemove: () => resetView(["line"]) },
   ]);
-  const tileGroups: TileGroup[] = [
-    ...TILE_GROUPS.map((g) => ({ title: g.title, tiles: g.ids.map((id) => {
-      if (id === "custom") return { value: id, title: "Custom legs", sub: "Choose each leg yourself" };
-      const x = STRUCTURES.find((y) => y.id === id)!; return { value: id, title: x.name, sub: x.hint };
-    }) })),
-  ];
-
   return (
     <div className="k-page">
       {/* one "i" for the page, holding how options backtests work too: two icons around the chip read as stray (DP1-025) */}
@@ -661,9 +665,8 @@ export function OptionsPage() {
         {(preview?.expiry ?? exp)?.slice(0, 10) === dayIn(new Date(), IST) && <span className="k-note" data-testid="opt-expiry-today">This expiry is today{s.exchange === "NFO" || s.exchange === "BFO" ? ": the contracts end at 15:30 IST" : ""}.</span>}
         {sameExpiry && <span className="k-note" data-testid="opt-expiry-same">Nearest = monthly<Info label="Nearest and Monthly">{sameExpiry}</Info></span>}
       </div>
-      <Card label="The structure's picture" className="viz-hero" testId="opt-picture">
-        <OptionPicture s={s} p={typeof drawn === "object" ? drawn : null} why={typeof drawn === "string" ? drawn : null} waiting={drawn === null || (typeof drawn === "string" && unds === null)} margin={preview?.margin ?? null} view={view}
-          shapes={<StructureShapes label="Strategy" groups={tileGroups} value={s.structure} onChange={pickStructure} />}
+      <StructurePicks name={s.underlying} value={s.structure} onChange={pickStructure} />
+      <OptionPicture s={s} p={typeof drawn === "object" ? drawn : null} why={typeof drawn === "string" ? drawn : null} waiting={drawn === null || (typeof drawn === "string" && unds === null)} margin={preview?.margin ?? null} view={view}
           actions={<>
             <p className="k-plain" data-testid="opt-words">{words}</p>
             <div className="opt-go">
@@ -687,7 +690,6 @@ export function OptionsPage() {
             {preview?.sizing_note && preview.units !== 0 && <Notice>{preview.sizing_note}</Notice>}
             {preview && preview.units === 0 && <Notice tone="warn">Not enough capital for one unit at today's margin.</Notice>}
           </>} />
-      </Card>
       {/* no live quote at all (no bid, no ask, nothing traded): said, and nothing priced from a last trade weeks old (R13-002) */}
       {preview && !!preview.no_live && <Notice tone="warn" role="status" className="opt-no-live">{preview.no_live_text || "No live quote, so the structure isn't priced."}</Notice>}
       {preview && preview.units !== 0 && !preview.no_live && <Payoff p={preview} s={s} />}
@@ -700,8 +702,8 @@ export function OptionsPage() {
           price: Math.round((l.fill as number) * 20) / 20 }))} />
       )}
 
-      <Behind page="options" title="Set the rules" rows={[
-        { id: "opt-legs", name: "Legs", count: s.legs.length, now: legsText, testId: "opt-legs-row", body: () => (
+      <TradeBoxes page="options" label="Set the rules" rows={[
+        { id: "opt-legs", icon: "layers", tint: "blue", name: "Legs", count: s.legs.length, what: `by ${s.offsetUnit === "points" ? "points" : "strikes"}, a delta or a premium`, now: legsText, testId: "opt-legs-row", body: () => (
           <BehindPart label="Legs"><div className="k-stack">
               <div className="k-row">
                 <span className="k-small k-muted">Distance in</span>
@@ -710,7 +712,7 @@ export function OptionsPage() {
               </div>
               <LegsEditor s={s} preview={preview} rules={rulesOk} step={step} set={(legs) => patch({ legs, structure: "custom", ...named(`${s.underlying} options`) })} />
           </div></BehindPart>) },
-        { id: "opt-when", name: "When it trades", now: whenText, testId: "opt-when-row", body: () => (
+        { id: "opt-when", icon: "calendar", tint: "orange", name: "When it trades", what: whenText, testId: "opt-when-row", body: () => (
           <BehindPart label="When it trades" info={HELP.optRisk}>
         <div className="k-stack">
           <p className="k-sentence">
@@ -780,7 +782,8 @@ export function OptionsPage() {
           </div>
         </div>
           </BehindPart>) },
-        { id: "opt-more", name: "More settings", what: "entries a day, daily loss cap, trailing, re-centring, sizing, costs", now: moreOn ? `${moreOn} on` : undefined, body: () => (
+        // (the chain is read from the live quotes only once this box is opened)
+        { id: "opt-more", icon: "sliders", tint: "grey", name: "More settings and option chain", what: `${moreOn ? `${moreOn} setting${moreOn === 1 ? "" : "s"} on; e` : "E"}very strike's bid and ask, IV and Greeks${offline ? ", from the last recorded close" : ""}`, now: "Entries a day, daily loss cap, trailing, re-centring, sizing and costs, then every strike's bid, ask, open interest, IV and Greeks.", body: () => (
           <BehindPart label="More settings">
           <FormGrid label="More settings" quad>
             <NumField label="Entries a day" value={t.maxEntries} min={1} max={20} whole onChange={(v) => setTiming({ maxEntries: Math.round(v) })} />
@@ -808,9 +811,8 @@ export function OptionsPage() {
             </>}
           </FormGrid>
           {!c.freeze && und?.freeze ? <span className="k-note">Left empty, the freeze limit is the exchange's: {und.freeze.toLocaleString("en-IN")} {und.name} an order.</span> : null}
+          <section className="opt-chain" id="opt-chain" aria-label="Option chain" data-testid="chain-card"><h3>Option chain</h3><Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} /></section>
           </BehindPart>) },
-        // (read from the live quotes only once its tab is opened)
-        { id: "opt-chain", name: "Option chain", what: `every strike's bid and ask, open interest, IV and Greeks${offline ? ", from the last recorded close" : ""}`, body: () => <BehindPart label="Option chain" testId="chain-card"><Chain key={`${s.exchange}${s.underlying}${s.expiry}`} s={s} /></BehindPart> },
       ]} />
       <Behind page="options" rows={[
         !!rows?.length && { id: "opt-sessions", name: "Your options sessions", count: rows.length, now: live.length ? `${live.length} running` : undefined, body: () => (
@@ -822,6 +824,7 @@ export function OptionsPage() {
           </BehindPart>) },
       ]} />
 
+      <SlimRow icon="warn" tint="orange" name="Most people lose money here." testId="opt-sebi">SEBI, the market's regulator, found that 87.7% of individual F&O traders lost money in 2025-26, after costs (<a className="link" href={SEBI_STUDY} target="_blank" rel="noreferrer">its study, August 2026</a>). Paper trading uses no real money.</SlimRow>
       <p className="k-link-line">Where the market is positioned, by participant and strike: <Link className="link" to="/trade/positioning">open Positioning</Link>.</p>
 
       {confirmStart && (
@@ -830,26 +833,20 @@ export function OptionsPage() {
         </ConfirmDialog>
       )}
       {confirmReset && (
-        <ConfirmDialog title="Start over?" confirmLabel="Start over" onConfirm={() => { setS(blankOptions()); setPreview(null); setConfirmReset(false); setRestored(false); setNotes([]); }} onClose={() => setConfirmReset(false)}>
-          This replaces what you have set up with a fresh short straddle.
+        <ConfirmDialog title="Start over?" confirmLabel="Start over" onConfirm={() => { setS({ ...blankOptions(), expiry: freshExpiry(unds ?? []) }); setPreview(null); setConfirmReset(false); setRestored(false); setNotes([]); }} onClose={() => setConfirmReset(false)}>
+          This replaces what you have set up with a fresh bull call spread.
         </ConfirmDialog>
       )}
     </div>
   );
 }
 
-/** Options sessions as a row of cards, each opening its page. */
+/** Options sessions, a row each, opening its page. */
 function OptSessionCards({ rows }: { rows: LiveRow[] }) {
   return (
-    <div className="k-sessions">
-      {rows.map((x) => (
-        <Link key={x.id} to={`/options/s/${x.id}`} className="k-sess-link">
-          <b>{x.name}</b>
-          <span className="k-note">started {fmtDateTime(x.started_at, { tz: IST, year: false, zone: true })}</span>
-          <FoBadges region="IN" symbol={foSymbol(x.instrument)} plain />
-          <Badge tone={x.status === "running" ? "ok" : x.status === "paused" ? "warn" : "plain"}>{x.status}</Badge>
-        </Link>
-      ))}
-    </div>
+    <Rows label="Options sessions">
+      {rows.map((x) => <BoxRow key={x.id} icon="pulse" tint={x.status === "running" ? "green" : "grey"} to={`/options/s/${x.id}`} name={x.name} tags={<FoBadges region="IN" symbol={foSymbol(x.instrument)} plain />}
+        actions={<Badge tone={x.status === "running" ? "ok" : x.status === "paused" ? "warn" : "plain"}>{x.status}</Badge>}>started {fmtDateTime(x.started_at, { tz: IST, year: false, zone: true })}</BoxRow>)}
+    </Rows>
   );
 }

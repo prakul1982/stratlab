@@ -1,12 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { DOT_COLS, TradeHero, useRuleDots } from "../components/TradeHero";
+import { DOT_COLS, IdeaBox, RulesPicture, useRuleDots } from "../components/TradeHero";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { Box, BoxRow, DateList, FigureTiles, type DatedKind, type IconName, type Tint } from "../components/kit/blocks";
 import { api } from "../lib/api";
 import { vixChange, type VixQuote } from "../lib/vix";
 import { useApp } from "../lib/app";
 import { companiesPref } from "../lib/companyScope";
 import { useMarketRefresh } from "../lib/marketLive";
-import { ago, fmtDate, istToday, money, signCls } from "../lib/format";
+import { ago, fmtDate, istToday, money, pct, signCls } from "../lib/format";
+import type { SmallRun } from "../lib/ideasView";
 import { homeOf, startView } from "../lib/spaces";
 import { homeRegion } from "../lib/homeMarket";
 import { comingMarketEvents, evWhen, istHm, useEventsRead, type EventsView } from "../lib/marketEvents";
@@ -23,7 +26,7 @@ import { SummaryLine, type FilingSummary } from "../components/Filings";
 import { FirstSteps } from "../components/FirstSteps";
 import { BreadthCard } from "../components/BreadthCard";
 import { InvestPicture, useInvestCompanies, useInvestPicture } from "./InvestPicture";
-import { Behind, BehindPart, CalmHead, HowMade } from "../components/viz";
+import { Behind, BehindPart, CalmHead, HowMade, Pair } from "../components/viz";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { Book, Calendar, Compass, Layers, Library, Pulse, Search } from "../components/Icons";
 // (from the small rows module, not the Research page: LIVE13B-004, the homes' file downloaded every Research page for this one line)
@@ -95,7 +98,6 @@ export function TradeHome() {
   const [journal, setJournal] = useState<Journal | null | "none">(null);
   useEffect(() => { api<Journal>("/trade/journal/brief").then(setJournal).catch(() => setJournal("none")); }, []);
   const rules = useRuleDots(), dots = rules && rules !== "none" ? [...rules].sort((a, b) => (b.gap ?? -Infinity) - (a.gap ?? -Infinity)) : [];
-  const { ev } = useEventsRead(), ahead = ev ? tradeAhead(ev) : null;
   const running = rows?.filter((r) => r.status === "running") ?? [];
   const options = running.filter((r) => r.instrument?.type === "OPTIONS");
   const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -117,22 +119,23 @@ export function TradeHome() {
       plain: journal !== null && journal !== "none" && journal.net < 0 },
     { to: "/library", icon: <Library size={18} />, title: "Strategy library", line: "Published rules, each with the result of its checks." },
   ];
+  const beat = dots.filter((d) => (d.gap ?? 0) >= 0.05).length;
   return (
-    <div className="space-home">
-      <CalmHead eyebrow="Trade · your strategy lab" title="Have an idea? See if it ever worked" infoLabel="How a test works"
+    <div className="space-home trade-home">
+      <CalmHead title="Have an idea? See if it ever worked" infoLabel="How a test works"
         info="Write it the way you would say it. StratLab turns it into rules, runs it on years of real prices with real costs, and tells you with four checks if it was luck. Fake money, never real orders." />
-      {/* the picture (Release 241): the idea box, today's market (first, above the first steps: RC2A-038), the rules already tested and the notebooks to
-          pick up, in one card. The checklist's first step is a first test: one guide at a time, so "Start here" waits until it's gone */}
-      <TradeHero strip={<MarketStrip />} next={<NextIdea hideStart={steps} />} rules={rules} />
-      {/* LIVE7B-014: the first steps in one line, as on My space and Invest (a 380px checklist here said them again) */}
+      <Box label="An idea to test" testId="trade-hero"><IdeaBox /></Box>
+      <NextIdea hideStart={steps} />
+      <MarketStrip />
+      {/* the checklist's first step is a first test: one guide at a time, so "Start here" waits until it's gone. LIVE7B-014: the first steps in one line, as on My space and Invest */}
       <Top onSteps={setSteps} compact />
-      <ToolStrip label="Trade tools" tools={tools} />
-      {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
-      <Behind page="trade" rows={[
-        { id: "dates", open: "wide", name: "Coming up", count: ahead?.length, what: ahead?.length ? `next: ${ahead[0].title}, ${evWhen(ahead[0])}` : "F&O expiries, the RBI and the Fed, data releases and holidays", body: () => <BehindPart label="Coming up"><NextEvents testId="trade-coming" region="IN" calendar="/trade/events" /></BehindPart> },
-        dots.length > 0 && { id: "rules", open: "wide", name: "The rules we tested", count: dots.length, what: "each one's return after costs, holding, worst fall and trades", csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
+      {rules !== "none" && <RulesPicture got={rules}>{dots.length > 0 && <TradeBoxes page="trade" label="The rules behind the picture" rows={[
+        { id: "rules", icon: "layers", tint: "orange", name: "Every rule we tested", count: dots.length, what: `After costs, against holding, worst fall, trades and result: ${beat} of ${dots.length} ended ahead of holding`, csv: { name: "rules StratLab tested", label: "The rules we tested", columns: DOT_COLS, rows: dots },
           body: () => <BehindPart label="The rules we tested"><DataTable grid compact label="The rules StratLab tested" columns={DOT_COLS} rows={dots} rowKey={(d) => d.id} /></BehindPart> },
-      ]} />
+      ]} />}</RulesPicture>}
+      {/* cal94: the dates a trader needs next (F&O expiries, the RBI and the Fed, data releases), and the Calendar on them */}
+      <TradeDates />
+      <TradeTools tools={tools} />
       <p className="k-small k-muted" data-testid="positioning-link">FII and DII flows, futures positions, PCR and India VIX are on <Link className="link tap-link" to="/trade/positioning">Positioning</Link>. Fake money, never real orders.</p>
     </div>
   );
@@ -173,29 +176,46 @@ function MarketStrip() {
   const vixDay = vq?.as_of ? fmtDate(vq.as_of, { year: false, tz: "Asia/Kolkata" }) : null;
   const vixNote = vq && vq.change != null
     ? <><span className={signCls(vq.change)}>{vq.change > 0 ? "▲ " : vq.change < 0 ? "▼ " : ""}{vixChange(vq)}</span>{vixDay ? <><span className="vix-sep"> · </span><span className="nowrap vix-day">{vixDay}</span></> : ""}</> : null;   // the day never splits over two lines (LIVE10B-047: "17 / Nov"); on a phone it has a line of its own, no "·" left at a line's end (LIVE11B-014)
-  const tiles: { to: string; k: string; v: ReactNode; note: ReactNode; id: string }[] = [
-    { id: "vix", to: "/trade/positioning#india-vix", k: "India VIX", v: vix === null || vix === "reading" ? null : !vixIn || vix.value == null ? "–" : vix.value.toFixed(2),
+  const tiles: { to: string; k: string; v: ReactNode; note: ReactNode; id: string; icon: IconName; tint: Tint }[] = [
+    { id: "vix", to: "/trade/positioning#india-vix", icon: "pulse", tint: "blue", k: "India VIX", v: vix === null || vix === "reading" ? null : !vixIn || vix.value == null ? "–" : vix.value.toFixed(2),
       // a live quote comes with no day (the value is now's): its change stands in the line, so the tile is as tall as its three neighbours (VR2-013)
       note: vixIn && vix.value_day ? fmtDate(vix.value_day, { year: false }) : vix === "none" ? "couldn't be read" : vix === "slow" ? "taking longer than usual"
         : vix === "reading" ? "reading…" : vixNote ?? "" },
-    { id: "fii", to: "/trade/positioning#pos-cash", k: "FII/FPI cash, net", v: b === null ? null : fii == null ? "–" : <span className={signCls(fii)}>{crore(fii)}</span>,
+    { id: "fii", to: "/trade/positioning#pos-cash", icon: "wallet", tint: "green", k: "Foreign funds (FII/FPI), cash, net", v: b === null ? null : fii == null ? "–" : <span className={signCls(fii)}>{crore(fii)}</span>,
       note: b && b !== "none" && b.cash?.as_of ? fmtDate(b.cash.as_of, { year: false }) : b === "none" ? "couldn't be read" : "" },
-    { id: "expiry", to: "/trade/events", k: "Next F&O expiry", v: ev === null && !evFailed ? null : expiry ? fmtDate(expiry.date, { weekday: true, year: false }) : "–",
+    { id: "expiry", to: "/trade/events", icon: "calendar", tint: "orange", k: "Next F&O expiry", v: ev === null && !evFailed ? null : expiry ? fmtDate(expiry.date, { weekday: true, year: false }) : "–",
       note: expiry ? expiry.title : evFailed ? "couldn't be read" : "" },
-    { id: "ban", to: "/trade/positioning/stocks", k: "In the F&O ban", v: ban === null ? (b === "none" ? "–" : null) : String(ban.length),
-      note: ban && ban.length ? ban.slice(0, 3).join(", ") + (ban.length > 3 ? ` and ${ban.length - 3} more` : "") : ban ? "no stock" : "" },
+    { id: "ban", to: "/trade/positioning/stocks", icon: "lock", tint: "red", k: "Banned from new F&O", v: ban === null ? (b === "none" ? "–" : null) : ban.length ? `${ban.length} stock${ban.length === 1 ? "" : "s"}` : "None",
+      note: ban && ban.length ? ban.slice(0, 3).join(", ") + (ban.length > 3 ? ` and ${ban.length - 3} more` : "") : ban ? "no stock is in the ban period" : "" },
   ];
   return (
-    <nav className="trade-market" aria-label="Market today" data-testid="trade-market">
-      {tiles.map((t) => (
-        <Link key={t.id} to={t.to} className="k-linkcard space-card" data-tile={t.id}>
-          <span className="small muted">{t.k}</span>
-          {t.v === null ? <span className="space-card-foot" aria-hidden="true"><span className="skel" /></span> : <b className="num">{t.v}</b>}
-          <span className="small muted space-card-line">{t.note}</span>
-        </Link>
-      ))}
+    <nav className="trade-today" aria-label="Market today">
+      <FigureTiles label="Market today" cols={4} testId="trade-market" tiles={tiles.map((t) => ({ label: t.k, to: t.to, icon: t.icon, tint: t.tint, testId: `tile-${t.id}`, note: t.note || "\u00a0", value: t.v === null ? <span className="skel" aria-hidden="true" /> : t.v }))} />
     </nav>
   );
+}
+
+/** The four tools beside the idea box, each with what is going on in it now. */
+const TOOL_ICON: Record<string, [IconName, Tint]> = { "/options": ["percent", "blue"], "/paper": ["pulse", "green"], "/trade/journal": ["news", "orange"], "/library": ["layers", "purple"] };
+function TradeTools({ tools }: { tools: Tool[] }) {
+  return (
+    <nav className="trade-tools" aria-label="Trade tools">
+      {tools.map((t) => <BoxRow key={t.to} to={t.to} icon={TOOL_ICON[t.to][0]} tint={TOOL_ICON[t.to][1]} name={t.title}>{t.line}
+        {t.status === null ? <span className="trade-now" aria-hidden="true"><span className="skel" /></span> : t.status && <span className={`trade-now${t.plain ? "" : " live"}`} data-testid={t.testId}>{t.status}</span>}</BoxRow>)}
+    </nav>);
+}
+
+const EV_KIND: Record<string, DatedKind> = { expiry: "expiry", holiday: "holiday" };
+/** "Coming up": the five dates next for a trader, a tile each. */
+function TradeDates() {
+  const { ev, failed, retry } = useEventsRead(), next = ev ? tradeAhead(ev) : null;
+  if (next && !next.length) return null;
+  return (
+    <Box title="Coming up" tools={<SeeCalendar to="/trade/events" />} testId="trade-coming" id="dates">
+      {failed ? <ErrorState title="The market events couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
+        : next === null ? <div className="coming-skel"><PanelSkel label="Reading the market events" lines={1} /></div>
+        : <div className="trade-dates"><DateList flat label="Coming up" rows={next.map((e) => ({ id: e.id, date: e.date, kind: EV_KIND[e.kind] ?? "market", title: e.title, line: evWhen(e) }))} /></div>}
+    </Box>);
 }
 
 const HAD_KEY = "stratlab.notebooks.had";
@@ -210,36 +230,33 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
   const [had] = useState(() => { try { return localStorage.getItem(key); } catch { return null; } });
   useEffect(() => { if (notebooks) try { localStorage.setItem(key, notebooks.length ? "1" : "0"); } catch { /* storage blocked */ } }, [notebooks, key]);
   const none = notebooks ? !notebooks.length : had === "0";
+  const [lines, setLines] = useState<Record<string, SmallRun> | null>(null), some = !!notebooks?.length;
+  useEffect(() => { if (some) api<{ runs: Record<string, SmallRun> }>("/notebooks/lines").then((d) => setLines(d.runs), () => setLines({})); }, [some]);
   if (notebooks === null && !none) return <Card className="space-next"><PanelSkel lines={3} label="Opening your notebooks" /></Card>;
   if (none && hideStart) return null;
   if (none || !notebooks) return (
-    <Card className="space-next" label="Start here">
-      <CardHead title="Start here: your first notebook" />
+    <Box title="Start here: your first notebook" testId="trade-start">
       <ol className="how" aria-label="How a test goes">
         <li><b>1. Describe it</b><span>In plain words, in the box above. It becomes rules you can read and edit.</span></li>
         <li><b>2. Test it honestly</b><span>On years of real prices, after costs, with four checks for luck.</span></li>
         <li><b>3. Trade it on paper</b><span>If the edge holds up, run it live with fake money.</span></li>
       </ol>
-    </Card>
+    </Box>
   );
   const recent = [...notebooks].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).slice(0, count);
   return (
-    <Card className="space-next" label="Pick up where you left off">
-      {/* a new idea is the box at the top of this card: no second button for it here (Release 241, the calm rule) */}
-      <CardHead title="Pick up where you left off" actions={<Link to="/notebooks" className="btn quiet sm">All {notebooks.length} notebook{notebooks.length === 1 ? "" : "s"}</Link>} />
-      <div className="space-recent">
-        {recent.map((n) => (
-          <Link key={n.id} to={`/n/${n.id}`} className="space-recent-row">
-            <span className="k-stack tight space-recent-text">
-              <b className="space-recent-name">{n.name}</b>
-              <span className="tiny muted">{n.instrument && "symbol" in n.instrument ? `${n.instrument.symbol} · ` : ""}{n.summary?.experiments ?? 0} run{n.summary?.experiments === 1 ? "" : "s"} · {ago(n.updated_at)}</span>
-              {/* LIVE20B-019: the verdict on its own line under the name, so the name has the card's whole width (it was cut to "Momentum…" beside the pill) */}
-              {n.summary?.last_legacy ? <span className="tiny muted">Last run's figures not shown</span> : <span className="space-recent-verdict"><VerdictBadge v={n.summary?.last_verdict} label={n.summary?.last_verdict === "no_edge" && typeof n.summary.last_return === "number" && n.summary.last_return <= -100 ? "Capital lost" : undefined} /></span>}
-            </span>
-          </Link>
-        ))}
+    // a new idea is the box at the top of the page: no second button for it here (Release 241, the calm rule)
+    <Box title="Pick up where you left off" testId="trade-recent" tools={<Link to="/notebooks" className="btn quiet sm">All {notebooks.length} notebook{notebooks.length === 1 ? "" : "s"}</Link>}>
+      <div className="trade-recent" data-n={recent.length}>
+        {recent.map((n) => { const run = n.summary?.last_legacy ? null : lines?.[n.id] ?? null, runs = n.summary?.experiments ?? 0; return (
+          <Link key={n.id} to={`/n/${n.id}`} className="trade-idea" data-run={run ? "" : undefined}>
+            <span className="trade-idea-head"><b>{n.name}</b>{n.summary?.last_legacy ? <span className="k-note">Last run's figures not shown</span> : <VerdictBadge v={n.summary?.last_verdict} label={n.summary?.last_verdict === "no_edge" && typeof n.summary.last_return === "number" && n.summary.last_return <= -100 ? "Capital lost" : undefined} />}</span>
+            <span className="k-note">{[n.instrument && "symbol" in n.instrument ? n.instrument.symbol : "", runs ? `${runs} run${runs === 1 ? "" : "s"}` : "not run yet", ago(n.updated_at)].filter(Boolean).join(", ")}</span>
+            {run ? <Pair b={{ own: run.own, against: run.hold, shade: run.split, says: `The rule ended at ${pct(run.ret)}, holding at ${pct(run.buy_hold_ret)}` }} /> : <span className="trade-idea-none">{runs ? "Its line stands on its own page" : "Run it once and its line stands here"}</span>}
+          </Link>); })}
       </div>
-    </Card>
+      {lines && recent.some((n) => lines[n.id]) && <p className="k-note">Blue is the rule after costs, grey the same money simply held. The tinted end was kept unseen while the rule was built.</p>}
+    </Box>
   );
 }
 
@@ -297,30 +314,9 @@ export function InvestHome() {
   );
 }
 
-/** The five dates next for a trader in a market: the Trade home's row says the first of them, the table lists them all. */
+/** The five dates next for a trader in a market. The rule is My space's (lib/marketEvents comingMarketEvents): the US tab lists the US's own (R71-004), India's holidays count (R72-005),
+ * each index's next weekly expiry (DF-023), and nothing is in one "Coming up" and missing from the other (LIVE3-015). */
 const tradeAhead = (v: EventsView, region: Region | undefined = "IN", limit = 5) => comingMarketEvents(v.events, { today: v.today, nowHm: istHm(), end: addDaysIso(v.today, 30), weekEnd: addDaysIso(v.today, 7), region }).slice(0, limit);
-
-/** The Trade home's "Coming up": the next market events (RBI policy, data releases, the Fed, index changes, holidays, each index's next
- * weekly expiry), from the Events page, as a table (the Invest home's lists the person's own stocks' dates: InvestComing). The rule is My space's (lib/marketEvents comingMarketEvents): the US tab lists the US's own (R71-004),
- * India's holidays count (R72-005), each index's next weekly expiry (DF-023), and nothing is in one "Coming up" and missing from the
- * other (LIVE3-015: this one kept a single expiry and dropped a holiday). */
-function NextEvents({ limit = 5, testId = "invest-events", region, calendar = "/calendar" }: { limit?: number; testId?: string; region?: Region; calendar?: string }) {
-  const { ev: v, failed, retry } = useEventsRead();
-  const next = v ? tradeAhead(v, region, limit) : null;
-  if (next && !next.length) return null;
-  return (
-    <Card testId={testId} label="Coming up">
-      {/* cal94: "See calendar" opens the one Calendar on this home's own dates (Invest: your stocks', else every date; Trade: the market's) */}
-      <CardHead title="Coming up" actions={<SeeCalendar to={calendar} />} />
-      {/* cal94: the wait holds the five-row table's height, so the card doesn't grow under what's above it moving (LIVE12B-012's CLS check) */}
-      {failed ? <ErrorState title="The market events couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
-        : next === null ? <div className={limit === 5 ? "coming-skel" : undefined}><PanelSkel label="Reading the market events" lines={1} /></div> : (
-        <DataTable label="Coming up" rows={next} rowKey={(e) => e.id} stack={false}
-          columns={[{ key: "d", header: "Date", cell: (e) => evWhen(e) }, { key: "e", header: "Event", rowHeader: true, wrap: true, cell: (e) => e.title }]} />
-      )}
-    </Card>
-  );
-}
 
 type StockResults = { today: string; mine_count: number; weeks: { to: string; rows: ResultIn[] }[] };
 type StockActions = { ahead: ActionIn[] };

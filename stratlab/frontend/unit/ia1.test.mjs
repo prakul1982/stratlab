@@ -180,5 +180,6 @@ test("IA-1: the space homes and 'More you can do' follow the menu's entries", ()
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): each home's Coming up card says "See calendar"
   // (changed on purpose, ui100: the link is the size of the other cards' head links, not small)
   assert.match(homes, /<Link to=\{to\} className="link" data-testid="see-calendar">See calendar →<\/Link>/);
-  assert.match(homes, /<CardHead title="Coming up" actions=\{<SeeCalendar to=\{calendar\} \/>\} \/>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Trade's dates are a box of date tiles, its link on the box's own title line)
+  assert.match(homes, /<Box title="Coming up" tools=\{<SeeCalendar to="\/trade\/events" \/>\}/);
 });

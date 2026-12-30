@@ -17,22 +17,28 @@ test("an idea is written on the Trade home and carried to a new notebook", async
 
 test("the rules already tested are dots, and the tools, dates and notebooks are all still on the page", async ({ page }) => {
   const errors = await open(page, "/trade", "Have an idea? See if it ever worked");
-  const dots = page.getByTestId("rule-dots"), hero = page.getByTestId("trade-hero");
+  const dots = page.getByTestId("rule-dots"), hero = page.getByTestId("trade-rules");
   await expect(dots.locator("circle").first()).toBeVisible({ timeout: 30_000 });
   const n = Number(await dots.getAttribute("data-n"));
   expect(n).toBeGreaterThanOrEqual(8);
-  await expect(hero).toContainText(new RegExp(`We tested ${n} well-known rules\\. (\\d+|None) beat simply holding`));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the finding is the box's title, and what went wrong with the rules stands beside their dots)
+  await expect(hero).toContainText(new RegExp(`${n} well-known rules: (\\d+|none) beat holding`));
+  const adds = async () => (await hero.getByRole("group", { name: "What went wrong" }).locator("dd").allInnerTexts()).reduce((a, t) => a + Number(t), 0);
+  expect(await adds(), "every rule is counted once").toBe(n);
   await dots.locator("circle").first().dispatchEvent("pointerover");
   await hero.getByLabel("Market", { exact: true }).selectOption("US");
   await expect.poll(async () => Number(await dots.getAttribute("data-n"))).toBeLessThan(n);
   await expect(page).toHaveURL(/rules=US/);
+  expect(await adds(), "and still, for one market").toBe(Number(await dots.getAttribute("data-n")));
   await hero.getByLabel("Placed by", { exact: true }).selectOption("ret");
   await expect(page).toHaveURL(/place=ret/);
   // what the page had: the four market figures, the four tools, the dates ahead, the way to Positioning
   await expect(page.getByTestId("trade-market").getByRole("link")).toHaveCount(4);
   await expect(page.getByRole("navigation", { name: "Trade tools" }).getByRole("link")).toHaveCount(4);
-  await openRow(page, "dates");
-  await expect(page.getByTestId("trade-coming").getByRole("table").locator("tbody tr").first()).toBeVisible();
+  // (the same change: the dates ahead stand open, a tile each)
+  const dates = page.getByTestId("trade-coming").locator(".kb-row");
+  await expect(dates.first()).toBeVisible();
+  expect(await dates.count()).toBeLessThanOrEqual(5);
   // every dot's figures as a table, and one button to test an idea
   await openRow(page, "rules");
   await expect(page.getByRole("table", { name: "The rules StratLab tested" }).locator("tbody tr").first()).toBeVisible();

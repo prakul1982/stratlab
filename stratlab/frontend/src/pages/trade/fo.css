@@ -7,3 +7,14 @@
 .fo-kind i[data-tone="up"] { background: var(--up); } .fo-kind i[data-tone="down"] { background: var(--down); } .fo-kind i[data-tone="gold"] { background: var(--q-weakening); } .fo-kind i[data-tone="ink"] { background: var(--ink); } .fo-kind i[data-tone="flat"] { background: var(--muted); }
 .fo-what { color: var(--ink-2); } .fo-none { min-height: 160px; }
 @media (min-width: 641px) { .fo-what { display: block; min-width: 240px; } }
+/* by date (the overhaul, 30 Dec): a day's kinds and names, and every change of it in a sentence. An expiry rule is purple on this page, in its box, its dot and its circle. */
+.fo-kind i[data-tone="gold"] { background: var(--t-purple-ink); } .fo-page .viz-dates circle[data-tone="gold"] { fill: var(--t-purple-ink); }
+.fo-lines { display: grid; gap: 8px; padding-top: 6px; } .fo-line { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 6px 14px; align-items: start; }
+.fo-line .fo-kind { min-height: 32px; color: var(--ink); font-weight: 600; font-size: 14.5px; }
+.fo-chips { display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 1; } .fo-chip { padding: 4px 11px; border: 1px solid var(--field-line); border-radius: 9px; color: var(--ink); font-size: 14px; line-height: 22px; text-decoration: none; } a.fo-chip:hover { border-color: var(--press); }
+.fo-chip > span { color: var(--muted); }
+.fo-says { display: grid; margin: 0; padding: 0; list-style: none; } .fo-says > li { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 0; font-size: 14.5px; } .fo-says > li + li { border-top: 1px solid var(--line); }
+.fo-says > li > span { color: var(--ink-2); } .fo-says em { display: block; color: var(--muted); font-style: normal; font-size: 13.5px; } .fo-says .fo-sources { text-align: right; }
+.fo-draw, .fo-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; } .fo-gone { margin: 0; }
+@media (max-width: 640px) { .fo-line, .fo-says > li { grid-template-columns: minmax(0, 1fr); } .fo-says .fo-sources { text-align: left; } .fo-chips { gap: 6px; } }
+@media (max-width: 640px) { .fo-page .kb-head .k-seg > button { padding-inline: 13px; } }

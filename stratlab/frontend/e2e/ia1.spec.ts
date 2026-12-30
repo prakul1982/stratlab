@@ -166,7 +166,8 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   // (changed on purpose, inv96: Invest's card lists the person's own stocks' dates, so its link opens the Calendar on My stocks, in the
   // market picked on the home)
   // (changed on purpose, Release 241, owner: Trade's dates are under the picture too)
-  for (const [home, card, to] of [["/trade?open=dates", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Trade's dates stand open as tiles, in a box of their own)
+  for (const [home, card, to] of [["/trade", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
     await expect((/open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last() : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
