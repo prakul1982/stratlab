@@ -71,6 +71,9 @@ def method(ctx: Ctx):
     seen = set()
     for g in m.data_gaps:
         what = _plain(g.what)
+        name = page_name(ctx, g.section)
+        if what.lower().startswith(name.lower() + ": "):            # ov252: the row is named after its page, which its words don't say again
+            what = what[len(name) + 2:]
         if (g.section, g.what) in seen or not what or g.section in OWN_TABLES:
             continue
         seen.add((g.section, g.what))

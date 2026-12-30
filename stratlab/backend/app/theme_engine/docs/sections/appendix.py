@@ -66,7 +66,7 @@ def listed_why(m, x, s: str) -> str:
     """Why a company listed with the part `x` is not counted (the appendix's bands; wb211: the workbook's list too)."""
     d = m.companies[s].decision
     if d.role == "conglomerate_segment" and s not in x.members:
-        return "their theme segment is not attributed"
+        return "groups that don't file this business's figures apart"
     if d.role == "adjacent" and any(str(r).startswith(FLOOR_SAYS) for r in d.reasons):
         return FLOOR_WHY          # vet round 2: one compact line, after the others
     if d.role == "adjacent":      # rel225: the reason in a reader's words

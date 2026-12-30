@@ -546,7 +546,7 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
     for s in stages:
         ref = f"layer:{s['key']}:revenue:sum"
         n = count_spans(ctx, f"layer:{s['key']}:members:count", "company", "companies")
-        top = [S.name_cell(m, c) for c in by_revenue(ctx, D.layer_of(m, s["key"]).members)[:LARGEST]]
+        top = [S.name_cell(m, c) for c in by_revenue(ctx, [c for c in D.layer_of(m, s["key"]).members if usable(ctx, f"co:{c}:revenue")])[:LARGEST]]
         one = raw(ctx, f"layer:{s['key']}:members:count") == 1
         text = [t("Its " if one else "Largest of " if top else "With "), *n, *([t(": "), *commas(top)] if top else []), t("." if usable(ctx, ref) or not (why := size_why(ctx, s["key"])) else f". {why[0].upper()}{why[1:]}.")]
         parts.append({"key": s["key"], "name": s["name"], "words": text, "cell": S.ref_cell(m, ref) if usable(ctx, ref) else t("No revenue figure")})

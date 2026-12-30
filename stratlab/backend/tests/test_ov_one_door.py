@@ -344,6 +344,22 @@ def test_the_method_page_says_why_a_company_is_read_as_of_its_family_in_a_reader
         assert "says '" not in page and ".json" not in page and "layer '" not in page
 
 
+def test_names_in_a_sentence_keep_the_capitals_that_are_theirs():
+    from app.company_engine.docs.sections.lens import none_words
+    said = none_words([{"name": n} for n in ("US share of revenue", "India formulations growth", "R&D / revenue", "Occupancy", "Net interest margin")])
+    assert "(US share of revenue, India formulations growth, R&D / revenue, occupancy, net interest margin)" in said
+
+
+def test_a_row_of_the_method_page_is_named_once():
+    from app.company_engine.docs.sections import closing
+    m = CF.golden("tcs")
+    g = m.data_gaps[0].model_copy(update={"section": "assumes", "what": "What the price assumes: today's P/E is not stated"})
+    table = next(b for b in closing.method(closing.Ctx(m.model_copy(update={"data_gaps": [g]}))).blocks if b.id == "gaps")
+    row = next(r for r in table.rows if r["key"].startswith("gap:assumes")) if isinstance(table.rows[0], dict) else next(r for r in table.rows if r.key.startswith("gap:assumes"))
+    cells = row["cells"] if isinstance(row, dict) else row.cells
+    assert cells["where"]["text"] == "What the price assumes" and cells["what"]["text"].startswith("Today's P/E is not stated")
+
+
 def test_a_trade_filed_with_no_price_has_no_value():
     from app.company_engine.figures.trades import trade_of
     row = {"kind": "insider", "side": "sold", "date": "2026-08-25", "who": "A", "value": 0, "qty": 10}
@@ -408,3 +424,23 @@ def test_a_wrong_figure_in_the_xray_is_refused_and_the_alert_names_no_figure_of_
         spoil(y)
         with pytest.raises(D.Refused):
             P.render(y, line, order=["nifty50"])
+
+
+# ---------- ov252, step 5: what the replay of every saved theme and company found ----------
+def test_a_deck_with_no_figure_of_any_company_is_not_given_out():
+    count, money = {"text": "101", "ref": "theme:members:count"}, {"text": "₹5 cr", "ref": "co:TCS:revenue"}
+    spec = lambda *cells: {"sections": [{"id": "a", "blocks": [{"id": "b", "meta": {"tiles": list(cells)}}]}]}          # noqa: E731
+    assert [f.code for f in D.figureless("analysis", spec(count, {"text": "3", "ref": "model:listed:x"}))] == ["Z2"]
+    assert not D.figureless("analysis", spec(count, money)) and not D.figureless("guide", spec(count)) and not D.figureless("analysis", spec())
+
+
+def test_a_name_of_one_long_word_is_never_drawn_in_two_pieces_beside_or_in_its_circle():
+    """"Therapeutic" / "sMD" took the peers page out of a deck."""
+    from app.theme_engine.viz import bold_company as B
+    for name in ("TherapeuticsMD", "Internationalbiopharmaceuticals", "Bio Pharmaceuticalsinternational"):
+        for size in (1, 60, 400, 2000):
+            pts = [{"name": n, "x": x, "y": y, "size": s, "display_x": f"{x}%", "display_y": f"{y}x", **({"me": True} if n == "Me" else {})}
+                   for n, x, y, s in (("Me", 10, 12, 900), (name, 22, 25, size), ("Other", 5, 30, 300), ("Fourth", 15, 8, 100))]
+            for w in (4.4, 7.2, 12.1):
+                sc = B.peer_circles(pts, w=w, h=4.6)
+                assert not sc.cut, (name, size, w, sc.cut)

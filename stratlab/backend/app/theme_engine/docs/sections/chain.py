@@ -83,8 +83,10 @@ def value_chain(ctx: Ctx) -> DocSection | None:
             sub += [{"text": ", revenue "}, S.ref_cell(m, f"layer:{lid}:revenue:sum")]
         elif why := size_why(ctx, lid):
             sub += [{"text": f"; {why}"}]          # sweep198: a part with no total says why, never a silent blank
-        top = by_revenue(ctx, x.members)[:LARGEST]
-        st.append({"key": lid, "name": x.def_.name, "text": S.text_cell("Largest: " + _names(ctx, top) if top else ""), "sub": sub})
+        # ov252: "Largest: American Integrity, Assurant, Allstate" was the alphabet's order: a part with no revenue figure names some, and says so
+        known = [s for s in x.members if usable(ctx, f"co:{s}:revenue")]
+        top = by_revenue(ctx, known or x.members)[:LARGEST]
+        st.append({"key": lid, "name": x.def_.name, "text": S.text_cell(("Largest: " if known else "Among them: ") + _names(ctx, top) if top else ""), "sub": sub})
     # design round 1: the stages carry each part's count, revenue and largest companies; each part's market value is on the valuation
     # page and its margin on the economics page, so the table of the parts' sizes is not repeated here (the guide prints it: chain_table)
     from . import pictures as P

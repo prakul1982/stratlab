@@ -24,7 +24,7 @@ import math
 import re
 import threading
 from collections import Counter, OrderedDict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -202,6 +202,26 @@ def spec_faults(kind: str, spec: dict) -> list:
     return out
 
 
+def _refs(x: Any) -> Iterable[str]:
+    if isinstance(x, dict):
+        if isinstance(x.get("ref"), str):
+            yield x["ref"]
+        for v in x.values():
+            yield from _refs(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _refs(v)
+
+
+def figureless(kind: str, spec: dict) -> list:
+    """Z2 for a whole deck that counts companies and has no figure of any of them: a list of names in a deck's clothes, made before the figures were read.
+    A guide explains a business in words and may."""
+    refs = set(_refs(spec))
+    if kind == "guide" or not refs or any(":count" not in r and not r.startswith("model:") for r in refs):
+        return []
+    return [_f("Z2", kind, "no figure of any company in it")]
+
+
 def page_faults(kind: str, pages: list, holds: Any, known: tuple = (), first: int = 0) -> list:
     """Z3 what a finished page says that it may not, Z4 a number on it that its document doesn't hold (a chart's own scale and the page's number aside)."""
     from .theme_engine.layout.scene import Text
@@ -350,7 +370,7 @@ def drawn(kind: str, docs: dict, lay: Callable[[dict, list], list], check: Calla
     def look(ds: dict) -> list:
         spec = ds[kind]
         held["pages"] = pages = lay(spec, held.get("left") or [])
-        out = list(check(spec)) + spec_faults(kind, spec) + page_faults(kind, pages, spec, known)
+        out = figureless(kind, spec) + list(check(spec)) + spec_faults(kind, spec) + page_faults(kind, pages, spec, known)
         for n, sc in enumerate(pages):
             out += [f.model_copy(update={"subject": f"{kind}:page {n}"}) for f in check_scene(sc, f"page {n}")]
         return out
