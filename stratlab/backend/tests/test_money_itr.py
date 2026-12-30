@@ -262,3 +262,16 @@ def test_free_sees_what_each_schedule_would_hold(w, paid):
     t = next(t for t in v["tables"] if t["key"] == "112a")
     assert t["count"] >= 1 and "rows" not in t and "columns" not in t
     assert c.get("/money/itr/export?fy=2025&format=xlsx", headers=FREE).status_code == 402
+
+
+def test_tax_paid_in_excess_is_set_against_the_late_fee():
+    """The return adds tax, interest and fee and takes off what is paid: extra tax paid is not asked for again beside a fee (overhaul, lane A's question)."""
+    from datetime import date
+    from app import money_advance_tax as M
+    s = {"tds": 104590.0, "tcs": 0.0, "interest_234c": 0.0, "b234": {"applies": False, "interest": 0.0, "months": 0}}
+    p = M.payable(2025, s, 100000.0, 1200000.0, [], date(2026, 10, 28), exempt=400000.0)
+    assert p["fee_234f"] == 5000 and p["total"] == 410 and p["refund"] == 0
+    st = M.standing(2025, s, 100000.0, [], date(2026, 10, 28), p)
+    assert st["status"] == "to_pay" and st["amount"] == p["total"]
+    p = M.payable(2025, {**s, "tds": 120000.0}, 100000.0, 1200000.0, [], date(2026, 10, 28), exempt=400000.0)
+    assert p["total"] == 0 and p["refund"] == 15000

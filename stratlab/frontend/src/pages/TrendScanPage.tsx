@@ -220,7 +220,8 @@ export function ScanPage() {
         </>}
       </>)}
 
-      {pro && !err && !setsFailed && <Box id="scan-companies" testId="scan-companies" title={picked ? `Match ${picked === OWN ? "your own rules" : nameOf(picked)}` : f.show === "all" ? "The companies" : "Companies that match a rule"} note={out ? <span data-testid="scan-n">{rows.length}</span> : undefined}
+      {/* the grey lines are a card of their own: the companies take its place, they are not that card grown longer */}
+      {pro && !err && !setsFailed && <Box key={out ? "in" : "wait"} id="scan-companies" testId="scan-companies" title={picked ? `Match ${picked === OWN ? "your own rules" : nameOf(picked)}` : f.show === "all" ? "The companies" : "Companies that match a rule"} note={out ? <span data-testid="scan-n">{rows.length}</span> : undefined}
         tools={out && <><button type="button" className="btn quiet sm" onClick={() => void testIt()}>Backtest Stage 2 + Supertrend on this group</button><ColumnPick all={table} value={f.cols} extra={extra} onChange={(x) => set({ cols: x })} />
           <CsvButton name={`scan ${out.name}`} label="The companies" columns={table.filter((c) => c.key !== "l")} rows={rows} /></>}>
         {!out ? <PictureWait high={560} lines={8} label="Reading the companies" /> : <>

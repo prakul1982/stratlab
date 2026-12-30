@@ -18,6 +18,7 @@ const menuBoxes = (page: Page) => page.evaluate(() => {
   const n = nav.getBoundingClientRect();
   const pill = document.querySelector("aside.sidebar .side-more");
   const row = pill?.closest(".side-more-row");
+  const kids = [...nav.children].filter((c) => getComputedStyle(c).position !== "absolute"), lastFoot = kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom : n.bottom;
   const items = [...nav.querySelectorAll("a, button")].filter((e) => e.getClientRects().length).map((e) => {
     const b = e.getBoundingClientRect();
     return { name: (e.textContent ?? "").trim().slice(0, 30), top: Math.max(b.top, n.top), bottom: Math.min(b.bottom, n.bottom), left: b.left, right: b.right };
@@ -25,7 +26,9 @@ const menuBoxes = (page: Page) => page.evaluate(() => {
   const p = pill?.getBoundingClientRect();
   return { nav: { top: n.top, bottom: n.bottom }, pill: p ? { top: p.top, bottom: p.bottom, left: p.left, right: p.right } : null,
     line: row ? getComputedStyle(row).borderTopWidth : null, edge: pill ? getComputedStyle(pill).borderTopWidth : null,
-    fill: pill ? getComputedStyle(pill).backgroundColor : null, items, over: nav.scrollHeight - nav.clientHeight, top: nav.scrollTop };
+    fill: pill ? getComputedStyle(pill).backgroundColor : null, items, 
+    // what runs past the box, from the top: the last item's foot, without the menu's own padding under it and the height the words' own row takes from the box
+    over: lastFoot - n.bottom - (row?.getBoundingClientRect().height ?? 0), top: nav.scrollTop };
 });
 
 /** Companies and Market today open, as the owner had them: on Breadth (Market today is the section it is in) with Companies and Market
