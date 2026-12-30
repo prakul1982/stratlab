@@ -34,7 +34,8 @@ test("advance tax: what is due by each date and what was paid, the income and pa
   await expect(page.getByTestId("tools-look")).toContainText("your saved choice is the new one");
   await expect(dates.nth(3)).toContainText(rupees(old.schedule.instalments[3].required - old.schedule.instalments[2].required));
   expect((await read()).income.regime).toBe("new");
-  await clearFilters(page);
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: two picks beside the title and no row of chips over them; the look says itself, with the way back beside it)
+  await page.getByTestId("tools-look").getByRole("button", { name: "Back to the new regime" }).click(); await page.getByTestId("tools-show").selectOption("total");
   await expect(page.getByTestId("tools-look")).toHaveCount(0);
   // a payment added in its box counts at once
   await page.getByTestId("tools-paid").click();

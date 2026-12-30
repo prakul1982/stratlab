@@ -6,7 +6,9 @@ import "./calm.css";
 
 /** A page's head by the calm rule (the owner, 26 Dec): the title says what the page found, on one line, with the page's own buttons at the right end of it. */
 export function CalmHead({ children, label, ...head }: ComponentProps<typeof PageHeader> & { children?: ReactNode; /** the page's name, beside its headline for a screen reader */ label?: string }) {
-  return <div className="viz-title calm-head" data-page-name={label} data-short={shortTitle(head.title) ? "" : undefined}><PageHeader {...head} />{children && <div className="calm-actions">{children}</div>}</div>;
+  // the page's name stands where its headline will be: a phone keeps two lines for it, so the page doesn't move when the figures come
+  const wait = !!label && head.title === label && (head.asOfPending ?? ("asOf" in head && head.asOf === undefined));
+  return <div className="viz-title calm-head" data-page-name={label} data-short={shortTitle(head.title) ? "" : undefined} data-wait={wait ? "" : undefined}><PageHeader infoAtTitle {...head} />{children && <div className="calm-actions">{children}</div>}</div>;
 }
 
 /** A button that opens a small box right under it: an alert's settings, a name to save under. Escape or a press outside closes it. */
