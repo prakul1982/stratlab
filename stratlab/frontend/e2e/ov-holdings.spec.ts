@@ -21,7 +21,7 @@ test("under the picture every figure is the server's, and each part does what it
   await expect(page.getByRole("dialog").getByText("Your broker account isn't touched.")).toBeVisible();
   await page.keyboard.press("Escape");
   await file.getByRole("button", { name: "Import again" }).click();
-  await expect(page.getByRole("group", { name: "Import from your broker" }).getByLabel("Holdings file")).toBeAttached();
+  await expect(page.getByRole("group", { name: "Import from your broker" }).getByLabel("Holdings file", { exact: true })).toBeAttached();
   await page.keyboard.press("Escape");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
