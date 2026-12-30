@@ -42,3 +42,84 @@ for (const [region, a, b] of [["IN", "TCS", "INFY"], ["US", "AAPL", "MSFT"]] as 
     await sane(page, errors);
   });
 }
+
+const READY = Array.from({ length: 17 }, (_, i) => ({ name: ["Cement (Indian cement makers and their suppliers)", "Defence", "Private banks", "Fertilisers and agro"][i] ?? `Theme ${String.fromCharCode(65 + i)}`, at: null, day: null, members: 10 + i, searched: 1 }));
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Themes: every ready theme is a box with its companies and its year, sorted and picked, and a press opens it`, async ({ page }, info) => {
+    const rows = READY.map((r) => ({ ...r, q: r.name.toLowerCase(), region }));
+    await page.route("**/research/theme-library/suggest**", (r) => { const typed = new URL(r.request().url()).searchParams.get("q")!.toLowerCase(); return r.fulfill({ json: { items: rows.filter((x) => x.q.includes(typed)) } }); });
+    await page.route("**/research/theme-library/years**", (r) => r.fulfill({ json: { day: "2026-10-27", items: Object.fromEntries(rows.slice(0, 15).map((x, i) => [x.q, { year: i === 1 ? 28.4 : 5 - i, of: 8, listed: i === 0 ? 9 : null }])) } }));
+    const errors = await open(page, `/research/themes?region=${region}`, "Ready to open");
+    const boxes = page.getByTestId("theme-open");
+    await expect(boxes).toHaveCount(17);
+    await expect(boxes.filter({ hasText: "Cement" })).toContainText("9 companies");            // its own page's count, not its map's
+    await expect(boxes.filter({ hasText: "Defence" })).toContainText("+28%");
+    await expect(page.getByTestId("theme-holds")).toContainText("Its numbers");
+    await sane(page, errors);
+    if (info.project.name === "phone") await touchable(page);
+    await page.getByTestId("theme-already").getByRole("combobox", { name: "Sort" }).selectOption("best");
+    await expect(boxes.first()).toContainText("Defence");
+    await page.getByTestId("theme-already").getByRole("combobox", { name: "Show" }).selectOption("up");
+    await expect(boxes).toHaveCount(5);
+    await page.getByRole("textbox", { name: "Theme" }).fill("zinc");
+    await expect(page.getByText("No ready theme has that name")).toBeVisible();
+    await page.getByRole("textbox", { name: "Theme" }).fill("");
+    const asked = page.waitForRequest((r) => /\/research\/sector\?/.test(r.url()) && /private(%20|\+)banks/i.test(r.url()));
+    await boxes.first().waitFor();
+    await page.getByTestId("theme-already").getByRole("combobox", { name: "Show" }).selectOption("all");
+    await boxes.getByRole("button", { name: "Private banks" }).click();
+    await asked;
+    await expect(page).toHaveURL(/q=Private/);
+  });
+}
+
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Results: five boxes count the companies, the chosen ones stand by their day, and a row opens to its earlier results days`, async ({ page }, info) => {
+    const errors = await open(page, `/research/results?region=${region}&scope=all`, "Results this week and next");
+    const want = await get(page, `/research/results?region=${region}&scope=all`) as { groups: Record<string, number> };
+    for (const [id, n] of Object.entries(want.groups)) await expect(page.getByTestId(`results-${id}`).locator(".kb-val b")).toHaveText(n.toLocaleString("en-IN"), { timeout: 30_000 });
+    const list = page.getByTestId("results-by-date");
+    await expect(list.getByTestId("results-date").first()).toBeVisible();
+    const more = list.getByRole("button", { name: /^More on / }).first(), sym = (await more.getAttribute("aria-label"))!.replace("More on ", "");
+    await more.click();
+    await expect(page.getByTestId("results-more")).toContainText(`Open ${sym}`);
+    await expect(page.getByTestId("results-more")).toContainText(/results days/);
+    if (info.project.name === "phone") await touchable(page);
+    await sane(page, errors);
+    // the next week by its box; a second press shows both weeks; the reader's own are a box too, kept in the address
+    await page.getByTestId("results-next").getByRole("button").click();
+    await expect(page.getByTestId("results-picture").getByRole("heading", { level: 2 })).toContainText("Next week");
+    await page.getByTestId("results-next").getByRole("button").click();
+    await expect(page.getByTestId("results-picture").getByRole("heading", { level: 2 })).toContainText("Both weeks");
+    await page.getByRole("radio", { name: "Two weeks", exact: true }).click();
+    await expect(page.getByTestId("week-circles").locator(".viz-week-day")).toHaveCount(14);
+    await page.getByRole("radio", { name: "By date", exact: true }).click();
+    await page.getByTestId("results-mine").getByRole("button").click();
+    await expect(page).toHaveURL(/scope=mine/);
+    await sane(page, errors);
+  });
+}
+
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Look up a company: the companies opened lately with their price and year, the other ways in, the levels and the headlines`, async ({ page }, info) => {
+    const list = region === "IN" ? [["TCS", "Tata Consultancy Services"], ["INFY", "Infosys"], ["ITC", "ITC"]] : [["AAPL", "Apple"], ["NVDA", "NVIDIA"]];
+    await page.addInitScript(([r, l]) => localStorage.setItem("stratlab.recent.co.u-pro", JSON.stringify((l as string[][]).map(([symbol, name]) => ({ region: r, symbol, name })))), [region, list] as const);
+    const errors = await open(page, `/research?region=${region}`, "Look up a company");
+    const mine = page.getByTestId("your-companies"), boxes = mine.getByTestId("your-company");
+    await expect(boxes).toHaveCount(list.length);
+    const ids = list.map(([s]) => `${region}:${s}`), want = (await get(page, `/watch/quotes?ids=${ids.join(",")}`) as { quotes: Record<string, { price: number }> }).quotes;
+    for (const [i, id] of ids.entries()) await expect(boxes.nth(i).locator(".lookup-co-head b")).toContainText(want[id].price.toLocaleString(region === "IN" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), { timeout: 30_000 });
+    await expect(boxes.first().getByRole("img", { name: /the past year/ })).toBeVisible();
+    await expect(page.getByTestId("lookup-ways").getByRole("link")).toHaveCount(4);
+    await expect(page.getByTestId("lookup-ways").getByRole("link", { name: "Screener" })).toHaveAttribute("href", `/research/screens?region=${region}`);
+    await expect(page.getByTestId("lookup-levels").getByRole("table")).toContainText(region === "IN" ? "NIFTY 50" : "S&P 500");
+    if (info.project.name === "phone") await touchable(page);
+    await sane(page, errors);
+    await mine.getByRole("radio", { name: "Held" }).click();
+    await expect(page).toHaveURL(/yours=held/);
+    await expect(boxes.first().or(mine.getByText("No holdings added yet"))).toBeVisible();
+    await mine.getByRole("radio", { name: "Opened lately" }).click();
+    await boxes.first().getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`/research/${region}/${list[0][0]}`));
+  });
+}

@@ -141,7 +141,8 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
 });
 
 test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O row says Not F&O; F&O rows fill in", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next");
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
   await expect(page.getByText("Reading the option prices")).toHaveCount(0, { timeout: 20_000 });
   const tables = page.getByRole("table", { name: /^Results on/ });
@@ -169,10 +170,12 @@ test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O
 
 test("R15 #13: Find a company's search spans its card, the chips under it", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's box is the card's width anyway");
-  const errors = await open(page, "/research", "Find a company");
-  const card = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Find a company" }) });
+  // (changed on purpose, 30 Dec 2026, picture 57: the box needs no title of its own, and India or the US stands before the search in one row)
+  const errors = await open(page, "/research", "Look up a company");
+  const card = page.getByTestId("lookup-find");
   const [c, box] = [await card.boundingBox(), await card.getByRole("combobox").or(card.locator("input")).first().boundingBox()];
-  expect(box!.width).toBeGreaterThan(c!.width * 0.85);
+  expect(box!.width).toBeGreaterThan(c!.width * 0.7);
+  expect(c!.x + c!.width - (box!.x + box!.width), "the search ends where its card does").toBeLessThan(40);
   await sane(page, errors);
 });
 

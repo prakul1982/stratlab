@@ -256,7 +256,7 @@ const INVEST_DOORS: Record<string, { icon: IconName; tint: Tint; name: string; l
   screens: { icon: "search", tint: "blue", name: "Screener", line: "Filter companies by growth, debt and returns" },
   rotation: { icon: "compass", tint: "green", name: "Sector rotation", line: "Which sectors lead or lag the market" },
   scan: { icon: "line", tint: "orange", name: "Trend scan", line: "Stocks in a rising trend, Supertrend up", flag: "scans" },
-  dividends: { icon: "coins", tint: "gold", name: "Dividends", line: "Bonuses and splits ahead too" },
+  dividends: { icon: "coins", tint: DATED.dividend, name: "Dividends", line: "Bonuses and splits ahead too" },
 };
 function InvestDoors({ region }: { region: Region }) {
   const { me } = useApp();

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { fmtDate, price } from "../../lib/format";
 import { isNear, KIND_NAMES, nearShare, type AlertLine } from "../../lib/alertPage";
 import type { AnyAlert } from "../../lib/alerts";
-import { BoxRow, DateTile, Rows, Tag, type IconName, type Tint } from "../kit/blocks";
+import { BoxRow, DATED, DateTile, Rows, Tag, type IconName, type Tint } from "../kit/blocks";
 import { EvenGrid } from "./EvenGrid";
 
 const at = (n: number): CSSProperties => ({ width: `${(n * 100).toFixed(1)}%` });
@@ -32,13 +32,13 @@ export function FiredRows({ rows, label, words, acts, dated }: { rows: AnyAlert[
 
 /** The kinds a person can set: those the form has open it with that kind chosen, the rest are switched on where their figures are. */
 const KINDS: { name: string; what: string; icon: IconName; tint: Tint; cond?: string; to?: string }[] = [
-  { name: "A price", what: "Above or below a level", icon: "line", tint: "blue", cond: "price_above" },
+  { name: "A price", what: "Above or below a level", icon: "line", tint: "orange", cond: "price_above" },
   { name: "A day's move", what: "Up, down or either way", icon: "swap", tint: "gold", cond: "move_either" },
   { name: "A chart rule", what: "Averages, RSI, stage, highs", icon: "candles", tint: "purple", cond: "ma_above" },
   { name: "A filing or a deal", what: "Insiders, block deals, updates", icon: "doc", tint: "red", cond: "insider" },
   { name: "ETFs and margin", what: "Gap to NAV, shares on loan", icon: "layers", tint: "teal", cond: "etfgap_either" },
   { name: "The market", what: "Shares above their average", icon: "bars", tint: "green", to: "/invest/breadth" },
-  { name: "Results", what: "When a company you follow files", icon: "calendar", tint: "orange", to: "/research/results" },
+  { name: "Results", what: "When a company you follow files", icon: "calendar", tint: DATED.result, to: "/research/results" },
   { name: "Your own rule", what: "From any of your notebooks", icon: "sliders", tint: "grey", to: "/notebooks" },
 ];
 export const KindBoxes = ({ onPick }: { onPick: (cond: string) => void }) => (

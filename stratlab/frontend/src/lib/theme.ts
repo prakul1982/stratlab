@@ -158,6 +158,8 @@ export interface Business { allowed: boolean; layers: { layer: string; rows: Biz
 const q = (r: Region, theme: string) => `region=${r}&q=${encodeURIComponent(theme)}`;
 export type LibraryTheme = { name: string; q: string; region: Region; at: string | null; day?: string | null; members: number | null; searched: number };
 
+export type ThemeYears = { items: Record<string, { year: number | null; of: number; listed: number | null }>; day: string | null };
+
 export type PartWait = { preparing: true; retry_after?: number; message?: string };
 export const partWait = (x: Dive | PartWait): x is PartWait => (x as PartWait).preparing === true;
 
@@ -177,6 +179,8 @@ export const themeApi = {
   guide: (r: Region, theme: string, format: "pptx" | "pdf") => api<Response>(`/research/theme-dive/guide?${q(r, theme)}&format=${format}`, { raw: true }),
   /** Themes StratLab has mapped and kept once for everyone that match what's typed (R19; the search box's shared "Ready to open" list). */
   suggest: (r: Region, typed: string) => api<{ items: LibraryTheme[] }>(`/research/theme-library/suggest?${q(r, typed)}`),
+  /** what each stored theme's middle company did over a year, and how many companies its page counts, by the theme's key (`q`) */
+  years: (r: Region) => api<ThemeYears>(`/research/theme-library/years?region=${r}`),
   draft: (r: Region, theme: string) => api<{ result: string; slug: string | null; problem?: string }>("/admin/blog/theme", { method: "POST", body: { q: theme, region: r } }),
 };
 

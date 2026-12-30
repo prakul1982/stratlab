@@ -136,13 +136,14 @@ test("the Themes search box offers the shared library as Ready to open, never Al
   await other.getByRole("textbox", { name: "Theme" }).fill("steel");
   const list = other.getByTestId("theme-already");
   await expect(list).toBeVisible({ timeout: 30_000 });
-  await expect(list).toContainText("Ready to open:");
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  await expect(list).toContainText("Ready to open");
   await expect(list).not.toContainText(/Already read|, read \d/);
   // (updated on purpose, fix13 LIVE11A-013: under the India tab a chip no longer repeats "· India")
   // (updated on purpose, owner 18 Nov: a chip says the theme's short name; its full name and the day it was updated are its title)
   // (changed on purpose, site87, owner: the updated day is small inside the chip, never a hover box over the next row: the full name and day are its name)
   // (changed on purpose, site89, owner: no "updated" date in the chip's spoken name either)
-  await expect(list.getByRole("button").first()).toHaveAttribute("aria-label", /^[^·]+$/);
+  await expect(list.getByTestId("theme-open").getByRole("button").first()).toHaveAccessibleName(/^[^·]*steel[^·]*$/i);
   expect(await list.locator("button[aria-label*='updated']").count()).toBe(0);
   await shot(other, "themes-library", info);
   await sane(other, errors);

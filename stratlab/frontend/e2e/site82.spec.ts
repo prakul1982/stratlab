@@ -169,7 +169,8 @@ test("results: nothing moves when the figures come, and the day tables' columns 
   await signedIn(page, "site82-3");
   await countShifts(page);
   await held(page, /\/research\/results\?/, 2000);
-  await page.goto("/research/results?region=US&open=this-week,next-week");      // (web246: the day tables are in the weeks' rows, open here)
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  await page.goto("/research/results?region=US&look=list&when=both");      // (web246: the day tables are in the weeks' rows, open here)
   const days = page.getByTestId("results-day");
   await expect(days.first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(600);
