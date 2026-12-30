@@ -81,6 +81,21 @@ def _expand(name: str) -> str:
     return _re.sub(r"[A-Za-z]+(?:/[A-Za-z]+)?", one, name)
 
 
+# ov r1 (company pages and decks: "Dsp Small Cap Fund", "Icici Prudential", "Fund Iv AIF"): what is letters and never a word
+_LETTERS = _ACRONYMS | {"AIF", "NPS", "SEBI", "UK", "USA", "UAE", "HUF", "ETF", "IFSC", "SPV", "FII", "DII", "GMBH", "SBICAP", "IDBI", "PNB", "LICI", "NTPC", "GMO", "TIAA", "CREF",
+                        "JPMC", "ADIA", "GIC", "NBIM", "WCM", "ICG", "KKR", "TPG", "GQG", "IFCI", "PGIM", "RBC", "ABSL"} - {"PLC"}
+_ROMAN = _re.compile(r"(?:II|III|IV|VI|VII|VIII|IX|XI|XII|XIII|XIV)")
+
+_FUND = _re.compile(r"\b(?:funds?|trust|series|scheme|partners|capital|holdings?|invest\w*|ltd|limited|llp|lp|aif|pte|inc|mauritius)\b", _re.I)
+
+
+def letters_in_capitals(name: str | None) -> str:
+    """A name filed in title case with its acronyms and its Roman numbers back in capitals; one filed in capitals, or right already, as it is."""
+    name = str(name or "")
+    fund = bool(_FUND.search(name))                 # "Fund Iv" is a number; a person may be called Vi or Xi
+    return _re.sub(r"(?<![\w'.])[A-Z][a-z]{1,5}(?![\w'])", lambda m: m.group(0).upper() if (w := m.group(0).upper()) in _LETTERS or (fund and m.start() and _ROMAN.fullmatch(w)) else m.group(0), name)
+
+
 def tidy_party(name: str | None) -> str | None:
     """A bulk or block deal's party as the exchange's list writes it, in capitals with an account code ("THE MTBJ LTD. AS TRST FOR
     GOVRNMNT PENSION INVSTMNT FUND MUTB400045794"), without the code and in title case; a name already in its own case is kept."""
@@ -88,7 +103,7 @@ def tidy_party(name: str | None) -> str | None:
         return name
     out = _expand(_CODE.sub("", str(name)).strip(" ,") or str(name))
     if _re.search(r"[a-z]", out):
-        return out
+        return letters_in_capitals(out)
 
     def word(w: str, first: bool) -> str:
         core = _re.sub(r"[^A-Z&]", "", w)

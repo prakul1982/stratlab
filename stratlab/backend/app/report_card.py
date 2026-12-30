@@ -113,6 +113,29 @@ def said_beside(g: dict) -> str | None:
     return None
 
 
+_COUNTED = re.compile(r"\s?(?:\+\s?)?(?P<n>gigawatt[- ]hours?|megawatt[- ]hours?|gwh|mwh|gigawatts?|megawatts?|gw|mw|mtpa|million tonnes|million tons|tonnes|tons|"
+                      r"branches|stores|outlets|showrooms|hospitals|clinics|beds|rooms|keys|people|employees|freshers|vehicles|aircraft|planes|units|"
+                      r"homes|plants|cities|customers|subscribers)\b", re.I)
+_COUNT_SHORT = {"gigawatt": "GW", "megawatt": "MW", "gw": "GW", "mw": "MW", "gwh": "GWh", "mwh": "MWh", "mtpa": "MTPA"}
+
+
+def counted_in(g: dict) -> str:
+    """ov r1 (Tata Power: "What it named: 800 to 900", "What was filed: 419"): what a plain number counts, in the target's own words beside its figure
+    ("commission almost 800 megawatts to 900 megawatts": "MW"); "" where they name none."""
+    for text in (str(g.get("what") or ""), str(g.get("quote") or "")):
+        for m in _NUM.finditer(text):
+            if g.get("low") is None or float(m.group(0).replace(",", "") or 0) != abs(float(g["low"])):
+                continue
+            rest = text[m.end():]
+            on = _ON.match(rest)
+            u = _COUNTED.match(rest) or (_COUNTED.match(rest[on.end():]) if on else None)
+            if u:
+                w = re.sub(r"\s+", " ", u.group("n").lower().replace("-", " "))
+                hour = w.endswith(("hour", "hours"))
+                return _COUNT_SHORT.get(w) or (_COUNT_SHORT.get(w.split(" ")[0].rstrip("s"), "") + ("h" if hour else "") if "watt" in w else w)
+    return ""
+
+
 def unit_of(g: dict) -> str:
     """A target's unit: "%", "crore" (rupees), "million" (dollars or a foreign filer's own) or "" (a plain number, such as
     a count), from what the AI gave, else from the words of the target itself. A target in rupees crore is never printed

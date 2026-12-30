@@ -21,6 +21,7 @@ import re
 from datetime import date
 
 from ...intel.screener import OWNERS_ROW, with_owners_profit
+from ...stock_pages import whole_cycles
 from ...theme_engine import hashing
 from ...theme_engine.contracts import FigureValue, Period, SourceRef
 from ...theme_engine.figures.rows import period_end
@@ -278,6 +279,7 @@ def from_tables(piece: dict, region: str, symbol: str, lender: bool, breaks: lis
     as_of = str(piece.get("fetched_at") or "")[:10] or None
     years, keys, raw_cols = _years_and_keys(tables.get("pl"))
     vals, labels = table_values(tables, keys)
+    vals["ccc"] = whole_cycles(vals)
     deep = _deep_numbers(tables, region, lender)
 
     def src(line):
@@ -387,6 +389,8 @@ def from_page(pf: dict, region: str, symbol: str, lender: bool, breaks: list[tup
     marked_all = basis == "standalone" and pf.get("basis") != "standalone"
     wc_at = {k: {col_key(unmark(c) if marked_all else c): _n(v) for c, v in zip(wc.get("cols") or [], (wc.get("rows") or {}).get(k) or [])}
              for k in PAGE_WC_KEYS}
+    cycle = whole_cycles({k: [wc_at[k].get(c) for c in keys] for k in wc_at})
+    wc_at["ccc"] = {c: v for c, v in zip(keys, cycle)}
 
     def src(what):
         return SourceRef(kind="page", ref=f"{region}:{symbol}:{basis}:{what}", hash=h, as_of=as_of)

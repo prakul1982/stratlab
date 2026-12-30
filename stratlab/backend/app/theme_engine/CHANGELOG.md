@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
+
+- 2026-12-30: figures 10. The latest year of an EBITDA margin's line is the figure its card prints (17.5%, not the source's whole 18%). A year's cash conversion
+  cycle is left out where one of its three parts is missing that most years have.
+- 2026-12-30: docspec 26. The mix of a theme takes its page's width with the notes under it. A small amount reads "under $0.1 m". The parts side by side say on which
+  measures the lower figure is the darker cell. "Median EBITDA margin" and "Median gross margin" both start their measure in lower case.
+- 2026-12-30: layout 20. A page with only lines of words is no page (they go to the back). Points stand by their date where a period is missing. One minus sign on axes
+  and in tables. A rebased index carries no price of its own. One figure column's heading stands on one line. Ranked bars take the room there is.
+
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
 - 2026-12-30: a dollar rate cut to four decimals (the Chilean peso's 0.001, the Colombian one's 0.0003, the won's 0.0007) converts nothing: the rate is read the other

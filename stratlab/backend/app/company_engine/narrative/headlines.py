@@ -176,8 +176,19 @@ def plain(text: str) -> list[dict]:
 
 
 # ---------- the wordings each page tries, in order (parts lists; Y the latest year's label, Q the latest quarter's) ----------
+def _outside(model, Y: str) -> str:
+    from ..docs import per100
+    return per100.outside(model, Y)
+
+
 def cover(model, sym: str, Y: str) -> list[dict] | None:
+    out = _outside(model, Y)
     return first(model,
+                 # ov r1 (Vodafone Idea): a profit its other income made is never said as earned on its sales
+                 [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y, "; its profit before tax of ", Ref(f"st:pbt@{Y}"),
+                  " came from other income and one-offs of ", Ref(f"st:other_income@{Y}")] if out == "other_income" else None,
+                 [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y, "; its net profit of ", Ref(f"st:profit@{Y}"),
+                  " is not from its operations alone"] if out else None,
                  [Name(sym), Made(" earned ", f"st:profit@{Y}", " lost "), " on sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
                  [Name(sym), " had sales of ", Ref(f"st:sales@{Y}"), " in the year to ", Y],
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:cap"), " at the close of ", Ref("header:prices_as_of")])
@@ -299,7 +310,13 @@ def business(model, sym: str, Y: str) -> list[dict] | None:
     # ov252 (Ceribell: "Operating costs took $146 m of the $89 m of sales"): costs above the sales are no part of them
     costs = (["Operating costs were ", cost, ", more than the ", sales, " of sales in ", Y] if c is not None and s is not None and c > s else
              ["Operating costs took ", cost, " of the ", sales, " of sales in ", Y])
+    out = _outside(model, Y)
     return first(model,
+                 # ov r1: "Of ₹44,873 cr of sales, ₹34,548 cr was left before tax", with ₹59,292 cr of other income and one-offs in it
+                 ["Profit before tax of ", Ref(f"st:pbt@{Y}"), " in ", Y, " came from other income and one-offs of ", Ref(f"st:other_income@{Y}"),
+                  ", on sales of ", Ref(f"st:sales@{Y}")] if out == "other_income" else None,
+                 ["Net profit of ", Ref(f"st:profit@{Y}"), " in ", Y, " is above the operating profit (EBITDA) of ", Ref(f"st:ebitda@{Y}")]
+                 if out == "ebitda" and not lost(model, f"st:ebitda@{Y}") else None,
                  [*costs,
                   Made(", and profit before tax was ", f"st:pbt@{Y}", ", and the loss before tax was ")],
                  ["On ", Ref(f"st:sales@{Y}"), " of sales in ", Y, Made("", f"st:pbt@{Y}", " the loss before tax was ")] if lost(model, f"st:pbt@{Y}") else
@@ -372,10 +389,12 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     from ...theme_engine.narrative.text import number_word
     if x not in STANDS or y not in PRICED or len(peers_) < 2 or not all(R.usable(model, f"co:{sym}:{k}") for k in (x, y)):
         return None
+    if (own := R.own_figure(model, x)) is not None and not own.usable():        # ov r1: a gain from outside the business is not kept from its sales
+        return None
     # two figures that print the same are the same
     # ov252 (IsoEnergy: "only three peers are priced lower" over a table with four): each count is of every peer that has that figure, the ones
     # without the other figure, which have no circle, among them
-    has = {k: [p for p in dict.fromkeys([*peers_, *(q.symbol for q in model.peers.members)]) if p != sym and R.usable(model, f"co:{p}:{k}")] for k in (x, y)}
+    has = {k: [p for p in dict.fromkeys([*peers_, *(q.symbol for q in model.peers.members)]) if p != sym and R.usable(model, f"co:{p}:{k}") and p not in R.out_of_median(model, k)] for k in (x, y)}
     shown = {(s, k): R.display(model, f"co:{s}:{k}") for k in (x, y) for s in [sym, *has[k]]}
     val = {(s, k): float(R.value(model, f"co:{s}:{k}")) for k in (x, y) for s in [sym, *has[k]]}
 
@@ -387,26 +406,35 @@ def peers_drawn(model, sym: str, x: str, y: str, peers_: list[str]) -> list[dict
     n, priced, more, less, lower, higher = len(has[x]), len(has[y]), above(x), below(x), below(y), above(y)
     if max(n, priced) > 12:       # past the words for small counts
         return None
+    # ov r1 (ICICI Bank "earns the least on its equity, and only one peer is priced lower" with two of its nine peers' figures stored; Hyundai's
+    # "every peer is priced lower" with two that have no P/E): too few of the peers have the figure for a word on where it stands, and a claim over
+    # some of them says which
+    whole = len({p.symbol for p in model.peers.members if p.symbol != sym and any(f.usable() for f in p.figures.values())} | set(peers_))
+    if min(n, priced) < model.peers.min_peers or min(n, priced) * 2 < whole:
+        return None
+    among = f" among the {number_word(n + 1)} with the figure" if n < whole else ""
+    kind = {"pe": "a P/E", "pb": "a P/B", "ev_ebitda": "an EV/EBITDA", "p_ev": "a P/EV"}[y]
+    peer1, peers1 = (f"peer with {kind}", f"peers with {kind}") if priced < whole else ("peer", "peers")
 
     if val[sym, x] < 0 and x in LOSES:
         a, high = " " + LOSES[x], False
     elif not more and less:
-        a, high = " " + STANDS[x][0], True
+        a, high = " " + STANDS[x][0] + among, True
     elif not less and more:
-        a, high = " " + STANDS[x][1], False
+        a, high = " " + STANDS[x][1] + among, False
     elif less:
-        a, high = f" {STANDS[x][2]} than {number_word(less)} of its {number_word(n)} peers", less * 2 >= n
+        a, high = f" {STANDS[x][2]} than {number_word(less)} of " + (f"the {number_word(n)} peers with the figure" if among else f"its {number_word(n)} peers"), less * 2 >= n
     else:
         return None
     if not lower and higher:
         # ov252 (Alphabet at 15.1x, Nvidia too: "every peer is priced higher"): one that prints the same is priced neither higher nor lower
-        b, low = "every peer is priced higher" if higher == priced else "no peer is priced lower", True
+        b, low = f"every {peer1} is priced higher" if higher == priced else f"no {peer1} is priced lower", True
     elif not higher and lower:
-        b, low = "every peer is priced lower" if lower == priced else "no peer is priced higher", False
+        b, low = f"every {peer1} is priced lower" if lower == priced else f"no {peer1} is priced higher", False
     elif lower * 2 <= priced:
-        b, low = (f"only {number_word(lower)} {'peer is' if lower == 1 else 'peers are'} priced lower", True) if lower else (None, True)
+        b, low = (f"only {number_word(lower)} {peer1 + ' is' if lower == 1 else peers1 + ' are'} priced lower", True) if lower else (None, True)
     else:
-        b, low = f"{number_word(lower)} peers are priced lower", False
+        b, low = f"{number_word(lower)} {peers1} are priced lower", False
     if not b:
         return None
     return spans(model, [Name(sym), a + (", yet " if high == low else ", and ") + b])

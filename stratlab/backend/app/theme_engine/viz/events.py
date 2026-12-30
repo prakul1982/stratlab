@@ -115,7 +115,7 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
     # the key of the markers and the lines' names, in one legend over the chart
     entries = []
     if idx:
-        entries = [(line_name or "Company", tk.category(0)), (index_name or "Index", tk.C["bar_soft"])]
+        entries = [(line_name or "Company", tk.category(0)), (f"{index_name or 'Index'}, from the same start", tk.C["bar_soft"])]
     kinds = []
     for m in mk:
         if (m.get("key"), m.get("name")) not in kinds:
@@ -136,7 +136,7 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
     last = pts[-1]
     last_txt = show(last["value"], last.get("display"), unit, dp)
     med = b.get("median") if isinstance(b.get("median"), dict) and b["median"].get("value") is not None else None
-    end_texts = [last_txt] + ([show(idx[-1]["value"], idx[-1].get("display"), unit, dp)] if idx else [])
+    end_texts = [last_txt]                       # ov r1: "₹243.75" at the end of the NIFTY 50's line: a rebased index has no figure of its own to print
     if med:
         end_texts.append("median " + show(med["value"], med.get("display"), unit, dp))
     end_w = max(ms.width(t, size, True) for t in end_texts) + tk.S2
@@ -188,11 +188,7 @@ def price_events(line: list[dict], *, w: float, h: float, index: list[dict] | No
     if idx:
         li = idx[-1]
         x, y = X(_day(li["date"])), Y(li["value"])
-        sc.circle(x, y, 0.04, tk.C["bar_soft"], role="mark", tip=f"{index_name or 'Index'}: {end_texts[1]}")
-        ends.append(Label(end_texts[1], size, (x, y), [(x + 0.08, y - lab_h / 2, "left"), (x + 0.08, y + 0.02, "left"),
-                                                        (x + 0.08, y - lab_h - 0.02, "left"), (x + 0.08, y + lab_h, "left"),
-                                                        (x + 0.08, y - 2 * lab_h, "left")], color=tk.C["muted"], role="value",
-                          group=f"{vid}:ends", optional=True))
+        sc.circle(x, y, 0.04, tk.C["bar_soft"], role="mark", tip=index_name or "Index")
     x, y = X(_day(last["date"])), Y(last["value"])
     sc.circle(x, y, 0.06, tk.category(0), stroke=tk.C["card"], role="cat:0", tip=f"{line_name or 'Latest'}: {last_txt}")
     obstacles.append(Box(x - 0.06, y - 0.06, 0.12, 0.12))

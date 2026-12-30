@@ -167,6 +167,8 @@ def promises(inputs: dict, tables: dict | None, lender: bool, fye: int) -> tuple
     for r in v.get("rows") or []:                               # the view's score is never read (plan 9.1)
         if not isinstance(r, dict) or not str(r.get("what") or "").strip():
             continue
+        if not str(r.get("unit") or "") and (named := report_card.counted_in(r)):          # ov r1: a plain number says what it counts
+            r = {**r, "unit": named}
         act = r.get("actual")
         if per_share(r):
             done = r.get("result") in ("met", "missed") and act is not None      # R212: settled by the company's own later words ("$3.71 per share")

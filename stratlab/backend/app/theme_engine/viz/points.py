@@ -235,7 +235,7 @@ def valuation_dots(rows: list[dict], *, w: float, h: float, unit: str = "x", met
     top = _fence(allv)[1]
     far = max(allv) > top
     if far:
-        box = note(sc, box, "A hollow dot on the right edge is off the scale (its figure is in the hover text and the tables).")
+        box = note(sc, box, "A hollow dot on the right edge is off the scale (its figure is in the tables).")
         allv = [min(v, top) for v in allv]
     lo, hi = span_domain(allv, zero=True)
     # `each` (round 4): a row is one company, its own figure printed at the row's end, with no median mark

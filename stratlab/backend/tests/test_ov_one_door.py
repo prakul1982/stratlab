@@ -328,7 +328,7 @@ def test_a_total_that_its_companies_do_not_give_is_found(theme):
 
 def test_an_amount_of_nothing_is_said_so():
     from app.theme_engine.docs import fmt
-    assert [fmt.inr_cr(x) for x in (0, 0.04, 0.4)] == ["nil", "<₹0.1 cr", "₹0.4 cr"] and [fmt.usd_m(x) for x in (0, 0.04)] == ["nil", "<$0.1 m"]
+    assert [fmt.inr_cr(x) for x in (0, 0.04, 0.4)] == ["nil", "under ₹0.1 cr", "₹0.4 cr"] and [fmt.usd_m(x) for x in (0, 0.04)] == ["nil", "under $0.1 m"]          # (changed on purpose, 30 Dec 2026: "sales of <$0.1 m" stood in sentences)
 
 
 def test_a_line_filed_as_nil_is_no_step_of_the_bridge():

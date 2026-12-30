@@ -2073,6 +2073,22 @@ WC_ROWS = (("ratios_table", "receivable_days", ("debtor days", "receivable days"
            ("pl", "sales", ("sales", "revenue")))
 
 
+CYCLE_PARTS = ("receivable_days", "inventory_days", "payable_days")
+
+
+def whole_cycles(rows: dict[str, list]) -> list:
+    """ov r1 (Tata Power: a cash conversion cycle of 51 days in Mar 2017 and 46 in Mar 2023 beside -566 and -607: those two years have no inventory and
+    no payable days in the source, which then prints the receivable days as the cycle): the cycle's row with a year left out where one of its three
+    parts is missing that most of the row's years have. A company that never has a part (no stock to count) keeps its cycle."""
+    ccc = list(rows.get("ccc") or [])
+    for k in CYCLE_PARTS:
+        part = list(rows.get(k) or [])
+        part += [None] * (len(ccc) - len(part))
+        if sum(1 for v in part[:len(ccc)] if v is not None) * 2 > len(ccc):
+            ccc = [None if part[i] is None else v for i, v in enumerate(ccc)]
+    return ccc
+
+
 def kept_ratios(p: dict) -> dict | None:
     """{"cols": [year, ...], "rows": {key: [value per year]}} (keys: WC_ROWS) or None when the page's tables hold none of the days rows and
     no fixed assets."""
@@ -2090,6 +2106,10 @@ def kept_ratios(p: dict) -> dict | None:
         got = [_num(vals[at[c]]) if c in at and at[c] < len(vals) else None for c in cols]
         if any(v is not None for v in got):
             rows[key] = got
+    if "ccc" in rows:
+        rows["ccc"] = whole_cycles(rows)
+        if not any(v is not None for v in rows["ccc"]):
+            del rows["ccc"]
     if not any(k in rows for k in ("receivable_days", "inventory_days", "payable_days", "ccc", "wc_days", "fixed_assets")):
         return None
     return {"cols": cols, "rows": rows}
@@ -3818,7 +3838,7 @@ _WORDS3 = {"THE", "AND", "FOR", "OIL", "GAS", "NEW", "ONE", "TWO", "SUN", "AIR",
 _KEEP_UPPER = {"IBM", "AMD", "AIG", "UPS", "PNC", "PPG", "ICE", "CME", "USA", "US", "UK", "LLC", "LP", "NV", "SA", "AG", "SE", "ETF",
                "REIT", "ADR", "II", "III", "IV", "NVIDIA", "ASML", "HSBC", "UBS", "BHP", "SAP", "TSMC", "KLA", "CSX", "AT&T",
                # fix20 (the live R75 decks: "Gatx Corp", "Caci International", "Veon", "Equinor Asa"): letters, and the legal forms ASA and SAB
-               "GATX", "CACI", "VEON", "ASA", "SAB"}
+               "GATX", "CACI", "VEON", "ASA", "SAB", "AI"}          # ov r1: "SoundHound Ai"
 # words title case gets wrong, as the companies write them
 _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds", "EBAY": "eBay", "BLACKROCK": "BlackRock",
             "FEDEX": "FedEx", "MASTERCARD": "Mastercard", "SALESFORCE": "Salesforce", "SERVICENOW": "ServiceNow",
@@ -3827,6 +3847,12 @@ _SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "MCDONALDS": "McDonalds"
             "MCKESSON": "McKesson", "MCCORMICK": "McCormick", "DOORDASH": "DoorDash", "CROWDSTRIKE": "CrowdStrike",
             "MONGODB": "MongoDB", "DUPONT": "DuPont", "GODADDY": "GoDaddy", "HUBSPOT": "HubSpot", "DEXCOM": "DexCom",
             "NETAPP": "NetApp", "ONEOK": "ONEOK", "IDEXX": "IDEXX", "BIOGEN": "Biogen",
+            "NACCO": "NACCO", "GLOBALFOUNDRIES": "GlobalFoundries", "REALLOYS": "REalloys",     # ov r1: the names whose own texts never say them
+            "BLACKBERRY": "BlackBerry", "CHIPMOS": "ChipMOS", "FIRSTSUN": "FirstSun", "GIGAMEDIA": "GigaMedia", "IAMGOLD": "IAMGOLD", "IPERIONX": "IperionX",
+            "LEGALZOOM": "LegalZoom", "LEMAITRE": "LeMaitre", "MACROGENICS": "MacroGenics", "MARKETWISE": "MarketWise", "MAXLINEAR": "MaxLinear",
+            "MEDICINOVA": "MediciNova", "NEUROONE": "NeuroOne", "OCEANFIRST": "OceanFirst", "PLAYSTUDIOS": "PLAYSTUDIOS", "POET": "POET", "PROKIDNEY": "ProKidney",
+            "QUICKLOGIC": "QuickLogic", "REGENXBIO": "REGENXBIO", "RIO": "Rio", "SCYNEXIS": "SCYNEXIS", "SIGA": "SIGA", "TRUSTCO": "TrustCo", "USCB": "USCB",
+            "WESBANCO": "WesBanco", "WIDEPOINT": "WidePoint", "ZIPRECRUITER": "ZipRecruiter",
             "MCMORAN": "McMoRan"}           # fix20 (the live R75 US Steel and metals deck: "Freeport-Mcmoran"): read in each part of a hyphened word
 
 
@@ -3970,6 +3996,10 @@ def _proper_name(name: str | None, symbol: str | None = None) -> str | None:
         core = re.sub(r"[^A-Za-z&]", "", w)
         if core in _SPELLED:
             return w.replace(core, _SPELLED[core])
+        if re.fullmatch(r"\d+(?:ST|ND|RD|TH)", w):
+            return w.lower()                                    # ov r1: "1st Source"
+        if "/" in w.strip("/") and "&" not in w:
+            return "/".join(x if len(x) < 2 else word(x) for x in w.split("/"))      # ov r1: "Cullen/Frost", "Genmab A/S"
         if core in ("LTD", "CO", "INC", "CORP"):
             return w[:1] + w[1:].lower()
         if core in ("PLC", "DR"):
@@ -4012,6 +4042,7 @@ def tidy_in_name(name: str | None) -> str | None:
     small joining words in lower case ("National Stock Exchange of India Ltd", not "Of"). Letters that are not words (HDFC, ONGC, TVS) stay as they are."""
     if not name:
         return name
+    name = re.sub(r"(?<=\w)- (?=\w)", " - ", name)          # ov r1: "Property Share Investment Trust- Propshare Platina"
     caps = name == name.upper() and bool(re.search(r"[A-Z]{3}", name))
     out = []
     for i, w in enumerate(name.split(" ")):

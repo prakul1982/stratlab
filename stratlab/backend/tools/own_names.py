@@ -33,6 +33,20 @@ def writes_in_capitals(word: str, text: str) -> bool:
     return seen > 0
 
 
+def written_as(word: str, text: str) -> str:
+    """ov r1 (NioCorp was "Niocorp", Domino's was "Dominos"): the one other way `text` writes this word of the name wherever it says it by itself: with
+    capitals inside it, or an apostrophe before its last s; "" when it writes it as the name has it, or in more than one way. Capitals throughout are
+    `writes_in_capitals`' to judge and count for nothing here."""
+    tail = "[\u2019']?s" if len(word) > 4 and word[-1:].lower() == "s" else re.escape(word[-1:])
+    forms = set()
+    for m in re.finditer(rf"(?<![\w.@/-]){re.escape(word[:-1])}{tail}(?![\w]|-\w|\.com|[\u2019'](?!s))", text, re.I):
+        got = m.group(0).replace("\u2019", "'")
+        if got != got.upper() and not _NOT_NAME.search(text[max(0, m.start() - 40):m.start()]):
+            forms.add(got)
+    one = forms.pop() if len(forms) == 1 else ""
+    return one if one and one != word and (one[1:].lower() != one[1:] or "'" in one) else ""
+
+
 def own_name(name: str, text: str) -> str:
     """The name's own part (its legal ending left off) as the company writes it, or "" when its text says nothing new."""
     from app import stock_pages as SP
@@ -40,8 +54,9 @@ def own_name(name: str, text: str) -> str:
     words = []
     for w in core.split(" "):
         c = re.sub(r"[^A-Za-z]", "", w)
-        ours = len(c) >= 3 and c in w and c.lower() not in SP._IN_SMALL and c != c.upper() and writes_in_capitals(c, text)
-        words.append(w.replace(c, c.upper()) if ours else w)
+        may = len(c) >= 3 and c in w and c.lower() not in SP._IN_SMALL and c != c.upper()
+        form = c.upper() if may and writes_in_capitals(c, text) else written_as(c, text) if may and len(c) >= 4 else ""
+        words.append(w.replace(c, form) if form else w)
     got = " ".join(words)
     return got if got != core else ""
 

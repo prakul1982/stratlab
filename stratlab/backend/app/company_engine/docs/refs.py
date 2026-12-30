@@ -196,6 +196,15 @@ def own_figure(model: CompanyModel, key: str) -> FigureValue | None:
     raise UnknownRef(key)
 
 
+def out_of_median(model: CompanyModel, metric: str) -> list[str]:
+    """ov r1 (Hyundai's peers: "The seven peers: ..." named Tata Motors PV, whose one-off gain keeps it out of the median beside its printed margin):
+    the peers whose figure prints and is not in the peers' median (a gain from outside the business, or a figure under check)."""
+    a = peer_aggregate(model, metric)
+    if a is None:
+        return []
+    return [p.symbol for p in model.peers.members if p.symbol not in a.members and usable(model, f"co:{p.symbol}:{metric}")]
+
+
 def peer(model: CompanyModel, sym: str):
     return next((m for m in model.peers.members if m.symbol == sym), None)
 

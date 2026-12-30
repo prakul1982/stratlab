@@ -7,6 +7,7 @@ from __future__ import annotations
 from statistics import median
 
 from ....theme_engine.contracts import DocSection
+from .. import per100
 from .base import Ctx
 
 TIMES = 2.0                    # other income this many times the median of the other periods shown...
@@ -14,6 +15,7 @@ PART = 0.15                    # ...and this much above it, as a share of the pe
 LEAST = 3                      # other periods a median needs
 QUARTER_PAGES = ("cover", "peers", "valuation", "assumes", "quarters")
 YEAR_PAGES = ("financials", "margins", "cash")
+OUTSIDE_PAGES = ("findings", "financials", "margins", "peers")
 
 
 def _lifted(rows: list[tuple[str, float | None, float | None]]) -> list[str]:
@@ -48,6 +50,10 @@ def years(ctx: Ctx) -> list[str]:
 
 def note(ctx: Ctx, kind: str) -> str | None:
     """The page's sentence, or None. Periods only, no figure in our own words (C1): the amounts are in the appendix's tables."""
+    if kind in OUTSIDE_PAGES and (out := per100.outside(ctx.model, ctx.Y)):
+        # ov r1: a year whose whole profit came from outside the business is said on every page that prints its margin or its return, over a peers' median too
+        what = "Other income and one-offs were at least the whole profit before tax" if out == "other_income" else "Net profit was above the operating profit (EBITDA)"
+        return f"{what} in {ctx.Y}: that year's net profit, net margin and return on equity are not from the business alone."
     if kind in QUARTER_PAGES:
         labs = quarters(ctx)[-2:]
         what = "that profit is in the last twelve months' earnings behind the P/E" if kind != "quarters" else "part of that profit is from outside its business"

@@ -17,6 +17,7 @@ from ..layout import measure as ms
 from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
+from ..figures.rows import period_end
 from .base import axis_text, drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain
 from .mix import text_on
 
@@ -104,7 +105,7 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:
             sc.overflow.append(f"{vid}: the panel of '{g['name']}' is too small ({pw:.2f} x {ph:.2f} in)")
             continue
-        X = lambda k, px0=px0, px1=px1, n_=len(pts): px0 + k / (n_ - 1) * (px1 - px0)
+        X = lambda k, px0=px0, px1=px1, at=places([str(p.get("label", "")) for p in pts]): px0 + at[k] * (px1 - px0)
         Y = lambda v, lo=lo, hi=hi, py0=py0, py1=py1: py1 - (v - lo) / (hi - lo) * (py1 - py0)
         grp = f"{vid}:yticks" if shared else f"{vid}:{g['name']}:yticks"
         for t_, s_ in zip(ticks, labels):
@@ -143,6 +144,19 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                         role="tick")
         sc.text(px1 - wb, py1 + tk.S1 / 2, wb, b, size, h=lab_h, max_lines=1, align="right", color=tk.C["muted"], role="tick")
     return sc
+
+
+def places(labels: list[str]) -> list[float]:
+    """ov r1 (a panel of Mar 2023, Mar 2025 and Mar 2026, its three points evenly spaced, the year between the first two not stored): where each point
+    stands from 0 to 1: by its date where every label is a month and its year, in order, and a period between two is missing; evenly else."""
+    n = len(labels)
+    even = [k / max(1, n - 1) for k in range(n)]
+    ends = [period_end(x) for x in labels]
+    if n < 3 or not all(ends):
+        return even
+    at = [int(e[:4]) * 12 + int(e[5:7]) for e in ends]
+    steps = [b - a for a, b in zip(at, at[1:])]
+    return [(x - at[0]) / (at[-1] - at[0]) for x in at] if min(steps) > 0 and max(steps) >= 2 * min(steps) else even
 
 
 def _unit(pts: list[dict], unit: str) -> str:
@@ -306,15 +320,16 @@ def _ranked(sc: Scene, box: Box, shown: list[dict], size: float) -> Scene:
     largest first, its name over a bar as long as its share, the share at the bar's end; the largest in the accent colour."""
     lab_h = ms.lh(size)
     top = max(i["value"] for i in shown) or 1.0
-    row = min((box.h) / max(len(shown), 1), 2 * lab_h + 0.32)
+    row = min((box.h) / max(len(shown), 1), 2 * lab_h + 0.9)
+    bh = max(0.2, min(0.55, row - lab_h - 0.35))            # ov r1 (Real estate: three thin bars in the top third of a page): they take the room there is
     vw = max(ms.width(show(i["value"], i.get("display")), size, True) for i in shown) + tk.S2
     for k, it in enumerate(shown):
         y = box.y + k * row
         sc.text(box.x, y, box.w, it["name"], size, h=lab_h, max_lines=1, color=tk.C["ink"], role="name")
         bw = max(0.02, (box.w - vw) * it["value"] / top)
-        sc.rect(box.x, y + lab_h + 0.03, bw, 0.2, tk.C["accent"] if k == 0 else tk.C["bar"], role="bar",
+        sc.rect(box.x, y + lab_h + 0.03, bw, bh, tk.C["accent"] if k == 0 else tk.C["bar"], role="bar",
                 tip=f"{it['name']}: {show(it['value'], it.get('display'))}")
-        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + 0.1 - lab_h / 2, vw - tk.S1, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
+        sc.text(box.x + bw + tk.S1, y + lab_h + 0.03 + bh / 2 - lab_h / 2, vw - tk.S1, show(it["value"], it.get("display")), size, h=lab_h, max_lines=1,
                 bold=True, color=tk.C["ink"], role="value", group="treemap:values")
     sc.meta["form"] = "ranked"
     return sc

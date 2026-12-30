@@ -173,6 +173,11 @@ def figures_of(region: str, symbol: str, row: dict, facts: dict | None, piece_ha
                 continue
             history.setdefault(key, []).append(FigureValue(key=key, value=v, unit="%" if key in ("ebitda", "capex_pct_sales") else str(row.get("unit") or ""),
                                                            period=per, state="ok" if v is not None else "unavailable", source=src))
+    # ov r1 (UPL: 17.5% on its card and "18%" at the end of its line of years, which the source keeps in whole percents): the latest year is the figure
+    # itself wherever it is that year's
+    eb, own = history.get("ebitda") or [], figs.get("ebitda")
+    if eb and eb[-1].usable() and own is not None and own.usable() and own.period.label == eb[-1].period.label and abs(own.value - eb[-1].value) <= 1.0:
+        eb[-1] = eb[-1].model_copy(update={"value": own.value})
     # the net margin of each year (profit over sales), for the same-companies net margin series
     sales_by = {h.period.label: h.value for h in history.get("sales") or []}
     for h in history.get("profit") or []:

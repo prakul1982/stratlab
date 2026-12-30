@@ -194,6 +194,7 @@ class _Paginator:
             self.section(sec)
         self.fill_rule()
         self.merge_short()
+        self.words_alone()
         for p in self.pages:            # round 4: a body page's pictures take the room left under them (a scatter, a waterfall or a
             if p.kind != "appendix":    # scorecard sat in the top half of an otherwise empty page), up to each one's own maximum
                 self.grow(p, pictures_only=True)
@@ -764,6 +765,17 @@ class _Paginator:
             self.moves.append({"action": "merge_short", "pages": [i, i + 1], "why": "two short pages share one"})
             del self.pages[i + 1]
             self.grow(a)
+
+    def words_alone(self):
+        """ov r1 (Vodafone Idea's page 10: "Peers and valuation" over two lines of notes and nothing else): a page a section ran onto that holds a few
+        lines of words and no picture or table is no page: its lines go to the appendix, each beside its page's name (appendix_one_of_each)."""
+        for p in [p for p in self.pages if p.kind == "continuation" and p.placements]:
+            blks = [self.blocks[pl.block] for pl in p.placements]
+            if (any(b.kind != "text" or b.headline or not b.appendix_ok for b in blks) or any(pl.part for pl in p.placements) or self._need_h(p) > SHORT * CONTENT.h):
+                continue
+            self.appendix += [(b, None) for b in blks]
+            self.pages.remove(p)
+            self.moves.append({"action": "appendix", "blocks": [b.id for b in blks], "why": "lines of words alone are no page"})
 
     def lower(self, page: PagePlan, by: float) -> bool:
         """deck241: a page's large picture made `by` shorter, where it still draws whole (a dial fills its page: a line of notes from the page

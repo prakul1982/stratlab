@@ -42,6 +42,21 @@ def _fin(model: CompanyModel) -> bool:
     return fam in LENDERS or fam in INSURERS
 
 
+def outside(model: CompanyModel, year: str) -> str:
+    """ov r1 (Vodafone Idea's year to Mar 2026: "Of every ₹100 it bills, it keeps ₹77.00", its ₹34,552 crore of profit made by ₹59,292 crore of other
+    income and one-offs): whether a year's profit is what came from outside the business and not kept from its sales: "other_income" when that line is
+    at least the whole profit before tax, "ebitda" when, with no such line to say so, the net profit is above the operating profit; "" else. A
+    lender's or an insurer's other income is its business. The coins, the cover and the account's page all ask here."""
+    if not year or _fin(model):
+        return ""
+    v = {k: _line(model, k, year) for k in ("other_income", "pbt", "profit", "ebitda")}
+    if (v["profit"] or 0) <= 0:
+        return ""
+    if v["other_income"] is not None and v["pbt"] is not None:
+        return "other_income" if v["other_income"] >= v["pbt"] > 0 else ""
+    return "ebitda" if v["ebitda"] is not None and v["profit"] > v["ebitda"] else ""
+
+
 def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
     """rel247: the split when the lines between sales and net profit are not all filed, or do not add up: the net profit, and everything else in one."""
     sales, profit = (_line(model, k, year) for k in ("sales", "profit")) if year else (None, None)
@@ -53,7 +68,7 @@ def _two(model: CompanyModel, year: str, lost: bool) -> list[dict]:
 
 def parts(model: CompanyModel, year: str) -> list[dict]:
     """[{"key", "name", "value" (of a hundred of sales)}], the running costs first and the profit kept last; [] when there is no split."""
-    return _parts(model, year) or _two(model, year, False)
+    return [] if outside(model, year) else _parts(model, year) or _two(model, year, False)
 
 
 def spent(model: CompanyModel, year: str) -> list[dict]:

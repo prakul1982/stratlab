@@ -178,6 +178,12 @@ LENDER_COLS = [("revenue_3y", "growth", "Income growth, 3 years a year", "higher
                ("roe", "median", "ROE", "higher"), ("pb", "median", "P/B", "lower")]
 
 
+def _lower(cols: list[tuple]) -> str:
+    """ov r1 (a low P/E drawn as the "better" cell, with nothing to say so): the measures on which the lower figure takes the darker cell, named."""
+    low = [c[2] for c in cols if c[3] == "lower"]
+    return f" (for {' and '.join(low)}, the lower figure)" if low else ""
+
+
 TITLE_PREFER = ("roce", "roe", "nii_assets", "ebitda", "roa")      # vet round 2: the scorecard's title measure, in this order
 
 
@@ -219,7 +225,7 @@ def scorecard(ctx: Ctx) -> DocSection | None:
     blocks = [S.visual("scorecard", "scorecard", "The parts side by side", {"rows": rows, "cols": [{"id": k, "label": l_, "better": b}
                                                                                                     for k, _h, l_, b in cols]},
                        "A row a part, a column a measure, each the part's median (growth: its companies together); the darker the cell, the "
-                       "better the part stands on it among the parts shown.", min_h=2.0)]
+                       "better the part stands on it among the parts shown" + _lower(cols) + ".", min_h=2.0)]
     return S.section("scorecard", "scorecard", "The parts side by side", head, blocks)
 
 

@@ -501,7 +501,9 @@ def finding(cmp: Cmp, key: str, inner_of, syms: list[str] | None = None, yr: str
     def names(gs):
         return name_spans(cmp, [g[0] for g in gs])
     plural = len(hi) > 1
-    words = {"top": cmp.top_word().lower(), "yr": f" in the year to {yr}" if yr else "", "m": measure,
+    # ov r1 ("the largest net worth in the year to Mar 2026"): a balance is of a day, the year's end
+    at = f" at the end of {yr}" if key in BALANCES else f" in the year to {yr}"
+    words = {"top": cmp.top_word().lower(), "yr": at if yr else "", "m": measure,
              "is": "are" if plural else "is", "has": "have" if plural else "has", "its": "their" if plural else "its"}
     if len(order) == 1:
         spans = _fill(same, {"A": names(hi), "v": [hi[0][3]]}, words)
@@ -514,6 +516,9 @@ def finding(cmp: Cmp, key: str, inner_of, syms: list[str] | None = None, yr: str
         return None
     cmp._titled.add(tkey)
     return spans
+
+
+BALANCES = frozenset({"net_worth", "debt_equity"})
 
 
 def first_finding(cmp: Cmp, *tries) -> list[dict] | None:

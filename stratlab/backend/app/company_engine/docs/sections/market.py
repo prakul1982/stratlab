@@ -124,6 +124,8 @@ def peers(ctx: Ctx):
                               _basis_words(ctx, with_name=not named), priority=3))
         if named:           # sweep198: an industry named with a digit ("2/3 Wheelers") is printed as a name, never as a bare number (C1)
             blocks.append(S.words("peer_basis", _basis_spans(ctx), priority=3))
+        if out := _left_out(ctx, [k for k, _l in cols]):
+            blocks.append(S.words("peer_out", out, priority=2))
     else:
         blocks.append(S.words("peer_note", [{"text": "Too few peers with figures to print a median (three are needed). "}, *_basis_spans(ctx)],
                               priority=3))
@@ -205,6 +207,23 @@ def _short_of(ctx: Ctx, b: str, cols: list, n: int) -> str:
     have = "None" if not k else "Only " + number_word(k)
     return (f"{have} of its {number_word(n)} peers {'has' if k <= 1 else 'have'} {'an' if b == 'ev_ebitda' else 'a'} {lab} ({SHORT_WHY.get(b, 'the figures it needs are not stored for the others')}), "
             f"so no median of it is printed: three are needed.")
+
+
+def _left_out(ctx: Ctx, keys: list[str]) -> list[dict]:
+    """ov r1 (the medians' "Peers with it" said six under a table that prints seven net margins, with no word why): the peers whose printed figure is in
+    no median, each with its measures, and the reason; [] when every printed figure is in one."""
+    by: dict[str, list[str]] = {}
+    for k in keys:
+        for s in R.out_of_median(ctx.model, k) if usable(ctx, f"co:peers:{k}") else []:
+            by.setdefault(s, []).append(HEAD_WORDS.get(k, _label(k, ctx)))
+    if not by:
+        return []
+    said: list[dict] = [{"text": "Printed in the table and not in the medians: "}]
+    for i, (s, ks) in enumerate(by.items()):
+        said += [{"text": " and " if i == len(by) - 1 else ", "}] if i else []
+        said += [{"text": H.short_name(ctx.model, s), "name": s}, {"text": f" ({' and '.join(ks) if len(ks) < 3 else ', '.join(ks)})"}]
+    who = "Its profit" if len(by) == 1 else "The profit of each"
+    return [*said, {"text": f". {who} holds a gain from outside the business, or is above the operating profit with nothing stored to explain it."}]
 
 
 def _marked(ctx: Ctx, pts: list[dict], x: str, y: str) -> str:

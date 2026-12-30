@@ -185,10 +185,10 @@ def _headline(ctx: Ctx, pts: list[dict], moves: list[int]) -> list[dict] | None:
     m = ctx.model
     tries = []
     if moves:
-        i = moves[-1]
-        tries.append(["The share moved ", H.Ref(f"move:pct@{i}"), " on the ", H.Ref(f"move:date@{i}"), " results day, against ",
+        i = moves[-1]            # ov r1 ("moved -0.8% on the 11 Nov results day", results out after that day's close): the results moved it, on whichever session
+        tries.append(["The share moved ", H.Ref(f"move:pct@{i}"), " on its results of ", H.Ref(f"move:date@{i}"), ", against ",
                       H.Ref(f"move:index_pct@{i}"), " for the index"])
-        tries.append(["The share moved ", H.Ref(f"move:pct@{i}"), " on its latest results day, ", H.Ref(f"move:date@{i}")])
+        tries.append(["The share moved ", H.Ref(f"move:pct@{i}"), " on its latest results, of ", H.Ref(f"move:date@{i}")])
     if pts:
         tries.append(["The share closed at ", H.Ref(f"px:close@{pts[-1]['date']}"), " on its latest day stored, in a "
                       "year's range of ", H.Ref("px:low52"), " to ", H.Ref("px:high52")])

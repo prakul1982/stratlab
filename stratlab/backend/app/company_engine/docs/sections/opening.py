@@ -284,7 +284,8 @@ def _coins(ctx: Ctx):
             "sign": sign, "deck_only": True,
             "sub": [{"text": f"Each coin stands for one {coin} in a hundred of the "}, cell(ctx, f"st:sales@{Y}"), {"text": f" {took} in the year to {Y}."}],
             "kept": [cell(ctx, f"st:profit@{Y}"), {"text": " of net profit in the year"}]}
-    own = [p for p in m.peers.members if usable(ctx, f"co:{p.symbol}:net_margin")]
+    out = R.out_of_median(m, "net_margin")               # the peers named are the ones the median is of
+    own = [p for p in m.peers.members if usable(ctx, f"co:{p.symbol}:net_margin") and p.symbol not in out]
     # ov252: "keeps" asks for something kept: a middle peer that keeps nothing, or loses money, is on the peers page, and has no words here
     if m.peers.enough and usable(ctx, "per100:peers") and len(own) >= 3 and (R.value(m, "per100:peers") or 0) >= 0.005:
         meta["peer"] = [{"text": ("The middle one" if len(own) % 2 else "The middle") + " of its peers keeps "}, cell(ctx, "per100:peers")]

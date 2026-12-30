@@ -3,6 +3,15 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
+
+- 2026-12-30: figures 22. A cash cycle without one of its parts is no cycle. A promise's plain number says what it counts ("800 to 900 MW").
+- 2026-12-30: narrative 14, docspec 36. A year whose profit came from other income and one-offs, or stands above the operating profit, is never said as kept from
+  each 100 of sales: no coins, and the cover, the account's page and the peers' page say where it came from (Vodafone Idea). The peers named beside a median are
+  the ones in it, and the ones left out are named with the reason. A finding on the peers says how many of them have the figure, and is not made from under
+  half of them. The results' move is "on its results of" their date. The same change of officers on one day is one line; a quote is printed once.
+- 2026-12-30: layout 14. The theme engine's layout 20.
+
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 
 - 2026-12-30: model 19, docspec 35. An amount of more than ten times a year's profit is no share of it, whatever the amount (cash from operations, and now

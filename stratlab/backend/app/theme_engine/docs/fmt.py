@@ -166,7 +166,8 @@ def inr_cr(v) -> str:
     if _half_up(a, 0) >= Decimal(LAKH):
         text = f"₹{_group(_half_up(a / LAKH, 2), 2)} lakh cr"
     elif 0 < a and _half_up(a, 1) == 0:        # (a filed amount that is not nil is never printed as nil)
-        text = "<₹0.1 cr"
+        # ov r1 (InflaRx: "lost EUR 41 m on sales of <EUR 0.1 m"): in words, for it stands in sentences as often as in tables; a loss keeps the sign's form
+        text = "<₹0.1 cr" if v < 0 else "under ₹0.1 cr"
     elif a < 10:
         text = f"₹{_group(_half_up(a, 1), 1)} cr"
     else:
@@ -187,7 +188,7 @@ def usd_m(v) -> str:
     elif _half_up(a, 0) >= 1000:
         text = f"${_group(_half_up(a / 1000, 1), 1)} bn"
     elif 0 < a and _half_up(a, 1) == 0:
-        text = "<$0.1 m"
+        text = "<$0.1 m" if v < 0 else "under $0.1 m"
     elif 0 < a and _half_up(a, 1) < 10:
         text = f"${_group(_half_up(a, 1), 1)} m"
     else:

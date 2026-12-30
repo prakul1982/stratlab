@@ -352,7 +352,7 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
     fam_n = fam_n if fam_n and T.plural(fam_n) else f"{fam_n} companies".strip()
     spans: list[dict] = []
     for i, k in enumerate(pop):
-        name = k["name"] if not i or not k["name"][1:2].islower() else k["name"][:1].lower() + k["name"][1:]
+        name = k["name"] if not k["name"][1:2].islower() else k["name"][:1].lower() + k["name"][1:]
         spans += ([{"text": " and "}] if i else []) + [{"text": ("Median " if not i else "") + name + " "}, S.ref_cell(m, k["ref"])]
         n, of = _kpi_n(m, k["ref"])
         if of and n < of * SCOPE_MIN:
@@ -465,10 +465,9 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         words = seg_words[0]
         for extra in seg_words[1:]:
             words = words.model_copy(update={"rows": list(words.rows) + list(extra.rows)})
-        # rel247: the guide's mix takes its page's width, its lines under it (beside it they left half the slide empty)
-        wide = 12 if ids is NUMBERS_IDS else 6
-        blocks[i] = blocks[i].model_copy(update={"span": wide})
-        blocks.insert(i + 1, words.model_copy(update={"span": wide}))
+        # rel247: the mix takes its page's width, its lines under it (beside it they left half the slide empty); ov r1: the deck's too, as the guide's
+        blocks[i] = blocks[i].model_copy(update={"span": 12})
+        blocks.insert(i + 1, words.model_copy(update={"span": 12}))
         seg_words = []
     blocks += seg_words
     head = _lens_headline(ctx) if tiles is not None else H.season_headline(m)
