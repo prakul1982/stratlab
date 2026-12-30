@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, sane, sessionAs } from "./pages-kit";
+import { open, sane, sessionAs, settle } from "./pages-kit";
 
 const WHO = sessionAs("load-2", "u-load-2", "load2@example.com");
 // The Calendar's two pages as approved (30 Dec 2026, pictures 48 and 49): eight boxes whose counts are what they open, a day read under the two weeks, and the reader's own dates
