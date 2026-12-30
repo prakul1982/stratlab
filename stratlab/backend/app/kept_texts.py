@@ -87,6 +87,13 @@ class Texts:
     def __iter__(self):
         return iter(self._d)
 
+    def held(self) -> int:
+        """Its size in bytes, about, from a sample of its texts (memguard.module_sizes)."""
+        import sys
+        kept = list(self._d.items())
+        some = kept[::max(1, len(kept) // 200)]
+        return sys.getsizeof(self._d) + int(sum(sys.getsizeof(k) + sys.getsizeof(v) + 16 for k, v in some) / max(1, len(some)) * len(kept))
+
     def keys(self):
         return self._d.keys()
 

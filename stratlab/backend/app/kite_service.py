@@ -5,7 +5,6 @@ exchange data rules before serving this data to paying users. All data access go
 through this file so it can be swapped for a licensed vendor later."""
 import math
 import secrets
-from bisect import bisect_left
 import threading
 import re
 import time
@@ -18,6 +17,7 @@ from kiteconnect.exceptions import TokenException
 
 from .config import settings
 from . import db, last_session, name_search
+from .columns import Columns
 from .candles import whole_candles
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -35,6 +35,45 @@ def norm_name(n: str | None) -> str:
     """A company name for matching across exchanges: lower case, without Ltd, Limited, India and the like."""
     n = re.sub(r"[^a-z0-9 ]", " ", (n or "").lower())
     return " ".join(w for w in n.split() if w not in ("ltd", "limited", "the", "co", "company", "india", "inds", "industries"))
+
+
+class Listing:
+    """The day's instruments in the broker's order: NSE's stocks and indices, the F&O contracts, the BSE-only companies. mem253: read like the
+    list of dicts it was; the stocks and indices (some twelve thousand) are still dicts, the contracts (some hundred thousand) are kept by
+    column (app/columns.py) and given as a dict when one is read."""
+
+    def __init__(self, nse: list[dict], fno, bse: list[dict]):
+        self.nse, self.fno, self.bse = nse, fno if isinstance(fno, Columns) else Columns(fno), bse
+        self.cash = nse + bse
+
+    @classmethod
+    def of(cls, rows) -> "Listing":
+        return rows if isinstance(rows, cls) else cls([r for r in rows if not r.get("fno")], [r for r in rows if r.get("fno")], [])
+
+    def __len__(self) -> int:
+        return len(self.nse) + len(self.fno) + len(self.bse)
+
+    def __iter__(self):
+        yield from self.nse
+        yield from self.fno
+        yield from self.bse
+
+
+class ByToken:
+    """The day's instruments by their token."""
+
+    def __init__(self, inst: Listing):
+        self._cash, self._fno = {r["token"]: r for r in inst.cash}, inst.fno
+
+    def get(self, token: int, default=None) -> dict | None:
+        hit = self._cash.get(token)
+        return hit if hit is not None else (self._fno.find("token", token) if len(self._fno) else None) or default
+
+    def __getitem__(self, token: int) -> dict:
+        hit = self.get(token)
+        if hit is None:
+            raise KeyError(token)
+        return hit
 
 
 def bse_only_rows(raw: list[dict], nse_rows: list[dict]) -> list[dict]:
@@ -214,8 +253,8 @@ class KiteService:
         self.token_day: str | None = None
         self._lock = threading.Lock()
         self._last_call = 0.0
-        self._inst: list[dict] = []
-        self._by_token: dict[int, dict] = {}
+        self._inst: Listing | list[dict] = []
+        self._by_token: ByToken | dict[int, dict] = {}
         self._inst_day: str | None = None
         self._raw: dict[str, tuple[str, list[dict]]] = {}      # exchange -> (day, Kite's raw instrument list): instruments_of
         self._idx: dict = {}
@@ -350,7 +389,7 @@ class KiteService:
                 self._read_instruments()
 
     def _read_instruments(self):
-        rows = []
+        nse, fno, bse = [], [], []
         for exch in ("NSE", "NFO", "BSE"):
             self._throttle()
             try:
@@ -363,8 +402,9 @@ class KiteService:
             if exch == "BSE":
                 # the full list kept as instruments_of keeps it: bse_twin finds an NSE company's BSE listing in it, in every
                 # process (not only the one whose stock-list pass calls instruments_of) and right after a login or IST midnight
-                self._raw["BSE"] = (today_ist(), raw)
-                raw = bse_only_rows(raw, rows)
+                self._raw["BSE"] = (today_ist(), Columns.of(raw))
+                raw = bse_only_rows(raw, nse)
+            rows = {"NSE": nse, "NFO": fno, "BSE": bse}[exch]
             for x in raw:
                 itype = x.get("instrument_type")
                 if exch == "NSE" and itype != "EQ" and x.get("segment") != "INDICES":
@@ -385,8 +425,11 @@ class KiteService:
                     "market": "IN", "currency": "INR", "tz": "Asia/Kolkata",
                     **({"bse_code": str(x["exchange_token"])} if exch == "BSE" else {}),
                 })
-        self._inst = rows
-        self._by_token = {r["token"]: r for r in rows}
+            raw = x = None                   # a hundred thousand rows as the client gave them: let go before the next list is asked for
+            if exch == "NFO":
+                fno = Columns(fno)
+        inst = Listing(nse, fno, bse)
+        self._inst, self._by_token = inst, ByToken(inst)
         self._inst_day = today_ist()
 
     def derivative_names(self) -> set[str]:
@@ -394,7 +437,7 @@ class KiteService:
         closes through the closing auction (data/sessions.py)."""
         self._load_instruments()
         if getattr(self, "_deriv_of", None) is not self._inst:
-            self._deriv, self._deriv_of = {str(r["name"]).upper() for r in self._inst if r["fno"]}, self._inst
+            self._deriv, self._deriv_of = {str(n).upper() for n in (lambda f: f.column("name") if len(f) else ())(Listing.of(self._inst).fno)}, self._inst
         return self._deriv
 
     def instruments_of(self, exchange: str) -> list[dict]:
@@ -404,7 +447,7 @@ class KiteService:
             return got
         self._require()
         self._throttle()
-        rows = self.kite.instruments(exchange)
+        rows = Columns.of(self.kite.instruments(exchange))
         self._raw[exchange] = (today_ist(), rows)
         return rows
 
@@ -448,7 +491,7 @@ class KiteService:
         self._load_instruments()
         out = []
         for exch, sym in DEFAULT_SYMBOLS:
-            out += [r for r in self._inst if r["exchange"] == exch and r["symbol"] == sym][:1]
+            out += [r for r in Listing.of(self._inst).cash if r["exchange"] == exch and r["symbol"] == sym][:1]
         return out
 
     ALIASES = name_search.ALIASES["IN"]      # short names people use ("RIL", "Airtel"), and renamed symbols
@@ -471,18 +514,14 @@ class KiteService:
                     full[str(v[0]).upper()] = (str(v[1] or ""), str(isin).upper())
             from . import universes
             boost = {s for p in universes.PRESETS["IN"] for s in p["symbols"]}
-            rows = [r for r in self._inst if not r["fno"]]
+            inst = Listing.of(self._inst)
+            rows = inst.cash
             base = lambda r: r["symbol"].split("-")[0] if r["exchange"] == "NSE" else r["symbol"]    # noqa: E731
             idx = name_search.NameIndex(
                 rows, names=lambda r: [full[base(r)][0]] if base(r) in full and r["type"] == "EQ" else [],
                 codes=lambda r: [r.get("bse_code"), full[base(r)][1] if base(r) in full and r["type"] == "EQ" else None],
                 rank=lambda r: 0 if r["type"] == "INDEX" else 1 if r["type"] == "EQ" else 2, boost=boost, aliases=self.ALIASES)
-            fno = sorted((r["symbol"].upper(), r["expiry"] or "", r["token"]) for r in self._inst if r["fno"])
-            by_name: dict[str, list[dict]] = {}
-            for r in self._inst:
-                if r["fno"]:
-                    by_name.setdefault(str(r["name"]).upper(), []).append(r)
-            self._names_idx = {"idx": idx, "fno": fno, "by_name": by_name,
+            self._names_idx = {"idx": idx, "fno": inst.fno,
                                "full": {s: v[0] for s, v in full.items() if v[0]}}
             self._names_of = (self._inst, listed)
         return self._names_idx
@@ -505,27 +544,23 @@ class KiteService:
         def shown(r, t):
             name = full.get(r["symbol"].split("-")[0].upper()) if r["type"] == "EQ" and r["exchange"] == "NSE" else None
             return {**r, "match": t, **({"name": name} if name else {})}
-        out = [(t, 0, (k,), shown(r, t)) for k, (t, r) in enumerate(hits)]
+        out = [(t, 0, (k,), r) for k, (t, r) in enumerate(hits)]
         if allow_fno:
             qs = q.upper()
             seen = set()
             ranked = {"FUT": 2}                 # futures before options, as before
-            j = bisect_left(n["fno"], (qs,))
-            while j < len(n["fno"]) and n["fno"][j][0].startswith(qs):
-                tok = n["fno"][j][2]
-                seen.add(tok)
-                r = self._by_token[tok]
-                t = name_search.EXACT if n["fno"][j][0] == qs else name_search.SYMBOL
-                out.append((t, 1, (ranked.get(r["type"], 3), r["expiry"] or "", r["symbol"]), shown(r, t)))
-                j += 1
+            for r in n["fno"].starting("symbol", qs, ("expiry", "token")) if len(n["fno"]) else ():
+                seen.add(r["token"])
+                t = name_search.EXACT if r["symbol"] == qs else name_search.SYMBOL
+                out.append((t, 1, (ranked.get(r["type"], 3), r["expiry"] or "", r["symbol"]), r))
             if hits and hits[0][0] <= name_search.NAME:
                 top = hits[0][1]
                 under = self.INDEX_DERIVATIVES.get(top["symbol"], top["symbol"]) if top["type"] == "INDEX" else top["symbol"]
-                for r in n["by_name"].get(under.upper(), []):
+                for r in n["fno"].where("name", under.upper()) if len(n["fno"]) else ():
                     if r["token"] not in seen:
-                        out.append((hits[0][0], 1, (ranked.get(r["type"], 3), r["expiry"] or "", r["symbol"]), shown(r, hits[0][0])))
+                        out.append((hits[0][0], 1, (ranked.get(r["type"], 3), r["expiry"] or "", r["symbol"]), r))
         out.sort(key=lambda x: x[:3])
-        return [x[3] for x in out[:limit]]
+        return [shown(r, t) for t, _, _, r in out[:limit]]
 
     def ltp(self, token: int) -> float | None:
         self._require()
@@ -576,11 +611,14 @@ class KiteService:
     def equities(self) -> list[dict]:
         """Every company's stock in the day's list: NSE (any series), then those listed only on BSE."""
         self._load_instruments()
-        return [r for r in self._inst if r["type"] == "EQ" and r["exchange"] in ("NSE", "BSE")]
+        return [r for r in Listing.of(self._inst).cash if r["type"] == "EQ" and r["exchange"] in ("NSE", "BSE")]
 
     def by_symbol(self, symbol: str, exchange: str = "NSE") -> dict | None:
-        """The cash stock or index with this trading symbol."""
-        return self._index()["sym"].get((exchange, symbol.strip().upper()))
+        """The cash stock or index with this trading symbol (or, asked of "NFO", the contract)."""
+        idx, symbol = self._index(), symbol.strip().upper()
+        if exchange == "NFO" and len(idx["fno"]):
+            return idx["fno"].find("symbol", symbol)
+        return idx["sym"].get((exchange, symbol))
 
     def _index(self) -> dict:
         """The day's instrument list by (exchange, symbol), BSE code and (exchange, company name) for equities, the
@@ -590,13 +628,14 @@ class KiteService:
         inst = self._inst
         if self._idx_of is not inst:
             sym, bse, name = {}, {}, {}
-            for r in inst:
+            day = Listing.of(inst)
+            for r in day.cash:
                 sym.setdefault((r["exchange"], r["symbol"]), r)
                 if r.get("bse_code"):
                     bse.setdefault(r["bse_code"], r)
                 if r["type"] == "EQ" and r["exchange"] in ("NSE", "BSE"):
                     name.setdefault((r["exchange"], norm_name(r["name"])), r)
-            self._idx, self._idx_of = {"sym": sym, "bse": bse, "name": name}, inst
+            self._idx, self._idx_of = {"sym": sym, "bse": bse, "name": name, "fno": day.fno}, inst
         return self._idx
 
     def quote(self, symbols: list[str], max_wait: float | None = None) -> dict[str, dict]:

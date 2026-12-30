@@ -24,7 +24,9 @@ import sys
 import tempfile
 import threading
 import time
+from array import array
 from collections import deque
+from datetime import datetime, timezone
 
 CACHE_BUDGET = int(float(os.environ.get("CACHE_BUDGET_MB", "256")) * 1024 * 1024)   # all caches together (approximate bytes)
 WAIT = float(os.environ.get("HEAVY_JOB_WAIT", str(45 * 60)))       # seconds a job waits for its turn before running anyway
@@ -60,6 +62,20 @@ def tune_malloc() -> bool:
         return True
     except Exception:
         return False
+
+
+# mem253: Python's own collections came with every 700 new objects and a whole one with some 70,000: 219 whole ones, 36.6 s with the interpreter
+# held, in the two hours after a start. They come some four times more seldom; what they are for (objects that point at each other) is let go
+# by its user where it is large (a read page's tree: screener.let_go), and the janitor collects every five minutes as before.
+GC_THRESHOLDS = (5000, 10, 5)
+
+
+def tune_gc() -> bool:
+    """Set how often Python collects by itself; GC_TUNE=0 leaves its own setting."""
+    if os.environ.get("GC_TUNE") == "0":
+        return False
+    gc.set_threshold(*GC_THRESHOLDS)
+    return True
 
 
 def malloc_trim() -> bool:
@@ -241,9 +257,24 @@ def collect(full: bool = True) -> float:
         return took
 
 
+# mem253: the whole pass stopped the site for 7 to 24 s. While India's market is open it waits for a moment with nobody on the site however
+# long that takes, unless memory is near the line where the server would be stopped from outside
+DANGER_MB = float(os.environ.get("MEMORY_DANGER_MB", "1800"))
+MARKET_UTC = (3 * 60 + 45, 10 * 60)                 # 9:15 AM to 3:30 PM in India, in minutes of the day
+
+
+def market_hours(at: datetime | None = None) -> bool:
+    """Whether it is the hours of India's stock market (Monday to Friday; an exchange holiday counts as open)."""
+    at = (at or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    return at.weekday() < 5 and MARKET_UTC[0] <= at.hour * 60 + at.minute < MARKET_UTC[1]
+
+
 def deep_due(now: float, rss: float | None) -> bool:
-    """Whether the whole pass is due: by the clock, or by how much memory has grown since the last one."""
+    """Whether the whole pass is due: by the clock, or by how much memory has grown since the last one; in market hours only while nobody is
+    on the site, or past DANGER_MB."""
     since, quiet = now - _gc_state["deep_at"], now - _last_person[0] >= PEOPLE_FOR
+    if not quiet and market_hours() and (rss is None or rss < DANGER_MB):
+        return False
     grown = rss is not None and rss > _gc_state.get("deep_rss", SOFT_MB) + GROWN_MB
     every, latest = (GROWN_EVERY, GROWN_LATEST) if grown else (DEEP_EVERY, DEEP_LATEST)
     return _gc_state["frozen"] and since >= every and (quiet or since >= latest)
@@ -540,40 +571,180 @@ def over_soft(rss: float | None = None) -> dict:
     return out
 
 
+# mem253: memory held over a mark is money each hour (the server is billed by it), and nobody saw it but in the log. Over HELD_MB at each of
+# the janitor's looks for HELD_FOR, it is a Problem of the memory cleaner's own row in Admin (job_watch), so Needs your attention names it,
+# until a look finds it under the mark again
+HELD_MB = float(os.environ.get("MEMORY_ALERT_MB", "1200"))
+HELD_FOR = 3600.0
+_held: dict = {"since": None, "least": None, "mb": None}
+
+
+def note_held(now: float | None = None, mb: float | None = None) -> str | None:
+    """The janitor's look: what the server and its helpers hold now; the problem when it has been over the mark long enough."""
+    now = time.monotonic() if now is None else now
+    if mb is None:
+        from . import compute
+        mb = (rss_mb() or 0.0) + sum(compute.workers_mb())
+    if mb <= HELD_MB:
+        if held_problem(now):
+            print(f"memguard: memory is back under {HELD_MB:.0f} MB ({mb:.0f} MB)")
+        _held.update(since=None, least=None, mb=mb)
+        return None
+    was = held_problem(_held.get("at") or now)
+    _held.update(since=now if _held["since"] is None else _held["since"], least=min(mb, _held["least"] or mb), mb=mb, at=now)
+    why = held_problem(now)
+    if why and not was:
+        print("memguard: " + why)
+    return why
+
+
+def held_problem(now: float | None = None) -> str | None:
+    now = time.monotonic() if now is None else now
+    if _held["since"] is None or now - _held["since"] < HELD_FOR:
+        return None
+    h = int((now - _held["since"]) // 3600)
+    return (f"The server has held more than {HELD_MB:,.0f} MB for {h} hour{'' if h == 1 else 's'} ({_held['mb']:,.0f} MB now, never under {_held['least']:,.0f} MB). "
+            "Memory is billed by the hour: a restart brings it down, and Admin, System, Memory says what fills it.")
+
+
 SIZES_EVERY = 6 * 3600.0
 _sizes_at = [time.monotonic() - SIZES_EVERY + 1800.0]        # the first one half an hour after the start, then every six hours
 
 
-def module_sizes(top: int = 15) -> list[tuple[str, int, float | None]]:
-    """What the app's own modules hold between requests, the largest first: (name, entries, approximate MB). Every module-level store and every
-    lru_cache (its entries only: Python doesn't show what they hold). mem252: live held some 0.7 GB more a day after its restart than the
-    morning after, the budgeted caches were already cut to a quarter, and nothing said what the rest was."""
+_start_mb: list = [None]                    # what the process held as its jobs started
+SIZE_SAMPLE = 60                            # of a long store's entries measured to estimate the rest...
+SIZE_NODES = 6000                           # ...and values looked at for one store: the whole walk is a few seconds of a background thread
+
+
+class _Scales:
+    """mem253: what the stores hold, each thing counted once, for the first store it is met in. The line said 1.4 GB of a process of 1.06:
+    a market's index was counted again in each view made from it, and the names of a row's fields again in each row. A long store is
+    estimated from SIZE_SAMPLE of the entries no store before it held."""
+
+    def __init__(self):
+        from .columns import Columns
+        from .intel import net
+        from .kept_texts import Texts
+        self.seen: set[int] = set()
+        self.kinds, self.whole = (net.TTLCache, net.SizedDict), (Columns, Texts)
+        self.left = 0
+
+    def weigh(self, v) -> float:
+        self.left = SIZE_NODES
+        return self._of(v, 0)
+
+    def _of(self, v, depth: int) -> float:
+        if v is None or isinstance(v, (bool, type)) or id(v) in self.seen:
+            return 0
+        if isinstance(v, (int, float)):
+            return 32 if isinstance(v, float) or not -5 <= v <= 256 else 0          # (not noted: two rows seldom share a number)
+        self.left -= 1
+        self.seen.add(id(v))
+        if isinstance(v, (str, bytes, bytearray, array)):
+            return sys.getsizeof(v) + 8
+        if isinstance(v, self.kinds):
+            return v.bytes                              # the budget's own count
+        if isinstance(v, self.whole):
+            return v.held()
+        if isinstance(v, dict):
+            return sys.getsizeof(v) + 8 + self._all(v.items(), depth, pairs=True)
+        if isinstance(v, (list, tuple, set, frozenset, deque)):
+            return sys.getsizeof(v) + 8 + self._all(v, depth)
+        n = getattr(v, "nbytes", None)                  # a table of numbers
+        if isinstance(n, int):
+            return n
+        if type(v).__module__.startswith("app.") and hasattr(v, "__dict__"):
+            return 64 + self._of(vars(v), depth)
+        return 64
+
+    def _all(self, items, depth: int, pairs: bool = False) -> float:
+        for _ in range(3):
+            try:
+                new = [x for x in items if id(x[1] if pairs else x) not in self.seen]
+                break
+            except RuntimeError:                        # changed while it was read
+                continue
+        else:
+            return 0
+        if depth > 12 or self.left <= 0:
+            return 60 * len(new)
+        n, k = len(new), SIZE_SAMPLE if depth == 0 else 12
+        some = new if n <= k else [new[i * n // k] for i in range(k)]
+        got = [self._of(x[0], depth + 1) + self._of(x[1], depth + 1) if pairs else self._of(x, depth + 1) for x in some]
+        if n > k:                                       # the rest are of the same kind: noted as this store's, not measured
+            self.seen.update(id(x[1] if pairs else x) for x in new)
+            return got[0] + sum(got[1:]) / (k - 1) * (n - 1)      # (the first one also pays for what they all share)
+        return sum(got)
+
+
+def _kept_by(fn) -> list | None:
+    """An lru_cache's answers (the collector's own view of it is the only one Python gives)."""
+    refs = gc.get_referents(fn)
+    links = [x for x in refs if type(x).__name__ == "_lru_list_elem"]
+    if links:
+        return [gc.get_referents(x) for x in links]
+    own = vars(fn)
+    return next(([x] for x in refs if type(x) is dict and x is not own and len(x) == fn.cache_info().currsize), None)
+
+
+def _stores():
+    """Every store the app's modules hold: (name, entries, value): a module's own dicts, lists, caches and lru_caches, and those held by an
+    object of ours it keeps (the broker's instrument lists). What was made from another store comes last, so what they share is that one's."""
     from functools import _lru_cache_wrapper
 
+    from .columns import Columns
     from .intel import net
-    rows, seen = [], set()
+    from .kept_texts import Texts
+    made, met = {id(s) for stores in _GOES_WITH.values() for s in stores}, set()
+    first, last = [], []
+
+    def add(name, v):
+        if id(v) in met:
+            return
+        if isinstance(v, _lru_cache_wrapper):
+            met.add(id(v))
+            if n := v.cache_info().currsize:
+                first.append((name, n, _kept_by(v) or []))
+        elif isinstance(v, (dict, list, set, deque, Texts, Columns, net.TTLCache, net.SizedDict)):
+            met.add(id(v))
+            if n := len(v._d) if isinstance(v, (net.TTLCache, net.SizedDict)) else len(v):
+                (last if id(v) in made else first).append((name, n, v))
+    ours = []
     for name, mod in sorted(sys.modules.items()):
         if mod is None or not (name == "app" or name.startswith("app.")):
             continue
         for attr, v in list(vars(mod).items()):
-            if id(v) in seen or attr.startswith("__"):
+            if attr.startswith("__"):
                 continue
-            try:
-                if isinstance(v, _lru_cache_wrapper):
-                    n, mb = v.cache_info().currsize, None
-                elif isinstance(v, (dict, list, set, deque)):
-                    n, mb = len(v), net.approx_size(list(v) if isinstance(v, deque) else v) / 1048576
-                elif isinstance(v, (net.TTLCache, net.SizedDict)):
-                    n, mb = len(v._d), v.bytes / 1048576
-                else:
-                    continue
-            except Exception:                   # changed while it was read: the next round has it
-                continue
-            seen.add(id(v))
-            if n:
-                rows.append((f"{name[4:] or 'app'}.{attr}", n, None if mb is None else round(mb, 1)))
-    sized = sorted((r for r in rows if r[2]), key=lambda r: -r[2])[:top]
-    return sized + sorted((r for r in rows if r[2] is None), key=lambda r: -r[1])[:5]
+            add(f"{name[4:] or 'app'}.{attr}", v)
+            if type(v).__module__.startswith("app.") and hasattr(v, "__dict__") and not isinstance(v, (type, net.TTLCache, net.SizedDict)):
+                ours.append((f"{name[4:]}.{attr}", v))
+    for name, obj in ours:
+        if id(obj) not in met:
+            met.add(id(obj))
+            for field, v in list(vars(obj).items()):
+                add(f"{name}.{field}", v)
+                if type(v).__module__.startswith("app.") and hasattr(v, "__dict__") and id(v) not in met:       # one holding only others
+                    first.append((f"{name}.{field}", 1, v))
+    return first + last
+
+
+def module_sizes(top: int = 15, rest: dict | None = None) -> list[tuple[str, int, float]]:
+    """What the app's own modules hold between requests, the largest first: (name, entries, MB, about), each thing counted once (_Scales).
+    `rest` is given the MB of all of them together. mem252: live held some 0.7 GB more a day after its restart than the morning after, the
+    budgeted caches were already cut to a quarter, and nothing said what the rest was."""
+    scales, rows = _Scales(), []
+    for name, n, v in _stores():
+        try:
+            mb = scales.weigh(v) / 1048576
+        except Exception:                   # changed while it was read: the next round has it
+            continue
+        rows.append((name, n, round(mb, 1)))
+        if scales.left < SIZE_NODES - 500:
+            time.sleep(0.002)               # a large one: the site's threads go first
+    if rest is not None:
+        rest["all_mb"] = round(sum(r[2] for r in rows), 1)
+    return sorted(rows, key=lambda r: -r[2])[:top]
 
 
 def say_sizes(now: float | None = None) -> bool:
@@ -581,7 +752,12 @@ def say_sizes(now: float | None = None) -> bool:
     if now - _sizes_at[0] < SIZES_EVERY:
         return False
     _sizes_at[0] = now
-    print(f"memguard: {rss_mb()} MB; held by " + ", ".join(f"{n} {c}" + (f" ({mb} MB)" if mb is not None else " entries") for n, c, mb in module_sizes()))
+    from .intel import net
+    whole, began, held, start = {}, time.perf_counter(), rss_mb() or 0.0, _start_mb[0] or 0.0
+    rows = module_sizes(rest=whole)
+    print(f"memguard: {held} MB: {start:.0f} MB as the jobs started, {whole['all_mb']:.0f} MB in the app's stores ({net.cache_bytes() / 1048576:.0f} MB of it caches), "
+          f"{max(0.0, held - start - whole['all_mb']):.0f} MB in neither; held by " + ", ".join(f"{n} {c} ({mb} MB)" for n, c, mb in rows)
+          + f"; counted in {time.perf_counter() - began:.1f}s")
     return True
 
 
@@ -590,6 +766,7 @@ def janitor(every: float = 300.0, sleep=time.sleep):
     their own work; this catches what pages and imports left); past SOFT_MB, the caches cut harder (over_soft); idle backtest workers
     shut (compute.release_idle)."""
     from . import job_status, leader
+    _start_mb[0] = _start_mb[0] or rss_mb()
     while True:
         leader.beat()                        # it runs on every container, so it never asks leading()
         sleep(every)
@@ -599,6 +776,7 @@ def janitor(every: float = 300.0, sleep=time.sleep):
             deep_collect()
             say_sizes()
             from . import compute
+            note_held()
             compute.release_idle()           # the backtest workers (~130 MB each, outside this process) shut once idle (ops104)
             job_status.pass_ended("memory")
         except Exception as e:

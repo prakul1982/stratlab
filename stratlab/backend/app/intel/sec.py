@@ -2909,11 +2909,11 @@ def filing_text(raw: str) -> str:
 # ---------- reading the filings themselves ----------
 def html_text(html: str) -> str:
     """Plain text of an SEC HTML filing: inline XBRL tags, tables and styling flattened to readable lines."""
-    from bs4 import BeautifulSoup
-    soup = BeautifulSoup(html, "html.parser")
-    for t in soup(["script", "style", "ix:header"]):
-        t.decompose()
-    text = soup.get_text("\n")
+    from ..html_tree import tree
+    with tree(html) as soup:
+        for t in soup(["script", "style", "ix:header"]):
+            t.decompose()
+        text = soup.get_text("\n")
     text = re.sub(r"[ \t ]+", " ", text)
     return re.sub(r"\n\s*\n+", "\n\n", text).strip()
 
