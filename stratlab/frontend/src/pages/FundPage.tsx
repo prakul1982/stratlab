@@ -248,7 +248,7 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
       body: () => <DataTable label="Futures and options" rows={b.positions} rowKey={(x, i) => `${i}-${x[1]}`} columns={posCols} stack /> },
     v.returns.length > 0 && { id: "fund-returns", icon: "percent", tint: "green", name: "Returns by period", count: v.returns.length, what: `${v.one_plan ? "its one plan" : `${side} plan`}, beside the benchmark and the category's average`, csv: { name: `${v.name} returns`, columns: rc, rows: v.returns },
       body: () => <DataTable label="Returns by period" rows={v.returns} rowKey={(r) => r.period} columns={rc} sort={false} grid /> },
-    { id: "fund-plans", tab: "Plans and launch", icon: "wallet", tint: "orange", name: "Plans, options and launch days", count: v.plans.length, what: "one unit's price, scheme code, launch day", csv: { name: `${v.name} plans`, columns: pc, rows: v.plans },
+    { id: "fund-plans", tab: "Plans and launch", icon: "wallet", tint: "orange", name: "Plans, options and launch days", count: v.plans.length, what: "one unit's price, the least to start with, codes, launch day", csv: { name: `${v.name} plans`, columns: pc, rows: v.plans },
       body: () => <DataTable label="Plans and options" rows={v.plans} rowKey={(p) => p.code} columns={pc} stack /> },
     hist.length > 0 && { id: "fund-cost", tab: "Cost over time", icon: "coins", tint: "gold", name: "Yearly cost over time", count: hist.length, what: `each expense ratio in force, the last from ${fmtDate(v.ter!.date)}`, csv: { name: `${v.name} expense ratios`, columns: terCols, rows: [...hist].reverse() },
       body: () => <DataTable label="Expense ratios" rows={[...hist].reverse()} rowKey={(x) => x.date} columns={terCols} /> },
@@ -282,7 +282,9 @@ function returnColumns(side: "direct" | "regular"): Column<ReturnRow>[] {
 const planColumns = (): Column<FundPlan>[] => [
   { key: "o", header: "Plan and option", rowHeader: true, wrap: true, csv: (p) => `${p.plan} ${p.option}`, cell: (p) => <>{p.plan ? `${p.plan[0].toUpperCase()}${p.plan.slice(1)}` : "–"}<span className="k-sub-line">{p.option || "–"}</span></> },
   { key: "n", header: "NAV", numeric: true, sortValue: (p) => p.nav, csv: (p) => p.nav, cell: (p) => <>{price(p.nav, "INR")}{p.date && <span className="k-sub-line">{fmtDate(p.date)}</span>}</> },
-  { key: "c", header: "Scheme code", numeric: true, cell: (p) => p.code },
+  { key: "m", header: "Least to start with", numeric: true, sortValue: (p) => p.min, csv: (p) => p.min, cell: (p) => (p.min != null ? price(p.min, "INR", Number.isInteger(p.min) ? 0 : 2) : "–") },
+  { key: "c", header: "Scheme code", numeric: true, cell: (p) => <>{p.code}{p.isin && <span className="k-sub-line">{p.isin}</span>}</> },
+  { key: "i", header: "ISIN", csvOnly: true, csv: (p) => p.isin, cell: () => null },
   { key: "l", header: "Launched", numeric: true, sortValue: (p) => p.launch, csv: (p) => p.launch, cell: (p) => (p.launch ? fmtDate(p.launch) : "–") },
 ];
 

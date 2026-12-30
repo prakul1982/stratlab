@@ -85,3 +85,9 @@ test("a sector's average reads the same on the map and in the line over it, and 
 test("one listed issue is no picture: no title and menus over nothing", () => {
   assert.match(read("src/components/viz/IpoPicture.tsx"), /if \(!drawn\) return null;/);
 });
+
+test("every figure sent is said: the least a plan starts with, its ISIN, and a stock's average lending fee with what was paid", () => {
+  const f = read("src/pages/FundPage.tsx"), s = read("src/pages/StockLendingPage.tsx");
+  assert.match(f, /header: "Least to start with"[^\n]*p\.min/); assert.match(f, /\{p\.isin && /);
+  assert.match(s, /plainPct\(s\.ann_avg, 2\)\} on average, by the shares lent/); assert.match(s, /inr\(s\.fee_paid\)\} paid/);
+});
