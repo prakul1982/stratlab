@@ -63,7 +63,7 @@ def test_a_long_tile_is_half_a_row_on_a_phone_like_the_others_and_only_an_odd_la
     assert ".stat.wide,.stat.long{grid-column:1/-1}" not in css and ".grid{grid-template-columns:repeat(2" not in css
     assert ".tiles>.stat:last-child:nth-child(odd){grid-column:1/-1}" in css and ".stat.long b{font-size:17px}" in css
     t = _page(market_cap=1895000.0, profit_ttm=88167.0)
-    assert re.search(r'<div class="stat long"[^>]*><span>Market cap</span>', t)               # still marked long (a smaller figure), and no longer a row of its own
+    assert re.search(r'<div class="stat long[^"]*"[^>]*><span>Market cap</span>', t)               # still marked long (a smaller figure), and no longer a row of its own
 
 
 def test_surveillance_comes_after_the_key_figures_with_a_heading_like_the_others_and_no_grey_paragraph_of_its_own():
@@ -79,7 +79,7 @@ def test_surveillance_comes_after_the_key_figures_with_a_heading_like_the_others
 
 def test_the_folds_do_not_say_show_twice_and_a_day_is_not_plural_for_one():
     t = _page()
-    assert "<summary><b>Every close</b>" in t and "Show the closes" not in t
+    assert "<b>Every close</b>" in t and "Show the closes" not in t
     assert stock_pages._trading_days(1) == "1 trading day" and stock_pages._trading_days(16) == "16 trading days"
     t1 = _page(stage="2", stage_days=1, st_up=True, st_days=1)
     assert "for 1 trading day." in t1 and "1 trading days" not in t1

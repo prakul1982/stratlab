@@ -401,10 +401,10 @@ def page_html(v: dict) -> str:
                     '<thead><tr><th scope="col">Data</th><th scope="col">Last updated</th><th scope="col">Next due</th><th scope="col">State</th></tr></thead>'
                     f'<tbody>{"".join(trs)}</tbody></table></div>')
     body.append('<h2>What the states mean</h2><dl class="ds-key">'
-                "<dt>On time</dt><dd>Updated since it was last due.</dd>"
-                "<dt>Updating</dt><dd>Its due time has passed and its update usually takes a little while; nothing is wrong yet.</dd>"
-                "<dt>Late</dt><dd>Its update hasn't arrived in the usual time. The pages keep showing the last update, with its date, until it does.</dd>"
-                "<dt>On request</dt><dd>Updated when someone asks for it, not on a clock.</dd></dl>"
+                "<div><dt>On time</dt><dd>Updated since it was last due.</dd></div>"
+                "<div><dt>Updating</dt><dd>Its due time has passed and its update usually takes a little while; nothing is wrong yet.</dd></div>"
+                "<div><dt>Late</dt><dd>Its update hasn't arrived in the usual time. The pages keep showing the last update, with its date, until it does.</dd></div>"
+                "<div><dt>On request</dt><dd>Updated when someone asks for it, not on a clock.</dd></div></dl>"
                 f'<p class="small">Something looks wrong? <a href="{site}/help#feedback">Tell us</a>. '
                 '<a href="/stocks/in/movers">India market movers</a> · <a href="/stocks/us/movers">US market movers</a></p>')
     style = ("<style>.ds th[scope=row]{text-align:left;white-space:normal;min-width:180px}.ds td{white-space:normal}"
@@ -413,8 +413,8 @@ def page_html(v: dict) -> str:
              ".ds-badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;border:1px solid var(--line-2);white-space:nowrap}"
              ".ds-badge[data-kind=ok]{color:var(--up);border-color:var(--up)}.ds-badge[data-kind=late]{color:var(--down);border-color:var(--down)}"
              ".ds-badge[data-kind=wait]{color:var(--orange-ink);border-color:var(--orange-ink)}.ds-badge[data-kind=quiet]{color:var(--muted)}"
-             ".ds-sum{margin:16px 0 4px}.ds-key dt{font-weight:600;margin-top:10px}.ds-key dd{margin:2px 0 0;color:var(--ink-2);max-width:72ch}"
-             "@media (max-width:640px){.ds th:nth-child(n){width:auto}.ds table,.ds tbody,.ds tr,.ds th,.ds td{display:block;width:auto}.ds thead{position:absolute;left:-9999px}"
+             ".ds-sum{margin:16px 0 4px}.ds-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}.ds-key div{padding:12px 16px;border:1px solid var(--tile-line);border-radius:14px;background:var(--tile)}.ds-key dt{font-weight:600}.ds-key dd{margin:2px 0 0;color:var(--ink-2)}"
+             "@media (max-width:640px){.ds-key{grid-template-columns:minmax(0,1fr)}.ds th:nth-child(n){width:auto;max-width:none}.ds table,.ds tbody,.ds tr,.ds th,.ds td{display:block;width:auto}.ds thead{position:absolute;left:-9999px}"
              ".ds tr{padding:10px 0;border-bottom:1px solid var(--line)}.ds th[scope=row],.ds td{border:0;padding:2px 0;text-align:left;position:static;min-width:0}"
              ".ds td:nth-of-type(1)::before{content:'Last updated: ';color:var(--muted)}.ds td:nth-of-type(2)::before{content:'Next due: ';color:var(--muted)}}</style>")
     head = sp._head(page_title("Data status"), "When each StratLab dataset was last updated and when it is next due: prices, breadth, filings, "

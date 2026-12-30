@@ -125,4 +125,5 @@ def test_the_block_cleaner_keeps_only_the_new_blocks_it_knows():
 
 def test_the_list_cards_are_even():
     css = blog_pages.STYLE
-    assert "ul.posts a.post{display:grid;gap:4px" in css and "-webkit-line-clamp:2" in css          # a card is its label, its title and at most two lines
+    # (changed on purpose, 30 Dec 2026, the approved picture 113: a card is its icon, kind and day on one line, its title and at most three lines, three cards to a row)
+    assert "ul.posts a.post{display:flex;flex-direction:column;gap:8px}" in css and "-webkit-line-clamp:3" in css

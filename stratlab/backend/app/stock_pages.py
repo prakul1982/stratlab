@@ -39,7 +39,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from . import dividends as div_rules
-from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
+from . import blog, db, instrument_kinds, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
 from . import figure_scale, old_quarters
@@ -3628,27 +3628,29 @@ footer.site p{max-width:72ch;margin:0 0 8px}footer.site nav{display:flex;flex-wr
 .by-col:first-child .by-tip{left:0;transform:none}.by-col:last-child .by-tip{left:auto;right:0;transform:none}
 .by-col:hover .by-tip,.by-col:focus .by-tip{display:flex}.by-tip .k{color:var(--muted);font-size:12px;margin-top:2px}
 @media (max-width:640px){.by-plot{margin-left:50px;height:160px}}
-/* picture 83: the company's card. Its sections are ruled off, not boxed again */
-.co{padding:22px 24px 8px}.co .card{background:none;border:0;border-radius:0;padding:0;margin:0}.co h2,.bhs h2{font-family:var(--sans);font-size:16px;letter-spacing:0;margin:0 0 10px}
-.co-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:start}.co-go{width:304px}.co-go .ctas{flex-direction:column;margin:0}.co-go .btn{text-align:center}.co .by-plot{margin-left:66px}.co-go p{margin:10px 0 0;font-size:13px}
-.co .chart,.co .figs,.co-pair,.co-peers{border-top:1px solid var(--line);margin:16px -24px 0;padding:18px 24px 12px}.co .chart{border-top:0;padding-top:0}
-.co>h2{margin:18px 0 0}.co>h2+.card.chart{margin-top:0}.co>h2+.card.figs{margin-top:12px}.co>h2+.card{border-top:0;padding-top:0}.co .co-report{margin:0 0 14px}
-.tiles.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.co-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px 40px}.co-pair section{min-width:0}
+/* a company's page (approved picture 110): its name and the ways on, then a card each for the price, the figures, the years and quarters, and the same industry; then the boxes that open */
+.co{margin:0}.co-head{margin-bottom:4px}.co-head h1{margin:0 0 4px}.co-head p{margin:0 0 4px}
+.co-go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:14px}.co-go .ctas{margin:0}.co-head .co-go p{flex:1 1 300px;margin:0;font-size:13.5px}
+.co-price{display:grid;grid-template-columns:minmax(0,1fr)}.co-price>h2{order:-1}.co-price>.px{margin:0 0 4px}.co-price .chart{margin:0}.co-price .range{margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--line)}
+.co>h2{margin:24px 0 0;font:600 17px/1.4 var(--sans)}.co>.card.figs{padding:0;border:0;background:none;margin:10px 0 16px}.co .co-report{margin:0 0 14px}
+.co .tiles{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));gap:12px}.co .s15{grid-column:span 15}.co .s20{grid-column:span 20}.co .s30{grid-column:span 30}.co .s60{grid-column:1/-1}.co .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;grid-row:auto;align-content:center;gap:0 12px;margin:0;padding:12px 14px;border:1px solid var(--tile-line);border-radius:12px;background:var(--tile)}
+.co .stat .kb-ic{grid-row:1/4;grid-column:1;align-self:center;display:inline-grid}.co .stat>:not(.kb-ic){grid-column:2}.co .stat>span:not(.kb-ic){align-self:auto}.co .stat b{font-size:18px;line-height:1.4;white-space:normal}.co .stat small{font-size:13px}
+.co-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}.co-pair>section{margin:0}.co-pair{margin:16px 0}.co .by-plot{margin-left:66px}
 .qb{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.qb li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
-.qb-t{display:flex;align-items:flex-end;justify-content:center;width:100%;height:160px}.qb-t i{width:min(34px,80%);height:var(--v);background:var(--line-2);border-radius:4px 4px 0 0}.qb .now i{background:var(--blue)}
-.qb-v{font-weight:600}.qb-x{color:var(--muted)}.qb-say{margin:0 0 8px}
-.co-beside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:center;margin-top:8px}.co-beside.one{grid-template-columns:minmax(0,1fr)}.co-peers .links{margin:14px 0 6px}
-.pp-lane{position:relative}.pp-c{position:absolute;top:50%;width:0;height:0}.pp-c i{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:var(--line-2);transform:translate(-50%,-50%);border:1px solid var(--muted);box-sizing:border-box}
-.pp-c.own i{background:var(--blue);border-color:var(--blue)}.pp-c b{position:absolute;left:calc(var(--d)/2 + 6px);transform:translateY(-50%);font-size:12.5px;line-height:1.2;font-weight:500;white-space:nowrap}.pp-c.left b{left:auto;right:calc(var(--d)/2 + 6px)}.pp-c.own b{font-weight:700}
-.pp-axis{position:relative;height:26px;margin-top:6px;border-top:1px solid var(--line-2);font-size:12px;color:var(--muted)}.pp-axis span{position:absolute;top:6px;transform:translateX(-50%)}.pp p{margin:0}
-.bhs{padding:6px 24px}.bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}.bhs-top h2{margin:0}.bhs-all{background:none;border:0;color:var(--blue);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0;cursor:pointer}
-.bhs details.how{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:0;background:none}.bhs details.how summary{min-height:48px;flex-wrap:wrap;gap:0 10px;padding:4px 0}.bh{position:relative}.bh summary i{font-style:normal;font-weight:400;color:var(--muted);font-size:14px}
-.bh summary small{font-size:13px;font-weight:400;color:var(--muted)}.bh:has(.bh-file:not([hidden])) summary{padding-right:0}.bh:has(.bh-file:not([hidden])) summary::after{padding-left:44px}
-.bh-file{position:absolute;top:2px;right:40px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
-.bhs details .card{background:none;border:0;border-radius:0;padding:0 0 12px;margin:0}.bhs details h2{margin:6px 0 8px}
-@media (max-width:900px){.co-head{grid-template-columns:minmax(0,1fr)}.co-go{width:auto}.co-go .ctas{flex-direction:row}.co-beside{grid-template-columns:minmax(0,1fr)}.tiles.c5{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.c5 .fill2,.tiles.c5 .stat:last-child{grid-column:auto}}
-@media (max-width:640px){.co{padding:16px 16px 6px}.co .chart,.co .figs,.co-pair,.co-peers{margin-inline:-16px;padding-inline:16px}.co-go .ctas{flex-direction:column}.bhs{padding:4px 16px}.bh summary small{display:none}.tiles.c5{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qb-t{display:flex;align-items:flex-end;justify-content:center;width:100%;height:180px}.qb-t i{width:min(40px,80%);height:var(--v);background:var(--dash);border-radius:6px 6px 0 0}.qb .now i{background:var(--blue)}
+.qb-v{font-weight:600}.qb-x{color:var(--muted)}.qb-say{margin:0 0 12px}
+/* the same industry: each company's market value as a bar, its figures beside it, all on one middle line */
+.peers table{table-layout:auto}.peers td{height:46px;vertical-align:middle}.peers td.pb{width:42%;padding:0 18px}.peers .self td:first-child{color:var(--ink)}.peers a{font-weight:600;text-decoration:none}.peers a:hover{text-decoration:underline}
+.kb-track{position:relative;display:block;height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.kb-track u{position:absolute;inset:0 auto 0 0;min-width:3px;width:var(--v);border-radius:5px;background:var(--muted)}.self .kb-track u{background:var(--blue)}
+.co-peers .links{margin:14px 0 0}
+/* what stands behind the figures: boxes that open, four to a row */
+.bhs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:8px 0}.bhs-top h2{margin:0}.bhs-all{border:1px solid var(--press);border-radius:10px;background:none;color:var(--ink);font:600 14px/1 var(--sans);min-height:44px;padding:0 16px;cursor:pointer}.bhs-all[hidden]{display:none}.bhs-all:hover{background:var(--card)}
+.bh-file{float:right;width:44px;height:44px;margin:-8px -8px 0 8px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);border-radius:8px}.bh-file[hidden]{display:none}.bh-file:hover{color:var(--blue)}
+@media (max-width:900px){.co .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.co .stat{grid-column:auto}.co .stat:last-child:nth-child(odd){grid-column:1/-1}}
+@media (max-width:640px){.co .stat{padding:11px 12px;gap:0 10px}.co .stat .kb-ic{--z:32px!important}.co .stat b,.co .stat.long b{font-size:16px}.co .tiles{gap:10px}.co-go .ctas{width:100%}.co-go .btn{width:100%}
+.peers td.pb,.peers th.pb{display:none}
 .qb{grid-auto-flow:row;gap:6px}.qb li{display:grid;grid-template-columns:52px minmax(0,1fr) 60px;gap:10px;font-size:13px}.qb-x{order:0}.qb-t{order:1;height:16px;justify-content:flex-start}.qb-t i{width:var(--v);height:100%;border-radius:0 4px 4px 0}.qb-v{order:2;text-align:right}}
+""" + page_blocks.STYLE + """
 @media (max-width:640px){input,select,textarea,form.find input,form.find select{font-size:16px}}
 """
 
@@ -3719,8 +3721,11 @@ def _links(region: str, rows: list[tuple[str, str]]) -> str:
 
 # NAV3 (LIVE9A-019): the same list as the landing page's header and the app's public frame (PublicFrame.tsx PUBLIC_MENU) and index.html's
 # menu; the logo is the way home
-PUBLIC_MENU = (("/library", "Library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"),
-               ("/pricing", "Plans"), ("/about", "About"), ("/contact", "Contact"), ("/help", "Help"))
+# (30 Dec 2026, the approved pictures 61 and 110 to 115: the share-tax page is in it, and About and Contact stand with the other links at the foot)
+PUBLIC_MENU = (("/stocks", "Companies"), ("/themes", "Themes"), ("/library", "Library"), ("/tax/advance-tax", "Tax"),
+               ("/pricing", "Plans"), ("/blog", "Blog"), ("/help", "Help"))
+# the menu's page a kind of page belongs to: underlined there
+MENU_AT = {"stock": "/stocks", "directory": "/stocks", "theme": "/themes", "blog": "/blog"}
 # the app's own addresses, which ask a signed-out visitor to sign in (frontend vercel.json sends them to the app): a link to one from a
 # public page says so and carries rel="nofollow", so neither a reader nor a crawler is led to a sign-in wall unawares (AS1)
 APP_PATH = re.compile(r"^(?:https?://[^/\"]+)?/(?:mine|all|trade|invest|money|notebooks|new|n|import|options|paper|upgrade|account|settings|assistant|app|"
@@ -3770,7 +3775,7 @@ def beacon(kind: str) -> str:
     return f'<script src="/stocks/pv.js?v={PV_JS_V}" data-k="{e(key)}" data-kind="{e(kind)}" defer></script>'
 
 
-def _top(sign_in: str | None = None) -> str:
+def _top(sign_in: str | None = None, at: str | None = None) -> str:
     """The site's header: the logo home, the landing page's sections, company search, and Sign in. Sign in opens the
     app's own address for what the visitor is looking at (a company's page in the app), whose "Sign in to see …" screen
     signs in with Google and comes back to it."""
@@ -3779,7 +3784,7 @@ def _top(sign_in: str | None = None) -> str:
     # AS1: the site's public pages, the same on every page the server draws and in the app's public frame (PublicFrame.tsx
     # PUBLIC_MENU): the strategy library beside Companies (DK-008), Themes, Blog, Plans, About and Contact. Nothing in it
     # leads to a page that asks for sign-in; Sign in says so itself
-    menu = "".join(f'<a href="{h}">{t}</a>' for h, t in PUBLIC_MENU)
+    menu = "".join(f'<a href="{h}"{" aria-current=true" if h == at else ""}>{t}</a>' for h, t in PUBLIC_MENU)
     return (f'<a class="skip" href="#main">Skip to main content</a><header class="nav"><a class="brand" href="{site}/" aria-label="StratLab home">'
             f'{LOGO}<span class="word"><b>Strat</b>Lab</span></a><nav aria-label="Site">{menu}</nav>'
             f'<details class="menu"><summary>Menu</summary><nav aria-label="Site (menu)">{menu}</nav></details>'
@@ -3797,19 +3802,19 @@ INSTAGRAM = "https://www.instagram.com/stratlab.studio/"      # the same address
 def _foot() -> str:
     site = settings.PUBLIC_SITE_URL
     # seo208: and India's IPOs and market data pages, after the site's own (the app's public footer, PublicFrame.tsx SiteLinks, has the same)
-    explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
+    explore = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/about", "About"), ("/library", "Strategy library"), ("/stocks", "Companies"), ("/themes", "Themes"), ("/blog", "Blog"), ("/pricing", "Plans"),
                                                                 ("/status", "Data status"), ("/ipo/in", "IPOs"), ("/market/in", "Market data"), ("/streak-alternative", "Streak alternative")))
     policies = "".join(f'<a href="{site}{p}">{t}</a>' for p, t in (("/terms", "Terms of service"), ("/privacy", "Privacy policy"),
                                                                    ("/refunds", "Cancellation and refunds"), ("/contact", "Contact us")))
     policies += f'<a href="{INSTAGRAM}" rel="me noopener">Instagram</a>'
     # Help & feedback from the server's own pages too: the site's Help opens the dialog at #feedback (owner, 4 Nov)
     policies += f'<a href="{site}/help#feedback">Feedback</a>'
-    return (f'<footer class="site"><div class="in"><p>Research and paper trading on simulated money. StratLab shows '
+    return (f'<footer class="site"><div class="in"><div class="fbox"><nav aria-label="Explore">{explore}</nav><nav aria-label="Policies">{policies}</nav></div>'
+            f'<p>Research and paper trading on simulated money. StratLab shows '
             "facts from reported data for research and education; nothing here is investment advice or a recommendation, and "
             # conv101 (P6): the Terms' own words on SEBI, on every page the server draws, with where the data comes from
             "past prices don't predict future returns. StratLab is not a SEBI-registered investment adviser or research analyst. Figures come "
-            f"from companies' reported results and filings (NSE, BSE and the SEC) and market prices. © {datetime.now(timezone.utc).year} StratLab.</p>"
-            f'<nav aria-label="Explore">{explore}</nav><nav aria-label="Policies">{policies}</nav></div></footer>')
+            f"from companies' reported results and filings (NSE, BSE and the SEC) and market prices. © {datetime.now(timezone.utc).year} StratLab.</p></div></footer>")
 
 
 def _page(head: str, sign_in: str | None, body: str, template: bool = False, src: str = "directory") -> str:
@@ -3818,7 +3823,7 @@ def _page(head: str, sign_in: str | None, body: str, template: bool = False, src
     and it never carries an ad (ads.enough_content). Links into the app say they ask for sign-in (_mark_app_links). `src`: the kind of
     page (stock, theme, blog, directory, status…), carried on its links into the app (?from=) and on its pageview (beacon)."""
     main = '<main id="main" data-shared>' if template else '<main id="main">'
-    return head + "<body>" + _mark_app_links(_top(sign_in) + f"{main}{body}</main>", src) + _foot() + beacon(src) + "</body></html>"
+    return head + "<body>" + _mark_app_links(_top(sign_in, MENU_AT.get(src)) + f"{main}{page_blocks.boxed(page_blocks.opened(body))}</main>", src) + _foot() + beacon(src) + "</body></html>"
 
 
 def _find_form(region: str | None, q: str = "") -> str:
@@ -4204,8 +4209,9 @@ def themes_html(themes: list | None) -> str:
 def faq_html(items: list[tuple[str, str]], name: str) -> str:
     if not items:
         return ""
+    # (30 Dec 2026, the approved pictures 112 and 115: each question is a box that opens on its answer, two to a row)
     return (f'<h2>Questions about {e(name)}</h2><div class="card faq" data-faq>'
-            + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in items) + "</div>")
+            + page_blocks.row([page_blocks.box(q, e(a), heading="h3", group="q", pane="p") for q, a in items]) + "</div>")
 
 
 def faq_ld(items: list[tuple[str, str]]) -> list[dict]:
@@ -4275,8 +4281,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # Picture 83 (Release 249): one card holds the name, the price, the chart, the key figures, the two bar pictures and the company beside its peers;
     # every table, filing, question and note waits folded under it, in the page's own HTML, so a search engine reads all of it
     head = (f'''<div class="co-head"><div class="co-id"><h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
-{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
-<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p></div>'''
+{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}<p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p></div>'''
             + f'<div class="co-go">{_cta_top(symbol, test, deep, region)}</div></div>')
     figs = _figures(f)
     # "Report an error in this figure" (owner, 12 Nov): a visitor signs in to report one; the app's figures carry the flag
@@ -4290,11 +4295,14 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         block = (f'<h2>{e(sec["title"])}</h2><p class="small muted" data-peers>{e(sec["caption"])}</p>' + table
                  + _links(region, [r for r in sec["rows"] if r[0] not in sec.get("in_table", ())]))
         if table:
-            beside = f'<section class="co-peers">{block}</section>'
+            beside = f'<section class="card co-peers">{block}</section>'
         else:
             sections.append(block)
     chart = price_chart_html(f, region, symbol)       # PUB-1: the share price, drawn in the browser from the cached closes
-    parts = [crumbs, f'<div class="card co" data-company>{head}{chart}{figs}{report}{"".join(n for n in notes if not _is_basis(n))}{pair}{beside}</div>']
+    # (30 Dec 2026, the approved picture 110) one card for the price: the close and its day, the line, and the year's lowest and highest under it
+    rng = _range_row(f)
+    price = f'<div class="card co-price">{_price_block(f, as_of)}{chart}{rng}</div>'
+    parts = [crumbs, f'<div class="co" data-company>{head}{price}{figs}{report}{"".join(n for n in notes if not _is_basis(n))}{pair}{beside}</div>']
     how, words = _how(f, [n for n in notes if _is_basis(n)]).split('<p class="small muted" data-words>', 1)       # PUB-2: how each figure is worked out, last and folded
     shown = unique_filings([y for y in (filing_entry(x) for x in unique_filings(f.get("filings"))) if y])
     # each filing by what it is, with the document itself behind it when the exchange or the SEC has one (DK-018)
@@ -4303,18 +4311,18 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
         + (f'<a href="{e(x["url"])}" rel="noopener nofollow">{e(x["name"])}</a>' if x.get("url") else e(x["name"]))
         + "</li>" for x in shown) + "</ul></div>") if shown else ""
     ys, qs = f.get("years") or [], f.get("quarters") or []
-    parts.append('<section class="card bhs" data-behind><div class="bhs-top"><h2>The figures behind it</h2><button type="button" class="bhs-all" data-open-all hidden>Open every part</button></div>'
-                 + _behind("trend", "Price trend", "", "its stage and its Supertrend, in words", _trend(f))
-                 + _behind("years", "Year by year", len(ys), "revenue, profit" + ("" if f.get("bank") else ", margin, borrowings"), _table(f),
+    parts.append('<section class="bhs" data-behind><div class="bhs-top"><h2>The figures behind it</h2><button type="button" class="bhs-all" data-open-all hidden>Open every part</button></div>' + page_blocks.row([
+                 _behind("trend", "Price trend", "", "its stage and its Supertrend, in words", _trend(f)),
+                 _behind("years", "Year by year", len(ys), "revenue, profit" + ("" if f.get("bank") else ", margin, borrowings"), _table(f),
                            _csv_link(f"{symbol}-years.csv", ["Year", "Revenue", "Net profit"] + ([] if f.get("bank") else ["EBITDA margin %", "Borrowings"]) + ["Unit"],
-                                     [[y.get("year"), y.get("sales"), y.get("profit")] + ([] if f.get("bank") else [y.get("opm"), y.get("debt")]) + [f.get("unit")] for y in ys], "Year by year"))
-                 + _behind("quarters", "Quarter by quarter", len(qs), "revenue, profit, growth on a year before", _quarters(f),
+                                     [[y.get("year"), y.get("sales"), y.get("profit")] + ([] if f.get("bank") else [y.get("opm"), y.get("debt")]) + [f.get("unit")] for y in ys], "Year by year")),
+                 _behind("quarters", "Quarter by quarter", len(qs), "revenue, profit, growth on a year before", _quarters(f),
                            _csv_link(f"{symbol}-quarters.csv", ["Quarter", "Revenue", "Net profit", "Revenue against a year before %", "Unit"],
-                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], "Quarter by quarter"))
-                 + (_closes_row(symbol) if chart else "")
-                 + _behind("filings", "Filings", len(shown), "the newest, each links to its file" if any(x.get("url") for x in shown) else "the newest", filings,
-                           _csv_link(f"{symbol}-filings.csv", ["Date", "Filing", "Link"], [[str(x["at"])[:10], x["name"], x.get("url")] for x in shown], "Filings"))
-                 + _behind("questions", "Questions and answers", len(questions), "", faq_html(questions, name)) + how + "</section>"
+                                     [[q.get("quarter"), q.get("sales"), q.get("profit"), q.get("sales_yoy"), f.get("unit")] for q in qs], "Quarter by quarter")),
+                 _closes_row(symbol) if chart else "",
+                 _behind("filings", "Filings", len(shown), "the newest, each links to its file" if any(x.get("url") for x in shown) else "the newest", filings,
+                           _csv_link(f"{symbol}-filings.csv", ["Date", "Filing", "Link"], [[str(x["at"])[:10], x["name"], x.get("url")] for x in shown], "Filings")),
+                 _behind("questions", "Questions and answers", len(questions), "", faq_html(questions, name)), how], 4) + "</section>"
                  + '<p class="small muted" data-words>' + words)
     if region == "IN" and has_content(f):
         # seo208: the company's sub-pages (dividends, shareholding, results, peers, corporate actions), each that has something to show
@@ -4342,8 +4350,7 @@ def _behind(key: str, title: str, count, note: str, inner: str, csv: str = "") -
     """One folded part under the company's card: its name, how many rows, what is in it, and its file. "" when there is nothing in it."""
     if not inner:
         return ""
-    return (f'<div class="bh" data-part="{key}"><details class="how"><summary><b>{e(title)}</b>{f"<i>{count}</i>" if count else ""}<small>{e(note)}</small></summary>'
-            f'{inner}</details>{csv}</div>')
+    return page_blocks.box(title, csv + inner, note=note, count=count, group="behind", attrs=f'data-part="{key}"')
 
 
 def _csv_link(name: str, head: list[str], rows: list[list], what: str) -> str:
@@ -4364,9 +4371,9 @@ FILE_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
 
 def _closes_row(symbol: str) -> str:
     """The closes behind the line, filled by the chart's script from the prices it reads, and their file."""
-    return ('<div class="bh" data-part="closes"><details class="how" data-table><summary><b>Every close</b><small>the prices behind the line</small></summary>'
-            '<p class="small muted" data-rows>The closes show here once the chart has read them.</p><div class="tbl2"><table><thead><tr><th scope="col">Date</th><th scope="col">Close</th></tr></thead><tbody></tbody></table></div></details>'
-            f'<a class="bh-file" data-closes-file download="{e(symbol)}-closes.csv" aria-label="Download as a file: Every close" hidden>{FILE_ICON}</a></div>')
+    return page_blocks.box("Every close", f'<a class="bh-file" data-closes-file download="{e(symbol)}-closes.csv" aria-label="Download as a file: Every close" hidden>{FILE_ICON}</a>'
+            '<p class="small muted" data-rows>The closes show here once the chart has read them.</p><div class="tbl2"><table><thead><tr><th scope="col">Date</th><th scope="col">Close</th></tr></thead><tbody></tbody></table></div>',
+            note="the prices behind the line", group="behind", attrs='data-part="closes" data-table')
 
 
 def _tryable(symbol: str, region: str) -> bool:
@@ -4578,18 +4585,18 @@ def _trend_tiles(f: dict) -> list[dict]:
 
 
 def _figures(f: dict) -> str:
-    """The key figures: the range, then even tiles (four across, three when that leaves fewer empty places; two on a phone). When the
-    last row is short, its last tile takes the places that are left, so the grid has no hole. A page with neither has no card."""
-    tiles, rng = _tiles(f), _range_row(f)
+    """The key figures as tiles, each with its icon, its name, its value and a small line. (30 Dec 2026, the approved picture 110: outlined boxes; the year's
+    range moved to the price's card.) Every row is full: five tiles are one row, eleven are four, four and three (spans), so no place is empty; two to a row
+    on a phone. "" when there is no figure."""
+    tiles = _tiles(f)
     tiles += _trend_tiles(f) if tiles else []
-    n = len(tiles)
-    if not tiles and not rng:
+    if not tiles:
         return ""
-    cols = min(min((4, 5, 3), key=lambda k: (-n) % k), max(n, 2))           # five across only when that leaves fewer empty places than four
-    rest = (-n) % cols
-    cells = "".join(f'<div class="stat{" long" if t["long"] else ""}{f" fill{rest + 1}" if rest and i == n - 1 else ""}" title="{e(t["title"])}">'
-                    f'<span>{e(t["label"])}</span><b>{e(t["value"])}</b><small>{e(t["line"])}</small></div>' for i, t in enumerate(tiles))
-    return f'<h2>Key figures</h2><div class="card figs">{rng}' + (f'<div class="tiles c{cols}">{cells}</div>' if tiles else "") + "</div>"
+    cells = ""
+    for t, span in zip(tiles, page_blocks.spans(len(tiles), 4, 60)):
+        cells += (f'<div class="stat{" long" if t["long"] else ""} s{span}" title="{e(t["title"])}">'
+                  f'<span>{e(t["label"])}</span><b>{e(t["value"])}</b><small>{e(t["line"])}</small>{page_blocks.icon(*page_blocks.icon_for(t["label"]), 36)}</div>')
+    return f'<h2>Key figures</h2><div class="card figs"><div class="tiles">{cells}</div></div>'
 
 
 def _is_basis(note: str) -> bool:
@@ -4781,8 +4788,8 @@ def _how(f: dict, notes: list[str] | None = None) -> str:
         f"n/m: not meaningful. A margin or return beyond ±{NOT_MEANINGFUL:,.0f}% comes from revenue or equity near zero, so it is "
         "not shown as a number.",
     ]
-    return ('<details class="card how" data-how><summary>How these figures are worked out</summary>' + "".join(notes or [])
-            + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul></details>"
+    return (page_blocks.box("How these figures are worked out", "".join(notes or []) + '<ul class="small">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul>",
+                            note="each one in words", group="behind", attrs="data-how")
             + '<p class="small muted" data-words>A word here is new to you? <a href="/help#words">The words on this page, in plain English</a>.</p>')
 
 
@@ -5018,32 +5025,6 @@ def quarter_bars_html(f: dict) -> str:
     return f'<p class="small muted qb-say">Each figure is the change on the same quarter a year before.</p><ol class="qb">{out}</ol>'
 
 
-def peer_picture_html(points: list[tuple[str, float, float, bool]]) -> str:
-    """The company and its peers on one line of P/E, each circle's area its market value (picture 83). `points`: (symbol, market value, P/E, whether
-    it is this company). Circles share a lane only where neither they nor their names meet at a phone's width. "" for fewer than three."""
-    if len(points) < 3:
-        return ""
-    ticks = nice_ticks(min(p[2] for p in points), max(p[2] for p in points), 3)
-    lo, hi, big = ticks[0], ticks[-1], max(p[1] for p in points)
-    at = lambda v: 8 + (v - lo) / ((hi - lo) or 1) * 84             # noqa: E731  percent across
-    lanes: list[dict] = []
-    for sym, cap, pe, own in sorted(points, key=lambda p: -p[1]):
-        size, x = max(10, round(math.sqrt(cap / big) * 48)), at(pe)
-        px, left = x / 100 * 280, x > 55
-        words = 6 + len(sym) * 8.6
-        a, b = (px - size / 2 - words, px + size / 2) if left else (px - size / 2, px + size / 2 + words)
-        lane = next((x_ for x_ in lanes if all(b + 6 < c or a - 6 > d for c, d in x_["taken"])), None)
-        if lane is None:
-            lane = {"taken": [], "size": size, "html": ""}
-            lanes.append(lane)
-        lane["taken"].append((a, b))
-        lane["html"] += f'<span class="pp-c{" own" if own else ""}{" left" if left else ""}" style="left:{x:.1f}%;--d:{size}px"><i></i><b>{e(sym)}</b></span>'
-    axis = "".join(f'<span style="left:{at(t):.1f}%">{_fmt(t, tick_digits(ticks))}</span>' for t in ticks)
-    said = "Price to earnings of each: " + ", ".join(f"{sym} {_fmt(pe, 1)}" for sym, _c, pe, _o in points)
-    return (f'<div class="pp" role="img" aria-label="{e(said)}">' + "".join(f'<div class="pp-lane" style="height:{x["size"] + 6}px">{x["html"]}</div>' for x in lanes)
-            + f'<div class="pp-axis">{axis}</div><p class="small muted">Price to earnings, in times. Each circle\'s size is its market value.</p></div>')
-
-
 def _table(f: dict) -> str:
     ys = f.get("years") or []
     if not ys:
@@ -5101,10 +5082,11 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         g = {"region": region, "currency": cur, "market_cap": cap}
         return cap_text(g), ("–" if _num(pe) is None or _num(pe) <= 0 else _fmt(pe, 1))
     own = cells(f.get("market_cap"), shown_pe(f)) if shown_cap(f) is not None else None
-    trs = ""
     n = 0
     shown: set = set()
-    points = [(symbol, shown_cap(f), _num(shown_pe(f)), True)] if own and (_num(shown_pe(f)) or 0) > 0 else []
+    lines: list[tuple[float, str, str, bool]] = []           # (market value, the name's cell, the figures' cells, this company)
+    if own:
+        lines.append((_num(shown_cap(f)) or 0, f'<strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span>', f"<td>{own[0]}</td><td>{own[1]}</td>", True))
     for sym, nm in sec["rows"]:
         r = by.get(sym)
         if not r:
@@ -5112,21 +5094,21 @@ def _peer_table(f: dict, region: str, symbol: str, sec: dict) -> str:
         cap, pe = cells(_row_cap(region, r), r.get("pe"))
         if cap == "–":
             continue
-        trs += f'<tr><td><a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span></td><td>{cap}</td><td>{pe}</td></tr>'
+        lines.append((_num(_row_cap(region, r)) or 0, f'<a href="{e(path(region, sym))}">{e(tidy(nm))}</a> <span class="muted small">{e(sym)}</span>', f"<td>{cap}</td><td>{pe}</td>", False))
         shown.add(sym)
-        if (_num(r.get("pe")) or 0) > 0 and (_num(_row_cap(region, r)) or 0) > 0:
-            points.append((sym, _num(_row_cap(region, r)), _num(r.get("pe")), False))
         n += 1
         if n >= 6:
             break
     if n < 2:
         return ""
     sec["in_table"] = shown           # the buttons under it are the others: the same five stood in both (Release 236)
-    mine = (f'<tr class="self"><td><strong>{e(str(f.get("name") or symbol))}</strong> <span class="muted small">{e(symbol)}</span></td>'
-            f'<td>{own[0]}</td><td>{own[1]}</td></tr>') if own else ""
-    picture = peer_picture_html(points)
-    return (f'<div class="co-beside{" one" if not picture else ""}">{picture}<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
-            f'<th scope="col">Market value</th><th scope="col">P/E</th></tr>{mine}{trs}</table></div></div>')
+    # (30 Dec 2026, the approved picture 110) each company's market value is a bar in its own row, the largest first; the circles that drew the same figures
+    # a second time are gone
+    top = max(v for v, *_ in lines) or 1
+    trs = "".join(f'<tr{" class=self" if mine else ""}><td>{who}</td><td class="pb" aria-hidden="true"><span class="kb-track"><u style="--v:{max(v, 0) / top * 100:.4g}%"></u></span></td>{cells_}</tr>'
+                  for v, who, cells_, mine in sorted(lines, key=lambda x: -x[0]))
+    return (f'<div class="tbl peers" tabindex="0" role="region" aria-label="This company beside its peers" data-peer-table><table><tr><th scope="col">Company</th>'
+            f'<th class="pb" aria-hidden="true"></th><th scope="col">Market value</th><th scope="col">P/E</th></tr>{trs}</table></div>')
 
 
 def surveillance_html(flags: list[dict]) -> str:
@@ -5152,11 +5134,11 @@ def with_surveillance(page: str, flags: list[dict]) -> str:
     block = surveillance_html(flags)
     if not block:
         return page
-    for anchor in ('<section class="card bhs"', '<h2>Price trend</h2>', '<h2>Revenue and profit</h2>', '<h2>Recent filings</h2>', '<h2>Questions about', '<div class="card"><h2>Go further',
+    for anchor in ('<section class="bhs"', '<h2>Price trend</h2>', '<h2>Revenue and profit</h2>', '<h2>Recent filings</h2>', '<h2>Questions about', '<div class="card"><h2>Go further',
                    '<h2>About '):
         i = page.find(anchor)
         if i >= 0:
-            return page[:i] + block + page[i:]
+            return page[:i] + f'<section class="kb-card">{block}</section>' + page[i:]
     return page
 
 

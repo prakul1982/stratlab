@@ -390,7 +390,7 @@ def test_the_questions_are_only_those_the_page_can_answer_and_the_json_ld_matche
     ld = [x for x in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', t, re.S).group(1)) if x["@type"] == "FAQPage"]
     assert len(ld) == 1
     asked = [(q["name"], q["acceptedAnswer"]["text"]) for q in ld[0]["mainEntity"]]
-    shown = [(re.sub(r"<[^>]+>", "", q), re.sub(r"<[^>]+>", "", a)) for q, a in re.findall(r"<h3>(.*?)</h3><p>(.*?)</p>", t, re.S)]
+    shown = [(re.sub(r"<[^>]+>", "", q), re.sub(r"<[^>]+>", "", a)) for q, a in re.findall(r"<h3>(.*?)</h3>.*?<p class=\"kb-pane\">(.*?)</p>", t, re.S)]
     unesc = lambda s: s.replace("&#x27;", "'").replace("&amp;", "&")      # noqa: E731
     assert [(unesc(q), unesc(a)) for q, a in shown] == asked and len(asked) == 3
     # a company in the US has no holders question; a past results date is not offered

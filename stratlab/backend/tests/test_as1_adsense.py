@@ -27,13 +27,15 @@ def _facts(**kw) -> dict:
 
 
 # (updated on purpose (nav3, LIVE9A-019): one public menu everywhere, with no "Home" entry: the logo is the way home)
-MENU = ['<a href="/library">Library</a>', '<a href="/stocks">Companies</a>', '<a href="/themes">Themes</a>',
-        '<a href="/blog">Blog</a>', '<a href="/pricing">Plans</a>', '<a href="/about">About</a>', '<a href="/contact">Contact</a>']
+# (changed on purpose, 30 Dec 2026, the approved pictures 61 and 115: Tax joined the menu; About and Contact stand in the footer's box, checked here too; the page that is
+# open carries aria-current)
+MENU = [">Library</a>", ">Companies</a>", ">Themes</a>", ">Tax</a>", ">Blog</a>", ">Plans</a>", ">Help</a>"]
 
 
 def _menu(page: str) -> bool:
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', page, re.S)
-    return bool(nav) and all(m in nav.group(1) for m in MENU) and '<details class="menu"><summary>Menu</summary>' in page
+    foot = page.split('<div class="fbox">')[-1]
+    return bool(nav) and all(m in nav.group(1) for m in MENU) and all(f'{to}">' in foot for to in ("/about", "/contact")) and '<details class="menu"><summary>Menu</summary>' in page
 
 
 def test_a_company_page_without_a_recent_price_is_thin_noindex_and_out_of_the_sitemap():
