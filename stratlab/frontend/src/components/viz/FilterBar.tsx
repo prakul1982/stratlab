@@ -43,7 +43,7 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 /** The filters behind "More filters", under the subject they belong to. */
 export interface MoreGroup { name: string; children: ReactNode }
 
-/** On a phone a page's row of filters is one line (Release 249, pictures 76 to 78): its first two drop-downs (one, when two leave no room), and "Filters", which opens all the others in place. A row of
+/** On a phone a page's row of filters is one line (Release 249, pictures 76 to 78): its first two drop-downs, and "Filters", which opens all the others in place. A row of
  * three things or fewer stays whole. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
  * before the first paint, so nothing moves. */
 const SHOWN_KEY = "stratlab.filters", PICKS = ".viz-pick, .viz-pick-box, .viz-many, .viz-menu, .pop, .co-pop";
@@ -54,16 +54,20 @@ function useFold(row: { current: HTMLDivElement | null }) {
     const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find"));
     const picks = things.filter((c) => c.matches(PICKS));
     things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
-    const folds = phone && things.length > 3 && picks.length > 0, button = row.current?.querySelector<HTMLElement>(":scope > .viz-fold");
-    // two long ones leave the button no room (Test a SIP, Rates: "Filters" stood alone on a second line): the second then waits behind it, so the row is one line
-    if (folds && button && picks[1] && !row.current?.querySelector("[data-typing]") && button.offsetTop > (picks[0] as HTMLElement).offsetTop + 8) picks[1].removeAttribute("data-keep");
-    setNeed(folds);
+    setNeed(phone && things.length > 3 && picks.length > 0);
+    // what was picked is read before what it is called: a name shows whole or not at all (then only a screen reader has it), never a part of it
+    const name = (c: Element) => c.querySelector(".viz-pick-k");
+    things.forEach((c) => name(c)?.classList.remove("sr-only"));
+    const cut = (c: Element) => { const v = c.querySelector(".viz-pick-v"); return !!v && v.scrollWidth > v.clientWidth; };
+    if (row.current?.hasAttribute("data-fold")) things.filter((c) => c.hasAttribute("data-keep") && cut(c)).forEach((c) => name(c)?.classList.add("sr-only"));
   };
   useLayoutEffect(look);
   useEffect(() => {
-    const m = window.matchMedia?.("(max-width: 640px)");
-    m?.addEventListener?.("change", look);
-    return () => m?.removeEventListener?.("change", look);
+    let on = true, wide = window.innerWidth;
+    const turned = () => { if (window.innerWidth !== wide) { wide = window.innerWidth; look(); } };        // a phone turned; not its address bar coming and going
+    window.addEventListener("resize", turned);
+    void document.fonts?.ready.then(() => { if (on) look(); });
+    return () => { on = false; window.removeEventListener("resize", turned); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = () => { try { localStorage.setItem(SHOWN_KEY, shown ? "" : "shown"); } catch { /* a private window: this page only */ } setShown(!shown); };
   return { need, shown, flip };

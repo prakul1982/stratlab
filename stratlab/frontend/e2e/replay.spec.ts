@@ -34,7 +34,14 @@ async function sane(page: Page, errors: string[]) {
   expect(errors, "uncaught errors in the page").toEqual([]);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
-  const text = await page.locator("main").innerText();
+  // the reader's own order controls (the buttons of the "Practice order" box, "Buy" and "Sell") are left out: they are what the reader does, not what the page says. Every other word is read
+  const text = await page.evaluate(() => {
+    const main = document.querySelector("main")!, own = [...main.querySelectorAll<HTMLElement>('form[aria-label="Practice order"] button')], was = own.map((b) => b.style.display);
+    own.forEach((b) => { b.style.display = "none"; });
+    const said = main.innerText;
+    own.forEach((b, i) => { b.style.display = was[i]; });
+    return said;
+  });
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\bInfinity\b/, /nseindia|yahoo|finnhub|coinbase|kite connect/i]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
   expect(text).not.toMatch(/\b(you should|buy|sell|accumulate|avoid)\b/i);
 }
