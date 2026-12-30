@@ -38,6 +38,8 @@
 @container (max-width: 480px) {  .mine-movers .sp, .mine-mv-head .sp { display: none; } }
 /* alerts: how near each is, on a bar */
 .mine-bar { display: block; width: 132px; } .mine-bar > progress { appearance: none; display: block; width: 100%; height: 9px; border: 0; border-radius: 5px; background: var(--chip); overflow: hidden; } .mine-bar > progress::-webkit-progress-bar { background: var(--chip); } .mine-bar > progress::-webkit-progress-value { border-radius: 5px; background: var(--blue); } .mine-bar > progress::-moz-progress-bar { border-radius: 5px; background: var(--blue); } .mine-bar[data-close] > progress::-webkit-progress-value { background: var(--t-orange-ink); } .mine-bar[data-close] > progress::-moz-progress-bar { background: var(--t-orange-ink); }
+/* a money figure is never broken after its sign: three to half a page are a size smaller */
+@media (min-width: 641px) { .mine-slot:not([data-span="12"]) .kb-tiles > .kb-tile:nth-child(3):last-child .kb-v, .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3)) > .kb-tile .kb-v { font-size: 18px; } }
 [data-testid="mine-near"] .kb-val { order: 3; min-width: 72px; }
 /* net worth: the figure, what it is made of and its line side by side where there is room */
 [data-testid="mine-networth"] { container-type: inline-size; } .mine-nw { display: grid; gap: 12px; } .mine-nw > .kb-tiles { grid-template-rows: 1fr; } .mine-nw .kb-tile .kb-v { font-size: 28px; } .mine-over { grid-template-rows: auto 1fr; } .mine-over .k-spark { align-self: end; }

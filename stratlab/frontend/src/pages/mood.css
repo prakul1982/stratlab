@@ -8,7 +8,7 @@
 /* the mood in words: a box a line */
 .mood-words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; } .mood-words li { display: grid; align-content: start; gap: 8px; padding: 16px 18px; border: 1px solid var(--box-line); border-radius: 12px; } .mood-words b { font-weight: 600; line-height: 1.35; } .mood-words li > span:not(.kb-ic) { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 @media (max-width: 1180px) { .mood-words { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
-@media (max-width: 640px) { .mood-world { gap: 8px; } .mood-world li { padding: 8px 10px; gap: 9px; } .mood-words { grid-template-columns: minmax(0, 1fr); gap: 8px; } .mood-words li { grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; } .mood-words li > :first-child { grid-row: span 2; } }
+@media (max-width: 640px) { .mood-world { gap: 8px; } .mood-world li { padding: 8px 10px; gap: 9px; } .mood-words { grid-template-columns: minmax(0, 1fr); gap: 8px; } .mood-words li { grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px 14px; } .mood-words li > :first-child { grid-row: span 2; } }
 @media (max-width: 420px) { .mood-world { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .mood-pic .viz-sides.even { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .mood-days { height: 170px; } .mood-pic .viz-axis { --viz-name: 128px; } .mood-pic .viz-axis li { gap: 8px; } }

@@ -785,7 +785,9 @@ export function lintPage(opts: LintOpts): LintResult {
         const ar = R(a.k), wr = R(w.k); if (ar.left < wr.right - 1 && wr.left < ar.right - 1) continue;       // one over the other, not side by side
         if (w.k.querySelector("h2, h3, h4, ul, ol, table, [role=list], [role=table], .kb-rows")) continue;                      // a day over its own list: the date heads the list, as a heading does
         beside = true;
-        const off = mid(a.d) - mid(w.d);
+        // a name and its line written as two things in one column are one block of words
+        const col = kids.filter((o) => { const x = R(o.k); return o.k !== a.k && x.left < wr.right - 1 && wr.left < x.right - 1 && (x.left >= ar.right - 1 || x.right <= ar.left + 1); });
+        const off = mid(a.d) - mid(col.reduce<Span | null>((g, o) => over(g, o.d), null) ?? w.d);
         if (Math.abs(off) > TOL) { add("R33", b, `${keyOf(a.k)} stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} the middle of ${keyOf(w.k)} beside it`); said = true; }
       }
       if (said || !beside) continue;          // an icon over its words is a tile: held to the tiles beside it, not to its own middle
@@ -793,7 +795,7 @@ export function lintPage(opts: LintOpts): LintResult {
       const lot = button && !kids.length ? drawnText(b) : kids.reduce<Span | null>((g, x) => over(g, x.d), button ? drawnText(b) : null);
       const r = R(b);
       // a bar or a part under the line, the box's whole width: held at the foot, level with the ones beside it
-      if (!lot || (!button && kids.some(({ k, d }) => R(k).width > r.width * .8 && kids.every((o) => o.k === k || o.d.bottom <= d.top + 1)))) continue;
+      if (!lot || (!button && Array.from(b.children).some((k) => R(k).height > 0 && R(k).width > r.width * .8 && kids.every((o) => o.k === k || o.d.bottom <= R(k).top + 6)))) continue;
       const off = mid(lot) - (r.top + px(st.borderTopWidth) + r.bottom - px(st.borderBottomWidth)) / 2;
       if (Math.abs(off) > TOL) add("R33", b, `what it holds stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} its middle`);
     }

@@ -2358,8 +2358,6 @@ main :is(:has(~ [data-held]), :has(~ * [data-held])) { overflow-anchor: none; }
 .k-downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); grid-auto-rows: 1fr; gap: var(--s2); }   /* every download the same height, whatever its note (VR3-024) */
 .k-downloads .btn { height: auto; min-height: 52px; padding-block: var(--s2); text-align: left; justify-content: flex-start; white-space: normal; min-width: 0; }
 .k-downloads .btn small { display: block; font-weight: 400; opacity: .75; font-size: var(--t-note); }
-.k-downloads .btn { align-items: flex-start; }   /* LIVE7B-017: a one-line note starts at the top like its two-line neighbours, not centred beside them */
-.k-downloads .btn > svg { margin-top: 2px; }
 .k-fold { background: none; border: 0; padding: 0; width: 100%; min-height: 32px; cursor: pointer; color: inherit; display: flex; justify-content: space-between; align-items: center; gap: var(--s3); text-align: left; flex-wrap: wrap; }
 .k-fold .k-card-title { font-size: var(--t-card); }
 /* TABLE-SWEEP: an ITR schedule with nothing this year, a row of the same list that opens nothing */
