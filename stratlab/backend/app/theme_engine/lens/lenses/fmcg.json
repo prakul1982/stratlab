@@ -133,12 +133,15 @@
     0,
     100
    ],
-   "core": true
+   "core": true,
+   "markets": [
+    "IN"
+   ]
   },
   {
    "id": "intl_rev_share",
    "name": "International share of revenue",
-   "definition": "Sales outside India over revenue, as stated",
+   "definition": "Sales outside the company's home country over revenue, as stated",
    "unit": "%",
    "direction": "neutral",
    "period": "year",

@@ -30,7 +30,7 @@ def dropped_note(ctx: Ctx, dropped: list[dict]) -> str:
             out.append(f"{names[0]}: {why}")
         else:
             out.append(f"{why[:1].upper() + why[1:]}: {', '.join(names[:-1])} and {names[-1]}")
-    return "; ".join(out)
+    return ". ".join(out)          # ov r1: "no median P/E; Too few companies ..."
 
 
 def _bars(ctx: Ctx, metric_of) -> tuple[list[dict], list[str], list[dict]]:

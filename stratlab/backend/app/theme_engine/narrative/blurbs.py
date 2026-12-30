@@ -46,9 +46,19 @@ def _under_other_name(sentence: str, name: str) -> bool:
 _SELF = {"we", "our", "bank", "firm", "trust", "reit", "partnership", "fund", "it", "they", "this", "entity", "issuer", "registrant"}
 
 
+# ov r1 ("Steelcom Telecom Ltd deals in ..." of Steelman Telecom): a subject written with its legal form is a company's whole name
+_WHOLE_NAME = re.compile(r"^(?:(?:Incorporated|Founded|Established|Formed|Started|Set up) (?:in|on) [^,]{4,30},\s+)?((?:[A-Z][\w&.'’-]*\s+){1,6}?)(?:Ltd|Limited|Inc|Corp|Corporation|PLC|Plc)\b")
+
+
 def _names_someone_else(sentence: str, name: str) -> bool:
     """N2: the sentence opens on a named subject none of whose words is in the company's name ("Vornado is a REIT" in Alexander's Inc's
     words); a subject that is the company itself ("The Company", "We", "The Bank") passes."""
+    if w := _WHOLE_NAME.match(sentence):
+        first = [x for x in re.findall(r"[a-z0-9]+", w.group(1).lower()) if x != "the"][:1]
+        own = [x for x in re.findall(r"[a-z0-9]+", name.lower()) if x != "the"]
+        # (a heading run in before the name, "Business Profile Justo Realfintech Limited is ...", still says the name)
+        if first and own and first[0] not in "".join(own) and own[0] not in "".join(re.findall(r"[a-z0-9]+", w.group(1).lower())):
+            return True
     m = _SUBJECT.match(sentence)
     if not m or not m.group(1)[:1].isupper():
         return False
@@ -146,6 +156,7 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"\b(?:vision|mission|strategy|goal|purpose) is\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
                            r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
                            r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
+                           r"^(?:is|are|was) (?:the |a )?(?:direct |indirect |ultimate )?(?:parent|holding company) of\b|"          # ov r1 ("Warner Music Group is the direct parent of WMG Holdings Corp")
                            r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
 
@@ -184,7 +195,8 @@ def _not_a_fact(s: str, name: str) -> str:
         return "leans on a line before it ('is also')"
     if _BOILER.search(s) or _ENGAGED.search(s):
         return "boilerplate"
-    if re.match(r"^We\b", s) or re.search(r"\b(?:we|us|we're|we've)\b", s[1:]):
+    # ov r1 (Sadot Group: "Sadot Group is our parent company."; Darden: "GMRI, Inc. and certain other of our subsidiaries own ... our restaurants."): "our" too
+    if re.match(r"^(?:We|Our)\b", s) or re.search(r"\b(?:we|us|we're|we've|our|ours)\b", s[1:]):
         return "speaks as 'we'"
     return garbled(s)
 

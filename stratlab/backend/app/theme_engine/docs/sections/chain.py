@@ -242,7 +242,7 @@ def layer(ctx: Ctx, x, scatter: bool = False) -> DocSection | None:
             if i:
                 spans.append({"text": ", "})
             spans.append(S.name_cell(m, s_))
-        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (each with why in the appendix)."})
+        spans.append({"text": (" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the appendix)."})
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     return S.section(f"layer:{lid}", "layer", x.def_.name, H.for_section("layer", m, lid), blocks)

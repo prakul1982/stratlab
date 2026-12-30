@@ -111,11 +111,33 @@ def _refs(x: Any) -> Iterator[str]:
             yield from _refs(v)
 
 
+def named(doc: dict) -> tuple[str, ...]:
+    """ov r1 (Target Hospitality: its whole deck was held, its cover saying "target"): every company the document names, in full and as its pages
+    print it, the longest first: a word of a company's own name is no word of ours."""
+    from ...theme_engine.narrative.text import short_name
+    full = {str((doc.get("header") or {}).get("name") or "")}
+    for s in doc.get("sections") or []:
+        full |= {str(s.get("title") or "")} if (s.get("kind") or s.get("id")) == "cover" else set()
+        full |= {c["text"] for b in s.get("blocks") or [] for k in ("rows", "meta") for _, c in _cells(b.get(k), "") if c.get("name")}
+    full = {x.strip() for x in full if x.strip()}
+    return tuple(sorted(full | {short_name(x) for x in full}, key=lambda x: (-len(x), x)))
+
+
+def without(text: str, names: tuple[str, ...]) -> str:
+    """The text with those names left out (in the names' own letters: "a target" beside Target Corp is still our word)."""
+    for n in names:
+        if n and n in text:
+            text = re.sub(r"(?<![\w-])" + re.escape(n) + r"(?!\w)", " ", text)
+    return text
+
+
 def s1(spec: Any) -> list[Finding]:
     out = []
-    for s in _doc(spec).get("sections") or []:
+    doc = _doc(spec)
+    names = named(doc)
+    for s in doc.get("sections") or []:
         for where, t in ours(s):
-            got = banned_in(t)
+            got = banned_in(t) and banned_in(without(t, names))
             if got:
                 out.append(_f("S1", "P0", f"company:{where}", f"recommendation or banned words: {', '.join(got)}: '{t[:90]}'"))
     return out
@@ -123,11 +145,13 @@ def s1(spec: Any) -> list[Finding]:
 
 def s2(spec: Any) -> list[Finding]:
     out = []
-    for s in _doc(spec).get("sections") or []:
+    doc = _doc(spec)
+    names = named(doc)
+    for s in doc.get("sections") or []:
         if (s.get("kind") or s.get("id")) not in VALUATION_SECTIONS:
             continue
         for where, t in ours(s):
-            got = banned_in(t, VALUATION_WORDS)
+            got = banned_in(t, VALUATION_WORDS) and banned_in(without(t, names), VALUATION_WORDS)
             if got:
                 out.append(_f("S2", "P0", f"company:{where}", f"a valuation page speaks of a value of its own: {', '.join(got)}: '{t[:90]}'"))
     return out

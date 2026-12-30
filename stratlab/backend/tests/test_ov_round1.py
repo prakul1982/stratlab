@@ -97,8 +97,8 @@ def test_a_balance_is_of_a_day():
 
 
 def test_a_small_amount_reads_in_a_sentence_and_a_small_loss_keeps_its_sign():
-    assert fmt.usd_m(0.04) == "under $0.1 m" and fmt.inr_cr(0.04) == "under ₹0.1 cr"
-    assert "<" in fmt.usd_m(-0.04) and "<" in fmt.inr_cr(-0.04)
+    assert fmt.usd_m(0.04) == "$0.04 m" and fmt.inr_cr(0.004) == "under ₹0.01 cr"          # (changed on purpose, 30 Dec 2026, round 3: two decimals, as a small multiple has)
+    assert fmt.usd_m(-0.004) == "−<$0.01 m" and fmt.inr_cr(-0.04) == "−₹0.04 cr"
 
 
 def test_one_minus_sign():

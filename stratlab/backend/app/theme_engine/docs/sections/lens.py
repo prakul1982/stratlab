@@ -40,6 +40,19 @@ def family_name(fam: str) -> str:
     return FAMILY_NAMES.get(fam, fam.replace("_", " ").capitalize() if fam else "")
 
 
+# families whose name already is what its companies are ("banks"), and the ones that drop their s before "companies" ("chemical companies")
+_ARE = {"airlines", "asset_managers", "banks", "capital_markets", "hospitals", "hotels", "insurance", "nbfc", "reits"}
+_ONE = {"autos": "automobile", "auto_components": "auto component", "chemicals": "chemical", "medtech": "medical device", "pharma": "pharmaceutical",
+        "ports": "port and terminal", "semiconductors": "semiconductor", "textiles": "textile"}
+
+
+def family_companies(fam: str) -> str:
+    """A family's companies in a sentence: "banks", "chemical companies", "IT services companies" (ov r1: "of the 7 pharmaceuticals with a figure")."""
+    n = _ONE.get(fam) or family_name(fam)
+    n = n if n[1:2].isupper() else n[:1].lower() + n[1:]
+    return n if fam in _ARE or n.endswith("companies") else f"{n} companies".strip()
+
+
 def kpi_rows(ctx: Ctx) -> list[dict]:
     """The theme family's KPIs with their status (model.lens.kpi_status, lens/library)."""
     # (a stored theme's definitions are read again: LIB.means, so one built before a definition was put right prints today's)
@@ -59,7 +72,7 @@ def extended_figure(ctx: Ctx, k: dict) -> list[dict]:
         return [{"text": " Disclosed by "}] + _of_spans(ctx, k["ref"]) + [{"text": ": too few for a median."}]
     if k["status"] == "populated" and refs.usable(m, k["ref"]):
         return [{"text": " Median "}, S.ref_cell(m, k["ref"]), {"text": ", "}] + _of_spans(ctx, k["ref"]) + \
-            [{"text": f", {LIB.PERIOD_TEXT.get(k['period'], k['period']).lower()}, {LIB.SOURCE_KINDS.get(k['source_kind'], k['source_kind']).lower()}."}]
+            [{"text": f", {LIB.period_text(k).lower()}, {LIB.source_text(k).lower()}."}]
     return [{"text": " Not stored for any company counted."}]
 
 
@@ -150,8 +163,8 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
         out.append(S.row(k["id"], {"kpi": S.text_cell(_measure(k)),
                                    "value": S.ref_cell(m, k["ref"]) if ok or too_few(m, k) else S.text_cell(NOT_DISCLOSED),
                                    "n": S.ref_cell(m, k["ref"] + "#n"), "of": S.ref_cell(m, k["ref"] + "#of"),
-                                   "period": S.text_cell(LIB.PERIOD_TEXT.get(k["period"], k["period"])),
-                                   "source": S.text_cell(LIB.SOURCE_KINDS.get(k["source_kind"], k["source_kind"]))},
+                                   "period": S.text_cell(LIB.period_text(k)),
+                                   "source": S.text_cell(LIB.source_text(k))},
                          status=k["status"]))
     if defs:
         return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of this industry means",
@@ -348,14 +361,19 @@ def _lens_headline(ctx: Ctx) -> list[dict]:
     pop = [k for k in core_rows(ctx) if k["status"] == "populated" and refs.usable(m, k["ref"]) and _kpi_n(m, k["ref"])[0] >= H.BEST_MIN_N][:2]
     if not pop:
         return H.for_section("sector_lens", m)
-    fam_n = family_name(m.lens.family).lower()
-    fam_n = fam_n if fam_n and T.plural(fam_n) else f"{fam_n} companies".strip()
+    fam_n = family_companies(m.lens.family)
     spans: list[dict] = []
+    # ov r1 (US Media: "Median revenue growth +13.2% and EBITDA margin 0.2%", of its 6 software companies, the theme's own median margin being 7.5%): a
+    # family that is a part of the companies counted is named with its number, never read as the theme
+    of0, counted = _kpi_n(m, pop[0]["ref"])[1], refs.value(m, "theme:members:count")
+    part = bool(of0 and counted and of0 < counted * SCOPE_MIN)
+    if part:
+        spans += [{"text": "Of the "}, S.ref_cell(m, pop[0]["ref"] + "#of"), {"text": f" {fam_n}, "}]
     for i, k in enumerate(pop):
         name = k["name"] if not k["name"][1:2].islower() else k["name"][:1].lower() + k["name"][1:]
-        spans += ([{"text": " and "}] if i else []) + [{"text": ("Median " if not i else "") + name + " "}, S.ref_cell(m, k["ref"])]
+        spans += ([{"text": " and "}] if i else []) + [{"text": ("" if i else "median " if part else "Median ") + name + " "}, S.ref_cell(m, k["ref"])]
         n, of = _kpi_n(m, k["ref"])
-        if of and n < of * SCOPE_MIN:
+        if of and n < of * SCOPE_MIN and not part:
             spans += [{"text": " (of the "}, S.ref_cell(m, k["ref"] + "#n"), {"text": f" {fam_n if not i else ''}".rstrip() + " with a figure)"}]
     nd = refs.value(m, "lens:kpis_not_disclosed:count")
     of = refs.value(m, "lens:kpis_populated:count#of")

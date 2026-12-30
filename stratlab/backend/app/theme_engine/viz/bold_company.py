@@ -291,7 +291,7 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
     lone = {id(p): order[k + 1:] for k, p in enumerate(order)}       # the circles drawn over this one
     def turn(p):
         n = next((k for k, x in enumerate(first) if x.startswith(f"{p['name']}, ")), len(first))
-        return (n, not p.get("me"), -rad[id(p)])
+        return (not p.get("me"), n, -rad[id(p)])          # ov r1 (Organogenesis: the one circle with no name was the deck's own company)
     for p in sorted(shown, key=turn):
         i = id(p)
         cx, cy, r = circ[i]
@@ -349,7 +349,7 @@ def _circles(sc, shown, far, fences, area: Box, foot: str, x_label, y_label, uni
                     ex, ey = min(max(cx, b.x), b.right), min(max(cy, b.y), b.bottom)
                     dist = math.hypot(ex - cx, ey - cy)
                     sx, sy = cx + (ex - cx) * r / dist, cy + (ey - cy) * r / dist
-                    if not _clear_lead((sx, sy, ex, ey), placed, [c for j, c in circ.items() if j != i], leads):
+                    if not _clear_lead((sx, sy, ex, ey), placed, [c for j, c in circ.items() if j != i and math.hypot(c[0] - cx, c[1] - cy) >= c[2]], leads):
                         continue
                     sc.line(sx, sy, ex, ey, C["muted"], 0.5, role="leader")
                     leads.append((sx, sy, ex, ey))

@@ -21,6 +21,7 @@ FAMILY_BOUNDS: dict[str, dict] = {
 }
 # F4 (P1): unusual but possible; flagged, kept
 UNUSUAL = {"roce": 100.0, "roe": 100.0}
+MULTIPLES = ("pe", "pb", "ev_ebitda")
 MARGIN_JUMP = 15.0                      # points a margin moved in a year that is flagged (F4)
 SHOWN = ("ok", "not_meaningful")        # the states of an EBITDA margin a row prints as its figure (a held one is not printed: "–")
 
@@ -34,6 +35,8 @@ def outside(key: str, value: float | None, family: str = "") -> bool:
     if b is None or value is None:
         return False
     lo, hi = b
+    if key in MULTIPLES and value <= 0:        # ov r1 ("SciSparc P/B 0.0x" as the cheapest circle): a price is never nil times anything
+        return True
     return (lo is not None and value < lo) or (hi is not None and value > hi)
 
 

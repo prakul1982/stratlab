@@ -58,8 +58,9 @@ def method(ctx: Ctx):
     if m.peers.basis:
         rows.append(S.row("peers", {"what": text("Peers"), "text": text(_peer_words(m.peers.basis, h.region))}))
     rows.append(S.row("reading", {"what": text("Reading the figures"), "text": text(
-        "Growth is compound a year between the years named. Years and quarters are labelled by the month they end in. Marks: n.m. not "
-        "meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few companies for a median.")}))
+        "Growth is compound a year between the years named, worked out, as ratios are, before amounts are rounded. Years and quarters carry "
+        "the month they end in. Marks: n.m. not meaningful (a tiny base), n.a. not applicable, – not stored (never a zero), few: too few for "
+        "a median.")}))
     rows.append(S.row("ai", {"what": text("AI"), "text": text(ai_use(ctx.model, ctx.audience))}))
     ar_row = annual_row(ctx)
     if ar_row is not None:

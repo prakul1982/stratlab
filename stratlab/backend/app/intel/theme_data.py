@@ -1840,6 +1840,20 @@ def same_company(rows: list[dict], about=None) -> dict:
             if kb == sa and abs(ra - rb) <= SAME_REVENUE * max(ra, rb):
                 out[a["symbol"]] = b["symbol"]
                 break
+    # ov r1 (the live Restaurants deck: "Restaurant Brands International Limited Partnership" and "Restaurant Brands International Inc.", $9.4 bn of sales each and
+    # both in the part's total and medians): a limited partnership whose name is another member's but for entity words, with the same latest year and revenue
+    # within SAME_REVENUE, is the company that runs it: kept once, under the company
+    is_lp = lambda r: bool(re.search(r"\b(?:limited partnership|l\.?\s?p\.?)\s*$", str(r.get("name") or ""), re.I))          # noqa: E731
+    stem = lambda r: [w for w in entity_key(r.get("name")).split() if w not in ENTITY_WORDS]                                # noqa: E731
+    for a in rows:
+        if a.get("symbol") in out or not is_lp(a) or not num(a.get("revenue")) or not a.get("year") or len(stem(a)) < 2:
+            continue
+        for b in rows:
+            if b is a or b.get("symbol") in out or is_lp(b) or str(b.get("year")) != str(a["year"]) or not num(b.get("revenue")) or stem(b) != stem(a):
+                continue
+            if abs(num(a["revenue"]) - num(b["revenue"])) <= SAME_REVENUE * max(num(a["revenue"]), num(b["revenue"])):
+                out[a["symbol"]] = b["symbol"]
+                break
     # r572 (R57.2, the live R57.1 Oil and gas US deck: "TC Energy Corp and Transcanada Pipelines Ltd: $10.7 bn · +10.7% · 70.9% · 23.1%", a
     # parent and the subsidiary that files its own annual report on the same business, names sharing no word, neither description naming the
     # other): the same latest year, revenue within SAME_REVENUE and net profit within SAME_PROFIT of each other, where one of the two has no

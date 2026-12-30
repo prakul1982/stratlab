@@ -167,6 +167,13 @@ ACROSS_WORDS = {"roce": "earns more on the money in the business", "roe": "earns
                 "sales_cagr_5y": "grew its sales faster", "net_margin": "keeps more of its sales as profit", "ebitda_margin": "keeps more of its sales as operating profit"}
 
 
+def _in_words(label: str) -> str:
+    """A measure's label inside a sentence: "Sales growth, five years" -> "five-year sales growth"; an acronym keeps its capitals."""
+    head, _, years = label.partition(", ")
+    head = head[:1].lower() + head[1:] if head[1:2].islower() else head
+    return f"{years.split()[0]}-year {head}" if years.endswith(" years") else head
+
+
 def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> dict:
     """deck241: what the peers' circles print beside the points: how to read the two ways and the size, the multiple's short name, the unit of
     the return, and who is not drawn and why."""
@@ -175,14 +182,20 @@ def _circles(ctx: Ctx, pts: list[dict], dropped: list[dict], x: str, y: str) -> 
     up = f"Higher up costs more for each {coin} of {UP_WORDS[y]}." if y in UP_WORDS else f"Higher up has the higher {yl}."
     across = f"Further right {top_line(ctx, ACROSS_WORDS[x])}." if x in ACROSS_WORDS else f"Further right has the higher {xl}."
     sized = sum(1 for p in pts if p.get("size")) == len(pts)
-    size = " A bigger circle is worth more." if sized else " A bigger circle is worth more; the smallest have no market value stored." if any(
-        p.get("size") for p in pts) else ""
+    size = " A bigger circle is worth more." if sized else " A bigger circle is worth more." if any(p.get("size") for p in pts) else ""
     missing: list[dict] = []
     gone = [d["member"] for d in dropped]
     if gone:
-        missing.append({"text": f"Not drawn, with no {xl[:1].lower() + xl[1:] if xl[1:2].islower() else xl} or {yl} stored: "})
+        missing.append({"text": f"Not drawn, with no {_in_words(xl)} or {yl} stored: "})
         for i, s in enumerate(gone):
             missing += [{"text": " and " if i == len(gone) - 1 else ", "}] if i else []
+            missing.append({"text": H.short_name(ctx.model, s), "name": s})
+        missing.append({"text": "."})
+    # ov r1 ("the smallest have no market value stored", of three small companies that have one): the ones without are named
+    if bare := [p["symbol"] for p in pts if not p.get("size")] if size and not sized else []:
+        missing.append({"text": (" " if missing else "") + "Drawn at the smallest size, with no market value stored: "})
+        for i, s in enumerate(bare):
+            missing += [{"text": " and " if i == len(bare) - 1 else ", "}] if i else []
             missing.append({"text": H.short_name(ctx.model, s), "name": s})
         missing.append({"text": "."})
     own = R.kind_of_figure(x, getattr(_own(ctx, x), "unit", "") or "")

@@ -353,7 +353,7 @@ def margin_years(model, groups: list[dict]) -> list[dict] | None:
     first measure's, with no net margin)."""
     g = next((g for g in groups if g["key"] == "rs:net_margin"), groups[0])
     a, b = g["points"][0], g["points"][-1]
-    name = "The net margin" if g["key"] == "rs:net_margin" else g["name"]
+    name = "The net margin" if g["key"] == "rs:net_margin" else "The " + g["name"] if g["name"].endswith("margin") and g["name"][1:2].isupper() else g["name"]
     return first(model, [name + " was ", Ref(f"{g['key']}@{b['label']}"), " in ", b["label"], ", from ", Ref(f"{g['key']}@{a['label']}"), " in ", a["label"]])
 
 

@@ -127,7 +127,17 @@ def by_cap(ctx: Ctx, syms) -> list[str]:
     def cap(s):
         fv = refs.company_figure(ctx.model, s, "cap")
         return fv.value if fv is not None and fv.usable() else None
-    return sorted(syms, key=lambda s: (cap(s) is None, -(cap(s) or 0), s))
+    def sales(s):
+        fv = refs.company_figure(ctx.model, s, "revenue")
+        return fv.value if fv is not None and fv.usable() else 0
+    return sorted(syms, key=lambda s: (cap(s) is None, -(cap(s) or 0), -(sales(s) or 0), s))          # ov r1: with no market value, by revenue, never by symbol
+
+
+def with_cap(ctx: Ctx, syms) -> list[str]:
+    """ov r1 (Defence's guide: JTL Defence, ₹19 cr of sales and no market value, as one of the three "largest by market value" of its part): those that have one,
+    largest first; all of them by revenue where none has."""
+    out = by_cap(ctx, syms)
+    return [s for s in out if refs.usable(ctx.model, f"co:{s}:cap")] or out
 
 
 def raw(ctx: Ctx, ref: str):

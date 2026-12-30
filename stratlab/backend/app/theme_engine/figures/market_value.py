@@ -25,6 +25,13 @@ def with_fallback(fv: FigureValue, index_row: dict | None, symbol: str, region: 
                                  "source": SourceRef(kind="index", ref=f"{region}:{symbol}", hash=fv.source.hash, as_of=at)})
 
 
+def top_known(caps: dict[str, float | None], revenue: dict[str, float | None], k: int = 3) -> bool:
+    """Whether the k largest can be told: no member without a market value is among the k largest by revenue. ov r1 (Telecom: "three largest, share 98.8%" of Tower
+    infrastructure, whose third-largest company by revenue has no market value, beside "a large company has no market value stored")."""
+    big = sorted((s for s, v in revenue.items() if v), key=lambda s: -revenue[s])[:k]
+    return all(caps.get(s) for s in big)
+
+
 def completeness(caps: dict[str, float | None], revenue: dict[str, float | None]) -> tuple[bool, list[str]]:
     """(complete, the members missing a market value that make the total incomplete). `caps` and `revenue` by symbol, over the members the
     total is of. A member with neither figure is of unknown size: it is listed by the caller, and makes the total incomplete only when the

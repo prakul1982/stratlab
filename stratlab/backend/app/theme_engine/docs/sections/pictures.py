@@ -390,7 +390,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
         spans.append(t((" " if spans else "") + "Listed with it but not counted: "))
         for i, s_ in enumerate(by_revenue(ctx, x.adjacent)[:LARGEST]):
             spans += ([t(", ")] if i else []) + [S.name_cell(m, s_)]
-        spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (each with why in the appendix)."))
+        spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the appendix)."))
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     head = [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]

@@ -71,6 +71,17 @@ KPI_FIELDS = frozenset({"id", "name", "definition", "unit", "direction", "period
                         "markets"})
 MARKETS = frozenset({"IN", "US"})          # deep206deck: a measure only one market's filings state ("markets": ["IN"]: an Indian bank's CASA)
 PERIOD_TEXT = {"quarter": "Quarter", "year": "Year", "month": "Month", "ttm": "Last twelve months"}
+PRICED = frozenset({"pe", "pb", "ev_ebitda", "p_ev", "p_ffo", "div_yield"})
+
+
+def period_text(k: dict) -> str:
+    """The period a measure's figure is of, as a table prints it. ov r1 ("P/E ... Year ... Filed accounts"): a multiple is the latest close's."""
+    return "Latest close" if k.get("id") in PRICED and k.get("source_kind") == "page" else PERIOD_TEXT.get(k["period"], k["period"])
+
+
+def source_text(k: dict) -> str:
+    """Where its figure comes from, as a table prints it."""
+    return "Exchange closes, filed accounts" if k.get("id") in PRICED and k.get("source_kind") == "page" else SOURCE_KINDS.get(k["source_kind"], k["source_kind"])
 
 # how strongly each source of evidence places a layer in a family (a tie keeps builder A's LayerDef.family, then the lens precedence). R217: a
 # layer's description never does (lens/placing: a mill's "fibre supply" read it as a telecom operator)

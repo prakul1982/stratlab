@@ -777,7 +777,7 @@ class _Builder:
                 fit(sh, row, what, 40 + 13 * (wide - 6))
                 self.live(sh, row, wide - 2, f"COUNT({rng})", "#,##0", S_LABEL, k["ref"] + "#n", array=False)
                 sh.set(row, wide - 1, k["of"], X.Style(fmt="#,##0"))
-                sh.set(row, wide, LIB.PERIOD_TEXT.get(k["period"], k["period"]), X.Style(color=INK, align="center"))
+                sh.set(row, wide, LIB.period_text(k), X.Style(color=INK, align="center"))
             row = first - 1
             for c, h in enumerate(["Company", "Symbol", "Part"] + [text(lens._measure(k)) for k in keep], 1):
                 sh.set(row, c, h, S_HEAD_L if c <= 3 else S_HEAD)

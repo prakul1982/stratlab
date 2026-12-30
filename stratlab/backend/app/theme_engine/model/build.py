@@ -113,7 +113,7 @@ def counted_amounts(model: ThemeModel) -> dict[str, tuple[dict[str, float], dict
     seg = {s for s in counted if model.companies[s].decision.role == "conglomerate_segment"}
     attrs = {s: segments.attribute(comps[s], model.companies[s].decision, by_id.get(model.companies[s].decision.layer_id),
                                    _value(figs.get(s), "revenue"), model.header.name) for s in seg}
-    link = consolidation.links(comps, counted)
+    link = consolidation.links(comps, counted, figs)
     all_rev = {s: (attrs[s].revenue if s in seg else _value(figs.get(s), "revenue")) for s in counted}
     out = {}
     for scope, syms in [(f"layer:{x.def_.id}", set(x.members)) for x in model.layers] + [("theme", counted)]:
@@ -132,7 +132,7 @@ def _sums(p: _Pool, unit: str) -> list[Aggregate]:
     cap = A.total(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, of=len(p.members), unit=unit, complete=complete,
                   extra={"netted": p.cap_notes, "missing_top": missing,
                          "attributed": {s: p.attrs[s].segment for s in p.seg if p.attrs[s].state == "ok"}})
-    top3 = A.top_share(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, 3, complete=complete)
+    top3 = A.top_share(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, 3, complete=complete and market_value.top_known(p.cap_raw, p.rev_raw))
     return [revenue, cap, top3]
 
 
@@ -200,7 +200,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     # Healthcare leading branded packaged foods the same way): a conglomerate with no stored segment of the theme's business is listed,
     # not counted (as this module's note says): never a member of its part, in no count, share or leader
     seg_members = {s for s in seg_members if attrs[s].state == "ok"}
-    link = consolidation.links(comps, counted | seg_members)
+    link = consolidation.links(comps, counted | seg_members, figures)
     all_rev = {s: _value(figures.get(s), "revenue") for s in counted}
     all_rev.update({s: attrs[s].revenue for s in seg_members if attrs[s].state == "ok"})
     figs = {s: f for s, f in figures.items() if s in decisions}

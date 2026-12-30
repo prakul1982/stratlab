@@ -7,7 +7,7 @@ from __future__ import annotations
 from ...contracts import DocSection
 from ...narrative import headlines as H
 from .. import spec as S
-from .base import Ctx, by_cap, count_spans, raw, shown_layers, size_why, sized_layers, usable
+from .base import Ctx, count_spans, raw, shown_layers, size_why, sized_layers, usable, with_cap
 from .figures import economics
 from .overview import _insight_item, kpi_tiles
 
@@ -203,7 +203,7 @@ def lanes(ctx: Ctx) -> DocSection | None:
     big = {x.def_.id for x in sized_layers(ctx)[:most]}
     rest = [x for x in counted_ if x.def_.id not in big]
     for x in [x for x in counted_ if x.def_.id in big]:     # design round 1: the largest parts with a company counted (the others a line)
-        top = by_cap(ctx, x.members or x.adjacent)[:LARGEST]
+        top = with_cap(ctx, x.members or x.adjacent)[:LARGEST]
         rref = f"layer:{x.def_.id}:revenue:sum"
         lanes_.append({"key": x.def_.id, "name": x.def_.name, "text": S.text_cell(ctx.layer_text.get(x.def_.id, "")),
                        "items": [S.name_cell(m, s) for s in top],

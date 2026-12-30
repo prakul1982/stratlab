@@ -315,12 +315,9 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
     b = best["points"][-1]
     head = [*_of_drawn(ctx, groups), S.layer_cell(m, best["key"]), {"text": f" grew fastest over {T.number_word(len(best['points']))} years, the revenue of its companies "
                                                    "that report every year reaching "}, b["cell"],
+            # ov r1 (Telecom: "Tower infrastructure grew fastest over five years ... with growth of +11.5% a year over the last three", another part at +13.0%
+            # on the next page): the end of the line it is said of, and no other set of companies' growth
             {"text": f" in {b['label']}"}]
-    g3 = f"layer:{best['key']}:revenue_3y:growth"
-    if usable(ctx, g3):
-        more = [{"text": ", with growth of "}, S.ref_cell(m, g3), {"text": " a year over the last three"}]     # round 4: never "up +7.6%"
-        if len("".join(s["text"] for s in head + more)) <= TWO_LINES:          # ov r1 (IT services: a title of three lines): the first clause says it all
-            head += more
     blocks = [S.visual("small_multiples", "trend_revenue", "Revenue of each part, the same companies every year",
                        {"groups": groups, "shared": False, "dropped": gone},
                        "One small chart a part, each on its own scale: the revenue of the companies that report every year shown, oldest on "
@@ -341,6 +338,8 @@ def trend_margin(ctx: Ctx) -> DocSection | None:
     some = _of_drawn(ctx, groups)
     head = [*some, S.layer_cell(m, best["key"]), {"text": f" ends {T.number_word(len(best['points']))} years with the widest {word} margin{'' if some else ' of the parts'}, "}, b["cell"],
             {"text": f" in {b['label']}"}]
+    if len("".join(s["text"] for s in head)) + 45 <= TWO_LINES:          # (a part whose companies together keep more may have one that skips a year)
+        head[-1] = {"text": f" in {b['label']}, for the companies that report every year"}
     blocks = [S.visual("small_multiples", "trend_margin", f"{word[:1].upper() + word[1:]} margin of each part, the same companies every year",
                        {"groups": groups, "shared": True, "dropped": gone},
                        f"One small chart a part, on one scale: the {word} margin of the companies that report every year shown, together "

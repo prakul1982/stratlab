@@ -150,7 +150,7 @@ def ground(rows: list[dict], *, w: float, h: float, title: str = "", how: str = 
         for i, (r, v) in enumerate(zip(rs, lows)):
             x = x0 + i * slot
             if v is None:
-                put(sc, x + slot / 2, g - LINE - 0.02, said(r.get("low")) or "–", SMALL, color=C["muted"], align="center", role="value")
+                put(sc, x + slot / 2, g - LINE - 0.02 if up else g + 0.02, said(r.get("low")) or "–", SMALL, color=C["muted"], align="center", role="value")
                 continue
             bh = max(abs(v) * k, 0.012)
             pw = min(slot * 0.62, 0.9)
@@ -897,7 +897,8 @@ def coins_over(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     by = gy + rows_ * pit + 0.05
     sc.text(box.x, by, gw, "what it takes in", SMALL, h=LINE, max_lines=1, align="center", color=C["muted"], role="note")
     bx = box.x + gw + gap
-    sc.text(bx - 0.1, by, max(c2 * pit + 0.2, 1.3), beyond, SMALL, color=C["accent"], bold=True, role="note")
+    bw = max(c2 * pit + 0.2, 1.3)
+    sc.text(bx + c2 * pit / 2 - bw / 2, by, bw, beyond, SMALL, align="center", color=C["accent"], bold=True, role="note")          # under the middle of its coins, as the other is
     lx = max(bx + c2 * pit, bx + 1.25) + 0.4
     lw = box.right - lx
     z = next((q for q in (44.0, 40.0, 36.0, 32.0, 28.0) if _wide(said(total), q, head=True) <= lw * 0.62), 26.0)

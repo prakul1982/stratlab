@@ -18,7 +18,7 @@ from ..layout import tokens as tk
 from ..layout.grid import Box
 from ..layout.scene import Scene
 from ..figures.rows import period_end
-from .base import axis_text, drop, frame, money_unit, names_note, narrow, nice_ticks, note, show, span_domain
+from .base import axis_text, drop, frame, is_money, money_unit, names_note, narrow, nice_ticks, note, show, span_domain, tick_text
 from .mix import text_on
 
 PANEL_GAP = 0.22
@@ -33,9 +33,9 @@ def _mix(a: str, b: str, t: float) -> str:
 
 def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = True, unit: str = "", title: str = "", cols: int | None = None,
                     how: str = "One small chart a part, oldest year on the left; the first and latest figures are printed.",
-                    vid: str = "small_multiples") -> Scene:
+                    vid: str = "small_multiples", scale: str = "") -> Scene:
     """groups: [{"name", "points": [{"label", "value", "display"}]}] in the order to draw; a group with under two points is dropped and
-    named. `shared`: one value scale for every panel."""
+    named. `shared`: one value scale for every panel. `scale`: the words that say the unit, where the panels' ticks have no room for it."""
     sc, box = frame("small_multiples", w, h, title, how, vid)
     shown = []
     for g in groups:
@@ -47,7 +47,7 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
             ml = g.get("median_line")
             ml = [ml[i] if i < len(ml) else None for i in keep] if isinstance(ml, list) and len(ml) == len(g.get("points") or []) else None
             shown.append({**g, "points": pts, "median_line": ml})
-    box = note(sc, box, names_note("Fewer than two years", [d.member for d in sc.dropped]))
+    box = note(sc, box, ". ".join(x for x in (scale, names_note("Fewer than two years", [d.member for d in sc.dropped])) if x))
     if not shown:
         return sc
     n = len(shown)
@@ -100,6 +100,9 @@ def small_multiples(groups: list[dict], *, w: float, h: float, shared: bool = Tr
                 ticks, lo, hi = tt, tlo, thi
                 break
         labels = axis_text(ticks, unit_, pw, size) if ticks else []
+        if not scale and labels and is_money(unit_) and labels == tick_text(ticks, ""):
+            # ov r1 (Telecom: "450,000" beside "₹4.14 lakh cr"): ticks with no room for their unit say it once under the panels
+            return small_multiples(groups, w=w, h=h, shared=shared, unit=unit, title=title, cols=cols, how=how, vid=vid, scale=f"Scales in {unit_}")
         tw = (max(ms.width(t_, size) for t_ in labels) + tk.S1) if labels else 0.0
         px0, px1 = x0 + tw + tk.S1, x0 + pw - lw - tk.S1
         if py1 - py0 < 0.25 or px1 - px0 < 0.4:

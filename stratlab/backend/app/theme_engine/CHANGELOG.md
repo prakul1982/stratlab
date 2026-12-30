@@ -15,6 +15,13 @@ and what its artifacts now hold differently. A test checks that every current ve
   are named; a part with too few companies for a median is said to be outside the widest margin; companies that lose money together "spend more than they earn"; a part's one
   company is said as that, never "100.0% of" it; the flow counts the companies with revenue; the guide says its companies are the largest by market value; "a year" once in
   "Revenue growth a year, 3 years"; a company page's heading says how many years it draws. A line of words about one page never stands under the next page's title.
+- 2026-12-30, round 3, under the same versions: a wide figure is always printed ("₹12.54 lakh cr" is printed smaller, not as a bare mark); lanes of
+  one guide keep one scale over two pages; panels whose ticks have no room for their unit say it once ("Scales in ₹ crore"); the title of a part's five years names the end of
+  the line it is said of and no other set's growth; a lens title of a family that is under two thirds of the companies names it ("Of the 6 software companies, median ...");
+  the three largest are told only when no member without a market value is one of them by revenue; "largest by market value" lists only companies that have one; two members with
+  the same first word and the same filed revenue are counted once; "connects" is no "connected TV"; a sentence that opens on another company's whole name, in the company's own
+  "we" or on being a parent is no line of the company; a multiple's period is "Latest close"; a US measure never speaks of India; initials in capitals and the Mexican legal
+  form left off; an amount that rounds to 0.0 prints two decimals.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

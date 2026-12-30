@@ -31,7 +31,7 @@ MARKS: dict[str, tuple[str, str]] = {
 STATES: list[tuple[str, str]] = [
     ("n.m.", "not meaningful: outside its business family's bounds (a margin beyond plus or minus one hundred per cent of revenue), so "
              "left out of medians"),
-    ("n.a.", "not applicable: a lender files no EBITDA margin; a loss has no P/E"),
+    ("n.a.", "not applicable: a lender files no EBITDA margin; a company with no profit has no P/E"),
     ("n.c.", "not comparable: filed on another basis than its part's"),
     ("–", "not stored: the figure is missing, never a zero"),
     ("few", "fewer than three companies have the figure: too few to compare, so no median is printed; each company's own figure is in "

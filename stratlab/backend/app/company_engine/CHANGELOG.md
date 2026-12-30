@@ -17,6 +17,10 @@ and what its artifacts now hold differently. A test checks that every current ve
   its other years' must also be a larger part of the profit than usual. A peer left out of a median is named with its own reason. A company with a multiple and no growth
   is drawn in bars with its peers, never circles without it. Six years stand in one table. A promise told as done is no promise, one with no figure says "No figure
   named", and dollars stay dollars. A holder's name that its filing cut loses the cut word. A page's own line of words goes to the appendix, never under the next title.
+- 2026-12-30, round 3, under the same versions: a word of the company's own name ("Target Hospitality") is no banned word; a page of one finding is left out; a multiple of nil or
+  less is no multiple; the deck's own company is always named among its peers, and the ones drawn at the smallest size for want of a market value are named; a missing profit
+  year is marked beside losses too; the comparison names companies that print the same share together, explains only the columns it has, says "end of" beside a balance, and
+  points at its table by name; amounts are said to be rounded after growth and ratios are worked out.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

@@ -231,7 +231,7 @@ def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bo
 
 # ---------- slots ----------
 _LEGAL_FORM = re.compile(r"[\s,]+(?:ltd|limited|inc|incorporated|plc|llc|l\.?l\.?c|pvt|private|"
-                         r"(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
+                         r"S\.?A\.?B\.?(?:\s+de\s+C\.?V)?|S\.?A\.?\s+de\s+C\.?V|(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
 _CORP_WORD = re.compile(r"[\s,]+(corporation|corp|company|co)\.?,?$", re.I)
 _SMALL = {"and", "of", "the", "for", "in", "on", "at", "to", "&"}
 
@@ -240,6 +240,7 @@ def _cased(name: str) -> str:
     """A name filed all in capitals in ordinary case ("MICROSOFT CORP" -> "Microsoft Corp"); short words that are acronyms (KLA, NVE, IBM)
     and any name with a lower-case letter stay as filed."""
     from ...stock_pages import _IN_ACRONYMS, _KEEP_UPPER, _SPELLED, _WORDS3, _squash, as_written, spellings
+    name = re.sub(r"\b[A-Z](?:\.[a-z])+\.", lambda x: x.group(0).upper(), name)          # ov r1 ("E.w. Scripps"): initials are capitals
     if re.search(r"[a-z]", name):
         return as_written(name) or name         # ov252: "Eog Resources", "Crisil": the one table of the names companies write their own way
     own = spellings()                       # Release 227: a word the US market list spells its own way ("Lam Research", "Eli Lilly", "AbbVie")

@@ -539,12 +539,23 @@ def first_finding(cmp: Cmp, *tries) -> list[dict] | None:
 def when(cmp: Cmp, prefix: str) -> str:
     """", year to Mar 2026" for a title, "" when the line is not stored."""
     y = year_of(cmp, prefix)
-    return f", year to {y}" if y else ""
+    return (f", end of {y}" if prefix.split(":")[-1] in BALANCES | {"borrowings", "debt"} else f", year to {y}") if y else ""
 
 
 def cell_of(cmp: Cmp, s: str, got) -> dict:
     """An inner_of's answer as a cell: the figure, its reason in words, or n.a."""
     return cmp.shown(s, got) if isinstance(got, str) else {"text": got[1]} if isinstance(got, tuple) else {"text": "n.a."}
+
+
+def _glance_note(shown: set[str]) -> str:
+    """What the scorecard's columns are, only those it has (ov r1: "ROCE return on capital employed" under three banks, which have no such column)."""
+    said = ["Every company in the same year"]
+    said += ["growth is compound a year over the five years to each one's latest year"] if "g5" in shown else []
+    ret = [w for k, w in (("roe", "ROE is return on equity"), ("roce", "ROCE return on capital employed")) if k in shown]
+    said += [", ".join(ret) if len(ret) > 1 or not ret else ret[0].replace("ROCE return", "ROCE is return")] if ret else []
+    mult = [w for k, w in (("pe", "P/E"), ("pb", "P/B")) if k in shown]
+    said += [" and ".join(mult) + " at each one's latest close"] if mult else []
+    return "; ".join(said) + ". n.a.: not a measure of that company's business; – or Not stored: the company has no such figure stored."
 
 
 def glance_card(cmp: Cmp, alone: bool = False):
@@ -566,9 +577,7 @@ def glance_card(cmp: Cmp, alone: bool = False):
     return S.visual("scorecard", "glance", f"At a glance{when(cmp, 'st:sales')}", {"rows": rows, "cols": cols, "scale": "level"},
                     "A row a company, a column a measure: the darker the cell, the higher the figure among the companies shown. It says "
                     "where each figure stands, not which company is better.",
-                    excluded_note="Every company in the same year; growth is compound a year over the five years to each one's latest "
-                    "year; ROE is return on equity, ROCE return on capital employed; P/E and P/B at each one's latest close. n.a.: not a "
-                    "measure of that company's business; – or Not stored: the company has no such figure stored.",
+                    excluded_note=_glance_note({cid for cid, _lab, _fn in used}),
                     # on a page of its own (the first page says what isn't compared) its rows take the room, never a strip on an empty page
                     min_h=(1.6 + 0.8 * len(rows)) if alone else 1.2 + 0.42 * len(rows))
 
@@ -800,10 +809,10 @@ def industry(cmp: Cmp):
         if labs:
             periods.append(f"{cmp.short(s)}, {L.mid(L.period_words(labs[-1]))}")
     how = safe_words("A row a company, a column a measure, each company's latest reported period (" + "; ".join(periods) + "): the darker "
-                     "the cell, the higher the figure among the companies shown, which says where it stands, not which is better. A measure "
-                     "we have not found for a company says why.",
+                     "the cell, the higher the figure among the companies shown, which says where it stands, not which is better. Not found: "
+                     "the documents read so far do not have it.",
                      "A row a company, a column a measure, each company's latest reported period: the darker the cell, the higher the "
-                     "figure among the companies shown. A measure we have not found for a company says why.")
+                     "figure among the companies shown. Not found: the documents read so far do not have it.")
     if len(shared) == 1:
         # one measure: bars, a company without it named under them with why (a one-column heatmap is two blocks of colour)
         kid = shared[0]
@@ -838,8 +847,8 @@ def industry(cmp: Cmp):
         note = gaps_note(cmp, cols_, [x["key"] for x in series])
         if ones:
             note = (note + " " if note else "") + safe_words(
-                "One period stored, so no line: " + names_said([cmp.short(x) for x in ones]) + " (its latest figure is in the card above).",
-                "A company with one period stored has no line; its latest figure is in the card above.")
+                "One period stored, so no line: " + names_said([cmp.short(x) for x in ones]) + " (its latest figure is in the table of the industry's measures).",
+                "A company with one period stored has no line; its latest figure is in the table of the industry's measures.")
         blocks.append(S.visual("time_line", f"kpi_{kid}", title, {"series": series, "labels": [c["label"] for c in cols_], **axis_unit(cmp, series)},
                                "A line a company, a point a period, labelled by the month the period ends in, as each company reports it.",
                                excluded_note=note, span=6, min_h=2.4))
@@ -1004,7 +1013,12 @@ def fii_finding(cmp: Cmp, span: dict) -> list[dict] | None:
                                                                                                          cmp.cell(hi, f"hold:{span[hi][1]}@fii")]
     if len(cmp.syms) == 2:
         return [{"text": "Foreign institutions hold more of "}] + part(hi) + [{"text": ", than of "}] + part(lo)
-    return [{"text": "Foreign institutions hold the most of "}] + part(hi) + [{"text": "; the least of "}] + part(lo)
+    # ov r1 ("the least of Acme Bank, 16.1%", another at 16.1% beside it): companies whose share prints the same are named together, with no change of one
+    def end(s):
+        c = cmp.cell(s, f"hold:{span[s][1]}@fii")
+        same = [x for _, x in got if cmp.cell(x, f"hold:{span[x][1]}@fii")["text"] == c["text"]]
+        return part(s) if len(same) < 2 else [*name_spans(cmp, [x for x in cmp.syms if x in same]), {"text": ", "}, c]
+    return [{"text": "Foreign institutions hold the most of "}] + end(hi) + [{"text": "; the least of "}] + end(lo)
 
 
 def ownership(cmp: Cmp):
