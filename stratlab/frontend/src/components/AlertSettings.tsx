@@ -90,7 +90,7 @@ export function AlertSettingsCard() {
         <CardHead title={<>Where messages go <TitleNote>for your alerts and the daily report</TitleNote></>} info={HELP.alerts} actions={<>
           {!canReport && basic}
           <button type="button" className="btn quiet" disabled={!!testWhy} title={testWhy ?? undefined} aria-describedby={testWhy ? "alert-test-why" : undefined} onClick={() => void test()}>Send a test</button>
-          <button type="submit" form="alert-form" className="btn" disabled={!canReport}>Save</button>
+          <button type="submit" form="alert-form" className="btn" disabled={!canReport || !edited} title={canReport && !edited ? "Nothing has changed" : undefined}>Save</button>
         </>} />
         <form id="alert-form" className="set-bare" aria-label="Alerts" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <SetBoxes n={[ch.email, ch.telegram, ch.push].filter(Boolean).length}>

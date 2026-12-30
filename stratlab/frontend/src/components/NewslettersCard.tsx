@@ -6,7 +6,7 @@ import { HELP } from "../lib/help";
 import type { Cadence, NewsletterPrefs } from "../lib/news";
 import { track } from "../lib/analytics";
 import { Badge, Card, CardHead, ErrorState, PlanNote, Seg, Skeleton, TitleNote } from "./kit";
-import type { IconName, Tint } from "./kit/blocks";
+import { SlimRow, type IconName, type Tint } from "./kit/blocks";
 import { SetBox, SetBoxes } from "./SetBox";
 
 type Key = "market_in" | "market_us" | "my_stocks";
@@ -83,14 +83,10 @@ export function NewslettersCard() {
         {asked && <PlanNote plan="basic">The daily {asked.key === "my_stocks" ? "My Stocks email" : "Market Brief"} is on the {asked.plan} plan. The weekly one is on every plan.</PlanNote>}
         {/* the first issue after turning one on is the next close's, never today's if the close has passed (R7M-005) */}
         <p className="k-note">A daily brief goes out after each market's close: India about 4:15 PM IST, the US by 5:15 PM New York time, once the closing prices have settled and every stock is counted, on trading days. If you turn one on after that, the first one comes after the next close. The weekly digest comes on Saturday morning.</p>
-        {prefs.email ? (
-          <div className="k-row">
-            {/* LIVE1B-041: one sentence, not "Sent to ..." and then a boxed banner saying the same */}
-            <span className="k-small">Sent to <b>{prefs.email}</b>{!prefs.confirmed && ". Newsletters start once you've confirmed it."}</span>
-            {prefs.confirmed ? <Badge tone="ok">Confirmed</Badge>
-              : <button type="button" className="btn outline sm" disabled={busy === "confirm"} onClick={() => void confirmEmail()}>{busy === "confirm" ? "Sending…" : "Confirm this email"}</button>}
-          </div>
-        ) : <p className="k-small k-muted">There's no email on your account yet, so issues only show on the News page.</p>}
+        {/* LIVE1B-041: one sentence, not "Sent to ..." and then a boxed banner saying the same */}
+        {prefs.email ? <SlimRow icon="mail" tint="blue" name={<>Sent to {prefs.email}</>} actions={prefs.confirmed ? <Badge tone="ok">Confirmed</Badge>
+          : <button type="button" className="btn outline sm" disabled={busy === "confirm"} onClick={() => void confirmEmail()}>{busy === "confirm" ? "Sending…" : "Confirm this email"}</button>}>{!prefs.confirmed && "Newsletters start once you've confirmed it."}</SlimRow>
+          : <p className="k-small k-muted">There's no email on your account yet, so issues only show on the News page.</p>}
       </>}
     </Card>
   );

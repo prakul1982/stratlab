@@ -4,7 +4,7 @@ import { useApp } from "../lib/app";
 import { fmtDate } from "../lib/format";
 import { FOLLOW_OFTEN, followLimitLine, useFollows, type FollowItem } from "../lib/follows";
 import { Card, CardHead, ErrorState, Skeleton, TitleNote } from "./kit";
-import { Tag } from "./kit/blocks";
+import { EmptyBox, Tag } from "./kit/blocks";
 import { SetBox, SetBoxes } from "./SetBox";
 import { Switch } from "./Switch";
 import { Pick } from "./viz";
@@ -29,7 +29,7 @@ export function FollowsCard() {
           <span className="set-switch"><span aria-hidden="true">Email me what they file</span><Switch label="Email me what they file" on={!f.paused} disabled={busy === "pause"} onChange={(on) => void run("pause", () => pause(!on), on ? "Follow emails are on." : "Follow emails are paused. Your list is kept.")} /></span></>} />
       {!f && !failed && <Skeleton label="Loading the companies you follow" lines={2} />}
       {!f && failed && <ErrorState title="Couldn't load the companies you follow" action={{ label: "Try again", onClick: () => void load() }}>They couldn't be read just now.</ErrorState>}
-      {f && f.items.length === 0 && <p className="k-small k-muted">None yet. Open a company and press Follow by email: one email a morning at most, only when it files something new. Your watchlist is separate and sends none of these.</p>}
+      {f && f.items.length === 0 && <EmptyBox icon="mail" name="None yet" action={<Link className="btn quiet" to="/research">Find a company</Link>}>Open a company and press Follow by email: one email a morning at most, only when it files something new. Your watchlist is separate and sends none of these.</EmptyBox>}
       {f && f.items.length > 0 && <>
         <div className="set-scroll" role="group" aria-label="Companies you follow" tabIndex={f.items.length > 12 ? 0 : undefined}><SetBoxes n={3}>
           {items.map((i) => { const key = `${i.region}:${i.symbol}`; return (

@@ -60,3 +60,10 @@ test("Plans: signed in with rupees chosen a card says rupees alone, and the comp
   assert.match(p, /usd && !c\.usdShown \? null : c\.about/);
   assert.equal((c.match(/sortable: false/g) ?? []).length, 2);
 });
+
+test("My space and Money: a sentence alone in a card is boxed by one rule; Save waits for a change", () => {
+  const css = readFileSync("src/components/kit/blocks/blocks.css", "utf8");
+  assert.match(css, /\.main:is\(\[data-space="mine"\], \[data-space="money"\]\) \.k-card > p:is\(\.k-note, \.k-small\) \{[^}]*border: 1px solid/);
+  assert.match(readFileSync("src/components/Shell.tsx", "utf8"), /className="main" data-space=\{space\}/);
+  assert.match(readFileSync("src/components/AlertSettings.tsx", "utf8"), /disabled=\{!canReport \|\| !edited\}/);
+});

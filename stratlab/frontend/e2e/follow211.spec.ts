@@ -70,7 +70,7 @@ test("Follow by email says what it sends before the person confirms, then Settin
   await card.getByRole("switch", { name: "Email me what they file" }).click();
   await expect(page.getByText("Follow emails are paused. Your list is kept.")).toBeVisible();
   await card.getByRole("button", { name: /^Stop following/ }).click();
-  await expect(card).toContainText("None yet. Open a company and press Follow by email");
+  await expect(card).toContainText(/None yet\.?\s*Open a company and press Follow by email/);
   await sane(page, errors);
 });
 
