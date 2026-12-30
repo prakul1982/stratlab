@@ -34,7 +34,8 @@ test("the picture: each price's distance from its level, closest first, by perce
   await expect(page.getByTestId("alert-picture").getByRole("heading", { name: "Has to fall" })).toBeVisible();
   await page.getByTestId("alert-group").selectOption("");
   await page.getByTestId("alert-by").selectOption("days");
-  await expect(rows.first()).toContainText(/[+−]\d+\.\d$/);
+  // the figure itself, not the whole row: the mouse can rest on the first bar once the drop-down's own list closes, and its card then opens inside the row
+  await expect(rows.first().locator(".viz-axis-v")).toHaveText(/ [+−]\d+\.\d$/);
   await typeCustom(page, "alert-draw", "2");
   await expect(rows).toHaveCount(2);
   await expect(page.getByTestId("alert-note")).toContainText("more further away");
