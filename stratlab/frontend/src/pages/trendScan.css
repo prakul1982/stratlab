@@ -10,4 +10,4 @@
 .ts-run { justify-self: start; }
 @media (max-width: 640px) { .ts-two { grid-template-columns: minmax(0, 1fr); } .ts-met { max-width: none; } .ts-run { justify-self: stretch; } }
 /* a phone keeps "Filters" on the first line, whatever group or rule is picked */
-@media (max-width: 640px) { .ts-page .viz-filters[data-fold="shut"] .viz-pick:has([data-testid="scan-group"]) { max-width: calc(100vw - 232px); } .ts-page .viz-filters[data-fold="shut"] .viz-pick:has([data-testid="scan-rule-pick"]) { max-width: 126px; } }
+@media (max-width: 640px) { .ts-page .viz-filters[data-fold="shut"] .viz-pick:has([data-testid="scan-group"]) { flex: 1 1 96px; min-width: 0; max-width: calc(100vw - 232px); } .ts-page .viz-filters[data-fold="shut"] .viz-pick:has([data-testid="scan-rule-pick"]) { max-width: 126px; } }
