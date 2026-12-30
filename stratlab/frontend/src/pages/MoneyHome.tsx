@@ -22,7 +22,7 @@ import { NoBreak } from "../components/NoBreak";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { AsOf } from "../components/ui";
 import { Card, EmptyState, type Column } from "../components/kit";
-import { BoxRow, DateList, FigureLine, FigureTiles, MonthBars, Rows, ShareBoxes, SplitBar, PARTS, topAndOthers, type FigureTile, type SharePart } from "../components/kit/blocks";
+import { BoxRow, DateList, FigureLine, FigureTiles, MonthBars, NoteBoxes, Rows, ShareBoxes, SplitBar, PARTS, topAndOthers, type FigureTile, type SharePart } from "../components/kit/blocks";
 import { Climb } from "../components/money/Climb";
 import { Behind, BehindPart, CalmHead, cutSpan, DateLine, HowMade, isSpan, Lines, Pick, PictureWait, PopButton, SpanPick, ViewControls, type LineOf } from "../components/viz";
 import { SeeCalendar } from "./SpaceHomes";
@@ -183,7 +183,7 @@ export function MoneyHome() {
           body: () => <BehindPart label="My Holdings"><HoldingsSummary h={h} markets={markets} /></BehindPart> },
         !(ok && !taxHasData(ok)) && { id: "tax", open: "main", name: `How your tax adds up${year ? `, ${year.label}` : ""}`, count: null, what: "the year's estimate, step by step, and the tax audit where one is due", csv: year ? { name: `money-tax-${year.fy}`, columns: figCols, rows: [{ k: "Total tax estimate", v: due.value }, ...steps.filter((x) => !x.whole).map((x) => ({ k: x.name, v: x.value })), ...(unpaid ? [{ k: "To pay now", v: unpaid.total ?? 0 }] : []), { k: "Short-term gains", v: year.stcg.net }, { k: "Long-term gains", v: year.ltcg.net }, { k: "F&O and other business income", v: year.total?.income?.business ?? 0 }, { k: "Intraday income", v: year.total?.income?.intraday ?? 0 }] } : null,
           body: () => <BehindPart label="Tax"><TaxSummary t={t} year={year} steps={steps} regimes={both} from={open?.from ?? null} /></BehindPart> },
-        { id: "dates", open: "wide", name: "Dates ahead", count: dates && dates !== "error" ? next.length : null, what: "your tax, EMI, maturity and premium dates", csv: next.length ? { name: "money-dates", columns: dateCols, rows: next } : null,
+        { id: "dates", open: "wide", scrolls: true, name: "Dates ahead", count: dates && dates !== "error" ? next.length : null, what: "your tax, EMI, maturity and premium dates", csv: next.length ? { name: "money-dates", columns: dateCols, rows: next } : null,
           body: () => <BehindPart label="Dates ahead">{next.length ? <div className="rows-long"><DateList label="Coming up" today={today} scroll={620} rows={next.map((e) => ({ id: e.id, date: e.date, kind: e.cat === "tax" ? "tax" : "own", title: titleOnly(e.title, e.amount), amount: e.amount ? inr(e.amount) : undefined, open: day === e.id, onOpen: () => setDay(day === e.id ? null : e.id), line: day === e.id ? undefined : firstLine(e.detail),
             detail: <div className="money-day"><p>{e.detail || "A date you added."}</p><p className="k-note">{fmtDate(e.date, { weekday: true })}{e.amount ? `, ${inr(e.amount)}` : ""}</p><div className="k-row">{e.url?.startsWith("/") && <Link className="btn quiet sm" to={e.url}>{e.cat === "tax" ? "Open Tax tools" : "Open its page"}</Link>}<Link className="btn quiet sm" to="/money/calendar">Open the calendar</Link></div></div> }))} /></div> : <p className="k-note">{dates === null ? "Reading your money dates." : "Nothing dated in the days asked for."}</p>}</BehindPart> },
         { id: "made", name: "How these figures are made", what: "the year shown, the tax, and the days drawn", body: () => (
@@ -234,7 +234,8 @@ function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameter
   if (h === null) return <PictureWait high={260} label="Adding up the totals" />;
   if (h === "error") return <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>;
   const usNote = usTodayNote(markets, h.us, h.usd_inr), t = h.totals, n = t.count - (t.no_cost?.count ?? 0);      // the lines the value is of
-  const bars = stockBars(h.rows, h.usd_inr), most = Math.max(...bars.map((b) => b.put + b.gain + b.lost), 0), anyLoss = bars.some((b) => b.lost > 0);
+  const bars = stockBars(h.rows, h.usd_inr), most = Math.max(...bars.map((b) => b.put + b.gain + b.lost), 0), anyLoss = bars.some((b) => b.lost > 0), anyBare = bars.some((b) => b.value != null && b.pnl == null);
+  const said = priceNote(h.prices ?? true, h.closes, h.rows, (d) => fmtDate(d, { weekday: true, year: false }));
   return (
     <div className="k-stack" data-testid="holdings-summary">
       <FigureLine label="My Holdings totals" figures={[
@@ -246,15 +247,16 @@ function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameter
       ]} />
       <Rows label="Each stock you hold" scroll={bars.length > 6 ? 306 : undefined}><ul className="money-stocks" data-testid="money-stocks">{bars.map((b) => (
         <li key={b.id} title={b.full}><span className="nm">{b.name}</span>
-          <span className="bar">{b.value != null && <SplitBar thin label={b.name} of={most} parts={[{ id: "put", name: b.pnl == null ? "Worth" : "Put in", value: b.put, tint: "blue" }, { id: "gain", name: "Gain", value: b.gain, tint: "green" }, { id: "lost", name: "Lost", value: b.lost, tint: "red" }]} />}</span>
-          <b>{b.value == null ? "–" : inr(b.value)}</b><b className={signCls(b.pnl)}>{b.pnl == null ? <span className="k-muted">no gain</span> : signed(b.pnl)}</b></li>))}</ul></Rows>
-      <ul className="money-key" aria-label="What the colours mean"><li><i className="kb-dot" data-tint="blue" />Put in</li><li><i className="kb-dot" data-tint="green" />Gain</li>{anyLoss && <li><i className="kb-dot" data-tint="red" />Loss</li>}</ul>
-      {h.us && h.us.count > 0 && <p className="small muted">US stocks: {money(h.us.value, "USD")}{h.us.in_total && h.usd_inr ? `, at ₹${h.usd_inr.toFixed(2)} a dollar` : ""}.</p>}
-      {/* the same lines as My Holdings: one with a price but no buy price is named, not half counted (R5O-004) */}
-      {h.totals.no_cost && <p className="small muted">Not in these totals: {h.totals.no_cost.symbols.join(", ")} ({h.totals.no_cost.count === 1 ? "no buy price" : "no buy prices"}), except Today, which includes {h.totals.no_cost.count === 1 ? "its" : "their"} change.</p>}
-      {(() => { const n = priceNote(h.prices ?? true, h.closes, h.rows, (d) => fmtDate(d, { weekday: true, year: false })); return n && <p className="small muted" data-testid="holdings-prices">{n}{h.totals.pnl_partial ? " The gain or loss is of the lines with a price." : ""}</p>; })()}
-      {usNote && <p className="small muted" data-testid="us-today"><NoBreak text={usNote} /></p>}
-      {(h.totals.other_session?.length ?? 0) > 0 && <p className="small muted">Today leaves out {h.totals.other_session!.join(", ")}: {h.totals.other_session!.length === 1 ? "its" : "their"} last change is from an earlier session.</p>}
+          <span className="bar">{b.value != null && <SplitBar thin label={b.name} of={most} parts={[{ id: "put", name: b.pnl == null ? "Worth" : "Put in", value: b.put, tint: b.pnl == null ? "grey" : "blue" }, { id: "gain", name: "Gain", value: b.gain, tint: "green" }, { id: "lost", name: "Lost", value: b.lost, tint: "red" }]} />}</span>
+          <b>{b.value == null ? "–" : inr(b.value)}</b><b className={signCls(b.pnl)}>{b.pnl == null ? <span className="k-muted" title="No buy price, so no gain">no cost</span> : signed(b.pnl)}</b></li>))}</ul></Rows>
+      <ul className="money-key" aria-label="What the colours mean"><li><i className="kb-dot" data-tint="blue" />Put in</li><li><i className="kb-dot" data-tint="green" />Gain</li>{anyLoss && <li><i className="kb-dot" data-tint="red" />Loss</li>}{anyBare && <li><i className="kb-dot" data-tint="grey" />No buy price: what it is worth</li>}</ul>
+      <NoteBoxes label="About these figures" notes={[
+        h.us && h.us.count > 0 && <>US stocks: {money(h.us.value, "USD")}{h.us.in_total && h.usd_inr ? `, at ₹${h.usd_inr.toFixed(2)} a dollar` : ""}.</>,
+        // the same lines as My Holdings: one with a price but no buy price is named, not half counted (R5O-004)
+        h.totals.no_cost && <>Not in these totals: {h.totals.no_cost.symbols.join(", ")} ({h.totals.no_cost.count === 1 ? "no buy price" : "no buy prices"}), except Today, which includes {h.totals.no_cost.count === 1 ? "its" : "their"} change.</>,
+        said && <span data-testid="holdings-prices">{said}{h.totals.pnl_partial ? " The gain or loss is of the lines with a price." : ""}</span>,
+        usNote && <span data-testid="us-today"><NoBreak text={usNote} /></span>,
+        (h.totals.other_session?.length ?? 0) > 0 && <>Today leaves out {h.totals.other_session!.join(", ")}: {h.totals.other_session!.length === 1 ? "its" : "their"} last change is from an earlier session.</>]} />
       <AsOf parts={[["Prices", h.prices_at], ["Holdings", h.updated_at]]} />
     </div>
   );

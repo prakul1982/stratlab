@@ -11,7 +11,7 @@ import "./behind.css";
 
 /** One part under a page's picture: its name, how many lines, its CSV, and the part itself. */
 export interface BehindRow {
-  id: string; name: string; count?: number | null; /** what it holds, in a few words: the second line of its box */ what?: ReactNode; /** something in it waits for the reader: the second line, in orange */ due?: ReactNode; /** its drawing, when its name gives another (kit/blocks/iconFor) */ icon?: IconName; tint?: Tint; /** what it holds right now, in words (the legs picked, the yearly premiums): a line over the part */ now?: ReactNode;
+  id: string; name: string; count?: number | null; /** its list scrolls inside it, on a phone too */ scrolls?: boolean; /** what it holds, in a few words: the second line of its box */ what?: ReactNode; /** something in it waits for the reader: the second line, in orange */ due?: ReactNode; /** its drawing, when its name gives another (kit/blocks/iconFor) */ icon?: IconName; tint?: Tint; /** what it holds right now, in words (the legs picked, the yearly premiums): a line over the part */ now?: ReactNode;
   /** an important part, always open: the whole width, or the wider and the narrower of two side by side. A page that marks none has its first open */ open?: Open;
   /** its name on a box, when the whole one is long */ tab?: string;
   /* eslint-disable @typescript-eslint/no-explicit-any */

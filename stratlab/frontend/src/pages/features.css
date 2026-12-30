@@ -2,6 +2,10 @@
 .feat-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 12px; } .feat-groups > .feat-group { grid-column: span var(--span); margin: 0; min-width: 0; display: grid; align-content: start; gap: 8px; }
 .feat-group > .k-sub { margin: 0; } .feat-group > .k-sub a { color: inherit; text-decoration: none; } .feat-group > .k-sub a:hover { color: var(--ink); text-decoration: underline; }
 .feat-boxes { display: grid; grid-template-columns: repeat(var(--at), minmax(0, 1fr)); gap: 12px; } .feat-boxes > * { align-items: flex-start; } .feat-was { color: var(--muted); font: 400 13px var(--sans); }
+/* the last row has no hole: the page left over takes the columns nobody stands in */
+@media (min-width: 1241px) { .feat-boxes[data-at="4"] > :last-child:nth-child(4n+3), .feat-boxes[data-at="3"] > :last-child:nth-child(3n+2) { grid-column: span 2; } .feat-boxes[data-at="3"] > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } }
+@media (min-width: 901px) and (max-width: 1240px) { .feat-boxes > :last-child:nth-child(3n+2) { grid-column: span 2; } .feat-boxes > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } }
+@media (min-width: 641px) and (max-width: 900px) { .feat-boxes > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (max-width: 1240px) { .feat-groups { grid-template-columns: minmax(0, 1fr); } .feat-groups > .feat-group { grid-column: 1; } .feat-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .feat-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .feat-boxes { grid-template-columns: minmax(0, 1fr); gap: 8px; } }

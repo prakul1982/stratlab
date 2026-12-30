@@ -28,7 +28,7 @@ h2.behind-name { margin: 0; font: 600 var(--t-card)/1.4 var(--sans); }
 .behind-boxes { grid-column: 1 / -1; min-width: 0; } .kb-pane:has(> .behind-bar) { gap: 0; padding: 0; }
 .behind-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 6px 24px 20px; }
 .behind-now { margin: 0; }
-.behind-foot { grid-column: 1 / -1; display: grid; gap: var(--s3); min-width: 0; } .behind-foot > div { display: flex; flex-wrap: wrap; gap: 4px 22px; } .behind-foot .link { font-size: 14px; color: var(--muted); } .behind-foot .link:hover { color: var(--ink); }
+.behind-foot { grid-column: 1 / -1; display: grid; gap: var(--s3); min-width: 0; } .behind-foot > div { display: flex; flex-wrap: wrap; gap: 4px 22px; } .behind-foot .link { margin-inline: -2px; font-size: 14px; color: var(--blue-ink); } .behind-foot .link[aria-expanded]::after { content: " →" / ""; } .behind-foot .link[aria-expanded="true"]::after { content: " ↑" / ""; }
 .behind-foot .behind-body { padding-top: 18px; }
 @media (max-width: 1360px) { .behind-body { padding-inline: 20px; } .behind-body .k-tbl-wrap.stack.compact.k-fit .k-table :is(th, td) { padding-inline: 6px; } .k-tbl-wrap.k-fit .move-under { display: block; } .behind-bar { padding-inline: 20px; } }
 @media (max-width: 1080px) { .behind-card[data-at="main"], .behind-card[data-at="side"] { grid-column: 1 / -1; } }

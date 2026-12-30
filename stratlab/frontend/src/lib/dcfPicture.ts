@@ -19,7 +19,7 @@ export function cashYears(f: Pick<DcfFacts, "years" | "now">, rows: { n: number;
 export const plainYears = (last: string, rows: { n: number; above: number; today: number }[]): CashYear[] =>
   rows.map((r) => ({ id: `Year to ${yearAfter(last, r.n)}`, short: SHORT(yearAfter(last, r.n)), cash: r.above, today: r.today, ahead: true }));
 
-export type StepTone = "blue" | "ink" | "up" | "down" | "sand";
+export type StepTone = "blue" | "ink" | "up" | "down" | "sand" | "part" | "late" | "pay" | "less";
 export interface Step { name: string; value: number; tone: StepTone; /** the sum so far, from nothing: the last bar */ whole?: boolean; /** where its bar runs from and to */ from: number; to: number }
 /** The parts one after another, each bar starting where the one before it ended, and the whole at the end; a part of nothing is left out. */
 export function steps(parts: { name: string; value: number; tone: StepTone }[], whole: string): Step[] {

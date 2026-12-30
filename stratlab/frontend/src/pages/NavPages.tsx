@@ -54,7 +54,7 @@ const COUNT = (n: number) => `${n} page${n === 1 ? "" : "s"}`;
  * four would leave one or two alone (5 as 3 and 2, 6 as 3 and 3). */
 const cols = (n: number) => ({ "--span": Math.min(n, 4), "--at": n <= 4 ? n : n % 4 === 0 || n % 4 === 3 ? 4 : 3 }) as CSSProperties;
 function PageBoxes({ label, title, n, children }: { label: string; title?: ReactNode; n: number; children: ReactNode }) {
-  return <section className="feat-group" aria-label={label} style={cols(n)}>{title && <h3 className="k-sub">{title}</h3>}<div className="feat-boxes">{children}</div></section>;
+  return <section className="feat-group" aria-label={label} style={cols(n)}>{title && <h3 className="k-sub">{title}</h3>}<div className="feat-boxes" data-at={n <= 4 ? n : n % 4 === 0 || n % 4 === 3 ? 4 : 3}>{children}</div></section>;
 }
 
 /** /features: every page by space and group with what it is for: a box a space, one open at a time (its address keeps which); the search looks across all four. */
@@ -78,7 +78,7 @@ export function FeaturesPage() {
   const none = counts.every((c) => !c.n);
   return (
     <div className="stack nav-page" data-testid="features-page">
-      <PageHeader title="All features" lede="Every page in StratLab, by space, with what it is for. Ctrl K or ⌘K goes to any of them by name." />
+      <PageHeader title="All features" lede="Every page, by space. Ctrl K or ⌘K goes to any of them by name." />
       <div className="k-field wide">
         <input className="k-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a page, or a word like tax or options" aria-label="Narrow the list of features" />
       </div>

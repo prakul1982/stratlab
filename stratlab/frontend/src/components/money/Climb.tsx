@@ -6,7 +6,8 @@ import { usePhone } from "../kit";
 import { Steps } from "../viz";
 import "./climb.css";
 
-const TONE = { part: "blue", whole: "ink", late: "sand", pay: "down", less: "up" } as const;
+/** the same colours as the bars that stand: a part, the tax, what was paid, what came late, what is left to pay */
+const TONE = { part: "part", whole: "blue", late: "late", pay: "pay", less: "less" } as const;
 const css = (o: Record<string, string | number>) => o as CSSProperties;
 /** Bars that climb to a sum: each part starts where the one before it ended, a whole stands on the ground. A phone has them one under the other, so no name is cut. */
 export function Climb({ steps, label, testId }: { steps: ClimbStep[]; label: string; testId?: string }) {

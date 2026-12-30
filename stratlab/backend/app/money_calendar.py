@@ -391,7 +391,9 @@ def custom_events(data: dict, frm: date, to: date) -> list[dict]:
     for e in data["events"]:
         for d in occurrences(e, frm, to):
             rep = {"monthly": " Repeats every month.", "yearly": " Repeats every year."}.get(e.get("repeat") or "none", "")
-            out.append({**_ev(d, e["title"], "custom", "custom", (e.get("note") or "") + rep, amount=e.get("amount"), ref=e["id"]),
+            note = (e.get("note") or "").strip()
+            note += "." if rep and note and note[-1] not in ".!?" else ""          # "Second term. Repeats every year."
+            out.append({**_ev(d, e["title"], "custom", "custom", (note + rep).strip(), amount=e.get("amount"), ref=e["id"]),
                         "event_id": e["id"], "repeat": e.get("repeat") or "none"})
     return out
 

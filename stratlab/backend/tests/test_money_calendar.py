@@ -348,3 +348,15 @@ def test_a_reminder_is_recorded_only_after_it_went(w, paid):
     run, today = Run(), date(2026, 6, 12)
     assert M.send_reminders(today, lambda *a: [], run) == 0 and run.recorded == []        # no usable channel: not marked
     assert M.send_reminders(today, lambda p, c, s, t: [c], run) == 1 and run.recorded == ["u-basic"]
+
+
+def test_a_repeating_dates_note_ends_before_it_says_it_repeats():
+    """"Second term Repeats every year." read as one sentence: the note is closed first, and one already closed is left alone."""
+    from datetime import date
+
+    from app import money_calendar as mc
+    ev = lambda note: {"events": [{"id": "a", "title": "School fees", "date": "2026-11-20", "note": note, "repeat": "yearly", "amount": None}]}
+    said = lambda note: mc.custom_events(ev(note), date(2026, 11, 1), date(2026, 12, 1))[0]["detail"]
+    assert said("Second term") == "Second term. Repeats every year."
+    assert said("Second term.") == "Second term. Repeats every year."
+    assert said("") == "Repeats every year."
