@@ -11,7 +11,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("LIVE1A-048/049: the compare page's qualifier is one numbered note under its table, and the AI read comes after the figures", () => {
   const r = read("src/pages/Research.tsx");
-  assert.match(r, /<sup className="cmp-foot-mark"/);
+  // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note says whose figure and which measure it is about)
+  assert.match(r, /\{f\.symbol\}, \{f\.label\}: \{f\.text\}/); assert.doesNotMatch(r, /<sup/);
   assert.match(r, /className="k-note cmp-foots" data-testid="cmp-note"/);
   // the AI's words are drawn after the numbers (changed on purpose, the redesign, picture 98, 30 Dec 2026: "Where they differ")
   assert.ok(r.indexOf('aria-label="Where they differ"') > r.indexOf("<PairPicture a={res.a}"));

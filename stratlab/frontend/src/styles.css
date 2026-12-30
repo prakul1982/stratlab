@@ -3325,7 +3325,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 /* the Compare page's qualifier for a figure is a numbered note under its table, not a sentence in the cell (LIVE1A-048) */
 .cmp-cell { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; } .cmp-cell.end { align-items: flex-end; }
 .cmp-foots { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-width: 100%; overflow-wrap: anywhere; }
-.cmp-foot-mark { margin-left: 2px; font-size: 11px; color: var(--muted); }
 /* LIVE1A-004: the instrument search's groups (stock, futures, options) have a small heading; the rest of the options are one row away */
 .results .search-group { margin: 0; padding-block: 8px 2px; font-weight: 600; text-transform: none; }
 /* LIVE1A-018: the options builder's "More settings" are one grid of four columns, not rows of 5, 3 and 1 */

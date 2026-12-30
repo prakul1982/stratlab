@@ -21,6 +21,7 @@ import { AiAd } from "./AiAd";
 import { StoredNote, StoredStamp, useStoredRefresh } from "./StoredStamp";
 import { SaveButton } from "./SavedSearches";
 import { readSnap } from "../lib/savedSnap";
+import { plainGroup, plainMeasure } from "../lib/companyView";
 import { track } from "../lib/analytics";
 
 export { CompanySearch } from "./CompanySearch";
@@ -192,7 +193,7 @@ function RangeBar({ b, m, currency, industry }: { b: NonNullable<ReturnType<type
 /** "banks" for a bank's page: the industry as the note names it. */
 const industryWord = (industry?: string | null): string => (/\bbank/i.test(industry ?? "") ? "banks" : (industry ?? "this industry").toLowerCase());
 
-/** Key numbers: each group is a small table (the group's name | Value | Basis | Range bar), the tables in two columns of one width (CSS columns balance them, in reading order on a phone). A long note is a numbered note under the tables, its mark beside the value (UI-CO item 2). */
+/** Key numbers: each group is a small table (the group's name | Value | Basis | Range bar), the tables in two columns of one width (CSS columns balance them, in reading order on a phone). A long note stands under the tables by the name of its measure (UI-CO item 2). */
 export function MetricsGrid({ groups, currency, industry }: { groups: MetricGroup[]; currency: string; industry?: string | null }) {
   const used = Object.entries(TERMS).filter(([k]) => groups.some((g) => g.items.some((m) => m.label === k)));
   // LIVE9B-012: a group where only some rows have a basis gives those as numbered notes too, not a Basis column empty in three of its four rows
@@ -200,10 +201,12 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
   const sparse = (g: MetricGroup) => { const n = g.items.filter((m) => m.note).length; return n > 0 && n * 2 < g.items.length; };
   const foot = metricFoots(groups.flatMap((g) => g.items.filter((m) => m.note && (m.note.length > LONG_NOTE || sparse(g)))), () => true);
   const mark = (m: { label: string; note?: string | null }) => foot.find((f) => f.label === m.label && f.text === m.note);
+  // the owner, 30 Dec: no raised mark beside a figure. A note under the tables names the measures it is about, each by its own group
+  const noted = (f: { label: string; text: string }) => groups.flatMap((g) => g.items.filter((m) => m.label === f.label && m.note === f.text).map(() => plainMeasure(f.label, g.title))).filter((x, i, all) => all.indexOf(x) === i).join(" and ");
   const anyBar = groups.some((g) => g.items.some((m) => bandPosition(m.label, m.value, industry)));
   // LIVE4-013: the note says which spans are this industry's, or that they are the same for all (a bank and a defence maker had identical
   // bands under "adjusted for the company's industry")
-  const scaledAny = groups.flatMap((g) => g.items.filter((m) => bandPosition(m.label, m.value, industry)?.scaled).map((m) => m.label)).join(", ");
+  const scaledAny = groups.flatMap((g) => g.items.filter((m) => bandPosition(m.label, m.value, industry)?.scaled).map((m) => plainMeasure(m.label, g.title))).join(", ");
   return (
     <>
       <div className="inv-metrics">
@@ -211,13 +214,13 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
               <div key={g.title} className="inv-mt">
                 {/* LIVE7B-010: on a phone each group is a list (the measure and its value on one line, the basis and the range under them), not a
                     four-column table 322px wide with a basis wrapping to seven lines; its column header is out of sight there, so its name is here */}
-                <b className="inv-mt-title" aria-hidden="true">{g.title}</b>
+                <b className="inv-mt-title" aria-hidden="true">{plainGroup(g.title)}</b>
                 {/* LIVE8B-015: a group whose rows have no basis (or no range bar) has no column for it: "Basis" stood empty in seven of
                     twelve rows on the right */}
-                <DataTable label={`Key numbers: ${g.title}`} rows={g.items} rowKey={(m) => m.label} stack
+                <DataTable label={`Key numbers: ${plainGroup(g.title)}`} rows={g.items} rowKey={(m) => m.label} stack
                   columns={[
-                    { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small"><Term means={TERMS[m.label]}>{m.label}</Term></span> },
-                    { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}{mark(m) && <sup className="cmp-foot-mark" aria-label={`see note ${mark(m)!.n}`}>{mark(m)!.n}</sup>}</b> },
+                    { key: "m", header: plainGroup(g.title), rowHeader: true, cell: (m) => <span className="k-small"><Term means={TERMS[m.label]}>{plainMeasure(m.label, g.title)}</Term></span> },
+                    { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}</b> },
                     ...(g.items.some((m) => m.note && !mark(m)) ? [{ key: "b", header: "Basis", cell: (m: MetricGroup["items"][number]) => <span className="k-note">{m.note && !mark(m) ? m.note : ""}</span> }] : []),
                     ...(g.items.some((m) => bandPosition(m.label, m.value, industry)) ? [{ key: "r", header: "Usual range", cardLabel: "Usual range", cell: (m: MetricGroup["items"][number]) => { const b = bandPosition(m.label, m.value, industry); return b ? <RangeBar b={b} m={m} currency={currency} industry={industry} /> : null; } }] : []),
                   ]} />
@@ -225,10 +228,10 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
         ))}
       </div>
       {anyBar && <CardNote summary="How to read the bars"><p className="k-note inv-krail-key" data-testid="krail-legend"><span className="inv-krail-demo" aria-hidden="true"><span /><b /></span>Usual range: the shaded part of each bar is the usual span of that measure for large listed companies (StratLab's rule of thumb, not this company's own history){scaledAny ? `; for ${industryWord(industry)} a few measures use that industry's span instead (${scaledAny}), the others the general one` : "; it is the same span for every industry"}. The dark mark is this company. The figures under a bar are the shaded part's ends; hover a bar for its whole scale.</p></CardNote>}
-      {foot.length > 0 && <ul className="k-note cmp-foots" data-testid="metric-notes">{foot.map((f) => <li key={f.n}><sup>{f.n}</sup> {f.label}: {f.text}</li>)}</ul>}
+      {foot.length > 0 && <ul className="k-note cmp-foots" data-testid="metric-notes">{foot.map((f) => <li key={f.n}>{noted(f)}: {f.text}</li>)}</ul>}
       {used.length > 0 && (
         <Disclosure summary="What these terms mean">
-          <dl className="inv-terms">{used.map(([k, v]) => <div key={k}><dt>{k === "3Y CAGR" ? "CAGR" : k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl className="inv-terms">{used.map(([k, v]) => <div key={k}><dt>{k === "3Y CAGR" ? "Growth a year" : k === "Latest YoY" ? "Growth, latest" : plainMeasure(k, "")}</dt><dd>{v}</dd></div>)}</dl>
         </Disclosure>
       )}
     </>

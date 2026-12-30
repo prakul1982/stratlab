@@ -30,7 +30,7 @@ function say(b: Pick<YearBox, "kind" | "values">, v: number | null, unit: "own" 
 
 export function CompanyYears({ region, symbol, delisted = false, more, made }: { region: Region; symbol: string; /** no longer trades: no companies beside it */ delisted?: boolean;
   /** the rest of a full analysis: what goes in the boxes beside these (FullAnalysis) and at the foot. `own`: the page's own tables, for the box that also holds a part of the deck */
-  more?: (own: { peers: ReactNode; owners: ReactNode; dividends: ReactNode | null }) => (BehindRow | null | false | undefined)[]; made?: ReactNode }) {
+  more?: (own: { peers: ReactNode; owners: (drawn: boolean) => ReactNode; dividends: ReactNode | null }) => (BehindRow | null | false | undefined)[]; made?: ReactNode }) {
   const { view, set, reset, changed } = useViewState("company-years", VIEW, ALLOWED);
   const [got, setGot] = useState<{ of: string; v: Statements } | null>(null), [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
   const of = `${region}/${symbol}`, v = got?.of === of ? got.v : null;
@@ -88,7 +88,7 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
       <Behind page="company-years" rows={[
         { id: "co-statements", open: "wide", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
           body: () => <StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /> },
-        ...(more ? more({ peers: <PeersCard region={region} symbol={symbol} />, owners: <ShareholdingCard region={region} symbol={symbol} />, dividends }) : [
+        ...(more ? more({ peers: <PeersCard region={region} symbol={symbol} />, owners: (drawn) => <ShareholdingCard region={region} symbol={symbol} drawn={drawn} />, dividends }) : [
           !delisted && { id: "co-peers", name: "Peers", what: "Companies in the same line of business nearest in size, side by side", body: () => <BehindPart label="Peers"><PeersCard region={region} symbol={symbol} /></BehindPart> },
           { id: "co-holding-history", tab: "Shareholding", name: "Shareholding history", what: ownersWhat, body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> }]),
         { id: "co-years-made", name: "How these figures are made", what: "Where they come from and what the marks mean", body: () => (

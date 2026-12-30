@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import type { Peers, Shareholding as HoldingHistory, Statements } from "../../lib/companyTables";
-import { asOfWords, keyRows, MEASURE_NAME, measuresOf, moneyScale, ownersOf, periodTable, placeOn, quartersOf, splitKeys, yearsOf, type KeyRow, type Measure } from "../../lib/companyView";
+import { asOfWords, keyRows, MEASURE_NAME, measuresOf, moneyScale, OWNER_TINT, ownersOf, periodTable, placeOn, quartersOf, splitKeys, yearsOf, type KeyRow, type Measure } from "../../lib/companyView";
 import { fmtDate } from "../../lib/format";
 import { HELP } from "../../lib/help";
 import { holderRowName, metricText, type Company, type Region } from "../../lib/research";
@@ -12,7 +12,7 @@ import { TYPED, useViewState } from "../../lib/viewState";
 import { bandPosition } from "../../lib/bands";
 import { Info } from "../ui";
 import { Card, CardHead, CsvButton, DataTable, PlanNote, Term, type Column } from "../kit";
-import { FigureTiles, SplitBar, type Tint } from "../kit/blocks";
+import { FigureTiles, SplitBar } from "../kit/blocks";
 import { PeriodTable, periodColumns } from "../CompanyStatements";
 import { NamedHoldersPanel } from "../NamedHolders";
 import { UsOwnersCard } from "../UsFilings";
@@ -132,7 +132,7 @@ function SalesPart({ c, region, base, deepTo, byYear, expected, sale }: PartOf &
             {measure === "margin" && <Key items={[{ tone: "ink", shape: "bar", text: `${marginWord}, of each 100 of sales` }]} />}
             <ReportScope section={title} source="The company's reported results">
               <div id="co-quarters"><PeriodTable label={`${c.name}: ${title.toLowerCase()}`} rows={table.rows} columns={columns} at={`${per}|${view.basis}|${view.n}`} /></div></ReportScope>
-            <p className="k-note">Money in {unit}.{table.rows.some((r) => r.worked) ? " * Worked out from two figures of the same period, not a figure the company reports." : ""}{st?.profit_note ?? c.quarters?.note ? ` ${st?.profit_note ?? c.quarters?.note}` : ""}</p>
+            <p className="k-note">Money in {unit}.{table.rows.some((r) => r.worked) ? " Worked out: from two figures of the same period, not a figure the company reports." : ""}{st?.profit_note ?? c.quarters?.note ? ` ${st?.profit_note ?? c.quarters?.note}` : ""}</p>
           </> : <p className="k-small k-muted">No quarter or year of sales is stored for this company yet.</p>}
         </div>
       </Card>
@@ -147,7 +147,6 @@ function SalesPart({ c, region, base, deepTo, byYear, expected, sale }: PartOf &
     </>);
 }
 
-const OWNER_TINT: Record<string, Tint> = { promoters: "purple", diis: "blue", fiis: "gold", government: "orange", public: "grey", others: "teal" };
 const OWN_VIEW = { own: "all" };
 /** Who owns it: every quarter stored as a column, each kind of owner's share now with how far it has moved, then the holders named in the filing. */
 function OwnersPart({ c, region, base }: PartOf) {

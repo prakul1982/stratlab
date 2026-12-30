@@ -118,6 +118,15 @@ def test_list_rows_and_revisions():
     assert S.list_rows({"weird": 1}) == []
 
 
+def test_a_short_name_in_title_case_gets_its_capitals_back():
+    from app.deals import own_capitals as t
+    assert t("Dsp Small Cap Fund") == "DSP Small Cap Fund" and t("Icici Prudential") == "ICICI Prudential"
+    assert t("Lighthouse India Fund Iv AIF") == "Lighthouse India Fund IV AIF" and t("Hdfc Trustee Company Limited") == "HDFC Trustee Company Limited"
+    # a word that is no short name, a person's name and a name in its own case stay as they are filed
+    for same in ("Ashish Kacholia", "Goldman Sachs (Singapore) Pte", "Ivy Fund", "HSBC MUTUAL FUND - HSBC SMALL CAP FUND", "Viet Nam Holdings"):
+        assert t(same) == same
+
+
 # ---------- stored quarters and the company view ----------
 def test_company_view_changes(w):
     F.seed()
@@ -126,7 +135,9 @@ def test_company_view_changes(w):
     by = {h["name"]: h for h in v["holders"]}
     assert by["Ashish Kacholia"]["change"] == "same" and by["Ashish Kacholia"]["prev_pct"] == 1.84
     assert by["Invesco India Flexi Cap Fund"]["change"] == "new" and by["Invesco India Flexi Cap Fund"]["prev_pct"] is None
-    assert by["Icici Prudential Flexicap Fund"]["change"] == "up" and by["Icici Prudential Flexicap Fund"]["pct_change"] == 0.81
+    # (changed on purpose, 30 Dec 2026: a short name filed in title case is shown in its own capitals, deals.own_capitals)
+    assert by["ICICI Prudential Flexicap Fund"]["change"] == "up" and by["ICICI Prudential Flexicap Fund"]["pct_change"] == 0.81
+    assert "Icici" not in str(v["holders"])
     assert by["Shalini Sanjay Jatia"]["change"] == "down"
     assert "HSBC MUTUAL FUND - HSBC SMALL CAP FUND" in [d["name"] for d in v["dropped"]]
     assert v["holders"][0]["group"] == "promoter"                   # the promoter group first, then by stake

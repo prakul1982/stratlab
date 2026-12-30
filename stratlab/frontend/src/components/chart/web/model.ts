@@ -221,16 +221,23 @@ export function axisTicks(lo: number, hi: number, zero: boolean): { min: number;
 
 /** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. rel225: a dollar axis is written as the page's
  *  dollar figures are ("$100 bn", from $ million), and a thousand is grouped as the currency's readers group it. */
-export function tickText(v: number, kind: string, money = "₹ crore"): string {
-  const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
+export function tickText(v: number, kind: string, money = "₹ crore", more = 0): string {
+  const to = (x: number, dp: number) => Math.round(x * 10 ** dp) / 10 ** dp;
+  const r = to(v, (Math.abs(v) >= 100 ? 0 : 1) + more);
   const plain = Math.abs(r) >= 1000 ? Math.abs(r).toLocaleString(money.startsWith("₹") ? "en-IN" : "en-US") : String(Math.abs(r));
   if (signOf(money) && (kind === "amt" || kind === "price")) {
-    const a = Math.abs(v), short = (x: number) => String(Math.round(x * 10) / 10);
+    const a = Math.abs(v), short = (x: number) => String(to(x, 1 + more));
     const amount = kind === "price" || a === 0 ? plain : a >= 1e6 ? `${short(a / 1e6)} tn` : a >= 1000 ? `${short(a / 1000)} bn` : `${plain} m`;
     return `${v < 0 ? "\u2212" : ""}${signOf(money)}${amount}`;
   }
   const sign = r < 0 ? "\u2212" : kind === "chg" && r > 0 ? "+" : "";
   return `${sign}${plain}${kind === "pct" || kind === "chg" ? "%" : kind === "x" ? "x" : ""}`;
+}
+
+/** An axis's own ticks in words, each different from the next: a narrow span is written to one more decimal ("1.55%, 1.6%, 1.65%", never 1.6% twice). */
+export function ticksText(ticks: number[], kind: string, money?: string): string[] {
+  const at = (more: number) => ticks.map((t) => tickText(t, kind, money, more)), apart = (t: string[]) => new Set(t).size === new Set(ticks).size;
+  return [0, 1, 2].map(at).find(apart) ?? at(3);
 }
 
 export type Dot = { name: string; x: number; y: number; xt: string; yt: string; xref?: string; yref?: string; group: string; size: number | null };

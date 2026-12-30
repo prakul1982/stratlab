@@ -34,3 +34,44 @@ test("the row of tabs is measured by its own width and scrolls in itself, for ev
   assert.match(css, /@container \(max-width: 760px\) \{[^@]*\.viz-parts-s \{ display: inline; \}/);
   assert.doesNotMatch(read("components/company/card.css"), /viz-parts/);          // no page has a rule of its own for it
 });
+
+test("no figure on these pages has a raised mark: a note says whose figure it is about, in words", () => {
+  for (const p of ["components/Research.tsx", "components/CompanyStatements.tsx", "components/CorpActions.tsx", "components/company/OverviewNumbers.tsx", "components/company/CompanyYears.tsx", "pages/Research.tsx", "pages/DeepDive.tsx"]) assert.doesNotMatch(read(p), /<sup|"[^"]*\* Worked out|&dagger;|†|§/, p);
+  assert.match(read("components/CompanyStatements.tsx"), /\{r\.worked && <span className="ct-worked">, worked out<\/span>\}/);
+  assert.match(read("components/Research.tsx"), /\{noted\(f\)\}: \{f\.text\}/);
+});
+
+const V = await import("../src/lib/companyView.ts");
+test("an owner has one colour, whatever a filing, the site or a deck calls it, and the same quarters are drawn once", () => {
+  assert.deepEqual(["Promoters", "FIIs", "Foreign funds", "DIIs", "Indian funds", "Government", "Public", "Others", "Promoter group"].map(V.ownerOf), ["promoters", "fiis", "fiis", "diis", "diis", "government", "public", "others", "promoters"]);
+  assert.equal(V.ownerInk("FIIs"), V.ownerInk("Foreign funds")); assert.equal(new Set(Object.values(V.OWNER_TINT)).size, 6);
+  for (const p of ["components/company/OverviewNumbers.tsx", "components/ShareholdingHistory.tsx"]) assert.match(read(p), /OWNER_TINT\[/, p);
+  assert.match(read("components/chart/web/WebCharts.tsx"), /block\.kind === "ownership_bars" \? ownerInk\(k\)/);
+  assert.match(read("components/ShareholdingHistory.tsx"), /v\.chart && !drawn && <HoldingBars/);
+  assert.match(read("components/company/FullAnalysis.tsx"), /owners\(drawn\("co-holding-history"\)\.some\(/);
+});
+
+const M = await import("../src/components/chart/web/model.ts");
+test("two lines of an axis never say the same figure", () => {
+  assert.deepEqual(M.ticksText([1.55, 1.6, 1.65], "pct"), ["1.55%", "1.6%", "1.65%"]);
+  assert.deepEqual(M.ticksText([10, 20], "pct"), ["10%", "20%"]);
+  assert.deepEqual(M.ticksText([1200, 1240], "amt", "$ million"), ["$1.2 bn", "$1.24 bn"]);
+  assert.deepEqual(M.ticksText([100.2, 100.4], "x"), ["100.2x", "100.4x"]);
+  for (let i = 0; i < 400; i++) { const lo = Math.sin(i) * 10 ** (i % 5), t = M.axisTicks(lo, lo + 10 ** ((i % 4) - 1), false).ticks; assert.equal(new Set(M.ticksText(t, "pct")).size, t.length, String(t)); }
+});
+
+test("every key number is called what the table above it calls it", () => {
+  assert.deepEqual([["P/B", "Valuation"], ["Div yield", "Valuation"], ["Latest YoY", "Sales growth"], ["3Y CAGR", "Profit growth"], ["1Y", "Stock price CAGR"], ["P/E", "Valuation"]].map(([l, g]) => V.plainMeasure(l, g)),
+    ["Price to book", "Dividend yield", "Sales growth, latest", "Profit growth, 3 years", "Share price, 1 year", "P/E"]);
+  assert.equal(V.plainGroup("Stock price CAGR"), "Share price growth"); assert.equal(V.plainGroup("Valuation"), "Valuation");
+  assert.match(read("components/Research.tsx"), /<Term means=\{TERMS\[m\.label\]\}>\{plainMeasure\(m\.label, g\.title\)\}<\/Term>/);
+});
+
+test("customers and suppliers: a group's filings run in two even columns, with no strip left beside a short side", () => {
+  const css = read("components/companylinks.css");
+  assert.doesNotMatch(css, /\.co-links-groups\.two/); assert.match(css, /\.co-links-list\[data-n\]:not\(\[data-n="1"\]\) \{ display: block; columns: 2;/);
+});
+
+test("a grid with a wordy column head, or more than three columns, is a list of cards on a phone", () => {
+  assert.match(read("components/chart/web/WebCharts.tsx"), /const wordy = s\.cols\.some\(\(c\) => c\.label\.length > 10\), cards = phone && s\.cols\.length > \(grid && !wordy \? 3 : 2\)/);
+});
