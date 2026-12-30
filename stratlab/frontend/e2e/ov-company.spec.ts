@@ -147,8 +147,9 @@ test("between a phone and a wide screen no row of tabs pushes the page, and ever
 
 test("on a phone the foot's links are under the boxes, a long one open or not, never between two of them", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "a phone's order");
+  test.setTimeout(150_000);
   let long = 0, boxed = 0;
-  for (const path of ["/research/IN/TATASTEEL?view=analysis", "/research/IN/TATASTEEL?view=filings", "/research/US/AAPL?view=analysis"]) {
+  for (const path of ["/research/IN/RELIANCE?view=analysis", "/research/IN/TATASTEEL?view=analysis", "/research/IN/TATASTEEL?view=filings", "/research/US/AAPL?view=analysis"]) {
     const errors = await open(page, path), behind = page.getByTestId("behind").first(), boxes = behind.locator(":scope > .behind-boxes");
     await expect(behind.locator(":scope > .behind-foot")).toBeAttached({ timeout: 45_000 });
     await page.waitForLoadState("networkidle");
@@ -163,3 +164,30 @@ test("on a phone the foot's links are under the boxes, a long one open or not, n
   expect(boxed, "pages with boxes").toBeGreaterThan(1);
   expect(long, "a box with a long list was opened").toBeGreaterThan(0);
 });
+
+test("on a phone with an alert on, Watch, Set alert, the count and More still stand in one row", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a phone's row of buttons");
+  await page.route(`${API}/alerts`, async (r) => (r.request().method() === "GET" ? r.fulfill({ json: { active: [{ id: "a1", region: "IN", symbol: "TATASTEEL", kind: "price", op: "above", value: 500, period: null, repeat: false, note: null, status: "active", created_at: "2026-10-28T07:48:33Z" }], triggered: [], limit: 100, count: 1, channels: [], email: null, email_confirmed: true }, headers: { "access-control-allow-origin": "*" } }) : r.fallback()));
+  const errors = await open(page, "/research/IN/TATASTEEL"), row = page.locator(".co-row");
+  await expect(row.getByTestId("alerts-on")).toHaveText("1 alert on");
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mid = await row.locator(":scope > *").evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; }));
+    expect(mid.length).toBe(4);
+    expect(Math.max(...mid) - Math.min(...mid), `one middle line at ${width}`).toBeLessThanOrEqual(1);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+for (const path of ["/research/IN/RELIANCE", "/research/US/AAPL"])
+  test(`the wait has the page's own shape, so nothing moves when the company arrives: ${path}`, async ({ page }) => {
+    await page.addInitScript(() => { const w = window as unknown as { __moved: number }; w.__moved = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__moved += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+    // the company answers late, so the wait is seen
+    await page.route(/\/research\/company\/(IN|US)\/[A-Z]+(\?|$)/, async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.fallback(); });
+    for (const visit of ["first", "second"]) {
+      if (visit === "first") await open(page, path); else { await page.reload(); await expect(page.getByTestId("company-price")).toBeVisible({ timeout: 45_000 }); }
+      await page.waitForTimeout(2500);
+      expect(await page.evaluate(() => (window as unknown as { __moved: number }).__moved), `${visit} visit`).toBeLessThan(0.02);
+    }
+  });

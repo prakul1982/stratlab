@@ -75,3 +75,8 @@ test("customers and suppliers: a group's filings run in two even columns, with n
 test("a grid with a wordy column head, or more than three columns, is a list of cards on a phone", () => {
   assert.match(read("components/chart/web/WebCharts.tsx"), /const wordy = s\.cols\.some\(\(c\) => c\.label\.length > 10\), cards = phone && s\.cols\.length > \(grid && !wordy \? 3 : 2\)/);
 });
+
+test("a company with no line on what it does says so in the line's place, on every visit the same", () => {
+  const page = read("pages/Research.tsx");
+  assert.match(page, /: <span className="co-what co-what-wait" data-testid="co-what-none"> No short description of this company is written yet\./);
+});

@@ -170,6 +170,8 @@
 .wc-ewhat { flex-basis: 100%; color: var(--muted); font-size: 12px; }
 .wc-srow > .wc-hlab:empty { display: none; }
 @media (max-width: 640px) {
+  /* a table of a few measures shows them all: the words wrap, the figures don't */
+  .wc-score:not(.wc-heatgrid) { width: 100%; min-width: 0; } .wc-score:not(.wc-heatgrid) :is(th, td) { padding: 8px 5px; } .wc-score:not(.wc-heatgrid) th { white-space: normal; }
   .wc-hrow { grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) auto; gap: 8px; }
   .wc-flow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .wc-arrow { text-align: left; }

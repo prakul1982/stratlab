@@ -85,3 +85,15 @@ export function viewWords(v: View): string {
   for (const [k, x] of Object.entries(v)) if (x !== PARTS_VIEW[k as keyof View]) q.set(k, x);
   return q.toString();
 }
+
+/** The columns of a theme's table that start switched off: as they were before the page was drawn anew, so a view kept or a link sent then still means what it meant. */
+export const EXTRA_COLUMNS = ["part", "g3", "growth", "debt", "pb", "ev", "high", "m1", "m3", "m6", "y3", "year"];
+/** Of those, the ones the approved page shows, the first to be shown first, while there is room for them. */
+const WHILE_ROOM = ["g3", "y3", "m1", "m3", "pb"];
+/** How many columns the table holds with none past its edge in a window this wide; a phone's cards hold them all. */
+export const roomFor = (width: number): number => (width <= 640 ? 99 : width < 1250 ? 8 : width < 1340 ? 10 : width < 1440 ? 11 : width < 1560 ? 12 : 99);
+/** What the table shows until the reader picks: `keys`, every column it could show (its name's too); as the changes from the page's own set, the form a pick is kept in. */
+export function openColumns(keys: readonly string[], room: number): string {
+  const free = room - keys.filter((k) => !EXTRA_COLUMNS.includes(k)).length;
+  return WHILE_ROOM.filter((k) => keys.includes(k)).slice(0, Math.max(0, free)).join(",");
+}

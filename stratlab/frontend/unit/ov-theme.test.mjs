@@ -62,3 +62,15 @@ test("a part's share is of the companies counted in it, in the colour the pictur
   assert.deepEqual(got.map((p) => p.tint), [...C.partTints(dive).values()]);
   assert.equal(new Set(got.map((p) => p.tint)).size, 2);
 });
+
+test("the theme's table opens with as many of its columns as the window holds, and a pick kept from the old page still means the same", async () => {
+  const { EXTRA_COLUMNS, openColumns, roomFor } = await import("../src/lib/themeParts.ts");
+  const all = ["name", "part", "cap", "rev", "g3", "ebitda", "net", "roce", "pe", "pb", "m1", "m3", "m6", "y1", "y3", "growth", "debt", "ev", "high", "year"], bank = all.filter((k) => !["ebitda", "roce", "ev"].includes(k));
+  const count = (keys, w) => keys.filter((k) => !EXTRA_COLUMNS.includes(k)).length + openColumns(keys, roomFor(w)).split(",").filter(Boolean).length;
+  assert.equal(count(all, 1920), 13);
+  for (const [w, n] of [[1440, 12], [1366, 11], [1280, 10], [1100, 8]]) assert.equal(count(all, w), n, `at ${w}`);
+  assert.equal(count(bank, 1440), 11);                       // a bank theme has fewer to show: all of them
+  assert.equal(openColumns(all, roomFor(1100)), "");         // no room: the page's own set
+  assert.equal(count(all, 390), 13);                         // a phone's cards hold every one
+  for (const k of ["growth", "debt", "pb", "ev", "high", "m1", "m3", "y3", "year"]) assert.ok(EXTRA_COLUMNS.includes(k), `${k} starts off, as before`);
+});

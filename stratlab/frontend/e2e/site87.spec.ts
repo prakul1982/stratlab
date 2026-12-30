@@ -263,6 +263,10 @@ test("THEMES BUG: India's \"India defence\" open, then \"$ United States\": neve
     const u = new URL(rq.url());
     if (/\/research\/(sector|theme-dive)/.test(u.pathname) && u.searchParams.get("region") === "US") usAsks.push(u.searchParams.get("q") ?? "");
   });
+  // this world's stand-in for the map calls every theme "India steel and mining"; a real map carries the theme's own name, and so does this one
+  await page.route((u) => u.pathname === "/research/sector" && u.searchParams.get("q") === "India defence" && u.searchParams.get("region") !== "US", async (r) => {
+    const got = await r.fetch(), body = await got.json(); await r.fulfill({ response: got, json: body.sector ? { ...body, sector: "India defence" } : body });
+  });
   await page.goto("/research/themes?region=IN&q=India%20defence");
   // (changed on purpose, 30 Dec 2026, the Theme page as approved: an open theme's name is the page's title; the field is for another one)
   await expect(page.getByRole("heading", { level: 1, name: "India defence" })).toBeVisible({ timeout: 30_000 });
