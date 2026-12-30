@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { useViewState } from "../lib/viewState";
@@ -30,16 +30,16 @@ export function PeriodTable({ label, rows, columns: kept, at, view }: { label: s
   // LIVE11B: on a phone, three periods at a time (the newest first), stepped with Earlier / Later, so the table fits the card instead of
   // scrolling 1,164px sideways in a 322px card
   const phone = usePhone();
-  const [back, setBack] = useState(0);
   // LIVE12B-017: three periods were 402 px in a 322 px card at 390, so the first of them (FY24, named in "FY24 to FY26") was out of view
   // sideways: a window that doesn't fit drops a period (to two at the least) until it does, and the label names the periods in view
   const PHONE_PERIODS = 3;
-  const [per, setPer] = useState(PHONE_PERIODS);
+  // (30 Dec: kept with the statement it was measured on. It was put back to three after the drop, in one go, so a statement opened from the tabs kept a year under its row names)
+  const [fit, setFit] = useState({ at, back: 0, per: PHONE_PERIODS }), { back, per } = fit.at === at ? fit : { back: 0, per: PHONE_PERIODS };
+  const setBack = (to: number) => setFit({ at, back: to, per });
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { setBack(0); setPer(PHONE_PERIODS); }, [at]);
   useLayoutEffect(() => {
     const wrap = box.current?.querySelector<HTMLElement>(".k-tbl-wrap");
-    if (phone && wrap && per > 2 && wrap.scrollWidth > wrap.clientWidth + 1) setPer((n) => Math.max(2, n - 1));
+    if (phone && wrap && per > 2 && wrap.scrollWidth > wrap.clientWidth + 1) setFit({ at, back, per: per - 1 });
   });
 
   const periods = kept.slice(1), win = periodWindow(periods.length, phone ? per : periods.length, back), inView = [kept[0], ...periods.slice(win.from, win.to)];
@@ -48,9 +48,9 @@ export function PeriodTable({ label, rows, columns: kept, at, view }: { label: s
     <>
       {phone && periods.length > win.to - win.from && (
         <div className="k-row ct-window" data-testid="ct-window">
-          <button type="button" className="btn quiet sm" disabled={!win.earlier} onClick={() => setBack((b) => b + 1)}>Earlier</button>
+          <button type="button" className="btn quiet sm" disabled={!win.earlier} onClick={() => setBack(back + 1)}>Earlier</button>
           <span className="k-small">{nameAt(win.from)} to {nameAt(win.to - 1)}</span>
-          <button type="button" className="btn quiet sm" disabled={!win.later} onClick={() => setBack((b) => Math.max(0, b - 1))}>Later</button>
+          <button type="button" className="btn quiet sm" disabled={!win.later} onClick={() => setBack(Math.max(0, back - 1))}>Later</button>
         </div>
       )}
       <div className="ct-statement" data-view={view} ref={box}>

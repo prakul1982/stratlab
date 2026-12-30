@@ -121,14 +121,14 @@ test("the full analysis: every line of the statements as a small chart, by the r
   await page.getByRole("checkbox", { name: "Capital spending" }).check();
   await page.keyboard.press("Escape");
   await expect(boxes.locator("li")).toHaveCount(10);
-  await page.getByRole("combobox", { name: "Period" }).selectOption({ label: "Quarters" });
+  await page.locator("#co-years").getByRole("combobox", { name: "Period" }).selectOption({ label: "Quarters" });      // (the price's own Period stands above it since 30 Dec 2026)
   await expect(page.locator("#co-years h2")).toHaveText(/quarters, one measure in each box/);
-  await page.getByRole("combobox", { name: "Show" }).selectOption({ label: "Change on the year before" });
+  await page.locator("#co-years").getByRole("combobox", { name: "Show" }).selectOption({ label: "Change on the year before" });
   await expect(boxes.locator('[data-box="Revenue"] b')).toHaveText(/^[+−]?\d+\.\d%$/);
   await page.locator("#co-years").getByRole("button", { name: "Reset" }).click();
   await expect(boxes.locator("li")).toHaveCount(9);
   // the deck's own sections and downloads are as they were
-  await expect(page.locator(".co-full-deck > *").first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("te-section-findings")).toBeVisible({ timeout: 60_000 });
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });

@@ -79,7 +79,8 @@ test.describe("analytics in the app", () => {
 
   test("with no key nothing loads and nothing is sent", async ({ page }) => {
     test.setTimeout(120_000);      // two full pages, the deep dive the heaviest, on a busy CI runner
-    const rs = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
+    // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+    const rs = await open(page, "/research/IN/RELIANCE/deep?open=all", "Quality checks");
     await page.goto("/admin");
     await expect(page.getByText("Everything in Admin")).toBeVisible({ timeout: 30_000 });
     await openRow(page, "bills");

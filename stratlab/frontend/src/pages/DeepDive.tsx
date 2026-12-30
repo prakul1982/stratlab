@@ -295,7 +295,8 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
       {!limited && error && <ErrorState title="The checks and documents couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
       {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}
     </>);
-  const none: Omit<Deep, "tools" | "notes"> = { v, wait, stopped: limited || !!error, made: null, checks: { body: wait }, growth: figures ? { body: wait } : null, cash: figures ? { body: wait } : null, read: { body: wait }, business: null, measures: null, plans: null, promises: { body: wait }, documents: null };
+  const stopped = limited || !!error, held = stopped ? null : { body: wait };      // why it can't be read is said once, on the page: no box that only says it again
+  const none: Omit<Deep, "tools" | "notes"> = { v, wait, stopped, made: null, checks: held, growth: figures ? held : null, cash: figures ? held : null, read: held, business: null, measures: null, plans: null, promises: held, documents: null };
   const tools = (
     <div className="k-row dd-tools">
         {v && <>
@@ -318,7 +319,7 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
   if (!v || !n) return { ...none, tools, notes };
   const card = v.card, settled = card ? card.met + card.missed : 0;
   return {
-    v, wait, stopped: limited || !!error, tools, notes,
+    v, wait, stopped, tools, notes,
     made: <p className="inv-text">Numbers are the company's reported figures.{us ? " Ratios that need a price (market value, P/E, dividend yield) use the latest share price and the share count on the company's latest report." : ""}
             {" "}The document read quotes the company and links each point to its source; it can miss or misread things, so open the source before relying on it. Nothing here is investment advice.</p>,
     checks: v.checklist ? { count: v.checklist.checks.length, what: "Each with its rule", body: <ChecklistPanel c={v.checklist} /> } : null,

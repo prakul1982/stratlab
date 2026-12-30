@@ -99,7 +99,7 @@ test("company page: a window that grows never leaves a picture wider than its co
 });
 
 test("deep dive: the report card is a table with the quote under each target, and what can't be checked says why", async ({ page }) => {
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Management report card");
+  const errors = await open(page, "/research/IN/RELIANCE/deep?open=co-promises", "Promises and what happened");
   const card = page.getByRole("table", { name: "Management targets and how they turned out" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("columnheader")).toHaveText(["Target", "For", "Said", "Result"]);
@@ -128,8 +128,9 @@ test("deep dive: the report card is a table with the quote under each target, an
 test("deep dive: growth, the checklist, the documents read and the business model are tables", async ({ page }) => {
   // (changed on purpose, rel219: the growth and cash tables are for a reader whose plan does not open the deck's sections, which hold them over more years)
   await page.route(/\/research\/deep\/RELIANCE\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
+  const errors = await open(page, "/research/IN/RELIANCE/deep?open=all", "Quality checks");
   await expect(page.getByRole("table", { name: "Growth a year" }).getByRole("columnheader")).toHaveText(["Growth a year", "Last 3 years", "Last 5 years"]);
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes; ?open=all shows every one)
   const groups = page.getByRole("table", { name: /^Investor checklist: / });
   expect(await groups.count()).toBeGreaterThanOrEqual(3);
   await expect(groups.first().getByRole("columnheader").nth(1)).toHaveText("Value");

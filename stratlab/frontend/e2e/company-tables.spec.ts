@@ -193,7 +193,8 @@ test("a US company: its SEC statements, and a note in place of a shareholding pa
 test("the deep dive's address opens the company page's full analysis, which holds each of the three cards once", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis; its own address opens that)
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist", who(10, phone));
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+  const errors = await open(page, "/research/IN/RELIANCE/deep", "Quality checks", who(10, phone));
   await expect(page).toHaveURL(/\/research\/IN\/RELIANCE\?view=analysis$/);
   const all = page.getByTestId("view-analysis");
   for (const [id, h] of [["co-peers", "Peers"], ["co-statements", "Financial statements"], ["co-holding-history", "Shareholding history"]]) {

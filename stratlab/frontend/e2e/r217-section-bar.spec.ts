@@ -179,10 +179,10 @@ test("a company's overview has tabs in the bar's place, and no list of sections 
   // (changed on purpose, web246: the overview's parts are tabs, one open at a time, so it has no list of sections; a link to one opens its tab)
   const { errors, bar } = await open(page, phone, "/research/IN/RELIANCE", "light", false, false);
   const tabs = page.getByTestId("co-tabs");
-  await expect(tabs.getByRole("tab")).toHaveCount(5, { timeout: 60_000 });
+  await expect(tabs.getByRole("tab")).toHaveCount(6, { timeout: 60_000 });      // (six since 30 Dec 2026, the company page as approved: its owners are one of them)
   await expect(bar.filter({ visible: true })).toHaveCount(0);
   await expect(page.locator("#co-numbers")).toBeVisible();
-  await tabs.getByRole("tab").nth(3).click();
+  await tabs.getByRole("tab", { name: "What they do" }).click();
   await expect(page.locator("#co-about h2").first()).toBeVisible();
   await expect(page.locator("#co-numbers")).toBeHidden();
   expect(await sideways(page)).toBeLessThanOrEqual(0);

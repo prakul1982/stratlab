@@ -8,7 +8,7 @@ async function open(page: Page, path: string) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/*", (r) => { const h = new URL(r.request().url()).hostname; return h === "127.0.0.1" || h === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
-  await page.route(`${API}/me`, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
+  await page.route(`${API}/me`, async (r) => { const res = await r.fetch().catch(() => null); if (res) await r.fulfill({ response: res, json: { ...(await res.json()), established: true } }); });
   await page.addInitScript(() => { localStorage.setItem("sb-demo-auth-token", JSON.stringify({ access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 8640000, refresh_token: "r",
     user: { id: "u-admin", aud: "authenticated", email: "reader@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } })); localStorage.setItem("stratlab.tour.v1", "1"); });
   await page.goto(path);
@@ -56,6 +56,8 @@ test("every section of the deck stands in a box, one open at a time, and none is
   }
   await page.getByRole("button", { name: "How these figures are made" }).click();
   await expect(page.getByTestId("te-section-method")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".behind-foot [data-pending]")).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByTestId("te-section-appendix")).toBeAttached({ timeout: 30_000 });
   for (const id of await page.locator('.behind-foot [data-testid^="te-section-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!.slice(11)))) seen.add(id);
   expect(web.docspec_web.sections.map((s: { id: string }) => s.id).filter((id: string) => !seen.has(id))).toEqual([]);
   await expect(page.getByTestId("company-v2-omitted")).toContainText("Not shown for this company");

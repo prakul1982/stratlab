@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { comparePage } from "../../lib/compareDeck";
 import type { Company, Region } from "../../lib/research";
@@ -14,6 +14,8 @@ type Item = { label: string; run: () => void };
  * alert and More, which names all the others. A company that no longer trades has only what still works. `ask`: the page's own question button. */
 export function CompanyButtons({ c, region, phone, lead, ask, onTest, more }: { c: Company; region: Region; phone: boolean; /** this reader came to test: that button is the solid one */ lead: boolean; ask: ReactNode; onTest: () => void; more: Item[] }) {
   const [params] = useSearchParams(), at = useState(params.get("follow") === "1");       // the public page's link opens the sheet that stands in it
+  const [, setMore] = at, stands = `${params.get("view")} ${params.get("open")}`, stood = useRef(stands);
+  useEffect(() => { if (stood.current !== stands) { stood.current = stands; setMore(false); } }, [stands, setMore]);      // an answer's source was pressed: More is shut on the way there
   if (c.delisted) return <div className="k-row inv-actions"><MoreMenu items={more} /></div>;
   const watch = <><StarButton region={region} symbol={c.symbol} name={c.name} /><AlertButton region={region} symbol={c.symbol} showOn /></>;
   const rest = <>
@@ -24,7 +26,7 @@ export function CompanyButtons({ c, region, phone, lead, ask, onTest, more }: { 
   if (!phone) return <div className="k-row inv-actions">{watch}{rest}<MoreMenu items={more} align="right" /></div>;
   return (
     <div className="k-row inv-actions co-row">{watch}
-      <PopButton label={`More for ${c.name}`} text="More" at={at} testId="company-more"><div className="co-more">{rest}{more.map((m) => <button key={m.label} type="button" className="btn quiet sm" onClick={() => { at[1](false); m.run(); }}>{m.label}</button>)}</div></PopButton>
+      <PopButton label={`More for ${c.name}`} text="More" at={at} keep testId="company-more"><div className="co-more">{rest}{more.map((m) => <button key={m.label} type="button" className="btn quiet sm" onClick={() => { at[1](false); m.run(); }}>{m.label}</button>)}</div></PopButton>
     </div>);
 }
 

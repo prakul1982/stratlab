@@ -31,7 +31,7 @@ import { DifferBoxes, figureWords, ownersCsv, PairDeck, PairFlags, PairOwners, P
 import { CompanyButtons, ViewBoxes } from "../components/company/CompanyButtons";
 import { CompanyCard } from "../components/company/CompanyCard";
 import { useCompanyWeb } from "../components/company/CompanyWebPage";
-import { boxOfLink } from "../lib/fullBoxes";
+import { boxOfLink, FOUND } from "../lib/fullBoxes";
 import { DcfCard } from "../components/company/DcfCard";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { useShareCompany } from "../components/ShareCompany";
@@ -311,6 +311,8 @@ function CompanyView() {
   useEffect(() => { setOpened((o) => (o[view] ? o : { ...o, [view]: true })); }, [view, sym, region]);
   useEffect(() => { if (part && (PART_VIEW[part] || part.startsWith("co-"))) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
   const setView = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true }); };
+  /** To a section of the full analysis: its view, and the box that holds it, opened. */
+  const toPart = (anchor: string) => { keep(anchor); const row = boxOfLink(anchor); setParams((p) => { const q = new URLSearchParams(p); q.set("view", "analysis"); if (row && row !== FOUND) q.set("open", row); return q; }, { replace: true, preventScrollReset: true }); };
   // the overview's own parts, one at a time (lib/companyView): the one a link names, else the one in the address, else the key numbers
   const tab = overviewTab(part, params.get("part"));
   const setTab = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "numbers") q.delete("part"); else q.set("part", v); return q; }, { replace: true, preventScrollReset: true }); };
@@ -458,7 +460,7 @@ function CompanyView() {
     </div>);
   const buttons = <CompanyButtons c={c} region={region} phone={phone} lead={lead === "test"} onTest={() => test(c)}
     /* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); its place is held (AskDeck) */
-    ask={<AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
+    ask={<AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={toPart} />}
     more={[
       { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
       ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
