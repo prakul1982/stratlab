@@ -1,5 +1,5 @@
 /* which rule each company meets (RuleGrid.tsx, Release 249) */
-.viz-rulegrid .rg-band { fill: var(--ink); fill-opacity: .035; }
+.viz-rulegrid .rg-none { fill: var(--line-2); } .viz-rulegrid .rg-n { font-weight: 600; fill: var(--ink); }
 .viz-rulegrid .rg-at { fill: var(--ink); fill-opacity: .1; }
 .viz-rulegrid .rg-touch { fill: transparent; }
 .viz-rulegrid g[data-id] { cursor: pointer; }
