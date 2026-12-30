@@ -13,4 +13,4 @@
 .pop-box .ipo-alert-sets { gap: var(--s2); }
 /* one issue: its prospectus is the page's one filled button */
 .ipo-doc-btn { gap: 8px; }
-.ipo-page .k-page-head > .k-h1 { flex: 1 0 100%; }      /* the line under the title stays under it from the first paint, however short the title is while the issue is read */
+.ipo-page .k-page-head > .k-h1:has(~ .k-lede) { flex: 1 0 100%; }      /* the line under the title stays under it from the first paint, however short the title is while the issue is read */

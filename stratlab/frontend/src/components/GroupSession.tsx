@@ -4,15 +4,23 @@ import { useApp } from "../lib/app";
 import { fmtDate, money, pct, price, qtyShort, TF_NAME, tzOf, when } from "../lib/format";
 import { HELP } from "../lib/help";
 import { dayStat, upDown } from "../lib/tradeUi";
-import { Badge, ConfirmDialog, DataTable, Notice, type Column } from "./kit";
+import { Badge, ConfirmDialog, CsvButton, DataTable, Notice, type Column } from "./kit";
+import { Box, EmptyBox, FigureTiles } from "./kit/blocks";
+import { TradeBoxes } from "./trade/TradeBoxes";
+import { PairLines } from "./trade/PickBoxes";
+import { ClosedTrades } from "./paper/ClosedTrades";
+import { SessionRules } from "./paper/SessionRules";
+import type { Strategy } from "../lib/types";
+import { daysRun } from "../lib/paperTrades";
 import { gainText } from "../lib/paperView";
-import { Behind, BehindPart, CalmHead } from "./viz";
-import { SessionPicture, SessionSwitch, type PaperSessions } from "./paper/SessionPicture";
+import { BehindPart, CalmHead } from "./viz";
+import { SessionPicture, SessionSwitch, useDeepest, type PaperSessions } from "./paper/SessionPicture";
 import { Info } from "./ui";
 import { Earlier, splitToday } from "./Earlier";
 import { OrderList } from "./OrderList";
 import "../pages/trade/trade.css";
 import "../pages/trade/paper.css";
+import "./paper/session.css";
 import { sessionFeed } from "../lib/marketHours";
 
 export interface GroupSnapshot {
@@ -45,27 +53,26 @@ export function GroupSession({ snap, facts, onStop, onDelete }: { snap: GroupSna
     { key: "sym", header: "Symbol", rowHeader: true, cell: (m) => <b>{m.symbol}</b> },
     { key: "side", header: "Side", cell: (m) => (m.position!.side === "short" ? "Short" : "Long") },
     { key: "qty", header: "Qty", numeric: true, cell: (m) => qtyShort(m.position!.qty, snap.instrument.market) },
-    { key: "entry", header: "Entry", numeric: true, cell: (m) => price(m.position!.entry, cur) },
-    { key: "now", header: "Now", numeric: true, cell: (m) => price(m.price, cur) },
+    { key: "entry", header: "Entry", numeric: true, line: true, cell: (m) => price(m.position!.entry, cur) },
+    { key: "now", header: "Now", numeric: true, line: true, cell: (m) => price(m.price, cur) },
     { key: "stop", header: "Stop", numeric: true, cell: (m) => (m.position!.stop ? price(m.position!.stop, cur) : "–") },
     { key: "tgt", header: "Target", numeric: true, cell: (m) => (m.position!.target ? price(m.position!.target, cur) : "–") },
-    { key: "pnl", header: "P&L", numeric: true, cell: (m) => <span className={upDown(m.position!.unrealised)}>{money(m.position!.unrealised, cur)}</span> },
+    { key: "pnl", header: "P&L", numeric: true, brief: true, cell: (m) => <span className={upDown(m.position!.unrealised)}>{money(m.position!.unrealised, cur)}</span> },
   ];
   const allCols: Column<Member>[] = [
     { key: "sym", header: "Symbol", rowHeader: true, cell: (m) => <b>{m.symbol}</b> },
-    { key: "price", header: "Price", numeric: true, cell: (m) => price(m.price, cur) },
+    { key: "price", header: "Price", numeric: true, line: true, cell: (m) => price(m.price, cur) },
     ...(snap.fast?.maxSpreadPct ? [{ key: "spread", header: "Spread", numeric: true, cell: (m: Member) => (m.spread == null ? "–" : `${m.spread.toFixed(2)}%`) }] : []),
     { key: "trades", header: "Trades", numeric: true, cell: (m) => m.trades },
     { key: "skipped", header: "Skipped", numeric: true, cell: (m) => m.skipped || "–" },
-    { key: "pnl", header: "Closed P&L", numeric: true, cell: (m) => <span className={upDown(m.pnl)}>{money(m.pnl, cur)}</span> },
+    { key: "pnl", header: "Closed P&L", numeric: true, brief: true, cell: (m) => <span className={upDown(m.pnl)}>{money(m.pnl, cur)}</span> },
   ];
   const f = snap.fast || {}, sk = a.skipped || { spread: 0, price: 0 };
   const on = [f.ticks && "faster entries on the live price", f.maxSpreadPct && `spread limit ${f.maxSpreadPct}%`, f.minPrice && `nothing under ${price(f.minPrice, cur)}`].filter(Boolean);
   const skipped = [sk.spread && `${sk.spread} for a wide or unknown spread`, sk.price && `${sk.price} for price`].filter(Boolean);
   const d = dayStat(running, snap.status, running ? a.today : null, 0), gain = a.equity - a.capital, close = markets.find((m) => m.id === snap.instrument.market)?.hours?.close ?? null;
-  const side: [string, ReactNode][] = [["Open positions", `${a.open} of ${a.max_open}`],
-    // a stopped group isn't trading today: its page doesn't read "Today ₹0"
-    [d.label, <span className={upDown(d.value)}>{d.text ?? money(d.value, cur)}</span>], ["Closed trades", a.trades ? `${a.trades} (${a.wins} won)` : "0"], ["Made on closed trades", <span className={upDown(a.realised)}>{money(a.realised, cur)}</span>],
+  const deep = useDeepest(facts, snap.id, a.capital).fall, ran = daysRun(snap.started_at, running ? Date.now() : (snap as { stopped_at?: string | null }).stopped_at ?? Date.now());
+  const side: [string, ReactNode][] = [["Made on closed trades", <span className={upDown(a.realised)}>{money(a.realised, cur)}</span>],
     ["Open gain", <span className={upDown(a.unrealised)}>{money(a.unrealised, cur)}</span>], ...(snap.charges != null ? [["Charges so far", money(snap.charges, cur)] as [string, string]] : [])];
   return (
     <div className="k-page">
@@ -79,17 +86,26 @@ export function GroupSession({ snap, facts, onStop, onDelete }: { snap: GroupSna
       {snap.notice && <Notice tone="warn">{snap.notice}</Notice>}
       {a.emptied_on && <Notice tone="warn"><b>Account emptied on {fmtDate(a.emptied_on)}.</b> The account reached zero, so every position was closed and nothing opens again; the loss stops at −100%.</Notice>}
       {running && a.halted && <Notice tone="warn">The group's daily loss cap was hit: everything was closed and nothing new opens until the next market day.</Notice>}
-      {snap.skipped.length > 0 && <p className="k-note">Left out (not enough live history): {snap.skipped.join(" · ")}</p>}
-      {on.length > 0 && <p className="k-note">On: {on.join(" · ")}.{skipped.length ? ` Entries skipped: ${skipped.join(", ")}.` : ""}</p>}
-      <SessionPicture sid={snap.id} facts={facts} capital={a.capital} curve={snap.equity_curve} cur={cur || "INR"} tz={tz} intraday info={`Started with ${money(a.capital, cur, 0)} of fake money.`}>
-        <div><p className="pp-k">Paper account</p><p className="pp-big">{money(a.equity, cur)}</p><p className={`pp-ch ${upDown(gain)}`}>{gainText(gain, cur)} ({pct(gain / a.capital * 100, 2)})</p></div>
-        <dl className="pp-facts" data-testid="group-account">{side.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      </SessionPicture>
-      <Behind page="paper-group" rows={[
-        { id: "positions", name: "Open positions", open: "wide", count: holding.length, csv: holding.length ? { name: "paper session open positions", label: "Open positions", columns: holdCols, rows: holding } : null, body: () => (
-          <BehindPart label="Open positions">{holding.length === 0 ? <p className="k-small k-muted">{running ? "None right now. Positions open as the rules fire, up to " + a.max_open + " at once." : "None."}</p>
-            : <DataTable label="Open positions" columns={holdCols} rows={holding} rowKey={(m) => m.id} />}</BehindPart>) },
-        { id: "orders", name: "Orders today", testId: "group-orders", open: "main", count: today.length, body: () => (
+      <div className="ses-tiles"><FigureTiles label="The session in figures" cols={6} tiles={[
+        { label: "Paper account", value: money(a.equity, cur, 0), note: `started with ${money(a.capital, cur, 0)}` },
+        { label: "Made so far", value: gainText(gain, cur, Math.abs(gain) < 100 ? 2 : 0), tone: gain > 0 ? "up" : gain < 0 ? "down" : undefined, note: `${pct(gain / a.capital * 100, 2)}, after charges` },
+        // a stopped group isn't trading today: its page doesn't read "Today ₹0"
+        d.value != null ? { label: d.label, value: gainText(d.value, cur), tone: d.value > 0 ? "up" : d.value < 0 ? "down" : undefined, note: pct(d.value / a.capital * 100, 2) } : { label: d.label, value: "–", note: d.text ?? undefined },
+        { label: "Closed trades", value: String(a.trades), note: a.trades ? `${a.wins} made money` : "none yet" },
+        { label: "Worst fall", value: deep ? pct(deep.pct, 1) : "–", tone: deep ? "due" : undefined, note: deep ? `on ${fmtDate(deep.date, { year: false })}` : "none yet" },
+        { label: running ? "Running for" : "Ran for", value: `${ran} day${ran === 1 ? "" : "s"}`, note: `since ${fmtDate(snap.started_at, { tz, year: false })}` }]} /></div>
+      <div className="ses-pair">
+        <SessionPicture boxed fall={false} sid={snap.id} facts={facts} capital={a.capital} curve={snap.equity_curve} cur={cur || "INR"} tz={tz} intraday info={`Started with ${money(a.capital, cur, 0)} of fake money.`} />
+        <Box title="The pot" note={`${a.open} of ${a.max_open} places in use`}><PairLines testId="group-account" rows={[...side, on.length > 0 && ["Switched on", on.join(", ")], skipped.length > 0 && ["Entries skipped", skipped.join(", ")]]} />
+          {(snap.strategy as Strategy).entry && <SessionRules s={snap.strategy as Strategy} cur={cur} />}
+          {snap.skipped.length > 0 && <p className="k-note">Left out (not enough live history): {snap.skipped.join(", ")}</p>}</Box>
+      </div>
+      <Box title="Open positions" note={String(holding.length)} testId="group-positions" tools={holding.length ? <CsvButton name="paper session open positions" label="Open positions" text="CSV" columns={holdCols} rows={holding} /> : undefined}>
+        {holding.length === 0 ? <EmptyBox icon="clock" tint="grey" name={running ? "None right now" : "None"}>{running && `Positions open as the rules fire, up to ${a.max_open} at once.`}</EmptyBox>
+          : <DataTable label="Open positions" columns={holdCols} rows={holding} rowKey={(m) => m.id} stack tap />}</Box>
+      <ClosedTrades many events={snap.events} total={a.trades} cur={cur} tz={tz} intraday market={snap.instrument.market} name="paper session closed trades" />
+      <TradeBoxes page="paper-group" label="More about this session" rows={[
+        { id: "orders", icon: "list", tint: "blue", name: "Orders today", testId: "group-orders", count: today.length, what: earlier.length ? `and ${earlier.length.toLocaleString("en-IN")} earlier, with their times` : "Every order, with its time", body: () => (
           <BehindPart label="Orders today">
             {today.length ? <OrderList events={today} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={close} />
               : <p className="k-small k-muted">{snap.events.length ? "No orders today." : "None yet."}</p>}
@@ -98,8 +114,9 @@ export function GroupSession({ snap, facts, onStop, onDelete }: { snap: GroupSna
               <OrderList events={earlier} cur={cur} tz={tz} newest tf={snap.strategy.tf} close={close} />
             </Earlier>
           </BehindPart>) },
-        snap.members.length > 0 && { id: "members", name: "Every member", open: "side", count: snap.members.length, csv: { name: "paper session members", label: "Every member", columns: allCols, rows: snap.members }, body: () => (
+        snap.members.length > 0 && { id: "members", icon: "building", tint: "gold", name: "Every member", count: snap.members.length, what: "Its price, its trades and what they made", csv: { name: "paper session members", label: "Every member", columns: allCols, rows: snap.members }, body: () => (
           <BehindPart label="Every member"><DataTable label="Every member" columns={allCols} rows={snap.members} rowKey={(m) => m.id} /></BehindPart>) },
+        { id: "account", icon: "wallet", tint: "grey", name: "What Equity means", what: "Cash plus what is open", body: () => <BehindPart label="What Equity means"><p className="k-small"><b>Equity {money(a.equity, cur, 2)}.</b> {HELP.equityLive} It is one pot over all the shares: its cash and every open position at that candle's prices.</p></BehindPart> },
       ]} />
       {ask === "stop" && <ConfirmDialog title="Stop this session?" confirmLabel="Stop session" onConfirm={() => { setAsk(null); onStop(); }} onClose={() => setAsk(null)}>
         {STOP_DIALOG}</ConfirmDialog>}

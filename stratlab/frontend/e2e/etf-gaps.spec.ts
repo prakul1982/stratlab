@@ -72,7 +72,7 @@ test("ETF vs NAV: the widest gap first, filters, and one ETF's own view", async 
   await expect(rows.first()).toHaveAttribute("data-etf", "SILVERBEES");
   await expect(rows.first()).toContainText("6.9% above");
   const head = table.locator("thead tr").first();
-  await expect(head).toContainText("Close vs NAV");                                       // one day's close against that day's NAV (R5O-005)
+  await expect(head).toContainText("Gap at the close");                                       // one day's close against that day's NAV (R5O-005) (renamed on purpose, the redesign 89, 30 Dec 2026)
   await expect(head).not.toContainText("iNAV");                                          // none published: no empty columns
   await page.getByRole("button", { name: "What the numbers are" }).click();                // the page's one-line intro keeps the rest behind its (i) (VR1-116)
   await expect(page.getByText(/An indicative NAV \(the fund house's estimate through the day\) isn't shown/)).toBeVisible();   // and said so (DF-007)

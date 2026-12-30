@@ -45,7 +45,9 @@ test("the builder has one button to remove it, and paper and options say it too"
   const rules = read("src/components/Rules.tsx");
   assert.match(rules, /data-testid="remove-default-stop"\s+onClick=\{\(\) => \{ setRisk\(\{ sl: 0 \}\)/);
   assert.match(rules, /\{addedStop\(r\)\}/);
-  assert.match(read("src/pages/PaperPage.tsx"), /snap\.instrument\.stopDefault && s\.risk\.sl > 0 && [^\n]*addedStop\(s\.risk\)/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a session's rules are a component the group's page shares)
+  assert.match(read("src/pages/PaperPage.tsx"), /<SessionRules s=\{s\} cur=\{cur\} stopDefault=\{snap\.instrument\.stopDefault\}/);
+  assert.match(read("src/components/paper/SessionRules.tsx"), /stopDefault && s\.risk\.sl > 0 && [^\n]*addedStop\(s\.risk\)/);
   assert.match(read("src/pages/OptionsPage.tsx"), /s\.signal\?\.stopDefault && [^\n]*addedStop\(/);
   assert.equal(O.signalFrom({ id: "n", name: "x", strategy: s, gaps }, null, "2026-01-01").stopDefault, true);
   assert.equal(O.signalFrom({ id: "n", name: "x", strategy: s }, null, "2026-01-01").stopDefault, undefined);

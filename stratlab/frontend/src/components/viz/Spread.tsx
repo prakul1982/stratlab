@@ -24,8 +24,8 @@ function inside(p: { short?: string; r: number }) {
 /** Every company, fund or issue as one circle along a scale: the picture of a whole list at a glance. One row, or several (`rows`), each with its name at the
  * left (over it on a phone). The pointer or a press says a circle's figures; a click opens its page (on a touch screen, a second press). The list itself is
  * the page's table. */
-export function Spread({ items, label, min, max, ticks, mark, rows, height = 210, big = 46, small = 4, gutter = GUTTER, testId = "spread" }: { items: SpreadItem[]; label: string; min: number; max: number; ticks: Tick[];
-  /** a line the circles are held against */ mark?: { at: number; text?: string } | null; rows?: SpreadRow[]; height?: number; big?: number; small?: number; /** the room at the left for the rows' names */ gutter?: number; testId?: string }) {
+export function Spread({ items, label, min, max, ticks, mark, rows, height = 210, big = 46, small = 4, gutter = GUTTER, testId = "spread", band }: { items: SpreadItem[]; label: string; min: number; max: number; ticks: Tick[];
+  /** a line the circles are held against */ mark?: { at: number; text?: string } | null; rows?: SpreadRow[]; height?: number; big?: number; small?: number; /** the room at the left for the rows' names */ gutter?: number; testId?: string; /** a stretch of the scale on a tint: the usual place */ band?: { from: number; to: number } }) {
   const [box, { w }] = useSize<HTMLDivElement>();
   const [on, setOn] = useState<string | null>(null);
   const was = useRef(false), touch = useRef(false);
@@ -55,6 +55,7 @@ export function Spread({ items, label, min, max, ticks, mark, rows, height = 210
       onPointerDown={(e) => { if (e.target === e.currentTarget || (e.target as Element).tagName === "svg") setOn(null); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setOn(null); }}>
       {w > 0 && (
         <svg width={w} height={deep + FOOT} role="img" aria-label={label}>
+          {band && <rect className="viz-spread-band" x={left + X(band.from)} width={X(band.to) - X(band.from)} y={0} height={deep} rx={6} />}
           {mark && <line className="viz-spread-mark" x1={left + X(mark.at)} x2={left + X(mark.at)} y1={0} y2={deep} />}
           {mark?.text && <text className="viz-strong" x={left + X(mark.at) + (X(mark.at) > cw * 0.6 ? -8 : 8)} y={12} textAnchor={X(mark.at) > cw * 0.6 ? "end" : "start"}>{mark.text}</text>}
           {rows && lanes.map((r, i) => (

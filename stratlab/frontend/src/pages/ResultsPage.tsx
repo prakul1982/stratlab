@@ -23,6 +23,7 @@ import { ReportScope } from "../components/kit/ReportFigure";
 import { capAt, laterDays, movesEmpty, purposeShown, quarterLabel, reportedQuarter, whenShort } from "../lib/resultsRows";
 import { usualTitle } from "../lib/usualMove";
 import { resultDay } from "../lib/resultDay";
+import "../components/invest/invest.css";
 
 /** Today in the market's calendar (ISO), the day the "Today" chip stands for. */
 const todayIn = (region: Region): string | null => dayIn(new Date(), marketTz(region));
@@ -440,7 +441,7 @@ export function ResultsPage() {
         </Card>
       )}
       {data && !empty && (
-        <Card className="viz-card" label="Results days, a circle a company" testId="results-picture">
+        <Card className="viz-card inv-board" label="Results days, a circle a company" testId="results-picture">
           <div className="viz-part">
             <div className="viz-headline"><h2>{cells.length > 7 ? "Two weeks" : "One week"}, one circle a company</h2>
               <ViewControls label="How the companies are drawn">

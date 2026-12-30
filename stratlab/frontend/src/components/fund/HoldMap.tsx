@@ -71,29 +71,29 @@ export function HoldMap({ items, size, colour, group, step, label, figure, tip, 
   );
 }
 
-/** A list of bars: a word, its bar, its figure. A long one scrolls in its own block. */
-export function Bars({ rows, label, tall }: { rows: { name: string; pct: number; n?: number }[]; label: string; tall?: boolean }) {
+/** A list of bars: a word, its bar, its figure. */
+export function Bars({ rows, label, cols }: { rows: { name: string; pct: number; n?: number }[]; label: string; /** as many beside each other as fit, for a card of the whole width */ cols?: boolean }) {
   const most = Math.max(0.01, ...rows.map((r) => r.pct));
   return (
-    <ul className="hold-bars" aria-label={label} data-tall={tall ? "" : undefined} tabIndex={tall ? 0 : undefined}>
+    <ul className="hold-bars" aria-label={label} data-cols={cols ? "" : undefined}>
       {rows.map((r) => <li key={r.name}><span>{r.name}{r.n != null && <small>{r.n}</small>}</span><i style={long(0, Math.max(0, (r.pct / most) * 100))} aria-hidden="true" /><b>{r.pct.toFixed(r.pct && Math.abs(r.pct) < 0.1 ? 2 : 1).replace("-", "−")}%</b></li>)}
     </ul>
   );
 }
 
-/** Returns side by side, a period a row: the fund, its benchmark and its category, drawn from the same zero. */
+/** Returns side by side, a period a row: the fund, its index and the average fund of its kind, drawn from the same zero; the fund's own figure stands at the row's end. */
 export function ReturnBars({ rows, names }: { rows: { period: string; fund: number | null; bench: number | null; cat: number | null; n: number | null }[]; names: { bench: string; cat: string } }) {
-  const all = rows.flatMap((r) => [r.fund, r.bench, r.cat]).filter((v): v is number => v != null), hi = Math.max(0.01, ...all), lo = Math.min(0, ...all), zero = (-lo / (hi - lo)) * 100;
+  const all = rows.flatMap((r) => [r.fund, r.bench, r.cat]).filter((v): v is number => v != null), hi = Math.max(0.01, ...all), lo = Math.min(0, ...all), zero = (-lo / (hi - lo)) * 100, most = Math.max(...rows.map((r) => r.n ?? 0));
   const say = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
-  const bar = (k: "fund" | "bench" | "cat", v: number | null, after = "", none = "") => (
-    <span className="ret-row" data-k={k}>{v == null ? <em>{none}</em> : <><i style={long(v < 0 ? zero - (-v / (hi - lo)) * 100 : zero, (Math.abs(v) / (hi - lo)) * 100)} aria-hidden="true" /><b>{say(v)}{after}</b></>}</span>
+  const bar = (k: "fund" | "bench" | "cat", v: number | null, none: string) => (
+    <span className="ret-row" data-k={k} data-down={v != null && v < 0 ? "" : undefined}>{v == null ? <em>{none}</em> : <><i style={long(v < 0 ? zero - (-v / (hi - lo)) * 100 : zero, (Math.abs(v) / (hi - lo)) * 100)} aria-hidden="true" />{k !== "fund" && <b>{say(v)}</b>}</>}</span>
   );
   return (
     <>
       <ul className="ret-bars" aria-label="Return a year, beside the benchmark and the category">
-        {rows.map((r) => <li key={r.period}><span>{r.period}</span><div>{bar("fund", r.fund, "", "No figure")}{bar("bench", r.bench, "", "No benchmark figure")}{bar("cat", r.cat, r.n ? `, ${r.n} funds` : "", "No category figure")}</div></li>)}
+        {rows.map((r) => <li key={r.period}><span>{r.period}</span><div>{bar("fund", r.fund, "No figure")}{bar("bench", r.bench, "No index figure")}{r.cat != null && bar("cat", r.cat, "")}</div><strong data-tone={r.fund == null ? undefined : r.fund < 0 ? "down" : "up"}>{r.fund == null ? "–" : say(r.fund)}</strong></li>)}
       </ul>
-      <p className="hold-key"><span data-k="fund">This fund</span><span data-k="bench">{names.bench}</span><span data-k="cat">{names.cat}</span></p>
+      <p className="hold-key"><span data-k="fund">This fund</span><span data-k="bench">{names.bench}</span><span data-k="cat">{names.cat}{most > 0 && `, of ${most}`}</span></p>
     </>
   );
 }

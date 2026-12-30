@@ -102,18 +102,21 @@ test("trend scan: the Stage 2 + Supertrend scan of a small group keeps its colum
 });
 
 // (updated on purpose, web246: each kind of flag week by week is the page, the list a row under it; the flag chips are the Kind drop-down, the date chips Dates, whose
-// "Pick dates" is "Custom…"; the counts are said under the title)
+// "Pick dates" is "Custom…"; the counts are said under the title; the redesign, picture 95, 30 Dec 2026: the list is "Every filing", since amber ones are in it too, and the company stands first)
 test("red flags across every company: newest first, paged, filtered by type and dates, India and the US", async ({ page }, info) => {
-  const errors = await open(page, "/research/filings?view=all&region=IN&open=filings", "Red flags across companies", user(info));
+  const errors = await open(page, "/research/filings?view=all&region=IN&open=filings", "Every filing", user(info));
   const table = page.getByRole("table", { name: "Red-flag filings, newest first" });
   await expect(table.locator("tbody tr")).toHaveCount(25);
-  const dates = await table.locator("tbody tr td:first-child").allInnerTexts();
+  const dates = await table.locator("tbody tr td:nth-child(2)").allInnerTexts();
   const ms = dates.map((d) => new Date(d.replace(/^Filed\s*/, "").replace(/\s+/g, " ").trim()).getTime());
   expect(ms.every(Number.isFinite), "each row has its day").toBe(true);
   expect(ms, "newest first").toEqual([...ms].sort((a, b) => b - a));
   // (changed on purpose, site87, owner: "double scrolls, then next page, worst UI": no Next page; the next 25 load on their own as the reader
   // nears the end of the block, which says "Loaded N of M")
   await expect(page.getByTestId("k-loaded")).toContainText(/Loaded 25 of \d/);
+  // each colour says its own number, and the two are every filing
+  const tile = async (name: string) => Number((await page.locator("main .kb-tile").filter({ has: page.locator(".kb-k").getByText(name, { exact: true }) }).locator(".kb-v").innerText()).replace(/\D/g, ""));
+  expect(await tile("Red flags") + await tile("Worth a closer look")).toBe(await tile("Filings"));
   await expect(page.getByRole("button", { name: /Next →|← Previous/ })).toHaveCount(0);
   await shot(page, "redflags-india", info);
 
@@ -174,7 +177,7 @@ test("red flags across every company: newest first, paged, filtered by type and 
 });
 
 test("web246: a square of the red flags' picture says its filings and shows them in the list", async ({ page }, info) => {
-  const errors = await open(page, "/research/filings?view=all&region=IN", "Red flags across companies", user(info));
+  const errors = await open(page, "/research/filings?view=all&region=IN", "Every filing", user(info));
   const pic = page.getByTestId("heat-weeks"), row = pic.locator("tbody tr").first(), name = (await row.locator("th").innerText()).trim();
   const square = row.locator("td button").last(), n = Number(await square.innerText());
   await square.click();

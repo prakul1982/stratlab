@@ -101,6 +101,9 @@ test("R4-016: the menu fades where more is behind it, and its last row scrolls f
   await expect(nav).toBeVisible({ timeout: 30_000 });
   // IA-2 (item 36): Invest's seven headings with Companies' four pages open fit a 1280x800 laptop whole, so nothing fades; on a shorter
   // window the rule still holds
+  // (changed on purpose, 30 Dec 2026: the approved menu's rows carry a line each, so with Companies open it scrolls at 800 and fits whole at 900)
+  await expect(nav).toHaveAttribute("data-fade", "bottom");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await expect(nav).toHaveAttribute("data-fade", "none");
   await page.setViewportSize({ width: 1280, height: 430 });
   await expect(nav).toHaveAttribute("data-fade", "bottom");

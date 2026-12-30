@@ -124,8 +124,9 @@ test("RC2A-034: the journal's verdict names the trades the tab shows", () => {
 test("RC2A-033: a paper session's page has no empty card and its rules come last", () => {
   const p = read("src/pages/PaperPage.tsx");
   // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
-  assert.match(p, /closedTrades\.length > 0 && \{ id: "closed", name: "Closed trades"/);
-  assert.ok(p.indexOf('id: "rules"') > p.indexOf('id: "orders"'));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: no box of closed trades while there is none; the rules stand under what is open now, by the owner's picture 106)
+  assert.match(read("src/components/paper/ClosedTrades.tsx"), /if \(!rows\.length\) return null;/);
+  assert.ok(p.indexOf("<SessionRules") > p.indexOf('title={running ? "Open now"'));
 });
 
 test("RC2A-029 (UI-FIX-1): a phone's segmented control shares its row, no label wraps, and one that does not fit stacks in equal widths", () => {

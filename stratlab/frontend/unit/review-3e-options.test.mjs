@@ -67,7 +67,8 @@ test("a currency option's levels keep their quarter paise in the tooltip, the wh
   assert.match(src, /What-if \$\{pts\(spotW, tick\)\}/);
   assert.match(src, /parity at \$\{pts\(m\.atm \?\? m\.spot, m\.tick\)\}/);
   assert.match(src, /pts\(c\.strike, r\.model\.tick\)/);
-  assert.match(read("src/pages/OptionsSession.tsx"), /Spot \$\{levelText\(g\.spot, g\.model\.tick\)\}/);
+  // (moved on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the parts are in their own file)
+  assert.match(read("src/components/paper/OptionSession.tsx"), /Spot \$\{levelText\(g\.spot, g\.model\.tick\)\}/);
 });
 
 test("the lot shown is the picked expiry's", () => {

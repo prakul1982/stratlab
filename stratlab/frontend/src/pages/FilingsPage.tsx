@@ -6,7 +6,7 @@ import { SCOPE_OPTIONS } from "../lib/companyScope";
 import { sizeChoices } from "../lib/calendarWeeks";
 import { eyebrowOf } from "../lib/eyebrow";
 import { unreadLine, unreadSymbols } from "../lib/filingsText";
-import { BY, FLAGS_ALLOWED, FLAGS_FILTERS, FLAGS_VIEW, heatOf, ORDERS, ownKinds, RANGES, SEVERE, SHADES, shortKind, spanName, STEPS, tallyWords, typedDays, type FlagGrid } from "../lib/flagWeeks";
+import { BY, flagTotals, FLAGS_ALLOWED, FLAGS_FILTERS, FLAGS_VIEW, heatOf, ORDERS, ownKinds, RANGES, SEVERE, SHADES, shortKind, spanName, STEPS, tallyWords, typedDays, type FlagGrid } from "../lib/flagWeeks";
 import { asOf, marketTz, safeHref } from "../lib/format";
 import { homeRegion } from "../lib/homeMarket";
 import { REGION_NAME, screenCap, useRegion, type Region } from "../lib/research";
@@ -19,7 +19,10 @@ import { RegionSwitch } from "../components/Research";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { AlertPop, Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, HeatWeeks, HowMade, Key, Lead, parseCustom, Pick, PickMany, PictureWait, shownColumns, ViewControls, type HeatAt } from "../components/viz";
 import { Badge, Card, CheckField, DataTable, EmptyState, ErrorState, PlanNote, Seg, Skeleton, usePhone, type Column } from "../components/kit";
+import { Tag } from "../components/kit/blocks";
+import { Figures } from "../components/invest/Figures";
 import "./filings.css";
+import "../components/invest/invest.css";
 
 /* /research/filings: the red-flag filings of every company, or of the person's own stocks, in both markets. web246 (the owner's pick 50): each kind of flag week by week, the busier the
  * deeper; every filing with its document, and an Indian watchlist's companies one by one, are rows under it. Everything chosen is in the address, so a filtered list can be shared. */
@@ -191,14 +194,14 @@ export function FilingsPage() {
     typed ? `${f.frm} to ${f.to || "today"}` : RANGES.find((x) => x.value === period)?.label].filter(Boolean).join(" · ");
 
   const cols: Column<AllItem>[] = [
-    { key: "d", header: "Filed", csv: (r) => r.at.replace("T", " "), cell: (r) => <>{asOf(r.at.slice(0, 10)) ?? "–"}{r.at.includes("T") && <span className="k-sub-line">{r.at.slice(11, 16)}</span>}</> },
     { key: "c", header: "Company", rowHeader: true, wrap: true, csv: (r) => (r.company && r.company !== r.symbol ? `${r.symbol}, ${r.company}` : r.symbol), cell: (r) => (
       <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}#filings`}><b>{r.symbol}</b></Link>
         {r.company && r.company !== r.symbol && <span className="k-sub-line">{r.company}</span>}</>) },
-    { key: "f", header: "Flag", wrap: true, lead: true, csv: (r) => r.label, cell: (r) => <Badge tone={r.severity === "red" ? "warn" : "plain"} dot={false}>{r.severity === "red" ? "⚑ " : ""}{r.label}</Badge> },
+    { key: "d", header: "Filed", csv: (r) => r.at.replace("T", " "), cell: (r) => <>{asOf(r.at.slice(0, 10)) ?? "–"}{r.at.includes("T") && <span className="k-sub-line">{r.at.slice(11, 16)}</span>}</> },
+    { key: "f", header: "Flag", wrap: true, lead: true, csv: (r) => r.label, cell: (r) => <Tag tint={r.severity === "red" ? "red" : "gold"}>{r.label}</Tag> },
     { key: "h", header: "How serious", csvOnly: true, cell: (r) => (r.severity === "red" ? "Red flag" : "Worth a closer look") },
     { key: "s", header: "What it says", wrap: true, csv: (r) => r.subject, cell: (r) => (
-      <>{r.subject}{(r.copies ?? 1) > 1 && <span className="k-note"> · listed {r.copies} times by the exchange</span>}{r.url && <span className="k-sub-line"><a className="link" href={safeHref(r.url)} target="_blank" rel="noopener noreferrer">Open the filing ↗</a></span>}</>) },
+      <>{r.subject}{(r.copies ?? 1) > 1 && <span className="k-note"> · listed {r.copies} times by the exchange</span>}{r.url && <span className="k-sub-line"><a className="btn quiet sm" href={safeHref(r.url)} target="_blank" rel="noopener noreferrer">Open the filing</a></span>}</>) },
     { key: "l", header: "The filing", csvOnly: true, cell: (r) => r.url ?? "" },
     { key: "sec", header: sectorName, wrap: true, cell: (r) => r.sector ?? <span className="k-muted">–</span>, csv: (r) => r.sector ?? "" },
     { key: "cap", header: "Market value", numeric: true, cell: (r) => (r.cap != null ? screenCap(r.cap, region) : <span className="k-muted">–</span>), csv: (r) => r.cap ?? "" },
@@ -207,6 +210,7 @@ export function FilingsPage() {
 
   const g = data?.grid ?? null;
   const heat = useMemo(() => (g ? heatOf(g, f.shade, f.order, (r) => (g.by === "size" ? (r.id ? `${SIZE_NAME[r.id] ?? r.id} companies` : "Size not known") : g.by === "sector" && !r.id ? `${sectorName} not known` : g.by === "kind" ? shortKind(r.label) : r.label)) : null), [g, f.shade, f.order]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const totals = useMemo(() => (g ? flagTotals(g) : null), [g]);
   const picked = at && heat ? { row: heat.rows.find((r) => r.id === at.row), i: heat.cols.findIndex((c) => c.id === at.col) } : null;
   const cell = picked?.row && picked.i >= 0 ? { row: picked.row, col: heat!.cols[picked.i], of: g!.cols[picked.i], facts: picked.row.cells[picked.i].facts } : null;
   /** The filings of the square pressed, in the list under the picture: its kind (or sector, size, company) and its days as the page's own filters. */
@@ -250,29 +254,32 @@ export function FilingsPage() {
         : nobody ? <Card><EmptyState title={`No ${REGION_NAME[region]} stocks yet`} action={{ label: "Find a company", to: `/research?region=${region}` }}>Open a company and press Watch, or add your holdings: their red flags show up here.</EmptyState></Card>
         : !data.total || !heat || !g ? <Card><EmptyState title="Nothing matches these filters" action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>{`${asOf(data.from)} to ${asOf(data.to)}.`}</EmptyState></Card>
         : (
-          <Card className="viz-card" label={`Each ${byName}, ${step} by ${step}`} testId="filings-picture">
+          <Card className="viz-card inv-board" label={`Each ${byName}, ${step} by ${step}`} testId="filings-picture">
+            <Figures label="The filings in figures" cols={4} figures={[{ label: "Filings", value: data.total.toLocaleString("en-IN"), note: `from ${data.companies.toLocaleString("en-IN")} ${data.companies === 1 ? "company" : "companies"}`, icon: "list", tint: "blue" },
+              { label: "Red flags", value: totals!.red.toLocaleString("en-IN"), note: "the more serious", icon: "flag", tint: "red", tone: totals!.red ? "down" : undefined }, { label: "Worth a closer look", value: totals!.amber.toLocaleString("en-IN"), note: IN ? "resignations, ratings and more" : "officers, directors and more", icon: "warn", tint: "gold", tone: totals!.amber ? "due" : undefined },
+              { label: `Busiest ${step}`, value: (totals!.busiest?.count ?? 0).toLocaleString("en-IN"), note: totals!.busiest ? spanName(totals!.busiest) : "none", icon: "calendar", tint: "orange" }]} />
             <div className="viz-part">
-              <div className="viz-headline"><h2>{`Each ${byName}, ${step} by ${step}`}</h2>
+              <div className="viz-headline"><h2>{`Each ${byName}, ${step} by ${step}`}</h2><span className="k-note">the deeper, the busier</span>
                 <ViewControls label="How the filings are drawn">
                   <Pick label="Rows" value={f.by} fallback="kind" onChange={(v) => set({ by: v })} options={BY} />
                   <Pick label="Columns" value={f.step} fallback="" onChange={(v) => set({ step: v })} options={STEPS} />
                   <Pick label="Shade by" value={f.shade} fallback="filed" onChange={(v) => set({ shade: v })} options={SHADES} />
                   <Pick label="Order" value={f.order} fallback="red" onChange={(v) => set({ order: v })} options={ORDERS} />
                 </ViewControls></div>
-              {g.by === "kind" ? <Key items={[...(heat.rows.some((r) => r.tone === "down") ? [{ tone: "down" as const, text: "Red flag" }] : []), ...(heat.rows.some((r) => r.tone === "gold") ? [{ tone: "gold" as const, text: "Worth a closer look" }] : [])]}>The deeper, the busier the {step}.</Key>
-                : <Key items={[{ tone: "blue", text: f.shade === "companies" ? "Companies that filed" : "Filings, red flags and the rest" }]}>The deeper, the busier the {step}.</Key>}
               <HeatWeeks label={`Each ${byName}, ${step} by ${step}: ${f.shade === "companies" ? "companies" : "filings"}`} all={`All of them, each ${step}`} cols={heat.cols} rows={heat.rows} at={at} onAt={setAt} />
+              {g.by === "kind" ? <Key items={[...(heat.rows.some((r) => r.tone === "down") ? [{ tone: "down" as const, text: "Red flag" }] : []), ...(heat.rows.some((r) => r.tone === "gold") ? [{ tone: "gold" as const, text: "Worth a closer look" }] : [])]} />
+                : <Key items={[{ tone: "blue", text: f.shade === "companies" ? "Companies that filed" : "Filings, red flags and the rest" }]} />}
               <p className="fil-say" role="status" data-testid="filings-cell">{cell ? <><b>{cell.row.name}</b>, {spanName(cell.of)}: {cell.facts}. {cell.row.id && cell.row.id !== "*" && <button type="button" className="link" onClick={showThem}>Show {cell.row.cells[picked!.i].n === 1 ? "it" : "them"} in the list</button>}</> : "Press a square for its filings."}</p>
               {none.length > 0 && <p className="k-note" data-testid="filings-none">None in these days: {none.join(", ")}.</p>}
             </div>
           </Card>)}
       {pro && data && <Behind page="filings" rows={[
-        !nobody && { id: "filings", testId: "filings-list", open: "wide", name: mine ? "Your stocks' red flags" : "Red flags across companies", count: data.total, what: "every filing, newest first, with its document",
+        !nobody && { id: "filings", testId: "filings-list", open: "wide", name: mine ? "Every filing of yours" : "Every filing", count: data.total, what: "every filing, newest first, with its document",
           csv: items.length ? { name: "red-flag filings", label: "Red-flag filings", columns: shownColumns(cols, f.cols, EXTRA), rows: items, all: every } : null,
-          body: () => <BehindPart label={mine ? "Your stocks' red flags" : "Red flags across companies"} tools={<ColumnPick all={cols} value={f.cols} onChange={(v) => set({ cols: v })} extra={EXTRA} />}>
+          body: () => <BehindPart label={mine ? "Every filing of yours" : "Every filing"} tools={<ColumnPick all={cols} value={f.cols} onChange={(v) => set({ cols: v })} extra={EXTRA} />}>
             <DataTable stack label="Red-flag filings, newest first" rows={items} rowKey={(r) => r.id} empty="Nothing matches these filters." columns={shownColumns(cols, f.cols, EXTRA)}
               more={{ total: data.pages > pageAt ? Math.max(data.total, items.length + 1) : items.length, load: loadMore, busy: loadingMore, noun: "filings" }} /></BehindPart> },
-        mine && IN && { id: "one-by-one", testId: "filings-one-by-one", name: "Your companies, one by one", tab: "One by one", count: own.data?.rows.length ?? null,
+        mine && IN && { id: "one-by-one", icon: "people", tint: "blue", testId: "filings-one-by-one", name: "Your companies, one by one", tab: "One by one", count: own.data?.rows.length ?? null,
           what: own.error ? "couldn't be read just now" : !own.data ? "being read from the exchange" : late && late.left.length ? `${late.left.length} couldn't be read just now` : late ? "some from the evening's read" : `each one's last ${own.data.days} days, read just now`,
           body: () => <OneByOne w={own} /> },
         !!saved.items?.length && { id: "saved", testId: "filings-saved", name: "Your saved filters", tab: "Saved", count: saved.items.length, what: "open one, or read it again and see what changed", body: () => <SavedList kind="filings" id="saved-filings" title="Your saved filters" bare /> },

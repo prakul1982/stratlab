@@ -368,12 +368,11 @@ def doc_gate(model, about: dict | None = None, primer: dict | None = None, build
     """The documents' gates on what the model makes (serve_web: its three documents, the web page's scenes at both widths, the analysis
     deck and guide laid out page by page); serve_web.NotReady when docs/ is not in this build."""
     from . import serve_web
-    from .gates.run import run_docs
     builders = serve_web.doc_builders(about, primer) if builders is None else builders
     if "web" not in builders:
         raise serve_web.NotReady("docs.web")
     docs = {k: serve_web._json(fn(model)) for k, fn in builders.items()}
-    return run_docs(model, docs, scenes=serve_web.scenes_of(docs["web"]), paged=tuple(k for k in ("analysis", "guide") if k in docs))
+    return serve_web.cleared(model, docs, paged=tuple(k for k in ("analysis", "guide") if k in docs))[2]
 
 
 def whole_gate(built, words=None, gate=None):

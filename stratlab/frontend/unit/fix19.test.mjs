@@ -85,7 +85,7 @@ test("the sidebar's More below cue sits under the menu with no box or line of it
   assert.match(css, /\n\.side-foot \{[^}]*border: 1px solid var\(--tile-line\)/);
   assert.doesNotMatch(css.match(/\n\.side-more \{[^}]*\}/)[0], /z-index|position: (absolute|fixed)/);
   assert.match(shell, /<div className="side-more-row">\s*<button type="button" className="side-more"/);
-  assert.match(shell, /const below = last \? last\.getBoundingClientRect\(\)\.bottom - el\.getBoundingClientRect\(\)\.bottom > 1/);
+  assert.match(shell, /const below = last \? last\.getBoundingClientRect\(\)\.bottom - el\.getBoundingClientRect\(\)\.bottom - words > 1/);
 });
 
 test("the analytics question is one small card in the page's flow that can be closed for the visit (owner, 18 Nov)", () => {

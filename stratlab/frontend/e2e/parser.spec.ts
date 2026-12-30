@@ -52,7 +52,8 @@ test("parser: no instrument named, the pronoun exit read from the words, assumpt
   await expect(card).toContainText("The buy rule was read from your words: EMA 20 crosses above EMA 50. The AI had read it differently.");
   // the NIFTY 50 the AI picked unasked is not used: the first question asks, with a search
   await expect(card.getByRole("heading", { name: "Which stock or index?" })).toBeVisible();
-  await expect(page.getByText("Pick a market and instrument")).toBeVisible();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the line under the notebook's title says it, and opens the market's page)
+  await expect(page.getByTestId("nb-market")).toContainText("Choose what to test it on");
   const search = card.getByRole("combobox", { name: "Search a stock or index" }).or(card.getByLabel("Search a stock or index"));
   await search.first().fill("RELIANCE");
   await card.getByRole("option", { name: /RELIANCE/ }).first().click();

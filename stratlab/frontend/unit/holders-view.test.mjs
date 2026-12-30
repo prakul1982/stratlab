@@ -25,12 +25,28 @@ test("the companies left by the choices: held now, the change, the stake with a 
 });
 
 test("a company without the figures chosen isn't drawn at nothing; it is left out", () => {
-  assert.equal(ids(H.holderDots(rows, H.HOLD_VIEW)), "AAA BBB DDD");
-  assert.deepEqual(H.holderDots(rows, H.HOLD_VIEW).map((d) => d.tone), ["s1", "up", "up"]);
-  assert.equal(ids(H.holderDots(rows, { ...H.HOLD_VIEW, x: "value" })), "AAA BBB");
-  const move = H.holderDots(rows, { ...H.HOLD_VIEW, y: "move" });
+  const VIEW = { ...H.HOLD_VIEW, y: "year" };      // (changed on purpose, the redesign, picture 97, 30 Dec 2026: the page opens on one row; the picture with the year up is a choice)
+  assert.equal(ids(H.holderDots(rows, VIEW)), "AAA BBB DDD");
+  assert.deepEqual(H.holderDots(rows, VIEW).map((d) => d.tone), ["s1", "up", "up"]);
+  assert.equal(ids(H.holderDots(rows, { ...VIEW, x: "value" })), "AAA BBB");
+  const move = H.holderDots(rows, { ...VIEW, y: "move" });
   assert.deepEqual(move.map((d) => [d.id, d.y]), [["AAA", 0], ["BBB", 0.4], ["CCC", -0.3], ["DDD", 3]]);   // a new holding rose from nothing it named
-  assert.deepEqual(H.holderDots(rows, H.HOLD_VIEW)[1].facts.map((f) => f.v), ["5.50%", "+0.40 pts", "₹100 cr", "−4.0%"]);
+  assert.deepEqual(H.holderDots(rows, VIEW)[1].facts.map((f) => f.v), ["5.50%", "+0.40 pts", "₹100 cr", "−4.0%"]);
+});
+
+test("one row: every company with a stake is on it, one with no price as a small circle, and the marks stand inside the scale", () => {
+  const r = H.holderRow(rows, H.HOLD_VIEW, (v) => `${v}%`);
+  assert.equal(ids(r.items), "AAA BBB CCC DDD");
+  assert.ok(r.items.every((d) => d.at > r.min && d.at < r.max && d.size > 0));
+  assert.deepEqual(r.ticks.map((t) => t.text), ["1%", "1.5%", "2%", "3%", "4%", "5%"]);
+  assert.deepEqual(r.items.map((d) => d.tone), ["sand", "up", "down", "up"]);
+  assert.deepEqual(H.holderRow([], H.HOLD_VIEW, String).items, []);
+  const wide = H.holderRow([row({ pct: 1 }), row({ symbol: "Z", pct: 50 })], H.HOLD_VIEW, (v) => `${v}%`);
+  assert.deepEqual(wide.ticks.map((t) => t.text), ["1%", "2%", "5%", "10%", "20%", "50%"]);
+});
+
+test("the drawing beside a name: a fund, a company or body, a person", () => {
+  assert.deepEqual(["Nippon India Small Cap Fund", "Life Insurance Corporation Of India", "Mukul Agrawal", "Tata Sons Private Limited", "President of India"].map(H.holderKind), ["fund", "body", "person", "body", "body"]);
 });
 
 test("the few figures under it add up the ones with a price and say how many those are", () => {

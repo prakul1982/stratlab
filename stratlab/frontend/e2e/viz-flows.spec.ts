@@ -26,7 +26,9 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   const latest = page.getByTestId("flows-latest");
   for (const w of ["FII/FPI", "DII", "Bought", "Sold", "Net"]) await expect(latest.getByText(w, { exact: true }).first()).toBeVisible();
   const days = page.getByTestId("flows-days");
-  await expect(days.locator("svg.ch-svg")).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Flows as approved: the latest day is a box a side with one bar; the days as two lines are a box of their own)
+  await expect(latest.locator(".kb-split")).toHaveCount(2);
+  await expect((await openRow(page, "lines")).locator("svg.ch-svg")).toBeVisible();
   await expect(days.getByRole("button", { name: /^Download CSV/ })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: /Positioning/ }).first()).toBeAttached();
   await sane(page, errors);
@@ -73,8 +75,8 @@ test("without the recorded days (Free), the latest day is drawn and the lock say
   // as the server answers a Free account once payments are live (the fake world has every feature open)
   await page.route("**/trade/positioning?*", async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), full: false } }); });
   const errors = await open(page, "/invest/flows", "FII");
-  await expect(page.getByTestId("flows-picture")).toContainText("bought and sold");
-  await expect(page.getByTestId("flows-picture").locator(".viz-sidebar")).toHaveCount(4);
+  // (changed on purpose, 30 Dec 2026: the latest day is drawn once, in its own card)
+  await expect(page.getByTestId("flows-latest").locator(".kb-split")).toHaveCount(2);
   await expect(page.getByTestId("flows-locked")).toBeVisible();
   await expect(page.getByTestId("flows-latest")).toBeVisible();
   await sane(page, errors);
@@ -86,7 +88,7 @@ test("a plan without the recorded days still gets the day in a sentence, with no
   await expect(page.getByTestId("fl-lead")).toHaveCount(0);
   const said = page.getByTestId("fl-day");
   await expect(said).toContainText(/^On .+ foreign funds (sold|bought) ₹[\d,]+ cr of Indian shares, net, and Indian funds (sold|bought) ₹[\d,]+ cr\.$/);
-  await expect(page.getByTestId("flows-picture")).toContainText(/Net (sold|bought) ₹[\d,]+ cr/);
-  const [a, b] = await Promise.all([said.boundingBox(), page.getByTestId("flows-picture").boundingBox()]);
+  await expect(page.getByTestId("flows-latest")).toContainText(/Net\s*[▲▼] [+−]₹[\d,]+ cr/);
+  const [a, b] = await Promise.all([said.boundingBox(), page.getByTestId("flows-latest").boundingBox()]);
   expect(b!.y - (a!.y + a!.height)).toBeLessThan(40);
 });

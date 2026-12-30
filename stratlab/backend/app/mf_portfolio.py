@@ -1005,6 +1005,44 @@ def coverage() -> dict:
                      "reads so far. Funds of other houses aren't in these counts.")}
 
 
+def same_shares(key: str) -> dict | None:
+    """How much of a fund's listed shares every other fund read also holds, at each one's latest month-end: of each company both hold, the smaller of
+    the two shares of the fund, added up ("in_common", in points of the fund's assets), with how many companies that is. Largest first; a fund with
+    no company in common is left out. None when the fund's own portfolio isn't read."""
+    mine: dict[str, float] = {}
+    where = None
+    for src in SOURCES:
+        cur, _ = _months_of(src)
+        s = _load(src)["months"][cur]["schemes"].get(key) if cur else None
+        if s:
+            where = {"house": SOURCES[src]["name"], "month": cur}
+            for r in s["rows"]:
+                mine[_issuer(r[0])] = mine.get(_issuer(r[0]), 0) + r[2]
+            break
+    if where is None:
+        return None
+    fs = schemes.funds()
+    got: dict[tuple[str, str], list] = {}
+    held: dict[tuple[str, str], int] = {}
+    for iss, funds in _index().items():
+        for src, k, qty, pct, *_ in funds:
+            if k == key or not qty:
+                continue
+            held[(src, k)] = held.get((src, k), 0) + 1
+            if pct and mine.get(iss):
+                x = got.setdefault((src, k), [0.0, 0])
+                x[0] += min(pct, mine[iss])
+                x[1] += 1
+    rows = []
+    for (src, k), (pct, n) in got.items():
+        fid = fs["by_key"].get(k)
+        f = fs["by_id"].get(fid) if fid else None
+        rows.append({"fund": f["name"] if f else k, "id": fid, "house": SOURCES[src]["name"], "month": _months_of(src)[0], "category": (f or {}).get("category") or "",
+                     "in_common": round(pct, 2), "companies": n, "its_companies": held[(src, k)]})
+    rows.sort(key=lambda r: (-r["in_common"], r["fund"]))
+    return {**where, "companies": len(mine), "equity_pct": round(sum(mine.values()), 2), "rows": rows, "read": len(held)}
+
+
 # a fund that holds a share because its index does, or against a future: its shares move with the money in the fund, not with a view of
 # the company, so a company's page counts it apart ("12 funds added shares" would mostly be index funds taking in deposits)
 BY_RULE = re.compile(r"\b(index funds?|etfs?|exchange traded|arbitrage)\b", re.I)

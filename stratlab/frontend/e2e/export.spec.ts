@@ -153,13 +153,14 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
 // Every page whose main content is a table, as the fake world fills it: each has at least one "Download CSV", and every one saves a good file.
 // (The results calendar and the trend scans are left to unit/export.test.mjs's sweep: the fake world has no results this week by the real
 // clock, and a scan runs only when asked.)
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Positioning's tables stand in boxes, so the address opens them all; each still saves its file)
 const PAGES: [string, string][] = [
   ["/research/screens?show=list", "companies match"], ["/invest/breadth", "Breadth"], ["/invest/ipos", "IPO"], ["/invest/ipos/in-bonfig", "Bonfig"],
-  ["/trade/positioning", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
+  ["/trade/positioning?open=all", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
 ["/trade/events", "Index changes"], ["/invest/etf-gaps", "ETF"], ["/invest/flows", "FII"],
   ["/invest/stock-lending", "Lending"], ["/trade/closing-auction", "auction"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"],          // (Release 241: the page has two views, each with its own CSV)
   ["/research/pulse", "Sector"], ["/research/IN/RELIANCE/deep", "Investor checklist"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"],
-  ["/research/filings?view=all", "Red flags across companies"],
+  ["/research/filings?view=all", "Every filing"],
 ];
 
 for (const [path, ready] of PAGES) {

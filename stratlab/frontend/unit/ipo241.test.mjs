@@ -14,7 +14,13 @@ const IPO = { market: "IN", currency: "INR", stage: "upcoming", name: "Conceptia
 const page = (ipo, facts = {}, more = {}) => ({ ipo: { ...IPO, ...ipo }, facts: { state: "ready", kind: "RHP", ...facts }, documents: [], perf: null, subscription: null, summary: {}, ...more });
 
 test("the strip has the issue's six figures, and once it lists the prices against the issue price", () => {
-  assert.deepEqual(o.ipoFigures(page()).map((x) => [x.label, x.value]), [["Price band", "₹77 to ₹81"], ["Size of the issue", "₹21.1 cr"], ["Lot", "1,600"], ["Least you can apply for", "₹2,59,200"], ["Face value", "₹0.10"], ["Goes to anchors", "7,36,000"]]);
+  // (30 Dec 2026, the approved page: the face value stands under the lot, and the last two figures are the days the bids close and it lists; the anchors' shares are in the terms)
+  const f = o.ipoFigures(page(), "2026-12-26");
+  assert.deepEqual(f.map((x) => [x.label, x.value]), [["Price band", "₹77 to ₹81"], ["Size of the issue", "₹21.1 cr"], ["Lot", "1,600 shares"], ["Least you can apply for", "₹2,59,200"], ["Closes", "Wed 30 Dec"], ["Lists", "Mon 4 Jan"]]);
+  assert.deepEqual([f[2].note, f[4].note, f[5].note], ["face value ₹0.10", "at 4 pm", "expected"]);
+  const eve = o.ipoFigures(page({ stage: "open" }), "2026-12-29")[4];
+  assert.deepEqual([eve.value, eve.note, eve.due], ["Tomorrow, 4 pm", "Wed 30 Dec", true]);
+  assert.equal(o.ipoFigures(page({ stage: "closed" }), "2026-12-31")[4].label, "Bidding closed");
   const listed = o.ipoFigures(page({ stage: "listed", price: 81 }, {}, { perf: { issue_price: 81, listing_price: 90, listing_change_pct: 11.1, latest: 72.9, change_pct: -10, latest_date: "2027-01-08" } }));
   assert.deepEqual(listed.slice(0, 3).map((x) => [x.label, x.tone]), [["Issue price", undefined], ["First trade", "up"], ["Close on 8 Jan", "down"]]);
   // the exchange hasn't given the issue price yet: the band is said, and no change is made up
@@ -22,14 +28,13 @@ test("the strip has the issue's six figures, and once it lists the prices agains
   assert.equal(bare[0].label, "Price band"); assert.equal(bare[1].note, undefined);
 });
 
-test("the dates stand to scale on one line, names that would touch go one lower, and the hours are said in words", () => {
-  const w = o.ipoWhen(page().ipo, "2026-12-26");
-  assert.deepEqual(w.steps.map((s) => s.id), ["open", "close", "allotment", "credit", "listing"]);
-  assert.ok(w.scale && w.bid[1] > w.bid[0]);
-  const at = Object.fromEntries(w.steps.map((s) => [s.id, s.at]));
-  assert.ok(Math.abs((at.close - at.open) / 2 - (at.allotment - at.close)) < 0.01, "two days of bidding are twice one day");
-  assert.ok(w.steps.some((s) => s.low));
-  assert.equal(o.ipoWhen({ ...IPO, close: undefined, allotment: undefined, credit: undefined, listing: undefined }, "2026-12-26"), null);
+// (30 Dec 2026, the approved page: the dates are a row each with how far off they are, no longer a line drawn to scale)
+test("the dates are a row each in order, the next one marked, and the hours are said in words", () => {
+  const w = o.ipoDays(page().ipo, "2026-12-29");
+  assert.deepEqual(w.map((s) => [s.id, s.name, s.done, s.next]), [["open", "Opened", true, false], ["close", "Closes at 4 pm", false, true], ["allotment", "Allotment", false, false], ["credit", "Shares credited", false, false], ["listing", "Lists", false, false]]);
+  assert.deepEqual(w.filter((s) => s.expected).map((s) => s.id), ["allotment", "credit", "listing"]);
+  assert.equal(o.ipoDays(page().ipo, "2026-12-31")[1].name, "Closed");
+  assert.deepEqual(o.ipoDays({ ...IPO, close: undefined, allotment: undefined, credit: undefined, listing: undefined }, "2026-12-26"), []);
   assert.equal(o.hoursText("10.00 a.m. to 5.00 p.m. (Bidding Timings on Issue Closure upto 4:00 P.M.)"), "Bids 10 am to 5 pm, and until 4 pm on the last day");
   assert.equal(o.hoursText("10.00 a.m. to 5.00 p.m."), "Bids 10 am to 5 pm");
   assert.equal(o.nextWords(IPO, "2026-12-26"), "Opens on Monday 28 December");
@@ -66,7 +71,16 @@ test("the button opens the last word on the issue: the final prospectus, else th
   assert.equal(o.mainDoc([d("DRHP"), d("RHP")]).kind, "RHP");
   assert.equal(o.mainDoc([d("S-1"), d("424B4")]).kind, "424B4");
   assert.equal(o.mainDoc([]), null);
-  assert.equal(o.firstSentence("We rely on two customers for most of our revenue. The loss of either would hurt us."), "We rely on two customers for most of our revenue.");
+});
+
+test("the bids are drawn against the most sought group, with the line where every share has a bid, in plain names", () => {
+  const b = o.bidBars({ rows: [{ sr: "1", label: "Qualified institutional buyers", offered: 3240000, bid: 2530000, times: 0.78 }, { sr: "2.1", label: "Non-institutional, bids over ₹10 lakh", offered: 1620000, bid: 16100000, times: 9.96 },
+    { sr: "3", label: "Retail individual investors", offered: 5670000, bid: 10700000, times: 1.88 }, { sr: "4", label: "Employees", offered: 10, bid: 5, times: 0.5 }, { sr: "total", label: "Total", offered: 1, bid: 1, times: 2.84 }] });
+  assert.deepEqual(b.rows.map((r) => [r.name, r.tone]), [["Large institutions", "orange"], ["Bids over ₹10 lakh", "up"], ["Small investors", "up"], ["Employees", "orange"]]);
+  assert.ok(Math.abs(b.one - 100 / 9.96) < 1e-9); assert.equal(b.rows[1].share, 100); assert.equal(b.rows[0].note, "25.3 lakh for 32.4 lakh");
+  assert.equal(o.bidderName("Non-institutional investors"), "Bids over ₹2 lakh");
+  // under one time everywhere: the line is the end of the bar, not a bar's
+  assert.equal(o.bidBars({ rows: [{ sr: "1", label: "Employees", offered: 10, bid: 5, times: 0.5 }] }).one, 100);
 });
 
 test("the page is the picture and the parts under it, with one filled button", () => {

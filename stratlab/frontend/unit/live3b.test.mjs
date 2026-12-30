@@ -113,8 +113,8 @@ test("a note column only some rows fill goes under the items, on every screen (L
   assert.match(src, /export const sparseNotes = \(withNote: number, rows: number\): boolean => withNote \* 2 <= rows;/);
   assert.match(read("src/components/kit/FigureTable.tsx"), /const under = withNote && \(phone \|\| sparseNotes\(rows\.filter\(noted\)\.length, rows\.length\)\);/);
   assert.match(read("src/components/kit/FactTable.tsx"), /const under = notes && \(\(noteUnder && phone\) \|\| sparseNotes\(/);
-  // the watchlist is a table, not tiles
-  assert.match(read("src/pages/SpaceHomes.tsx"), /<WatchTable region=\{region\}/);      // (changed on purpose, site87: one market's table, no wrapper)
+  // (changed on purpose, 30 Dec 2026, the owner's approval: a box a company in even rows, with the way to add one in the last place, so there is still no empty cell beside an odd one)
+  assert.match(read("src/components/invest/WatchBoxes.tsx"), /evenRows\(symbols\.length \+ 1, 3\)/);
   assert.doesNotMatch(read("src/components/Research.tsx"), /inv-tile/);
 });
 

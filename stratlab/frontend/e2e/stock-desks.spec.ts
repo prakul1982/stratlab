@@ -136,7 +136,7 @@ test("margin funding: the market's book, your stocks, one stock and your own MTF
   const errors = await open(page, "/invest/margin-funding?open=mine", "Money lent by brokers to buy shares", n);
   await expect(page.getByRole("heading", { name: /^₹[\d,.]+ (lakh )?cr of borrowed money$/, level: 1 })).toBeVisible();
   await expect(page.getByText(/Data up to/)).toBeVisible();
-  await expect(page.getByText(/^Funded on \d/).first()).toBeVisible();
+  await expect(page.getByText(/^Lent on \d/).first()).toBeVisible();      // ("Funded on" is "Lent on" since the redesign, 90, 30 Dec 2026)
   await expect(page.locator("main")).not.toContainText(/crore\b/);        // Indian units: lakh cr and cr, never "crore" spelled out or "k cr"
   const table = page.getByRole("table", { name: "Margin funding for your stocks" });
   await expect(table.locator("tr[data-stock=SBIN]")).toContainText("1.20%");

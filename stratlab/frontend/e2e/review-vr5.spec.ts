@@ -147,7 +147,8 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     await open(page, "/invest?open=all", who, info.project.name === "phone" ? 390 : 1440);
     const card = page.locator(".k-card", { has: page.getByRole("heading", { name: "Your watchlist" }) });
     // LIVE3-015: the six are rows of a table now (they were tiles)
-    const rows = card.getByRole("table", { name: "Your watchlist" }).locator("tbody tr");
+    // (changed on purpose, 30 Dec 2026, the Invest pages as approved: a box a company)
+    const rows = card.getByRole("list", { name: "Your watchlist" }).getByTestId("watch-box");
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     await expect(rows).toHaveCount(8);                                 // (changed on purpose, site86 SCROLL, owner 21 Nov: every stock is in the card, which scrolls past six; it was the first six)
     // (changed on purpose, site87, owner: every stock is already in the card, so no "See all"; the card ends level with the column beside it)
@@ -160,7 +161,7 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
       expect(r!.x).toBeGreaterThan(w!.x + w!.width);
       expect(r!.x + r!.width - w!.x).toBeGreaterThan(900);
     }
-    await card.getByRole("link", { name: "At a glance →" }).click();
+    await card.getByRole("link", { name: /^At a glance/ }).click();
     await expect(page).toHaveURL(/\/research\/investor/);
   } finally {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: before.items ?? [] } });
@@ -174,7 +175,7 @@ test("VR5-owner-1: a list of six or fewer has no See all", async ({ page, reques
   try {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: ["RELIANCE", "TCS", "INFY"].map((symbol) => ({ region: "IN", symbol })) } });
     await open(page, "/invest?open=all", who, 390);
-    await expect(page.getByRole("table", { name: "Your watchlist" }).locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
+    await expect(page.getByRole("list", { name: "Your watchlist" }).getByTestId("watch-box")).toHaveCount(3, { timeout: 30_000 });
     await expect(page.getByTestId("watch-see-all")).toHaveCount(0);
   } finally {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: before.items ?? [] } });

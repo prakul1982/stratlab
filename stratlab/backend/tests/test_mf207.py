@@ -447,6 +447,26 @@ def test_fund_page_route_and_plan_gate(w, paid):
     assert c.get("/invest/funds/Bad_Id", headers=headers("pro-token")).status_code in (400, 404)
 
 
+def test_the_funds_with_the_same_shares(w, paid):
+    """The redesign, 88 (30 Dec 2026): of each company both funds hold, the smaller share of the two, added up."""
+    c, url = w["client"], "/invest/funds/parag-parikh-flexi-cap-fund"
+    mine = {r["isin"]: r["pct"] for r in c.get(url, headers=headers("basic-token")).json()["holdings"]["rows"]}
+    got = c.get(f"{url}/same-shares", headers=headers("basic-token")).json()
+    assert got["available"] and got["full"] and got["rows"] and got["companies"] == len(mine) and got["equity_pct"] == round(sum(mine.values()), 2)
+    assert [r["in_common"] for r in got["rows"]] == sorted((r["in_common"] for r in got["rows"]), reverse=True)
+    assert all(r["fund"] != "Parag Parikh Flexi Cap Fund" and 0 < r["companies"] <= r["its_companies"] for r in got["rows"])
+    top = next(r for r in got["rows"] if r["id"])
+    other = {r["isin"]: r["pct"] for r in c.get(f"/invest/funds/{top['id']}", headers=headers("basic-token")).json()["holdings"]["rows"]}
+    both = set(mine) & set(other)
+    assert top["companies"] == len(both) and top["its_companies"] == len(other)
+    assert abs(top["in_common"] - sum(min(mine[i], other[i]) for i in both)) < 0.011
+    free = c.get(f"{url}/same-shares", headers=headers("free-token")).json()
+    assert free["full"] is False and len(free["rows"]) <= R.FREE_ROWS and free["total_rows"] == got["total_rows"]
+    # a fund whose house isn't read, and one that isn't there
+    assert c.get("/invest/funds/hdfc-flexi-cap-fund/same-shares", headers=headers("basic-token")).json()["available"] is False
+    assert c.get("/invest/funds/no-such-fund/same-shares", headers=headers("basic-token")).status_code == 404
+
+
 def test_fund_moves_route(w, paid):
     c = w["client"]
     r = c.get("/research/fund-moves/HDFCBANK", headers=headers("free-token")).json()

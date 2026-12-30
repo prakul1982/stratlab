@@ -82,6 +82,17 @@ def group_of(symbol: str, profile=Depends(current_profile)):
     return ok({"group": groups.group_of(symbol.upper()[:20])})
 
 
+@router.get("/invest/groups/{slug}/line")
+def group_line(slug: str, profile=Depends(current_profile)):
+    """The group's companies together against the NIFTY 500, day by day (groups.line); group_figures' plan."""
+    if not allows(plan_of(profile), "group_figures"):
+        err(402, "upgrade_required", f"The group's line against the NIFTY 500 is on the {PLANS[FEATURE_PLAN['group_figures']]['name']} plan.")
+    got = groups.line(slug[:60])
+    if got is None:
+        err(404, "not_found", "That business group isn't one the shareholding filings make out.")
+    return ok(got)
+
+
 @router.get("/invest/groups/{slug}")
 def business_group(slug: str, start: str = "", end: str = "", profile=Depends(current_profile)):
     """One business group: its listed companies with their last close, moves, market value and promoter holding, and

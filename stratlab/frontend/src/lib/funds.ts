@@ -60,6 +60,8 @@ export interface FundBook {
 /** A month-end the house's page lists a file for: its address (none where no one file is known to be this fund's), and whether its holdings are here. */
 export interface FundFile { month: string; url: string | null; files: number; held: boolean }
 export interface FundNavs { points: [string, number][]; start: string; end: string; launch: string | null; latest: string | null; reading: boolean; failed: boolean }
+export interface SameSharesRow { fund: string; id: string | null; house: string; month: string; category: string; /** points of the fund's assets in the same shares */ in_common: number; companies: number; its_companies: number }
+export interface SameShares { available: boolean; month?: string; companies?: number; equity_pct?: number; read?: number; rows: SameSharesRow[]; total_rows: number; full: boolean; plan_name: string; free_rows: number; coverage: Coverage }
 export interface FundPage {
   id: string; name: string; amc: string; category: string; sub: { category: string; name: string; funds: number } | null;
   benchmark: string | null; risk: string | null; risk_benchmark: string | null; aum_cr: number | null; perf_date: string | null;

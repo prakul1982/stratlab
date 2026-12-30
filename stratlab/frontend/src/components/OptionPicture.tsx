@@ -43,7 +43,7 @@ export function StructurePicks({ name, value, onChange }: { name: string; value:
       <div ref={root} className="opt-shapes" role="radiogroup" aria-label="Strategy" onKeyDown={key}>
         {BY_LOSS.map((g) => (
           <div key={g.id} className="opt-shape-group" role="group" aria-label={g.title} data-loss={g.id}>
-            <h4><BoxIcon name={g.id === "limited" ? "lock" : "warn"} size={17} />{g.title}</h4>
+            <h3><BoxIcon name={g.id === "limited" ? "lock" : "warn"} size={17} />{g.title}</h3>
             <div>
               {g.trades.map(([id, line]) => (
                 <button key={id} type="button" role="radio" className="opt-shape" aria-checked={id === value} data-v={id} data-fits={fits.includes(id) ? "" : undefined} tabIndex={id === stop ? 0 : -1} onClick={() => pick(id)}>
@@ -58,7 +58,7 @@ export function StructurePicks({ name, value, onChange }: { name: string; value:
 }
 
 /** What it makes or loses at each level of the underlying, at expiry (and today when asked), with the level now, the break-evens and the usual range marked. */
-function PayoffPicture({ p, name, view }: { p: Pictured; name: string; view: OptView }) {
+export function PayoffPicture({ p, name, view }: { p: Pictured; name: string; view: OptView }) {
   const [box, { w, h }] = useSize<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const f = useMemo(() => pictureSums(p, reachOf(view.reach)), [p, view.reach]);

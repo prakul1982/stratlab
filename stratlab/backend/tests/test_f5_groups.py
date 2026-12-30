@@ -192,3 +192,25 @@ def test_a_groups_move_over_two_days_a_person_types(client, mem):
     client.who["p"] = {"id": "u1", "plan": "free", "_plan": "free"}
     free = client.get("/invest/groups?start=2026-11-02&end=2026-11-12").json()
     assert free["own"] is None and "own" not in free["groups"][0]["change"]
+
+
+def test_a_groups_companies_together_against_the_index_day_by_day(client, mem):
+    """Release 250, one group as approved: each company counts by its worth, one listed later joins without a jump, and a day without a close stands at the last."""
+    from app import closes
+    keep = closes.Keeper("2026-11-12")
+    days = ["2026-11-02", "2026-11-05", "2026-11-10", "2026-11-12"]
+    for sym, px in {"ALSTEEL": (100, 110, None, 150), "ALPOWER": (400, 380, 360, 400), "ALMOTOR": (None, None, 880, 900)}.items():
+        keep.add(sym, [{"t": d, "c": c} for d, c in zip(days, px) if c])
+    keep.add_index("nifty500", dict(zip(days, (1000, 1010, 990, 1050))))
+    closes.save("IN", keep, "2026-11-12")
+    slug = next(g["slug"] for g in client.get("/invest/groups").json()["groups"] if g["name"] == "Alpha")
+    got = client.get(f"/invest/groups/{slug}/line").json()
+    worth = lambda s, c: {"ALSTEEL": 210000 / 150, "ALPOWER": 130000 / 400, "ALMOTOR": 340000 / 900}[s] * c      # noqa: E731
+    two = [worth("ALSTEEL", a) + worth("ALPOWER", b) for a, b in ((100, 400), (110, 380), (110, 360), (150, 400))]
+    want = [1.0, two[1] / two[0], two[2] / two[0]]
+    want.append(want[2] * (two[3] + worth("ALMOTOR", 900)) / (two[2] + worth("ALMOTOR", 880)))        # in from its second close
+    assert got["days"] == days and got["companies"] == 3 and got["index"] == [0.0, 1.0, -1.0, 5.0]
+    assert got["group"] == pytest.approx([round((w - 1) * 100, 2) for w in want], abs=0.011)
+    assert client.get("/invest/groups/no-such-group/line").status_code == 404
+    client.who["p"] = {"id": "u1", "plan": "free", "_plan": "free"}
+    assert client.get(f"/invest/groups/{slug}/line").status_code == 402

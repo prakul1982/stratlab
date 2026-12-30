@@ -136,11 +136,11 @@ const curOf = (r: AlertLine) => (r.a.region === "IN" ? "INR" : "USD");
 export const levelText = (r: AlertLine) => (r.level == null ? null : price(r.level, curOf(r)));
 export const goText = (r: AlertLine) => (r.go == null ? null : pct(r.go, 1));
 export const daysText = (r: AlertLine) => (r.days == null ? null : Math.abs(r.days) < 0.95 ? "Under a usual day" : `${Math.abs(r.days).toFixed(Math.abs(r.days) < 10 ? 1 : 0)} usual days`);
-/** One line on the closest: "RELIANCE is closest: 1.2% to go." */
-export function closestLine(rows: AlertLine[]): string {
-  const r = sortAlerts(rows.filter((x) => x.go != null && !x.past), "near")[0];
-  return r ? `${r.a.symbol} is closest: ${Math.abs(r.go!).toFixed(1)}% to go.` : "";
-}
+/** How near a price is to its level, as the share of a bar: full at the level, empty 15% or more away; one past it, and one with no price level, has none. */
+export const FAR = 15;
+export const nearShare = (r: Pick<AlertLine, "go" | "past">): number | null => (r.go == null || r.past ? null : Math.max(0.02, 1 - Math.min(Math.abs(r.go), FAR) / FAR));
+/** The alert whose price has the least to go: its symbol and how far; null when none is still on its way. */
+export function closestOf(rows: AlertLine[]): { symbol: string; go: string } | null { const r = sortAlerts(rows.filter((x) => x.go != null && !x.past), "near")[0]; return r ? { symbol: r.a.symbol, go: `${Math.abs(r.go!).toFixed(1)}%` } : null; }
 
 /** What a level is, in the fewest words ("200-day", "4% down"). */
 export const whatShort = (what: string | null): string => (what ? what.replace(" average", "").replace(" on the day", "") : "");

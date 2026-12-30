@@ -40,12 +40,13 @@ test("the notebook's Lab notes lie over no other box, shut or open, and none of 
   const errors = await open(page, `/n/${nb.id}`);
   const part = await openRow(page, "lab-notes");
   await expect(part.locator("textarea")).toBeVisible();
-  const over = await page.evaluate(() => {
+  // the boxes under an opened one move down over a quarter of a second: what counts is where they come to rest
+  const lies = () => page.evaluate(() => {
     const p = document.getElementById("lab-notes")!.getBoundingClientRect();
     return Array.from(document.querySelectorAll("main .kb-box, main [data-row], .mw-dock")).filter((c) => !c.contains(document.getElementById("lab-notes"))).filter((c) => { const r = c.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && p.left < r.right - 1 && p.right > r.left + 1 && p.top < r.bottom - 1 && p.bottom > r.top + 1; }).map((c) => c.className.toString().slice(0, 40));
   });
-  expect(over, "what the open notes lie over").toEqual([]);
+  await expect.poll(lies, { message: "what the open notes lie over", timeout: 3000 }).toEqual([]);
   expect(await part.evaluate((e) => { for (let x: Element | null = e; x; x = x.parentElement) if (getComputedStyle(x).position === "fixed") return true; return false; })).toBe(false);
   expect(errors).toEqual([]);
 });
@@ -119,13 +120,13 @@ test("compare runs: the two selects fill their card and show a run's whole name 
 
 test("the company compare page: no note runs out of its cell, and the AI read follows the figures (LIVE1A-048/049)", async ({ page }) => {
   const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY");
-  await expect(page.getByRole("heading", { name: "The numbers side by side" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Their numbers, side by side" })).toBeVisible({ timeout: 30_000 });      // (changed on purpose, the redesign, picture 98, 30 Dec 2026)
   const overflow = await page.evaluate(() => Array.from(document.querySelectorAll("main td, main th")).filter((c) => {
     const cell = c.getBoundingClientRect();
     return Array.from(c.querySelectorAll("*")).some((x) => x.getBoundingClientRect().right > cell.right + 1);
   }).length);
   expect(overflow, "cells with text running past them").toBe(0);
-  const ai = await page.getByRole("heading", { name: "AI comparison" }).boundingBox(), numbers = await page.getByRole("heading", { name: "The numbers side by side" }).boundingBox();
+  const ai = await page.getByRole("heading", { name: "Where they differ" }).boundingBox(), numbers = await page.getByRole("heading", { name: "Their numbers, side by side" }).boundingBox();
   expect(ai!.y, "the AI read is under the figures").toBeGreaterThan(numbers!.y);
   expect(errors).toEqual([]);
 });
