@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import computed, db, plans
+from .. import computed, db, memguard, plans
 from ..admin import admin_profile
 from ..ai_providers import AIError
 from ..auth import current_profile
@@ -1666,7 +1666,7 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
 RESTATED_SHARE = 0.02            # e79: a newest year's revenue apart from its page's by more than this share (theme_changes.REVENUE_SHARE)
 
 
-_SALES: dict = {}          # mem100: region -> (the index rows it was made from, screens.version, the map)
+_SALES: dict = memguard.goes_with("screens index", {})          # mem100: region -> (the index rows it was made from, screens.version, the map)
 
 
 def _index_sales(region: str) -> dict:
@@ -1681,11 +1681,12 @@ def _index_sales(region: str) -> dict:
         return hit[2]
     got = {x["symbol"]: (x.get("sales"), str(x.get("sales_year") or ""), x.get("sales_unit")) for x in rows
            if isinstance(x, dict) and x.get("symbol") and isinstance(x.get("sales"), (int, float)) and x["sales"] > 0}
-    _SALES[region] = (rows, mark, got)
+    if screens.version(region) == mark[0]:             # mem253: never the rows of an index replaced meanwhile
+        _SALES[region] = (rows, mark, got)
     return got
 
 
-_MARGINS: dict = {}        # Release 236: region -> (the index rows it was made from, screens.version, the map), as _SALES
+_MARGINS: dict = memguard.goes_with("screens index", {})        # Release 236: region -> (the index rows it was made from, screens.version, the map), as _SALES
 MARGIN_MOVED = 1.0         # a page's EBITDA margin of the same year apart from the dive's row by more than this many points
 
 
@@ -1698,7 +1699,8 @@ def _index_margins(region: str) -> dict:
     if hit is not None and hit[0] is rows and hit[1] == mark:
         return hit[2]
     got = {x["symbol"]: (x["opm"], str(x.get("sales_year") or "")) for x in rows if isinstance(x, dict) and x.get("symbol") and isinstance(x.get("opm"), (int, float))}
-    _MARGINS[region] = (rows, mark, got)
+    if screens.version(region) == mark[0]:
+        _MARGINS[region] = (rows, mark, got)
     return got
 
 

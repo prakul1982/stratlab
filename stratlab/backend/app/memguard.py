@@ -148,6 +148,22 @@ def rss_mb() -> float | None:
         return None
 
 
+# mem253: stores of what was worked out from something larger (the screens' index of a market), by its name: when that is replaced they are let
+# go with it, so an old copy is never held by what was once made from it
+_GOES_WITH: dict[str, list] = {}
+
+
+def goes_with(what: str, store: dict) -> dict:
+    """`store` ({key: value worked out from `what`}), emptied of a key when `what` is let go for it (let_go)."""
+    _GOES_WITH.setdefault(what, []).append(store)
+    return store
+
+
+def let_go(what: str, key) -> None:
+    for store in _GOES_WITH.get(what, ()):
+        store.pop(key, None)
+
+
 _last_release = 0.0
 _release_lock = threading.Lock()
 

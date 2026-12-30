@@ -291,6 +291,8 @@ def settled(region: str, name: str, p: dict, key=None) -> dict:
         print("public themes: kinds not read:", region, name, type(ex).__name__, str(ex)[:120])
         return p
     if key is not None:
+        for old in [k for k in list(_SETTLED) if k[0] == key[0]]:       # mem253: a theme's map as it is now takes the place of its earlier one
+            _SETTLED.pop(old, None)
         if len(_SETTLED) > 200:
             _SETTLED.clear()
         _SETTLED[key] = out
