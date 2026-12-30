@@ -70,7 +70,7 @@ test("on a plan without the export the downloads are off, the lock is said once,
   await page.route((u) => u.href.startsWith(API) && u.pathname === "/money/itr", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: { message: "The schedules couldn't be read just now." } }) }), { times: 1 });
   const errors = await open(page, "/money/itr?fy=2025", TITLE, as(n));
   const again = page.getByRole("button", { name: "Try again" });
-  await expect(page.getByText("The schedules couldn't be read just now.")).toBeVisible();
+  await expect(page.locator("main p", { hasText: "The schedules couldn't be read just now." })).toBeVisible();   // in the page itself; the passing message says it too
   await again.click();
   for (const name of [/PDF pack for your CA/, /Excel workbook/, /CSV files \(ZIP\)/]) await expect(page.getByRole("button", { name })).toBeDisabled();
   await expect(page.getByText("Part of this page is on the Pro plan.", { exact: false })).toHaveCount(1);
