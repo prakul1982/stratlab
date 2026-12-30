@@ -121,12 +121,14 @@ test("options builder: legs picked by delta and premium, and the India VIX entry
 test("an options session: the rule's reason under each order, and the entries the VIX filter held back", async ({ page }, info) => {
   const { errors } = await open(page, `/options/s/${SID}`);
   await expect(page.getByText("NIFTY 0.2 delta strangle").first()).toBeVisible();
-  await expect(page.locator(".rules-strip")).toContainText("Sell Δ 0.20 CE, Sell Δ 0.20 PE");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the rules, the open trade's orders and the entries held back are boxes)
+  await openRow(page, "rules");
+  await expect(page.getByTestId("opt-rules")).toContainText("Sell Δ 0.20 CE, Sell Δ 0.20 PE");
   await expect(page.getByTestId("rule-vix")).toHaveText("Enter only while India VIX is between 11 and 18");
-  await page.locator(".earlier-label", { hasText: "Orders in this trade" }).click();   // the costs line names it too
+  await openRow(page, "orders");
   await expect(page.getByTestId("order-pick").first()).toHaveText("CE 25,400 picked: model delta 0.21, nearest to 0.20");
   await expect(page.getByTestId("order-pick")).toHaveCount(2);
-  await page.getByText("Entries the India VIX filter held back").click();
+  await openRow(page, "skips");
   await expect(page.getByTestId("vix-skips")).toContainText("Skipped: India VIX 18.40, above 18");
   await noSideScroll(page);
   expect(errors).toEqual([]);

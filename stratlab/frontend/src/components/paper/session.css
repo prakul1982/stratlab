@@ -1,0 +1,16 @@
+/* one paper session, one group, one options session (the overhaul, pictures 106 and 107) */
+.ses-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: var(--s4); align-items: stretch; } .ses-pair > * { min-width: 0; }
+.ses-pair .viz-lines-box { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); } .ses-pair .viz-lines { height: auto; min-height: 250px; }
+.ses-now { display: flex; flex-direction: column; gap: 14px; min-width: 0; height: 100%; } .ses-now > .ses-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+/* from the stop to the target, the price as the mark on it */
+.ses-scale { display: grid; gap: 6px; } .ses-scale .kb-range i { background: linear-gradient(90deg, var(--down), var(--chip) 50%, var(--up)); opacity: .65; } .ses-scale .kb-range u { width: 6px; height: 16px; top: -3px; margin-left: -3px; border: 1px solid var(--card); border-radius: 3px; background: var(--ink); }
+.ses-ends { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; } .ses-ends b { color: var(--ink); font-weight: 600; }
+.ses-rules { padding-top: 12px; border-top: 1px solid var(--line); } .ses-rules p { margin: 0 0 4px; font-size: 13.5px; color: var(--muted); } .ses-rules ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14.5px; line-height: 1.5; }
+@media (max-width: 1100px) { .ses-pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .ses-pair .viz-lines { min-height: 220px; } }
+/* six figures of money in one row need room: three and three before a figure breaks */
+.ses-tiles { container-type: inline-size; min-width: 0; } @media (min-width: 901px) { @container (max-width: 960px) { .ses-tiles > .kb-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ses-tiles > .kb-tiles > .kb-tile { grid-column: auto; } } }
+/* the options session: the open legs, its picture's keys, its rules a line each */
+.ses-legs { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; } .ses-legs > li { display: grid; min-width: 0; } .ses-legs > [data-closed] { opacity: .75; } .viz-keys i.ses-exp { background: var(--ink); } .viz-keys i.ses-day { background: var(--series-1); }
+.ses-list { display: grid; margin: 0; padding: 0; list-style: none; font-size: 14.5px; line-height: 1.5; } .ses-list > li { padding: 9px 0; border-top: 1px solid var(--line); } .ses-list > li:first-child { border-top: 0; }
+[data-testid="opt-account"] { display: grid; gap: var(--s4); min-width: 0; }

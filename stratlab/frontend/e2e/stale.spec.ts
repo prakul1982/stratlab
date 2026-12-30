@@ -99,6 +99,7 @@ test("paper trading: a stopped session opened from its link says so, and stands 
 
 test("paper session: today's orders in view, the earlier ones folded with their P&L", async ({ page }, info) => {
   const errors = await open(page, "/paper/p1", { "/live/sessions": rows, "/live/sessions/p1": single }, "Orders");
+  await openRow(page, "orders");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the orders are a box)
   const card = page.getByTestId("sess-orders");
   const todays = card.locator(".order-list").first();                                    // today's orders; the earlier ones are inside the fold
   await expect(todays.locator(".order-group")).toHaveCount(1);
@@ -116,6 +117,7 @@ test("paper session: today's orders in view, the earlier ones folded with their 
 
 test("paper session: nothing today says so in one line", async ({ page }) => {
   await open(page, "/paper/p1", { "/live/sessions": rows, "/live/sessions/p1": { ...single, events: single.events.slice(0, 6) } }, "Orders");
+  await openRow(page, "orders");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the orders are a box)
   const card = page.getByTestId("sess-orders");
   await expect(card).toContainText("No orders today.");
   await expect(card.locator("details.earlier summary")).toContainText("Earlier orders (6)");
@@ -133,6 +135,7 @@ test("group session: today's orders in view, the earlier ones folded", async ({ 
     account: { capital: 500000, equity: 501200, realised: 1200, unrealised: 0, open: 0, max_open: 5, halted: false, today: 0, trades: 1, wins: 1 },
   };
   const errors = await open(page, "/paper/g1", { "/live/sessions": rows, "/live/sessions/g1": group }, "Orders today");
+  await openRow(page, "orders");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the orders are a box)
   const card = page.getByTestId("group-orders");
   const todays = card.locator(".order-list").first();
   await expect(todays.locator(".order-group")).toHaveCount(1);                     // the two entries sent together, one line

@@ -107,7 +107,7 @@ test("the audit as a class: every page whose main content is a table offers its 
   const CSV = {
     "src/pages/Screens.tsx": 1, "src/pages/BreadthPage.tsx": 4, "src/pages/IposPage.tsx": 4, /* (updated on purpose, Release 241: every row of the page is built by one helper that gives it its CSV) */ "src/pages/IpoPage.tsx": 1, "src/pages/PositioningPage.tsx": 3,
     "src/pages/trade/StockFuturesPage.tsx": 1, "src/pages/CorpActionsPage.tsx": 1, "src/pages/ResultsPage.tsx": 1, "src/pages/CalendarPage.tsx": 1,
-    "src/pages/trade/EventsPage.tsx": 1, "src/pages/OptionsSession.tsx": 1, "src/components/GroupSession.tsx": 2, "src/pages/EtfGapsPage.tsx": 1,
+    "src/pages/trade/EventsPage.tsx": 1, "src/components/paper/OptionSession.tsx": 2, "src/components/GroupSession.tsx": 2, "src/pages/EtfGapsPage.tsx": 1,
     "src/pages/FlowsPage.tsx": 1, "src/pages/HoldersPage.tsx": 2, "src/pages/BizUpdatesPage.tsx": 1, "src/pages/MarginFundingPage.tsx": 1,
     "src/pages/StockLendingPage.tsx": 1, "src/pages/trade/ClosingAuctionPage.tsx": 1, /* (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture) */ "src/pages/TrendScanPage.tsx": 1, "src/pages/ResearchScans.tsx": 1,
     "src/pages/FilingsPage.tsx": 1, "src/pages/DocSearchPage.tsx": 1,      /* (web246: the red flags are a page of their own; the words of a search have the companies that say them) */

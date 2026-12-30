@@ -115,6 +115,8 @@ test("paper: a session stopped with a position open keeps it, valued at the last
     [/\/live\/sessions\/p1$/, snap],
     [/\/live\/sessions$/, [{ id: "p1", name: snap.name, instrument: inst, status: "stopped", started_at: snap.started_at }]],
   ]);
+  await page.getByTestId("paper-account").waitFor({ timeout: 30_000 });
+  await openRow(page, "account");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the account's table is in the box "What Equity means", the chart and the orders are boxes too)
   const account = page.getByRole("table", { name: "Paper account" });       // TABLE-SWEEP: a table, not a list of pairs
   const head = page.getByTestId("paper-account");          // (web249: the value stands over its table, in the picture's column)
   await expect(head).toContainText("$10,016", { timeout: 30_000 });
@@ -122,7 +124,9 @@ test("paper: a session stopped with a position open keeps it, valued at the last
   await expect(account).toContainText("29 at $335.35");
   await expect(account).not.toContainText("−97");
   await expect(page.locator(".stopped-open")).toContainText("valued at the last price before the stop, $335.88");
-  await expect(page.getByText("The chart fills in as candles close.")).toHaveCount(0);       // the chart stays
+  await openRow(page, "chart");
+  await expect(page.getByTestId("sess-chart").locator("[data-bars]")).toHaveAttribute("data-bars", "2", { timeout: 30_000 });       // the chart stays
+  await openRow(page, "orders");
   await expect(page.locator(".order-head").first()).toContainText("14:00–14:05 candle");       // filled at the 14:05 close
   expect(errors).toEqual([]);
 });
