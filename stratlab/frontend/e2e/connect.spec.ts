@@ -285,7 +285,7 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
 
   // Angel One: no live connection here (owner, 5 Nov): its row says so, with no button (LIVE4-015), then its file and the email
   await box("angelone").click();
-  await expect(guide.getByTestId("guide-connect")).toContainText("No live connection yet: upload the holdings file or email the statement.");
+  await expect(guide.getByTestId("guide-connect")).toContainText("No live connection yet: upload the holdings file in My Holdings, or email the monthly statement.");          // (changed on purpose, 30 Dec 2026: the one list of brokers says it once, and where to upload)
   await expect(guide.getByTestId("guide-connect").getByRole("button")).toHaveCount(0);
   await expect(guide.getByTestId("guide-file")).toContainText("open Portfolio");
 
