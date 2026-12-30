@@ -43,6 +43,15 @@ test("Ctrl K: a company's name finds the company first, and Enter opens its page
     await expect(first.locator(".space-tag")).toHaveText("Invest");
     await expect(first).toHaveAttribute("aria-selected", "true");
   }
+  // a mouse resting where the results come up doesn't take the pick from the first one; one that moves does (30 Dec 2026)
+  if (!phone) {
+    const rest = await palette(page, phone), box2 = await rest.getByRole("option").nth(2).boundingBox();
+    await page.mouse.move(box2!.x + 40, box2!.y + 10); await page.mouse.move(box2!.x + 60, box2!.y + 12);
+    await expect(rest.getByRole("option").nth(2)).toHaveAttribute("aria-selected", "true");
+    await rest.getByLabel("Search or ask anything").fill("infosys");
+    await expect(rest.getByRole("option").first()).toContainText("Infosys");
+    await expect(rest.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  }
   // features still follow the companies
   const box = await palette(page, phone);
   await box.getByLabel("Search or ask anything").fill("hdfc bank");

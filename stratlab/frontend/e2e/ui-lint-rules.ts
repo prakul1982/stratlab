@@ -317,6 +317,8 @@ export function lintPage(opts: LintOpts): LintResult {
       const body = box.querySelector(":scope > table > tbody, :scope > tbody");
       if (body) return Array.from(body.children).filter((c) => R(c).height > 0);
       // the kit's rows (kit/blocks Rows) are the box's own children: looking a level deeper counted the first row's words as its rows
+      const own = box.querySelectorAll(":scope > .kb-group > ul > li");
+      if (own.length) return Array.from(own).filter((c) => R(c).height > 0);
       const list = box.matches("ul, ol, .kb-rows") ? box : box.querySelector(":scope > ul, :scope > ol, :scope > div > ul, :scope > div > ol, :scope > div");
       return list ? Array.from(list.children).filter((c) => R(c).height > 0) : [];
     };
