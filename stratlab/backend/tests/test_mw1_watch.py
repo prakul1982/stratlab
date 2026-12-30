@@ -279,6 +279,19 @@ def test_sparks_are_short_cached_and_left_out_when_unknown(w):
     assert len(WQ._sparks._d) == 3
 
 
+def test_a_year_of_closes_is_its_own_line_kept_beside_the_three_months(w, monkeypatch):
+    """Look up a company's boxes draw the past year (30 Dec 2026): asked for as a year, kept apart from the lists' three months."""
+    asked = []
+    hub = WQ._m().research_hub
+    real = hub.chart
+    monkeypatch.setattr(hub, "chart", lambda region, sym, rng, *a, **k: asked.append(rng) or real(region, sym, rng, *a, **k))
+    c = w["client"]
+    for path in ("", "", "&year=1", "&year=1"):
+        got = c.get("/watch/spark?ids=IN:INFY" + path, headers=PRO).json()["sparks"]["IN:INFY"]
+        assert 2 <= len(got) <= WQ.SPARK_POINTS
+    assert asked == ["3m", "1y"]
+
+
 def test_a_visitor_sees_one_fixed_board_with_no_account(w):
     c = w["client"]
     r = c.get("/public/markets/watch")

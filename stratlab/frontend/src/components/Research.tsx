@@ -364,12 +364,16 @@ function ReadTable({ r }: { r: CompanyAI }) {
 }
 
 /* ---------- lists ---------- */
+/** Headlines, the newest first; one with no time last. */
+export function newestFirst(items: NewsItem[]): NewsItem[] {
+  const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
+  return [...items].sort((a, b) => when(b) - when(a));
+}
 /** Every headline, newest first; a long list scrolls inside its card (SCROLL, owner 21 Nov). */
 export function NewsList({ items }: { items: NewsItem[] }) {
   if (!items.length) return <p className="k-small k-muted">No recent headlines.</p>;
   // newest first; an item over a week old says how old it is beside its date, so it never reads as today's news
-  const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
-  const sorted = [...items].sort((a, b) => when(b) - when(a));
+  const sorted = newestFirst(items);
   return (
     <ScrollList label="Headlines"><div className="inv-news">
       {sorted.map((n, i) => {

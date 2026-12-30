@@ -99,3 +99,27 @@ for (const region of ["IN", "US"] as const) {
     await sane(page, errors);
   });
 }
+
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Look up a company: the companies opened lately with their price and year, the other ways in, the levels and the headlines`, async ({ page }, info) => {
+    const list = region === "IN" ? [["TCS", "Tata Consultancy Services"], ["INFY", "Infosys"], ["ITC", "ITC"]] : [["AAPL", "Apple"], ["NVDA", "NVIDIA"]];
+    await page.addInitScript(([r, l]) => localStorage.setItem("stratlab.recent.co.u-pro", JSON.stringify((l as string[][]).map(([symbol, name]) => ({ region: r, symbol, name })))), [region, list] as const);
+    const errors = await open(page, `/research?region=${region}`, "Look up a company");
+    const mine = page.getByTestId("your-companies"), boxes = mine.getByTestId("your-company");
+    await expect(boxes).toHaveCount(list.length);
+    const ids = list.map(([s]) => `${region}:${s}`), want = (await get(page, `/watch/quotes?ids=${ids.join(",")}`) as { quotes: Record<string, { price: number }> }).quotes;
+    for (const [i, id] of ids.entries()) await expect(boxes.nth(i).locator(".lookup-co-head b")).toContainText(want[id].price.toLocaleString(region === "IN" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), { timeout: 30_000 });
+    await expect(boxes.first().getByRole("img", { name: /the past year/ })).toBeVisible();
+    await expect(page.getByTestId("lookup-ways").getByRole("link")).toHaveCount(4);
+    await expect(page.getByTestId("lookup-ways").getByRole("link", { name: "Screener" })).toHaveAttribute("href", `/research/screens?region=${region}`);
+    await expect(page.getByTestId("lookup-levels").getByRole("table")).toContainText(region === "IN" ? "NIFTY 50" : "S&P 500");
+    if (info.project.name === "phone") await touchable(page);
+    await sane(page, errors);
+    await mine.getByRole("radio", { name: "Held" }).click();
+    await expect(page).toHaveURL(/yours=held/);
+    await expect(boxes.first().or(mine.getByText("No holdings added yet"))).toBeVisible();
+    await mine.getByRole("radio", { name: "Opened lately" }).click();
+    await boxes.first().getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`/research/${region}/${list[0][0]}`));
+  });
+}

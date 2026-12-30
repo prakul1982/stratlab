@@ -170,10 +170,12 @@ test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O
 
 test("R15 #13: Find a company's search spans its card, the chips under it", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's box is the card's width anyway");
-  const errors = await open(page, "/research", "Find a company");
-  const card = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Find a company" }) });
+  // (changed on purpose, 30 Dec 2026, picture 57: the box needs no title of its own, and India or the US stands before the search in one row)
+  const errors = await open(page, "/research", "Look up a company");
+  const card = page.getByTestId("lookup-find");
   const [c, box] = [await card.boundingBox(), await card.getByRole("combobox").or(card.locator("input")).first().boundingBox()];
-  expect(box!.width).toBeGreaterThan(c!.width * 0.85);
+  expect(box!.width).toBeGreaterThan(c!.width * 0.7);
+  expect(c!.x + c!.width - (box!.x + box!.width), "the search ends where its card does").toBeLessThan(40);
   await sane(page, errors);
 });
 
