@@ -33,3 +33,4 @@
 @media (max-width: 640px) { [data-testid="sr-card"] .viz-headline:first-child h2 { min-height: 2.8em; } }   /* two lines once the companies are read, held from the start */
 /* what the circles and the upright line are */
 .sr-key { margin: 0; } .sr-key .viz-key.up::before, .sr-key .viz-key.down::before { width: 10px; height: 10px; border-radius: 50%; } .sr-key .viz-key.sr-mark::before { width: 3px; height: 14px; background: var(--ink); }
+.sr-hold { visibility: hidden; }   /* the count holds its place in the heading until it is known */
