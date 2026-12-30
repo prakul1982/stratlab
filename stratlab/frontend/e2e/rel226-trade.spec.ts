@@ -47,20 +47,21 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   const errors = await open(page, `/n/${id}/e/1`);
   await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".calm-head .k-lede")).toContainText(NAME(40, "BTC/USD"));             // the name it ran under (web249: under the verdict, which is the title)
-  const rules = page.getByRole("region", { name: "Rules tested", exact: true }).first();
+  const rules = await openRow(page, "rules");             // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens)
   await expect(rules).toContainText("RSI 14 is below 40");
   await expect(rules).toContainText("BTC/USD, daily candles");
   await expect(page.getByTestId("old-run-note")).toContainText("These buttons use v1's own rules on BTC/USD");
   await openRow(page, "checks");
   await expect(page.getByTestId("unseen-basis")).toContainText("as a share of the starting $10,000");
   await expect(page.getByTestId("unseen-account")).toContainText("the account itself went from $");
-  await expect(page.getByRole("listitem").filter({ hasText: "Buy and hold's worst fall" })).toContainText("−");
+  await expect((await openRow(page, "numbers")).getByRole("row").filter({ hasText: "Buy and hold's worst fall" })).toContainText("−");
   await snap(page, info, "verdict-old");
 
   // use them again: the notebook has v1's rules, market and name, and what it held can be put back
-  await rules.getByRole("button", { name: "Use these rules again" }).click();
+  await (await openRow(page, "rules")).getByRole("button", { name: "Use these rules again" }).click();      // its box shut when the numbers' opened: one is open at a time
   await expect(page.getByTestId("brought-back")).toContainText("v1's rules and market again (BTC/USD)", { timeout: 20_000 });
-  await expect(page.getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(40, "BTC/USD"));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the name is in the box "Name and question")
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(40, "BTC/USD"));
   await snap(page, info, "brought-back");
   let nb = await saved(request, id);
   expect([nb.strategy.entry[0].r.v, nb.instrument.id, nb.name]).toEqual([40, "CRYPTO:BTC-USD", NAME(40, "BTC/USD")]);
@@ -69,7 +70,7 @@ test("4, 5, 8, 12 and 18: an old verdict shows its own rules, and its buttons br
   await expect.poll(async () => { nb = await saved(request, id); return [nb.strategy.entry[0].r.v, nb.instrument.id, nb.name]; }, { timeout: 10_000 }).toEqual([45, "CRYPTO:ETH-USD", NAME(45, "ETH/USD")]);
   // a reload doesn't bring v1 back again
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(45, "ETH/USD"), { timeout: 20_000 });
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(NAME(45, "ETH/USD"), { timeout: 20_000 });
   await expect(page.getByTestId("brought-back")).toHaveCount(0);
 
   // a button on v1 acts on v1's rules and market, not on what the notebook holds now
@@ -126,7 +127,7 @@ test("16 and 21: 1.5 years is 18 months, and a test runs between two dates", asy
   test.setTimeout(120_000);
   const nb = await (await request.post(`${API}/notebooks`, { headers: pro, data: { name: "Dates", strategy: strategy(40, "BTC/USD"), instrument: "CRYPTO:BTC-USD" } })).json();
   const errors = await open(page, `/n/${nb.id}`);
-  const row = page.getByRole("region", { name: "Experiments" });
+  const row = page.locator('[data-section="exp-h"]')          /* (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the card is "Test it again", its button "Run test 1") */;
   await row.getByRole("button", { name: "+ Custom" }).click({ timeout: 30_000 });
   await row.getByRole("textbox", { name: "How many" }).fill("1.5y");
   await row.getByRole("button", { name: "Use this" }).click();
@@ -141,7 +142,7 @@ test("16 and 21: 1.5 years is 18 months, and a test runs between two dates", asy
   await snap(page, info, "dates-form");
   await row.getByRole("button", { name: "Use this" }).click();
   await expect(row.getByRole("button", { name: "1 Mar 2024 to 30 Nov 2024", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await row.getByRole("button", { name: "Run experiment v1" }).click();
+  await row.getByRole("button", { name: "Run test 1" }).click();
   await expect(page).toHaveURL(new RegExp(`/n/${nb.id}/e/1$`), { timeout: 60_000 });
   await expect(page.locator(".k-page")).toContainText("1 Mar 2024 to 30 Nov 2024");
   const e = (await saved(request, nb.id)).experiments[0];
@@ -180,7 +181,7 @@ test("9: with the AI away, rules built by hand keep the stock and say the words 
   await expect(read).toContainText("When to buy or sell: yours to write under The rules", { timeout: 20_000 });      // the words were read; the person chose to write them
   await expect(read).not.toContainText("your words name none");
   await expect(read).not.toContainText("your words give no rule");
-  await expect(page.locator(".market-btn")).toContainText("INFY");
+  await expect(page.getByTestId("nb-market")).toContainText("INFY");          // (changed on purpose, 30 Dec, the overhaul: what it is tested on is the line under the name)
   await snap(page, info, "by-hand");
   expect(errors).toEqual([]);
 });

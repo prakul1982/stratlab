@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Release 15, the page frame (owner, 7 Nov), in the fake world: sections that close and move, remembered across a reload; "Show less"
 // after "Show all"; the "Estimate only" note at the top; one click that acts at once everywhere; the kit's calendar; no light stripe
@@ -111,18 +112,17 @@ test("the company page has no Show all and no Show less: every list is whole, ea
 
 // ---------- 4: the standing note at the top ----------
 // (changed on purpose, web246: the tax report says it in its title line and under the picture, unit/tax60; the pages still in the old frame keep the box)
-test("the Estimate only note sits at the top of the page under its title, above every section", async ({ page }) => {
+// (changed on purpose, 30 Dec 2026, US stocks tax as approved: the note stands at the foot of the page, as on the tax report and Tax tools: still one, in full, open, and outside every section, so closing one never hides it)
+test("the Estimate only note stands open on the page, once, outside every section", async ({ page }) => {
   for (const [path, first] of [["/money/us-tax", "your-us-trades"]] as const) {
     await open(page, path);
     const note = page.getByRole("note", { name: "Estimate only" });
     await expect(note).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".k-page-head + .page-lock-slot > .k-notice")).toHaveCount(1);
+    await expect(note).toHaveCount(1); await expect(note).toContainText("not tax advice");
     await expect(section(page, first)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main [data-section]").filter({ has: note })).toHaveCount(0);
     // measured once the page has settled (its figures arriving move everything down together)
-    await expect.poll(async () => {
-      const n = (await note.boundingBox())!, head = (await page.locator(".k-page-head").boundingBox())!;
-      return n.y > head.y + head.height - 1 && n.y < (await top(section(page, first)));
-    }).toBe(true);
+    await expect.poll(async () => (await note.boundingBox())!.y > (await top(section(page, first)))).toBe(true);
   }
 });
 
@@ -251,6 +251,7 @@ test("a date box opens the kit's calendar on its first click; a day picks; Esc a
 // ---------- 7: no light stripe ----------
 test("a table that does not scroll has no painted edge or fade at its right side", async ({ page }) => {
   await open(page, "/tax-report");
+  await openRow(page, "tax-steps");          // (changed on purpose, 30 Dec 2026, Tax report as approved: its tables stand in the boxes under the year)
   await expect(page.locator("main .k-tbl-wrap").first()).toBeVisible({ timeout: 30_000 });
   const edges = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".k-tbl-wrap, .table-wrap"))
     .filter((w) => w.scrollWidth <= w.clientWidth + 1)

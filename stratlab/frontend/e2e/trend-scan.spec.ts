@@ -13,7 +13,7 @@ test("Trend scan: every rule in one picture, its filters, its ways of drawing, a
   const grid = page.getByTestId("scan-grid"), all = Number(await grid.getAttribute("data-n"));
   await expect(grid.getByRole("img")).toHaveAttribute("aria-label", new RegExp(`^${all} companies and the rules each meets: Stage 2 \\+ Supertrend \\d+, `));
   await expect(page.getByTestId("scan-any")).toContainText(`Meet a rule${all}of 50 read`);
-  await expect(page.getByTestId("scan-companies").locator(".behind-n")).toHaveText(String(all));
+  await expect(page.getByTestId("scan-n")).toHaveText(String(all));          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the companies are a card of their own)
   await expect(page.getByText(/A match is a fact about the chart on 27 Oct/)).toBeVisible();
   // the picture and the list take the same filters
   await page.getByTestId("scan-rule-pick").selectOption("pullback");
@@ -40,7 +40,8 @@ test("Trend scan: every rule in one picture, its filters, its ways of drawing, a
   await expect(grid).toHaveAttribute("data-n", String(two));
   // a rule's words, and its button; how the figures are made
   await page.getByLabel("Show", { exact: true }).selectOption("hit");
-  await page.getByTestId("scan-rules").getByRole("button", { name: "RSI oversold bounce" }).click();
+  // (changed on purpose, the redesign, picture 96, 30 Dec 2026: the eight rules are a box, opened by a press)
+  await (await openRow(page, "scan-rules")).getByRole("button", { name: "RSI oversold bounce" }).click();
   await expect(page).toHaveURL(/scan=rsi_bounce/);
   await expect(page.getByTestId("scan-rule")).toContainText("crossed back above 30");
   expect(await (await openRow(page, "scan-made")).innerText()).toContain("nothing here is investment advice");

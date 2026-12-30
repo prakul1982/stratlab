@@ -287,8 +287,37 @@ OVER_ALLOT = 0.15                     # the underwriters' option on a US offerin
 OPTION_BASIS = "including the underwriters' option of 15% more shares"
 
 
+PARTS = ("fresh", "ofs", "fresh_cr", "ofs_cr")
+
+
+def with_parts(row: dict, split: dict | None = None) -> dict:
+    """An Indian issue's row with what is new shares and what the present owners sell, one share never in both (Transline, December 2026: "Offer of
+    sale up to 16,191,500 Equity Shares" was read as all new shares, and the owners' bar counted them again as sold). The issue's own words are read
+    again here, so a row kept from an earlier reading is right too; the offer document's table (`split`, ipo_more.offer_split) settles an issue that is all of one kind."""
+    if row.get("market") != "IN" or row.get("_parts"):
+        return row
+    out = {**row, "_parts": True}                 # settled once: a later step doesn't read the words over the document
+    said = S.issue_split(row.get("issue_text")) if row.get("issue_text") else {}
+    if any(said.get(k) is not None for k in PARTS):
+        out.update({k: said.get(k) for k in PARTS})
+    at = {r.get("key"): r.get("shares") for r in (split or {}).get("rows") or [] if isinstance(r, dict)}
+    whole, before, after = at.get("total"), (split or {}).get("before"), (split or {}).get("after")
+    for one, other, only in (("ofs", "fresh", bool(before and after and before == after)), ("fresh", "ofs", False)):
+        if at.get(one) and not at.get(other) and (only or whole == at[one]):
+            if not out.get(one) and not out.get(one + "_cr"):
+                out[one] = at[one]
+            out[other] = out[other + "_cr"] = None
+    return out
+
+
+def split_of(row: dict) -> dict | None:
+    """The offer document's table of the issue, when it has been read (facts_of)."""
+    return (facts_of(doc_to_read(row)) or {}).get("split") if row.get("market") == "IN" else None
+
+
 def sizes(row: dict) -> dict:
     """The issue's size in rupees crore (or dollars): what the issue states, else the shares times the top of the band."""
+    row = with_parts(row)
     if row["market"] == "US":
         shares, price = row.get("shares"), row.get("price") or row.get("high")
         amount = row.get("amount") or (round(shares * price, 0) if shares and price else None)
@@ -345,10 +374,12 @@ def min_lots(row: dict, one: float) -> int:
     return max(SME_MIN_LOTS, int(SME_MIN_ABOVE // one) + 1)
 
 
-def public(row: dict, now: datetime | None = None) -> dict:
-    """A row as the pages get it: its stage and the arithmetic worked out (minimum investment, size, timeline)."""
+def public(row: dict, now: datetime | None = None, split: dict | None = None) -> dict:
+    """A row as the pages get it: its stage and the arithmetic worked out (minimum investment, size, timeline). `split`: its offer document's
+    table, given on the issue's own page (split_of)."""
     now = now or _now()
-    out = {k: v for k, v in row.items() if k not in ("seen", "docs_checked", "detail_at", "_keys")}
+    row = with_parts(row, split)
+    out = {k: v for k, v in row.items() if k not in ("seen", "docs_checked", "detail_at", "_keys", "_parts")}
     out["stage"] = stage_of(row, now)
     out.update(timeline(row, now))
     # SEBI's timetable: the money is unblocked or refunded and the shares credited two working days after bidding closes (T+2), between the
@@ -681,6 +712,8 @@ def apply_detail(row: dict, d: dict) -> dict:
     for k in ("isin", "industry", "face_value", "lot", "retail_max", "issue_type", "registrar", "issue_text", "close_time", "open_time", "hours"):
         if d.get(k) not in (None, ""):
             row[k] = d[k]
+    if any(d.get(k) is not None for k in PARTS):
+        row.update({k: None for k in PARTS})      # the parts are one statement: a part from an earlier reading never stands beside it
     for k in ("open", "close", "low", "high", "fresh", "ofs", "fresh_cr", "ofs_cr", "total_cr"):
         if d.get(k) is not None:
             row[k] = d[k]
@@ -1191,6 +1224,23 @@ def _settle(row: dict, bars: list[dict], first: dict | None, now: datetime) -> t
 
 
 LATER_DAYS = 7                         # how far past the last candle the exchange's own closes are looked for
+
+
+def closes_wanted(rows: list[dict], now: datetime) -> set[str]:
+    """The days whose official closes the lists look at for these issues (official_perf): each one's listing day, its latest stored day and the
+    trading days after it, and the last days for an issue with no daily prices. Read in one go before the rows are made."""
+    today, days = now.astimezone(IST).date(), set()
+    for r in rows:
+        perf = r.get("perf") or {}
+        if r.get("market") != "IN" or not r.get("symbol") or not perf:
+            continue
+        days.update(d for d in (perf.get("latest_date"), perf.get("listed") or r.get("listing")) if d)
+        first = str(perf.get("latest_date") or "")
+        try:
+            days.update(d.isoformat() for n in range(1, LATER_DAYS + 1) if (d := date.fromisoformat(first) + timedelta(days=n)) <= today)
+        except ValueError:
+            pass
+    return days | ({(today - timedelta(days=n)).isoformat() for n in range(NEWEST_BACK + 1)} if days else set())
 
 
 def later_closes(row: dict, after: str, now: datetime, fetch_today: bool = True) -> list[dict]:
@@ -2229,6 +2279,7 @@ def ipos_list(market: str = "IN", profile=Depends(current_profile)):
     tabs: dict[str, list] = {k: [] for k in ORDER}
     for r in got["rows"]:
         tabs.setdefault(stage_of(r, now), []).append(r)
+    official_close.read_ahead(closes_wanted(tabs["listed"], now))
     out = {}
     for k, rows in tabs.items():
         key, rev = ORDER[k]
@@ -2344,7 +2395,7 @@ def ipo_detail(rid: str, profile=Depends(current_profile)):
     row = _find(rid)
     now = _now()
     live_refresh(row, now)
-    pub = public(row, now)
+    pub = public(row, now, split_of(row))
     sub = (row.get("sub") or None)
     perf = row.get("perf") if (row.get("perf") or {}).get("at", "") > (now - timedelta(hours=1)).isoformat() else None
     if pub["stage"] == "listed" and not perf:

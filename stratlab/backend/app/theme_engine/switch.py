@@ -322,10 +322,11 @@ def lift(by: str = "", reason: str = "") -> dict:
 
 # ---------- grading a shadow build ----------
 # What a build did not have that leaves no printed figure unchecked: no must-consider list was read (M7 tests nothing: recall, not
-# correctness) and conglomerates with no stored segment (F5 then counts none of them: they are listed, in no total, the stricter way).
-# A build whose only incomplete notes are these is graded by its score, the notes kept as caveats. Any other note (figures or revenue
-# missing, a documents' build or a check that did not run) leaves the build undecided.
-CAVEATS = ("must-lists:", "segments:")
+# correctness), conglomerates with no stored segment (F5 then counts none of them: they are listed, in no total, the stricter way), and
+# companies that file no revenue (a gold miners' theme is half explorers: every figure printed is checked, and the deck says beside each total and median how
+# many companies it is of). A build whose only incomplete notes are these is graded by its score, the notes kept as caveats. Any other note (a check that did
+# not run) leaves the build undecided; no figures at all, or no documents, fail it (gates/run.refused).
+CAVEATS = ("must-lists:", "segments:", "revenue:")
 
 
 def letter(score: int) -> str:
@@ -367,26 +368,26 @@ def doc_gate(model, about: dict | None = None, primer: dict | None = None, build
     """The documents' gates on what the model makes (serve_web: its three documents, the web page's scenes at both widths, the analysis
     deck and guide laid out page by page); serve_web.NotReady when docs/ is not in this build."""
     from . import serve_web
-    from .gates.run import run_docs
     builders = serve_web.doc_builders(about, primer) if builders is None else builders
     if "web" not in builders:
         raise serve_web.NotReady("docs.web")
     docs = {k: serve_web._json(fn(model)) for k, fn in builders.items()}
-    return run_docs(model, docs, scenes=serve_web.scenes_of(docs["web"]), paged=tuple(k for k in ("analysis", "guide") if k in docs))
+    return serve_web.cleared(model, docs, paged=tuple(k for k in ("analysis", "guide") if k in docs))[2]
 
 
 def whole_gate(built, words=None, gate=None):
-    """The whole gate of one build: its model's report with its documents' (gates/run.combined). A documents' build that fails is said as
-    an incomplete check, never as a pass."""
+    """The whole gate of one build: its model's report with its documents' (gates/run.combined). A documents' build that fails is a P0
+    (gates/run.refused), never a pass."""
     from .contracts import GateReport
-    from .gates.run import combined
+    from .gates.run import combined, refused
     gate = gate or doc_gate
     about, primer = words if words else (None, None)
     try:
         docs = gate(built.model, about, primer)
     except Exception as e:
-        docs = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
-    return combined(built.report, docs)
+        from ..engine_watch import place
+        docs = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]}) at {place(e)}"], grade="incomplete")
+    return refused(combined(built.report, docs))
 
 
 def strict_build(r: str, theme: str, m: dict, dive: dict | None, store, readers):
@@ -421,6 +422,9 @@ def _listed(summ: dict | None) -> dict | None:
     return {**{k: v for k, v in summ.items() if k != "findings"}, "findings": list(summ.get("findings") or [])[:LISTED_FINDINGS]}
 
 
+SHADOW_PART = "check after a build"               # its name in engine_watch: a build made behind the page, not yet one a visitor was served
+
+
 def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, readers=None, *, base: str | None = None, env: dict | None = None,
                 gate=None, rebuild=None, words=None, alert=None, keep=None) -> dict | None:
     """Grade one engine build of a theme and record it (see the module's note); returns the theme's record. Never raises."""
@@ -429,7 +433,8 @@ def after_build(r: str, theme: str, m: dict, dive: dict | None, built, store, re
     try:
         return _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate, rebuild, words, alert, keep)
     except Exception as e:
-        print("theme engine: switch build not graded:", type(e).__name__, str(e)[:160])
+        from .. import engine_watch
+        engine_watch.crashed("theme", r, tid, (m or {}).get("_library") or theme, e, part=SHADOW_PART)
         return None
 
 
@@ -473,6 +478,8 @@ def _after_build(r, tid, theme, m, dive, built, store, readers, base, env, gate,
         else:
             held_now = True
     _keep_findings(store, r, tid, "v2", v2s)
+    from .. import engine_watch
+    engine_watch.graded("theme", r, tid, (m or {}).get("_library") or theme, v2s, part=SHADOW_PART)
     out: dict = {}
 
     def fn(d):

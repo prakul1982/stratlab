@@ -125,13 +125,18 @@ for (const width of [1440, 390]) {
 // wrapping to seven lines, "₹11,808 cr" broken over two)
 test("a company page's quarters and Key numbers fit a phone: no sideways table, each value on one line (LIVE7B-010)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const errors = await open(page, "/research/IN/TCS", "Key numbers");
-  const q = page.locator("[aria-label^='The last quarters']").first();
+  // (changed on purpose, 30 Dec 2026, the company page's redesign: the quarters stand under Sales and profit, their unit said once under the table, and every key number is a box that opens: both asked for in the address)
+  const errors = await open(page, "/research/IN/TCS?part=trend", "Sales and profit");
+  const q = page.locator("#co-quarters");
   await q.scrollIntoViewIfNeeded();
   await expect(q).toBeVisible({ timeout: 30_000 });
-  const qs = await q.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
-  expect(qs.sw, "the quarters table scrolls sideways").toBeLessThanOrEqual(qs.cw + 1);
-  await expect(q.getByText("(₹ cr)").first()).toBeVisible();                       // the unit is still said
+  await expect(q.getByRole("table").or(q.locator(".pt-cards, table")).first()).toBeVisible();
+  const wide = await q.evaluate((e) => [e, ...Array.from(e.querySelectorAll("*"))].filter((x) => getComputedStyle(x).overflowX !== "visible" && x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 40).map((x) => `${x.className}: ${x.scrollWidth} in ${x.clientWidth}`));
+  expect(wide, "the quarters table scrolls sideways").toEqual([]);
+  await expect(page.getByText(/^Money in ₹/).first()).toBeVisible();                       // the unit is still said
+  await sane(page, errors);
+  await page.goto("/research/IN/TCS?open=co-every");
+  await expect(page.locator(".inv-mt").first()).toBeVisible({ timeout: 30_000 });
   const bad = await page.locator(".inv-mt").evaluateAll((els) => els.flatMap((g) => {
     const out: string[] = [];
     const wrap = g.querySelector(".k-tbl-wrap") as HTMLElement;
@@ -279,7 +284,7 @@ test("pages hold still while late answers arrive: layout shift under 0.1, market
 // The low ones: LIVE7A-021 (a visitor's plan cards 48px in from the phone's gutter), LIVE7B-021 (the screen results and Download CSV flush to
 // the card's edge), LIVE7B-017 (a one-line download note centred beside two-line ones), LIVE7B-026 (Pro listed "Tax tools" though Basic has
 // its dividends)
-test("plan cards on a phone use the gutter, screens keep the card's padding, download notes start at the top, Pro names what it adds (LIVE7A-021, LIVE7B-017, 021, 026)", async ({ page }) => {
+test("plan cards on a phone use the gutter, screens keep the card's padding, a download's words stand in its middle, Pro names what it adds (LIVE7A-021, LIVE7B-017, 021, 026)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/*", (r) => { const h = new URL(r.request().url()).hostname; return h === "127.0.0.1" || h === "localhost" ? r.fallback() : r.fulfill({ status: 200, body: "{}", contentType: "application/json" }); });
   await page.goto("/plans");
@@ -290,7 +295,7 @@ test("plan cards on a phone use the gutter, screens keep the card's padding, dow
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = await open(page, "/research/screens?show=list", "companies match");
-  const res = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Every match" }) });      // (Release 241: the count is the page's title)
+  const res = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: /companies match/ }) });      // (changed on purpose, 30 Dec 2026, the Screener as approved: the count heads the results' card, which was "Every match")
   const csv = res.locator("[data-csv]");
   await expect(csv).toBeVisible({ timeout: 30_000 });
   const [c, b] = [(await res.boundingBox())!, (await csv.boundingBox())!];
@@ -298,7 +303,9 @@ test("plan cards on a phone use the gutter, screens keep the card's padding, dow
   await page.goto("/money/itr");
   const dl = page.locator(".k-downloads .btn > span");
   await expect(dl.first()).toBeVisible({ timeout: 30_000 });
-  const tops = await dl.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(Math.max(...tops) - Math.min(...tops), `download labels start level ${tops}`).toBeLessThanOrEqual(2);
+  // (changed on purpose, 30 Dec 2026, the owner: "everything is center aligned": the words were held level at the top, with a one-line note's box empty under them; now each box's
+  // words stand in its middle, with its icon and its arrow)
+  const off = await dl.evaluateAll((els) => els.flatMap((e) => { const m = (x: Element) => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; }; const b = e.closest(".btn")!; return [e, ...b.querySelectorAll(":scope > .kb-ic, :scope > svg")].map((x) => Math.round(Math.abs(m(x) - m(b)))); }));
+  expect(Math.max(...off), `everything in a download box on its middle ${off}`).toBeLessThanOrEqual(2);
   await sane(page, errors);
 });

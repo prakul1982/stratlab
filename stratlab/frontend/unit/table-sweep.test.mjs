@@ -1,6 +1,8 @@
 // TABLE-SWEEP (owner, 29 Oct): on Net worth, Tax tools, Mutual funds, ITR export, the SIP test, US stocks tax and the Holdings
 // totals, every block of figures or records is a table (headers, right-aligned numbers, a sign on every change), long qualifiers are
 // numbered notes, nothing is cut short with "and N more" or "Show all", and no column stands half empty. Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,13 +45,16 @@ test("TABLE-SWEEP: the kit's ShareTable replaces the bar list: name, count, deta
   assert.doesNotMatch(css, /\.k-bars\b/);
 });
 
-test("TABLE-SWEEP: long qualifiers are the kit's numbered Notes, an empty one left out", () => {
+test("TABLE-SWEEP: long qualifiers are the kit's Notes: one is a plain line, more are a list without numbers, an empty one left out", () => {
   const src = read("src/components/kit/Notes.tsx");
   assert.match(src, /const shown = items\.filter\(\(x\) => x != null && x !== false && x !== ""\);/);
-  assert.match(src, /<ol className="k-notes" aria-label=\{label\}/);
+  // (changed on purpose, the owner, 30 Dec 2026: a lone note read "1."; numbers only where a sentence of the page names them)
+  assert.match(src, /if \(shown\.length === 1 && start == null\) return <p className="k-note" role="note" aria-label=\{label\}/);
+  assert.match(src, /const List = start == null \? "ul" : "ol";/); assert.match(src, /<List className="k-notes" aria-label=\{label\}/);
   assert.match(css, /\.k-notes \{ margin: 0; padding-left: var\(--s5\);/);
-  for (const p of ["src/pages/money/NetWorthPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/MutualFundsPage.tsx", "src/pages/money/ItrExportPage.tsx",
-    "src/pages/money/SipTestPage.tsx", "src/pages/money/UsTaxPage.tsx", "src/pages/money/LoanCheck.tsx"]) assert.match(read(p), /<Notes /, p);
+  for (const p of ["src/pages/money/NetWorthPage.tsx", "src/pages/money/TaxToolsPage.tsx", "src/pages/money/MutualFundsPage.tsx", "src/pages/money/SipTestPage.tsx", "src/pages/money/LoanCheck.tsx"]) assert.match(read(p), /<Notes /, p);
+  assert.match(read("src/pages/money/ItrExportPage.tsx"), /const NoteBoxes = .*<FactBoxes label=\{label\}/);          // (changed on purpose, 30 Dec 2026, ITR export as approved: its notes are boxes with a drawing each)
+  assert.equal((usTax().match(/<FactBoxes /g) ?? []).length, 4);          // (changed on purpose, 30 Dec 2026, US stocks tax as approved: its notes are boxes with a drawing each, in even pairs)
 });
 
 test("TABLE-SWEEP: no half-empty column: a note column only when a row has a note, an empty phone cell left out", () => {
@@ -64,9 +69,10 @@ test("TABLE-SWEEP: no half-empty column: a note column only when a row has a not
   assert.match(read("src/components/kit/DataTable.tsx"), /data-blank=\{blank \? "" : undefined\}/);
   assert.match(css, /\.k-tbl-wrap\.stack \.k-table td\[data-blank\] \{ display: none; \}/);
   const nw = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(nw, /\.\.\.\(view\?\.insurance\.policies\.some\(\(p\) => p\.next_due\) \? \[\{ key: "due", header: "Next due"/);   // no column of dashes
-  assert.match(nw, /<FactTable label="Where you stand" itemHead="Total" figureHead="Now" numeric rows=\{\[/);      // R15 #3: the change is the headline's, beside the table
-  assert.match(read("src/pages/money/SipTestPage.tsx"), /\{ key: "name", header: "How the money went in", rowHeader: true/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: policies are rows, the date only on one that has it; the totals are a sum)
+  assert.match(nw, /!!p\.next_due && \{ label: "Next due"/); assert.match(nw, /\.\.\.\(view\?\.insurance\.policies\.some\(\(p\) => p\.next_due\) \? \[csvCol<Policy>\("due", "Next due"/);   // no column of dashes
+  assert.match(nw, /<SumRow label="Where you stand" parts=\{\[\{ label: "Net worth"/);
+  assert.match(read("src/pages/money/SipParts.tsx"), /\{ key: "name", header: "How the money went in", rowHeader: true/);
 });
 
 test("TABLE-SWEEP: the swept records: a loan's rate changes, a fund's falls, its costs, its holding, the lines an import left out", () => {
@@ -81,13 +87,14 @@ test("TABLE-SWEEP: the swept records: a loan's rate changes, a fund's falls, its
   assert.match(c, /<FigureTable label=\{name \? `What \$\{name\} costs` : "What it costs"\}/);
   assert.match(c, /<Disclosure summary="Parts of the TER"><FigureTable label="Parts of the TER"/);
   const mf = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(mf, /<FigureTable label=\{`What you hold in \$\{s\.name\}`\}/);
+  const own = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx, its holding a list of tiles)
+  assert.match(own, /<FigureTiles label=\{`What you hold in \$\{s\.name\}`\}/);
   assert.match(mf, /<DataTable label="Lines left out" columns=\{problemCols\} rows=\{result\.problems\.map/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
-  assert.match(mf, /rows=\{sales\.map\(\(r, i\) => \(\{ \.\.\.r, i \}\)\)\}/);
+  assert.match(own, /rows=\{sales\.map\(\(r, i\) => \(\{ \.\.\.r, i \}\)\)\}/);
   // the holdings and the year's tax: figures as tables; a payable's total line in bold, TDS taken off with its sign
-  assert.match(read("src/pages/HoldingsPage.tsx"), /<FigureTable label="Where your stocks stand" header="Total" valueHeader="Amount" noteHeader="Change"/);
-  const tax = read("src/pages/money/TaxToolsPage.tsx");
+  assert.match(read("src/pages/HoldingsPage.tsx"), /name: "holdings totals", label: "The totals", columns: totalCols/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals stand in the picture; their file stays)
+  const tax = taxTools();
   assert.match(tax, /const total = i === p\.lines\.length - 1;/);
-  assert.match(tax, /value: inr\(s\.tds > 0 \? -s\.tds : 0\)/);
+  assert.match(tax, /\{ op: "−", label: "TDS and TCS", value: inr\(cut\)/);          // (changed on purpose, 30 Dec 2026, Tax tools as approved: a box of the sum, with the minus before it)
   assert.match(read("src/pages/money/UsTaxPage.tsx"), /rows=\{v\.trades\}/);
 });

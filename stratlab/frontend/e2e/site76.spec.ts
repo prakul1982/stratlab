@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Lane site76: the LIVE14A / LIVE14B site findings on the fake world.
-const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
+const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining") + "&open=theme-left";      // (changed on purpose, 30 Dec 2026, the Theme page as approved: the Appendix stands in the box "Left out, and what words mean")
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 

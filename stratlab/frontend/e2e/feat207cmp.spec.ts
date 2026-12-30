@@ -106,12 +106,14 @@ test("the company page, the two-company page and the screener open the compariso
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=[A-Z]+,[A-Z]+$/);
   // rel219 (the owner, 24 Dec: "write somewhere that you can compare and make a deck"): said and offered before anything is picked
   await page.goto("/research/compare?region=IN");
-  await expect(page.locator(".k-page-head")).toContainText("compare two to four and download the comparison as a deck");
-  await expect(page.getByTestId("cmp-to-deck").getByRole("link", { name: "Compare 2 to 4 companies as a deck" })).toHaveAttribute("href", /\/research\/compare\/deck/);
+  await expect(page.getByTestId("cmp-to-deck")).toContainText("Compare 2 to 4 companies as a deck");      // (changed on purpose, the redesign, picture 98, 30 Dec 2026: a row of its own)
+  await expect(page.getByTestId("cmp-to-deck").getByRole("link", { name: "Compare 2 to 4 companies" })).toHaveAttribute("href", /\/research\/compare\/deck/);
   await page.goto("/research/compare?region=IN&a=TCS&b=INFY");
   await page.getByTestId("cmp-to-deck").getByRole("link").click();
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TCS,INFY$/);
   await page.goto("/research/IN/TATASTEEL");
+  // (changed on purpose, 30 Dec 2026, the company page's redesign: on a phone it is under More)
+  if (test.info().project.name === "phone") await page.getByTestId("company-more").click({ timeout: 90_000 });
   await page.locator("main").getByRole("link", { name: "Compare", exact: true }).first().click({ timeout: 90_000 });
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TATASTEEL$/);
   await expect(page.getByText("Add one more company")).toBeVisible();

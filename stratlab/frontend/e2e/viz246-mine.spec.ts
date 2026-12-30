@@ -20,10 +20,11 @@ test("a full account: every card has its own figures, the same as the pages they
   const moved = h.rows.filter((r) => r.day).sort((a, b) => Math.abs(b.day) - Math.abs(a.day));
   await expect(page.getByTestId("mine-moved-bars").getByRole("listitem")).toHaveCount(Math.min(8, moved.length));
   await expect(page.getByTestId("mine-moved-bars").getByRole("listitem").first()).toContainText(moved[0].name);
-  await expect(page.getByTestId("mine-since-bars")).toHaveCount(!phone && moved.length <= 5 ? 1 : 0);      // a few movers: what each has done since bought fills the card beside the chart
+  // (changed on purpose, 30 Dec 2026, the approved My space: what each has done since it was bought is always there, under the day's, each with its total)
+  await expect(page.getByTestId("mine-since-bars")).toHaveCount(1);
   if (!phone) await expect(page.locator(".k-lede")).toContainText(new RegExp(`Your shares ${h.totals.day > 0 ? "rose" : "fell"} ₹[\\d,]+`));
-  await expect(page.locator(".mine-near li").first()).toContainText(phone ? "RELIANCE" : "Reliance Industries", { timeout: 30_000 });
-  await expect(page.locator(".mine-near li").first()).toContainText("+1.0%");
+  await expect(page.getByTestId("mine-near").locator(".kb-row").first()).toContainText(phone ? "RELIANCE" : "Reliance Industries", { timeout: 30_000 });
+  await expect(page.getByTestId("mine-near").locator(".kb-row").first()).toContainText("1.0% up");
   const watch = page.getByTestId("mine-watch-list").getByRole("listitem");
   await expect(watch).toHaveCount(11);
   await expect(watch.first()).toContainText(/Over a year [+−]\d+\.\d%/, { timeout: 30_000 });

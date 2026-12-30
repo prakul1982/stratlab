@@ -1,0 +1,21 @@
+/* US stocks tax (30 Dec 2026): the parts are the shared blocks; only their places are here */
+.ut-checks, .ut-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; } .ut-stack > p { margin: 0; } .ut-delete { color: var(--down); }
+/* a sale: its name and term at the left, its strip of figures filling the rest; a press on the strip is a press on the row */
+.ut-rows .kb-row > .kb-words { flex: 1 1 210px; } .ut-rows .kb-row > .kb-tools { flex: 4 1 560px; flex-wrap: nowrap; gap: 14px; min-width: 0; pointer-events: none; } .ut-rows .kb-row > .kb-tools > .kb-line { flex: 1 1 0; min-width: 0; } .ut-rows .kb-line > div { padding: 10px 12px; }
+.ut-page .kb-row:has(.kb-tags) > .kb-words > b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; } .ut-page .kb-tags { margin-left: 0; } :is(.ut-rows, .ut-pays) .kb-row[data-on] > .kb-tools > .kb-turn { transform: rotate(180deg); }
+.ut-pay .kb-big { font-size: 21px; white-space: nowrap; } .ut-way .kb-split > [data-tint="grey"] { background: var(--chip); }
+@media (max-width: 900px) { .ut-rows .kb-row > .kb-tools { flex: 1 0 100%; } }
+@media (max-width: 640px) { .ut-rows .kb-row > .kb-tools { position: relative; } .ut-rows .kb-row > .kb-tools > .kb-turn { position: absolute; top: -38px; right: 2px; } }
+
+/* the sum of the dividends needs its room, so the two cards stand side by side on a wider screen only */
+@media (max-width: 1340px) { .ut-page > .even-pair { grid-template-columns: minmax(0, 1fr); } }
+/* a card with nothing in it yet beside a list leaves a hole under it: each takes the row */
+.ut-page > .even-pair { row-gap: var(--s5); }   /* two cards under each other are as far apart as the page's others */
+.ut-page > .even-pair:has(> .k-card > .k-state) { grid-template-columns: minmax(0, 1fr); }
+/* half a page's width: the title and its download share the head, what the rows are and how they are sorted stand over them */
+.ut-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 36px; color: var(--muted); font: 400 13.5px/1.45 var(--sans); }
+/* on a phone two controls take the whole line under the card's title */
+@media (max-width: 640px) { .ut-page .k-card-head:has(> .k-sec):has(> .k-card-actions > :nth-child(2)) > .k-card-actions { flex: 1 1 100%; margin-right: -76px; max-width: none; } }
+@media (max-width: 640px) { .ut-page .k-card-head:has(> .k-card-actions > [data-csv]:only-child) { align-items: flex-start; } .ut-page .k-card-head:has(> .k-card-actions > [data-csv]:only-child) > .k-card-title { margin-top: calc((44px - 1.4em) / 2); } .ut-page .k-card-head > .k-card-actions:has(> [data-csv]:only-child) { height: auto; } }   /* the button is level with the title's first line, whether the title takes one line or two */
+/* in the box under its button the form stands three to a row: in six the date and "Purchase" were cut */
+@media (min-width: 561px) { .pop-box .us-add > .k-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

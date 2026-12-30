@@ -68,11 +68,14 @@ test("fund behaviour: your return against the fund's, the SIP record and a redem
   const errors = await open(page, "/money/mutual-funds", "Your mutual funds", n);
   // MF-1: the totals in one card, each fund's own return, SIP record and falls folded under its row
   // (changed on purpose, web246: the totals are a tab under the picture, and the list of schemes is always open)
-  const card = await openRow(page, "mf-costs");
-  await expect(card.getByText("Gap in rupees, all funds")).toBeVisible({ timeout: 30_000 });
-  const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund - Direct Plan - Growth" });
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: how you invested is a card of its own; a scheme opens on its figures, and its story is one press further)
+  const card = await openRow(page, "mf-habits");
+  await expect(card.getByText("Your timing", { exact: true })).toBeVisible({ timeout: 30_000 });
+  // (30 Dec 2026: the schemes are rows of the shared blocks, a named group, so they are found by the list's own mark)
+  const flexi = page.getByTestId("mf-schemes").getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
   await expect(flexi).toHaveCount(1);
-  await flexi.locator("summary").click();
+  await flexi.getByRole("button", { name: /^Example Flexi/ }).click();
+  await flexi.getByRole("button", { name: "How you invested" }).click();
   const how = flexi.getByRole("region", { name: /^How you invested/ });
   // TABLE-SWEEP (owner, 29 Oct): the scheme's story is a table of facts (it was sentences)
   const facts = how.getByRole("table", { name: /^How you invested in Example Flexi Cap Fund/ });

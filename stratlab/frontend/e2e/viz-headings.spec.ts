@@ -10,9 +10,10 @@ const PAGES = ["/research/IN/RELIANCE", "/research/US/AAPL", "/research/themes?r
 test("the headings of every drawn page go down one level at a time", async ({ page }) => {
   test.setTimeout(200_000);
   await open(page, "/invest?region=IN", "Invest home");
+  // (30 Dec 2026: Flows in a world that has recorded one day has no line to draw yet, so its figures are the latest day's two boxes, a side each: the split bars count as a page's own figures too)
   for (const path of PAGES) {
     await page.goto(path);
-    await expect(page.locator("main .viz-headline, main .viz-figures").first(), path).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main .viz-headline, main .viz-figures, main .kb-tiles, main .kb-split").first(), path).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState("networkidle").catch(() => undefined);
     const r = await new AxeBuilder({ page }).withRules(["heading-order", "empty-heading"]).analyze();
     expect(r.violations.flatMap((v) => v.nodes.map((n) => `${path}: ${v.id} ${n.html.slice(0, 120)}`))).toEqual([]);

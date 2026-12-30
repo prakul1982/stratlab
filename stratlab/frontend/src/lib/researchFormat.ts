@@ -186,6 +186,12 @@ export function monthsOld(n: number): string {
   return `${n} month${n === 1 ? "" : "s"} old`;
 }
 
+/** " (16 months old)" when a newer quarter's shareholding should have been filed by now (within 21 days of its end). */
+export function holdersAge(asOf: string, now: Date = new Date()): string {
+  const n = staleQuarter(asOf, 21, now);
+  return n != null ? ` (${monthsOld(n)})` : "";
+}
+
 /** Whole calendar days from `t`'s date to `now`'s (the viewer's own days): two headlines of one date have one age, whatever time
  * of day each came (RC1-012: "1 day old" and "2 days old" on 23 Oct headlines, by hours elapsed). */
 function calendarDays(t: Date, now: Date): number {

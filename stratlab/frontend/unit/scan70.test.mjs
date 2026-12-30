@@ -64,5 +64,6 @@ test("the page: the picture leads, five filters, one filled button, and no advic
   const p = read("src/pages/TrendScanPage.tsx");
   assert.equal((p.match(/ filled /g) ?? []).length, 1);
   const bar = p.slice(p.indexOf("<FilterBar"), p.indexOf("</FilterBar>")); assert.equal((bar.match(/<Pick /g) ?? []).length + (bar.match(/<FindBox /g) ?? []).length, 5);
-  assert.ok(p.indexOf("<RuleGrid") < p.indexOf("<Behind page")); assert.match(p, /nothing here is investment advice/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the companies are a card of their own and the rest boxes, picture 96)
+  assert.ok(p.indexOf("<RuleGrid") < p.indexOf("<TradeBoxes page")); assert.match(p, /nothing here is investment advice/);
 });

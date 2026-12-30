@@ -149,8 +149,8 @@ def _size(model: ThemeModel) -> dict:
     biggest = sorted(vals.items(), key=lambda t: (-(t[1] or 0), t[0]))[:5]
     no_value = [{"symbol": s, "name": model.companies[s].company.name} for s in sorted(set(cap_of(model)) - set(cap.members))]
     return {"companies": cap.of, "with_value": cap.n, "total_cap": cap.value,
-            "biggest": [{"symbol": s, "name": model.companies[s].company.name, "cap": v, "share": round(v / tot * 100, 1)} for s, v in biggest] if tot else [],
-            "top3_share": top.value if top else None, "complete": cap.complete, **({"missing_top": cap.extra.get("missing_top")} if not cap.complete else {}),
+            "biggest": [{"symbol": s, "name": model.companies[s].company.name, "cap": v, "share": round(v / tot * 100, 1) if cap.complete else None} for s, v in biggest] if tot else [],
+            "top3_share": top.value if top and cap.complete else None, "complete": cap.complete, **({"missing_top": cap.extra.get("missing_top")} if not cap.complete else {}),
             **({"no_value": no_value[:12], "no_value_n": len(no_value)} if no_value else {})}
 
 

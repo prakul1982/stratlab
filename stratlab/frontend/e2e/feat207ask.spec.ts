@@ -46,6 +46,9 @@ async function shot(page: Page, name: string, el?: string) {
 // (changed on purpose, rel219, the owner 24 Dec: "make it a button in panel only for now": the box opens from a button at the top of the page)
 async function openBox(page: Page) {
   const card = page.getByTestId("ask-deck");
+  // (changed on purpose, 30 Dec 2026, the company page as approved: on a phone the button is one of those under More)
+  const more = page.getByTestId("company-more"), ask = page.getByTestId("ask-open");
+  if (!(await card.isVisible()) && !(await ask.waitFor({ timeout: 10_000 }).then(() => true).catch(() => false))) await more.click();
   if (!(await card.isVisible())) await page.getByRole("button", { name: "Ask this analysis" }).click();
   await expect(card).toBeVisible();
   return card;
@@ -61,9 +64,10 @@ async function askIt(page: Page, q: string) {
 
 test("a company's full analysis answers a question from its own sections, each sentence tied to one, and refuses a call", async ({ page }) => {
   test.setTimeout(150_000);
-  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2");
+  const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-web");
   // its button sits above the analysis's sections, among the company's own
-  const [cardTop, firstSection] = await Promise.all([page.locator(".inv-actions").getByTestId("ask-open").boundingBox(), page.locator('[data-testid^="te-section-"]').first().boundingBox()]);
+  await expect(page.getByTestId("te-section-findings")).toBeVisible({ timeout: 60_000 });      // (changed on purpose, 30 Dec 2026, the Full analysis as approved: the page is up before its deck's own sections)
+  const [cardTop, firstSection] = await Promise.all([page.locator(".inv-actions").boundingBox(), page.locator('[data-testid^="te-section-"]').first().boundingBox()]);
   expect(cardTop!.y).toBeLessThan(firstSection!.y);
   const card = await openBox(page);
   await expect(page.getByRole("dialog", { name: "Ask this analysis" })).toBeVisible();
@@ -125,7 +129,7 @@ test("a theme's page takes a starter question and answers it with its sections",
 test("Admin → Ask this analysis shows the switch, each plan's questions a day and today's questions", async ({ page }) => {
   test.setTimeout(150_000);
   // one question first, so today has one
-  let errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2");
+  let errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-web");
   await askIt(page, "How much debt does it have?");
   errors = errors.concat(await open(page, "/admin/decks/ask", "admin-ask-deck"));
   const panel = page.getByTestId("admin-ask-deck");
@@ -155,7 +159,7 @@ for (const [w, h, tag] of [[1440, 1000, "1440"], [1280, 900, "1280"], [390, 844,
       test.skip(!SHOTS || info.project.name !== "desktop", "screenshots only when E2E_SHOTS names a folder, once (the desktop project sets each size)");
       test.setTimeout(180_000);
       await page.setViewportSize({ width: w, height: h });
-      const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-v2", scheme);
+      const errors = await open(page, "/research/IN/TATASTEEL?view=analysis", "company-web", scheme);
       await shot(page, `company-top-${tag}-${scheme}`);
       await openBox(page);
       await shot(page, `company-empty-${tag}-${scheme}`, '[data-testid="ask-deck"]');

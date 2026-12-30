@@ -64,7 +64,8 @@ async function shot(page: Page, name: string, info: { project: { name: string } 
 
 test("results calendar: a table a day with live prices, the latest quarter, earlier results-day moves and the options' implied move", async ({ page }, info) => {
   const phone = info.project.name === "phone";
-  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=IN&scope=all&look=two&when=both", "Results this week and next");
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
   // the picture first (web246): a cell a day, today marked, the world's four in it, each a link to its company; what sizes a circle is said
   const cells = page.getByTestId("week-circles").locator(".viz-week-day");
@@ -73,6 +74,7 @@ test("results calendar: a table a day with live prices, the latest quarter, earl
   await expect(now.getByRole("link")).toHaveCount(4);
   await expect(now.getByRole("link", { name: /RELIANCE/ })).toHaveAttribute("href", "/research/IN/RELIANCE");
   await expect(now.getByRole("link", { name: /RELIANCE/ })).toContainText(/₹1\d\.\d\d lakh cr/);
+  await page.getByRole("radio", { name: "List", exact: true }).click();
   const today = page.getByRole("table", { name: /^Results on .*/ }).first();
   await expect(today).toBeVisible();
   const days = page.getByTestId("results-day");
@@ -107,7 +109,8 @@ test("results calendar: a table a day with live prices, the latest quarter, earl
 });
 
 test("results calendar: size, sector, index, F&O and purpose narrow the table, the count says how many, and the choice is kept", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next");
   const count = page.getByTestId("results-count");
   await expect(count).toHaveText("20 companies", { timeout: 30_000 });
   // (changed on purpose, web246: the shared filter row, a drop-down each, on a phone too)
@@ -146,7 +149,8 @@ test("results calendar: size, sector, index, F&O and purpose narrow the table, t
 });
 
 test("results calendar: the US has its own table without the options column", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=US&scope=all&open=this-week,next-week", "Results this week and next");
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=US&scope=all&look=list&when=both", "Results this week and next");
   await expect(page.getByTestId("results-count")).toContainText("compan", { timeout: 30_000 });
   await expect(page.getByRole("columnheader", { name: /^Options imply/ })).toHaveCount(0);
   await sane(page, errors);
@@ -200,7 +204,8 @@ test.describe("with the market shut", () => {
     const cal = await firstDay(request, api);
     expect(cal.open, "the closed moment is not a trading day").toBeFalsy();
     expect(cal.first > cal.today, "a shut day's calendar opens on a later session").toBeTruthy();
-    let errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
+    // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+    let errors = await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next");
     const count = page.getByTestId("results-count");
     await expect(count).toHaveText("20 companies", { timeout: 30_000 });
     await expect(page.getByTestId("results-day").first().locator(".k-eyebrow")).toHaveText(/^[A-Z][a-z]{2},? \d{1,2} [A-Z][a-z]{2} · 4 companies$/);

@@ -83,9 +83,11 @@ def long_page(region: str, sym: str) -> dict | None:
 
 def long_piece(region: str, sym: str) -> dict | None:
     """Plan 3.4's stored long piece (kind "company:long"), once phase 1 keeps it."""
-    from .. import computed
+    from .. import computed, figure_scale
     hit = computed.get("company:long", [region, sym], count=False)
-    return hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+    v = hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+    # ov252: a piece kept before the rule for figures filed at the wrong scale has them still
+    return figure_scale.tables_checked(v, v["tables"], figure_scale.cap_of_facts(_quiet(page_facts, region, sym))) if v and v.get("tables") else v
 
 
 def named_holders(region: str, sym: str) -> dict | None:
@@ -226,8 +228,9 @@ def themes(region: str, sym: str) -> list[dict]:
 
 
 # ---------- the whole capture ----------
-def collect(region: str, sym: str, today: date | None = None) -> dict:
-    """Every stored input of one company (see the module's note); nothing read from a source."""
+def collect(region: str, sym: str, today: date | None = None, wants: bool = True) -> dict:
+    """Every stored input of one company (see the module's note); nothing read from a source. `wants` False (the nightly check): nothing asked for
+    behind it either."""
     today = today or date.today()
     facts = _quiet(page_facts, region, sym)
     long = _quiet(long_page, region, sym)
@@ -245,7 +248,7 @@ def collect(region: str, sym: str, today: date | None = None) -> dict:
         "business": {"read": read} if read else None,
         "segments": (biz or {}).get("segments") if isinstance(biz, dict) else None,
         "kpi_collect": _quiet(kpi_figures, region, sym),
-        "sector_metrics": _quiet(_sector_metrics, region, sym),
+        "sector_metrics": _quiet(_sector_metrics, region, sym, wants),
         "filings": {"page": (facts or {}).get("filings") if isinstance(facts, dict) else None,
                     "red_flags": _quiet(red_flags, region, sym, today), "documents": _quiet(documents, region, sym),
                     "results": _quiet(results_days, region, sym)},
@@ -274,10 +277,11 @@ def listed_name(region: str, sym: str) -> str | None:
     return stock_pages.proper_name(hit[1].get("name"), sym) if hit else None
 
 
-def _sector_metrics(region: str, sym: str):
+def _sector_metrics(region: str, sym: str, wants: bool = True):
     from ..intel import sector_metrics
     got = sector_metrics.stored(region, sym)
-    sector_metrics.want_history(region, sym, got)     # hist201: a lender's or insurer's earlier quarters read once, on the worker
+    if wants:
+        sector_metrics.want_history(region, sym, got)     # hist201: a lender's or insurer's earlier quarters read once, on the worker
     return got
 
 

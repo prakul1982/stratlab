@@ -30,6 +30,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from .. import engine_watch
+
 SHADOW_AGAIN = 6 * 3600.0        # seconds a click's build stays fresh (a later click is served from it)
 CLICK_WAIT = 8.0                 # seconds a v2 click waits for its build before answering 202
 RETRY_AFTER = 10
@@ -69,7 +71,7 @@ def not_ready(name: str, sym: str) -> Final:
     """No build of the company passes its checks yet (503): Admin is told (the switch row's "serve", urgent)."""
     who = name or sym
     return Final(503, "deck_not_ready", f"{who}'s deck isn't ready: its newest build did not pass our checks and no earlier build has. "
-                                        "We have been told and are looking at it.")
+                                        "We have been told and are looking at it. No download was used up.")
 
 
 def inputs_empty(r: str, sym: str) -> bool:
@@ -220,7 +222,7 @@ def _click_build(r: str, sym: str, store, builder) -> None:
         keep(b, store, r, sym)
         _clicks[k] = {"state": "done", "at": time.time(), "began": began, "built": b}
     except Exception as e:
-        print(f"company engine: {r} {sym}: deck not built: {type(e).__name__}: {str(e)[:160]}")
+        engine_watch.crashed(SUBJECT, r, sym, sym, e)
         _clicks[k] = {"state": "failed", "at": time.time(), "built": None}
 
 
@@ -258,11 +260,25 @@ def document_json(model) -> dict:
     return to_json(deck.build(model))
 
 
-def draw(spec_json: dict, fmt: str, title: str, notice: dict | None = None) -> bytes:
+def draw(model, spec_json: dict, fmt: str, title: str, notice: dict | None = None, held: list | None = None, say=None) -> bytes:
     """The engine's file: the document laid out as the gates lay it out (theme files.pages_of), with the known-issues line and page when
-    the version has a P0, drawn by the theme engine's renderers into memory."""
+    the version has a P0, drawn by the theme engine's renderers into memory. ov252 (one door): the pages are checked as they will be drawn, a faulty
+    one left out and said on them (`say` told); engine_door.Refused when the deck can't be cleared."""
+    from .. import engine_door as D
     from ..theme_engine import files
-    return files.draw(files.pages_of(spec_json, notice), fmt, title)
+    from .gates import run as GR
+    pages, _spec, left = D.drawn(SUBJECT, {SUBJECT: spec_json}, lambda sp, gone: files.pages_of(sp, D.said(notice, gone, SUBJECT)),
+                                 lambda sp: GR.docs(model, sp, held=held).findings)
+    if left and say:
+        say(left)
+    return D.checked(files.draw(pages, fmt, title))
+
+
+def _left_out(r: str, sym: str, name: str, part: str, left: list[dict]) -> None:
+    from .. import engine_door as D
+    from ..theme_engine.contracts import Finding
+    D.tell(SUBJECT, r, sym, name or sym, [Finding(code="Z0", severity="P0", subject=f"{SUBJECT}:{x['id']}", message=f"“{x['title']}”: {x['why']}"[:300])
+                                          for x in left], part, left=True)
 
 
 def title_of(name: str, sym: str) -> str:
@@ -378,8 +394,9 @@ def _pick(r: str, sym: str, name: str, store, builder, wait: float, runners: dic
         summ = best.grade_build(store, r, sym, b, None, None, SUBJECT)
         new = {**summ, "id": "new", "model_key": b.model_key}
         best.note_good(store, r, sym, b.model_key, new, SUBJECT)
+        engine_watch.graded(SUBJECT, r, sym, name or sym, new)
         _grade_click(r, sym, b, store, name)
-    good, good_model = best.good_candidate(store, r, sym, b.model_key if b is not None else "", None, None, SUBJECT)
+    good, good_model = best.good_candidate(store, r, sym, b.model_key if b is not None else "", None, None, SUBJECT, again=new is None or best.p0(new) > 0)
     cands = [c for c in (new, good) if c]
     pick = best.choose(cands)
     served = pick["served"]
@@ -427,11 +444,24 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
                 from .docs import deck
                 spec = deck.build(model, audience=audience, unread=reads.not_read(r, sym))
             js = to_json(spec) if spec is not None else document_json(model)
-            body = draw(js, fmt, title_of(name or model.header.name or sym, sym), note)
+            from .. import engine_door as D
+            title = title_of(name or model.header.name or sym, sym)
+            say = lambda left: _left_out(r, sym, name, "deck", left)          # noqa: E731
+            try:
+                body = draw(model, js, fmt, title, note, b.flags if served == "new" and b is not None else None, say)
+                engine_watch.passed(SUBJECT, r, sym, part="deck")
+            except D.Refused as e:          # the file itself fails: the last good build's when it passes today's checks, else none
+                D.tell(SUBJECT, r, sym, name or sym, e.findings, "deck")
+                from ..theme_engine import best
+                cand, older = best.good_candidate(store, r, sym, chosen.get("model_key") or "", None, None, SUBJECT)
+                if older is None or best.p0(cand):
+                    not_served(r, sym, name, f"the deck's own pages did not pass: {e}"[:300])
+                    return not_ready(name, sym)
+                body = draw(older, document_json(older), fmt, title, None, None, say)
             _file_put(fk, body)
         return body
     except Exception as e:
-        print("company engine: v2 file not drawn:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="deck")
         not_served(r, sym, name, f"the file could not be drawn: {type(e).__name__}: {str(e)[:120]}")
         return not_ready(name, sym)
 
@@ -440,9 +470,20 @@ def v2_file(r: str, sym: str, fmt: str, name: str = "", store=None, builder=None
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
+def workbook_holds(model) -> list[tuple[str, float]]:
+    """What a company's workbook must hold of its model: the newest full year's sales, profit and total assets."""
+    st = model.statements
+    out = []
+    for key in ("sales", "profit", "assets"):
+        fvs = [v for v in (st.lines.get(key) or []) if v is not None and v.usable()] if isinstance(getattr(st, "lines", None), dict) else []
+        if fvs:
+            out.append((f"{key} of {fvs[-1].period.label}", fvs[-1].value))
+    return out
+
+
 def workbook_not_ready(name: str, sym: str) -> Final:
     who = name or sym
-    return Final(503, "workbook_not_ready", f"{who}'s Excel model couldn't be made just now. Try again in a few minutes.")
+    return Final(503, "workbook_not_ready", f"{who}'s Excel model couldn't be made just now. Try again in a few minutes. No download was used up.")
 
 
 def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait: float = CLICK_WAIT, audience: str = "",
@@ -470,11 +511,15 @@ def v2_workbook(r: str, sym: str, name: str = "", store=None, builder=None, wait
               "assumes" if assumes.allowed(audience) else "", round(rate, 4) if rate else None)
         body = _file_get(fk)
         if body is None:
+            from .. import engine_door as D
             body = workbook.to_bytes(got.model, audience, rate, at)
-            _file_put(fk, body)
+            if bad := D.workbook(body, workbook_holds(got.model)):          # ov252: read back from the finished file
+                D.tell(SUBJECT, r, sym, name or sym, bad, "workbook")
+                return workbook_not_ready(name, sym)
+            _file_put(fk, D.checked(body))
         return body
     except Exception as e:
-        print("company engine: workbook not made:", r, sym, type(e).__name__, str(e)[:160])
+        engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="workbook")
         return workbook_not_ready(name, sym)
 
 
@@ -488,12 +533,17 @@ def web_page(model, audience: str = "", unread: list[str] | None = None, note=No
     from .docs import web
     from .gates import run as GR
     both = web.both(model, audience=audience, unread=unread)
-    js = to_json(both[web.KIND])
-    report = GR.docs(model, js, kind=web.KIND, laid=False)
-    par = GR.parity(model, {"company": both["company"], web.KIND: js})
+    from .. import engine_door as D
+    # ov252 (one door): a section that fails is left out of the page and said on it; the deck's half of the parity is not the page's to clear
+    ds, left, report = GR.cleared(model, {web.KIND: to_json(both[web.KIND])}, web.KIND, laid=False)
+    js = ds[web.KIND]
+    gone = {x["id"] for x in left}
+    deck = to_json(both["company"])
+    par = GR.parity(model, {"company": {**deck, "sections": [s for s in deck.get("sections") or [] if s.get("id") not in gone]}, web.KIND: js})
+    note = D.said(note, left, web.KIND)
     h = to_json(model.header)
     h.pop("input_hashes", None)
-    out = {"header": h, "docspec_web": js, "scenes": serve_web.scenes_of(js), "report": report, "parity": par}
+    out = {"header": h, "docspec_web": js, "scenes": serve_web.scenes_of(js), "report": report, "parity": par, "left": left}
     if note:
         out["known_issues"] = {k: note.get(k) for k in ("count", "p0", "line", "intro", "more", "source")} | {
             "items": [{"what": x.get("what"), "where": x.get("where")} for x in note.get("items") or []]}
@@ -531,10 +581,13 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             _file_put(fk, body)
         if body is None:
             page = web_page(model, audience, unread, got.note)
-            rep, par = page.pop("report"), page.pop("parity")
+            rep, par, left = page.pop("report"), page.pop("parity"), page.pop("left")
             if rep.counts.get("P0") or any(f.severity == "P0" for f in par):
-                print(f"company engine: {r} {sym}: web page not served: {rep.counts.get('P0')} P0, {len(par)} parity findings")
+                engine_watch.refused(SUBJECT, r, sym, name or model.header.name, engine_watch.of_findings(list(rep.findings) + list(par)), part="web page")
                 return {"engine_mode": "v2", "engine_web_fallback": "gates", "web_grade": rep.grade}
+            engine_watch.passed(SUBJECT, r, sym, part="web page")
+            if left:
+                _left_out(r, sym, name, "web page", left)
             page.update({"engine_mode": "v2", "web_grade": rep.grade, "parity": "ok" if not par else f"{len(par)} P1"})
             body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
             _file_put(fk, body)
@@ -546,5 +599,5 @@ def v2_web(r: str, sym: str, name: str = "", store=None, builder=None, wait: flo
             page["results_note"] = note
         return page
     except Exception as e:
-        print("company engine: web page not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed(SUBJECT, r, sym, name or sym, e, part="web page")
         return {"engine_mode": "v2", "engine_web_fallback": "error"}

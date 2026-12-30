@@ -34,43 +34,20 @@ async function made(request: import("@playwright/test").APIRequestContext, name:
   return nb as { id: string };
 }
 
-test("the notebook's Lab notes tab never lies over a card on a desktop window (LIVE1A-001)", async ({ page, request }, info) => {
-  test.skip(info.project.name === "phone", "on a phone the notes are a bottom sheet");
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the notes are a box of the page, not a tab at the window's edge; what LIVE1A-001 and LIVE10A-002 guard is that they lie over nothing, shut or open)
+test("the notebook's Lab notes lie over no other box, shut or open, and none of them is fixed to the window (LIVE1A-001, LIVE10A-002)", async ({ page, request }) => {
   const nb = await made(request, "Fix1a notes");
   const errors = await open(page, `/n/${nb.id}`);
-  const tab = page.getByTestId("lab-notes-btn");
-  await expect(tab).toBeVisible({ timeout: 30_000 });
-  const box = (await tab.boundingBox())!;
-  const vw = page.viewportSize()!.width;
-  expect(box.x + box.width, "the tab sits on the window's right edge").toBeGreaterThan(vw - 2);
-  const overlaps = await page.evaluate((t) => Array.from(document.querySelectorAll("main .k-card")).filter((c) => {
-    const r = c.getBoundingClientRect();
-    return r.width && r.height && t.x < r.right && t.x + t.width > r.left && t.y < r.bottom && t.y + t.height > r.top;
-  }).length, box);
-  expect(overlaps, "cards the tab lies over").toBe(0);
-  expect(errors).toEqual([]);
-});
-
-test("the open Lab notes lie over no card, the Markets button or a docked Markets panel (LIVE10A-002)", async ({ page, request }, info) => {
-  test.skip(info.project.name === "phone", "on a phone the notes are a bottom sheet");
-  const nb = await made(request, "Fix10a notes");
-  await page.addInitScript(() => localStorage.setItem("stratlab.labnotes.open", "1"));
-  const errors = await open(page, `/n/${nb.id}`);
-  const panel = page.locator(".ln-panel");
-  await expect(panel).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(500);
-  const over = async () => page.evaluate(() => {
-    const p = document.querySelector(".ln-panel")!.getBoundingClientRect();
-    const hit = (r: DOMRect) => r.width > 0 && r.height > 0 && p.left < r.right - 1 && p.right > r.left + 1 && p.top < r.bottom - 1 && p.bottom > r.top + 1;
-    return [...Array.from(document.querySelectorAll("main .k-card")).filter((c) => !c.closest(".ln-panel")), ...Array.from(document.querySelectorAll(".mw-launch, .mw-dock"))]
-      .filter((c) => hit(c.getBoundingClientRect())).map((c) => c.className.toString().slice(0, 40));
+  const part = await openRow(page, "lab-notes");
+  await expect(part.locator("textarea")).toBeVisible();
+  // the boxes under an opened one move down over a quarter of a second: what counts is where they come to rest
+  const lies = () => page.evaluate(() => {
+    const p = document.getElementById("lab-notes")!.getBoundingClientRect();
+    return Array.from(document.querySelectorAll("main .kb-box, main [data-row], .mw-dock")).filter((c) => !c.contains(document.getElementById("lab-notes"))).filter((c) => { const r = c.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && p.left < r.right - 1 && p.right > r.left + 1 && p.top < r.bottom - 1 && p.bottom > r.top + 1; }).map((c) => c.className.toString().slice(0, 40));
   });
-  expect(await over(), "what the open notes lie over").toEqual([]);
-  // a docked Markets panel: the notes move left of it
-  await page.evaluate(() => { document.body.classList.add("mw-docked"); document.documentElement.style.setProperty("--mw-dock", "360px");
-    const d = document.createElement("div"); d.className = "mw-dock"; d.style.cssText = "position:fixed;top:0;right:0;bottom:0;width:360px"; document.body.appendChild(d); });
-  await page.waitForTimeout(300);
-  expect(await over(), "what the open notes lie over with the panel docked").toEqual([]);
+  await expect.poll(lies, { message: "what the open notes lie over", timeout: 3000 }).toEqual([]);
+  expect(await part.evaluate((e) => { for (let x: Element | null = e; x; x = x.parentElement) if (getComputedStyle(x).position === "fixed") return true; return false; })).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -103,13 +80,15 @@ test("the verdict page: the loudest line is the verdict, the numbers and costs a
     return Object.values(lines);
   });
   for (const l of lede) expect(l.trim().startsWith("·"), `a line of the header starts with a dot: ${l}`).toBeFalsy();
-  // (updated on purpose, web249) the rules beside the numbers on a computer, one over the other on a phone, with no empty block under either; the costs line by line are a tab
-  const rules = page.getByRole("region", { name: "Rules tested", exact: true }), numbers = page.getByRole("region", { name: "The numbers", exact: true });
-  const [br, bn] = [(await rules.boundingBox())!, (await numbers.boundingBox())!];
-  if (info.project.name === "phone") expect(bn.y).toBeGreaterThan(br.y + br.height - 2);
-  else { expect(Math.abs(bn.y - br.y)).toBeLessThan(2); expect(Math.abs(bn.height - br.height), "cards of one height").toBeLessThan(2); }
-  await openRow(page, "keep");
-  await expect(page.getByRole("tabpanel", { name: "What you'd keep" })).toContainText("Profit before costs");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the rules and the numbers are boxes, each opened as wide as the page, so neither stands over an empty block)
+  const wide = (await page.getByTestId("run-trades").boundingBox())!.width;
+  for (const [id, words] of [["rules", "As tested"], ["numbers", "Worst fall"]]) {
+    const part = await openRow(page, id);
+    await expect(part).toContainText(words);
+    expect(Math.abs((await page.locator(".kb-panel:not([data-leaving])").boundingBox())!.width - wide), `${id} as wide as the page`).toBeLessThan(2);
+  }
+  // (changed on purpose, 30 Dec: a box that opens under its row, no longer a tab)
+  await expect(await openRow(page, "keep")).toContainText("Profit before costs");
   // the next steps: on a phone one column of full-width buttons of at least 44px
   const steps = page.getByRole("toolbar", { name: "Next step" });
   if (info.project.name === "phone") {
@@ -132,22 +111,25 @@ test("compare runs: the two selects fill their card and show a run's whole name 
   const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2`);
   const card = page.getByRole("region", { name: "Pick two runs", exact: true });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  const widths = await card.locator("select").evaluateAll((els) => els.map((s) => Math.round(s.getBoundingClientRect().width)));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: each run is a box half the page wide with its whole name on it; the list of them all opens from its "Change")
+  await expect(card.getByRole("combobox")).toHaveCount(2);
+  for (const b of await card.locator(".kb-row b").all()) expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "the whole name of a run").toBeTruthy();
+  const widths = await card.locator(".kb-row").evaluateAll((els) => els.map((s) => Math.round(s.getBoundingClientRect().width)));
   expect(widths.length).toBe(2);
   if (info.project.name !== "phone") for (const w of widths) expect(w, "a select across half the card").toBeGreaterThan(300);
-  await expect(card.getByTestId("what-changed")).toBeVisible();
+  await expect(page.getByTestId("what-changed")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("the company compare page: no note runs out of its cell, and the AI read follows the figures (LIVE1A-048/049)", async ({ page }) => {
   const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY");
-  await expect(page.getByRole("heading", { name: "The numbers side by side" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Their numbers, side by side" })).toBeVisible({ timeout: 30_000 });      // (changed on purpose, the redesign, picture 98, 30 Dec 2026)
   const overflow = await page.evaluate(() => Array.from(document.querySelectorAll("main td, main th")).filter((c) => {
     const cell = c.getBoundingClientRect();
     return Array.from(c.querySelectorAll("*")).some((x) => x.getBoundingClientRect().right > cell.right + 1);
   }).length);
   expect(overflow, "cells with text running past them").toBe(0);
-  const ai = await page.getByRole("heading", { name: "AI comparison" }).boundingBox(), numbers = await page.getByRole("heading", { name: "The numbers side by side" }).boundingBox();
+  const ai = await page.getByRole("heading", { name: "Where they differ" }).boundingBox(), numbers = await page.getByRole("heading", { name: "Their numbers, side by side" }).boundingBox();
   expect(ai!.y, "the AI read is under the figures").toBeGreaterThan(numbers!.y);
   expect(errors).toEqual([]);
 });
@@ -171,15 +153,16 @@ test("the instrument search lists a stock, its futures, then a few options, the 
   expect(errors).toEqual([]);
 });
 
-test("the forward test's Start session button has a row of its own with its caption under it (LIVE1A-025)", async ({ page }) => {
+test("the forward test's Start session button ends the first step, level with its option or under it (LIVE1A-025)", async ({ page }) => {
   const errors = await open(page, "/trade/signals");
   const btn = page.getByRole("button", { name: "Start session" });
   await expect(btn).toBeVisible({ timeout: 30_000 });
   const check = page.getByLabel("Allow short positions");
   const [b, c] = [(await btn.boundingBox())!, (await check.boundingBox())!];
-  expect(b.y, "the button is under the checkbox, not beside it").toBeGreaterThan(c.y + c.height - 2);
-  const note = page.getByText("Pick an instrument first.");
-  if (await note.count()) expect((await note.boundingBox())!.y).toBeGreaterThan(b.y + b.height - 2);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: on a computer the option, then the button at the row's right end; on a phone the button has the row under it)
+  if (page.viewportSize()!.width > 700) { expect(b.x, "the button is after the option").toBeGreaterThan(c.x + c.width); expect(Math.abs(b.y + b.height / 2 - c.y - c.height / 2)).toBeLessThan(4); }
+  else expect(b.y, "the button is under the option, not beside it").toBeGreaterThan(c.y + c.height - 2);
+  await expect(btn).toHaveAttribute("title", "Pick a stock, index or future first");
   expect(errors).toEqual([]);
 });
 
@@ -200,7 +183,9 @@ test("choosing Your own data on the new-idea page opens the upload straight afte
 test("the new-idea page offers the strategy import and the library once each (LIVE1A-003)", async ({ page }) => {
   const errors = await open(page, "/new");
   const main = page.locator("main");
-  await expect(main.getByRole("heading", { name: "More you can do" })).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the other tools are a box that opens)
+  await openRow(page, "explore");
+  await expect(main.locator(".k-more-link").first()).toBeVisible();
   expect(await main.getByText("Import a strategy", { exact: true }).count(), "Import a strategy on the page").toBeLessThanOrEqual(2);   // the header button and its own card (the dialog), not a third tile
   expect(await main.locator(".k-more-link", { hasText: "Strategy library" }).count()).toBe(0);
   expect(await main.locator(".k-more-link", { hasText: "Import a strategy" }).count()).toBe(0);

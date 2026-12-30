@@ -72,7 +72,7 @@ test("R13-004: the US tab never shows India's brief, and its own issue is open a
   const page = read("src/pages/NewsPage.tsx");
   assert.match(page, /const rows = list && list\.tab === tab \? list\.rows : null;/);
   // (Release 241: the tile of the brief shown is marked, and a brief read for another tab or day is never drawn under this one's)
-  assert.match(page, /<PastTile r=\{r\} on=\{r\.id === shown\}/);
+  assert.match(page, /<PastBriefs rows=\{rows!\} past=\{past\} tab=\{tab\} shown=\{shown\}/);
   assert.match(page, /return got && got\.id === id \?/);
 });
 

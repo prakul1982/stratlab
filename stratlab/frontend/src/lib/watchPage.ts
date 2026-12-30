@@ -1,3 +1,4 @@
+import { shortCo } from "./viz";
 import { customLabel, parseCustom } from "../components/viz/chips";
 import { TYPED } from "./viewState";
 import { dayIn } from "./format";
@@ -12,7 +13,7 @@ export interface WatchFacts { facts: Record<string, WatchFact>; as_of: string | 
 export interface QuoteNow { price: number | null; change_pct?: number | null; at?: string | null; change_day?: string | null; kept?: boolean }
 
 export interface WatchRow {
-  symbol: string; name: string | null; price: number | null; day: number | null; m1: number | null; m3: number | null; y1: number | null; cap: number | null; pe: number | null; high: number | null;
+  symbol: string; /** without its "Ltd", as every picture and list says it */ name: string | null; /** as it is registered, for the file and a tip */ full?: string | null; price: number | null; day: number | null; m1: number | null; m3: number | null; y1: number | null; cap: number | null; pe: number | null; high: number | null;
   sector: string | null; stage: number | null; red: number | null;
   /** the past year's closes, gaps left out */ line: number[]; /** the lowest and highest close of the past year, and the average of the last 200 */ lo: number | null; hi: number | null; avg: number | null;
   /** every close held, a place a day */ closes: (number | null)[] | null; ahead: Ahead[];
@@ -26,6 +27,7 @@ export function sessionOf(q: { change_day?: string | null; at?: string | null } 
   return d && today && d < today ? d : null;
 }
 
+const shortened = (name: string | null | undefined) => (name ? shortCo(name) : null);
 const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -34,7 +36,7 @@ export function rowOf(item: { symbol: string; name?: string | null }, f: WatchFa
   const x = f?.facts[item.symbol], closes = f?.closes[item.symbol] ?? null, last = f?.days[f.days.length - 1] ?? "", from = last ? yearBefore(last) : "";
   const held = closes?.filter((c): c is number => c != null) ?? [], line = closes ? closes.filter((c, i): c is number => c != null && f!.days[i] >= from) : [];
   return {
-    symbol: item.symbol, name: item.name ?? x?.name ?? null, price: q?.price ?? null, day: q?.change_pct ?? null, m1: x?.chg_1m ?? null, m3: x?.chg_3m ?? null, y1: x?.chg_1y ?? null, cap: x?.market_cap ?? null, pe: x?.pe ?? null,
+    symbol: item.symbol, name: shortened(item.name ?? x?.name), full: item.name ?? x?.name ?? null, price: q?.price ?? null, day: q?.change_pct ?? null, m1: x?.chg_1m ?? null, m3: x?.chg_3m ?? null, y1: x?.chg_1y ?? null, cap: x?.market_cap ?? null, pe: x?.pe ?? null,
     high: x?.from_high ?? null, sector: x?.sector ?? null, stage: x?.stage ?? null, red: x?.red_flags ?? null, line, lo: line.length > 1 ? Math.min(...line) : null, hi: line.length > 1 ? Math.max(...line) : null,
     avg: held.length >= 200 ? mean(held.slice(-200)) : null, closes, ahead: (f?.ahead[item.symbol] ?? []).map((a) => ({ ...a, text: a.text.slice(0, 1).toUpperCase() + a.text.slice(1) })),
   };
@@ -121,10 +123,15 @@ export function barsOf(rows: WatchRow[], per: string, way: string, days: string[
   const all = rows.flatMap((r) => { const v = moveOf(r, per, days); return v == null ? [] : [{ r, v }]; });
   return way === "list" ? all : all.sort((a, b) => (way === "worst" ? a.v - b.v : b.v - a.v));
 }
-/** The line under the title once the list is read: "12 companies. HAL is up most in a month." */
-export function watchLede(rows: WatchRow[]): string {
-  const best = barsOf(rows, "m1", "best", [])[0], n = `${rows.length} ${rows.length === 1 ? "company" : "companies"}.`;
-  return rows.length > 1 && best && best.v > 0 ? `${n} ${best.r.symbol} is up most in a month.` : n;
+/** Where the list stands, for the figures over the picture: how many rose and fell in the last session, the best and the worst of the past month (one company is only the best),
+ * and the first day ahead with how many dates it has. */
+export function standing(rows: WatchRow[]): { up: number; down: number; flat: number; best: { r: WatchRow; v: number } | null; worst: { r: WatchRow; v: number } | null; next: { date: string; n: number } | null } {
+  const n = (f: (d: number) => boolean) => rows.filter((r) => r.day != null && f(r.day)).length, month = barsOf(rows, "m1", "best", []), dates = datesAhead(rows), first = dates[0]?.date;
+  return { up: n((d) => d > 0), down: n((d) => d < 0), flat: n((d) => d === 0), best: month[0] ?? null, worst: month.length > 1 ? month[month.length - 1] : null, next: first ? { date: first, n: dates.filter((d) => d.date === first).length } : null };
 }
+/** The count under the picture. */
+export const watchCount = (rows: WatchRow[]): string => `${rows.length} ${rows.length === 1 ? "company" : "companies"}`;
+/** Which drawing a date ahead has. */
+export const aheadKind = (a: Pick<Ahead, "kind" | "text">): "result" | "dividend" | "split" => (a.kind === "results" ? "result" : /dividend/i.test(a.text) ? "dividend" : "split");
 /** Every date ahead on the list, soonest first. */
 export const datesAhead = (rows: WatchRow[]): (Ahead & { symbol: string; name: string | null })[] => rows.flatMap((r) => r.ahead.map((a) => ({ ...a, symbol: r.symbol, name: r.name }))).sort((a, b) => a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol));

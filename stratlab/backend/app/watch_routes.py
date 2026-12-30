@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import watch_quotes as WQ, watch_store as WS
+from . import market_board as MB, watch_quotes as WQ, watch_store as WS
 from .auth import current_profile
 from .responses import ok, safe
 from .watch_stream import MAX_PER_CONN, StreamHub
@@ -163,10 +163,18 @@ def get_quotes(ids: str = Query("", max_length=1500), profile=Depends(current_pr
 
 
 @router.get("/spark")
-def get_spark(ids: str = Query("", max_length=1500), profile=Depends(current_profile)):
-    """A short line of recent daily closes for each instrument, for the list's rows."""
+def get_spark(ids: str = Query("", max_length=1500), year: bool = False, profile=Depends(current_profile)):
+    """A short line of recent daily closes for each instrument, for the list's rows; `year`: of the past year (Look up a company's boxes)."""
     _m().throttle(profile, "watch_spark", SPARKS, 60, "That's a lot of reads in a minute. Wait a moment and try again.")
-    return ok({"sparks": WQ.sparks(_ids(ids))})
+    return ok({"sparks": WQ.sparks(_ids(ids), year)})
+
+
+@router.get("/board")
+def get_board(ids: str = Query("", max_length=1000), money: str = Query("INR", pattern="^(INR|USD)$"), profile=Depends(current_profile)):
+    """My space's market tiles in one read: the last month of daily closes of up to 24 indices, pairs, coins and commodities, the newest at the
+    live price. `money`: which currency a commodity is priced in (market_board)."""
+    _m().throttle(profile, "watch_board", SPARKS, 60, "That's a lot of reads in a minute. Wait a moment and try again.")
+    return ok({"rows": MB.board([i.strip() for i in ids.split(",") if i.strip()], money)})
 
 
 @router.get("/stream")

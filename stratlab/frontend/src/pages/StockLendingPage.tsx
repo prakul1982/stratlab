@@ -9,8 +9,12 @@ import { periodCustom } from "../lib/periods";
 import { TYPED, useViewState } from "../lib/viewState";
 import { Earlier } from "../components/Earlier";
 import { LineChart } from "../components/Charts";
-import { Behind, BehindPart, CalmHead, ColumnPick, customLabel, FigureStrip, filterChips, FilterBar, holdsOf, HowMade, Key, Pick, PictureWait, shownColumns, Spread, Tiles, ViewControls, type SpreadItem } from "../components/viz";
+import { Behind, BehindPart, CalmHead, ColumnPick, customLabel, filterChips, FilterBar, holdsOf, HowMade, Key, Pick, PictureWait, shownColumns, Spread, ViewControls, type SpreadItem } from "../components/viz";
 import { Card, CardHead, ChartFrame, DataTable, EmptyState, ErrorState, FactTable, Field, Skeleton, StockPicker, usePhone, useRange, type Column } from "../components/kit";
+import { BoxRow } from "../components/kit/blocks";
+import { BarCell } from "../components/invest/BarCell";
+import { EvenGrid } from "../components/invest/EvenGrid";
+import { Figures } from "../components/invest/Figures";
 
 /* /invest/stock-lending: what lending fees traded on the exchange's SLB segment (the picture leads since Release 241): every share lent as a circle by its fee a
  * year, over the newest day or any days kept; the reader's own holdings and watchlist marked in it, named under it and listed whole; and any stock looked up
@@ -131,11 +135,12 @@ export function StockLendingPage() {
   }), [rows, mine, here]);
   const end = feeEnd(items.map((x) => Math.pow(10, x.at) - 1)), unpriced = rows.length - items.length, worth = rows.reduce((n, r) => n + (worthOf(r) ?? 0), 0), top = orderLent(rows.filter((r) => r.ann != null), "fee").slice(0, 3);
 
+  const dearest = Math.max(1, ...rows.map((r) => r.ann ?? 0));
   const cols: Column<LendMarketRow>[] = [
     { key: "s", header: "Stock", rowHeader: true, sortValue: (r) => r.symbol, csv: (r) => r.symbol, cell: (r) => link(r.symbol) },
     { key: "sh", header: "Shares lent", numeric: true, cell: (r) => sharesShort(r.shares), sortValue: (r) => r.shares, csv: (r) => r.shares },
     { key: "v", header: "Worth", numeric: true, info: "The shares lent times that day's closing price.", cell: (r) => (worthOf(r) == null ? "–" : inrCompact(worthOf(r))), sortValue: worthOf, csv: worthOf, csvHeader: "Worth at the close (₹)" },
-    { key: "a", header: "A year, of the price", numeric: true, info: "The fee per share, weighted by the shares lent, as a percent of the closing price over the days the series had left, scaled to a year.", cell: (r) => plainPct(r.ann, 2), sortValue: (r) => r.ann, csv: (r) => r.ann, csvHeader: "Fee a year (% of the price)" },
+    { key: "a", header: "A year, of the price", numeric: true, info: "The fee per share, weighted by the shares lent, as a percent of the closing price over the days the series had left, scaled to a year.", cell: (r) => <BarCell pct={r.ann == null ? null : r.ann / dearest * 100} tint={(r.ann ?? 0) >= COSTLY ? "orange" : "blue"}>{plainPct(r.ann, 2)}</BarCell>, sortValue: (r) => r.ann, csv: (r) => r.ann, csvHeader: "Fee a year (% of the price)" },
     { key: "f", header: "Fee paid", numeric: true, cell: (r) => inr(r.fee_paid, 2), sortValue: (r) => r.fee_paid, csv: (r) => r.fee_paid, csvHeader: "Fee paid (₹)" },
     { key: "t", header: "Trades", numeric: true, cell: (r) => r.trades },
     ...(many ? [{ key: "days", header: "Days with trades", numeric: true, cell: (r: LendMarketRow) => r.days ?? "–" }, { key: "lo", header: "Lowest fee", numeric: true, cell: (r: LendMarketRow) => plainPct(r.ann_low, 2), sortValue: (r: LendMarketRow) => r.ann_low ?? null, csv: (r: LendMarketRow) => r.ann_low ?? null, csvHeader: "Lowest fee a year (%)" },
@@ -188,38 +193,40 @@ export function StockLendingPage() {
       {pick && <OneStock key={pick} symbol={pick} days={days} name={told ? "" : periods.find((o) => o.value === f.p)?.label ?? customLabel(f.p)} />}
       {error ? <ErrorState title="The lending fees couldn't be read" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>
         : !t || wait ? <Card className="viz-card"><div className="viz-part"><PictureWait high={phone ? 460 : 420} label="Reading the lending fees" /></div></Card> : (
-        <Card className="viz-card" label="Every share lent, by its fee a year" testId="slb-market">
+        <Card className="viz-card inv-board" label="Every share lent, by its fee a year" testId="slb-market">
           <div className="viz-part">
             {items.length > 0 ? (<>
-              <p className="k-note">Every share lent {during}, by the fee a year its trades paid. A bigger circle had more money lent; the scale stretches near zero.{unpriced > 0 ? ` ${unpriced} more ha${unpriced === 1 ? "s" : "ve"} no yearly fee and ${unpriced === 1 ? "is" : "are"} in the list only.` : ""}</p>
-              <Spread items={items} min={0} max={feeAt(end)} ticks={feeTicks(end)} height={phone ? 300 : 270} big={phone ? 34 : 54} small={3.2} label={`${items.length} shares lent ${during}, by their fee a year. The list below has every one.`} />
-              <Key items={[{ tone: "blue", text: `Under ${COSTLY}% a year` }, ...(items.some((x) => x.tone === "orange") ? [{ tone: "orange" as const, text: `${COSTLY}% or more` }] : []), ...(items.some((x) => x.tone === "gold") ? [{ tone: "gold" as const, text: "Yours" }] : [])]} />
+              <header className="viz-headline"><h2>Every share lent {during}, by the fee a year</h2><span className="k-note">the scale stretches near zero</span></header>
+              <Spread items={items} min={0} max={feeAt(end)} ticks={feeTicks(end)} height={phone ? 320 : 330} big={phone ? 38 : 60} small={phone ? 3.2 : 4.5} label={`${items.length} shares lent ${during}, by their fee a year. The list below has every one.`} />
+              <Key items={[{ tone: "blue", text: `Under ${COSTLY}% a year` }, ...(items.some((x) => x.tone === "orange") ? [{ tone: "orange" as const, text: `${COSTLY}% or more` }] : []), ...(items.some((x) => x.tone === "gold") ? [{ tone: "gold" as const, text: "Yours" }] : [])]}>A bigger circle had more money lent</Key>
+              {unpriced > 0 && <p className="k-note">{unpriced} more ha{unpriced === 1 ? "s" : "ve"} no yearly fee and {unpriced === 1 ? "is" : "are"} in the list only.</p>}
             </>) : <EmptyState title={all.length ? "No share lent matches these filters" : "No lending traded on those days"} action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>{all.length ? "Try a wider range, or every share." : "Try more days."}</EmptyState>}
           </div>
-          {rows.length > 0 && <FigureStrip label="The lending in figures" figures={[{ label: "Shares lent", value: rows.length.toLocaleString("en-IN"), note: rows.length === 1 ? "company" : "companies" }, { label: "Worth", value: worth ? inrCompact(worth) : "–", note: many ? "at each day's close" : "at the close" },
+          {rows.length > 0 && <Figures label="The lending in figures" figures={[{ label: "Shares lent", icon: "bank" as const, tint: "blue" as const, value: rows.length.toLocaleString("en-IN"), note: rows.length === 1 ? "company" : "companies" }, { label: "Worth", value: worth ? inrCompact(worth) : "–", note: many ? "at each day's close" : "at the close" },
             { label: "Fees paid", value: inrCompact(rows.reduce((n, r) => n + r.fee_paid, 0)), note: `${rows.reduce((n, r) => n + r.trades, 0).toLocaleString("en-IN")} trades` },
-            ...top.map((r) => ({ label: r.symbol, value: plainPct(r.ann), note: "a year" }))]} />}
+            ...top.map((r) => ({ label: r.symbol, value: plainPct(r.ann), note: "a year, among the dearest", icon: "pulse" as const, tint: "orange" as const, tone: (r.ann ?? 0) >= COSTLY ? "due" as const : undefined }))]} />}
           <div className="viz-part" data-testid="slb-yours">
-            <div className="viz-headline"><h2>Your shares' lending fees</h2>{lent.length > 0 && <p className="k-note">{lent.length} of {yours.length} had lending trades</p>}</div>
+            <div className="viz-headline"><h2>Your shares</h2><span className="k-note">{lent.length > 0 ? `${lent.length} of ${yours.length} you hold or watch had lending trades in 90 days` : "what lending them fetched"}</span></div>
             {!v?.rows.length ? <p className="k-small">No Indian stocks to show yet. Add them to <Link className="link" to="/holdings">My Holdings</Link> or <Link className="link" to="/research/watchlist">your watchlist</Link>, or look one up above.</p>
               : !lent.length ? <p className="k-small">No lending traded in {yours.length ? "your" : "those"} stocks in the last 90 days. {yours.length > 0 && "The list below has each one."}</p>
-              : <Tiles tiles={lent.slice(0, 8).map((r) => { const l = newest(r)!; return { id: r.symbol, name: r.symbol, sub: hold(r), line: <><i>{inr(l.fee, 2)}</i> a share, {dayText(l.day)}</>, figure: `${plainPct(l.ann, 2)} a year`, onOpen: () => open(r.symbol) }; })} />}
+              : <EvenGrid cols={3} label="Your shares that were lent">{[...lent.slice(0, 8).map((r) => { const l = newest(r)!; return <div className="gap-card" key={r.symbol} data-id={r.symbol}><BoxRow icon="bank" tint="blue" name={r.symbol} onOpen={() => open(r.symbol)} value={plainPct(l.ann, 2)} under="a year">{hold(r)}, {dayText(l.day)}, {inr(l.fee, 2)} a share</BoxRow></div>; }),
+                <BoxRow key="add" icon="search" tint="grey" dashed name="Add a stock" to="/research/watchlist">to your watchlist, or look one up above</BoxRow>]}</EvenGrid>}
           </div>
         </Card>)}
       {t && !error && <Behind page="slb" rows={[
-        yours.length > 0 && { id: "mine", testId: "slb-mine", name: "Your holdings and watchlist", count: yours.length, what: "on the lending list or not, days with trades, the range of fees, the newest one",
+        yours.length > 0 && { id: "mine", icon: "people", tint: "blue", testId: "slb-mine", name: "Your holdings and watchlist", count: yours.length, what: "on the lending list or not, days with trades, the range of fees, the newest one",
           csv: { name: "lending fees for your stocks", label: "Lending fees for your stocks", columns: myCols, rows: yours }, body: () => (
             <BehindPart label="Your holdings and watchlist" tools={<ColumnPick all={myCols} value={f.mycols} extra={MINE_EXTRA} onChange={(x) => set({ mycols: x })} />}>
               <DataTable stack label="Lending fees for your stocks" rows={yours} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-stock": r.symbol })} columns={shownColumns(myCols, f.mycols, MINE_EXTRA)} />
             </BehindPart>) },
-        rows.length > 0 && { id: "market", testId: "slb-list", name: narrowed ? "The shares these filters leave" : many ? `Every share lent, ${name}` : `Every share lent on ${name}`, count: rows.length, what: "shares lent and their worth, the fee a year, the fee paid, trades",
+        rows.length > 0 && { id: "market", open: "wide", testId: "slb-list", name: narrowed ? "The shares these filters leave" : many ? `Every share lent, ${name}` : `Every share lent on ${name}`, count: rows.length, what: "shares lent and their worth, the fee a year, the fee paid, trades",
           csv: { name: `stock lending ${m!.from ? `${m!.from} to ` : ""}${m!.day}`, label: "Lending across the market", columns: cols, rows }, body: () => (
             <BehindPart label="Every share lent" tools={<ViewControls label="The list's order and columns"><Pick label="Order" value={f.sort} fallback="shares" onChange={(x) => set({ sort: x })} options={LEND_SORTS} /><ColumnPick all={cols} value={f.cols} extra={MARKET_EXTRA} onChange={(x) => set({ cols: x })} /></ViewControls>}>
               <DataTable stack label={many ? `Lending, ${name}` : `Lending on ${name}`} rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-stock": r.symbol })} columns={shownColumns(cols, f.cols, MARKET_EXTRA)} />
               <p className="k-note">A fee from a few trades can be far from what lending fetches on other days.</p>
             </BehindPart>) },
         // a heading over plain prose for each point, not four columns of bold body text (DF-022)
-        { id: "how", testId: "slb-how", name: "How lending works", what: "the series, dividends, recall, tax and the session", body: () => <FactTable label="How the lending fee works" itemHead="Point" figureHead="What it says" rows={t.facts.map((x) => ({ id: x.title, k: x.title, v: x.text }))} /> },
+        { id: "how", icon: "wallet", tint: "green", testId: "slb-how", name: "How lending works", what: "the series, dividends, recall, tax and the session", body: () => <FactTable label="How the lending fee works" itemHead="Point" figureHead="What it says" rows={t.facts.map((x) => ({ id: x.title, k: x.title, v: x.text }))} /> },
         { id: "made", name: "How these figures are made", what: "the file they come from and the days kept", body: () => (
           <HowMade><p className="k-note" data-testid="slb-status">{statusText(t.status, "the exchange's daily lending file")}</p><p className="k-note">{t.note} Source: {t.source}.</p>
             <p className="k-note">A fee a year is the average fee a share the trades paid, as a percent of that day's closing price, over the days the series had left, scaled to a year; several days or series are weighted by the shares lent.{held.first ? ` Every day since ${dayText(held.first)} is kept, so any two days from then on can be typed.` : ""}</p></HowMade>) }]} />}

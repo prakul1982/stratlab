@@ -9,6 +9,7 @@ const settle = async (page: Page) => { await expect(page.getByTestId("behind")).
 for (const m of ["IN", "US"]) {
   test(`${m}: no minus beside a word that says it, no name cut, no room for a sentence that isn't there`, async ({ page }) => {
     test.setTimeout(150_000);
+    // (changed on purpose, 30 Dec 2026, the Invest pages as approved: the figures are tiles, .kb-tile and its .kb-v; the older strip's names are still read for the pages that have it)
     await open(page, `/invest?region=${m}`, "Invest home");
     for (const width of (page.viewportSize()?.width ?? 0) > 900 ? [1440, 1366, 1280] : [390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -17,8 +18,8 @@ for (const m of ["IN", "US"]) {
         const bad = await page.evaluate(() => {
           const out: string[] = [], text = (document.querySelector("main") as HTMLElement).innerText.replace(/\u00a0/g, " ");
           for (const x of text.matchAll(/\b(?:net sold|sold|fell|lost|dropped|below)(?: by)? ?[\u2212-][₹$]?\d[\d,.]*|[\u2212-][₹$]?\d[\d,.]*(?: cr|%)?,? (?:net sold|sold|fell|lost|below)/gi)) out.push(x[0]);
-          for (const f of document.querySelectorAll<HTMLElement>("main .viz-figures .k-stat")) { const t = f.innerText.replace(/\s+/g, " "); if (/\u2212/.test(f.querySelector(".k-stat-v")!.textContent!) && /\b(sold|selling|fell|lost)\b/i.test(t)) out.push(t); }
-          for (const n of document.querySelectorAll<HTMLElement>("main .viz-axis-n, main .viz-bar-name, main .viz-figures .k-stat-v")) if (n.scrollWidth > n.clientWidth + 1 || getComputedStyle(n).textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth) out.push(`cut: ${n.textContent}`);
+          for (const f of document.querySelectorAll<HTMLElement>("main .viz-figures .k-stat, main .kb-tile")) { const t = f.innerText.replace(/\s+/g, " "); if (/\u2212/.test(f.querySelector(".k-stat-v, .kb-v")!.textContent!) && /\b(sold|selling|fell|lost)\b/i.test(t)) out.push(t); }
+          for (const n of document.querySelectorAll<HTMLElement>("main .viz-axis-n, main .viz-bar-name, main .viz-figures .k-stat-v, main .kb-tile .kb-v")) if (n.scrollWidth > n.clientWidth + 1 || getComputedStyle(n).textOverflow === "ellipsis" && n.scrollWidth > n.clientWidth) out.push(`cut: ${n.textContent}`);
           for (const l of document.querySelectorAll<HTMLElement>("main .viz-lead")) if (!l.innerText.trim()) out.push(`an empty sentence, ${l.offsetHeight}px`);
           return out;
         });

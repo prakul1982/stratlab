@@ -1,0 +1,11 @@
+/* My money dates (picture 49, approved 29 Dec 2026) */
+.mc-count { margin-left: 8px; color: var(--muted); font: 400 13.5px var(--sans); }
+.mc-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } @media (max-width: 1180px) { .mc-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mc-dot { background: var(--tk); } .mc-t { background: var(--ti); color: var(--tk); font-size: 12px; } .mc-more, .mc-wd { font-size: 12px; } .mc-file { position: relative; z-index: 1; }
+/* one line of boxes on a computer, two to a line on a phone */
+.mc-add > .k-form { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr) minmax(0, .95fr) minmax(0, .95fr) minmax(0, 1.4fr) max-content; } .mc-add .k-form-actions { grid-column: auto; align-self: end; min-height: var(--ctl); }
+@media (max-width: 1360px) { .mc-add > .k-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .mc-add > .k-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mc-add .k-form-actions { grid-column: 1 / -1; } .mc-add .k-form-actions .btn { flex: 1; } .mc-add > .k-form > :nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; } }
+.mc-title { display: inline-flex; align-items: center; gap: 12px; } @media (max-width: 640px) { .k-card-titlerow:has(.mc-title) { display: flex; } .k-card-titlerow:has(.mc-title) > .k-card-title { display: inline-flex; padding-right: 0; } .k-card-titlerow:has(.mc-title) > .info { margin-left: 0; } } .mc-grid > .k-card { display: flex; flex-direction: column; } .mc-grid > .k-card > .kb-facts { flex: 1; } .mc-grid > .k-card > .mc-end, .mc-save { width: 100%; justify-content: center; } .mc-save { grid-column: 1 / -1; }
+.mc-about { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 14px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); }
+@media (max-width: 640px) { .mc-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .mc-cats .kb-ic { display: none; } }

@@ -1,6 +1,6 @@
 /* One IPO's page (Release 241, picture 71): the sums and words behind its picture, from the exchange's page and the offer document. Pure, so the unit
  * tests can read them. A figure that isn't given leaves its place out; nothing is guessed. */
-import { fmtDate, inr, pct, price } from "./format";
+import { fmtDate, inr, istToday, pct, price } from "./format";
 import type { DocLink, Facts, IpoDetail, Subscription } from "./ipo";
 import { bandText, clockText, croreText, partsText, sharesText, sizeText, timesText, yearKey } from "./ipoText";
 import type { Figure } from "./viz";
@@ -13,9 +13,9 @@ const splitOf = (f: Facts, key: string) => f.split?.rows.find((x) => x.key === k
 export const dollars = (v: number) => (v >= 1e9 ? `$${(v / 1e9).toLocaleString("en-US", { maximumFractionDigits: 2 })} billion` : `$${(v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} million`);
 const share = (part: number, whole: number) => Math.round((part / whole) * 1000) / 10;
 
-/** The six figures at the top: what a bid costs before the listing, how it trades after it. */
-export function ipoFigures(d: IpoDetail): Figure[] {
-  const r = d.ipo, us = r.market === "US", ccy = r.currency, p = d.perf, out: Figure[] = [];
+/** The six figures at the top: what a bid costs and its two days before the listing, how it trades after it. */
+export function ipoFigures(d: IpoDetail, today = istToday()): (Figure & { due?: boolean })[] {
+  const r = d.ipo, us = r.market === "US", ccy = r.currency, p = d.perf, out: (Figure & { due?: boolean })[] = [];
   const add = (label: string, value: string | null | undefined, note?: string | null, tone?: number | null) => {
     if (value && value !== "–" && out.length < 6) out.push({ label, value, note: note ?? undefined, tone: tone == null || Math.abs(tone) < 0.05 ? undefined : tone > 0 ? "up" : "down" });
   };
@@ -36,11 +36,18 @@ export function ipoFigures(d: IpoDetail): Figure[] {
     add("Shares after it", u?.after ? sharesText(u.after, "US") : null, "in all");
     return out;
   }
-  if (d.subscription?.times != null) add("Bids received", timesText(d.subscription.times), "the shares on offer");
-  add("Lot", r.lot ? sharesText(r.lot) : null, "shares");
+  const face = r.face_value != null ? `face value ${price(r.face_value, "INR", Number.isInteger(r.face_value) ? 0 : 2)}` : undefined, listed = r.stage === "listed";
+  if (listed && d.subscription?.times != null) add("Bids received", timesText(d.subscription.times), "the shares on offer");
+  add("Lot", r.lot ? `${sharesText(r.lot)} shares` : null, face);
   add("Least you can apply for", r.min_amount != null ? inr(r.min_amount) : null, r.min_amount == null ? undefined : `${(r.min_lots ?? 1) > 1 ? `${r.min_lots} lots` : "1 lot"} at ${price(r.price ?? r.high ?? r.low, ccy, Number.isInteger(r.price ?? r.high ?? r.low) ? 0 : 2)}`);
-  add("Face value", r.face_value != null ? price(r.face_value, "INR", 2) : null, "a share");
-  add("Goes to anchors", sharesText(r.anchor_shares ?? splitOf(d.facts, "anchor")?.shares ?? null), "shares");
+  if (!listed && r.stage !== "withdrawn" && r.stage !== "social") {
+    const n = r.close ? num(r.close) - num(today) : 99, clock = r.close_time ? clockText(r.close_time).toLowerCase() : null;
+    if (r.close) out.push({ label: n < 0 ? "Bidding closed" : "Closes", value: `${n === 0 ? "Today" : n === 1 ? "Tomorrow" : fmtDate(r.close, { year: false, weekday: true })}${clock && n >= 0 && n <= 1 ? `, ${clock}` : ""}`,
+      note: n === 0 || n === 1 ? fmtDate(r.close, { year: false, weekday: true }) : clock ? `at ${clock}` : undefined, due: n === 0 || n === 1 });
+    add("Lists", r.listing ? fmtDate(r.listing, { year: false, weekday: true }) : null, r.listing_expected ? (r.listing && r.listing < today ? "by the timetable" : "expected") : undefined);
+  }
+  // an issue with fewer of these figures (listed long ago, a raise with no lot) has the rest of what is known in their place
+  add("Goes to anchors", r.anchor_shares || splitOf(d.facts, "anchor")?.shares ? `${sharesText(r.anchor_shares ?? splitOf(d.facts, "anchor")!.shares!)}` : null, "shares");
   return out;
 }
 
@@ -63,29 +70,16 @@ export function hoursText(hours: string | null | undefined): string | null {
   return `Bids ${say(day[0])} to ${say(day[1])}${end && say(end) !== say(day[1]) ? `, and until ${say(end)} on the last day` : ""}`;
 }
 
-export interface Step { id: string; name: string; day: string; /** the timetable's day, not the exchange's own */ expected?: boolean; at: number; /** its name goes on the lower line, clear of the one before */ low: boolean; done: boolean }
-export interface When { steps: Step[]; /** the days are drawn to scale */ scale: boolean; bid: [number, number] | null; today: number | null }
-/** The issue's days on one line: bidding, allotment, credit and listing in India; filing, pricing and the first trade in the US. Far apart (a filing months before
- * its price), they stand at equal steps instead. Null with fewer than two days known. */
-export function ipoWhen(r: Row, today: string): When | null {
+export interface Step { id: string; name: string; day: string; /** the timetable's day, not the exchange's own */ expected?: boolean; done: boolean; /** the one that comes next */ next: boolean }
+/** The issue's days in order: bidding, allotment, credit and listing in India; filing, pricing and the first trade in the US. Empty with fewer than two days known. */
+export function ipoDays(r: Row, today: string): Step[] {
+  const closed = !!r.close && r.close < today, clock = r.close_time ? ` at ${clockText(r.close_time).toLowerCase()}` : "";
   const raw: [string, string, string | undefined, boolean?][] = r.market === "US"
     ? [["filed", "Filed with the SEC", r.filed], ["expected", "Expected to price", r.priced ? undefined : r.expected], ["priced", r.stage === "listed" ? "First trading day" : "Priced", r.priced]]
-    : [["open", "Opens", r.open], ["close", `Closes${r.close_time ? `, ${clockText(r.close_time).toLowerCase()}` : ""}`, r.close], ["allotment", "Allotment", r.allotment, r.allotment_expected], ["credit", "Shares credited", r.credit, true],
-      ["listing", r.stage === "listed" ? "Listed" : "Listing", r.listing, r.listing_expected]];
-  const got = raw.filter((x): x is [string, string, string, boolean?] => !!x[2]).sort((a, b) => num(a[2]) - num(b[2]));
-  if (got.length < 2) return null;
-  const a = num(got[0][2]), z = num(got[got.length - 1][2]), scale = z - a <= 24 && z > a;
-  const span = Math.max(1, z - a), at = (iso: string, i: number) => 9 + 82 * (scale ? (num(iso) - a) / span : i / (got.length - 1));
-  let low = false, before = -100;
-  const steps = got.map(([id, name, day, expected], i) => {
-    const x = at(day, i);
-    low = x - before < 24 ? !low : false;
-    before = x;
-    // a day the timetable gave that has passed with nothing published is the timetable's still
-    return { id, name: `${name}${expected ? (day < today ? ", by the timetable" : ", expected") : ""}`, day, expected, at: x, low, done: day < today };
-  });
-  const o = steps.find((s) => s.id === "open"), c = steps.find((s) => s.id === "close"), n = num(today);
-  return { steps, scale, bid: o && c ? [o.at, c.at] : null, today: scale && n >= a && n <= z && !got.some((g) => num(g[2]) === n) ? 9 + 82 * ((n - a) / span) : null };
+    : [["open", r.open && r.open <= today ? "Opened" : "Opens", r.open], ["close", closed ? "Closed" : `Closes${clock}`, r.close], ["allotment", "Allotment", r.allotment, r.allotment_expected], ["credit", "Shares credited", r.credit, true],
+      ["listing", r.stage === "listed" ? "Listed" : "Lists", r.listing, r.listing_expected]];
+  const got = raw.filter((x): x is [string, string, string, boolean?] => !!x[2]).sort((a, b) => num(a[2]) - num(b[2])), next = got.findIndex((x) => x[2] >= today);
+  return got.length < 2 ? [] : got.map(([id, name, day, expected], i) => ({ id, name, day, expected, done: day < today, next: i === next }));
 }
 
 export interface PartOf { key: "own" | "rest" | "sold" | "new" | "a" | "b" | "c" | "d" | "e"; name: string; value: number; pct: number; words?: string }
@@ -99,8 +93,11 @@ export function ownedAfter(d: IpoDetail): Whole | null {
     const live = parts.filter((p) => p.value > 0), total = live.reduce((t, p) => t + p.value, 0);
     return live.length > 1 ? { title, total: `${sharesText(total, r.market)} shares`, parts: live.map((p) => ({ ...p, pct: share(p.value, total) })), note, page } : null;
   };
-  const fresh = us ? u?.company_shares ?? null : splitOf(f, "fresh")?.shares ?? r.fresh ?? (f.split?.after && f.split.before ? f.split.after - f.split.before : null);
+  const fresh = us ? u?.company_shares ?? null : splitOf(f, "fresh")?.shares ?? (f.split?.after && f.split.before ? f.split.after - f.split.before : r.fresh ?? null);
   const part = splitOf(f, "ofs"), sold = us ? u?.selling_shares ?? 0 : part?.shares ?? r.ofs ?? (part || r.ofs_cr || r.size_parts?.ofs_cr ? null : 0);
+  // one share is never both: new shares and holders' own that come to more than the whole offer are two readings of it, and no bar is drawn
+  const whole = us ? null : splitOf(f, "total")?.shares;
+  if (whole && fresh != null && sold != null && fresh + sold > whole * 1.01) return null;
   const held = s ? s.promoter_shares + s.public_shares : null;
   const before = us ? u?.before ?? (u?.after && fresh != null ? u.after - fresh : null) : f.split?.before ?? held;
   const page = s?.page ?? f.split?.page;
@@ -193,10 +190,16 @@ export function nextWords(r: Row, today: string): string | null {
   return r.stage === "listed" && r.listing ? `Listed on ${fmtDate(r.listing)}` : null;
 }
 
-/** The categories' bids as bars against the most sought one; without a count of times (an SME issue) by the shares bid for. */
+/** "1.61 crore", "25.3 lakh": a count of shares short enough for a line; the table has the whole number. */
+export const roundShares = (n: number | null | undefined) => (n == null ? "–" : n >= 1e7 ? `${(n / 1e7).toFixed(2)} crore` : n >= 1e5 ? `${(n / 1e5).toFixed(1)} lakh` : sharesText(n));
+/** A bidder's category in plain words; one the exchange names some other way keeps its name. */
+export const bidderName = (label: string) => (/^qualified institutional/i.test(label) ? "Large institutions" : /^retail/i.test(label) ? "Small investors" : /^non-institutional investors?$/i.test(label) ? "Bids over ₹2 lakh"
+  : label.replace(/^non-institutional, (.)/i, (_, c: string) => c.toUpperCase()));
+/** The categories' bids as bars against the most sought one; without a count of times (an SME issue) by the shares bid for. `one`: where every share on offer has a bid. */
 export function bidBars(s: Subscription) {
-  const rows = s.rows.filter((r) => r.sr !== "total"), byTimes = rows.some((r) => r.times != null), top = Math.max(0, ...rows.map((r) => (byTimes ? r.times : r.bid) ?? 0));
-  return rows.map((r) => { const v = byTimes ? r.times : r.bid; return { name: r.label, share: top ? ((v ?? 0) / top) * 100 : 0, value: v == null ? "–" : byTimes ? timesText(v).replace(" times", "x") : sharesText(v), note: r.offered ? `${sharesText(r.bid)} for ${sharesText(r.offered)}` : r.bid != null && byTimes ? sharesText(r.bid) : undefined }; });
+  const rows = s.rows.filter((r) => r.sr !== "total"), byTimes = rows.some((r) => r.times != null), top = Math.max(byTimes ? 1 : 0, ...rows.map((r) => (byTimes ? r.times : r.bid) ?? 0));
+  return { one: byTimes && top ? 100 / top : null, rows: rows.map((r) => { const v = byTimes ? r.times : r.bid; return { name: bidderName(r.label), full: r.label, share: top ? ((v ?? 0) / top) * 100 : 0, value: v == null ? "–" : byTimes ? timesText(v).replace(" times", "x") : sharesText(v),
+    tone: byTimes ? (v != null && v < 1 ? "orange" as const : "up" as const) : "blue" as const, note: r.offered ? `${roundShares(r.bid)} for ${roundShares(r.offered)}` : r.bid != null && byTimes ? roundShares(r.bid) : undefined }; }) };
 }
 
 /** The earnings per share of the periods that are not among the years of the revenue table (a part year), so nothing read is left out. */
@@ -207,5 +210,3 @@ export const sameYear = (period: string, year: string) => { const a = yearKey(pe
 export const epsOf = (f: Facts, year: string) => f.eps?.rows.find((x) => sameYear(x.period, year));
 /** Shares that existing holders sell are part of this issue: by the exchange's row or by the document's own split. */
 export const hasSale = (d: IpoDetail) => { const r = d.ipo; return !!(r.ofs_cr || r.ofs || r.size_parts?.ofs_cr || r.size_parts?.ofs || d.facts.split?.rows.some((x) => (x.key === "ofs" || /offer for sale/i.test(x.label)) && (x.shares || x.amount))); };
-/** A risk's first sentence: what a narrow line has room for (the whole of it is in the table). */
-export const firstSentence = (t: string) => { const m = /^.{25,}?[a-z)%\d][.;](?=\s+[A-Z])/.exec(t); return m ? m[0].replace(/;$/, ".") : t; };

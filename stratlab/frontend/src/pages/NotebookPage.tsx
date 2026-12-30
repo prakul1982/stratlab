@@ -15,20 +15,24 @@ import { fitGaps, makeSaver, type SaveState } from "../lib/notebookSave";
 import { track, trackBacktest } from "../lib/analytics";
 import { dateSpan, spanCheck, spanDates, spanDays, SPAN_UNITS } from "../lib/intervals";
 import { addDays, showDay } from "../lib/dateInput";
-import { PERIODS } from "../lib/testPeriods";
+import { firstPeriod, PERIODS } from "../lib/testPeriods";
 import { GapsCard, type GapInfo } from "../components/Gaps";
 import { Copy, Download, Pin, Pulse, Sparkle, Trash } from "../components/Icons";
 import { RuleAlertButton } from "../components/RuleAlertButton";
 import { MoreMenu } from "../components/MoreMenu";
 import { RulesCard } from "../components/Rules";
 import { AutoGrow, Info, Modal, VerdictBadge } from "../components/ui";
-import { Card, CardHead, CheckField, ChipBar, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, PlanNote, Signed, Skeleton, type Column } from "../components/kit";
+import { Card, CheckField, ChipBar, ConfirmDialog, DataTable, EmptyState, ErrorState, Field, FormGrid, Notice, PageHeader, PlanNote, Signed, Skeleton, type Column } from "../components/kit";
 import { HELP } from "../lib/help";
 import { sipTestLink } from "../lib/sip";
 import { isLegacyEmptied, legacyNote } from "../lib/legacyRun";
 import { IdeaComposer } from "../components/IdeaComposer";
-import { LabNotes, type LabNotesHandle } from "../components/LabNotes";
+import { LastResult } from "../components/test/LastResult";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { KeptBox } from "../components/kit/blocks";
+import { CalmHead } from "../components/viz";
 import "./trade/trade.css";
+import "./notebook.css";
 import { usePlansAction, usePlansToast } from "../components/PlanInterest";
 import { badgeLabel } from "../lib/tradeUi";
 import { LIMITS } from "../lib/plans";
@@ -36,9 +40,9 @@ import { scrollBehavior } from "../lib/motion";
 import { DemergerFlag } from "../components/DemergerNote";
 
 /* /n/:id: one notebook: its question, what it tests on, the rules, and every experiment run on them. Built from the kit
- * (components/kit); the lab notes float at the bottom-right (components/LabNotes). */
+ * (components/kit). The last result stands on top, then the rules, then testing them again; every test, the lab notes, the name and
+ * the question are boxes that open (the overhaul the owner approved 29 Dec; the notes floated at the bottom-right before). */
 
-const DEFAULT_DAILY_DAYS = 1825;
 
 /** `page` names a sub-page of the notebook for the tab ("Run v2", "Compare runs"); the notebook's own page has none. */
 export function useNotebook(id: string | undefined, page?: string) {
@@ -196,7 +200,6 @@ function NotebookView() {
   }, [nb?.id, nb?.name]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [removing, setRemoving] = useState(false);
   const [fast, setFast] = useState({ ticks: false, maxSpreadPct: 0, minPrice: 0 });
-  const notesRef = useRef<LabNotesHandle>(null);
 
   // the questions about the idea are kept with the notebook: the ones a new notebook arrives with are saved, and a
   // notebook opened again shows the ones still open (R5O-010)
@@ -260,7 +263,7 @@ function NotebookView() {
   const last = (nb.experiments ?? []).slice(-1)[0] as Experiment | undefined;
   // the test period the last run used, when this notebook still offers it: the next run starts there, not back at 5 years (round 39)
   const lastDays = last && last.tf === s.tf && periods.includes(last.days) ? last.days : undefined;
-  const fallbackPeriod = lastDays ?? (s.tf === "1d" ? [...periods].reverse().find((d) => d <= DEFAULT_DAILY_DAYS) : periods[Math.min(1, periods.length - 1)]);
+  const fallbackPeriod = lastDays ?? firstPeriod(s.tf, maxDays);
   const period = between ? Math.min(3650, Math.max(5, between.days)) : periods.includes(picked) || (picked >= 5 && picked <= maxDays) ? picked : fallbackPeriod ?? 365;
   const periodValue = between ? days : periods.includes(period) ? String(period) : days;
   // the period in use always has its chip, also one brought back from a run that this device never added
@@ -421,8 +424,8 @@ function NotebookView() {
     else if (action === "group") nav(`/n/${nb.id}/market#group`);
     else if (action === "options") nav(`/options?enter=rules&nb=${nb.id}`);
     else if (action === "paper_trade") paperTrade();
-    else if (action === "note") notesRef.current?.focus();
-    else if (action === "edit_rules") document.getElementById("rules-h")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    else if (action === "note") { nav({ search: loc.search, hash: "#lab-notes" }, { replace: true }); window.setTimeout(() => document.getElementById("notes")?.focus(), 400); }
+    else if (action === "edit_rules") document.querySelector('[data-section="rules-h"]')?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else if (action === "loosen_entry") setStrategy({ ...s, entry: s.entry.map((c) => ({ ...c, op: c.op === "xa" ? "gt" : c.op === "xb" ? "lt" : c.op })) });
     else if (action === "trend_filter") setStrategy({ ...s, entryJoin: "all", entry: [...s.entry, { l: { t: "price" }, op: s.side === "short" ? "lt" : "gt", r: { t: "sma", p: 200 } }] });
     if (["loosen_entry", "trend_filter", "longer_period"].includes(action)) notify("Rules updated. Run the next experiment to compare.");
@@ -432,67 +435,41 @@ function NotebookView() {
   const steps = [
     // a group is something to test on too (R11C-017: a library copy set to a group showed step 1 as next)
     { done: !!inst || !!group, text: "Pick what to test it on", act: () => nav(`/n/${nb.id}/market`) },
-    { done: s.entry.length > 0, text: "Check the rules", act: () => document.getElementById("rules-h")?.scrollIntoView({ behavior: scrollBehavior() }) },
-    { done: experiments.length > 0, text: "Run an experiment", act: () => document.getElementById("exp-h")?.scrollIntoView({ behavior: scrollBehavior() }) },
+    { done: s.entry.length > 0, text: "Check the rules", act: () => document.querySelector('[data-section="rules-h"]')?.scrollIntoView({ behavior: scrollBehavior() }) },
+    { done: experiments.length > 0, text: "Run a test", act: () => document.querySelector('[data-section="exp-h"]')?.scrollIntoView({ behavior: scrollBehavior() }) },
   ];
   const nextStep = steps.findIndex((x) => !x.done);
 
   const cols: Column<Experiment>[] = [
     { key: "v", header: "Run", rowHeader: true, cell: (e) => <Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>v{e.v}</b></Link> },
     // a run whose figures contradict each other says so in its row, never "Capital lost" (R38-001)
-    { key: "ret", header: "Overall", numeric: true, cell: (e) => isLegacyEmptied(e) ? "Not shown" : <Signed value={e.stats.ret}>{lost(e.stats.ret)}</Signed> },
-    { key: "what", header: "What changed", wrap: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}<DemergerFlag note={e.demerger_note} /></> },
+    { key: "ret", header: "Overall", numeric: true, brief: true, cell: (e) => isLegacyEmptied(e) ? "Not shown" : <Signed value={e.stats.ret}>{lost(e.stats.ret)}</Signed> },
+    { key: "what", header: "What changed", wrap: true, line: true, cell: (e) => <><Link className="link" to={`/n/${nb.id}/e/${e.v}`}><b>{e.label}</b></Link><span className="k-sub-line">{dateOnly(e.created_at)} · {e.instrument.symbol} · {e.req_range?.start && e.req_range.end ? `${showDay(e.req_range.start)} to ${showDay(e.req_range.end)}` : periodName(e.days)}{isLegacyEmptied(e) ? "" : ` · ${tradesCount(e.stats.n, (e.trades ?? []).filter((t) => !t.exit_t).length)}`}</span>{isLegacyEmptied(e) && <span className="k-sub-line">{legacyNote(e)}</span>}<DemergerFlag note={e.demerger_note} /></> },
     { key: "unseen", header: "Unseen part", numeric: true, cell: (e) => { if (isLegacyEmptied(e)) return "–"; const u = e.verdict.checks.find((c) => c.id === "unseen")?.data; return u ? <Signed value={u.unseen_ret}>{lost(u.unseen_ret)}</Signed> : "–"; } },
     { key: "verdict", header: "Verdict", cell: (e) => isLegacyEmptied(e) ? "Not shown" : <VerdictBadge v={e.verdict.verdict} label={badgeLabel(e.verdict)} /> },
   ];
 
   return (
     <div className="k-page">
-      <PageHeader eyebrow="Trade · Strategies" title={nb.name}
-        lede={nb.question ? <span title={s.text && s.text.trim() !== nb.question ? s.text.trim() : undefined} data-testid="nb-question">{nb.question}</span> : "Write the question this notebook should answer."}
-        actions={<span className="k-note nb-save" aria-live="polite">{saving === "failed"
+      <CalmHead eyebrow="Trade · Strategies" title={nb.name} lede={<Link className="nb-on" to={`/n/${nb.id}/market`} data-testid="nb-market">{group ? `${group.name}, ${group.members.length} ${group.market === "CRYPTO" ? "coins" : "stocks"}` : inst ? inst.symbol : "Choose what to test it on"}{(group || inst) && `${marketName(inst, markets) ?? (group && market?.name) ? `, ${marketName(inst, markets) ?? market?.name}` : ""}, ${TF_NAME[s.tf].toLowerCase()} candles`}</Link>}>
+        <span className="k-note nb-save" aria-live="polite">{saving === "failed"
           ? <button type="button" className="link k-down" data-testid="save-retry" onClick={() => void flush()}>Not saved · Retry</button>
-          : saving === "saving" ? "Saving…" : saving === "saved" ? "Saved" : ""}</span>} />
-
-      <Card label="About this notebook">
-        <CardHead title="About this notebook" info={HELP.notebook} infoLabel="About notebooks" actions={<>
-          <button type="button" className="btn quiet sm" onClick={() => setRewrite(true)}><Sparkle size={17} />Describe the idea again</button>
-          {live ? <Link className="btn quiet sm" to={`/paper/${live.id}`} title={`Running since ${dateOnly(live.started_at)}`}><Pulse size={17} />Paper trading · open</Link>
-            : <button type="button" className="btn quiet sm" onClick={paperTrade} disabled={(!inst && !group) || isUpload}
-              title={liveFull ?? (groupDaily ? "Paper trading a group needs 5-minute, 15-minute or 1-hour candles." : undefined)}>
-              <Pulse size={17} />Paper trade{group && !groupOk ? " (Basic)" : groupDaily ? " (needs intraday candles)" : liveFull ? " (limit reached)" : ""}</button>}
-          <RuleAlertButton nb={nb} inst={isUpload ? { market: "CSV" } : inst} group={!!group} save={() => flush(true)} />
-          <button type="button" className="btn quiet sm" onClick={togglePin} aria-pressed={!!nb.pinned}><Pin size={17} filled={!!nb.pinned} />{nb.pinned ? "Pinned" : "Pin"}</button>
-          <MoreMenu align="right" items={[
-            { label: "Make a copy", icon: <Copy size={16} />, run: duplicate },
-            // says what it gives: the rules as a file to import again; a run's trades download from its verdict page (DA-041)
-            { label: `Export the rules${canExport ? "" : " (Pro)"}`, icon: <Download size={16} />, run: exportStrategy },
-            { label: "Delete notebook", icon: <Trash size={16} />, run: () => setRemoving(true), danger: true },
-          ]} />
-        </>} />
-        <FormGrid label="Notebook name and question">
-          <Field label="Notebook name" wide maxLength={80} value={nb.name} onChange={(e) => patch({ name: e.target.value })}
-            onBlur={(e) => { if (!e.target.value.trim()) patch({ name: "Untitled notebook" }, true); }} />
-          <Field label="The question this notebook tests" wide>{(fid) => (
-            <AutoGrow id={fid} className="k-textarea nb-q" aria-label="The question this notebook tests" value={nb.question ?? ""} maxLength={300}
-              placeholder="The question you want answered, e.g. Does buying NIFTY on RSI dips beat just holding it?" onChange={(e) => patch({ question: e.target.value })} />
-          )}</Field>
-        </FormGrid>
-        <div className="k-row">
-          <Link to={`/n/${nb.id}/market`} className={`market-btn${inst || group ? "" : " empty"}`}>
-            <span className="k-eyebrow">{inst || group ? "Testing on" : "Not chosen yet"}</span>
-            <span className="market-btn-main">
-              {group ? <>{group.name}<span className="muted"> · {group.members.length} {group.market === "CRYPTO" ? "coins" : "stocks"}, up to {group.maxOpen} at once · {market?.name ?? group.market} · {TF_NAME[s.tf]} candles</span>{group.maxOpen < group.members.length && <span className="muted k-small"> · when more signal at once than there are free slots, the members listed first take them</span>}
-                {/* the plan's cap on a group, said before a run is refused for it (R44-003) */}
-                {me?.plan_info.group_size != null && group.members.length > me.plan_info.group_size && <span className="k-small" data-testid="group-over-cap"> · Your {me.plan_info.name} plan tests up to {me.plan_info.group_size} instruments in a group: pick fewer, or {group.members.length <= LIMITS.basic.group_size ? `Basic tests up to ${LIMITS.basic.group_size}` : `Pro tests up to ${LIMITS.pro.group_size}`}</span>}</>
-                : inst ? <>{inst.symbol}<span className="muted">{marketName(inst, markets) ? ` · ${marketName(inst, markets)}` : ""}{currency ? ` · ${currency}` : ""} · {TF_NAME[s.tf]} candles</span></>
-                : "Pick a market and instrument"}
-            </span>
-            <span className="market-btn-cta">{inst || group ? "Change" : "Choose"}<span aria-hidden="true"> →</span></span>
-          </Link>
-          {sipTestLink(inst, group) && <Link className="btn quiet sm" to={sipTestLink(inst, group)!}>Test as a SIP</Link>}
-        </div>
-      </Card>
+          : saving === "saving" ? "Saving…" : saving === "saved" ? "Saved" : ""}</span>
+        <button type="button" className="btn outline sm" onClick={togglePin} aria-pressed={!!nb.pinned}><Pin size={17} filled={!!nb.pinned} />{nb.pinned ? "Pinned" : "Pin"}</button>
+        <RuleAlertButton nb={nb} inst={isUpload ? { market: "CSV" } : inst} group={!!group} save={() => flush(true)} />
+        <MoreMenu align="right" buttonClass="btn outline sm" items={[
+          { label: "Describe the idea again", icon: <Sparkle size={16} />, run: () => setRewrite(true) },
+          { label: "Change the market", icon: <Pulse size={16} />, run: () => nav(`/n/${nb.id}/market`) },
+          { label: "Make a copy", icon: <Copy size={16} />, run: duplicate },
+          // says what it gives: the rules as a file to import again; a run's trades download from its verdict page (DA-041)
+          { label: `Export the rules${canExport ? "" : " (Pro)"}`, icon: <Download size={16} />, run: exportStrategy },
+          { label: "Delete notebook", icon: <Trash size={16} />, run: () => setRemoving(true), danger: true },
+        ]} />
+        {live ? <Link className="btn sm" to={`/paper/${live.id}`} title={`Running since ${dateOnly(live.started_at)}`}><Pulse size={17} />Paper trading · open</Link>
+          : <button type="button" className="btn sm" onClick={paperTrade} disabled={(!inst && !group) || isUpload}
+            title={liveFull ?? (groupDaily ? "Paper trading a group needs 5-minute, 15-minute or 1-hour candles." : undefined)}>
+            <Pulse size={17} />Paper trade it{group && !groupOk ? " (Basic)" : groupDaily ? " (needs intraday candles)" : liveFull ? " (limit reached)" : ""}</button>}
+      </CalmHead>
 
       {broughtBack && (
         <Notice role="status" label="Rules brought back" actions={<>
@@ -502,6 +479,8 @@ function NotebookView() {
           <span data-testid="brought-back"><b>The notebook has v{broughtBack.v}'s rules and market again</b> ({group?.name ?? inst?.symbol ?? "uploaded data"}). Every run stays as it is.</span>
         </Notice>
       )}
+
+      {last && <LastResult nb={nb} e={last} changed={!isCurrentSetup(last, nb)} />}
 
       {nextStep !== -1 && (
         <ol className="steps" aria-label="Getting started">
@@ -539,28 +518,17 @@ function NotebookView() {
         onRebuilt={(g) => saveGaps(rebuiltGaps(gaps, gaps ? { ...g, instName: gaps.instName, instMarket: gaps.instMarket, usedAI: gaps.usedAI, fallback: gaps.fallback } : g))} />
 
 
-      <Card id="exp-h" label="Experiments">
-        <CardHead title="Experiments" info={HELP.experiments} infoLabel="About experiments"
-          actions={nb.experiments.length >= 2 ? <Link className="link" to={`/n/${nb.id}/compare`}>Compare experiments →</Link> : undefined} />
-        {!isUpload && (
-          // the card's full width (LIVE10B-005: held to a lone field's 420px, "10 years" and "+ Custom" wrapped onto a second row)
-          <div className="k-field wide">
-            <div className="k-label-row"><span className="k-lbl">Test period</span><Info label="About the test period">{HELP.period} Add your own with + Custom: any whole number of days, weeks, months or years up to the {maxDays.toLocaleString("en-IN")} days stored for {TF_NAME[s.tf].toLowerCase()} candles here, or two dates to test between.</Info></div>
-            <ChipBar label="Test period" wrap value={periodValue} onChange={setDays}
-              options={periodChips}
-              custom={{ storageKey: `stratlab.chips.period.${me?.id ?? "anon"}`, units: SPAN_UNITS, defaultUnit: "months", validate: spanCheck(maxDays, 5), dates: { min: earliest, max: today, minDays: 20 } }} />
-          </div>
-        )}
-        <FormGrid label="Run an experiment" onSubmit={(e) => { e.preventDefault(); void run(); }}>
-          <Field label="What's different this time?" optional wide maxLength={120} value={label} placeholder={nextV === 1 ? "e.g. First try" : "e.g. Tighter stop loss"} onChange={(e) => setLabel(e.target.value)} />
-          <FormActions>
-            {/* nothing chosen to test on: the button waits for a choice, as the note under it says (DP1-012) */}
-            <button type="submit" className="btn" disabled={running || outOfRuns || (!inst && !group)} title={outOfRuns ? "This month's experiments are used up on your plan" : !inst && !group ? "Choose what to test it on first" : undefined}>{running ? `Running 4 honesty checks…${elapsed >= 3 ? ` ${runTime(elapsed)}` : ""}` : `Run experiment v${nextV}`}</button>
-            {/* the shortcut is offered only while it can run something (DP1-009) */}
-            {!outOfRuns && (inst || group) && <span className="k-small k-muted kbd-hint">or press <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"}</kbd>+<kbd>Enter</kbd></span>}
-            <Info label="What happens when I run an experiment?">{HELP.runExperiment}</Info>
-          </FormActions>
-        </FormGrid>
+      <KeptBox id="exp-h" name="Test it again" title={experiments.length ? "Test it again" : "Test it"} tools={!isUpload && <div className="nb-period">
+        <ChipBar label="Test period" wrap value={periodValue} onChange={setDays}
+          options={periodChips}
+          custom={{ storageKey: `stratlab.chips.period.${me?.id ?? "anon"}`, units: SPAN_UNITS, defaultUnit: "months", validate: spanCheck(maxDays, 5), dates: { min: earliest, max: today, minDays: 20 } }} />
+        <Info label="About the test period">{HELP.period} Add your own with + Custom: any whole number of days, weeks, months or years up to the {maxDays.toLocaleString("en-IN")} days stored for {TF_NAME[s.tf].toLowerCase()} candles here, or two dates to test between.</Info>
+      </div>}>
+        <form className="nb-run" aria-label="Run a test" onSubmit={(e) => { e.preventDefault(); void run(); }}>
+          <input className="k-input" aria-label="What is different this time? (optional)" maxLength={120} value={label} placeholder={nextV === 1 ? "Name this test. For example, first try" : "What is different this time? For example, a tighter stop"} onChange={(e) => setLabel(e.target.value)} />
+          {/* nothing chosen to test on: the button waits for a choice, as the note under it says (DP1-012) */}
+          <button type="submit" className="btn" disabled={running || outOfRuns || (!inst && !group)} title={outOfRuns ? "This month's experiments are used up on your plan" : !inst && !group ? "Choose what to test it on first" : undefined}>{running ? `Running 4 honesty checks…${elapsed >= 3 ? ` ${runTime(elapsed)}` : ""}` : `Run test ${nextV}`}</button>
+        </form>
         {!inst && !group && (
           <div data-testid="run-needs-market">
             {/* the link follows the sentence: at the far end of a wide row it sat 260px from the words it acts on (ui-lint R20,
@@ -576,14 +544,51 @@ function NotebookView() {
           : <p className="k-note">
             {me?.usage.backtests_limit != null ? `${Math.max(0, me.usage.backtests_limit - me.usage.backtests_used)} of ${me.usage.backtests_limit} backtests left this month. ` : ""}
             {runCopy(group?.members.length ?? 0, running, elapsed)}
+            {/* the shortcut is offered only while it can run something (DP1-009) */}
+            {!outOfRuns && (inst || group) && <span className="kbd-hint"> Or press <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"}</kbd>+<kbd>Enter</kbd>.</span>}{" "}
+            <Info label="What happens when I run a test?">{HELP.runExperiment}</Info>
           </p>}
-        {experiments.length === 0
-          ? <EmptyState title="No experiments yet">Your first run shows whether the idea holds up.</EmptyState>
-          : <DataTable stack label="Experiments" columns={cols} rows={experiments} rowKey={(e) => String(e.v)} />}
-      </Card>
+      </KeptBox>
 
-      {/* the notes float at the bottom-right so the notebook keeps the one centred column of every other page (MO-4a) */}
-      <LabNotes ref={notesRef} value={nb.notes ?? ""} onChange={(v) => patch({ notes: v })} />
+      <TradeBoxes page="notebook" label="More of this notebook" min={230} rows={[
+        { id: "tests", icon: "list", tint: "blue", name: "Every test", count: experiments.length || null, what: experiments.length > 1 ? "Open one, or compare two" : experiments.length ? "One so far" : "None yet", testId: "every-test", body: () => (
+          <div className="k-stack">
+            <div className="k-row"><Info label="About experiments">{HELP.experiments}</Info>{nb.experiments.length >= 2 && <Link className="link" to={`/n/${nb.id}/compare`}>Compare two tests →</Link>}</div>
+            {experiments.length === 0
+              ? <EmptyState title="No tests yet">Your first run shows whether the idea holds up.</EmptyState>
+              : <DataTable stack tap label="Experiments" columns={cols} rows={experiments} rowKey={(e) => String(e.v)} />}
+          </div>) },
+        { id: "lab-notes", icon: "news", tint: "gold", name: "Lab notes", what: nb.notes?.trim() ? <span className="nb-cut">{nb.notes.trim()}</span> : "Write what you learn", testId: "lab-notes", body: () => (
+          <div className="k-stack">
+            <div className="k-row"><label className="k-lbl" htmlFor="notes">Your notes on this idea</label><Info label="About lab notes">{HELP.labNotes}</Info></div>
+            <textarea id="notes" className="lab-note" value={nb.notes ?? ""} maxLength={4000} placeholder="What did you notice? What do you want to try next?" onChange={(e) => patch({ notes: e.target.value })} />
+          </div>) },
+        { id: "about", icon: "sliders", tint: "grey", name: "Name and question", what: nb.question ? <span className="nb-cut" title={s.text && s.text.trim() !== nb.question ? s.text.trim() : undefined} data-testid="nb-question">{nb.question}</span> : "And what it is tested on", testId: "nb-about", body: () => (
+          <div className="k-stack">
+            <FormGrid label="Notebook name and question">
+              <Field label="Notebook name" info={HELP.notebook} wide maxLength={80} value={nb.name} onChange={(e) => patch({ name: e.target.value })}
+                onBlur={(e) => { if (!e.target.value.trim()) patch({ name: "Untitled notebook" }, true); }} />
+              <Field label="The question this notebook tests" wide>{(fid) => (
+                <AutoGrow id={fid} className="k-textarea nb-q" aria-label="The question this notebook tests" value={nb.question ?? ""} maxLength={300}
+                  placeholder="The question you want answered, e.g. Does buying NIFTY on RSI dips beat just holding it?" onChange={(e) => patch({ question: e.target.value })} />
+              )}</Field>
+            </FormGrid>
+            <Link to={`/n/${nb.id}/market`} className={`market-btn${inst || group ? "" : " empty"}`}>
+              <span className="k-eyebrow">{inst || group ? "Testing on" : "Not chosen yet"}</span>
+              <span className="market-btn-main">
+                {group ? <>{group.name}<span className="muted"> · {group.members.length} {group.market === "CRYPTO" ? "coins" : "stocks"}, up to {group.maxOpen} at once · {market?.name ?? group.market} · {TF_NAME[s.tf]} candles</span>{group.maxOpen < group.members.length && <span className="muted k-small"> · when more signal at once than there are free slots, the members listed first take them</span>}
+                  {/* the plan's cap on a group, said before a run is refused for it (R44-003) */}
+                  {me?.plan_info.group_size != null && group.members.length > me.plan_info.group_size && <span className="k-small" data-testid="group-over-cap"> · Your {me.plan_info.name} plan tests up to {me.plan_info.group_size} instruments in a group: pick fewer, or {group.members.length <= LIMITS.basic.group_size ? `Basic tests up to ${LIMITS.basic.group_size}` : `Pro tests up to ${LIMITS.pro.group_size}`}</span>}</>
+                  : inst ? <>{inst.symbol}<span className="muted">{marketName(inst, markets) ? ` · ${marketName(inst, markets)}` : ""}{currency ? ` · ${currency}` : ""} · {TF_NAME[s.tf]} candles</span></>
+                  : "Pick a market and instrument"}
+              </span>
+              <span className="market-btn-cta">{inst || group ? "Change" : "Choose"}<span aria-hidden="true"> →</span></span>
+            </Link>
+          </div>) },
+        !!sipTestLink(inst, group) && { id: "sip", icon: "calendar", tint: "green", name: "Test as a SIP", what: "Buy a bit every month", testId: "nb-sip", body: () => (
+          <div className="k-stack"><p className="k-small">Put the same amount into {inst!.symbol} every month instead of waiting for a signal, over real past prices, and see what it came to.</p>
+            <div className="k-row"><Link className="btn outline sm" to={sipTestLink(inst, group)!}>Test as a SIP</Link></div></div>) },
+      ]} />
 
       {paperAsk && inst && (
         <ConfirmDialog title={`Paper trade on ${inst.symbol}?`} confirmLabel="Start paper trading" danger={false} onConfirm={() => void startSingle()} onClose={() => setPaperAsk(false)}>

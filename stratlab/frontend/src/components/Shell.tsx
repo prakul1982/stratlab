@@ -3,18 +3,19 @@ import { TOUR_MENU, tourMenuHeld } from "../lib/tourMenu";
 import { useDialogFocus } from "./kit/Dialog";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../lib/app";
-import { Bell, Book, Calendar, Chevron, Close, Compass, Gear, Layers, Library, Lens, Markets, Menu, News, Pin, Plus, Pulse, Receipt, Search, Sparkle, Upload, Wallet } from "./Icons";
+import { Book, Chevron, Close, Compass, Gear, Lens, Markets, News, Pin, Plus, Search, Sparkle, Wallet } from "./Icons";
+import { Home, ICONS, SPACE_LOOK, Square } from "./SideIcons";
 import { Logo } from "./Logo";
 import { VERDICT_FACT } from "./ui";
-import { AccountMenu, MarketsNow } from "./SideMenus";
+import { AccountMenu, MarketsNow, initialOf } from "./SideMenus";
 import { useScrollMemory } from "../lib/scrollMemory";
-import { NAV, locate, locateGroup, startOf, type NavGroup, type NavPage } from "../lib/nav";
+import { MINE_WHAT, NAV, locate, locateGroup, startOf, type NavGroup, type NavPage } from "../lib/nav";
 import { MINE_HOME, MINE_NAME, SPACE_IDS, SPACES, homeOf, menuView, sharedPage, spaceOf, spaceParam, type SpaceView } from "../lib/spaces";
 import { titleFor } from "../lib/title";
 import { usePersisted } from "../lib/persist";
 import { usePins } from "../lib/pins";
 import { PageBreadcrumb } from "./PageBreadcrumb";
-import { HubTabs } from "./HubTabs";
+import { GroupTabs, HubTabs } from "./HubTabs";
 import { Onboarding, openTour } from "./Onboarding";
 import { MarketsLauncher, openMarkets } from "./watch/Launcher";
 import { gateFor, gatePlan } from "../lib/gates";
@@ -28,6 +29,9 @@ import { CAL_KEPT, calEntry, type CalKept } from "../lib/calendarShow";
 import { MenuSpace } from "../lib/menuSpace";
 import { ExitSurveyHost } from "./ExitSurveyHost";
 import { PassWelcomeHost } from "./PassWelcomeHost";
+import { firstOpenOnly, groupsWithRoom } from "../lib/menuRoom";
+import { useMinute } from "../lib/clock";
+import "./side.css";
 
 // the pop-ups load when they first open, so they don't slow down the first page
 const SearchPalette = lazy(() => importWithRetry(() => import("./SearchPalette")).then((m) => ({ default: m.SearchPalette })));
@@ -35,11 +39,12 @@ const SearchPalette = lazy(() => importWithRetry(() => import("./SearchPalette")
 /** The menu lists this many notebooks (pinned first, then the latest) under Notebooks; the rest are one tap away on the notebooks page. */
 const SIDE_NOTEBOOKS = 6;
 
-/** Icons a menu entry can name (NavPage.icon). */
-const ICONS: Record<string, (p: { size?: number }) => ReactNode> = { book: Book, receipt: Receipt, bell: Bell, lens: Lens, news: News, pin: Pin, pulse: Pulse, layers: Layers, library: Library, upload: Upload, search: Search, compass: Compass, wallet: Wallet, calendar: Calendar };
 /** Which menu sections the person opened or folded (IA-2, item 36), remembered on this device per person ("stratlab.side.open.<id>"),
- * so two people on one browser keep their own menus. A section with no entry follows the rule: the one you are in is open. */
+ * so two people on one browser keep their own menus. A section with no entry follows the rule: the one you are in is open, and in Trade
+ * and Money the others too while the menu has room for them. Invest shows one open at a time ("stratlab.side.at.<id>": the last one it
+ * opened for the page, so a reload keeps the person's choice and only coming into another section changes it). */
 const OPEN_KEY = "stratlab.side.open";
+const AT_KEY = "stratlab.side.at";
 const NO_CHOICE: Record<string, boolean> = {};
 /** The pages Mine's own menu links to: opening one keeps Mine's menu showing. */
 export const MINE_LINKS = ["/news", "/alerts", "/research/watchlist", "/calendar"];
@@ -80,8 +85,12 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   // R102 CI (fix14 /new CLS 0.095): signed in, the session's user id is known before /me answers, so a page's section controls (shown only
   // to a signed-in person, conv101 P10) are drawn with the page, not added under it a moment later
   useLayoutEffect(() => { setSectionUser(me?.id ?? session?.user?.id); }, [me?.id, session?.user?.id]);
-  // on a laptop the menu can fold away for wide tables, remembered on this device (R1-082); a phone has its drawer
+  const [lastAt, setLastAt] = usePersisted<string>(`${AT_KEY}.${me?.id ?? "guest"}`, "");
+  // on a laptop the menu folds to a strip of icons for wide tables, remembered on this device (R1-082); a phone has its own page of it
   const [slim, setSlim] = usePersisted<boolean>("stratlab.side.slim", false);
+  const wide = useWide();
+  const rail = slim && wide;
+  const [fly, setFly] = useState<string | null>(null);      // the entry whose pages show beside the strip
   const [search, setSearch] = useState(false);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -97,8 +106,11 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   useEffect(() => { const t = window.setInterval(() => tick((x) => x + 1), 60000); return () => window.clearInterval(t); }, []);
   const loc = useLocation();
   const nav = useNavigate();
-  // a new page closes the drawer, unless the tour is holding it open to point into it (LIVE3-014)
+  // a new page closes the phone's menu, unless the tour is holding it open to point into it (LIVE3-014) or a space was picked in it or on
+  // the bottom bar: that opens the space's home with its list over it
   useEffect(() => { if (!tourMenuHeld()) setOpen(false); }, [loc.pathname]);
+  const keepOpen = useRef(false);
+  useEffect(() => { setFly(null); if (keepOpen.current) { keepOpen.current = false; setOpen(true); } }, [loc.pathname]);
   // on a phone (or zoomed in) the menu is a drawer: a modal while it's open. Focus moves in and stays in, Esc closes it
   // (a pop-up inside it closes first, on its own), and focus goes back to the menu button.
   const aside = useRef<HTMLElement>(null);
@@ -128,7 +140,11 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
     const look = () => { if (`${window.innerWidth}x${window.innerHeight}` === size) reveal(); };
     const t = window.setTimeout(look, 0);
     void document.fonts?.ready.then(look);
-    return () => { window.clearTimeout(t); box.removeEventListener("scroll", onScroll); };
+    // and once a section that opened with the page has its full height
+    const grown = (e: TransitionEvent) => { if (e.propertyName === "grid-template-rows") look(); };
+    box.addEventListener("transitionend", grown);
+    const still = window.setTimeout(() => box.removeEventListener("transitionend", grown), 400);
+    return () => { window.clearTimeout(t); window.clearTimeout(still); box.removeEventListener("scroll", onScroll); box.removeEventListener("transitionend", grown); };
   }, [loc.pathname]);
   // the tour opens the phone's menu to point at what is in it (DI-023); held open by the tour, the menu is not a modal of its
   // own, so the tour's note keeps the keyboard and Esc
@@ -178,12 +194,12 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   // a link with its own rule for "you are here" is a plain Link marked by that rule alone: NavLink also marked every link whose
   // address starts the current one, so /research/watchlist had Look up a company and Watchlist both current, and Settings'
   // Notifications tab had Connected accounts (DI-016)
-  const item = (to: string, icon: ReactNode, label: ReactNode, active?: boolean, title?: string) => (active === undefined
-    ? <NavLink key={to} to={to} title={title} end>{icon}{label}</NavLink>
-    : <Link key={to} to={to} title={title} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>{icon}{label}</Link>);
-  // `bare`: a page listed under its section's heading, without an icon (the heading has it), so the list reads as one section's pages
-  const pageLink = (p: NavPage, name: string = p.label, bare = false) => {
-    const Icon = ICONS[p.icon] ?? Compass;
+  const item = (to: string, icon: ReactNode, label: ReactNode, active?: boolean, title?: string, what?: string) => (active === undefined
+    ? <NavLink key={to} to={to} title={title} end>{icon}{what ? <Words label={label} what={what} /> : label}</NavLink>
+    : <Link key={to} to={to} title={title} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>{icon}{what ? <Words label={label} what={what} /> : label}</Link>);
+  // `pin`: the space of a page pinned to My space, its second line and its square's colour; without it, a page listed under its section's
+  // heading, with no icon (the heading has it), so the list reads as one section's pages
+  const pageLink = (p: NavPage, name: string = p.label, pin?: SpaceView) => {
     // a page that is a paid feature this plan lacks carries its plan, with a lock (lib/gates.ts)
     const gate = gateFor(p.to);
     // the lock is for a page that is locked as a whole (Trend scan). A page that is free in the main and has a paid part
@@ -196,7 +212,8 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
     // inside a notebook the notebook under Notebooks is the one selected entry: Notebooks itself isn't highlighted too
     // (owner, 26 Oct: both had the selected background)
     const here = at?.page.to === p.to && !(p.to === "/notebooks" && path.startsWith("/n/"));
-    return item(p.to, bare ? null : <Icon />, label, here, off ? `${p.line} (${gate!.whole ? "" : "part of it "}on the ${PLAN_NAME[gatePlan(gate!)]} plan)` : p.line);
+    return item(p.to, pin ? <Square icon={ICONS[p.icon] ?? Compass} tint={SPACE_LOOK[pin].tint} /> : null, label, here,
+      off ? `${p.line} (${gate!.whole ? "" : "part of it "}on the ${PLAN_NAME[gatePlan(gate!)]} plan)` : p.line, pin && pin !== "mine" ? SPACES[pin].label : undefined);
   };
   const allNotebooks = "/notebooks";
   const notebookList = (
@@ -231,17 +248,51 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
   const current = space === "mine" ? null
     : onGroup?.space === space ? onGroup.group.id
     : at && NAV[space].groups.some((g) => g.id === at.group.id) ? at.group.id : null;
-  const isOpen = (g: NavGroup) => opened[g.id] ?? g.id === current;
-  const toggle = (g: NavGroup) => { const now = isOpen(g); setOpened((cur) => ({ ...cur, [g.id]: !now })); };
-  // coming back into a section opens it again, even if it was folded the last time the person was in it
+  const groups = space === "mine" ? [] : NAV[space].groups;
+  const oneOpen = space === "invest";
+  // Trade and Money show every section's pages when the menu is tall enough for them; Invest has too many and shows one
+  const room = useMenuRoom(sideScroll, aside);
+  const nbRows = !inNotebooks ? 0 : notebooks?.length === 0 ? 1 : (sideNotebooks?.length ?? SIDE_NOTEBOOKS) + 1;
+  const roomy = oneOpen || !wide ? null : groupsWithRoom(groups, room, opened, current, nbRows);
+  const kept = oneOpen ? firstOpenOnly(groups, opened, current) : opened;   // (an older menu kept several of Invest's open)
+  const isOpen = (g: NavGroup) => (rail ? fly === g.id : kept[g.id] ?? (g.id === current || !!roomy?.has(g.id)));
+  // a press in Invest folds the section that was open; elsewhere the others stay just as they show (else one more would open by itself in
+  // the room a folded one leaves)
+  const toggle = (g: NavGroup) => {
+    if (rail) { setFly(fly === g.id ? null : g.id); return; }
+    const next = Object.fromEntries(groups.filter((x) => x.pages.length > 1).map((x) => [x.id, x.id === g.id ? !isOpen(x) : !oneOpen && isOpen(x)]));
+    setOpened((cur) => ({ ...cur, ...next }));
+  };
+  // coming back into a section opens it again, even if it was folded the last time the person was in it (in Invest, and folds the others)
   useEffect(() => {
-    if (current && opened[current] === false) setOpened((cur) => { const { [current]: _, ...rest } = cur; return rest; });
+    if (!current) return;
+    if (!oneOpen) { if (opened[current] === false) setOpened((cur) => { const { [current]: _, ...rest } = cur; return rest; }); return; }
+    if (lastAt === current) return;
+    setLastAt(current);
+    if (groups.some((g) => g.id in opened)) setOpened((cur) => Object.fromEntries(Object.entries(cur).filter(([id]) => !groups.some((g) => g.id === id))));
   }, [current, me?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // the pages beside the strip: Esc puts them away (and goes back to their button), so does a press anywhere else
+  useEffect(() => {
+    if (!fly || !rail) { if (fly) setFly(null); return; }
+    const box = () => aside.current?.querySelector<HTMLElement>(`.side-entry[data-group="${fly}"]`);
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) { box()?.querySelector<HTMLElement>(".side-toggle")?.focus(); setFly(null); } };
+    const down = (e: PointerEvent) => { if (!box()?.contains(e.target as Node)) setFly(null); };
+    const gone = () => setFly(null);
+    const nav = sideScroll.current;
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", down);
+    nav?.addEventListener("scroll", gone, { passive: true });
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", down); nav?.removeEventListener("scroll", gone); };
+  }, [fly, rail]);
+  // beside its button, and wholly on the screen
+  useLayoutEffect(() => {
+    const sub = fly && rail ? document.getElementById(`side-sub-${fly}`) : null, head = sub?.closest(".side-entry")?.getBoundingClientRect();
+    if (sub && head) sub.style.setProperty("--fly", `${Math.max(8, Math.min(head.top, window.innerHeight - sub.offsetHeight - 8))}px`);
+  }, [fly, rail]);
   // The heading opens its section's first page. It is the selected item only when its own page is showing (a one-page section, or
   // the section's page of cards); when one of its pages is, that page is the selected one and the heading is only bold (owner, 26
   // Oct: never two selected at once). Inside a notebook the notebook is selected, not Strategies or Notebooks too.
   const entryLink = (g: NavGroup, sp: Exclude<SpaceView, "mine">) => {
-    const Icon = ICONS[g.icon] ?? Compass;
     const inIt = g.id === current && !(g.id === "strategies" && path.startsWith("/n/"));
     const here = inIt && (g.pages.length === 1 || onGroup?.group.id === g.id);
     // an entry is locked only when every tab of it is a paid page this plan lacks (none is today): a locked tab carries its lock on the tab
@@ -251,11 +302,11 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
     const tabs = g.pages.length > 1 ? `${g.label}: ${g.pages.map((p) => p.label).join(", ")}` : g.pages[0].line;
     const to = startOf(g, sp);
     return <Link key={to} to={to} title={locked ? `${tabs} (on the ${PLAN_NAME[gatePlan(locked)]} plan)` : tabs}
-      className={here ? "active" : inIt ? "in-section" : undefined} aria-current={here ? "page" : undefined}><Icon />{label}</Link>;
+      className={here ? "active" : inIt ? "in-section" : undefined} aria-current={here ? "page" : undefined}><Square icon={ICONS[g.icon] ?? Compass} tint={SPACE_LOOK[sp].tint} /><Words label={label} what={g.what} /></Link>;
   };
   const spaceGroups = space === "mine" ? null : (
     <div className="side-list side-nav side-entries">
-      {NAV[space].groups.map((g) => {
+      {groups.map((g) => {
         const many = g.pages.length > 1;
         const open = many && isOpen(g);
         return (
@@ -271,13 +322,15 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
               )}
             </div>
             {many && (
-              <div id={`side-sub-${g.id}`} className="side-list side-sub" hidden={!open}>
-                {g.pages.map((p) => (
-                  <Fragment key={p.to}>
-                    {pageLink(p, p.label, true)}
-                    {p.to === allNotebooks && inNotebooks && notebookList}
-                  </Fragment>
-                ))}
+              <div className="side-fold">
+                <div id={`side-sub-${g.id}`} className="side-list side-sub" hidden={!open}>
+                  {g.pages.map((p) => (
+                    <Fragment key={p.to}>
+                      {pageLink(p)}
+                      {p.to === allNotebooks && inNotebooks && notebookList}
+                    </Fragment>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -285,31 +338,39 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
       })}
     </div>
   );
+  // My space: the everyday pages, what the person pinned, and what is set up once; the AI assistant only for a plan that has it, not as a
+  // locked upsell on Free and Basic (DI-017, DI-018)
   const minePart = (
     <>
+      <section className="side-group" data-group="mine-day">
+        <div className="side-list side-nav side-rows">
+          {item("/news", <Square icon={News} tint="purple" />, "Today's brief", at?.page.to === "/news", "Today's brief, past issues and the subscribe switches", MINE_WHAT["/news"])}
+          {item("/research/watchlist", <Square icon={Pin} tint="blue" />, "Watchlist", at?.group.id === "watch", "Watchlist: the companies you follow, and Alerts: a message when a stock or the market does what you asked about", MINE_WHAT["/research/watchlist"])}
+        </div>
+      </section>
       <section className="side-group" data-group="pinned">
-        <div className="side-head"><span className="side-title plain">Pinned</span></div>
-        <div className="side-list side-nav" id="side-pinned">
+        <div className="side-head"><span className="side-title plain">Pinned by you</span></div>
+        <div className="side-list side-nav side-rows" id="side-pinned">
           {/* a tab renamed by IA-1 is pinned with its entry's name ("Find stocks: Figures"): "Figures" alone says nothing in this menu */}
-          {pins.pins.map((l) => pageLink(l.page, l.page.was ? `${l.group.label}: ${l.page.label}` : l.page.label))}
+          {pins.pins.map((l) => pageLink(l.page, l.page.was ? `${l.group.label}: ${l.page.label}` : l.page.label, l.space))}
           {!pins.pins.length && <span className="small muted side-note-wrap" title="Open the menu in a page's breadcrumb to pin it here">Nothing pinned yet. Pin a page from its breadcrumb menu.</span>}
         </div>
       </section>
-      {/* the everyday things, each one tap from My space; the AI assistant only for a plan that has it, not as a locked
-          upsell on Free and Basic (DI-017, DI-018) */}
       <section className="side-group" data-group="mine-more">
-        <div className="side-list side-nav">
-          {item("/news", <News />, "Today's brief", at?.page.to === "/news", "Today's brief, past issues and the subscribe switches")}
-          {item("/research/watchlist", <Pin />, "Watchlist", at?.group.id === "watch", "Watchlist: the companies you follow, and Alerts: a message when a stock or the market does what you asked about")}
-          {item("/settings#accounts", <Wallet />, "Connected accounts", path === "/settings" && loc.hash === "#accounts", "Your holdings, funds and tradebooks: the files StratLab reads")}
-          {item("/settings", <Gear />, "Settings", path === "/settings" && loc.hash !== "#accounts", "Notifications, what you see first, the theme and the connection check")}
-          {me?.plan_info?.features?.assistant !== false && item("/assistant", <Sparkle />, "Connect an AI assistant", path === "/assistant", "Keys that let Claude or ChatGPT use your StratLab")}
+        <div className="side-head"><span className="side-title plain">Set up</span></div>
+        <div className="side-list side-nav side-rows">
+          {item("/settings#accounts", <Square icon={Wallet} tint="green" />, "Connected accounts", path === "/settings" && loc.hash === "#accounts", "Your holdings, funds and tradebooks: the files StratLab reads", MINE_WHAT["/settings#accounts"])}
+          {item("/settings", <Square icon={Gear} tint="grey" />, "Settings", path === "/settings" && loc.hash !== "#accounts", "Notifications, what you see first, the theme and the connection check", MINE_WHAT["/settings"])}
+          {me?.plan_info?.features?.assistant !== false && item("/assistant", <Square icon={Sparkle} tint="purple" />, "Connect an AI assistant", path === "/assistant", "Keys that let Claude or ChatGPT use your StratLab", MINE_WHAT["/assistant"])}
         </div>
       </section>
     </>
   );
+  // on a phone another space opens with its list showing (the bottom bar, and the same bar at the foot of the open list); the one showing
+  // goes to its home and puts the list away
   const goSpace = (s: SpaceView) => {
-    setOpen(false);
+    keepOpen.current = !wide && s !== space;
+    setOpen(keepOpen.current);
     if (s !== space) setSpace(s);
     nav(homeOf(s, focus));
   };
@@ -326,37 +387,44 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
     const field = spot && (spot.matches("input, textarea, button") ? spot : spot.querySelector<HTMLElement>("input:not([hidden]), textarea, button"));
     field?.focus({ preventScroll: true });
   };
+  // a section opens and closes over 200ms once the person uses the menu; what is open as the page loads is simply there
+  const [moves, setMoves] = useState(false);
   const sidebar = (
     <aside ref={aside} id="side-menu" className={`sidebar${open ? " open" : ""}`} aria-label={open ? "Menu" : "Navigation"}
-      {...(open ? { role: "dialog", "aria-modal": true } : {})}>
+      {...(open ? { role: "dialog", "aria-modal": true } : {})} data-moves={moves || undefined}
+      onPointerDownCapture={moves ? undefined : () => setMoves(true)} onKeyDownCapture={moves ? undefined : () => setMoves(true)}>
       <div className="side-top">
         <div className="side-brand">
           <Link to="/" className="brand" aria-label="StratLab home"><Logo size={40} /></Link>
           <button className="side-close" aria-label="Close menu" onClick={() => setOpen(false)}><Close size={18} /></button>
-          <button className="side-hide" aria-label="Hide the menu" title="Hide the menu (more room for the page)" onClick={() => setSlim(true)}><Chevron size={14} /></button>
+          {rail ? <button className="side-show" aria-label="Show the menu" title="Show the menu with its names" onClick={() => setSlim(false)}><Chevron size={14} /></button>
+            : <button className="side-hide" aria-label="Hide the menu" title="Hide the menu (icons only, more room for the page)" onClick={() => setSlim(true)}><Chevron size={14} /></button>}
         </div>
+        <p className="side-where" aria-hidden="true"><span className="serif">{space === "mine" ? MINE_NAME : SPACES[space].label}</span>{groups.length > 0 && <span className="muted">{groups.length} groups</span>}</p>
         <SpaceSwitch space={space} onPick={goSpace} />
         {/* the space's main button, on every page (owner, 5 Nov: on My Holdings it vanished and left a gap); on the page it opens it
             brings that page's own place for it into view instead of opening the page again. Not marked current: the menu's own entry
             for the page is the one highlighted item (ui-lint R7) */}
-        <button className="side-new" onClick={goMain}>{main.icon}{main.label}</button>
+        <button className="side-new" onClick={goMain}>{main.icon}<span className="side-long">{main.label}</span><span className="side-short" aria-hidden="true">{main.short}</span></button>
         <button className="search-btn" onClick={() => setSearch(true)} aria-keyshortcuts={/Mac/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
-          <Sparkle size={16} /><span>Ask or do anything</span>{/* no keyboard shortcut on a touch screen (R50-016) */}
+          {wide ? <Sparkle size={16} /> : <Search />}<span className="sr-only">Ask or do anything: </span><span className="side-long">Company, page, question</span><span className="side-short">Search</span>
+          {/* no keyboard shortcut on a touch screen (R50-016) */}
           {!window.matchMedia?.("(pointer: coarse)").matches && <kbd>{/Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>}
         </button>
       </div>
       <nav ref={sideScroll} className="side-groups" aria-label="Main" data-fade={fade}>
         {/* Themes is one entry, the first of Invest's menu above Companies (owner, 18 Nov: "put it at top like above the companies"), not a
             pill beside the space's home: on its page that entry is the one highlighted item (ui-lint R7) */}
+        <div className="side-two">
         <div className="side-list side-home">
-          <NavLink to={homeOf(space)} end><Compass size={16} /><span className="side-home-label">{homeLabel}</span></NavLink>
+          <NavLink to={homeOf(space)} end><Home size={17} /><span className="side-home-label">{homeLabel}</span></NavLink>
         </div>
-        {/* side97 (owner, 26 Nov: "b looks good"): the one Calendar is a menu entry pinned under the space's home in every space (no
-            longer a second outlined box under the search button). It opens on the dates for where you are (lib/calendarShow): from
+        {/* side97 (owner, 26 Nov): the one Calendar is pinned beside the space's home in every space, with today's date. It opens on the dates for where you are (lib/calendarShow): from
             Trade the market events and expiries, from Money your money dates, else every date */}
         <div className="side-list side-pin">
           <Link to={calEntry(space, calKept)} className={onCalendar ? "active" : undefined} aria-current={onCalendar ? "page" : undefined}
-            title="Calendar: results, dividends and splits, IPOs, market events and expiries, and your own money dates" data-testid="side-calendar"><Calendar size={16} /><span>Calendar</span></Link>
+            title="Calendar: results, dividends and splits, IPOs, market events and expiries, and your own money dates" data-testid="side-calendar"><DateTile /><span>Calendar</span></Link>
+        </div>
         </div>
         {spaceGroups ?? minePart}
       </nav>
@@ -373,8 +441,8 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         </div>
       )}
       <div className="side-foot">
-        <MarketsNow markets={markets} />
         <AccountMenu me={me} onTour={() => { setOpen(false); openTour(); }} onGo={() => setOpen(false)} />
+        <MarketsNow markets={markets} />
       </div>
     </aside>
   );
@@ -392,19 +460,25 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
         to?.focus();
       }}>Skip to the page's sections</a>
       <a className="skip-link sr-only" href="#side-menu" onClick={(e) => { e.preventDefault(); sideScroll.current?.querySelector<HTMLElement>("a, button")?.focus(); }}>Skip to the menu</a>
-      {slim && <button className="side-show" aria-label="Show the menu" title="Show the menu" onClick={() => setSlim(false)}><Menu /></button>}
       <header className="topbar">
-        <button className="icon-btn" aria-label="Open menu" aria-expanded={open} aria-controls="side-menu" onClick={() => setOpen(true)}><Menu /></button>
         <Link to="/" className="brand" aria-label="StratLab home"><Logo size={40} /></Link>
         <span className="row tight">
-          <button className="icon-btn" aria-label="Search or ask anything" onClick={() => setSearch(true)}><Search /></button>
           <button className="icon-btn" aria-label="Markets" onClick={() => openMarkets({ open: "toggle" })}><Markets /></button>
           <button className="icon-btn" aria-label={main.label} title={main.label} onClick={goMain}>{main.to === "/new" ? <Plus /> : main.icon}</button>
+          <Link to="/account" className="icon-btn" aria-label="Your account"><span className="avatar" aria-hidden="true">{initialOf(me)}</span></Link>
         </span>
       </header>
-      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      {/* a phone's menu: the four spaces and Search along the foot of every page. The space showing opens its list, another one opens its
+          home with its list */}
+      <nav className="phone-bar" aria-label="Spaces and search">
+        {VIEWS.map(({ v, label, icon: Icon }) => (
+          <button key={v} type="button" data-space={v} onClick={() => (v === space ? setOpen(true) : goSpace(v))}
+            {...(v === space ? { "aria-label": `${label}, open menu`, "aria-expanded": open, "aria-controls": "side-menu", className: "on" } : {})}><Icon size={20} /><span>{label}</span></button>
+        ))}
+        <button type="button" aria-label="Search or ask anything" onClick={() => setSearch(true)}><Search /><span>Search</span></button>
+      </nav>
       {sidebar}
-      <main className="main" id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at && <HubTabs at={at} path={path} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
+      <main className="main" data-space={space} id="main" tabIndex={-1}><div className="page"><div className="crumb-row"><PageBreadcrumb mine={space === "mine"} space={space} />{at ? <HubTabs at={at} path={path} /> : onGroup && !onGroup.group.fixed && <GroupTabs at={onGroup} />}</div><MenuSpace.Provider value={space}>{children}</MenuSpace.Provider></div></main>
       {ask}{/* after the page (LIVE8B-004): its coming and going never moves the page, and "Skip to content" lands on the page, not on it */}
       <Suspense fallback={null}>
         {search && <SearchPalette onClose={() => setSearch(false)} />}
@@ -423,11 +497,11 @@ export function Shell({ children, ask: question }: { children: ReactNode; ask?: 
 
 /** Each space's main button: what the space is for, in one action. My space's follows what the person came for. */
 
-export function mainAction(space: SpaceView, focus: string | null | undefined, hasHoldings = false): { to: string; icon: ReactNode; label: string } {
-  return space === "invest" || (space === "mine" && focus === "invest") ? { to: "/research", icon: <Lens size={16} />, label: "Look up a company" }
+export function mainAction(space: SpaceView, focus: string | null | undefined, hasHoldings = false): { to: string; icon: ReactNode; label: string; short: string } {
+  return space === "invest" || (space === "mine" && focus === "invest") ? { to: "/research", icon: <Lens size={16} />, label: "Look up a company", short: "Look up" }
     // the next real step: add them when there are none, update them when there are (LIVE1C-055: "Add your holdings" beside three holdings)
-    : space === "money" || (space === "mine" && focus === "money") ? { to: "/holdings", icon: <Book size={16} />, label: hasHoldings ? "Update holdings" : "Add your holdings" }
-    : { to: "/new", icon: <Plus size={16} />, label: "New notebook" };
+    : space === "money" || (space === "mine" && focus === "money") ? { to: "/holdings", icon: <Book size={16} />, label: hasHoldings ? "Update holdings" : "Add your holdings", short: hasHoldings ? "Update" : "Add" }
+    : { to: "/new", icon: <Plus size={16} />, label: "New notebook", short: "New" };
 }
 
 /** Scrolls `box` (only it) so `item` is inside it with a little room, when it isn't already. */
@@ -455,15 +529,21 @@ function useScrollFade(ref: { current: HTMLElement | null }): "top" | "bottom" |
       const above = el.scrollTop > 2;
       const kids = Array.from(el.children).filter((c) => getComputedStyle(c).position !== "absolute");
       const last = kids[kids.length - 1];
-      const below = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 2;
+      // the words' own row takes its height from the box: a menu that fits without them doesn't need them (30 Dec 2026: at 1440x900 they came once and never again)
+      const words = el.parentElement?.querySelector(".side-more-row")?.getBoundingClientRect().height ?? 0;
+      const below = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom - words > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 2;
       setFade(above && below ? "both" : above ? "top" : below ? "bottom" : "none");
     };
     look();
     el.addEventListener("scroll", look, { passive: true });
     const stopSize = watchSize(el, look);           // a frame later: no "ResizeObserver loop" page error (R7T-014)
-    const mo = new MutationObserver(look);
+    // the menu's parts too: a group that opens or closes over a few frames changes their height and not the box's, and the words stayed as the first frame had them
+    let stopKids: (() => void)[] = [];
+    const watchKids = () => { stopKids.forEach((f) => f()); stopKids = Array.from(el.children).map((k) => watchSize(k as HTMLElement, look)); };
+    watchKids();
+    const mo = new MutationObserver((all) => { if (all.some((m) => m.type === "childList" && m.target === el)) watchKids(); look(); });
     mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    return () => { el.removeEventListener("scroll", look); stopSize(); mo.disconnect(); };
+    return () => { el.removeEventListener("scroll", look); stopSize(); stopKids.forEach((f) => f()); mo.disconnect(); };
   }, [ref]);
   return fade;
 }
@@ -471,14 +551,53 @@ function useScrollFade(ref: { current: HTMLElement | null }): "top" | "bottom" |
 /** Mine · Trade · Invest · Money at the top of the menu: which space's menu shows. A click goes to that space's home (the
  * active one too), so these are buttons (the current one pressed), not a radio group: a radio group moves with the arrow
  * keys, and an arrow key must not open a page. Every page stays reachable from any of them (search, links, the breadcrumb). */
+const VIEWS: { v: SpaceView; label: string; what: string; icon: (p: { size?: number }) => ReactNode }[] = [
+  { v: "mine", label: MINE_NAME, what: "Your own space: your money, the markets and what is coming up", icon: SPACE_LOOK.mine.icon },
+  ...SPACE_IDS.map((s) => ({ v: s, label: SPACES[s].label, what: SPACES[s].what, icon: SPACE_LOOK[s].icon })),
+];
 function SpaceSwitch({ space, onPick }: { space: SpaceView; onPick: (s: SpaceView) => void }) {
-  const views: [SpaceView, string, string][] = [["mine", MINE_NAME, "Your own space: your money, the markets and what is coming up"],
-    ...SPACE_IDS.map((s) => [s, SPACES[s].label, SPACES[s].what] as [SpaceView, string, string])];
   return (
     <div className="space-switch" role="group" aria-label="Space">
-      {views.map(([v, label, what]) => (
-        <button key={v} type="button" aria-pressed={space === v} title={what} data-space={v} onClick={() => onPick(v)}>{label}</button>
+      {VIEWS.map(({ v, label, what, icon: Icon }) => (
+        <button key={v} type="button" aria-pressed={space === v} title={what} data-space={v} data-tint={SPACE_LOOK[v].tint} onClick={() => onPick(v)}><Icon />{label}</button>
       ))}
     </div>
   );
+}
+
+/** A menu row's words: its name, and under it what is inside. The second line is drawn by the style sheet from `data-what` (like the lock), so
+ * the link's name stays the page's own. */
+function Words({ label, what }: { label: ReactNode; what: string }) {
+  return <span className="side-words"><span className="side-name">{label}</span><span className="side-what" data-what={what} aria-hidden="true" /></span>;
+}
+
+/** Today's date, on the Calendar's box. */
+function DateTile() {
+  const d = new Date(useMinute());
+  return <span className="side-date" aria-hidden="true"><span>{d.toLocaleDateString("en-US", { month: "short" })}</span><b>{d.getDate()}</b></span>;
+}
+
+/** A window wide enough for the menu beside the page (over 900px); under it the menu is the phone's own page. */
+function useWide(): boolean {
+  const q = "(min-width: 901px)";
+  const [on, setOn] = useState(() => window.matchMedia?.(q).matches ?? true);
+  useEffect(() => {
+    const m = window.matchMedia?.(q), f = () => setOn(!!m?.matches);
+    m?.addEventListener("change", f);
+    return () => m?.removeEventListener("change", f);
+  }, []);
+  return on;
+}
+
+/** How tall the menu's scrolling part can be: from its top to the foot's ("More below" comes and goes inside it, so its own height is not asked). */
+function useMenuRoom(nav: { current: HTMLElement | null }, aside: { current: HTMLElement | null }): number {
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const box = aside.current;
+    if (!box) return;
+    const look = () => { const foot = box.querySelector<HTMLElement>(".side-foot"); if (nav.current && foot) setRoom(foot.offsetTop - nav.current.offsetTop); };
+    look();
+    return watchSize(box, look);
+  }, [nav, aside]);
+  return room;
 }

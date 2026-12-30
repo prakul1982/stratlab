@@ -369,7 +369,7 @@ def rates(kind: str, brokerage: float) -> dict:
 
 
 # ---------- into the journal ----------
-def journal_rows(s: dict, trades: list[dict]) -> list[dict]:
+def journal_rows(s: dict, trades: list[dict], played: str | None = None) -> list[dict]:
     """Practice trades in the journal's own shape (as trades added by hand), with the real symbol and dates."""
     from . import journal as J
     inst = s["inst"]
@@ -387,7 +387,8 @@ def journal_rows(s: dict, trades: list[dict]) -> list[dict]:
         out.append({"id": "p" + secrets.token_hex(5), "sym": J.clean_symbol(inst.get("symbol") or "?"), "segment": seg,
                     "side": t["side"], "ed": ed, "et": et, "xd": xd, "xt": xt, "qty": round(t["qty"], 6),
                     "entry": round(t["entry"], 4), "exit": round(t["exit"], 4), "charges": round(t["charges"], 2),
-                    "replay": s["id"], "tf": s["tf"]})
+                    # how it closed and the day it was played, for the page's own list of practice trades (the trade's dates are the candles')
+                    "replay": s["id"], "tf": s["tf"], "why": t["why"], "played": played})
     return out
 
 

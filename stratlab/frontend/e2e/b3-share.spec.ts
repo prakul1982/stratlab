@@ -44,7 +44,8 @@ test("a deep dive's share link opens a dated public teaser, and Account turns it
   const phone = info.project.name === "phone";
   const me = who(info, 0);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist", me.session);
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+  const errors = await open(page, "/research/IN/RELIANCE/deep", "Quality checks", me.session);
   await expect(page.getByTestId("share-research")).toHaveText(/Share link/);
   const token = await share(page, /^\/research\/share\/deep\/IN\/RELIANCE$/);
   expect(token).toMatch(/^[A-Za-z0-9_-]{24}$/);

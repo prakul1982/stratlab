@@ -1,8 +1,8 @@
 import { fits, inCustom, parseCustom, type CustomSpec } from "../components/viz/chips";
 import { inr } from "./format";
-/* The capital gains report's picture (Release 246): which sales are shown and in what order, each one from the day it was bought to the day it was sold, and what each rate's
+/* The capital gains report's sales (Release 246): which are shown and in what order, each one from the day it was bought to the day it was sold, and what each rate's
  * gains are made of (set off, tax-free, taxed). Every figure is the server's own (GET /tax); the only sums here are of the sales the filters leave. */
-export const TAX_VIEW = { broker: "", kind: "", term: "", regime: "", gain: "", days: "", q: "", group: "", sort: "bought", tone: "term", draw: "20", cols: "" };
+export const TAX_VIEW = { broker: "", kind: "", term: "", regime: "", gain: "", days: "", q: "", group: "", sort: "bought", tone: "term", cols: "" };
 export type TaxLook = typeof TAX_VIEW;
 /** The filters of the sales: what a "Clear" puts back. The regime is the tax's own and the rest is how the picture is drawn. */
 export const TAX_FILTERS = ["broker", "kind", "term", "gain", "days", "q"] as const;
@@ -13,7 +13,6 @@ export const TAX_DAYS = [{ value: "", label: "Any" }, { value: "c:..30", label: 
 export const TAX_GROUPS = [{ value: "", label: "None" }, { value: "stock", label: "Stock" }, { value: "term", label: "Term" }, { value: "broker", label: "Broker" }];
 export const TAX_SORTS = [{ value: "bought", label: "Bought first" }, { value: "sold", label: "Sold first" }, { value: "gain", label: "Largest gain" }, { value: "loss", label: "Largest loss" }, { value: "days", label: "Held longest" }, { value: "name", label: "Name" }];
 export const TAX_TONES = [{ value: "term", label: "Term" }, { value: "gain", label: "Gain or loss" }];
-export const TAX_DRAW = [{ value: "10", label: "10 sales" }, { value: "20", label: "20 sales" }, { value: "50", label: "50 sales" }, { value: "all", label: "Every sale" }];
 export const GAIN_SPEC: CustomSpec = { kind: "range", unit: "₹" };
 
 export interface TaxSale { key: string; bought: string; sold: string; qty: number; cost: number; sale: number; gain: number; term: "ST" | "LT"; bonus: boolean; gf: string | null; rate: number | null; mf?: boolean; kind?: string | null; broker?: string }

@@ -30,7 +30,8 @@ test("USD/INR and Gold say 'today' beside the indices' labels (R77-006)", () => 
   assert.equal(tileWhen("2026-10-20", "2026-10-21", dayText, false, false, false, true), "on 20 Oct");
   assert.equal(tileWhen("2026-10-21", "2026-10-21", dayText, false, true), "today, live");
   assert.equal(tileWhen("2026-10-21", "2026-10-21", dayText), null);
-  assert.match(read("src/pages/MineHome.tsx"), /settling\(tileMarket\(t\)\), !tileMarket\(t\)\)/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /settling\(own\), !own\)/);
 });
 
 test("a paper fall that held to the close is said once (R77-007)", () => {

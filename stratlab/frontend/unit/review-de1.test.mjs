@@ -41,7 +41,7 @@ test("DE-004/DE-035: on a phone the scan's and the red flags' rows are cards tha
 test("DE-007/DE-008: the group picker spans the row; the alert switch confirms and warns when nothing reaches you", () => {
   // (updated on purpose, web249 page 70: the trend scan is a page of its own, pages/TrendScanPage.tsx, all eight rules in one picture): the group is the first of the page's filters
   const s = read("src/pages/TrendScanPage.tsx");
-  assert.match(s, /<FilterBar onReset=\{clear\} chips=\{chips\}>\n\s+<Pick label="Group"/);
+  assert.match(s, /<FilterBar onReset=\{clear\} chips=\{chips\}>\n\s+<FindBox [^\n]+\n\s+<Pick label="Group"/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the search stands first in every filter row)
   assert.match(s, /Set up a phone, Telegram or a confirmed email in Settings for it to reach you/);
   assert.match(s, /data-testid="scan-alert-nowhere"/);
 });
@@ -62,7 +62,7 @@ test("DE-013: the theme page names no unlisted company and shows the exchange's 
   assert.doesNotMatch(s, /\(not listed\)/);
   // (THEMES, 4 Nov: the exchange's list for the theme's industries is the theme's base now, every company of it in the members card)
   assert.match(read("src/components/ThemeDive.tsx"), /the exchange's own industry classification puts in the theme's industries/);
-  assert.match(s, /<MembersCard r=\{r\} region=\{region\} dive=\{dive\} \/>/);          // LIVE6-006: with the dive's market values (updated on purpose)
+  assert.match(read("src/components/theme/ThemeUnder.tsx"), /<MembersCard r=\{r\} region=\{region\} dive=\{dive\} \/>/);          // LIVE6-006: with the dive's market values (updated on purpose)
   assert.match(s, /written by AI from general knowledge, with no figures/);       // the AI's text carries no figure; every figure on the page is from reported numbers
 });
 

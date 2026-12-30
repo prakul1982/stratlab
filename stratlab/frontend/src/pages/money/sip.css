@@ -1,0 +1,10 @@
+/* Test a SIP (30 Dec 2026): what is under the picture is the shared blocks; only their places are here */
+.sip-grow { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; } .sip-grow > * { flex: 1 1 min(360px, 100%); min-width: 0; }
+.sip-ways { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; flex: 1; } #sip-set .kb-tile .kb-v { font-size: 17px; }
+.sip-test .kb-split > [data-tint="blue"] { background: color-mix(in srgb, var(--up) 38%, var(--card)); } .sip-test .kb-row > .kb-below { display: grid; gap: 12px; }
+.sip-starts { display: grid; grid-template-columns: minmax(210px, 3fr) minmax(0, 10fr); gap: 14px; min-width: 0; }
+.sip-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--box-line); } .sip-form .k-sub { margin: 0; } .sip-form .sip-part { grid-column: 1 / -1; margin-top: 6px; } .sip-form .k-picks { max-width: 480px; }
+
+@media (max-width: 900px) { .sip-starts { grid-template-columns: minmax(0, 1fr); } }
+/* on a phone a card's own controls take the whole line under its title */
+@media (max-width: 640px) { .sip-test .k-card-head:has(> .k-sec) > .k-card-actions { flex: 1 1 100%; margin-right: -76px; max-width: none; } }

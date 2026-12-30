@@ -153,13 +153,20 @@ def count_in(v) -> str:
     return (MINUS if v < 0 else "") + (f"{head},{tail}" if head else tail)
 
 
+NIL = "nil"               # ov252: an amount filed as nothing is said so, never "₹0.0 cr" (HDFC Life's interest paid, ITC's borrowings)
+
+
 def inr_cr(v) -> str:
     """An amount in ₹ crore: "₹4,512 cr", "₹9.5 cr" (under 10), "₹2.34 lakh cr" from 1 lakh crore."""
     if v is None:
         return DASH
     a = abs(v)
+    if not a:
+        return NIL
     if _half_up(a, 0) >= Decimal(LAKH):
         text = f"₹{_group(_half_up(a / LAKH, 2), 2)} lakh cr"
+    elif 0 < a and _half_up(a, 1) == 0:        # (a filed amount that is not nil is never printed as nil)
+        text = "<₹0.1 cr"
     elif a < 10:
         text = f"₹{_group(_half_up(a, 1), 1)} cr"
     else:
@@ -168,21 +175,39 @@ def inr_cr(v) -> str:
 
 
 def usd_m(v) -> str:
-    """An amount in $ million: "$450 m", "$12.3 bn", "$1.23 tn"."""
+    """An amount in $ million: "$450 m", "$12.3 bn", "$1.23 tn"; under 10 million "$0.4 m", as crore is, never "$0 m" for one that is not nil (the owner,
+    December 2026: the Gold miners deck's explorers)."""
     if v is None:
         return DASH
     a = abs(v)
+    if not a:
+        return NIL
     if _half_up(a, 0) >= 1_000_000:
         text = f"${_group(_half_up(a / 1e6, 2), 2)} tn"
     elif _half_up(a, 0) >= 1000:
         text = f"${_group(_half_up(a / 1000, 1), 1)} bn"
+    elif 0 < a and _half_up(a, 1) == 0:
+        text = "<$0.1 m"
+    elif 0 < a and _half_up(a, 1) < 10:
+        text = f"${_group(_half_up(a, 1), 1)} m"
     else:
         text = f"${_group(_half_up(a, 0), 0)} m"
     return _signed(text, v < 0, False)
 
 
+_OTHER_MONEY = re.compile(r"^(?!USD\b|INR\b)([A-Z]{3}) million$")
+
+
+def other_money(unit) -> str:
+    """The currency of a filer that reports in neither dollars nor rupees ("CNY million" -> "CNY"); "" for the two."""
+    m = _OTHER_MONEY.match(str(unit or ""))
+    return m[1] if m else ""
+
+
 def amount(v, unit: str = "") -> str:
     u = str(unit or "")
+    if cur := other_money(u):                # ov252: NetEase files in yuan, and its deck printed "$112.6 bn" for CNY 112.6 bn
+        return usd_m(v).replace("$", cur + " ")
     if "$" in u or "USD" in u or "million" in u:
         return usd_m(v)
     return inr_cr(v)

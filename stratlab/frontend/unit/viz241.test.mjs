@@ -82,6 +82,15 @@ test("the year's line says the same high and low as the page, on the days they c
   const f = V.yearFacts(p, 60, 150);
   assert.deepEqual([f.hi.i, f.hi.v, f.lo.i, f.lo.v], [50, 150, 90, 60]);
   assert.ok(Math.abs(f.avg200 - p.slice(-200).reduce((a, x) => a + x.c, 0) / 200) < 1e-9);
+  // one figure for one thing: a candle past the page's own 52-week high or low (INFY's 1,805.83 beside 1,728) never draws a second one
+  const far = p.map((x) => ({ ...x })); far[50].h = 157.2; far[90].l = 55;
+  const g = V.yearFacts(far, 60, 150);
+  assert.deepEqual([g.hi.i, g.hi.v, g.hi.on, g.lo.i, g.lo.v, g.lo.on], [50, 150, true, 90, 60, true]);
+  // the range reached on a day the candles don't hold: its figure, and no day said
+  const away = V.yearFacts(p, 50, 170);
+  assert.deepEqual([away.hi.v, away.hi.on, away.lo.v, away.lo.on], [170, false, 50, false]);
+  const said = V.yearWords("Acme", away, p, "INR");
+  assert.ok(/high ₹170[^,]*, low ₹50/.test(said) && !/ on \d/.test(said), said);
   assert.equal(V.yearFacts(p.slice(0, 150)).avg200, null);              // under 200 days there is no 200-day average
   assert.equal(V.yearFacts(p.slice(0, 1)), null);
   assert.equal(V.rangeLine(74, 50, 100), "26% under its high, 48% over its low");
@@ -118,6 +127,19 @@ test("what a whole is made of: shares that add up, the thin parts apart, never d
   assert.deepEqual(V.madeOf([]), { shown: [], small: [], total: 0 });
 });
 
+test("one year's high on every period the picture shows: the last year's candles are held to the page's 52-week pair, the years before keep theirs", { skip: !V && "not loadable here" }, () => {
+  const day = (i) => new Date(Date.UTC(2023, 9, 28) + i * 86400000).toISOString().slice(0, 10);
+  const pts = Array.from({ length: 1097 }, (_, i) => ({ t: day(i), o: 100, c: 100, h: i === 300 ? 210 : i === 1000 ? 180.58 : 102, l: i === 1050 ? 40 : 98 }));      // INFY's day of 3 Feb 2026: 1,805.83 beside a year high of 1,728
+  const held = V.heldToYear(pts, 90, 172.8);
+  assert.equal(held[1000].h, 172.8); assert.equal(held[1050].l, 90); assert.equal(held[300].h, 210);
+  assert.equal(V.heldToYear(pts, null, null), pts);
+  assert.equal(Math.max(...V.periodPoints(held, "1Y").map((p) => p.h)), 172.8);
+  assert.equal(V.periodPoints(pts, "1M")[0].t, "2026-09-28"); assert.equal(V.periodPoints(pts, "3M", "2026-07-27")[0].t, "2026-07-27");
+  const few = V.fewerCandles(held, 100);
+  assert.ok(few.length <= 100 && few[few.length - 1].t === held[1096].t);
+  assert.equal(Math.max(...few.map((p) => p.h)), 210); assert.equal(few[0].o, 100);
+  assert.deepEqual(V.priceSteps(0, 100, 5), [100, 75, 50, 25, 0]);
+});
 test("a page's view: the address wins, then the last visit, then the default; a choice the page no longer has falls back", { skip: !W && "react not loadable here" }, () => {
   const d = { size: "all", period: "1Y" }, ok = { period: ["1Y", "3Y"] };
   assert.deepEqual(W.resolveView(d, new URLSearchParams("period=3Y"), { size: "large" }, ok), { size: "large", period: "3Y" });

@@ -40,7 +40,9 @@ test("the words are facts: the strikes, what is collected or paid, where it ends
   assert.match(structureWords(s, p, f), /^Sell the at-the-money call and put\. You are paid at the start, and that is the most it can make\. Held to the end it makes money if NIFTY finishes between [\d,]+ and [\d,]+ on Tue 29 Dec\. A big move against it costs you, with no limit\.$/);
   const c = of("bull_call_spread"), q = onChain(c, chain), h = pictureSums(q);
   assert.equal(structureTitle(c, q), "Bull call spread at 25,300 and 25,500");
-  assert.match(structureWords(c, q, h), /You pay ₹[\d,]+\. .*finishes above [\d,]+ .*The most it can lose is ₹[\d,]+\./);
+  assert.match(structureWords(c, q, h), /You pay at the start, and that is the most it can lose\. .*finishes above [\d,]+ /);   // (changed on purpose, 30 Dec: the figure stood four times on the card, ui-lint R8)
+  const k = of("iron_condor"), n = onChain(k, chain);
+  assert.match(structureWords(k, n, pictureSums(n)), /You pay ₹[\d,]+\. .*The most it can lose is ₹[\d,]+\./);
   assert.match(profitZone(pictureSums(onChain(of("long_straddle"), chain)), 25280).text, /^below [\d,]+ or above [\d,]+$/);
 });
 
@@ -53,4 +55,31 @@ test("a structure that can't be drawn yet says why, and a priced preview takes o
   assert.equal(onPreview(pv).units, 2);
   assert.equal(onPreview({ ...pv, units: 0 }), null);
   assert.equal(onPreview({ ...pv, legs: [{ ...pv.legs[0], fill: null }] }), null);
+});
+
+test("the trades stand in two groups by the most they can lose, and what fits a view is never one of unlimited loss", async () => {
+  const { BY_LOSS, VIEWS, viewOf, legsLine, reachedAt } = await import("../src/lib/optionPicture.ts");
+  const ids = BY_LOSS.flatMap((g) => g.trades.map(([id]) => id));
+  assert.deepEqual([...ids].sort(), [...STRUCTURES.map((s) => s.id), "custom"].sort());          // every structure once
+  const free = BY_LOSS.find((g) => g.id === "open").trades.map(([id]) => id);
+  for (const st of STRUCTURES) {
+    const f = pictureSums(onChain(of(st.id), chain));
+    if (f.maxLoss == null) assert.ok(free.includes(st.id), `${st.id} loses without limit`);
+    else if (free.includes(st.id)) assert.equal(st.id, "sell_put");          // its loss runs down to a price of zero, as its own line says
+  }
+  assert.match(BY_LOSS[1].trades.find(([id]) => id === "sell_put")[1], /down to zero/);
+  for (const v of VIEWS) for (const id of v.fits) { assert.ok(!free.includes(id)); assert.equal(viewOf(id), v.id); }
+  assert.equal(viewOf("short_straddle"), null);
+  const at = (id) => { const p = onChain(of(id), chain), f = pictureSums(p); return [f.maxProfit, f.maxLoss].map((v) => (v == null ? null : reachedAt(p, f, v))); };
+  assert.deepEqual(at("bull_call_spread"), ["25,500 or higher", "25,300 or lower"]);
+  assert.deepEqual(at("bear_put_spread"), ["25,100 or lower", "25,300 or higher"]);
+  assert.deepEqual(at("iron_condor"), ["between 25,100 and 25,500", "24,900 or lower, or 25,700 or higher"]);
+  assert.deepEqual(at("short_straddle"), ["25,300", null]); assert.deepEqual(at("sell_put"), ["25,200 or higher", "zero"]);
+  assert.equal(legsLine(onChain(of("bull_call_spread"), chain)), "buy the 25,300 call, sell the 25,500 call, one lot of 65, ends Tue 29 Dec");
+});
+test("a fresh page opens on a bull call spread, on the next expiry that isn't today", async () => {
+  const { firstExpiry } = await import("../src/lib/options.ts"), b = blankOptions();
+  assert.equal(b.structure, "bull_call_spread"); assert.equal(b.name, "NIFTY bull call spread"); assert.deepEqual(b.legs.map((l) => `${l.side} ${l.opt} ${l.offset}`), ["buy CE 0", "sell CE 4"]);
+  assert.equal(firstExpiry(["2026-12-29", "2027-01-05"], "2026-12-29"), "next"); assert.equal(firstExpiry(["2026-12-29", "2027-01-05"], "2026-12-28"), "current");
+  assert.equal(firstExpiry(undefined, "2026-12-28"), "current"); assert.equal(firstExpiry(["2026-12-29"], "2026-12-29"), "current");
 });

@@ -81,8 +81,9 @@ test("signed in: the Plans cards, the subscribe step and its checkout are in rup
   await page.addInitScript(() => localStorage.setItem("stratlab.price-currency", "INR"));       // a US visitor who chose ₹ on the switch
   const errors = await visit(page, "/plans", info.project.name === "phone" ? 276 : 273);          // two Free accounts no other spec uses
   await expect(page.locator(".k-plan-price").nth(1)).toContainText("₹699", { timeout: 30_000 });
-  await expect(page.getByTestId("about-basic")).toHaveText("US price $8");          // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when it has one, not the rupees converted)
-  await expect(page.getByTestId("about-pro")).toHaveText("US price $20");
+  // (changed on purpose, 30 Dec 2026, picture 38: with rupees chosen a signed-in card says rupees alone; the dollars are a press away on the switch, and in the note)
+  await expect(page.locator(".k-plan-price").nth(1)).toContainText("₹699", { timeout: 30_000 });
+  await expect(page.getByTestId("about-basic")).toHaveCount(0);
   await expect(page.getByTestId("usd-note")).toContainText("charged in rupees");
   await page.getByRole("button", { name: "Upgrade to Basic" }).click();
   const confirm = page.getByRole("dialog").getByTestId("plan-confirm");

@@ -15,6 +15,7 @@ import html
 from collections import Counter
 import json
 import re
+import statistics
 import threading
 import time
 from datetime import datetime, timezone
@@ -125,6 +126,16 @@ def entries(region: str | None = None) -> list[dict]:
         if cur and cur[1]["rules"] >= theme_base.RULES:
             cur[1]["aliases"] = [x for x in dict.fromkeys(cur[1]["aliases"] + [row["slug"]] + row["aliases"]) if x and x != cur[1]["slug"]]
             best.pop(k, None)
+    # one theme to a reader: two entries whose shown name, and so whose address, is the same ("Non-bank lenders" twice, the owner, December 2026):
+    # the one read last stands, and the other's addresses lead to it
+    shown: dict = {}
+    for k, (rank, row) in sorted(best.items(), key=lambda t: t[1][0], reverse=True):
+        if gated.get(k):
+            continue
+        first = shown.setdefault((row["region"], row["slug"]), row)
+        if first is not row:
+            first["aliases"] = [x for x in dict.fromkeys(first["aliases"] + row["aliases"]) if x and x != first["slug"]]
+            best.pop(k)
     # e82 (LIVE18A-002): a theme is offered here only once its newest entry passes the quality gate (theme_library.gate_why)
     return sorted((row for k, (_, row) in best.items() if not gated.get(k)), key=lambda x: (x["region"], x["label"].lower()))
 
@@ -823,6 +834,28 @@ def _themes_of_now(region: str, now: float | None = None) -> dict[str, list[tupl
                     out.setdefault(sym, []).append((href, label, v["name"]))
     _THEMES_OF[region] = (time.time(), out)
     return out
+
+
+YEAR_MIN = 3                     # fewer companies with a year of prices than this have no middle worth a bar
+_YEARS: dict = {}                # region -> (the themes_of map and the stored day it was worked out from, {theme page: (median %, companies)})
+
+
+def middle_years(region: str) -> tuple[dict[str, tuple[float, int]], str | None]:
+    """The redesign (30 Dec 2026): what the middle company of each theme did over the past year, for the bars of the Themes page: {theme page: (percent, how many
+    companies have a price that far back)} and the day of the closes. From the company-to-theme links (themes_of) and the moves the daily run keeps for the
+    heatmap: no price source asked, and worked out once per copy of either."""
+    from . import heatmap
+    links, kept = themes_of(region), heatmap.load(region)
+    day, hit = kept.get("day"), _YEARS.get(region)
+    if hit is None or hit[0] is not links or hit[1] != day:
+        stocks, at, moves = kept.get("stocks") or {}, 1 + heatmap.PERIODS.index("1y"), {}
+        for sym, rows in links.items():
+            v = (stocks.get(sym) or [None] * (at + 1))[at]
+            if isinstance(v, (int, float)):
+                for href in {h for h, _l, _n in rows}:
+                    moves.setdefault(href, []).append(float(v))
+        hit = _YEARS[region] = (links, day, {h: (round(statistics.median(v), 1), len(v)) for h, v in moves.items() if len(v) >= YEAR_MIN})
+    return hit[2], day
 
 
 RELATED = 6                      # speed175: the related theme pages a theme page links to at most

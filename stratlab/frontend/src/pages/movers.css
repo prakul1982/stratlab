@@ -1,9 +1,10 @@
 /* Market movers (/invest/movers): the picture's heights and the facts line over the list. Loaded with the page only, never with the first download. */
 .mv-plot { height: 430px; }
 .mv-how { margin: 0; } .mv-how b { white-space: nowrap; }
-.mv-most { gap: 6px; } .mv-most h3 { margin: 0; font-size: var(--t-body); font-weight: 600; } .mv-most ul + h3 { margin-top: 14px; }
-/* the figures' own place while the first read is out, so the lists under them don't move when it comes */
-.mv-strip { min-height: 95px; }
+/* what rose and what fell most, a card each beside the picture, as tall as it together */
+.mv-most { display: grid; grid-template-rows: 1fr 1fr; gap: 20px; min-width: 0; } .mv-most > section { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px 20px; border: 1px solid var(--box-line); border-radius: 16px; background: var(--card); }
+.mv-most h3 { display: flex; align-items: center; gap: 10px; margin: 0; font: 600 var(--t-body)/1.3 var(--sans); }
+@media (max-width: 900px) { .mv-most { grid-template-rows: none; gap: 14px; } }
 .mv-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); font-size: var(--t-label); color: var(--muted); margin: 0; }
 .mv-lists { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .mv-facts b { color: var(--ink); font-weight: 600; }

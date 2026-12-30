@@ -154,7 +154,7 @@ def kpi_table(ctx: Ctx, bid: str, defs: bool = True) -> Block | None:
                                    "source": S.text_cell(LIB.SOURCE_KINDS.get(k["source_kind"], k["source_kind"]))},
                          status=k["status"]))
     if defs:
-        return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of the lens means",
+        return S.table(bid + ":defs", f"{family_name(m.lens.family)}: what each measure of this industry means",
                        [S.col("kpi", "Measure"), S.col("what", "What it is")], out, priority=3, appendix=True)
     nd = [k for k in rows if not (k["status"] == "populated" and refs.usable(m, k["ref"])) and not too_few(m, k)]
     note = not_disclosed_note([_measure(k) for k in nd])
@@ -399,6 +399,9 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         ctx.omit(ids["sec"], "the model holds none of the business's own measures")
         return None
     seg = segment_blocks(ctx, ids["seg"])
+    if not season and not any(b.visual for b in seg) and not any(k["status"] == "populated" and refs.usable(m, k["ref"]) for k in core_rows(ctx)):
+        ctx.omit(ids["sec"], "none of the business's own measures was found")          # ov252: a page of tiles that all said "not found"
+        return None
     seg_vis = [b for b in seg if b.visual]
     seg_words = [b for b in seg if not b.visual]
     # R217: what the page holds in plain words, and the season's page its own name (the contents list said "Sector lens: Telecom" twice)

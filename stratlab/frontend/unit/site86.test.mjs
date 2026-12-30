@@ -72,7 +72,8 @@ test("/mine: every watchlist stock and every date, each list scrolling in its ca
 });
 
 test("the sweep: lists that cut items off now scroll inside their cards", () => {
-  assert.match(read("src/pages/SpaceHomes.tsx"), /<WatchTable region=\{region\} symbols=\{mine\.map\(\(w\) => w\.symbol\)\}/);      // (changed on purpose, site87: no row count)
+  assert.match(read("src/pages/SpaceHomes.tsx"), /<WatchBoxes order=\{order\} region=\{region\} symbols=\{mine\.map\(\(w\) => w\.symbol\)\}/);      // (changed on purpose, site87: no row count; 30 Dec 2026: boxes)
+  assert.match(read("src/components/invest/WatchBoxes.tsx"), /<ScrollList label=\{label\}>/);
   assert.match(read("src/pages/SpaceHomes.tsx"), /<ScrollList label="Red flags filed lately">/);
   assert.match(read("src/pages/trade/EventsPage.tsx"), /<ScrollList label="Index notices not read into stocks"><ul className="k-list plain">\n\s+\{unread\.map/);
   assert.match(read("src/components/Research.tsx"), /<ScrollList label="Headlines"><div className="inv-news">\n\s+\{sorted\.map/);

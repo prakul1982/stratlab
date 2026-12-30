@@ -35,7 +35,7 @@ test("an ETF badge never sets today's price against yesterday's NAV (R5O-005)", 
   assert.equal(gapAtPrice(row, 257.0, "2026-10-07").gap, -0.31);   // a 7 Oct price is
   const badge = read("src/components/EtfGap.tsx");
   assert.match(badge, /close` : ""\)/);
-  assert.match(read("src/pages/EtfGapsPage.tsx"), /header: "Close vs NAV"/);
+  assert.match(read("src/pages/EtfGapsPage.tsx"), /header: "Gap at the close"/);   // (renamed on purpose, the redesign 89, 30 Dec 2026)
 });
 
 test("AAPL's page: no unsourced segment split, an insider net that matches its rows, US grouping (R5O-007)", async () => {
@@ -85,9 +85,10 @@ test("whole-number growth rates stay whole, and the compare page names each sect
 test("the Money card's tax is the tax report's total, with the audit fact (R5O-022)", () => {
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const card = read("src/pages/MoneyHome.tsx");
-  assert.match(card, /year\?\.total\?\.available \? year\.total\.total/);
-  assert.match(card, /label: "Total tax estimate"/);           // the card heading carries the year; the figures are a table (RES-1)
-  assert.match(card, /\{year\?\.audit && <Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit"><p className="small">\{year\.audit\}<\/p><\/Disclosure>\}/);   // (behind a fold, LIVE1C-051)
+  assert.match(card, /due = taxFigure\(year, f\.regime\)/); assert.match(card, /\{inr\(due\.value\)\}/);   // (29 Dec 2026: the total is read in one place, lib/moneyHome's taxFigure, tested in ov-money.test.mjs)
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(card, /Total tax estimate, \{climbUnit\(steps\)\.words\}/);           // the card heading carries the year; the figures are a table (RES-1)
+  assert.match(card, /\{year\?\.audit && <BoxRow [^>]*name="Tax audit \(section 44AB\)" open=\{audit\} .*<p className="small">\{year\.audit\}<\/p>/);   // (behind a fold, LIVE1C-051)
   assert.doesNotMatch(card, /Capital gains tax, \$\{year/);
 });
 
@@ -127,7 +128,7 @@ test("holdings name what is left out of the totals and of Today (R5O-004)", () =
   // the Money home's holdings panel reads the same totals and says the same: what is left out, and the one dollar rate
   const money = read("src/pages/MoneyHome.tsx");
   assert.match(money, /Not in these totals: \{h\.totals\.no_cost\.symbols\.join/);
-  assert.match(money, /h\.totals\.count - \(h\.totals\.no_cost\?\.count \?\? 0\)/);
+  assert.match(money, /t\.count - \(t\.no_cost\?\.count \?\? 0\)/);
   assert.match(money, /at ₹\$\{h\.usd_inr\.toFixed\(2\)\} a dollar/);
 });
 
@@ -158,14 +159,14 @@ test("notebook defaults invent nothing, and the sell question stays (R5O-010)", 
   assert.match(page, /patch\(\{ gaps: g \}, true\)/);                // the questions are saved with the notebook, in the same queue as the pick (DA-003)
   assert.match(page, /patch\(\{ gaps: null \}, true\)/);
   assert.match(page, /No sell rule is set:/);
-  assert.match(page, /const DEFAULT_DAILY_DAYS = 1825;/);         // "years of real prices": 5 years by default
+  assert.match(read("src/lib/testPeriods.ts"), /const DEFAULT_DAILY_DAYS = 1825;/);  /* (moved on purpose, 30 Dec: the notebooks' list runs an idea over the same years) */         // "years of real prices": 5 years by default
   assert.doesNotMatch(page, /useState\("365"\)/);
   const r = read("src/components/Rules.tsx");
-  // the exit's add button opens a picker, and sits under the block's rules like the entry's
+  // the exit's add button opens a picker (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: and stands at the head of its box, like the entry's)
   assert.doesNotMatch(r, /addBtn\("exit"/);
   assert.match(r, /<Pop title=\{label\} label=\{`\+ \$\{label\}`\} cls="add-rule" plain>/);
-  const exitBlock = r.slice(r.indexOf('<Block title="Exit"'), r.indexOf('<Block title="Size and candles">'));
-  assert.ok(exitBlock.indexOf('exitPick("exit"') > exitBlock.indexOf('title="Target"'), "add button under the stop and target line");
+  assert.match(r, /title=\{both \? "When it closes a trade" : short \? "When it buys back" : "When it sells"\}[^\n]*\n\s*add=\{<>\{exitPick\("exit"/);
+  assert.match(r, /add=\{addBtn\("entry"/);
   const gaps = read("src/components/Gaps.tsx");
   assert.match(gaps, /label: hasExit \? "No target, let the sell rule decide" : "No target", rec: true/);
 });

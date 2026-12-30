@@ -17,7 +17,8 @@ async function open(page: Page, path: string, s: object, tour = true) {
 test("VR4-001: Account's six data cards share the rows, three and three, on a desktop", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "a desktop layout");
   await open(page, "/account", ADMIN);
-  const tiles = page.locator("#data .k-linkcards > *");
+  // (changed on purpose, 30 Dec 2026, Account as approved: boxes, still three and three)
+  const tiles = page.locator("#data .acc-data > *");
   await expect(tiles).toHaveCount(6);
   const tops = await tiles.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   const rows = [...new Set(tops)];
@@ -71,10 +72,10 @@ test("VR4-008: the welcome question does not say the four spaces, which the tour
   await expect(tour.getByRole("heading", { name: "Four spaces" })).toBeVisible({ timeout: 15_000 });
 });
 
-test("VR4-owner-1 and VR4-014: My space's six market tiles are all green or red, and the watchlist title stays on one line", async ({ page }, info) => {
+test("VR4-owner-1 and VR4-014: My space's twelve market tiles are all green or red, and the watchlist title stays on one line", async ({ page }, info) => {
   await open(page, "/mine", ADMIN);
   const strip = page.getByTestId("mine-markets");
-  await expect(strip.locator(".mine-mkt")).toHaveCount(6, { timeout: 30_000 });
+  await expect(strip.locator(".mine-mkt")).toHaveCount(12, { timeout: 30_000 });
   await expect(strip.locator(".k-skel")).toHaveCount(0, { timeout: 30_000 });
   for (const t of await strip.locator(".mine-mkt").all()) {
     const id = await t.getAttribute("data-market");

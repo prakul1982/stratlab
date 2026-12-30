@@ -1,6 +1,6 @@
 /* The shared pictures (Release 241): the page's own colours, one text size, no figure under 12.5px. */
 .viz-headline { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; }
-.viz-headline h2, .viz-headline h3 { margin: 0; font-family: var(--sans); letter-spacing: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; }
+.viz-headline h2, .viz-headline h3 { margin: 0; font-family: var(--sans); letter-spacing: 0; font-size: var(--t-body); font-weight: 600; line-height: 1.4; } .viz-headline h2 { font-size: var(--t-card); }
 .viz-count-of { margin-left: 10px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .viz-year, .viz-swarm { position: relative; min-width: 0; touch-action: pan-y; }
 .viz-year > svg, .viz-swarm > svg { display: block; position: absolute; inset: 0; overflow: visible; }
@@ -19,7 +19,7 @@
 .viz-none { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; }
 .viz-bub { cursor: pointer; }
 .viz-bub circle { fill: color-mix(in oklab, var(--down) 84%, var(--card)); }
-.viz-bub.up circle { fill: color-mix(in oklab, var(--up) 84%, var(--card)); } .viz-bub.flat circle { fill: var(--dash); }
+.viz-bub.up circle { fill: color-mix(in oklab, var(--up) 84%, var(--card)); } .viz-bub.flat circle { fill: var(--dash); } .viz-bub[data-tint] circle { fill: color-mix(in oklab, var(--tk) 84%, var(--card)); }
 .viz-bub.on circle { stroke: var(--ink); stroke-width: 2; }
 .viz-swarm .viz-bub text { fill: var(--on-ink); pointer-events: none; }
 
@@ -29,6 +29,11 @@
 .viz-returns td { padding: 6px 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .viz-returns tbody tr { border-top: 1px solid var(--line); }
 .viz-returns td .k-muted, .viz-returns.two td.k-muted { font-weight: 400; }
+/* a press on a row draws its period in the picture beside it */
+.viz-returns[data-pick] { border-collapse: separate; border-spacing: 0; } .viz-returns[data-pick] :is(th, td) { padding: 8px 10px; border: 1px solid transparent; border-width: 1px 0; } .viz-returns[data-pick] thead :is(th, td) { padding-block: 4px; } .viz-returns[data-pick] tbody tr { position: relative; border: 0; }
+.viz-returns[data-pick] tbody :is(th, td):first-child { border-left-width: 1px; border-radius: 10px 0 0 10px; } .viz-returns[data-pick] tbody :is(th, td):last-child { border-right-width: 1px; border-radius: 0 10px 10px 0; }
+.viz-returns[data-pick] tr:hover > * { border-color: var(--box-line); } .viz-returns[data-pick] tr:has([aria-pressed="true"]) > * { border-color: var(--blue); background: var(--on-box); } .viz-returns[data-pick] tr:has(:focus-visible) > * { border-color: var(--blue); }
+.viz-returns[data-pick] button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .viz-returns[data-pick] button::after { content: ""; position: absolute; inset: 0; } .viz-returns[data-pick] button:focus-visible { outline: 0; }
 .viz-returns.two thead th { font-size: 13px; text-align: right; }
 .viz-dash { display: inline-block; width: 44px; height: 9px; border-radius: 4px; background: var(--chip); }
 
@@ -74,6 +79,13 @@
 .viz-pick[data-off] { cursor: default; border-color: var(--line); background: none; } .viz-pick[data-off] > * { color: var(--muted); }   /* off: quiet, still readable (axe, 26 Dec) */
 .viz-pick option, .viz-pick optgroup { color: var(--ink); background: var(--card); }
 /* "Custom…": the small boxes under the drop-down it belongs to */
+/* its open list (PickList.tsx): drops down in 150 ms, a tick on the chosen one, "Custom…" last under a line */
+.viz-pick[data-list] { border-color: var(--blue); } .viz-pick > svg { transition: transform 200ms var(--ease); } .viz-pick[data-list] > svg { transform: rotate(180deg); }
+.viz-list { position: absolute; z-index: 40; left: -1px; top: calc(100% + 6px); min-width: calc(100% + 2px); width: max-content; max-width: min(360px, calc(100vw - 32px)); max-height: min(380px, 60vh); overflow: auto; overscroll-behavior: contain; padding: 5px; border: 1px solid var(--press); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); transform-origin: top; animation: viz-drop 150ms var(--ease); cursor: default; } .viz-list[data-side="right"] { left: auto; right: -1px; }
+.viz-list button { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 36px; padding: 6px 11px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 400 14px/1.4 var(--sans); text-align: left; cursor: pointer; } .viz-list button:hover { background: var(--chip); }
+.viz-list button > svg { flex: none; opacity: 0; color: inherit; } .viz-list [data-on] { font-weight: 600; } .viz-list [data-on] > svg { opacity: 1; } .viz-list [data-last] { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; color: var(--blue-ink); }
+.viz-list-g { display: block; padding: 8px 11px 3px; color: var(--muted); font-size: 12.5px; }
+@keyframes viz-drop { from { opacity: 0; transform: scaleY(.9) translateY(-4px); } }
 .viz-pick-box { position: relative; display: inline-flex; max-width: 100%; min-width: 0; }
 .viz-custom { position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(2, 118px) auto; align-items: end; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); box-shadow: var(--shadow); font-size: 13.5px; cursor: auto; }
 .viz-custom[data-side] { left: auto; right: 0; } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, 164px) auto; } .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: 150px auto; }
@@ -91,7 +103,7 @@
 .viz-hero-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 26px 14px; }
 .viz-hero-main > .viz-year, .viz-hero-main > .viz-swarm { flex: 1 1 auto; min-height: 290px; }
 .viz-hero-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s4); }
-.viz-hero-foot a.link { min-height: 0; padding: 0; display: inline; }
+.viz-hero-foot a.link { min-height: 0; margin-inline: 0; padding: 0; display: inline; }
 /* a link standing alone in a picture's title row or its foot is tall enough for a finger on every touch screen, a tablet's too; the row keeps its height */
 .viz-headline > a.link { padding-block: 0; }
 @media (max-width: 640px), (pointer: coarse) { .viz-headline > a.link, .viz-hero-foot > a.link, .viz-title-foot > a.link { display: inline-flex; align-items: center; min-height: 36px; margin-block: -8px; } }
@@ -105,10 +117,6 @@
 .viz-hero-side .k-stat-k { font-size: 13.5px; color: var(--muted); }
 
 /* a page's title with its buttons at the end of the line */
-.viz-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s2) var(--s5); min-width: 0; }
-.viz-title > .k-page-head { padding-bottom: 0; }
-.viz-title > .page-lock-slot, .viz-title > .viz-title-foot { grid-column: 1 / -1; }
-.viz-title > .viz-title-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: 25px; }
 
 .theme-name { margin: 0; font: 600 32px/1.15 var(--serif); letter-spacing: -.01em; }
 .theme-title > .theme-about { grid-column: 1 / -1; }
@@ -119,7 +127,6 @@
   .viz-figures, .viz-figures[data-n="5"], .viz-figures[data-n="4"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .viz-figures > .k-stat:nth-child(3n + 1) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 4) { border-top: 1px solid var(--line); }
 }
-@media (max-width: 1080px) { .viz-title { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
   .viz-hero-top { grid-template-columns: minmax(0, 1fr); }
   .viz-hero-side { padding: 18px 16px 14px; border-right: 0; }
@@ -135,8 +142,8 @@
   .viz-figures > .k-stat:nth-child(odd) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .viz-hero .dl-card, .viz-hero .dl-card:first-child { border-left: 0; } .viz-hero .dl-card + .dl-card { border-top: 1px solid var(--line); }
   .viz-made { padding: 16px; }
-  .theme-title > [data-testid="theme-actions"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .theme-title > [data-testid="theme-actions"] :is(.btn, :has(> .btn)) { width: 100%; justify-content: center; }
+  .theme-title [data-testid="theme-actions"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-title [data-testid="theme-actions"] :is(.btn, :has(> .btn)) { width: 100%; justify-content: center; }
   .viz-made-band { display: none; }
   .viz-made ul { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .viz-made li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
@@ -147,9 +154,9 @@
   .viz-pick-box[data-typing] { flex: 1 1 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 6px; }
   .viz-custom, .viz-custom[data-side] { position: static; width: 100%; max-width: none; } .viz-custom, .viz-custom[data-kind="dates"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .viz-custom[data-kind="dates"] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 480px; }
   .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: minmax(0, 1fr) auto; } .viz-custom:not([data-kind="number"], [data-kind="days"]) > .btn { grid-column: 1 / -1; }
-  .viz-filters-end { margin-left: 0; width: 100%; }
+  .viz-filters-end { margin-left: 0; width: 100%; } .viz-filters-end:has(> [role="status"]:only-child) { width: auto; margin-left: auto; }   /* a count alone ends the last row of drop-downs, not a row of its own */
 }
-@media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } }
+@media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } .viz-controls .viz-pick { min-height: 36px; } }
 
 /* the calm rule: the rest of the filters in a panel under the row, and a chip for each filter that is set */
 .viz-bar { display: grid; gap: var(--s2); min-width: 0; }
@@ -170,9 +177,14 @@
 @media (max-width: 640px) {
   .viz-filters[data-fold] > * { order: 2; } .viz-filters[data-fold] > [data-keep] { order: 0; } .viz-filters[data-fold] > .viz-fold { order: 1; margin-left: auto; }
   .viz-filters[data-fold] > .viz-act > * { order: 3; } .viz-filters[data-fold] > .viz-filters-end { order: 4; }
-  .viz-filters[data-fold="shut"] > :not([data-keep], .viz-fold, .viz-act, .viz-filters-end, .viz-add, .viz-find) { display: none; }   /* a search box is always there, on its own line */
+  .viz-filters[data-fold="shut"] > :not([data-keep], .viz-fold, .viz-act, .viz-filters-end, .viz-add, .viz-find:not([data-aside=""])) { display: none; }   /* a search box is always there, on its own line */
   .viz-filters[data-fold] > .viz-find { flex: 1 1 100%; }
   .viz-filters[data-fold="shut"] > .viz-filters-end:not(:has(.k-seg, [role="status"], .viz-pick)) { display: none; }   /* a lone "Save" waits with the filters it saves */
   .viz-filters[data-fold] { gap: 8px 6px; } .viz-filters[data-fold] > [data-keep], .viz-filters[data-fold] > [data-keep] > .viz-pick { gap: 6px; } .viz-filters[data-fold] > .viz-pick[data-keep], .viz-filters[data-fold] > [data-keep] > .viz-pick { padding-inline: 8px; } .viz-fold { padding-inline: 9px; }   /* two long ones and the button still share the line at 390 px */
   .viz-fold[aria-expanded="true"] { border-color: var(--ink); background: var(--chip); }
+  /* the first line is the two picks and "Filters", open or shut, whatever is picked and in any font: each pick asks for a little and takes what is left up to its own
+     words (longer ones end in dots; its list says them whole), and the rest starts on the next line */
+  .viz-filters[data-fold] > [data-keep]:not([data-typing]) { flex: 1 1 88px; max-width: max-content; } :where(.viz-filters[data-fold] > [data-keep]) { min-width: 0; }
+  .viz-filters[data-fold] > [data-keep] .viz-pick-v { min-width: 0; }      /* a name with no room beside it is hidden whole and still read out: FilterBar.tsx */
+  .viz-filters[data-fold] > .viz-fold { flex: none; } .viz-filters[data-fold="open"]::after { content: ""; order: 1; flex: 0 0 100%; height: 0; margin-top: -8px; }
 }

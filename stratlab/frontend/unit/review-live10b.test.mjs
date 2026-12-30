@@ -23,7 +23,7 @@ test("LIVE10B-001: the rupee note names StratLab's US prices and says only rupee
   assert.doesNotMatch(note, /Every price is charged in rupees/);
   // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when the table has one, not the rupees converted)
   // (updated on purpose, LIVE12B-002: the switch's label "Prices in: $ USD" had leaked into the sentence's parenthesis)
-  assert.match(note, /The US price beside each is StratLab's own price in dollars \(Basic \$8 and Pro \$20 a month\); other dollar figures are rounded, at ₹93\.56 to the dollar \(today's rate\)/);
+  assert.match(note, /StratLab's own US prices are \$8 a month for Basic and \$20 for Pro; other dollar figures are rounded, at ₹93\.56 to the dollar \(today's rate\)/);
   assert.doesNotMatch(usdNote(93.56), /US prices/);                                   // no US prices read: not named
   for (const p of ["src/pages/PlansPage.tsx", "src/pages/Login.tsx"]) assert.match(read(p), /usdNote\(rate, pricing\?\.usd_inr\?\.fallback, usd\)/);
 });
@@ -73,14 +73,15 @@ test("LIVE10B-040: a business-update figure the newest filing doesn't hold says 
 });
 
 test("LIVE10B-005: the notebook's test-period chips take the card's width, not a lone field's 420px", () => {
-  assert.match(read("src/pages/NotebookPage.tsx"), /<div className="k-field wide">\s*<div className="k-label-row"><span className="k-lbl">Test period<\/span>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the periods stand beside the box's name, as wide as they need, and wrap under it where there is no room)
+  assert.match(read("src/pages/NotebookPage.tsx"), /tools=\{!isUpload && <div className="nb-period">\s*<ChipBar label="Test period" wrap value=\{periodValue\}/);
   assert.match(read("src/styles.css"), /\.k-card > \.k-field\.wide \{ max-width: none; \}/);
 });
 
 test("LIVE10B-009/012: zero or missing journal figures are neutral; deleting a trade says it can't be undone", () => {
   const page = read("src/pages/trade/JournalPage.tsx");
-  assert.match(page, /label="Average loss" value=\{m\(s\.avg_loss\)\} tone=\{s\.avg_loss \? "down" : undefined\}/);
-  assert.match(page, /value=\{m\(-s\.max_dd\)\} tone=\{s\.max_dd \? "down" : undefined\}/);
+  assert.match(page, /label: "Average loss", value: m\(s\.avg_loss\), tone: s\.avg_loss \? "down" : undefined \}/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the figures are tiles)
+  assert.match(page, /value: m\(-s\.max_dd\), tone: s\.max_dd \? "down" : undefined,/);
   assert.match(page, /\{own \? "Its journal entry goes with it\. This can't be undone\." :/);
 });
 

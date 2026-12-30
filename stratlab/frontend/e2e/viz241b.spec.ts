@@ -63,7 +63,8 @@ test("6 IPOs: each stage under its heading with its count, every name, bar and c
   await expect(rowCount(page, "listed")).toHaveText(String(held.Listed));
   const placed = await circles(pic.getByTestId("ipo-spread"));
   expect(placed).toBeGreaterThan(1);
-  await expect(pic.getByTestId("ipo-since-line")).toContainText(`of ${placed} trade above their issue price`);      // the sentence counts the circles, and says where the rest are
+  // (30 Dec 2026, IPOs as approved: the sentence is the part's own title now)
+  await expect(pic.getByTestId("ipo-since").getByRole("heading")).toContainText(`of ${placed} trade above their issue price`);      // the sentence counts the circles, and says where the rest are
   if (placed < held.Listed) await expect(pic.getByTestId("ipo-since-line")).toContainText(`The other ${held.Listed - placed} ha`);
   await expect(pic.locator('[data-row="in-bonfig"]')).toContainText("46x");
   if (!phone) {
@@ -143,24 +144,33 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   test.setTimeout(120_000);
   const phone = info.project.name === "phone";
   const errors = await open(page, "/calendar?show=all", basic(phone));
-  const pic = page.getByTestId("cal-weeks"), table = page.getByTestId("cal-all");
+  // (changed on purpose, 30 Dec 2026, the approved Calendar, picture 48: a day is a box with its count and first lines, the day pressed is read whole under them, and every date
+  // is one table a switch away)
+  const pic = page.getByTestId("cal-weeks"), under = page.getByTestId("cal-under"), table = page.getByTestId("cal-all"), one = page.getByTestId("cal-day");
+  const every = () => under.getByRole("radio", { name: /^All / }).click(), days = pic.locator(".cal-day");
+  // a date in the day's own list: its name and its words
+  const names = one.locator(".kb-words > b, .day-words b");
   await expect(pic).toBeVisible({ timeout: 30_000 });
   const total = async () => Number((await page.getByTestId("cal-count").innerText()).match(/^[\d,]+/)![0].replace(/,/g, ""));
-  const inPicture = async () => (await pic.locator(".cal-day-top span").allInnerTexts()).reduce((n, t) => n + Number(t.replace(/,/g, "")), 0);
+  const inPicture = async () => (await pic.locator(".cal-n").allInnerTexts()).reduce((n, t) => n + Number(t.replace(/,/g, "")), 0);
   expect(await total()).toBeGreaterThan(3);
   expect(await inPicture(), "the cells hold every date the page counts").toBe(await total());
   expect(await pic.locator(".cal-day").count()).toBeGreaterThanOrEqual(10);
-  // a date's facts, and its page on a press
-  const first = pic.locator(".cal-day ul > li a").first();
-  await expect(first).toHaveAttribute("title", /: /);
-  if (phone) await expect(pic.locator(".cal-day small").first()).toBeVisible();
-  // names wrap rather than being cut, and a day's list either shows all its dates or scrolls over three and more
-  expect(await pic.locator(".cal-day ul > li .n").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
-  await expect.poll(async () => pic.locator(".cal-day ul").evaluateAll((els) => els.filter((b) => { const foot = b.getBoundingClientRect().bottom, n = [...b.children].filter((x) => x.getBoundingClientRect().bottom > foot + 4).length; return n === 1 || n === 2; }).length)).toBe(0);
-  // the table is always open under it with its download beside its name, and a filter moves both
-  await expect(table.getByRole("button", { name: /Download CSV/ })).toBeVisible();
-  await expect(table).toHaveAttribute("data-open", "");
-  await expect(table.locator(".behind-n")).toHaveText((await total()).toLocaleString("en-IN"));
+  // (30 Dec 2026: the words beside a card's title stand after the heading, on its line, not inside it)
+  // the day pressed is read whole: as many dates as its box says, each a link to its own page with its words
+  const busiest = await days.evaluateAll((els) => { const n = els.map((e) => Number(e.querySelector(".cal-n")?.textContent?.replace(/,/g, "") ?? 0)); return n.indexOf(Math.max(...n)); });
+  await days.nth(busiest).click();
+  await expect(days.nth(busiest)).toHaveAttribute("aria-pressed", "true");
+  const most = Number((await days.nth(busiest).locator(".cal-n").innerText()).replace(/,/g, ""));
+  await expect(names).toHaveCount(most, { timeout: 30_000 });
+  await expect(one.getByRole("link").first()).toHaveAttribute("href", /^\//);
+  expect(await names.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length), "no name is cut").toBe(0);
+  await expect(under.locator(".k-card-titlerow")).toContainText(`${most.toLocaleString("en-IN")} date`);
+  // every date as one table, with its download, and a filter moves both
+  await every();
+  await expect(table).toBeVisible();
+  await expect(under.getByRole("button", { name: /CSV/ })).toBeVisible();
+  await expect(under.locator(".k-card-titlerow")).toContainText((await total()).toLocaleString("en-IN"));
   const before = await total();
   await expect(page.getByRole("heading", { level: 1, name: "The next two weeks" })).toBeVisible();
   await pick(page, "Days").selectOption("4");
@@ -168,9 +178,11 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect(pic).toBeVisible({ timeout: 30_000 });
   expect(await total()).toBeGreaterThanOrEqual(before);
   await expect(page).toHaveURL(/span=4/);
-  const name = (await pic.locator(".cal-day ul > li .n").first().innerText()).split(" ").slice(0, 2).join(" ");
+  const name = (await table.getByRole("link").first().innerText()).split(" ").slice(0, 2).join(" ");
+  // (changed on purpose, 30 Dec 2026: on a phone the Calendar's row is one row, so its search waits with the other filters while it is empty)
+  const fold = page.getByTestId("filters-fold"); if (await fold.count() && await fold.getAttribute("aria-expanded") === "false") await fold.click();
   await page.getByTestId("cal-find").fill(name);
-  await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li .n").allInnerTexts())].every((t) => t.includes(name.split(" ")[0])), { timeout: 20_000 }).toBe(true);
+  await expect.poll(async () => { const all = await table.getByRole("link").allInnerTexts(); return all.length > 0 && all.every((t) => t.includes(name.split(" ")[0])); }, { timeout: 20_000 }).toBe(true);
   await expect(table).toContainText(name);
   await expect.poll(total).toBeLessThan(before + 1);
   const clear = () => page.getByTestId("filter-chips").getByRole("button", { name: "Clear" }).click();
@@ -197,9 +209,9 @@ test("7 Calendar: a cell a day with every date in it, the filters on the picture
   await expect(pic).toBeVisible({ timeout: 30_000 });
   // one kind of several, and Clear puts them all back
   await page.getByTestId("cal-kinds").locator("summary").click();
-  await page.getByTestId("cal-kinds").getByLabel("IPO dates").check();
-  await expect.poll(async () => [...new Set(await pic.locator(".cal-day ul > li[data-tone]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.tone)))]).toEqual(["up"]);
-  await expect(page.getByTestId("filter-chips")).toContainText("IPO dates");
+  await page.getByTestId("cal-kinds").getByLabel("IPOs").check();
+  await expect.poll(async () => [...new Set(await pic.locator(".cal-bar > i").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.tint)))]).toEqual(["purple"]);
+  await expect(page.getByTestId("filter-chips")).toContainText("IPOs");
   await page.keyboard.press("Escape");
   await clear();
   await expect(pic).toBeVisible({ timeout: 30_000 });
@@ -231,8 +243,12 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   const truth = await (await request.get(`${API}/research/corp-actions?region=IN&scope=all`, { headers })).json();
   await expect(title).toHaveText(`${truth.ahead_total} ex-date${truth.ahead_total === 1 ? "" : "s"} ahead, ${truth.recent_total || "none"} just gone`);
   await expect(line).toHaveAttribute("data-n", String(truth.ahead_total + truth.recent_total));
-  await expect(line.locator("circle")).toHaveCount(truth.ahead_total + truth.recent_total);
-  await expect(page.getByTestId("act-cards").getByRole("listitem")).toHaveCount(truth.ahead.length);
+  // (changed on purpose, the redesign, picture 93, 30 Dec 2026: a box a day; the marks still come to every action, and a day pressed lists its companies)
+  expect((await line.locator("i[data-n]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-n"))))).reduce((a, b) => a + b, 0)).toBe(truth.ahead_total + truth.recent_total);
+  await line.getByRole("button").first().click();
+  await expect(line.getByRole("status").getByRole("link").first()).toBeVisible();
+  await line.getByRole("button").first().click();
+  await expect(page.getByTestId("act-cards").locator("[data-id]")).toHaveCount(truth.ahead.length);
   for (const r of truth.ahead.slice(0, 4)) await expect(page.getByTestId("act-cards")).toContainText(r.text);       // the terms in the server's own words, never rounded
   // what is coming is always open and what has gone is a tab, each with its count; each row has the exact figure
   const ahead = page.getByTestId("behind-ahead"), gone = page.getByTestId("behind-gone");
@@ -478,7 +494,7 @@ test("10 Business groups: every group by what it is worth, more periods and type
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("groups-table").getByRole("button", { name: /Download CSV/ }).click()]);
   const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
   expect(csv.length - 1).toBe(d.groups.length);
-  for (const h of ["Group", "Companies", "Market value (₹ crore)", "1 day (%)", "1 week (%)", "1 month (%)", "3 months (%)", "Year to date (%)", "1 year (%)", "Confidence", "Sectors", "Every company"]) expect(csv[0]).toContain(h);
+  for (const h of ["Group", "Companies", "Market value (₹ crore)", "1 day (%)", "1 week (%)", "1 month (%)", "3 months (%)", "Year to date (%)", "1 year (%)", "How sure" /* (30 Dec 2026, groups as approved: was "Confidence") */, "Sectors", "Every company"]) expect(csv[0]).toContain(h);
   // a company's name finds its group, on the map and in the list
   const other = d.groups[1], member = other.members[other.members.length - 1];
   await page.getByRole("searchbox", { name: "Group or company" }).fill(member.n);
@@ -499,8 +515,9 @@ test("10 Business groups: every group by what it is worth, more periods and type
   await block.click();
   const group = await (await request.get(`${API}/invest/groups/${largest.slug}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
   await expect(page.getByTestId("group-map").locator("[data-block]")).toHaveCount(group.companies.length);
-  await pick(page, "Period", page.getByTestId("group-map")).selectOption("fy");
-  await expect(page.getByTestId("group-map").getByTestId("figure-strip")).toContainText("This financial year");
+  // (30 Dec 2026, one group as approved: the period stands in the filter row and the figures above the map)
+  await pick(page, "Period").selectOption("fy");
+  await expect(page.getByTestId("figure-strip")).toContainText("This financial year");
   await openRow(page, "companies");
   await expect(page.getByTestId("group-table").locator("[data-company]")).toHaveCount(group.companies.length);
   await expect(page.getByTestId("group-table").getByRole("table")).toContainText("This financial year");
@@ -516,9 +533,9 @@ test("19 ETF prices: every ETF a dot a press opens, the gap and its days as type
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/ETFs? (trade within 1%|costs? far more)/);
   await expect(dots).toHaveCount(withGap.length);
   // the four furthest, by the order chosen
-  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("SILVERBEES");
+  await expect(page.getByTestId("etf-far").locator("[data-id]").first()).toContainText("SILVERBEES");
   await pick(page, "Order").selectOption("below");
-  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("GOLDBEES");
+  await expect(page.getByTestId("etf-far").locator("[data-id]").first()).toContainText("GOLDBEES");
   await pick(page, "Order").selectOption("wide");
   // a typed gap filters the dots and the list alike
   await pick(page, "Gap").selectOption("custom");
@@ -667,8 +684,8 @@ test("20 Margin funding: the market's book over any days, by week or month, the 
   await step.getByRole("textbox").fill("15");
   await step.getByRole("button", { name: "Apply" }).click();
   const said = await (await request.post(`${API}/invest/margin-funding/cost`, { headers: auth, data: { buy: 1000, qty: 100, margin_pct: 25, rate_pct: 15, days: 30, charges: 0, price: 1150, maint_pct: 0 } })).json();
-  await expect(moves.locator('[data-id="15"]')).toContainText(`+${Math.round(said.pnl_pct_own)}%`);
-  await expect(moves.locator('[data-id="30"]')).toContainText("Share +30%");
+  await expect(moves.locator('[data-id="15"]')).toContainText(`+${said.pnl_pct_own.toFixed(1)}%`);      // (changed on purpose, the redesign 90, 30 Dec 2026: bars with one decimal, "Price up 30%")
+  await expect(moves.locator('[data-id="30"]')).toContainText("Price up 30%");
   await calc.getByRole("textbox", { name: /^Shares/ }).fill("50");
   await expect(moves).toHaveCount(0);                                   // the old answer goes with the old figures
   await calc.getByRole("button", { name: "Work it out" }).click();

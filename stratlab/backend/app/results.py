@@ -1304,13 +1304,25 @@ def view(region: str, uid: str, scope: str = "mine", q: str = "", today: date | 
     after = [r for r in (rich(r) for r in cal["rows"] if r["date"] > last.isoformat() and (scope == "all" or r["symbol"] in mine)
                          and (not q or q in r["symbol"] or q in str(r.get("name") or "").upper())) if keep(r)]
     after.sort(key=lambda r: (r["date"], -(r["cap"] or 0), r["symbol"]))
-    later = {"total": len(after), "rows": [{k: r.get(k) for k in ("symbol", "name", "date", "when", "purpose", "url", "mine")} for r in after[:max(0, min(later_rows, MAX_ROWS))]]}
+    # the page's own short list carries what a row of the two weeks does (the redesign, 30 Dec 2026: one look for every row); the Calendar's long one stays small
+    keys = ("symbol", "name", "date", "when", "purpose", "url", "mine", *(("region", "cap", "last", "last_at", "band", "sector", "fo", "q", "moves", "mv_days") if later_rows <= LATER_ROWS else ()))
+    later = {"total": len(after), "rows": [{k: r.get(k) for k in keys} for r in after[:max(0, min(later_rows, MAX_ROWS))]]}
     unknown = sum(1 for r in window if r["band"] is None)       # said whatever the filters (CX2: sizes adding to 9 under "10 companies")
     return {"region": region, "scope": scope, "today": today.isoformat(), "updated_at": cal["at"], "weeks": weeks, "later": later,
-            "more": more, "day_rows": limit, "mine_count": len(mine), "alerts": alerts_on(uid), "note": NOTE,
+            "more": more, "day_rows": limit, "mine_count": len(mine), "alerts": alerts_on(uid), "note": NOTE, "groups": groups_of(cal["rows"], mine, first, today),
             "total": len(window), "matching": len(narrowed), "unknown_size": unknown,
             "filters": {"size": size, "sector": sector, "index": index, "fo": bool(fo), "purpose": purpose if purpose in ("results", "more") else "", "on": on if only else "", "sort": sort},
             "facets": ctx.facets(window)}
+
+
+def groups_of(rows: list[dict], mine: set[str], first: date, today: date) -> dict[str, int]:
+    """How many companies stand in each of the page's boxes, whatever is chosen or filtered: this week, next week, later, the reader's own stocks, and those
+    of these two weeks whose day has gone by or whose results are filed."""
+    a, b, c, now = first.isoformat(), (first + timedelta(days=7)).isoformat(), (first + timedelta(days=14)).isoformat(), today.isoformat()
+    rows = [r for r in rows if r["date"] >= a]
+    two = [r for r in rows if r["date"] < c]
+    return {"this": sum(r["date"] < b for r in two), "next": sum(r["date"] >= b for r in two), "later": len(rows) - len(two),
+            "mine": sum(r["symbol"] in mine for r in rows), "held": sum(r["date"] < now or bool(r.get("out")) for r in two)}
 
 
 def _session_day(region: str, iso: str) -> bool:

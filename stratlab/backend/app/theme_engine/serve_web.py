@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from .. import engine_door as D
+from .. import engine_watch
 from .bridge import a_block
 from .bridge import adapt as _adapt  # noqa: F401  (the mapping, bridge.py)
 from .contracts import Contract, ThemeModel, to_json
@@ -115,16 +117,41 @@ def header_of(model: ThemeModel) -> dict:
     return h
 
 
+def cleared(model: ThemeModel, docs: dict, resolver=None, paged: tuple[str, ...] = ()):
+    """ov252 (one door): (the documents as they may be served, the sections left out of each, their GateReport): a section whose figures or words
+    fail is left out and said in the report (Z0), the rest checked again (engine_door.cleared); a document that can't be cleared is graded as it is."""
+    from .. import engine_door as D
+    from .gates.run import _sorted, grade, run_docs
+
+    def look(ds: dict):
+        rep = run_docs(model, ds, scenes=scenes_of(ds["web"]), resolver=resolver, paged=paged)
+        more = [f for k, d in ds.items() for f in D.spec_faults(k, d)]
+        return grade(_sorted(list(rep.findings) + more), rep.incomplete).model_copy(update={"stage": rep.stage, "input_hash": rep.input_hash}) if more else rep
+    last: dict = {}
+
+    def check(ds: dict) -> list:
+        last["rep"] = look(ds)
+        last.setdefault("first", last["rep"])
+        return last["rep"].findings
+    try:
+        got = D.cleared(docs, check)
+    except D.Refused:
+        return docs, {}, last["first"]
+    rep = last["rep"]
+    if got.left:
+        rep = grade(_sorted(list(rep.findings) + D.note_left(got.left)), rep.incomplete).model_copy(update={"stage": rep.stage, "input_hash": rep.input_hash})
+    return got.docs, got.left, rep
+
+
 def page(model: ThemeModel, builders: dict | None = None, resolver=None) -> dict:
-    """{"header", "docspec_web", "scenes", "report"} for the model; NotReady without docs/web.py. `report` is the documents' GateReport."""
-    from .gates.run import run_docs
+    """{"header", "docspec_web", "scenes", "report", "left"} for the model; NotReady without docs/web.py. `report` is the documents' GateReport,
+    `left` the page's sections left out."""
     builders = doc_builders() if builders is None else builders
     if "web" not in builders:
         raise NotReady("docs.web")
     docs = {k: _json(fn(model)) for k, fn in builders.items()}
-    scenes = scenes_of(docs["web"])
-    report = run_docs(model, docs, scenes=scenes, resolver=resolver)
-    return {"header": header_of(model), "docspec_web": docs["web"], "scenes": scenes, "report": report}
+    docs, left, report = cleared(model, docs, resolver)
+    return {"header": header_of(model), "docspec_web": docs["web"], "scenes": scenes_of(docs["web"]), "report": report, "left": left.get("web") or []}
 
 
 def _lkg_key(r: str, tid: str, variant: str = "all") -> list[str]:
@@ -133,15 +160,20 @@ def _lkg_key(r: str, tid: str, variant: str = "all") -> list[str]:
 
 def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: dict | None = None, resolver=None, variant: str = "all") -> dict:
     """The dive with the model's web page added when its gates pass; else the last page that passed for this theme and this plan variant
-    ("all", or "gated": made from plan_gate's model, so a viewer never gets a page kept for a plan with more); else the dive as it is,
+    ("all", or "gated": made from plan_gate's model, so a viewer never gets a page kept for a plan with more), if today's checks passed it; else the dive as it is,
     saying why ("engine_web_fallback": "gates" | "not_ready" | "error"). Never raises: the page then shows the v1 cards."""
     why = ""
     report = None
     try:
         got = page(model, builders, resolver)
-        report = got.pop("report")
+        report, left = got.pop("report"), got.pop("left")
+        engine_watch.graded("theme", r, tid, model.header.name, {"counts": report.counts, "passed": report.passed,
+                                                                 **engine_watch.of_findings(report.findings)}, part="web page")
         if report.passed:
-            store.put("docspec", _lkg_key(r, tid, variant), {**got, "grade": report.grade}, label=tid, region=r)
+            store.put("docspec", _lkg_key(r, tid, variant), {**got, "grade": report.grade, "check": D.check_key()}, label=tid, region=r)
+            if left:
+                D.tell("theme", r, tid, model.header.name, [f for f in report.findings if f.code == "Z0"], "web page", left=True)
+                got["known_issues"] = D.said(dive.get("known_issues"), left, "web")
             return {**dive, **got, "engine_mode": "v2", "web_grade": report.grade, "web_counts": report.counts}
         why = "gates"
     except NotReady as e:
@@ -149,11 +181,12 @@ def with_page(dive: dict, model: ThemeModel, r: str, tid: str, store, builders: 
         print("theme engine: no v2 page yet, missing", str(e)[:120])
     except Exception as e:                      # the page never breaks the dive
         why = "error"
-        print("theme engine: v2 page not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("theme", r, tid, model.header.name, e, part="web page")
     try:
         kept = store.get("docspec", _lkg_key(r, tid, variant))
     except Exception:
         kept = None
+    kept = kept if (kept or {}).get("check") == D.check_key() else None          # ov252: one an earlier release's checks passed is not served
     extra = {"web_grade": report.grade, "web_counts": report.counts} if report is not None else {}
     if kept:
         return {**dive, "header": kept["header"], "docspec_web": kept["docspec_web"], "scenes": kept["scenes"], "engine_mode": "v2",

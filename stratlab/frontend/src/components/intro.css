@@ -2,7 +2,6 @@
    frame, ring and placement are the kit's (.k-coach in styles.css); this is only what is inside it. Loads with the tour. */
 .k-coach-note .tour-title { margin: 0; }
 .k-coach-note .tour-body { margin: 0; line-height: 1.5; }
-.intro-eyebrow { white-space: nowrap; }
 .intro-plan { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-radius: var(--r-ctl);
   background: var(--paper-2); color: var(--ink); line-height: 1.45; }
 .intro-plan svg { flex: none; margin-top: 2px; color: var(--muted); }
@@ -11,29 +10,28 @@
 .intro-foot { flex-wrap: nowrap; }
 .intro-foot .tour-foot { flex-wrap: nowrap; }
 
-/* the list of tours: one row per tour, the whole row the button */
-.intro-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.intro-pick-btn { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; width: 100%; padding: 10px 12px;
-  text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-ctl);
-  cursor: pointer; }
-.intro-pick-btn:hover { border-color: var(--ink); }
+/* a step: the drawing of its page beside its title, and the dots filled up to it */
+.intro-at { color: var(--muted); font-size: 14px; white-space: nowrap; } .intro-head { display: flex; align-items: center; gap: 12px; } .intro-head > .tour-title { min-width: 0; }
+.k-coach-note:has(.intro-head) { border-color: var(--blue); } .intro-foot .tour-dots button { border-color: transparent; background: var(--press); } .intro-foot .tour-dots button:is([data-done], [aria-selected="true"]) { background: var(--blue); }
+
+/* the list of tours: a box a tour, the whole box the button; the one to pick up again has the blue outline */
+.intro-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.intro-pick-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; width: 100%; padding: 12px 14px;
+  text-align: left; font: inherit; color: var(--ink); background: var(--tile); border: 1px solid var(--tile-line); border-radius: 12px; cursor: pointer; }
+.intro-pick-btn:hover { border-color: var(--press); } .intro-pick-btn[data-on] { border-color: var(--blue); background: var(--on-box); }
 .intro-pick-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.intro-pick-icon { grid-row: 1 / span 2; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
-  border-radius: 50%; background: var(--paper-2); color: var(--ink); align-self: center; }
-.intro-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.intro-pick-status { grid-column: 2; color: var(--muted); }
-.intro-pick-status.on { color: var(--blue); font-weight: 600; }
-.k-coach-note:has(.intro-pick) { width: min(440px, calc(100vw - 32px)); }
+.intro-pick-text { display: contents; } .intro-pick-text > b { grid-column: 2; grid-row: 1; font-weight: 600; } .intro-pick-text > span { grid-column: 2 / -1; grid-row: 2; }
+.intro-pick-btn > :first-child { grid-row: 1 / span 2; } .intro-pick-status { grid-column: 3; grid-row: 1; color: var(--muted); } .intro-pick-status.on { color: var(--blue-ink); font-weight: 600; }
+.k-coach-note:has(.intro-pick) { width: min(460px, calc(100vw - 32px)); }
 
 /* a space's offer: a card in the corner, over the page (fixed, so nothing on the page moves when it comes or goes), under every dialog */
-.intro-offer { position: fixed; z-index: 54; left: calc(248px + 24px); bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  width: min(380px, calc(100vw - 248px - 48px)); display: flex; flex-direction: column; gap: var(--s2);
+.intro-offer { position: fixed; z-index: 54; left: calc(var(--side) + 24px); bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  width: min(380px, calc(100vw - var(--side) - 48px)); display: flex; flex-direction: column; gap: var(--s2);
   padding: var(--s4); background: var(--paper); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .intro-offer p { margin: 0; }
 .intro-offer .k-row { justify-content: flex-start; }
-.shell.slim .intro-offer { left: 24px; width: min(380px, calc(100vw - 48px)); }
 @media (max-width: 900px) {
-  .intro-offer { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: auto; }
+  .intro-offer { left: 16px; right: 16px; bottom: calc(16px + var(--bar)); width: auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .intro-offer { animation: intro-in .18s ease-out; }

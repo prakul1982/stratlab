@@ -35,3 +35,14 @@ test("names stand to the right where the next mark leaves room, else to the left
   assert.equal(F.placeMarks([m("100", Array.from({ length: 50 }, (_, i) => `S${i}`))], X, 500, o)[0].count, 50);
   assert.deepEqual(F.placeMarks([m("100", ["AAAA"])], X, 500, { ...o, quiet: true })[0].names, []);
 });
+
+test("by date: what is still ahead unless days are chosen, a line for each kind and a chip for each name, a lot with its two sizes", () => {
+  const e = (id, kind, date, over = {}) => ({ id, kind, date, symbol: null, text: id, upcoming: date >= T, ...over });
+  const rows = [e("a", "entry", "2026-12-30", { symbol: "WOCKPHARMA" }), e("b", "entry", "2026-12-30", { symbol: "GROWW" }), e("c", "lot", "2026-12-30", { symbol: "ICICILIFE", was: 925, now: 1100 }), e("d", "exit", "2027-01-25", { symbols: ["POLYCAB", "INOXWIND"] }), e("n", "circular", "2027-01-25"), e("old", "exit", "2026-12-01", { symbol: "GONE" })];
+  const days = F.foDays(rows, T, "");
+  assert.deepEqual(days.map((d) => [d.date, d.lines.map((l) => [l.kind, l.chips.map((c) => c.name)])]), [["2026-12-30", [["entry", ["WOCKPHARMA", "GROWW"]], ["lot", ["ICICILIFE"]]]], ["2027-01-25", [["exit", ["POLYCAB", "INOXWIND"]], ["circular", []]]]]);
+  assert.deepEqual([days[0].lines[1].chips[0].was, days[0].lines[1].chips[0].now], ["925", "1,100"]);
+  assert.equal(days.flatMap((d) => d.events).length, 5, "nothing of those days is left out");
+  assert.equal(F.foDays(rows, T, "past").flatMap((d) => d.events).length, rows.length, "days chosen by the reader: all that the filter kept");
+  assert.deepEqual([F.didWhat("entry", 7), F.didWhat("exit", 1), F.didWhat("lot", 2), F.didWhat("circular", 1)], ["7 shares join F&O", "1 share leaves F&O", "2 lot sizes change", "1 notice"]);
+});

@@ -1,30 +1,55 @@
-/* My space (MineHome.tsx, Release 246): one board, its cards parted by a line. Each card's place and width are styles.css's .mine-slot */
-.mine .mine-grid { gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: clip; }
-.mine .mine-slot { box-shadow: 1px 0 0 0 var(--line), 0 1px 0 0 var(--line); }
-.mine .mine-slot > .k-card { border: 0; border-radius: 0; box-shadow: none; background: none; }
-.mine-first { min-height: 640px; }
-.mine .k-card-title { font-family: var(--sans); font-size: 16px; letter-spacing: 0; }
-.mine .mine-slot .k-card-head { min-height: 34px; align-items: center; } .mine .mine-slot .k-card-head > .k-card-actions { height: auto; }
-.mine-chart { height: 180px; display: grid; } .mine-chart .viz-lines { height: 172px; } .mine-chart > p { place-self: center; margin: 0; } .mine-chart > * { min-width: 0; min-height: 0; }
-.mine-slot .k-stat-d b { font-weight: 600; white-space: nowrap; } .mine-say { margin: 0; }
-[data-testid="mine-moved"] .viz-axis { --viz-name: 150px; --viz-val: 84px; } [data-testid="mine-moved"] .viz-axis li { min-height: 30px; }
-.mine .mine-markets { gap: 0; } .mine .mine-mkt { border: 0; border-radius: 0; padding: var(--s1) var(--s2); }
-.mine-near { list-style: none; margin: 0; padding: 0; } .mine-near li { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; gap: var(--s3); align-items: center; min-height: 40px; border-top: 1px solid var(--line); }
-.mine-near li:first-child { border-top: 0; } .mine-near li > a > b { display: block; overflow: hidden; text-overflow: ellipsis; } .mine-near li > a { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mine-near li > a:hover { text-decoration: underline; } .mine-near li > b { text-align: right; }
-.mine-figs { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: var(--s3); justify-content: space-between; } .mine-figs .k-stat-v { font-size: 20px; }
-[data-testid="mine-watch"] { container-type: inline-size; }
-.mine .mine-movers li, .mine-mv-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 66px 66px; gap: var(--s2); align-items: center; }
-.mine-mv-head { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.3; text-align: right; } .mine-movers :is(.px, .mv, li > .k-note) { text-align: right; } .mine-movers .mv { font-weight: 500; }
-@container (max-width: 440px) { .mine .mine-movers li, .mine-mv-head { grid-template-columns: minmax(0, 1fr) 84px 62px 62px; } .mine-movers .sp, .mine-mv-head .sp { display: none; } }
-.mine .mine-tl-i { grid-template-columns: 58px minmax(0, 1fr); padding: 7px 0; } .mine .mine-tl-i .dt { align-items: flex-start; } .mine .mine-tl-i .dt b { font-size: var(--t-body); } .mine-tl-i .dt.warn b { color: var(--orange-ink); }
-.mine-custom-end { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); } .mine-larger[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
-#mine-customise > .k-note { margin: 0 0 var(--s1); }
-@media (max-width: 1100px) { .mine .mine-slot { box-shadow: 0 1px 0 0 var(--line); } }
-@media (max-width: 640px) { .mine-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-testid="mine-moved"] .viz-axis { --viz-name: 104px; --viz-val: 76px; } .mine-larger { display: none; } }
-.mine-movers li > a { flex-direction: row; gap: 8px; align-items: baseline; min-width: 0; } .mine-movers li > a > b { flex: none; } .mine-movers li > [data-testid="mine-mover-day"] { grid-column: 1 / -1; text-align: left; margin-top: -8px; }
-.mine [data-testid="mine-watch"], .mine [data-testid="mine-markets"], .mine [data-testid="mine-moved"], .mine [data-testid="mine-alerts"] { gap: var(--s2); } .mine [data-testid="mine-markets"] > p { margin: 0; }
-[data-testid="mine-moved"] .viz-axis:only-of-type:not(:has(li:nth-child(5))) li { min-height: 52px; } [data-testid="mine-moved"]:has(.mine-since) .viz-axis:not(:has(li:nth-child(5))) li { min-height: 34px; } .mine-since { margin: var(--s2) 0 0; }
-@container (max-width: 440px) { .mine-movers li > a > .k-stat-d { display: none; } }
-.space-home .mine-slot .k-card-head:has(> .k-card-actions > a:only-child), .space-home .mine-slot .k-card-head:has(> .k-card-actions > a.link:only-child) { align-items: center; } .mine .mine-movers li { min-height: 44px; }
-.mine-none { min-height: 244px; } .mine .calm-head .k-lede { max-width: none; }
-@media (max-width: 640px) { .mine-none { min-height: 238px; } }
+/* My space (MineHome.tsx, MineCells.tsx, MineMarkets.tsx; approved 29 Dec 2026): a card each with a gap between, outlined boxes in it. Each card's place and width are styles.css's .mine-slot */
+.mine .mine-slot > .k-card { gap: var(--s3); border-color: var(--box-line); border-radius: 16px; } .mine-first { min-height: 640px; }
+
+.mine .mine-slot .k-card-head { min-height: 34px; align-items: center; } .mine .mine-slot .k-card-head > .k-card-actions { height: auto; align-items: center; } .mine-say { margin: 0; }
+.space-home .mine-slot .k-card-head:has(> .k-card-actions > a:only-child) { align-items: center; } .mine .calm-head .k-lede { max-width: none; }
+/* an outlined part of a card: a small line over it, then its picture */
+.mine-part { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; padding: 12px 15px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .mine-part p { margin: 0; }
+.mine-part-h { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13.5px; } .mine-part-h b { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+.mine-part .kb-bars li { border-top: 1px solid var(--tile-line); } .mine-part .kb-bars li:first-child { border-top: 0; }
+/* nothing in it yet: one slim box, as tall as the one beside it */
+.mine-none { display: grid; } .mine-none > .kb-slim { min-height: 92px; background: none; } .mine-wait { min-height: 92px; }
+/* holdings and what moved them: the pictures take what is left of the taller card */
+.mine .mine-slot > [data-testid="mine-pnl"]:has(.mine-chart) { grid-template-rows: auto; } .mine [data-testid="mine-pnl"] > .mine-part { flex: 1; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.mine-chart { min-height: 220px; display: grid; } .mine-chart > .viz-lines-box { grid-template-rows: minmax(0, 1fr) auto; } .mine-chart .viz-lines { height: 100%; min-height: 200px; } .mine-chart > p { place-self: center; margin: 0; } .mine-chart > * { min-width: 0; min-height: 0; }
+.mine [data-testid="mine-moved"] > .mine-part { flex: 1; } .mine [data-testid="mine-moved"] > .mine-part:has(> .kb-bars) { align-content: stretch; grid-template-rows: auto minmax(0, 1fr); } .mine [data-testid="mine-moved"] .kb-bars > ul:not([data-over]) { grid-auto-rows: 1fr; }
+/* the markets: rows of six, left aligned, the month's line along the foot */
+.mine-mkts { display: grid; gap: 8px; } .mine-mkts > .kb-h { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.mine .mine-markets { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); } @container (min-width: 720px) { .mine .mine-markets { grid-template-columns: repeat(var(--t), minmax(0, 1fr)); } .mine .mine-mkt { grid-column: span var(--s); } }
+@container (max-width: 719px) { .mine .mine-markets[data-odd] > :last-child { grid-column: 1 / -1; } }
+.mine .mine-mkt { gap: 2px; padding: 12px 0 0; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); text-align: left; overflow: clip; } .mine .mine-mkt > :not(.k-spark, .mine-mkt-old, .mine-mkt-hold), .mine :is(.mine-mkt-old, .mine-mkt-hold) > :not(.k-spark) { padding: 0 14px; }
+.mine .mine-mkt .k-spark { width: 100%; margin-top: 8px; } .mine .mine-mkt-v { font-size: 20px; } .mine .mine-mkt-v:has(> small) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; } .mine .mine-mkt-v small { color: var(--muted); font: 400 12.5px var(--sans); letter-spacing: 0; white-space: nowrap; }
+/* six across: a good's unit has a line of its own in every tile, and in its placeholder, so no tile grows when its price comes (a long one alone went under its price: 169 to 184px) */
+@container (min-width: 720px) { .mine .mine-mkt-v small { flex: 1 0 100%; } }
+/* the grey bar is lower than a price: a line of the price's own height stands beside it, so a tile with a unit under its price is as tall before as after */
+.mine .mine-mkt-hold .mine-mkt-v:has(> small)::before { content: "\200b"; width: 0; margin-right: -6px; }
+.mine .mine-mkt .k-stat-d { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; } .mine .mine-mkt-when { display: inline; font-size: 12.5px; } .mine .mine-mkt-none { min-height: 118px; align-items: flex-start; } .mine :is(.mine-mkt-hold, .mine-mkt-old) { gap: 2px; } .mine .mine-mkt-hold .mine-mkt-v { justify-content: flex-start; min-height: 1lh; } .mine .mine-spark-hold { height: 44px; margin-top: 8px; }
+/* Edit: what shows now, and every market there is */
+.mine-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; border: 1px solid var(--blue); border-radius: 14px; } .mine-edit-side { display: grid; align-content: start; gap: 10px; min-width: 0; } .mine-edit .kb-h { margin: 0; } .mine-edit .mine-custom-end { grid-column: 1 / -1; align-items: center; margin: 0; } .mine-edit .mine-custom-end > p { flex: 1; margin: 0; }
+.mine-edit-set { display: grid; gap: 6px; margin-top: 4px; } .mine-edit-set > .k-note { margin: 0; } .mine-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; margin: 0; padding: 8px 14px 12px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .mine-pick legend { float: left; grid-column: 1 / -1; padding: 0; font: 600 14px/1.6 var(--sans); } .mine-pick .k-check { min-height: 32px; }
+.mine .mine-custom { gap: 8px; } .mine .mine-custom li { min-height: 46px; padding: 5px 8px 5px 14px; border: 1px solid var(--tile-line); border-radius: 10px; background: var(--tile); } .mine-custom-end { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s2); } .mine-larger[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); } #mine-customise > .k-note { margin: 0 0 var(--s2); }
+/* the watchlist as one outlined table */
+[data-testid="mine-watch"] { container-type: inline-size; } .mine-table { min-width: 0; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); overflow: clip; }
+.mine .mine-movers li, .mine-mv-head { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 62px 62px; gap: var(--s2); align-items: center; padding: 8px 14px; }
+.mine-mv-head { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.3; text-align: right; border-bottom: 1px solid var(--tile-line); } .mine-mv-head > :is(:first-child, .sp) { text-align: left; } .mine .mine-movers li { min-height: 56px; border-color: var(--tile-line); }
+.mine-movers :is(.px, .mv, li > .k-note) { text-align: right; } .mine-movers .mv { font-weight: 500; } .mine .mine-movers li > a > .k-stat-d { overflow: visible; white-space: normal; line-height: 1.35; }
+@container (max-width: 480px) { .mine .mine-movers li, .mine-mv-head { grid-template-columns: minmax(0, 1fr) 80px 58px 58px; padding-inline: 11px; } }
+@container (max-width: 360px) { .mine .mine-movers li, .mine-mv-head { grid-template-columns: minmax(0, 1fr) 72px 53px 53px; column-gap: 6px; padding-inline: 10px; } .mine .mine-movers li :is(.px, .mv) { font-size: 13.5px; } }          /* (a phone: a company's name keeps to two lines) */
+@container (max-width: 480px) {  .mine-movers .sp, .mine-mv-head .sp { display: none; } }
+/* alerts: how near each is, on a bar */
+.mine-bar { display: block; width: 132px; } .mine-bar > progress { appearance: none; display: block; width: 100%; height: 9px; border: 0; border-radius: 5px; background: var(--chip); overflow: hidden; } .mine-bar > progress::-webkit-progress-bar { background: var(--chip); } .mine-bar > progress::-webkit-progress-value { border-radius: 5px; background: var(--blue); } .mine-bar > progress::-moz-progress-bar { border-radius: 5px; background: var(--blue); } .mine-bar[data-close] > progress::-webkit-progress-value { background: var(--t-orange-ink); } .mine-bar[data-close] > progress::-moz-progress-bar { background: var(--t-orange-ink); }
+/* a money figure is never broken: three to half a page are a size smaller, and on a smaller computer the first has a line of its own */
+@media (min-width: 641px) { .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) .kb-v { font-size: 18px; } }
+@media (min-width: 641px) and (max-width: 1360px) { .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) > .kb-tile { grid-column: auto; } .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; }
+  .mine-slot:not([data-span="12"]) .mine-chart { min-height: 156px; } .mine-slot:not([data-span="12"]) .mine-chart .viz-lines { min-height: 136px; }      /* so the card beside it has no room over */
+  .mine-slot:not([data-span="12"]) .kb-bars > ul { grid-template-columns: fit-content(200px) minmax(52px, 1fr) max-content; } .mine-slot .kb-bars li > .kb-words { min-width: min-content; } }      /* and a name breaks between its words, never in one */
+[data-testid="mine-near"] .kb-val { order: 3; min-width: 72px; }
+/* net worth: the figure, what it is made of and its line side by side where there is room */
+[data-testid="mine-networth"] { container-type: inline-size; } .mine-nw { display: grid; gap: 12px; } .mine-nw > .kb-tiles { grid-template-rows: 1fr; } .mine-nw .kb-tile .kb-v { font-size: 28px; } .mine-over { grid-template-rows: auto 1fr; } .mine-over .k-spark { align-self: end; }
+@container (min-width: 760px) { .mine-nw { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); } .mine-nw:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); } }
+.mine-coming-list .kb-rows { gap: 12px; }
+/* one or two sessions beside a tall card: the figures stand one over the other and share out the height, so the card ends with its neighbour and holds no empty strip */
+@media (min-width: 1101px) { .mine-slot:not([data-span="12"]) > [data-testid="mine-paper"]:not(:has(.kb-rows > :nth-child(3))) > .kb-tiles { flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; } .mine-slot:not([data-span="12"]) > [data-testid="mine-paper"]:not(:has(.kb-rows > :nth-child(3))) .kb-tile { grid-column: auto; grid-row: auto; display: grid; grid-template-rows: none; align-content: center; } }
+@media (max-width: 640px) { .mine-larger, .mine-wide { display: none; } .mine-edit { grid-template-columns: minmax(0, 1fr); padding: 12px; } .mine-chart .viz-lines { min-height: 190px; } .mine-bar { width: 100%; } .mine-none > .kb-slim > .kb-tools, .mine-none > .kb-slim > .kb-tools > .btn { width: 100%; } .mine .kb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mine .kb-tiles[data-odd] > .kb-tile:first-child { grid-column: 1 / -1; } .mine .kb-tiles[data-odd] > .kb-tile:last-child { grid-column: auto; } }
+/* an alert's name and level keep a readable width: on a narrow card the bar gives way first, and all stay on one line (a phone's bar has its own) */
+@media (min-width: 641px) { [data-testid="mine-near"] .kb-row { flex-wrap: nowrap; } [data-testid="mine-near"] .kb-row > .kb-words { flex: 1 1 128px; } [data-testid="mine-near"] .kb-row > .kb-tools { flex: 0 6 132px; min-width: 40px; } [data-testid="mine-near"] .mine-bar { width: 100%; } }

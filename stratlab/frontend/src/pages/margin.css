@@ -1,12 +1,8 @@
-/* Margin funding (Release 241): a position's boxes, its cost and what a price move does, side by side. Loaded with the page only. */
-.mf-own { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr); }
-.mf-own > * + * { border-left: 1px solid var(--line); }
-.mf-form .k-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.mf-cost > .k-result { padding: 0; border: 0; background: none; }
-/* the working's words and amounts take a second line in a narrow column, never run past its edge */
-.mf-cost table { min-width: 0; width: 100%; }
-.mf-cost .k-tbl-wrap .k-table :is(th, td) { white-space: normal; overflow-wrap: normal; }
-.mf-cost .k-tbl-wrap.k-fit .k-table tbody :is(th > b:first-child, td.k-num) { white-space: normal; }
-.mf-money { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
-@media (max-width: 1360px) { .mf-own { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mf-own > .mf-money { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } }
-@media (max-width: 640px) { .mf-own { grid-template-columns: minmax(0, 1fr); } .mf-own > * + * { border-left: 0; border-top: 1px solid var(--line); } }
+/* Margin funding (the redesign, 90): a position's boxes beside what it costs and what a price move does. Loaded with the page only. */
+.mf-own { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 20px; }
+.mf-own > .viz-part { border: 1px solid var(--box-line); border-radius: 16px; background: var(--card); }
+.mf-split { display: grid; gap: 10px; margin-top: auto; } .mf-form:has(> .mf-split) { display: flex; flex-direction: column; }      /* the two halves stand at the card's foot, level with the card beside it */
+.mf-form .k-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+@media (max-width: 1100px) { .mf-own { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .mf-own { gap: 14px; } }
+@media (min-width: 1101px) and (max-width: 1400px) { .mf-own .kb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mf-own .kb-tiles > .kb-tile { grid-column: auto; } }   /* a rupee figure is never broken over two lines */

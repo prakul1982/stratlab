@@ -3,13 +3,14 @@ import { XYChart } from "../XYChart";
 import { ChartTip, Legend, TipRow } from "../parts";
 import { linear, textWidth, useWidth } from "../core";
 import { niceDomain, plainTick } from "../../../lib/chartFormat";
+import { ownerInk } from "../../../lib/companyView";
 import { usePhone } from "../../kit";
 import type { Block, SceneJSON, Span } from "../../theme/docspec";
 import { Spans } from "../../theme/blocks/Spans";
 import { TilesBlock } from "../../theme/blocks/TilesBlock";
 import {
   CHART_PX, cardsOf, columnsOf, linesOf, type Lines, dotsOf, eventsOf, heightOf, layerBarsOf, matrixOf, moneyOf, multiplesOf, priceOf, scatterOf, scorecardOf,
-  axisTicks, moneyUnit, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
+  axisTicks, moneyUnit, panelCols, shareAsColumns, stacksOf, stepsOf, stripOf, tickText, ticksText, treemapOf, txt, unitWords, waterfallOf, xLabels, type Multiple, type NativeKind, type Score, type Pt,
 } from "./model";
 import "./charts.css";
 
@@ -287,7 +288,8 @@ function WaterfallAcross({ block, money }: { block: Block; money?: string }) {
 function Stacks({ block, money }: { block: Block; money?: string }) {
   const { rows, keys, unit } = stacksOf(block, money);
   const { on, el } = useTip();
-  const color = (k: string) => CAT(keys.indexOf(k));
+  // an owner has one colour on every page (lib/companyView); any other part takes the next of the set
+  const color = (k: string) => (block.kind === "ownership_bars" ? ownerInk(k) : CAT(keys.indexOf(k)));
   const single = rows.length === 1;
   const ink = (k: string) => `var(--wc-cat-${(keys.indexOf(k) % 8) + 1}-ink)`;
   // web205 (TCS's "Where the money comes from": the words said "one bar, split by ..." under three separate bars): one whole split into
@@ -461,10 +463,10 @@ function Strip({ block, money: page }: { block: Block; money?: string }) {
               <g key={i}>
                 <text x={PL} y={cy - 14} className="wc-lab">{r.name} <tspan className="wc-muted">· <tspan data-ref={r.value.ref}>{r.value.text}</tspan></tspan></text>
                 <line x1={PL} x2={W - PR} y1={cy} y2={cy} className="wc-track" />
-                {r.ticks.map((t) => (
+                {r.ticks.map((t, k) => (
                   <g key={t}>
                     <line x1={X(t)} x2={X(t)} y1={cy - 7} y2={cy + 7} className={t === 0 ? "wc-zero" : "wc-grid"} />
-                    <text x={X(t)} y={cy + 21} textAnchor={X(t) - PL < 14 ? "start" : W - PR - X(t) < 14 ? "end" : "middle"} className="wc-tick">{tickText(t, r.kind, money)}</text>
+                    <text x={X(t)} y={cy + 21} textAnchor={X(t) - PL < 14 ? "start" : W - PR - X(t) < 14 ? "end" : "middle"} className="wc-tick">{ticksText(r.ticks, r.kind, money)[k]}</text>
                   </g>
                 ))}
                 {r.p10.value != null && r.p90.value != null && <rect x={X(r.p10.value)} y={cy - 5} width={Math.max(2, X(r.p90.value) - X(r.p10.value))} height={10} rx={3} className="wc-band" />}
@@ -514,7 +516,8 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
   const phone = usePhone();
   // web205 (the cement theme's parts side by side at 390: one column showing, the rest scrolled out of sight): on a phone a grid of more
   // than three columns is a card a row, each measure and its shaded figure two to a line
-  const cards = phone && s.cols.length > 3;
+  // (30 Dec 2026: three measures named in words are as wide: the peers' table was cut at its second. Only a grid under short heads (a rate, a year) keeps three)
+  const wordy = s.cols.some((c) => c.label.length > 10), cards = phone && s.cols.length > (grid && !wordy ? 3 : 2);
   return (
     <div className="wc wc-heat" data-chart="heatmap" data-mode={h.mode}>
       {cards ? (
@@ -680,7 +683,7 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   const vlo = Math.min(...vals), vhi = Math.max(...vals), air = cols ? 0 : (vhi - vlo) * 0.08;
   const d = axisTicks(vlo - air, vhi, cols);
   const ticks = d.ticks;
-  const tw = Math.max(...ticks.map((t) => textWidth(tickText(t, g.kind, g.money), CHART_PX.tick)), 16);
+  const said = ticksText(ticks, g.kind, g.money), tw = Math.max(...said.map((t) => textWidth(t, CHART_PX.tick)), 16);
   const PL = tw + 6, PR = 4, PT = 20, PB = 26;
   const y = linear(d.min, d.max, height - PB, PT);
   const n = g.pts.length, band = (W - PL - PR) / Math.max(1, n);
@@ -749,10 +752,10 @@ export function Panel({ g, height, label, full }: { g: Multiple; height: number;
   return (
     <div className="wc-plot" ref={ref}>
       <svg className="wc-svg" width={W} height={height} viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label}>
-        {ticks.map((t) => (
+        {ticks.map((t, k) => (
           <g key={t}>
             <line x1={PL} x2={W - PR} y1={y(t)} y2={y(t)} className="wc-grid" />
-            <text x={PL - 6} y={y(t) + 4} textAnchor="end" className="wc-tick">{tickText(t, g.kind, g.money)}</text>
+            <text x={PL - 6} y={y(t) + 4} textAnchor="end" className="wc-tick">{said[k]}</text>
           </g>
         ))}
         {zero != null && <line x1={PL} x2={W - PR} y1={zero} y2={zero} className="wc-zero" />}
@@ -910,7 +913,7 @@ export function WebChart({ kind, block, scene, region, money }: { kind: NativeKi
       if (kind === "share_bars")
         return <Frame title={block.title} kind="bars" unit={c.unit} label={block.title || "Bars"} table={ptTable(c.pts, shareAsColumns(block) ? "Period" : "Item", "Figure")}>
           <HBars pts={c.pts} label={block.title || "Bars"} highlightLast={shareAsColumns(block) && c.pts.length > 1}
-            color={c.pts.some((p) => p.ci != null) ? (i) => CAT(c.pts[i].ci ?? i) : undefined} /></Frame>;
+            color={c.pts.some((p) => p.ci != null) ? (i) => CAT(c.pts[i].ci ?? i) : c.pts.some((p) => p.own) ? (i) => (c.pts[i].own ? "var(--series-2)" : "var(--series-1)") : undefined} /></Frame>;
       return (
         <Frame title={block.title} kind="columns" unit={c.unit} label={block.title || "Columns"} table={ptTable(c.pts, kind === "seasonality" ? "Quarter" : "Period", "Figure")}>
           <ColumnChart pts={c.pts} highlightLast={c.highlightLast} height={heightOf("columns", c.pts.length, phone)} label={block.title || "Columns"} />

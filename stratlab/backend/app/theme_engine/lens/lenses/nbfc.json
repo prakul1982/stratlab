@@ -2,11 +2,11 @@
  "family": "nbfc",
  "precedence": 1,
  "name": "Non-bank lenders",
- "names": "non-?bank|NBFCs?|lender|lending|finance|financier|microfinance|housing finance|gold loan",
- "theme": "non-?bank|NBFCs?|lender|housing finance",
+ "names": "non[- ]?bank|NBFCs?|lender|lending|finance|financier|microfinance|housing finance|gold loan",
+ "theme": "non[- ]?bank|NBFCs?|lender|housing finance",
  "vetoes": [
   {
-   "says": "\\bbanks?\\b(?! lend)",
+   "says": "(?<!non-)(?<!non )\\bbanks?\\b(?! lend)",
    "why": "a bank has its own lens"
   }
  ],

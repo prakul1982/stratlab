@@ -220,8 +220,8 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
   return (
     <div className="k-page ev-page">
       <PageHeader eyebrow={eyebrow} title="Market events & expiries"
-        lede="RBI policy, India's data releases, the US Fed and US data, index changes, F&O expiries and exchange holidays on one calendar. The repo rate, the Fed's range and India's CPI, IIP and GDP once published; the US reports as dates with a link. Never a forecast. Facts, not advice."
-        info={v ? <span data-testid="ev-asof">{v.sources.map((s) => `${s.label} ${s.as_of ? `as of ${asOf(s.as_of)}` : "not read yet"}${s.failed ? " (couldn't be refreshed since)" : ""}`).join(" · ")}</span> : undefined}
+        lede="RBI policy, US Fed, data releases, index changes, F&O expiries and exchange holidays on one calendar."
+        info={v ? <>The repo rate, the Fed's range and India's CPI, IIP and GDP once published; the US reports as dates with a link. Never a forecast. Facts, not advice. <span data-testid="ev-asof">{v.sources.map((s) => `${s.label} ${s.as_of ? `as of ${asOf(s.as_of)}` : "not read yet"}${s.failed ? " (couldn't be refreshed since)" : ""}`).join(" · ")}</span></> : undefined}
         infoLabel="Where this comes from" />
       {top}
       {error ? <ErrorState title="The market events couldn't be read" action={{ label: "Try again", onClick: () => { setError(null); reload(); } }}>{error}</ErrorState>

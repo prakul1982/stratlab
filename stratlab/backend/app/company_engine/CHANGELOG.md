@@ -3,6 +3,38 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov252 (the owner, December 2026: no deck that failed a check is served)
+
+- 2026-12-30: a loss of more than twice the sales is no margin (n.m.), the company's or a peer's, and cash of more than ten times
+  the profit is no share of it, so AgomAb's "EBITDA margin of −5,509.0%" is gone. A sentence on a company's law,
+  listing or offices is not printed as what it does. The peers' page has a finding from the filings when no close is stored, and a page left out says once
+  that nothing is stored, with names and not symbols for the peers of another kind. A company with no price figure has its year's sales and profit on the cover (Wheeler
+  REIT had no cover and so no deck). A peer at the same multiple is priced neither higher nor lower, and a text with a web page's mark-up in it is not printed. A bank or an insurer is
+  read as one whatever theme it is listed in (IndusInd Bank, "of the non-bank lenders family"). A small word typed twice in a
+  company's text ("Limited is is an") is printed once, in theme decks too. A heading run into it ("... solutions Business",
+  "Business Overview: a) ...") and the list after one are not printed, one rule for both engines (narrative/blurbs.unheaded).
+- 2026-12-30: figures 21, docspec 35. A company that files its accounts in another currency has them printed in it ("CNY 112.6 bn", its axes and its workbook too)
+  and its market value in dollars: NetEase's yuan were printed as "$112.6 bn". The currency is the one the figures' unit names (figures/long.accounts_in). A comparison
+  of companies that file in different currencies sets no amount of theirs on one scale and says so.
+  The effective tax rate of a year with a loss before tax is n.m. Costs above the sales are "more than" them, never "of" them; a figure that prints as it did
+  is "the same as in" that year. The peers a company is priced above or below are all those with the figure, the ones with no circle too, and no count
+  stands beside a median that fewer peers have. The company's own bar is the marked one; a multiple few peers have gives its own reason; a company
+  counted in a theme with no part stored is named by the theme alone; a single chart of margins takes the page's width.
+- 2026-12-30: gates 14. An amount filed in another currency printed with a dollar or a rupee sign is held back (N10, a P0).
+- 2026-12-30: docspec 33. A promise says the period it was for beside what it named, or "No period named"; one with none is never "Can't check yet".
+- 2026-12-30: docspec 35. The method page says in a reader's words why a company is read as of its family ("(“Insurance”, its part “Life insurance underwriters”)"),
+  never the words that matched or a file's name. The hundred coins say what the middle peer keeps only when it keeps something.
+  Quarters older than the newest filed year are not "the latest quarter" and are left out (app/old_quarters.py: "Jun 2014" beside a year to Dec 2025).
+  A page of measures none of which was found is left out and its measures are named once; a long name is never cut in the peers picture. Two figures
+  printed alike in a comparison's shaded table have one shade. A maker with a fund's form among its filings is no lender (Red Cat) and "Holdings" in the
+  name of an operating company makes it no holding company (CrowdStrike).
+- 2026-12-30: figures 21, docspec 34. A trade filed with a value of 0 (a gift, a transfer) has no value and is in no net ("Promoters' trades came to a net
+  ₹0.0 cr"). An amount filed as nothing is printed as "nil", never "₹0.0 cr" or "$0 m".
+- 2026-12-30: gates 14. A section whose figures or words fail is left out of the deck or the page and said there and in the grade (Z0), where the whole build was
+  refused (engine_door; Z1 our own words, Z2 a table with no figure in it). A build graded by earlier checks is graded again before it is served.
+- 2026-12-30: gates 13. A build whose deck could not be made fails (X0, a P0; theme_engine/gates/run.refused): the last good build stands and Admin is told. It
+  was a note beside a grade that passed.
+
 ## rel247 (the owner, 26 Dec: "the changes we made in illustration and everything, you're just doing it in themes, not in companies?")
 
 - 2026-12-26: figures 20. A year's share count is the shareholders' part of a group's net profit over its earnings a share (it was the whole group's

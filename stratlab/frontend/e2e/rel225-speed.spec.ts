@@ -35,42 +35,43 @@ const free = (page: Page, all = false) => page.evaluate((all) => { const w = win
 const cards = (page: Page) => page.locator(".te-page > .k-card");
 const left = (page: Page) => page.getByTestId("pieces-left");
 
-test("a theme: its first sections and one bar at the page's end, nothing under it, then every section in its order", async ({ page }, info) => {
+// (changed on purpose, 30 Dec 2026, the Theme page as approved: the deck's sections stand in boxes, so what is drawn in pieces is each box: its first two sections, then one bar at its end)
+const EVERY = `${THEME_URL}&open=all`;
+/** Every box of sections as it stands: its cards, the marks of those to come, its bars, and how far the bar is from the box's own end. */
+const pieces = (page: Page) => page.locator(".te-page").evaluateAll((els) => els.map((el) => { const l = el.querySelector(":scope > [data-pieces-left]"); return { cards: [...el.querySelectorAll(":scope > .k-card")].map((c) => c.id), order: l ? [...l.querySelectorAll("[data-pending]")].map((m) => m.id) : [],
+  bars: l ? l.querySelectorAll('[role="status"]').length : 0, said: l?.textContent ?? "", under: l ? Math.round(el.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom) : 0 }; }));
+
+test("a theme: each box's first sections and one bar at its end, nothing under it, then every section in its order", async ({ page }, info) => {
   test.setTimeout(150_000);
-  const errors = await held(page, THEME_URL, "theme-v2");
-  await expect(cards(page)).toHaveCount(2);
-  await expect(left(page).getByRole("status")).toHaveCount(1);
-  await expect(left(page).getByRole("status")).toContainText(/Loading the rest of the page: \d+ more sections/);
-  await expect(page.locator("main").getByTestId("theme-v2-live")).toHaveCount(0);
-  const order = await left(page).locator("[data-pending]").evaluateAll((els) => els.map((e) => e.id));
-  // the bar is the last thing on the page: nothing half-empty beneath it
-  expect(await page.evaluate(() => { const b = document.querySelector("[data-pieces-left]")!.getBoundingClientRect(), p = document.querySelector(".k-page")!.getBoundingClientRect(); return Math.round(p.bottom - b.bottom); })).toBeLessThanOrEqual(1);
+  const errors = await held(page, EVERY, "theme-v2"), before = await pieces(page), long = before.filter((b) => b.order.length > 0);
+  expect(long.length, "a box with more than two sections").toBeGreaterThan(0);
+  for (const b of before) { expect(b.cards.length).toBeLessThanOrEqual(2); expect(b.bars).toBe(b.order.length ? 1 : 0); }
+  for (const b of long) { expect(b.cards).toHaveLength(2); expect(b.said).toMatch(/Loading the rest of the page: \d+ more sections?/); expect(b.under, "the bar is the last thing in the box").toBeLessThanOrEqual(1); }
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/rel225-theme-pieces-${info.project.name}.png`, fullPage: true });
+  const drawn = await cards(page).count();
   await free(page);
-  await expect.poll(() => cards(page).count()).toBeGreaterThan(2);
-  await expect(left(page)).toHaveCount(1);
+  await expect.poll(() => cards(page).count()).toBeGreaterThan(drawn);
   await free(page, true);
   await expect(left(page)).toHaveCount(0, { timeout: 60_000 });
-  const ids = await cards(page).evaluateAll((els) => els.map((e) => e.id));
-  expect(ids.slice(2)).toEqual(order.filter((x) => x.startsWith("te-")));
-  await expect(page.getByTestId("theme-v2-live")).toBeVisible();
-  for (const id of order) await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
+  const after = await pieces(page);
+  expect(after.map((b) => b.cards)).toEqual(before.map((b) => [...b.cards, ...b.order]));
+  for (const id of before.flatMap((b) => b.order)) await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
   await sane(page, errors);
 });
 
-test("a contents link to a section not drawn yet draws it next and stays with it while the rest come in", async ({ page }, info) => {
+test("a link to a section not drawn yet draws it next and stays with it while the rest come in", async ({ page }) => {
   test.setTimeout(150_000);
-  const errors = await held(page, THEME_URL, "theme-v2");
-  const bar = page.getByRole("navigation", { name: "On this page" });
-  if (info.project.name === "phone") await bar.getByRole("button").click(); else await bar.getByRole("button", { name: "News and notes" }).click();
-  await page.getByRole("link", { name: "Appendix", exact: true }).click();
-  const at = page.locator('[id="te-appendix"]');
-  await expect(at.locator("h2")).toBeInViewport({ timeout: 10_000 });
-  await expect(cards(page)).toHaveCount(3);
+  const errors = await held(page, EVERY, "theme-v2"), box = (await pieces(page)).findIndex((b) => b.order.length > 1), id = (await pieces(page))[box].order.at(-1)!;
+  // as a link of the page does it: the focus goes to the place first, and on to the section when it is drawn there
+  await page.evaluate((h) => { const el = document.getElementById(h)!; el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); location.hash = `#${h}`; }, id);
+  const at = page.locator(`[id="${id}"]`), mine = page.locator(".te-page").nth(box).locator(":scope > .k-card"), top = async () => { const y = (await at.boundingBox())!.y; return y >= 0 && y < 400; };
+  await expect(at).toHaveClass(/k-card/, { timeout: 10_000 });
+  await expect.poll(top, "the section is at the top of the screen").toBe(true);
+  await expect(mine).toHaveCount(3);
   await expect(at).toBeFocused();
   await free(page, true);
   await expect(left(page)).toHaveCount(0, { timeout: 60_000 });
-  await expect(at.locator("h2")).toBeInViewport();
+  await expect.poll(top, "and stays there").toBe(true);
   await sane(page, errors);
 });
 
@@ -78,7 +79,9 @@ test("an address that names a section opens there, on a theme and on a company",
   test.setTimeout(200_000);
   let errors = await held(page, `${THEME_URL}#te-claims`, "theme-v2");
   await free(page, true);
-  await expect(page.locator('[id="te-claims"] h2')).toBeInViewport({ timeout: 20_000 });
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: the section is its box's one part, so the box's name is its heading)
+  await expect(page.locator('[id="te-claims"]')).toBeInViewport({ timeout: 20_000 });
+  await expect(page.locator(".behind-name").getByText("Tailwinds and risks", { exact: true })).toBeInViewport();
   await sane(page, errors);
   errors = await openPage(page, "/research/IN/TATASTEEL#filings", "Tata Steel");
   await expect(page.locator("#filings .behind-bar")).toBeInViewport({ timeout: 20_000 });
@@ -88,11 +91,11 @@ test("an address that names a section opens there, on a theme and on a company",
 
 test("printing draws the whole page first", async ({ page }) => {
   test.setTimeout(150_000);
-  await held(page, THEME_URL, "theme-v2");
-  await expect(cards(page)).toHaveCount(2);
-  const n = await page.evaluate(() => { const want = document.querySelectorAll("[data-pending]").length; window.dispatchEvent(new Event("beforeprint")); return { want, left: document.querySelectorAll("[data-pieces-left]").length, cards: document.querySelectorAll(".te-page > .k-card").length }; });
+  await held(page, EVERY, "theme-v2");
+  const want = (await pieces(page)).reduce((n, b) => n + b.cards.length + b.order.length, 0);
+  const n = await page.evaluate(() => { window.dispatchEvent(new Event("beforeprint")); return { left: document.querySelectorAll("[data-pieces-left]").length, cards: document.querySelectorAll(".te-page > .k-card").length }; });
   expect(n.left).toBe(0);
-  expect(n.cards).toBeGreaterThanOrEqual(n.want);
+  expect(n.cards).toBe(want);
 });
 
 test("a company's analysis is ready but not drawn until its view is opened, with its tables' rows above its sections", async ({ page }) => {
@@ -101,7 +104,7 @@ test("a company's analysis is ready but not drawn until its view is opened, with
   page.on("request", (r) => { if (/\/deep\/TATASTEEL\/web/.test(r.url())) asked.push(r.url()); });
   const errors = await openPage(page, "/research/IN/TATASTEEL", "Key numbers");
   await expect.poll(() => asked.length).toBeGreaterThan(0);
-  await expect(page.getByTestId("ask-open")).toBeVisible({ timeout: 60_000 });           // the analysis is in (its question button shows)
+  await expect(page.getByTestId("ask-open")).toBeAttached({ timeout: 60_000 });           // the analysis is in (its question button shows)
   await expect(page.getByTestId("company-web")).toHaveCount(0);
   await page.getByRole("radiogroup", { name: "Show" }).getByRole("radio", { name: /analysis/i }).click();
   await expect(page.getByTestId("company-web")).toBeVisible();
@@ -154,6 +157,7 @@ test("while the analysis loads, the Ask button is seen but can't be pressed: no 
   const held = new Promise<void>((ok) => { release = ok; });
   await page.route(/\/research\/deep\/TATASTEEL\/web/, async (r) => { await held; await r.fallback(); });
   await openPage(page, "/research/IN/TATASTEEL", "Key numbers");
+  if (test.info().project.name === "phone") await page.getByTestId("company-more").click();      // (changed on purpose, 30 Dec 2026, the company page's redesign: on a phone it is under More, its place held there too)
   const place = page.getByTestId("ask-place");
   await expect(place).toBeVisible();
   await expect(place).toBeDisabled();

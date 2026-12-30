@@ -8,7 +8,7 @@ import { IST, asOf, fmtDate, fmtDateTime, marketTz, pct, price } from "../lib/fo
 import { useLiveRefresh } from "../lib/liveRefresh";
 import { ipoApi, type AlertPrefs, type EventKind, type IpoList, type IpoRow, type Market, type Stage } from "../lib/ipo";
 import { TAB_LINE, badgeOf, bandText, clockText, expectedText, minText, partsText, problemNote, segmentWord, sharesText, sizeText, sizeWasText, spanText, tabsFor, timesText, unpricedRows } from "../lib/ipoText";
-import { Badge, Card, CheckField, ChipSet, DataTable, Disclosure, ErrorState, PlanNote, Seg, Signed, usePhone, type Column } from "../components/kit";
+import { Badge, Card, CheckField, CsvButton, ChipSet, DataTable, Disclosure, ErrorState, PlanNote, Seg, Signed, usePhone, type Column } from "../components/kit";
 import { AlertPop, Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, HowMade, Pick, PictureWait, shownColumns } from "../components/viz";
 import { IpoPicture } from "../components/viz/IpoPicture";
 import { IPO_FILTERS, IPO_VIEW, LEAST, PRICES, SIZE_BANDS, SIZE_IN, askOf, ipoHeadline, keepIpo } from "../lib/ipoView";
@@ -325,11 +325,6 @@ export function IposPage() {
         : !d ? <Card className="viz-card"><PictureWait high={760} label="Reading the IPO lists" /></Card> : (
         <>
           {d.problems.length > 0 && <p className="k-callout k-small" role="status" data-testid="ipo-problems">{problemNote(d.problems, d.problems_at ? asOf(d.problems_at, { tz: marketTz(market), year: false }) : null, d.next_read ? asOf(d.next_read, { tz: marketTz(market), year: false }) : null)}</p>}
-          <div className="ipo-stages">
-            {/* five of them don't fit side by side on a phone: there it is a drop-down */}
-            {phone ? <Pick label="Stage" value={view.t} onChange={(t) => set({ t })} options={stages} /> : <Seg label="Stage" value={view.t} onChange={(t) => set({ t })} options={stages} />}
-            {d.counts.open > 0 && <Badge tone="live">Live</Badge>}
-          </div>
           <FilterBar label="IPO filters" onReset={() => reset([...IPO_FILTERS])} chips={chips} moreSet={[view.ex, view.least, view.px, view.since].filter((v) => v !== "all").length}
             more={[
               { name: "The issue", children: <>
@@ -344,7 +339,12 @@ export function IposPage() {
             {india && <Pick label="Bid for" value={view.bids} fallback="all" onChange={(bids) => set({ bids })} options={BIDS} custom={{ kind: "range", unit: "times", ...holds.bids }} />}
             <Pick label="Listed" value={view.listed} fallback="all" onChange={(listed) => set({ listed })} options={WHEN} custom={{ kind: "dates", ...holds.listed }} />
           </FilterBar>
-          <IpoPicture tabs={kept} market={market} today={d.today} view={view} set={set} show={view.t} empty={emptyOf(market, view.t as Stage | "all", filtered)} />
+          <div className="ipo-stages">
+            {/* five of them don't fit side by side on a phone: there it is a drop-down */}
+            {phone ? <Pick label="Stage" value={view.t} onChange={(t) => set({ t })} options={stages} /> : <Seg label="Stage" value={view.t} onChange={(t) => set({ t })} options={stages} />}
+            {d.counts.open > 0 && <Badge tone="live">Live</Badge>}
+          </div>
+          <IpoPicture tabs={kept} market={market} today={d.today} view={view} set={set} show={view.t} tools={kept.listed.length > 0 && <CsvButton name={`IPOs listed ${market}`} label={`Listed IPOs, ${name}`} columns={shownColumns(columns(market, "listed", newestOf(kept.listed)), view.cl, extraKeys(market, "listed"))} rows={kept.listed} />} empty={emptyOf(market, view.t as Stage | "all", filtered)} />
           <Behind page="ipos" rows={[
             ...tabs.map((t) => {
               const [title, what] = ROW_NAME[market][t.value]!, k = COLS[t.value as keyof typeof COLS], rows = kept[t.value];

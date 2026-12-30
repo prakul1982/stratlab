@@ -9,13 +9,13 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const ADVICE = /\b(sell|buy|avoid|exit now|target price|undervalued|overvalued|recommend\w*|red flags?|fraud|score)\b/i;
 
 test("the X-ray tab draws the themes, the checks and the cards from flags_themes", () => {
-  const tab = read("src/pages/XrayTab.tsx");
-  // (changed on purpose, Release 246: the three are parts under the picture, one tab each)
-  assert.match(tab, /import \{ themeRows, type FlagsThemes \} from "\.\/XrayThemes";/);
-  assert.match(tab, /x\.flags_themes \? themeRows\(x\.flags_themes\) : \[\]/);
+  const tab = read("src/pages/XrayParts.tsx");
+  // (changed on purpose, 30 Dec 2026: the checks and the changes are cards under the picture, the themes a bar of "What it is made of" and a box with the table)
+  assert.match(tab, /import \{ themeRows, themeShares, .*type FlagsThemes \} from "\.\/XrayThemes";/);
+  assert.match(tab, /ft \? themeRows\(ft\) : \[\]/);
+  assert.match(tab, /Your stocks by theme/);
   const s = read("src/pages/XrayThemes.tsx");
   assert.match(s, /\.\.\.\(f \? \[\{ id: "x-checks"/);          // the checks only when the server sends them
-  assert.match(s, /Your stocks by theme/);
   assert.match(s, /What changed since the last deck/);
   assert.ok(!ADVICE.test(s.replace(/\/\/.*$/gm, "")));
 });

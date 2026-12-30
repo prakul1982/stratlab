@@ -1,4 +1,4 @@
-import { openRow } from "./calm-kit";
+import { openRow, boxOpen } from "./calm-kit";
 import { worldDate, expect, test, type Page, type Route } from "@playwright/test";
 
 // Round 8 owner review of the live site (9 Oct 2026, India open): what the app draws, on the reviewer's examples. Every
@@ -75,10 +75,12 @@ test("R8O-002: when the day's cap is the reason, the mood says so and offers no 
 });
 
 test("R8O-002: Account says the day's fresh AI reads against the cap", async ({ page }) => {
-  const errors = await open(page, "/account", visitor);
-  const row = page.locator(".k-rows > div", { hasText: "Fresh AI reads today" });
+  // (changed on purpose, 30 Dec 2026, Account as approved: every limit is a row of Settings' "Your usage")
+  const errors = await open(page, "/settings#usage", visitor);
+  const row = page.getByTestId("usage-research_ai");
   // (updated on purpose, FREE-TIER: Free's fresh AI reads are 5 a day now, Basic keeps 60; the visitor here is on Free)
-  await expect(row).toContainText(/\d+ of 5 \(starts again at midnight India time\)/, { timeout: 30_000 });
+  await expect(row).toContainText(/\d+ of 5$/, { timeout: 30_000 });
+  await expect(row).toContainText("starts again at midnight, India time");
   expect(errors).toEqual([]);
 });
 
@@ -86,7 +88,7 @@ test("R8O-002: Plans lists the fresh AI reads a day, Pro with no cap", async ({ 
   const errors = await open(page, "/plans", visitor, { "stratlab.currency": "INR" });
   await expect(page.locator("#compare")).toBeVisible({ timeout: 30_000 });          // (R11: the comparison is open under the cards)
   // (updated on purpose (nav3): 12 rows at a glance, every row of the full comparison one fold below them)
-  await page.locator("#compare summary", { hasText: "The full comparison, row by row" }).click();
+  await boxOpen(page, "row-by-row");          // (changed on purpose, 30 Dec 2026, the approved Plans page: the fold is a box)
   const row = page.getByRole("row", { name: /Fresh AI reads a day/ });
   await expect(row).toContainText("60", { timeout: 30_000 });
   await expect(row).toContainText("Unlimited");
@@ -105,8 +107,8 @@ test("R8O-007: a company page shows its numbers at once and its AI read when it 
   // (changed on purpose, web246: the AI read is a tab under the key numbers, and it is asked for only when that tab opens)
   const errors = await open(page, "/research/IN/RELIANCE?part=numbers");
   await expect(page.locator("h1")).toContainText(/Reliance/i, { timeout: 30_000 });
-  await expect(page.getByRole("tab", { name: /AI read/ })).toBeVisible({ timeout: 30_000 });
-  expect(asked, "nothing asked before the tab opens").toBe(0);
+  await expect(page.locator('[data-row="co-ai"]')).toBeVisible({ timeout: 30_000 });      // (changed on purpose, 30 Dec: a box, no longer a tab)
+  expect(asked, "nothing asked before the box opens").toBe(0);
   await openRow(page, "co-ai");
   await expect(page.locator(".ai-read")).toContainText("Reading the numbers");          // the page is up; the read is on its way
   await expect(page.locator(".ai-read")).toContainText("Runs refineries", { timeout: 15_000 });
@@ -137,9 +139,9 @@ test("R8O-006, item 34: a visitor who once chose euros sees the rupee charge wit
     countries: { ...j.countries, DE: "EUR" }, usd_inr: { rate: 90, fallback: false } })));
   // changed on purpose by item 34 (owner, 29 Oct): rupees first, the dollar beside them, whatever was chosen on this device before
   const errors = await open(page, "/plans", visitor, { "stratlab.currency": "EUR" });
-  // (updated on purpose, LIVE11B: the dollar beside the rupees is StratLab's own US price when it has one, not the rupees converted)
-  await expect(page.getByTestId("about-basic")).toHaveText("US price $8", { timeout: 30_000 });
-  await expect(page.getByTestId("about-pro")).toHaveText("US price $20");
+  // (changed on purpose, 30 Dec 2026, picture 38: with rupees chosen a signed-in card says rupees alone; the dollars are a press away on the switch, and in the note)
+  await expect(page.locator(".k-plan-price").nth(1)).toContainText("₹699", { timeout: 30_000 });
+  await expect(page.getByTestId("about-basic")).toHaveCount(0);
   await expect(page.locator(".k-plan-price").nth(1)).toContainText("₹699");
   const main = page.locator("main");
   await expect(main.getByTestId("usd-note")).toContainText("at ₹90 to the dollar (today's rate)");

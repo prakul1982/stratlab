@@ -1,4 +1,5 @@
 import { worldDate, expect, test } from "@playwright/test";
+import { boxOpen, openRow } from "./calm-kit";
 import { NAV, startOf } from "../src/lib/nav";
 import { sessionAs, open, sane, touchable, API, tab, menu, watchSharing, shared, copied } from "./pages-kit";
 
@@ -8,10 +9,12 @@ import { sessionAs, open, sane, touchable, API, tab, menu, watchSharing, shared,
 test.describe("a visitor from the UK", () => {
   test.use({ locale: "en-GB", timezoneId: "Europe/London" });
   // changed on purpose by item 34 (owner, 29 Oct): rupees first, the currency charged, with the dollar beside them, never pounds alone
-  test("sees prices in rupees, with the dollar figure beside them", async ({ page }) => {
+  test("sees prices in rupees, with the dollars a press away", async ({ page }) => {
     const errors = await open(page, "/plans", "Plans");
     await expect(page.getByText("₹699 / month", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("about-basic")).toHaveText(/^US price \$\d+$/);          // (updated on purpose, LIVE11B: beside a rupee price, StratLab's own US price when it has one, not the rupees converted)
+    // (changed on purpose, 30 Dec 2026, picture 38: rupees alone on a signed-in card; the dollars are a press away on the switch)
+    await expect(page.getByTestId("about-basic")).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Prices in" }).getByRole("radio", { name: "$ USD" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("£");
     await sane(page, errors);
   });
@@ -42,6 +45,11 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   await expect(page.getByTestId("sample-deck-line")).toContainText('Free makes one theme deck a month as a PDF, marked "Made with StratLab"');
   const table = page.locator("#compare");        // one table for each group (how much, what each plan adds, on every plan), each with the plan names on top
   const row = (label: string) => table.locator("tr", { has: page.getByText(label, { exact: true }) }).locator("td");
+  // (changed on purpose, 30 Dec 2026, the approved Plans page: the folds under the table are boxes, one open at a time: Row by row, then On every plan)
+  await expect(table.locator('[data-plans-group="glance"] tbody tr')).toHaveCount(10);
+  await expect(row("Backtests a month")).toHaveText(["Backtests a month", "5", "100", "Unlimited"]);
+  await expect(table.getByTestId("paid-money")).toContainText(/Free\s*\d+ of \d+\s*Basic\s*\d+ of \d+\s*Pro\s*(\d+) of \1/);
+  await boxOpen(page, "row-by-row");
   // (updated on purpose, FREE-TIER: Free's 5 backtests, 1 deep dive, no decks but the sample deck, and 1 new theme a month)
   await expect(row("Backtests a month, each with a verdict")).toHaveText(["Backtests a month, each with a verdict", "5", "100", "Unlimited"]);
   // (changed on purpose, rel219: the deep dive is the full analysis now, its row named so)
@@ -52,14 +60,11 @@ test("plans: short cards, the full comparison, and backtests (not experiments)",
   await expect(row("All 20+ indicators in strategy rules")).toHaveText(["All 20+ indicators in strategy rules", "–", "✓", "✓"]);
   await expect(row("Trade notifications")).toHaveText(["Trade notifications", "–", "✓", "✓"]);
   await expect(row("Indian F&O in notebooks and backtests")).toHaveText(["Indian F&O in notebooks and backtests", "–", "–", "✓"]);   // Basic's options paper trading is its own row (R54-008)
-  // (updated on purpose, NAV3, CX-1 "about 60 feature rows": 12 rows at a glance in view, every row above one fold below them)
-  await expect(table.locator('[data-plans-group="glance"] tbody tr')).toHaveCount(12);
-  await expect(row("Backtests a month")).toHaveText(["Backtests a month", "5", "100", "Unlimited"]);
-  await table.getByText("The full comparison, row by row").click();
   // what every plan has is one folded table, and what each plan adds is under its own subheadings (DP1-022, DI-032)
-  await expect(table.getByRole("heading", { name: "Trading" })).toBeVisible();
-  await expect(table.getByRole("heading", { name: "Money and tax" })).toBeVisible();
-  await table.getByText(/^On every plan \(\d+ tools\)$/).click();
+  const full = table.locator('[data-plans-group="full"]');
+  await expect(full.getByRole("heading", { name: "Trading" })).toBeVisible();
+  await expect(full.getByRole("heading", { name: "Money and tax" })).toBeVisible();
+  await boxOpen(page, "every-plan");
   await expect(row("Red flags on every company page")).toHaveText(["Red flags on every company page", "✓", "✓", "✓"]);
   await sane(page, errors);
   if (info.project.name === "phone") await touchable(page);
@@ -129,13 +134,15 @@ test("the tools fold into one row that opens to every group at once, and the men
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 4000 }).catch(() => undefined);   // the experience question
   // owner, 5 Nov (R11): "make it like a dropdown everywhere": the tools are one closed row; opened, every group shows at once, with no
   // second "Show N more tools" fold inside. R15 #1 (owner, 7 Nov: "keep just More open by default"): it starts open and still folds
-  const more = page.getByTestId("more-tools").getByRole("button", { expanded: true }).first();
-  await expect(more).toBeVisible();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: it is a box like every other part, shut until it is pressed, and still folds)
+  const more = page.locator('[data-row="explore"]');
+  await expect(more).toContainText(/\d+ other tools/);
+  await openRow(page, "explore");
   await expect(page.getByRole("button", { name: /Show \d+ more tools/ })).toHaveCount(0);
-  await expect(page.getByTestId("more-tools").getByRole("link", { name: /^Options builder/ }).first()).toBeVisible();          // IA-1: under Practise, by its menu name
+  await expect(page.getByTestId("behind").getByRole("link", { name: /^Options builder/ }).first()).toBeVisible();          // IA-1: under Practise, by its menu name
   if (info.project.name === "desktop") await expect(page.getByRole("button", { name: /account menu$/ })).toBeInViewport();
   await more.click();
-  await expect(page.getByTestId("more-tools").getByRole("link", { name: /^Options builder/ }).first()).toBeHidden();
+  await expect(page.getByTestId("behind").getByRole("link", { name: /^Options builder/ })).toHaveCount(0);
   await sane(page, errors);
 });
 
@@ -375,7 +382,7 @@ test("the account menu: Account, Settings, Plan, Invite, Get the app, Admin, All
   const acct = page.getByRole("menu", { name: "Account" });
   await expect(acct).toBeVisible();
   // the plan is named once, on Plan; Help opens the help page and the tour is its own item (DI-014, DI-022)
-  await expect(acct.getByRole("menuitem")).toHaveText(["Account", "Settings", /^Plan\s*Pro$/, "Invite friends", "Get the app", "Admin", "All features", "Help", "Feedback", "Take the tour", "Sign out"]);   // Feedback beside Help (owner, 5 Nov)
+  await expect(acct.getByRole("menuitem")).toHaveText(["Account", "Settings", /^Plan\s*Pro$/, /^Invite friends/, "Get the app", "Admin", "All features", "Help", "Feedback", "Take the tour", "Sign out"]);   // Feedback beside Help (owner, 5 Nov)
   for (const [name, href] of [["Account", "/account"], ["Settings", "/settings"], ["Plan", "/plans"], ["Invite friends", "/invite"], ["Get the app", "/app"], ["All features", "/features"], ["Help", "/help"]])
     await expect(acct.getByRole("menuitem", { name })).toHaveAttribute("href", href);
   if (phone) {
@@ -436,20 +443,20 @@ test("invite: your invite link, how many friends joined, and sharing it", async 
   const phone = info.project.name === "phone";
   await watchSharing(page);
   const errors = await open(page, "/invite", "Invite friends");
-  await expect(page.getByTestId("friends-joined")).toHaveText(/^6 friends joined 3 free months earned$/);
+  // (changed on purpose, 30 Dec 2026, Invite friends as approved: the counts are boxes, what you get is a row each)
+  await expect(page.getByTestId("earned-joined").locator("b")).toHaveText("6");
+  await expect(page.getByTestId("earned-months").locator("b")).toHaveText("3");
   // plain words: what a friend gets, and what you get on your plan (the owner is on Pro, so the time is kept, never "a month of Basic" now)
   const words = page.getByTestId("invite-reward-line");
-  await expect(words).toContainText("What a friend gets. A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.");
+  await expect(page.locator("#invite")).toContainText("A friend who joins with your link and uses StratLab on 3 different days in their first 2 weeks gets a month of Basic free.");
   // what you get is a point a line, not one dense paragraph (DP2-035)
-  const got = words.getByRole("listitem");
-  await expect(got).toHaveText(["A month of Basic for each of your first 2 friends a year who use StratLab on 3 days in their first 2 weeks.",
-    "A month of Basic for each of your first 2 friends a year who subscribe.", "After that, 8 more days for each friend who subscribes, up to 8 times a year.",
-    "You're on Pro, so it's kept for you and starts only if your Pro plan stops."]);
+  await expect(words.getByRole("listitem")).toHaveText(["A friend uses StratLab on 3 daysin their first 2 weeks, for your first 2 friends a yearA month of Basic",
+    "A friend subscribesyour first 2 friends a yearA month of Basic", "Every friend who subscribes after thatup to 8 times a year8 more days"]);
+  await expect(page.getByTestId("invite-start")).toHaveText("You're on Pro, so it's kept for you and starts only if your Pro plan stops.");
   await expect(words).not.toContainText("You get a month of Basic");
   const status = page.getByTestId("invite-status");
-  for (const [k, v] of [["This year: friends who used StratLab", "2 of 2 months"], ["This year: friends who subscribed", "1 of 2 months"],
-    ["Waiting to subscribe", "1 friend"], ["Kept for when your plan stops", /days of Basic|Nothing yet/]] as const) {
-    await expect(status.locator("tr", { hasText: k })).toContainText(v);        // TABLE-SWEEP: each its own row of the table
+  for (const [k, v] of [["use", "2 of 2"], ["paid", "1 of 2"], ["waiting", "1 friend"], ["kept", /days of Basic|Nothing yet/]] as const) {
+    await expect(status.getByTestId(`earned-${k}`)).toContainText(v);        // TABLE-SWEEP: each its own box
   }
   await expect(status).not.toContainText(/Use:|Extra:|weeks/);
   for (const id of ["invite-reward-line", "invite-status"]) {      // nothing spills past the card
@@ -511,13 +518,14 @@ test("admin: invite rewards waiting for review are approved or rejected", async 
 });
 
 test("account: free Basic from invites shows on the plan", async ({ page }, info) => {
-  const errors = await open(page, "/account", "Plan and usage", sessionAs("load-3", "u-load-3", "load3@example.com"));
+  const errors = await open(page, "/account", "Your plan", sessionAs("load-3", "u-load-3", "load3@example.com"));
   await expect(page.getByText("Free Basic from invites")).toBeVisible();
   await expect(page.getByText("Basic (free from invites)")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
   await page.goto("/invite");
-  await expect(page.getByTestId("friends-joined")).toHaveText("0 friends joined 1 free month earned");
+  await expect(page.getByTestId("earned-joined").locator("b")).toHaveText("0");
+  await expect(page.getByTestId("earned-months").locator("b")).toHaveText("1");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
 });

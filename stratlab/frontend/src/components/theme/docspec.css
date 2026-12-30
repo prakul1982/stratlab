@@ -9,6 +9,8 @@
 @media screen and (max-width: 640px) {
   .te-block > .k-tbl-wrap.stack > .k-table > tbody > tr:nth-child(n + 25) { content-visibility: auto; contain-intrinsic-size: auto 150px; }
 }
+/* a link to the first section of a box brings the box's own name with it: that name is the section's heading, and stood behind the top bar */
+.behind-body .te-page > .k-card:first-child { scroll-margin-top: 140px; }
 .te-page > .k-note:first-child { margin-bottom: calc(-1 * var(--s3)); }
 /* the note under a table stands clear of it; on a phone a two-column table's short labels take a quarter of it, not 40% */
 .te-block > .k-tbl-wrap + .k-note { margin-top: var(--s2); }
@@ -27,7 +29,8 @@
 }
 .te-block-title { margin: 0 0 var(--s2, 8px); font-size: 15px; font-weight: 600; }
 .te-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.te-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile, 120px)), 1fr)); gap: var(--s3, 12px); margin: 0; padding: 0; list-style: none; }
+.te-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--te-tile, 120px)), 1fr)); gap: var(--s3, 12px); margin: 0; padding: 0; list-style: none; }
+/* (its width is --te-tile: --tile is the site's colour for a box in a box, and one name for both put a tile on each line) */
 .te-tile { border-top: 2px solid var(--line-2); padding: var(--s3, 12px) 0 0; background: transparent; }
 .te-tile-label { font-size: 13px; color: var(--muted); }
 .te-tile-value { display: block; font-size: 22px; font-weight: 600; margin-top: 4px; }
@@ -46,10 +49,13 @@
 .te-live { border-left: 3px solid var(--line-2); padding-left: var(--s3, 12px); }
 /* design round 2: a block's own action title (the deck's page title for the page it opens) and the deck's source line at each card's foot */
 .te-action { margin: 0 0 var(--s2, 8px); font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--ink, #0E2240); }
-.te-source { margin: var(--s4, 16px) 0 0; padding-top: var(--s2, 8px); border-top: 1px solid var(--line-2); font-size: 11.5px; color: var(--muted); }
+.te-source { margin: var(--s4, 16px) 0 0; padding-top: var(--s2, 8px); border-top: 1px solid var(--line-2); font-size: 12px; color: var(--muted); }
 /* e2e198 (LIVE14A-008 on the engine's page): a table of seven or more columns (the Appendix's every company, eight) has closer columns, as
    v1's "Every company" table had, so it fits a 1280 screen's card with room for longer names and CI's wider fonts */
 @media (min-width: 900px) { .te-block[data-wide] .k-table th, .te-block[data-wide] .k-table td { padding-left: 6px; padding-right: 6px; } }
+/* a box is narrower than the page: a table of seven columns or more keeps closer cells there, so its last one isn't past the edge */
+@media (min-width: 900px) and (max-width: 1340px) { .te-block:not([data-wide]) .k-table:has(thead th:nth-child(7)) :is(th, td) { padding-left: 10px; padding-right: 10px; }
+  .te-block[data-wide] .k-table th, .te-block[data-wide] .k-table td { padding-left: 5px; padding-right: 5px; } }
 
 /* R211: "Try other inputs" under the price grid: a line an input (its name, its number to type, its slider), the answer beside them */
 .cw-tool-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -73,11 +79,11 @@
 /* deep206web (HDFCBANK's three "Delivered" tiles at 390: two and one alone): on a phone, three or five tiles go three to a row, never a lone last one,
    where every figure fits its third (TilesBlock thirdsFit) */
 /* depth210: four tiles are four across or two by two, never three and one (rel218: by the width their figures need, not the screen's) */
-.te-tiles[data-n="4"] { grid-template-columns: repeat(auto-fit, minmax(max(var(--tile, 120px), clamp(calc(25% - 9.1px), calc((4 * var(--tile, 120px) + 36px - 100%) * 999), 45%)), 1fr)); }
-.te-tiles[data-w="135"] { --tile: 135px; } .te-tiles[data-w="155"] { --tile: 155px; } .te-tiles[data-w="175"] { --tile: 175px; }
-.te-tiles[data-w="200"] { --tile: 200px; } .te-tiles[data-w="230"] { --tile: 230px; }
+.te-tiles[data-n="4"] { grid-template-columns: repeat(auto-fit, minmax(max(var(--te-tile, 120px), clamp(calc(25% - 9.1px), calc((4 * var(--te-tile, 120px) + 36px - 100%) * 999), 45%)), 1fr)); }
+.te-tiles[data-w="135"] { --te-tile: 135px; } .te-tiles[data-w="155"] { --te-tile: 155px; } .te-tiles[data-w="175"] { --te-tile: 175px; }
+.te-tiles[data-w="200"] { --te-tile: 200px; } .te-tiles[data-w="230"] { --te-tile: 230px; }
 /* rel218: five are five across or three and two, never four and one */
-@media (min-width: 641px) { .te-tiles[data-n="5"] { grid-template-columns: repeat(auto-fit, minmax(max(var(--tile, 120px), clamp(calc(20% - 9.7px), calc((5 * var(--tile, 120px) + 48px - 100%) * 999), 30%)), 1fr)); } }
+@media (min-width: 641px) { .te-tiles[data-n="5"] { grid-template-columns: repeat(auto-fit, minmax(max(var(--te-tile, 120px), clamp(calc(20% - 9.7px), calc((5 * var(--te-tile, 120px) + 48px - 100%) * 999), 30%)), 1fr)); } }
 @media (max-width: 640px) { .te-tiles[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .te-tiles[data-thirds][data-n="3"], .te-tiles[data-thirds][data-n="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* deep206web: a check's filings under its name, small */

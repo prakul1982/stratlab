@@ -2,10 +2,12 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { useLocation, useNavigate } from "react-router-dom";
 import { Coachmark } from "./kit";
 import { findAnchor } from "./kit/Coachmark";
-import { Compass, Lens, Lock, Sparkle, Wallet } from "./Icons";
+import { IconSquare } from "./kit/blocks";
+import { Close, Lock } from "./Icons";
+import { pageLook, SPACE_LOOK, type Look } from "../lib/pageLook";
 import { holdTourMenu } from "../lib/tourMenu";
 import { useApp } from "../lib/app";
-import { finished, loadState, onStepPage, planLines, saveRun, saveState, started, stopped, tourOfPath, TOUR_IDS, TOURS, type IntroState, type TourId } from "../lib/intro";
+import { finished, loadState, onStepPage, planLines, saveRun, saveState, started, stopped, tourOfPath, tourStand, TOUR_IDS, TOURS, type IntroState, type TourId } from "../lib/intro";
 import "./intro.css";
 
 /* The tours (lib/intro.ts has the steps): one note at a time, pointed at the real control on the real page, opening that page
@@ -15,7 +17,8 @@ import "./intro.css";
 export type TourStart = { tour: TourId; step: number; from?: string } | "pick";
 type At = { tour: TourId; step: number };
 
-const ICON: Record<TourId, typeof Compass> = { mine: Compass, trade: Sparkle, invest: Lens, money: Wallet };
+/** A step's drawing: its page's own (All features, Help), else its tour's. */
+const lookOf = (tour: TourId, go?: string): Look => (go ? pageLook(go, tour) : SPACE_LOOK[tour]);
 const phoneNow = () => { try { return window.matchMedia("(max-width: 900px)").matches; } catch { return false; } };
 /** Open or close the phone's menu for a step (Shell listens). While the tour holds it open it is not a modal of its own,
  * so the tour's note keeps the keyboard. */
@@ -125,10 +128,10 @@ export function Tour({ start, onClose, paused = false }: { start: TourStart; onC
     <Coachmark anchor={step.at} or={step.or} label={`Tour: ${tour.name}`} describedBy={`${title} ${body}`} onClose={stop} onKey={key}
       announce={`${tour.name}, step ${i + 1} of ${tour.steps.length}: ${step.title}.`}>
       <div className="k-spread">
-        <span className="k-eyebrow intro-eyebrow">{tour.name} · {i + 1} of {tour.steps.length}</span>
+        <span className="intro-at">{tour.name}, step {i + 1} of {tour.steps.length}</span>
         {!last && <button type="button" className="link k-small" data-close onClick={stop}>Skip tour</button>}
       </div>
-      <h2 className="tour-title" id={title}>{step.title}</h2>
+      <div className="intro-head"><IconSquare icon={lookOf(tour.id, step.go)[0]} tint={lookOf(tour.id, step.go)[1]} /><h2 className="tour-title" id={title}>{step.title}</h2></div>
       <p className="tour-body" id={body}>{phone && step.phone ? step.phone : step.body}</p>
       {plan.map((l) => <p key={l} className="k-small intro-plan"><Lock size={14} /><span>{l}</span></p>)}
       {step.act && <div><button type="button" className="btn quiet sm" onClick={act}>{step.act.label}</button></div>}
@@ -141,7 +144,7 @@ export function Tour({ start, onClose, paused = false }: { start: TourStart; onC
       <div className="k-spread intro-foot">
         <div className="tour-dots" role="tablist" aria-label="Tour steps">
           {tour.steps.map((s, k) => (
-            <button key={s.id} type="button" role="tab" tabIndex={-1} aria-selected={k === i} aria-label={`Step ${k + 1}: ${s.title}`} onClick={() => go(k)} />
+            <button key={s.id} type="button" role="tab" tabIndex={-1} aria-selected={k === i} data-done={k < i ? "" : undefined} aria-label={`Step ${k + 1}: ${s.title}`} onClick={() => go(k)} />
           ))}
         </div>
         <div className="k-row tour-foot">
@@ -161,23 +164,21 @@ function Picker({ intro, here, onPick, onClose }: { intro: IntroState; here: Tou
   return (
     <Coachmark anchor={[]} label="Take a tour" describedBy={`${ids}-l`} onClose={onClose} announce="Take a tour: four short tours, one for each space.">
       <div className="k-spread">
-        <span className="k-eyebrow">Tours</span>
-        <button type="button" className="link k-small" data-close onClick={onClose}>Close</button>
+        <h2 className="tour-title">Take a tour</h2>
+        <button type="button" className="icon-btn" data-close aria-label="Close" onClick={onClose}><Close /></button>
       </div>
-      <h2 className="tour-title">Take a tour</h2>
       <p className="tour-body" id={`${ids}-l`}>Each walks through the real pages in a minute or two. Stop any time: this list picks up where you left off.</p>
       <ul className="intro-pick">
         {order.map((t, k) => {
           const tour = TOURS[t];
-          const Icon = ICON[t];
-          const resume = intro.at?.tour === t && intro.at.step > 0 && intro.at.step < tour.steps.length ? intro.at.step : 0;
-          const status = resume ? `Resume at step ${resume + 1} of ${tour.steps.length}` : intro.done.includes(t) ? `Seen · ${tour.steps.length} steps` : `${tour.steps.length} steps`;
+          const { resume, seen, steps } = tourStand(intro, t), look = SPACE_LOOK[t];
+          const status = resume ? `Resume at step ${resume + 1} of ${steps}` : seen ? `Seen, ${steps} steps` : `${steps} steps`;
           return (
             <li key={t}>
-              <button type="button" className="intro-pick-btn" data-tour={t} data-autofocus={k === 0 ? "" : undefined} onClick={() => onPick(t, resume)}>
-                <span className="intro-pick-icon" aria-hidden="true"><Icon size={18} /></span>
+              <button type="button" className="intro-pick-btn" data-tour={t} data-on={resume ? "" : undefined} data-autofocus={k === 0 ? "" : undefined} onClick={() => onPick(t, resume)}>
+                <IconSquare icon={look[0]} tint={look[1]} />
                 <span className="intro-pick-text">
-                  <b>{tour.name}{t === here && <span className="k-small k-muted"> · here now</span>}</b>
+                  <b>{tour.name}{t === here && <span className="k-small k-muted"> here now</span>}</b>
                   <span className="k-small k-muted">{tour.line}</span>
                 </span>
                 <span className={`k-small intro-pick-status${resume ? " on" : ""}`}>{status}</span>

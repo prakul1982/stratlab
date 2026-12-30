@@ -51,7 +51,9 @@ def classify(p: dict, nums: dict | None = None, symbol: str | None = None) -> di
     path = [x for x in (p.get("industry_path") or []) if x][:4]
     group = KINDS.get(p.get("kind") or "") or ("lender" if (nums or {}).get("bank") else None)
     # the most specific part first: a US division like "Finance, Insurance & Real Estate" would otherwise decide
-    for hay in ((path[-1] if path else "").lower(), " / ".join(path).lower(), (p.get("name") or "").lower()):
+    # the name only when there is no industry on file (ov252: "CrowdStrike Holdings, Inc.", filed under software, was told that "most of its income is
+    # dividends and gains from the companies it holds")
+    for hay in ((path[-1] if path else "").lower(), " / ".join(path).lower(), "" if path else (p.get("name") or "").lower()):
         if group:
             break
         group = next((g for g, rx in WORDS if hay and re.search(rx, hay)), None)

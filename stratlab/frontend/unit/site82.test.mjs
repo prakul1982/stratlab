@@ -39,7 +39,8 @@ test("LIVE19B-006: the options builder draws its controls from the first frame a
   assert.doesNotMatch(o, /\{!!unds\?\.length && \(?\s*<Pick/);
   assert.match(o, /\{!und && <span className="k-note" aria-hidden="true">&nbsp;<\/span>\}/);
   assert.match(pic, /\.opt-expiry-notes \{[^}]*min-height: 20px; \}/);
-  assert.match(pic, /\.opt-pic-head p \{[^}]*min-height: 3em;/);          // and of the sentence the picture is read out as
+  assert.match(pic, /\.opt-said \{[^}]*min-height: 3em;/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the sentence has a class of its own)
+           // and of the sentence the picture is read out as
 });
 
 test("LIVE19B-007: holdings' import card waits for the sectors and positions, so nothing under the second loading card moves", () => {

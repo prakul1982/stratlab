@@ -116,5 +116,6 @@ test("DC-001: Trade home shows VIX, the FIIs' cash net, the next expiry and the 
   const home = read("src/pages/SpaceHomes.tsx");
   assert.match(home, /<MarketStrip \/>/);
   for (const id of ["vix", "fii", "expiry", "ban"]) assert.match(home, new RegExp(`id: "${id}", to: "/trade/`));
-  assert.match(home, /aria-label="Market today" data-testid="trade-market"/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the four figures are the shared tiles)
+  assert.match(home, /aria-label="Market today">\s*<FigureTiles label="Market today" cols=\{4\} testId="trade-market"/);
 });

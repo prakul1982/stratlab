@@ -6,10 +6,10 @@ import type { Company, MetricItem } from "./research";
  * without a browser. Money is in the table's own unit throughout: ₹ crore for India, $ million (or the company's own currency) for the US. */
 
 /* ---------- the overview's parts, one at a time under its line of tabs ---------- */
-export const OVERVIEW_TABS = ["chart", "numbers", "trend", "about", "news"] as const;
+export const OVERVIEW_TABS = ["chart", "numbers", "trend", "owners", "about", "news"] as const;
 export type OverviewTab = (typeof OVERVIEW_TABS)[number];
 /** The part a link names, the ones from before the tabs too ("#co-quarters" from the calendar), so every old link still opens on what it names. */
-const PART_TAB: Record<string, OverviewTab> = { "co-chart": "chart", "co-numbers": "numbers", "co-owners": "numbers", "co-trend": "trend", "co-quarters": "numbers", "co-every": "numbers", "co-expected": "trend", "co-sale": "trend", "co-about": "about", "co-peers-list": "about", "co-news": "news", "co-ai": "numbers" };
+const PART_TAB: Record<string, OverviewTab> = { "co-chart": "chart", "co-numbers": "numbers", "co-owners": "owners", "co-holders": "owners", "co-owned": "owners", "co-trend": "trend", "co-quarters": "trend", "co-years-own": "trend", "co-every": "numbers", "co-expected": "trend", "co-sale": "trend", "co-about": "about", "co-peers-list": "about", "co-news": "news", "co-ai": "numbers" };
 /** Which part is shown: the one a link names, then the one in the address, then the key numbers. */
 export const overviewTab = (part: string, tab: string | null): OverviewTab => PART_TAB[part] ?? OVERVIEW_TABS.find((t) => t === tab) ?? "numbers";
 
@@ -38,6 +38,14 @@ export function yearsOf(c: Pick<Company, "trend">, st: Statements | null): Perio
   const own = t ? t.revenue.map((p) => ({ id: p.y, sales: p.v / k, net: (t.profit.find((x) => x.y === p.y)?.v ?? NaN) / k, op: null, margin: null })).map((p) => ({ ...p, net: Number.isFinite(p.net) ? p.net : null })) : [];
   return full.length >= own.length ? full : own;
 }
+/** The table under the bars: the stored statement's own lines for the periods drawn (every line of the profit and loss this reader has), else the figures the bars are drawn from. */
+export function periodTable(st: Statements | null, per: "quarters" | "years", shown: Period[], words: { sales: string; net: string; op: string; margin: string }): { cols: string[]; rows: StatementRow[] } {
+  const cols = shown.map((p) => p.id), full = per === "quarters" ? st?.quarters : st?.sections.length ? { cols: st.cols, rows: st.sections.find((x) => x.key === "pl")?.rows ?? [] } : null;
+  const at = full?.rows.length ? cols.map((c) => full.cols.indexOf(c)) : [];
+  if (full && at.length && at.every((i) => i >= 0)) return { cols, rows: full.rows.map((r) => ({ ...r, values: at.map((i) => r.values[i] ?? null) })) };
+  const line = (label: string, k: "sales" | "net" | "op" | "margin", kind: StatementRow["kind"]): StatementRow => ({ label, kind, values: shown.map((p) => p[k]) });
+  return { cols, rows: [line(words.sales, "sales", "money"), line(words.op, "op", "money"), line(words.net, "net", "money"), line(words.margin, "margin", "pct")].filter((r) => r.values.some((v) => v != null)) };
+}
 /** What can be drawn of these periods: a measure needs two figures at least. */
 export const measuresOf = (ps: Period[]): Measure[] => (["net", "op", "margin"] as const).filter((m) => ps.filter((p) => (m === "margin" ? p.margin != null : p.sales != null && p[m] != null)).length > 1);
 
@@ -53,6 +61,12 @@ export function moneyScale(values: (number | null)[], india: boolean, currency =
 
 /* ---------- who owns it ---------- */
 export const OWNER_NAME: Record<string, string> = { promoters: "Promoters", fiis: "Foreign funds", diis: "Indian funds", government: "Government", public: "Public", others: "Others" };
+/** Each owner's one colour (a kit tint), wherever a page or its deck draws who owns a company. */
+export const OWNER_TINT: Record<string, "purple" | "blue" | "gold" | "orange" | "grey" | "teal"> = { promoters: "purple", diis: "blue", fiis: "gold", government: "orange", public: "grey", others: "teal" };
+const OWNER_SAID: [RegExp, string][] = [[/promoter/i, "promoters"], [/\bfiis?\b|\bfpis?\b|foreign/i, "fiis"], [/\bdiis?\b|domestic|indian fund|mutual fund/i, "diis"], [/government|president of india/i, "government"], [/public|retail/i, "public"]];
+/** The owner a label names, in any of the words the filings, the site and the decks use ("FIIs", "Foreign funds", "Promoter group"). */
+export const ownerOf = (label: string): string => OWNER_SAID.find(([re]) => re.test(label))?.[1] ?? "others";
+export const ownerInk = (label: string): string => `var(--t-${OWNER_TINT[ownerOf(label)]}-ink)`;
 /** From the holders at the foot of the picture up; the ones who are always there first. */
 const OWNER_ORDER = ["promoters", "diis", "fiis", "government", "public", "others"] as const;
 export interface Owner { key: string; name: string; values: (number | null)[]; last: number; move: number | null }
@@ -84,6 +98,8 @@ export function plainMeasure(label: string, group: string): string {
   if (of && y) return `${of}, ${y[1]} ${y[1] === "1" ? "year" : "years"}`;
   return of && label === "Latest YoY" ? `${of}, latest` : label;
 }
+/** A group of measures by its name in plain words: "Stock price CAGR" is the share price's growth a year. */
+export const plainGroup = (title: string): string => (/^(stock|share) price cagr$/i.test(title) ? "Share price growth" : title);
 export interface KeyRow { id: string; name: string; label: string; group: string; m: MetricItem; band: ReturnType<typeof bandPosition> }
 export const keyRows = (groups: Company["metrics"], industry?: string | null): KeyRow[] =>
   groups.flatMap((g) => g.items.map((m) => ({ id: `${g.title}:${m.label}`, name: plainMeasure(m.label, g.title), label: m.label, group: g.title, m, band: bandPosition(m.label, m.value, industry) })));
@@ -94,14 +110,8 @@ export function asOfWords(m: Pick<MetricItem, "note" | "period">, label: string)
   const s = t.replace(/ as of (?=[A-Z])/, ", ").replace(/^as of /i, "").replace(/ vs /g, " on ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-/** The figures with no usual range stand in the strip under the picture (two to six of them); any others stay in the table, so every figure is in one of the two. */
-export function splitKeys(rows: KeyRow[]): { strip: KeyRow[]; table: KeyRow[]; none: KeyRow[] } {
-  const none = rows.filter((r) => r.m.value == null), got = rows.filter((r) => r.m.value != null), bare = got.filter((r) => !r.band);
-  // the year's price change stands in the card above already, so it gives way first
-  const first = [...bare.filter((r) => r.name !== "Share price, 1 year"), ...bare.filter((r) => r.name === "Share price, 1 year")].slice(0, 6);
-  const strip = first.length < 2 ? [] : bare.filter((r) => first.includes(r));
-  return { strip, table: got.filter((r) => !strip.includes(r)), none };
-}
+/** Every figure the company has stands in the one table, with a usual range or without (30 Dec: they were in a strip and a table); the ones it has none for are said under it. */
+export const splitKeys = (rows: KeyRow[]): { table: KeyRow[]; none: KeyRow[] } => ({ table: rows.filter((r) => r.m.value != null), none: rows.filter((r) => r.m.value == null) });
 /** A row of figures as a place on a line from its lowest to its highest: the span and the company's own mark, 0 to 100. */
 export function placeOn(own: number, all: number[]): { from: number; to: number; at: number; lo: number; hi: number } | null {
   const xs = all.filter(Number.isFinite);

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { customLabel, moreFiltersLabel, parseCustom, type CustomSpec, type FilterChip } from "./chips";
 import { CustomBox } from "./Custom";
+import { ownList, PickList } from "./PickList";
 
 export interface PickOption { value: string; label: string; /** options under one heading */ group?: string }
 
@@ -11,20 +12,24 @@ const CUSTOM = "custom";
  * data holds; the value is then one string (chips.ts parseCustom reads it), and the drop-down says it in words. */
 export function Pick({ label, value, options, onChange, fallback, testId, disabled, custom }: { label: string; value: string; options: PickOption[]; onChange: (v: string) => void;
   /** the default's value: anything else is marked as changed */ fallback?: string; testId?: string; /** the plan or the page doesn't offer it now */ disabled?: boolean; custom?: CustomSpec }) {
-  const [typing, setTyping] = useState(false), select = useRef<HTMLSelectElement>(null);
+  const [typing, setTyping] = useState(false), [list, setList] = useState(false), select = useRef<HTMLSelectElement>(null);
+  const press = useRef("mouse");
+  const choose = (v: string) => { setList(false); if (custom && v === CUSTOM) setTyping(true); else { setTyping(false); if (v !== value) onChange(v); } };
   const kind = parseCustom(value)?.kind, own = kind && (!custom || kind === (custom.kind === "days" ? "number" : custom.kind)) ? { value, label: customLabel(value, custom?.unit ?? (custom?.kind === "days" ? "days" : "")) } : null;   // without `custom` (the days held aren't read yet) a value typed before still says itself
   const now = own ?? options.find((o) => o.value === value) ?? options[0];
   const groups = [...new Set(options.map((o) => o.group ?? ""))];
   const opt = (o: PickOption) => <option key={o.value} value={o.value}>{o.label}</option>;
   const pick = (
-    <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-off={disabled ? "" : undefined}>
+    <label className="viz-pick" data-on={fallback !== undefined && value !== fallback ? "" : undefined} data-off={disabled ? "" : undefined} data-list={list ? "" : undefined}>
       <span className="viz-pick-k">{label}</span><span className="viz-pick-v" aria-hidden="true">{now?.label}</span>
       <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <select ref={select} aria-label={label} value={now?.value} disabled={disabled} onChange={(e) => { if (custom && e.target.value === CUSTOM) setTyping(true); else { setTyping(false); onChange(e.target.value); } }} data-testid={testId}>
+      <select ref={select} aria-label={label} value={now?.value} disabled={disabled}
+        onMouseDown={(e) => { if (e.button !== 0 || !ownList(press.current)) return; e.preventDefault(); select.current?.focus({ preventScroll: true }); setList(!list); }} onPointerDown={(e) => { press.current = e.pointerType; }} onChange={(e) => choose(e.target.value)} data-testid={testId}>
         {groups.map((g) => (g ? <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(opt)}</optgroup> : options.filter((o) => !o.group).map(opt)))}
         {own && opt(own)}
         {custom && <option value={CUSTOM}>Custom…</option>}
       </select>
+      {list && !disabled && <PickList select={select} options={own ? [...options, own] : options} value={now?.value} custom={custom ? CUSTOM : undefined} onPick={choose} onClose={() => setList(false)} />}
     </label>
   );
   if (!custom) return pick;
@@ -39,23 +44,30 @@ export function Pick({ label, value, options, onChange, fallback, testId, disabl
 export interface MoreGroup { name: string; children: ReactNode }
 
 /** On a phone a page's row of filters is one line (Release 249, pictures 76 to 78): its first two drop-downs, and "Filters", which opens all the others in place. A row of
- * three things or fewer stays whole. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
+ * three things or fewer stays whole. A search box that is not the page's main job (FindBox `aside`) is one of the others while it is empty. Someone who opens them finds them open on the next page too, until they shut them. The two in view are marked `data-keep`
  * before the first paint, so nothing moves. */
 const SHOWN_KEY = "stratlab.filters", PICKS = ".viz-pick, .viz-pick-box, .viz-many, .viz-menu, .pop, .co-pop";
 function useFold(row: { current: HTMLDivElement | null }) {
   const [need, setNeed] = useState(false);
   const [shown, setShown] = useState(() => { try { return localStorage.getItem(SHOWN_KEY) === "shown"; } catch { return false; } });
   const look = () => {
-    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find"));
-    const picks = things.filter((c) => c.matches(PICKS));
-    things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < 2));
+    const phone = !!window.matchMedia?.("(max-width: 640px)").matches, things = [...(row.current?.children ?? [])].filter((c) => !c.matches(".viz-fold, .viz-filters-end, .viz-act, .viz-reset, .viz-find:not([data-aside])"));
+    const picks = things.filter((c) => c.matches(PICKS)), most = things.some((c) => c.matches(".viz-add")) ? 1 : 2;      // a box that adds to the list stands in the row too, in the second one's place
+    things.forEach((c) => c.toggleAttribute("data-keep", picks.indexOf(c) >= 0 && picks.indexOf(c) < most));
     setNeed(phone && things.length > 3 && picks.length > 0);
+    // what was picked is read before what it is called: a name shows whole or not at all (then only a screen reader has it), never a part of it
+    const name = (c: Element) => c.querySelector(".viz-pick-k");
+    things.forEach((c) => name(c)?.classList.remove("sr-only"));
+    const cut = (c: Element) => { const v = c.querySelector(".viz-pick-v"); return !!v && v.scrollWidth > v.clientWidth; };
+    if (row.current?.hasAttribute("data-fold")) things.filter((c) => c.hasAttribute("data-keep") && cut(c)).forEach((c) => name(c)?.classList.add("sr-only"));
   };
   useLayoutEffect(look);
   useEffect(() => {
-    const m = window.matchMedia?.("(max-width: 640px)");
-    m?.addEventListener?.("change", look);
-    return () => m?.removeEventListener?.("change", look);
+    let on = true, wide = window.innerWidth;
+    const turned = () => { if (window.innerWidth !== wide) { wide = window.innerWidth; look(); } };        // a phone turned; not its address bar coming and going
+    window.addEventListener("resize", turned);
+    void document.fonts?.ready.then(() => { if (on) look(); });
+    return () => { on = false; window.removeEventListener("resize", turned); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = () => { try { localStorage.setItem(SHOWN_KEY, shown ? "" : "shown"); } catch { /* a private window: this page only */ } setShown(!shown); };
   return { need, shown, flip };

@@ -3,6 +3,53 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
+
+- 2026-12-30: a dollar rate cut to four decimals (the Chilean peso's 0.001, the Colombian one's 0.0003, the won's 0.0007) converts nothing: the rate is read the other
+  way round (pricing.usd_per), and a page stored with the cut one has no dollar amounts until it is read again. A P/B under 0.05 is held, not printed as 0.0x.
+- 2026-12-30: gates 6, layout 19, narrative 8. Money axes and amounts know a filer's own currency ("CNY 150 bn"). A bar of the company the page is about is the marked
+  one, else the largest. A name filed in ordinary case keeps its initials in capitals (CEAT, BEML). "Non-bank lenders" is never read as a theme of banks.
+- 2026-12-30: membership 17. A company based abroad and listed in the US is counted like any other when it files a yearly report at the SEC (Form 20-F or 40-F),
+  its figures in dollars, and the deck says how many of the counted ones are based abroad. One with no yearly report there (SK hynix, Infineon) has
+  no filed figure of ours and stays listed apart; one whose industry and own words are of another family stays out (theme_data.abroad_unfiled, one rule for the
+  page and the deck; the owner said yes to the change in the US themes' counts and totals). Three rules of placement in intel/theme_kinds.py for the map, this engine and
+  the public page: an official industry that is a trade of its own is not a part of a wider theme (hotels among airlines, lubricants among car makers); a power company whose own
+  opening says coal or gas first is not of a renewables theme; a company whose official industry is no money business is no bank. A bank over four times
+  the next largest of a part named for small ones goes to the part its own words say (Ally Financial among "Small community banks"); an owner of
+  land or buildings whose words name no loan is in no part for mortgage trusts (Weyerhaeuser).
+  A power company is in the part of its own fuel, wire or goods (a coal power company in no part for renewables); a company based abroad goes to the
+  part a theme keeps for groups based abroad when it has one (KB Financial and Bradesco among the US regional lenders).
+- 2026-12-30: figures 9. A company whose whole filing is tagged a thousand times too large (Universe Pharmaceuticals: $17.9 bn of revenue beside a $0.8 m
+  market value, first counted with the companies based abroad) has its revenue, profit and margins held for a check, in no total: revenue above 1,000 times
+  the market value, or with none stored 500 times the year before's (theme_data.filing_out_of_scale, one rule for the page and the deck). The years of such a company are in no
+  line and no growth rate. A narrow chart's money axis says its unit wherever that costs the plot no room.
+- 2026-12-30: model 6. Companies together whose EBITDA passed 100% of sales either way in a year have no margin line for the years (Biotech's axis went to −6,000).
+- 2026-12-30: docspec 24. How many counted companies are based abroad stands beside the count, with their names in the notes. An amount that is not nil is never printed
+  as nil ("$0.3 m", "<$0.1 m"). A company counted with no figure is named in one line of its part at the back, never a row of dashes; a part has a page of its own
+  only when enough of its companies have figures. What the three largest hold of the market value is stated nowhere while a large company has no market value stored
+  (one page said the share, another that no share is stated), the workbook and the page included. A US margin has one decimal always ("7.0%").
+- 2026-12-30: docspec 25. An amount filed as nothing is printed as "nil", never "₹0.0 cr" or "$0 m".
+  A theme of banks or insurers whose filings hold no lending ratios speaks of income, with net margins; a figure nobody of a part has is no column and a ratio is
+  named only with its value ("a median claims ratio of stated"); no order in which goods move is said of lenders. "Largest" is said of companies only when
+  they are. Two figures printed alike in a shaded table have one shade.
+- 2026-12-30: gates 6. Every total, median and count is worked out again from the figures of the companies it names, and counts only its part's (F10, a P0). A
+  section whose figures or words fail is left out of its document and said in the grade (Z0), where the whole build was refused (engine_door): our own words that
+  recommend, name a data supplier, print an empty value or a nil amount (Z1), a table with no figure in it (Z2). A build graded by earlier checks is graded again before
+  it is served.
+- 2026-12-30: model 7. A part's own words are held to the companies counted in it (model/part_words): a sentence that names a company the part doesn't count, by its
+  name or as the one of its kind ("a nuclear fuel supplier" in Major gold producers, which counts Agnico Eagle alone), is cut back or left out.
+- 2026-12-30: narrative 8. A company's line is of its business: never its legal name, its listing, its offices or its shares' exposure to a price; one it "is also
+  engaged in" keeps its "also"; a name with "Inc." and a short form in brackets is no end of a sentence. A part with a company counted is never said to be one of
+  companies listed only.
+  A heading run into the sentence after it goes ("Service Offerings Angel One is ..."), and a line on a slogan, a mission, a year's event or "these products"
+  is none. The largest company "with a P/E" or "with its holdings on file" is called that when a larger one has none (PNC beside Capital One).
+- 2026-12-30: layout 19. The appendix has one table of the figures to read with care, each said once, and one of the lines the pages had no room for, each
+  beside its page's name (they were a table of two rows a section, three slides of them, and lines with no page to say what they are about). A long list of names
+  is on rows of fifty, never one row taller than a page; the largest share's figure in a mix of ranked bars stays inside the picture. A total that lacks some of its companies says how many
+  it is from ("Of its 45 companies, 8 have a revenue figure: $80 m in a year").
+- 2026-12-30: gates 5. A build whose documents could not be made, or none of whose companies has a figure, fails (X0, a P0): the last good build stands and Admin
+  is told. Companies that file no revenue (half of a gold miners' theme are explorers) are a caveat beside the grade, no longer "incomplete".
+
 ## rel250 (the owner, 27 Dec: the Gold miners deck counted steel and coal companies, "this issue must be in many places")
 
 - 2026-12-26: membership 16. A metal theme counts only its own miners (intel/theme_metal.py): a miner of another metal is out, one that mines both is listed

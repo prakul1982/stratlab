@@ -23,8 +23,10 @@ function lastOnPage(list: Element): boolean {
   return far - end <= LAST_SHARE * document.documentElement.clientHeight;
 }
 
-/** The rows of a scrolling box: a list's items, or a table's body rows. */
+/** The rows of a scrolling box: a list's items, a table's body rows, or the rows a list of groups marks as its own (a day's dates: DayList). */
 const listRows = (el: HTMLElement): HTMLElement[] => {
+  const own = el.querySelectorAll<HTMLElement>("[data-scroll-row]");
+  if (own.length) return Array.from(own);
   const only = el.children.length === 1 ? (el.firstElementChild as HTMLElement) : null;
   return Array.from((only && only.children.length > 0 ? only : el).children) as HTMLElement[];
 };

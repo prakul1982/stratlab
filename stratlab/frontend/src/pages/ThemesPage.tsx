@@ -1,25 +1,31 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { fmtDate, marketTz, writtenAt } from "../lib/format";
 import { eyebrowOf } from "../lib/eyebrow";
 import { THEME_IDEAS, researchApi, useRegion, type SectorAI } from "../lib/research";
-import { bizFor, DIVE_UPDATING, LIBRARY_HEAD, libraryLabel, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices } from "../lib/theme";
+import { DIVE_UPDATING, mapStamp, olderNote, partWait, shortTheme, themeApi, type Business, type Dive, type LibraryTheme, type Listing, type NewsRow, type Prices, type ThemeYears } from "../lib/theme";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { RegionSwitch } from "../components/Research";
 import { ShareResearchButton } from "../components/ShareResearch";
-import { ThemeLinksCard } from "../components/ThemeLinks";
-import { ChainCard, ClaimsCard, isV2, KnownIssuesNote, LayerCard, ListingsCard, MembersCard, NewsCard, NumbersCards, SubThemesCard, ThemeDownloads, ThemeV2, V2_LATER, V2LiveCards, v2Nav } from "../components/ThemeDive";
-import { HeatmapLink, ThemeCard } from "../components/theme/ThemeCard";
-import { PartByPart } from "../components/theme/PartByPart";
+import { isV2, KnownIssuesNote, ThemeDownloads } from "../components/ThemeDive";
+import { HeatmapLink, ThemeCard, ThemeFigures, themeLine } from "../components/theme/ThemeCard";
+import { ThemeMade } from "../components/theme/ThemeMade";
+import { ThemeUnder } from "../components/theme/ThemeUnder";
+import { asOfLine } from "../components/theme/DocSpecView";
+import { planNote } from "../components/theme/docspec";
+import { boxOfThemeLink, partSections } from "../lib/themePage";
+import { seekTo } from "../lib/seekTo";
+import { Box } from "../components/kit/blocks";
+import { ThemeBoxes, ThemeHolds } from "../components/theme/ThemeBoxes";
+import { themeRows } from "../lib/themeBoxes";
 import { countedPrices, members as countedOf } from "../lib/themeCard";
 import { AskDeck } from "../components/AskDeck";
 import { SaveButton, SavedList } from "../components/SavedSearches";
 import { themeReady, themeSnap } from "../lib/savedSnap";
-import { Badge, Card, CardHead, CardNote, DataTable, ErrorState, Notice, PageHeader, PageNav, Working } from "../components/kit";
-import { watchSize } from "../lib/resize";
+import { Badge, Card, ErrorState, Notice, Working } from "../components/kit";
+import { CalmHead, useOpenRow } from "../components/viz";
 import { foreignTheme, ideasBeside, sameByName, twinNames, type Market } from "../lib/themeMarket";
-import { emptyLayerLines, fundName, themeFunds } from "../lib/themeFormat";
 
 /* ================= Themes: a theme deep dive =================
  * Who is in the theme: every company the exchange classifies in its official industries, sorted into layers by AI, with the AI's additions
@@ -45,13 +51,15 @@ const OLDER_EVERY_MS = 30_000;
 const EXTRAS_MS = 8000;
 const NEWS_AGAIN_MS = 12_000;
 const EXTRAS = ["news", "listings", "prices"];
+/** the page's name for the boxes the reader opened (components/viz Behind) */
+const PAGE = "theme";
 
 export function ThemesPage() {
   const [region, setRegion] = useRegion();
   const [params, setParams] = useSearchParams();
   const { me } = useApp();
   const q = params.get("q") ?? "";
-  const [text, setText] = useState(q);
+  const [text, setText] = useState("");       // what is typed for the next theme: the open one is the page's title
   const [r, setR] = useState<SectorAI | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,7 +74,6 @@ export function ThemesPage() {
   const [draft, setDraft] = useState<string | null>(null);
   const [come, setCome] = useState<Record<string, boolean>>({});      // which of EXTRAS have answered (or failed) for this theme
   const came = (k: string) => setCome((c) => (c[k] ? c : { ...c, [k]: true }));
-  const [whole, setWhole] = useState(false);                       // the engine's page has all its sections on the screen (F5)
   const [shownFor, setShownFor] = useState("");                     // the theme whose page is on the screen: it stays while it is read again
   const ahead = useRef<{ id: string; got: Promise<Dive | null> } | null>(null);      // the figures asked for beside the map (S4)
   const seq = useRef(0);   // a late answer for an earlier theme or market is ignored, and doesn't clear "Mapping…" for the newer one
@@ -82,13 +89,13 @@ export function ThemesPage() {
     const mine = ++seq.current;
     if (o.refresh) { tries.current = 0; setStopped(false); }   // Refresh asks again from the start
     if (!o.keep) setBusy(true);           // a quiet re-ask while the AI fills in doesn't turn the buttons to "Mapping…" every 5 s
-    setError(null); if (!o.refresh && !o.keep) { setR(null); setDive(null); setPrices(null); setNews(null); setBiz(null); setIpos(null); setCome({}); setShownFor(""); setWhole(false); }
+    setError(null); if (!o.refresh && !o.keep) { setR(null); setDive(null); setPrices(null); setNews(null); setBiz(null); setIpos(null); setCome({}); setShownFor(""); }
     try { const out = await researchApi.sector(region, theme, !!o.refresh); if (mine === seq.current) setR(out); }
     catch (e) { if (mine === seq.current) setError((e as Error).message); }
     finally { if (mine === seq.current) setBusy(false); }
   };
   useEffect(() => {
-    setText(q);
+    setText("");
     // site87: an old link to one market's country-named theme under the other market is never mapped there (the API refuses it too)
     if (q && foreignTheme(q, region)) { seq.current++; setR(null); setBusy(false); setDive(null); setError(`“${q}” is a theme of ${region === "US" ? "India" : "the US"}, so it isn't mapped in ${region === "US" ? "the US" : "India"}. Pick a theme of this market.`); return; }
     if (q) {
@@ -105,6 +112,7 @@ export function ThemesPage() {
   // "Aerospace and defense"); never one naming the other country
   const at = useRef(region);
   at.current = region;
+  const library = useLibrary(region, text), items = (library.items ?? []).filter((i) => !foreignTheme(i.name, region));
   const switchMarket = (to: Market) => {
     if (to === region) return;
     const open = q;
@@ -240,26 +248,42 @@ export function ThemesPage() {
   const show = !!r && (ready || shownFor === id);
   // every price summary on the page is of the companies the theme counts (lib/themeCard)
   const shownPrices = useMemo(() => countedPrices(prices, dive), [prices, dive]);
-  // F5: the engine's page is drawn in pieces (components/theme/usePieces); what stands under it (news, today's prices, new listings) comes when
-  // its last section is in, so nothing on the page is pushed down and the one loading bar is the page's end until then
-  const below = !v2Dive || whole;
-  // LIVE6-017: the section links sit at the top, under the theme's head, not halfway down the page after the companies
-  // r2c: a theme the engine serves as a v2 page links to the page's own sections
-  const nav = r && v2Dive ? v2Nav(v2Dive) : r ? [
-    { id: "theme-members", label: "Companies" },
-    ...(dive && dive.members > 0 ? [{ id: "theme-chain", label: "The chain" }] : []), ...(dive?.layers.some((l) => l.companies.length > 0) ? [{ id: "layer-0", label: "Layers" }] : []), ...(dive?.subs.length ? [{ id: "theme-subs", label: "Sub-themes" }] : []),
-    ...(r.tailwinds.length + r.risks.length > 0 ? [{ id: "theme-claims", label: "Tailwinds and risks" }] : []), ...(dive ? [{ id: "theme-news", label: "Latest" }] : []),
-    ...(dive && dive.members > 0 ? [{ id: "numbers-size", label: "The theme in numbers" }, { id: "numbers-leaders", label: "Every company" }] : []),
-  ] : [];
+  // the deck's sections by part; a link to a section, or to a card the page had before its boxes, opens the box it stands in
+  const sections = useMemo(() => partSections(dive?.layers ?? [], v2Dive?.docspec_web.sections ?? []), [dive, v2Dive]);
+  const { hash } = useLocation(), part = decodeURIComponent(hash.slice(1)), openRow = useOpenRow(PAGE), linked = show && dive ? boxOfThemeLink(part, sections) : null;
+  // opening a box writes the address anew, without the part the link named, so the search for that part lives on until the next link or theme
+  const seeking = useRef<() => void>(undefined);
+  useEffect(() => { if (!part || !show) return; if (linked) openRow(linked); seeking.current?.(); seeking.current = seekTo(part); }, [linked, part, show]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { seeking.current?.(); seeking.current = undefined; }, [id]);
+  const model = v2Dive ? asOfLine(v2Dive.docspec_web, "Figures from the theme's model") : null, plan = v2Dive ? planNote(v2Dive) : null, older = r ? olderNote(r.older, fmtDate) : null;
+  const saved = <SavedList kind="theme" id="saved-themes" title="Your saved themes" />, fresh = busy || rf.busy;
+  const boxes = <ThemeBoxes rows={library.items && themeRows(items, library.years, shortTheme)} day={library.years?.day ?? null} typed={text.trim()} failed={library.failed} onPick={go} onAgain={library.again} />;
+  const ideas = library.items || library.failed ? ideasBeside(THEME_IDEAS[region], items, region, shortTheme) : [];
   return (
     <div className="k-page">
-      {/* owner, 18 Nov ("fix ui dude"): one line under the title; how a theme is mapped is behind the (i) */}
-      <PageHeader eyebrow={eyebrowOf("/research/themes")} title="Map a theme, find the companies in it"
-        lede="Type a sector or trend to see the listed companies along its chain." infoLabel="How a theme is mapped"
-        info="Every listed company the exchange classifies in the theme's industries is in it; the AI maps them along the chain and adds companies from other industries, each checked against its own description. The margins, growth and prices beside them are worked out from reported figures." />
-      <ThemeBox region={region} setRegion={switchMarket} text={text} setText={setText} current={q} busy={busy} onGo={go} />
+      {q ? (
+        <div className="theme-title" data-testid="theme-title">
+          <CalmHead title={r && show ? r.sector || q : q} label="Theme" lede={show ? themeLine(dive, shownPrices) : undefined}>
+            {/* the theme's own actions in one line: see it as a map (L4), share it, keep it, questions about it (feat207ask, only while the owner has it on) */}
+            {r && show && <div className="k-row" data-testid="theme-actions">
+              {r.value_chain.some((v) => v.companies.length > 0) && <HeatmapLink q={q} region={region} />}
+              {themeReady(r) && <ShareResearchButton kind="theme" region={region} target={q} label="this theme" />}
+              <SaveButton kind="theme" label="Save theme" name={r.sector || q} params={{ q, region }} snap={() => (themeReady(r) ? themeSnap(r) : null)} />
+              {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
+            </div>}
+          </CalmHead>
+        </div>
+      ) : (
+        /* owner, 18 Nov ("fix ui dude"): one line under the title; how a theme is mapped is behind the (i) */
+        <CalmHead eyebrow={eyebrowOf("/research/themes")} title="Pick an industry, see every company in it"
+          lede="Each theme opens with its parts, its companies and their numbers." infoLabel="How a theme is mapped" info={HOW_MAPPED} />
+      )}
+      <ThemeBox region={region} setRegion={switchMarket} text={text} setText={setText} current={q} busy={busy} items={items} ideas={ideas} onGo={go} />
+      {/* the redesign (30 Dec 2026): every ready theme as a box; with a theme open the first of them stand in the box above and the rest in "More themes", so the theme comes first */}
+      {!q && boxes}
       {/* R19: the themes the person saved, each with when it was last read, Open, Update (what changed since), Rename and Remove */}
-      <SavedList kind="theme" id="saved-themes" title="Your saved themes" />
+      {!q && saved}
+      {!q && <ThemeHolds />}
       {error && <ErrorState title="The theme couldn't be mapped" action={{ label: "Try again", onClick: () => run(q, { refresh: true }) }}>{error}</ErrorState>}
       {q && !show && !error && (
         <Card testId="theme-loading"><Working label={working && !r?.generated_at
@@ -268,91 +292,48 @@ export function ThemesPage() {
       )}
       {r && show && (
         <>
-          {/* Release 241 (the owner's pick, 26 Dec): the theme's name and what it is, its buttons beside them, how fresh it is, then one card: how it did
-              against the index, every company as a circle, what it is made of, its figures and its files */}
-          <div className="viz-title theme-title" data-testid="theme-title">
-            <h2 className="theme-name">{r.sector}</h2>
-            {/* the theme's own actions in one line: questions about it (feat207ask, only while the owner has it on), keep it, share it, see it as a map (L4) */}
-            <div className="k-row" data-testid="theme-actions">
-              {v2Dive && <AskDeck kind="theme" region={region} subject={q} name={q} />}
-              <SaveButton kind="theme" label="Save theme" name={r.sector || q} params={{ q, region }} snap={() => (themeReady(r) ? themeSnap(r) : null)} />
-              {r.value_chain.some((v) => v.companies.length > 0) && <HeatmapLink q={q} region={region} />}
-              {themeReady(r) && <ShareResearchButton kind="theme" region={region} target={q} label="this theme" />}
-            </div>
-            <div className="k-stack theme-about">
-              {(r.intro || r.summary) && <p className="k-lede" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
+          {/* the owner's approved page (30 Dec 2026): how it did against the index with every company as a circle, six figures, what the theme is, its files, what it is made of, its
+              companies part by part, and a box for everything else */}
+          {/* e2e198: while the map is written, the Working bar says so; "no company has figures" is for after */}
+          {!(working && dive?.members === 0) && <ThemeCard dive={dive} prices={shownPrices} busy={pricesBusy} region={region} />}
+          {dive && <ThemeFigures dive={dive} prices={shownPrices} region={region} />}
+          <Box title="What this theme is" testId="theme-about" tools={<StoredStamp at={null} tz={marketTz(region)} busy={fresh} onRefresh={refresh} />}>
+            <div className="theme-section">
+              {(r.intro || r.summary) && <p className="theme-words" data-testid={r.intro ? "theme-intro" : undefined}>{r.intro || r.summary}</p>}
               {/* LIVE13A-020 (LIVE12A-021): after a colon the phrase keeps its own capital ("converges on Leading-edge…" read as a typo) */}
               {r.core && <p className="k-small">The point everything converges on: <b>{r.core}</b>.</p>}
-            </div>
-            <div className="viz-title-foot">
-              <StoredStamp at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} busy={busy || rf.busy} onRefresh={refresh}
-                label={mapStamp(r.generated_at > 0 ? r.generated_at : null, r.older?.at ?? r.checked_at, writtenAt(r.generated_at, marketTz(region)), fmtDate, marketTz(region))} />
+              <div className="theme-stamps">
+                {r.generated_at > 0 && <p className="k-note" data-testid="stored-at">{mapStamp(r.generated_at, r.older?.at ?? r.checked_at, writtenAt(r.generated_at, marketTz(region)), fmtDate, marketTz(region))}</p>}
+                {model && <p className="k-note" data-testid="theme-v2-asof">{model}</p>}
+              </div>
               <StoredNote busy={rf.busy} state={rf.state} at={r.generated_at > 0 ? r.generated_at : null} tz={marketTz(region)} />
               {/* serve170: the version served has known issues (the server's list; P0 findings only): said at the top, listed on request */}
               <KnownIssuesNote dive={dive} />
-              {olderNote(r.older, fmtDate) && <p className="k-note" data-testid="theme-older">{olderNote(r.older, fmtDate)}</p>}
+              {older && <p className="k-note" data-testid="theme-older">{older}</p>}
+              {plan && <p className="k-note" data-testid="theme-v2-plan">{plan}</p>}
+              {pending && stopped && <p className="k-note" data-testid="theme-still-checking">Some of this theme's checks are still running. Refresh to see them.</p>}
+              {dive?.updating && <p className="k-note" data-testid="theme-dive-updating">{DIVE_UPDATING}</p>}
+              {!v2Dive && dive?.figures && dive.figures.of > dive.figures.shown && <p className="k-note">The figures below are for {dive.figures.shown} of the theme's {dive.figures.of.toLocaleString("en-IN")} companies: every one the map names, then the largest of the rest by market value.</p>}
+              {!v2Dive && biz && !biz.allowed && dive?.region === "IN" && <p className="k-note">Operating figures that companies file between results (monthly sales, output, traffic) are on the Basic plan.</p>}
             </div>
-          </div>
-          <ThemeCard dive={dive} prices={shownPrices} busy={pricesBusy} region={region}
-            /* Release 231 (the owner, 25 Dec): the files as cards on the page, each saying what it is, not behind a Download button */
-            files={<ThemeDownloads r={r} dive={dive} region={region} theme={q} />} />
-          {(themeFunds(r.etfs).funds.length > 0 || themeFunds(r.etfs).broad > 0) && (
-            <Card testId="theme-funds">
-              {themeFunds(r.etfs).funds.length > 0 && <>
-                <CardHead title="Funds that track the theme" />
-                <DataTable label="Funds that track the theme" columns={[
-                  { key: "t", header: "Fund", rowHeader: true, cell: (e: (typeof r.etfs)[number]) => <Link className="link" to={`/research/${region}/${encodeURIComponent(e.ticker)}`}><b>{e.ticker}</b></Link> },
-                  { key: "n", header: "Name", wrap: true, cell: (e) => fundName(e.name) }]} rows={themeFunds(r.etfs).funds} rowKey={(e) => e.ticker} />
-              </>}
-              {/* LIVE11A-011: a whole-market index fund is not offered as a theme's fund; said once */}
-              {themeFunds(r.etfs).broad > 0 && <p className="k-note" data-testid="theme-funds-broad">{themeFunds(r.etfs).broad === 1 ? "A fund that tracks the whole market is left out: it holds far more than this theme." : `${themeFunds(r.etfs).broad} funds that track the whole market are left out: they hold far more than this theme.`}</p>}
-            </Card>
-          )}
-          {pending && stopped && <p className="k-note" data-testid="theme-still-checking">Some of this theme's checks are still running. Refresh to see them.</p>}
+          </Box>
+          {/* Release 231 (the owner, 25 Dec): the files as cards on the page, each saying what it is, not behind a Download button */}
+          <ThemeDownloads r={r} dive={dive} region={region} theme={q} />
           {r.ai?.state === "failed" && (
             <Notice tone="warn" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>
               The theme's layers couldn't be finished just now. The companies below are the exchange's own classification.
             </Notice>
           )}
-          {nav.length > 1 && <PageNav items={nav} />}
-          {/* web246 (the owner's pick 46): every company in its part, with the filters and the table; what the page had below its card stands below this */}
-          {dive && <PartByPart key={id} r={r} dive={dive} prices={shownPrices} region={region} theme={q} />}
-          {!v2Dive && <MembersCard r={r} region={region} dive={dive} />}
           {diveError && <ErrorState title="The theme's numbers couldn't be loaded" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>{diveError}</ErrorState>}
-          {dive && (
-            <>
-              {dive.updating && <p className="k-note" data-testid="theme-dive-updating">{DIVE_UPDATING}</p>}
-              {/* r2c: the theme engine's v2 page, when the server sent one, in place of the v1 cards from here to the sub-themes */}
-              {v2Dive ? <ThemeV2 dive={v2Dive} later={V2_LATER} onWhole={setWhole} /> : <>
-              {dive.members === 0 ? (working ? null :          /* e2e198: while the map is written, the Working bar says so; this line is for after */
-                <Card><p className="k-small">No company in this theme has stored figures yet: none is in an official industry of the theme, and none the map named has a description that shows it does the work. Try a more specific theme.</p></Card>
-              ) : <ChainCard dive={dive} />}
-              {dive.figures && dive.figures.of > dive.figures.shown && <p className="k-note">The figures below are for {dive.figures.shown} of the theme's {dive.figures.of.toLocaleString("en-IN")} companies: every one the map names, then the largest of the rest by market value.</p>}
-              {biz && !biz.allowed && dive.region === "IN" && <p className="k-note">Operating figures that companies file between results (monthly sales, output, traffic) are on the Basic plan.</p>}
-              {/* LIVE9A-022: a layer with no listed company is named in one line, not a card of its own that says it is empty */}
-              {dive.layers.filter((l) => l.companies.length > 0).map((l, i) => <LayerCard key={l.layer} layer={l} i={i} region={dive.region} business={bizFor(biz, l)} />)}
-              {emptyLayerLines(dive.layers).map((t) => <p key={t} className="k-note" data-testid="layers-empty">{t}</p>)}
-              <SubThemesCard dive={dive} business={biz} />
-              </>}
-              {below && <ThemeLinksCard region={dive.region} theme={q} />}
-            </>
-          )}
-          {!v2Dive && <ClaimsCard tailwinds={r.tailwinds} risks={r.risks} />}
-          {dive && below && <NewsCard items={news} loading={newsBusy} />}
-          {v2Dive && below && <V2LiveCards dive={v2Dive} prices={shownPrices} pricesBusy={pricesBusy} />}
-          {dive && v2Dive && below && <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />}
-          {dive && !v2Dive && dive.members > 0 && (
-            <>
-              <h2 className="k-section-title" id="theme-numbers">The theme in numbers</h2>
-              <p className="k-note">Reported figures from each company's stored page{dive.as_of ? `, prices to the ${fmtDate(dive.as_of)} close${dive.as_of_older ? ` (${dive.as_of_older.toLocaleString("en-IN")} ${dive.as_of_older === 1 ? "company" : "companies"} at an earlier close)` : ""}` : ""}; the sections below say what each is on.</p>
-              <NumbersCards dive={dive} prices={shownPrices} pricesBusy={pricesBusy} />
-              <ListingsCard items={ipos && ipos.checked ? ipos.items : null} checked={(ipos?.checked || ipos?.pending) ?? true} region={dive.region} />
-            </>
-          )}
-          {below && <CardNote summary="About this page"><p>The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></CardNote>}
+          <div className="k-view" data-testid={v2Dive ? "theme-v2" : undefined}>
+            {dive && <ThemeMade key={`made-${id}`} page={PAGE} dive={dive} sections={sections} biz={biz} />}
+            <ThemeUnder key={id} page={PAGE} r={r} dive={dive} web={v2Dive} parts={sections} prices={shownPrices} pricesBusy={pricesBusy} news={news} newsBusy={newsBusy} ipos={ipos} biz={biz} theme={q} region={region}
+            more={<div className="theme-section">{boxes}<ThemeIdeas ideas={ideas} onGo={go} />{saved}</div>}
+            made={<><p className="k-note">{HOW_MAPPED}</p><p className="k-note">The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></>} />
+          </div>
           {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable); the
               page's very last row (R217, the owner, 24 Dec), under everything a reader sees */}
-          {me?.is_admin && dive && below && dive.members > 0 && (
+          {me?.is_admin && dive && dive.members > 0 && (
             <div className="k-row" data-testid="theme-blog">
               <Badge tone="plain">Only you see this</Badge>
               <span className="k-small k-muted">{draft ?? (dive.notable.length > 0
@@ -367,93 +348,55 @@ export function ThemesPage() {
   );
 }
 
-/** The theme box (owner, 18 Nov: "fix ui dude"): the market switch, the box and "Map it" on one row; under it the market's ready themes as
- *  compact chips, A to Z, each with the day its map was updated inside it (site87, owner: 31 equal heavy pills, a "Fewer themes" button and a
- *  tooltip over the next row); then the ideas this market's chips don't already show (never the same theme twice, never the other market's). */
-function ThemeBox({ region, setRegion, text, setText, current, busy, onGo }: { region: "IN" | "US"; setRegion: (r: "IN" | "US") => void; text: string;
+const HOW_MAPPED = "Every listed company the exchange classifies in the theme's industries is in it; the AI maps them along the chain and adds companies from other industries, each checked against its own description. The margins, growth and prices beside them are worked out from reported figures.";
+/** How many names stand beside the search while a theme is open. */
+const TRIES = 5;
+
+/** The search for a theme: the market switch, the box and "Map it" on one row. On the chooser the ideas this market's ready themes don't already show stand under it (never the same
+ *  theme twice, never the other market's; site87); with a theme open, a few names to go to next, or those that match what is typed. */
+function ThemeBox({ region, setRegion, text, setText, current, busy, items, ideas, onGo }: { items: LibraryTheme[]; /** the library has answered: an idea it already holds is never offered first */ ideas: string[]; region: "IN" | "US"; setRegion: (r: "IN" | "US") => void; text: string;
   setText: (t: string) => void; current: string; busy: boolean; onGo: (t: string) => void }) {
-  const items = useLibrary(region, text).filter((i) => !foreignTheme(i.name, region));
-  const matching = items.filter((i) => i.name.toLowerCase() !== current.trim().toLowerCase());
-  const ideas = ideasBeside(THEME_IDEAS[region], items, region, shortTheme);
+  const others = items.filter((i) => i.name.toLowerCase() !== current.trim().toLowerCase()).map((i) => ({ name: shortTheme(i.name), full: i.name }));
+  const tries = [...others, ...ideas.map((t) => ({ name: t, full: t }))].slice(0, TRIES);
   return (
     <Card className="theme-box">
-      <form className="theme-map" aria-label="Map a theme" onSubmit={(e) => { e.preventDefault(); onGo(text); }}>
-        <RegionSwitch region={region} setRegion={setRegion} />
-        <div className="theme-field">
-          <label htmlFor="theme-q" className="sr-only">Theme</label>
-          <input id="theme-q" className="k-input" value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={region === "IN" ? "India defence, railways capex…" : "AI data centers, grid electrification…"} />
-          <button className="btn" disabled={busy}>{busy ? "Mapping…" : "Map it"}</button>
-        </div>
-      </form>
-      <ReadyGrid items={matching} onPick={onGo} />
-      {ideas.length > 0 && (
-        <div className="k-row theme-ideas" data-testid="theme-ideas"><span className="k-small k-muted">{matching.length ? "Other ideas" : "Or try"}</span>
-          {ideas.map((t) => <button key={t} type="button" className="theme-chip idea" onClick={() => onGo(t)}>{t}</button>)}</div>
-      )}
+      <div className={current ? "theme-open" : "theme-section"}>
+        <form className="theme-map" aria-label="Map a theme" onSubmit={(e) => { e.preventDefault(); onGo(text); }}>
+          <RegionSwitch region={region} setRegion={setRegion} />
+          <div className="theme-field">
+            <label htmlFor="theme-q" className="sr-only">Theme</label>
+            <input id="theme-q" className="k-input" value={text} onChange={(e) => setText(e.target.value)}
+              placeholder={current ? "Map another theme or sector" : region === "IN" ? "Any sector or trend, like defence or railways" : "Any sector or trend, like data centers"} />
+            <button className="btn" disabled={busy}>{busy ? "Mapping…" : "Map it"}</button>
+          </div>
+        </form>
+        {current && tries.length > 0 && <div className="theme-tries" data-testid="theme-tries"><span className="k-small k-muted">{text.trim() ? "Ready" : "Try"}</span>
+          {tries.map((t) => <button key={t.full} type="button" className="theme-chip idea" aria-label={t.name === t.full ? undefined : `${t.name}, ${t.full}`} onClick={() => onGo(t.full)}>{t.name}</button>)}</div>}
+        {!current && <ThemeIdeas ideas={ideas} onGo={onGo} />}
+      </div>
     </Card>
   );
 }
+const ThemeIdeas = ({ ideas, onGo }: { ideas: string[]; onGo: (t: string) => void }) => (ideas.length === 0 ? null : (
+  <div className="k-row theme-ideas" data-testid="theme-ideas"><span className="k-small k-muted">New ideas to map</span>
+    {ideas.map((t) => <button key={t} type="button" className="theme-chip idea" onClick={() => onGo(t)}>{t}</button>)}</div>));
 
 /** The shared library: themes StratLab has mapped and kept once for everyone that match what's typed, so a search for one of them opens
  *  at once (R19). Not this account's reading history, so it is headed "Ready to open" with the date the map was updated (LIVE6-012).
  *  Signed-in only, as the page is; nothing shows until there is one. */
-function useLibrary(region: "IN" | "US", typed: string): LibraryTheme[] {
-  const [items, setItems] = useState<LibraryTheme[]>([]);
+function useLibrary(region: "IN" | "US", typed: string) {
+  const [got, setGot] = useState<{ region: string; items: LibraryTheme[] | null; failed: boolean }>({ region, items: null, failed: false });
+  const [years, setYears] = useState<{ region: string; is: ThemeYears } | null>(null), [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    setItems([]);                       // site87: never a moment of the other market's chips after a switch
     const t = setTimeout(() => {
-      themeApi.suggest(region, typed.trim()).then((x) => live && setItems(x.items.filter((i) => !i.region || i.region === region))).catch(() => live && setItems([]));
-    }, 250);
+      themeApi.suggest(region, typed.trim()).then((x) => live && setGot({ region, items: x.items.filter((i) => !i.region || i.region === region), failed: false }))
+        .catch(() => live && setGot({ region, items: null, failed: true }));
+    }, typed ? 250 : 0);
     return () => { live = false; clearTimeout(t); };
-  }, [region, typed]);
-  return items;
-}
-
-/** Lines of chips the ready area shows before it scrolls inside itself (it scrolls only when that hides three lines or more). */
-const READY_LINES = 3;
-
-/** Ready to open: every ready theme of the market as a compact chip, A to Z: its short name only, no date (site88; its full name in the
- *  chip's accessible name, no hover box over the next chips). Past READY_LINES lines the area scrolls inside
- *  itself, so no "All N themes" / "Fewer themes" button (site87, owner: no show-more control on any list). */
-function ReadyGrid({ items, onPick }: { items: LibraryTheme[]; onPick: (t: string) => void }) {
-  const grid = useRef<HTMLDivElement>(null);
-  const [over, setOver] = useState(false);
-  const sorted = [...items].sort((a, b) => shortTheme(a.name).localeCompare(shortTheme(b.name)));
-  useLayoutEffect(() => {
-    const el = grid.current;
-    if (!el) return;
-    const look = () => {
-      el.style.maxHeight = "";
-      const kids = Array.from(el.children) as HTMLElement[];
-      const tops = Array.from(new Set(kids.map((k) => Math.round(k.offsetTop)))).sort((a, b) => a - b);
-      const cut = tops.length - READY_LINES >= 3 ? tops[READY_LINES] : null;
-      el.toggleAttribute("data-over", cut != null);
-      if (cut != null) el.style.maxHeight = `${cut - 4}px`;
-      el.toggleAttribute("data-more", cut != null && el.scrollHeight - el.clientHeight - el.scrollTop > 2);
-      setOver(cut != null);
-    };
-    look();
-    const more = () => el.toggleAttribute("data-more", el.hasAttribute("data-over") && el.scrollHeight - el.clientHeight - el.scrollTop > 2);
-    el.addEventListener("scroll", more, { passive: true });
-    const stop = watchSize(el.parentElement ?? el, look);
-    return () => { stop(); el.removeEventListener("scroll", more); };
-  }, [sorted.length]);
-  if (!items.length) return null;
-  return (
-    <div className="theme-already" data-testid="theme-already">
-      <span className="k-small k-muted" id="theme-ready-head">{LIBRARY_HEAD}</span>
-      <div className="theme-ready" ref={grid} role={over ? "region" : undefined} aria-labelledby={over ? "theme-ready-head" : undefined} tabIndex={over ? 0 : undefined}>
-        {/* site88 (owner, "Cement 13 Nov"): no date on the chips at all, the name only; the theme's own page keeps its dates */}
-        {sorted.map((i) => {
-          return (
-            <button key={i.q} type="button" className="theme-chip" aria-label={libraryLabel(i, false)} onClick={() => onPick(i.name)}>
-              <span className="theme-chip-name">{shortTheme(i.name)}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+  }, [region, typed, n]);
+  // what each theme's middle company did over a year: asked for beside them, so the themes never wait for their bars
+  useEffect(() => { let live = true; themeApi.years(region).then((is) => live && setYears({ region, is })).catch(() => undefined); return () => { live = false; }; }, [region, n]);
+  const mine = got.region === region;      // site87: never a moment of the other market's themes after a switch
+  return { items: mine ? got.items : null, failed: mine && got.failed, years: years?.region === region ? years.is : null, again: () => setN((k) => k + 1) };
 }

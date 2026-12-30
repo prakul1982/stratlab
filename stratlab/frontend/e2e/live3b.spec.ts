@@ -133,7 +133,7 @@ test("the phone tour's menu steps ring the thing they describe, on screen and cl
   // (updated on purpose, R42 i1: /tour opens the list of tours; Getting around's menu step is its second)
   await page.getByRole("dialog", { name: "Take a tour" }).getByRole("button", { name: /^Getting around/ }).click({ timeout: 30_000 });
   await note.getByRole("button", { name: "Next" }).click({ timeout: 30_000 });
-  const steps: [string, string][] = [["Four spaces", ".sidebar .space-switch"], ["Ask or do anything", ".topbar [aria-label='Search or ask anything']"]];
+  const steps: [string, string][] = [["Four spaces", ".sidebar .space-switch"], ["Ask or do anything", ".phone-bar [aria-label='Search or ask anything']"]];
   for (const [title, sel] of steps) {
     await expect(note.getByRole("heading", { name: title })).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(600);           // the drawer's slide and the ring's move
@@ -190,7 +190,7 @@ test("a result page says its result once: headline, one table of figures, the ex
 // list with other events than My space's, and figure tables kept a note column blank in most rows (the breadth card's "Day",
 // Holdings' "Change"). The watchlist and Coming up are tables now, Coming up follows My space's rule, and no figure table on these
 // pages has a column blank in half its rows or more, on a phone or a desktop.
-test("Invest's watchlist and Coming up are tables, Coming up agrees with My space, and no figure table has a half-empty column (LIVE3-015, LIVE3-021)", async ({ page, request }, info) => {
+test("Invest's watchlist and Coming up are boxes with every fact on screen, Coming up agrees with My space, and no figure table has a half-empty column (LIVE3-015, LIVE3-021)", async ({ page, request }, info) => {
   test.setTimeout(240_000);
   const n = info.project.name === "phone" ? 3 : 2;
   const who = session(`live3b-${n}`, `u-live3b-${n}`, `live3b${n}@example.com`);
@@ -211,14 +211,16 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
   for (const w of [390, 1440]) {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await open(page, "/invest?open=all", who, w);          // (changed on purpose, Release 241, owner: the address picks the part read here)
-    const watch = page.getByRole("table", { name: "Your watchlist" });
-    await expect(watch.locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
-    if (w > 640) for (const h of ["Stock", "Price", "Change"]) await expect(watch.getByRole("columnheader", { name: h })).toBeVisible();      // a card a row on a phone
-    const fits = await watch.evaluate((t) => { const box = t.closest(".k-tbl-wrap") as HTMLElement; return box.scrollWidth <= box.clientWidth + 1; });
-    expect(fits, `${w}: every column on screen`).toBe(true);
+    // (changed on purpose, 30 Dec 2026, the Invest pages as approved: a box a company with its price and the day's change, a table before; the same three facts, all on screen, and no empty place at a row's end)
+    const watch = page.getByRole("list", { name: "Your watchlist" }), boxes = watch.getByTestId("watch-box");
+    await expect(boxes).toHaveCount(3, { timeout: 30_000 });
+    for (const b of await boxes.all()) await expect(b).toContainText(/₹[\d,.]+[\s\S]*%/, { timeout: 30_000 });
+    expect(await boxes.evaluateAll((bs) => bs.every((b) => b.scrollWidth <= b.clientWidth + 1)), `${w}: every box whole on screen`).toBe(true);
+    const ends = await watch.evaluate((l) => { const r = l.getBoundingClientRect(), last = l.lastElementChild!.getBoundingClientRect(); return r.right - last.right; });
+    expect(ends, `${w}: the last row reaches the edge`).toBeLessThanOrEqual(2);
     await expect(page.locator(".inv-tile")).toHaveCount(0);
-    const coming = page.getByTestId("invest-events").getByRole("table", { name: "Coming up" });
-    await expect(coming.locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
+    const coming = page.getByTestId("invest-events").getByRole("group", { name: "Your companies ahead" }), dates = coming.getByTestId("coming-row");
+    await expect(dates.first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("breadth-card")).toBeVisible({ timeout: 30_000 });
     expect(await halfEmpty(), `/invest ${w}`).toEqual([]);
     if (w === 1440) {
@@ -226,7 +228,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
       // them: each company links to its page, and every results day it lists up to the last day My space's list reaches is in My space's
       // list too, by the company's symbol, as My space names them. The agreement below is that check; the market events it compared
       // before are on the Trade home.)
-      const own = await coming.locator("tbody tr").evaluateAll((rs) => rs.map((r) => ({ to: r.querySelector("th a")?.getAttribute("href") ?? "", what: r.querySelector("td:last-child")?.textContent?.trim() ?? "" })));
+      const own = await dates.evaluateAll((rs) => rs.map((r) => ({ to: r.querySelector("a")?.getAttribute("href") ?? "", what: r.querySelector("em")?.textContent?.trim() ?? "" })));
       expect(own.length, JSON.stringify(own)).toBeGreaterThan(0);
       for (const o of own) expect(o.to, JSON.stringify(own)).toMatch(/^\/research\/IN\/(RELIANCE|TCS|ITC)$/);
       // every event the Invest home lists up to the last day My space's list reaches is in My space's list too
@@ -234,12 +236,13 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
       // My space's five now end on 29 Oct, before Invest's first market event on 2 Nov, and "some event in both" no longer held
       // although nothing was missing. The check is now the one this comment states, day by day, and it still fails when My space
       // stops short with room to spare: its list must either reach an event Invest lists or be full, with more in the calendar.)
-      const inv = await coming.locator("tbody tr").evaluateAll((rs) => rs.filter((r) => !/^Ex-date/.test(r.querySelector("td:last-child")?.textContent?.trim() ?? ""))
-        .map((r) => ({ name: (r.querySelector("th a")?.getAttribute("href") ?? "").split("/").pop() ?? "", day: r.querySelector("td")?.textContent?.trim() ?? "" })));
+      const inv = await dates.evaluateAll((rs) => rs.filter((r) => !/^Ex-date/.test(r.querySelector("em")?.textContent?.trim() ?? ""))
+        .map((r) => ({ name: (r.querySelector("a")?.getAttribute("href") ?? "").split("/").pop() ?? "", day: new Date(`${r.querySelector("time")!.dateTime}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) })));
       await page.goto("/mine");
       const mine = page.getByTestId("mine-coming");
-      await expect(mine.locator(".mine-tl-i").first()).toBeVisible({ timeout: 30_000 });
-      const mineText = await mine.innerText();
+      await expect(mine.getByTestId("mine-coming-row").first()).toBeVisible({ timeout: 30_000 });
+      // (30 Dec 2026: the dates stand a day at a time; a day is the name of its part, not words in each row)
+      const mineText = `${(await mine.locator(".day").evaluateAll((ds) => ds.map((d) => `${d.getAttribute("aria-label")}:`))).join(" ")} ${await mine.innerText()}`;
       const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const dayKey = (m: RegExpMatchArray) => MONTHS.indexOf(m[2]) * 100 + Number(m[1]);
       const last = Math.max(...[...mineText.matchAll(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec):/g)].map(dayKey));
@@ -254,7 +257,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
     // (changed on purpose, Release 246: the totals lead the picture; their table is a closed row, opened by the address)
     await expect(page.getByTestId("holdings-lines").getByRole("img")).toBeVisible({ timeout: 30_000 });
     await openRow(page, "h-summary");
-    await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("h-gains")).toBeVisible({ timeout: 30_000 });          // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals are in the picture alone, and a bar for each stock's gain stands here)
     expect(await halfEmpty(), `/holdings ${w}`).toEqual([]);
   }
 });

@@ -75,7 +75,7 @@ test("a new user's first session, from the invite link to the plans", async ({ p
   const nb = await (await request.post(`${API}/notebooks`, { headers: auth,
     data: { name: "My first idea", question: "Does the cross work?", strategy: EMA, instrument: "CRYPTO:BTC-USD" } })).json();
   await page.goto(`/n/${nb.id}`);
-  await page.getByRole("button", { name: /Run experiment v1/ }).click();
+  await page.getByRole("button", { name: /Run test 1/ }).click();
   await expect(page.getByTestId("run-picture")).toBeVisible({ timeout: 60_000 });
   await check(page, errors, phone);
   await page.goto(`/n/${nb.id}`);
@@ -119,7 +119,7 @@ test("a new user's first session, from the invite link to the plans", async ({ p
   await expect(page.getByRole("heading", { name: /Newsletters/ })).toBeVisible({ timeout: 30_000 });
   await page.goto("/invite");
   await expect(page.getByLabel("Your invite link")).toHaveValue(/\/\?ref=[A-Za-z0-9_-]{12}$/);
-  await expect(page.getByTestId("friends-joined")).toHaveText(/^0 friends joined/);
+  await expect(page.getByTestId("earned-joined")).toContainText("0");          // (changed on purpose, 30 Dec 2026, Invite friends as approved: a box each)
   await check(page, errors, phone);
   await page.goto("/plans");
   await expect(page.getByRole("heading", { name: "Plans", exact: true })).toBeVisible({ timeout: 30_000 });      // R11: "Compare the plans" is a card under it

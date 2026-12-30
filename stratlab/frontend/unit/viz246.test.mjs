@@ -5,7 +5,7 @@ import { test } from "node:test";
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
   try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
 
-const { accountOf, between, changeOver, daysOf, drawnOf, filterHoldings, holdBlocks, HOLD_VIEW, rateOf, runOf, totalsOf, twinOf } = await import("../src/lib/holdingsPicture.ts");
+const { accountOf, between, gainRows, gainSaid, changeOver, daysOf, drawnOf, filterHoldings, holdBlocks, HOLD_VIEW, rateOf, runOf, totalsOf, twinOf } = await import("../src/lib/holdingsPicture.ts");
 
 /* My Holdings' picture (lib/holdingsPicture.ts, Release 246): which holdings the filters leave, their totals, and the days behind the line. */
 const row = (symbol, qty, avg, price, more = {}) => ({ symbol, name: `${symbol} Limited`, sector: "Banks", qty, avg, price, value: price == null ? null : qty * price, invested: avg == null ? null : qty * avg, pnl: price == null || avg == null ? null : qty * (price - avg),
@@ -71,4 +71,13 @@ test("a block a holding, or one for each sector", () => {
   const by = holdBlocks([A, B, FREE], { group: "sector", size: "invested" }, inr, null, (r) => (r.symbol === "A" ? 20 : null));
   assert.deepEqual(by.map((b) => [b.id, b.rows.length, b.size]), [["Banks", 2, 1000], ["IT", 1, 1000]]);
   near(by[0].gain, 20); near(by[0].period, 20); assert.equal(by[1].period, null);
+});
+
+test("each stock's gain is in rupees, the most gained first, one with none says why, and they add up to the page's total", () => {
+  const list = gainRows([A, B, US, FREE, DARK], inr);
+  assert.deepEqual(list.map((g) => g.symbol), ["U", "A", "B", ...["F", DARK.symbol].sort()]);
+  near(list.reduce((a, g) => a + (g.value ?? 0), 0), totalsOf([A, B, US, FREE, DARK], inr, null).pnl);
+  assert.deepEqual([list.find((g) => g.symbol === "F").why, list.find((g) => g.symbol === DARK.symbol).why], ["no buy price", "no price yet"]);
+  assert.equal(gainSaid(list), "U made ₹1,600, 89% of all that was gained. B took ₹250 away.");
+  assert.equal(gainRows([US], rateOf(null))[0].why, "no rupee rate today"); assert.equal(gainSaid(list.slice(0, 1)), "");
 });

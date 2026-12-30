@@ -52,7 +52,8 @@ test("an entry's page has one card for each of its tabs, and an old group's addr
     await expect(card, p.label).toHaveCount(1);
     await expect(card.getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", p.to);
     await expect(card.locator(".nav-card-line")).toHaveText(p.blurb);
-    await expect(card.getByRole("link", { name: `Open ${p.label}` })).toHaveAttribute("href", p.to);
+    // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the whole card is the link, so it has no second "Open" one)
+    await expect(card.getByRole("link")).toHaveCount(1);
   }
   // the breadcrumb ends at the entry, its menu entry is lit, and a card opens its page
   const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
@@ -73,7 +74,7 @@ test("an entry's page has one card for each of its tabs, and an old group's addr
     }
   }
   await closeMenu(page, phone);
-  await cards.filter({ hasText: "Margin funding" }).getByRole("link", { name: "Open Margin funding" }).click();
+  await cards.filter({ hasText: "Margin funding" }).getByRole("link", { name: "Margin funding" }).click();
   await expect(page).toHaveURL(/\/invest\/margin-funding$/);
   expect(errors).toEqual([]);
   // an unknown group goes to the list of every feature
@@ -189,22 +190,28 @@ test("All features lists every page by space and group, is linked from the accou
   await expect(page).toHaveURL(/\/features$/);
   const features = page.getByTestId("features-page");
   await expect(features.getByRole("heading", { name: "All features", level: 1 })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, All features as approved: a box a space, one open at a time; a page is a box under its entry)
+  const openSpace = async (name: string) => { const box = features.getByRole("radio", { name, exact: true }); await box.click(); await expect(box).toBeChecked(); };
+  const boxes = features.getByTestId("feature");
   // every page, each under its entry (the shared Calendar once, under Invest), linking to its address, with a line on what it is for
+  let at = "";
   for (const { group, page: p } of ALL_PAGES) {
     const space = ALL_GROUPS.find((x) => x.group === group)!.space;
+    if (space !== at) { at = space; await openSpace(NAV[space].label); }
     const section = features.getByRole("region", { name: `${NAV[space].label}: ${group.label}` });
-    const row = section.locator("li").filter({ has: page.getByRole("link", { name: p.label, exact: true }) });
+    const row = section.getByTestId("feature").filter({ has: page.getByRole("link", { name: p.label, exact: true }) });
     await expect(row, `${p.label} under ${group.label}`).toHaveCount(1);
     await expect(row.getByRole("link", { name: p.label, exact: true })).toHaveAttribute("href", p.to);
-    await expect(row.locator(".feat-line")).toHaveText(p.line);
+    await expect(row).toContainText(p.line);
   }
+  await openSpace("Invest");
   await expect(features.getByRole("link", { name: "Market data", exact: true })).toHaveAttribute("href", groupPath("invest", "market-data"));
   // no "New" tags: everything is new at launch (owner, 25 Oct)
-  await expect(features.getByRole("region", { name: "Invest: Market data" }).locator("li").filter({ hasText: "Margin funding" })).not.toContainText(/\bNew\b/);
+  await expect(features.getByRole("region", { name: "Invest: Market data" }).getByTestId("feature").filter({ hasText: "Margin funding" })).not.toContainText(/\bNew\b/);
   // a renamed tab says its old name, and the list narrows by it
   await features.getByLabel("Narrow the list of features").fill("screener");
   await expect(features.getByRole("link", { name: "Screener", exact: true })).toBeVisible();   // (changed on purpose, site115 LIVE20B-008: one name per tool)
-  await expect(features.locator("li").filter({ hasText: "Screener" }).first()).toContainText("was Figures");
+  await expect(boxes.filter({ hasText: "Screener" }).first()).toContainText("was Figures");
   // narrowing, and a friendly message when nothing matches
   await features.getByLabel("Narrow the list of features").fill("tax");
   await expect(features.getByRole("link", { name: "Tax report", exact: true })).toBeVisible();
@@ -212,6 +219,7 @@ test("All features lists every page by space and group, is linked from the accou
   await features.getByLabel("Narrow the list of features").fill("zzzzzz");
   await expect(features.getByText("No page matches that")).toBeVisible();
   await features.getByRole("button", { name: "Show everything" }).click();
+  await openSpace("Trade");
   await expect(features.getByRole("link", { name: "Chart replay", exact: true })).toBeVisible();
 
   // ⌘K: the empty box offers it, and typing finds it
@@ -261,27 +269,30 @@ test("⌘K finds every page, including by everyday words: MTF and 'borrowed mone
 test("Forward test explains itself in one plain line, and the old Signal forward test name is gone", async ({ page }) => {
   const errors = await open(page, "/trade/signals");
   await expect(page.getByRole("heading", { name: "Forward test", level: 1 })).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".k-lede")).toContainText("tries a strategy on days that have not happened yet");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: "Try a strategy on days…": the page speaks to the reader)
+  await expect(page.locator(".k-lede")).toContainText("a strategy on days that have not happened yet");
   await expect(page.getByText("Signal forward test")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
 test("Back lands where the page was left, and a new page opens at its top (R53-003)", async ({ page }) => {
-  const errors = await open(page, "/features");
+  const errors = await open(page, "/features?space=invest");          // (changed on purpose, 30 Dec 2026, All features as approved: one space open at a time, which one is in the address; Invest is the longest)
   const features = page.getByTestId("features-page");
   await expect(features.getByRole("heading", { name: "All features", level: 1 })).toBeVisible({ timeout: 30_000 });
-  const last = ALL_PAGES[ALL_PAGES.length - 1];
+  const last = ALL_PAGES.filter((x) => x.space === "invest").slice(-1)[0];
   const section = features.getByRole("region", { name: `${NAV[last.space].label}: ${last.group.label}` });
   const link = section.getByRole("link").first();
-  await link.scrollIntoViewIfNeeded();
+  await link.hover();          // clear of the bar at the foot of a phone, where a press can land: the place it is left at
   const left = await page.evaluate(() => window.scrollY);
   expect(left).toBeGreaterThan(300);
   await link.click();                                                     // straight after scrolling: still kept
-  await expect(page).not.toHaveURL(/\/features$/);
+  await expect(page).not.toHaveURL(/\/features/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
   await page.goBack();
-  await expect(page).toHaveURL(/\/features$/);
-  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 6_000 }).toBeGreaterThan(left - 5);
-  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(left + 5);
+  await expect(page).toHaveURL(/\/features\?space=invest$/);
+  const off = () => page.evaluate((y) => Math.abs(window.scrollY - y), left);
+  await expect.poll(off, { timeout: 6_000 }).toBeLessThan(5);
+  await page.waitForTimeout(700);                                         // and it stays there once the page above it has settled
+  expect(await off()).toBeLessThan(5);
   expect(errors).toEqual([]);
 });

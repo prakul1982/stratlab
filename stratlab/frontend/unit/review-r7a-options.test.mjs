@@ -42,10 +42,11 @@ test("an old saved draft keeps the defaults of nested fields it doesn't have", (
 });
 
 test("the legs table's keys stay unique when a re-centre reopens the same contract at the same price", () => {
-  const src = read("src/pages/OptionsSession.tsx");
-  const m = src.match(/label="Open legs".*? rowKey=\{(.*?)\} rowAttrs=/);
-  assert.ok(m, "the open legs table has a rowKey");
-  const key = new Function(`return ${m[1]}`)();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a leg is a row of a list, not of a table; its key is still its own)
+  const src = read("src/components/paper/OptionSession.tsx");
+  const m = src.match(/snap\.legs\.map\(\((l, i)\) => \(\s*<li key=\{(.*?)\} data-closed/);
+  assert.ok(m, "each open leg's row has a key");
+  const key = new Function("l", "i", `return ${m[2]}`);
   const leg = { sym: "NIFTY25000CE", side: "sell", entry: 100 };
   const rows = [leg, { ...leg }];                         // the closed leg and the reopened one
   assert.equal(new Set(rows.map((l, i) => key(l, i))).size, 2);
@@ -53,7 +54,7 @@ test("the legs table's keys stay unique when a re-centre reopens the same contra
 
 test("the costs on both pages say STT on exercise isn't included", () => {
   assert.equal(STT_NOTE, "STT on options exercised at expiry is not included.");
-  assert.match(read("src/pages/OptionsSession.tsx"), /\{STT_NOTE\}/);
+  assert.match(read("src/components/paper/OptionSession.tsx"), /\{STT_NOTE\}/);    // (moved on purpose, 30 Dec, the overhaul the owner approved 29 Dec: with the open legs or the results)
   assert.match(read("src/pages/OptionsPage.tsx"), /Rates as of \{asOf\(c\.rates_as_of\)\}\. \{STT_NOTE\}/);
 });
 

@@ -39,7 +39,7 @@ test("item 36: the 14 headings stay; every heading with more than one page lists
   const shell = read("src/components/Shell.tsx");
   // the list is drawn from the heading's own pages (the tabs' list), through the same link the menu always used (locks, titles)
   assert.match(shell, /<div id=\{`side-sub-\$\{g\.id\}`\} className="side-list side-sub" hidden=\{!open\}>\n\s*\{g\.pages\.map\(\(p\) => \(/);
-  assert.match(shell, /\{pageLink\(p, p\.label, true\)\}/);
+  assert.match(shell, /\{pageLink\(p\)\}/);
   assert.match(read("src/components/HubTabs.tsx"), /\{at\.group\.pages\.map\(\(t\) => \{/);
   // one page: no list and no button
   assert.match(shell, /const many = g\.pages\.length > 1;/);
@@ -51,13 +51,16 @@ test("item 36: a disclosure button per section, the section you are in open, the
   assert.match(shell, /<span className="sr-only">\{g\.label\} pages<\/span>/);
   assert.match(shell, /const OPEN_KEY = "stratlab\.side\.open";/);
   assert.match(shell, /usePersisted<Record<string, boolean>>\(`\$\{OPEN_KEY\}\.\$\{me\?\.id \?\? "guest"\}`, NO_CHOICE\)/);
-  assert.match(shell, /const isOpen = \(g: NavGroup\) => opened\[g\.id\] \?\? g\.id === current;/);
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): the person's choice, else the section they are in and, in Trade and Money, those there is room for
+  // (unit/menu.test.mjs); the strip of icons shows one section's pages beside it
+  assert.match(shell, /const isOpen = \(g: NavGroup\) => \(rail \? fly === g\.id : kept\[g\.id\] \?\? \(g\.id === current \|\| !!roomy\?\.has\(g\.id\)\)\);/);
+  assert.match(shell, /const kept = oneOpen \? firstOpenOnly\(groups, opened, current\) : opened;/);   // (30 Dec: Invest shows one, also when an older menu saved several)
   // the heading still opens the section's first page; it is marked only when its own page shows, else only bold
   assert.match(shell, /const to = startOf\(g, sp\);/);
   assert.match(shell, /className=\{here \? "active" : inIt \? "in-section" : undefined\} aria-current=\{here \? "page" : undefined\}/);
   const css = read("src/styles.css");
   assert.match(css, /\.side-list a\.in-section \{ color: var\(--ink\); font-weight: 600; \}/);
-  assert.match(css, /\.side-list\.side-sub a \{ height: 28px;/);
+  assert.match(css, /\.side-list\.side-sub a \{ flex: none; height: 32px;/);       // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): 32px rows
   // the buttons' hidden words are placed against the menu, so the sidebar itself never scrolls (e2e/screens.spec.ts at 1024x768)
   assert.match(css, /\.side-groups \{ position: relative; \}/);
   assert.match(css, /@media \(pointer: coarse\) \{[^]*?\.side-list a, \.side-list\.side-sub a \{ height: 40px; \}/);

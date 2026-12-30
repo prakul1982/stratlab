@@ -33,35 +33,33 @@ test("R15 #7: US stocks tax's Each sale in rupees shows every sale, with no Show
     d.locked = false;
     await r.fulfill({ response: res, json: d });
   });
-  const errors = await open(page, "/money/us-tax", "Each sale in rupees");
-  const sales = page.getByRole("table", { name: "US sales in rupees" });
-  await expect(sales.getByRole("row").filter({ hasText: /SYM\d+/ })).toHaveCount(13);
+  const errors = await open(page, "/money/us-tax", "Each sale, in rupees");
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row a sale in place of the table's)
+  await expect(page.getByRole("group", { name: "US sales in rupees" }).getByTestId("us-sale").filter({ hasText: /SYM\d+/ })).toHaveCount(13);
   await expect(page.getByText("Showing 10 of 13.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Show \d+ more$/ })).toHaveCount(0);
   await sane(page, errors);
 });
 
-test("R15 #3: Where you stand is the headline figure beside a small own / owe / net worth table; the History row opens the snapshots", async ({ page }, info) => {
-  // (changed on purpose, Release 241, the owner's calm rule: the totals and the history are under the picture; the address opens the totals read here)
+test("R15 #3: Where you stand is one sum, net worth = what you own less what you owe; the history opens every snapshot", async ({ page }, info) => {
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the headline and its small table are one sum of three boxes, which is the first card)
   const errors = await open(page, "/money/net-worth?open=stand", "Where you stand");
-  const card = page.getByRole("group", { name: "Totals" });
-  const head = card.getByTestId("nw-headline");
-  await expect(head.getByTestId("nw-figure")).toHaveText(/^₹[\d,]+$/);
-  const table = card.getByRole("table", { name: "Where you stand" });
-  for (const r of ["What you own", "What you owe"]) await expect(table.getByRole("row").filter({ hasText: r })).toHaveCount(1);
-  // (updated on purpose, LIVE9B-012: the net worth is the headline beside the table, not a third row repeating it)
-  await expect(table.getByRole("row").filter({ hasText: "Net worth" })).toHaveCount(0);
+  const card = page.getByRole("group", { name: "Totals" }), sum = card.getByRole("list", { name: "Where you stand" });
+  const box = (id: string) => sum.getByTestId(id), rupees = async (id: string) => Number((await box(id).locator("b").first().innerText()).replace(/[^\d]/g, ""));
+  for (const id of ["nw-net", "nw-own", "nw-owe"]) await expect(box(id)).toHaveCount(1);
+  expect(await rupees("nw-net")).toBe((await rupees("nw-own")) - (await rupees("nw-owe")));
   if (info.project.name === "desktop") {
-    // balanced edge to edge: the figure on the left half, the table on the right
-    const [c, f, t] = [await card.boundingBox(), await head.getByTestId("nw-figure").boundingBox(), await table.boundingBox()];
-    expect(f!.x).toBeLessThan(c!.x + c!.width / 2);
-    expect(t!.x).toBeGreaterThan(c!.x + c!.width / 2 - 40);
+    // balanced edge to edge: the net worth on the left, what you owe ends at the card's right edge
+    const [c, f, t] = [await card.boundingBox(), await box("nw-net").boundingBox(), await box("nw-owe").boundingBox()];
+    expect(f!.x).toBeLessThan(c!.x + c!.width / 3);
     expect(t!.x + t!.width).toBeGreaterThan(c!.x + c!.width - 60);
   }
   // the history has a tab of its own, with how many snapshots there are
   const history = page.locator("#history");
   await expect(rowCount(page, "history")).toHaveText(/^\d+$/);
   await openRow(page, "history");
+  const every = history.getByRole("button", { name: "See every date" });
+  if (await every.count()) await every.click();                       // folded only where a line is drawn (three snapshots or more)
   await expect(history.getByTestId("nw-snapshots").getByRole("table", { name: "The history's snapshots" })).toBeVisible();
   await sane(page, errors);
 });
@@ -95,8 +93,9 @@ test("R15 #12: the breadth table is in the kit's colours on the Invest home and 
 });
 
 test("R15 #15: the deep dive has no Holders and deals card", async ({ page }) => {
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
-  await expect(page.getByRole("heading", { name: "Investor checklist" }).first()).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+  const errors = await open(page, "/research/IN/RELIANCE/deep?open=all", "Quality checks");
+  await expect(page.getByRole("heading", { name: "Quality checks" }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Holders and deals" })).toHaveCount(0);
   await sane(page, errors);
 });
@@ -143,7 +142,8 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
 });
 
 test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O row says Not F&O; F&O rows fill in", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next");
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
   await expect(page.getByText("Reading the option prices")).toHaveCount(0, { timeout: 20_000 });
   const tables = page.getByRole("table", { name: /^Results on/ });
@@ -171,10 +171,12 @@ test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O
 
 test("R15 #13: Find a company's search spans its card, the chips under it", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's box is the card's width anyway");
-  const errors = await open(page, "/research", "Find a company");
-  const card = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Find a company" }) });
+  // (changed on purpose, 30 Dec 2026, picture 57: the box needs no title of its own, and India or the US stands before the search in one row)
+  const errors = await open(page, "/research", "Look up a company");
+  const card = page.getByTestId("lookup-find");
   const [c, box] = [await card.boundingBox(), await card.getByRole("combobox").or(card.locator("input")).first().boundingBox()];
-  expect(box!.width).toBeGreaterThan(c!.width * 0.85);
+  expect(box!.width).toBeGreaterThan(c!.width * 0.7);
+  expect(c!.x + c!.width - (box!.x + box!.width), "the search ends where its card does").toBeLessThan(40);
   await sane(page, errors);
 });
 
@@ -213,7 +215,7 @@ test("R15 #4: Holdings' import is one row, the upload and a chip a connected bro
   await expect(page.getByText("Read 3 holdings from Upstox.")).toBeVisible({ timeout: 15_000 });
   await expect(up.getByTestId("cell-working")).toHaveCount(0);
   // a file picked: its name with Add (chosen) or Start again, Read and Cancel
-  await card.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
+  await card.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   const pending = card.getByTestId("holdings-pending");
   await expect(pending).toContainText("upstox_holdings.csv");
   await expect(pending.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
@@ -261,14 +263,15 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
     const [a, b] = [await fold.boundingBox(), await csv.boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the CSV button is on the head row").toBeLessThan(8);
   }
-  const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
-  const name = flexi.locator(".mf-name");
-  await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a row of the shared blocks; the whole name, with its plan and option, is the first line of the opened scheme)
+  const flexi = card.getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
+  const name = flexi.getByRole("button", { name: /^Example Flexi Cap Fund/ });
   // (changed on purpose, Release 249: the name is read whole on a computer too, on a second line when it needs one, and never more than two)
   expect(await name.evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) <= 2 }))).toEqual({ cut: false, lines: true });
   // the category and anything to look at: one muted line, not a stack of lines
-  await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
-  await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);
+  await expect(flexi.locator("em").filter({ hasText: "Flexi Cap Fund, folio" })).toHaveCount(1);
+  await name.click();
+  await expect(flexi.getByTestId("mf-full-name")).toHaveText("Example Flexi Cap Fund - Direct Plan - Growth");
   await expect((await openRow(page, "mf-made")).getByRole("list", { name: "What each tax kind means" })).toBeVisible();
   await sane(page, errors);
   await request.delete(`${API}/money/mutual-funds`, { headers: auth });
@@ -279,37 +282,38 @@ const r15 = (info: { repeatEachIndex: number; project: { name: string } }, base:
   return { token: `r15-${n}`, id: `u-r15-${n}`, email: `r15${n}@example.com` };
 };
 
-test("R15 #19: Forward test: the URL and the steps are one card, level with the new-session form; Start session is a solid button", async ({ page }, info) => {
+test("R15 #19: Forward test: the form, the address and the alert's steps are three rows of one box; Start session is a solid button", async ({ page }, info) => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: two cards side by side became three numbered steps, one open at a time)
   const who = r15(info, 0);
-  const errors = await open(page, "/trade/signals", "New signal session", sessionAs(who.token, who.id, who.email));
-  const url = page.getByRole("region", { name: "Your webhook URL" });
-  const form = page.getByRole("region", { name: "New signal session" });
-  await expect(url.getByRole("region", { name: "Connect a TradingView alert" })).toBeVisible();
-  if (info.project.name === "desktop") {
-    const [a, b] = [await url.boundingBox(), await form.boundingBox()];
-    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
-    expect(Math.abs(a!.height - b!.height), "the two cards end level").toBeLessThan(2);
-  }
-  const start = form.getByRole("button", { name: "Start session" });
+  const errors = await open(page, "/trade/signals", "Set it up", sessionAs(who.token, who.id, who.email));
+  const form = page.getByRole("form", { name: "New signal session" }), start = form.getByRole("button", { name: "Start session" });
   await expect(start).toBeDisabled();
   expect(await start.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
+  await page.getByRole("button", { name: "Copy your address" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your webhook address" })).toContainText("a minute");
+  await page.getByRole("button", { name: "Paste it in your alert" }).click();
+  await expect(page.getByRole("region", { name: "Connect a TradingView alert" })).toContainText("tick Webhook URL");
+  await page.getByRole("radio", { name: "Chartink" }).or(page.getByRole("button", { name: "Chartink", exact: true })).first().click();
+  await expect(page.getByRole("region", { name: "Connect a Chartink alert" })).toBeVisible();
   await sane(page, errors);
 });
 
-test("R15 #20: Chart replay's New replay is three compact rows", async ({ page }, info) => {
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: what to replay, from when and both buttons stand on one row on a computer, the candle size under it)
+test("R15 #20: Chart replay's form is compact, its fields and buttons on one row", async ({ page }, info) => {
   const who = r15(info, 0);
-  const errors = await open(page, "/trade/replay", "New replay", sessionAs(who.token, who.id, who.email));
-  const card = page.getByRole("region", { name: "New replay" });
-  const random = card.getByRole("button", { name: "Random stock and date" });
+  const errors = await open(page, "/trade/replay", "Start a replay", sessionAs(who.token, who.id, who.email));
+  const card = page.getByRole("region", { name: "Start a replay" });
+  const random = card.getByRole("button", { name: "Surprise me" });
   const chips = card.getByRole("group", { name: "Candle size" }).first();
   const pick = card.getByRole("form", { name: "Pick a stock and a date" });
   const start = pick.getByRole("button", { name: "Start replay" });
-  const date = pick.getByLabel("Start date").first();
+  const date = pick.getByLabel("From").first();
   await expect(random).toBeVisible();
   if (info.project.name === "desktop") {
     const mid = async (l: typeof random) => { const b = (await l.boundingBox())!; return b.y + b.height / 2; };
-    const [c, r] = [await chips.boundingBox(), await random.boundingBox()];
-    expect(r!.y, "the random button beside the candle sizes").toBeLessThan(c!.y + c!.height);
+    expect(Math.abs(await mid(random) - await mid(start)), "Surprise me beside Start replay").toBeLessThan(6);
+    expect((await chips.boundingBox())!.y, "the candle sizes under the row").toBeGreaterThan(await mid(start));
     expect(Math.abs(await mid(start) - await mid(date)), "the start date and Start replay on one row").toBeLessThan(12);
     const market = pick.getByLabel("Market");
     if (await market.count()) {
@@ -329,7 +333,7 @@ test("R15 #21: Settings' statement inbox: address and Copy on a row, the passwor
   const auth = { Authorization: `Bearer ${who.token}` };
   await request.delete(`${API}/connect/inbox`, { headers: auth });
   expect((await request.post(`${API}/connect/inbox`, { headers: auth })).ok()).toBeTruthy();
-  const errors = await open(page, "/settings#inbox", "Statement inbox", sessionAs(who.token, who.id, who.email));
+  const errors = await open(page, "/settings#inbox", "Statements by email", sessionAs(who.token, who.id, who.email));
   const inbox = page.locator("#inbox");
   const address = inbox.getByTestId("inbox-address");
   const copy = inbox.getByRole("button", { name: "Copy" });
@@ -341,8 +345,9 @@ test("R15 #21: Settings' statement inbox: address and Copy on a row, the passwor
   if (info.project.name === "desktop") expect(Math.abs((await set.boundingBox())!.y + (await set.boundingBox())!.height - ((await pw.getByLabel("Your statement password", { exact: true }).boundingBox())!.y + (await pw.getByLabel("Your statement password", { exact: true }).boundingBox())!.height))).toBeLessThan(6);
   await expect(inbox.getByTestId("inbox-last")).toContainText("Last received · Nothing yet");
   const upload = inbox.getByTestId("inbox-upload");
-  await expect(upload.locator("summary")).toHaveText("Upload a statement by hand");
-  expect(await upload.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+  // (changed on purpose, the overhaul of 29 Dec 2026: a box beside the others, no longer a fold)
+  await expect(upload.getByText("Upload a statement", { exact: true })).toBeVisible();          // (a file button is a label over its input)
+  await expect(upload.getByLabel("Statement PDF")).toBeAttached();
   const off = inbox.getByRole("button", { name: "Turn off the inbox" });
   await expect(off).not.toHaveClass(/\bbtn\b/);
   await sane(page, errors);

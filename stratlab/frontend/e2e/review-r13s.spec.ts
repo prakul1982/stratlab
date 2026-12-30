@@ -126,9 +126,10 @@ test("R13S-008: a Trade tile's status wraps instead of being cut off", async ({ 
   test.skip(info.project.name !== "desktop", "makes its own iPad window");
   const { ctx, page } = await ipad(browser);
   await open(page, "/trade", [[/\/trade\/journal/, { stats: {}, trades: [], open: [] }]]);
-  await expect(page.locator(".space-card-foot").first()).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the tool's status is the last line of its box)
+  await expect(page.locator(".trade-now").first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
-  const cut = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".space-card-foot"))
+  const cut = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".trade-now"))
     .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent));
   expect(cut).toEqual([]);
   await ctx.close();
@@ -182,7 +183,7 @@ test("R13S-009: the screener's 'About this data' writes when the list was gather
 // ---------- R13S-016: a date that doesn't exist ----------
 test("R13S-016: typing 31/02/2026 says there is no such day, not how to write a date", async ({ page }) => {
   await open(page, "/trade/replay");
-  const box = page.getByRole("textbox", { name: "Start date" });
+  const box = page.getByRole("textbox", { name: "From" });          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the start date is "From")
   await expect(box).toBeVisible({ timeout: 45_000 });
   await box.fill("31/02/2026");
   await expect(page.getByText("There is no 31 February 2026.")).toBeVisible();

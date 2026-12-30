@@ -9,5 +9,5 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 test("R69-002: Settings → Alerts says where the other alerts and reminders are turned on and off", () => {
   const src = read("src/components/AlertSettings.tsx");
   assert.match(src, /data-testid="alert-where"/);
-  assert.match(src, /are each turned on or off on their own page; they all go to this email\./);
+  assert.match(src, /are each turned on or off on their own page\.\{ch\.email \? " Their emails all go to the address above\." : ""\}/);
 });

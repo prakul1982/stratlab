@@ -1,5 +1,6 @@
 // LIVE9B (16 Nov 2026 live review, reviewer B): the frontend side of lane fix9b.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,10 +13,12 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("LIVE9B-001: a company page's wait holds the header's final shape (name, the exchange line, both date chips)", () => {
   const src = read("src/pages/Research.tsx");
-  const wait = src.slice(src.indexOf("if (!c) return ("), src.indexOf("const ccy = c.currency"));
+  // (updated on purpose, 30 Dec 2026: the buttons and the chips stand under the picture on a phone, so their places are written once, above the two ways to draw them)
+  const wait = src.slice(src.indexOf("const place = !c"), src.indexOf("const ccy = c.currency"));
   assert.match(wait, /title=\{knownName\(region, sym\) \?\? sym\}/);          // the name this device last saw, not the bare symbol
   // (updated on purpose, Release 244) the "NSE · TCS" line's place, and under it the place of what the company does
   assert.match(wait, /lede=\{<><span className="k-meta-wait">\{sym\}<\/span><span className="co-what co-what-wait"/);
+  assert.match(wait, /\{!phone && place\}/); assert.match(wait, /foot=\{phone && place\}/);
   assert.equal((wait.match(/className="k-meta-wait"><Badge>/g) || []).length, 2);   // both chips' places
   assert.match(wait, /<CompanyCard c=\{null\}[^\n]*onRetry=\{\(\) => setTries\(\(n\) => n \+ 1\)\} \/>/);   // the card itself, empty (Release 241)
   assert.match(read("src/components/company/CompanyCard.tsx"), /<Skeleton label=\{`Pulling live data for \$\{symbol\}`\} lines=\{3\} onRetry=\{onRetry\} page \/>/);   // the footer waits below the fold
@@ -50,10 +53,10 @@ test("LIVE9B-007: business updates in one unit per kind, old figures aged, filin
 
 test("LIVE9B-008: the money calendar links the filing instead of writing its address, and tags rows only when kinds mix", () => {
   const src = read("src/pages/money/MoneyCalendarPage.tsx");
-  assert.match(src, /<a className="link" href=\{safeHref\(e\.link\)\} target="_blank" rel="noopener noreferrer">Filing ↗<\/a>/);
-  assert.match(src, /const tag = new Set\(events\.map\(\(e\) => e\.cat\)\)\.size > 1;/);
-  assert.match(src, /\{tag && <span className=\{`badge mc-cat/);
-  assert.match(read("src/styles.css"), /\.mc-ev\.untagged \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  // (changed on purpose, 30 Dec 2026, the approved Calendar: the dates are the shared dated rows; the kind is a word at the row's end, still only when kinds mix)
+  assert.match(src, /<a className="link mc-file" href=\{safeHref\(e\.link\)\} target="_blank" rel="noopener noreferrer">Filing ↗<\/a>/);
+  assert.match(src, /const mixed = new Set\(events\.map\(\(e\) => e\.cat\)\)\.size > 1;/);
+  assert.match(src, /amount: amount \?\? \(mixed \? CAT_LABEL\[e\.cat\] : undefined\), tags: amount && mixed \?/);
 });
 
 test("LIVE9B-011: the Trade home's journal card is as short as its neighbours (no four-line caveat, no dangling dot)", () => {
@@ -72,7 +75,7 @@ test("LIVE9B-012: owner patterns: centred sign-in, net worth said once, even hom
   assert.match(read("src/components/screenpic.css"), /\.screens-fname \{ display: block; font-size: 14px; \}/);          // (moved, Release 241: the Screener's sliders have their own stylesheet)
   const nw = read("src/pages/money/NetWorthPage.tsx");
   assert.doesNotMatch(nw, /\{ id: "net", k: <b>Net worth<\/b>/);
-  assert.match(read("src/pages/HoldingsPage.tsx"), /<div className="h-sum">\n\s*<FigureTable label="Where your stocks stand"/);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /<GainBars label="Gain by stock, most gained first"/);       // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals table gave way to the gain by stock)
   const r = read("src/components/Research.tsx");
   assert.match(r, /const LONG_NOTE = 60;/);
   assert.match(r, /m\.note && \(m\.note\.length > LONG_NOTE \|\| sparse\(g\)\)/);
@@ -112,12 +115,12 @@ test("LIVE9B-015: the grid marks itself scrolled", () => {
 });
 
 test("LIVE9B-018: the Act's renumbering said once, and the year's sections named one way", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /!\/not yet confirmed\/\.test\(n\) && !\/Income-tax Act, 2025\/\.test\(n\)/);
   assert.match(src, /export function actSections\(text: string, map: Record<string, string> \| null \| undefined\): string/);
   assert.match(src, /\{actSections\(l\.label, t\.sections\)\}/);
   // the helper's rule, run here on its own text
-  const body = src.slice(src.indexOf("export function actSections"), src.indexOf("/** The year's total tax"));
+  const body = src.slice(src.indexOf("export function actSections"), src.indexOf("\n}\n", src.indexOf("export function actSections")) + 2);
   const fn = new Function("text", "map", body.replace(/^export function actSections\([^)]*\): string \{/, "").replace(/\}\s*$/, ""));
   assert.equal(fn("at the special rates (sections 111A, 112A and 112)", { "111A": "196", "112A": "198" }), "at the special rates (sections 196 (111A before), 198 (112A before) and 112)");
   assert.equal(fn("Tax on intraday", { "111A": "196" }), "Tax on intraday");
@@ -130,8 +133,10 @@ test("LIVE9B-019: a T-bill cut-off is the last weekly auction's, read on a day, 
 
 test("LIVE9B-020: net worth shares rounded on their own, the snapshots link on the chart's line, the share beside its bar", () => {
   const n = read("src/pages/money/NetWorthPage.tsx");
-  assert.match(n, /pct: view\.totals\.assets > 0 \? \(a\.value \/ view\.totals\.assets\) \* 100 : a\.pct/);
-  assert.match(n, /<div className="nw-hist-foot"><p className="k-note">All \{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the shared boxes' shares add up to 100, so the server's own share of each class is the CSV's, and the page says when the two differ)
+  assert.match(n, /header: "Share \(%\)", cell: \(x\) => x\.pct, csv: \(x\) => x\.pct/);
+  assert.match(n, /\{moved\(own\) && " Shares are rounded so that they add up to 100%/);
+  assert.match(n, /<div className="nw-hist-foot"><p className="k-note">\{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
   assert.doesNotMatch(n, /History: \{hist\.length\}/);
   assert.match(read("src/styles.css"), /\.dd-share \{ display: flex; flex-direction: row-reverse;/);
 });
@@ -145,7 +150,7 @@ test("LIVE9B-021: holdings say when they were imported, and that they are old af
   // (updated on purpose, fix12/LIVE10B-026: each source with its own date (importedLine), and the age note for the old part (oldPart))
   assert.match(h, /importedLine\(view\.sources, \{ source: view\.source, at: view\.updated_at \}/);
   assert.match(read("src/lib/holdingsEdit.ts"), /return s\.source \? ` · imported from \$\{words\(s\.source\)\}\$\{when\(s\.at\)\}`/);
-  assert.match(h, /data-testid="holdings-old">\{old\.words\} \{old\.days\} days old/);
+  assert.match(h, /data-testid="holdings-old">(?: · )?\{old\.words\} \{old\.days\} days old/);
   // (updated on purpose, LIVE12B-019: "Imported once from", so a one-time import beside "Not connected" isn't read as a live link)
   assert.match(read("src/pages/SettingsPage.tsx"), /`Imported once from \$\{sourceWords\(h\.source\)\}/);
 });
@@ -161,8 +166,9 @@ test("LIVE9B-022: a leg to fix reads 'Buy CE (distance to fix)', and the market'
 
 test("LIVE9B-023, 024: dividends totals right-aligned with every row's payments; the journal's missing side said once, days grouped", () => {
   const ha = read("src/components/HoldingsActions.tsx");
-  assert.match(ha, /noteHead="Payments" numeric rows=\{\[/);
-  assert.match(ha, /v: inr\(data\.ahead_total\), n: `\$\{data\.ahead\.length\} payment/);
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals are tiles, each saying its payments)
+  assert.match(ha, /note: `\$\{stocks\(data\.received\)\}, \$\{pays\(data\.received\.length\)\}/); assert.match(ha, /note: `\$\{pays\(y\.count\)\}, estimated`/);
+  assert.match(ha, /value: inr\(data\.ahead_total\), note: data\.ahead\.length \? `\$\{stocks\(data\.ahead\)\}, \$\{pays\(data\.ahead\.length\)\}`/);
   const j = read("src/pages/trade/JournalPage.tsx");
   assert.match(j, /\$\{t\.hold_days\.toLocaleString\("en-IN"\)\} day/);
   assert.match(j, /data-testid="j-no-side"/);
@@ -184,7 +190,7 @@ test("LIVE9B-027: My space's net worth keeps its two decimals; the company heade
   assert.equal(inrCompactSteady(800000), "₹8.00 lakh");
   assert.equal(inrCompactSteady(1850000), "₹18.5 lakh");
   assert.equal(inrCompactSteady(925), "₹925");
-  assert.match(read("src/pages/MineHome.tsx"), /value=\{inrCompactSteady\(v\.totals\.net\)\}/);
+  assert.match(read("src/pages/MineHome.tsx"), /value: inrCompactSteady\(v\.totals\.net\)/);
   // updated on purpose (ui-lint R4 in CI: three to a row left 103px buttons whose labels ran on 3-4 lines): the main action a row of its own, the rest two to a row
   const inv = read("src/styles-invest.css");
   assert.match(inv, /\.inv-actions \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); gap: var\(--s2\); \}/);
@@ -204,9 +210,9 @@ test("LIVE9B-030, 031: a fold card's count is in its button's name, not hidden t
   const f = read("src/components/kit/FoldCard.tsx");
   assert.match(f, /aria-label=\{said \? `\$\{title\}, \$\{said\}` : undefined\}/);
   assert.doesNotMatch(f, /<span className="sr-only">, \{said\}<\/span>/);
-  const m = read("src/pages/MineHome.tsx");
+  const m = read("src/pages/MineMarkets.tsx");      // (30 Dec 2026: the Markets card has its own file)
   assert.match(m, /useState<IndiaGold \| null \| undefined>\(undefined\)/);
-  assert.match(m, /series\.gold && gold !== undefined \? goldLineParts/);
+  assert.match(m, /g && gold !== undefined && withGold \? goldLineParts/);
 });
 
 test("LIVE9B-033: an industry's name inside a sentence keeps its acronyms", async () => {

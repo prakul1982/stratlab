@@ -61,16 +61,17 @@ test("money calendar: tax dates, an own date added, the month view and the priva
   const auth = { Authorization: `Bearer load-${n}` };
   expect((await request.delete(`${API}/money/calendar`, { headers: auth })).ok()).toBeTruthy();
   expect((await request.post(`${API}/money/calendar/events`, { headers: auth, data: { date: day(3), title: "Rent goes up", amount: 52000, repeat: "none" } })).ok()).toBeTruthy();
-  const errors = await open(page, "/money/calendar", "Tax due dates, results and dividends", n);
-  const list = page.getByRole("list", { name: "Money dates" });
+  const errors = await open(page, "/money/calendar", "Tax, your holdings and watchlist, and your own dates", n);
+  // (changed on purpose, 30 Dec 2026, the approved My money dates: the dates are the shared groups of dated rows, the four kinds are switches, and the form's button says Add)
+  const list = page.getByRole("group", { name: "Money dates" });
   // the next 90 days in view; the past week's dates folded under one line below them
   const card = page.locator("section", { has: page.getByRole("radiogroup", { name: "View" }) });
   const past = card.locator("details.earlier", { hasText: "The past week" });
   if (await past.count()) {
     await expect(past).not.toHaveAttribute("open", "");
-    await expect(card.getByRole("list", { name: "The past week's dates" })).toHaveCount(0);
+    await expect(card.getByRole("group", { name: "The past week's dates" })).toHaveCount(0);
     await past.locator("summary").click();
-    await expect(card.getByRole("list", { name: "The past week's dates" })).toBeVisible();
+    await expect(card.getByRole("group", { name: "The past week's dates" })).toBeVisible();
   }
   await expect(card.getByText(/Advance tax, .* instalment/).first()).toBeVisible();             // one falls in any 97 days
   await expect(list.getByText("Rent goes up")).toBeVisible();
@@ -80,27 +81,27 @@ test("money calendar: tax dates, an own date added, the month view and the priva
   await page.getByLabel("Date", { exact: true }).fill(day(10));
   await page.getByLabel("Name").fill("Car insurance premium");
   await page.getByLabel("Repeats").selectOption("yearly");
-  await page.getByRole("button", { name: "Add to calendar" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(list.getByText("Car insurance premium")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("list", { name: "Your dates" }).getByText("every year")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Your dates" }).getByText("every year")).toBeVisible();
 
   // only one category
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Tax" }).click();
+  await page.getByRole("group", { name: "Show" }).getByRole("switch", { name: "Tax" }).click();
   await expect(list.getByText("Rent goes up")).toHaveCount(1);
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Your events" }).click();
+  await page.getByRole("group", { name: "Show" }).getByRole("switch", { name: "Your events" }).click();
   await expect(list.getByText("Rent goes up")).toHaveCount(0);
-  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Your events" }).click();
+  await page.getByRole("group", { name: "Show" }).getByRole("switch", { name: "Your events" }).click();
 
   // the month: today's cell opens its dates below
   await page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name: "Month" }).click();
   const month = page.locator(".mc-month");
   await expect(month).toBeVisible();
   await month.locator(".mc-cell.today").click();
-  await expect(page.getByRole("list", { name: "Money dates" }).or(page.getByText("Nothing in these dates."))).toBeVisible();
+  await expect(page.getByRole("group", { name: "Money dates" }).or(page.getByText("Nothing in these dates."))).toBeVisible();
   const busy = month.locator(".mc-cell:has(.mc-dot)");
   if (await busy.count()) {                                   // a day with dates opens them below the month
     await busy.first().click();
-    await expect(page.getByRole("list", { name: "Money dates" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Money dates" })).toBeVisible();
   }
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
@@ -153,7 +154,7 @@ test("my holdings: ETFs, REITs and gold bonds get a type badge", async ({ page, 
   expect((await request.post(`${API}/holdings/import`, { headers: { Authorization: `Bearer load-${n}` },
     data: { filename: "more.csv", data: Buffer.from(csv).toString("base64"), mode: "add" } })).ok()).toBeTruthy();
   const errors = await open(page, "/holdings", "By sector", n);
-  await expect(page.getByTestId("holdings-sectors").getByText("Sovereign Gold Bonds").first()).toBeVisible();                     // grouped, not "Not classified"
+  await expect(page.getByTestId("h-sector-rows").getByText("Sovereign Gold Bonds").first()).toBeVisible();                     // grouped, not "Not classified"
   // (changed on purpose, Release 246, the calm rule: the picture leads, and the positions are behind Picture | List)
   await holdingsList(page);
   const table = page.getByRole("table", { name: "Positions" });

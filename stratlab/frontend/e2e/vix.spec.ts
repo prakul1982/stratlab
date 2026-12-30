@@ -48,7 +48,8 @@ test("India VIX on Positioning: today, the day's line, the past year and NIFTY A
   const errors = await open(page, "/trade/positioning?open=india-vix", "India VIX");
   const panel = page.getByTestId("vix-panel");
   await panel.scrollIntoViewIfNeeded();
-  await expect(panel.getByRole("heading", { name: "India VIX", level: 2 })).toContainText("India VIX");
+  // (changed on purpose, 30 Dec: a box that opens says the part's name over it, once)
+  await expect(page.locator('[id="india-vix"]').getByRole("heading", { name: "India VIX", level: 2 })).toHaveCount(1);
   const figs = panel.getByTestId("vix-figs");
   await expect(figs).toContainText("15.03");
   await expect(panel.getByTestId("vix-change")).toHaveText("+0.57 (+3.99%) from 14.46");
@@ -81,7 +82,7 @@ test("the Trade home has no positioning card, only a link to the Positioning pag
   await link.click();
   await expect(page).toHaveURL(/\/trade\/positioning$/);
   await expect(page.getByRole("heading", { name: "Positioning", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("pos-picture")).toContainText("India VIX", { timeout: 30_000 });      // (Release 241: its figure is in the picture, the panel a part)
+  await expect(page.locator('[data-row="india-vix"]')).toContainText(/India VIX\s*[\d.]+ now/, { timeout: 30_000 });      // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: its figure is on its own box)
   await openRow(page, "india-vix");
   await expect(page.getByTestId("vix-figs")).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);

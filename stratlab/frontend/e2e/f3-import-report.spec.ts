@@ -65,7 +65,7 @@ test("paste symbols on the watchlist page: found, to confirm, not found, then ad
   await expect(dlg).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator(".toast")).toContainText("Added 3 to Watchlist.");
   const list = page.getByRole("table", { name: "Your watchlist" });
-  for (const s of ["RELIANCE", "TCS", "INFY"]) await expect(list.getByRole("link", { name: s, exact: true })).toBeVisible({ timeout: 30_000 });
+  for (const s of ["RELIANCE", "TCS", "INFY"]) await expect(list.locator(`a.watch-name[href="/research/IN/${s}"]`)).toBeVisible({ timeout: 30_000 });          // (changed on purpose, 30 Dec 2026: the link says the company's name, its symbol under it)
   expect(errors).toEqual([]);
   await reset(request, w);
 });
@@ -103,7 +103,8 @@ test("a CSV from Market Watch (Basic): pick the column, check, and add to a list
 test("report an error in a Key numbers figure: it reaches Admin → Feedback as a data error, and the fix is a note in the app", async ({ page, browser }, info) => {
   const w = who(phoneOf(info) ? 5 : 2);          // Pro
   const note = `The annual report says otherwise (${info.project.name} ${Date.now()})`;
-  const errors = await open(page, w, "/research/IN/RELIANCE");
+  // (changed on purpose, 30 Dec: every key number is a box under the picture; the address opens it)
+  const errors = await open(page, w, "/research/IN/RELIANCE?open=co-every");
   const table = page.getByRole("table", { name: /^Key numbers: / }).first();
   await expect(table).toBeVisible({ timeout: 30_000 });
   const row = table.locator("tbody tr").first();
@@ -156,7 +157,7 @@ test("the dialogs in dark mode", async ({ page, request }, info) => {
   await shot(page, "dark-import-results", info);
   await dlg.getByRole("button", { name: "Back" }).click();
   await page.keyboard.press("Escape");
-  await page.goto("/research/IN/RELIANCE");
+  await page.goto("/research/IN/RELIANCE?open=co-every");
   const row = page.getByRole("table", { name: /^Key numbers: / }).first().locator("tbody tr").first();
   await row.hover({ timeout: 30_000 });
   await shot(page, "dark-key-numbers-flag", info);

@@ -159,3 +159,19 @@ export function holdBlocks(rows: HoldRow[], v: Pick<typeof HOLD_VIEW, "group" | 
 }
 /** The change at which a colour is at its strongest: a day's 3%, a gain since bought 30%, a period's by its length. */
 export const holdFull = (color: string, days: number): number => (color === "day" ? 3 : color === "gain" ? 30 : Math.max(3, Math.min(36, Math.round(Math.sqrt(days / 365) * 36))));
+
+export interface GainRow { id: string; symbol: string; to?: string; value: number | null; pct: number | null; why?: string }
+/** Every holding with its gain in rupees, the most gained first and the ones with no gain to show last, saying why. */
+export function gainRows(rows: readonly (HoldRow & { exchange?: string })[], rate: Rate): GainRow[] {
+  return rows.map((r) => { const x = rate(r), value = r.pnl == null || x == null ? null : r.pnl * x;
+    return { id: `${r.exchange ?? marketOf(r)}:${r.symbol}`, symbol: r.symbol, to: r.kind && r.kind !== "stock" ? undefined : `/research/${marketOf(r)}/${encodeURIComponent(r.symbol)}`, value, pct: value == null ? null : r.pnl_pct,
+      why: value != null ? undefined : r.price == null ? "no price yet" : r.pnl == null ? "no buy price" : "no rupee rate today" }; })
+    .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.symbol.localeCompare(b.symbol));
+}
+/** Which stock made the most of the gain, and which took the most away, from the figures drawn. */
+export function gainSaid(list: readonly GainRow[]): string {
+  const known = list.filter((g) => g.value != null) as (GainRow & { value: number })[], up = known.filter((g) => g.value > 0), made = up.reduce((a, g) => a + g.value, 0), last = known[known.length - 1];
+  if (known.length < 2) return "";
+  const rupees = (v: number) => `₹${Math.round(Math.abs(v)).toLocaleString("en-IN")}`;
+  return [up.length > 0 && `${up[0].symbol} made ${rupees(up[0].value)}${up.length > 1 ? `, ${Math.round((up[0].value / made) * 100)}% of all that was gained` : ""}.`, last.value < 0 && `${last.symbol} took ${rupees(last.value)} away.`].filter(Boolean).join(" ");
+}

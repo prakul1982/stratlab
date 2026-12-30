@@ -38,8 +38,9 @@ test("LIVE10A-031/014: the Markets panel fades a price still from this device's 
 test("LIVE10A-014: the Watchlist page names the lists made in the Markets panel, each opening the panel on that list", () => {
   const page = read("src/pages/WatchlistPage.tsx");   // (updated on purpose, Release 246: the watchlist page is its own file, the picture first)
   assert.match(page, /getLists\(\)\.then\(\(a\) => \{ if \(live\) setOthers\(a\.lists\.filter\(\(l\) => !l\.default\)\); \}\)/);
-  assert.match(page, /testId: "watch-other-lists", name: "Your other lists"/);
-  assert.match(page, /onClick=\{\(\) => openMarkets\(\{ open: true, list: l\.id \}\)\}>Open in the Markets panel<\/button>/);
+  // (changed on purpose, the owner's pictures of 29 Dec 2026: the lists stand open, a box each with Open)
+  assert.match(page, /<Card id="lists" testId="watch-other-lists">\s*<CardHead title=\{<>Your other lists/);
+  assert.match(page, /aria-label=\{`Open \$\{l\.name\} in the Markets panel`\} onClick=\{\(\) => openMarkets\(\{ open: true, list: l\.id \}\)\}>Open<\/button>/);
   assert.match(read("src/components/watch/Launcher.tsx"), /d\.list \? \{ list: d\.list, chart: null \} : \{\}/);
 });
 
@@ -48,7 +49,7 @@ test("LIVE10A-032 / LIVE10B-023: a company page says how many of your alerts wat
   assert.match(form, /setOn\(r\.active\.filter\(\(a\) => a\.region === region && a\.symbol === symbol\)\.length\)/);
   assert.match(form, /\{showOn && on > 0 && <Link className="k-chip" to="\/alerts" data-testid="alerts-on">\{on\} alert\{on === 1 \? "" : "s"\} on<\/Link>\}/);
   assert.match(form, /onClose=\{\(\) => \{ setOpen\(false\); setSeen\(\(n\) => n \+ 1\); \}\}/);
-  assert.match(read("src/pages/Research.tsx"), /<AlertButton region=\{region\} symbol=\{c\.symbol\} showOn \/>/);
+  assert.match(read("src/components/company/CompanyButtons.tsx"), /<AlertButton region=\{region\} symbol=\{c\.symbol\} showOn \/>/);      // (changed on purpose, 30 Dec 2026, the owner's approved company page: a file of their own)
 });
 
 test("LIVE10A-028: /new holds the market chips' row and the search box while the markets are read", () => {
@@ -119,7 +120,9 @@ test("LIVE10B-010: My space's net worth line is coloured by its own direction, f
 
 test("LIVE10B-043: Settings says a holdings import's day once, in India's time", () => {
   const page = read("src/pages/SettingsPage.tsx");
-  assert.match(page, /note=\{h\?\.source && h\.updated_at \? noun\(h\.count, "stock", "stocks"\) : note\(h, noun\(h\?\.count, "stock", "stocks"\)\)\}/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: the count is the box's tag, the day is said once in its line)
+  assert.match(page, /tag=\{tag\(h, "stock", "stocks"\)\}/);
+  assert.match(page, /line=\{h\?\.source \? `Imported once from [^\n]*: note\(h, /);
   assert.match(page, /on \$\{fmtDate\(h\.updated_at, \{ year: false, tz: "Asia\/Kolkata" \}\)\}/);
 });
 

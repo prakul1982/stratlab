@@ -69,7 +69,7 @@ test("DP1-008: a library card says what a copy needs on the plan, before the cop
 test("DP1-009, DP1-012: out of runs says when the count starts again and what the next plan gives; no Run before a market", () => {
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /\(limit reached\)\. The count starts again on \{resetDay\}\.\{moreRuns\}<\/PlanNote>/);   // as a plan note since DP2-022
-  assert.match(nb, /\{!outOfRuns && \(inst \|\| group\) && <span className="k-small k-muted kbd-hint">/);
+  assert.match(nb, /\{!outOfRuns && \(inst \|\| group\) && <span className="kbd-hint">/);
   assert.match(nb, /const currency = group \? \(market\?\.currency \?\? ""\) : inst \? inst\.currency \|\| \(inst\.market === "IN" \? "INR" : ""\) : "";/);
   // a re-run of an earlier set-up of today opens that run
   assert.match(nb, /Number\(\/\\bv\(\\d\+\)\\b\/\.exec\(e\.message\)/);
@@ -131,7 +131,9 @@ test("DP1-020: home tiles for a paid tool say its plan on the tile", () => {
   assert.match(ex, /tag: tag && <span className="k-more-lock">\{tag\}<\/span>/);
   const feats = read("src/lib/features.ts");
   for (const f of ["scans", "filings", "alerts", "investor_home"]) assert.match(feats, new RegExp(`flag: "${f}" \\}`), f);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /title: "Trend scan", line: "Stocks in a rising trend with the Supertrend up\.", flag: "scans" \}/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: the door is a box, the plan it needs a tag on it)
+  assert.match(read("src/pages/SpaceHomes.tsx"), /name: "Trend scan", line: "Stocks in a rising trend, Supertrend up", flag: "scans" \}/);
+  assert.match(read("src/pages/SpaceHomes.tsx"), /locked \? <Tag tint="gold">\{PLAN_NAME\[planOf\(d\.flag!\)\]\} plan<\/Tag>/);
 });
 
 test("DP1-021, DP1-022, DI-032, DP1-026: an honest Free line, decks one per company, and the comparison in parts", () => {
@@ -146,8 +148,10 @@ test("DP1-021, DP1-022, DI-032, DP1-026: an honest Free line, decks one per comp
   for (const [f] of plans.FLAGS) assert.ok(groups.has(plans.FLAG_GROUP[f] ?? "research"), f);
   assert.ok(plans.FLAGS.filter(([f]) => plans.FLAG_GROUP[f] === "trade").length >= 10);
   const cmp = read("src/components/PlanCompare.tsx");
-  assert.match(cmp, /<Disclosure summary=\{`On every plan \(\$\{everyone\.length\} tools\)`\}>/);
-  assert.match(cmp, /import \{ Disclosure \} from "\.\/kit\/Disclosure";/);           // the landing page's small bundle
+  // (changed on purpose, 30 Dec 2026, the approved Plans page: the folds are boxes that open under their row; still nothing from the kit's whole index)
+  assert.match(cmp, /id: "every-plan"[^\n]+name: "On every plan", what: `\$\{everyone\.length\} tools`/);
+  assert.match(cmp, /from "\.\/kit\/blocks";/);
+  assert.doesNotMatch(cmp, /from "\.\/kit";/);           // the landing page's small bundle
   assert.equal(deepDiveLimitLine(1, 2, 1, 1), "Companies opened this month: 1 of 2. Decks: 1 of 1 (limit reached); a company's or a theme's PDF and PowerPoint are one deck. Opening a company again this month doesn't count.");
 });
 

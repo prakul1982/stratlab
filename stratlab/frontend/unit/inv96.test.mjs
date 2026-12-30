@@ -28,7 +28,7 @@ test("the person's stocks' dates: in date order, results before actions on a day
   assert.equal(rows[2].to, "/research/IN/M%26M");
   assert.equal(rows[2].symbol, "M&M");
   assert.match(rows[0].detail, /^Ex-date: Final dividend · ₹5\.50 a share · record date /);
-  assert.equal(rows[1].detail, "Financial Results");
+  assert.equal(rows[1].detail, "Quarter to Sep 2026");   // (30 Dec 2026: the exchange's "Financial Results" said nothing a results day does not)
   assert.equal(rows[2].detail, "Ex-date: Bonus 1:1");
   // a company without a stored name shows its symbol; a results day with no purpose has no detail (the card says "Results")
   assert.equal(resultRows([{ ...res[1], date: "2026-11-27" }], "2026-11-26")[0].name, "ITC");
@@ -48,7 +48,8 @@ test("the Calendar's My stocks and the Invest home's card read the same rows", (
   assert.match(card, /\.slice\(0, 5\)/);
   // Date · Company · What, the company a link to its page
   // (the symbol, as the watchlist beside it names the stocks; the full name is the link's title)
-  assert.match(card, /header: "Date"[\s\S]*header: "Company", rowHeader: true, cell: \(r\) => <Link className="link" to=\{r\.to\} title=\{r\.name\}>\{r\.symbol \?\? r\.name\}<\/Link>[\s\S]*header: "What"/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: a box a date: its tile, the symbol that opens the company, what it is)
+  assert.match(card, /lead=\{<DateTile date=\{r\.date\}[\s\S]*to=\{r\.to\} name=\{<span title=\{r\.name\}>\{r\.symbol \?\? r\.name\}<\/span>\}[\s\S]*\{r\.detail \|\| TYPE_NAME\[r\.type\]\}<\/BoxRow>/);
   // See calendar: the Calendar on My stocks, in the market picked here
   assert.match(card, /<SeeCalendar to=\{withRegion\(calHref\("mine"\), region\)\} \/>/);
   // the wait holds the five-row table's height (cal94, LIVE12B-012)

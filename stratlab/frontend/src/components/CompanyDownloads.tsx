@@ -1,19 +1,17 @@
-import { DownloadCard, DownloadShelf } from "./kit";
+import type { ReactNode } from "react";
+import { DownloadShelf } from "./kit";
+import { BoxRow } from "./kit/blocks";
 import { CompanyDeckButton } from "./CompanyDeckButton";
 import { CompanyWorkbookButton } from "./CompanyWorkbookButton";
 
-/** A company's files in the same small boxes as a theme's (Release 231): its deck as a PDF or PowerPoint, and its Excel model. */
-export function CompanyDownloads({ region, symbol, name }: { region: "IN" | "US"; symbol: string; name: string }) {
+/** A company's files, a row each beside its next results (`next`): its deck as a PDF or PowerPoint, and its Excel model. What a button has to say (being made, not on the plan) stands under them. */
+export function CompanyDownloads({ region, symbol, name, next }: { region: "IN" | "US"; symbol: string; name: string; next?: ReactNode }) {
   return (
     <DownloadShelf label={`Download ${name}`} testId="company-downloads">
-      <div className="dl-row">
-        <DownloadCard icon="slides" title="Company slides" about="The whole company, with sources.">
-          <CompanyDeckButton region={region} symbol={symbol} name={name} format="pdf" />
-          <CompanyDeckButton region={region} symbol={symbol} name={name} format="pptx" />
-        </DownloadCard>
-        <DownloadCard icon="sheet" title="Excel model" about="Statements, a DCF and analysts' models.">
-          <CompanyWorkbookButton region={region} symbol={symbol} name={name} />
-        </DownloadCard>
+      <div className="dl-files">
+        {next}
+        <BoxRow icon="news" tint="purple" name="Company slides" actions={<><CompanyDeckButton region={region} symbol={symbol} name={name} format="pdf" /><CompanyDeckButton region={region} symbol={symbol} name={name} format="pptx" /></>}>the whole company, with sources</BoxRow>
+        <BoxRow icon="bars" tint="green" name="Excel model" actions={<CompanyWorkbookButton region={region} symbol={symbol} name={name} />}>statements, a DCF, analysts' models</BoxRow>
       </div>
     </DownloadShelf>
   );

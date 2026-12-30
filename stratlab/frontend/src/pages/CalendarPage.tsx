@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { CAL_KEPT, CAL_SHOWS, askedShow, calDefault, calHref, keptShow, type CalKept, type CalShow } from "../lib/calendarShow";
+import { CAL_KEPT, askedShow, calDefault, calHref, keptShow, type CalKept, type CalShow } from "../lib/calendarShow";
 import { fmtDate, istToday } from "../lib/format";
 import { inMarket, loadEvents, usClock, type EventsView } from "../lib/marketEvents";
 import { useMenuSpace } from "../lib/menuSpace";
@@ -17,10 +17,11 @@ import { RegionSwitch } from "../components/Research";
 import { EventsPage } from "./trade/EventsPage";
 import { MoneyCalendarPage } from "./money/MoneyCalendarPage";
 import { indexChoices, SIZE_NAME, type Facets } from "../components/CalendarFilters";
-import { Card, ChipBar, DataTable, ErrorState, PageHeader, Skeleton, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, HowMade, Lead, Pick, PickMany, PictureWait } from "../components/viz";
-import { WeeksPicture } from "../components/viz/WeeksPicture";
-import { CAL_AHEAD, CAL_FILTERS, CAL_ORDER, CAL_SPANS, CAL_VIEW, sizeChoices, spanTitle, windowOf } from "../lib/calendarWeeks";
+import { Card, CardHead, CsvButton, DataTable, ErrorState, PageHeader, Seg, Skeleton, usePhone, type Column, TitleNote } from "../components/kit";
+import { Behind, CalmHead, filterChips, FilterBar, FindBox, HowMade, Lead, Pick, PickMany, PictureWait } from "../components/viz";
+import { CalBoxes, countsOf, keepCounts, useCalCounts, type CalCounts } from "../components/calendar/CalBoxes";
+import { CalDay, CalDays, KIND_LONG, useShowBelow } from "../components/calendar/CalDays";
+import { CAL_AHEAD, CAL_FILTERS, CAL_ORDER, CAL_SPANS, CAL_VIEW, firstDay, sizeChoices, spanTitle, weeksGrid, windowOf } from "../lib/calendarWeeks";
 import { dayIso, dayNo } from "../lib/ipoView";
 import { TYPED, useViewState } from "../lib/viewState";
 import { callTime, type CallRow } from "./EarningsCallsPage";
@@ -29,8 +30,8 @@ import { callTime, type CallRow } from "./EarningsCallsPage";
  * every date, your stocks' results and ex-dates, the market's events and F&O expiries, results days, dividends and splits, IPO dates,
  * or the person's own money dates. It opens on the dates for where you are (lib/calendarShow); the filter is the address, and the last
  * one picked in each space is kept on this device. The market events and money dates are those pages' own full views (reminders, your
- * own dates, the calendar feed), at their old addresses; the others are one picture (Release 241: a cell a day, a week to eight or any two days) and
- * one closed table of the same dates under it, read from the same answers as the research tables (Results, Corporate actions, IPOs), so the two never disagree. */
+ * own dates, the calendar feed), at their old addresses; the others are a box a day (picture 48, approved 29 Dec 2026: a week to eight or any two days), one
+ * day read in full under them, and every date as one table a switch away, read from the same answers as the research tables (Results, Corporate actions, IPOs), so the two never disagree. */
 
 type ResultsView = { weeks: { from: string; to: string; rows: ResultRow[]; days?: ResultDay[] }[]; facets: Facets; today: string; later?: { total: number; rows: Later[] }; filters?: { sector: string; index: string } };
 /** a company announced for after next week: its day and what the notice says */
@@ -46,12 +47,10 @@ const VIEWS: Record<Exclude<CalShow, "events" | "money">, { types: CalType[]; ti
   all: { types: TYPES, title: "All dates", lede: "Results days, corporate actions, IPO dates, company calls, the market's own events and your money dates, day by day." },
   mine: { types: ["results", "action", "call"], title: "My stocks' dates", lede: "Results days, dividends, splits, other corporate actions and company calls of your holdings, watchlist, notebooks and paper sessions." },
   results: { types: ["results"], title: "Results days", lede: "The companies announcing results, day by day.", full: ["/research/results", "Results"] },
-  actions: { types: ["action"], title: "Dividends & splits", lede: "Dividends, bonus issues, splits and other corporate actions by ex-date.", full: ["/research/corporate-actions", "Corporate actions"] },
+  actions: { types: ["action"], title: "Dividends and splits", lede: "Dividends, bonus issues, splits and other corporate actions by ex-date.", full: ["/research/corporate-actions", "Corporate actions"] },
   ipos: { types: ["ipo"], title: "IPO dates", lede: "IPO openings, closings, allotments and listings, India's or the US's.", full: ["/invest/ipos", "IPOs"] },
   calls: { types: ["call"], title: "Company calls", lede: "Results calls and meetings with analysts or investors, from the companies' own notices.", full: ["/research/earnings-calls", "Earnings calls"] },
 };
-
-const KIND_LONG: Record<CalType, string> = { results: "Results", action: "Dividends and splits", ipo: "IPO dates", call: "Company calls", event: "Market events", money: "My money dates" };
 
 export function CalendarPage() {
   const space = useMenuSpace();
@@ -71,14 +70,15 @@ export function CalendarPage() {
     if (next !== show || !asked) navigate(calHref(next));
   };
   const eyebrow = `${space === "mine" ? MINE_NAME : SPACES[space].label} · Calendar`;
-  // on a phone the choices are a drop-down among the filters (Release 241: on show, not behind a Filters button, and the first dates still on the first screen)
-  const phone = usePhone();
-  const chips = phone ? <Pick label="Which dates" value={show ?? "all"} options={CAL_SHOWS} onChange={pick} /> : <ChipBar label="Which dates" value={show ?? ""} onChange={pick} wrap options={CAL_SHOWS} />;
-  const row = <div className="cal-show" data-testid="cal-show">{chips}</div>;
-  if (show === "events") return <EventsPage top={row} eyebrow={eyebrow} />;
-  if (show === "money") return <MoneyCalendarPage top={row} eyebrow={eyebrow} />;
-  if (!show) return <div className="k-page"><PageHeader eyebrow={eyebrow} title="Calendar" />{row}<Card><Skeleton label="Reading the calendars" /></Card></div>;
-  return <DatesTable key={show} show={show} eyebrow={eyebrow} chips={chips} />;
+  if (show === "events" || show === "money") return show === "events" ? <EventsPage top={<Boxes show={show} onPick={pick} />} eyebrow={eyebrow} /> : <MoneyCalendarPage top={(own?: number) => <Boxes show={show} onPick={pick} own={own} />} eyebrow={eyebrow} />;
+  if (!show) return <div className="k-page"><PageHeader eyebrow={eyebrow} title="Calendar" /><Card><Skeleton label="Reading the calendars" /></Card></div>;
+  return <DatesTable key={show} show={show} eyebrow={eyebrow} onShow={pick} />;
+}
+
+/** The eight boxes on the two pages that read only their own dates; `own`: how many that page lists itself. */
+function Boxes({ show, onPick, own }: { show: "events" | "money"; onPick: (v: string) => void; own?: number }) {
+  const [region] = useRegion(), counts = useCalCounts(region, CAL_VIEW.span, true);
+  return <CalBoxes show={show} counts={own == null ? counts : { ...counts, [show]: own }} onPick={onPick} />;
 }
 
 /** The lists the server gives a page at a time, read until the last day wanted (kept data, no outside read): at most `most` pages. */
@@ -93,13 +93,14 @@ async function untilDay<T extends { id: string }>(first: T[], more: boolean, day
 }
 
 /** The dates of the kinds `show` lists, as a picture of the next weeks and as one table of the same dates under it; one row of filters moves both. */
-function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" | "money">; eyebrow: string; chips: ReactNode }) {
+function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events" | "money">; eyebrow: string; onShow: (v: string) => void }) {
   const view = VIEWS[show];
   const types = view.types;
   const want = (t: CalType) => types.includes(t);
   const [region, setRegionKept] = useRegion();
   const scope = show === "mine" ? "mine" : "all";
-  const { view: f, set, reset } = useViewState("calendar", CAL_VIEW, { span: [...CAL_SPANS.map((o) => o.value), TYPED], order: CAL_ORDER.map((o) => o.value), fo: ["", "1"] }, ["q"]);
+  const { view: f, set, reset } = useViewState("calendar", CAL_VIEW, { span: [...CAL_SPANS.map((o) => o.value), TYPED], order: CAL_ORDER.map((o) => o.value), fo: ["", "1"] }, ["q", "day"]);
+  const [params] = useSearchParams();
   // a sector or an index of one market is not the other's
   const setRegion = (r: Region) => { if (f.sector || f.index || f.fo) set({ sector: "", index: "", fo: "" }); setRegionKept(r, (p) => { for (const k of ["sector", "index", "fo"]) p.delete(k); }); };
   // AUTO-LOAD (site87, owner: no "Show all N on <day>"): a day of "every company" with more results than the first answer holds is read in
@@ -185,9 +186,10 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
     if (ok(calls)) parts.push(callRows(calls.rows, until, (r) => callTime(r as CallRow)).filter(named));
     if (ok(ipos)) parts.push(ipoRows([...(ipos.tabs.upcoming ?? []), ...(ipos.tabs.open ?? []), ...(ipos.tabs.closed ?? [])], today, until).filter(named));
     if (ok(ev)) parts.push(ev.events.filter((e) => inMarket(e, region)).map((e) => (region === "US" ? usClock(e) : e)).filter((e) => e.date >= today && e.date <= until).map((e) => ({
-      id: `ev:${e.id}`, date: e.date, type: "event" as const, name: e.title, to: "/trade/events", tag: e.time ?? undefined, detail: [e.time ? `${e.time} ${region === "US" ? "ET" : "IST"}` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })).filter(named));
+      id: `ev:${e.id}`, date: e.date, type: "event" as const, name: e.title, to: "/trade/events", tag: e.time ?? undefined, line: ev.kinds[e.kind] ?? "Market event",
+      fact: e.figure ? [e.time ? `Published, ${e.time} ${region === "US" ? "ET" : "IST"}` : "Published", e.figure] as [string, string] : e.time ? ["Time", `${e.time} ${region === "US" ? "ET" : "IST"}`] as [string, string] : undefined, detail: [e.time ? `${e.time} ${region === "US" ? "ET" : "IST"}` : null, e.figure ?? null].filter(Boolean).join(" · ") || ev.kinds[e.kind] || "" })).filter(named));
     if (ok(money)) parts.push(money.events.filter((e) => e.date >= today && e.date <= until && (region !== "US" || e.cat !== "tax")).map((e) => ({
-      id: `money:${e.id}`, date: e.date, type: "money" as const, name: e.title, to: "/money/calendar", detail: e.detail })).filter(named));
+      id: `money:${e.id}`, date: e.date, type: "money" as const, name: e.title, to: "/money/calendar", line: e.detail || "My money date", detail: e.detail })).filter(named));
     const kinds = f.kinds.split(",").filter(Boolean);
     return mergeRows(parts).filter((r) => types.includes(r.type) && (!kinds.length || types.length < 2 || kinds.includes(r.type)) && (!typed || r.date >= since) && r.date <= until);
   }, [res, corp, ipos, ev, calls, money, types, today, since, until, typed, region, fullDays, q, f.kinds]);
@@ -233,6 +235,18 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
     narrows && { label: "Company size", value: f.size, options: sizes, onRemove: one("size") }, narrows && { label: sectorName, value: f.sector, options: sectorOptions, onRemove: one("sector") },
     narrows && { label: "Index", value: f.index, options: indices, onRemove: one("index") }, narrows && region === "IN" && { label: "F&O", value: f.fo, options: fos, onRemove: one("fo") }]);
   const table = { label: `Every date, ${title.replace(/^The/, "the")}`, name: "Every date" };
+  // the boxes: this page's own count, and every other kind's while no filter narrows them (a box pressed keeps the filters, so its count would not be what it opens)
+  const narrow = !!(q || f.size || f.sector || f.index || f.fo || f.kinds), others = useCalCounts(region, f.span, show !== "all" && !loading && !typed);
+  const counts: CalCounts = loading ? {} : show === "all" ? countsOf(rows, hiddenResults) : { ...(narrow || typed ? {} : others), [show]: total };
+  const countKey = JSON.stringify(counts);
+  useEffect(() => { if (show === "all" && !loading && !narrow && !typed && !failed.length) keepCounts(region, f.span, counts); }, [countKey, loading, narrow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // one day read under the boxes: the one pressed, else today or the first day with a date; or every date as one table
+  const grid = useMemo(() => weeksGrid(rows, today, f.span, f.order, waiting), [rows, today, f.span, f.order, waiting]);
+  const every = f.day === "all" || (!f.day && (params.get("open") ?? "").split(",").includes("dates"));      // (an address from before opened the table as a row under the picture)
+  const cells = [...grid.lead, ...grid.cells], picked = cells.find((c) => c.date === f.day) ?? cells.find((c) => c.date === firstDay(grid, today)) ?? null, dayName = picked ? new Date(`${picked.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" }) : "";
+  // a day with more results than came with the first answer is read in full as soon as it is the one shown
+  useEffect(() => { if (!loading && !every && picked && waiting[picked.date]) loadDay(picked.date); }, [picked?.date, loading, every, waiting, busy]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const under = useShowBelow<HTMLDivElement>(every ? "all" : f.day);
   return (
     <div className="k-page">
       <CalmHead eyebrow={eyebrow} title={title} label="Calendar" info={view.lede} infoLabel="What these dates are">
@@ -240,18 +254,18 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
         <Link className="btn quiet sm" to="/money/calendar#feed" data-testid="cal-phone">Add to my phone's calendar</Link>
       </CalmHead>
       <Lead ready={!loading}><span data-testid="cal-count">
-        {loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"} from ${day(since > today && typed ? since : today)} to ${day(until)}.`}
+        {loading ? "Reading the calendars…" : `${total.toLocaleString("en-IN")} date${total === 1 ? "" : "s"}, ${day(since > today && typed ? since : today)} to ${day(until)}.`}
         {narrows && (f.size || f.sector || f.index || f.fo) && show === "all" ? " Size, sector, index and F&O narrow the companies' dates, not the market's or yours." : ""}
         {callsCut && <> Company calls after this week are on the <Link className="link" to="/plans">{callsCut} plan</Link>.</>}
         {view.full && <> Each company's figures and every filter are on the <Link className="link" to={view.full[0]}>{view.full[1]}</Link> page.</>}
       </span></Lead>
-      {!phone && <div className="cal-show" data-testid="cal-show">{chips}</div>}
+      {!phone && <CalBoxes show={show} counts={counts} onPick={onShow} />}
       <FilterBar onReset={() => reset([...CAL_FILTERS])} chips={chipsSet} moreSet={narrows ? [f.index, f.fo].filter(Boolean).length : 0}
         more={narrows ? [{ name: "The company", children: <>
           <Pick label="Index" value={f.index} fallback="" onChange={(v) => set({ index: v })} options={indices} />
           {region === "IN" && <Pick label="F&O" value={f.fo} fallback="" onChange={(v) => set({ fo: v })} options={fos} />}</> }] : undefined}>
-        {phone && <span data-testid="cal-show">{chips}</span>}
-        <FindBox label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" />
+        {phone && <CalBoxes show={show} counts={counts} onPick={onShow} />}
+        <FindBox label="Find a company or an event" value={f.q} onChange={(v) => set({ q: v })} testId="cal-find" aside />
         <Pick label="Days" value={f.span} fallback="2" onChange={(v) => set({ span: v })} options={CAL_SPANS} custom={{ kind: "dates", min: today, max: dayIso(dayNo(today) + CAL_AHEAD) }} />
         {several && <PickMany label="Kinds" options={kindsHere} on={kindsOn} onChange={(on) => set({ kinds: on.length === kindsHere.length ? "" : on.join(",") })} testId="cal-kinds" />}
         {narrows && <>
@@ -260,16 +274,21 @@ function DatesTable({ show, eyebrow, chips }: { show: Exclude<CalShow, "events" 
         </>}
       </FilterBar>
       {failed.length > 0 && <ErrorState title={`Some dates couldn't be read: ${failed.join(", ")}`} action={{ label: "Try again", onClick: () => setTries((x) => x + 1) }}>The rest are below.</ErrorState>}
-      <Card label="The days ahead" className="viz-card" testId="cal-picture">
-        {/* LIVE13A-011: the list is drawn once, when every calendar has answered (drawn as each came, rows were added and taken away) */}
-        {loading ? <PictureWait high={phone ? 900 : 480} label="Reading the calendars" />
-          : <WeeksPicture rows={rows} today={today} span={f.span} order={f.order} onOrder={(v) => set({ order: v })} types={types.filter((t) => t !== "call" || region === "IN")} waiting={waiting} onNear={loadDay} />}
+      {/* LIVE13A-011: the list is drawn once, when every calendar has answered (drawn as each came, rows were added and taken away) */}
+      <Card label="The days ahead" testId="cal-picture">
+        {loading ? <PictureWait high={phone ? 300 : 500} label="Reading the calendars" />
+          : <CalDays grid={grid} today={today} span={f.span} order={f.order} onOrder={(v) => set({ order: v })} picked={every ? null : picked?.date ?? null} onPick={(d) => set({ day: d })} types={types.filter((t) => t !== "call" || region === "IN")} />}
       </Card>
-      {!loading && <Behind page="calendar" rows={[
-        { id: "dates", testId: "cal-all", name: table.name, count: total, what: "the day, the kind, the company or event, and what is due", csv: { name: "money calendar", label: table.label, columns: cols, rows },
-          body: () => <BehindPart label={table.label}><DataTable stack label={table.label} columns={cols} rows={rows} rowKey={(r) => r.id}
+      {!loading && picked && <div ref={under} data-testid="cal-under"><Card label="The dates">
+        <CardHead title={<>{every ? table.name : dayName} <TitleNote>{every ? `${total.toLocaleString("en-IN")}, ${title.replace(/^The/, "the")}` : `${picked.date === today ? "today, " : ""}${picked.count ? picked.count.toLocaleString("en-IN") : "no"} date${picked.count === 1 ? "" : "s"}`}</TitleNote></>} actions={<>
+          <Seg label="Dates shown" value={every ? "all" : "day"} onChange={(v) => set({ day: v === "all" ? "all" : picked.date })} options={[{ value: "day", label: `This day, ${picked.count.toLocaleString("en-IN")}` }, { value: "all", label: `All ${total.toLocaleString("en-IN")}` }]} />
+          <CsvButton name="money calendar" label={every ? table.label : `Dates of ${dayName}`} columns={cols} rows={every ? rows : picked.rows} /></>} />
+        {every ? <div data-testid="cal-all"><DataTable stack label={table.label} columns={cols} rows={rows} rowKey={(r) => r.id}
             more={hiddenResults > 0 ? { total, load: () => loadDay(), busy, noun: "dates" } : undefined}
-            empty={show === "mine" ? "Nothing dated for your stocks in these days." : "Nothing dated in these days for this choice."} /></BehindPart> },
+            empty={show === "mine" ? "Nothing dated for your stocks in these days." : "Nothing dated in these days for this choice."} /></div>
+          : <CalDay cell={picked} busy={waiting[picked.date] ?? 0} />}
+      </Card></div>}
+      {!loading && <Behind page="calendar" rows={[
         { id: "made", name: "How these dates are made", what: "where each kind comes from, and how far ahead", body: () => <HowMade>
           <p className="k-note">{view.lede}</p>
           {scope === "mine" && <p className="k-note">Your stocks are your holdings, watchlist, notebooks and paper sessions.</p>}

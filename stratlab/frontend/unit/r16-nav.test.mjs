@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 // (owner, 18 Nov) changed on purpose: "put it at top like above the companies": Themes is one entry, the first of Invest's menu, its own
-// row with its compass icon like the other entries; no orange pill beside the space's home (in Invest or My space) and no second entry
+// row with an icon like the other entries (the layers since the "Contents" menu, owner 29 Dec 2026); no orange pill beside the space's home (in Invest or My space) and no second entry
 test("R16 (owner, 18 Nov): no Themes pill beside the space's home; the first row is the home link alone", () => {
   const shell = read("src/components/Shell.tsx");
   assert.doesNotMatch(shell, /side-feature|export const THEMES/);
@@ -20,13 +20,13 @@ test("R16 (owner, 18 Nov): no Themes pill beside the space's home; the first row
 
 test("R16 (owner, 18 Nov): Themes is the first entry of Invest's menu, once (unit/nav.test.mjs pins the whole order)", () => {
   const nav = read("src/lib/nav.ts");
-  assert.match(nav, /label: "Invest", home: "\/invest", groups: \[\n(\s*\/\/[^\n]*\n)*\s*\{ id: "themes", label: "Themes", icon: "compass"/);
+  assert.match(nav, /label: "Invest", home: "\/invest", groups: \[\n(\s*\/\/[^\n]*\n)*\s*\{ id: "themes", label: "Themes", icon: "layers"/);
   assert.equal(nav.match(/page\("\/research\/themes"/g).length, 1);
 });
 
 test("R16: Themes stays an entry of Invest's menu (its breadcrumb is Invest › Themes)", async () => {
   const nav = read("src/lib/nav.ts");
-  assert.match(nav, /\{ id: "themes", label: "Themes", icon: "compass"/);
+  assert.match(nav, /\{ id: "themes", label: "Themes", icon: "layers"/);
 });
 
 test("R16 (owner, 7 Nov: \"remove the all option\"): the library's Whose filter is StratLab's own (the default) or Everyone's, no All", () => {

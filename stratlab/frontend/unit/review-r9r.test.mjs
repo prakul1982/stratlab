@@ -66,10 +66,11 @@ test("R9R-010: the lower cards of My space read their data after the first paint
   assert.match(mine, /const later = useAfterPaint\(\);/);
   assert.match(mine, /const \[coming, comingAgain\] = useComingUpAll\(later\);/);     // (changed on purpose, Release 225: a failed read is told apart and can be tried again)
   //         // all of them, scrolling inside the card (site86; was six and a count, DI-009)
-  assert.match(mine, /<MarketsCard later=\{later\} \/>/);
+  assert.match(mine, /<MarketsCard later=\{later\} tiles=/);
   const lib = read("src/lib/mine.ts");
   // (changed on purpose, clean209: the six-row useComingUp went; My space reads useComingUpAll, above)
-  assert.match(lib, /export function useMarketStrip\(enabled = true, live = false\)/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the strip reads the person's own tiles)
+  assert.match(lib, /export function useMarketStrip\(enabled = true, live = false, tiles/);
   // the helper waits for a frame, then a pause, and can be cancelled
   const { afterPaint, DEFER_MS } = await import("../src/lib/defer.ts");
   assert.ok(DEFER_MS >= 500 && DEFER_MS <= 3000);

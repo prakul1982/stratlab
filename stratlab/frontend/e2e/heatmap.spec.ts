@@ -41,7 +41,8 @@ test("the heatmap draws a market and every setting changes the picture in place"
   const first = await tiles(page).count();
   expect(first, "tiles drawn").toBeGreaterThan(3);
   await tidy(page);
-  await expect(page.getByTestId("hm-facts")).toContainText(/\d+ up, \d+ down/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: how many rose and fell are tiles under the map)
+  await expect(page.getByTestId("figure-strip")).toContainText(/Rose\s*\d+[\s\S]*Fell\s*\d+/);
   await expect(page.locator(".hm-legend-step")).toHaveCount(8);                // seven steps and "no figure"
   await expect(page.locator(".hm-legend-step").first()).toHaveText("−3%");
   // a tile says its symbol and its figure in words, not by colour alone

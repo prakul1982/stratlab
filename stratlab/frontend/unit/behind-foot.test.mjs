@@ -8,4 +8,5 @@ test("the first long list and all that follows it come after the foot's links; a
   assert.deepEqual(afterFoot([{ id: "a", count: 4 }, { id: "b", count: n }, { id: "c", count: 2 }]), ["b", "c"]);
   assert.deepEqual(afterFoot([{ id: "a", count: LONG_LIST }, { id: "b" }, { id: "c", count: null }]), []);
   assert.deepEqual(afterFoot([]), []);
+  assert.deepEqual(afterFoot([{ id: "a", count: LONG_LIST + 9, scrolls: true }]), []);          // it scrolls inside its part: not long on the page
 });

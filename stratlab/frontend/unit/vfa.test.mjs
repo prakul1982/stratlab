@@ -34,9 +34,11 @@ test("VR1-002: the gold line's second half (the world price and the duty) goes b
   assert.equal(`${p.short} ${p.more}`, goldLine(india, 122336, inr));
   assert.deepEqual(goldLineParts(null, 122336, inr), { short: goldLine(null, 122336, inr), more: null });
   assert.equal(goldLineParts(null, null, inr), null);
-  const mine = read("src/pages/MineHome.tsx");
+  const mine = read("src/pages/MineMarkets.tsx");      // (30 Dec 2026: the Markets card has its own file)
   assert.doesNotMatch(mine, /mine-mkt-key/);                                           // the "Lines: ..." key is in the (i), not a paragraph
-  assert.match(mine, /the dollar and gold stay blue/);
+  // (changed on purpose, 30 Dec 2026: the words said the dollar and gold stay blue, which stopped being so at VR4-owner-1)
+  assert.doesNotMatch(mine, /stay blue/); assert.match(mine, /Every tile is green or red by that change/);
+  assert.match(mine, /\[gline\.short, gline\.more\]/);
 });
 
 test("VR1-003, VR1-004, VR1-005: My space's heading says only the market state, one corner link on every card, no boxed placeholder chart", () => {
@@ -46,9 +48,10 @@ test("VR1-003, VR1-004, VR1-005: My space's heading says only the market state, 
   // updated on purpose (Release 63 CI UI checker): Paper sessions' Open sits under its figure, as in its no-sessions card, since beside the
   // one-line title it ran 20px into it at 1280; the other five keep the corner link
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): Coming up's corner link is "See calendar", to the one Calendar
-  assert.equal((mine.match(/className="btn quiet sm" to="[^"]+" aria-label="Open [^"]+">Open<\/Link>/g) ?? []).length, 4);   // net worth, P&L, markets, watchlist
-  assert.match(mine, /<CardHead title="Coming up" actions=\{<SeeCalendar to="\/calendar" \/>\} \/>/);   // (changed on purpose, site115 LIVE20B-015: one See calendar link on every home)
-  assert.match(mine, /<Link className="btn quiet sm" to="\/paper">Open paper sessions<\/Link>/);
+  assert.equal((mine.match(/className="btn quiet sm" to="[^"]+" aria-label="Open [^"]+">Open<\/Link>/g) ?? []).length, 5);   // net worth, P&L, watchlist, the empty watchlist, paper (30 Dec 2026: Paper's button is the same as the others'; Markets is in its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /className="btn quiet sm" to="\/research\/pulse" aria-label="Open market pulse">Open<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: a button named Calendar, like each card's own)
+  assert.match(mine, /<Link className="btn quiet sm" to="\/calendar" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
   assert.doesNotMatch(mine, /<svg viewBox="0 0 100 30"/);
   assert.match(mine, /!v\.history_allowed && <HistoryPlaceholder \/>/);
 });
@@ -80,8 +83,9 @@ test("owner, 5 Nov / 7 Nov: More you can do is one fold, open by default, that s
   const ex = read("src/components/Explore.tsx");
   assert.match(ex, /const rows: ToolRow\[\] = sections\.flatMap\(\(\{ g, tiles \}\) => tiles\.map/);          // IA-1: every menu entry of the space, in the menu's shape
   const more = read("src/components/MoreTools.tsx");
-  assert.match(more, /<FoldCard id=\{id\} open className="k-more-tools"/);          // R15 #1 (owner, 7 Nov): open by default on every home
-  assert.match(more, /meta=\{`\$\{rows\.length\} tool\$\{rows\.length === 1 \? "" : "s"\}`\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box that opens, like every other part; it still says how many tools it holds)
+  assert.match(more, /<TradeBoxes page="more" label=\{title\} rows=\{\[\{ id: id \?\? "more"/);
+  assert.match(more, /\$\{rows\.length\} other tool\$\{rows\.length === 1 \? "" : "s"\}/);
   const fold = read("src/components/kit/FoldCard.tsx");
   assert.match(fold, /open: initial = false/);
   assert.match(fold, /hidden=\{!open\}/);
@@ -109,16 +113,8 @@ test("VR1-040, VR1-041, VR1-042: /new has the app's column, one numbered list, a
 });
 
 test("VR1-050, VR1-051, VR1-052, VR1-053, VR1-054: the notebook page", () => {
-  // the Lab notes tab: a zero-height sticky dock at the page's end, its tab flush with the bottom of the screen, room kept under the last card
-  const dock = css.match(/\.ln-dock \{[^}]*\}/)[0];
-  assert.match(dock, /position: sticky/);
-  assert.match(dock, /bottom: 0/);
-  assert.match(css, /\.ln-dock-in \{ position: absolute; right: 0;/);
-  assert.match(css, /\.k-page:has\(> \.ln-dock\) \{ padding-bottom: 44px; \}/);
-  assert.match(css, /\.ln-btn \{[^}]*min-height: 44px;[^}]*border-radius: 12px 12px 0 0;/);
-  assert.match(read("src/components/LabNotes.tsx"), /<div className="ln-dock-in">/);
-  // the saving text no longer holds a row of its own under the question
-  assert.match(css, /\.k-page-head:has\(> \.k-meta > \.nb-save:only-child\) > \.k-meta \{ position: absolute;/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the Lab notes tab is a box of the page and the saving text stands with the buttons of the title)
+  assert.doesNotMatch(css, /\.ln-/);
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /className="k-note nb-save"/);
   assert.match(nb, /<ChipBar label="Test period" wrap /);                                // wraps on a phone, no cut chips
@@ -131,7 +127,8 @@ test("VR1-050, VR1-051, VR1-052, VR1-053, VR1-054: the notebook page", () => {
 test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout", () => {
   const page = read("src/pages/ExperimentPage.tsx");
   // (updated on purpose, web249: the picture first, then every trade, then the rules beside the numbers; the chart of the price and what is kept line by line are tabs)
-  const order = ["<RunPicture", 'id: "trades"', 'id: "rules"', 'id: "numbers"', 'id: "chart"', 'id: "keep"'].map((x) => page.indexOf(x));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: every trade stands open under the picture, everything after it is a box that opens, the price's chart first)
+  const order = ["<RunPicture", 'title="Every trade"', 'id: "chart"', 'id: "rules"', 'id: "numbers"', 'id: "keep"'].map((x) => page.indexOf(x));
   assert.ok(order.every((x) => x > 0) && order.join() === [...order].sort((x, y) => x - y).join(), order.join());
   // (updated on purpose, Release 226: a run between two dates gives its months)
   assert.match(page, /\["Period", e\.req_range \? `[^`]+` : periodName\(e\.days\), null, `\$\{HELP\.period\} This run used \$\{e\.candles\.toLocaleString\("en-IN"\)\} candles\.`\]/);   // VR2-014: no note under one stat
@@ -142,7 +139,8 @@ test("VR1-060, VR1-061, VR1-063, VR1-064, VR1-065: the experiment page's layout"
   assert.match(read("src/components/test/FourChecks.tsx"), /<span className="k-note">\{checksLine\(v\.passed, v\.total\)\}<\/span><Info label="About the strength of evidence">/);
   assert.match(read("src/components/test/runpicture.css"), /\.rp-strength \{ display: inline-flex; align-items: center;/);
   const cmp = read("src/pages/CompareExperiments.tsx");
-  assert.match(cmp, /<Card label="Pick two runs">\s*\{selects\}\s*<div className="k-stack k-tight" data-testid="what-changed">/);   // LIVE1A-009: one card
+  // LIVE1A-009: the pickers and what changed stand together. (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: two boxes, and one row right under them)
+  assert.match(cmp, /\{pickers\([^\n]*\)\}\s*<BoxRow [^>]*testId="what-changed"/);
 });
 
 test("VR1-070, VR1-071, VR1-072, VR1-073: Positioning", async () => {
@@ -177,11 +175,12 @@ test("VR1-090, VR1-091, VR1-092, VR1-093, VR1-094, VR1-095: Paper, Options, Jour
   assert.match(read("src/components/paper/SessionPicture.tsx"), /"The line starts after the first closed candle\."/);
   const o = read("src/pages/trade/options.css");
   // (updated on purpose, Release 241, the calm layout: the legs are under the picture, their sentence right after the name; every underlying is one box of the bar)
-  assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", name: "Legs", count: s\.legs\.length, now: legsText/);
+  assert.match(read("src/pages/OptionsPage.tsx"), /id: "opt-legs", icon: "layers", tint: "blue", name: "Legs", count: s\.legs\.length,.*now: legsText/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box with its drawing)
   assert.match(o, /\.k-disclosure-body \{ min-width: 0; max-width: 100%; \}/);
   const j = read("src/pages/trade/JournalPage.tsx");
   assert.match(j, /waiting=\{!has && taxTrades > 0 && j\.show !== "practice"\}[\s\S]*\{!waiting && <button type="button" className="btn outline"/);
-  assert.match(read("src/pages/trade/journal.css"), /\[data-testid="j-how"\] \.k-disclosure-body \{ padding-left: 0; max-width: 72ch; \}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: "How this works" is short boxes two across, so no line runs the page's width)
+  assert.match(j, /<BehindPart label="How this works"><FactBoxes label="How this works"/);
   const sig = read("src/pages/trade/SignalsPage.tsx");
-  assert.match(sig, /<div className="k-field wide"><CheckField label="Allow short positions" checked=\{short\} onChange=\{setShort\} \/><\/div>\s*<FormActions>/);       // (LIVE1A-025: the option is a box of the form, the button has its own row)
+  assert.match(sig, /<div className="sg-new-go">[\s\S]{0,260}<CheckField label="Allow short positions" checked=\{short\} onChange=\{setShort\} \/>\s*<button type="submit" className="btn"/);       // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the option and the button end the form's first step together, under the boxes)
 });

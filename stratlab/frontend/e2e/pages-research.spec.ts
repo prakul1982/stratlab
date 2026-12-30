@@ -6,7 +6,8 @@ import { holdingsList, tapRows, openRow } from "./calm-kit";
 // actions, drawn against the fake world.
 
 test("results calendar: every company's dates, and the company page links to it", async ({ page }, info) => {
-  await sane(page, await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next"));
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  await sane(page, await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next"));
   // results days earlier this week sit folded in their week
   await seeUnfolded(page, page.getByRole("link", { name: "RELIANCE" }).first());
   await expect(page.getByText("Financial Results").first()).toBeVisible();
@@ -28,7 +29,7 @@ test("losses hang below the zero line, with exact labels (company page)", async 
 test("losses hang below the zero line (deep dive)", async ({ page }) => {
   // (changed on purpose, rel219: the growth and cash tables are for a reader whose plan does not open the deck's sections, which hold them over more years)
   await page.route(/\/research\/deep\/ORIONPOLY\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
-  const errors = await open(page, "/research/IN/ORIONPOLY/deep", "Growth and margins");
+  const errors = await open(page, "/research/IN/ORIONPOLY/deep?open=all", "Sales, margins and quarters");
   await barsAroundZero(page);
   await expect(page.getByText("A loss year in the period, so no yearly rate").first()).toBeVisible();
   await sane(page, errors);
@@ -69,7 +70,7 @@ test("the company AI read shows plain numbers, never 0-100 scores", async ({ pag
 test("a US deep dive is in dollars, from the SEC's filings", async ({ page }) => {
   // (rel219: its growth and cash tables are for a reader whose plan does not open the deck's sections)
   await page.route(/\/research\/deep\/AAPL\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
-  const errors = await open(page, "/research/US/AAPL/deep", "Growth and margins");
+  const errors = await open(page, "/research/US/AAPL/deep?open=all", "Sales, margins and quarters");
   await expect(page.getByText("$ billion").first()).toBeVisible();          // a company this size reads in billions
   expect(await page.locator("main").innerText()).not.toMatch(/\d{3},\d{3} million/);
   await expect(page.getByText("Read the annual report and releases")).toBeVisible();
@@ -101,7 +102,8 @@ test("a company page's test link opens a new test on that company", async ({ pag
   await sane(page, errors);
 });
 
-for (const [path, ready] of [["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL/deep", "Investor checklist"]]) {
+// (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+for (const [path, ready] of [["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL/deep", "Quality checks"]]) {
   test(`share a company's fact card from ${path}`, async ({ page, request }, info) => {
     const phone = info.project.name === "phone";
     await watchSharing(page);
@@ -109,7 +111,8 @@ for (const [path, ready] of [["/research/IN/RELIANCE", "Reliance"], ["/research/
     await answerLevel(page);
     // a company page keeps Share under More (R1-042), in each of its views
     await page.locator("main").getByRole("button", { name: "More", exact: true }).first().click();
-    const button = page.getByRole("menuitem", { name: "Share", exact: true });
+    // (changed on purpose, 30 Dec 2026, the company page as approved: on a phone More holds every button of the page, Share among them)
+    const button = page.getByRole("menuitem", { name: "Share", exact: true }).or(page.getByRole("group", { name: /^More for / }).getByRole("button", { name: "Share", exact: true }));
     await expect(button).toBeVisible();
     if (phone) await touchable(page);
     await button.click();
@@ -192,7 +195,7 @@ test("as-of lines: the company page, deep dive and holdings say how fresh their 
   let errors = await open(page, "/research/IN/RELIANCE", "Reliance");
   await expect(page.getByText(/Prices as of \d+ \w+ \d{4}, \d\d:\d\d/).first()).toBeVisible();
   await sane(page, errors);
-  errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
+  errors = await open(page, "/research/IN/RELIANCE/deep?open=co-checks", "Quality checks");
   await expect(page.getByText(/Reported numbers as of \d+ \w+ \d{4}/).first()).toBeVisible();
   await sane(page, errors);
   errors = await open(page, "/holdings", "By sector");
@@ -220,7 +223,7 @@ test("deals and insider trades: a dated table on the company page and the deep d
   if (phone) await touchable(page);
   await sane(page, errors);
 
-  errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
+  errors = await open(page, "/research/IN/RELIANCE/deep?open=co-checks", "Quality checks");
   await expect(page.getByText("Promoter and insider buying and selling, 6 months").first()).toBeVisible({ timeout: 30_000 });
   // the deals are the company page's own table (DD-054); R15 #15 (owner, 7 Nov, changed on purpose): no "Holders and deals" card that only linked there
   await expect(page.getByRole("heading", { name: "Holders and deals" })).toHaveCount(0);
@@ -364,7 +367,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await openRow(page, "holdings-dividends");       // (changed on purpose, Release 246: a closed row under the picture)
   // TCS can have two dividends ahead in the window (around midnight IST the seeded dates shift a day): one or more rows is the point
-  await expect(page.getByRole("table", { name: "Dividends ahead" })).toContainText("TCS");
+  await expect(page.getByTestId("div-ahead")).toContainText("TCS");       // (changed on purpose, 30 Dec 2026, Holdings as approved: rows with a date tile, no table)
   if (info.project.name === "phone") await touchable(page);
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("TCS: quantity 24, average price ₹1,760.00.")).toBeVisible();

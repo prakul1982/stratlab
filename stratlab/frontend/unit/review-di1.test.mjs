@@ -99,7 +99,7 @@ test("DI-006: the layout is kept on the account", () => {
   assert.match(mine, /const saved = me\?\.prefs\?\.mine;/);
   // (changed on purpose, R199 mine-home race: a change still goes to the account, through sendLayout, which keeps it in this browser
   // as pending until the account confirms it, so a reload mid-save doesn't bring the older layout back)
-  assert.match(mine, /const change = \(next: Layout\) => \{ setRaw\(next\); sendLayout\(next\); \};/);
+  assert.match(mine, /const change = \(next: Layout\) => \{ setRaw\(next\); sendLayout\(next\); \}[,;]/);
   assert.match(mine, /void savePrefs\(\{ mine: next \}, true\)\.then\(\(ok\) => \{/);
   assert.match(mine, /cleanLayout\(pending \? raw : \(saved \?\? raw\)\)/);
   assert.match(mine, /It is kept with your account, so your phone and laptop show the same My space\./);
@@ -110,23 +110,30 @@ test("DI-007: the holdings tile says the prices are missing when the buy prices 
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const src = read("src/pages/MoneyHome.tsx");
   assert.match(src, /if \(t\.priced === 0 && noCost < t\.count\) return "Needs today's prices, not in yet";/);
-  assert.match(src, /<span className="k-muted">\{gainMissing\(h\.totals\)\}<\/span>/);          // in the totals table the gain's cell says why it is missing (RES-1)
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(src, /t\.pnl == null \? gainMissing\(t\)/);          // where the gain would stand it says why it is missing (RES-1)
 });
 
 test("DI-009: a results day reads the same whichever calendar it came from, and the rest are counted", () => {
-  assert.deepEqual(resultsLine("AAVAS", "Financial Results/Other business matters"), { title: "AAVAS results", detail: "Among your stocks · Other business matters" });
-  assert.deepEqual(resultsLine("BHARATCOAL", null, "after market"), { title: "BHARATCOAL results", detail: "Among your stocks · after market" });
-  assert.equal(resultsLine("TCS", "Financial Results").detail, "Among your stocks");
+  // (changed on purpose, 30 Dec 2026: every line said "Among your stocks", which told no two rows apart; it now says which quarter, and what else the board decides)
+  assert.deepEqual(resultsLine("AAVAS", "Financial Results/Other business matters", "2026-10-28"), { title: "AAVAS results", detail: "Quarter to Sep 2026, and other business matters" });
+  assert.deepEqual(resultsLine("BHARATCOAL", null, "2027-01-21", "after market"), { title: "BHARATCOAL results", detail: "Quarter to Dec 2026. After market" });
+  assert.equal(resultsLine("TCS", "Financial Results", "2026-07-10").detail, "Quarter to Jun 2026");
+  assert.equal(resultsLine("RELIANCE", "Financial Results/Dividend", "2026-05-02").detail, "Quarter to Mar 2026, and a dividend");
+  assert.equal(resultsLine("AAPL", "Quarterly results (fiscal Q4 2026)", "2026-10-29").detail, "Fiscal Q4 2026");
+  assert.equal(resultsLine("AAPL", "", "2026-10-29", "after the close", true).detail, "After the close", "an American company's quarter is never guessed");
   // (changed on purpose, site86 SCROLL, owner 21 Nov: every date is in the card's scrolling list; the link to the calendar stays)
   assert.doesNotMatch(read("src/pages/MineHome.tsx"), /\+\{more\} more in the calendar/);
-  assert.match(read("src/pages/MineHome.tsx"), /to="\/money\/calendar" data-testid="mine-coming-more">See them by month in the calendar<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: one Calendar button at the card's top, not a second link under the list)
+  assert.match(read("src/pages/MineHome.tsx"), /to="\/calendar" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
 });
 
 test("DI-010, DI-011, DI-012: the markets' period and colours in words, India's date says so, and the polish", () => {
   const mine = read("src/pages/MineHome.tsx");
-  assert.match(mine, /Each line is the last month of daily closes/);                   // VR1-002: in the (i), with the colours, not a paragraph under the title
-  assert.match(mine, /" in India" : ""/);
-  assert.match(mine, /whole\.length >= 3 \? <Spark/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file; a tile says "on 27 Oct" by itself, for every market)
+  assert.match(read("src/pages/MineMarkets.tsx"), /Each line is the last month of daily closes/);                   // VR1-002: in the (i), with the colours, not a paragraph under the title
+  assert.match(read("src/pages/MineMarkets.tsx"), /tileWhen\(s\.day, tileToday\(t, new Date\(\), s\)/);
+  assert.match(mine, /whole\.length >= 3 \? <div className="mine-part mine-over">.*<Spark/);
   assert.match(mine, /<label className="k-check"><input type="checkbox"/);
   assert.ok(mine.indexOf("<CustomisePanel") < mine.indexOf("<PromoCountdown /><FirstSteps compact />"), "Customise opens above the first steps");
   assert.match(read("src/styles.css"), /\.mine-slot \.k-state \{ border: 0;/);
@@ -145,19 +152,19 @@ test("DI-013: `/` opens one home: What you see first, else the account's choice,
 
 test("DI-014, DI-022: Help in the account menu opens the Help page, which lists every explanation; the tour is its own item", () => {
   const menu = read("src/components/SideMenus.tsx");
-  assert.match(menu, /<Link role="menuitem" to="\/help" onClick=\{done\(onGo\)\}><Help size=\{16\} \/>Help<\/Link>/);
-  assert.match(menu, /<Compass size=\{16\} \/>Take the tour<\/button>/);
-  assert.match(menu, /<Gear size=\{16\} \/>Settings/);
-  assert.match(menu, /<User size=\{16\} \/>Account<\/Link>/);                                // the plan is named once, on Plan
+  assert.match(menu, /<Link role="menuitem" to="\/help" onClick=\{done\(onGo\)\}><Square icon=\{Help\} tint="gold" \/>Help<\/Link>/);
+  assert.match(menu, /<Square icon=\{Compass\} tint="orange" \/>Take the tour<\/button>/);          // (changed on purpose, 30 Dec 2026, the pop-ups as approved: coloured squares, three tiles on top)
+  assert.match(menu, /<Square icon=\{Gear\} tint="grey" \/>Settings/);
+  assert.match(menu, /<Square icon=\{User\} tint="blue" \/>Account<\/Link>/);                                // the plan is named once, on Plan
   const help = read("src/pages/AppGates.tsx");
   assert.match(help, /HELP_TOPICS\.filter/);
-  assert.match(help, /<summary>\{h\.title\}<\/summary>/);
+  assert.match(help, /HELP_GROUPS\.map\(\(\[g\], i\) => \{ const list = HELP_TOPICS\.filter\(\(h\) => h\.group === g\);/);          // (changed on purpose, 30 Dec 2026, Help as approved: a group is a box, its explanations read in full once it is open)
 });
 
 test("DI-015: All features lists the account's pages and each space's home", () => {
-  const p = read("src/pages/NavPages.tsx");
-  for (const to of ["/settings", "/account", "/plans", "/invite", "/app", "/assistant", "/help", "/contact", "/settings#accounts"]) assert.match(p, new RegExp(`\\{ to: "${to}"`), to);
-  assert.match(p, /\{s\.label\} home<\/b>/);
+  const p = read("src/pages/NavPages.tsx"), list = read("src/lib/minePages.ts");          // (30 Dec 2026: the list moved to a file of its own, Help shows it too)
+  for (const to of ["/settings", "/account", "/plans", "/invite", "/app", "/assistant", "/help", "/contact", "/settings#accounts"]) assert.match(list, new RegExp(`\\{ to: "${to}"`), to);
+  assert.match(p, /<Link className="btn quiet" to=\{s\.home\}>Open \{s\.label\}<\/Link>/);          // (changed on purpose, 30 Dec 2026, All features as approved: a button in the space's own card)
   assert.doesNotMatch(p, /Bring in your broker's file: the stocks you hold\./);
 });
 
@@ -173,11 +180,13 @@ test("DI-017, DI-018, DI-019: two kinds of alerts named apart; My space's menu h
   // IA-1: the Watchlist entry's Alerts tab, still found by its old name
   assert.equal(nav.pageAt("/alerts").page.label, "Alerts");
   assert.equal(nav.pageAt("/alerts").page.was, "Stock alerts");
-  assert.match(read("src/components/AlertSettings.tsx"), /title="Paper-trade alerts and the daily report"/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: "Where messages go", with what they are for beside it; never named "Alerts" as Invest's are)
+  assert.match(read("src/components/AlertSettings.tsx"), /Where messages go <TitleNote>for your alerts and the daily report<\/TitleNote>/);
   const shell = read("src/components/Shell.tsx");
   for (const t of ['"Watchlist"', '"Settings"']) assert.ok(shell.includes(t), t);
   // (changed on purpose, side97, owner 26 Nov: "b looks good"): the Calendar is a menu entry pinned under the space's home, in My space too
-  assert.match(shell, /<div className="side-list side-pin">\s*<Link [^>]*data-testid="side-calendar"><Calendar size=\{16\} \/><span>Calendar<\/span>/);
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): beside it, with today's date for its icon
+  assert.match(shell, /<div className="side-list side-pin">\s*<Link [^>]*data-testid="side-calendar"><DateTile \/><span>Calendar<\/span>/);
   assert.match(shell, /me\?\.plan_info\?\.features\?\.assistant !== false && item\("\/assistant"/);
   const crumb = read("src/components/PageBreadcrumb.tsx");
   assert.match(crumb, /"\/plans": "Plans", "\/help": "Help", "\/features": "All features"/);
@@ -218,7 +227,7 @@ test("DI-025..028: the briefs page goes to the issue picked, has older issues, t
 
 test("DI-029, DI-031, DI-033: install steps for every phone and signed out; badges only for what is locked; landing addresses' own headings", async () => {
   const steps = read("src/components/InstallSteps.tsx");
-  assert.match(steps, /tap Share/);
+  assert.match(steps, /Tap Share/);
   assert.match(steps, /Copy the link/);
   assert.doesNotMatch(read("src/components/PhoneCard.tsx"), /notifications without Telegram/);
   assert.match(read("src/pages/Gate.tsx"), /=== "\/app"\) return \(/);

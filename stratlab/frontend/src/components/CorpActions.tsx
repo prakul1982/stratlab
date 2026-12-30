@@ -105,9 +105,8 @@ export function CompanyActions({ region, symbol }: { region: Region; symbol: str
     ...(data.ahead.length ? data.ahead.map((a) => ({ id: a.id, a, ahead: true })) : [{ id: "ahead-none", gap: none, head: "Coming up" }]),
     ...(past.length ? past.map((a) => ({ id: a.id, a, ahead: false })) : [{ id: "past-none", gap: "None on record in the past three years.", head: "Past three years" }]),
   ];
-  // a dividend declared before a later bonus or split: its amount in today's shares is a numbered note under the table, not a sentence in the cell (DD-013)
-  const notes = rows.flatMap((r) => ("a" in r && r.a.now_note ? [{ id: r.id, text: r.a.now_note, when: exDay(r.a.ex_date, true), label: r.a.label }] : []))
-    .map((x, i) => ({ ...x, n: i + 1 }));
+  // a dividend declared before a later bonus or split: its amount in today's shares is a note under the table, by its day, not a sentence in the cell (DD-013)
+  const notes = rows.flatMap((r) => ("a" in r && r.a.now_note ? [{ id: r.id, text: r.a.now_note, when: exDay(r.a.ex_date, true), label: r.a.label }] : []));
   return (
     <div className="k-stack">
       {data.dividends_12m && (
@@ -120,14 +119,14 @@ export function CompanyActions({ region, symbol }: { region: Region; symbol: str
             <span className="ca-ex">{exDay(r.a.ex_date, true)}{r.ahead && <b className="k-note ca-soon">Coming up</b>}</span>)) },
           { key: "ty", header: "Type", cell: (r) => ("gap" in r ? null : <span className="ca-type">{r.a.label}</span>) },
           { key: "am", header: "Amount a share", numeric: true, cell: (r) => ("gap" in r ? null : (
-            <span className="ca-amt"><span>{actionAmount(r.a, ccy).amount}{notes.find((n) => n.id === r.id) && <sup className="cmp-foot-mark" aria-label={`see note ${notes.find((n) => n.id === r.id)!.n}`}>{notes.find((n) => n.id === r.id)!.n}</sup>}</span>
+            <span className="ca-amt"><span>{actionAmount(r.a, ccy).amount}</span>
               {actionAmount(r.a, ccy).more && <span className="k-note">{actionAmount(r.a, ccy).more}</span>}</span>)) },
           { key: "rec", header: "Record date", numeric: true, cell: (r) => ("gap" in r ? null : (
             <span className="ca-amt">{r.a.record_date ? exDay(r.a.record_date, true) : "–"}
               {r.a.pay_date && <span className="k-note">paid {exDay(r.a.pay_date, true)}</span>}
               {r.a.url && <a className="link k-note" href={safeHref(r.a.url)} target="_blank" rel="noopener noreferrer">Notice ↗</a>}</span>)) },
         ]} /></div>
-      {notes.length > 0 && <ul className="k-note cmp-foots" data-testid="div-now">{notes.map((x) => <li key={x.id}><sup>{x.n}</sup> {x.label} of {x.when}: {x.text}</li>)}</ul>}
+      {notes.length > 0 && <ul className="k-note cmp-foots" data-testid="div-now">{notes.map((x) => <li key={x.id}>{x.label} of {x.when}: {x.text}</li>)}</ul>}
       <Link className="link k-small" to={`/research/corporate-actions?region=${region}`}>Every company's corporate actions →</Link>
     </div>
   );

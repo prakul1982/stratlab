@@ -58,7 +58,7 @@ test("R13S-004: Block and Re-rank ask first, say who blocked and when, and offer
   assert.doesNotMatch(panel, /unblock-all|Unblock all/i);
   const sig = read("src/pages/trade/SignalsPage.tsx");
   assert.match(sig, /setAsk\(ov\.hook \|\| fresh \? "new" : "first"\)/);
-  assert.match(sig, /ask === "first" && <ConfirmDialog title="Make your URL\?"/);
+  assert.match(sig, /ask === "first" && <ConfirmDialog title="Make your address\?"/);
 });
 
 test("R13S-005: on a phone or a touch screen every field is 16px or more, so Safari doesn't zoom", () => {
@@ -108,8 +108,8 @@ test("R13S-013: the axe items listed in the review", () => {
   const draw = read("src/charts/price/DrawToolbar.tsx");
   assert.doesNotMatch(draw, /Show all drawings" : "Hide all drawings"\} [^>]*pressed=/);          // a label that flips is not also a toggle
   assert.match(read("src/pages/trade/FoChangesPage.tsx"), /<AlertPop [^\n]* label="Alert" /);       // (updated on purpose, web249: the alert is a button that opens a named box)
-  assert.match(read("src/pages/trade/ReplayPage.tsx"), /<CardHead title="Unfinished" \/>/);
-  assert.match(read("src/pages/trade/SignalsPage.tsx"), /<CardHead level=\{2\} title="Your webhook URL"/);
+  assert.match(read("src/pages/trade/ReplayPage.tsx"), /<KeptBox id="unfinished" testId="rp-unfinished" name="Unfinished"/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box with its own heading)
+  assert.match(read("src/pages/trade/SignalsPage.tsx"), /<KeptBox id="setup" testId="sg-setup" name="Set it up"/);   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: every card of the page is a box with its own heading)
   assert.match(read("src/pages/admin/AuditPanel.tsx"), /"Whole-market findings by area" : "Data audit findings by area"/);
   assert.match(read("src/pages/MarketPage.tsx"), /className="chip-row" role="group" [^>]*tabIndex=\{0\}/);
   assert.match(read("src/pages/ExperimentPage.tsx"), /<PageHeader eyebrow="Trade · Strategies" title="Experiment" \/><EmptyState title="That experiment wasn't found\."/);
@@ -138,8 +138,8 @@ test("R13S-016: an impossible date says so; the other small fixes", async () => 
   assert.equal(parseDay("29/02/2024"), "2024-02-29");
   assert.equal(whyNotDay("tomorrow"), "Write the date day first, like 14 Aug 2025 or 14/08/2025.");
   assert.equal(whyNotDay("12/13/2026"), "Write the date day first, like 14 Aug 2025 or 14/08/2025.");
-  assert.match(read("src/components/ConnectedAccounts.tsx"), /placeholder=\{i\.has_password \? "Saved\. Type to replace it" : ""\}/);
-  assert.match(read("src/components/ImportStrategy.tsx"), /<span className="k-drop-hint">Drop a strategy file here, or<\/span>/);
+  assert.match(read("src/components/ConnectedAccounts.tsx"), /placeholder=\{i\.has_password \? "Saved\. Type to replace it" : "Your PAN, or the one you chose"\}/);
+  assert.match(read("src/components/ImportStrategy.tsx"), /<span className="k-drop-hint"><b>Drop your file here<\/b><span>or<\/span><\/span>/);
   assert.match(read("src/pages/trade/trade.css"), /@media \(hover: none\) and \(pointer: coarse\) \{ \.k-drop-hint \{ display: none; \} \}/);
   const breadth = read("src/pages/BreadthPage.tsx");
   assert.match(breadth, /const fmtInt = \(v: number\) => minus\(Math\.round\(v\)\.toLocaleString\("en-IN"\)\);/);

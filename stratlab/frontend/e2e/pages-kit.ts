@@ -41,6 +41,12 @@ export async function sane(page: Page, errors: string[]) {
   await expect(page.getByText(/couldn't load your account|can't reach the StratLab server/i), "the page couldn't reach the server").toHaveCount(0);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
+  // a row is never squeezed under the next one (30 Dec 2026: a scrolling list shrank its two-line rows on a phone)
+  const squeezed = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".kb-rows > *, .kb-bars > ul > li")]
+    .filter((li) => { const next = li.nextElementSibling; if (!next || !li.offsetHeight) return false; const top = next.getBoundingClientRect().top;
+      return next.getBoundingClientRect().left < li.getBoundingClientRect().right - 1 && top > li.getBoundingClientRect().top + 1 && [...li.children].some((c) => getComputedStyle(c).position !== "absolute" && c.getBoundingClientRect().bottom > top + 2); })
+    .map((li) => li.innerText.slice(0, 40)));
+  expect(squeezed, "rows run into the next one").toEqual([]);
   const text = await page.locator("main").innerText();
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\b0k\b/, /\bInfinity\b/]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
 }
@@ -50,8 +56,10 @@ export async function sane(page: Page, errors: string[]) {
 export async function touchable(page: Page) {
   const small = await page.evaluate(() => Array.from(document.querySelectorAll("main button, main select, main a, main [role=button], main input:not([type=range]):not([type=checkbox]):not([type=radio])"))
     .filter((el) => {
-      const b = el.getBoundingClientRect();
+      const b = (el.matches(".kb-cover") ? el.closest(".kb-tile, .kb-row") ?? el : el).getBoundingClientRect();   // a box is pressed anywhere on it, as in spaces.spec (30 Dec)
       if (!b.width || !b.height || el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, [aria-hidden=true]")) return false;
+      // the heatmap's own tiles and nothing else (30 Dec 2026): a tile is as large as the company's value; ov-invest-market proves that each small one's company has a full link in the list under the map
+      if (location.pathname === "/invest/heatmap" && el.closest('[data-testid="heatmap"] a.hm-tile')) return false;
       if (el.matches(".info-btn, .chip-x") || getComputedStyle(el).display === "inline") return false;
       return b.height < 32;
     }).map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || (el as HTMLInputElement).placeholder || "").trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`));
@@ -88,10 +96,10 @@ export async function barsAroundZero(page: Page) {
 }
 
 export const PAGES: [string, string][] = [
-  ["/", "Net worth"], ["/trade", "Straddles, strangles"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "notebook"], ["/library", "librar"], ["/options", "Options"], ["/trade/positioning", "Participant-wise open interest"], ["/paper", "Paper"],
-  ["/research", "Companies"], ["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL", "AAPL"], ["/research/IN/RELIANCE/deep", "Investor checklist"],
-  ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "Every ETF, by gap to its NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "ex-date"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "How FY"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
-  ["/account", "Account"], ["/settings", "Where your alerts and emails go"], ["/assistant", "AI assistant"], ["/app", "Get the app"], ["/invite", "Invite friends"],
+  ["/", "Net worth"], ["/trade", "Straddles, strangles"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "notebook"], ["/library", "librar"], ["/options", "Options"], ["/trade/positioning", "Who holds what"], ["/paper", "Paper"],
+  ["/research", "Companies"], ["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL", "AAPL"], ["/research/IN/RELIANCE/deep", "Quality checks"],
+  ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "Every ETF, by gap to its NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "ex-date"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "Capital gains tax"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
+  ["/account", "Account"], ["/settings", "Set these once. Every page follows them."], ["/assistant", "AI assistant"], ["/app", "Get the app"], ["/invite", "Invite friends"],
   ["/admin", "Everything in Admin"], ["/admin/data/jobs", "A day of jobs"], ["/admin/checks/features", "Check every feature"], ["/admin/people/users", "Everyone with an account"],
   ["/admin/money/payments", "Money in, by what was bought"], ["/admin/checks/rules", "Rates and rules"], ["/admin/posts/emails", "Confirm your email"],
 ];
@@ -99,8 +107,9 @@ export const PAGES: [string, string][] = [
 /** Open "The same working in words" under the tax estimate's table, unless it is already open. (changed on purpose, web246:
  *  "How we got here" is a part of its own, always open, so only the words are folded.) */
 export async function openWorking(total: Locator) {
-  const fold = total.locator("details", { has: total.page().locator("summary", { hasText: "The same working in words" }) }).last();
-  if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator("summary", { hasText: "The same working in words" }).click();
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: a button in the "Step by step" box shows the words)
+  const words = total.getByRole("button", { name: "Read it in words" });
+  if (await words.getAttribute("aria-expanded") === "false") await words.click();
 }
 
 export const API = process.env.E2E_API ?? "http://127.0.0.1:8765";     // the fake backend (tests/visual_server.py)
@@ -141,7 +150,8 @@ export async function tab(page: Page, phone: boolean, entry: string, name: strin
 /** On a phone the menu is a drawer: open it. */
 export async function menu(page: Page, phone: boolean) {
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 1500 }).catch(() => undefined);   // the experience question
-  if (phone) await page.getByRole("button", { name: "Open menu" }).click();
+  // on a phone, picking another space keeps the menu open on that space's list (the menu as approved, 29 Dec 2026)
+  if (phone && !(await page.locator("aside.sidebar.open").count())) await page.getByRole("button", { name: "Open menu" }).click();
   const side = page.locator("aside.sidebar");
   await expect(side.getByRole("navigation", { name: "Main" })).toBeVisible();
   return side;

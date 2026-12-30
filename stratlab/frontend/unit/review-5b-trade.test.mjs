@@ -173,7 +173,7 @@ test("R5B-007: the signal session page leaves only on a 404, keeps its snapshot 
   assert.match(view, /\}\), \[sid, fail\]\);/);                         // load doesn't change with onGone
   assert.doesNotMatch(view, /setSnap\(null\)/);
   assert.match(page, /const onGone = useCallback\(\(\) => \{ void load\(\); nav\("\/trade\/signals"\); \}, \[load, nav\]\);/);
-  assert.match(page, /<SessionView key=\{sid\} sid=\{sid\} onGone=\{onGone\} \/>/);
+  assert.match(page, /<SessionView key=\{sid\} sid=\{sid\} onGone=\{onGone\} others=/);
 });
 
 /* ---------- 8. a missing options session ---------- */
@@ -204,7 +204,7 @@ test("R5B-009: plan-locked choices say their plan before Start, with the server'
   const nb = read("src/pages/NotebookPage.tsx");
   assert.match(nb, /const groupOk = feats \? !!feats\.group_live : true, fastOk = feats \? !!feats\.fast_entries : true;/);
   assert.match(nb, /if \(!groupOk\) \{ plansToast\("Paper trading a group is on the Basic plan\."\); return; \}/);
-  assert.match(nb, /Paper trade\{group && !groupOk \? " \(Basic\)" : groupDaily \? " \(needs intraday candles\)" : liveFull \? " \(limit reached\)" : ""\}/);   // DP1-014, DP1-016
+  assert.match(nb, /Paper trade it\{group && !groupOk \? " \(Basic\)" : groupDaily \? " \(needs intraday candles\)" : liveFull \? " \(limit reached\)" : ""\}/);   // DP1-014, DP1-016
   assert.match(nb, /<CheckField label=\{<><b>Faster entries<\/b>\{!fastOk && " \(Pro\)"\}<\/>\} checked=\{fast\.ticks\} disabled=\{!fastOk && !fast\.ticks\}/);
   assert.match(nb, /label=\{`Skip if the spread is over\$\{fastOk \? "" : " \(Pro\)"\}`\}[^\n]*disabled=\{!fastOk && !fast\.maxSpreadPct\}/);
 });
@@ -230,7 +230,8 @@ test("R5B-010: strikes to points uses the underlying's own step: BANKNIFTY 100, 
 test("R5B-011: picking the same run on both sides keeps the pickers and says to pick two different runs", () => {
   const page = read("src/pages/CompareExperiments.tsx");
   assert.match(page, /if \(!a \|\| !b\) return \(/);
-  assert.match(page, /if \(a\.v === b\.v\) return \([\s\S]*?\{pickers\}\s*<Notice tone="warn" role="status">Pick two different runs: v\{a\.v\} is on both sides\.<\/Notice>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: "test 1" for "v1", the pickers are two boxes)
+  assert.match(page, /if \(a\.v === b\.v\) return \([\s\S]*?\{pickers\(\)\}\s*<Notice tone="warn" role="status">Pick two different runs: test \{a\.v\} is on both sides\.<\/Notice>/);
 });
 
 test("R5B-012: stops and targets in their own units, unit changes in words, money in each run's currency", () => {

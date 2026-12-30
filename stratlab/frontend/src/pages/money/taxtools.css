@@ -1,0 +1,15 @@
+/* Tax tools (30 Dec 2026): the parts are the shared blocks; only their places are here */
+.tt-left, .tt-items, .tt-meter, .tt-due { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .tt-items { gap: 10px; } .tt-left > :is(p, h3) { margin: 0; } .tt-meter { gap: 10px; }
+.tt-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-width: 0; } .tt-dates > div, .tt-items > div { display: grid; min-width: 0; } .tt-dates .kb-row { align-content: start; }
+.tt-dates > [data-state="next"] > .kb-row { border-color: var(--t-orange-ink); } .tt-dates .kb-words > b { font-size: 15.5px; }
+.tt-due { gap: 5px; color: var(--muted); font: 400 13.5px/1.45 var(--sans); } .tt-due strong { color: var(--ink); font: 600 21px/1.3 var(--sans); font-variant-numeric: tabular-nums; } .tt-track { overflow: hidden; border-radius: 6px; background: var(--chip); min-height: 12px; } .tt-track[data-thick] { border-radius: 8px; min-height: 26px; } .tt-due > .tt-track { margin: 5px 0 2px; }
+.tt-due b { color: var(--ink); font-weight: 600; } .tt-due b[data-tone="up"] { color: var(--up); } .tt-due b[data-tone="down"] { color: var(--down); } .tt-due b[data-tone="due"] { color: var(--orange-ink); }
+.tt-note { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; } .tt-do { min-height: 32px; margin-block: -7px; font: 600 13.5px/1.4 var(--sans); }
+.tt-form { padding: 16px; border: 1px solid var(--box-line); border-radius: 12px; background: var(--card); } .tt-form > .tp-part { margin: 0; padding: 0; border: 0; }
+.tt-pay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; min-width: 0; } .tt-pay > .tt-left { grid-auto-rows: 1fr; } .tt-amount { font: 600 26px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .tt-pay > .tt-left { grid-auto-rows: auto; } .tt-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tt-pay { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .tt-dates { grid-template-columns: minmax(0, 1fr); gap: 10px; } .tt-form { padding: 12px; } }
+/* two picks, three tabs and a button beside the title leave it no room on a smaller screen: they stand under it */
+@media (max-width: 1500px) { .calm-head[data-page-name="Tax tools"] { grid-template-columns: minmax(0, 1fr); } .calm-head[data-page-name="Tax tools"] > .calm-actions { justify-content: flex-start; } }
+/* a sum of five boxes on a small computer screen: eight figures and their commas keep the box's own space on both sides */
+@media (min-width: 901px) and (max-width: 1340px) { .tt-left .kb-sum:has(> :nth-child(5)) .kb-big { font-size: 18px; } }

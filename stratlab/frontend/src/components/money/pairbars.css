@@ -1,0 +1,6 @@
+/* Two bars on the scale of the whole list (PairBars.tsx) */
+.pairs { display: grid; grid-template-columns: fit-content(38%) minmax(70px, 1fr) max-content; gap: 6px 12px; margin: 0; padding: 0; list-style: none; } .pairs > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.pairs-name { min-width: 0; color: var(--muted); font-size: 13.5px; line-height: 1.35; } .pairs b { font: 600 14px/1.4 var(--sans); font-variant-numeric: tabular-nums; text-align: right; }
+.pairs-track { position: relative; height: 12px; border-radius: 6px; background: var(--chip); } .pairs-track u { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 6px; background: var(--tk); transform-origin: var(--from, left); animation: kb-x 380ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.pairs-track s { position: absolute; z-index: 1; top: -3px; bottom: -3px; width: 1px; background: var(--press); }
+@media (prefers-reduced-motion: reduce) { .pairs-track u { animation: none; } }

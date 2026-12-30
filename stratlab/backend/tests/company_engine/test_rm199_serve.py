@@ -10,7 +10,7 @@ answer, never today's deck in its place.
 - a deck is counted only when a file is sent."""
 import pytest
 
-from app import stock_pages
+from app import engine_door, stock_pages
 from app.company_engine import inputs as I
 from app.company_engine import reads, serve, switch
 from app.theme_engine.store import MemoryBackend, Store
@@ -164,7 +164,7 @@ def test_the_route_counts_a_deck_only_when_a_file_is_sent(settings, monkeypatch)
         assert c.get("/research/deep/ACME/deck?format=pdf").status_code == 202 and counted == []
         answer[0] = serve.not_ready("Acme Cement Ltd", "ACME")
         assert c.get("/research/deep/ACME/deck?format=pdf").status_code == 503 and counted == []
-        answer[0] = b"%PDF-engine"
+        answer[0] = engine_door.checked(b"%PDF-engine")          # (changed on purpose, ov252: a file the last check passed)
         r = c.get("/research/deep/ACME/deck?format=pdf")
         assert r.status_code == 200 and r.content == b"%PDF-engine" and sorted(counted) == sorted(["deepdive", "deepdive:IN:ACME",
                                                                                                    "deck", "deck:IN:ACME", "file:deck"])      # (Release 229: a file sent is noted, for refunds)

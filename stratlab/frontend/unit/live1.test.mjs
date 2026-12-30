@@ -61,18 +61,18 @@ test("LIVE-1: the refresh is a minute, and My space's levels are kept under a mi
   assert.ok(SERIES_LIVE_KEEP_MS < LIVE_REFRESH_MS, "a tick one minute after the last read must read again, not reuse it");
   assert.ok(SERIES_KEEP_MS > LIVE_REFRESH_MS, "with the market shut the candles are reused");
   // every tile's market is one the strip watches: the indices (India, the US), the dollar (FX) and gold (global commodities)
-  assert.deepEqual([...STRIP_MARKETS].sort(), ["CMDTY", "FX", "IN", "US"]);
-  for (const t of MARKET_TILES) {
-    const m = "research" in t.from ? t.from.research[0] : t.from.instrument.startsWith("FX:") ? "FX" : "CMDTY";
-    assert.ok(STRIP_MARKETS.includes(m), t.id);
-  }
+  // (changed on purpose, 30 Dec 2026, the approved My space: commodities are India's own prices, so its commodity exchange is watched too; a tile names its feed as "IN:^NSEI", "FX:USDINR=X", "GOOD:GOLD")
+  assert.deepEqual([...STRIP_MARKETS].sort(), ["CMDTY", "FX", "IN", "MCX", "US"]);
+  assert.equal(MARKET_TILES.length, 12);
+  for (const t of MARKET_TILES) assert.ok(t.feed.startsWith("GOOD:") || STRIP_MARKETS.includes(t.feed.split(":")[0]), t.id);
 });
 
 test("LIVE-1: My space's tiles, P&L, watchlist and net worth read again on the markets' clock; the markets card says when", () => {
-  const mine = read("src/pages/MineHome.tsx");
-  assert.match(mine, /const live = useMarketsLive\(STRIP_MARKETS\);\s+const series = useMarketStrip\(later, live\);/);
-  assert.match(mine, /useLiveRefresh\(later && live, \(\) => \{ api<IndiaGold>\("\/money\/gold"\)/);          // gold in rupees too
-  assert.match(mine, /data-testid="mine-mkt-at">Levels read at \{fmtTime\(readAt, \{ tz: IST, zone: true \}\)\}, and again each minute while a market is open\./);
+  const mine = read("src/pages/MineHome.tsx"), mkt = read("src/pages/MineMarkets.tsx");
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file, reads the person's own tiles, and says when beside its title)
+  assert.match(mkt, /const live = useMarketsLive\(STRIP_MARKETS\);\s+const series = useMarketStrip\(later, live, all, tiles\.money\);/);
+  assert.match(mkt, /useLiveRefresh\(later && live && withGold, \(\) => \{ api<IndiaGold>\("\/money\/gold"\)/);          // gold in rupees too
+  assert.match(mkt, /data-testid="mine-mkt-at">\{readAt > 0 \? <>Read at \{fmtTime\(readAt, \{ tz: IST, zone: true \}\)\}<span className="mine-wide">, and again each minute while a market is open/);
   // (changed on purpose, Release 225: a failed read is "failed" and says so, no longer "none")
   // the P&L card: holdings again while India or the US trades; the net worth card: the priced part only
   assert.match(mine, /const live = useMarketsLive\(\["IN", "US"\]\);\s+useLiveRefresh\(live && h !== null && h !== "failed" && h\.rows\.length > 0, \(\) => \{ api<Holdings>\("\/holdings"\)/);
@@ -82,7 +82,8 @@ test("LIVE-1: My space's tiles, P&L, watchlist and net worth read again on the m
   assert.match(mine, /const trading = useMarketsLive\(\["IN", "US"\]\);\s+useLiveRefresh\(trading && !!items\?\.length && movers !== null/);
   const lib = read("src/lib/mine.ts");
   assert.match(lib, /useLiveRefresh\(enabled && live, \(\) => \{/);
-  assert.match(lib, /if \(on\.current && s\) setOut/);                                  // a failed read changes nothing
+  assert.match(lib, /if \(now\.current\.key === k\) setOut\(\(o\) => \(\{ \.\.\.o, \.\.\.got \}\)\)/);   // (30 Dec 2026: one read, holding only the tiles that answered)
+  assert.match(lib, /if \(x\) \{ out\[t\.id\] = x;/);                                  // a failed read changes nothing
 });
 
 test("LIVE-1: the net worth's live part is laid over the page; the history, deposit tax and limits stay; the markets are those it is priced in", async () => {
@@ -123,7 +124,7 @@ test("LIVE-1: each page with live numbers reads them again on a clock", () => {
   // (updated on purpose, LIVE13B-012: the tile reads the short answer, ?brief=true, on the same clock)
   wired("src/pages/SpaceHomes.tsx", /useMarketRefresh\(\["IN"\], \(\) => \{ api<VixBrief>\("\/trade\/vix\?brief=true"\)/);
   wired("src/pages/MoneyHome.tsx", /api<Holdings>\("\/holdings"\)/, /useMarketRefresh\(\["IN", "US"\], \(\) => \{ read\(\)\.then\(setH\)/);       // (its own file since Release 246)
-  wired("src/components/Research.tsx", /useLiveRefresh\(!!q && Object\.values\(q\)\.some\(\(x\) => liveQuote\(x\?\.at\)\)/);          // the Invest home's watchlist tiles and similar companies
+  wired("src/components/invest/WatchBoxes.tsx", /useLiveRefresh\(!!q && Object\.values\(q\)\.some\(\(x\) => liveQuote\(x\?\.at\)\)/);          // the Invest home's watchlist tiles and similar companies
   wired("src/components/BreadthCard.tsx", /useMarketRefresh\(\["IN"\], \(\) => \{[\s\S]*breadthApi\.live\(group\)/);
   wired("src/pages/BreadthPage.tsx", /useMarketRefresh\(\["IN"\], \(\) => \{[\s\S]*breadthApi\.live\(g\)/);
   wired("src/pages/HoldingsPage.tsx", /useMarketRefresh\(\["IN", "US"\], \(\) => \{[\s\S]*api<View>\("\/holdings"\)\.then\(\(v\) => \{ if \(n === readSeq\.current\) setView\(v\)/);

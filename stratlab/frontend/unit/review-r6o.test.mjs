@@ -84,21 +84,24 @@ test("View as chips fit the menu, paper-trade messages say Basic, and locks and 
   const css = read("src/styles.css");
   assert.match(css, /\.acct-viewas \{ display: flex; flex-wrap: wrap;/);
   assert.match(css, /\.acct-pop \[role="menuitemradio"\] \{ flex: 1 1 0; min-width: 0;/);
-  assert.match(read("src/components/AlertSettings.tsx"), /every paper trade\{!canAlert && <span className="k-inline-badge"><Badge tone="warn">Basic<\/Badge>/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: the switch's own line says it)
+  assert.match(read("src/components/AlertSettings.tsx"), /name="Every paper trade" line=\{canAlert \? "[^"]+" : "[^"]*On the Basic plan"\}/);
   const plans = read("src/lib/plans.ts") + read("src/lib/planFeatures.ts");          // LIVE4-020: the full lists are in their own file
   // reworded in DK-003 (short lines on the cards); the same facts
   assert.match(plans, /the Stage 2 scan and every other trend scan/);
   assert.match(plans, /the Market Brief on News/);
   assert.match(plans, /the daily Market Brief and My Stocks by email/);
   // the page lock's own words (PageLock.lockWords), so the two never read differently (DP2-012)
-  assert.match(read("src/pages/money/ItrExportPage.tsx"), /Part of this page is on the \{v\.plan\} plan\. \{lockWords\(featureName\("itr_export"\), v\.plan, yours, false\)\}/);
-  assert.match(read("src/pages/AccountPage.tsx"), /me\.view_as && <p[^>]*>Your own use this month, against the \{me\.plan_info\.name\} plan's limits/);
+  assert.match(read("src/pages/money/ItrExportPage.tsx"), /Part of this page is on the \{lock\} plan\. \{lockWords\(featureName\("itr_export"\), lock, yours, false\)\}/);      // (30 Dec 2026: `lock` is the answer's plan, or the account's own before it comes)
+  // (changed on purpose, 30 Dec 2026, Account as approved: said on both cards that show a limit)
+  assert.match(read("src/components/UsageCards.tsx"), /me\.view_as \? <p[^>]*>Your own use this month, against the \{me\.plan_info\.name\} plan's limits/);
 });
 
 test("Money: the tax card shows the F&O income the tax is on; Today names its US part, live or at the close (R6O-014, R6O-015)", async () => {
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const homes = read("src/pages/MoneyHome.tsx");
-  assert.match(homes, /label: "F&O and other business income"/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(homes, /taxLines\(year\)/); assert.match(read("src/lib/moneyHome.ts"), /name: "F&O and other business/);
   const { usTodayNote } = await import("../src/lib/marketHours.ts");
   const us = { id: "US", name: "US", venues: "", currency: "USD", symbol: "", tz: "America/New_York", hours: { open: "09:30", close: "16:00", days: "Mon-Fri" },
     what: "", costs: "", brokerage: 0, status: "live", max_days: null };

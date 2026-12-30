@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openAll, openRow } from "./calm-kit";
+import { boxOpen } from "./calm-kit";
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:8765";
 
@@ -63,10 +63,10 @@ test("test a SIP: from a company page, a split, the spread over start months and
   await request.put(`${API}/me/prefs`, { headers: { Authorization: `Bearer load-${n}` }, data: { focus: "both", level: "some", space: "all" } });
   const errors = await open(page, "/research/IN/INFY", "INFY", n);
   await page.locator("main").getByRole("button", { name: "More", exact: true }).first().click();      // under More on a company page
-  await page.getByRole("menuitem", { name: "Test a SIP" }).click();
+  await page.getByRole("menuitem", { name: "Test a SIP" }).or(page.getByRole("group", { name: /^More for / }).getByRole("button", { name: "Test a SIP" })).click();      // (since 30 Dec 2026 a phone's More holds buttons)
   await expect(page).toHaveURL(/\/money\/sip-test\?symbol=INFY/);
   await expect(page.getByRole("heading", { name: "Test a SIP" })).toBeVisible();
-  await openRow(page, "sip-form");              // (changed on purpose, Release 241: the form is a part under the picture)
+  await boxOpen(page, "sip-form");              // (changed on purpose, 30 Dec 2026, Test a SIP as approved: the form opens under its tiles)
   const list = page.getByRole("list", { name: "In this SIP" });
   await expect(list.getByText("INFY", { exact: true })).toBeVisible({ timeout: 15_000 });
 
@@ -84,17 +84,18 @@ test("test a SIP: from a company page, a split, the spread over start months and
 
   const res = page.getByRole("region", { name: "What the SIP did" });
   await expect(page.getByTestId("sip-picture")).toContainText("70% INFY, 30% TCS", { timeout: 60_000 });
-  // (changed on purpose, Release 241: each result is a part under the picture)
-  await openAll(page);
+  // (changed on purpose, 30 Dec 2026, Test a SIP as approved: the results stand open as boxes, each table is behind its button and three parts are boxes that open)
+  for (const id of ["sip-ways", "sip-hold"]) await page.getByTestId(id).getByRole("button", { name: "As a table" }).click();
+  await res.locator('[data-row="days"]').click();
   await expect(res.getByText(/instalments into 70% INFY, 30% TCS/)).toBeVisible();
   await expect(res.getByRole("table", { name: "Side by side" }).getByText(/All of it on/)).toBeVisible();
   await expect(res.getByRole("table", { name: "Each stock or ETF" }).getByText("TCS", { exact: true })).toBeVisible();
   // Release 241 (the owner's new design): the drawing of value against money put in leads the page, above the settings; its figures by date are a table here
   await expect(page.getByTestId("sip-picture").getByRole("img", { name: "The SIP's value and the money put in, over time" })).toBeVisible();
   await expect(res.getByRole("table", { name: "The SIP's value and the money put in, by date" })).toBeVisible();
-  const spread = res.getByRole("group", { name: "Every start month" });
-  await expect(spread.getByText("Lowest XIRR")).toBeVisible();
-  await expect(spread.getByText(/runs of 3 years each/)).toBeVisible();
+  await expect(res.getByRole("list", { name: "Every start month, in figures" })).toContainText(/Lowest.*a year/s);
+  await expect(res.getByTestId("sip-starts")).toContainText(/\d+ starts, 3 years each/);
+  await res.locator('[data-row="rule"]').click();
   await expect(res.getByTestId("sip-words")).toHaveText(/^On day 1 of every month \(or the next trading day\), invest ₹10,000 in 70% INFY, 30% TCS .*Raise the amount by 10% each year\.$/);
   await sane(page, errors, await page.locator("main").innerText());
   if (phone) await touchable(page);
@@ -111,8 +112,9 @@ test("test a SIP: from a company page, a split, the spread over start months and
   await page.getByLabel("Recent high over (days)").fill("60");         // (any number of days since Release 241; it was one of four)
   await page.getByRole("button", { name: "Run the test" }).click();
   await expect(res.getByRole("table", { name: "Side by side" }).getByText("The same SIP, no dip rule")).toBeVisible({ timeout: 60_000 });
-  await expect(res.getByText(/The dip rule's XIRR was above the plain SIP's in \d+ of \d+ start months/)).toBeVisible();
+  await expect(res.getByRole("list", { name: "The dip rule against the plain SIP" })).toContainText(/The dip rule did better\s*\d+ of \d+\s*start months/);
   await expect(res.getByTestId("sip-words")).toContainText("invest it only on a close at least 5% below the highest close of the last 60 trading days");
+  await res.locator('[data-row="how"]').click();
   await expect(res.getByText(/Only on dips: each instalment waits as cash/)).toBeVisible();
   await sane(page, errors, await page.locator("main").innerText());
   if (phone) await touchable(page);
@@ -127,17 +129,19 @@ test("test as a SIP: from the new-notebook flow, with the instrument and setting
   await page.locator(".results button", { hasText: "INFY" }).first().click();
   await page.getByRole("link", { name: "Test as a SIP instead" }).click();
   await expect(page).toHaveURL(/\/money\/sip-test\?symbol=INFY/);
-  await openRow(page, "sip-form");
+  await boxOpen(page, "sip-form");
   await expect(page.getByRole("list", { name: "In this SIP" }).getByText("INFY", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel("Amount each time (₹)")).toHaveValue("10000");        // nothing else asked for: the defaults
 
   // settings in the link are read; anything odd is ignored
   await page.goto("/money/sip-test?symbol=INFY&amount=5000&freq=weekly&years=3");
+  await boxOpen(page, "sip-form");
   await expect(page.getByRole("list", { name: "In this SIP" }).getByText("INFY", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByLabel("Amount each time (₹)")).toHaveValue("5000");
   await expect(page.getByLabel("How often")).toHaveValue("weekly");
   await expect(page.getByLabel("Years")).toHaveValue("3");
   await page.goto("/money/sip-test?symbol=INFY&amount=-4&freq=hourly&years=99");
+  await boxOpen(page, "sip-form");
   await expect(page.getByLabel("Amount each time (₹)")).toHaveValue("10000");
   await expect(page.getByLabel("How often")).toHaveValue("monthly");
   await expect(page.getByLabel("Years")).toHaveValue("5");

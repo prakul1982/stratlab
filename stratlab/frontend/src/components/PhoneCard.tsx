@@ -2,8 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { canInstall, disablePush, enablePush, install, installed, isIos, onInstallChange, pushOnHere, pushSupported } from "../lib/pwa";
-import { Badge, Card, CardHead } from "./kit";
-import { InstallSteps, onPhone } from "./InstallSteps";
+import { Card, CardHead, TitleNote } from "./kit";
+import { Tag } from "./kit/blocks";
+import { AppLink, InstallSteps, onPhone } from "./InstallSteps";
+import { planOf } from "../lib/plans";
+import { LogoMark } from "./Logo";
+import { SetBox, SetBoxes } from "./SetBox";
 
 /** Put StratLab on the home screen and get trade alerts and the daily report as phone notifications. */
 export function PhoneCard() {
@@ -14,7 +18,6 @@ export function PhoneCard() {
   useEffect(() => onInstallChange(() => tick((x) => x + 1)), []);
   useEffect(() => { pushOnHere().then(setOn); }, []);
   const feats = me?.plan_info.features;
-  const what = feats?.alerts ? "a message for each paper trade and the daily report" : feats?.daily_report ? "the daily report after each market closes" : "alerts, on plans that include them";
 
   const turnOn = async () => {
     setBusy(true);
@@ -34,27 +37,42 @@ export function PhoneCard() {
     try { await disablePush(); setOn(false); notify("Notifications are off for this device."); } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
+  const lock = (flag: "alerts" | "daily_report") => (feats?.[flag] === false ? `, on the ${planOf(flag) === "pro" ? "Pro" : "Basic"} plan` : "");
+  const able = pushSupported() || isIos();
   return (
     <>
       <Card label="Install StratLab">
-        <CardHead title="Install StratLab" actions={installed() ? <Badge tone="ok">Installed</Badge> : undefined} />
-        {installed() ? <p className="k-small k-muted">StratLab is installed on this device.</p> : (
-          <>
+        <div className="app-hero">
+          {/* a drawing of what it looks like, no one's own figures */}
+          <div className="app-phone" aria-hidden="true"><p><b>StratLab</b> <span>now</span><br />Reliance Industries crossed ₹1,400</p><p><b>StratLab</b> <span>4:15 pm</span><br />Your daily report is ready</p>
+            <div className="app-icons">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} />)}<i><LogoMark size={18} /></i></div></div>
+          <div>
+            <h2>StratLab on your phone</h2>
             {/* no word of Telegram: Settings has no Telegram option to compare with (DI-029) */}
-            <p className="k-small k-muted">Install StratLab like an app: its own icon, full screen, and notifications on your phone.</p>
-            {canInstall() ? <button type="button" className="btn outline k-btn-end" onClick={() => void install()}>Install StratLab</button>
-              : <InstallSteps ios={isIos()} phone={onPhone()} />}
-          </>
-        )}
+            <p>Its own icon and the full screen, with your alerts and the daily report as notifications. There is nothing to download from a store.</p>
+            {installed() ? <><Tag tint="green">Installed</Tag><p>StratLab is installed on this device.</p></> : canInstall() && <button type="button" className="btn" onClick={() => void install()}>Install StratLab</button>}
+            {!onPhone() && <AppLink />}
+          </div>
+        </div>
       </Card>
+      {!installed() && <Card label="Put it on your home screen">
+        <CardHead title={<>Put it on your home screen <TitleNote>pick your device</TitleNote></>} />
+        <InstallSteps ios={isIos()} phone={onPhone()} />
+      </Card>}
       <Card label="Notifications on this device">
-        <CardHead title="Notifications on this device" actions={on ? <Badge tone="ok">On</Badge> : undefined} />
-        <p className="k-small k-muted">Sends {what}. Works in Chrome, Edge and Firefox, and on an iPhone once StratLab is on the Home Screen.</p>
-        {on ? <div className="k-row">
+        <CardHead title="Notifications on this device" actions={on == null ? undefined : <span data-testid="push-state"><Tag tint={on ? "green" : "grey"}>{on ? "On" : "Off"}</Tag></span>} />
+        <SetBoxes n={3} label="What is sent">
+          <SetBox icon="bell" tint="orange" name="Your alerts" line="When a stock does what you asked about" />
+          <SetBox icon="candles" tint="blue" name="Paper trades" line={`A message for each one${lock("alerts")}`} />
+          <SetBox icon="list" tint="green" name="The daily report" line={`After each close${lock("daily_report")}`} />
+        </SetBoxes>
+        <div className="app-note">
+          {on ? <>
             <button type="button" className="btn outline" disabled={busy} onClick={() => void test()}>Send a test</button>
             <button type="button" className="btn quiet" disabled={busy} onClick={() => void turnOff()}>Turn off here</button>
-          </div>
-          : <button type="button" className="btn k-btn-end" disabled={busy || (!pushSupported() && !isIos())} onClick={() => void turnOn()}>{busy ? "Turning on…" : "Turn on notifications"}</button>}
+          </> : <button type="button" className="btn" disabled={busy || !able} onClick={() => void turnOn()}>{busy ? "Turning on…" : "Turn on notifications"}</button>}
+          <p className="k-small k-muted">{able ? "" : "This browser can't show notifications. "}Works in Chrome, Edge and Firefox. On an iPhone, put StratLab on the Home Screen first.</p>
+        </div>
       </Card>
     </>
   );

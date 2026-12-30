@@ -4,7 +4,7 @@ import { parseCustom } from "../components/viz/chips";
 import { TYPED } from "./viewState";
 import type { FoEvent, FoKind } from "./foChanges";
 
-export const FO_VIEW = { kind: "", when: "", stock: "", seg: "", src: "", q: "", by: "", size: "", period: "", cols: "" };
+export const FO_VIEW = { kind: "", when: "", stock: "", seg: "", src: "", q: "", by: "", size: "", period: "", cols: "", as: "" };
 export const FO_FILTERS = ["kind", "when", "stock", "seg", "src", "q"] as const;
 export type FoChoices = typeof FO_VIEW;
 export const KINDS: FoKind[] = ["entry", "exit", "lot", "rename", "expiry", "circular"];
@@ -20,7 +20,7 @@ export const SOURCES = [o("", "Any"), o("circular", "An exchange circular"), o("
 export const GROUPS = [o("", "Kind"), o("stock", "Stock"), o("seg", "Index or stock")];
 export const SIZED = [o("", "Shares affected"), o("lot", "Change in the lot"), o("same", "All alike")];
 export const PERIODS = [o("", "All that is held"), o("12", "12 months"), o("6", "6 months"), o("3", "3 months"), o("1", "1 month")];
-export const FO_ALLOWED = { kind: ["", ...KINDS], when: [...WHEN.map((x) => x.value), TYPED], seg: SEGMENTS.map((x) => x.value), src: SOURCES.map((x) => x.value), by: GROUPS.map((x) => x.value), size: SIZED.map((x) => x.value), period: [...PERIODS.map((x) => x.value), TYPED] };
+export const FO_ALLOWED = { kind: ["", ...KINDS], when: [...WHEN.map((x) => x.value), TYPED], seg: SEGMENTS.map((x) => x.value), src: SOURCES.map((x) => x.value), by: GROUPS.map((x) => x.value), size: SIZED.map((x) => x.value), period: [...PERIODS.map((x) => x.value), TYPED], as: ["", "picture", "list"] };
 
 const MS = 86_400_000, at = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`);
 export const addDays = (d: string, n: number) => new Date(at(d) + n * MS).toISOString().slice(0, 10);
@@ -108,3 +108,21 @@ export function foLine(events: FoEvent[], today: string, day: (iso: string) => s
 }
 /** "today", "tomorrow", "in 3 days"; nothing for a day that has passed. */
 export const awayWords = (date: string, today: string) => { const n = daysTo(today, date); return n < 0 ? "" : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; };
+
+/** What a kind of change does to `n` names, in a few words: "7 shares join F&O". */
+export const didWhat = (kind: FoKind, n: number): string => ({ entry: n === 1 ? "1 share joins F&O" : `${n} shares join F&O`, exit: n === 1 ? "1 share leaves F&O" : `${n} shares leave F&O`, lot: n === 1 ? "1 lot size changes" : `${n} lot sizes change`,
+  rename: n === 1 ? "1 new name" : `${n} new names`, expiry: n === 1 ? "1 expiry rule changes" : `${n} expiry rules change`, circular: n === 1 ? "1 notice" : `${n} notices` }[kind]);
+export interface DayChip { id: string; name: string; /** 925 to 1,100 */ was?: string; now?: string; index: boolean }
+export interface DayLine { kind: FoKind; events: FoEvent[]; chips: DayChip[] }
+export interface FoDay { date: string; lines: DayLine[]; events: FoEvent[] }
+/** The changes by the day they start, a line for each kind and a chip for each name: what the list keeps when no day is chosen is what is still ahead. */
+export function foDays(rows: FoEvent[], today: string, when: string): FoDay[] {
+  const kept = when ? rows : rows.filter((e) => e.date >= today), days = new Map<string, FoEvent[]>();
+  for (const e of kept) days.set(e.date, [...(days.get(e.date) ?? []), e]);
+  const n = (v: number) => v.toLocaleString("en-IN");
+  return [...days].map(([date, events]) => ({ date, events, lines: KINDS.filter((k) => events.some((e) => e.kind === k)).map((kind): DayLine => {
+    const mine = events.filter((e) => e.kind === kind), seen = new Set<string>();
+    const chips = mine.flatMap((e) => symbolsOf(e).map((name): DayChip => ({ id: `${e.id}:${name}`, name, index: segmentOf(e) === "index", ...(kind === "lot" && e.was != null && e.now != null ? { was: n(e.was), now: n(e.now) } : kind === "rename" && e.was_symbol ? { was: e.was_symbol } : {}) }))).filter((c) => { const k = `${c.name}:${c.now ?? ""}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    return { kind, events: mine, chips };
+  }) }));
+}

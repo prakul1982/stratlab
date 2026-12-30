@@ -3,19 +3,25 @@ import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { shareLink, siteUrl } from "../lib/share";
 import { track } from "../lib/analytics";
-import { bonusLine, FRIEND_GETS, inviteRows, plural, youGetLines, type Invites } from "../lib/invite";
+import { bonusLine, earned, FRIEND_GETS, youGet, youStart, type Invites } from "../lib/invite";
 import { Share } from "../components/Icons";
-import { Badge, Card, CardHead, ErrorState, FactTable, Field, FormActions, FormGrid, PageHeader, Skeleton } from "../components/kit";
+import "./invite.css";
+import { Card, CardHead, ErrorState, Field, PageHeader, Skeleton, TitleNote } from "../components/kit";
+import { FigureTiles, FillBar, IconSquare, type IconName, type Tint } from "../components/kit/blocks";
+import { LineRow, LineRows, SetBox, SetBoxes } from "../components/SetBox";
 
 /** /invite: your own link, what a friend gets and what you get on your plan, and this year's count. */
 export function InvitePage() {
   return (
     <div className="k-page">
-      <PageHeader title="Invite friends" lede="Share your link. When a friend joins and runs a first backtest you both get 5 more backtests that month; a friend who keeps using StratLab gets a month of Basic free, and you earn free time too." />
+      <PageHeader title="Invite friends" lede="Your friend gets a free month, and you earn free time too." />
       <InviteCard />
     </div>
   );
 }
+
+const EARNED: Record<string, [IconName, Tint]> = { joined: ["person", "blue"], months: ["gift", "purple"], use: ["calendar", "gold"], paid: ["check", "orange"], extra: ["plus", "gold"], waiting: ["clock", "grey"], bonus: ["pulse", "green"], ran: ["pulse", "green"], kept: ["wallet", "green"], until: ["wallet", "green"] };
+const GET: Record<string, [IconName, Tint]> = { use: ["person", "blue"], paid: ["wallet", "gold"], extra: ["gift", "purple"] };
 
 function InviteCard() {
   const { me, notify } = useApp();
@@ -38,24 +44,39 @@ function InviteCard() {
     if (r === "copied") notify("Invite link copied.");
     else if (r === "shown") notify(`Your invite link: ${link}`);
   };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); track("invite link shared", { channel: "copied" }); notify("Invite link copied."); } catch { notify(`Your invite link: ${link}`); }
+  };
+  const tiles = earned(v, paid);
   return (
+    <>
     <Card id="invite" label="Invite friends">
-      {/* the card is named for what it counts, so "Your invite link" is said once, on its box (DP2-035: three times) */}
-      <CardHead title="Friends and free time" actions={<span className="k-row" data-testid="friends-joined"><Badge dot={false}>{plural(v.joined, "friend")} joined</Badge>{" "}<Badge dot={false}>{plural(v.months ?? 0, "free month")} earned</Badge></span>} />
-      <FormGrid label="Sharing" onSubmit={(e) => { e.preventDefault(); void share(); }}>
+      <div className="inv-top"><IconSquare icon="gift" tint="purple" size={48} /><div className="set-words"><h2 className="k-card-title">Your invite link</h2><span>{FRIEND_GETS}</span></div></div>
+      <form className="set-line set-bare" aria-label="Sharing" onSubmit={(e) => { e.preventDefault(); void share(); }}>
         <Field label="Your invite link" wide readOnly value={link} onFocus={(e) => e.target.select()} />
-        <FormActions><button type="submit" className="btn outline"><Share size={16} /> Share your link</button></FormActions>
-      </FormGrid>
-      <div className="k-stack" data-testid="invite-reward-line">
-        <p className="k-small"><b>What a friend gets.</b> {FRIEND_GETS}</p>
-        <p className="k-small" data-testid="invite-bonus-line"><b>Both of you, straight away.</b> {bonusLine(v)}</p>
-        <p className="k-small"><b>What you get:</b></p>
-        <ul className="k-list">{youGetLines(v, paid).map((l) => <li key={l}>{l}</li>)}</ul>
-      </div>
-      {/* TABLE-SWEEP (owner, 29 Oct): what your invites have earned, as a table */}
-      <div data-testid="invite-status">
-        <FactTable label="Your invites" itemHead="Invites" figureHead="So far" rows={inviteRows(v, paid).map(([k, val]) => ({ id: k, k, v: val }))} />
-      </div>
+        <button type="button" className="btn quiet" onClick={() => void copy()}>Copy</button>
+        <button type="submit" className="btn"><Share size={16} /> Share your link</button>
+      </form>
     </Card>
+    <Card label="How it works">
+      <CardHead title="How it works" />
+      <SetBoxes n={3} testId="invite-steps">
+        <SetBox tall icon="link" tint="blue" tag="Step 1" name="They join with your link" line="They sign up from the link you sent." />
+        <SetBox tall icon="pulse" tint="green" tag="Step 2" name="They run a first backtest" line={<span data-testid="invite-bonus-line">{bonusLine(v)}</span>} />
+        <SetBox tall icon="gift" tint="purple" tag="Step 3" name="They use it on 3 different days" line="In their first 2 weeks. They get a month of Basic free, and you earn free time too." />
+      </SetBoxes>
+    </Card>
+    <Card label="What you have earned">
+      <CardHead title={<>What you have earned <TitleNote>so far</TitleNote></>} />
+      {/* TABLE-SWEEP (owner, 29 Oct): what your invites have earned, never a sentence with the counts in it */}
+      <FigureTiles label="Your invites" testId="invite-status" cols={tiles.length % 3 ? undefined : 3} tiles={tiles.map((t) => ({ label: t.name, value: t.cap == null ? t.value : <><span>{t.value}</span><small className="inv-of"> of {t.cap}</small></>, note: t.note, icon: EARNED[t.id]?.[0] ?? "list", tint: EARNED[t.id]?.[1], testId: `earned-${t.id}`,
+        under: t.cap ? <FillBar label={t.name} used={t.used ?? 0} of={t.cap} /> : undefined }))} />
+    </Card>
+    <Card label="What you get">
+      <CardHead title="What you get" />
+      <LineRows label="What you get" testId="invite-reward-line">{youGet(v).map((g) => <LineRow key={g.id} icon={GET[g.id][0]} tint={GET[g.id][1]} name={g.name} line={g.line}><b className="inv-gets">{g.gets}</b></LineRow>)}</LineRows>
+      <p className="k-small k-muted" data-testid="invite-start">{youStart(paid)}</p>
+    </Card>
+    </>
   );
 }

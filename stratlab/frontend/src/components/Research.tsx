@@ -3,26 +3,25 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
-import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { aiLimited, aiReason } from "../lib/aiReason";
 import { stageMeaning } from "../lib/stageNote";
 import { fmtDate, marketTz, monthLong, num, pct, price, safeHref, signCls, signedMove } from "../lib/format";
 import {
-  SETTLING, bandPosition, metricText, holderRowName, missingLine, monthsOld, newsWhen, priceLabel, researchApi, staleQuarter, trendValue, useWatchlist, watchNote,
+  SETTLING, bandPosition, metricText, holderRowName, missingLine, newsWhen, priceLabel, researchApi, trendValue, useWatchlist, watchNote,
   type Company, type CompanyAI, type Idea, type MetricGroup, type MetricItem, type NewsItem, type Quote, type Region, type SeriesPoint,
   metricFoots,
 } from "../lib/research";
 import { companyLoader, PriceChart as PriceChartView } from "../charts/price/lazy";
 import { beatsSaid, isBeat, isCompared, surpriseShown } from "../lib/surprise";
-import { tinyBase } from "../lib/researchFormat";
+import { holdersAge, tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
 import { Term, Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
-import { SurvBadges } from "./Surveillance";
 import { AiAd } from "./AiAd";
 import { StoredNote, StoredStamp, useStoredRefresh } from "./StoredStamp";
 import { SaveButton } from "./SavedSearches";
 import { readSnap } from "../lib/savedSnap";
+import { plainGroup, plainMeasure } from "../lib/companyView";
 import { track } from "../lib/analytics";
 
 export { CompanySearch } from "./CompanySearch";
@@ -33,7 +32,7 @@ export { CompanySearch } from "./CompanySearch";
  * and shows nothing here. */
 export function RegionSwitch({ region, setRegion, short }: { region: Region; setRegion?: (r: Region) => void; /** "India" and "US": beside a headline and its buttons, so they fit one line */ short?: boolean }) {
   if (!setRegion) return null;
-  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: short ? "India" : "₹ India" }, { value: "US", label: short ? "US" : "$ United States" }]} />;
+  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: short ? "US" : "United States" }]} />;
 }
 
 /* ---------- small pieces ---------- */
@@ -194,7 +193,7 @@ function RangeBar({ b, m, currency, industry }: { b: NonNullable<ReturnType<type
 /** "banks" for a bank's page: the industry as the note names it. */
 const industryWord = (industry?: string | null): string => (/\bbank/i.test(industry ?? "") ? "banks" : (industry ?? "this industry").toLowerCase());
 
-/** Key numbers: each group is a small table (the group's name | Value | Basis | Range bar), the tables in two columns of one width (CSS columns balance them, in reading order on a phone). A long note is a numbered note under the tables, its mark beside the value (UI-CO item 2). */
+/** Key numbers: each group is a small table (the group's name | Value | Basis | Range bar), the tables in two columns of one width (CSS columns balance them, in reading order on a phone). A long note stands under the tables by the name of its measure (UI-CO item 2). */
 export function MetricsGrid({ groups, currency, industry }: { groups: MetricGroup[]; currency: string; industry?: string | null }) {
   const used = Object.entries(TERMS).filter(([k]) => groups.some((g) => g.items.some((m) => m.label === k)));
   // LIVE9B-012: a group where only some rows have a basis gives those as numbered notes too, not a Basis column empty in three of its four rows
@@ -202,10 +201,12 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
   const sparse = (g: MetricGroup) => { const n = g.items.filter((m) => m.note).length; return n > 0 && n * 2 < g.items.length; };
   const foot = metricFoots(groups.flatMap((g) => g.items.filter((m) => m.note && (m.note.length > LONG_NOTE || sparse(g)))), () => true);
   const mark = (m: { label: string; note?: string | null }) => foot.find((f) => f.label === m.label && f.text === m.note);
+  // the owner, 30 Dec: no raised mark beside a figure. A note under the tables names the measures it is about, each by its own group
+  const noted = (f: { label: string; text: string }) => groups.flatMap((g) => g.items.filter((m) => m.label === f.label && m.note === f.text).map(() => plainMeasure(f.label, g.title))).filter((x, i, all) => all.indexOf(x) === i).join(" and ");
   const anyBar = groups.some((g) => g.items.some((m) => bandPosition(m.label, m.value, industry)));
   // LIVE4-013: the note says which spans are this industry's, or that they are the same for all (a bank and a defence maker had identical
   // bands under "adjusted for the company's industry")
-  const scaledAny = groups.flatMap((g) => g.items.filter((m) => bandPosition(m.label, m.value, industry)?.scaled).map((m) => m.label)).join(", ");
+  const scaledAny = groups.flatMap((g) => g.items.filter((m) => bandPosition(m.label, m.value, industry)?.scaled).map((m) => plainMeasure(m.label, g.title))).join(", ");
   return (
     <>
       <div className="inv-metrics">
@@ -213,13 +214,13 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
               <div key={g.title} className="inv-mt">
                 {/* LIVE7B-010: on a phone each group is a list (the measure and its value on one line, the basis and the range under them), not a
                     four-column table 322px wide with a basis wrapping to seven lines; its column header is out of sight there, so its name is here */}
-                <b className="inv-mt-title" aria-hidden="true">{g.title}</b>
+                <b className="inv-mt-title" aria-hidden="true">{plainGroup(g.title)}</b>
                 {/* LIVE8B-015: a group whose rows have no basis (or no range bar) has no column for it: "Basis" stood empty in seven of
                     twelve rows on the right */}
-                <DataTable label={`Key numbers: ${g.title}`} rows={g.items} rowKey={(m) => m.label} stack
+                <DataTable label={`Key numbers: ${plainGroup(g.title)}`} rows={g.items} rowKey={(m) => m.label} stack
                   columns={[
-                    { key: "m", header: g.title, rowHeader: true, cell: (m) => <span className="k-small"><Term means={TERMS[m.label]}>{m.label}</Term></span> },
-                    { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}{mark(m) && <sup className="cmp-foot-mark" aria-label={`see note ${mark(m)!.n}`}>{mark(m)!.n}</sup>}</b> },
+                    { key: "m", header: plainGroup(g.title), rowHeader: true, cell: (m) => <span className="k-small"><Term means={TERMS[m.label]}>{plainMeasure(m.label, g.title)}</Term></span> },
+                    { key: "v", header: "Value", numeric: true, cell: (m) => <b className={`inv-metric-v ${m.unit === "%±" ? signCls(m.value) : ""}`}>{metricText(m, currency)}{m.stale && <span className="k-note k-down inv-stale" data-testid="stale-mark"> stale · {m.stale}</span>}</b> },
                     ...(g.items.some((m) => m.note && !mark(m)) ? [{ key: "b", header: "Basis", cell: (m: MetricGroup["items"][number]) => <span className="k-note">{m.note && !mark(m) ? m.note : ""}</span> }] : []),
                     ...(g.items.some((m) => bandPosition(m.label, m.value, industry)) ? [{ key: "r", header: "Usual range", cardLabel: "Usual range", cell: (m: MetricGroup["items"][number]) => { const b = bandPosition(m.label, m.value, industry); return b ? <RangeBar b={b} m={m} currency={currency} industry={industry} /> : null; } }] : []),
                   ]} />
@@ -227,10 +228,10 @@ export function MetricsGrid({ groups, currency, industry }: { groups: MetricGrou
         ))}
       </div>
       {anyBar && <CardNote summary="How to read the bars"><p className="k-note inv-krail-key" data-testid="krail-legend"><span className="inv-krail-demo" aria-hidden="true"><span /><b /></span>Usual range: the shaded part of each bar is the usual span of that measure for large listed companies (StratLab's rule of thumb, not this company's own history){scaledAny ? `; for ${industryWord(industry)} a few measures use that industry's span instead (${scaledAny}), the others the general one` : "; it is the same span for every industry"}. The dark mark is this company. The figures under a bar are the shaded part's ends; hover a bar for its whole scale.</p></CardNote>}
-      {foot.length > 0 && <ul className="k-note cmp-foots" data-testid="metric-notes">{foot.map((f) => <li key={f.n}><sup>{f.n}</sup> {f.label}: {f.text}</li>)}</ul>}
+      {foot.length > 0 && <ul className="k-note cmp-foots" data-testid="metric-notes">{foot.map((f) => <li key={f.n}>{noted(f)}: {f.text}</li>)}</ul>}
       {used.length > 0 && (
         <Disclosure summary="What these terms mean">
-          <dl className="inv-terms">{used.map(([k, v]) => <div key={k}><dt>{k === "3Y CAGR" ? "CAGR" : k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl className="inv-terms">{used.map(([k, v]) => <div key={k}><dt>{k === "3Y CAGR" ? "Growth a year" : k === "Latest YoY" ? "Growth, latest" : plainMeasure(k, "")}</dt><dd>{v}</dd></div>)}</dl>
         </Disclosure>
       )}
     </>
@@ -366,12 +367,16 @@ function ReadTable({ r }: { r: CompanyAI }) {
 }
 
 /* ---------- lists ---------- */
+/** Headlines, the newest first; one with no time last. */
+export function newestFirst(items: NewsItem[]): NewsItem[] {
+  const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
+  return [...items].sort((a, b) => when(b) - when(a));
+}
 /** Every headline, newest first; a long list scrolls inside its card (SCROLL, owner 21 Nov). */
 export function NewsList({ items }: { items: NewsItem[] }) {
   if (!items.length) return <p className="k-small k-muted">No recent headlines.</p>;
   // newest first; an item over a week old says how old it is beside its date, so it never reads as today's news
-  const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
-  const sorted = [...items].sort((a, b) => when(b) - when(a));
+  const sorted = newestFirst(items);
   return (
     <ScrollList label="Headlines"><div className="inv-news">
       {sorted.map((n, i) => {
@@ -383,52 +388,6 @@ export function NewsList({ items }: { items: NewsItem[] }) {
         );
       })}
     </div></ScrollList>
-  );
-}
-
-/** Companies as small tiles that open them: the symbol, its name, the price and the day's change (a neutral pill). */
-export interface WatchFile { name: string; label: string; columns: Column<string>[]; rows: string[] }
-/** The Invest home's watchlist as a table (LIVE3-015: tiles two across left an empty cell beside an odd one, and "Tables
- * everywhere"): the stock with its name and any exchange or F&O note under it, its price and the day's change; each opens the
- * company (its F&O lot changes are on the watchlist page). The prices are asked again each minute while they are live, each row kept until its new price comes (LIVE-1). */
-export function WatchTable({ region, symbols, names, label = "Your watchlist", onCsv }: { region: Region; symbols: string[]; names?: Record<string, string | null>; label?: string; /** the table as a file, handed to the row it opens in, whose CSV button it is (the calm rule) */ onCsv: (f: WatchFile | null) => void }) {
-  const [q, setQ] = useState<Record<string, Quote | null> | null>(null);
-  const key = symbols.join(",");
-  useEffect(() => {
-    let live = true;
-    setQ(null);
-    if (!symbols.length) return;
-    researchApi.quotesAll(region, symbols).then((r) => live && setQ(r)).catch(() => live && setQ({}));
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region, key]);
-  useLiveRefresh(!!q && Object.values(q).some((x) => liveQuote(x?.at)), () => {
-    researchApi.quotesAll(region, symbols).then((r) => setQ((cur) => ({ ...cur, ...Object.fromEntries(Object.entries(r).filter(([, x]) => x?.price != null)) }))).catch(() => undefined);
-  });
-  const ccy = region === "IN" ? "INR" : "USD";
-  const columns: Column<string>[] = [
-      { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (s) => (
-        <>
-          <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}><b>{s}</b></Link>
-          {names?.[s] && <span className="k-sub-line">{names[s]}</span>}
-          {/* the exchange's surveillance note only: an F&O lot change is the watchlist page's and the company's (LIVE2-015: derivatives
-              jargon on the home's summary, and a two-line pill that pushed the Change column off a phone) */}
-          <span className="watch-notes"><SurvBadges region={region} symbol={s} /></span>
-        </>) },
-      { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
-      { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : q == null ? "" : "–") },
-  ];
-  const say = useRef(onCsv);
-  say.current = onCsv;
-  useEffect(() => { say.current(symbols.length ? { name: `watchlist ${label}`, label, columns, rows: symbols } : null); }, [q, region, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => say.current(null), []);
-  return (
-    <>
-      {/* on a phone a card a row (the app's phone pattern): beside a stock's name and its surveillance note the Change column ran off
-          a 390px screen. site87 (owner): the card is the table's frame (no box inside it); the CSV is on its row (Release 241) */}
-      <DataTable label={label} rows={symbols} rowKey={(s) => s} stack
-        columns={columns} />
-    </>
   );
 }
 
@@ -451,12 +410,6 @@ export function QuoteTable({ region, symbols, label }: { region: Region; symbols
         { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
         { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : "–") }]} /></div>
   );
-}
-
-/** " (16 months old)" when a newer quarter's shareholding should have been filed by now (within 21 days of its end). */
-function holdersAge(asOf: string): string {
-  const n = staleQuarter(asOf, 21);
-  return n != null ? ` (${monthsOld(n)})` : "";
 }
 
 export function Shareholding({ s }: { s: NonNullable<Company["shareholding"]> }) {

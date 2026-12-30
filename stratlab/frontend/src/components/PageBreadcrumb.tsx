@@ -19,7 +19,7 @@ const MINE_ENTRIES = ["watch", "calendar"];
  * pin only; on a phone, where that row would push every title down (ui-lint R17), its menu lists the entry's tabs, as it
  * listed a group's pages before. The Calendar every space shares takes the space whose menu is showing. */
 export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolean; space?: SpaceView }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const pins = usePins();
   const phone = usePhone();
   const [, again] = useState(0);
@@ -35,6 +35,17 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
     const trail = phone ? short : [{ label: NAV.invest.label, to: NAV.invest.home }, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, ...(co[3] ? [{ label: name, to: `/research/${region}/${co[2]}` }] : [])];
     return <Breadcrumb trail={trail} page={co[3] ? "Full analysis" : name} />;
   }
+  // a company's chart is a page of the company: "Invest › Companies › Look up a company › Infosys › Chart" (picture 105); any other chart is Invest's
+  const ch = /^\/chart\/([A-Z]+)\/([^/]+?)\/?$/i.exec(pathname);
+  if (ch) {
+    const region = ch[1].toUpperCase(), sym = decodeURIComponent(ch[2]).toUpperCase(), own = /^(IN|US)$/.test(region) && !sym.startsWith("^"), home = locate("/research"), start = { label: NAV.invest.label, to: NAV.invest.home };
+    if (!own) return <Breadcrumb trail={[start]} page="Chart" />;
+    const it = { label: knownName(region, sym) ?? sym, to: `/research/${region}/${ch[2]}` };
+    return <Breadcrumb trail={phone ? [start, it] : [start, ...(home ? [{ label: home.group.label, to: groupPath(home.space, home.group) }] : []), { label: "Look up a company", to: "/research" }, it]} page="Chart" />;
+  }
+  // a theme that is open is a page of Themes: "Invest › Themes › Private banks" (the approved page, 30 Dec 2026)
+  const theme = pathname === "/research/themes" ? new URLSearchParams(search).get("q")?.trim() : "";
+  if (theme) return <Breadcrumb trail={[{ label: NAV.invest.label, to: NAV.invest.home }, { label: "Themes", to: "/research/themes" }]} page={theme} />;
   if (pathname === MINE_HOME) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} />;
   // every space's home starts the same way as My space: its one-word name (R1-028)
   const home = (Object.keys(NAV) as (keyof typeof NAV)[]).find((k) => NAV[k].home === pathname);
@@ -42,7 +53,8 @@ export function PageBreadcrumb({ mine = false, space: showing }: { mine?: boolea
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} page="Admin" />;
   if (PERSONAL[pathname]) return <Breadcrumb trail={[{ label: MINE_NAME, to: MINE_HOME }]} page={PERSONAL[pathname]} />;
   const g = locateGroup(pathname);
-  if (g) return <Breadcrumb trail={[{ label: NAV[g.space].label, to: NAV[g.space].home }, { label: g.group.label, to: groupPath(g.space, g.group) }]} />;
+  // on a phone the row of the space's entries (HubTabs, GroupTabs) is this name's menu, as a page's tabs are
+  if (g) return <Breadcrumb trail={[{ label: NAV[g.space].label, to: NAV[g.space].home }]} page={g.group.label} siblings={phone && !g.group.fixed ? NAV[g.space].groups.map((x) => ({ to: groupPath(g.space, x), label: x.label, current: x.id === g.group.id })) : []} />;
   const at = locate(pathname);
   if (!at) return null;
   const { group, page } = at;

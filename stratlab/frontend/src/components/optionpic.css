@@ -1,19 +1,16 @@
 /* The options builder's picture (Release 241) */
-.opt-shapes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-.opt-shape-group { display: contents; }
-.opt-shape { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 12px 10px; border: 0; border-left: 1px solid var(--line); background: none; font-family: var(--sans); color: var(--muted); text-align: center; cursor: pointer; }
-.opt-shapes .opt-shape[data-v] { border-radius: 0; }
-.opt-shape b { font-size: 13.5px; font-weight: 500; line-height: 1.3; }
-.opt-shape .sub { font-size: 12.5px; line-height: 1.35; }
-.opt-shape svg { display: block; margin-bottom: 2px; } .opt-shape path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
-.opt-shape:hover { background: var(--paper-2); }
-.opt-shape[aria-checked="true"] { background: var(--chip); color: var(--ink-2); } .opt-shape[aria-checked="true"] b { font-weight: 600; color: var(--ink); } .opt-shape[aria-checked="true"] path { stroke: var(--ink); }
-.opt-shape:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-.opt-shape:is([data-v="short_straddle"], [data-v="bear_put_spread"]) { border-left: 0; }
-.opt-shape:is([data-v="bear_put_spread"], [data-v="buy_call"], [data-v="buy_put"], [data-v="sell_call"], [data-v="sell_put"], [data-v="custom"]) { border-top: 1px solid var(--line); }
-.opt-pic { display: grid; gap: var(--s3); padding: 22px 24px 16px; min-width: 0; }
-.opt-pic > .k-note { margin: 0; min-height: 3em; }
-.opt-pic-head { display: grid; gap: 4px; } .opt-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .opt-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; min-height: 3em; }
+.opt-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .opt-views .kb-row { flex-wrap: nowrap; }
+.opt-shapes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr); gap: 20px; margin-top: 4px; }
+.opt-shape-group + .opt-shape-group { padding-left: 20px; border-left: 1px solid var(--box-line); }
+.opt-shape-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 15px/1.4 var(--sans); } .opt-shape-group h3 svg { flex: none; color: var(--up); } .opt-shape-group[data-loss="open"] h3, .opt-shape-group[data-loss="open"] h3 svg { color: var(--down); }
+.opt-shape-group > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; } .opt-shape-group[data-loss="open"] > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opt-shape { display: grid; justify-items: start; align-content: start; gap: 2px; min-width: 0; padding: 12px 14px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); font-family: var(--sans); color: var(--muted); text-align: left; cursor: pointer; }
+.opt-shape b { font: 600 14.5px/1.35 var(--sans); color: var(--ink); } .opt-shape .sub { font-size: 13.5px; line-height: 1.35; }
+.opt-shape svg { display: block; margin-bottom: 4px; } .opt-shape path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.opt-shape:hover { border-color: var(--press); } .opt-shape[data-fits] path { stroke: var(--up); } .opt-shape[data-fits] { border-color: var(--press); }
+.opt-shape[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); } .opt-shape[aria-checked="true"] path { stroke: var(--blue-ink); }
+.opt-shape:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.opt-said { margin: 0; min-height: 3em; } .opt-chain { display: grid; gap: var(--s3); min-width: 0; margin-top: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--box-line); scroll-margin-top: 90px; } .opt-chain h3 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); }
 .opt-payoff { position: relative; height: 300px; min-width: 0; touch-action: pan-y; }
 .opt-payoff > svg { display: block; position: absolute; inset: 0; overflow: visible; }
 .opt-payoff text { fill: var(--muted); font: 400 12.5px var(--sans); }
@@ -27,22 +24,15 @@
 .opt-wait .k-note { position: absolute; inset: 42% 0 auto; margin: 0 auto; max-width: 52ch; padding: 6px 12px; text-align: center; background: var(--card); }
 /* the expiry's notes come with the dates: their room is held from the first frame, so nothing under them moves (LIVE19B-006, LIVE20B-007) */
 .viz-pick:has(> select[aria-label="Ends"]) { justify-content: space-between; min-width: 186px; }          /* "Nearest" gains its date when the expiries come: the boxes after it stay put */
+@media (max-width: 640px) { .viz-pick:has(> select[aria-label="Ends"]) { min-width: 40vw; } }          /* and leaves "Filters" its place on the line */
 .opt-expiry-notes { display: flex; flex-wrap: wrap; gap: 2px var(--s4); margin-top: calc(-1 * var(--s2)); min-height: 20px; } .opt-expiry-notes > .k-note { margin: 0; }
-.opt-pic-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4); padding: 14px 24px; border-top: 1px solid var(--line); }
+.opt-pic-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4); padding-top: 2px; }
 .opt-pic-foot > * { grid-column: 1 / -1; margin: 0; } .opt-pic-foot > .k-plain { grid-column: 1; } .opt-pic-foot > .opt-go { grid-column: 2; }
 .opt-go { display: flex; flex-wrap: wrap; gap: var(--s2); }
-@media (max-width: 900px) {
-  .opt-shapes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .opt-shape[data-v] { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
-  .opt-shape:is([data-v="short_straddle"], [data-v="long_straddle"], [data-v="buy_put"]) { border-left: 0; }
-  .opt-shape:is([data-v="short_straddle"], [data-v="short_strangle"], [data-v="iron_fly"], [data-v="iron_condor"]) { border-top: 0; }
-}
+@media (max-width: 1240px) { .opt-shapes { grid-template-columns: minmax(0, 1fr); } .opt-shape-group + .opt-shape-group { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--box-line); } .opt-shape-group[data-loss="open"] > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .opt-views { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 @media (max-width: 640px) {
-  .opt-pic-head p { min-height: 6em; }
-  .opt-pic { padding: 16px; } .opt-pic-head h2 { font-size: 22px; } .opt-payoff { height: 270px; }
-  .opt-shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .opt-shape { padding: 10px 6px; } .opt-shape .sub { display: none; }
-  .opt-shape[data-v] { border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
-  .opt-shape:is([data-v="short_straddle"], [data-v="iron_condor"], [data-v="bear_put_spread"], [data-v="sell_call"]) { border-left: 0; }
-  .opt-shape:is([data-v="short_straddle"], [data-v="short_strangle"], [data-v="iron_fly"]) { border-top: 0; }
-  .opt-pic-foot { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; } .opt-pic-foot > .opt-go { grid-column: 1; } .opt-pic-foot .btn { flex: 1 1 auto; }
+  .opt-said { min-height: 6em; } .opt-payoff { height: 270px; }
+  .opt-shape-group > div, .opt-shape-group[data-loss="open"] > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .opt-shape { padding: 10px 11px; }
+  .opt-pic-foot { grid-template-columns: minmax(0, 1fr); } .opt-pic-foot > .opt-go { grid-column: 1; } .opt-pic-foot .btn { flex: 1 1 auto; }
 }

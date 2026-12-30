@@ -66,3 +66,8 @@ test("a name beside a small circle stands clear of the circles and of the other 
   assert.deepEqual(at([{ id: "a", x: 200, y: 100, r: 10, call: "ABC" }, ...ring]), []);
   assert.equal(at([{ id: "a", x: 200, y: 100, r: 5, call: "ABCDEF" }, { id: "b", x: 212, y: 100, r: 5, call: "GHIJKL" }]).length, 2);
 });
+
+test("a price of nothing (an option that settles worthless) is ₹0.00, in every currency, not eight noughts", async () => {
+  const { price } = await import("../src/lib/format.ts");
+  assert.deepEqual([price(0, "INR"), price(0, "USD"), price(0.05, "INR"), price(0.00012345, "USD")], ["₹0.00", "$0.00", "₹0.0500", "$0.00012345"]);
+});

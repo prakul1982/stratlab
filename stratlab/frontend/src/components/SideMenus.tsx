@@ -7,8 +7,10 @@ import { VIEW_AS_CHOICES, choiceToPlan, planToChoice } from "../lib/viewAs";
 import { inWords, marketState } from "../lib/marketHours";
 import { useMinute } from "../lib/clock";
 import type { Market, Me } from "../lib/types";
-import { Close, Compass, Download, Gear, Help, Layers, LogOut, Share, Shield, Updown, User, Wallet } from "./Icons";
+import { Close, Compass, Download, Gear, Help, Layers, LogOut, Share, Shield, User, Wallet } from "./Icons";
 import { openFeedback } from "./FeedbackOpen";
+import { Square } from "./SideIcons";
+import "./acctmenu.css";
 import { trialChip, trialLeft } from "../lib/account";
 
 /** Feedback's icon, here and not in Icons.tsx: Icons rides in the file every visitor downloads, and the landing page's budget
@@ -93,7 +95,9 @@ export function MarketsNow({ markets }: { markets: Market[] }) {
       <button ref={btn} className="mkt-btn" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         <span className={`mkt-dot${(india ? india.st.open : openCount) ? " on" : ""}`} aria-hidden="true" />
         {/* one market open (crypto on a weekend) is named, not counted (LIVE8B-027: "1/10 markets open" on a Saturday with no stock market open) */}
-        <span>{india ? `India ${india.st.open ? "open" : "closed"} · ` : ""}{marketsOpenText(rows.filter((r) => r.st.open).map((r) => SHORT[r.m.id] ?? r.m.name), live.length)}</span>
+        {/* the box shows India's state; how many are open is in the button's name and in what it opens */}
+        {india && <span>India {india.st.open ? "open" : "closed"}</span>}
+        <span className={india ? "sr-only" : undefined}>{india ? " · " : ""}{marketsOpenText(rows.filter((r) => r.st.open).map((r) => SHORT[r.m.id] ?? r.m.name), live.length)}</span>
       </button>
       {open && <>
         <div className="side-pop-back" aria-hidden="true" />
@@ -117,13 +121,15 @@ export function MarketsNow({ markets }: { markets: Market[] }) {
   );
 }
 
+/** The letter on the person's round badge. */
+export const initialOf = (me: Me | null): string => (me?.email?.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
+
 /** The person's initials button, with the plan, opening Account, Settings, Plan, Invite, Get the app, All features, Help, the
  * tour and Sign out. The plan is named once, on Plan (DI-022); Help opens the help page, the tour is its own item (DI-014). */
 export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () => void; onGo: () => void }) {
   const { open, setOpen, btn, panel } = usePop();
   const id = useId();
   const email = me?.email ?? "";
-  const initial = (email.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
   // auto105: a new account's Pro trial says so, with its days left (the Plan item has the full words)
   const plan = me?.pro_trial && !me.promo ? trialChip(me.pro_trial) : me?.plan_info.name;
   const planFull = me?.pro_trial && !me.promo ? trialLeft(me.pro_trial) : plan;
@@ -143,24 +149,29 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
     <div className="side-pop-wrap">
       {/* named by what it shows, then what it opens: "owner Pro plan, account menu" */}
       <button ref={btn} className="acct-btn" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-        <span className="avatar" aria-hidden="true">{initial}</span>
+        <span className="avatar" aria-hidden="true">{initialOf(me)}</span>
         {/* "Account", not the start of the sign-in email: the chip is on every screen, and a screen share showed the owner's address (RC2A-041); the full address is in the menu */}
-        <span className="acct-name">Account</span>
-        {plan && <span className="plan-tag" data-testid="plan-chip" title={planFull}>{plan}</span>}
-        <span className="sr-only">{plan ? " plan" : ""}, account menu</span>
-        <Updown size={14} />
+        <span className="acct-words">
+          <span className="acct-name">Account</span><span className="acct-more"> and settings<br /></span>{" "}
+          {plan && <span className="plan-tag" data-testid="plan-chip" title={planFull}>{plan}</span>}
+          <span className="sr-only">{plan ? " plan" : ""}, account menu</span>
+          <span className="acct-more acct-what" aria-hidden="true">{plan && !me?.pro_trial ? " plan, connections, help" : ""}</span>
+        </span>
       </button>
       {open && <>
         <div className="side-pop-back" aria-hidden="true" />
         <div ref={panel} id={id} className="side-pop acct-pop" role="menu" aria-label="Account" onKeyDown={keys}>
-          {email && <div className="side-pop-head" role="presentation"><span className="muted acct-email">{email}</span></div>}
-          <Link role="menuitem" to="/account" onClick={done(onGo)}><User size={16} />Account</Link>
-          <Link role="menuitem" to="/settings" onClick={done(onGo)}><Gear size={16} />Settings</Link>
-          <Link role="menuitem" to="/plans" onClick={done(onGo)}><Wallet size={16} />Plan{planFull && <span className="plan-tag" data-testid="plan-item-tag">{planFull}</span>}</Link>
-          <Link role="menuitem" to="/invite" onClick={done(onGo)}><Share size={16} />Invite friends</Link>
-          <Link role="menuitem" to="/app" onClick={done(onGo)}><Download size={16} />Get the app</Link>
+          {email && <div className="acct-top" role="presentation"><span className="avatar" aria-hidden="true">{initialOf(me)}</span><span className="acct-email">{email}</span>{planFull && <span className="plan-tag" aria-hidden="true" data-testid="plan-item-tag">{planFull}</span>}</div>}
+          <div className="acct-tiles" role="presentation">
+            <Link role="menuitem" to="/account" onClick={done(onGo)}><Square icon={User} tint="blue" />Account</Link>
+            <Link role="menuitem" to="/settings" onClick={done(onGo)}><Square icon={Gear} tint="grey" />Settings</Link>
+            {/* the plan is said at the top; a screen reader hears it on the item it belongs to */}
+            <Link role="menuitem" to="/plans" onClick={done(onGo)}><Square icon={Wallet} tint="gold" />Plan{planFull && <span className="sr-only">{planFull}</span>}</Link>
+          </div>
+          <Link role="menuitem" to="/invite" onClick={done(onGo)}><Square icon={Share} tint="purple" />Invite friends<span className="acct-also" aria-hidden="true">earn free time</span></Link>
+          <Link role="menuitem" to="/app" onClick={done(onGo)}><Square icon={Download} tint="green" />Get the app</Link>
           <hr />
-          {me?.is_admin && <Link role="menuitem" to="/admin" onClick={done(onGo)}><Shield size={16} />Admin</Link>}
+          {me?.is_admin && <Link role="menuitem" to="/admin" onClick={done(onGo)}><Square icon={Shield} tint="grey" />Admin</Link>}
           {/* the owner sees the app as a Free, Basic or Pro user would; the page reloads as that plan (lib/viewAs.ts) */}
           {me?.is_admin && (
             <div className="acct-viewas" role="group" aria-label="View as plan">
@@ -171,13 +182,13 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
               ))}
             </div>
           )}
-          <Link role="menuitem" to="/features" onClick={done(onGo)}><Layers size={16} />All features</Link>
-          <Link role="menuitem" to="/help" onClick={done(onGo)}><Help size={16} />Help</Link>
+          <Link role="menuitem" to="/features" onClick={done(onGo)}><Square icon={Layers} tint="blue" />All features</Link>
+          <Link role="menuitem" to="/help" onClick={done(onGo)}><Square icon={Help} tint="gold" />Help</Link>
           {/* Help & feedback in the account menu, beside Help (owner, 5 Nov: "put this in accounts section"; it crowded the logo) */}
-          <button role="menuitem" title="Report something broken, or suggest a feature" onClick={done(openFeedback)}><Chat size={16} />Feedback</button>
-          <button role="menuitem" onClick={done(onTour)}><Compass size={16} />Take the tour</button>
+          <button role="menuitem" title="Report something broken, or suggest a feature" onClick={done(openFeedback)}><Square icon={Chat} tint="green" />Feedback</button>
+          <button role="menuitem" onClick={done(onTour)}><Square icon={Compass} tint="orange" />Take the tour</button>
           <hr />
-          <button role="menuitem" onClick={done(() => { void signOutHere(supabase.auth); })}><LogOut size={16} />Sign out</button>
+          <button role="menuitem" className="acct-out" onClick={done(() => { void signOutHere(supabase.auth); })}><span className="side-sq" aria-hidden="true"><LogOut size={16} /></span>Sign out</button>
         </div>
       </>}
     </div>

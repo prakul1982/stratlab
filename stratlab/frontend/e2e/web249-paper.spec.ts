@@ -53,6 +53,7 @@ async function sane(page: Page, errors: string[]) {
 
 test("every session together: the value, the figures, a box each against holding, and the table", async ({ page }) => {
   const { errors } = await open(page, "/paper"), pic = page.getByTestId("paper-picture");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: each session stands in a box of its own with what it holds and its Stop; the same rows as a table are the other half of the switch, and the stopped ones are in a box)
   await expect(pic).toContainText("Two running sessions together", { timeout: 30_000 });
   await expect(pic).toContainText("₹2,00,800");
   await expect(pic).toContainText("+₹800 (+0.40%)");
@@ -62,11 +63,14 @@ test("every session together: the value, the figures, a box each against holding
   await expect(boxes.locator("> li")).toHaveCount(3);                 // the American one too: a box is in percent
   await expect(boxes.locator("> li", { hasText: "Apple trend" })).toContainText("+1.5%");
   await expect(boxes.locator("> li", { hasText: "Apple trend" })).toContainText("holding +2.0%");
+  await expect(boxes.locator("[data-session=p1]")).toContainText("Holding");
+  await expect(boxes.locator("[data-session=p2]")).toContainText("Waiting");
+  await page.getByRole("radio", { name: "Table" }).click();
   const table = page.getByTestId("behind-sessions");
   await expect(table.locator("[data-session]")).toHaveCount(3);
   await expect(table.locator("[data-session=p1]")).toContainText("Holding");
   await expect(table.locator("[data-session=p2]")).toContainText("Waiting");
-  await expect(table).toContainText("One stopped session is not listed.");
+  await expect(page.locator('[data-row="stopped"]')).toContainText("1");
   await pic.getByRole("combobox", { name: "Money" }).selectOption({ label: "Dollars" });
   await expect(pic).toContainText("$10,150");
   await sane(page, errors);
@@ -106,19 +110,22 @@ test("a session is stopped or deleted from its row, after a yes; a new one start
 });
 
 test("one session opens the same picture, larger, with its account, chart, orders and rules", async ({ page }) => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the figures are tiles over the picture, the rules stand open beside it, the chart, the orders and the account's table are boxes)
   const { errors } = await open(page, "/paper/p3"), pic = page.getByTestId("session-picture");
-  await expect(pic).toContainText("$10,150.00", { timeout: 30_000 });
-  await expect(pic).toContainText("Against holding the share");
+  await expect(page.getByTestId("paper-account")).toContainText("$10,150", { timeout: 30_000 });
+  await expect(pic).toContainText("against holding the share");
   await expect(pic).toContainText("+2.00%");                          // holding instead
+  await openRow(page, "account");
+  await expect(page.locator("#account")).toContainText("Equity $10,150.00");
   const account = page.getByRole("table", { name: "Paper account" });
   for (const k of ["Cash", "Open position", "Unrealised P&L", "Realised P&L", "Closed trades", "Charges so far"]) await expect(account).toContainText(k);
   await expect(account).toContainText("50 at $251.00");
+  await openRow(page, "chart");
   await expect(page.getByTestId("sess-chart").locator("[data-bars]")).toHaveAttribute("data-bars", "5", { timeout: 30_000 });       // its candles are drawn
   await openRow(page, "orders");
-  await openRow(page, "rules");
   await expect(page.getByTestId("sess-rules")).toContainText("A 5% stop, no target; $10,000 of fake money.");
   await sane(page, errors);
   await page.getByTestId("session-switch").selectOption({ label: "Reliance breakout" });
   await expect(page).toHaveURL(/\/paper\/p1$/);
-  await expect(page.getByTestId("session-picture")).toContainText("₹1,02,000.00");
+  await expect(page.getByTestId("paper-account")).toContainText("₹1,02,000");
 });

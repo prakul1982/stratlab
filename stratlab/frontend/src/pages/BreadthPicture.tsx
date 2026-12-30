@@ -6,7 +6,8 @@ import { fullOf, overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, period
 import { sectorsOf, tileSector } from "../lib/tiles";
 import { ringSeats } from "../lib/vizMarks";
 import { Card } from "../components/kit";
-import { DayPlot, Facts, FigureStrip, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type DayBar, type DayLine, type Drawn, type Mark } from "../components/viz";
+import { DayPlot, Facts, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type DayBar, type DayLine, type Drawn, type Mark } from "../components/viz";
+import { Figures } from "../components/invest/Figures";
 
 /* The Breadth picture (Release 241): a dot for each company of the group in a half ring, from the one that fell most to the one that rose most;
  * the share of the group above its averages, day by day; and every day's risers less fallers. The figures are the page's own (the counts of
@@ -19,6 +20,8 @@ const COLOURS = [{ value: "move", label: "Rise or fall" }, { value: "vs", label:
 const AVERAGES = [{ value: "200", label: "200-day" }, { value: "50", label: "50-day" }, { value: "20", label: "20-day" }];
 const EACH_DAY = [{ value: "net", label: "Rose less fell" }, { value: "hl", label: "New 52-week highs less lows" }, { value: "m4", label: "Up 4% or more less down 4% or more" }];
 export const BREADTH_ALLOWED = { p: PERIOD_ALLOWED, o: ORDERS.map((x) => x.value), c: COLOURS.map((x) => x.value), d: EACH_DAY.map((x) => x.value) };
+/** The tile of an average has the colour of its line above it. */
+const AVG_TILE = { "20": { icon: "pulse", tint: "grey" }, "50": { icon: "pulse", tint: "orange" }, "200": { icon: "pulse", tint: "blue" } } as const;
 const TONE: Record<string, DayLine["tone"]> = { "200": "blue", "50": "orange", "20": "flat" };
 
 /** A dot's strength by the size of its move over the period: the day's steps are 3%, 1.5% and 0.6%. */
@@ -62,17 +65,17 @@ export function BreadthPicture({ data, tiles, view, set }: { data: BreadthView |
   const t = data?.today ?? null, l = data?.live?.latest && (data.live.state === "live" || data.live.state === "final") ? data.live.latest : null;
   const was = (v: number | null | undefined, say: (v: number | null | undefined) => string) => (v == null ? undefined : `${say(v)} ${l ? "at the last close" : "the day before"}`);
   const strip = !t ? [] : l ? [
-    { label: "Above 20-day average", value: share(l.pct20), note: was(t.pct20.value, share) }, { label: "Above 50-day average", value: share(l.pct50), note: was(t.pct50.value, share) },
-    { label: "Above 200-day average", value: share(l.pct200), note: was(t.pct200.value, share) },
+    { ...AVG_TILE["20"], label: "Above 20-day average", value: share(l.pct20), note: was(t.pct20.value, share) }, { ...AVG_TILE["50"], label: "Above 50-day average", value: share(l.pct50), note: was(t.pct50.value, share) },
+    { ...AVG_TILE["200"], label: "Above 200-day average", value: share(l.pct200), note: was(t.pct200.value, share) },
     { label: "New 52-week highs", value: l.hi != null ? count(l.hi) : count(t.highs.value), note: l.hi != null ? was(t.highs.value, count) : `On ${shortDay(t.day)}` },
     { label: "New 52-week lows", value: l.lo != null ? count(l.lo) : count(t.lows.value), note: l.lo != null ? was(t.lows.value, count) : `On ${shortDay(t.day)}` },
   ] : [
-    { label: "Above 20-day average", value: share(t.pct20.value), note: was(t.pct20.prev, share) }, { label: "Above 50-day average", value: share(t.pct50.value), note: was(t.pct50.prev, share) },
+    { ...AVG_TILE["20"], label: "Above 20-day average", value: share(t.pct20.value), note: was(t.pct20.prev, share) }, { ...AVG_TILE["50"], label: "Above 50-day average", value: share(t.pct50.value), note: was(t.pct50.prev, share) },
     { label: "New 52-week highs", value: count(t.highs.value), note: was(t.highs.prev, count) }, { label: "New 52-week lows", value: count(t.lows.value), note: was(t.lows.prev, count) },
     { label: "Up 4% or more", value: count(t.up4.value), note: was(t.up4.prev, count) }, { label: "Fell 4% or more", value: count(t.down4.value), note: was(t.down4.prev, count) },
   ];
   return (
-    <Card label="Every company, risers and fallers" testId="breadth-picture" className="viz-card">
+    <Card label="Every company, risers and fallers" testId="breadth-picture" className="viz-card inv-board">
       <div className="viz-sides even">
         <div className="viz-part">
           <div className="viz-headline"><h2>Each dot is a company</h2><span className="k-note">{line ? <>{line.lead}{line.day}{line.tail}</> : "Brighter is a bigger move"}</span></div>
@@ -88,7 +91,7 @@ export function BreadthPicture({ data, tiles, view, set }: { data: BreadthView |
         </div>
         <Shares data={data} avg={view.avg} set={set} />
       </div>
-      <div className="bx-strip">{strip.length > 0 && <FigureStrip figures={strip} label="The day's counts" />}</div>
+      <Figures figures={strip} label="The day's counts" wait={data ? 0 : 5} />
       {data && !data.locked && data.history && <EachDay h={data.history} d={view.d} set={set} />}
     </Card>
   );
@@ -111,10 +114,10 @@ function Shares({ data, avg, set }: { data: BreadthView | null; avg: string; set
   const lines = useMemo((): DayLine[] => (h ? on.map((k) => ({ values: get(h, k), tone: TONE[k], area: k === on[0] })) : []), [h, avg]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="viz-part bx-shares">
-      <div className="viz-headline"><h2>Share of stocks above their average</h2>{h && <span className="k-note">{on.map((k) => <span key={k} className={`viz-key ${TONE[k]}`}>{k}-day</span>)}</span>}</div>
+      <div className="viz-headline"><h2>Share of stocks above their average</h2></div>
       {!data || h ? (
         <>
-          <ViewControls label="Which averages"><PickMany whole label="Averages" options={AVERAGES} on={on} disabled={!h} onChange={(k) => { if (k.length) set({ avg: k.join(".") }); }} testId="bx-averages" /></ViewControls>
+          <ViewControls label="Which averages"><PickMany whole label="Averages" options={AVERAGES} on={on} disabled={!h} onChange={(k) => { if (k.length) set({ avg: k.join(".") }); }} testId="bx-averages" />{h && <span className="k-note bx-key">{on.map((k) => <span key={k} className={`viz-key ${TONE[k]}`}>{k}-day</span>)}</span>}</ViewControls>
           <DayPlot className="bx-ring" testId="bx-shares" days={h?.days ?? null} lines={lines} lo={0} hi={100} marks={HUNDRED}
             tip={(i) => h && <Facts name={shortDay(h.days[i])} rows={[...AVERAGES.map((x): [string, string] => [`Above ${x.label}`, share(get(h, x.value)[i])]), ["Rose / fell", `${count(h.adv[i])} / ${count(h.dec[i])}`]]} />}
             label={h ? `Share of ${data?.group.name} stocks above their averages, ${shortDay(h.days[0])} to ${shortDay(h.days[h.days.length - 1])}` : "the share above each average"} />

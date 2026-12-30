@@ -76,7 +76,7 @@ HEAD_ROW, FIRST = 5, 6             # the Companies sheet's heading row (the row 
 
 # why a company is listed and not counted, said of one company (the deck's bands say it of many)
 ONE_WHY = {"suppliers": "a supplier to the theme", "customers": "a customer of the theme", "their theme segment is not counted": "its theme segment is not counted",
-           "their theme segment is not attributed": "a conglomerate with no filed figure for its segment of the theme"}
+           "groups that don't file this business's figures apart": "a conglomerate with no filed figure for its segment of the theme"}
 
 # what a company's place in the theme rests on, the strongest first (l55, the owner: named, never one undifferentiated "confirmed")
 EVIDENCE = (("description_quote", "Checked in its own words"), ("filing", "Checked in its own words"), ("segment", "Reported segment"),
@@ -483,6 +483,8 @@ class _Builder:
         def top3(row, part, lid):
             rows = (f"(Part={part})*" if part else "") + f'(Counted<>"{NO}")*ISNUMBER({cap})'
             big = "+".join(f"LARGE(IF({rows},{cap}),{i})" for i in (1, 2, 3))
+            if (total := self.m.aggregates.get(f"{self.scope(lid)}:cap:sum")) is not None and not total.complete:
+                return (f'"{fmt.DASH}"', PCT, f"{self.scope(lid)}:cap:top3", True)      # ov252: no share of a total that lacks a large company, as the deck
             ok = part is not None or not self.twice[1]          # a stake across two parts: the theme's own total is not these rows' sum
             return (f'IF(SUM({rows})<3,"{fmt.DASH}",ROUND(({big})/SUM(IF({rows},{cap})),3))', PCT, f"{self.scope(lid)}:cap:top3" if ok else "", True)
         groups = [("Market value", [(f"Total ({self.inh})", 14, lambda row, part, lid: (self._link(lid, "cap"), self.fmt_of("amt"), "", False)),

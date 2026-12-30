@@ -6,9 +6,9 @@ import { useApp } from "../lib/app";
 import { blankStrategy, riskForCurrency } from "../lib/rules";
 import type { Cond, Group, GroupMember, Instrument, Risk, Session, Strategy, Tf } from "../lib/types";
 import { findInstrument, type Built } from "./IdeaComposer";
-import { Upload } from "./Icons";
 import { Info } from "./ui";
 import { Notice } from "./kit";
+import { IconSquare, Tag } from "./kit/blocks";
 import "../pages/trade/trade.css";
 
 interface ImportOut {
@@ -35,6 +35,7 @@ async function groupFor(u: NonNullable<ImportOut["universe"]>, market: string): 
 /** The most a pasted or chosen strategy can hold. A StratLab export of a large notebook is 20-30 KB. */
 export const MAX_IMPORT = 60000;
 const ACCEPT = ".json,.pine,.txt,.py,.afl,.mq4,.mq5,.md";
+const READS = ["Pine Script", "Python", "MetaTrader", "AmiBroker", "StratLab export", "Config file", "Plain words"];
 const HELP_TEXT = "Bring in a strategy you already have. A StratLab export loads exactly as it was. TradingView Pine Script, Python (Backtrader, backtesting.py and the like), MetaTrader, AmiBroker or a written description are translated into StratLab rules by the AI; Pine Script also works without it. Anything that can't be translated is listed on the notebook so you can decide what to do. Option structures (straddles, strangles, condors and the like) open in the options builder (Trade → Options builder) instead.";
 
 /** Import a strategy from a file or pasted text, then hand it over like an idea the AI built. */
@@ -110,20 +111,23 @@ export function ImportStrategy({ onBuilt, market }: {
 
   return (
     <div className="k-stack">
+      <div className="imp-in">
       <div className="k-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); readFile(e.dataTransfer.files[0]); }}>
-        <Upload size={22} />
-        <span className="k-small">{file ? <b>{file}</b> : <span className="k-drop-hint">Drop a strategy file here, or</span>}</span>
+        <IconSquare icon="upload" tint="blue" />
+        {file ? <b>{file}</b> : <span className="k-drop-hint"><b>Drop your file here</b><span>or</span></span>}
         <button type="button" className="btn quiet sm" onClick={() => input.current?.click()}>{file ? "Choose another file" : "Choose a file"}</button>
         <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => readFile(e.target.files?.[0])} />
       </div>
       <label className="sr-only" htmlFor="import-text">Or paste the strategy</label>
       <textarea id="import-text" className="k-textarea k-mono" value={text} maxLength={MAX_IMPORT} spellCheck={false}
-        placeholder="…or paste it here: a StratLab export, Pine Script, Python, MetaTrader, AmiBroker or plain words"
+        placeholder="Or paste it here: Pine Script, Python, MetaTrader, AmiBroker, a StratLab export, or plain words"
         onChange={(e) => { setText(e.target.value); if (!e.target.value) setFile(""); }} />
-      <div className="k-row">
-        <button type="button" className="btn" disabled={busy} onClick={run}>{busy ? "Reading your strategy…" : "Import and build my notebook"}</button>
-        <span className="k-small k-muted k-row">Uses one AI build, except StratLab exports<Info>{HELP_TEXT}</Info></span>
       </div>
+      <div className="imp-go">
+        <span className="imp-reads"><span>We read</span>{READS.map((r) => <Tag key={r}>{r}</Tag>)}</span>
+        <button type="button" className="btn" disabled={busy} onClick={run}>{busy ? "Reading your strategy…" : "Import and build my notebook"}</button>
+      </div>
+      <p className="k-small k-muted imp-uses">Uses one AI build. A StratLab export uses <span className="nowrap">none. <Info label="About imports">{HELP_TEXT}</Info></span></p>
       {note && <Notice tone="warn" role="status">{note}</Notice>}
     </div>
   );

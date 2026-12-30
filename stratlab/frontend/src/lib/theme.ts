@@ -68,7 +68,7 @@ export interface Dive extends V2Page {
   /** ...and the companies the membership check reached beyond it, with its progress after each stored read ([day, checked, total]) */
   membership_check?: { outside: Record<string, EvidenceState>; checked: number; total: number; history: [string, number, number][]; step?: number };
   sections: {
-    size: { companies: number; with_value: number; total_cap: number | null; biggest: { symbol: string; name: string; cap: number; share: number }[]; top3_share: number | null };
+    size: { companies: number; with_value: number; total_cap: number | null; biggest: { symbol: string; name: string; cap: number; share: number | null }[]; top3_share: number | null };
     medians: Record<"ebitda" | "net" | "roce", Stat | null>;
     growth: { aggregate: Record<string, { value: number; n: number; year: string }>; median: Record<string, Stat> };
     margins: History | null;
@@ -140,7 +140,7 @@ export function membershipLine(dive: Dive | null | undefined, symbols: string[])
   return `Membership checked ${checked.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")}: ${states}; ${none.toLocaleString("en-IN")} not checked yet`;
 }
 
-export interface PriceRow { symbol: string; name: string; ret: Record<"1M" | "3M" | "1Y" | "3Y", number | null>; date: string; above200: boolean | null; near_high: boolean | null; near_low: boolean | null }
+export interface PriceRow { symbol: string; name: string; ret: Record<"1M" | "3M" | "1Y" | "3Y", number | null> & { /** (30 Dec 2026) not in a row kept before that */ "6M"?: number | null }; date: string; above200: boolean | null; near_high: boolean | null; near_low: boolean | null }
 export interface Prices {
   companies: PriceRow[]; median: Record<string, { median: number; n: number } | null>; pending: number;
   /** companies with no price shown at all; the rest of `pending` are shown from their stored daily row until their candles are read (LIVE7A-002) */
@@ -157,6 +157,8 @@ export interface Business { allowed: boolean; layers: { layer: string; rows: Biz
 
 const q = (r: Region, theme: string) => `region=${r}&q=${encodeURIComponent(theme)}`;
 export type LibraryTheme = { name: string; q: string; region: Region; at: string | null; day?: string | null; members: number | null; searched: number };
+
+export type ThemeYears = { items: Record<string, { year: number | null; of: number; listed: number | null }>; day: string | null };
 
 export type PartWait = { preparing: true; retry_after?: number; message?: string };
 export const partWait = (x: Dive | PartWait): x is PartWait => (x as PartWait).preparing === true;
@@ -177,6 +179,8 @@ export const themeApi = {
   guide: (r: Region, theme: string, format: "pptx" | "pdf") => api<Response>(`/research/theme-dive/guide?${q(r, theme)}&format=${format}`, { raw: true }),
   /** Themes StratLab has mapped and kept once for everyone that match what's typed (R19; the search box's shared "Ready to open" list). */
   suggest: (r: Region, typed: string) => api<{ items: LibraryTheme[] }>(`/research/theme-library/suggest?${q(r, typed)}`),
+  /** what each stored theme's middle company did over a year, and how many companies its page counts, by the theme's key (`q`) */
+  years: (r: Region) => api<ThemeYears>(`/research/theme-library/years?region=${r}`),
   draft: (r: Region, theme: string) => api<{ result: string; slug: string | null; problem?: string }>("/admin/blog/theme", { method: "POST", body: { q: theme, region: r } }),
 };
 

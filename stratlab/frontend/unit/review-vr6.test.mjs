@@ -22,7 +22,12 @@ test("VR6-010: an empty watchlist takes a row of its own on My space, and Coming
   const first = slotSpans(["watch", "coming", "markets"], ["watch"]);
   assert.deepEqual([first.watch, first.coming, first.markets], [12, 12, 12]);
   const src = read("src/pages/MineHome.tsx");
-  assert.match(src, /slotSpans\(shown, noWatch \? \["watch", "coming", \.\.\.\(layout\.wide \?\? \[\]\)\] : layout\.wide\)/);       // (Release 246: and the cards made larger)
+  assert.match(src, /slotSpans\(shown, noWatch \? \["coming", \.\.\.\(layout\.wide \?\? \[\]\)\] : layout\.wide, short\)/);       // (Release 246: and the cards made larger)
+  // (changed on purpose, 30 Dec 2026, the approved My space: an empty watchlist is one of the slim cards, which stand beside each other or alone, never beside a full one)
+  const slim = slotSpans(["pnl", "moved", "coming", "watch", "alerts", "paper", "markets"], ["coming"], ["watch", "alerts"]);
+  assert.deepEqual([slim.coming, slim.watch, slim.alerts, slim.paper], [12, 6, 6, 12]);
+  const one = slotSpans(["pnl", "moved", "alerts", "paper", "networth"], [], ["paper"]);
+  assert.deepEqual([one.alerts, one.paper], [12, 12]);
   assert.match(src, /noWatch = watchItems \? !watchItems\.length : watchBefore\(uid\)/, "while the list is read, the shape it had when last seen here");
 });
 
@@ -78,14 +83,16 @@ test("VR6-016: four figures on a phone are two and two on the Money home", () =>
 
 test("VR6-017: an empty Paper sessions card on My space has the shape of its neighbours and still offers the next step", () => {
   const src = read("src/pages/MineHome.tsx");
-  assert.match(src, /<CardHead title="Paper sessions" \/>\n\s*<Stat label="Running now" value="None running"/);
-  assert.match(src, /<Link className="btn sm" to="\/paper">Start paper trading<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: an empty card is one slim box beside other slim ones, with its next step in it)
+  assert.match(src, /<NothingYet testId="mine-paper"[^\n]*name="No paper sessions" to="\/paper" action="Start paper trading">/);
+  assert.match(src, /<EmptyBox icon=\{icon\} tint=\{tint\} name=\{<span role="heading" aria-level=\{2\}>\{name\}<\/span>\} action=/);
 });
 
 test("VR6-018: the chart's view buttons join the scale buttons under the chart (VR7-010: on a phone too, they were alone on a third line of a 360px toolbar)", () => {
   const src = read("src/charts/price/PriceChart.tsx");
   assert.doesNotMatch(src, /\{phone && viewButtons\}/);
-  assert.match(src, /<div className="pc-foot-r">\s*\{viewButtons\}/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: on the chart's own page the view buttons keep to the left of the foot with undo and redo, everywhere else they stand as before)
+  assert.match(src, /<div className="pc-foot-r">\s*\{props\.page && !phone \? <span className="pc-left">\{endTools\}\{viewButtons\}<\/span> : viewButtons\}/);
   assert.match(read("src/charts/price/priceChart.css"), /\.pc-foot-r \{ display: flex; flex-wrap: wrap;/);
 });
 
@@ -111,7 +118,7 @@ test("VR6-024: a phone shows twelve strategy cards, ten positions and eight divi
   assert.doesNotMatch(bits, /const extraRow|data-testid="lib-show-more"/);
   assert.match(read("src/pages/HoldingsPage.tsx"), /<DataTable (?:csv=(?:"[^"]*"|\{[^\n]*?\}) )?label="Positions".*stack tap \/>/ /* (web249: a phone row opens on a tap) */);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   const act = read("src/components/HoldingsActions.tsx");
-  assert.match(act, /rows=\{data\.ahead\} rowKey=\{key\} stack \/>/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
+  assert.match(act, /label="Dividends ahead" flat today=\{day\} scroll=\{250\}/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: date rows that scroll)   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
   // (changed on purpose, site86 SCROLL: every dividend received, six rows before the table scrolls inside its card, about eight on a phone)
-  assert.match(act, /rows=\{received\} rowKey=\{key\} stack \/>/);      // (changed on purpose, site87: the screen, not a row count, sets when it scrolls)
+  assert.match(act, /label="Dividends in the last 12 months" flat newest today=\{day\} scroll=/);      // (changed on purpose, site87: the screen, not a row count, sets when it scrolls)
 });

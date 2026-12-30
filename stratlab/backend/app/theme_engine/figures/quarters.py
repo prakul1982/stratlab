@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ... import old_quarters
 from ..contracts import Quarter
 from .rows import period_end
 
@@ -18,7 +19,7 @@ def _n(v):
 def quarters_of(facts: dict | None, rate: float | None = 1.0) -> list[Quarter]:
     """The page's quarters, oldest first, the last KEEP, money in the theme's currency (`rate`; None: no rate, money left out)."""
     out = []
-    for q in (facts or {}).get("quarters") or []:
+    for q in (old_quarters.facts(facts) or {}).get("quarters") or []:
         if not isinstance(q, dict):
             continue
         end = period_end(q.get("quarter"))

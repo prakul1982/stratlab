@@ -59,8 +59,15 @@ test("the order: figures highest first, names and dates from the first, a head p
 test("the words: the picture's title, the line under it and the dates ahead", () => {
   assert.equal(W.crossTitle("m1", "y1"), "Past month across, past year up");
   assert.equal(W.crossTitle("m1", "c:2026-03-03..2026-09-19"), "Past month across, 3 Mar to 19 Sep 2026 up");
-  assert.equal(W.watchLede(rows), "3 companies. BBB is up most in a month.");
-  assert.equal(W.watchLede(rows.slice(2)), "1 company.");
+  // (changed on purpose, the owner's pictures of 29 Dec 2026: the count stands under the picture, and who is up most is one of the four figures over it, with who is down most)
+  assert.equal(W.watchCount(rows), "3 companies");
+  assert.equal(W.watchCount(rows.slice(2)), "1 company");
+  const now = W.standing(rows);
+  assert.deepEqual([now.best.r.symbol, now.worst.r.symbol, now.next], ["BBB", "AAA", { date: "2026-10-06", n: 1 }]);
+  assert.deepEqual([W.standing(rows.slice(1, 2)).worst, W.standing([]).best, W.standing([]).next], [null, null, null]);
+  const moved = W.standing([{ ...rows[0], day: 1.2 }, { ...rows[1], day: -0.4 }, { ...rows[2], day: 0 }, { ...rows[0], day: null }]);
+  assert.deepEqual([moved.up, moved.down, moved.flat], [1, 1, 1]);                 // one with no price is counted nowhere
+  assert.deepEqual([["results", "Results"], ["action", "Interim dividend ₹11 a share"], ["action", "1:1 bonus"]].map(([kind, text]) => W.aheadKind({ kind, text })), ["result", "dividend", "split"]);
   assert.deepEqual(W.datesAhead(rows).map((d) => `${d.date} ${d.symbol}`), ["2026-10-06 AAA", "2026-10-30 BBB", "2026-11-20 AAA"]);
 });
 

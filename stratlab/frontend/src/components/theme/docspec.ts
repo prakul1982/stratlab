@@ -38,6 +38,8 @@ export type WidthClass = "wide" | "narrow";
 
 /** What a dive carries under the engine's v2 mode (serve.py "v2"); absent otherwise, and then the page is the v1 page. */
 export type V2Page = { header?: WebHeader; docspec_web?: DocSpecWeb; scenes?: Record<string, SceneSet>; engine_mode?: string; web_grade?: string; engine_web_fallback?: string;
+  /** "not_ready": no build of the theme passes its checks (the map and the companies come alone) */
+  engine_fallback?: string;
   /** "gated": the model without the figures read from business updates and document reads (the viewer's plan has no business updates) */
   engine_plan?: string;
   /** serve170: the version served still has P0 findings (theme_engine/known_issues.py); absent when it has none */
@@ -66,6 +68,12 @@ export const PLAN_NOTE = "Operating figures that companies file between results 
 
 export function planNote(dive: V2Page | null | undefined): string | null {
   return dive?.engine_plan === "gated" ? PLAN_NOTE : null;
+}
+
+/** ov252: no build of the theme passes its checks, or its page doesn't (the server then sends the map and the companies alone): said, and what comes next. */
+export function heldNote(dive: V2Page | null | undefined): string | null {
+  return dive?.engine_fallback === "not_ready" || (dive?.engine_web_fallback && !hasV2Page(dive))
+    ? "This theme's full analysis is being checked: its newest build did not pass our checks. Its companies and their figures are here; the full page and its files open once a build passes. There is nothing you need to do." : null;
 }
 
 export const DASH = "–";
@@ -104,10 +112,19 @@ export function blockHeadlineSpans(b: Block): Span[] {
 
 /** The source line the deck prints at the foot of every page (gates/layout.py source_line), from the spec's header dates (the model's
  * cells, printed as sent). */
+/** A day of the spec's header, or nothing when it has none: a day not known is left out of the words, never a dash in them (Apple's "exchange closes of –", 30 Dec 2026). */
+export const headerDay = (header: Record<string, unknown> | undefined, key: "figures_as_of" | "prices_as_of"): string => { const t = cellText(header?.[key]).trim(); return /\d/.test(t) ? t : ""; };
+
+/** Whether two headings say one thing: the same words but for the small ones that join them ("Tata Steel against the median of its peers" over "Tata Steel beside the median of
+ *  its peers", 30 Dec 2026). */
+export function sameHeading(a: string, b: string): boolean {
+  const of = (t: string) => (t.toLowerCase().match(/[\p{L}\p{N}%]+/gu) ?? []).filter((w) => !/^(a|an|the|of|its|in|on|to|and|with|against|beside|versus|vs)$/.test(w)).join(" ");
+  return of(a) !== "" && of(a) === of(b);
+}
+
 export function sourceLine(header: Record<string, unknown> | undefined): string {
-  const fy = cellText(header?.figures_as_of);
-  const px = cellText(header?.prices_as_of);
-  const parts = [fy ? `company filings (years to ${fy})` : "company filings", px ? `exchange closes of ${px}` : "exchange closes"];
+  const fy = headerDay(header, "figures_as_of"), px = headerDay(header, "prices_as_of");
+  const parts = [fy ? `company filings (years to ${fy})` : "company filings", ...(px ? [`exchange closes of ${px}`] : [])];
   return `Source: ${parts.join(" and ")}; StratLab analysis. Not investment advice.`;
 }
 

@@ -434,9 +434,24 @@ def size_halves(verdicts: dict, cands: dict[str, Cand], ctx: Ctx) -> None:
             v.layer = big if size[s][cut[2]] >= floor else small
 
 
+def size_parts(verdicts: dict, cands: dict[str, Cand], ctx: Ctx) -> None:
+    """The large banks of a part named for small ones moved to the part their own words say (intel/theme_kinds.misfit_sizes, the map's own
+    rule), whichever way each came to the part."""
+    from ...intel import theme_kinds as K
+    names = {x.name: x.id for x in ctx.layers if x.role == "core"}
+    inside: dict[str, list] = {n: [] for n in names}
+    of = {i: n for n, i in names.items()}
+    for s, v in verdicts.items():
+        if v.role == "core" and v.layer in of:
+            inside[of[v.layer]].append((s, float(cands[s].cap or 0)))
+    for s, _frm, to, why in K.misfit_sizes(list(inside.items()), lambda s, n: K.words_say(cands[s].about or cands[s].map_what or "", n, ctx.theme)):
+        verdicts[s].layer = names[to]
+        verdicts[s].reasons = list(verdicts[s].reasons) + [f"{why}: placed in “{to}”"]
+
+
 def kind_row(c: Cand) -> dict:
     """rel225: a company as the map's rows hold it, for intel/theme_kinds."""
-    return {"ticker": c.symbol, "name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1], "cap": c.cap}
+    return {"ticker": c.symbol, "name": c.name, "what": c.map_what, "industry": (c.industry or [""])[-1], "cap": c.cap, "abroad": bool(c.abroad)}
 
 
 def kind_part(c: Cand, ctx: Ctx, lid: str | None) -> tuple[str | None, str] | None:
@@ -624,9 +639,10 @@ def features(c: Cand, ctx: Ctx) -> dict:
     f["v1_placed"] = "map" in c.sources or bool(set(c.sources) & {"must_list", "index_list"})
     # r1m: a US-listed company based abroad (its annual report a foreign issuer's: Form 20-F or 40-F), as v1 reads it (theme_data r69e)
     # or it files at home and not with the SEC (rel236: theme_data.abroad_why, one rule for both)
-    from ...intel.theme_data import abroad_why
-    c.abroad = abroad_why(c.symbol, {**(c.facts or {}), "annual_form": c.annual_form}) if ctx.region == "US" else ""
-    f["foreign"] = bool(c.abroad)
+    from ...intel.theme_data import abroad_unfiled, abroad_why
+    filed = {**(c.facts or {}), "annual_form": c.annual_form}
+    c.abroad = abroad_why(c.symbol, filed) if ctx.region == "US" else ""
+    f["foreign_unfiled"] = bool(c.abroad and abroad_unfiled(c.symbol, filed))      # the owner, December 2026: the others are counted
     f["conglomerate"] = conglomerate_of(c, ctx)
     if f["industry_theme"] and WHOLE_BANK.search(ind):
         # rel247: a bank of the theme's own official industry is counted whole. Every bank reports retail, corporate, treasury and often insurance or

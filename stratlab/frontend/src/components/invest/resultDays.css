@@ -1,0 +1,23 @@
+/* The results by their day (picture 60): one head over every day's box, each row on the same columns */
+.rd { --cols: minmax(0, 2.3fr) repeat(2, minmax(84px, 1fr)) repeat(2, minmax(100px, 1.05fr)) var(--usual) 34px; display: grid; gap: 12px; min-width: 0; }
+.rd-head, .rd-line { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 12px; } .rd-head { padding: 0 14px 0 76px; color: var(--muted); font-size: 13px; } .rd-head > :not(:first-child), .rd-line > :not(:first-child) { text-align: right; }
+.rd-day { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; padding: 14px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); }
+.rd-in { min-width: 0; } .rd-in h3 { margin: 0; padding: 4px 0 10px; font: 600 15.5px/1.4 var(--sans); } .rd-in h3 small { margin-left: 12px; color: var(--muted); font-size: 13.5px; font-weight: 400; }
+.rd-row { border-top: 1px solid var(--tile-line); } .rd-line { min-height: 60px; padding: 8px 0; font-size: 14.5px; font-variant-numeric: tabular-nums; } .rd-line > span { min-width: 0; } .rd-line small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.rd-co .link { font-weight: 600; } .rd-co small { display: flex; flex-wrap: wrap; gap: 0 10px; }
+/* the usual move goes either way, so its bar stands in the middle of its line */
+.rd-usual .inv-barcell { width: 100%; } .rd-usual .k-meter { flex: 1; } .rd-usual .k-meter > i { margin-inline: auto; }
+.rd-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; } .rd-btn:hover { background: var(--chip); color: var(--ink); } .rd-btn svg { transform: rotate(90deg); transition: transform 160ms; } .rd-btn[aria-expanded="true"] svg { transform: rotate(-90deg); }
+.rd-panel { display: grid; gap: 12px; margin-bottom: 12px; padding: 14px; border-radius: 12px; background: var(--on-box); } .rd-past { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; } .rd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (min-width: 1101px) and (max-width: 1400px) { .rd { --cols: minmax(0, 1fr) 98px 82px 88px 88px var(--usual-s) 34px; } .rd-line, .rd-head { gap: 8px; } }      /* the name has what the figures don't need */
+.rd-cap, .rd-px { white-space: nowrap; }
+@media (max-width: 1100px) { .rd { --cols: minmax(0, 2fr) repeat(2, minmax(76px, 1fr)) repeat(2, minmax(84px, 1fr)) var(--usual) 34px; } .rd-line, .rd-head { gap: 8px; } .rd-usual .k-meter { display: none; } }
+.rd-phone { display: none; }
+/* on a phone the name and the price stand over the three figures, each with its own word */
+@media (max-width: 760px) {
+  .rd-phone { display: inline; } .rd-head { display: none; } .rd-day { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px; } .rd-day > .kb-date { display: none; }
+  .rd-line { grid-template-columns: repeat(3, minmax(0, 1fr)) 34px; gap: 8px; padding: 10px 0; } .rd-line > :not(:first-child) { text-align: left; }
+  .rd-line > .rd-co { grid-column: 1 / 3; } .rd-line > .rd-px { grid-column: 3 / -1; grid-row: 1; text-align: right; font-weight: 600; } .rd-line > .rd-cap { display: none; } .rd-line > .rd-more { grid-column: 4; grid-row: 2; }
+  .rd-line > [data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12.5px; } .rd-line > [data-label="Sales"] small { display: none; } .rd-acts { margin-left: 0; width: 100%; } .rd-acts > .btn { flex: 1 1 0; }
+}
+.rd-two { padding: 0; }

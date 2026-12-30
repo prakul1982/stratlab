@@ -1,0 +1,11 @@
+/* Compare the plans (PlanCompare.tsx, picture 38 of 29 Dec 2026), on the Plans page and the public one */
+.pc-name { display: flex; align-items: center; gap: 12px; } .pc-name > span:last-child { min-width: 0; font-weight: 600; }
+.k-compare [data-plans-group="glance"] .k-table :is(td, th):not(:first-child) { text-align: center; } .k-compare [data-plans-group="glance"] .k-table td:not(:first-child) { font-weight: 600; } .k-compare [data-plans-group="glance"] .k-sub-line { font-weight: 400; }
+/* the reader's own plan: its column is lit, in the glance and in the full comparison */
+.k-compare.pc-own-free .k-table tr > :nth-child(2), .k-compare.pc-own-basic .k-table tr > :nth-child(3), .k-compare.pc-own-pro .k-table tr > :nth-child(4) { background: var(--on-box); }
+/* what a plan lacks: an outlined box a kind, a line a feature; `data-one`: the first kind has as many as the others together, so they stand beside it one over the other */
+.pc-lacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 14.5px; } .pc-lacks[data-one] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pc-lacks[data-one] > :first-child { grid-row: 1 / 3; }
+.pc-lacks section { min-width: 0; padding: 12px 16px 6px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .pc-lacks h3 { margin: 0 0 4px; font: 600 15px/1.4 var(--sans); } .pc-lacks h3 small { margin-left: 4px; color: var(--muted); font: 400 14px var(--sans); }
+.pc-lacks section { display: grid; grid-template-rows: auto 1fr; } .pc-lacks ul { display: grid; list-style: none; margin: 0; padding: 0; } .pc-lacks li { display: grid; align-items: center; padding: 8px 0; border-top: 1px solid var(--tile-line); line-height: 1.4; color: var(--ink-2); }
+@media (max-width: 900px) { .pc-lacks, .pc-lacks[data-one] { grid-template-columns: minmax(0, 1fr); } .pc-lacks[data-one] > :first-child { grid-row: auto; } }
+@media (max-width: 640px) { .pc-name > :not(:last-child) { display: none; } .k-compare [data-plans-group] .k-table :is(td, th) { padding-inline: 8px; } .k-compare [data-plans-group] .k-table :is(td, th):not(:first-child) { padding-inline: 4px; font-size: 13px; } }

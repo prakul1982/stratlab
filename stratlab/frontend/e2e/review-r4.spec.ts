@@ -55,10 +55,11 @@ test("R4-007: the year follows one rule, and 'as in tax tools' lands on the same
   const errors = await open(page, "/holdings");
   await openRow(page, "holdings-dividends");       // (changed on purpose, Release 246: a page's tables start closed under its picture)
   // (a row of the dividends table, UI-CO: the year, its amount, and the link in the note beside it)
-  const row = page.getByRole("table", { name: "Dividends in total" }).getByRole("row").filter({ hasText: "FY 2026-27 (estimated)" });
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: a tile of the dividends' figures, whose name is the link)
+  const row = page.getByRole("list", { name: "Dividends in total" }).getByRole("listitem").filter({ hasText: "FY 2026-27" });
   await expect(row).toBeVisible({ timeout: 30_000 });
-  const figure = await row.getByRole("cell").first().innerText();
-  await row.getByRole("link", { name: "as in tax tools" }).click();
+  const figure = await row.locator("b").first().innerText();
+  await row.getByRole("link").click();
   await expect(page).toHaveURL(/\/money\/tax-tools\?fy=2026/);
   await expect(page.getByRole("heading", { name: "Dividends, FY 2026-27" })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("main")).toContainText(figure);
@@ -72,7 +73,7 @@ test("R4-007: the owner's year being filed has no sales, so the tax card and the
   await expect(page.getByRole("heading", { name: "Tax, FY 2024-25" })).toBeVisible();
   await page.locator("[data-money=\"/tax-report\"]").filter({ hasText: "Tax report" }).click();
   await expect(page).toHaveURL(/\/tax-report\?fy=2024/);
-  await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Your tax for FY 2024-25" }).first()).toBeVisible({ timeout: 30_000 });
   // tax tools has dividends in the year being filed, so it opens there, and ITR with it
   await page.goto("/money/tax-tools?fy=2025");
   await expect(page.getByRole("heading", { name: "Dividends, FY 2025-26" })).toBeVisible({ timeout: 30_000 });
@@ -81,7 +82,7 @@ test("R4-007: the owner's year being filed has no sales, so the tax card and the
 
 test("R4-007, RC2B-002: a year asked for is that page's own; the other Money pages open on their own year", async ({ page }) => {
   const errors = await open(page, "/tax-report?fy=2024");
-  await expect(page.getByRole("heading", { name: /Total tax estimate, FY 2024-25/ }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Your tax for FY 2024-25" }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tax-moved-year")).toHaveCount(0);                 // asked for, not moved
   // Tax tools has dividends in the year being filed, so it opens there, not on the year the tax report was asked for
   await page.goto("/money/tax-tools?tab=dividends");          // (changed on purpose, web246: the page opens on advance tax, always this year's)
@@ -100,6 +101,9 @@ test("R4-016: the menu fades where more is behind it, and its last row scrolls f
   await expect(nav).toBeVisible({ timeout: 30_000 });
   // IA-2 (item 36): Invest's seven headings with Companies' four pages open fit a 1280x800 laptop whole, so nothing fades; on a shorter
   // window the rule still holds
+  // (changed on purpose, 30 Dec 2026: the approved menu's rows carry a line each, so with Companies open it scrolls at 800 and fits whole at 900)
+  await expect(nav).toHaveAttribute("data-fade", "bottom");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await expect(nav).toHaveAttribute("data-fade", "none");
   await page.setViewportSize({ width: 1280, height: 430 });
   await expect(nav).toHaveAttribute("data-fade", "bottom");
@@ -224,9 +228,12 @@ test("R4-021: a lending title does not repeat its field, the ETF placeholder fit
   await expect(etf).toHaveAttribute("placeholder", "Find an ETF");      // (changed on purpose, Release 241: the shared search box of every filter row says its own label)
   const fits = await etf.evaluate((el: HTMLInputElement) => { const s = document.createElement("span"); s.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`; s.textContent = el.placeholder; document.body.append(s); const w = s.offsetWidth; s.remove(); return w <= el.clientWidth - 28; });
   expect(fits, "the placeholder is cut").toBe(true);
-  await page.goto("/money/calendar");
-  const chips = page.getByRole("group", { name: "Show" }).getByRole("button");
-  await expect(chips.first()).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026: the money dates' kinds are switches now; the chips are read on Market events, whose reminders pick kinds with them)
+  await page.goto("/trade/events");
+  const chips = page.getByRole("group", { name: "Kinds of event" }).getByRole("button");
+  await expect(chips.first()).toBeVisible({ timeout: 30_000 });
+  if ((await chips.first().getAttribute("aria-pressed")) !== "true") await chips.first().click();
+  await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
   const on = await chips.first().evaluate((el) => getComputedStyle(el, "::before").content);
   expect(on, "an on chip carries a tick").toContain("✓");
   await chips.first().click();

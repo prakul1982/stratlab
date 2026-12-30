@@ -1,0 +1,4 @@
+/* a page's files as outlined rows, a company's and a theme's (DownloadShelf.tsx): the picture, the words and the formats on one middle line (the owner, 30 Dec: "everything centre aligned"), so a row is as wide
+   as that needs, two to a line at most; of an odd number the first has a line of its own */
+.dl-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(410px, 40%)), 1fr)); gap: 12px; } .dl-files > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.dl-files .kb-words { min-width: 110px; } .dl-files .kb-tools { margin-left: auto; }

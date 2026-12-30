@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { holdingsBox } from "./calm-kit";
+import { boxOpen, holdingsBox } from "./calm-kit";
 
 // Settings -> Connected accounts: the statement inbox (address, filter steps, statement password, last received, upload by
 // hand), the broker logins (Zerodha, Upstox, Dhan: closed to users until each is opened; open to the owner), US stocks through Interactive Brokers,
@@ -60,7 +60,7 @@ test("statement inbox: an address, the filter steps, a password, and a statement
   const errors = await signIn(page, request, u, "/settings#accounts");
   const main = page.locator("main");
   const inbox = main.locator("#inbox");
-  await expect(inbox.getByRole("heading", { name: "Statement inbox" })).toBeVisible({ timeout: 30_000 });
+  await expect(inbox.getByRole("heading", { name: /^Statements by email/ })).toBeVisible({ timeout: 30_000 });
   await expect(inbox.getByRole("button", { name: "Set up my inbox" })).toBeVisible();
   await shot(page, "connected-inbox-before", phone, !phone);
 
@@ -70,7 +70,7 @@ test("statement inbox: an address, the filter steps, a password, and a statement
   await expect(inbox.getByRole("button", { name: "Copy" })).toBeVisible();
   await expect(inbox.getByTestId("inbox-last")).toContainText("Nothing yet");
 
-  await inbox.getByText("Set up the filter, once").click();
+  await inbox.getByRole("button", { name: "Show the steps" }).click();
   await expect(inbox.getByTestId("inbox-steps")).toContainText("Forwarding and POP/IMAP");
   await expect(inbox.getByTestId("inbox-steps")).toContainText("Outlook");
 
@@ -94,11 +94,12 @@ test("statement inbox: an address, the filter steps, a password, and a statement
   // the funds page offers the same inbox beside its statement upload, with this address, and links back here (owner, 5 Nov)
   const mine = (await address.textContent())!;
   await page.goto("/money/mutual-funds");
-  const note = main.getByTestId("inbox-note");
-  await expect(note).toContainText("Statement inbox is on", { timeout: 30_000 });
-  await expect(note).toContainText(mine);
-  await note.getByRole("link", { name: "Inbox settings" }).click();
-  await expect(page).toHaveURL(/\/settings#inbox$/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: "Connect by email" is a button beside the upload, and its panel opens on the page itself)
+  await main.getByTestId("inbox-open").click({ timeout: 30_000 });
+  // (once an address is there the panel is one line, what came last; the address itself is under "See the steps")
+  await main.getByTestId("inbox-panel").getByRole("button", { name: "See the steps" }).click();
+  await expect(main.getByTestId("inbox-panel").getByTestId("inbox-address")).toHaveText(mine);
+  await page.goto("/settings#inbox");
   await expect(inbox.getByTestId("inbox-address")).toHaveText(mine, { timeout: 30_000 });
   await sane(page, errors, phone);
 
@@ -116,18 +117,24 @@ test("US stocks: a bad token says why, a good one reads positions, disconnecting
   const u = who(295, phone);
   const errors = await signIn(page, request, u, "/settings#accounts");
   const main = page.locator("main");
-  await expect(main.locator("#zerodha")).toContainText("Not open yet", { timeout: 30_000 });
+  // (changed on purpose, the overhaul of 29 Dec 2026: a box a broker, one open at a time)
+  await expect(main.getByTestId("broker-boxes")).toBeVisible({ timeout: 30_000 });
+  await boxOpen(page, "zerodha");
+  await expect(main.locator("#zerodha")).toContainText("Not open yet");
   await expect(main.locator("#zerodha").getByRole("button", { name: "Connect Zerodha" })).toHaveCount(0);
   // Upstox and Dhan are admin-only until their flags: one short row each, no button; Angel One has no connection yet and its row says so
   // (LIVE4-015 partial: it had no row while the guide said "Not set up yet"; behaviour changed on purpose)
+  await boxOpen(page, "angelone");
   await expect(main.locator("#angelone")).toContainText("Not set up yet");
   await expect(main.locator("#angelone")).toContainText("No live connection yet");
-  await expect(main.locator("#angelone").getByRole("button")).toHaveCount(0);
+  await expect(main.locator("#angelone").getByTestId("guide-connect").getByRole("button")).toHaveCount(0);
   for (const [id, name] of [["upstox", "Upstox"], ["dhan", "Dhan"]]) {
+    await boxOpen(page, id);
     await expect(main.locator(`#${id}`)).toContainText("Not open yet");
     await expect(main.locator(`#${id}`).getByRole("button", { name: `Connect ${name}` })).toHaveCount(0);
   }
 
+  await boxOpen(page, "ibkr");
   const card = main.locator("#ibkr");
   await card.getByLabel("Flex token").fill("bad-token-0000000000");
   await card.getByLabel("Query id").fill("123456");
@@ -215,7 +222,7 @@ test("Upstox and Dhan are open to the owner: log in to each, holdings read, refr
   await page.goto(await back("dhan"));
   await expect(page.getByText("Dhan is connected and your holdings are read.")).toBeVisible({ timeout: 30_000 });
   await expect(main.locator("#dhan").getByTestId("dhan-line")).toContainText(/^Connected · last read today .* · this login ends /, { timeout: 30_000 });
-  for (const id of ["upstox", "dhan"]) await expect(main.locator(`#${id}`).getByText("Connected", { exact: true })).toBeVisible();
+  for (const id of ["dhan", "upstox"]) { await boxOpen(page, id); await expect(main.locator(`#${id}`).getByText("Connected", { exact: true })).toBeVisible(); }
   const raw = await (await request.get(`${API}/connect`, { headers: auth(OWNER) })).text();
   expect(raw, "no token reaches the page").not.toMatch(/eyJ|e2e\.jwt/);
   const held = await (await request.get(`${API}/holdings`, { headers: auth(OWNER) })).json();
@@ -239,6 +246,8 @@ test("Upstox and Dhan are open to the owner: log in to each, holdings read, refr
   // disconnecting asks first, deletes the login and keeps what was read
   await page.goto("/settings#accounts");
   const up = main.locator("#upstox");
+  await expect(main.getByTestId("broker-boxes")).toBeVisible({ timeout: 30_000 });
+  await boxOpen(page, "upstox");
   await up.getByRole("button", { name: "Disconnect" }).click();
   await page.getByRole("dialog", { name: "Disconnect Upstox?" }).getByRole("button", { name: "Disconnect" }).click();
   await expect(up.getByRole("button", { name: "Connect Upstox" })).toBeVisible({ timeout: 30_000 });
@@ -256,13 +265,18 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
   const main = page.locator("main");
   const guide = main.locator("#pick-broker");
   const chips = guide.getByRole("group", { name: "Your broker" });
-  await expect(chips.getByRole("button", { name: "Zerodha" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });   // the account's pick
-  await expect(chips.getByRole("button")).toHaveText(["Zerodha", "Groww", "Upstox", "Angel One", "Dhan", "ICICI Direct", "HDFC Sky / HDFC Securities", "Kotak Neo", "Paytm Money", "Motilal Oswal", "Other"]);
+  const box = (id: string) => guide.locator(`[data-row="${id}"]`);
+  // (changed on purpose, 30 Dec 2026, the brokers as boxes: the box that was open slides shut first; its ways are read once it stands alone, and it must)
+  const pick = async (id: string) => { await box(id).click(); await expect(box(id)).toHaveAttribute("aria-expanded", "true"); await expect(guide.getByTestId("guide-file")).toHaveCount(1); };
+  await expect(box("zerodha")).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });   // the account's pick
+  // (changed on purpose, the overhaul of 29 Dec 2026: the brokers are boxes that open, those with a live login first, Interactive Brokers among them)
+  // (changed on purpose, 30 Dec 2026, the brokers as boxes: each box is counted by its own name, since another box's line may name a broker too)
+  for (const name of ["Zerodha", "Upstox", "Dhan", "Interactive Brokers", "Groww", "Angel One", "ICICI Direct", "HDFC Sky, HDFC Securities", "Kotak Neo", "Paytm Money", "Motilal Oswal", "Any other broker"]) await expect(chips.locator("[data-row]").filter({ has: page.getByText(name, { exact: true }) })).toHaveCount(1);
   await expect(guide.getByTestId("guide-connect")).toContainText("Not open yet");
   await expect(guide.getByTestId("guide-file")).toContainText("Portfolio, then Holdings");
 
   // Groww: the file and the email, no live connection
-  await chips.getByRole("button", { name: "Groww" }).click();
+  await pick("groww");
   await expect(guide.getByTestId("guide-connect")).toHaveCount(0);
   await expect(guide.getByTestId("guide-file")).toContainText("open your profile, then Reports");
   await expect(guide.getByTestId("guide-file")).toContainText("recognises Groww's file");
@@ -272,13 +286,14 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
   await shot(page, "connected-pick-broker", phone, !phone);
 
   // Angel One: no live connection here (owner, 5 Nov): its row says so, with no button (LIVE4-015), then its file and the email
-  await chips.getByRole("button", { name: "Angel One" }).click();
-  await expect(guide.getByTestId("guide-connect")).toContainText("No live connection yet: upload the holdings file or email the statement.");
+  await pick("angelone");
+  // (changed on purpose, 30 Dec 2026, the brokers as boxes in Settings: its line now also says where to upload)
+  await expect(guide.getByTestId("guide-connect")).toContainText(/No live connection yet: upload the holdings file.*or email the (monthly )?statement\./);
   await expect(guide.getByTestId("guide-connect").getByRole("button")).toHaveCount(0);
   await expect(guide.getByTestId("guide-file")).toContainText("open Portfolio");
 
   // Upstox: its connection in its real state (not open to this account), first
-  await chips.getByRole("button", { name: "Upstox" }).click();
+  await pick("upstox");
   await expect(guide.getByTestId("guide-connect")).toContainText("Not open yet");
   await expect(guide.getByTestId("guide-connect").getByRole("button")).toHaveCount(0);
   await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).prefs?.broker, { timeout: 15_000 }).toBe("upstox");

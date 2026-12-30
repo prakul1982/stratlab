@@ -26,6 +26,8 @@ async function open(page: Page, where: string, user: User = owner, local: Record
   return errors;
 }
 
+// a request still in this file's route as a test ends is let go (it failed a test whose checks had all passed: "route.fetch: Target page ... has been closed")
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 /** The fake world's own answer for a request, changed by `edit`. */
 const edited = (edit: (j: Record<string, any>) => Record<string, any>) => async (r: Route) => {
   const res = await r.fetch();
@@ -45,9 +47,9 @@ test("R9P-006 and R9P-007: the confirm step says what the rupee charge is in dol
       converted: false, charge_about: { basic: 7.23, pro: 20.67, basic_year: 72.38, pro_year: 206.82 } } }, usd_inr: { rate: 96.68, fallback: false } })));
   await page.route(`${API}/billing/subscribe`, (r) => r.fulfill({ status: 200, json: { subscription_id: "sub_test", key_id: "rzp_test", email: "", currency: "INR" } }));
   const errors = await open(page, "/plans", visitor, { "stratlab.currency": "USD" });
-  // (updated on purpose, LIVE11B: beside the rupees the card names StratLab's own US price, not the rupees converted, which read as a second
-  // dollar price; the confirm step below still says what the rupee charge is in dollars)
-  await expect(page.getByTestId("about-basic")).toHaveText("US price $8", { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, picture 38: with rupees chosen a signed-in card says rupees alone; the dollars are a press away on the switch, and in the note)
+  await expect(page.locator(".k-plan-price").nth(1)).toContainText("₹699", { timeout: 30_000 });
+  await expect(page.getByTestId("about-basic")).toHaveCount(0);
   await expect(page.locator(".k-plan-price").nth(1)).toContainText("₹699");        // DK-001: the rupee price is the main price
   await page.getByRole("button", { name: "Upgrade to Basic" }).click();
   const confirm = page.getByRole("dialog").getByTestId("plan-confirm");
@@ -63,18 +65,20 @@ test("R9P-006 and R9P-007: the confirm step says what the rupee charge is in dol
 });
 
 test("R9P-005: the owner viewing as Free sees the AI-reads cap of the viewed plan on Account", async ({ page }) => {
-  const errors = await open(page, "/account", owner, { "stratlab.viewas.v1": "free" });
-  const reads = page.locator(".k-rows > div", { hasText: "Fresh AI reads today" });
+  // (changed on purpose, 30 Dec 2026, Account as approved: every limit is a row of Settings' "Your usage")
+  const errors = await open(page, "/settings#usage", owner, { "stratlab.viewas.v1": "free" });
+  const reads = page.getByTestId("usage-research_ai");
   // (updated on purpose, FREE-TIER: the viewed plan, Free, has 5 fresh AI reads a day now, no longer Basic's 60)
-  await expect(reads).toContainText(/\d+ of 5 \(not enforced for you as an admin\)/, { timeout: 30_000 });
+  await expect(reads).toContainText(/5 a day, not enforced for you as an admin/, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
 test("R9P-005: Account's AI builds line carries the daily cap a Pro plan has, as the Plans card does", async ({ page }) => {
   await page.route(`${API}/me`, edited((j) => ({ ...j, plan: "pro", paid_plan: "pro", usage: { ...j.usage, ai_limit: null, ai_builds_per_day: 200 } })));
-  const errors = await open(page, "/account", visitor);
-  const builds = page.locator(".k-rows > div", { hasText: "AI builds this month" });
-  await expect(builds).toContainText(/\d+ \(unlimited; up to 200 a day\)/, { timeout: 30_000 });
+  await page.route(`${API}/me/usage`, edited((j) => ({ ...j, rows: j.rows.map((r: { key: string }) => (r.key === "ai" ? { ...r, limit: null, left: null } : r)) })));
+  const errors = await open(page, "/settings#usage", visitor);
+  const builds = page.getByTestId("usage-ai");
+  await expect(builds).toContainText(/up to 200 a day/, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 

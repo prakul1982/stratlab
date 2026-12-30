@@ -1,0 +1,37 @@
+/* Chart replay (/trade/replay): the form in one card, the chart with what came next hidden, and the account and the order beside it. */
+.rpl-new { display: flex; flex-direction: column; gap: var(--s3); }
+.rpl-line { display: grid; grid-template-columns: 160px minmax(0, 1fr) 170px auto; gap: var(--s3); align-items: start; }
+.rpl-line > .k-field.k-field { min-width: 0; grid-column: auto; }
+.rpl-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-top: 28px; }
+.rpl-picked { min-height: 44px; }
+.rpl { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; gap: var(--s4) var(--s5); align-items: start; }
+.rpl-chart { min-width: 0; display: flex; flex-direction: column; gap: var(--s4); }
+.rpl-stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(90px, 14%, 150px); gap: var(--s2); }
+.rpl-stage > .pc { min-width: 0; }
+.rpl-next { display: flex; align-items: center; justify-content: center; text-align: center; padding: var(--s3); border-radius: 10px; background: var(--chip); color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; }
+.rpl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.rpl-side { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.rpl-box { border: 1px solid var(--line-2); border-radius: var(--r-card); background: var(--chip); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.rpl-k { margin: 0; color: var(--ink-2); font-size: var(--t-small); }
+.rpl-big { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rpl-order { gap: var(--s3); }
+.rpl-order h3 { margin: 0; font-size: var(--t-body); font-weight: 600; }
+.rpl-order [role="radiogroup"], .rpl-order [role="group"] { display: flex; width: 100%; } .rpl-order [role="radiogroup"] > *, .rpl-order [role="group"] > * { flex: 1; }
+.rpl-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.rpl-three input { width: 100%; }
+.rpl-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.rpl-side dl > div { align-items: center; }
+.rpl-side .link { min-height: 24px; padding-block: 0; }
+.rpl-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2) var(--s3); border-top: 1px solid var(--line); padding-top: var(--s4); }
+.rpl-end > .k-note { flex: 1 1 260px; }
+.rpl-top { scroll-margin-top: 80px; } .rpl-top:empty { display: none; }
+.rpl-sub { display: block; color: var(--ink-2); font-size: var(--t-small); }
+@media (max-width: 1360px) { .rpl { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: none; } .rpl-side { grid-row: auto; } .rpl-end { grid-column: 1 / -1; } .rpl-line { grid-template-columns: 160px minmax(0, 1fr) 180px; } .rpl-go { grid-column: 1 / -1; padding-top: 0; } }
+@media (max-width: 1000px) { .rpl { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .rpl-side { grid-column: auto; grid-row: auto; } }
+@media (max-width: 640px) {
+  .rpl-line { grid-template-columns: minmax(0, 1fr); }
+  /* DB-033: taller on a phone, where the chart was small */
+  .rpl-stage { grid-template-columns: minmax(0, 1fr); } .rpl-stage .pc-stage { height: calc(var(--pc-h, 420px) * .92); }
+  .rpl-next { padding: var(--s2) var(--s3); }
+  .rpl-end > .btn { flex: 1 1 100%; }
+}

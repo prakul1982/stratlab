@@ -234,7 +234,9 @@ test("open the chart, change the timeframe, add an indicator, draw a trend line,
   const chips = full.getByRole("group", { name: "Timeframe" });
   for (const t of ["1m", "3m", "5m", "10m", "15m", "30m", "1h", "2h", "4h", "1D", "1W", "1M"]) await expect(chips.getByRole("button", { name: t, exact: true })).toBeVisible();
   await expect(chips.getByRole("button", { name: "5m", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("INFY");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the title is the company's name, its symbol is on the line under it)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Infosys/);
+  await expect(page.getByTestId("chart-where")).toContainText("INFY");
   expect(errors).toEqual([]);
 });
 
@@ -409,5 +411,7 @@ test("Free is told about indicators and saved charts in the chart itself", async
 test("the Plans page lists the new limits", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "desktop only");
   await open(page, "/plans", { who: "pro" });
+  // (changed on purpose, 30 Dec 2026, the redesign: every limit stands in the comparison's "Row by row" box, opened by a press)
+  await page.locator('[data-row="row-by-row"]').click();
   for (const row of ["Market Watch lists", "Symbols in one Market Watch list", "Charts that keep your drawings and indicators", "Indicators on one chart"]) await expect(page.getByText(row).first()).toBeAttached();
 });

@@ -25,29 +25,33 @@ export function spanDays(span: string, past: boolean, today: string): { start: s
   if (!span || !(n > 0)) return null;
   return past ? { start: add(today, -n), end: today } : { start: today, end: add(today, n - 1) };
 }
-/** "8 am", "12 noon", "3 pm". */
-export const hourName = (h: number): string => (h === 12 ? "12 noon" : `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
-/** The row of the picture a call stands in: its hour in the market's own time, a US company's session, else "no time given". */
+/** Where in its day a call stands: its hour in the market's own time, a US company's session, else "no time given". */
 export function bandOf(m: Pick<CallMark, "local" | "session">): string {
   if (m.local) return m.local.slice(0, 2);
   if (m.session) return /before/i.test(m.session) ? "before" : /after/i.test(m.session) ? "z-after" : "during";
   return "zz";
 }
-const BAND_NAME: Record<string, string> = { before: "Before the open", during: "In the session", "z-after": "After the close", zz: "No time given" };
 export interface CallDay { date: string; count: number; marks: CallMark[] }
-/** The picture: the days across (those with a call, or every day between the first and the last of the window), and the rows it needs, hours in order, then the sessions,
- *  then what gives no time. Only the hours someone calls in are drawn, so clashes stand together and no empty morning is. */
-export function dayTimes(marks: CallMark[], days: { date: string; count: number }[], every: boolean, from: string, to: string): { days: CallDay[]; bands: { id: string; name: string }[] } {
+/** The picture's days (those with a call, or every day between the first and the last of the window), each with its calls in order of time: the hours, then the sessions, then what gives no time. */
+export function dayTimes(marks: CallMark[], days: { date: string; count: number }[], every: boolean, from: string, to: string): CallDay[] {
   const by = new Map<string, CallMark[]>();
   for (const m of marks) by.set(m.date, [...(by.get(m.date) ?? []), m]);
   const count = new Map(days.map((d) => [d.date, d.count])), list: string[] = [];
   if (every) for (let d = from; d <= to && list.length < 62; d = add(d, 1)) list.push(d);
   else list.push(...[...new Set([...count.keys(), ...by.keys()])].sort());
-  const order = (m: CallMark) => `${m.local ?? "99"}|${m.symbol}`;
-  const has = new Set(marks.map(bandOf));
-  return {
-    days: list.map((date) => ({ date, count: count.get(date) ?? by.get(date)?.length ?? 0, marks: (by.get(date) ?? []).sort((a, b) => order(a).localeCompare(order(b))) })),
-    bands: [...has].sort((a, b) => rank(a) - rank(b)).map((id) => ({ id, name: BAND_NAME[id] ?? hourName(Number(id)) })),
-  };
+  const order = (a: CallMark, b: CallMark) => rank(bandOf(a)) - rank(bandOf(b)) || (a.local ?? "").localeCompare(b.local ?? "") || a.symbol.localeCompare(b.symbol);
+  return list.map((date) => ({ date, count: count.get(date) ?? by.get(date)?.length ?? 0, marks: (by.get(date) ?? []).sort(order) }));
 }
 const rank = (id: string): number => ({ before: -1, during: 50, "z-after": 60, zz: 99 } as Record<string, number>)[id] ?? Number(id);
+
+/** Days put into columns, in order: a day with many calls has a column of its own, the short ones after it share one, so no column ends in a hole. `most`: how many lines
+ * a day shows before it scrolls. A day's name takes about a line and a half. */
+export function dayColumns<D extends { count: number }>(days: D[], most: number): D[][] {
+  const tall = (d: D) => 1.6 + Math.min(most, d.count), full = Math.min(1.6 + most, Math.max(0, ...days.map(tall))), out: D[][] = [];
+  let left = 0;
+  for (const d of days) {
+    if (tall(d) > left + 1e-9) { out.push([]); left = full; }
+    out[out.length - 1].push(d); left -= tall(d);
+  }
+  return out;
+}

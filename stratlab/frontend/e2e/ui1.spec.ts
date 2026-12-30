@@ -28,16 +28,17 @@ test("item 6: the Themes box is one row, the library two rows of equal short chi
   // A to Z, its updated day small inside it (its full name and day in its accessible name), the area scrolling past three lines; the ideas a
   // row of their own with none the chips already show, never folded)
   const grid = page.getByTestId("theme-already");
-  await expect(grid).toContainText("Ready to open:");
-  const chips = grid.locator(".theme-ready > button");
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  await expect(grid).toContainText("Ready to open");
+  const chips = grid.getByTestId("theme-open");
   await expect(chips).toHaveCount(30);
   // (changed on purpose, site89, owner: no "updated" date in the chip's spoken name either)
-  const util = grid.getByRole("button", { name: /^Utilities \(Indian power, gas and water-linked infrastructure\)$/ });
-  await expect(util.locator(".theme-chip-name")).toHaveText("Utilities");
-  await expect(util.locator(".theme-chip-day")).toHaveCount(0);       // (changed on purpose, site88, owner: no date on the chips)
-  expect(await grid.locator(".theme-ready > button[title]").count()).toBe(0);
-  const boxes = await chips.evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { h: Math.round(b.height) }; }));
-  expect(new Set(boxes.map((b) => b.h)).size, "equal heights").toBe(1);
+  const util = grid.getByRole("button", { name: /^Utilities, Utilities \(Indian power, gas and water-linked infrastructure\)$/ });
+  await expect(util).toBeVisible();
+  await expect(chips.filter({ hasText: /updated|10 Nov/ })).toHaveCount(0);       // (site88, owner: no date on a theme)
+  expect(await grid.locator("button[title]").count()).toBe(0);
+  const rows = await chips.evaluateAll((els) => { const by = new Map<number, Set<number>>(); for (const e of els) { const b = e.getBoundingClientRect(), y = Math.round(b.top); by.set(y, (by.get(y) ?? new Set()).add(Math.round(b.height))); } return [...by.values()].map((s) => s.size); });
+  expect(Math.max(...rows), "the boxes of a row are equally tall").toBe(1);
   const ideas = page.getByTestId("theme-ideas");
   await expect(ideas.locator("summary")).toHaveCount(0);
   await expect(grid.getByRole("button", { name: /^(All \d+ themes|Fewer themes)$/ })).toHaveCount(0);
@@ -88,16 +89,22 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   await expect(page.locator("#made")).toContainText("the exchange's provisional figures, published each trading evening");
   await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
   // (changed on purpose, Release 241, the calm rule: the screener's intro is behind the (i) by its title)
+  // (changed on purpose, 30 Dec 2026, the approved picture 58: the screener has one short line under its title, and its intro stays behind the (i))
   errors = errors.concat(await open(page, "/research/screens", "companies match"));
-  await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
+  await expect(page.locator(".k-page-head .k-lede")).toHaveText("Set a few limits and see which companies pass");
   await page.locator(".k-page-head").getByRole("button", { name: /About/ }).click();
   await expect(page.getByRole("note")).toContainText("Pick the conditions; see every company that meets them.");
-  // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still shows its first sentence with More)
-  errors = errors.concat(await open(page, "/money/calendar", "Tax due dates"));
-  const lede = page.locator(".k-page-head .k-lede");
+  // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still showed its first sentence with More; 30 Dec 2026, the approved page: a short line, the rest behind the (i): the fold is read on Market events)
+  errors = errors.concat(await open(page, "/trade/events", "RBI policy"));
+  await expect(page.locator(".k-page-head .k-lede")).toContainText("exchange holidays on one calendar");
+  // (30 Dec 2026: that intro is one short line too, the rest behind its (i); the fold is read on the design kit's page, where it stays)
+  await page.locator(".k-page-head").getByRole("button", { name: "Where this comes from" }).click();
+  await expect(page.getByRole("note")).toContainText("Never a forecast. Facts, not advice.");
+  errors = errors.concat(await open(page, "/dev/kit", "One look, everywhere"));
+  const lede = page.locator(".k-page-head .k-lede").first();
   const rest = lede.getByTestId("lede-rest");
   await expect(rest).toBeHidden();
-  await expect(lede).toContainText("Tax due dates, results and dividends for your holdings and watchlist");
+  await expect(lede).toContainText("Every kit component in its states.");
   await lede.getByRole("button", { name: "More" }).click();
   await expect(rest).toBeVisible();
   await expect(lede.getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");
@@ -119,8 +126,10 @@ test("item 1: figure rows centred, card heads' controls on the title's line, hea
   const tiles = page.getByTestId("mine-markets").locator(".mine-mkt");
   await expect(tiles.first()).toBeVisible({ timeout: 30_000 });
   const off = await tiles.evaluateAll((els) => els.map((t) => { const r = t.getBoundingClientRect(), v = t.querySelector(".mine-mkt-v")!, rg = document.createRange(); rg.selectNodeContents(v);
-    const vr = rg.getBoundingClientRect(); return Math.abs((vr.left + vr.width / 2) - (r.left + r.width / 2)); }));
-  for (const d of off) expect(d, "a tile's level is centred in it").toBeLessThanOrEqual(2);
+    const vr = rg.getBoundingClientRect(); return Math.round(vr.left - r.left); }));
+  // (changed on purpose, 30 Dec 2026, the approved My space: a tile's words start at its left edge like every other box's, all at one distance; they were centred)
+  for (const d of off) expect(d, "every tile's level starts at the same distance from its edge").toBe(off[0]);
+  expect(off[0]).toBeLessThanOrEqual(16);
   const heads = async () => page.locator("main .k-card-head").evaluateAll((els) => els.flatMap((h) => {
     const t = h.querySelector(".k-card-title"), a = h.querySelector(":scope > .k-card-actions");
     if (!t || !a || h.querySelector(".k-card-headtext")) return [];
@@ -133,7 +142,7 @@ test("item 1: figure rows centred, card heads' controls on the title's line, hea
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1500);
   for (const h of await heads()) expect(h.d, `${h.t}: its control on the title's line`).toBeLessThanOrEqual(2);
-  await page.goto("/research/IN/RELIANCE/deep");
+  await page.goto("/research/IN/RELIANCE/deep?open=co-promises");
   const stats = page.locator(".k-stats .k-stat").first();
   await expect(stats).toBeVisible({ timeout: 30_000 });
   expect(await stats.evaluate((s) => getComputedStyle(s).textAlign)).toBe("center");

@@ -18,7 +18,9 @@ from ..contracts import (Aggregate, Claims, Company, CompanyFigures, FigureValue
                          ModelCompany, ModelLayer, ThemeModel)
 from .. import hashing, versions
 from ..figures import consolidation, market_value, segments
+from ..narrative.text import _plain_word, short_name
 from . import aggregates as A
+from . import part_words
 
 CLOSE_QUORUM = 0.25       # polish171: the share of the companies with a close that the theme's price date needs
 ONE_COMPANY_MIN = 0.25    # gold190: the share of the theme's revenue one company holds for it alone to explain a part over M6's limit
@@ -177,6 +179,11 @@ def theme_id_of(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", str(name or "").lower()).strip("-") or "theme"
 
 
+def _own_words(c: Company | None, d: MembershipDecision) -> str:
+    """What a company says of itself in the model: its name, its official industry, its segments and the words it was placed by."""
+    return " ".join([*((c.name, *c.industry_path, *(x.name for x in c.segments)) if c else ()), *(e.text for e in d.evidence)])
+
+
 def build_model(membership: Membership, companies: dict[str, Company], figures: dict[str, CompanyFigures], built_at: str,
                 claims: Claims | None = None, unit: str = "", theme_words: str = "", segment_maps: dict | None = None) -> ThemeModel:
     decisions: dict[str, MembershipDecision] = {}
@@ -231,7 +238,11 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
             # ₹33,089 cr in a part of two companies that had no total): a part's size is said whatever its number of companies
             if whole or seg:
                 ids += keep(_sums(_Pool(scope, whole, seg, figs, attrs, link, all_rev), unit)[:2])
-        model_layers.append(ModelLayer(**{"def": x}, members=whole + seg, adjacent=listed, aggregate_ids=ids))
+        said = {s: _own_words(comps.get(s), decisions[s]) for s in whole + seg}
+        held = part_words.of_counted(x.definition, said, [short_name(c.name) for s, c in comps.items() if s not in said and not _plain_word(short_name(c.name))])
+        incl = part_words.held_items(x.includes, said)
+        shown = x if held == x.definition and incl == x.includes else x.model_copy(update={"definition": held, "includes": incl})
+        model_layers.append(ModelLayer(**{"def": shown}, members=whole + seg, adjacent=listed, aggregate_ids=ids))
 
     scope = "theme"
     whole = sorted(counted)

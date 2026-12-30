@@ -70,7 +70,8 @@ def test_a_page_with_no_row_of_another_kind_is_left_for_the_gate():
 
 def test_a_thin_appendix_page_takes_a_block_from_a_fuller_one():
     # first fit, tallest first: 2.4 + 1.65 + 0.77 on the first appendix page (over 90%), 1.33 + 0.77 + 0.77 on the second (about 55%)
-    hs = {"years": 2.4, "growth": 1.65, "m1": 0.77, "listed": 1.33, "m2": 0.77, "m3": 0.77}
+    # (changed on purpose, ov252: notes, since loose lines of words at the back are one table now)
+    hs = {"years:note": 2.4, "growth:note": 1.65, "m1:note": 0.77, "listed:note": 1.33, "m2:note": 0.77, "m3:note": 0.77}
     blocks = [LayoutBlock(k, kind="text", paras=["x"], min_h=h, appendix=True) for k, h in hs.items()]
     for b in blocks:
         b.need = (lambda h: (lambda w, table=None: h))(hs[b.id])

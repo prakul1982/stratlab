@@ -1,6 +1,6 @@
 /* The kit: one component per job. Read stratlab/frontend/DESIGN.md before adding to it. */
 export { PageHeader } from "./PageHeader";
-export { Card, CardHead } from "./Card";
+export { Card, CardHead, TitleNote } from "./Card";
 export { Stat, StatRow, Delta } from "./Stat";
 export { Signed } from "./Signed";
 export { Badge } from "./Badge";

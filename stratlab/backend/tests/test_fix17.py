@@ -116,7 +116,9 @@ def test_a_stray_print_on_a_covered_day_is_still_brought_back():
 def test_the_public_pages_candles_pass_the_covered_session():
     src = open(main.__file__, encoding="utf-8").read()
     body = src[src.index("def stock_page_bars("):src.index("_class_pages: dict")]
-    assert "official_close.report_through(rep)" in body
+    # (changed on purpose, ov252: one shared step, so the app's chart and the public page hold their candles the same way)
+    import inspect
+    assert "held_to_exchange(" in body and "official_close.report_through(rep)" in inspect.getsource(stock_pages.held_to_exchange)
 
 
 # ---------- LIVE13B-012: the Trade home's India VIX tile reads only what it shows ----------

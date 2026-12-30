@@ -13,7 +13,10 @@ import { StrikeChart } from "../components/StrikeChart";
 import { useMoreColumns } from "../components/MoreColumns";
 import { useVix, VixPanel } from "../components/VixPanel";
 import { drawnDays, POS_ALLOWED, POS_DEFAULT, PositionPicture, type PosView, WhoPick } from "../components/PositionPicture";
-import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, isSpan, Pick, spanName, SpanPick } from "../components/viz";
+import { BehindPart, CalmHead, cutSpan, filterChips, FilterBar, isSpan, Pick, spanName, SpanPick } from "../components/viz";
+import { TradeBoxes } from "../components/trade/TradeBoxes";
+import { FactBoxes } from "../components/kit/blocks";
+import { vixNum, vixPercentileLine } from "../lib/vix";
 import { useViewState } from "../lib/viewState";
 import { Card, CardHead, ChipBar, DataTable, EmptyState, ErrorState, FactTable, Field, FieldGroup, Seg, Select, Signed, Skeleton, useRange, type Column, type Fact } from "../components/kit";
 import { PosTabs } from "./trade/StockFuturesPage";
@@ -109,7 +112,8 @@ function sidesFact(label: string, long: number | null, short: number | null, wor
     n: long != null && short != null ? <span className="pos-sides"><PosBar long={long} /><span>{pct(short)} {words[1]}{chg != null && <> · <Signed value={chg}>{pts(chg)}</Signed> from the previous trading day</>}</span></span> : undefined };
 }
 
-function Participants({ s, seg, kind, onSeg, onKind }: { s: Summary; seg: Segment; kind: "oi" | "vol"; onSeg: (v: Segment) => void; onKind: (v: "oi" | "vol") => void }) {
+/** The whole table under "Who holds what", whose own switches (index or stock, open or traded) drive it. */
+function Participants({ s, seg, kind }: { s: Summary; seg: Segment; kind: "oi" | "vol" }) {
   const p = s.participants;
   const rows = kind === "oi" ? p.oi : p.vol ?? [];
   const fii = rows.find((r) => r.id === "fii");
@@ -121,11 +125,7 @@ function Participants({ s, seg, kind, onSeg, onKind }: { s: Summary; seg: Segmen
     <Card label="Participant-wise open interest">
       <CardHead title="Participant-wise open interest" infoLabel="About participant-wise open interest"
         info="The exchange's daily count of futures and options contracts each kind of participant held open (or traded that day), long and short, for index and for stock contracts. Clients are individuals and firms trading for themselves; DIIs are domestic institutions (mutual funds, insurers, banks); FIIs are foreign portfolio investors; prop desks (the exchange's “Pro”) are brokers trading their own money. Long / short is each side's share of the futures held. The small line under each number is the change from the trading day before."
-        actions={<>
-          <Seg label="Index or stock contracts" value={seg} onChange={(v) => onSeg(v as Segment)} options={[{ value: "idx", label: "Index F&O" }, { value: "stk", label: "Stock F&O" }]} />
-          <Seg label="Open interest or volume" value={kind} onChange={(v) => onKind(v as "oi" | "vol")} options={[{ value: "oi", label: "Open interest" }, { value: "vol", label: "Volume" }]} />
-          {rows.length > 0 && more.toggle}
-        </>} />
+        actions={rows.length > 0 && more.toggle} />
       {/* the source and the "as of" line as one paragraph, not two (VR1-073) */}
       <p className="k-note pos-source">
         <span data-testid="part-source">From the exchange's end-of-day participant-wise file.{" "}
@@ -490,6 +490,23 @@ function Locked({ plan, coverage }: { plan: string; coverage?: Coverage }) {
   );
 }
 
+/** What the page's words mean, in boxes, and what the numbers are not. */
+const Read = ({ note }: { note: string }) => (
+  <Card label="How to read this">
+    <CardHead title="How to read this" />
+    <FactBoxes label="What each group is, and the words used" facts={[
+      { icon: "globe", tint: "orange", name: "Foreign funds (FII)", text: "Foreign portfolio investors: funds from abroad registered to buy in India." },
+      { icon: "bank", tint: "blue", name: "Indian funds (DII)", text: "Domestic institutions: mutual funds, insurers and banks." },
+      { icon: "person", tint: "purple", name: "Ordinary clients", text: "People and firms trading for themselves through a broker." },
+      { icon: "wallet", tint: "gold", name: "Brokers' own desks", text: "Brokers trading with their own money; the exchange calls them “Pro”." },
+      { icon: "layers", tint: "teal", name: "Open and traded", text: "Open contracts are the ones still held at the close. Traded ones were bought and sold that day, whether or not they were kept." },
+      { icon: "scale", tint: "green", name: "Bought and sold", text: "Every contract has a buyer and a seller, so across all four the two sides are always equal. A buyer of futures or calls gains from a rise; a buyer of puts gains from a fall." },
+      { icon: "target", tint: "red", name: "Max pain", text: "The strike where all the open options together would be worth the least at expiry, so where their buyers would lose most." },
+      { icon: "compass", tint: "gold", name: "Puts for each call", text: "Open puts divided by open calls near the money (the put-call ratio). Under 1, fewer puts are open than calls." },
+      { icon: "pulse", tint: "orange", name: "Expected swing", text: "The yearly swing the prices of options near the money imply, worked out by StratLab (implied volatility)." },
+      { icon: "warn", tint: "grey", name: "What it is not", text: note }]} />
+  </Card>);
+
 const CONTRACTS = (["idx", "stk"] as const).flatMap((s) => [["fut", "futures"], ["call", "calls"], ["put", "puts"]].map(([of, name]) => ({ value: `${s} ${of}`, label: `${s === "idx" ? "Index" : "Stock"} ${name}` })));
 const KINDS = [{ value: "oi", label: "Open at the close" }, { value: "vol", label: "Traded that day" }], SHOWS = [{ value: "share", label: "Share bought" }, { value: "net", label: "Net contracts" }];
 const EXPIRIES = [{ value: "current", label: "Nearest" }, { value: "next", label: "Next" }], ATS = [{ value: "oi", label: "Open interest" }, { value: "chg", label: "Change in a day" }, { value: "vol", label: "Volume" }];
@@ -521,10 +538,11 @@ export function PositioningPage() {
     { label: "At each strike", value: at, fallback: "oi", options: ATS, onRemove: () => reset(["at"]) }]);
   const moreSet = [kind !== "oi", view.show !== "share", view.expiry !== "current", at !== "oi"].filter(Boolean).length;
   const chain = c && c !== "error" && c.source ? c : null, partRows = s ? (kind === "oi" ? s.participants.oi : s.participants.vol ?? []) : [], byDay = drawnDays(v);
+  const vixNow = vix.v?.value != null ? `${vixNum(vix.v.value)} now${vix.v.percentile.percentile != null ? `, ${vixPercentileLine(vix.v.percentile).toLowerCase()}` : ""}` : "the level, its past year, and NIFTY's own beside it";
   return (
-    <div className="k-page">
-      {/* the calm rule (Release 241): one row of filters over the picture, every table and chart the page has a part under it, each with its file */}
-      <CalmHead eyebrow="Trade · F&O desk" title="Positioning" infoLabel="About positioning"
+    <div className="k-page pos-page">
+      {/* one row of filters over three cards, and every table and chart the page has a box that opens, each with its file */}
+      <CalmHead eyebrow="Trade · F&O desk" title="Positioning" lede="Who is betting on a rise and who on a fall, at each close" infoLabel="About positioning"
         info="Who holds index and stock futures and options, FII and DII cash flows, India VIX, and what the index option chains show. The exchange's numbers as published: facts, not advice."><PosTabs /></CalmHead>
       {error ? <ErrorState title="The positioning numbers couldn't be read" action={{ label: "Try again", onClick: () => setAgain((x) => x + 1) }}>{error}</ErrorState>
         : !s ? <Card><Skeleton label="Reading the newest numbers" /></Card>
@@ -540,25 +558,26 @@ export function PositioningPage() {
               {s.full && <SpanPick label="Period" times={times} options={spans} value={since} fallback="all" onChange={(x) => set({ since: x })} testId="pos-since" />}
               <Pick label="Option chain" value={index!} fallback={s.names[0]} onChange={(x) => set({ index: x })} options={s.names.map((x) => ({ value: x, label: x }))} />
             </FilterBar>
-            <PositionPicture s={s} history={!s.full ? "none" : partsH === null || partsH === "error" ? partsH : drawn} chain={c} vix={vix.v} view={v} />
-            <Behind page="positioning" rows={[
-              { id: "pos-part", name: "Participant-wise open interest", count: partRows.length || null, what: "bought and sold by each kind of participant, with the day's change",
+            <PositionPicture s={s} history={!s.full ? "none" : partsH === null || partsH === "error" ? partsH : drawn} chain={c} view={v} set={set} tables={<TradeBoxes page="positioning" label="The tables under the picture" rows={[
+              { id: "pos-part", icon: "list", name: "The full table", what: "futures, calls and puts for each, with a CSV",
                 csv: { name: `positioning ${partWhat(kind, seg)}`, label: "Participant-wise open interest", columns: partCols(kind, seg, true), rows: partRows },
-                body: () => <BehindPart label="Participant-wise open interest"><Participants s={s} seg={seg} kind={kind} onSeg={(x) => set({ seg: x })} onKind={(x) => set({ kind: x })} /></BehindPart> },
-              s.full && { id: "pos-days", name: "The days drawn", count: drawn.length || null, what: "the lines above as figures, every day of them", csv: { name: "participants by day", label: "The days drawn", columns: byDay, rows: drawn },
+                body: () => <BehindPart label="Participant-wise open interest"><Participants s={s} seg={seg} kind={kind} /></BehindPart> },
+              s.full && { id: "pos-days", icon: "calendar", name: "The days drawn", count: drawn.length || null, what: "the lines above as figures, with a CSV", csv: { name: "participants by day", label: "The days drawn", columns: byDay, rows: drawn },
                 body: () => <BehindPart label="The days drawn"><DataTable label="The days drawn" columns={byDay} rows={[...drawn].reverse()} rowKey={(p) => p.day} empty="No stored day in this period." /></BehindPart> },
-              { id: "pos-chain", tab: "Option chain", name: `Option chain facts: ${index}`, count: chain?.rows.length ?? null, what: "every strike's figures, max pain, PCR and implied volatility",
+            ]} />} />
+            <TradeBoxes page="positioning" label="More about positioning" rows={[
+              { id: "pos-chain", icon: "list", tint: "blue", tab: "Option chain facts", name: `Option chain facts: ${index}`, count: chain?.rows.length ?? null, what: `every strike of ${index}, and max pain`,
                 csv: chain && { name: `option chain ${index}`, label: "Option chain facts", columns: CHAIN_COLS, rows: [...chain.rows].reverse() },
                 body: () => <BehindPart label="Option chain facts"><Chain c={c} retry={retry} names={s.names} name={index!} expiry={view.expiry} mode={at} set={set} full={s.full} plan={s.plan_needed} /></BehindPart> },
-              { id: "pos-cash", tab: "FII and DII", name: "FII and DII cash market", what: "what each side bought and sold in shares, the latest day", csv: { name: "FII DII cash market", label: "FII and DII cash market", columns: CASH_COLS, rows: cashRows(s.cash) },
+              { id: "pos-cash", icon: "wallet", tint: "green", tab: "Foreign and Indian funds, cash", name: "FII and DII cash market", what: "bought and sold in shares, the latest day", csv: { name: "FII DII cash market", label: "FII and DII cash market", columns: CASH_COLS, rows: cashRows(s.cash) },
                 body: () => <BehindPart label="FII and DII cash market"><Cash s={s} /></BehindPart> },
-              { id: "pos-pcr", tab: "Put-call ratio", name: "Put-call ratio by index", count: Array.isArray(pcr.rows) ? pcr.rows.length : null, what: "each index's nearest expiry, by open interest and by volume",
+              { id: "pos-pcr", icon: "compass", tint: "gold", name: "Put-call ratio by index", count: Array.isArray(pcr.rows) ? pcr.rows.length : null, what: "side by side, by contracts open and traded",
                 csv: Array.isArray(pcr.rows) ? { name: "put-call ratio", label: "Put-call ratio by index", columns: PCR_COLS, rows: pcr.rows } : null, body: () => <BehindPart label="Put-call ratio by index"><PcrTable {...pcr} coverage={s.coverage} /></BehindPart> },
-              { id: "india-vix", name: "India VIX", what: "now, the day's range and line, its place in the past year, and NIFTY's own IV beside it", body: () => <BehindPart label="India VIX"><VixPanel {...vix} /></BehindPart> },
-              s.full ? { id: "pos-history", name: "History", what: "positions, long shares, cash flows, PCR and implied volatility by day, as charts", body: () => <BehindPart label="History"><History names={s.names} coverage={s.coverage} partsH={partsH} index={index!} /></BehindPart> }
-                : { id: "pos-history", testId: "pos-locked", name: "History", what: `every stored day as charts, on the ${s.plan_needed} plan`, body: () => <BehindPart label="History"><Locked plan={s.plan_needed} coverage={s.coverage} /></BehindPart> },
+              { id: "india-vix", icon: "pulse", tint: "orange", name: "India VIX", what: vixNow, body: () => <BehindPart label="India VIX"><VixPanel {...vix} /></BehindPart> },
+              s.full ? { id: "pos-history", icon: "calendar", name: "History", what: `${days.length ? `${days.length.toLocaleString("en-IN")} days of ` : ""}figures, as charts`, body: () => <BehindPart label="History"><History names={s.names} coverage={s.coverage} partsH={partsH} index={index!} /></BehindPart> }
+                : { id: "pos-history", testId: "pos-locked", icon: "lock", name: "History", what: `every stored day as charts, on the ${s.plan_needed} plan`, body: () => <BehindPart label="History"><Locked plan={s.plan_needed} coverage={s.coverage} /></BehindPart> },
+              { id: "pos-read", icon: "book", tint: "purple", name: "How to read this", what: "what each group is, and open contracts", body: () => <BehindPart label="How to read this"><Read note={s.note} /></BehindPart> },
             ]} />
-            <p className="k-note">{s.note}</p>
           </>
         )}
     </div>

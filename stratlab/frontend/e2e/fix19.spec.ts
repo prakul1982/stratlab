@@ -18,6 +18,7 @@ const menuBoxes = (page: Page) => page.evaluate(() => {
   const n = nav.getBoundingClientRect();
   const pill = document.querySelector("aside.sidebar .side-more");
   const row = pill?.closest(".side-more-row");
+  const kids = [...nav.children].filter((c) => getComputedStyle(c).position !== "absolute"), lastFoot = kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom : n.bottom;
   const items = [...nav.querySelectorAll("a, button")].filter((e) => e.getClientRects().length).map((e) => {
     const b = e.getBoundingClientRect();
     return { name: (e.textContent ?? "").trim().slice(0, 30), top: Math.max(b.top, n.top), bottom: Math.min(b.bottom, n.bottom), left: b.left, right: b.right };
@@ -25,7 +26,9 @@ const menuBoxes = (page: Page) => page.evaluate(() => {
   const p = pill?.getBoundingClientRect();
   return { nav: { top: n.top, bottom: n.bottom }, pill: p ? { top: p.top, bottom: p.bottom, left: p.left, right: p.right } : null,
     line: row ? getComputedStyle(row).borderTopWidth : null, edge: pill ? getComputedStyle(pill).borderTopWidth : null,
-    fill: pill ? getComputedStyle(pill).backgroundColor : null, items, over: nav.scrollHeight - nav.clientHeight, top: nav.scrollTop };
+    fill: pill ? getComputedStyle(pill).backgroundColor : null, items, 
+    // what runs past the box, from the top: the last item's foot, without the menu's own padding under it and the height the words' own row takes from the box
+    over: lastFoot - n.bottom - (row?.getBoundingClientRect().height ?? 0), top: nav.scrollTop };
 });
 
 /** Companies and Market today open, as the owner had them: on Breadth (Market today is the section it is in) with Companies and Market
@@ -74,6 +77,15 @@ test(`the "More below" pill never covers a menu item in the phone's drawer`, asy
 });
 
 async function expectNeverCovered(page: Page, nav: ReturnType<Page["locator"]>) {
+  // changed on purpose (30 Dec 2026, the menu as approved): one group is open at a time and the menu brings the one just opened into view, which can
+  // be its very end, where nothing more is below: look from the top
+  await nav.evaluate((el) => { el.scrollTop = 0; });
+  // with one group open the menu can fit a laptop's window whole: then every item is in view and nothing is said
+  await page.waitForTimeout(200);
+  if ((await menuBoxes(page)).over <= 1) {
+    await expect(page.locator("aside.sidebar .side-more")).toHaveCount(0);
+    return;
+  }
   await expect(page.locator("aside.sidebar .side-more")).toBeVisible();      // the menu runs past the window: the pill shows
   for (const at of ["start", "middle"] as const) {
     if (at === "middle") await nav.evaluate((el) => { el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) / 2); });

@@ -77,7 +77,7 @@ test("compare: a date axis, both runs drawn whole, the verdict's words and a cou
   const { nb } = await notebook(request, `DA2 compare ${info.project.name}`);
   await request.put(`${API}/notebooks/${nb.id}`, { headers: admin, data: { strategy: EMA(10, 30) } });
   expect((await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: admin, data: { days: 730 } })).ok()).toBeTruthy();
-  const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2`);
+  const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2&open=numbers`);      // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: the table is in the box "Every number")
   const numbers = page.getByRole("table", { name: "Compared numbers" });
   await expect(numbers).toContainText("Worst fall", { timeout: 30_000 });
   await expect(numbers).not.toContainText("Worst drop");
@@ -96,7 +96,7 @@ test("compare: a date axis, both runs drawn whole, the verdict's words and a cou
 // TABLES EVERYWHERE (owner, 4 Nov): the notebooks are one table, a row a notebook (a card on a phone); the row says what the card did
 test("notebooks: the name names the row, the question under it, and what it was tested on (DA-032)", async ({ page, request }, info) => {
   const { nb } = await notebook(request, `DA2 list ${info.project.name}`);
-  const errors = await open(page, "/notebooks");
+  const errors = await open(page, "/notebooks?open=list");                    // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the table is a box that opens)
   const card = page.getByRole("table", { name: "Your notebooks" }).getByRole("row").filter({ has: page.getByRole("link", { name: nb.name, exact: true }) });
   await expect(card.getByRole("link", { name: nb.name, exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(card.locator(".nb-question")).toHaveAttribute("title", /five years of daily candles/);

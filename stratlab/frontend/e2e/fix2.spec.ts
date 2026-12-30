@@ -1,4 +1,3 @@
-import { openRow } from "./calm-kit";
 import { expect, test, type Page } from "@playwright/test";
 
 // FIX-2 (29 Oct 2026): the findings of the live review LIVE-2 and the owner's items, in the browser, on desktop and phone.
@@ -37,28 +36,28 @@ async function sane(page: Page, errors: string[]) {
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
 }
 
-test("O5, O6: a brief's sections are tables, and the PDF button downloads the brief", async ({ page }, info) => {
+test("O5, O6: a brief's sections are figures and tables, and the PDF button downloads the brief", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   // (updated on purpose, site76 LIVE14A: the page's heading is "Today's brief", as its menu item and tab say; ready on its own line)
   const errors = await open(page, "/news?tab=IN", "After each market close", phone ? 283 : 282);
   // the daily issue, opened by name: on a Saturday the newest issue is the weekly one, whose index table has "Week %" in place of
   // the day's change and the 52-week high (it failed every weekend while the test read whichever issue came first)
   // (changed on purpose, Release 241: the past briefs are tiles, and the brief's tables are under its picture)
-  await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: "Week to" }).first().click();
+  await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: " to " })      /* (30 Dec 2026: a weekly brief's tile says "21 Dec to 24 Dec") */.first().click();
   const pane = page.locator(".news-issue");
-  await expect(pane).toContainText("Market brief · India", { timeout: 30_000 });
-  // the indices are a table with a header row, not a bullet list
-  await openRow(page, "t-indices");
-  const indices = page.getByTestId("behind").getByRole("table", { name: "Indices" });
+  await expect(pane).toContainText("Market brief, India", { timeout: 30_000 });
+  // the indices are tiles with figures, not a bullet list, and their download is the table with a header row
+  // (changed on purpose, 30 Dec 2026: a table the brief's top box draws whole is not a second list at the foot; its download stands on that box)
+  const indices = page.getByTestId("brief-indices");
   await expect(indices).toBeVisible();
-  if (!phone) {
-    await expect(indices.locator("thead th")).toHaveText(["Index", "Close", "Day %", "52-week high"])  /* (updated on purpose, LIVE9A-027) */;
-    const first = indices.locator("tbody tr").first();
-    await expect(first.locator("td").nth(0)).toHaveText(/^[\d,]+\.\d\d$/);
-    await expect(first.locator("td").nth(1)).toHaveText(/^[▲▼] [+−]\d+\.\d\d%$|^– 0\.00%$/);            // an arrow and a sign
-    const right = await indices.locator("tbody tr").first().locator("td").nth(0).evaluate((el) => getComputedStyle(el).textAlign);
-    expect(right, "figures sit on the right").toBe("right");
-  }
+  const tiles = await indices.locator(".kb-tile").allInnerTexts();
+  expect(tiles.length, "an index a tile").toBeGreaterThan(1);
+  for (const t of tiles) { expect(t).toMatch(/[\d,]+\.\d\d/); expect(t, "the day's change with its sign").toMatch(/[+−]\d+\.\d\d%|0\.00%/); }
+  const [table] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV: Indices" }).click()]);
+  const { readFileSync: read } = await import("node:fs");
+  const lines = read((await table.path())!, "utf8").replace(/^\uFEFF/, "").trim().split(/\r?\n/);
+  expect(lines[0].replace(/"/g, "")).toBe("Index,Close,Day %,52-week high");
+  expect(lines.length - 1, "every index drawn is in the file").toBe(tiles.length);
   await expect(pane.locator("ul.news-items li")).toHaveCount(0);                                   // no bullet-list section in a market brief
   await expect(pane).not.toContainText("(ST S2)");
   // the PDF: a file is downloaded

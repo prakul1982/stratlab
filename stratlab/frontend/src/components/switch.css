@@ -1,0 +1,7 @@
+/* On or off (Switch.tsx) */
+.sw { flex: none; display: block; width: 44px; height: 26px; padding: 3px; border-radius: 13px; background: var(--press); transition: background 160ms ease; } .sw > i { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--card); transition: transform 160ms ease; }
+[aria-checked="true"] > .sw { background: var(--up); } [aria-checked="true"] > .sw > i { transform: translateX(18px); }
+.sw-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; } .sw-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; border-radius: 14px; }
+.sw-box { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 10px 14px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .sw-box:hover { border-color: var(--press); } .sw-box:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.sw-words { flex: 1; min-width: 0; display: grid; gap: 1px; } .sw-words b { font: 600 14.5px/1.4 var(--sans); } .sw-words > span { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.sw-btn:disabled, .sw-box:disabled { cursor: default; opacity: .55; }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cardOf, openRow } from "./calm-kit";
+import { boxOpen, cardOf, openRow } from "./calm-kit";
 import { ALL_PAGES, NAV } from "../src/lib/nav";
 
 // IA-1 (owner, 29 Oct): 42 menu entries became 14, each a page of tabs, nothing removed. Every address the menu had opens its
@@ -32,7 +32,8 @@ test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreEr
 const picked = (page: Page) => page.getByRole("combobox", { name: "Which dates" });
 async function shows(page: Page, phone: boolean, on: string | RegExp, why?: string) {
   if (phone) await expect(picked(page).locator("option:checked"), why).toHaveText(on, { timeout: 30_000 });
-  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]'), why).toHaveText(on, { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, the approved Calendar: eight boxes, each with its count, so the box's name is read)
+  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"] > b'), why).toHaveText(on, { timeout: 30_000 });
 }
 async function choose(page: Page, phone: boolean, name: string) {
   if (phone) await picked(page).selectOption({ label: name });
@@ -70,14 +71,14 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   const side = page.locator("aside.sidebar");
   const menu = async () => { if (phone) await page.getByRole("button", { name: "Open menu" }).click(); };
   // each space: one entry, fixed above the menu, none in the space's own list; it opens that space's dates
-  for (const [space, label, url, on] of [["trade", "Trade", /\/trade\/events(\?.*)?$/, /^Market events & expiries$/], ["invest", "Invest", /\/calendar$/, /^(My stocks|All)$/],
+  for (const [space, label, url, on] of [["trade", "Trade", /\/trade\/events(\?.*)?$/, /^Market events, expiries$/], ["invest", "Invest", /\/calendar$/, /^(My stocks|Every date)$/],
     ["money", "Money", /\/money\/calendar(\?.*)?$/, /^My money dates$/]] as const) {
     await page.goto(NAV[space].home);
     await menu();
     await expect(side.getByRole("group", { name: "Space" }).getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
     await expect(side.getByTestId("side-calendar")).toHaveCount(1);
     // (changed on purpose, side97, owner 26 Nov: "b looks good") the one entry is in the menu, pinned under the space's home
-    await expect(side.locator(".side-pin").getByTestId("side-calendar")).toHaveText("Calendar");
+    await expect(side.locator(".side-pin").getByTestId("side-calendar")).toHaveText(/^[A-Z][a-z]{2}\d{1,2}Calendar$/);     // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): with today's date for its icon; its name is still "Calendar"
     await expect(side.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Calendar", exact: true })).toHaveCount(1);
     await expect(side.locator('[data-group="calendar"]')).toHaveCount(0);
     await side.getByTestId("side-calendar").click();
@@ -99,9 +100,12 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   // All: one table, a header row, every type of date the fake world has this week and next, in date order
   await page.goto("/calendar?show=all");
   const all = page.getByTestId("cal-all");
+  // (changed on purpose, 30 Dec 2026, the approved Calendar: one day is read under the two weeks, and every date is a switch away)
+  const every = () => page.getByRole("radiogroup", { name: "Dates shown" }).getByRole("radio", { name: /^All / }).click({ timeout: 30_000 });
+  await every();
   await expect(all.getByRole("row").nth(1)).toBeVisible({ timeout: 30_000 });
-  await shows(page, phone, "All");
-  await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /);
+  await shows(page, phone, "Every date");
+  await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates?, \w/);
   const types = phone ? null : await all.locator("tbody tr td:nth-child(2)").allInnerTexts();
   if (types) for (const t of ["Results", "Corporate action", "IPO", "Market event"]) expect(types, t).toContain(t);
   if (!phone) expect((await all.locator("tbody tr th, tbody tr td:first-child").allInnerTexts()).length).toBeGreaterThan(3);
@@ -111,6 +115,7 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await choose(page, phone, "IPOs");
   await expect(page).toHaveURL(/\/calendar\?show=ipos(&open=dates)?$/);
   await expect(page.getByRole("heading", { level: 1, name: "IPO dates" })).toBeVisible();
+  await every();
   if (!phone) await expect.poll(async () => [...new Set(await all.locator("tbody tr td:nth-child(2)").allInnerTexts())]).toEqual(["IPO"]);
   await expect(page.getByTestId("cal-count").getByRole("link", { name: "IPOs" })).toHaveAttribute("href", "/invest/ipos");
   // a row opens its own page: an IPO's detail page
@@ -121,7 +126,7 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await choose(page, phone, "My stocks");
   await expect(page).toHaveURL(/\/calendar\?show=mine(&open=dates)?$/);
   await expect(page.getByRole("heading", { level: 1, name: "My stocks' dates" })).toBeVisible();
-  await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates? from /, { timeout: 30_000 });
+  await expect(page.getByTestId("cal-count")).toContainText(/\d+ dates?, \w/, { timeout: 30_000 });
   await expect(page.getByRole("combobox", { name: "Company size" })).toHaveCount(0);
   // remembered per space: Invest's Calendar opens on My stocks now, Trade's still on the market events
   await page.goto("/calendar");
@@ -135,14 +140,14 @@ test("the one Calendar: fixed in the sidebar, opening on each space's dates; its
   await expect(side.getByTestId("side-calendar")).toHaveAttribute("href", "/trade/events", { timeout: 30_000 });
   if (phone) await page.getByRole("button", { name: "Close menu" }).click();
   // the old addresses land on their filter
-  for (const [to, on] of [["/trade/events", "Market events & expiries"], ["/money/calendar", "My money dates"], ["/calendar?type=ipo", "IPOs"], ["/calendar?scope=all", "All"]] as const) {
+  for (const [to, on] of [["/trade/events", "Market events, expiries"], ["/money/calendar", "My money dates"], ["/calendar?type=ipo", "IPOs"], ["/calendar?scope=all", "Every date"]] as const) {
     await page.goto(to);
     await shows(page, phone, on, to);
   }
   // the filter stays in the address, so a link shares it
   await page.goto("/calendar?show=actions");
-  await shows(page, phone, "Dividends & splits");
-  await expect(page.getByRole("heading", { level: 1, name: "Dividends & splits" })).toBeVisible();
+  await shows(page, phone, "Dividends and splits");
+  await expect(page.getByRole("heading", { level: 1, name: "Dividends and splits" })).toBeVisible();
   // search still finds it: "calendar", "expiry", "tax due"
   for (const [q, name] of [["calendar", /^Calendar/], ["expiry", /Market events & expiries/], ["tax due", /My money dates/]] as const) {
     if (!(await page.getByRole("dialog", { name: "Ask or do anything" }).count())) await page.getByRole("button", { name: phone ? "Search or ask anything" : /Ask or do anything/ }).first().click();
@@ -161,14 +166,15 @@ test("Coming up on every home: Trade, Invest, Money and My space each link to th
   // (changed on purpose, inv96: Invest's card lists the person's own stocks' dates, so its link opens the Calendar on My stocks, in the
   // market picked on the home)
   // (changed on purpose, Release 241, owner: Trade's dates are under the picture too)
-  for (const [home, card, to] of [["/trade?open=dates", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Trade's dates stand open as tiles, in a box of their own)
+  for (const [home, card, to] of [["/trade", "trade-coming", "/trade/events"], ["/invest?open=coming", "invest-events", "/calendar?show=mine&region=IN"], ["/money", "money-coming", "/money/calendar"], ["/mine", "mine-coming", "/calendar"]] as const) {
     await page.goto(home);
     const c = page.getByTestId(card);
-    await expect((/open=/.test(home) ? page.locator(".behind-card", { has: c }) : c).getByRole("heading", { name: "Coming up" }), home).toBeVisible({ timeout: 30_000 });
+    await expect((/open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last() : c).getByRole("heading", { name: home.startsWith("/invest") ? "Your companies ahead" : "Coming up" }), home).toBeVisible({ timeout: 30_000 });
     // (a part under the picture has its link on its own title line, beside its name)
-    const link = /open=/.test(home) ? page.locator(".behind-card", { has: c }).getByTestId("see-calendar") : c.getByTestId("see-calendar");
+    const link = /open=/.test(home) ? page.locator(".behind-card, .kb-panel", { has: c }).last().getByTestId("see-calendar") : c.getByTestId("see-calendar");
     await expect(link, home).toHaveAttribute("href", to);
-    await expect(link).toContainText("See calendar");
+    await expect(link).toHaveText("Calendar");       // (30 Dec 2026: the same outlined button on every home; the Invest home's card says whose dates they are)
   }
   // following Money's lands on the money dates, inside Money's menu
   await page.getByTestId("mine-coming").getByTestId("see-calendar").click();
@@ -197,8 +203,9 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
   // (changed on purpose, Release 241, owner: both tables are parts under the picture; opened here from their rows)
   await openRow(page, "latest"); await openRow(page, "days");
   const latest = page.getByTestId("flows-latest");
-  await expect(latest.getByRole("columnheader")).toHaveText(["Who", "Bought", "Sold", "Net"]);
-  await expect(latest.getByRole("row", { name: /FII\/FPI/ })).toContainText(/[▲▼] [+−]₹[\d,]+ cr/);
+  // (changed on purpose, 30 Dec 2026, Flows as approved: a box a side with what it bought and sold as one bar; a table before)
+  for (const w of ["Bought", "Sold", "Net"]) await expect(latest.getByText(w, { exact: true })).toHaveCount(2);
+  await expect(latest.getByRole("region", { name: /FII\/FPI/ })).toContainText(/[▲▼] [+−]₹[\d,]+ cr/);
   // the fake world's owner is on Pro: every recorded day, with a total row
   const days = page.getByTestId("flows-days");
   await expect(days.getByRole("row").last()).toContainText(/days?, total/);
@@ -208,10 +215,17 @@ test("Market today's Flows tab: the latest day's FII and DII figures as a table,
 test("Help lists every page by the name it had and where it is now, and the one box narrows it", async ({ page }) => {
   const errors = await open(page, "/help");
   const places = page.getByTestId("help-places");
-  await expect(places.getByRole("row")).toHaveCount(ALL_PAGES.length + 1, { timeout: 30_000 });
-  await page.getByLabel("Narrow the pages and explanations").fill("screener");
-  await expect(places.getByRole("row", { name: /Screener/ })).toContainText("Invest › Find stocks › Screener")   // (changed on purpose, site115 LIVE20B-008: one name per tool);
-  await places.getByRole("link", { name: "Invest › Find stocks › Screener" }).click();
+  // (changed on purpose, 30 Dec 2026, Help as approved: a box a space opens to its pages, and the search on top shows what matches instead of narrowing a table)
+  const seen = new Set<string>();
+  for (const id of ["mine", "trade", "invest", "money"]) {
+    await boxOpen(page, `where-${id}`);
+    await expect(places.getByRole("group", { name: / pages$/ }).getByRole("link").first()).toBeVisible({ timeout: 30_000 });
+    for (const a of await places.getByRole("group", { name: / pages$/ }).getByRole("link").all()) seen.add((await a.getAttribute("href"))!);
+  }
+  expect(ALL_PAGES.map((l) => l.page.to).filter((to) => !seen.has(to)), "pages Help leaves out").toEqual([]);
+  await page.getByLabel("Search help").fill("screener");
+  const found = page.getByTestId("help-found").getByTestId("help-page").filter({ hasText: "Invest › Find stocks › Screener" });          // (site115 LIVE20B-008: one name per tool)
+  await found.getByRole("link").click();
   await expect(page).toHaveURL(/\/research\/screens$/);
   expect(errors).toEqual([]);
 });

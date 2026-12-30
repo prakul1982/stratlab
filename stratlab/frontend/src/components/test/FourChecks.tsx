@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { fall, pct, signCls } from "../../lib/format";
 import { HELP } from "../../lib/help";
-import { CHECKS, checksLine, checkTone } from "../../lib/tradeUi";
+import { CHECKS, checksLine } from "../../lib/tradeUi";
 import { checkLine, nearbyRow } from "../../lib/runView";
 import type { Check, Trade, Verdict } from "../../lib/types";
-import { Badge } from "../kit";
+import { Box, BoxRow, Tag, type IconName, type Tint } from "../kit/blocks";
 import { Info, STATUS_NAME } from "../ui";
 import "./runpicture.css";
 
@@ -20,7 +21,7 @@ function Unseen({ d }: { d: Check["data"] }) {
 function Nearby({ d }: { d: Check["data"] }) {
   return <ul className="rp-near">{nearbyRow(d).map((x) => (
     <li key={x.name} data-mine={x.mine ? "" : undefined} data-tone={(d.hold == null ? x.v : x.v - d.hold) > 0 ? "up" : "down"} style={shade(d.hold == null ? x.v : x.v - d.hold)} title={`${d.col_label} ${x.name}: ${pct(x.v)}${x.mine ? ", your setting" : ""}`}>
-      <b>{pct(x.v, Math.abs(x.v) >= 100 ? 0 : 1).replace(/%|^\+/g, "")}</b><span>{x.name}</span></li>))}</ul>;
+      <b>{pct(x.v, Math.abs(x.v) >= 100 ? 0 : 1).replace(/%|^\+/g, "")}</b><span>{String(x.name).replace(/^-/, "−")}</span></li>))}</ul>;
 }
 /** How far it fell, on the scale of how far the same trades could have. */
 function Luck({ d }: { d: Check["data"] }) {
@@ -32,26 +33,29 @@ function Luck({ d }: { d: Check["data"] }) {
     </div>);
 }
 /** A square a trade, won or lost, oldest first; a long list is a bar of the two. */
-function Enough({ d, trades }: { d: Check["data"]; trades?: Trade[] }) {
+type Done = Pick<Trade, "exit_t" | "pnl"> & Partial<Pick<Trade, "symbol" | "ret">>;
+export function Enough({ d, trades, most = 48 }: { d: { trades: number }; trades?: Done[]; /** more than this many are a bar */ most?: number }) {
   const done = (trades ?? []).filter((t) => t.exit_t), won = done.filter((t) => t.pnl > 0).length;
   if (!done.length || done.length !== d.trades) return <b className="rp-big">{d.trades}</b>;
-  if (done.length > 48) return <ul className="rp-two"><li><span>Won</span><i aria-hidden="true"><em className="up" style={wide(won, done.length)} /></i><b>{won}</b></li><li><span>Lost</span><i aria-hidden="true"><em className="down" style={wide(done.length - won, done.length)} /></i><b>{done.length - won}</b></li></ul>;
-  return <div className="rp-dots" role="img" aria-label={`${won} of ${done.length} trades won`}>{done.map((t, i) => <i key={i} className={t.pnl > 0 ? "up" : "down"} title={`${t.symbol ? `${t.symbol} ` : ""}${pct(t.ret)}`} />)}</div>;
+  if (done.length > most) return <ul className="rp-two"><li><span>Won</span><i aria-hidden="true"><em className="up" style={wide(won, done.length)} /></i><b>{won}</b></li><li><span>Lost</span><i aria-hidden="true"><em className="down" style={wide(done.length - won, done.length)} /></i><b>{done.length - won}</b></li></ul>;
+  return <div className="rp-dots" role="img" aria-label={`${won} of ${done.length} trades won`}>{done.map((t, i) => <i key={i} className={t.pnl > 0 ? "up" : "down"} title={t.ret == null ? undefined : `${t.symbol ? `${t.symbol} ` : ""}${pct(t.ret)}`} />)}</div>;
 }
 
+const LOOKS: Record<string, [IconName, Tint]> = { unseen: ["lock", "blue"], nearby: ["sliders", "purple"], shuffle: ["warn", "orange"], sample: ["list", "teal"] };
+const SAYS: Record<string, Tint> = { pass: "green", warn: "orange", fail: "red", skip: "grey" };
+
 /** The four checks side by side: what each asked as a small picture, whether it passed, and a line in words. Used by a backtest, an options backtest and a published one. */
-export function FourChecks({ v, trades, label = "The four checks" }: { v: Pick<Verdict, "checks" | "passed" | "total">; trades?: Trade[]; label?: string }) {
+export function FourChecks({ v, trades, say, label = "The four checks" }: { v: Pick<Verdict, "checks" | "passed" | "total">; trades?: Done[]; /** the verdict in words, over the four */ say?: ReactNode; label?: string }) {
   return (
-    <section className="viz-part rp-checks" aria-label={label}>
-      <div className="viz-headline"><h2>Skill or luck</h2>
+    <Box title="Skill or luck?" label={label} tools={
         <span className="rp-strength"><span className="dots" role="img" aria-label={checksLine(v.passed, v.total)}>{Array.from({ length: CHECKS }, (_, k) => <span key={k} className={k < v.passed ? "on" : k >= v.total ? "skip" : ""} />)}</span>
-          <span className="k-note">{checksLine(v.passed, v.total)}</span><Info label="About the strength of evidence">{HELP.strength}</Info></span></div>
+          <span className="k-note">{checksLine(v.passed, v.total)}</span><Info label="About the strength of evidence">{HELP.strength}</Info></span>}>
+      {say}
       <ul className="rp-four" data-testid="four-checks">{v.checks.map((c) => (
-        <li key={c.id} data-check={c.id}>
-          <div><h3>{c.id === "shuffle" ? "Bad luck" : c.title}</h3><Badge tone={checkTone(c.status)}>{STATUS_NAME[c.status]}</Badge></div>
+        <li key={c.id} data-check={c.id}><BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={c.id === "shuffle" ? "Bad luck" : c.title} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
           {c.data && c.status !== "skip" && (c.id === "unseen" ? <Unseen d={c.data} /> : c.id === "nearby" ? <Nearby d={c.data} /> : c.id === "shuffle" ? <Luck d={c.data} /> : <Enough d={c.data} trades={trades} />)}
-          <p>{checkLine(c)}</p>
+          <p>{checkLine(c)}</p></div>} />
         </li>))}</ul>
-    </section>
+    </Box>
   );
 }

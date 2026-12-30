@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { openRow, boxOpen } from "./calm-kit";
 
 // VR-5 (28 Oct 2026): what a harsh phone-first visual review found, checked on the drawn pages. Each test sets its own width (390 or 360),
 // so it is the same on the desktop and phone projects.
@@ -26,9 +26,10 @@ test("VR5-006: Holdings' four totals are one table on a phone, and the breadth c
   await open(page, "/holdings", ADMIN, 390);
   // TABLE-SWEEP (owner, 29 Oct): the four totals are rows of one table now (they were four tiles, two across on a phone)
   await openRow(page, "h-summary");               // (changed on purpose, Release 246: a page's tables start closed under its picture)
-  const totals = page.locator("#h-summary").getByRole("table", { name: "Where your stocks stand" });
-  await expect(totals).toBeVisible({ timeout: 30_000 });
-  await expect(totals.locator("tbody tr")).toHaveCount(4);
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: the four totals are the picture's; here a bar for each stock's gain, and their total at the foot)
+  const gains = page.getByTestId("h-gains");
+  await expect(gains).toBeVisible({ timeout: 30_000 });
+  await expect(gains).toContainText("Total");
   await noSideways(page);
   await page.goto("/invest?open=breadth");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const card = page.getByTestId("breadth-card");
@@ -93,7 +94,7 @@ test("VR5-011: the Free column's trial note in the plan table stays two lines at
   await open(page, "/plans", ADMIN, 390);
   // (R11: the comparison tables are open under the cards; updated on purpose (nav3): the row is in the full comparison, one fold below
   // the 12 rows at a glance)
-  await page.locator("#compare summary", { hasText: "The full comparison, row by row" }).click();
+  await boxOpen(page, "row-by-row");          // (changed on purpose, 30 Dec 2026, the approved Plans page: the fold is a box)
   const row = page.getByRole("row", { name: /Paper trading sessions at a time/ });
   await expect(row).toContainText("1 (5-market-day trial)", { timeout: 30_000 });
   const h = await row.locator(".k-sub-line").first().evaluate((e) => e.getBoundingClientRect().height);
@@ -146,7 +147,8 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     await open(page, "/invest?open=all", who, info.project.name === "phone" ? 390 : 1440);
     const card = page.locator(".k-card", { has: page.getByRole("heading", { name: "Your watchlist" }) });
     // LIVE3-015: the six are rows of a table now (they were tiles)
-    const rows = card.getByRole("table", { name: "Your watchlist" }).locator("tbody tr");
+    // (changed on purpose, 30 Dec 2026, the Invest pages as approved: a box a company)
+    const rows = card.getByRole("list", { name: "Your watchlist" }).getByTestId("watch-box");
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     await expect(rows).toHaveCount(8);                                 // (changed on purpose, site86 SCROLL, owner 21 Nov: every stock is in the card, which scrolls past six; it was the first six)
     // (changed on purpose, site87, owner: every stock is already in the card, so no "See all"; the card ends level with the column beside it)
@@ -155,11 +157,13 @@ test("VR5-owner-1: the Invest home's watchlist card shows every stock of a longe
     // (changed on purpose, Release 246, owner: the important cards are always open: the watchlist with what is coming beside it, over the page's width between them)
     if (info.project.name !== "phone") {
       const [w, r] = [await page.locator("#watch").boundingBox(), await page.locator("#coming").boundingBox()];
-      expect(Math.abs(w!.y - r!.y)).toBeLessThanOrEqual(2);
-      expect(r!.x).toBeGreaterThan(w!.x + w!.width);
+      // (changed on purpose, 30 Dec 2026: the two stand side by side only while they are about as tall; a longer watchlist takes the whole width, as in the approved picture,
+      // with what is ahead right under it: either way no hole beside the shorter one)
+      if (Math.abs(w!.y - r!.y) <= 2) { expect(r!.x).toBeGreaterThan(w!.x + w!.width); expect(Math.abs(w!.height - r!.height)).toBeLessThanOrEqual(2); }
+      else { expect(Math.abs(w!.width - r!.width)).toBeLessThanOrEqual(2); expect(r!.y - (w!.y + w!.height)).toBeGreaterThan(0); expect(r!.y - (w!.y + w!.height)).toBeLessThan(40); }
       expect(r!.x + r!.width - w!.x).toBeGreaterThan(900);
     }
-    await card.getByRole("link", { name: "At a glance →" }).click();
+    await card.getByRole("link", { name: /^At a glance/ }).click();
     await expect(page).toHaveURL(/\/research\/investor/);
   } finally {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: before.items ?? [] } });
@@ -173,30 +177,27 @@ test("VR5-owner-1: a list of six or fewer has no See all", async ({ page, reques
   try {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: ["RELIANCE", "TCS", "INFY"].map((symbol) => ({ region: "IN", symbol })) } });
     await open(page, "/invest?open=all", who, 390);
-    await expect(page.getByRole("table", { name: "Your watchlist" }).locator("tbody tr")).toHaveCount(3, { timeout: 30_000 });
+    await expect(page.getByRole("list", { name: "Your watchlist" }).getByTestId("watch-box")).toHaveCount(3, { timeout: 30_000 });
     await expect(page.getByTestId("watch-see-all")).toHaveCount(0);
   } finally {
     await request.put(`${API}/research/watchlist`, { headers: head, data: { items: before.items ?? [] } });
   }
 });
 
-// Owner (18 Nov, "what ui is this"): on a laptop Holdings' four totals are one row across the card (each amount under its heading,
-// its change under it), not a half-width table of four rows with an empty half beside it
-test("Holdings' totals on a laptop are one row across the card, nothing empty beside them", async ({ page }) => {
+// Owner (18 Nov, "what ui is this"): on a laptop nothing half empty stands under the picture. (changed on purpose, 30 Dec 2026, Holdings as approved: the totals table gave way to the gain by stock, wide, with the sectors
+// beside it: the two cards share one row, one height and the whole width)
+// (changed again on purpose, 30 Dec 2026: the two share a row only while they are about as tall as each other, lib/evenPairs.ts, or the short one leaves the hole this test is about; else each takes the whole width)
+test("What made your gain and By sector leave no hole on a laptop, and the gain's total is the picture's", async ({ page }) => {
   await open(page, "/holdings", ADMIN, 1280);
-  await openRow(page, "h-summary");               // (changed on purpose, Release 246: a page's tables start closed under its picture)
-  const totals = page.locator("#h-summary").getByRole("table", { name: "Where your stocks stand" });
-  await expect(totals).toBeVisible({ timeout: 30_000 });
-  await expect(totals.locator("tbody tr")).toHaveCount(1);
-  await expect(totals.locator("thead th")).toHaveText([/Current value/, /Invested/, /Unrealised P&L/, /Today|Last session|session/i]);
-  const [t, c] = await Promise.all([totals.boundingBox(), page.locator("#h-summary").boundingBox()]);
-  expect(t!.width / c!.width, "the totals fill the card's width").toBeGreaterThan(0.85);
-  // owner: each total, its heading and its change centred in its column
-  const off = await totals.evaluate((tb) => [...tb.querySelectorAll("tbody td")].map((td, i) => {
-    const th = tb.querySelectorAll("thead th")[i] as HTMLElement; const c = (e: Element) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
-    const v = td.querySelector(".h-total")!; const head = document.createRange(); head.selectNodeContents(th);
-    return Math.max(Math.abs(c(v) - c(td)), Math.abs(c(head) - c(th)));
-  }));
-  expect(Math.max(...off), "a total or its heading off its column's centre").toBeLessThan(3);
+  await openRow(page, "h-summary");
+  const box = (sel: string) => page.locator(sel).boundingBox();
+  await expect(page.getByTestId("h-gains")).toBeVisible({ timeout: 30_000 });
+  const [g, c, all] = await Promise.all([box("#h-summary"), box("#h-sectors"), box('[data-testid="behind"]')]);
+  if (Math.abs(g!.y - c!.y) < 2) {
+    expect(Math.abs(g!.height - c!.height), "one height").toBeLessThan(2);
+    expect((g!.width + c!.width) / all!.width, "the two fill the page's width").toBeGreaterThan(0.95);
+  } else for (const b of [g!, c!]) expect(b.width / all!.width, "each fills the page's width").toBeGreaterThan(0.99);
+  // and neither card is half empty: what it holds reaches its foot
+  for (const id of ["#h-summary", "#h-sectors"]) expect(await page.locator(id).evaluate((e) => [...e.children].reduce((h, x) => h + (x as HTMLElement).offsetHeight, 0) / (e as HTMLElement).offsetHeight), `${id} is filled`).toBeGreaterThan(0.75);
   await page.locator("#h-summary").screenshot({ path: "test-results/holdings-totals.png" });
 });

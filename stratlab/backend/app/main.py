@@ -28,6 +28,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from . import follow_mail  # noqa: E402  (follow211: a company followed by email)
 from . import refunds  # noqa: E402  (Release 229: what is still refunded on a change of mind)
+from . import engine_door  # noqa: E402  (ov252: the last check of every file)
 from . import deck_pass  # noqa: E402  (follow211: one company's deck for one payment)
 from . import tax_pass  # noqa: E402  (pass146: the tax pass unlocks the tax features)
 from . import family
@@ -131,7 +132,7 @@ from . import email_kit
 from . import mail_pages
 from . import leader
 from . import swr
-from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, ideas, invite_rewards, library, lifecycle, mail_tokens, newsletter_prefs, public, push, referrals, risk, rotation, scan, screens, stock_alerts, stock_pages, weekly
+from . import ask, blog_pages, company_cards, daily_report, deals, first_steps, ideas, invite_rewards, library, lifecycle, mail_tokens, newsletter_prefs, old_quarters, public, push, referrals, risk, rotation, scan, screens, stock_alerts, stock_pages, weekly
 from .newsletter import job as news
 from .newsletter import write as news_write
 from . import results as results_calendar
@@ -1475,7 +1476,7 @@ def me(profile=Depends(current_profile)):
 
 @app.get("/me/limits")
 def my_limits(profile=Depends(current_profile)):
-    """Every kept-count limit the Plans page lists, with what the account holds against it, for Account's "Plan and usage"
+    """Every kept-count limit the Plans page lists, with what the account holds against it, for Account and Settings' "Your usage"
     (DP2-031: it showed the monthly counts only). Its own call, so /me, which every page opens with, reads no more. A
     limit of None is none; `used` is None where a count can't be read."""
     plan, uid = profile["_plan"], profile["id"]
@@ -1652,7 +1653,7 @@ def delete_my_account(req: DeleteMyDataReq, profile=Depends(current_profile)):
         err(403, "owner_account", "This is the site owner's account, so it can't be closed from here.")
     sub, status = profile.get("razorpay_subscription_id"), profile.get("plan_status")
     if sub and status not in billing.FINAL and not profile.get("cancel_at_period_end"):
-        err(409, "cancel_first", "Your plan is still billed. Cancel it first (Account, Plan and usage, Cancel subscription), "
+        err(409, "cancel_first", "Your plan is still billed. Cancel it first (Account, Your plan, Cancel subscription), "
                                  "then delete your account, so you aren't charged again.")
     throttle(profile, "delete-my-account", 5, 3600, "Too many tries. Try again in an hour.")
     out = user_data.close_account(profile["id"])
@@ -1671,7 +1672,7 @@ def set_prefs(req: PrefsReq, profile=Depends(current_profile)):
     the market pages with both open on (Release 225)."""
     given = {k: getattr(req, k) for k in PREF_KEYS}
     if req.mine is not None:
-        given["mine"] = req.mine.model_dump()
+        given["mine"] = req.mine.model_dump(exclude_none=True)
     prefs = change_prefs(profile["id"], lambda cur: {**cur, **{k: v for k, v in given.items() if v}})
     return {"prefs": prefs_out(prefs)}
 
@@ -3609,7 +3610,7 @@ def us_price_ratios(p: dict, sym: str) -> dict:
                            "the figures are the company's, and its price isn't used for market value or P/E.")
     else:
         p.update(us_split_adjusted(p, sym))
-        p["ratios"] = sec.ratios(p, m.get("price"), m.get("high52"), m.get("low52"))
+        p.update(sec.price_ratios(p, m.get("price"), m.get("high52"), m.get("low52")))
     return m
 
 
@@ -3632,7 +3633,7 @@ def deep_base_us(sym: str, years: int = 2) -> dict:
     # the market trading: the quote is a live price; the valuation stands on the last close, as on the public page (rel1)
     in_session = bool(m.get("price") and m.get("prev_close") and not sec.non_common(sym) and research_hub_market_open("US"))
     if in_session:
-        p["ratios"] = sec.ratios(p, m["prev_close"], m.get("high52"), m.get("low52"))
+        p.update(sec.price_ratios(p, m["prev_close"], m.get("high52"), m.get("low52")))
     try:
         wiki = research_hub.wiki.company(p.get("name") or sym) or {}
         p["about"] = wiki.get("extract") or ""
@@ -4703,58 +4704,97 @@ def xray_flags_themes(view: dict, audience: str) -> dict | None:
         return None
 
 
+XRAY_PICKS = r"^[a-z0-9,]{0,160}$"       # the indices to hold the return against (xray.CHOICES): keys with a comma between them
+
+
 @app.get("/holdings/xray")
-def holdings_xray(profile=Depends(family.family_profile)):
+def holdings_xray(vs: str = Query("", pattern=XRAY_PICKS), fd: float | None = Query(None, gt=0, le=xray.FD_MOST), profile=Depends(family.family_profile)):
     """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows and the concentration of what you hold
     (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro); cdeck4a: your
     stocks by theme and each holding's "what changed" card (everyone), the checks of the filings across them (COMPANY_FLAGS_AUDIENCE).
     Facts about your stored holdings, trades and funds; never advice. Worked out when asked and kept for 10 minutes
     (a bounded cache, keyed on the person, the plan level and what the answer was worked from)."""
+    return ok(xray_made(profile, vs, fd))
+
+
+def xray_made(profile, vs: str = "", fd: float | None = None) -> dict:
+    """GET /holdings/xray's answer, for the page and for its report (xray_pdf)."""
     uid = profile["id"]
     level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
     view, items, mfd, trades, divs = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
     audience = company_deck_audience(profile)        # cdeck4a: the checks of the filings across the holdings, COMPANY_FLAGS_AUDIENCE only
-    key = (uid, level, audience, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
+    key = (uid, level, audience, hashlib.sha1(json.dumps([xray.picks(vs, "IN", fd), xray.picks(vs, "US"), view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
     with _XRAY_LOCK:
         hit = _XRAY_CACHE.get(key)
         if hit and time.time() - hit[0] < _XRAY_TTL:
             _XRAY_CACHE.move_to_end(key)
-            return ok(hit[1])
+            return hit[1]
     lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
     # feat207mf: the monthly portfolios StratLab reads (a few fund houses) look the user's funds through; other funds stay single lines
     disclosures = _quiet(mf_portfolio.disclosures, [x.get("isin") for x in mfd.get("schemes") or []], _isin_symbol) if level != "free" else None
-    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map)
+    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map, vs=vs, fd=fd)
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
+    try:
+        engine_door.xray(got)                    # ov252 (one door)
+    except engine_door.Refused as e:
+        engine_door.tell("xray", "", "holdings", "Portfolio X-ray", e.findings, "answer")
+        err(503, "xray_not_ready", "The X-ray is being checked: a figure in it did not pass our last check. We have been told.")
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
         while len(_XRAY_CACHE) > _XRAY_MAX:
             _XRAY_CACHE.popitem(last=False)
-    return ok(got)
+    return got
 
 
 @app.get("/holdings/xray/line")
 def holdings_xray_line(market: str = Query("IN", pattern="^(IN|US)$"), acct: str | None = Query(None, max_length=20), funds: bool = True, divs: bool = True,
-                       start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), profile=Depends(family.family_profile)):
+                       start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
+                       vs: str = Query("", pattern=XRAY_PICKS), fd: float | None = Query(None, gt=0, le=xray.FD_MOST), profile=Depends(family.family_profile)):
     """The X-ray's picture (Release 246, xray_line.py): your shares and funds day by day since the first buy beside the same money in the index, for every plan;
     how far they stood under their best is Pro's, as the drawdown history is. Kept ten minutes, as the X-ray is."""
+    return ok(xray_line_made(profile, market, acct, funds, divs, start, end, vs, fd))
+
+
+def xray_line_made(profile, market: str, acct: str | None, funds: bool, divs: bool, start: str, end: str, vs: str = "", fd: float | None = None) -> dict:
     uid = profile["id"]
     level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
     view, items, mfd, trades, divs_kept = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
-    asked = [market, acct, funds, divs, start, end]
+    asked = [market, acct, funds, divs, start, end, xray.picks(vs, market, fd)]
     key = (uid, level, "line", hashlib.sha1(json.dumps([asked, view.get("rows"), items, mfd, trades, divs_kept], sort_keys=True, default=str).encode()).hexdigest())
     with _XRAY_LOCK:
         hit = _XRAY_CACHE.get(key)
         if hit and time.time() - hit[0] < _XRAY_TTL:
             _XRAY_CACHE.move_to_end(key)
-            return ok(hit[1])
+            return hit[1]
     got = xray_line.against(level, view, items, mfd, trades, divs_kept, research_hub.chart, market=market, acct=acct, funds=funds, divs=divs, start=start, end=end,
-                            pool_map=_investor_pool.map)
+                            pool_map=_investor_pool.map, vs=vs, fd=fd)
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
         while len(_XRAY_CACHE) > _XRAY_MAX:
             _XRAY_CACHE.popitem(last=False)
-    return ok(got)
+    return got
+
+
+@app.get("/holdings/xray/pdf")
+def holdings_xray_pdf(market: str = Query("IN", pattern="^(IN|US)$"), acct: str | None = Query(None, max_length=20), funds: bool = True, divs: bool = True,
+                      start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
+                      vs: str = Query("", pattern=XRAY_PICKS), fd: float | None = Query(None, gt=0, le=xray.FD_MOST), main: str = Query("", max_length=12),
+                      show: str = Query("value", pattern="^(value|gain|pct)$"), profile=Depends(family.family_profile)):
+    """The X-ray as a PDF report (xray_pdf.py): the page's own two answers for the filters picked, drawn with the decks' kit; no AI. The person's own: made when
+    asked, on every plan with what that plan's page shows, and neither stored nor kept (no-store)."""
+    throttle(profile, "xray_pdf", 30, 3600, "That's a lot of reports in an hour. Try again a little later.")
+    from . import xray_pdf
+    x, line = xray_made(profile, vs, fd), xray_line_made(profile, market, acct, funds, divs, start, end, vs, fd)
+    keys = [k for k, _n, _s in xray.picks(vs, market, fd)]
+    picked = [f"{'US' if market == 'US' else 'India'}", f"account: {xray_pdf.ACCOUNTS.get(acct, 'one account')}" if acct is not None else "", "funds left out" if market == "IN" and not funds else "",
+              "dividends left out" if market == "IN" and not divs else "", f"from {xray_pdf.day(start)}" if start else "", f"to {xray_pdf.day(end)}" if end else ""]
+    try:                                                                # ov252 (one door): its pages are checked before they are a file
+        body = xray_pdf.render(x, line, order=sorted(keys, key=lambda k: k != main), show=show, picked="The line and the figures below: " + ", ".join(p for p in picked if p) + ".")
+    except engine_door.Refused as e:
+        engine_door.tell("xray", "", "holdings", "Portfolio X-ray", e.findings, "PDF report")
+        err(503, "xray_not_ready", "Your X-ray report is being checked: a figure in it did not pass our last check. We have been told.")
+    return engine_door.answer(body, "application/pdf", f'stratlab-x-ray-{x["as_of"]}.pdf', {"Cache-Control": "no-store, private"})
 
 
 @app.get("/holdings/history")
@@ -5572,11 +5612,11 @@ def deep_dive_deck(symbol: str, region: str = "IN", format: str = "pptx", profil
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
+        out = engine_door.answer(got, company_serve.MIME[fmt_], f"{sym}-deep-dive.{fmt_}")
         count()
         deck_pass.downloaded(profile["id"], region, sym, fmt_)
         refunds.downloaded(profile, refunds.PLAN_FILE)
-        return Response(got, media_type=company_serve.MIME[fmt_],
-                        headers={"Content-Disposition": f'attachment; filename="{sym}-deep-dive.{fmt_}"'})
+        return out
     got = got if isinstance(got, company_serve.Final) else company_serve.not_ready(name, sym)
     err(got.status, got.code, got.message)
 
@@ -5624,14 +5664,14 @@ def deep_dive_workbook(symbol: str, region: str = "IN", profile=Depends(current_
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
+        out = engine_door.answer(got, company_serve.XLSX_MIME, f"{sym}-model.xlsx", {"Cache-Control": "private, no-store"})
         for k, mark in marks.items():
             if mark:
                 db.add_usage(profile["id"], k)
                 db.add_usage(profile["id"], mark)
         deck_pass.downloaded(profile["id"], region, sym, "xlsx")
         refunds.downloaded(profile, refunds.PLAN_FILE)
-        return Response(got, media_type=company_serve.XLSX_MIME,
-                        headers={"Content-Disposition": f'attachment; filename="{sym}-model.xlsx"', "Cache-Control": "private, no-store"})
+        return out
     got = got if isinstance(got, company_serve.Final) else company_serve.workbook_not_ready(name, sym)
     err(got.status, got.code, got.message)
 
@@ -5707,12 +5747,12 @@ def compare_deck(symbols: str, region: str = "IN", format: str = "pdf", profile=
     if isinstance(got, dict):
         return JSONResponse(status_code=202, content=got, headers={"Retry-After": str(got.get("retry_after") or 10)})
     if isinstance(got, bytes):
+        out = engine_door.answer(got, company_serve.MIME[fmt_], f'{"-vs-".join(syms)}-comparison.{fmt_}')
         if mark:
             db.add_usage(profile["id"], "deck")
             db.add_usage(profile["id"], mark)
         refunds.downloaded(profile, refunds.PLAN_FILE)
-        return Response(got, media_type=company_serve.MIME[fmt_],
-                        headers={"Content-Disposition": f'attachment; filename="{"-vs-".join(syms)}-comparison.{fmt_}"'})
+        return out
     got = got if isinstance(got, company_serve.Final) else company_serve.Final(503, "compare_not_ready", "The comparison couldn't be made just now.")
     err(got.status, got.code, got.message)
 
@@ -6094,7 +6134,7 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
         # from the dividends the price history lists for the year to that close: none in the year is a real 0%, a
         # history that couldn't be read is n/a (the filings' dividend line is missing for many foreign filers)
         p = us_split_adjusted(p, sym)
-        p["ratios"] = sec.ratios(p, close, prices.get("high52"), prices.get("low52"))
+        p = sec.price_ratios(p, close, prices.get("high52"), prices.get("low52"))
         # the app's own dividends list first (its Corporate actions card), so both pages have one yield (R7O-004)
         us_divs = us_page_dividends(sym, close, prices.get("price_at"))
         if us_divs.get("div_yield") is None:
@@ -6348,13 +6388,8 @@ def stock_page_bars(region: str, co: dict) -> list[dict]:
         except Exception as e:                       # the candles as they are rather than none
             print("as-traded candles for the public page:", sym, str(e)[:120])
         # ...and the year's extremes as the exchange's own 52-week report states them (R10V-003): a stray low in the
-        # broker's candles, or a high they clipped, never reaches the page's 1-year range. Public pages only; the app's
-        # own candles are read as before (official_close.widen_to_range)
-        try:
-            rep = official_close.ranges() or {}
-            bars = stock_pages.fit_to_exchange_range(bars, official_close.range_row(sym, rep), rep.get("day"), official_close.report_through(rep))
-        except Exception as e:                       # the candles as they are rather than none
-            print("52-week report for the public page:", sym, str(e)[:120])
+        # broker's candles, or a high they clipped, never reaches the page's 1-year range (the app's pages read the same way)
+        bars = stock_pages.held_to_exchange(bars, sym)
     return bars
 
 
@@ -6566,7 +6601,7 @@ def stock_page_series(region: str, co: dict) -> dict:
                 # the same candles as the recent year's (stock_page_bars): the broker's scaling for an extraordinary dividend undone, or
                 # the line stepped by that dividend's share where the two meet, a year back (RC4-006)
                 try:
-                    long = stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or [])
+                    long = stock_pages.held_to_exchange(stock_pages.as_traded(long, india_page_dividends(co["sym"], co, fetch=False, listed=True) or []), co["sym"])
                 except Exception as ex:
                     print("stock chart: as-traded closes not worked out:", co.get("sym"), str(ex)[:120])
             first = str(recent[0].get("t") or "")[:10]
@@ -7147,6 +7182,12 @@ def screens_meta(region: str = "IN", profile=Depends(current_profile)):
     return ok({**got, "pending": stock_pages.day_due(got.get("region") or region, got.get("as_of"))})
 
 
+@app.get("/research/screens/ready")
+def screens_ready(region: str = "IN", profile=Depends(current_profile)):
+    """The ready screens the page starts from, with how many companies meet each now (from the stored index)."""
+    return ok(screens.ready(region))
+
+
 @app.get("/research/screens/spread")
 def screens_spread(region: str = "IN", periods: str = "", profile=Depends(current_profile)):
     """Release 241: where every company sits on each number filter (the bars behind the sliders), from the stored index. `periods`: price changes over
@@ -7339,7 +7380,7 @@ def screen_bt_deps():
     return SimpleNamespace(
         load=screen_bt_candles,
         bench=lambda region, days: research_hub.yahoo.chart(screen_backtest.BENCH[region][0], "1d", days, exact=True)["candles"],
-        facts=lambda region, symbol: ((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
+        facts=lambda region, symbol: old_quarters.facts((stock_pages._setting(f"stocks:page:{region}:{symbol}") or {}).get("facts")),
         rows=lambda region: screens.load_index(region).get("rows") or [],
         today=lambda: datetime.now(IST).date())
 
@@ -10391,13 +10432,25 @@ def news_list(kind: str = "market", region: str = "IN", limit: int = 20, profile
     if kind not in news.KINDS:
         err(400, "bad_kind", "Pick the market brief or my stocks.")
     scope = ("US" if region.upper() == "US" else "IN") if kind == "market" else profile["id"]
-    return {"issues": [{**{k: i.get(k) for k in ("id", "kind", "region", "day", "weekly", "subject")},
+    recent = news.recent(kind, scope, max(1, min(60, limit)))
+    return {**({"closed": _news_closed(scope, [i["day"] for i in recent])} if kind == "market" and recent else {}), "issues": [{**{k: i.get(k) for k in ("id", "kind", "region", "day", "weekly", "subject")},
                         # the title names the lead index's move and the brief's table every index's: the preview starts after them (LIVE11B-015)
                         # Release 241: the lead index's own move, which colours the brief's tile among the past ones, and the sections it has
                         "move": next((x.get("change_pct") for x in i.get("indices") or news._indices_of(i) if x.get("change_pct") is not None), None),
                         "close_day": news_write.close_day(i),
                         "preview": email_kit.short_line(news_write.past_today(news_write.without_moves(i.get("summary"), i.get("indices"), i.get("sections")), i, _news_today(i)), 200) or None}
-                       for i in news.recent(kind, scope, max(1, min(60, limit)))]}
+                       for i in recent]}
+
+
+def _news_closed(region: str, days: list[str]) -> list[str]:
+    """The weekdays the market was shut, from the week of the oldest brief listed to the end of the newest one's: the past briefs' calendar says "market
+    closed" on them and nothing it doesn't know on another day without a brief."""
+    if not days:
+        return []
+    first, last = date.fromisoformat(min(days)), date.fromisoformat(max(days))
+    first -= timedelta(days=first.weekday())
+    every = (first + timedelta(days=n) for n in range((last - first).days + 7))
+    return [d.isoformat() for d in every if d.weekday() < 5 and not trading_calendar.is_trading_day(region, d)]
 
 
 def _news_today(issue: dict) -> str:
@@ -10427,8 +10480,12 @@ def news_issue_pdf(iid: str, profile=Depends(current_profile)):
         err(404, "not_found", "That issue wasn't found.")
     from .newsletter import pdf as news_pdf
     issue = news.write.regional_links(issue)
-    return Response(news_pdf.build(issue), media_type="application/pdf", headers={
-        "Content-Disposition": f'attachment; filename="{news_pdf.filename(issue)}"', "Cache-Control": "private, no-store"})
+    try:
+        body = engine_door.table(news_pdf.build(issue), news_pdf.printed(issue), "brief")
+    except engine_door.Refused as e:
+        engine_door.tell("brief", str(issue.get("region") or ""), str(iid)[:60], str(issue.get("subject") or "")[:120], e.findings, "PDF")
+        err(503, "brief_not_ready", "This PDF is being checked: it did not pass our last check. We have been told. The brief itself is on the page.")
+    return engine_door.answer(body, "application/pdf", news_pdf.filename(issue), {"Cache-Control": "private, no-store"})
 
 
 def newsletters_view(profile: dict) -> dict:

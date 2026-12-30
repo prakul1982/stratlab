@@ -11,6 +11,7 @@
   for review to a counted decision they contradict; they never move it (the plan's "useful predicates become features")."""
 from __future__ import annotations
 
+from ...intel.theme_data import ABROAD_COUNTED
 from .. import hashing, versions
 from ..contracts import DataGap, Evidence, LayerDef, MembershipDecision, RecallItem, SourceRef
 from .candidates import Cand
@@ -73,6 +74,8 @@ def decide(cands: dict[str, Cand], verdicts: dict[str, Verdict], ctx: Ctx, overr
         ov = (overrides or {}).get(s)
         if ov and ov.get("reason") and ov.get("role"):
             d = apply_override(d, ov, ctx, c)
+        if d.counted() and c.abroad:             # said beside the count on every surface (docs/refs "model:abroad")
+            d = d.model_copy(update={"reasons": list(d.reasons) + [f"{ABROAD_COUNTED} ({c.abroad}): counted like the others, its figures in dollars"]})
         out.append(d)
     return out
 

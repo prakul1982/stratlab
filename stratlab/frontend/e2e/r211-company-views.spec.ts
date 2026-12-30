@@ -19,7 +19,7 @@ test("a company's page: three views, and the calculator opens on today's price a
   const errors = await open(page, "/research/IN/TATASTEEL", "Key numbers");
   const seg = page.getByRole("radiogroup", { name: "Show" });
   await expect(page.getByTestId("company-web")).toBeHidden();                 // the full analysis waits behind its own view
-  await seg.getByRole("radio", { name: /DCF/ }).click();
+  await seg.getByRole("radio", { name: "Value it yourself" }).click();      // (its name since 30 Dec 2026, the company page as approved; the DCF)
   await expect(page).toHaveURL(/view=dcf/);
   await expect(page.locator("#co-numbers")).toBeHidden();
   const card = page.getByTestId("dcf"), share = page.getByTestId("dcf-share");

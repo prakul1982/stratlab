@@ -251,7 +251,7 @@ def test_e80_an_older_entry_of_a_theme_kept_now_under_another_name_is_no_page_of
     from app.intel import theme_base
     keep("public sector banks", payload("Banks"))           # kept under the older rules by this name
     monkeypatch.setattr(theme_base, "RULES", theme_base.RULES + 1)
-    assert theme_library.keep("IN", "state owned banks", json.loads(json.dumps(payload("Banks"))))      # today's, under another name
+    assert theme_library.keep("IN", "state owned banks", json.loads(json.dumps(payload("State owned banks"))))      # today's, under another name (ov252, on purpose: with a shown name of its own; two themes shown under one name are one page now)
     real = theme_library.find
     monkeypatch.setattr(theme_library, "find", lambda r, q: real(r, "state owned banks") if theme_library.normalise(q, r) == "public bank" else real(r, q))
     rows = public_themes.entries("IN")

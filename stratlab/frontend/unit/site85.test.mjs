@@ -19,7 +19,7 @@ test("LIVE21B-001: a saved sign-in on an app page starts in the app's frame, nev
   assert.match(html, /html\[data-saved\]:not\(\[data-for-all\]\) #root > \.boot-head, html\[data-saved\]:not\(\[data-for-all\]\) \[data-boot-head\], html\[data-saved\]:not\(\[data-for-all\]\) \[data-boot\]:not\(\.boot-shell\) \{ display: none; \}/);
   // the frame carries data-boot, so the start-up guard's slow and failed notices see it as "the app has not drawn yet"
   assert.match(app, /shell\.setAttribute\("data-boot", ""\);/);
-  // the HTML frame and the app's own first frame (components/BootFrame.tsx) are the same: top bar with four held button places, the menu's
+  // the HTML frame and the app's own first frame (components/BootFrame.tsx) are the same: top bar with three held button places, the menu's
   // panel with the logo, the page column
   const frame = read("src/components/BootFrame.tsx");
   const classes = (s) => [...s.matchAll(/class(?:Name)?=\\?"([^"\\]+)\\?"/g)].map((m) => m[1]).filter((c) => !/^logo/.test(c));
@@ -27,7 +27,8 @@ test("LIVE21B-001: a saved sign-in on an app page starts in the app's frame, nev
   const fromBoot = [seg[1], ...classes(new Function("box", `return ${seg[3]};`)(new Function(`return ${seg[2]};`)()))];
   const fromApp = classes(frame.slice(frame.indexOf("return (")));
   assert.deepEqual(fromBoot.slice(0, fromApp.length), fromApp);
-  assert.deepEqual(fromApp, ["shell boot-shell", "topbar", "icon-btn", "brand", "row tight", "icon-btn", "icon-btn", "icon-btn", "sidebar", "side-top", "side-brand", "brand", "main", "page"]);
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): the phone's menu opens from its bottom bar, so the top bar starts with the logo
+  assert.deepEqual(fromApp, ["shell boot-shell", "topbar", "brand", "row tight", "icon-btn", "icon-btn", "icon-btn", "sidebar", "side-top", "side-brand", "brand", "main", "page"]);
   // and the app draws it while the sign-in is read and the data status asked
   const main = read("src/main.tsx");
   assert.equal((main.match(/return <><BootFrame><h1 className="sr-only">Opening StratLab<\/h1><Opening label="Opening StratLab" \/><\/BootFrame><Tracking \/><\/>;/g) || []).length, 2);

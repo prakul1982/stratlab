@@ -1,17 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { inr, fmtDate, safeHref } from "../../lib/format";
+import { kindOfDate } from "../../lib/mine";
+import { resultsFor } from "../../lib/mineLayout";
 import { Copy, Trash } from "../../components/Icons";
 import { track } from "../../lib/analytics";
 import { rupees } from "../../lib/rupees";
 import { Earlier } from "../../components/Earlier";
-import { Card, CardHead, CheckField, ChipSet, ConfirmDialog, DateField, EmptyState, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, ScrollList, Seg, Select, Skeleton } from "../../components/kit";
+import { Card, CardHead, CheckField, ConfirmDialog, DateField, ErrorState, Field, FormActions, FormGrid, PageHeader, PlanNote, Seg, Select, Skeleton, TitleNote } from "../../components/kit";
+import { BoxRow, DateList, DateTile, EmptyBox, FactBoxes, IconSquare, Rows, SlimRow, Tag, type DatedKind, type DatedRow, type IconName, type Tint } from "../../components/kit/blocks";
+import { Switch, SwitchBox } from "../../components/Switch";
 import { MemberScope, useActiveMember } from "../../components/MemberScope";
+import "./moneycal.css";
 
 /* /money/calendar: tax due dates, results and dividends for your holdings and watchlist, plus your own dates, as a list
- * or a month, with a private link for any calendar app and reminders. Built from the kit (components/kit). */
+ * or a month, with a private link for any calendar app and reminders (picture 49, approved 29 Dec 2026). */
 
 type Cat = "tax" | "holdings" | "money" | "custom" | "market";
 type Ev = { id: string; date: string; title: string; cat: Cat; kind: string; detail: string; amount: number | null; symbol: string | null;
@@ -27,7 +32,10 @@ type View = {
 type Ask = { title: string; body: string; label: string; run: () => Promise<void> };
 
 const CAT_LABEL: Record<Cat, string> = { tax: "Tax", holdings: "Holdings", money: "Money", custom: "Yours", market: "Market" };
+const CAT_LOOK: Record<Cat, { icon: IconName; tint: Tint }> = { tax: { icon: "doc", tint: "blue" }, holdings: { icon: "bars", tint: "green" }, money: { icon: "wallet", tint: "purple" }, custom: { icon: "person", tint: "gold" }, market: { icon: "pulse", tint: "teal" } };
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const NOTE_LOOK: { icon: IconName; tint: Tint; name: string }[] = [{ icon: "doc", tint: "blue", name: "Tax dates" }, { icon: "bars", tint: "green", name: "Your holdings and watchlist" }, { icon: "wallet", tint: "purple", name: "Your other Money pages" }];
+const many = (n: number) => (n ? `${n.toLocaleString("en-IN")} date${n === 1 ? "" : "s"}` : "none yet");
 const REPEAT: Record<Repeat, string> = { none: "Once", monthly: "Every month", yearly: "Every year" };
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -43,56 +51,34 @@ function feedUrl(path: string): string {
   return window.location.origin.replace(/\/$/, "") + path;
 }
 
-function EventRow({ e, past, tag }: { e: Ev; past: boolean; tag: boolean }) {
-  return (
-    <li className={`mc-ev${past ? " past" : ""}${tag ? "" : " untagged"}`}>
-      {tag && <span className={`badge mc-cat mc-${e.cat}`}>{CAT_LABEL[e.cat]}</span>}
-      <div className="mc-ev-body">
-        <div className="mc-ev-title">{e.url ? <Link className="link" to={e.url}>{e.title}</Link> : e.title}
-          {e.amount != null && !e.title.includes(inr(e.amount)) && <span className="mc-amount"> {inr(e.amount)}</span>}      {/* not again when the title names it ("tax still unpaid: ₹5,000": UI-FIX-1, R8) */}</div>
-        {/* the filing as a link beside the detail, never its address written out (LIVE9B-008) */}
-        {(e.detail || e.link) && <div className="k-note">{e.detail}{e.link && <>{e.detail ? " " : ""}<a className="link" href={safeHref(e.link)} target="_blank" rel="noopener noreferrer">Filing ↗</a></>}</div>}
-      </div>
-    </li>
-  );
-}
-
-function DayList({ events, today, label = "Money dates" }: { events: Ev[]; today: string; label?: string }) {
-  // one kind of date only (every one from your holdings): no tag on every row saying so (LIVE9B-008)
-  const tag = new Set(events.map((e) => e.cat)).size > 1;
-  const days = useMemo(() => {
-    const by = new Map<string, Ev[]>();
-    for (const e of events) by.set(e.date, [...(by.get(e.date) ?? []), e]);
-    return [...by.entries()];
-  }, [events]);
-  if (!days.length) return <p className="k-small k-muted">Nothing in these dates.</p>;
-  return (
-    // site87 (owner: "scroll the specific block"): the days are a block sized to the screen, scrolling inside past it
-    <ScrollList label={label}><ol className="mc-days" aria-label={label}>
-      {days.map(([d, evs]) => (
-        <li key={d} className="mc-day">
-          <div className={`mc-date${d === today ? " today" : ""}`}><b>{longDay(d)}</b>{d === today && <span className="k-note"> · today</span>}</div>
-          <ul className="mc-evs">{evs.map((e) => <EventRow key={e.id} e={e} past={d < today} tag={tag} />)}</ul>
-        </li>
-      ))}
-    </ol></ScrollList>
-  );
+/** A results day says its quarter, as on every other calendar; the exchange's own words were "Financial Results" on each. */
+const inWords = (v: View): View => ({ ...v, events: v.events.map((e) => (e.kind === "results" ? { ...e, detail: resultsFor(e.detail, e.date) || e.detail } : e)) });
+/** The dates under This week, Next week and then the month, a row each: its day, what it is, its amount or its kind, and in how many days. */
+const kindOf = (e: Ev): DatedKind => (e.cat === "tax" ? "tax" : e.cat === "custom" || e.cat === "money" ? "own" : e.cat === "market" ? "market" : /^results/.test(e.kind) ? "result" : /^(ex|record)_/.test(e.kind) ? "dividend" : kindOfDate(e.title, ""));
+function Dates({ events, today, label = "Money dates", newest }: { events: Ev[]; today: string; label?: string; newest?: boolean }) {
+  // one kind of date only (every one from your holdings): no word on every row saying so (LIVE9B-008)
+  const mixed = new Set(events.map((e) => e.cat)).size > 1;
+  const rows = events.map((e): DatedRow => {
+    const amount = e.amount != null && !e.title.includes(inr(e.amount)) ? inr(e.amount) : null;      // not again when the title names it ("tax still unpaid: ₹5,000": UI-FIX-1, R8)
+    return { id: e.id, date: e.date, kind: kindOf(e), title: e.title, to: e.url ?? undefined, amount: amount ?? (mixed ? CAT_LABEL[e.cat] : undefined), tags: amount && mixed ? <Tag tint={CAT_LOOK[e.cat].tint}>{CAT_LABEL[e.cat]}</Tag> : undefined,
+      // the filing as a link beside the detail, never its address written out (LIVE9B-008)
+      line: (e.detail || e.link) && <>{e.detail}{e.link && <>{e.detail ? " " : ""}<a className="link mc-file" href={safeHref(e.link)} target="_blank" rel="noopener noreferrer">Filing ↗</a></>}</> };
+  });
+  // site87 (owner: "scroll the specific block"): the days are a block sized to the screen, scrolling inside past it
+  return <div className="rows-long"><DateList label={label} rows={rows} today={today} scroll={640} newest={newest} empty={<p className="k-small k-muted">Nothing in these dates.</p>} /></div>;
 }
 
 /** The person's own dates, each with Change and Delete. */
-function OwnDates({ rows, edit, remove }: { rows: Own[]; edit: (o: Own) => void; remove: (o: Own) => void }) {
+function OwnDates({ rows, edit, remove, label = "Your dates" }: { rows: Own[]; edit: (o: Own) => void; remove: (o: Own) => void; label?: string }) {
   return (
-    <ul className="mc-own" aria-label="Your dates">
+    <Rows label={label}>
       {rows.map((o) => (
-        <li key={o.id} className="k-spread mc-own-row">
-          <span className="k-small"><b>{o.title}</b> · {longDay(o.date)}{o.repeat !== "none" && <span className="k-muted"> · {REPEAT[o.repeat].toLowerCase()}</span>}{o.amount != null && <span> · {inr(o.amount)}</span>}</span>
-          <span className="k-row">
-            <button type="button" className="btn quiet sm" onClick={() => edit(o)} aria-label={`Change ${o.title}`}>Change</button>
-            <button type="button" className="btn quiet sm" onClick={() => remove(o)} aria-label={`Delete ${o.title}`}><Trash size={16} /></button>
-          </span>
-        </li>
+        <BoxRow key={o.id} lead={<DateTile date={o.date} tint="gold" />} name={o.title} value={o.amount != null ? inr(o.amount) : undefined} actions={<>
+          <button type="button" className="btn quiet sm" onClick={() => edit(o)} aria-label={`Change ${o.title}`}>Change</button>
+          <button type="button" className="btn quiet sm" onClick={() => remove(o)} aria-label={`Delete ${o.title}`}><Trash size={16} /></button></>}>
+          {[longDay(o.date), o.repeat !== "none" && REPEAT[o.repeat].toLowerCase(), o.note].filter(Boolean).join(", ")}</BoxRow>
       ))}
-    </ul>
+    </Rows>
   );
 }
 
@@ -114,8 +100,8 @@ function Month({ y, m, events, today, picked, onPick }: { y: number; m: number; 
           <button key={d} type="button" className={`mc-cell${d === today ? " today" : ""}${d === picked ? " picked" : ""}`} aria-pressed={d === picked}
             aria-label={`${longDay(d)}: ${evs.length ? `${evs.length} date${evs.length === 1 ? "" : "s"}` : "nothing"}`} onClick={() => onPick(d)}>
             <span className="mc-n">{parse(d).getDate()}</span>
-            <span className="mc-dots" aria-hidden>{evs.slice(0, 4).map((e) => <i key={e.id} className={`mc-dot mc-${e.cat}`} />)}</span>
-            <span className="mc-titles" aria-hidden>{evs.slice(0, 2).map((e) => <span key={e.id} className={`mc-t mc-${e.cat}`}>{e.title}</span>)}
+            <span className="mc-dots" aria-hidden>{evs.slice(0, 4).map((e) => <i key={e.id} className="mc-dot" data-tint={CAT_LOOK[e.cat].tint} />)}</span>
+            <span className="mc-titles" aria-hidden>{evs.slice(0, 2).map((e) => <span key={e.id} className="mc-t" data-tint={CAT_LOOK[e.cat].tint}>{e.title}</span>)}
               {evs.length > 2 && <span className="mc-more">+{evs.length - 2} more</span>}</span>
           </button>
         );
@@ -125,7 +111,7 @@ function Month({ y, m, events, today, picked, onPick }: { y: number; m: number; 
 }
 
 /** cal94: one filter of the one Calendar (its row of filters is `top`, under the title; `eyebrow` names the space it was opened in). */
-function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: ReactNode; eyebrow?: string } = {}) {
+function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: ReactNode | ((own?: number) => ReactNode); eyebrow?: string } = {}) {
   const { fail, notify } = useApp();
   const acting = useActiveMember();
   const [mode, setMode] = useState<"list" | "month">(() => { try { return localStorage.getItem("stratlab.moneycal.mode") === "month" ? "month" : "list"; } catch { return "list"; } });
@@ -152,7 +138,7 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
     const [s, e] = range();
     const n = ++seq.current;
     setError(null);
-    return api<View>(`/money/calendar?start=${s}&end=${e}`).then((v) => { if (n === seq.current) { setView(v); setRem((r) => r ?? v.reminders); } })
+    return api<View>(`/money/calendar?start=${s}&end=${e}`).then(inWords).then((v) => { if (n === seq.current) { setView(v); setRem((r) => r ?? v.reminders); } })
       .catch((err) => { if (n !== seq.current) return; setError(err instanceof Error ? err.message : "The calendar couldn't be read."); fail(err); });
   }, [range, fail]);
   useEffect(() => { load(); }, [load]);
@@ -224,11 +210,11 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
     try { await navigator.clipboard.writeText(text); notify("Link copied. Keep it private: anyone with it can see your calendar."); } catch { notify("Select the link and copy it."); }
   };
 
-  const saveReminders = async () => {
-    if (!rem) return;
+  const saveReminders = async (next = rem) => {
+    if (!next) return;
     setBusy(true);
     try {
-      const r = await api<{ reminders: Reminders }>("/money/calendar/reminders", { method: "PUT", body: rem });
+      const r = await api<{ reminders: Reminders }>("/money/calendar/reminders", { method: "PUT", body: next });
       setRem(r.reminders);
       notify(r.reminders.on ? `Reminders on: ${r.reminders.days} day${r.reminders.days === 1 ? "" : "s"} before.` : "Reminders off.");
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -246,11 +232,12 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
 
   useEffect(() => { if (view?.feed) setAmounts(view.feed.amounts); }, [view?.feed]);
 
+  const upcoming = shown.filter((e) => e.date >= today);
   const head = (
     <>
       <PageHeader eyebrow={eyebrow} title="My money dates" asOf={view?.as_of} asOfLabel="As of" asOfPending={!view && !error}
-        lede="Tax due dates, results and dividends for your holdings and watchlist, plus your own dates. Subscribe from any calendar app with a private link." />
-      {top}
+        lede="Tax, your holdings and watchlist, and your own dates." info="Tax due dates, results and dividends for your holdings and watchlist, plus your own dates. Subscribe from any calendar app with a private link." infoLabel="About these dates" />
+      {typeof top === "function" ? top(view && mode === "list" ? upcoming.length : undefined) : top}
     </>
   );
   if (!view) {
@@ -263,7 +250,6 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
   }
   const url = view.feed ? feedUrl(view.feed.path) : "";
   const dayEvents = picked ? shown.filter((e) => e.date === picked) : [];
-  const upcoming = shown.filter((e) => e.date >= today);
   const editOwn = (o: Own) => setForm({ id: o.id, date: o.date, title: o.title, note: o.note, amount: o.amount == null ? "" : String(o.amount), repeat: o.repeat });
 
   return (
@@ -271,26 +257,28 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
       {head}
 
       <Card>
-        <CardHead title={mode === "month" ? monthName(cursor.y, cursor.m) : "The next 90 days"} actions={<>
+        <CardHead title={<>{mode === "month" ? monthName(cursor.y, cursor.m) : "The next 90 days"} <TitleNote>{many(mode === "month" ? shown.length : upcoming.length)}</TitleNote></>} actions={<>
           {mode === "month" && <>
             <button type="button" className="btn quiet sm" onClick={() => step(-1)} aria-label="Previous month">‹ Prev</button>
             <button type="button" className="btn quiet sm" onClick={() => step(1)} aria-label="Next month">Next ›</button>
           </>}
           <Seg label="View" options={[{ value: "list", label: "List" }, { value: "month", label: "Month" }]} value={mode} onChange={(v) => setMode(v as typeof mode)} />
         </>} />
-        <ChipSet label="Show" options={view.cats.map((c) => ({ value: c.id, label: c.label }))} on={cats} onToggle={(v) => toggleCat(v as Cat)} />
+        <div className="mc-cats" role="group" aria-label="Show">
+          {view.cats.map((c) => <SwitchBox key={c.id} {...CAT_LOOK[c.id]} name={c.label} on={cats.includes(c.id)} onChange={() => toggleCat(c.id)} line={many(view.events.filter((e) => e.cat === c.id && (mode === "month" || e.date >= today)).length)} />)}
+        </div>
         {mode === "month" ? (
           <div className="k-stack">
             <Month y={cursor.y} m={cursor.m} events={shown} today={today} picked={picked} onPick={(d) => setPicked(d === picked ? null : d)} />
-            {picked ? <DayList events={dayEvents} today={today} /> : <p className="k-note">Pick a day to see its dates.</p>}
+            {picked ? <Dates events={dayEvents} today={today} /> : <p className="k-note">Pick a day to see its dates.</p>}
           </div>
         ) : (
           <>
             {upcoming.length === 0
-              ? <EmptyState title="Nothing in the next 90 days">Tax due dates, results and dividends for your holdings appear here. Add your own date below.</EmptyState>
-              : <DayList events={upcoming} today={today} />}
+              ? <EmptyBox icon="calendar" name="Nothing in the next 90 days">Tax due dates, results and dividends for your holdings appear here. Add your own date below.</EmptyBox>
+              : <Dates events={upcoming} today={today} />}
             <Earlier label="The past week" count={shown.filter((e) => e.date < today).length}>
-              <DayList events={shown.filter((e) => e.date < today)} today={today} label="The past week's dates" />
+              <Dates events={shown.filter((e) => e.date < today)} today={today} label="The past week's dates" newest />
             </Earlier>
           </>
         )}
@@ -300,28 +288,29 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
           at one height: the form beside two stacked cards left 90px of nothing under it */}
       <Card label="Your own dates">
           <CardHead title={form.id ? "Change your date" : "Add your own date"} info="A fixed deposit maturing, an insurance premium, an EMI, a rent increase: once, or every month or year." />
-          <FormGrid onSubmit={(e) => { e.preventDefault(); void saveEvent(); }} label="Your own date">
+          <div className="mc-add"><FormGrid onSubmit={(e) => { e.preventDefault(); void saveEvent(); }} label="Your own date">
             <DateField label="Date" value={form.date} onChange={(date) => setForm({ ...form, date })} placeholder={`e.g. ${fmtDate(parse(addDays(today, 30)))}`} />
             <Field label="Name" maxLength={80} placeholder="e.g. FD matures" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             <Field label="Amount" optional unit="₹" inputMode="decimal" placeholder="e.g. 250000" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
             <Field label="Repeats">{(id) => <Select id={id} value={form.repeat} onChange={(v) => setForm({ ...form, repeat: v as Repeat })} options={(Object.keys(REPEAT) as Repeat[]).map((r) => ({ value: r, label: REPEAT[r] }))} />}</Field>
-            <Field label="Note" optional wide maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            <Field label="Note" optional maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             <FormActions>
-              <button type="submit" className="btn" disabled={busy}>{form.id ? "Save changes" : "Add to calendar"}</button>
+              <button type="submit" className="btn" disabled={busy}>{form.id ? "Save" : "Add"}</button>
               {form.id && <button type="button" className="btn quiet" onClick={() => setForm(blank)}>Cancel</button>}
             </FormActions>
-          </FormGrid>
+          </FormGrid></div>
           {ownNow.length > 0 && <OwnDates rows={ownNow} edit={editOwn} remove={removeEvent} />}
           <Earlier label="Past dates" count={ownPast.length}>
-            <OwnDates rows={ownPast} edit={editOwn} remove={removeEvent} />
+            <OwnDates rows={ownPast} edit={editOwn} remove={removeEvent} label="Your past dates" />
           </Earlier>
         </Card>
 
       {acting === "me" && <div className="k-two mc-grid">
           <Card label="Calendar feed" id="feed">
-            <CardHead title="In your calendar app" info="The link works without signing in, so treat it like a password. Make a new one if it's been shared, or turn it off. Calendar apps check it every few hours." />
-            <p className="k-small k-muted">A private link with these dates for the past month and the next year. In Google Calendar: Other calendars, then From URL. On an iPhone or Mac: add a calendar subscription.</p>
-            <CheckField label="Include my amounts (left out unless ticked)" checked={amounts} onChange={setFeedAmounts} />
+            <CardHead title={<span className="mc-title"><IconSquare icon="link" tint="blue" size={34} />In your calendar app</span>} info="The link works without signing in, so treat it like a password. Make a new one if it's been shared, or turn it off. Calendar apps check it every few hours." />
+            <p className="k-small k-muted">A private link with these dates for the past month and the next year.</p>
+            <FactBoxes label="How to add it" facts={[{ icon: "calendar", tint: "blue", name: "Google Calendar", text: "Other calendars, then From URL" }, { icon: "calendar", tint: "grey", name: "iPhone or Mac", text: "Add a calendar subscription" }]} />
+            <SlimRow icon="coins" tint="gold" name="Include my amounts" actions={<Switch label="Include my amounts" on={amounts} onChange={setFeedAmounts} />}>Left out unless this is on</SlimRow>
             {view.feed ? (
               <>
                 <input className="k-input mc-url" readOnly value={url} aria-label="Your calendar link" onFocus={(e) => e.target.select()} />
@@ -333,45 +322,44 @@ function MoneyCalendarPageInner({ top, eyebrow = "Money · Calendar" }: { top?: 
                   <button type="button" className="btn quiet" onClick={stopFeed}>Turn off</button>
                 </div>
               </>
-            ) : <button type="button" className="btn k-btn-end" disabled={busy} onClick={() => makeFeed(false)}>Make a private link</button>}
+            ) : <button type="button" className="btn mc-end" disabled={busy} onClick={() => makeFeed(false)}>Make a private link</button>}
           </Card>
 
           <Card label="Reminders">
-            <CardHead title="Reminders" info="Sent through the email and phone notifications set up in Account. Reminders list the dates, not your amounts." />
+            <CardHead title={<span className="mc-title"><IconSquare icon="bell" tint="orange" size={34} />Reminders</span>}
+              actions={view.reminders_allowed && rem ? <Switch label="Remind me before my dates" on={rem.on} disabled={busy} onChange={(on) => { const next = { ...rem, on }; setRem(next); void saveReminders(next); }} /> : undefined} info="Sent through the email and phone notifications set up in Account. Reminders list the dates, not your amounts." />
             {!view.reminders_allowed ? (
               <PlanNote>A reminder by email or phone a few days before each date is on the {view.reminders_plan} plan.</PlanNote>
-            ) : rem && (
-              <FormGrid label="Reminders" onSubmit={(e) => { e.preventDefault(); void saveReminders(); }}>
-                <div className="k-field wide"><CheckField label="Remind me before my dates" checked={rem.on} onChange={(on) => setRem({ ...rem, on })} /></div>
+            ) : rem && (<>
+              <p className="k-small k-muted">A message before each of your dates.</p>
+              <FormGrid pair label="Reminders" onSubmit={(e) => { e.preventDefault(); void saveReminders(); }}>
                 {/* DH-042: with reminders off, the choices below are off too, not ticked and live */}
                 <Field label="How early">{(id) => <Select id={id} disabled={!rem.on} value={rem.days} onChange={(v) => setRem({ ...rem, days: Number(v) })} options={view.remind_days.map((d) => ({ value: d, label: d === 1 ? "The day before" : `${d} days before` }))} />}</Field>
                 <Field label="By">{(id) => <Select id={id} disabled={!rem.on} value={rem.channel} onChange={(v) => setRem({ ...rem, channel: v as Reminders["channel"] })}
                   options={[{ value: "both", label: "Email and phone" }, { value: "email", label: "Email" }, { value: "push", label: "Phone notification" }]} />}</Field>
                 <div className="k-field wide" role="group" aria-label="Remind me about">
                   <div className="k-label-row"><span className="k-lbl">Remind me about</span></div>
-                  <div className="k-row">
+                  <div className="mc-about">
                     {view.cats.filter((c) => c.id !== "market").map((c) => (
                       <CheckField key={c.id} label={c.label} checked={rem.on && rem.cats.includes(c.id)} disabled={!rem.on}
                         onChange={(on) => setRem({ ...rem, cats: on ? [...rem.cats, c.id] : rem.cats.filter((x) => x !== c.id) })} />
                     ))}
                   </div>
                 </div>
-                <FormActions><button type="submit" className="btn" disabled={busy}>Save reminders</button></FormActions>
-              </FormGrid>
+                <button type="submit" className="btn wide mc-save" disabled={busy}>Save reminders</button>
+              </FormGrid></>
             )}
           </Card>
       </div>}
 
-      <section className="k-stack">
-        {view.notes.length > 0 && <ul className="k-list muted">{view.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-        <p className="k-note" data-testid="mc-market">
-          {view.market_on ? "Market events (RBI policy, data releases, the Fed, index changes) are in this calendar and its feed. "
-            : "RBI policy, data releases, the Fed and index changes can go into this calendar and its feed too. "}
-          <Link className="link" to="/trade/events">{view.market_on ? "Change which ones" : "Turn them on from Market events"}</Link>
-        </p>
-        <p className="k-note">Only you can see your calendar. Your own dates and amounts are kept with your account and deleted with the button below.</p>
-        <button type="button" className="btn quiet sm k-btn-end" onClick={deleteAll}><Trash size={16} />Delete my money calendar</button>
-      </section>
+      <Card label="Good to know">
+        <CardHead title="Good to know" />
+        {view.notes.length > 0 && <FactBoxes label="Where these dates come from" facts={view.notes.map((text, i) => ({ ...NOTE_LOOK[Math.min(i, NOTE_LOOK.length - 1)], text }))} />}
+        <SlimRow testId="mc-market" icon="pulse" tint="teal" name="Market dates" actions={<Link className="btn quiet sm" to="/trade/events">{view.market_on ? "Change which ones" : "Turn them on from Market events"}</Link>}>
+          {view.market_on ? "Market events (RBI policy, data releases, the Fed, index changes) are in this calendar and its feed."
+            : "RBI policy, data releases, the Fed and index changes can go into this calendar and its feed too."}</SlimRow>
+        <SlimRow icon="lock" tint="grey" name="Only you can see your calendar" actions={<button type="button" className="btn quiet sm danger" onClick={deleteAll}><Trash size={16} />Delete my money calendar</button>}>Your own dates and amounts are kept with your account and deleted with this button.</SlimRow>
+      </Card>
 
       {ask && <ConfirmDialog title={ask.title} confirmLabel={ask.label} onConfirm={() => void confirm()} onClose={() => setAsk(null)} busy={busy}>{ask.body}</ConfirmDialog>}
     </div>

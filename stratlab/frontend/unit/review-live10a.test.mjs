@@ -20,11 +20,9 @@ test("LIVE10A-010: while the newer session trades, the note says its figures so 
     "These figures are of the 16 Nov session; the 17 Nov session's are being read.");
 });
 
-test("LIVE10A-002: on a desktop the Lab notes sit left of a docked Markets panel, above the Markets button, and the page makes room", () => {
-  const css = read("src/styles.css");
-  assert.match(css, /\.ln-btn \{ right: var\(--mw-dock, 0px\); \}/);
-  assert.match(css, /\.ln-panel \{ position: fixed; right: calc\(var\(--mw-dock, 0px\) \+ 52px\); bottom: 76px;/);
-  assert.match(css, /body:has\(\.ln-panel:not\(\[hidden\]\)\) \.shell > \.main \{ padding-right: 448px; \}/);
+test("LIVE10A-002: the open Lab notes lie over no Markets panel, no button and no card", () => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: a box of the notebook's page, in its column; nothing of them is fixed to the window)
+  assert.doesNotMatch(read("src/styles.css"), /\.ln-|mw-dock, 0px\) \+ 52px/);
 });
 
 test("LIVE10A-003: a deck press over the month's count shows the plan line beside the buttons; /plans states a Free account's grace", () => {
@@ -64,10 +62,10 @@ test("LIVE10A-026: My space's market tiles go six across by the card's width and
   assert.doesNotMatch(css, /@media \(min-width: 1360px\) \{ \.mine-markets/);
   assert.match(css, /\.mine-mkt > \.k-stat-k \{ white-space: nowrap;/);
   assert.match(css, /\[data-testid="mine-paper"\] \.k-card-title \{ white-space: nowrap; \}/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the title is short again beside "2 running" and Open; the row of two cards is wide enough for the three)
   // the one-line title never shares its line with a button it could run into (CI UI checker, Release 63: 20px into "Open" at 1280)
   const mine = read("src/pages/MineHome.tsx");
-  assert.doesNotMatch(mine, /<CardHead title="Paper sessions" actions=/);
-  assert.match(mine, /<Link className="btn quiet sm" to="\/paper">Open paper sessions<\/Link>/);
+  assert.match(mine, /<Link className="btn quiet sm" to="\/paper" aria-label="Open paper sessions">Open<\/Link>/);
 });
 
 test("LIVE10A-030/041: Movers says the market is open beside the last close, and a Free plan line is drawn before the first read", async () => {

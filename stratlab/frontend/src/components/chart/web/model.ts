@@ -39,14 +39,16 @@ export const kindOf = (c: unknown): string => (isObj(c) && typeof c.kind === "st
 /** One printed figure of a chart: what it is (a year, a company), its number for drawing, the server's text and model id. */
 export type Pt = { label: string; value: number | null; text: string; ref?: string; kind?: string;
   /** feat207cmp: the company's colour index (its place in a comparison), the same on every chart of the page */
-  ci?: number };
+  ci?: number;
+  /** ov252: the company the page is about, marked among its peers */
+  own?: boolean };
 
 /** Points of a list of {label|name, value, cell}: the number is the cell's (else the item's), the text the cell's. */
 export function pointsOf(items: unknown): Pt[] {
   return list(items).map((it) => {
     const c = it.cell ?? it.value;
     return { label: txt(it.label ?? it.name), value: num(it.cell) ?? num(it.value), text: txt(c), ref: ref(c), kind: kindOf(c),
-      ...(typeof it.ci === "number" ? { ci: it.ci } : {}) };
+      ...(typeof it.ci === "number" ? { ci: it.ci } : {}), ...(it.own ? { own: true } : {}) };
   }).filter((p) => p.label || p.text);
 }
 
@@ -56,6 +58,9 @@ export function pointsOf(items: unknown): Pt[] {
 export function moneyUnit(b: Block, money?: string): string {
   const said = JSON.stringify(meta(b));
   const [usd, inr] = [said.includes("$"), said.includes("₹")];
+  // ov252 (NetEase files in yuan): an amount printed "CNY 112.6 bn" counts its axis in the same money
+  const other = /"−?([A-Z]{3}) \d[\d.,]*(?: (?:m|bn|tn))?"/.exec(said)?.[1];
+  if (other) return `${other} million`;
   if (usd && !inr) return money?.startsWith("$") ? money : "$ million";
   if (inr && !usd) return money?.startsWith("₹") ? money : "₹ crore";
   return money ?? "₹ crore";
@@ -63,6 +68,8 @@ export function moneyUnit(b: Block, money?: string): string {
 /** The money a market's pages count in. */
 export const MARKET_MONEY: Record<string, string | undefined> = { US: "$ million", IN: "₹ crore" };
 const isUsd = (money: string) => money.startsWith("$");
+/** The sign of money counted in m, bn and tn: "$" of "$ million", "CNY " of "CNY million"; "" for rupees (counted in crore). */
+const signOf = (money: string) => isUsd(money) ? "$" : /^[A-Z]{3} million$/.test(money) ? money.slice(0, 4) : "";
 
 /** The words that name a unit on an axis, from the cells' kind and the money the figures are in. */
 export function unitWords(kind: string | undefined, money = "₹ crore"): string {
@@ -70,7 +77,7 @@ export function unitWords(kind: string | undefined, money = "₹ crore"): string
     case "pct": return "%";
     case "chg": return "% change";
     case "x": return "times (x)";
-    case "amt": return isUsd(money) ? "US dollars" : money;
+    case "amt": return isUsd(money) ? "US dollars" : signOf(money).trim() || money;
     case "price": return isUsd(money) ? "$ a share" : money.startsWith("₹") ? "₹ a share" : `${money.split(" ")[0]} a share`;
     case "count": return "number";
     default: return "";
@@ -214,16 +221,23 @@ export function axisTicks(lo: number, hi: number, zero: boolean): { min: number;
 
 /** web205: an axis tick in the unit the panel counts (12%, +4%, 1.9x, 95,000): three at most. rel225: a dollar axis is written as the page's
  *  dollar figures are ("$100 bn", from $ million), and a thousand is grouped as the currency's readers group it. */
-export function tickText(v: number, kind: string, money = "₹ crore"): string {
-  const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
+export function tickText(v: number, kind: string, money = "₹ crore", more = 0): string {
+  const to = (x: number, dp: number) => Math.round(x * 10 ** dp) / 10 ** dp;
+  const r = to(v, (Math.abs(v) >= 100 ? 0 : 1) + more);
   const plain = Math.abs(r) >= 1000 ? Math.abs(r).toLocaleString(money.startsWith("₹") ? "en-IN" : "en-US") : String(Math.abs(r));
-  if (isUsd(money) && (kind === "amt" || kind === "price")) {
-    const a = Math.abs(v), short = (x: number) => String(Math.round(x * 10) / 10);
+  if (signOf(money) && (kind === "amt" || kind === "price")) {
+    const a = Math.abs(v), short = (x: number) => String(to(x, 1 + more));
     const amount = kind === "price" || a === 0 ? plain : a >= 1e6 ? `${short(a / 1e6)} tn` : a >= 1000 ? `${short(a / 1000)} bn` : `${plain} m`;
-    return `${v < 0 ? "\u2212" : ""}$${amount}`;
+    return `${v < 0 ? "\u2212" : ""}${signOf(money)}${amount}`;
   }
   const sign = r < 0 ? "\u2212" : kind === "chg" && r > 0 ? "+" : "";
   return `${sign}${plain}${kind === "pct" || kind === "chg" ? "%" : kind === "x" ? "x" : ""}`;
+}
+
+/** An axis's own ticks in words, each different from the next: a narrow span is written to one more decimal ("1.55%, 1.6%, 1.65%", never 1.6% twice). */
+export function ticksText(ticks: number[], kind: string, money?: string): string[] {
+  const at = (more: number) => ticks.map((t) => tickText(t, kind, money, more)), apart = (t: string[]) => new Set(t).size === new Set(ticks).size;
+  return [0, 1, 2].map(at).find(apart) ?? at(3);
 }
 
 export type Dot = { name: string; x: number; y: number; xt: string; yt: string; xref?: string; yref?: string; group: string; size: number | null };

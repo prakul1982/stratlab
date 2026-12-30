@@ -136,6 +136,33 @@ def _only_kind(bare: str) -> bool:
     return not re.search(r"\bof\s+(?!India\b|the country\b)\w|\b(?:that|which|who)\s+\w", pred)
 
 
+# ov252 (the Gold miners deck: "AngloGold Ashanti's legal and commercial name is AngloGold Ashanti plc.", "Franco Nevada is traded on the Toronto Stock Exchange"): a
+# line on a company's name, listing, offices, dividends or its shares' exposure to a price is true, and says nothing of its business
+_NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|\bagent for service\b|\b(?:primary|secondary) listings?\b|"
+                           r"^(?:is|are|was|were)\s+(?:also\s+)?(?:publicly\s+)?(?:traded|listed|quoted)\b|"
+                           r"^(?:shares?|stock|ADSs?|securities)\b.{0,60}\b(?:traded?|listed|quoted?)\b|"
+                           r"^(?:is|are|was)\s+(?:headquartered|located|domiciled|incorporated|registered|organi[sz]ed)\b[^,;]*$|"
+                           r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|\b(?:executive|corporate|principal) offices?\b|"
+                           r"\b(?:vision|mission|strategy|goal|purpose) is\b|^During\b|\b(?:is|are) (?:also )?subject to\b|\borgani[sz]ed under the laws\b|"
+                           r"^(?:is|are) (?:head-?quartered|based) in\b(?!.*\band [a-z]+s\b)|^(?:Our|The|Its|These)\s+(?:\w+\s+)?(?:banks?|brands?|subsidiar(?:y|ies))\b|"
+                           r"^(?:is|are) an? (?:\w+ )?corporation\b|^(?:is|are) (?:largest|leading|first|only)\b|^(?:operates|sells|offers|provides) throughout\b|\bbrands? (?:is|are) (?:widely|well)[ -]known\b|\b(?:offers|provides|sells) (?:these|those|such)\b|"
+                           r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
+                           r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
+
+
+_CODE = re.compile(r"[{}]|https?://")
+
+
+def _scraped(s: str) -> bool:
+    """ov252 (Surana Solar: "{# https://...: 'Incorporated in 2006, ...": the door held the whole deck): a page's own mark-up in the text, not a sentence."""
+    return bool(_CODE.search(s))
+
+
+def not_business(s: str, name: str = "") -> bool:
+    """Whether a sentence is of a company's name, listing, law or offices and says nothing of what it does (the company deck's own line asks it too)."""
+    return _scraped(s) or bool(_NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", re.sub(r"^We\s+", "", _without_name(s, name).strip(" ,.")))))
+
+
 def _not_a_fact(s: str, name: str) -> str:
     """Why one sentence says nothing of what the company does ("" when it does) (round 4): it only restates its industry ("is among the
     leading cement companies in India"), only says who owns it ("is a member of the Adani Group"), still reads as boilerplate, speaks as
@@ -149,6 +176,10 @@ def _not_a_fact(s: str, name: str) -> str:
         return "only says who owns it"
     if _HISTORY.search(bare):
         return "its history, not what it does"
+    if _NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", bare)):
+        return "its name, listing or offices, not what it does"
+    if re.match(r"^(?:is|are|was|were|has|have)\b", s, re.I):
+        return "cut from its subject"
     if re.match(r"^(?:is|are|has|have)\s+also\b", bare, re.I):
         return "leans on a line before it ('is also')"
     if _BOILER.search(s) or _ENGAGED.search(s):
@@ -161,7 +192,7 @@ def _not_a_fact(s: str, name: str) -> str:
 def from_words(about, name: str = "", model: ThemeModel | None = None, limit: int = LIMIT) -> str:
     """The company's own line (theme_base.own_line), whole and passing every check; "" when none does."""
     from ...intel import theme_base as B
-    about = _text_of(about)
+    about = unheaded(_text_of(about))
     if not about.strip() or about.startswith("From its own filings:"):
         return ""
     first = B.own_line(about, name)
@@ -243,9 +274,11 @@ def weak(line: str, name: str = "") -> str:
         return "boilerplate opener ('The Co is engaged in'), not said plainly"
     if (g := garbled(t)):
         return f"garbled: {g}"
+    if _NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", bare)):
+        return "its name, listing or offices, not what it does"
     if any(_OWNED.search(_without_name(x, name).strip(" ,.")) for x in T.split_sentences(t)[:1]):
         return "only says who owns it, not what it does"
-    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e)\.?$", t):
+    if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e|St|(?:through|with|of|its|their|and|by|for|from|the|a|an) proprietary|to individual|its|their|the|and|of|for|with|through|from|various)\.?$", t):
         return "cut or unfinished text"
     if re.match(r"^The\s+(?:company|group|firm|entity)\b", t, re.I) or re.match(r"^The\s+\w+\s+(?:verticals?|business(?:es)?)\s+of\s+the\s+company",
                                                                                t, re.I):
@@ -253,12 +286,66 @@ def weak(line: str, name: str = "") -> str:
     return ""
 
 
-_THE_COMPANY = re.compile(r"^The\s+(?:Company|company|Group|group)(?:['’]s)?\b")
+_THE_COMPANY = re.compile(r"^(?:The|Our)\s+(?:Company|company|Group|group)(?:['’]s)?\b")
+
+
+_HEAD_WORDS = (r"(?:(?:Key|Core|Our|Brief)\s+)?(?:(?:Busines{1,2}|Buisness|Company|Products?|Industry)\s+(?:Overview|Profile|Portfolio)"
+               r"|(?:Busines{1,2}|Company)\s+(?:Segments?|Verticals?|Highlights?)(?=\s*:|\s+[a-e]\)))"
+               r"(?:\s*(?:&|and)\s+(?:[A-Z][a-z]+\s+)?[A-Z][a-z]+(?=\s*:))?")
+_HEADING_IN = re.compile(rf"([.!?]?)\s*\*{{0,2}}\s*\b{_HEAD_WORDS}\s*\*{{0,2}}\s*(?::\s*)*\*{{0,2}}\s*(?<=[\s*])(?=[A-Z]|[a-e]\)\s)")
+_ITEM = re.compile(r"(?:^|\s+)[a-e]\)\s+")                                   # "a) ..." opens a list
+# a heading cut to its first word: a sentence of its own ("... in Chandigarh. Business. The company"), or after a word in small letters ("... organizations Business. The")
+_STUB = re.compile(r"(?<=[.!?])\s+(?:Business|Company|Products?|Industry)(?:\s+(?:Overview|Profile))?\s*(?:[:.](?=\s|$)|$)")
+_STUB_AFTER = re.compile(r"((?:^|\s)(?!(?:the|our|its|and|own|new)\s)(?:[a-z]{3,}|India)) Business(?=\.\s)")      # "in the Chemical Business." is no heading
+_TITLE = re.compile(r"\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*:$")                   # "... research solutions Services Offered:"
+
+
+_TWICE = re.compile(r"\b(is|are|was|has|the|of|and|an|in|to|for|with|by|on)\s+\1\b(?!-)")
+
+
+def undoubled(text: str) -> str:
+    """ov252 (Consolidated Construction Consortium: "... Limited is is an integrated ..."): a small word typed twice is printed once. Letter for letter, so
+    "in In Vitro Fertilization" stays."""
+    return _TWICE.sub(r"\1", str(text or ""))
+
+
+def _before_the_list(t: str) -> str:
+    """ov252 ("... Radiology Services Business Overview: a) MDRCL provides ... b) ..."): what a text says before its list; the list's first item when it
+    opens on it. Items are notes, not the sentence before them."""
+    m = _ITEM.search(t)
+    if not m:
+        return t
+    head = t[:m.start()].rstrip()
+    if not head:
+        return _before_the_list(t[m.end():])
+    if head.endswith(":"):
+        cut = _TITLE.sub("", head)
+        head = cut if cut != head else "".join(T.split_sentences(head)[:-1])
+    return head if not head or head[-1] in ".!?" else head + "."
+
+
+def unheaded(text: str) -> str:
+    """ov252 ("... operates as an investment company Business Overview: Dhunseri Investments is ..."): a heading run into a company's text ends the
+    sentence before it and is not printed, nor is one the text was cut at ("... in India. Business"), nor the list after it."""
+    t = undoubled(text).strip()
+    t = _HEADING_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", t)
+    t = _STUB_AFTER.sub(r"\1", _STUB.sub("", _before_the_list(t)))
+    return t if t[-1:] in ".!?" else _RUN_IN.sub("", t)
+
+
+def headless(line: str, name: str) -> str:
+    """ov252 (step 5: "Service Offerings Angel One is India's largest ...", "MOFSL Group Services: The company offers ...", "Rating Services -
+    ICRA is ..."): a heading run into the sentence after it goes: words with no verb of their own before the company's name or "The company"."""
+    first = re.escape(T.short_name(name).split(" ")[0]) if name else ""
+    m = re.match(rf"^((?:[A-Z][\w&'’]*|of|and|the|in|&|,)(?:,?\s+(?:[A-Z][\w&'’]*|of|and|the|in|&))*)(?::\s+|\s+[-–]\s+|\s+)(?=(?:The\s+(?:company|group)\s|(?i:{first or 'The company'})\b)[^.]*\b(?:is|are|has|offers|provides|makes|operates)\b)", line)
+    if not m or _VERBS.search(m.group(1)) or (first and ":" not in m.group(0) and re.search(rf"\b{first}\b", m.group(1), re.I)) or m.group(1).split()[-1] in ("of", "and", "the", "in", "&", "The"):
+        return line
+    return line[m.end():]
 
 
 def named(line: str, name: str) -> str:
     """A line that opens on "The Company" with the company's short name in its place (its own words, said of it by name)."""
-    t = str(line or "").strip()
+    t = headless(str(line or "").strip(), name)
     m = _THE_COMPANY.match(t)
     if not m or not name:
         return t
@@ -343,11 +430,11 @@ def first_sentence(t: str) -> str:
 def _each(about, name: str, model, limit: int) -> list[str]:
     """Each sentence of the company's own words that passes the checks on its own, in order (the first line may be a biography and the
     second say what the company does)."""
-    t = _text_of(about)
+    t = unheaded(_text_of(about))
     if not t.strip() or t.startswith("From its own filings:"):
         return []
     out = []
-    for sent in T.split_sentences(t)[:6]:
+    for sent in T.split_sentences(re.sub(r"\b(Ltd|Inc|Corp|Co|Pvt)\.\s+\(", r"\1 (", t))[:6]:          # "Silvercorp Metals Inc. (Silvercorp) is": one sentence
         got = _sentences_ok(sent, name, model, limit)
         if got:
             out.append(got)
@@ -616,8 +703,9 @@ def rewrite(sentence: str, name: str) -> str:
         o = _OPENER.match(rest)
         if o:
             act = _activity(rest[o.end():])
-            if act:
-                t = f"{short}{aside} {act}"
+            if act:                                       # (what it "is also engaged in" is not what it mainly does: Newmont's copper, after its gold)
+                also = "also " if "also" in o.group(0).lower().split() else ""
+                t = f"{short}{aside} {also}{act}"
     t = _MID_OPENER.sub(_mid, t)
     t = re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", re.sub(r"\s+", " ", t)).strip()
     return t if not t or t.startswith(short) else t[:1].upper() + t[1:]
@@ -675,6 +763,8 @@ def _we(t: str, short: str) -> str:
 def garbled(line: str) -> str:
     """Why a line reads as garbled or run together ("" when it does not): a missing article ("across globe"), a misspelling, a heading run
     into it ("Business Overview:"), two sentences with no stop between them, a word joined to itself ("Cement and Cement"), a cut name."""
+    if _scraped(str(line or "")):
+        return "a page's mark-up in it"
     for rx, why in _GARBLED:
         if rx.search(str(line or "")):
             return why

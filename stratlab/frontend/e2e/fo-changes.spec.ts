@@ -45,7 +45,7 @@ async function sane(page: Page, errors: string[]) {
 async function touchable(page: Page) {
   const small = await page.evaluate(() => Array.from(document.querySelectorAll("main button, main select, main a, main [role=button], main input:not([type=range]):not([type=checkbox]):not([type=radio])"))
     .filter((el) => {
-      const b = el.getBoundingClientRect();
+      const b = (el.matches(".kb-cover") ? el.closest(".kb-tile, .kb-row") ?? el : el).getBoundingClientRect();   // a box is pressed anywhere on it, as in spaces.spec (30 Dec)
       if (!b.width || !b.height || el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, [aria-hidden=true]")) return false;
       if (el.matches(".info-btn, .chip-x") || getComputedStyle(el).display === "inline") return false;
       return b.height < 32;
@@ -67,6 +67,25 @@ test("F&O contract changes: the dated list, filters, only mine, the alert and a 
   await expect(page.getByTestId("fo-asof")).toContainText(/Contract file as of .*Circulars as of/);
   await page.keyboard.press("Escape");
   // (updated on purpose, web249: a picture of the dates first, then the same changes as one table; the kinds, the reader's own stocks and the search are the page's drop-downs)
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the kinds are boxes with how many there are, and the changes stand by date, each day's in a sentence once it is opened; the picture and the list are the other two views)
+  const kinds = page.getByRole("group", { name: "Kind" }), kind = (name: string) => kinds.getByRole("button", { name: new RegExp(`^${name}`) }), as = (name: string) => page.getByRole("radiogroup", { name: "How the changes are shown" }).getByRole("radio", { name }).click();
+  const v = await (await request.get(`${API}/trade/fo-changes`, { headers: auth })).json() as { today: string; events: { id: string; kind: string; date: string; text: string; symbol: string | null }[] }, ahead = v.events.filter((e) => e.date >= v.today);
+  await expect(page.getByTestId("pick-all")).toContainText(String(ahead.length));
+  for (const k of ["entry", "exit", "lot", "expiry", "circular"]) await expect(page.getByTestId(`pick-${k}`).locator(".kb-val")).toHaveText(String(ahead.filter((e) => e.kind === k).length));
+  const days = page.getByTestId("fo-day");
+  await expect(days).toHaveCount(new Set(ahead.map((e) => e.date)).size);
+  await expect(page.getByRole("list", { name: /^Every change on / })).toHaveCount(0);
+  const out = days.filter({ hasText: "EXIDEIND" });
+  await expect(out.getByRole("link", { name: "EXIDEIND" })).toHaveAttribute("href", "/research/IN/EXIDEIND");
+  await out.getByRole("button").click();
+  await expect(out.getByRole("list", { name: /^Every change on / })).toContainText(/EXIDEIND leaves F&O\. The .* series, expiring .*, is the last one the contract file lists\./);
+  await expect(out.getByRole("link", { name: /Circular FAOP\/71001/ })).toHaveAttribute("href", /FAOP71001\.pdf/);
+  await expect(days.filter({ hasText: "RELIANCE" })).toContainText(/RELIANCE\s*500\s*to\s*250/);
+  await page.getByRole("button", { name: "Show them" }).click();          // the days gone by
+  await expect(days).toHaveCount(new Set(v.events.filter((e) => e.date < v.today).map((e) => e.date)).size);
+  await clearFilters(page);
+  await as("List");
+  await expect(page.getByTestId("pick-all")).toContainText(String(v.events.length));
   const all = page.getByRole("region", { name: "Every change" }), rows = all.locator("tbody tr[data-kind]");
   await expect(all.getByText(/EXIDEIND leaves F&O\. The .* series, expiring .*, is the last one the contract file lists\./)).toBeVisible();
   await expect(all.getByText(/NIFTY's lot size goes from 75 to 65/)).toBeVisible();
@@ -74,23 +93,26 @@ test("F&O contract changes: the dated list, filters, only mine, the alert and a 
   if (phone) await touchable(page);
 
   const lanes = page.getByTestId("fo-lanes");
+  await as("Picture");
   await expect(lanes.locator("[data-lane=exit]")).toContainText("EXIDEIND");
   await expect(lanes.locator("text.now")).toHaveText("Today");
-  await page.getByTestId("fo-kind").selectOption({ label: "Leaving" });
+  await kind("Leaving").click();
+  await expect(lanes.locator("[data-lane]")).toHaveCount(1);
+  await as("List");
   await expect(rows.first()).toHaveAttribute("data-kind", "exit");
   await expect(all.locator("tbody tr[data-kind]:not([data-kind=exit])")).toHaveCount(0);
-  await expect(lanes.locator("[data-lane]")).toHaveCount(1);
   // the exclusion circular is the source of each leaving line, as a link
   await expect(all.locator("tr[data-symbol=EXIDEIND] .fo-sources").getByRole("link", { name: /Circular FAOP\/71001: Exclusion of EXIDEIND and NUVAMA from F&O segment/ })).toHaveAttribute("href", /FAOP71001\.pdf/);
   await clearFilters(page);
 
-  const find = page.getByLabel("Find a change");
+  const find = page.getByLabel("Find a stock or a notice");
   await find.fill("nifty");
   await expect(all.locator("tr[data-symbol=NIFTY][data-kind=lot]")).toContainText("NIFTY's lot size goes from 75 to 65");
   await expect(all.locator("tr[data-symbol=RELIANCE]")).toHaveCount(0);
   await clearFilters(page);
 
   // a mark pressed says its changes and shows them in the list
+  await as("Picture");
   await lanes.locator("[data-lane=exit] .m", { hasText: "EXIDEIND" }).locator("circle:not(.hit)").click();
   await lanes.getByRole("button", { name: "Show it in the list" }).click();
   await expect(rows).toHaveCount(1);

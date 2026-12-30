@@ -39,23 +39,25 @@ test("signed out: a click on the landing page whose next page's code is still on
 test("the Features page's space cards and the deep dive's document cards close and move like every section", async ({ page }) => {
   const errors = await open(page, "/features", true);
   for (const id of ["features-trade", "features-invest", "features-money"]) {
+    // (changed on purpose, 30 Dec 2026, All features as approved: one space open at a time)
+    await page.goto(`/features?space=${id.replace("features-", "")}`);
     const card = page.getByTestId(id);
-    if (!(await card.count())) continue;
     await expect(card.locator(".k-card-head h2.k-card-title a")).toBeVisible({ timeout: 30_000 });
     await expect(card.getByRole("button", { name: "Close section" })).toBeVisible();
   }
   await page.goto("/research/IN/RELIANCE/deep");
-  for (const title of ["Management report card", "From the company's own documents"]) {
-    const card = page.locator("main section.k-card").filter({ has: page.locator("h2.k-card-title", { hasText: title }) });
-    await expect(card).toBeVisible({ timeout: 30_000 });
-    // the line under the title and the read button stay in the header row, beside the section's own buttons
-    await expect(card.locator(".k-card-head .k-card-headtext .k-small")).toBeVisible();
-    await expect(card.locator(".k-card-head .dd-ask button")).toBeVisible();
-    await card.getByRole("button", { name: "Close section" }).click();
-    await expect(card).toHaveClass(/k-folded/);
-    await expect(card.locator(".dd-ask")).toBeHidden();
-    await card.getByRole("button", { name: "Open section" }).click();
-    await expect(card).not.toHaveClass(/k-folded/);
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: the two cards are boxes of its one row; each still opens and closes, with its line and its read button in view)
+  for (const [id, title] of [["co-promises", "Promises and what happened"], ["co-documents", "Documents"]]) {
+    const box = page.locator(`[data-row="${id}"]`), part = page.locator(".kb-panel");
+    await expect(box).toContainText(title, { timeout: 30_000 });
+    await box.click();
+    await expect(box).toHaveAttribute("aria-expanded", "true");
+    await expect(part.locator(".behind-name")).toBeVisible();
+    await expect(part.locator(".k-small").first()).toBeVisible();
+    await expect(part.locator(".dd-ask button").first()).toBeVisible();
+    await box.click();
+    await expect(box).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".dd-ask").filter({ visible: true })).toHaveCount(0);
   }
   expect(errors).toEqual([]);
 });

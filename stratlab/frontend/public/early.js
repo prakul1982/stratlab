@@ -80,7 +80,7 @@
       shell.setAttribute("data-boot", "");          // the start-up guard (boot.js) reads it as the start-up frame
       var box = '<span class="icon-btn" aria-hidden="true"></span>';
       // the app's Shell: the menu's panel, the phone's top bar (its buttons' places held), the page column with one heading
-      shell.innerHTML = '<header class="topbar" aria-hidden="true">' + box + '<span class="brand" data-boot-logo></span><span class="row tight">' + box + box + box + '</span></header>'
+      shell.innerHTML = '<header class="topbar" aria-hidden="true"><span class="brand" data-boot-logo></span><span class="row tight">' + box + box + box + '</span></header>'
         + '<aside class="sidebar" aria-hidden="true"><div class="side-top"><div class="side-brand"><span class="brand" data-boot-logo></span></div></div></aside>'
         + '<main class="main" id="main"><div class="page"><h1 class="sr-only">Opening StratLab</h1><div class="k-loading" role="status"><span class="spinner"></span>Opening StratLab…</div></div></main>';
       root.insertBefore(shell, root.firstChild);

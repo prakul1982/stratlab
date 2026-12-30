@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ... import old_quarters
 from ...theme_engine import hashing
 from ...theme_engine.contracts import SourceRef
 from ...theme_engine.figures.rows import period_end
@@ -77,7 +78,9 @@ def quarterly(inputs: dict, lender: bool, fye_month: int = 3) -> tuple[Quarterly
         if qs:
             gaps.append(DataGap(section="quarters", what=f"{len(qs)} quarters stored with sales and profit only (OPM, other income and EPS by "
                                 "quarter come with the long piece)", why="not_read_yet"))
-    if not qs:
+    if old_quarters.behind([q.label for q in qs], [y.get("year") for y in pf.get("years") or [] if isinstance(y, dict)] or (tables.get("pl") or {}).get("cols") or []):
+        qs, gaps = [], [DataGap(section="quarters", what=f"the newest quarter on file ({qs[-1].label}) is older than the newest year", why="not_disclosed")]
+    elif not qs:
         gaps.append(DataGap(section="quarters", what="no stored quarters", why="source_unavailable"))
     qs.sort(key=lambda q: (q.period_end or "", q.label))
     qs = ratios.quarter_changes(qs)[-KEEP:]

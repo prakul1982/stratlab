@@ -78,7 +78,8 @@ test("VR6-013, R11: the plan cards are level, five short lines and one button ea
   await expect(page.locator(".k-plans details")).toHaveCount(0);                                         // no "3 more included in Free" folds
   for (const card of await page.locator(".k-plans > .k-card").all()) {
     await expect(card.locator(".k-plan-list li")).toHaveCount(5);
-    await expect(card.locator("button")).toHaveCount(1);
+    await expect(card.locator(".k-plan-btn")).toHaveCount(1);          // (30 Dec 2026, the approved Plans page: the reader's own plan has a link to Account in the button's place)
+    expect(await card.locator("button").count()).toBeLessThanOrEqual(1);
   }
   const boxes = await page.locator(".k-plans > .k-card").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
   expect(new Set(boxes.map((b) => b[0])).size, `card tops ${boxes}`).toBe(1);
@@ -94,7 +95,8 @@ test("VR6-013, R11: the plan cards are level, five short lines and one button ea
 test("VR6-024: a phone and a desktop draw every strategy row, with no Show 12 more", async ({ page }) => {
   await open(page, "/library?show=list", ADMIN, 390);          // (Release 241: a picture or the list, the address asks for the list)
   await expect(page.locator(".lib-table tbody tr:not(.k-detail-row)").first()).toBeVisible({ timeout: 30_000 });
-  const total = await page.getByText(/^\d+ strategies$/).innerText().then((t) => Number(t.split(" ")[0]));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the count beside the card's name says "16 rules, best first")
+  const total = await page.getByTestId("lib-picture").getByRole("status").innerText().then((t) => Number(t.split(" ")[0]));
   expect(total).toBeGreaterThan(12);
   // TABLES EVERYWHERE (owner, 4 Nov): one table; every row is in the page and a phone shows twelve of them at a time
   expect(await page.locator(".lib-table tbody tr:not(.k-detail-row):visible").count()).toBe(total);
@@ -121,7 +123,7 @@ test("VR6-010 and VR6-011: with nothing on the watchlist, My space and the Inves
     expect(w[1]).toBeGreaterThan(900);
     await page.goto("/invest?open=all");      // (changed on purpose, Release 241, owner: the home's cards are under the picture; the address opens them)
     await expect(page.getByRole("heading", { name: "Your watchlist" })).toBeVisible({ timeout: 30_000 });
-    const cards = () => page.evaluate(() => ["Your watchlist", "Coming up", "Results today"].map((t) => {
+    const cards = () => page.evaluate(() => ["Your watchlist", "Your companies ahead", "Results today"].map((t) => {
       const c = Array.from(document.querySelectorAll(".k-card")).find((e) => e.querySelector("h2, h3")?.textContent?.trim() === t);
       const r = c?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(r.width)] : [0, 0];
     }));
@@ -156,7 +158,8 @@ test("VR6-018: on a wide screen the chart's view buttons are with the scale butt
 
 test("VR6-014: Account's usage list leaves no row alone beside an empty cell", async ({ page }) => {
   await open(page, "/account", ADMIN, 1440);
-  const rows = page.locator("#plan .k-rows.two > div");
+  // (changed on purpose, 30 Dec 2026, Account as approved: the four nearest limits, in one row)
+  const rows = page.locator("#usage li");
   await expect(rows.first()).toBeVisible({ timeout: 30_000 });
   // the list fills in stages (the kept limits arrive after the plan's own rows): measure the finished list, the one a reader sees, once
   // its row count has stopped changing (CI on 13 Nov measured 8 rows of the 15 the page settles on)

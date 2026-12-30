@@ -5,8 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 // on the engine's theme page and company page, in light and dark, desktop and phone, every visual is a web chart drawn from its block's
 // data (data-native), never the scene's picture or an image; chart text is 11 to 13 px; each chart's plot is a sensible height (no sliver,
 // no block taller than a screen's share); no chart sits on a white panel in dark mode; no findings card leaves an empty band under its words.
-const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
-const COMPANY_URL = "/research/IN/TATASTEEL?view=analysis";
+const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining") + "&open=all";      // (changed on purpose, 30 Dec 2026, the Theme page as approved: its sections stand in boxes: these measure every one)
+const COMPANY_URL = "/research/IN/TATASTEEL?view=analysis&open=all";      // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its sections stand in boxes; these measure every one)
 const session = { access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
   refresh_token: "r", user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
 
@@ -52,7 +52,7 @@ async function measure(page: Page): Promise<Fig[]> {
   }));
 }
 
-for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", COMPANY_URL, "company-v2"]] as const) {
+for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", COMPANY_URL, "company-web"]] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test(`the ${name} page's visuals are web charts, sized for the page, in ${scheme}`, async ({ page }) => {
       test.setTimeout(150_000);
@@ -110,7 +110,7 @@ async function spilled(page: Page): Promise<string[]> {
   }));
 }
 
-for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", COMPANY_URL, "company-v2"]] as const) {
+for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", COMPANY_URL, "company-web"]] as const) {
   test(`no words on the ${name} page's visuals run past their box or over other words, at any width`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 900 });

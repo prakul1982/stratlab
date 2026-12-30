@@ -41,7 +41,8 @@ test("item 2: Key numbers are small tables (name | Value | Basis | Range), one w
   // a long qualifier is a numbered note under the tables (updated on purpose, LIVE9B-012: and so is a basis only a few of the group's rows have)
   // (updated on purpose, LIVE12B-016: the same rule, through metricFoots, which numbers a repeated note once)
   assert.match(r, /g\.items\.filter\(\(m\) => m\.note && \(m\.note\.length > LONG_NOTE \|\| sparse\(g\)\)\)/);
-  assert.match(r, /\{mark\(m\) && <sup className="cmp-foot-mark"/);                                               // marked next to the value
+  // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note under the tables starts with its measure's name)
+  assert.match(r, /\{noted\(f\)\}: \{f\.text\}/); assert.doesNotMatch(r, /<sup/);
   assert.match(r, /m\.note && !mark\(m\) \? m\.note : ""/);                                                      // and never inside the row
   const css = read("src/styles-invest.css");
   assert.match(css, /\.inv-mt \.k-table \{ table-layout: fixed; \}/);
@@ -62,8 +63,9 @@ test("item 3: the AI read's numbers are one table (area | figures) with the valu
 test("item 4, changed on purpose (Release 241): the name and buttons, the badges, then one card: price and returns, the year, the figures, the files", () => {
   const order = (src, marks) => { const at = marks.map((t) => { const k = src.indexOf(t); assert.ok(k > 0, t); return k; }); assert.deepEqual(at, [...at].sort((a, b) => a - b)); };
   const p = read("src/pages/Research.tsx");
-  order(p, ['className="k-row inv-actions"', "<SurvBadges region={region} symbol={c.symbol}", "<CompanyCard c={c}", "<SourcesNote sources={c.sources}"]);
-  order(read("src/components/company/CompanyCard.tsx"), ["<Change q={q}", "<Returns", "<YearLine points", 'data-testid="day-facts"', "<FigureStrip", "{files}"]);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: price and picture, the day's strip, six figures, the files, then the four views as boxes)
+  order(p, ["{!phone && buttons}", "{!phone && badges}", "<CompanyCard c={c}", "<SourcesNote sources={c.sources}", '<ViewBoxes label="Show"']);
+  order(read("src/components/company/CompanyCard.tsx"), ["<Change q={q}", "<ReturnPicks rows", "<YearLine points", 'data-testid="day-facts"', "<FigureTiles", "{files}"]);
 });
 
 test("item 5: the investor checklist is a table a group (Check with its rule under it | Value | Result), one under the other", () => {
@@ -93,18 +95,20 @@ test("item 6: the documents read, the business model, the measures, the plans an
   assert.doesNotMatch(dd, /How it's valued/);     // (updated on purpose, owner 18 Nov: valuation is the company page's Key numbers)
 });
 
-test("item 8 (LIVE1A-048): a long note on a compared figure is a numbered note under its table, with its mark beside the value", () => {
+test("item 8 (LIVE1A-048): a long note on a compared figure is a note under its table, by its company and measure", () => {
   const r = read("src/pages/Research.tsx");
   assert.match(r, /note\.length > 48/);
-  assert.match(r, /<sup className="cmp-foot-mark" aria-label=\{`see note \$\{foot\.n\}`\}>/);
+  // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note names the company and the measure)
+  assert.match(r, /\{f\.symbol\}, \{f\.label\}: \{f\.text\}/);
   assert.match(r, /data-testid="cmp-note"/);
 });
 
-test("item 11: Compare shows its two companies as one table; a link with no market tries the other market once", () => {
+test("item 11: Compare shows each of its two companies once, in a box; a link with no market tries the other market once", () => {
   const r = read("src/pages/Research.tsx");
-  assert.match(r, /<DataTable label="The two companies"/);
-  assert.ok(r.indexOf('label="The two companies"') < r.indexOf('title="The numbers side by side"'));
-  assert.ok(r.indexOf('title="The numbers side by side"') < r.indexOf('<CardHead title="AI comparison"'));       // the figures first, the AI paragraph after (LIVE1A-049)
+  // (changed on purpose, the redesign, picture 98, 30 Dec 2026: a box each, in the colour it has on the page, instead of a table of two rows)
+  assert.match(r, /aria-label="The two companies">\s*\{\(\[0, 1\] as const\)\.map\(\(k\) => <PairSide/);
+  assert.ok(r.indexOf('aria-label="The two companies"') < r.indexOf("<PairPicture a={res.a}"));
+  assert.ok(r.indexOf("<PairPicture a={res.a}") < r.indexOf('aria-label="Where they differ"'));       // the figures first, the AI's words after (LIVE1A-049)
   assert.match(r, /if \(!params\.get\("region"\) && !t\.tried\)/);                                              // LIVE2-021
 });
 
@@ -114,7 +118,8 @@ test("item 9: the Screener's numeric filters are sliders with two boxes each, a 
   // (changed again, the calm rule, owner: "the screener is again very cluttered … why do we have two buttons?": by subject, one open at a time; Save is one button with its form under it)
   assert.match(f, /role="group" aria-label=\{`\$\{title\}: at least and at most`\}/);
   assert.match(f, /className="k-input-unit"/);                                                              // the unit inside the box, whatever it is
-  assert.match(f, /g\.set > 0 && <span className="scr-n">\{g\.set\}/);
+  // (changed on purpose, the redesign, picture 58, 30 Dec 2026: each subject is a box that says in words what is set in it, not how many)
+  assert.match(f, /<OpenBoxes label="Filters by subject"/); assert.match(f, /what: g\.said\.length \? <span className="scr-set">/);
   assert.equal((s.match(/testId="screens-save"/g) ?? []).length, 1);
   assert.doesNotMatch(s, /<Card[^>]*label="Save this screen"/, "no second Save at the foot of the page");
 });

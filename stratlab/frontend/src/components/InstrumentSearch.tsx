@@ -53,13 +53,15 @@ const PLACEHOLDER: Record<string, string> = {
  * down move, Enter picks, Esc closes. `kinds` keeps only some instrument types (a SIP takes stocks and ETFs, "EQ" and
  * "ETF"; Indian ETFs trade as "EQ"), in the suggestions and the quick picks alike, and `placeholder` says what fits.
  * The quick picks are the person's own holdings first, then the market's popular ones. */
-export function InstrumentSearch({ market, onPick, autoFocus, compact, kinds, placeholder, label, accept, noNote }: {
+export function InstrumentSearch({ market, onPick, autoFocus, compact, kinds, placeholder, label, accept, noNote, picked }: {
   market: Market; onPick: (i: Instrument) => void; autoFocus?: boolean; compact?: boolean;
   kinds?: string[]; placeholder?: string; label?: string;
   /** A rule beyond `kinds` for what can be picked (Market Watch: no contracts, only the indices it can chart). */
   accept?: (i: Instrument) => boolean;
   /** Leave out the line explaining the surveillance tags (Market Watch's narrow panel: a paragraph of small print under every result, MWR1-018). */
   noNote?: boolean;
+  /** The symbol picked now, where a pick waits to be used: its quick pick is marked. */
+  picked?: string | null;
 }) {
   const { fail, me } = useApp();
   // Indian futures and options are Pro's: on Free and Basic the search finds no contracts, so it says so instead of
@@ -151,13 +153,13 @@ export function InstrumentSearch({ market, onPick, autoFocus, compact, kinds, pl
           {held.length > 0 && (
             <div className="k-row">
               <span className="k-small k-muted">Yours:</span>
-              {held.map((s) => <button key={`h-${s}`} type="button" className="btn quiet sm" onClick={() => void pickHeld(s)}>{s}</button>)}
+              {held.map((s) => <button key={`h-${s}`} type="button" className="btn quiet sm" aria-pressed={picked === undefined ? undefined : picked === s} onClick={() => void pickHeld(s)}>{s}</button>)}
             </div>
           )}
           {defaults.length > 0 && (
             <div className="k-row">
               <span className="k-small k-muted">Popular:</span>
-              {defaults.map((d) => <button key={d.id} type="button" className="btn quiet sm" onClick={() => pick(d)}>{d.symbol}
+              {defaults.map((d) => <button key={d.id} type="button" className="btn quiet sm" aria-pressed={picked === undefined ? undefined : picked === d.symbol} onClick={() => pick(d)}>{d.symbol}
                 {market.id === "IN" && <> <SurvBadges region="IN" symbol={d.symbol} plain /></>}</button>)}
             </div>
           )}

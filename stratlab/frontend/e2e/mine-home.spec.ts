@@ -71,13 +71,13 @@ test("my space: opens from / for 'all of it', with a greeting, six cards and a f
   }
   await expect(page.getByTestId("mine-watch")).toContainText(/Your watchlist is empty|No prices yet/, { timeout: 30_000 });
 
-  // the markets strip: the six names, each with a level or a plain "not available"; never a made-up number
+  // the markets strip: the twelve names (30 Dec 2026: six before), each with a level or a plain "not available"; never a made-up number
   const strip = page.getByTestId("mine-markets");
-  await expect(strip.locator(".mine-mkt")).toHaveText(["NIFTY 50", "SENSEX", "NIFTY BANK", "S&P 500", "USD/INR", "Gold"].map((n) => new RegExp(`^${n.replace("/", "\\/")}`)));
+  await expect(strip.locator(".mine-mkt")).toHaveText((await import("../src/lib/mineTiles")).tileRows((await import("../src/lib/mineTiles")).DEFAULT_TILES).flatMap((g) => g.tiles.map((t) => t.label)).map((n) => new RegExp(`^${n.replace("/", "\\/")}`)));
   await expect(strip.locator(".k-skel")).toHaveCount(0, { timeout: 30_000 });
   // coming up: dated rows from the calendars (the tax dates are the law's own), each with its day
   const coming = page.getByTestId("mine-coming");
-  await expect(coming.locator(".mine-tl-i, .k-state").first()).toBeVisible({ timeout: 30_000 });
+  await expect(coming.getByTestId("mine-coming-row").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".k-skel-box")).toHaveCount(0, { timeout: 30_000 });
 
   await sane(page, errors, phone);
@@ -104,7 +104,7 @@ test("my space: the owner's net worth, holdings and sessions fill the tiles", as
   await expect(pnl.getByRole("link", { name: "Holdings" })).toHaveAttribute("href", "/holdings");
   // a link on every card leads to the page the figure comes from
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): "See calendar" opens the one Calendar
-  await expect(page.getByTestId("mine-coming").getByRole("link", { name: /^See calendar/ })).toHaveAttribute("href", "/calendar");   // (changed on purpose, site115 LIVE20B-015: My space uses the one "See calendar →" link of every Coming up card)
+  await expect(page.getByTestId("mine-coming").getByRole("link", { name: "Open the calendar" })).toHaveAttribute("href", "/calendar");   // (30 Dec 2026: a button like the other cards')
   await expect(page.getByTestId("mine-watch").getByRole("link", { name: "Open the watchlist" })).toHaveAttribute("href", "/research/watchlist");
   await sane(page, errors, phone);
   if (SHOTS) {
@@ -232,7 +232,8 @@ test("my space: greets by first name, writes the dollar rate without a rupee sig
   await expect(fx).not.toContainText("₹");
   const v = fx.locator(".mine-mkt-v");
   if (await v.count()) await expect(v).toHaveText(/^\d[\d,]*\.\d{2}$/);
-  await expect(page.locator('.mine-mkt[data-market="gold"] .k-stat-k')).toContainText("$/oz");
+  // (changed on purpose, 30 Dec 2026, the approved My space: gold is in rupees for 10 grams, India's own price, unless the person picks dollars)
+  await expect(page.locator('.mine-mkt[data-market="gold"]')).toContainText(/₹[\d,]+\s*for 10 g|Not available/);
   // VR4-owner-1: the dollar and gold are coloured by their own direction like the indices: a green or red pill and line, never grey and blue
   for (const id of ["usdinr", "gold"]) {
     const tile = page.locator(`.mine-mkt[data-market="${id}"]`);

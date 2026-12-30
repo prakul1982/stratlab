@@ -176,7 +176,8 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
     risk: { capital: 100000, sl: 2, tgt: 0, brokerage: 0, slippage: 0.05 } };
   const nb = await (await request.post(`${API}/notebooks`, { headers: admin, data: { name: `EMA 20 over EMA 50 · NIFTY 50 · ${info.project.name}`, strategy: SMA, instrument: "CRYPTO:BTC-USD" } })).json();
   const errors = await open(page, `/n/${nb.id}`);
-  const name = page.getByRole("textbox", { name: "Notebook name" });
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the name is in the box "Name and question")
+  const name = (await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" });
   await expect(name).toBeVisible({ timeout: 30_000 });
   const w = await name.evaluate((el) => ({ box: el.getBoundingClientRect().width, parent: (el.closest("form") as HTMLElement).getBoundingClientRect().width, text: (el as HTMLInputElement).scrollWidth, client: (el as HTMLInputElement).clientWidth }));
   expect(w.box, "the name box is a sliver of its form").toBeGreaterThan(w.parent * 0.9);
@@ -208,13 +209,15 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
 });
 
 // the company page's main paths are buttons, not tucked under More: the deep dive, testing a strategy and compare
-test("company page shows Full analysis, Test a strategy and Compare as buttons", async ({ page }) => {
+// (changed on purpose, 30 Dec 2026, the owner's approved company page: the full analysis is one of the four boxes of the page's views; on a phone Compare and Test a strategy are the first things in More, so the price comes first)
+test("company page shows Full analysis, Test a strategy and Compare as buttons", async ({ page }, info) => {
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, {
     access_token: "pro-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r",
     user: { id: "u-pro", aud: "authenticated", email: "pro@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } });
   await page.goto("/research/IN/RELIANCE");
   const main = page.locator("main");
-  await expect(main.getByRole("link", { name: "Full analysis", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("radio", { name: "Full analysis", exact: true })).toBeVisible({ timeout: 30_000 });
+  if (info.project.name === "phone") await page.getByTestId("company-more").click();
   await expect(main.getByRole("link", { name: "Compare", exact: true })).toBeVisible();
   await expect(main.getByRole("button", { name: /Test a strategy/ }).first()).toBeVisible();
 });

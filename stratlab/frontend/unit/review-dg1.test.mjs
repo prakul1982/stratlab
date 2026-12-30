@@ -36,7 +36,8 @@ test("DG-001, DG-050: a gain of one line of nine is labelled as such, on Holding
   assert.equal(H.pnlLabel("Unrealised P&L", { priced: 1, lines: 9 }), "Unrealised P&L · 1 of 9 lines");
   assert.equal(H.pnlLabel("Gain or loss", null), "Gain or loss");
   assert.match(read("src/pages/HoldingsPage.tsx"), /pnlLabel\("Unrealised P&L", t\.pnl_partial\)/);
-  assert.match(read("src/pages/MoneyHome.tsx"), /pnlLabel\("Gain or loss", h\.totals\.pnl_partial\)/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /pnlLabel\("Gain or loss", t\.pnl_partial\)/);
 });
 
 test("DG-005: Friday's move on a Sunday is the last session's, and the US line reads plainly", async () => {
@@ -50,7 +51,8 @@ test("DG-060, DP2-040: one gold price in India, with the duty that is most of th
   const india = { per_10g: 142150, as_of: "2026-10-23T23:30+05:30", duty_pct: 15, duty_note: "India's import duty on gold is 15% (10% customs duty and 5% AIDC) since 13 May 2026, with 3% GST on top" };
   assert.equal(goldLine(india, 122336, inr), "₹1,42,150 per 10 g in India, the price Net worth uses. The world price at the dollar rate is ₹1,22,336; India's import duty on gold is 15% (10% customs duty and 5% AIDC) since 13 May 2026, with 3% GST on top.");
   assert.equal(goldLine(null, 122336, inr), "₹1,22,336 per 10 g at the world price and dollar rate, before India's import duty and GST");
-  assert.match(read("src/pages/MineHome.tsx"), /api<IndiaGold>\("\/money\/gold"\)/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /api<IndiaGold>\("\/money\/gold"\)/);
 });
 
 test("DP2-006: a new FD isn't a gain; daily snapshots get a day axis; the snapshots list sits under the chart", () => {
@@ -61,9 +63,11 @@ test("DP2-006: a new FD isn't a gain; daily snapshots get a day axis; the snapsh
   assert.ok(two.length > 0 && two.every((t) => !/^\d\d:\d\d$/.test(t.label)), JSON.stringify(two));
   const page = read("src/pages/money/NetWorthPage.tsx");
   // (changed on purpose, Release 241, the owner's calm rule: the snapshots are a table under the chart in the History row, no longer folded away a second time)
-  assert.match(page, /\{hist\.length > 0 && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: with a line drawn the list takes its place by "See every date"; with no line yet it is open)
+  assert.match(page, /\{hist\.length > 0 && \(every \|\| hist\.length < 3\) && <div className="nw-snaps" data-testid="nw-snapshots">\{snapsTable\}<\/div>\}/);
   // DP2-007 (updated on purpose, Release 241: the filters over the picture cut this table too, so its rows are the ones that fit them; still stacked on a phone)
-  assert.match(page, /<DataTable label="Assets" columns=\{assetCols\} rows=\{drawn\} rowKey=\{\(r\) => r\.id\} rowAttrs=[^\n]*stack \/>/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: a row each, outlined, in the order picked)
+  assert.match(page, /<Rows label="Assets">\{sortRows\(drawn, ASSET_WAYS, look\.assets\)\.map/);
   assert.match(page, /const drawn = \(view\?\.assets \?\? \[\]\)\.filter\(\(r\) => assetFits\(r, look\)\);/);
 });
 
@@ -86,9 +90,9 @@ test("DG-011 .. DG-013: the loan's rate now, points not percent, and what the ne
 test("DP2-017, DG-026: the import says the stamp duty lines and the schemes kept apart", () => {
   assert.equal(importLine({ added: 133, duplicates: 0, schemes: 7, kept: 5, charges: 63 }), "70 transactions and 63 stamp duty or tax lines added, from 5 of the file's 7 schemes.");
   assert.equal(importLine({ added: 4, duplicates: 1, schemes: 2, kept: 2, charges: 0 }), "4 transactions added, 1 already saved (skipped), from 2 schemes.");
-  const mf = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(mf, /data-testid="mf-short"/);                  // DG-021
-  assert.match(mf, /data-testid="mf-elss-early"/);             // DG-024
+  const mf = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx)
+  assert.match(mf, /testId="mf-short"/);                  // DG-021
+  assert.match(mf, /testId="mf-elss-early"/);             // DG-024
   assert.match(mf, /equity: "Equity", debt: "Debt"/);          // DG-026: the narrow box
 });
 
@@ -96,7 +100,7 @@ test("DG-030 .. DG-034, DP2-002: the SIP test's words, its start date and a resu
   const sip = read("src/pages/money/SipTestPage.tsx");
   assert.match(sip, /"Pick a stock or ETF first\."/);
   assert.match(sip, /Mutual fund SIPs, priced at each day's NAV, aren't tested here yet\./);
-  assert.match(sip, /\{ key: "med", label: "Median XIRR"/);          // TABLE-SWEEP: a row of the spread table
+  assert.match(read("src/pages/money/SipParts.tsx"), /label: "In the middle", value: `\$\{rate\(s\.median\)\} a year`/);          // (changed on purpose, 30 Dec 2026, Test a SIP as approved: a box of the start months' figures)
   assert.match(sip, /<DateField label="Start" optional/);
   assert.match(sip, /data-testid="sip-stale"/);
   assert.match(read("src/components/InstrumentSearch.tsx"), /r\.etf \|\| r\.type === "ETF" \? "ETF"/);

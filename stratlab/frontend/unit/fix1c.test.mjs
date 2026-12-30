@@ -1,5 +1,6 @@
 // FIX-1C: the live-site review LIVE-1C (Admin, emails, plan views, the owner's real data), the page's side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -138,7 +139,8 @@ test("LIVE1C-050, LIVE1C-051: Money home's figures never break inside their digi
   assert.match(css, /\.money-panels \.k-stat-v \{ font-size: clamp\(20px, 1\.7vw, 28px\); white-space: nowrap; overflow-wrap: normal; \}/);
   assert.match(css, /\.money-panels \.k-stats:has\(> \.k-stat:nth-child\(4\)\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.money-panels \.k-stats \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}\n  \.money-panels \.k-stats > \.k-stat:last-child:nth-child\(odd\)/);
-  assert.match(read("src/pages/MoneyHome.tsx"), /<Disclosure summary="Tax audit \(section 44AB\)" testId="tax-audit">/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /name="Tax audit \(section 44AB\)" open=\{audit\} onOpen=\{\(\) => setAudit\(!audit\)\} testId="tax-audit"/);   // still folded till asked for
 });
 
 test("LIVE1C-055: the Money space's main button says Update holdings once there are holdings", async () => {
@@ -153,11 +155,13 @@ test("LIVE1C-055: the Money space's main button says Update holdings once there 
 test("LIVE1C-056: no repeated totals on Net worth, and the tax report's working is the table with the words behind a fold", () => {
   const nw = read("src/pages/money/NetWorthPage.tsx");
   // R15 #3 (owner, 7 Nov, changed on purpose): "Where you stand" is the headline beside a small table of what you own, owe and are worth
-  assert.match(nw, /\{ id: "assets", k: "What you own", v: inr\(t\.assets\) \},\n\s*\{ id: "loans", k: "What you owe", v: inr\(t\.liabilities\) \}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the same three figures as a sum, net worth = what you own less what you owe, each said once)
+  assert.match(nw, /label: "Net worth", value: inr\(t\.net\)[^\n]*\n\s*\{ op: "=", label: "What you own", value: inr\(t\.assets\)[^\n]*\n\s*\{ op: "−", label: "What you owe", value: inr\(t\.liabilities\)/);
   // (changed on purpose, Release 241, the owner's calm rule: the table of classes is under the picture; still only with more than one class)
-  assert.match(nw, /view\.allocation\.length > 1 && \{ id: "class"/);
-  const tax = read("src/pages/TaxReportPage.tsx");
-  assert.match(tax, /<Disclosure summary="The same working in words">/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: the classes are the picture itself now, so they stand whenever something is owned or owed)
+  assert.match(nw, /drawable && \{ id: "class"/);
+  const tax = taxReport();
+  assert.match(tax, /aria-expanded=\{words\} onClick=\{\(\) => setWords\(!words\)\}>Read it in words<\/button>[\s\S]{0,60}\{words && <FactBoxes label="The same working in words"/);      // (changed on purpose, 30 Dec 2026, the tax report as approved: a button in the box, in place of a fold)
 });
 
 test("LIVE1C-057, LIVE1C-058: Holdings reads Zerodha again from the page; the page is named like its card; a repeated total is one tile", () => {
@@ -166,7 +170,7 @@ test("LIVE1C-057, LIVE1C-058: Holdings reads Zerodha again from the page; the pa
   assert.match(h, /"\/connect\/kite\/refresh"/);
   assert.match(h, /title="My Holdings"/);
   const a = read("src/components/HoldingsActions.tsx");
-  assert.match(a, /, the same as the last 12 months/);
+  assert.match(a, /label: same \? `Last 12 months, and \$\{same\.label\}` : "In the last 12 months"/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: one tile that names both)
 });
 
 test("LIVE1C-054: the rate sentence counts the files' F&O result, or says why it is 0%", () => {
@@ -226,8 +230,9 @@ test("LIVE1C-090, LIVE1C-091: few watched stocks stack the Invest cards and fill
   // (changed on purpose, site85 LIVE21B-003: as many dated rows as the watchlist card shows, two at least; it was still 150px taller live)
   // (changed on purpose again, site86 SCROLL, owner 21 Nov: every date, scrolling inside the card; a long list gives way to a shorter neighbour)
   assert.doesNotMatch(mine, /coming\.slice\(0,/);
-  assert.match(mine, /<ScrollList label="Coming up, every date" testId="mine-coming-list"><ul className="mine-tl">/);
-  assert.match(mine, /<span className="sr-only">\{d\.w\} \{d\.d\} \{d\.m\}: <\/span>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the dates stand a day at a time, each day named to a screen reader)
+  assert.match(mine, /<ScrollList label="Coming up, every date" testId="mine-coming-list"><DayList /);
+  assert.match(read("src/components/DayList.tsx"), /<section key=\{d\} className="day" aria-label=\{day\}>/);
 });
 
 test("LIVE1C-092, R11: the cards are short and the full comparison is the open table under them, not a lone folded card", () => {

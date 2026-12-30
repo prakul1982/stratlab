@@ -1,5 +1,7 @@
 // Re-score of 26 Oct 2026, Money data and Tax (RC2B): the frontend's side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -26,7 +28,8 @@ test("RC2B-020, RC2B-021: the net worth chart waits for a third snapshot, and th
   const page = read("src/pages/money/NetWorthPage.tsx");
   // (changed on purpose, Release 241, the owner's calm rule: the chart is in the History row; it still waits for a third snapshot, and the row says so and lists the ones there are)
   assert.match(page, /view\.history_allowed && !empty && \{ id: "history"/);
-  assert.match(page, /\{hist\.length >= 3 \? line\.length > 1 \? \(\s*<XYChart/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: "See every date" puts the list in the line's place)
+  assert.match(page, /\{hist\.length >= 3 \? every \? null : line\.length > 1 \? \(\s*<XYChart/);
   assert.match(page, /the chart starts at the third\{hist\.length > 0/);
   assert.match(page, />← Back<\/button>/);
   assert.doesNotMatch(page, /← Something else/);
@@ -50,23 +53,24 @@ test("RC2B-002: no Money page opens on a year another page remembered", async ()
 });
 
 test("RC2B-003, RC2B-004: no late fee for a year with no return; one headline figure; the rounded line only when it differs", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /payable\.return_needed === false/);
   // (changed on purpose, Release 225: never "no return is needed" from the income alone; the law's other tests are backend app/return_duty.py, section 139(1)'s provisos and rule 12AB)
   assert.match(src, /payable\.return\.text/); assert.doesNotMatch(src, /No return is needed/);
   assert.match(src, /plus 234A, 234B and 234C\{payable\.fee_234f \? " and the 234F late fee" : ""\}/);
   assert.match(src, /rounds = t\.rounded != null && t\.rounded\.tax !== Math\.round\(t\.total\)/);
   assert.doesNotMatch(src, /value=\{<a className="link" href="#tax-total">\{inr\(t\.total\)\}<\/a>\}/);
-  const tools = read("src/pages/money/TaxToolsPage.tsx");
-  assert.match(tools, /data-testid="payable-return"/);
+  const tools = taxTools();
+  assert.match(tools, /testId="payable-return"/);
   assert.match(tools, /Not counted in the <Link/);
 });
 
 test("RC2B-006, RC2B-007, RC2B-035: the SIP result says a live price and a demerger", () => {
   const src = read("src/pages/money/SipTestPage.tsx");
-  assert.match(src, /res\?\.last_live \? "Last price" : "Last close"/);
+  const parts = read("src/pages/money/SipParts.tsx");          // (changed on purpose, 30 Dec 2026, Test a SIP as approved: the results are in a file of their own)
+  assert.match(parts, /res\.last_live \? "Last price" : "Last close"/);
   assert.match(src, /testId="sip-note"/);          // TABLE-SWEEP: the notes are numbered (kit Notes)
-  assert.match(src, /last_live\?: boolean; notes\?: string\[\]/);
+  assert.match(parts, /last_live\?: boolean; notes\?: string\[\]/);
 });
 
 test("RC2B-009: a Kite file is 'your Zerodha Kite file', the login is the login", async () => {
@@ -102,7 +106,7 @@ test("RC2B-018: a saved amount is written 20,00,000 in its box", () => {
 
 test("RC2B-022: the funds page counts transactions apart from the stamp duty and tax lines", () => {
   const src = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(src, /view\.txns - \(view\.charge_lines \?\? 0\)/);
+  assert.match(src, /v\.txns - \(v\.charge_lines \?\? 0\)/);
   assert.match(src, /stamp duty or tax lines/);
 });
 
@@ -112,7 +116,7 @@ test("RC2B-023: Holdings and the tax report no longer contradict each other abou
   assert.match(hold, /Sales of US stocks come from the trades on the <Link/);
   const { usSharesNote } = await import("../src/lib/usGains.ts");
   assert.match(usSharesNote(1, 2, (v) => `₹${v}`), /^US shares, kept apart from these totals/);
-  assert.match(read("src/pages/TaxReportPage.tsx"), /Their tax is added in the year's total tax estimate/);
+  assert.match(taxReport(), /Their tax is added in the year's total tax estimate/);
 });
 
 test("RC2B-024: the floating rate bond is a row of the small savings table", () => {
@@ -135,6 +139,7 @@ test("RC2B-040, RC2B-041, RC2B-043, RC2B-044: the cards of Money home and the ca
 
 test("RC2B-045, RC2B-046: Holdings dividends don't repeat the tile's label as a heading", () => {
   const src = read("src/components/HoldingsActions.tsx");
-  assert.match(src, /Paid in the last 12 months, by company/);
-  assert.equal((src.match(/Last 12 months \(estimated\)/g) ?? []).length, 1);
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: the tile says In the last 12 months, the list Paid in the last 12 months, by ex-date)
+  assert.match(src, /Paid in the last 12 months, by ex-date/);
+  assert.equal((src.match(/"In the last 12 months"/g) ?? []).length, 1);
 });

@@ -4,12 +4,17 @@ import type { Kind, StatementRow, Statements } from "./companyTables";
  * from its own lines: a lender, a US company and a company with three stored years each get the boxes their figures fill. */
 
 export type BoxTone = "good" | "plain";
-export interface YearBox { id: string; name: string; group: string; kind: Kind; worked: boolean; /** "plain": more of it is neither better nor worse (debt, costs, days) */ tone: BoxTone; values: (number | null)[] }
+export interface YearBox { id: string; name: string; group: string; kind: Kind; worked: boolean; /** "plain": more of it is neither better nor worse (debt, costs, days) */ tone: BoxTone; values: (number | null)[]; /** its colour, the same on every company's page */ tint: YearTint }
+export type YearTint = "blue" | "green" | "teal" | "orange" | "red" | "purple" | "gold" | "grey";
 
 const PLAIN = /borrow|debt|liabilit|capex|expens|interest|depreciation|tax|days|payable|investing|financing activity|equity capital|gross npa|net npa|deposits/i;
 /** What a box opens on, in this order, one of each: the first line of the company's own that fits. */
 const FIRST: RegExp[] = [/^(sales|revenue)$/i, /^(operating profit|operating income|financing profit|ebitda)$/i, /^net (profit|income)$/i, /^(opm|operating margin|financing margin|ebitda margin)( %)?$/i, /^free cash flow$/i, /^(borrowings|debt)$/i,
   /^(roce|return on equity|roe)( %)?$/i, /^cash from operating activity$/i, /^(working capital days|eps.*)$/i];
+
+/** A colour for each kind of measure (the owner's approved page, 30 Dec): sales blue, what is earned green, net profit and cash from operations teal, margins orange, debts red, returns purple, a share's own gold. */
+const TINTS: [RegExp, YearTint][] = [[/margin|^opm|payout|tax/i, "orange"], [/borrow|debt|liabilit|npa/i, "red"], [/roce|roe|return on|capital employed/i, "purple"], [/^eps|per share|a share|dividend|book value/i, "gold"], [/^net (profit|income)|cash from operat/i, "teal"], [/operating (profit|income)|financing profit|ebitda|free cash|profit/i, "green"], [/sales|revenue|income/i, "blue"]];
+export const yearTint = (label: string): YearTint => TINTS.find(([re]) => re.test(label))?.[1] ?? "grey";
 
 const SAID: Record<string, string> = { OPM: "Operating margin", Capex: "Capital spending", CWIP: "Work in progress", "EPS (₹)": "Earnings a share", "EPS in Rs": "Earnings a share", "EPS in $": "Earnings a share", "CFO/OP": "Cash from operations to operating profit",
   "Cash from Operating Activity": "Cash from operations", "Cash from Investing Activity": "Cash from investing", "Cash from Financing Activity": "Cash from financing" };
@@ -27,7 +32,7 @@ export function boxesOf(v: Statements, per: "years" | "quarters"): YearBox[] {
   const add = (r: StatementRow, group: string) => {
     if (!has(r.values) || seen.has(r.label)) return;
     seen.add(r.label);
-    out.push({ id: r.label, name: lineName(r.label), group, kind: r.kind, worked: !!r.worked, tone: PLAIN.test(r.label) ? "plain" : "good", values: r.values });
+    out.push({ id: r.label, name: lineName(r.label), group, kind: r.kind, worked: !!r.worked, tone: PLAIN.test(r.label) ? "plain" : "good", values: r.values, tint: yearTint(r.label) });
   };
   for (const g of groups) {
     for (const r of g.rows) add(r, g.title);

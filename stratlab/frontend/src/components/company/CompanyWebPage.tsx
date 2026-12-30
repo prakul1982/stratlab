@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { heldDeck } from "../../lib/deckPass";
@@ -11,7 +11,6 @@ import { Card, CardHead, PlanNote, Working } from "../kit";
 import { companyDeckLock } from "../../lib/account";
 import { DeckPassDialog, DeckPassHeld, useDeckPass } from "../DeckPass";
 import { SampleDeckLink } from "../SampleDeck";
-import { DocSpecView } from "../theme/DocSpecView";
 import { knownIssues, type DocSection } from "../theme/docspec";
 
 /* cdeck4b (company plan 2.1 and 6.1, phase 4): the company deck's facts on the company page, while the company is on the engine's v2 mode
@@ -53,13 +52,11 @@ function LockedAnalysis({ region, symbol, name }: { region: "IN" | "US"; symbol:
   );
 }
 
-export function CompanyWebPage({ region, symbol, name, onState, show = true, onWhole }: { region: "IN" | "US"; symbol: string; name: string;
-  /** Where the analysis stands for this reader ("wait" until the server has said): the page's "Ask this analysis" button and the parts under it
-   *  go with it. */
-  onState?: (state: WebState | "wait") => void;
-  /** F6: false until the reader first opens the analysis: it is asked for with the page (the owner wants it ready), but not drawn behind a closed
-   *  view (about 5,000 elements in one go held a phone for 1.9 s on the overview). `onWhole`: when its last section is drawn. */
-  show?: boolean; onWhole?: (whole: boolean) => void }) {
+export interface WebPage { state: WebState | "wait"; web: CompanyWeb | null; /** under "What the price assumes": the reader's own inputs */ after: (s: DocSection) => ReactNode; /** what stands in its place while it is not a page */ wait: ReactNode;
+  /** over its sections: what is known to be wrong, a deck held back, the note of the results day */ top: ReactNode; /** there is one of them */ said: boolean }
+
+/** The deck's part of a company's full analysis: asked for as the page opens (the owner wants it ready), drawn in the page's boxes once the reader opens the analysis (FullAnalysis). */
+export function useCompanyWeb({ region, symbol, name, on }: { region: "IN" | "US"; symbol: string; name: string; /** false until the company is read, and for one that no longer trades */ on: boolean }): WebPage {
   const { me } = useApp();
   const bought = !!heldDeck(me, region, symbol);      // follow211: bought while the page is open, it is asked for again and shows
   const [web, setWeb] = useState<CompanyWeb | null>(null);
@@ -78,6 +75,7 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
   };
 
   useEffect(() => {
+    if (!on) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async (asks: number, slow: number) => {
@@ -92,24 +90,23 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
     setWeb(null); setAsked(false); setLate(false); setAgain(false);
     void tick(0, 0);
     return () => { live = false; if (timer) clearTimeout(timer); };
-  }, [symbol, region, bought]);    // eslint-disable-line react-hooks/exhaustive-deps
+  }, [symbol, region, bought, on]);    // eslint-disable-line react-hooks/exhaustive-deps
 
   const tool = useMemo(() => assumesOf(web?.docspec_web), [web]);
   const state = webState(web);
   const stands = asked ? state : "wait";
-  useEffect(() => { onState?.(stands); }, [stands, symbol]);    // eslint-disable-line react-hooks/exhaustive-deps
   const after = useCallback((s: DocSection) => (tool && (s.kind === "assumes" || s.id === "assumes") ? <AssumesTool key={symbol} of={tool} /> : null), [tool, symbol]);
-  if (!show) return null;
-  if (!asked || (state === "preparing" && !late)) return <Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>;
-  if (state === "locked") return <LockedAnalysis region={region} symbol={symbol} name={name} />;
-  if (state === "none" || state === "preparing") return <Card><CardHead title="Full analysis" /><p className="k-small" role="status" data-testid="company-web-none">{webNote(name, web, again)}</p></Card>;
+  const at = (wait: ReactNode, top: ReactNode = null, said = false): WebPage => ({ state: stands, web, after, wait, top, said });
+  if (!asked || (state === "preparing" && !late)) return at(<Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>);
+  if (state === "locked") return at(<LockedAnalysis region={region} symbol={symbol} name={name} />);
+  if (state === "none" || state === "preparing") return at(<Card><CardHead title="Full analysis" /><p className="k-small" role="status" data-testid="company-web-none">{webNote(name, web, again)}</p></Card>);
   if (state === "ask") {
     const open = async () => {
       setOpening(true); setError(null);
       try { setWeb(await load(true)); } catch (e) { setError((e as Error)?.message || "It could not be opened just now. Try again in a minute."); }
       finally { setOpening(false); }
     };
-    return (
+    return at(
       <Card id="co-full" label="Full analysis" testId="company-v2-ask">
         <CardHead title={`${name}: the full analysis`} />
         <p className="k-small">{askLine(name)}</p>
@@ -121,8 +118,8 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
     );
   }
   const issues = knownIssues({ known_issues: web?.known_issues });
-  return (
-    <section className="co-web" aria-label={`${name}: the full analysis`} data-testid="company-web">
+  return at(null, (
+    <>
       {issues && (
         <Card id="co-known-issues" label="Known issues" testId="company-v2-issues">
           <CardHead title={issues.title} />
@@ -132,7 +129,6 @@ export function CompanyWebPage({ region, symbol, name, onState, show = true, onW
       )}
       <DeckPassHeld region={region} symbol={symbol} />
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
-      <DocSpecView spec={web!.docspec_web!} scenes={web!.scenes} region={region} subject="company" after={after} onWhole={onWhole} />
-    </section>
-  );
+    </>
+  ), !!issues || !!web?.results_note);
 }

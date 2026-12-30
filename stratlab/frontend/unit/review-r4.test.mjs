@@ -52,7 +52,7 @@ test("every Money and tax page opens its year through openFy, and links carry th
   }
   for (const f of ["pages/TaxReportPage.tsx", "pages/money/TaxToolsPage.tsx", "pages/money/UsTaxPage.tsx", "pages/money/MutualFundsPage.tsx"]) assert.match(read(f), /useAskedFy\(\)/, `${f} ignores ?fy=`);
   assert.match(read("pages/money/ItrExportPage.tsx"), /useAskedFy\(\)/);
-  assert.match(read("components/HoldingsActions.tsx"), /fyLink\("\/money\/tax-tools", y\.fy\)[^]*as in tax tools/, "'as in tax tools' is a link that carries its year");
+  assert.match(read("components/HoldingsActions.tsx"), /`\$\{y\.label\}, as in Tax tools`, to: fyLink\("\/money\/tax-tools", y\.fy\)/, "'as in Tax tools' is a link that carries its year");
   assert.match(read("pages/MoneyHome.tsx"), /fyLink\("\/tax-report", year\.fy\)/, "the Money home card's link carries its year");
 });
 

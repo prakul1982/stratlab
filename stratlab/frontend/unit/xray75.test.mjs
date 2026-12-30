@@ -35,9 +35,11 @@ test("value, gain and gain in percent of the same money, for the shares and the 
 });
 
 test("every part the tab had is under the picture, the falls stay the Pro plan's, and the figures are the server's", () => {
-  const p = read("src/pages/XrayTab.tsx"), t = read("src/pages/XrayThemes.tsx");
-  for (const id of ["x-return", "x-largest", "x-sectors", "x-size", "x-funds", "x-kinds", "x-overlap", "x-falls", "x-made"]) assert.ok(p.includes(`"${id}"`), id);
-  for (const id of ["x-themes", "x-checks", "x-changes"]) assert.ok(t.includes(`"${id}"`), id);
+  // (changed on purpose, 30 Dec 2026: the parts under the picture are in their own file; sectors, size, kinds and themes are bars of "What it is made of")
+  const p = read("src/pages/XrayTab.tsx"), parts = read("src/pages/XrayParts.tsx"), t = read("src/pages/XrayThemes.tsx");
+  for (const id of ["x-return", "x-largest", "x-sectors", "x-size", "x-funds", "x-kinds", "x-overlap", "x-falls", "x-themes", "x-made"]) assert.ok(parts.includes(`"${id}"`), id);
+  assert.doesNotMatch(parts, /xirr\(|style=\{\{/);
+  for (const id of ["x-checks", "x-changes"]) assert.ok(t.includes(`"${id}"`), id);
   assert.match(p, /strip = pro \? f\.xu : f\.xu === "best" \? "ahead" : f\.xu/);
   assert.match(p, /your drawdown history are on the \{x\.plan_pro\} plan/);
   assert.doesNotMatch(p, /xirr\(|style=\{\{/);

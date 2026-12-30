@@ -60,7 +60,7 @@ test("B4: View as takes the real billing actions off Account", () => {
   assert.equal(planRun({ ...base, view_as: "basic" }), "viewing");
   assert.equal(planRun({ ...base, plan: "free", paid_plan: "free", view_as: "free" }), "free");
   assert.equal(planRow({ ...base, view_as: "basic" }), null);
-  assert.match(src("pages/AccountPage.tsx"), /run === "viewing" \? <>.*viewingPlansNote\(/);
+  assert.match(src("pages/AccountPage.tsx"), /run === "viewing" && <p[^>]*>\{viewingPlansNote\(/);
   assert.match(viewingPlansNote("Basic"), /^You're viewing as Basic\./);
 });
 

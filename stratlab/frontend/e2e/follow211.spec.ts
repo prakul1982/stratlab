@@ -27,6 +27,7 @@ async function shoot(page: Page, name: string, phone: boolean, el?: string) {
 test("Follow by email says what it sends before the person confirms, then Settings lists and stops it", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, PAGE, "Tata Consultancy", as(0, phone));
+  if (phone) await page.getByTestId("company-more").click({ timeout: 30_000 });      // (changed on purpose, 30 Dec 2026, the company page's redesign: on a phone it is under More)
   const button = page.getByTestId("follow-company");
   await expect(button).toHaveText("Follow by email", { timeout: 30_000 });
   await button.scrollIntoViewIfNeeded();
@@ -53,13 +54,13 @@ test("Follow by email says what it sends before the person confirms, then Settin
   await shoot(page, "a-following", phone);
   await page.getByRole("dialog").getByRole("link", { name: "Everything you follow" }).click();
   const card = page.getByTestId("follows-card");
-  await expect(card.getByRole("table", { name: "Companies you follow" })).toContainText("TCS", { timeout: 20_000 });
+  await expect(card.getByRole("group", { name: "Companies you follow" }).first()).toContainText("TCS", { timeout: 20_000 });
   await expect(card).toContainText("1 of 3 on your plan");
   await card.scrollIntoViewIfNeeded();
   if (SHOTS) await page.waitForTimeout(6000);            // the "You follow" message has gone from over the card
   await shoot(page, "a-settings", phone, '[data-testid="follows-card"]');
-  // its tick is the size of Settings' other ticks, and on a phone Stop sits in the card's corner, beside the name, with no label of its own
-  const tick = (name: string) => page.getByRole("checkbox", { name }).first().boundingBox();
+  // (changed on purpose, the overhaul of 29 Dec 2026: a switch, as Settings' others are) it is the size of theirs, and on a phone Stop sits in the card's corner, beside the name, with no label of its own
+  const tick = (name: string) => page.getByRole("switch", { name }).first().locator(".sw").boundingBox();
   const [mine, tips] = [await tick("Email me what they file"), await tick("Tips and reminders")];
   expect([mine!.width, mine!.height]).toEqual([tips!.width, tips!.height]);
   if (phone) {
@@ -67,10 +68,10 @@ test("Follow by email says what it sends before the person confirms, then Settin
     expect(Math.abs(stop!.y - name!.y), "Stop is on the company's own line").toBeLessThan(30);
     expect(stop!.x).toBeGreaterThan(name!.x + name!.width);
   }
-  await card.getByRole("checkbox", { name: "Email me what they file" }).click();
+  await card.getByRole("switch", { name: "Email me what they file" }).click();
   await expect(page.getByText("Follow emails are paused. Your list is kept.")).toBeVisible();
   await card.getByRole("button", { name: /^Stop following/ }).click();
-  await expect(card).toContainText("None yet. Open a company and press Follow by email");
+  await expect(card).toContainText(/None yet\.?\s*Open a company and press Follow by email/);
   await sane(page, errors);
 });
 
@@ -84,6 +85,7 @@ test("at the plan's number the sheet says so and offers no Follow; a stopped com
   const over = await page.request.post(`${API}/me/follows`, { headers: { Authorization: `Bearer ${me.access_token}` }, data: { region: "IN", symbol: "TCS" } });
   expect(over.status()).toBe(402);
   const errors = await open(page, PAGE, "Tata Consultancy", me);
+  if (phone) await page.getByTestId("company-more").click({ timeout: 30_000 });
   await page.getByTestId("follow-company").click({ timeout: 30_000 });
   const sheet = page.getByTestId("follow-sheet");
   await expect(sheet).toContainText("You already follow 3 companies, the most your plan mails about");

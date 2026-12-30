@@ -7,7 +7,7 @@
 .pos-sides { display: flex; flex-direction: column; gap: 4px; }   /* the long/short bar over the other side, in the note line (VR1-070) */
 .pos-chart { min-width: 0; }
 .k-table tr[data-atm] td, .k-table tr[data-atm] th { background: var(--chip); }
-.sf-mwpl { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
+.sf-mwpl { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; } .k-fit .sf-mwpl { display: inline-grid; gap: 0; }   /* a narrow screen: the ban under the figure, so all eleven columns fit (ui-lint R27, 30 Dec) */
 .sf-meter { width: 44px; height: 8px; flex: none; }
 @media (min-width: 641px) and (max-width: 1380px) { .sf-meter { display: none; } }   /* a laptop: every column fits, the figure says it without its bar */
 .sf-meter .bg { fill: var(--line-2); }
@@ -23,3 +23,9 @@
 /* VR1-072: on a phone each participant is a card of seven figures in two columns; the last (Puts short) took a row to itself beside nothing. It spans the
    card instead, as the one that closes the list. */
 @media (max-width: 640px) { [data-testid="part-table"] .k-tbl-wrap.stack .k-table td:last-child:nth-child(even) { grid-column: 1 / -1; } }
+/* stock futures (30 Dec 2026, as approved): each corner's name in the colour of its circles, and the days of one stock as small boxes */
+.sf-dots[data-kinds] .viz-corner { font-weight: 600; } .sf-dots[data-kinds] .c0 { fill: var(--down); } .sf-dots[data-kinds] .c1 { fill: var(--up); } .sf-dots[data-kinds] .c2 { fill: var(--t-orange-ink); } .sf-dots[data-kinds] .c3 { fill: var(--blue); }
+.sf-day b { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: var(--t-note); }
+@container (min-width: 1000px) { .sf-page .pick-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } .sf-page .pick-list > * { padding: 10px; gap: 8px; } }
+@media (min-width: 641px) and (max-width: 1360px) { .sf-page [data-testid="behind-sf-list"] .k-table.k-table :is(th, td) { padding-inline: 3px; } .sf-page [data-testid="behind-sf-list"] .k-table.k-table tr > :last-child { padding-right: 8px; } }
+.sf-page .sf-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }

@@ -15,14 +15,16 @@ test("VR2-001, VR2-002: the tool tiles and the watchlist tiles of one row are as
 test("VR2-003: Money home's holdings card does not carry the date in its day label; the tax link is short (the page's own name)", () => {
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const home = read("src/pages/MoneyHome.tsx");
-  assert.match(home, /label: h\.totals\.session && h\.totals\.session < istToday\(\) \? "Last session" : "Today"/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(home, /label: t\.session && t\.session < istToday\(\) \? "Last session" : "Today"/);
   assert.match(home, />Tax report →<\/Link>/);
 });
 
 test("VR2-004, VR2-005: the watchlist says its day once; an Open button stays at the card head's top right", () => {
   const mine = read("src/pages/MineHome.tsx");
   assert.match(mine, /const sameDay = days\.length > 1 && days\[0\] && days\.every\(\(d\) => d === days\[0\]\) \? days\[0\] : null;/);
-  assert.match(mine, /\{!sameDay && \(\(\) => \{ const d = day\(m\)/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: a row's own day stands beside its name)
+  assert.match(mine, /d = sameDay \? null : day\(m\)/);
   assert.match(mine, /Prices from \{fmtDate\(sameDay,/);
   assert.match(css, /\.mine-tl-i \.body \.k-stat-d \{ display: -webkit-box; -webkit-line-clamp: 1;/);   // six events and six movers are about as tall
   assert.match(css, /\.mine-slot \.k-card-head:has\(> \.k-card-actions > a:only-child\) \{ flex-wrap: nowrap;/);
@@ -39,7 +41,8 @@ test("VR2-006, VR2-007: market events are two to a row; Key numbers' last row fi
 
 test("VR2-008: a long usage value on Account takes the whole row", () => {
   // (VR6-014: usageSpans also widens a row that would stand alone beside an empty cell)
-  assert.match(read("src/pages/AccountPage.tsx"), /usageSpans\(usage\.map\(\(\[, v\]\) => v\.length > 44\)\)\.map\(\(wide, i\) => <div key=\{usage\[i\]\[0\]\} className=\{\[wide \? "wide" : "", usage\[i\]\[1\]\.length > 44 \? "long" : ""\]/);     // (VR7-012 adds "long": a phone reads it from the left)
+  // (changed on purpose, 30 Dec 2026, Account as approved: a limit is a row of Settings' list, its words wrap under its name and the figure keeps its place)
+  assert.match(read("src/components/UsageCards.tsx"), /name=\{r\.name\} line=\{r\.line\}/);
   assert.match(css, /\.k-rows\.two > div\.wide \{ grid-column: 1 \/ -1; \}/);
 });
 

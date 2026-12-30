@@ -86,8 +86,10 @@ for (const dark of [false, true]) {
     await expect(page.getByTestId("calls-count")).toHaveText("3 calls and meetings from Thu 29 Oct to Fri 30 Oct.");
     await page.getByTestId("filter-bar").getByRole("button", { name: /^(Reset|Clear)/ }).first().click();
     await page.getByRole("radio", { name: "My stocks" }).click();
-    await expect(table.getByRole("link", { name: "Maruti Suzuki India Limited", exact: true })).toBeVisible();
-    await expect(table.getByRole("link", { name: "Infosys Limited", exact: true })).toHaveCount(0);
+    // (changed on purpose, 30 Dec 2026: a company's name stands without its "Limited", so none is three lines; the whole name is its tip)
+    await expect(table.getByTitle("Maruti Suzuki India Limited", { exact: true })).toBeVisible();
+    await expect(table.getByTitle("Tata Consultancy Services Limited", { exact: true })).toBeVisible();
+    await expect(table.getByTitle("Infosys Limited", { exact: true })).toHaveCount(0);
     await sane(page, errors);
   });
 }
@@ -115,7 +117,7 @@ test("earnings calls on Free: this week's calls, their notice and webcast link, 
   await expect(page.getByRole("radio", { name: "Held" })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Kind" })).toBeDisabled();
   await expect(page.getByTestId("day-times").getByRole("link", { name: /TCS/ })).toBeVisible();
-  await expect(page.getByText("ITC Limited")).toHaveCount(0);                // twelve days ahead: past this week
+  await expect(page.getByText("ITC Limited").or(page.getByTitle("ITC Limited"))).toHaveCount(0);                // twelve days ahead: past this week
   await sane(page, errors);
   await shot(page, "calls-free", phone, false);
 });
@@ -140,13 +142,15 @@ for (const dark of [false, true]) {
     await sane(page, errors);
     await shot(page, "groups-index", phone, dark);
     await page.getByTestId("groups-map").getByRole("link", { name: GROUP }).click();
-    await expect(page.getByRole("heading", { name: new RegExp(`${GROUP} group`), level: 1 })).toBeVisible();
+    // (30 Dec 2026, one group as approved: its name alone is the title, how many and what they are worth the line under it)
+    await expect(page.getByRole("heading", { name: GROUP, level: 1, exact: true })).toBeVisible();
+    await expect(page.locator("main")).toContainText(/\d+ listed compan(y|ies), worth ₹[\d,.]+ (lakh )?cr together/);
     await expect(page.getByTestId("group-map")).toBeVisible();
     // (the companies' table and the rule are parts under the picture since Release 241)
     await openRow(page, "companies");
-    await expect(page.getByTestId("group-table").getByRole("table").getByText("Promoters").first()).toBeVisible();
+    await expect(page.getByTestId("group-table").getByRole("table").getByText("Promoters hold").first()).toBeVisible();
     await openRow(page, "made");
-    await expect(page.getByTestId("group-confidence")).toContainText("Confidence");
+    await expect(page.getByTestId("group-confidence")).toContainText("How sure");
     await sane(page, errors);
     await shot(page, "group-page", phone, dark);
   });

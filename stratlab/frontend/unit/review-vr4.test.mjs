@@ -7,8 +7,9 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("VR4-001: Account's six data cards share the row (3 + 3), not 4 + 2 with the right half of the second row empty", () => {
   const src = read("src/pages/AccountPage.tsx");
-  assert.match(src, /import \{ TileGrid \} from "\.\.\/components\/TileGrid";/);
-  assert.match(src, /<TileGrid className="k-linkcards" fill>\{DATA\.map/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: the six are boxes, three a row)
+  assert.match(src, /className="set-boxes acc-data">\{DATA\.map/);
+  assert.match(read("src/pages/account.css"), /\.acc-data \{ --n: 3; \}/);
   assert.doesNotMatch(src, /<div className="k-linkcards">/);
 });
 
@@ -46,11 +47,10 @@ test("VR4-014: My space's watchlist card has a title short enough to stay on one
 });
 
 test("VR4-owner-1: every tile of My space's Markets card is coloured by its own direction, the dollar and gold like the indices", () => {
-  const mine = read("src/lib/mine.ts"), home = read("src/pages/MineHome.tsx");
-  assert.doesNotMatch(mine, /neutral\?: boolean|neutral: true/);
-  assert.match(mine, /\{ id: "usdinr", label: "USD\/INR", from: \{ instrument: "FX:USDINR=X" \}, fmt: fixed\(2\) \}/);
-  assert.match(mine, /\{ id: "gold", label: "Gold", from: \{ instrument: "CMDTY:GC=F" \}, fmt: fixed\(0, "\$"\), unit: "\$\/oz" \}/);
+  const mine = read("src/lib/mine.ts"), home = read("src/pages/MineMarkets.tsx"), tiles = read("src/lib/mineTiles.ts");   // (30 Dec 2026: the Markets card has its own file, and its list of tiles too)
+  assert.doesNotMatch(mine + tiles, /neutral\?: boolean|neutral: true/);
+  assert.match(tiles, /"usdinr"/); assert.match(tiles, /"gold"/);
   assert.doesNotMatch(home, /t\.neutral/);
-  assert.match(home, /<Delta value=\{s\.changePct\}>\{pct\(s\.changePct, 2\)\}<\/Delta>/);
-  assert.match(home, /<Spark values=\{s\.values\} tone=\{s\.changePct != null && s\.changePct < 0 \? "down" : "up"\}/);
+  assert.match(home, /<Delta value=\{move\}>\{pct\(move, 2\)\}<\/Delta>/);
+  assert.match(home, /<Spark values=\{s\.values\} area height=\{44\} tone=\{move != null && move < 0 \? "down" : "up"\}/);
 });

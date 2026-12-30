@@ -37,11 +37,12 @@ test("Ready to open: short names (full name and date in the title), two rows of 
   const page = read("src/pages/ThemesPage.tsx");
   // (changed on purpose, site87, owner: the updated day small inside the chip, not a hover box over the next row; every ready theme, the area
   // scrolling past three lines, no "All N themes" / "Fewer themes"; the ideas a row of their own with none the chips already show, no fold)
-  assert.match(page, /aria-label=\{libraryLabel\(i, false\)\}/);     // (changed on purpose, site89, owner: no date in the spoken name either)
-  assert.match(page, /<span className="theme-chip-name">\{shortTheme\(i\.name\)\}<\/span>/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the library is boxes; the few names beside an open theme's search are short, the whole name read out)
+  assert.match(page, /aria-label=\{t\.name === t\.full \? undefined : `\$\{t\.name\}, \$\{t\.full\}`\}/);
+  assert.match(page, /name: shortTheme\(i\.name\), full: i\.name/);
   assert.doesNotMatch(page, /theme-chip-day/);     // (changed on purpose, site88, owner: no date on the chips at all)
   assert.doesNotMatch(page, /title=\{libraryLabel|All \{items\.length\} themes|<Disclosure summary="More ideas"/);
-  assert.match(page, /const ideas = ideasBeside\(THEME_IDEAS\[region\], items, region, shortTheme\);/);
+  assert.match(page, /const ideas = library\.items \|\| library\.failed \? ideasBeside\(THEME_IDEAS\[region\], items, region, shortTheme\) : \[\];/);
 });
 
 // item 3 (owner, 18 Nov: HDFC Bank's update filings, "NSE filing ↗" dropped to its own line under a long subject)
@@ -91,7 +92,7 @@ test("a card's method and source notes are one closed fold at its foot (kit/Card
     ["src/components/BizUpdates.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/NamedHolders.tsx", /<CardNote><p>\{v\.note\}/],
     ["src/components/CompanyLinks.tsx", /<CardNote><p>\{v\.note\}<\/p><\/CardNote>/], ["src/components/ShareholdingHistory.tsx", /<CardNote summary="About pledged shares"><p>\{v\.pledge_note\}<\/p><\/CardNote>/],
     ["src/components/CompanyPeers.tsx", /<CardNote summary="About this list">/], ["src/pages/DeepDive.tsx", /<CardNote summary="How each target is checked">/],
-    ["src/pages/HoldingsPage.tsx", /<HowMade>\s*<p>Your holdings are stored with your account only/], ["src/pages/ThemesPage.tsx", /<CardNote summary="About this page">/]]) assert.match(read(f), re, f);
+    ["src/pages/HoldingsPage.tsx", /<HowMade>\s*<p>Your holdings are stored with your account only/], ["src/components/theme/ThemeUnder.tsx", /id: THEME_HOW, name: "How these figures are made"/]]) assert.match(read(f), re, f);
   // (My Holdings, updated on purpose in Release 246: its notes are the closed card's last row, "How these figures are made, and kept")
   // the deep dive's valuation note no longer repeats its (i)
   assert.doesNotMatch(read("src/pages/DeepDive.tsx"), /<p className="k-note">\{v\.valuation\.why\}/);

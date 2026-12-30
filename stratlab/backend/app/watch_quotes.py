@@ -204,13 +204,13 @@ def quotes(ids: list[str]) -> dict[str, dict | None]:
 
 
 # ---------- the line of closes in a row ----------
-def _closes(id_: str) -> list[float]:
+def _closes(id_: str, year: bool = False) -> list[float]:
     market, _, sym = id_.partition(":")
     if market in ("IN", "US"):
-        bars = _m().research_hub.chart(market, sym, "3m", "1d").get("candles") or []
+        bars = _m().research_hub.chart(market, sym, "1y" if year else "3m", "1d").get("candles") or []
     else:
         prov, inst = _m().markets.resolve(id_)
-        bars = prov.history(inst, "1d", 95) if prov is not None and inst is not None and prov.ready() else []
+        bars = prov.history(inst, "1d", 370 if year else 95) if prov is not None and inst is not None and prov.ready() else []
     closes = [float(b["c"]) for b in bars if b.get("c") is not None]
     if len(closes) > SPARK_POINTS:
         step = len(closes) / SPARK_POINTS
@@ -218,19 +218,19 @@ def _closes(id_: str) -> list[float]:
     return closes
 
 
-def sparks(ids: list[str]) -> dict[str, list[float]]:
+def sparks(ids: list[str], year: bool = False) -> dict[str, list[float]]:
     """{id: recent daily closes, at most SPARK_POINTS, oldest first} for up to MAX_IDS ids, each read once in half an hour
-    for everyone. An id whose candles couldn't be read is left out."""
+    for everyone. An id whose candles couldn't be read is left out. `year`: the closes of the past year, not of three months."""
     ids = list(dict.fromkeys(ids))[:MAX_IDS]
     out: dict[str, list[float]] = {}
     todo = []
     for i in ids:
-        hit = _sparks.get(i)
+        hit = _sparks.get(f"{i}|1y" if year else i)
         if hit is not None:
             out[i] = hit
         else:
             todo.append(i)
-    futures = {i: _pool.submit(_closes, i) for i in todo}
+    futures = {i: _pool.submit(_closes, i, year) for i in todo}
     wait(list(futures.values()), timeout=READ_WITHIN)
     for i, f in futures.items():
         try:
@@ -238,7 +238,7 @@ def sparks(ids: list[str]) -> dict[str, list[float]]:
         except Exception:
             got = None
         if got:
-            _sparks.set(i, got, SPARK_KEEP)
+            _sparks.set(f"{i}|1y" if year else i, got, SPARK_KEEP)
             out[i] = got
     return out
 

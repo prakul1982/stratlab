@@ -164,6 +164,8 @@ class _Builder:
         self.book_based = a.grows == "book" or a.metric == "pb" or (not a.metric and (self.lender or self.h.family in BOOK_FAMILIES))
         self.unit = R.amount_unit(model)
         self.px = R.price_unit(model)
+        # ov252: a filer in yuan: its price and its market value are in dollars, its accounts and what they hold a share in yuan
+        self.filed_px, self.cap_unit = R.filed_price_unit(model).strip(), R.market_unit(model)
         self.at: dict[tuple[str, str], tuple[str, int]] = {}         # (sheet key, line) -> (sheet name, row)
         self.at_growth: dict[tuple[str, int], tuple[str, str]] = {}  # (line, years) -> (its cell as another sheet names it, "Mar 2021 to Mar 2026")
         self.sources: list[list] = []
@@ -311,7 +313,7 @@ class _Builder:
                 if line not in ONLY_WHERE_FILED:
                     self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
                 continue
-            unit = {"price": f", {self.px}", "num": f", {'crore' if self.region == 'IN' else 'million'}"}.get(kind, "")
+            unit = {"price": f", {self.filed_px}", "num": f", {'crore' if self.region == 'IN' else 'million'}"}.get(kind, "")
             lk = LOOKS[look]
             sh.set(row, LABEL, label + unit, lk.but(color=lk.color or "1B1F24", align="left", indent=1 if look == "share" else 0))
             why: dict[str, list[str]] = {}
@@ -495,7 +497,7 @@ class _Builder:
                     self.absent.setdefault(sh.name, []).append(label.removesuffix(", as stated"))
                 continue
             lk = LOOKS[look]
-            sh.set(row, LABEL, label + (f", {self.px}" if kind == "price" else ""), lk.but(color=lk.color or "1B1F24", align="left", indent=1 if look == "share" else 0))
+            sh.set(row, LABEL, label + (f", {self.filed_px}" if kind == "price" else ""), lk.but(color=lk.color or "1B1F24", align="left", indent=1 if look == "share" else 0))
             blank = []
             for i, (q, v) in enumerate(zip(qs, vals)):
                 if v is None or (field in ("sales", "profit") and q.state != "ok"):
@@ -504,7 +506,7 @@ class _Builder:
                     continue
                 sh.set(row, C0 + i, v / 100 if kind == "pct" else v, lk.but(fmt=KIND_FMT[kind], align="right"))
                 src = self.m.quarterly.source
-                self.sources.append([sh.name, label, q.label, v, {"pct": "%", "amt": self.unit, "price": self.px}[kind], source_words(src.kind if src else ""),
+                self.sources.append([sh.name, label, q.label, v, {"pct": "%", "amt": self.unit, "price": self.filed_px}[kind], source_words(src.kind if src else ""),
                                      _public_ref(src.ref if src else ""), _day(src.as_of if src else None), ""])
             sh.set(row, last, None, lk.but(fmt=None))
             self.mark(sh, row, f"Grey, {', '.join(blank)}: {NOT_FILED}." if blank else "")
@@ -838,14 +840,14 @@ class _Builder:
             at["close"] = line("Last close", cl.price, None, PRICE, self.px, _day(cl.date), True)
             self.sources.append([sh.name, "Last close", _day(cl.date), cl.price, self.px, "the exchange's closing price, stored", "", _day(cl.date), ""])
         if cap is not None and cap.usable():
-            at["cap"] = line("Market value", cap.value, None, MONEY, self.unit, _day(cap.period.end) or _day(cl.date), True)
-            self.source(sh.name, "Market value", cap.period.label or _day(cl.date), cap, self.unit)
+            at["cap"] = line("Market value", cap.value, None, MONEY, self.cap_unit, _day(cap.period.end) or _day(cl.date), True)
+            self.source(sh.name, "Market value", cap.period.label or _day(cl.date), cap, self.cap_unit)
             if self.region == "IN" and self.usd_inr:
                 rate = line("Rupees a dollar", self.usd_inr, None, "0.00", "₹ a $", _day(self.usd_at))
                 self.sources.append([sh.name, "Rupees a dollar", _day(self.usd_at), self.usd_inr, "₹ a $", "the day's stored rupee-dollar reference rate", "", _day(self.usd_at), ""])
                 line("Market value in dollars", None, f'IF(AND(ISNUMBER({at["cap"]}),ISNUMBER({rate}),{rate}>0),{at["cap"]}*10/{rate},"")', MONEY, "$ million")
         elif (worked := self.market_value(at.get("close"))) is not None:
-            at["cap"] = line("Market value: price times shares", None, worked, MONEY, self.unit, f"Shares of {self.years[-1]}", True)
+            at["cap"] = line("Market value: price times shares", None, worked, MONEY, self.cap_unit, f"Shares of {self.years[-1]}", True)
         year = self.m.price.range_52w
         for name, label, val in (("low_52", "Lowest price, last 52 weeks", year.low), ("high_52", "Highest price, last 52 weeks", year.high)) if year is not None else ():
             if val:
@@ -857,8 +859,8 @@ class _Builder:
                                         "sheets to set a share against the price.", S_NOTE)
             row += 1
         ylast = C0 + len(self.years) - 1
-        for key, name, label, fmt, unit in (("bs", "shares", "Shares", NUM2, "crore" if self.region == "IN" else "million"), ("pl", "eps", "Earnings a share", PRICE, self.px),
-                                            ("bs", "bvps", "Book value a share", PRICE, self.px), ("bs", "borrowings", "Borrowings", MONEY, self.unit),
+        for key, name, label, fmt, unit in (("bs", "shares", "Shares", NUM2, "crore" if self.region == "IN" else "million"), ("pl", "eps", "Earnings a share", PRICE, self.filed_px),
+                                            ("bs", "bvps", "Book value a share", PRICE, self.filed_px), ("bs", "borrowings", "Borrowings", MONEY, self.unit),
                                             ("bs", "cash", "Cash and equivalents", MONEY, self.unit)):
             if self.lender and name in ("borrowings", "cash") or not self.years:
                 continue
@@ -1124,7 +1126,7 @@ class _Builder:
         n_q = len(m.quarterly.quarters[-QUARTERS_MAX:])
         facts = [("Market", "United States" if self.region == "US" else (f"{h.exchange}, " if h.exchange else "") + "India"),
                  ("Industry", fam[:1].upper() + fam[1:] if fam else "Not placed in one yet"),
-                 ("Statements", f"{(h.basis or 'consolidated').capitalize()}, {self.unit}; a share's figures in {self.px}" + (f". {h.basis_note}" if h.basis_note else "")),
+                 ("Statements", f"{(h.basis or 'consolidated').capitalize()}, {self.unit}; a share's figures in {self.filed_px}" + (f"; its price and market value in {self.px}" if self.filed_px != self.px else "") + (f". {h.basis_note}" if h.basis_note else "")),
                  ("Years and quarters", (f"{len(self.years)} year-ends, {self.years[0]} to {self.years[-1]}" if self.years else "No yearly figures are stored yet")
                   + (f"; {n_q} quarters" if n_q else "")),
                  ("Prices as of", _day(h.prices_as_of)), ("Figures as of", _day(h.figures_as_of)), ("Latest filing read", _day(h.latest_filing_at)), ("Made on", _day(h.built_at))]
@@ -1184,7 +1186,7 @@ class _Builder:
         ev = X.Evaluator(self.book)
         c = C0 + len(self.years) - 1
         y = self.years[-1] if self.years else ""
-        items = [("Last close", self.market.get("close"), PRICE, f"{self.px}, {_day(self.m.valuation.close.date)}"), ("Market value", self.market.get("cap"), MONEY, self.unit),
+        items = [("Last close", self.market.get("close"), PRICE, f"{self.px}, {_day(self.m.valuation.close.date)}"), ("Market value", self.market.get("cap"), MONEY, self.cap_unit),
                  ("P/E", self.market.get("pe"), TIMES, ""), ("P/B", self.market.get("pb"), TIMES, f"book value of {self.pb_of}" if self.pb_of else "")]
         if self.years:
             items += [("Revenue" if self.lender else "Sales", self.a("pl", "sales", c), MONEY, f"{self.unit}, {y}"), ("Net profit", self.a("pl", "profit", c), MONEY, f"{self.unit}, {y}"),

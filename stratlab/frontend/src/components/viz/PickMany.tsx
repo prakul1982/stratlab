@@ -44,9 +44,10 @@ export function PickMany({ label, all = "All", options, on, onChange, disabled, 
 }
 
 /** A box that keeps only the companies whose name or symbol holds what is typed, in the picture and the table. */
-export function FindBox({ value, onChange, label = "Find a company", testId }: { value: string; onChange: (v: string) => void; label?: string; testId?: string }) {
+export function FindBox({ value, onChange, label = "Find a company", testId, aside }: { value: string; onChange: (v: string) => void; label?: string; testId?: string;
+  /** not the page's main job (words in the briefs of past days): on a phone it waits with the other filters while it is empty, so the row stays one row */ aside?: boolean }) {
   return (
-    <label className="viz-find">
+    <label className="viz-find" data-aside={aside ? (value ? "set" : "") : undefined}>
       <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
       <input type="search" aria-label={label} placeholder={label} value={value} maxLength={40} onChange={(e) => onChange(e.target.value)} data-testid={testId} />
     </label>

@@ -47,9 +47,9 @@ const shot = async (page: Page, name: string, sel?: string) => {
 /** Invest home's watchlist, measured in its opened row. (Changed on purpose, Release 246, owner: the important cards are always open and the rest are tabs; what site87 asks of the card itself, every stock in it, no See all, no box in a box, its CSV in its menu, is checked as before.) */
 const investWatch = (page: Page) => page.evaluate(() => {
   const row = document.querySelector('[data-testid="invest-watch-row"]')!, body = row.querySelector(".behind-body")!.getBoundingClientRect();
-  const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-tbl-wrap");
+  const card = row.querySelector(".k-card")!, r = card.getBoundingClientRect(), wrap = card.querySelector<HTMLElement>(".k-scroll");
   return { left: r.left - body.left, right: body.right - r.right, width: r.width, both: (() => { const all = document.querySelector('[data-testid="behind"]')!.getBoundingClientRect(), beside = document.getElementById("coming")!.getBoundingClientRect(); return Math.abs(all.right - beside.right) + Math.abs(all.left - row.getBoundingClientRect().left); })(),
-    rows: card.querySelectorAll("tbody tr").length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
+    rows: card.querySelectorAll('[data-testid="watch-box"]').length, over: !!wrap?.hasAttribute("data-over"), boxH: wrap?.clientHeight ?? 0, boxSh: wrap?.scrollHeight ?? 0,
     csvInBody: !!card.querySelector(".k-tbl-tools [data-csv]"), border: wrap ? getComputedStyle(wrap).borderTopWidth : "", seeAll: !!card.querySelector('[data-testid="watch-see-all"]') };
 });
 
@@ -61,7 +61,7 @@ for (const width of [1280, 1440, 1700]) {
       await watchWorld(page, watch);
       await page.goto("/invest?open=all");
       const row = page.getByTestId("invest-watch-row");
-      await expect(row.locator(".k-card").first().locator("tbody tr")).toHaveCount(watch, { timeout: 30_000 });
+      await expect(row.locator(".k-card").first().getByTestId("watch-box")).toHaveCount(watch, { timeout: 30_000 });          // (30 Dec 2026, as approved: a box a company, a table row before)
       await expect(page.getByTestId("invest-events")).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(600);                // the blocks are sized a frame after the rows draw
       const m = await investWatch(page);
@@ -224,32 +224,32 @@ test("THEMES: compact chips, never the same theme twice, the updated day inside 
   await themeWorld(page);
   await page.goto("/research/themes?region=IN");
   const ready = page.getByTestId("theme-already");
-  await expect(ready.locator(".theme-chip")).toHaveCount(LIB.length, { timeout: 30_000 });
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  const boxes = ready.getByTestId("theme-open");
+  await expect(boxes).toHaveCount(LIB.length, { timeout: 30_000 });
   await page.waitForTimeout(400);
   await shot(page, `themes-${info.project.name}`);
   // every theme once, ideas included ("Specialty chemicals" was in "Ready to open" and again in "More ideas")
-  const names = await page.locator(".theme-box .theme-chip").evaluateAll((els) => els.map((e) => (e.querySelector(".theme-chip-name") ?? e).textContent!.trim().toLowerCase()));
+  const names = await page.locator("[data-testid=theme-open] .kb-cover, .theme-box .theme-chip").evaluateAll((els) => els.map((e) => e.textContent!.trim().toLowerCase()));
   expect(new Set(names).size, `duplicates in ${names.join(", ")}`).toBe(names.length);
   await expect(page.getByText("More ideas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Fewer themes|All \d+ themes)$/ })).toHaveCount(0);
   // the day inside each chip, no title tooltip that would open over the next row
   // (changed on purpose, site88, owner: no date on the chips at all)
-  await expect(ready.locator(".theme-chip-day")).toHaveCount(0);
-  expect(await ready.locator(".theme-chip[title]").count()).toBe(0);
+  expect(await ready.locator("button[title]").count()).toBe(0);
   // (changed on purpose, site89, owner: no "updated" date in the chip's spoken name either)
-  await expect(ready.locator(".theme-chip").first()).toHaveAttribute("aria-label", /\S/);
-  expect(await ready.locator(".theme-chip[aria-label*='updated']").count()).toBe(0);
+  await expect(boxes.filter({ hasText: "updated" })).toHaveCount(0);
   // hovering a chip covers no other chip
-  const chip = ready.locator(".theme-chip").nth(3);
+  const chip = boxes.nth(3);
   await chip.hover();
   const covered = await page.evaluate(() => {
-    const chips = Array.from(document.querySelectorAll<HTMLElement>(".theme-ready .theme-chip"));
-    const box = document.querySelector(".theme-ready")!.getBoundingClientRect();
+    const chips = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=theme-open]"));
+    const box = document.querySelector("[data-testid=theme-already]")!.getBoundingClientRect();
     return chips.filter((c) => { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || r.top < box.top || r.bottom > box.bottom) return false; const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!top && !c.contains(top); }).length;
   });
   expect(covered, "no hover box over another chip").toBe(0);
   // chips never overlap one another
-  const overlap = await ready.locator(".theme-chip").evaluateAll((els) => {
+  const overlap = await boxes.evaluateAll((els) => {
     const rs = els.map((e) => e.getBoundingClientRect());
     return rs.some((a, i) => rs.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
   });
@@ -263,8 +263,14 @@ test("THEMES BUG: India's \"India defence\" open, then \"$ United States\": neve
     const u = new URL(rq.url());
     if (/\/research\/(sector|theme-dive)/.test(u.pathname) && u.searchParams.get("region") === "US") usAsks.push(u.searchParams.get("q") ?? "");
   });
+  // this world's stand-in for the map calls every theme "India steel and mining"; a real map carries the theme's own name, and so does this one
+  await page.route((u) => u.pathname === "/research/sector" && u.searchParams.get("q") === "India defence" && u.searchParams.get("region") !== "US", async (r) => {
+    const got = await r.fetch(), body = await got.json(); await r.fulfill({ response: got, json: body.sector ? { ...body, sector: "India defence" } : body });
+  });
   await page.goto("/research/themes?region=IN&q=India%20defence");
-  await expect(page.getByRole("textbox", { name: "Theme" })).toHaveValue("India defence");
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: an open theme's name is the page's title; the field is for another one)
+  await expect(page.getByRole("heading", { level: 1, name: "India defence" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("textbox", { name: "Theme" })).toHaveValue("");
   await page.getByRole("radio", { name: /United States/ }).or(page.getByRole("button", { name: /United States/ })).first().click();
   await page.waitForTimeout(1500);
   expect(usAsks.filter((q) => /india/i.test(q)), "no India theme asked for in the US").toEqual([]);

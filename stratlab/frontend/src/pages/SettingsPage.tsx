@@ -1,10 +1,10 @@
 import { homeRegion } from "../lib/homeMarket";
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, CFG, supabase } from "../lib/api";
 import { useApp } from "../lib/app";
 import { ago, daysOld, fmtDate, HOLDINGS_OLD_DAYS, sourceWords } from "../lib/format";
-import { aiCountText, aiMissingRow, serverRow } from "../lib/connection";
+import { aiCountText, aiMissingRow, checkSum, serverRow } from "../lib/connection";
 import { HELP } from "../lib/help";
 import { planLabel } from "../lib/account";
 import { viewForFocus } from "../lib/spaces";
@@ -14,30 +14,32 @@ import { FOCUSES, LEVELS } from "../components/LevelPrompt";
 import { AlertSettingsCard } from "../components/AlertSettings";
 import { NewslettersCard } from "../components/NewslettersCard";
 import { FollowsCard } from "../components/FollowsCard";
-import { TipsCard } from "../components/TipsCard";
-import { UsageTable } from "../components/StoredStamp";
+import { UsageCards } from "../components/UsageCards";
 import { ConnectCards } from "../components/ConnectedAccounts";
 import { FamilyCard } from "../components/FamilyCard";
-import { Badge, Card, CardHead, FieldGroup, LinkCard, Notice, PageHeader, Seg } from "../components/kit";
+import { Card, CardHead, PageHeader, TitleNote } from "../components/kit";
+import { Tag, type IconName, type Tint } from "../components/kit/blocks";
+import { ChoiceBoxes, SetBox, SetBoxes, StandLine, type Choice } from "../components/SetBox";
+import { useFamily } from "../lib/member";
 import { AccountWait } from "../components/AccountWait";
-import { TileGrid } from "../components/TileGrid";
+import "./settings.css";
 
-/* /settings: the things you set once. Four sections behind one Seg: where alerts and emails go, what you see first and the
- * theme, the accounts and files StratLab reads, and the connection check. The section is in the address (#notifications). */
+/* /settings: the things you set once. Six sections as six boxes (the owner's pictures of 29 Dec 2026): where alerts and emails go, what you see first and the
+ * theme, the accounts and files StratLab reads, the family, the connection check and what the plan allows. The section is in the address (#notifications). */
 
 const SECTIONS = [
-  { value: "notifications", label: "Notifications" },
-  { value: "experience", label: "Experience" },
-  { value: "accounts", label: "Connected accounts" },
-  { value: "family", label: "Family" },
-  { value: "check", label: "Connection check" },
-  { value: "usage", label: "Your usage" },
-];
+  { value: "notifications", label: "Notifications", line: "What is sent, and where", icon: "bell", tint: "orange" },
+  { value: "experience", label: "Experience", line: "What you see first", icon: "sliders", tint: "gold" },
+  { value: "accounts", label: "Connected accounts", line: "Brokers and statements", icon: "link", tint: "blue" },
+  { value: "family", label: "Family", line: "The people you keep", icon: "people", tint: "purple" },
+  { value: "check", label: "Connection check", line: "Is everything working", icon: "check", tint: "green" },
+  { value: "usage", label: "Your usage", line: "What your plan allows", icon: "list", tint: "grey" },
+] as const;
 /** Older links and the ids of the cards inside a section. */
-const ALIAS: Record<string, string> = { quota: "usage", limits: "usage", theme: "experience", newsletters: "notifications", emails: "notifications", follows: "notifications", alerts: "notifications", connected: "accounts", inbox: "accounts", zerodha: "accounts", connection: "check", members: "family", portfolios: "family" };
+const ALIAS: Record<string, string> = { quota: "usage", limits: "usage", theme: "experience", newsletters: "notifications", emails: "notifications", follows: "notifications", alerts: "notifications", connected: "accounts", inbox: "accounts", zerodha: "accounts", upstox: "accounts", dhan: "accounts", angelone: "accounts", ibkr: "accounts", docs: "accounts", "pick-broker": "accounts", connection: "check", members: "family", portfolios: "family" };
 
 type Row = { t: string; s: "pass" | "fail" | "warn"; d: string };
-const TONE = { pass: "ok", warn: "warn", fail: "warn" } as const;
+const TONE = { pass: "green", warn: "orange", fail: "red" } as const;
 const WORD = { pass: "OK", warn: "Check", fail: "Problem" } as const;
 
 export function SettingsPage() {
@@ -64,24 +66,32 @@ export function SettingsPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Settings" lede="Where your alerts and emails go, what you see first, the accounts and files StratLab reads, and what your plan allows." />
-      <div className="k-section-nav"><Seg label="Settings sections" options={SECTIONS} value={section} onChange={go} /></div>
+      <PageHeader title="Settings" lede="Set these once. Every page follows them." />
+      <Sections section={section} go={go} />
       {!me ? <Card label="Loading your settings"><AccountWait label="Loading your settings" /></Card> : <>
-        {section === "notifications" && <><AlertSettingsCard /><FollowsCard /><TipsCard /><NewslettersCard /></>}
+        {section === "notifications" && <><AlertSettingsCard /><NewslettersCard /><FollowsCard /></>}
         {section === "experience" && <ExperienceCards />}
         {section === "accounts" && <><ConnectedAccounts /><ConnectCards /></>}
         {section === "family" && <FamilyCard />}
         {section === "check" && <ConnectionCheck />}
-        {section === "usage" && (
-          <Card id="usage" label="Your usage">
-            <CardHead title="Your usage" info="Every limit your plan has, what you've used and when it starts again. Refreshes are for reads kept for everyone (an AI read, a theme): a Refresh writes it again for everyone who opens it next." />
-            <UsageTable />
-          </Card>
-        )}
+        {section === "usage" && <UsageCards />}
       </>}
     </div>
   );
 }
+
+/** The six boxes. Family's line is the person's own count once it is known. */
+function Sections({ section, go }: { section: string; go: (v: string) => void }) {
+  const { me } = useApp(), { family } = useFamily();
+  const limit = family?.limit ?? me?.plan_info?.family_members ?? 0;
+  const people = !family ? undefined : limit > 0 ? `${family.members.length} of ${limit} added` : "On Basic and Pro";
+  return <ChoiceBoxes label="Settings sections" look="tabs" n={6} value={section} onChange={go} options={SECTIONS.map((x): Choice => ({ value: x.value, name: x.label, icon: x.icon, tint: x.tint, line: x.value === "family" && people ? people : x.line }))} />;
+}
+
+const FOCUS_LOOK: Record<Focus, [IconName, Tint]> = { trade: ["candles", "orange"], invest: ["building", "green"], money: ["wallet", "gold"], both: ["grid", "blue"] };
+const LEVEL_LOOK: Record<Level, [IconName, Tint]> = { new: ["flag", "green"], some: ["line", "blue"], pro: ["bolt", "purple"] };
+/** A small page in the theme's own colours, so the choice is seen before it is made. */
+const ThemeArt = ({ of }: { of: "light" | "dark" | "system" }) => <span className="set-art" data-of={of} aria-hidden="true"><i /><span><b /><u /></span></span>;
 
 function ExperienceCards() {
   const { me, focus, level, savePrefs: savePrefsApp, setLevel: setLevelApp, theme, setTheme } = useApp();
@@ -91,40 +101,38 @@ function ExperienceCards() {
   const track = (p: Promise<boolean>) => { setSaved("saving"); return p.then((ok) => setSaved(ok ? "saved" : "failed")); };
   const savePrefs = (p: Parameters<typeof savePrefsApp>[0]) => track(savePrefsApp(p));
   const setLevel = (l: Level) => track(setLevelApp(l));
+  const keeping = saved && <span className={`k-note${saved === "failed" ? " k-warn-text" : ""}`} role="status" data-testid="prefs-saved">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : "Couldn't save the change. Pick it again to retry."}</span>;
   return (
     <>
-      <Card id="experience" label="What you see first">
-        <CardHead title="What you see first" info="Changes only which space the menu and home page open in, which settings start open, and which companies the calendars and Invest home open on. Every tool stays available."
-          actions={saved && <span className={`k-note${saved === "failed" ? " k-warn-text" : ""}`} role="status" data-testid="prefs-saved">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : "Couldn't save the change. Pick it again to retry."}</span>} />
-        {/* the choices two by two: one under the other left a wide card holding small switches in its left third (UI-FIX-1, R2) */}
-        <div className="k-two">
-        <FieldGroup label="What you're here for">
-          <Seg label="What you're here for" options={FOCUSES.map(([f, title]) => ({ value: f, label: title }))} value={focus ?? ""}
-            onChange={(f) => void savePrefs({ focus: f as Focus, space: viewForFocus(f as Focus)! })} />
-          <p className="k-small k-muted k-hint-line">{focus ? FOCUSES.find(([f]) => f === focus)?.[2] : "Not set yet: pick one."}</p>
-        </FieldGroup>
-        {/* LIVE1B-041: named for what it asks, not for the tab it is in */}
-        <FieldGroup label="How experienced you are">
-          <Seg label="How experienced you are" options={LEVELS.map(([l, title]) => ({ value: l, label: title }))} value={level ?? ""} onChange={(l) => void setLevel(l as Level)} />
-          <p className="k-small k-muted k-hint-line">{level ? LEVELS.find(([l]) => l === level)?.[2] : "Not set yet: pick one."}</p>
-        </FieldGroup>
+      <Card id="experience" label="What you're here for">
+        <CardHead title={<>What you're here for <TitleNote>{focus ? "sets the space the menu and home page open in" : "Not set yet: pick one."}</TitleNote></>} info="Changes only which space the menu and home page open in, which settings start open, and which companies the calendars and Invest home open on. Every tool stays available." actions={keeping} />
+        <ChoiceBoxes label="What you're here for" n={4} value={focus ?? ""} onChange={(f) => void savePrefs({ focus: f as Focus, space: viewForFocus(f as Focus)! })}
+          options={FOCUSES.map(([f, name, line]) => ({ value: f, name, line, icon: FOCUS_LOOK[f][0], tint: FOCUS_LOOK[f][1] }))} />
+      </Card>
+      {/* LIVE1B-041: named for what it asks, not for the tab it is in */}
+      <Card label="How experienced you are">
+        <CardHead title={<>How experienced you are <TitleNote>{level ? "every tool stays, only what starts open changes" : "Not set yet: pick one."}</TitleNote></>} />
+        <ChoiceBoxes label="How experienced you are" n={3} value={level ?? ""} onChange={(l) => void setLevel(l as Level)} options={LEVELS.map(([l, name, line]) => ({ value: l, name, line, icon: LEVEL_LOOK[l][0], tint: LEVEL_LOOK[l][1] }))} />
+      </Card>
+      <div className="k-two">
+        {/* Release 225: a US reader picked the US on page after page and each new page opened on India */}
+        <Card label="Your market">
+          <CardHead title={<>Your market <TitleNote>the one that opens first</TitleNote></>} info="Pages with both markets open on this one. You can still switch on any page." />
+          <ChoiceBoxes label="Your market" n={2} value={me?.prefs?.market ?? homeRegion()} onChange={(v) => void savePrefs({ market: v as "IN" | "US" })}
+            options={[{ value: "IN", name: "India", line: "Prices in rupees, India time.", icon: "building", tint: "orange" }, { value: "US", name: "United States", line: "Prices in dollars, New York time.", icon: "globe", tint: "blue" }]} />
+        </Card>
         {/* owner, 5 Nov: "give a global option": which companies the results, corporate actions, all-dates and filings pages and Invest home open
             on. Each page's own switch still changes that page only */}
-        <FieldGroup label="Companies in calendars and Invest home">
-          <Seg label="Companies in calendars and Invest home" options={SCOPE_OPTIONS} value={companies} onChange={(v) => void savePrefs({ companies: v as CompanyScope })} />
-          <p className="k-small k-muted k-hint-line">{COMPANIES_HINT[companies]}</p>
-        </FieldGroup>
-        {/* Release 225: a US reader picked the US on page after page and each new page opened on India */}
-        <FieldGroup label="Your market">
-          <Seg label="Your market" options={[{ value: "IN", label: "India" }, { value: "US", label: "United States" }]} value={me?.prefs?.market ?? homeRegion()} onChange={(v) => void savePrefs({ market: v as "IN" | "US" })} />
-          <p className="k-small k-muted k-hint-line">Pages with both markets open on this one. You can still switch on any page.</p>
-        </FieldGroup>
-        <FieldGroup label="Theme">
-          <span id="theme" className="sr-only" />
-          <Seg label="Theme" options={[{ value: "system", label: "Same as my device" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]}
-            value={theme} onChange={(t) => setTheme(t as "light" | "dark" | "system")} />
-        </FieldGroup>
-        </div>
+        <Card label="Companies in calendars and Invest home">
+          <CardHead title={<>Companies in calendars <TitleNote>and Invest home</TitleNote></>} info={`All companies: ${COMPANIES_HINT.all} My stocks: ${COMPANIES_HINT.mine} Each page's own switch still changes that page only.`} />
+          <ChoiceBoxes label="Companies in calendars and Invest home" n={2} value={companies} onChange={(v) => void savePrefs({ companies: v as CompanyScope })}
+            options={SCOPE_OPTIONS.map((o) => ({ value: o.value, name: o.label, line: o.value === "all" ? "Every company, yours marked." : "Only what you watch, hold or test.", icon: o.value === "all" ? "list" : "book", tint: o.value === "all" ? "gold" : "purple" }))} />
+        </Card>
+      </div>
+      <Card id="theme" label="Theme">
+        <CardHead title={<>Theme <TitleNote>light or dark</TitleNote></>} />
+        <ChoiceBoxes label="Theme" n={3} value={theme} onChange={(t) => setTheme(t as "light" | "dark" | "system")}
+          options={[{ value: "system", name: "Same as my device", line: "Changes when your device does", art: <ThemeArt of="system" /> }, { value: "light", name: "Light", line: "Warm paper", art: <ThemeArt of="light" /> }, { value: "dark", name: "Dark", line: "Easy at night", art: <ThemeArt of="dark" /> }]} />
       </Card>
     </>
   );
@@ -148,30 +156,33 @@ function ConnectedAccounts() {
     void get<{ updated_at: string | null; files: unknown[] }>("/tax", (x) => ({ updated_at: x.updated_at, count: x.files?.length }), setTax);
     return () => { live = false; };
   }, []);
-  const note = (v: Held | null | undefined, what: string) => v === undefined ? "Checking…" : v === null ? "" : v.updated_at ? `${what} · updated ${ago(v.updated_at)}` : "Nothing uploaded yet";
+  const note = (v: Held | null | undefined, none: string) => v === undefined ? "Checking…" : v?.updated_at ? `Updated ${ago(v.updated_at)}` : none;
+  const tag = (v: Held | null | undefined, one: string, many: string) => v === undefined ? undefined : v && v.updated_at && v.count != null ? <Tag tint="blue">{noun(v.count, one, many)}</Tag> : <Tag>None yet</Tag>;
   return (
-    <Card id="accounts" label="Connected accounts">
-      <CardHead title="Connected accounts" info="Your holdings, funds and trades come from files you upload, numbers you type, or the connections below that update them by themselves. Each one shows when it last changed." />
-      {/* the three files share the card's width: in four 240px columns they left the right quarter empty (VR3-009) */}
-      <TileGrid className="k-linkcards" fill>
-        {/* LIVE10B-043: the import's day said once, in India's time ("on 24 Oct" over "updated 25 Oct 2026" were one import) */}
-        <LinkCard to="/holdings" title="My Holdings" note={h?.source && h.updated_at ? noun(h.count, "stock", "stocks") : note(h, noun(h?.count, "stock", "stocks"))}>
-          {/* imported once, with the day: never "From your Zerodha login" beside "Zerodha · Not connected" as if it still came from there (LIVE9B-021);
-              "once" said (LIVE12B-019: "Imported from your Zerodha login" beside "Not connected" still read as a live link) */}
-          {h?.source ? `Imported once from ${sourceWords(h.source)}${h.updated_at ? ` on ${fmtDate(h.updated_at, { year: false, tz: "Asia/Kolkata" })}` : ""}${(daysOld(h.updated_at) ?? 0) >= HOLDINGS_OLD_DAYS ? `, ${daysOld(h.updated_at)} days ago` : ""}. Import a broker file or type them in.` : "Import a broker file or type your shares in."}
-        </LinkCard>
-        <LinkCard to="/money/mutual-funds" title="Mutual funds statement" note={note(mf, noun(mf?.count, "scheme", "schemes"))}>Upload your Consolidated Account Statement (PDF or CSV).</LinkCard>
-        <LinkCard to="/tax-report" title="Broker tradebooks" note={note(tax, noun(tax?.count, "file", "files"))}>Upload tradebooks and tax P&amp;L files from any broker for your capital gains.</LinkCard>
-      </TileGrid>
-      <Notice label="Keeping up to date">A file stays as it was until you upload a newer one. Connect once below and what a connection covers updates by itself.</Notice>
+    <Card id="accounts" label="What StratLab reads now">
+      <CardHead title={<>What StratLab reads now <TitleNote>each stays as it was until a newer one comes</TitleNote></>} info="Your holdings, funds and trades come from files you upload, numbers you type, or the connections below that update them by themselves. Each one shows when it last changed. Connect once below and what a connection covers updates by itself." />
+      <SetBoxes n={3}>
+        {/* LIVE10B-043: the import's day said once, in India's time ("on 24 Oct" over "updated 25 Oct 2026" were one import); imported once, with the day: never "From your Zerodha login"
+            beside "Zerodha · Not connected" as if it still came from there (LIVE9B-021, LIVE12B-019) */}
+        <SetBox icon="wallet" tint="blue" name="My Holdings" tag={tag(h, "stock", "stocks")}
+          line={h?.source ? `Imported once from ${sourceWords(h.source)}${h.updated_at ? ` on ${fmtDate(h.updated_at, { year: false, tz: "Asia/Kolkata" })}` : ""}${(daysOld(h.updated_at) ?? 0) >= HOLDINGS_OLD_DAYS ? `, ${daysOld(h.updated_at)} days ago` : ""}` : note(h, "Import a broker file or type your shares in")}>
+          <Link className="btn quiet" to="/holdings">Open holdings</Link></SetBox>
+        <SetBox icon="percent" tint="purple" name="Mutual funds statement" tag={tag(mf, "scheme", "schemes")} line={note(mf, "Your Consolidated Account Statement, PDF or CSV")}>
+          <Link className="btn quiet" to="/money/mutual-funds">Open mutual funds</Link></SetBox>
+        <SetBox icon="doc" tint="orange" name="Broker tradebooks" tag={tag(tax, "file", "files")} line={note(tax, "Tradebooks and tax P&L files, for your capital gains")}>
+          <Link className="btn quiet" to="/tax-report">{tax?.updated_at ? "Open the tax report" : "Upload a tradebook"}</Link></SetBox>
+      </SetBoxes>
     </Card>
   );
 }
 
+const CHECK_LOOK: [RegExp, IconName, Tint][] = [[/^Signed in/, "person", "blue"], [/server$/, "pulse", "green"], [/^India/, "building", "orange"], [/^US/, "globe", "blue"], [/^Crypto/, "coins", "gold"], [/^AI/, "bolt", "purple"], [/account$/, "wallet", "blue"]];
+const looks = (t: string): [IconName, Tint] => { const l = CHECK_LOOK.find(([re]) => re.test(t)); return l ? [l[1], l[2]] : ["line", "teal"]; };
 function ConnectionCheck() {
   const { me, fail } = useApp();
   const [checks, setChecks] = useState<Row[] | null>(null);
   const [checking, setChecking] = useState(false);
+  const [ran, setRan] = useState<string | null>(null);
   if (!me) return null;
   const u = me.usage;
 
@@ -216,20 +227,17 @@ function ConnectionCheck() {
         }
       }
       add({ t: "Your account", s: "pass", d: `${planLabel(me)} plan, ${u.backtests_used} Backtests this month` });
-    } catch (e) { fail(e); } finally { setChecking(false); }
+    } catch (e) { fail(e); } finally { setChecking(false); setRan(new Date().toISOString()); }
   };
 
+  const sum = checks && !checking && checks.length ? checkSum(checks) : null;
   return (
     <Card id="check" label="Connection check">
-      <CardHead title="Connection check" info={HELP.connection}
-        actions={<button type="button" className="btn quiet sm" disabled={checking} onClick={() => void run()}>{checking ? "Checking…" : "Run check"}</button>} />
+      <CardHead title={<>Connection check {ran && !checking && <TitleNote>last run {ago(ran)}</TitleNote>}</>} info={HELP.connection}
+        actions={<button type="button" className="btn" disabled={checking} onClick={() => void run()}>{checking ? "Checking…" : "Run check"}</button>} />
       {!checks && <p className="k-small k-muted k-hint-line">If something isn't loading: checks your sign-in, the server, each market's data and the AI builder.</p>}
-      {checks?.map((r) => (
-        <div key={r.t} className="k-line-row">
-          <span className="k-line-text"><b>{r.t}</b><span className="k-sub-line">{r.d}</span></span>
-          <Badge tone={TONE[r.s]}>{WORD[r.s]}</Badge>
-        </div>
-      ))}
+      {sum && <StandLine live icon={sum.ok ? "check" : "warn"} tint={sum.ok ? "green" : sum.bad ? "red" : "orange"} name={sum.name} testId="check-sum">{sum.line}</StandLine>}
+      {checks && <SetBoxes n={3}>{checks.map((r) => <SetBox key={r.t} testId="check-row" icon={looks(r.t)[0]} tint={looks(r.t)[1]} name={r.t} line={r.d} tag={<Tag tint={TONE[r.s]}>{WORD[r.s]}</Tag>} />)}</SetBoxes>}
     </Card>
   );
 }

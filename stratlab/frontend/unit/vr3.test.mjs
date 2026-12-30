@@ -14,7 +14,8 @@ test("VR3-001, VR3-009: two or three cards of a group page or a file list share 
   assert.match(hook, /fill && kids\.length >= 2 && kids\.length < fit \? kids\.length : fillCols\(kids\.length, fit\)/);
   assert.match(read("src/components/TileGrid.tsx"), /useNoOrphan<HTMLDivElement>\(fill\)/);
   assert.match(read("src/pages/NavPages.tsx"), /<TileGrid className="nav-cards" fill>/);
-  assert.match(read("src/pages/SettingsPage.tsx"), /<TileGrid className="k-linkcards" fill>/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: Settings' three boxes stand three in a row)
+  assert.match(read("src/pages/SettingsPage.tsx"), /<SetBoxes n=\{3\}>/);
   // the old behaviour for every other grid is untouched
   const { fillCols } = await import("../src/lib/noOrphan.ts");
   assert.equal(fillCols(5, 4), 3);
@@ -61,7 +62,7 @@ test("VR3-007: the saved-screen email box is level with the name box, its group 
 });
 
 test("VR3-008: 'Save this password for next time' has a line of its own under the password box", () => {
-  assert.match(read("src/components/ConnectedAccounts.tsx"), /<div className="k-field wide"><CheckField label="Save this password for next time"/);
+  assert.match(read("src/components/ConnectedAccounts.tsx"), /<\/div>\n[^\n]*\n[^\n]*\n[^\n]*<CheckField label="Save this password for next time"/);
 });
 
 test("VR3-010: Deep dive's look-back box is as wide as its words and its button stays beside it", () => {
@@ -102,7 +103,9 @@ test("VR3-016: the plan tables do not repeat their heading as the first column's
 
 test("VR3-017, VR3-019: the two run pickers have the width of their names; the US holder company box's hint fits it", () => {
   // LIVE1A-009: the two selects fill one card's width (a pair of columns), with what changed under them
-  assert.match(read("src/pages/CompareExperiments.tsx"), /<FormGrid label="Pick two runs" pair>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: each test is a box half the width with its whole name on it, and "Change" lists them all)
+  assert.match(read("src/pages/CompareExperiments.tsx"), /className="cmp-two" aria-label="Pick two runs"/);
+  assert.match(read("src/pages/compareTests.css"), /\.cmp-two \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.k-form\.k-form-pair \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(260px, 100%\), 1fr\)\); \}/);
   assert.match(read("src/components/CompanyPop.tsx"), /placeholder=\{market === "US" \? "Like AAPL or Apple"/);
 });

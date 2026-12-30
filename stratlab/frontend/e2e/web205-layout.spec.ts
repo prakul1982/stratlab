@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 // - a grid that promises a shading is shaded (the price's assumptions: a heatmap, its axes named, the darker the higher).
 // The bank page is the production HDFCBANK page's own data (e2e/fixtures/web205-hdfcbank.json: its capital, asset quality, quarters, margins
 // and price-grid sections, as the web205 backend lays them out); the theme and the other company are the fake world's.
-const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
+const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining") + "&open=all";      // (changed on purpose, 30 Dec 2026, the Theme page as approved: its sections stand in boxes: these measure every one)
 const BANK = readFileSync(new URL("./fixtures/web205-hdfcbank.json", import.meta.url), "utf8");
 const session = { access_token: "admin-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400,
   refresh_token: "r", user: { id: "u-admin", aud: "authenticated", email: "owner@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } };
@@ -38,8 +38,9 @@ async function open(page: Page, url: string, ready: string, scheme: "light" | "d
 type Found = { periods: { table: string; heads: string[] }[]; multis: { scene: string; row: number; panels: number[]; left: number; right: number; cols: number }[];
   overlaps: string[]; heat: { cells: number; shades: number; corner: string; axis: string }[] };
 
+// (changed on purpose, 30 Dec 2026, the Full analysis as approved: the deck's sections stand in boxes: ?open=all draws every one)
 async function measure(page: Page, months: string[]): Promise<Found> {
-  return page.locator('[data-testid="company-v2"], [data-testid="theme-v2"]').first().evaluate((root, MONTHS) => {
+  return page.locator('[data-testid="company-web"], [data-testid="theme-v2"]').first().evaluate((root, MONTHS) => {
     const out: Found = { periods: [], multis: [], overlaps: [], heat: [] };
     const my = new RegExp(`^(${MONTHS.join("|")}) (19|20)\\d{2}$`);
     for (const t of root.querySelectorAll("table")) {
@@ -70,7 +71,7 @@ async function measure(page: Page, months: string[]): Promise<Found> {
 
 const key = (h: string) => { const [m, y] = h.split(" "); return Number(y) * 12 + MONTHS.indexOf(m); };
 
-for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", "/research/IN/TATASTEEL?view=analysis", "company-v2"], ["bank", "/research/IN/HDFCBANK?view=analysis", "company-v2"]] as const) {
+for (const [name, url, ready] of [["theme", THEME_URL, "theme-v2"], ["company", "/research/IN/TATASTEEL?view=analysis&open=all", "company-web"], ["bank", "/research/IN/HDFCBANK?view=analysis&open=all", "company-web"]] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test(`the ${name} page's tables run oldest first, its multiples fill their row, no chart label overlaps another (${scheme})`, async ({ page }) => {
       test.setTimeout(150_000);
@@ -112,7 +113,10 @@ test("a table of many quarters shows the ones that fit, the newest first, with E
   test.skip(info.project.name === "phone", "on a phone its rows are cards");
   test.setTimeout(180_000);                     // its analysis is built on the first visit
   await page.setViewportSize({ width: 1024, height: 900 });       // (even the eight quarters of a fresh store don't fit)
-  await open(page, "/research/US/AAPL?view=analysis", "company-v2", "light");
+  // (30 Dec 2026: Apple's figures are stored by the first visit to its analysis in a fresh world; run alone, the page said "not stored yet", which it doesn't ask again about)
+  await page.goto("/research/US/AAPL?view=analysis&open=all");
+  await expect.poll(async () => { const r = await page.request.get(`${process.env.E2E_API ?? "http://127.0.0.1:8765"}/research/deep/AAPL/web?region=US`, { headers: { Authorization: `Bearer ${session.access_token}` } }); return !!(await r.json()).docspec_web; }, { timeout: 120_000, intervals: [2000] }).toBe(true);
+  await open(page, "/research/US/AAPL?view=analysis&open=all", "company-web", "light");
   const bar = page.getByTestId("te-window").first(), table = bar.locator("xpath=following-sibling::*[1]").getByRole("table");
   await expect(bar.getByRole("button", { name: "Later →" })).toBeDisabled();
   const heads = () => table.locator("thead th").allInnerTexts();
@@ -133,7 +137,7 @@ test("a table of quarters is measured again when its card gets narrower or its l
     const s = document.createElement("style"); s.id = "narrow"; s.textContent = ".k-tbl-wrap :is(th, td, th *, td *) { font-size: 3px !important; padding: 0 !important; min-width: 0 !important } .k-tbl-wrap th button { display: none !important }";
     document.head.append(s);
   }));
-  await open(page, "/research/US/AAPL?view=analysis", "company-v2", "light");
+  await open(page, "/research/US/AAPL?view=analysis&open=all", "company-web", "light");
   const bar = page.getByTestId("te-window"), table = page.locator(".k-tbl-wrap", { has: page.getByRole("table", { name: "Every quarter stored" }) });
   await expect(table).toBeAttached();
   await expect(bar).toHaveCount(0);

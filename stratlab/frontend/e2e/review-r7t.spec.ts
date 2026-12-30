@@ -59,7 +59,8 @@ test("SENSEX at the 8 Oct close after the open says so, and the mood waits (R7T-
 
 test("Mine's SENSEX tile names the day of a move that isn't today's (R7T-003)", async ({ page }) => {
   const candles = ["2026-10-06", "2026-10-07", "2026-10-08"].map((d, i) => ({ t: `${d}T00:00:00+05:30`, o: 72000, h: 72500, l: 71400, c: [72100, 72640, 71593.24][i], v: 0 }));
-  const errors = await open(page, "/mine", [[/\/research\/chart\/IN\/(%5E|\^)BSESN/, { currency: "INR", source: "x", tf: "1d", more: false, candles }]]);
+  // (changed on purpose, 30 Dec 2026: every tile comes in one read)
+  const errors = await open(page, "/mine", [[/\/watch\/board\?/, { rows: { "IN:^BSESN": { candles } } }]]);
   const tile = page.locator('[data-market="sensex"]');
   await expect(tile.getByTestId("mine-mkt-when")).toHaveText(/on 8 Oct/, { timeout: 30_000 });
   expect(errors).toEqual([]);
@@ -105,7 +106,7 @@ test("a 52-week range that can't be the share's is not shown under its price (R7
     [/\/research\/company\/IN\/RELIANCE(\?lean=1)?$/, edited((j) => ({ ...j, range52: { low: 698000, high: 806102.8 } }))],
   ]);
   await expect(page.getByTestId("company-price")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("company-card")).not.toContainText("52-week range");       // (Release 241: the range is a figure under the year's picture)
+  await expect(page.getByTestId("company-card")).not.toContainText(/52.weeks?.*(range|low to high)/);       // (Release 241: the range is a figure under the year's picture)
   await expect(page.getByTestId("company-card")).not.toContainText("6,98,000");
   expect(errors).toEqual([]);
 });

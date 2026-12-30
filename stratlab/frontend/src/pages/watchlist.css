@@ -1,13 +1,16 @@
 /* the watchlist page (WatchlistPage.tsx) and its picture */
 .watch-foot { display: flex; flex-wrap: wrap; gap: 4px var(--s4); align-items: baseline; justify-content: space-between; } .watch-foot .k-note { margin: 0; min-height: 1.5em; }
 .watch-none, .watch-opening { display: grid; align-content: center; min-height: 340px; } .watch-opening { min-height: 428px; } .watch-none { justify-items: center; }
-.watch-flags:empty, .watch-flags:not(:has(*)) { display: none; }
-.watch-acts { display: inline-flex; gap: 4px; } .watch-acts .btn { border-color: transparent; background: none; }
+.watch-table .watch-sym { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; } .watch-flags { display: contents; } .watch-sym .surv-badge { font-size: 12px; } .watch-n { color: var(--muted); font-size: 14px; font-weight: 400; }
+.watch-table .k-tbl-wrap { border: 0; border-radius: 0; background: none; } .watch-table { border: 1px solid var(--tile-line); border-radius: 12px; overflow: hidden; background: var(--tile); }
+.watch-acts { display: inline-flex; gap: 6px; } .watch-acts .btn { width: 34px; height: 34px; padding: 0; border-color: var(--tile-line); background: none; }
 .watch-rest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 16px; margin: 0; } .watch-rest [data-wide] { grid-column: 1 / -1; } .watch-rest dt { font-size: 12.5px; color: var(--muted); } .watch-rest dd { margin: 0; font-variant-numeric: tabular-nums; }
-.watch-lists { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.watch-lists > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 @media (max-width: 640px) { .watch-none, .watch-opening { min-height: 200px; } .watch-opening { min-height: 390px; } }
 .glance-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: var(--s4); align-items: stretch; } .glance-cards > .k-card { margin: 0; }
-.watch-name { max-width: 190px; } .glance-cards .k-card-head > .k-card-actions { flex: 1 1 100%; }
-@media (min-width: 641px) { #list .k-table td .viz-range { width: 112px; } #list .k-table td :is(.viz-range + .k-sub-line, .k-sub-line) { white-space: nowrap; } #list .k-table :is(th, td) { padding-inline: 9px; } #list .k-table th button.k-th-sort { white-space: nowrap; } }
-@container (max-width: 719px) { #list .k-table :is(th, td) { padding-inline: 6px; } #list .watch-name { max-width: 130px; } }
-@media (max-width: 640px) { .watch-name { max-width: 100%; } .watch-flags .surv-badge { max-width: none; overflow: visible; } .watch-what { display: inline-block; max-width: 120px; white-space: normal; } .watch-acts .btn { min-width: 44px; min-height: 44px; border-color: var(--field-line); } }
+.watch-name { display: inline-block; max-width: 230px; } .glance-cards .k-card-head > .k-card-actions { flex: 1 1 100%; }
+@media (min-width: 641px) { #list .k-table td .viz-range { width: 112px; } #list .k-table td :is(.viz-range + .k-sub-line, .k-sub-line) { white-space: nowrap; } #list .k-table :is(th, td) { padding-inline: 9px; } #list .k-table thead :is(th, button, span) { white-space: nowrap; } #list .hold-year { display: block; width: 64px; } }
+@container (max-width: 719px) { #list .k-table :is(th, td) { padding-inline: 6px; } #list .watch-name { max-width: 170px; } }
+@media (max-width: 640px) { .watch-name { max-width: 100%; } .watch-flags .surv-badge { max-width: none; overflow: visible; } .watch-acts .btn { min-width: 44px; min-height: 44px; } }
+/* a phone's rows keep the list's own padding inside its outline */
+@media (max-width: 640px) { .watch-table .k-tbl-wrap.stack.compact .k-table tbody tr { padding-inline: 12px 26px; } .calm-actions > [data-testid="watch-import-line"] > button, .calm-actions > [data-testid="watch-import-line"] ~ .btn { flex: 1 1 40%; } .watch-table .k-note { padding: 0 12px 10px; } }

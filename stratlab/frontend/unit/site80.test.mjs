@@ -1,3 +1,4 @@
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -86,9 +87,10 @@ test("LIVE17B-006: with scripts off the sign-in page says its sentence once", as
 });
 
 test("LIVE17B-004: the tax report on a phone: one width of controls, the year unbroken, one figure as a line", () => {
-  const src = read("src/pages/TaxReportPage.tsx"), css = read("src/styles.css");
+  const src = taxReport(), css = read("src/styles.css");
   assert.match(src, /\{ value: "replace", label: "Start again with this file", short: "Start again" \}/);
-  assert.match(src, /<CardHead title=\{<>Total tax estimate, <span className="nowrap">\{y\.label\}<\/span><\/>\}/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the card is "Your tax for FY 2026-27", short enough for one line at 390 px)
+  assert.match(src, /name: `Your tax for \$\{y\.label\}`/);
   // (changed on purpose, web246: the redesigned page, its controls are the shared filter bar and the title row's buttons, one height at every width)
   assert.match(src, /<FilterBar label="Which sales"/); assert.doesNotMatch(css, /\.tax-controls/);
 });
@@ -96,7 +98,7 @@ test("LIVE17B-004: the tax report on a phone: one width of controls, the year un
 test("LIVE17A-010 / LIVE17B-007 / LIVE17B-005: Movers' settings, Positioning's shares and switches, Money's card titles on a phone", () => {
   // (Release 241: Movers' settings are the shared drop-downs, as wide as what they say and drawn before the lists come; e2e/site80 still
   // measures that nothing moves when they do)
-  assert.match(read("src/pages/movers.css"), /\.mv-strip \{ min-height: 95px; \}/);
+  assert.match(read("src/pages/MoversPage.tsx"), /<Figures figures=\{strip\} wait=\{view \? 0 : 5\}/);      // (changed on purpose, the redesign, picture 79, 30 Dec 2026: the five figures are tiles, and five blank tiles of their size keep the place)
   const css = read("src/styles.css");
   assert.match(css, /\.pos-split \{ display: flex; flex-wrap: wrap; row-gap: 4px; max-width: 100%; \}/);
   assert.match(css, /#pos-part \.behind-slot \.k-card-actions > \.k-seg, #pos-part \.behind-slot \.k-card-actions > \.btn \{ width: 100%;/);

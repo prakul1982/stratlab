@@ -57,3 +57,17 @@ def test_a_symbol_that_is_not_one_is_refused_and_a_signed_out_visitor_too(w):
 def test_the_newest_day_s_own_date_isn_t_ahead_of_today(w):
     got = w["client"].get("/research/returns/IN/INFY", headers=PRO).json()
     assert date.fromisoformat(got["as_of"]) <= date.today() + timedelta(days=1)
+
+
+def test_a_theme_has_its_six_months_too():
+    """30 Dec 2026: the theme page sets 1, 3 and 6 months, 1 and 3 years against the index, each counted by the one rule (base)."""
+    from datetime import date, timedelta
+    day0 = date(2023, 1, 2)
+    bars = [{"t": (day0 + timedelta(days=i)).isoformat(), "c": 100 + i * 0.1} for i in range(1300)]
+    red = TP.reduce_bars(bars)
+    assert set(red["ret"]) == {"1M", "3M", "6M", "1Y", "3Y"} and red["ret"]["6M"] == TP.change(TP._pairs(bars), 6) and red["ret"]["3M"] < red["ret"]["6M"] < red["ret"]["1Y"]
+    out = TP.compute([("A", "A"), ("B", "B")], {"A": red, "B": red}, red, "NIFTY 500")
+    assert out["median"]["6M"] == {"median": red["ret"]["6M"], "n": 2} and out["returns"]["6M"] == {"theme": red["ret"]["6M"], "bench": red["ret"]["6M"]}
+    # a company read from the day's stored row only has no six months yet: said as not there, never as another period's
+    row = TP.from_daily_row([100.0, 1, 2, 3, 4, 5, 6, 0, 0], "2026-10-27")
+    assert row["ret"]["6M"] is None and TP.compute([("A", "A")], {"A": row}, None, "NIFTY 500")["median"]["6M"] is None

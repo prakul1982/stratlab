@@ -1,6 +1,7 @@
 """FREE-TIER (owner, Nov: "we aren't giving much for free; the public stuff is only to attract people"): Free's smaller limits, Basic and
 Pro unchanged, the 14-day grace for accounts made before the change and its one-time notice, a Free reader sharing the Basic/Pro company
 read, a new theme counted once, Free's 0 decks and the sample deck, the tax report's downloads on Basic, and the plan copy saying so."""
+from tests import door_kit
 import base64
 from datetime import datetime, timedelta, timezone
 
@@ -316,7 +317,8 @@ def test_the_sample_deck_is_the_kept_theme_pdf(monkeypatch):
     from app import computed, main, sample_deck
     # (updated on purpose, blog2: each kept deck says the versions it was made under, as computed.put records them; only today's are offered)
     # (changed on purpose, rm199: only a deck the theme engine drew is offered, its gate says "engine": true)
-    now_v = {"versions": computed.versions("deck:theme"), "gate": {"engine": True}}
+    # (changed on purpose, ov252: a kept deck says today's last check passed that very file; one that says nothing is not offered)
+    now_v = door_kit.passed({"versions": computed.versions("deck:theme"), "gate": {"engine": True}})
     rows = [{"id": "old", "label": "India defence (PDF, 2026-11-11)", "region": "IN", "meta": {"versions": [0, 0, 0, 0], "gate": {"engine": True}}},
             {"id": "a", "label": "Railways (PDF, 2026-11-10)", "region": "IN", "meta": now_v},
             {"id": "b", "label": "India defence (PPTX, 2026-11-09)", "region": "IN", "meta": now_v},
@@ -325,7 +327,7 @@ def test_the_sample_deck_is_the_kept_theme_pdf(monkeypatch):
     assert sample_deck.pick(rows[:3])["id"] == "a"                    # not kept: the newest current PDF of any theme
     assert sample_deck.pick(rows[2:3]) is None
     monkeypatch.setattr(computed, "entries", lambda kind, q="", region="", limit=500: rows if kind == "deck:theme" else [])
-    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: {"value": base64.b64encode(b"%PDF-sample").decode()} if hk == "c" else None)
+    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: door_kit.kept(b"%PDF-sample") if hk == "c" else None)
     c = TestClient(main.app)                                          # no sign-in: a visitor
     info = c.get("/pricing/sample-deck/info").json()
     # (updated on purpose, LIVE12B-021: /info names the deck's id too, which the link carries so the file is the theme it names)
@@ -339,10 +341,11 @@ def test_the_sample_deck_link_downloads_the_deck_it_names_even_after_a_newer_one
     """LIVE12B-021: the Plans page read /info ("Cement"), a newer deck was kept, and the download was the newest (Oil and gas): the link
     carries the id /info named and gets that deck while it is still a current kept PDF; an id no longer kept falls back to the pick."""
     from app import computed, main
-    now_v = {"versions": computed.versions("deck:theme"), "gate": {"engine": True}}          # (changed on purpose, rm199: engine decks only)
+    # (changed on purpose, rm199: engine decks only) (changed on purpose, ov252: a kept deck says today's last check passed that very file; one that says nothing is not offered)
+    now_v = door_kit.passed({"versions": computed.versions("deck:theme"), "gate": {"engine": True}})
     rows = [{"id": "cem", "label": "Cement (PDF, 2026-11-17)", "region": "IN", "meta": now_v}]
     monkeypatch.setattr(computed, "entries", lambda kind, q="", region="", limit=500: rows if kind == "deck:theme" else [])
-    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: {"value": base64.b64encode(f"%PDF-{hk}".encode()).decode()})
+    monkeypatch.setattr(computed, "get_hk", lambda kind, hk: door_kit.kept(f"%PDF-{hk}".encode()))
     c = TestClient(main.app)
     info = c.get("/pricing/sample-deck/info").json()
     assert info["theme"] == "Cement" and info["id"] == "cem"

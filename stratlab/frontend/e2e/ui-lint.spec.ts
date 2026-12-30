@@ -69,6 +69,7 @@ export const RULES: Record<string, string> = {
   R30: "Uneven pair, hidden items or a block not sized to the screen (owner, 21 Nov; site87): two cards side by side, or a card beside a column of cards, whose heights differ by > 2px; a \"+N more\" with nothing to press; a list's rows cut off by a box that doesn't scroll; (a) a list or table taller than the screen that doesn't scroll inside its block; (b) a scroll box hiding fewer than 3 rows; (c) a scroll box taller than the screen; (d) a paging or show-more control on a list",
   R31: "Switch not filled (owner, 24 Dec): a switch whose choices sit off its middle, the space over and under them (or beside them) differing by > 2px",
   R32: "A button twice (owner, 26 Dec): two buttons with the same words on one page that aren't one per row of a list, or two filled buttons in one card, form or page head",
+  R33: "Off its box's middle (owner, 30 Dec): an icon, date tile or button > 2px off the middle of the words beside it, or the lot off the middle of its box; a button's words off its middle; tiles side by side whose figures or notes stand on different lines",
 };
 
 interface Row extends Violation { page: string; label: string; width: number; theme: string; shot?: string; allowed?: string }
@@ -207,6 +208,10 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   expect(await fire(`<div class="row"><div class="k-card tall">Long card<p>x</p></div><div class="k-card">Short</div></div>`), "R1 short card beside a tall one").toContain("R1");
   expect(await fire(`<div class="row"><div class="k-card tall" style="height:260px">A<p>${"line ".repeat(200)}</p></div><div class="k-card" style="height:260px">B<p>${"line ".repeat(200)}</p></div></div>`), "R1 two full cards").not.toContain("R1");
   // R1 with the short card stretched by the row: its border is as tall, but it is empty inside
+  // cards half below a scrolling list's fold: their words below the fold are theirs (30 Dec 2026), and a real hole there is still one
+  const fold = (a: number, b: number) => `<div style="height:60px;overflow-y:auto"><div class="row" style="align-items:stretch">${[a, b].map((n) => `<div class="k-card"><p style="margin:0;line-height:20px;width:100px">${"line<br>".repeat(n)}</p></div>`).join("")}</div></div>`;
+  expect(await fire(fold(10, 10)), "R1 two full cards cut by the fold").not.toContain("R1");
+  expect(await fire(fold(10, 2)), "R1 a short card beside a long one cut by the fold").toContain("R1");
   expect(await fire(`<div class="row" style="align-items:stretch"><div class="k-card" style="min-height:400px"><p>${"line ".repeat(500)}</p></div><div class="k-card">Short</div></div>`), "R1 stretched short card").toContain("R1");
   // R2 sparse wide card
   expect(await fire(`<div class="k-card" style="width:1100px;height:200px"><h3>Two figures</h3><div style="display:flex;gap:30px"><b class="k-stat-v">12</b><b class="k-stat-v">34</b></div></div>`), "R2 wide card with two figures").toContain("R2");
@@ -229,6 +234,9 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   // (Release 225) a word of the text that explains itself has no box: it wraps with its line; the same words in a box still count
   expect(await fire(`<p style="width:74px">of <button style="all:unset">Total debt / equity</button></p>`), "R4 a word in the text").not.toContain("R4");
   expect(await fire(`<p style="width:74px"><button style="all:unset;border:1px solid #333">Total debt / equity</button></p>`), "R4 the same in a box").toContain("R4");
+  // (30 Dec 2026) a row's own name that opens the row: it wraps as a row's name does; a button in the same row still counts
+  expect(await fire(`<div class="kb-row" style="width:120px"><button class="kb-cover" style="padding:0;display:inline-flex">ITR due date for the year (audit cases)</button></div>`), "R4 a row's name").not.toContain("R4");
+  expect(await fire(`<div class="kb-row" style="width:120px"><button style="width:70px">Delete my holdings</button></div>`), "R4 a button in a row").toContain("R4");
   // R5 labels of different heights push the controls out of line
   expect(await fire(`<div class="k-form"><div class="k-field"><label>A label that is long enough to wrap onto a second line here</label><input></div><div class="k-field"><label>Short</label><input></div><div class="k-field" style="width:150px"><label>Another very long label for wrapping</label><input></div></div>`), "R5 controls at different y").toContain("R5");
   // R6 a four-line hint squeezed under one box of a row of boxes
@@ -239,6 +247,14 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   // R8 the same figure three times on a card
   expect(await fire(`<div class="k-card"><b>₹77,61,298</b><p>Your gain is ₹77,61,298</p><div>Total ₹77,61,298</div></div>`), "R8 repeated figure").toContain("R8");
   expect(await fire(`<div class="k-card"><b>₹77,61,298</b><p>Your gain is ₹12,000</p></div>`), "R8 distinct figures").not.toContain("R8");
+  // (30 Dec 2026: a box of several deck sections: once in each is each section's own figure; a true repeat inside one section, or in the box's words and its section, still fails)
+  const box8 = (own: string, ...secs: string[]) => `<div class="k-card"><h2>Value</h2>${own}${secs.map((s, i) => `<section data-testid="te-section-s${i}">${s}</section>`).join("")}</div>`, says8 = (n: number) => "<p>It grew +10.1% a year.</p>".repeat(n);
+  expect(await fire(box8("", says8(1), says8(1), says8(1))), "R8 once in each of three sections").not.toContain("R8");
+  expect(await fire(box8("", says8(1), says8(3))), "R8 three times in one section").toContain("R8");
+  const bars8 = (cls: string) => box8("", says8(1) + `<div class="${cls}">${"<div><span>₹2.75 lakh cr</span></div>".repeat(4)}</div>`);
+  expect(await fire(bars8("wc-plot")), "R8 a chart's own amounts, drawn in HTML").not.toContain("R8");
+  expect(await fire(bars8("tiles")), "R8 the same amounts as tiles").toContain("R8");
+  expect(await fire(box8(says8(1), says8(1), says8(2))), "R8 in the box's words and twice in a section").toContain("R8");
   // R9 four cards and one alone
   const cells = (n: number) => Array.from({ length: n }, (_, i) => `<div class="k-card" style="height:90px">Card ${i}</div>`).join("");
   expect(await fire(`<div class="grid">${cells(5)}</div>`), "R9 4+1").toContain("R9");
@@ -298,6 +314,8 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const head = (gap: number) => `<main><h1 style="margin:0;font-size:28px;line-height:34px">Notebook</h1><p style="margin:0">What it tests</p><div class="k-card" style="margin-top:${gap}px;height:100px">About</div></main>`;
   expect(await fire(head(80)), "R21 blank band").toContain("R21");
   expect(await fire(head(24)), "R21 normal gap").not.toContain("R21");
+  // a part of a picture drawn as a card of its own (.inv-board, the Invest pages) is the first card, and is checked like any other card
+  expect(await fire(`<main><h1 style="margin:0">IPOs</h1><div class="k-card viz-card inv-board"><section class="viz-part" style="border:1px solid #888;height:300px"></section><div class="k-card" style="height:100px;border:1px solid #888">List</div></div></main>`), "R21 a part drawn as a card").not.toContain("R21");
   // R22 change rows whose tags differ in width push the name to a different x ("Leaving F&O", "Lot size", "Expiry or session")
   const tagRow = (tag: string, fixed: boolean) => `<div style="display:flex;gap:8px;align-items:center"><span class="badge" style="${fixed ? "width:140px" : ""}">${tag}</span><a href="#">RELIANCE</a></div>`;
   expect(await fire(`<div>${["Leaving F&O", "Lot size", "Expiry or session"].map((t) => tagRow(t, false)).join("")}</div>`), "R22 names out of column").toContain("R22");
@@ -325,6 +343,9 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   expect(await fire(wrap("data-grid", 600)), "R27 a grid scrolls on purpose").not.toContain("R27");
   expect(await fire(`<table><tbody><tr><th><span style="display:block;width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hindalco Industries</span></th></tr></tbody></table>`), "R27 a name cut to a few letters").toContain("R27");
   expect(await fire(`<table><tbody><tr><th><span style="display:block;width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hindalco Industries</span></th></tr></tbody></table>`, true), "R27 is for desktops").not.toContain("R27");
+  // R11: a small button on a phone; a name whose ::after covers a tall enough box is not one, and in a low box it is
+  const cover = (h: number) => `<style>.t-cover{padding:0;border:0;height:20px;display:inline-flex}.t-cover::after{content:"";position:absolute;inset:0}</style><div style="position:relative;height:${h}px;width:300px"><button class="t-cover">A name</button></div>`;
+  expect(await fire(cover(60), true), "R11 a covered row").not.toContain("R11"); expect(await fire(cover(24), true), "R11 a low covered row").toContain("R11");
   // R28 (owner, 18 Nov: "center align everything properly") a left header over right-aligned numbers; a head's button 8px under its title's line
   const numTable = (th: string) => `<table><thead><tr><th style="text-align:left">Stock</th><th style="text-align:${th}">Price</th></tr></thead><tbody><tr><td>TCS</td><td style="text-align:right">3,000</td></tr><tr><td>INFY</td><td style="text-align:right">1,500</td></tr></tbody></table>`;
   expect(await fire(numTable("left")), "R28 header off its cells").toContain("R28");
@@ -336,6 +357,9 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const cells29 = (va: string) => `<table style="width:400px"><tbody><tr><td style="vertical-align:${va};padding:10px">One</td><td style="padding:10px">Two<br>lines</td></tr></tbody></table>`;
   expect(await fire(cells29("top")), "R29 a cell on its row's top line").toContain("R29");
   expect(await fire(cells29("middle")), "R29 cells on the row's centre").not.toContain("R29");
+  // (30 Dec 2026: a row's name kept on one line by a rule on the cell's first child: measured while its contents are wrapped, the columns move and the row loses a line)
+  const name29 = (w: number) => `<style>.fit th > a:first-child{white-space:nowrap}</style><table class="fit" style="width:${w}px"><tbody><tr><th style="font:14px sans-serif"><a href="#x">Operating margin</a></th><td style="font:14px sans-serif">${"Operating income over revenue. ".repeat(4)}</td></tr></tbody></table>`;
+  for (let w = 240; w <= 400; w += 8) expect(await fire(name29(w)), `R29 a centred name kept on one line, ${w}px`).not.toContain("R29");
   const fold29 = (pad: string) => `<div style="width:600px"><details class="k-fold" open><summary class="k-fold-sum" style="display:grid;grid-template-columns:1fr 1fr;padding:12px;align-items:center"><span>Name</span><span>1</span></summary><div class="k-fold-body" style="padding:${pad}">Body text</div></details></div>`;
   expect(await fire(fold29("8px 12px 8px 12px")), "R29 a fold body with equal insets").not.toContain("R29");
   expect(await fire(fold29("8px 96px 8px 12px")), "R29 a fold body short of the right edge").toContain("R29");
@@ -351,6 +375,22 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   expect(await fire(`<main><div class="row"><button class="btn quiet">Open</button></div><div class="row"><button class="btn quiet">Open</button></div></main>`), "R32 one per row").not.toContain("R32");
   expect(await fire(`<main><div class="k-card"><button class="btn">Save</button><button class="btn">Backtest it</button></div></main>`), "R32 two filled in one card").toContain("R32");
   expect(await fire(`<main><div class="k-card"><button class="btn">Save</button><button class="btn quiet">Backtest it</button></div></main>`), "R32 one filled").not.toContain("R32");
+  // R33 (owner, 30 Dec: "everything is center aligned") each part moved 4px off its line fires; in its place it doesn't
+  const box33 = (icon = "", words = "", tool = "", box = "") => `<div class="kb-row" style="display:flex;align-items:center;gap:12px;width:500px;min-height:90px;padding:10px 15px;box-sizing:border-box;border:1px solid #888;border-radius:12px;${box}"><span class="kb-ic" aria-hidden="true" style="width:34px;height:34px;background:#335;${icon}"></span><div class="kb-words" style="flex:1;line-height:20px;${words}"><b style="display:block">Company slides</b><em style="display:block">The whole company, with sources.</em></div><div class="kb-tools" style="${tool}"><button class="btn" style="height:38px;border:1px solid #888">PDF</button></div></div>`;
+  expect(await fire(box33()), "R33 a box on its middle").not.toContain("R33");
+  for (const [n, h] of Object.entries({ icon: box33("position:relative;top:4px"), words: box33("", "position:relative;top:-4px"), button: box33("", "", "position:relative;top:4px"), "all three": box33("", "", "", "align-content:center;padding-bottom:18px") })) expect(await fire(h), `R33 ${n} 4px off`).toContain("R33");
+  // the buttons on a line of their own under the words, at the right (the company page's files, 30 Dec) fire; a tile (its icon over its words) and a bar at the foot don't
+  expect(await fire(box33("", "flex:1 0 400px", "margin-left:auto", "flex-wrap:wrap")), "R33 buttons under the words").toContain("R33");
+  const foot33 = (box: string, foot: string) => `<div style="display:grid;gap:10px;width:300px;height:140px;align-content:start;padding:12px;border:1px solid #888;border-radius:12px;${box}"><span class="kb-ic" style="width:34px;height:34px;background:#335"></span><b>Settings</b>${foot}</div>`;
+  expect(await fire(foot33("", "")), "R33 an icon over its words").not.toContain("R33");
+  expect(await fire(foot33("grid-template-columns:34px 1fr;grid-template-rows:1fr auto;align-items:center", '<span style="grid-column:1/-1;height:10px;background:#555"></span>')), "R33 a bar at the foot").not.toContain("R33");
+  const btn33 = (p: string) => `<button class="btn" style="display:inline-flex;align-items:center;gap:6px;height:44px;box-sizing:border-box;border:1px solid #888;border-radius:9px;padding:${p}"><svg width="16" height="16"></svg>Download</button>`;
+  expect(await fire(btn33("0 12px")), "R33 a button's words in its middle").not.toContain("R33"); expect(await fire(btn33("8px 12px 0")), "R33 a button's words 4px low").toContain("R33");
+  const tiles33 = (pad: number) => `<div class="kb-tiles" style="display:grid;grid-template-columns:1fr 1fr;width:500px">${[0, pad].map((p) => `<div class="kb-tile" style="border:1px solid #888;line-height:20px"><div class="kb-k">Name</div><div class="kb-v" style="margin-top:${p}px">12%</div><div class="kb-d">note</div></div>`).join("")}</div>`;
+  expect(await fire(tiles33(0)), "R33 tiles on the same lines").not.toContain("R33"); expect(await fire(tiles33(4)), "R33 a figure 4px lower").toContain("R33");
+  // R28: a head whose title has its note under it: the controls at the block's middle
+  const note28 = (top: number) => `<div class="k-card-head" style="display:flex;width:500px"><div class="k-card-titlerow" style="width:200px;height:46px"><h2 class="k-card-title" style="margin:0;font-size:17px;line-height:26px">Each sale</h2><span>2 sales</span></div><div class="k-card-actions" style="margin-top:${top}px;height:44px"><button class="btn" style="height:44px">CSV</button></div></div>`;
+  expect(await fire(note28(1)), "R28 controls at the words' middle").not.toContain("R28"); expect(await fire(note28(12)), "R28 controls under it").toContain("R28");
   // R30 (owner, 21 Nov: "add a scroll, don't extend it") two cards side by side of different heights; "+24 more" with nothing to press
   const pair30 = (h: number) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;width:800px;align-items:start"><section class="k-card" style="border:1px solid #888;height:300px">A</section><section class="k-card" style="border:1px solid #888;height:${h}px">B</section></div>`;
   expect(await fire(pair30(360)), "R30 a card 60px taller than its neighbour").toContain("R30");

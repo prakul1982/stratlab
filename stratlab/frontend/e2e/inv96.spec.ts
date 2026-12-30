@@ -34,22 +34,23 @@ test("a watchlist's own dates: Date · Company · What, each company linking to 
   await signIn(page, n);
   await page.goto("/invest?open=coming");          // (changed on purpose, Release 241, owner: the address picks the part read here)
   const card = page.getByTestId("invest-events");
-  const table = card.getByRole("table", { name: "Coming up" });
-  await expect(table.locator("tbody tr").first()).toBeVisible({ timeout: 30_000 });
-  for (const h of ["Date", "Company", "What"]) await expect(table.getByRole("columnheader", { name: h })).toBeAttached();
-  const rows = await table.locator("tbody tr").evaluateAll((rs) => rs.map((r) => ({ to: r.querySelector("th a")?.getAttribute("href") ?? "", what: r.querySelector("td:last-child")?.textContent?.trim() ?? "" })));
+  // (changed on purpose, 30 Dec 2026, the Invest pages as approved: a box a date, with its day as a tile, the company and what it is; a table before)
+  const list = card.getByRole("group", { name: "Your companies ahead" }).getByTestId("coming-row");
+  await expect(list.first()).toBeVisible({ timeout: 30_000 });
+  const rows = await list.evaluateAll((rs) => rs.map((r) => ({ to: r.querySelector("a")?.getAttribute("href") ?? "", what: r.querySelector("em")?.textContent?.trim() ?? "", day: r.querySelector("time")?.getAttribute("datetime") ?? "" })));
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.length).toBeLessThanOrEqual(5);
-  for (const r of rows) { expect(r.to, JSON.stringify(rows)).toMatch(/^\/research\/IN\/(RELIANCE|TCS|ITC)$/); expect(r.what).not.toBe(""); }
+  for (const r of rows) { expect(r.to, JSON.stringify(rows)).toMatch(/^\/research\/IN\/(RELIANCE|TCS|ITC)$/); expect(r.what).not.toBe(""); expect(r.day).toMatch(/^\d{4}-\d\d-\d\d$/); }
   await expect(card.getByTestId("invest-coming-why")).toHaveCount(0);
-  // every column on screen, on a phone too (ui-lint R18)
-  expect(await table.evaluate((t) => { const b = t.closest(".k-tbl-wrap") as HTMLElement; return b.scrollWidth <= b.clientWidth + 1; })).toBe(true);
+  // every box whole on screen, on a phone too (ui-lint R18)
+  expect(await list.evaluateAll((rs) => rs.every((r) => r.scrollWidth <= r.clientWidth + 1))).toBe(true);
   await page.screenshot({ path: `test-results/inv96-mine-${info.project.name}.png`, fullPage: true });
   await cardOf(page, "coming").getByTestId("see-calendar").click();
   // (changed on purpose, Release 241, the owner: "Filters are always on show, look like drop-downs": on a phone "Which dates" is a drop-down in the Calendar's filter row)
   if (info.project.name === "phone") await expect(page.getByRole("combobox", { name: "Which dates" }).locator("option:checked")).toHaveText("My stocks", { timeout: 30_000 });
-  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"]')).toHaveText("My stocks", { timeout: 30_000 });
-  // the Calendar lists the card's first company too
+  else await expect(page.getByRole("group", { name: "Which dates" }).locator('[aria-pressed="true"] > b')).toHaveText("My stocks", { timeout: 30_000 });
+  // the Calendar lists the card's first company too (30 Dec 2026: every date is a switch beside the day's)
+  await page.getByRole("radiogroup", { name: "Dates shown" }).getByRole("radio", { name: /^All / }).click({ timeout: 30_000 });
   await expect(page.getByTestId("cal-all").locator(`a[href="${rows[0].to}"]`).first()).toBeVisible({ timeout: 30_000 });
 });
 
@@ -62,7 +63,7 @@ test("no stocks: the market's events, labelled, with the way to add stocks", asy
   const why = page.getByTestId("invest-events").getByTestId("invest-coming-why");
   await expect(why).toHaveText("Market events (add stocks to see their dates)", { timeout: 30_000 });
   await expect(why.getByRole("link", { name: "add stocks" })).toHaveAttribute("href", "/research?region=IN");
-  await expect(page.getByTestId("invest-events").getByRole("table", { name: "Coming up" }).locator("tbody tr")).toHaveCount(4);
+  await expect(page.getByTestId("invest-events").getByRole("group", { name: "Your companies ahead" }).getByTestId("coming-row")).toHaveCount(4);          // (30 Dec 2026: boxes, a table before)
   await page.screenshot({ path: `test-results/inv96-none-${info.project.name}.png`, fullPage: true });
 });
 

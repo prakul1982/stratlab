@@ -1,0 +1,10 @@
+/* Look up a company: the large search, and the reader's own companies with the past year along each box's foot. */
+.lookup-find { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; } .lookup-find > .k-row { grid-column: 1 / -1; }
+.lookup-find .k-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .lookup-find .k-field { gap: 0; }
+.lookup-find input { height: 52px; font-size: 17px; }
+.lookup-co { position: relative; display: grid; align-content: space-between; gap: 10px; min-width: 0; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); overflow: clip; } .lookup-co:hover { border-color: var(--line-strong); }
+.lookup-co-head { display: flex; justify-content: space-between; gap: 14px; padding: 12px 14px 0; } .lookup-co-head > div { display: grid; align-content: start; gap: 2px; min-width: 0; } .lookup-co-head > :first-child .kb-cover { font-weight: 600; overflow-wrap: anywhere; } .lookup-co-head small { color: var(--muted); font-size: 13px; }
+.lookup-co-head > :last-child { flex: none; text-align: right; font-variant-numeric: tabular-nums; } .lookup-co-head > :last-child span { font-size: 14px; } .lookup-co-none { display: grid; align-items: end; height: 52px; padding: 0 14px 12px; color: var(--muted); font-size: 13px; }
+.lookup-now { row-gap: var(--s5); } .lookup-now > .kb-card { align-content: start; }
+@media (max-width: 1100px), (pointer: coarse) { .lookup-co-head .kb-cover { display: inline-flex; align-items: center; min-height: 32px; } }
+@media (max-width: 760px) { .lookup-find { grid-template-columns: minmax(0, 1fr); } }

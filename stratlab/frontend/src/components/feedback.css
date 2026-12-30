@@ -1,0 +1,3 @@
+/* The end of the feedback form (Feedback.tsx): the reply's switch, the email box, what is wrong, and the buttons */
+.feedback-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; } .feedback-end > p, .feedback-mail { flex: 1 0 100%; margin: 0; }
+.feedback-reply { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14.5px; cursor: pointer; } .feedback-go { margin-left: auto; flex-wrap: nowrap; }

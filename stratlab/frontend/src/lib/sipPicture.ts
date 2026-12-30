@@ -1,4 +1,5 @@
 /* Test a SIP's picture (Release 241): the pot against the money put in, day by day, and the line over it. Pure, with unit tests. */
+import type { IconName, Tint } from "../components/kit/blocks/icons";
 import { inr, inrCompact, monthLong, pctPlain } from "./format";
 import { numberProblem, type Limits } from "./validate";
 
@@ -11,10 +12,20 @@ export const SIP_LIMITS: Record<"amount" | "qty" | "dom" | "step" | "fee" | "dip
   step: { min: 0, max: 50 }, fee: { min: 0, max: 1000 }, dip: { min: 1, max: 60 }, high: { min: 5, max: 1000, whole: true }, extra: { min: 1, max: 500 } };
 /** A setting from an address or this device; one that is out of bounds is the page's default. */
 export const sipKept = (key: keyof typeof SIP_LIMITS, v: string): string => (numberProblem(v, SIP_LIMITS[key]) ? SIP_VIEW[key] : v);
-/** The closed form's line: what the drop-downs over the picture don't say. */
-export function sipSettings(s: { rule: string; dip: string; high: string; extra: string; fee: string; freq: string; dom: string; day: string }): string {
-  const when = s.freq === "monthly" ? `day ${s.dom} of the month` : s.freq === "weekly" ? DAYS[Number(s.day)] ?? "" : "", fall = `${pctPlain(Number(s.dip), 1).replace(".0%", "%")} below its ${s.high}-day high`;
-  return [when, s.rule === "plain" ? "no dip rule" : s.rule === "only_dips" ? `only when ${fall}` : `${s.extra}% extra when ${fall}`, `${inr(Number(s.fee) || 0)} brokerage an order`].filter(Boolean).join(", ");
+/** What the drop-downs over the picture don't say, a tile each: the day it buys on, and the dip rule. */
+export interface SipSet { rule: string; dip: string; high: string; extra: string; fee: string; freq: string; dom: string; day: string }
+export function sipTiles(s: SipSet): { buys: [string, string]; dip: [string, string] } {
+  const fall = `${pctPlain(Number(s.dip), 1).replace(".0%", "%")} below its ${s.high}-day high`;
+  return {
+    buys: s.freq === "monthly" ? [`Day ${s.dom}`, "of each month"] : s.freq === "weekly" ? [DAYS[Number(s.day)] ?? "Monday", "of each week"] : ["Every trading day", "at its close"],
+    dip: s.rule === "plain" ? ["None", "buys on schedule"] : s.rule === "only_dips" ? ["Only on dips", fall] : [`${s.extra}% extra`, `when ${fall}`],
+  };
+}
+/** The bars of "If you had started in another month": each start month's yearly return as a share of the chart, from its line of nothing. */
+export function startBars(runs: { start: string; xirr: number; plain_xirr?: number | null }[]) {
+  const all = runs.flatMap((r) => [r.xirr, r.plain_xirr ?? r.xirr]), up = Math.max(0, ...all), down = Math.max(0, ...all.map((v) => -v)), span = up + down || 1, at = (v: number) => ((up - v) / span) * 100;
+  const low = runs.reduce((a, b) => (b.xirr < a.xirr ? b : a), runs[0]), high = runs.reduce((a, b) => (b.xirr > a.xirr ? b : a), runs[0]);
+  return { zero: at(0), bars: runs.map((r) => ({ start: r.start, top: at(Math.max(0, r.xirr)), height: (Math.abs(r.xirr) / span) * 100, plain: r.plain_xirr == null ? null : at(r.plain_xirr), tone: high === low ? "" : r === low ? "low" : r === high ? "high" : "" })) };
 }
 export const EACH: Record<SipAsk["freq"], string> = { daily: "trading day", weekly: "week", monthly: "month" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -43,4 +54,11 @@ export function sipDays(series: SipPoint[], lump: { d: string; value: number }[]
     // the lump sum's days are read on their own step, so a day between two of them keeps the one before
     lump: series.map((p) => { seen = at.get(p.d) ?? seen; return seen == null ? null : gain ? share(seen, invested) : seen; }),
   };
+}
+
+/** The drawing beside one of the server's assumptions, by what it is about. */
+export function sipFact(text: string): { icon: IconName; tint: Tint } {
+  const LOOK: [RegExp, IconName, Tint][] = [[/^Charges/, "receipt", "purple"], [/^Value is/, "percent", "green"], [/^Deepest fall/, "pulse", "red"], [/step-up/i, "plus", "teal"], [/dips/i, "scale", "orange"], [/lump sum/i, "coins", "gold"], [/^Closes are/, "candles", "blue"], [/whole shares/, "wallet", "gold"]];
+  const hit = LOOK.find(([re]) => re.test(text));
+  return hit ? { icon: hit[1], tint: hit[2] } : { icon: "book", tint: "grey" };
 }

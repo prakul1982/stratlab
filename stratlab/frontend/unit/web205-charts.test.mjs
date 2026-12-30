@@ -98,6 +98,20 @@ test("a grid whose words promise a shading is a heatmap with its axes named", ()
   assert.equal(M.scorecardOf({ ...b, how_to_read: "A column a measure; the shading only orders the two cells of a column." }).heat, null);
 });
 
+test("ov252: the accounts of a company that files in another currency keep it on the axis", () => {
+  const b = { kind: "time_line", meta: { series: [{ points: [{ value: 112600, cell: c("CNY 112.6 bn", 112600, "amt") }] }] } };
+  const money = M.moneyUnit(b, "$ million");
+  assert.equal(money, "CNY million");
+  assert.equal(M.unitWords("amt", money), "CNY");
+  assert.equal(M.tickText(150000, "amt", money), "CNY 150 bn");
+  assert.equal(M.tickText(-2500, "amt", money), "\u2212CNY 2.5 bn");
+  assert.equal(M.tickText(12, "pct", money), "12%");
+  // dollars and rupees as before
+  assert.equal(M.moneyUnit({ kind: "time_line", meta: { t: "$5.0 bn" } }), "$ million");
+  assert.equal(M.moneyUnit({ kind: "time_line", meta: { t: "₹500 cr" } }, "$ million"), "₹ crore");
+  assert.equal(M.tickText(1200000, "amt", "$ million"), "$1.2 tn");
+});
+
 test("a row of blocks the spans leave unfilled gives its last block the rest: no block beside empty space", async () => {
   const D = await import("../src/components/theme/docspec.ts");
   assert.deepEqual(D.fillRows([6, 12]), [12, 12]);           // the cement layer's scatter alone over a full-width table

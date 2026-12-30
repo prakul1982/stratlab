@@ -27,6 +27,8 @@ test("a live price is labelled and level with the market value, and no button le
   await open(page, "/research/IN/RELIANCE", OPEN);
   const price = page.getByTestId("company-price");
   await expect(price).toContainText("Price now", { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, the company page as approved: on a phone this button stands under More, opened here first)
+  if (test.info().project.name === "phone") await page.getByTestId("company-more").click();
   await expect(page.locator(".inv-actions .follow-hold")).toBeVisible();       // drawn, not an empty place
   let_go();
   await expect(page.getByTestId("follow-company")).toBeVisible();
@@ -56,8 +58,12 @@ test("on a phone the theme's buttons stand two to a row, whole, and its Refresh 
     await page.setViewportSize({ width, height: 844 });
     const [save, share] = [await box(/^Save theme|^Saved/), await box(/^Share link/)];
     expect(Math.abs(save.width - share.width), `one size at ${width}`).toBeLessThanOrEqual(2);
-    const [stamp, fresh] = [(await title.getByTestId("stored-at").boundingBox())!, await box(/^Refresh/)];
-    expect(Math.abs(stamp.y + stamp.height / 2 - fresh.y - fresh.height / 2), `Refresh beside its date at ${width}`).toBeLessThanOrEqual(14);
+    // (changed on purpose, 30 Dec 2026, the Theme page as approved: Refresh stands on the line of "What this theme is", its date with the words of the same box: both whole, neither over the other)
+    const about = page.getByTestId("theme-about"), head = (await about.getByRole("heading", { name: "What this theme is" }).boundingBox())!, card = (await about.boundingBox())!;
+    const [stamp, fresh] = [(await about.getByTestId("stored-at").boundingBox())!, (await about.getByRole("button", { name: /^Refresh/ }).boundingBox())!];
+    expect(Math.abs(head.y + head.height / 2 - fresh.y - fresh.height / 2), `Refresh on its heading's line at ${width}`).toBeLessThanOrEqual(2);
+    expect(stamp.y, `the date under the button at ${width}`).toBeGreaterThanOrEqual(fresh.y + fresh.height);
+    for (const b of [stamp, fresh]) { expect(b.x).toBeGreaterThanOrEqual(card.x); expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width); expect(b.y + b.height).toBeLessThanOrEqual(card.y + card.height); }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
   }
 });

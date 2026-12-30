@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from statistics import median as _median
 
+from ...intel.theme_data import MARGIN_MAX
 from ..contracts import Aggregate, Excluded, FigureValue, Quarter, Series, SeriesPoint
 from ..figures.rows import period_end
 
@@ -202,6 +203,8 @@ def margin_series(scope: str, metric: str, sales: dict[str, list[FigureValue]], 
         tot = sum(at[s][k][0] for s in members)
         pts.append(SeriesPoint(label=lab, end=period_end(lab),
                                value=round(sum(at[s][k][0] * at[s][k][1] for s in members) / tot, 1) if tot else None))
+    if any(p.value is not None and abs(p.value) > MARGIN_MAX for p in pts):         # ov252: a year beyond ±100% of sales is not a margin (n.m. in every
+        pts, members = [], []                                                        # table): no line, never an axis to −6,000% (Biotech's before-sales years)
     return Series(id=f"{scope}:{metric}:series", metric=metric, points=pts, n=len(members), members=members, scope=scope, unit="%")
 
 

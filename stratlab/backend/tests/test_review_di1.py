@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from app import db, first_steps, main, newsletter_prefs  # noqa: F401  (main loads the app's modules in their order)
+from app.data import calendar as trading_calendar
 from app.newsletter import content, job, write
 from tests import world as W
 from tests.fake_db import headers
@@ -148,5 +149,9 @@ def test_a_stored_brief_is_read_by_todays_rules(w):
     assert json.loads(db.get_setting(job._key(*job.parse_id(iid))))["subject"].startswith("Market Brief India, week to 24 Oct")
     view = c.get(f"/news/{iid}", headers=PRO).json()
     assert view["close_day"] == "2026-10-23" and view["subject"].startswith("Market Brief India, week to 23 Oct")
-    listed = c.get("/news?kind=market&region=IN", headers=PRO).json()["issues"]
+    got = c.get("/news?kind=market&region=IN", headers=PRO).json()
+    listed = got["issues"]
+    # the past briefs' calendar: weekdays the exchange was shut in the weeks listed, never a weekend or a day it traded
+    assert got["closed"] == [d for d in got["closed"] if date.fromisoformat(d).weekday() < 5 and not trading_calendar.is_trading_day("IN", date.fromisoformat(d))]
+    assert "2026-10-20" in got["closed"] and "2026-10-21" not in got["closed"]
     assert next(i for i in listed if i["id"] == iid)["subject"].startswith("Market Brief India, week to 23 Oct")

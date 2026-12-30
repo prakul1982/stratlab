@@ -123,10 +123,12 @@ test("the page: the switch sits where the v1 cards are, and the v2 page draws bl
   // (changed on purpose, e2e198: the switch is v2Dive, the engine's page unless it counts no company while the AI map is still written, when
   // the exchange's companies list shows in its place)
   assert.match(page, /const v2Dive = isV2\(dive\) && !\(working && dive\.members === 0\) \? dive : null;/);
-  assert.match(page, /v2Dive \? <ThemeV2 dive=\{v2Dive\} later=\{V2_LATER\} onWhole=\{setWhole\} \/> : <>/);
-  assert.match(page, /\{!v2Dive && <MembersCard /);
-  assert.match(page, /\{!v2Dive && <ClaimsCard /);
-  assert.match(page, /dive && !v2Dive && dive\.members > 0 &&/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the engine's sections and the v1 cards stand in the same boxes, components/theme/ThemeUnder.tsx)
+  const under = read("src/components/theme/ThemeUnder.tsx");
+  assert.match(page, /<ThemeUnder [^>]*web=\{v2Dive\}/);
+  assert.match(under, /!web && box\("theme-who", \[\{ body: <MembersCard /);
+  assert.match(under, /!web && r\.tailwinds\.length \+ r\.risks\.length > 0 && \{ body: <ClaimsCard /);
+  assert.match(under, /!web && held/);
   assert.match(dive, /export const isV2 = .*hasV2Page\(dive\)/);
   assert.match(dive, /Live: read now from today's prices, not from the theme's model\./);
   for (const b of ["VisualBlock", "TilesBlock", "TableBlock", "TextBlock", "ListBlock"]) assert.match(view, new RegExp(`<${b} `));
@@ -165,4 +167,11 @@ test("a v2 page made without business-update figures says so as v1's page does",
   assert.equal(d.planNote(null), null);
   assert.match(read("src/pages/ThemesPage.tsx"), /\(monthly sales, output, traffic\) are on the Basic plan\./);       // v1's own words
   assert.match(read("src/components/ThemeDive.tsx"), /planNote\(dive\)/);
+});
+
+test("ov252: a theme whose builds don't pass the checks says so, and one with its page or an older version of it does not", () => {
+  const web = { sections: [{ id: "a" }] };
+  assert.match(d.heldNote({ engine_fallback: "not_ready" }), /^This theme's full analysis is being checked/);
+  assert.match(d.heldNote({ engine_web_fallback: "gates" }), /being checked/);
+  for (const x of [null, {}, { docspec_web: web }, { docspec_web: web, engine_web_fallback: "last_known_good" }, { docspec_web: web, engine_fallback: "last_known_good" }]) assert.equal(d.heldNote(x), null);
 });

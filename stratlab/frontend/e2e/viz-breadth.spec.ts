@@ -16,8 +16,9 @@ test("the picture, and everything the page had under it", async ({ page }, info)
   await expect(page.getByTestId("bx-shares").locator(".viz-dayline")).toHaveCount(2);
   await expect(page.getByTestId("bx-days").locator(".viz-daybar").first()).toBeAttached();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-  expect(await y("breadth-picture")).toBeLessThan(await y("breadth-today"));
-  await expect(page.getByRole("tab", { name: /Charts over time/ }).or(page.getByRole("combobox", { name: "More figures" })).first()).toBeVisible();
+  // (changed on purpose, 30 Dec: while the market is open the last close is a box, opened below)
+  expect(await y("breadth-picture")).toBeLessThan((await page.locator('[data-row="today"], [data-testid="breadth-today"]').first().boundingBox())!.y);
+  await expect(page.getByTestId("behind").getByRole("button", { name: /Charts over time/ })).toBeVisible();
   // what the page had is in the parts under it: the measures with their CSV, every chart, table and note
   await openRow(page, "today");
   const today = page.getByTestId("breadth-today");
@@ -56,6 +57,8 @@ test("the choices redraw the picture, stay in the address, and one Clear sets th
   await page.getByTestId("bx-colour").selectOption({ label: "Volume above its average" });
   await expect(dots(page)).toHaveAttribute("aria-label", /over their usual volume/);
   await page.getByTestId("bx-order").selectOption({ label: "Sector" });
+  // the longest words chosen: the page is still no wider than the phone (30 Dec 2026)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.getByTestId("bx-averages").locator("summary").click();
   await page.getByTestId("bx-averages").getByLabel("20-day").check();
   await page.keyboard.press("Escape");

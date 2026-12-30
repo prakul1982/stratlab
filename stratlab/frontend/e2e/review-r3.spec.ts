@@ -30,7 +30,8 @@ test("a company page is about its own company, in one unit, and says when its pr
   // (updated on purpose, SUPPLY-LINKS: the "Customers and suppliers" card names the companies TCS's filings name, Reliance among
   // them, by design; every other part of the page is still read for another company's text)
   // (changed on purpose, web246: the overview's parts are tabs, so each is opened and read in turn)
-  for (const [tab, holds] of [["Key numbers", "Who owns it"], ["Price chart", "Daily"], ["What they do", "What they do"], ["News", "TCS shares"], ["Sales and profit", "Sales and profit, by year"]]) {
+  // (changed on purpose, 30 Dec 2026, the company page's redesign: who owns it is a tab of its own beside the key numbers)
+  for (const [tab, holds] of [["Key numbers", "Net margin"], ["Who owns it", "Promoters"], ["Price chart", "Daily"], ["What they do", "What they do"], ["News", "TCS shares"], ["Sales and profit", "Sales and profit, by year"]]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(page.getByRole("tabpanel").filter({ visible: true }).first()).toContainText(holds, { timeout: 30_000 });
     const text = await main.evaluate((m) => { const c = m.cloneNode(true) as HTMLElement; c.querySelector("#customers-suppliers")?.remove(); return c.textContent ?? ""; });
@@ -49,7 +50,7 @@ test("a company page is about its own company, in one unit, and says when its pr
 });
 
 test("compare fills both companies, with units, and says when there's no AI comparison (R3-004)", async ({ page }) => {
-  const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY", "The numbers side by side");
+  const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY", "Their numbers, side by side");      // (changed on purpose, the redesign, picture 98, 30 Dec 2026)
   // one table a section, each labelled (R5O-021: "5Y CAGR" of sales and of profit were one unlabelled row)
   const quality = page.getByRole("table", { name: "Returns and quality for both companies" });
   const debt = quality.getByRole("row").filter({ hasText: /^Debt/ }).first();
@@ -59,7 +60,7 @@ test("compare fills both companies, with units, and says when there's no AI comp
   await expect(page.getByRole("table", { name: "Profit growth for both companies" })).toBeVisible();
   expect(await pe.locator("td").last().innerText()).not.toBe("–");                    // Infosys has its numbers
   // the AI's part always has its place: the comparison, or one line saying there's none right now
-  await expect(page.getByRole("heading", { name: "AI comparison" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where they differ" })).toBeVisible();
   const off = page.getByTestId("compare-ai-off");
   if (await off.count()) await expect(off).toContainText("No AI comparison right now");
   expect(errors).toEqual([]);

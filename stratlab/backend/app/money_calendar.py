@@ -141,10 +141,12 @@ def tax_dates(fy: int, business: bool = True) -> list[dict]:
     out = []
     for (m, d, pct, when) in ((6, 15, 15, "first"), (9, 15, 45, "second"), (12, 15, 75, "third"), (3, 15, 100, "last")):
         day = date(fy + (1 if m == 3 else 0), m, d)
-        detail = (f"{pct}% of {lab}'s estimated tax, less TDS, paid by today (cumulative). Due only when the year's tax "
+        # the day itself, never "today": the item is read weeks before it is due (the owner's list, 29 Dec 2026)
+        by = f"{day.day} {day:%B}"
+        detail = (f"{pct}% of {lab}'s estimated tax, less TDS, paid by {by} (cumulative). Due only when the year's tax "
                   "after TDS is ₹10,000 or more; residents over 60 without business income are exempt.")
         if m == 3:
-            detail += " Under the presumptive scheme (44AD, 44ADA) the whole amount is due by today."
+            detail += f" Under the presumptive scheme (44AD, 44ADA) the whole amount is due by {by}."
         out.append(_ev(day, f"Advance tax, {when} instalment ({pct}%)", "tax", "advance_tax", detail, ref=lab))
     out.append(_ev(date(fy + 1, 3, 31), f"Last day for {lab} tax-saving investments (old regime)", "tax", "tax_saving",
                    "Deductions under the old regime (80C, 80D, 80CCD(1B) and the like) count only for payments made by 31 "
@@ -389,7 +391,9 @@ def custom_events(data: dict, frm: date, to: date) -> list[dict]:
     for e in data["events"]:
         for d in occurrences(e, frm, to):
             rep = {"monthly": " Repeats every month.", "yearly": " Repeats every year."}.get(e.get("repeat") or "none", "")
-            out.append({**_ev(d, e["title"], "custom", "custom", (e.get("note") or "") + rep, amount=e.get("amount"), ref=e["id"]),
+            note = (e.get("note") or "").strip()
+            note += "." if rep and note and note[-1] not in ".!?" else ""          # "Second term. Repeats every year."
+            out.append({**_ev(d, e["title"], "custom", "custom", (note + rep).strip(), amount=e.get("amount"), ref=e["id"]),
                         "event_id": e["id"], "repeat": e.get("repeat") or "none"})
     return out
 

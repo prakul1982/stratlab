@@ -68,12 +68,14 @@ test("company page: the name with its buttons, then one card: the price beside i
   await expect(card.locator(".viz-year svg")).toBeVisible({ timeout: 30_000 });
   for (const width of info.project.name === "phone" ? [390] : [1440, 1280, 1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    const acts = await at(page.locator(".inv-actions")), px = await at(page.getByTestId("company-price")), year = await at(card.locator(".viz-hero-main")), figs = await at(page.locator(".viz-figures"));
-    expect(acts.y + acts.height, `at ${width}: the buttons are over the card`).toBeLessThanOrEqual(px.y);
+    const acts = await at(page.locator(".inv-actions")), px = await at(page.getByTestId("company-price")), year = await at(card.locator(".viz-hero-main")), figs = await at(page.getByTestId("company-figures"));
+    // (changed on purpose, 30 Dec 2026, the owner's approved company page: on a phone the price and its picture come first, then one row of buttons)
+    if (info.project.name === "phone") { expect(acts.y, "the buttons under the picture").toBeGreaterThanOrEqual(year.y + year.height); expect(acts.height, "one row of them").toBeLessThan(60); expect(year.y + year.height, "the price and its picture on the first screen").toBeLessThan(844); }
+    else expect(acts.y + acts.height, `at ${width}: the buttons are over the card`).toBeLessThanOrEqual(px.y);
     if (info.project.name !== "phone" && width >= 1024) expect(year.x, `at ${width}: the year beside the price`).toBeGreaterThan(px.x + 100);
     else if (info.project.name === "phone") expect(year.y, "stacked: the price, then its year").toBeGreaterThan(px.y + px.height - 1);
     expect(figs.y, `at ${width}: the figures under the picture`).toBeGreaterThanOrEqual(year.y + year.height - 2);
-    const spill = await page.locator(".viz-figures > *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    const spill = await page.getByTestId("company-figures").locator(":scope > *").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     expect(spill, `at ${width}: a figure past its box`).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}: sideways`).toBeLessThanOrEqual(1);
   }
@@ -97,7 +99,7 @@ test("company page: a window that grows never leaves a picture wider than its co
 });
 
 test("deep dive: the report card is a table with the quote under each target, and what can't be checked says why", async ({ page }) => {
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Management report card");
+  const errors = await open(page, "/research/IN/RELIANCE/deep?open=co-promises", "Promises and what happened");
   const card = page.getByRole("table", { name: "Management targets and how they turned out" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("columnheader")).toHaveText(["Target", "For", "Said", "Result"]);
@@ -126,8 +128,9 @@ test("deep dive: the report card is a table with the quote under each target, an
 test("deep dive: growth, the checklist, the documents read and the business model are tables", async ({ page }) => {
   // (changed on purpose, rel219: the growth and cash tables are for a reader whose plan does not open the deck's sections, which hold them over more years)
   await page.route(/\/research\/deep\/RELIANCE\/web/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ engine_mode: "v2", locked: true }) }));
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist");
+  const errors = await open(page, "/research/IN/RELIANCE/deep?open=all", "Quality checks");
   await expect(page.getByRole("table", { name: "Growth a year" }).getByRole("columnheader")).toHaveText(["Growth a year", "Last 3 years", "Last 5 years"]);
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes; ?open=all shows every one)
   const groups = page.getByRole("table", { name: /^Investor checklist: / });
   expect(await groups.count()).toBeGreaterThanOrEqual(3);
   await expect(groups.first().getByRole("columnheader").nth(1)).toHaveText("Value");
@@ -143,14 +146,14 @@ test("deep dive: growth, the checklist, the documents read and the business mode
   await sane(page, errors);
 });
 
-test("compare: the two companies are one table, a long note is a numbered note under the table, and a link with no market opens where the companies are", async ({ page }) => {
-  const errors = await open(page, "/research/compare?a=HDFCBANK&b=ICICIBANK", "The numbers side by side", ADMIN, async () => {
+test("compare: each company is one box, a long note is a numbered note under the table, and a link with no market opens where the companies are", async ({ page }) => {
+  const errors = await open(page, "/research/compare?a=HDFCBANK&b=ICICIBANK", "Their numbers, side by side", ADMIN, async () => {
     // the browser last used the US market: the link names two Indian tickers and no market (LIVE2-021)
     await page.addInitScript(() => localStorage.setItem("stratlab.research.region", "US"));
   });
-  const two = page.getByRole("table", { name: "The two companies" });
-  await expect(two.getByRole("columnheader")).toHaveText(["Company", "Price", "Change", "Market value", "Actions"]);
-  await expect(two.locator("tbody tr")).toHaveCount(2);
+  // (changed on purpose, the redesign, picture 98, 30 Dec 2026: a box each with the same facts: its name, its price, the day's move, Watch and Change)
+  const two = page.getByRole("group", { name: "The two companies" });
+  for (const [id, s] of [["pair-a", "HDFCBANK"], ["pair-b", "ICICIBANK"]]) { const box = two.getByTestId(id); await expect(box.getByRole("link")).toHaveAttribute("href", new RegExp(`/research/IN/${s}$`)); await expect(box).toContainText(/₹[\d,.]+/); await expect(box.getByRole("button", { name: `Change ${s}` })).toBeVisible(); }
   await expect(page).toHaveURL(/region=IN/);
   expect(await overflowing(page, "main"), "a note running out of its cell").toBe(0);
   await expect(page.getByText("The two couldn't be compared")).toHaveCount(0);
@@ -163,8 +166,16 @@ test("screener: the numeric filters are one table with equal boxes, and the resu
   await expect(page.getByText(/20 of 20 companies match/)).toBeVisible({ timeout: 30_000 });
   // (changed again on purpose, the calm rule, owner: "the screener is again very cluttered … why do we have two buttons?": the filters are one row of subjects,
   // shut until one is pressed, so the matches start on the first screen on a phone too; Save is one button by the title)
-  const results = await page.getByRole("heading", { name: "Every match" }).boundingBox();
-  expect(results!.y, "the matches start on the first screen").toBeLessThan(844);
+  // (changed on purpose, 30 Dec 2026, picture 58: six ready screens and the filters' eight boxes stand over the matches; the matches start on a computer's first screen, and on a
+  // phone the first screen has their number and a press that brings them)
+  const results = page.getByRole("heading", { name: /companies match$/ });
+  if (phone) {
+    const see = page.getByRole("button", { name: "See the 20 that match" });
+    expect((await see.boundingBox())!.y, "the way to the matches on the first screen").toBeLessThan(600);
+    await see.click();
+    await expect(results).toBeInViewport();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  } else expect((await results.boundingBox())!.y, "the matches start on the first screen").toBeLessThan(900);
   await expect(page.getByTestId("screens-save")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Save this screen" })).toHaveCount(0);
   await screenList(page);

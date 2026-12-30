@@ -96,9 +96,11 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save
   await expect(box).toBeVisible();
   // Release 231 (the owner, 25 Dec: "how would I know there is a theme guide unless I click on download?"): a card a file on the page itself,
   // the industry guide first, each saying what is in it; nothing to press first
-  await expect(box.getByRole("region")).toHaveCount(4);
-  await expect(box.getByRole("region").first()).toContainText("Industry guide");
-  await expect(box.getByRole("region").first()).toContainText("Start here: how the industry works");
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: a file is a row with its picture, its words and its buttons)
+  const files = box.locator(".kb-row");
+  await expect(files).toHaveCount(4);
+  await expect(files.first()).toContainText("Industry guide");
+  await expect(files.first()).toContainText(/start here: how the industry works/i);
   for (const f of ["Industry guide (PDF)", "Slides (PDF)", "Workbook (Excel)"]) await expect(box.getByRole("button", { name: f })).toBeVisible();
   const at = (await page.getByRole("group", { name: "Download this theme" }).boundingBox())!, size = page.viewportSize()!;
   expect(at.x).toBeGreaterThanOrEqual(0); expect(at.x + at.width).toBeLessThanOrEqual(size.width);
@@ -153,13 +155,14 @@ test("a Free account's theme deck is a PDF, and its PowerPoint button is locked 
 // Every page whose main content is a table, as the fake world fills it: each has at least one "Download CSV", and every one saves a good file.
 // (The results calendar and the trend scans are left to unit/export.test.mjs's sweep: the fake world has no results this week by the real
 // clock, and a scan runs only when asked.)
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Positioning's tables stand in boxes, so the address opens them all; each still saves its file)
 const PAGES: [string, string][] = [
   ["/research/screens?show=list", "companies match"], ["/invest/breadth", "Breadth"], ["/invest/ipos", "IPO"], ["/invest/ipos/in-bonfig", "Bonfig"],
-  ["/trade/positioning", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
+  ["/trade/positioning?open=all", "Positioning"], ["/trade/positioning/stocks", "Stock futures"], ["/research/corporate-actions?scope=all", "Corporate actions"],
 ["/trade/events", "Index changes"], ["/invest/etf-gaps", "ETF"], ["/invest/flows", "FII"],
   ["/invest/stock-lending", "Lending"], ["/trade/closing-auction", "auction"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"],          // (Release 241: the page has two views, each with its own CSV)
-  ["/research/pulse", "Sector"], ["/research/IN/RELIANCE/deep", "Investor checklist"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"],
-  ["/research/filings?view=all", "Red flags across companies"],
+  ["/research/pulse", "Sector"], ["/research/IN/RELIANCE/deep?open=all", "Quality checks"], ["/research/compare?region=IN&a=TCS&b=INFY", "side by side"],
+  ["/research/filings?view=all", "Every filing"],
 ];
 
 for (const [path, ready] of PAGES) {

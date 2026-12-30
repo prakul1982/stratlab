@@ -2,7 +2,7 @@
 .viz-dates { position: relative; min-width: 0; touch-action: pan-y; } .viz-dates > svg { position: absolute; inset: 0; display: block; }
 .viz-dates line { stroke: var(--line); } .viz-dates line.g { stroke-dasharray: 2 5; } .viz-dates line.now { stroke: var(--ink); stroke-width: 1.5; }
 .viz-dates text { fill: var(--muted); font: 400 12.5px var(--sans); font-variant-numeric: tabular-nums; } .viz-dates text.n, .viz-dates text.now { fill: var(--ink); font-weight: 600; }
-.viz-dates text.s { fill: var(--ink-2); font-size: 12px; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; } .viz-dates text.c { font-size: 11.5px; font-weight: 600; fill: var(--card); pointer-events: none; }
+.viz-dates text.s { fill: var(--ink-2); font-size: 12px; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; } .viz-dates text.c { font-size: 12px; font-weight: 600; fill: var(--card); pointer-events: none; }
 .viz-dates .m { cursor: pointer; } .viz-dates circle { fill: var(--blue); stroke: var(--card); stroke-width: 1; } .viz-dates circle.hit { fill: transparent; stroke: none; } .viz-dates .m[data-on] circle:not(.hit) { stroke: var(--ink); stroke-width: 2; }
 .viz-dates circle[data-tone="up"] { fill: var(--up); } .viz-dates circle[data-tone="down"] { fill: var(--down); } .viz-dates circle[data-tone="gold"] { fill: var(--q-weakening); } .viz-dates circle[data-tone="ink"] { fill: var(--ink); } .viz-dates circle[data-tone="flat"] { fill: var(--muted); }
 .viz-dates .viz-tip { max-width: 290px; min-width: 200px; white-space: normal; } .viz-dates .viz-tip[data-kept] { pointer-events: auto; }

@@ -34,7 +34,8 @@ test("a period grid scrolled to its end starts on a whole column", () => {
 });
 
 test("the Coming up card's way to the Calendar is the size of the other cards' head links", () => {
-  assert.match(src("pages/SpaceHomes.tsx"), /<Link to=\{to\} className="link" data-testid="see-calendar">See calendar →<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the owner: one look for the way to the Calendar on every home, the outlined small button)
+  assert.match(src("pages/SpaceHomes.tsx"), /<Link to=\{to\} className="btn quiet sm" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
 });
 
 test("a notebook's card on Trade keeps its name readable: the verdict under it, never beside it squeezing it", () => {
@@ -48,7 +49,7 @@ test("a fit table keeps a column of short words on one line", () => {
 });
 
 test("a card title made of parts flows as one line of words", () => {
-  assert.match(src("components/kit/Card.tsx"), /<span className="k-card-title-text">\{title\}<\/span>/);
+  assert.match(src("components/kit/Card.tsx"), /<span className="k-card-title-text">\{name\}<\/span>/);   // (30 Dec 2026: its quiet words stand after the heading, so the rest is `name`)
 });
 
 test("two charts side by side line up their plots", () => {
@@ -60,7 +61,7 @@ test("a page's place names each part once", () => {
   assert.equal(placeTrail(["Trade", "Calendar", "Market events & expiries"]), "Trade › Calendar › Market events & expiries");
   assert.equal(placeLabel(locate("/calendar")), "Calendar");
   assert.equal(placeLabel(locate("/trade/events"), true), "Calendar › Market events & expiries (Market events)");
-  assert.match(src("pages/AppGates.tsx"), /placeTrail\(\[NAV\[l\.space\]\.label/);
+  assert.match(src("pages/AppGates.tsx"), /placeTrail\(\[NAV\[s\]\.label/);
 });
 
 test("an index notice whose day has passed is an earlier change, not above the one coming up", () => {

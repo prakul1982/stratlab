@@ -33,7 +33,8 @@ test("the theme's download buttons say the month's decks used, and a grace deck 
 test("a mood read behind the index levels is titled and headed with its own session", () => {
   const card = src("pages/PulseMood.tsx");
   assert.match(card, /The mood · \$\{day\(m\.session\)\} session/);
-  assert.match(card, /On \$\{day\(m\.session\)\}: \$\{m\.headline\}/);
+  // (changed on purpose, 30 Dec 2026, the Invest pages as approved: the headline's first word is a tag before it, the rest reads as before)
+  assert.match(card, /On \$\{day\(m\.session\)\}: \$\{said\}/);
   // the note saying the new session's read is under way comes before the headline
   assert.ok(card.indexOf('data-testid="pulse-mood-behind"') < card.indexOf('data-testid="pulse-mood"'));
 });
@@ -112,9 +113,10 @@ test("no Themes shortcut beside the home link (owner, 18 Nov), and results rows 
 
 // ---------- LIVE9A-022: no empty layer cards or sub-theme sections, no loader left on the page ----------
 test("theme page: empty layers and sub-themes are named in one line; the listings loader ends", async () => {
-  const page = src("pages/ThemesPage.tsx"), dive = src("components/ThemeDive.tsx");
-  assert.match(page, /dive\.layers\.filter\(\(l\) => l\.companies\.length > 0\)\.map/);
-  assert.match(page, /data-testid="layers-empty"/);
+  const page = src("pages/ThemesPage.tsx"), dive = src("components/ThemeDive.tsx"), made = src("components/theme/ThemeMade.tsx");
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the parts are boxes, only those with a company listed)
+  assert.match(made, /partShares\(dive\)\.filter\(\(p\) => p\.listed > 0\)/);
+  assert.match(made, /data-testid="layers-empty"/);
   assert.match(page, /if \(l\.pending && ipoTries \+ 1 >= LISTING_TRIES\) \{ setIpos\(\{ items: \[\], checked: false \}\); return; \}/);
   assert.match(dive, /data-testid="subs-empty"/);
   assert.doesNotMatch(dive, /No listed company is shown for this sub-theme\.<\/p>/);
@@ -130,7 +132,7 @@ test("theme tables: fund names out of capitals, quarters as a month", async () =
   assert.equal(quarterText("2026-09-30"), "Sep 2026");
   assert.equal(quarterText("Sep 2026"), "Sep 2026");
   assert.match(src("components/ThemeDive.tsx"), /cell: \(x\) => quarterText\(x\.quarter\)/);
-  assert.match(src("pages/ThemesPage.tsx"), /cell: \(e\) => fundName\(e\.name\)/);
+  assert.match(src("components/theme/ThemeUnder.tsx"), /cell: \(e\) => fundName\(e\.name\)/);
 });
 
 // ---------- LIVE9A-027: one wording for an index under its high ----------

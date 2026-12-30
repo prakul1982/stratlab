@@ -5,6 +5,10 @@ import { asOf as asOfText } from "../../lib/format";
 import { Info } from "../ui";
 import { Badge } from "./Badge";
 
+/** The line over a title only repeats the trail above it ("Invest · Market today" under "Invest › Market today › Breadth"): the approved pages of 29 Dec
+ * have the trail alone. One that says more (a date, a count, a greeting, whose it is) stays. */
+export const onlyPlace = (eyebrow: string) => /^(Invest|Trade|Money|My space|Account|Admin)( · [A-Z][A-Za-z&' -]*)?$/.test(eyebrow.trim());
+
 /** The top of every page: where you are ("Invest · Research"), the title, one line on what the page is for, and when its
  * data is from (a "Data up to 30 Sep 2026" badge, with an (i) for where the numbers come from). `asOf` is an ISO date or
  * time; leave it out for a page without dated data. A time is written in the market's zone with the zone's name
@@ -18,22 +22,24 @@ export function PageHeader(props: {
   /** The (i) sits on the badge's row whether or not a badge comes, so a page whose badge may or may not come once its figures are in keeps
    *  one header either way (LIVE19B-008: the journal's "Trades up to" row was inserted under the lede on a phone, moving the page 46px). */
   infoRow?: boolean;
+  /** The (i) ends the title's line from the first frame, on a page that has a day to its figures: while the day was read it stood in the line under the title, and the page moved when it came (Margin funding, a phone, 30 Dec 2026). */
+  infoAtTitle?: boolean;
 }) {
-  const { eyebrow, title, lede, asOf, asOfLabel = "Data up to", asOfTz, info, infoLabel = "About this data", actions, infoRow = false } = props;
+  const { eyebrow, title, lede, asOf, asOfLabel = "Data up to", asOfTz, info, infoLabel = "About this data", actions, infoRow = false, infoAtTitle = false } = props;
   const asOfPending = props.asOfPending ?? ("asOf" in props && asOf === undefined);
   const when = asOfText(asOf, { tz: asOfTz });
   // an (i) with no as-of badge to sit beside ends the lede's line, instead of standing alone on a row of its own or in front of the
   // page's buttons (LIVE4-012: Net worth's (i) floated left of "Add an entry")
   // LIVE20B-013: also while the date is still coming or never comes (a journal with no trades, a screen that couldn't load): the (i) was
   // alone on a row of its own under the lede; with no date to sit beside it ends the lede's last line, as when the page has none
-  const inline = !!info && !!lede && !when && !actions;
+  const inline = !!info && !!lede && !when && !actions && !(infoAtTitle && asOfPending);
   const inLede = inline;
   void infoRow;
   const slot = useRef<HTMLDivElement | null>(null);
   return (
     <>
     <header className="k-page-head">
-      {eyebrow && <span className="k-eyebrow">{eyebrow}</span>}
+      {eyebrow && !onlyPlace(eyebrow) && <span className="k-eyebrow">{eyebrow}</span>}
       <h1 className="k-h1">{title}</h1>
       {lede && (inLede ? <div className="k-lede"><Lede lede={lede} /> <Info label={infoLabel}>{info}</Info></div> : <p className="k-lede"><Lede lede={lede} /></p>)}
       {(when || (info && !inLede) || actions || asOfPending) && (

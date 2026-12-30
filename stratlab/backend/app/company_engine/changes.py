@@ -215,7 +215,7 @@ def _amount_unit(model) -> str:
 
 def _price_unit(model) -> str:
     from .docs import refs as R
-    return R.price_unit(model)
+    return R.filed_price_unit(model)
 
 
 def _promises(model, prev: dict) -> list[dict]:

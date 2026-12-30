@@ -415,6 +415,45 @@ def group_view(slug: str, full: bool = True, own: dict | None = None) -> dict | 
             "note": NOTE, "rule": RULE, "full": full, "held": held(), "own": own and {"from": own["from"], "to": own["to"]}}
 
 
+INDEX_OF = ("nifty500", "nse_all")            # the breadth groups whose stored index line is the NIFTY 500's (breadth.UNIVERSES)
+
+
+def line(slug: str) -> dict | None:
+    """The group's companies together against the NIFTY 500, day by day, each as the change since the first day held: {"days", "group", "index", "companies"}.
+    Each company counts by its market value (today's, worked back by its own closes); one listed later joins from its second close, so no jump is drawn on the
+    day it lists. Reads nothing but the closes the daily run stored (closes.py)."""
+    from . import closes
+    g = next((x for x in made()["groups"] if x["slug"] == slug), None)
+    if g is None:
+        return None
+    syms = [m["symbol"] for m in g["members"]]
+    caps = {s: t["cap"] for s, t in _tiles(syms, on_demand=False)[0].items() if t.get("cap")}
+    held = closes.lines("IN", syms, INDEX_OF)
+    worth = []
+    for s, run in held["s"].items():
+        last = next((c for c in reversed(run) if c), None)
+        if last and caps.get(s):
+            worth.append(_filled([None if c is None else c / last * caps[s] for c in run]))
+    level, out = 100.0, []
+    for i in range(len(held["days"])):
+        both = [(w[i - 1], w[i]) for w in worth if i and w[i - 1] is not None and w[i] is not None]
+        if both:
+            level *= sum(b for _, b in both) / sum(a for a, _ in both)
+        out.append(round(level - 100, 2) if any(w[i] is not None for w in worth) else None)
+    index = next((_filled(held["i"][k]) for k in INDEX_OF if k in held["i"]), None)
+    first = next((c for c in index or [] if c), None)
+    return {"days": held["days"], "group": out if worth else [], "index": [None if c is None else round((c / first - 1) * 100, 2) for c in index] if first else [], "companies": len(worth)}
+
+
+def _filled(run: list[float | None]) -> list[float | None]:
+    """A line with each day it has no figure for standing at the last one it had; nothing before its first."""
+    was, out = None, []
+    for v in run:
+        was = v if v is not None else was
+        out.append(was)
+    return out
+
+
 def group_of(symbol: str) -> dict | None:
     for g in made()["groups"]:
         if any(m["symbol"] == symbol for m in g["members"]):

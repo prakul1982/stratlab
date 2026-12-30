@@ -52,8 +52,9 @@ async function open(page: Page, path: string, ready: string | RegExp, o: Setup =
   return { errors, google };
 }
 
+// (changed on purpose, 30 Dec 2026, the company page's redesign: its other parts are boxes, whose words are on the page once opened, so the page is opened with every part shown; the page with few words of its own has a test below)
 // (changed on purpose, web246: the AI read is a tab under the key numbers, and the address opens it)
-const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE?part=numbers&open=co-ai", "Runs refineries", { who, ...o });
+const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE?part=numbers&open=all", "Runs refineries", { who, ...o });
 const noSideways = async (page: Page) => {
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
@@ -158,6 +159,17 @@ test("ads on: a saved Allow shows the ad without asking again", async ({ page })
   await expect(page.getByTestId("consent")).toHaveCount(0);
   await page.getByTestId("ad-slot").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-fake-ad]")).toHaveCount(1);
+});
+
+test("ads on: a company page showing only a short read has too few words of its own: a StratLab card, nothing asked of Google; every part shown, the ad", async ({ page }) => {
+  const { google } = await open(page, "/research/IN/RELIANCE?part=numbers&open=co-ai", "Runs refineries", { who: "free", ads: true, choice: "yes" });
+  await expect(page.getByTestId("ad-house")).toHaveCount(1);
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId("ad-slot")).toHaveCount(0);
+  expect(google).toEqual([]);
+  await page.getByRole("button", { name: "Show every part" }).filter({ visible: true }).first().click();
+  await expect(page.getByTestId("ad-slot")).toHaveCount(1);
+  await expect(page.getByTestId("ad-house")).toHaveCount(0);
 });
 
 for (const who of ["basic", "pro"] as const) {

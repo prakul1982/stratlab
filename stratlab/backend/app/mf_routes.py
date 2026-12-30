@@ -109,6 +109,20 @@ def fund_page(fid: str, month: str = Query("", max_length=10), profile=Depends(c
                "usd_inr": _rate()})
 
 
+@router.get("/invest/funds/{fid}/same-shares")
+def fund_same_shares(fid: str, profile=Depends(current_profile)):
+    """The funds that hold the same companies as this one, by how much of the two is the same: the FREE_ROWS closest for everyone, all on Basic and Pro."""
+    f = schemes.funds()["by_id"].get(fid) if FUND_ID.match(fid or "") else None
+    if f is None:
+        err(404, "no_fund", "No open-ended fund by that name in AMFI's lists.")
+    port.start()
+    got, full = port.same_shares(f["key"]), _full(profile)
+    out = {"available": got is not None, **(got or {"rows": []}), "total_rows": len(got["rows"]) if got else 0, "full": full, "plan_name": _plan_name(), "free_rows": FREE_ROWS, "coverage": port.coverage()}
+    if not full:
+        out["rows"] = out["rows"][:FREE_ROWS]
+    return ok(out)
+
+
 @router.get("/invest/funds/{fid}/nav")
 def fund_nav(fid: str, code: str = Query("", max_length=12), start: str = Query("", max_length=10), end: str = Query("", max_length=10), _=Depends(current_profile)):
     """One plan's daily NAVs between two days, for the return line (everyone): read from AMFI's public history the first time any page asks

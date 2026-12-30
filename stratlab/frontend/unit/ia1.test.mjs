@@ -140,7 +140,8 @@ test("IA-1: the menu is one short list of entries; the tabs show on each tab's p
   assert.match(shell, /<div className="side-list side-nav side-entries">/);
   // IA-2 (item 36): each heading now lists its pages under it, with an open/close button (unit/ia2.test.mjs); the old groups' button is not back
   assert.doesNotMatch(shell, /aria-label="Open or close this group"/);
-  assert.match(shell, /<div className="crumb-row"><PageBreadcrumb mine=\{space === "mine"\} space=\{space\} \/>\{at && <HubTabs at=\{at\} path=\{path\} \/>\}<\/div>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: an entry's own page has the space's entries in the same place)
+  assert.match(shell, /<div className="crumb-row"><PageBreadcrumb mine=\{space === "mine"\} space=\{space\} \/>\{at \? <HubTabs at=\{at\} path=\{path\} \/> : onGroup && !onGroup\.group\.fixed && <GroupTabs at=\{onGroup\} \/>\}<\/div>/);
   assert.match(read("src/styles.css"), /\.hub-tabs \{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 0 auto; \}/);          // on the breadcrumb's row: every title starts at one height (R17)
   assert.match(read("src/styles.css"), /@media \(max-width: 640px\) \{ \.hub-tabs \{ display: none; \} \}/);          // a phone has them in the breadcrumb's menu
   assert.match(read("src/components/PageBreadcrumb.tsx"), /const tabs = !one && phone \? group\.pages\.map/);
@@ -150,7 +151,7 @@ test("IA-1: the menu is one short list of entries; the tabs show on each tab's p
   // Help lists every page by its old name with where it is now; the tour has a step on the menu's entries and tabs
   const help = read("src/pages/AppGates.tsx");
   assert.match(help, /testId="help-places"/);
-  assert.match(help, /cell: \(l\) => l\.page\.was \?\? l\.page\.label/);
+  assert.match(help, /tags=\{p\.was && <span className="help-was">was \{p\.was\}<\/span>\}/);          // (changed on purpose, 30 Dec 2026, Help as approved: a box a page, by space, instead of a table)
   // (updated on purpose, R42 i1: the tours now open the entries' pages themselves instead of describing the menu; the spaces step stays)
   assert.match(read("src/lib/intro.ts"), /\{ id: "spaces", title: "Four spaces", at: \[".sidebar .space-switch"\], menu: true,/);
 });
@@ -179,6 +180,8 @@ test("IA-1: the space homes and 'More you can do' follow the menu's entries", ()
   assert.doesNotMatch(homes, /<Explore|<MoreTools/);
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): each home's Coming up card says "See calendar"
   // (changed on purpose, ui100: the link is the size of the other cards' head links, not small)
-  assert.match(homes, /<Link to=\{to\} className="link" data-testid="see-calendar">See calendar →<\/Link>/);
-  assert.match(homes, /<CardHead title="Coming up" actions=\{<SeeCalendar to=\{calendar\} \/>\} \/>/);
+  // (changed on purpose, 30 Dec 2026, the owner: one look for the way to the Calendar on every home, the outlined small button)
+  assert.match(homes, /<Link to=\{to\} className="btn quiet sm" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Trade's dates are a box of date tiles, its link on the box's own title line)
+  assert.match(homes, /<KeptBox id="dates" name="Coming up" tools=\{<SeeCalendar to="\/trade\/events" \/>\}/);  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the box can be closed and moved again)
 });

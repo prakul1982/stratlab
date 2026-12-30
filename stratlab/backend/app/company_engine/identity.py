@@ -16,6 +16,7 @@ from datetime import date
 
 from ..theme_engine import hashing
 from .contracts import CompanyHeader, DataGap, Quarterly, Statements, ThemeLink
+from .figures.long import accounts_in
 from .family import FamilyPick, industry_path, norm
 
 VOLATILE = ("captured_at", "slug", "trimmed", "source")    # the capture's own bookkeeping: never part of what a model is built from
@@ -97,7 +98,7 @@ def figures_before(inputs: dict, q: Quarterly, fye_month: int) -> str | None:
 
 
 def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at: str = "", engine_version: str = "") -> tuple[CompanyHeader, list[DataGap]]:
-    from .. import stock_pages
+    from .. import figure_scale, stock_pages
     pf, lp = _pf(inputs), _lp(inputs)
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
     named = ((inputs.get("shareholding") or {}).get("named") or {}) if isinstance(inputs.get("shareholding"), dict) else {}
@@ -107,13 +108,14 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
     name = str(pf.get("name") or lp.get("name") or inputs.get("listed_name") or sym)
     if region == "US":                       # R211 ("NEXTERA ENERGY INC", "Delta AIR Lines"): the one caser of US names
         name = stock_pages.proper_name(name, sym) or name
+    unit = str(pf.get("unit") or lp.get("unit") or ("$ million" if region == "US" else "₹ crore"))
     h = CompanyHeader(
         symbol=sym, region=region, name=name, exchange=str(pf.get("exchange") or ""),
         isin=str(named.get("isin") or "") if isinstance(named, dict) else "", industry_path=industry_path(inputs), family=fp.family,
         family_evidence=list(fp.evidence), diversified=fp.diversified, basis=st.basis,
-        basis_note=str(lp.get("basis_note") or pf.get("basis_note") or ""), fye_month=fye,
-        currency=str(pf.get("currency") or ("USD" if region == "US" else "INR")),
-        unit=str(pf.get("unit") or lp.get("unit") or ("$ million" if region == "US" else "₹ crore")),
+        basis_note=" ".join(x for x in (str(lp.get("basis_note") or pf.get("basis_note") or ""), figure_scale.PLAIN if lp.get("scale_left_out") or pf.get("scale_left_out") else "") if x),
+        fye_month=fye,
+        currency=accounts_in(unit, region, pf.get("currency")), unit=unit,
         figures_before=before, engine_version=engine_version, built_at=built_at, prices_as_of=_day(pf.get("price_at")),
         figures_as_of=last_end or (st.source.as_of if st.source else None), latest_filing_at=latest_filing(inputs), input_hashes=input_hashes(inputs))
     gaps = [DataGap(section="method", what="listing date and corporate actions (demergers and mergers): not stored yet, so no series is "

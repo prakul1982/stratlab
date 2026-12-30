@@ -179,6 +179,18 @@ def test_a_theme_row_whose_revenue_is_out_of_scale_is_held_out_of_every_sum():
     ok = D.validate_row(row(10000.0, 40.0, [-120.0, 15.0]), {}, None)
     assert ok["revenue"] == 10000.0 and "held_revenue" not in ok
     assert not D.revenue_out_of_scale(row(500.0, 57.0, [-1.0]))
+    # ov252: the whole filing a thousand times too large, its loss with it (Universe Pharmaceuticals, first counted when companies based abroad were)
+    u = D.validate_row(row(17858.73, 0.76, [-3672.05]), {}, None)
+    assert u["revenue"] is None and u["profit"] is None and u["held_revenue"]["checks"] == [D.CHECKS["filing_scale"]] and {"ebitda", "net", "profit"} <= set(u["held"])
+    g = D.validate_row({**row(17858.73, 0.76, [-3672.05]), "sales_3y": 663.4}, {}, None)
+    assert g["sales_3y"] is None and "sales_3y" in g["held"]
+    assert D.validate_row(row(154.0, 1.0, [-20.0]), {}, None)["revenue"] == 154.0                 # a business sold for little stays
+    # with no market value, only a jump of 500 times in a year to a large figure says so
+    jump = {**row(17858.73, None, [-1.0, -3672.05])}
+    jump["years"][0]["sales"] = 19.0
+    assert D.filing_out_of_scale(jump) and not D.filing_out_of_scale(row(41807.0, None, [1.0, 2.0]))
+    jump["years"][0]["sales"] = 800.0
+    assert not D.filing_out_of_scale(jump)                                                         # a real leap (a vaccine's first year)
 
 
 # ---------- 5. the encyclopedia's article ----------

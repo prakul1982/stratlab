@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { cellText, wholeOnly, yearLabel, type Region, type Statements } from "../../lib/companyTables";
 import { bigMoney, CRORE, currencySymbol } from "../../lib/format";
@@ -8,7 +8,7 @@ import { PeersCard } from "../CompanyPeers";
 import { StatementsCard } from "../CompanyStatements";
 import { ShareholdingCard } from "../ShareholdingHistory";
 import { Card, ErrorState, PlanNote } from "../kit";
-import { Behind, BehindPart, HowMade, parseCustom, Pick, PickMany, PictureWait, SmallBars, ViewControls, type SmallBox } from "../viz";
+import { Behind, BehindPart, HowMade, type BehindRow, parseCustom, Pick, PickMany, PictureWait, SmallBars, ViewControls, type SmallBox } from "../viz";
 
 /* The top of a company's full analysis (the owner's pick 43): every line of its stored statements as one small chart, a bar a year or a quarter, nine to begin with and any
  * of the others by choice; the statements themselves, its peers and its owners by quarter in closed rows under it. The analysis's own sections follow, as they were. */
@@ -28,7 +28,9 @@ function say(b: Pick<YearBox, "kind" | "values">, v: number | null, unit: "own" 
   return `${plus}${cellText(v, b.kind, region, b.kind === "pct" && wholeOnly(b.values)).replace("-", "−")}${b.kind === "days" ? " days" : b.kind === "ratio" ? "x" : ""}`;
 }
 
-export function CompanyYears({ region, symbol, delisted = false }: { region: Region; symbol: string; /** no longer trades: no companies beside it */ delisted?: boolean }) {
+export function CompanyYears({ region, symbol, delisted = false, more, made }: { region: Region; symbol: string; /** no longer trades: no companies beside it */ delisted?: boolean;
+  /** the rest of a full analysis: what goes in the boxes beside these (FullAnalysis) and at the foot. `own`: the page's own tables, for the box that also holds a part of the deck */
+  more?: (own: { peers: ReactNode; owners: (drawn: boolean) => ReactNode; dividends: ReactNode | null }) => (BehindRow | null | false | undefined)[]; made?: ReactNode }) {
   const { view, set, reset, changed } = useViewState("company-years", VIEW, ALLOWED);
   const [got, setGot] = useState<{ of: string; v: Statements } | null>(null), [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
   const of = `${region}/${symbol}`, v = got?.of === of ? got.v : null;
@@ -52,8 +54,11 @@ export function CompanyYears({ region, symbol, delisted = false }: { region: Reg
     const b = boxes.find((x) => x.id === id)!, s = shownAs(b, how, sales, cols);
     if (!s || s.values.slice(from).filter((x) => x != null).length < (how === "amount" ? 1 : 2)) return [];
     const values = s.values.slice(from), says = values.map((x) => say(b, x, s.unit, region, (n) => bigMoney(n * (india ? CRORE : 1e6), ccy).replace("-", "−"), how, ccy)), last = values.reduce<number>((m, x, i) => (x == null ? m : i), -1);
-    return [{ id: b.id, name: b.name, tone: b.tone, values, says, now: says[last] ?? "" }];
+    return [{ id: b.id, name: b.name, tone: b.tone, tint: b.tint, values, says, now: says[last] ?? "" }];
   });
+  // what it pays out, a line of its own statements each (none where it keeps none)
+  const paid = more ? boxes.filter((b) => /dividend/i.test(b.name)) : [], ownersWhat = india ? "Each owner group's share and the number of shareholders, quarter by quarter" : "What a US company files about its owners, and where to find it";
+  const dividends = paid.length ? <SmallBars label="Dividends" testId="co-dividend-bars" cols={cols} boxes={paid.map((b) => { const says = b.values.map((x) => say(b, x, "own", region, (n) => bigMoney(n * (india ? CRORE : 1e6), ccy).replace("-", "−"), "amount", ccy)), last = b.values.reduce<number>((m, x, i) => (x == null ? m : i), -1); return { id: b.id, name: b.name, tone: b.tone, tint: b.tint, values: b.values, says, now: says[last] ?? "" }; })} /> : null;
   // the lines worked out here and drawn, named in the note
   const worked = boxes.filter((b) => b.worked && drawn.some((d) => d.id === b.id)).map((b) => b.name);
   const missing = on.length - drawn.length, steps = (per === "quarters" ? [4, 8] : [3, 5, 10]).filter((n) => n < cols.length), shownCols = cols.slice(from);
@@ -82,16 +87,18 @@ export function CompanyYears({ region, symbol, delisted = false }: { region: Reg
       </Card>
       <Behind page="company-years" rows={[
         { id: "co-statements", open: "wide", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
-          body: () => <BehindPart label="Financial statements"><StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /></BehindPart> },
-        !delisted && { id: "co-peers", name: "Peers", what: "Companies in the same line of business nearest in size, side by side", body: () => <BehindPart label="Peers"><PeersCard region={region} symbol={symbol} /></BehindPart> },
-        { id: "co-holding-history", tab: "Shareholding", name: "Shareholding history", what: india ? "Each owner group's share and the number of shareholders, quarter by quarter" : "What a US company files about its owners, and where to find it", body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> },
+          body: () => <StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /> },
+        ...(more ? more({ peers: <PeersCard region={region} symbol={symbol} />, owners: (drawn) => <ShareholdingCard region={region} symbol={symbol} drawn={drawn} />, dividends }) : [
+          !delisted && { id: "co-peers", name: "Peers", what: "Companies in the same line of business nearest in size, side by side", body: () => <BehindPart label="Peers"><PeersCard region={region} symbol={symbol} /></BehindPart> },
+          { id: "co-holding-history", tab: "Shareholding", name: "Shareholding history", what: ownersWhat, body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> }]),
         { id: "co-years-made", name: "How these figures are made", what: "Where they come from and what the marks mean", body: () => (
           <HowMade>
             <p><b>Every box.</b> One line of the company's own reported statements, as filed, with the same periods in each box so they can be read across. A period with no stored figure is left empty.</p>
-            <p><b>Colours.</b> Red is below nothing. Grey is a measure where more is neither better nor worse, such as borrowings or days of working capital.</p>
+            <p><b>Colours.</b> Each kind of measure keeps its colour on every company's page: sales blue, what is earned green, margins orange, debts red, returns purple. The newest period is the strongest. A bar that hangs below the line is below nothing.</p>
             <p><b>Worked out.</b> A line can be worked out from two filed ones, and the note under the boxes names each that is: free cash flow is cash from operations less capital spending, a margin is a profit over sales.</p>
             <p><b>Change on the year before.</b> Against the same period a year earlier; a ratio by its points. After a loss there is no per cent, so that bar is left out.</p>
             {v?.profit_note && <p><b>{lineName("Net Profit")}.</b> {v.profit_note}</p>}
+            {made}
           </HowMade>) },
       ]} />
     </>

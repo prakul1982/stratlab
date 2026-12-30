@@ -14,6 +14,7 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
+from ... import engine_watch
 from .. import serve as CS
 from . import doc
 from . import refs as R
@@ -91,15 +92,31 @@ def title_of(cs: R.CompareSet) -> str:
     return f"{doc.names_said([doc.Cmp(cs).short(s) for s in cs.order])}: company comparison"
 
 
+def checks(spec: dict, cs: R.CompareSet) -> list:
+    """The comparison's own checks on its document (or its JSON)."""
+    from ...theme_engine.contracts import DocSpec
+    return doc.check(DocSpec.model_validate(spec), cs)
+
+
+def _tell_left(cs: R.CompareSet, left: list[dict], part: str) -> None:
+    from ... import engine_door as D
+    from ...theme_engine.contracts import Finding
+    D.tell("comparison", cs.models[0].header.region, "+".join(cs.order), "",
+           [Finding(code="Z0", severity="P0", subject=x["id"], message=f"“{x['title']}”: {x['why']}"[:300]) for x in left], part, left=True)
+
+
 def file_of(cs: R.CompareSet, fmt: str, audience: str = "") -> bytes:
     """The comparison's file (PDF or PowerPoint) of a set of models: laid out and drawn as the company deck is. Raises on an error."""
+    from ... import engine_door as D
     from ...theme_engine import files
     from ...theme_engine.contracts import to_json
     k = _key(cs, fmt, audience)
     body = CS._file_get(k)
     if body is None:
-        spec = doc.build(cs, audience)
-        body = files.draw(files.pages_of(to_json(spec)), fmt, title_of(cs))
+        pages, _spec, left = D.drawn(doc.KIND, {doc.KIND: to_json(doc.build(cs, audience))},
+                                     lambda sp, gone: files.pages_of(sp, D.said(None, gone, doc.KIND)), lambda sp: checks(sp, cs))
+        _tell_left(cs, left, "deck")
+        body = D.checked(files.draw(pages, fmt, title_of(cs)))
         CS._file_put(k, body)
     return body
 
@@ -115,14 +132,18 @@ def page_of(cs: R.CompareSet, audience: str = "") -> dict:
     k = _key(cs, "web", audience)
     body = CS._file_get(k)
     if body is None:
+        from ... import engine_door as D
         both = doc.both(cs, audience)
-        found = doc.check(both[doc.WEB_KIND], cs) + S.parity([both[doc.KIND], both[doc.WEB_KIND]])
-        p0 = [f for f in found if f.severity == "P0"]
-        if p0:
-            print("compare: web page not served:", len(p0), "P0:", "; ".join(f"{f.code} {f.subject}" for f in p0[:3]))
+        differ = S.parity([both[doc.KIND], both[doc.WEB_KIND]])
+        try:
+            got = D.cleared({doc.WEB_KIND: to_json(both[doc.WEB_KIND])}, lambda ds: checks(ds[doc.WEB_KIND], cs) + differ
+                            + D.spec_faults(doc.WEB_KIND, ds[doc.WEB_KIND]))
+        except D.Refused as e:
+            D.tell("comparison", cs.models[0].header.region, "+".join(cs.order), "", e.findings, "web page")
             return {"engine_web_fallback": "gates"}
-        js = to_json(both[doc.WEB_KIND])
-        page = {"header": js["header"], "docspec_web": js, "scenes": serve_web.scenes_of(js), "warning": js["header"].get("warning") or "",
+        js, left, found = got.docs[doc.WEB_KIND], got.left.get(doc.WEB_KIND) or [], got.findings
+        _tell_left(cs, left, "web page")
+        page = {**({"known_issues": D.said(None, left, doc.WEB_KIND)} if left else {}), "header": js["header"], "docspec_web": js, "scenes": serve_web.scenes_of(js), "warning": js["header"].get("warning") or "",
                 "web_grade": "A" if not found else "B"}
         body = json.dumps(page, ensure_ascii=False, default=str).encode("utf-8")
         CS._file_put(k, body)
@@ -141,7 +162,12 @@ def v2_file(r: str, syms: list[str], fmt: str, names: dict[str, str], audience: 
             return got
         return file_of(got, fmt, audience)
     except Exception as e:
-        print("compare: file not drawn:", type(e).__name__, str(e)[:160])
+        from ... import engine_door as D
+        if isinstance(e, D.Refused):
+            D.tell("comparison", r, "+".join(syms), "", e.findings, "deck")
+            return CS.Final(503, "compare_not_ready", "The comparison is being checked: a page of it did not pass our last check. We have been told. "
+                                                      "No download was used up.")
+        engine_watch.crashed("comparison", r, "+".join(syms), "", e, part="deck")
         return CS.Final(503, "compare_not_ready", "The comparison couldn't be made just now. We have been told; try again in a few minutes.")
 
 
@@ -156,5 +182,5 @@ def v2_web(r: str, syms: list[str], names: dict[str, str], audience: str = "", s
             return {"engine_web_fallback": got.code, "message": got.message}
         return page_of(got, audience)
     except Exception as e:
-        print("compare: web page not served:", type(e).__name__, str(e)[:160])
+        engine_watch.crashed("comparison", r, "+".join(syms), "", e, part="web page")
         return {"engine_web_fallback": "error", "message": "The comparison couldn't be shown just now. Try again in a few minutes."}

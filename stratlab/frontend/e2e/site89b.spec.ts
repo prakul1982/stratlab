@@ -54,9 +54,11 @@ test("FORMS: Business updates' choices are in one card, each under its label, th
   //  row of filters, each with its name and what it stands at, instead of a card of pills)
   const card = page.getByTestId("filter-bar");
   await expect(card.getByText("Kind", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(card.getByText("Charts", { exact: true })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026: how far back the charts go is asked beside the charts themselves, so it is on the card they are in)
+  const charts = page.locator(".inv-board").getByRole("combobox", { name: "Charts" });
+  await expect(charts).toBeVisible();
   await expect(card.getByRole("combobox", { name: "Kind" })).toHaveValue("autos");
-  await expect(card.getByRole("combobox", { name: "Charts" })).toHaveValue("24");
+  await expect(charts).toHaveValue("24");
   if (info.project.name === "desktop") {
     const tops = await card.locator(".viz-pick, .viz-find").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
     expect(Math.max(...tops) - Math.min(...tops), "every filter on one line").toBeLessThanOrEqual(2);
@@ -154,7 +156,8 @@ test("USUAL MOVE: the figure says how many earlier results days it stands on, an
     return r.fulfill({ json: { moves: Object.fromEntries(asked.map((s) => [s, { moves: { avg: 6.7, n: 3, last: [10, -4, 6], dates: ["2026-08-27", "2026-05-28", "2026-03-05"],
       basis: "close before the results day to the close of the session after it" }, since: null }])), pending: [] } });
   });
-  await page.goto("/research/results?region=IN&scope=all&open=this-week,next-week");         // (web246: the day tables are in the week's row)
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  await page.goto("/research/results?region=IN&scope=all&look=list&when=both");         // (web246: the day tables are in the week's row)
   const n = page.getByTestId("res-mv-n").first();
   await expect(n).toHaveText("3 results days", { timeout: 30_000 });
   // the dates in the browser's own short form: some builds write "Thu, 27 Aug" (CI), others "Thu 27 Aug"; the days and their count are what's checked

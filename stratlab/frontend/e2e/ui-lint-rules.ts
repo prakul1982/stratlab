@@ -75,6 +75,10 @@
 // Owner, 26 Dec ("why do we have two buttons? ... check for these buttons in every page"):
 //   R32 a button twice                       two buttons with the same words on one page that are not one per row of a list; two filled buttons in
 //                                            one card, form or page head
+// Owner, 30 Dec ("keep in check that everything is center aligned"):
+//   R33 off its box's middle                 a box with an icon square, a date tile or buttons beside its words: two of them on one line whose middles
+//                                            are > 2px apart, or the lot > 2px off the box's own middle; a button's words or icon > 2px off its middle;
+//                                            tiles side by side whose names, figures or notes stand on different lines
 export interface Violation { rule: string; element: string; key: string; detail: string }
 export interface LintOpts { phone: boolean; mark: boolean }
 export interface PageFrame { h1Top: number; h1Left: number; right: number }
@@ -112,8 +116,9 @@ export function lintPage(opts: LintOpts): LintResult {
   // what a closed <details> holds is laid out but never painted (only its <summary> shows)
   const closedDetails = (e: Element): boolean => { const d = e.closest("details:not([open])"); return !!d && !(e.closest("summary") && d.contains(e.closest("summary"))); };
   // a text line fully outside a box that clips it (a line-clamped paragraph's hidden lines, the rows below a scrolling list's fold)
-  const clippedAway = (el: Element, r: { left: number; top: number; right: number; bottom: number }): boolean => {
-    for (let p: Element | null = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+  // (`within`: only what that box itself cuts counts: a card half below a list's fold is measured whole, its height being whole too, 30 Dec 2026)
+  const clippedAway = (el: Element, r: { left: number; top: number; right: number; bottom: number }, within?: Element): boolean => {
+    for (let p: Element | null = el; p && p !== within?.parentElement && p !== document.body && p !== document.documentElement; p = p.parentElement) {
       const s = S(p);
       if (s.overflowX === "visible" && s.overflowY === "visible") continue;
       const b = R(p);
@@ -139,7 +144,7 @@ export function lintPage(opts: LintOpts): LintResult {
   const REPLACED = new Set(["IMG", "SVG", "CANVAS", "INPUT", "SELECT", "TEXTAREA", "TABLE", "IFRAME", "VIDEO", "PROGRESS", "METER"]);
   const isCard = (e: Element): boolean => {
     if (!(e instanceof HTMLElement) || e.matches("table, td, th, tr")) return false;
-    if (!clsOf(e).some((c) => /card$/.test(c))) return false;
+    if (!clsOf(e).some((c) => /card$/.test(c)) && !e.matches(".inv-board > .viz-part, .inv-board > :is(.viz-sides, .even-pair) > .viz-part")) return false;      // the Invest pages draw each part of their picture as a card of its own
     const s = S(e);
     const border = px(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && alpha(s.borderTopColor) > 0.02;
     return alpha(s.backgroundColor) > 0.02 || border || s.boxShadow !== "none";
@@ -167,7 +172,7 @@ export function lintPage(opts: LintOpts): LintResult {
       for (const n of Array.from(c.childNodes)) {
         if (n.nodeType === 3 && (n.textContent || "").trim()) {
           const rg = document.createRange(); rg.selectNodeContents(n);
-          for (const lr of Array.from(rg.getClientRects())) if (!clippedAway(c, lr)) grow(lr, c);
+          for (const lr of Array.from(rg.getClientRects())) if (!clippedAway(c, lr, root)) grow(lr, c);
           box.text += (n.textContent || "").trim().length;
         }
       }
@@ -316,7 +321,10 @@ export function lintPage(opts: LintOpts): LintResult {
     const rowsIn = (box: Element): Element[] => {
       const body = box.querySelector(":scope > table > tbody, :scope > tbody");
       if (body) return Array.from(body.children).filter((c) => R(c).height > 0);
-      const list = box.matches("ul, ol") ? box : box.querySelector(":scope > ul, :scope > ol, :scope > div > ul, :scope > div > ol, :scope > div");
+      // the kit's rows (kit/blocks Rows) are the box's own children: looking a level deeper counted the first row's words as its rows
+      const own = box.querySelectorAll(":scope > .kb-group > ul > li");
+      if (own.length) return Array.from(own).filter((c) => R(c).height > 0);
+      const list = box.matches("ul, ol, .kb-rows") ? box : box.querySelector(":scope > ul, :scope > ol, :scope > div > ul, :scope > div > ol, :scope > div");
       return list ? Array.from(list.children).filter((c) => R(c).height > 0) : [];
     };
     for (const box of all) {
@@ -454,6 +462,8 @@ export function lintPage(opts: LintOpts): LintResult {
     if (Array.from(b.querySelectorAll("*")).some((d) => /^(block|flex|grid|list-item|table)/.test(S(d).display) && textOf(d))) continue;   // a tile, not a label
     // a word in a line of text that opens its meaning (kit/Term, Release 225): inline, with no box of its own, so it wraps as the words around it do
     if (S(b).display === "inline" && parseFloat(S(b).borderTopWidth) === 0 && parseFloat(S(b).paddingLeft) === 0 && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(S(b).backgroundColor)) continue;
+    // a row's own name that opens the row (kit/blocks BoxRow, 30 Dec 2026): what is pressed is the whole row (its ::after covers it), and the name wraps as any row's does
+    if (b.matches(".kb-row .kb-cover")) continue;
     const tops: number[] = [];
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
@@ -538,22 +548,31 @@ export function lintPage(opts: LintOpts): LintResult {
   const FIG = /[+\-−–]?[₹$€£]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:Cr|crore|lakh|L|K|M|B|mn|bn))?|[+\-−–]?\d+(?:\.\d+)?%/g;
   for (const c of all) {
     if (!isCard(c) || !shown(c) || Array.from(c.querySelectorAll("[class*=card]")).some(isCard)) continue;       // the innermost cards only
-    const counts = new Map<string, number>();
+    // a box of a full analysis holds several of the deck's sections, each a card of its own on the page it came from: a figure is counted section by section, the box's own words with
+    // each (30 Dec 2026: "10.1%" once in each of three sections isn't a repeat; three times in one section is)
+    const parts = new Map<Element, Map<string, number>>([[c, new Map()]]);
     const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       const pe = n.parentElement;
       // (a list's entries repeat on purpose: a loan's EMI on each month's date, the same fee on each line of a statement)
-      if (!pe || pe.closest("table, [role=table], [role=grid], svg, .k-tbl-wrap, select, option, script, style, li, " + SKIP)) continue;
+      // (and a chart is left out however it is drawn, 30 Dec 2026: the deck's stacked bars write each year's amount in the bar, in HTML and not in an svg)
+      if (!pe || pe.closest("table, [role=table], [role=grid], svg, .wc-plot, .k-tbl-wrap, select, option, script, style, li, " + SKIP)) continue;
       if (!shown(pe)) continue;
       for (const m of (n.textContent || "").match(FIG) || []) {
         const norm = m.replace(/^[+\-−–]/, "").replace(/\s+/g, "");
         const digits = norm.replace(/\D/g, "");
         if (/%$/.test(norm) && !/\./.test(norm) && !/^[+\-−–]/.test(m) && digits.length < 3) continue;       // "10%": a threshold named in words, not a figure
         if (/^0+(\.0+)?%?$/.test(norm.replace(/[₹$€£,]/g, "")) || norm === "100%" || (!/%/.test(norm) && digits.length < 3)) continue;
-        counts.set(norm, (counts.get(norm) || 0) + 1);
+        const sec = pe.closest('[data-testid^="te-section-"]'), at = sec && c.contains(sec) ? sec : c;
+        const counts = parts.get(at) ?? new Map<string, number>();
+        parts.set(at, counts.set(norm, (counts.get(norm) || 0) + 1));
       }
     }
-    for (const [fig, n] of counts) if (n >= 3) add("R8", c, `"${fig}" appears ${n} times in this card`);
+    const own = parts.get(c)!;
+    for (const [at, counts] of parts) for (const [fig, k] of counts) {
+      const n = k + (at === c ? 0 : own.get(fig) || 0);
+      if (n >= 3) add("R8", at, `"${fig}" appears ${n} times in this card`);
+    }
   }
 
   // ---- R9 orphan row ---------------------------------------------------------------------------------------------------
@@ -626,7 +645,9 @@ export function lintPage(opts: LintOpts): LintResult {
       if (!el.matches("button, select, a, [role=button], textarea, input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden])")) continue;
       if (el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, [aria-hidden=true]") || el.matches(".info-btn, .chip-x, .sr-only") || S(el).display === "inline") continue;
       if (!shown(el)) continue;
-      const h = R(el).height;
+      // a name whose ::after covers its whole box (kb-cover) is pressed anywhere in that box: the box is the target, not the words (30 Dec 2026)
+      const over = getComputedStyle(el, "::after"), covers = S(el).position === "static" && over.position === "absolute" && over.content !== "none" && [over.top, over.bottom].every((x) => parseFloat(x) === 0);
+      const h = covers && (el as HTMLElement).offsetParent ? R((el as HTMLElement).offsetParent!).height : R(el).height;
       if (h < 32) add("R11", el, `${Math.round(h)}px tall`);
     }
   }
@@ -732,6 +753,85 @@ export function lintPage(opts: LintOpts): LintResult {
     const left = Math.min(...b.map((x) => x.left)) - s.left, right = s.right - Math.max(...b.map((x) => x.right));
     if (Math.abs(over - under) > 2) add("R31", seg, `its choices sit ${Math.round(over)}px from the top and ${Math.round(under)}px from the bottom`);
     else if (Math.abs(left - right) > 2) add("R31", seg, `its choices sit ${Math.round(left)}px from the left and ${Math.round(right)}px from the right`);
+  }
+
+  // ---- R33 off its box's middle ----------------------------------------------------------------------------------------------
+  {
+    const TOL = 2, ICON = ".kb-ic, .kb-date, .ic, .k-ic, .dl-pic";
+    type Span = { top: number; bottom: number };
+    // an icon is hidden from a screen reader (aria-hidden), not from the eye, so it is measured here
+    const seen = (e: Element) => { const s = S(e); return R(e).width > 0 && R(e).height > 0 && s.visibility !== "hidden" && Number(s.opacity) !== 0; };
+    const over = (a: Span | null, b: Span): Span => (a ? { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) } : { top: b.top, bottom: b.bottom });
+    // what is seen of a thing, from its first line to its last: its lines of words (each as tall as its line height, so a small line and a large one are held to their
+    // own middles), its pictures, and any box drawn inside it; not the empty room of a stretched wrapper
+    const drawn = (e: Element): Span | null => {
+      if (!seen(e) || e.matches(".sr-only")) return null;
+      const st = S(e), edge = px(st.borderTopWidth) > 0 && st.borderTopStyle !== "none";
+      if (e instanceof SVGElement || e.matches("img, canvas, input, select, textarea, .btn, .kb-tag, .kb-track, .kb-split") || e.matches(ICON) || edge || alpha(st.backgroundColor) > 0) return R(e);
+      let got: Span | null = null;
+      for (const n of Array.from(e.childNodes)) {
+        if (n.nodeType === 1) { const c = n as Element, p = S(c).position; if (p !== "absolute" && p !== "fixed") { const d = drawn(c); if (d) got = over(got, d); } continue; }
+        if (n.nodeType !== 3 || !(n.textContent || "").trim()) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const r of Array.from(rg.getClientRects())) if (r.width > 0) { const mid = (r.top + r.bottom) / 2, h = Math.max(r.height, px(st.lineHeight)); got = over(got, { top: mid - h / 2, bottom: mid + h / 2 }); }
+      }
+      return got;
+    };
+    const mid = (x: Span) => (x.top + x.bottom) / 2;
+    for (const b of all) {
+      // (a page's card is read from its heading down: R1 and R13 are about the room under it)
+      if (!shown(b) || closedDetails(b) || b.matches(".k-card") || b.closest("table, .viz-plot, .k-seg") || R(b).height > 320) continue;
+      const st = S(b), boxed = px(st.borderTopWidth) > 0 && px(st.borderBottomWidth) > 0 && px(st.borderLeftWidth) > 0 && px(st.borderTopLeftRadius) > 0;
+      const button = b.matches(".btn, button.kb-box, button.kb-share");
+      if (!button && !(boxed && /flex|grid/.test(st.display))) continue;
+      const kids = Array.from(b.children).filter((k) => { const p = S(k).position; return p !== "absolute" && p !== "fixed"; }).map((k) => ({ k, d: drawn(k) })).filter((x): x is { k: Element; d: Span } => !!x.d);
+      const aside = kids.filter(({ k }) => k instanceof SVGElement || k.matches(ICON) || k.matches(".btn, .kb-tools, .kb-val, .kb-turn, .sw-btn") || !!k.querySelector(":scope > .btn"));
+      if (!button && (!aside.length || kids.length < 2)) continue;
+      // two on one line: their middles
+      let said = false, beside = button && kids.length < 2;
+      for (const a of aside) for (const w of kids) {
+        if (said || w.k === a.k || Math.min(a.d.bottom, w.d.bottom) - Math.max(a.d.top, w.d.top) < Math.min(a.d.bottom - a.d.top, w.d.bottom - w.d.top) / 2) continue;
+        const ar = R(a.k), wr = R(w.k); if (ar.left < wr.right - 1 && wr.left < ar.right - 1) continue;       // one over the other, not side by side
+        if (w.k.querySelector("h2, h3, h4, ul, ol, table, [role=list], [role=table], .kb-rows")) continue;                      // a day over its own list: the date heads the list, as a heading does
+        beside = true;
+        // a name and its line written as two things in one column are one block of words
+        const col = kids.filter((o) => { const x = R(o.k); return o.k !== a.k && x.left < wr.right - 1 && wr.left < x.right - 1 && (x.left >= ar.right - 1 || x.right <= ar.left + 1); });
+        const off = mid(a.d) - mid(col.reduce<Span | null>((g, o) => over(g, o.d), null) ?? w.d);
+        if (Math.abs(off) > TOL) { add("R33", b, `${keyOf(a.k)} stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} the middle of ${keyOf(w.k)} beside it`); said = true; }
+      }
+      // room on a computer, and still its buttons went to a line of their own under the words, at one side
+      if (!said && !button && beside && innerWidth > 640) {
+        const low = kids.find((x) => x.k.matches(".kb-tools, .btn") && R(x.k).width <= R(b).width * .8 && kids.every((o) => o === x || o.d.bottom <= x.d.top + 1));
+        if (low) { add("R33", b, `${keyOf(low.k)} stands on a line of its own under the words, not beside them`); said = true; }
+      }
+      if (said || !beside) continue;          // an icon over its words is a tile: held to the tiles beside it, not to its own middle
+      // the lot, in the box
+      const lot = button && !kids.length ? drawnText(b) : kids.reduce<Span | null>((g, x) => over(g, x.d), button ? drawnText(b) : null);
+      const r = R(b);
+      // a bar or a part under the line, the box's whole width: held at the foot, level with the ones beside it
+      if (!lot || (!button && Array.from(b.children).some((k) => R(k).height > 0 && R(k).width > r.width * .8 && kids.every((o) => o.k === k || o.d.bottom <= R(k).top + 6)))) continue;
+      const off = mid(lot) - (r.top + px(st.borderTopWidth) + r.bottom - px(st.borderBottomWidth)) / 2;
+      if (Math.abs(off) > TOL) add("R33", b, `what it holds stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} its middle`);
+    }
+    // the words written straight in a button
+    function drawnText(b: Element): Span | null {
+      let got: Span | null = null;
+      for (const n of Array.from(b.childNodes)) if (n.nodeType === 3 && (n.textContent || "").trim()) {
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const r of Array.from(rg.getClientRects())) if (r.width > 0) got = over(got, r);
+      }
+      return got;
+    }
+    // tiles side by side: a name, a figure and a note, each on its line
+    for (const row of all) if (row.matches(".kb-tiles, .kb-line, .kb-sum") && shown(row) && !closedDetails(row)) {
+      const cells = Array.from(row.matches(".kb-sum") ? row.querySelectorAll(":scope .kb-tile") : row.children).filter((c) => c.querySelector(":scope > .kb-v") && shown(c));
+      for (const [part, word] of [[".kb-v", "figures"], [".kb-d", "notes"]]) {
+        const by = new Map<number, { el: Element; top: number }[]>();
+        for (const c of cells) { const p = c.querySelector(`:scope > ${part}`), d = p && drawn(p); if (!d) continue; const k = Math.round(R(c).top); by.set(k, [...(by.get(k) ?? []), { el: c, top: d.top }]); }
+        const bad = [...by.values()].find((l) => Math.max(...l.map((x) => x.top)) - Math.min(...l.map((x) => x.top)) > TOL + 1);
+        if (bad) { const t = bad.map((x) => x.top), lo = bad.reduce((a, x) => (x.top > a.top ? x : a)); add("R33", lo.el, `its ${word.slice(0, -1)} stands ${Math.round(Math.max(...t) - Math.min(...t))}px lower than the ${word} beside it`); break; }
+      }
+    }
   }
 
   // ---- R32 a button twice ----------------------------------------------------------------------------------------------------
@@ -994,8 +1094,11 @@ export function lintPage(opts: LintOpts): LintResult {
     for (const h of Array.from(mainEl.querySelectorAll(".k-card-head"))) {
       const title = h.querySelector(".k-card-title"), act = h.querySelector(":scope > .k-card-actions");
       if (!title || !act || !shown(title) || !shown(act) || h.querySelector(".k-card-headtext")) continue;
-      const tr = R(title), ar = R(act), line = Math.min(px(S(title).lineHeight) || tr.height, tr.height);
+      // a title with its icon square is one line as tall as the square
+      const tr = R(title), ar = R(act), line = title.querySelector(".kb-ic") && tr.height < 40 ? tr.height : Math.min(px(S(title).lineHeight) || tr.height, tr.height);
       if (ar.top > tr.top + line || ar.left < tr.right) continue;          // the controls wrapped under the title
+      // a title with its note on a line under it is one block of words, and the controls stand at the block's middle (the owner, 30 Dec: one middle line)
+      const block = h.querySelector(":scope > .k-card-titlerow"); if (block && R(block).height > line + 12 && Math.abs((R(block).top + R(block).bottom) / 2 - (ar.top + ar.bottom) / 2) <= 2) continue;
       const off = (tr.top + line / 2) - (ar.top + ar.height / 2);
       if (Math.abs(off) > 2) add("R28", act, `the head's controls sit ${Math.round(Math.abs(off))}px ${off > 0 ? "above" : "below"} the middle of the title's line`);
     }
@@ -1005,22 +1108,25 @@ export function lintPage(opts: LintOpts): LintResult {
   {
     const TOL = 2;
     // the block a cell's contents make (their line boxes, as the cell centres them): wrapped in a block for a moment and measured
-    const inner = (el: Element): DOMRect | null => {
+    // (30 Dec 2026: the cell is measured in that same moment. A rule on a cell's first child ("a row's name keeps its words together", .k-fit th > a) lets go while the
+    // contents are wrapped, the columns move, and a cell measured before it was told off for 10px that no reader sees: Apple's "Operating margin" at 1280)
+    const inner = (el: Element): { c: DOMRect; r: DOMRect } | null => {
       const wrap = document.createElement("div");
       const kids = Array.from(el.childNodes);
       kids.forEach((k) => wrap.appendChild(k));
       el.appendChild(wrap);
-      const r = wrap.getBoundingClientRect();
+      const c = wrap.getBoundingClientRect(), r = el.getBoundingClientRect();
       kids.forEach((k) => el.insertBefore(k, wrap));
       wrap.remove();
-      return r.height > 0 ? r : null;
+      return c.height > 0 ? { c, r } : null;
     };
     for (const cell of Array.from(mainEl.querySelectorAll("table tr > td, table tr > th"))) {
       if (!shown(cell) || closedDetails(cell) || cell.closest(".k-tbl-wrap.stack") || !textOf(cell)) continue;
-      const r = R(cell), s = S(cell);
-      if (r.height < 1 || s.display !== "table-cell") continue;
-      const c = inner(cell);
-      if (!c) continue;
+      const s = S(cell);
+      if (R(cell).height < 1 || s.display !== "table-cell") continue;
+      const at = inner(cell);
+      if (!at) continue;
+      const { c, r } = at;
       const top = r.top + px(s.borderTopWidth) + px(s.paddingTop), bottom = r.bottom - px(s.borderBottomWidth) - px(s.paddingBottom);
       const off = (c.top + c.bottom) / 2 - (top + bottom) / 2;
       if (Math.abs(off) > TOL) add("R29", cell, `the cell's contents sit ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} its row's centre`);
@@ -1117,11 +1223,14 @@ export function lintPage(opts: LintOpts): LintResult {
   {
     const h1 = mainEl.querySelector("h1") || document.querySelector("h1");
     if (h1 && shown(h1)) {
-      const cards = Array.from(mainEl.querySelectorAll("[class*=card]")).filter((e) => isCard(e) && shown(e) && inFlow(e));
+      const cards = Array.from(mainEl.querySelectorAll("[class*=card], .inv-board .viz-part")).filter((e) => isCard(e) && shown(e) && inFlow(e));
       // the page's column: the cards' rightmost edge or the page header's, whichever reaches further (a page of three tiles ends its cards early
       // but its column does not; a column cut short, as /new's was at 920px, does)
       const head = h1.closest("header") || h1.parentElement;
-      frame = { h1Top: Math.round(R(h1).top + window.scrollY), h1Left: Math.round(R(h1).left), right: Math.round(Math.max(head ? R(head).right : 0, ...cards.map((e) => R(e).right))) };
+      // 30 Dec: the approved homes (/, My space, Trade, Invest, Money) may open with a line of their own over the title ("Good morning", "Money, seen only by you"): there, and
+      // only there, the page starts at that line. Everywhere else a line over the title still counts as a title that starts too low.
+      const line = /^\/(mine|trade|invest|money)?$/.test(location.pathname) ? h1.parentElement?.querySelector(":scope > .k-eyebrow") : null;
+      frame = { h1Top: Math.round(R(line && shown(line) ? line : h1).top + window.scrollY), h1Left: Math.round(R(h1).left), right: Math.round(Math.max(head ? R(head).right : 0, ...cards.map((e) => R(e).right))) };
     }
   }
 
@@ -1139,7 +1248,7 @@ export function lintPage(opts: LintOpts): LintResult {
     if (counts[f.rule] <= 25) violations.push({ rule: f.rule, element: f.el === document.body ? "body" : labelOf(f.el), key: f.el === document.body ? "body" : keyOf(f.el), detail: f.detail });
   }
   if (opts.mark) {
-    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33" };
+    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33", R33: "#0a84ff" };
     const st = document.createElement("style");
     st.textContent = Object.entries(colour).map(([r, c]) => `[data-uilint~="${r}"]{outline:3px solid ${c} !important;outline-offset:-2px !important}`).join("\n");
     document.head.appendChild(st);

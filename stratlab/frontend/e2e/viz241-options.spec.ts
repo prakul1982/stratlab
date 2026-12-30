@@ -7,18 +7,36 @@ test("each structure is drawn before anything is priced, and every setting is st
   const live: string[] = [];
   page.on("request", (r) => { if (/\/options\/(preview|chain)/.test(r.url())) live.push(r.url()); });
   const errors = await open(page, "/options", /Options builder/);
+  // (the owner, 29 Dec: the page opens on a trade whose loss is limited)
+  await expect(page.getByTestId("opt-picture-title")).toContainText("Bull call spread", { timeout: 30_000 });
   const card = page.getByTestId("opt-picture"), title = page.getByTestId("opt-picture-title"), bar = page.getByTestId("filter-bar");
   await expect(page.getByTestId("opt-picture-payoff").locator("path.opt-line")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("opt-picture-source")).toContainText("recorded chain");
   const shapes = page.getByRole("radiogroup", { name: "Strategy", exact: true }).getByRole("radio");
   await expect(shapes).toHaveCount(12);
+  // what they think the price will do lights the trades of limited loss that fit; the four that can lose without limit stand in a group that says so, and are never lit
+  const lit = page.locator(".opt-shape[data-fits] b"), open4 = page.getByRole("group", { name: "Your loss has no limit" });
+  await expect(lit).toHaveText(["Bull call spread", "Buy a call"]);
+  await page.getByTestId("opt-view-fall").getByRole("button").click();
+  await expect(lit).toHaveText(["Bear put spread", "Buy a put"]);
+  await expect(page.getByTestId("opt-view-fall")).toContainText("Picked");
+  await page.getByTestId("opt-view-stay").getByRole("button").click();
+  await expect(lit).toHaveText(["Iron condor", "Iron fly"]);
+  await expect(open4.getByRole("radio")).toHaveCount(4);
+  await expect(open4.locator("[data-fits]")).toHaveCount(0);
   for (const [name, words] of [["Iron condor", /The most it can lose is/], ["Bull call spread", /You pay/], ["Long straddle", /below .* or above/], ["Short straddle", /with no limit/]] as const) {
     await shapes.filter({ hasText: name }).first().click();
     await expect(shapes.filter({ hasText: name }).first()).toBeChecked();
     await expect(title).toContainText(name);
     await expect(card).toContainText(words);
   }
-  await expect(card.getByTestId("figure-strip")).toContainText("Most you can lose");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the figures are the shared tiles, the most it can lose beside the most it can make)
+  const tile = (name: string) => card.getByTestId("opt-figures").getByRole("listitem").filter({ hasText: name });
+  await expect(tile("Most you can lose")).toContainText("No limit");
+  await shapes.filter({ hasText: "Bull call spread" }).click();
+  await expect(tile("Most you can lose")).toContainText(/₹[\d,]+if NIFTY ends at [\d,]+ or lower/);
+  await expect(tile("Most you can make")).toContainText(/₹[\d,]+if NIFTY ends at [\d,]+ or higher/);
+  await expect(page.getByTestId("opt-sebi")).toContainText("87.7% of individual F&O traders lost money in 2025-26");
   expect(live, "drawing the picture asks nothing of the live quotes").toEqual([]);
   // the picture's own choices, kept in the address
   await bar.getByLabel("Levels", { exact: true }).selectOption("10");
@@ -54,11 +72,12 @@ test("each structure is drawn before anything is priced, and every setting is st
   await expect(bar.getByLabel("How many", { exact: true })).toHaveValue("1");
   // an expiry by its own date, under the ones that move on by themselves
   await expect(bar.getByLabel("Ends", { exact: true }).locator("optgroup option").first()).toBeAttached();
-  // legs of your own: they are always open under the picture
-  await page.getByRole("button", { name: "Back to tabs" }).click();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: legs of your own open the box they are changed in)
+  await page.getByRole("button", { name: "Back to boxes" }).click();
   await openRow(page, "opt-when");
-  await expect(page.locator("#opt-legs")).toHaveAttribute("data-open", "");
+  await expect(page.locator("#opt-legs")).toHaveCount(0);
   await shapes.filter({ hasText: "Custom legs" }).click();
+  await expect(page.locator("#opt-legs")).toHaveAttribute("data-open", "");
   await expect(page.getByRole("table", { name: "Legs" })).toBeVisible();
   await sane(page, errors);
   void info;

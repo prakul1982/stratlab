@@ -113,38 +113,57 @@ export const SECTIONS: Record<NewsKind, { value: string; label: string }[]> = {
   my_stocks: [{ value: "moved", label: "What changed" }, { value: "dates", label: "Results and actions" }, { value: "paper", label: "Paper trading" }, { value: "same", label: "No change" }],
 };
 
+/** A cell or a part as the words and figures in it, one way of writing each: "▲ +0.39%" and "+0.39%" are one figure, and so are "4.0% below" and "4.0% under its 52-week high". */
+const leaves = (x: unknown, out = new Set<string>()): Set<string> => {
+  if (typeof x === "string" || typeof x === "number") { const t = String(x).replace(/^[▲▼]\s*/, "").replace(/^([\d.]+% )(?:below|under) ?.*$/, "$1under").trim(); if (t) out.add(t); }
+  else if (Array.isArray(x)) x.forEach((y) => leaves(y, out));
+  else if (x && typeof x === "object") for (const [k, y] of Object.entries(x)) if (!["href", "tone", "ext", "all"].includes(k)) leaves(y, out);
+  return out;
+};
+/** What one of the brief's tables holds that no part above it draws: `rows` of it and `cols` of the others by name. Nothing of either: the table would only say it all a second time, so
+ * its download stands on that part (`part`) and the table is not drawn again (the review of 30 Dec 2026). */
+export function beyondParts(t: BriefTable, parts: BriefPart[]): { part: BriefPart["id"] | null; rows: number; cols: string[] } {
+  const words = t.kind === "text", head = words ? [t.title] : t.head, rows = words ? t.items.map((i) => [i]) : t.rows;
+  let best: { part: BriefPart["id"] | null; rows: number; cols: string[] } = { part: null, rows: rows.length, cols: head };
+  for (const p of parts) {
+    const drawn = leaves(p), has = (c: unknown) => [...leaves(c)].every((x) => drawn.has(x));
+    const said = rows.filter((r) => has(r[0]) || (head[0] === "Time" && has(r[1])));
+    const cols = head.filter((_, i) => said.some((r) => !has(r[i])));
+    if (said.length && (rows.length - said.length < best.rows || (rows.length - said.length === best.rows && cols.length < best.cols.length))) best = { part: p.id, rows: rows.length - said.length, cols };
+  }
+  return best;
+}
+
 /* about how tall a part is in half the page, in pixels: only to stand parts of like length beside each other, so no day leaves a strip of empty space */
 const lines = (text: string, per: number) => Math.max(1, Math.ceil(text.length / per));
 export function partHeight(p: BriefPart): number {
   const sum = <T>(rows: T[] | undefined, of: (r: T) => number) => 78 + (rows ?? []).reduce((t, r) => t + of(r), 0);
   switch (p.id) {
     case "industries": case "movers": return sum<MoveRow>(p.rows, () => 31);
-    case "stage2": return sum(p.rows, () => 70);
-    case "headlines": return sum(p.rows, (r) => 15 + 21 * lines(`${r.text} ${r.source}`, 58) + 21 * (r.lines?.length ?? 0));
+    case "stage2": return sum(p.rows, () => 145);                                    // (its six months on a line under its words, in half the page)
+    case "headlines": return sum(p.rows, (r) => 64 + 21 * lines(r.text, 42) + 21 * (r.lines?.length ?? 0));
     case "moved": return sum(p.rows, (r) => 52 + r.lines.reduce((t, x) => t + 21 * lines(x.t, 70) + 4, 0));
     case "paper": return sum(p.rows, () => 56);
-    case "next": case "dates": case "same": return sum(p.said, (x) => 21 * lines(x, 52) + 6) + sum(p.rows, (r) => 15 + 21 * lines(`${r.name ?? ""} ${r.text} ${r.at ?? ""}`, 44)) - 78;
+    case "next": case "dates": case "same": {                                        // a day at a time: a tile beside that day's rows
+      const days = new Map<string, number>();
+      for (const r of p.rows ?? []) days.set(r.when, (days.get(r.when) ?? 0) + 36 + 21 * lines(r.name ?? r.text, 38) + (r.name || r.at ? 20 * lines(`${r.name ? r.text : ""} ${r.at ?? ""}`, 44) - 20 : 0));
+      return sum(p.said, (x) => 21 * lines(x, 52) + 6) + sum([...days.values()], (h) => 12 + Math.max(71, h)) - 78;
+    }
     default: return 0;
   }
 }
-export interface PartPlace { side: "left" | "right"; /** rows it stands beside */ span: number }
-/** Which parts stand side by side on a computer: of the ways to put a group in two columns, the first part always at the left, the most even one, when the shorter
- * column is at least 65% of the longer; else each takes the whole width. The order in the page never changes. */
-export function briefPlaces(parts: BriefPart[]): Partial<Record<BriefPart["id"], PartPlace>> {
-  const out: Partial<Record<BriefPart["id"], PartPlace>> = {};
-  for (const group of [["industries", "movers"], ["stage2", "headlines", "next"], ["moved", "dates", "paper", "same"]]) {
-    const on = parts.filter((p) => group.includes(p.id)), tall = on.map(partHeight);
-    let best = 0, pick = 0;
-    for (let mask = 1; mask < 1 << on.length; mask += 1) {                         // a bit a part: set is the right column
-      if (mask & 1) continue;
-      const right = tall.reduce((t, h, i) => t + (mask & (1 << i) ? h : 0), 0), left = tall.reduce((t, h) => t + h, 0) - right;
-      const even = Math.min(left, right) / Math.max(left, right);
-      if (even > best) { best = even; pick = mask; }
-    }
-    if (best < 0.65) continue;
-    const rights = on.filter((_, i) => pick & (1 << i)).length, lefts = on.length - rights;
-    // a column of one part stands beside every part of the other; two of two (four parts) sit two by two
-    on.forEach((p, i) => { const right = !!(pick & (1 << i)), mine = right ? rights : lefts, other = right ? lefts : rights; out[p.id] = { side: right ? "right" : "left", span: mine === 1 ? other : 1 }; });
+/** Which parts stand side by side on a computer, group by group: the first ones in the left column and the rest in the right, cut where the two come out most even, when the shorter is
+ * at least 76% of the longer; else each part takes the whole width. Reading down the left and then the right is the order the brief's email has, so the order in the page never changes. */
+export function briefColumns(parts: BriefPart[]): { left: BriefPart[]; right: BriefPart[] }[] {
+  const GROUPS = [["industries", "movers"], ["stage2", "headlines", "next"], ["moved", "dates", "paper", "same"]], at = (p: BriefPart) => GROUPS.findIndex((g) => g.includes(p.id)), out: { left: BriefPart[]; right: BriefPart[] }[] = [];
+  for (let i = 0; i < parts.length;) {
+    let j = i + 1;
+    while (j < parts.length && at(parts[j]) === at(parts[i])) j += 1;
+    const on = parts.slice(i, j), tall = on.map(partHeight), all = tall.reduce((a, b) => a + b, 0);
+    let best = 0, cut = 0, left = 0;
+    for (let k = 1; k < on.length; k += 1) { left += tall[k - 1]; const even = Math.min(left, all - left) / Math.max(left, all - left); if (even > best) { best = even; cut = k; } }
+    if (best >= 0.76) out.push({ left: on.slice(0, cut), right: on.slice(cut) }); else out.push(...on.map((p) => ({ left: [p], right: [] })));
+    i = j;
   }
   return out;
 }

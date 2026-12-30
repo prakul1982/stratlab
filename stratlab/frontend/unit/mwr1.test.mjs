@@ -144,8 +144,9 @@ test("the list tabs move with the arrow keys and the tab row keeps its height", 
 test("the rows' lines of closes are asked for once while on their way", () => {
   const api = read("src/lib/watchApi.ts");
   assert.match(api, /const sparkWait = new Map<string, Promise<number\[\] \| undefined>>\(\)/);
-  assert.match(api, /else if \(sparkWait\.has\(k\)\) waits\.push\(\[k, sparkWait\.get\(k\)!\]\)/);
-  assert.match(api, /for \(const k of need\) sparkWait\.delete\(k\)/);
+  // (30 Dec 2026: a line is known by its instrument and how far back it goes, so the past year's never answers for the three months')
+  assert.match(api, /else if \(sparkWait\.has\(at\(k\)\)\) waits\.push\(\[k, sparkWait\.get\(at\(k\)\)!\]\)/);
+  assert.match(api, /for \(const k of need\) sparkWait\.delete\(at\(k\)\)/);
 });
 
 // ---------- MWR1-016: what a screen reader's checker (axe) found on the panel ----------

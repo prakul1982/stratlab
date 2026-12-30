@@ -5,10 +5,12 @@ import { useApp } from "../lib/app";
 import { asOf, fmtDate, latestDue, marketTz, pct, price, ratio } from "../lib/format";
 import { REGION_NAME, marginText, screenCap, screenNum, useRegion, type Region } from "../lib/research";
 import {
-  NO_FILTERS, screensApi, staleNote, type Bound, type Filters, type RangeId, type SavedPage, type SavedScreen,
+  NO_FILTERS, conditionCount, screensApi, staleNote, type Bound, type Filters, type RangeId, type SavedPage, type ReadyScreen, type SavedScreen,
   type ScreenMeta, type ScreenResult, type ScreenRow,
 } from "../lib/screens";
 import { RegionSwitch } from "../components/Research";
+import { ReadyScreens } from "../components/invest/ReadyScreens";
+import { Box } from "../components/kit/blocks";
 import { screenFromQuery, screenQuery, withParams } from "../lib/investUi";
 import { Star, Trash } from "../components/Icons";
 import { FILTER_GROUPS, FilterGroups, PIC_DEFAULT, PictureControls, RangeFilters, ScreenPicture, limitText, picColumns, rangeName, type Draft } from "../components/ScreenPicture";
@@ -145,6 +147,7 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
   const [loading, setLoading] = useState(false);
   const [metaTries, setMetaTries] = useState(0);              // one more with each "Try again": the filters' own list can fail alone (LIVE2-020)
   const [metaError, setMetaError] = useState<string | null>(null);
+  const [ready, setReady] = useState<ReadyScreen[] | null>(null);      // the ready screens and their counts; without them the page still filters
   const [saved, setSaved] = useState<SavedPage | null>(null);
   const [open, setOpen] = useState<SavedScreen | null>(null);
   const [name, setName] = useState("");
@@ -190,6 +193,7 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
     screensApi.spread(region, own ? own.split(",") : []).then((x) => { if (on) { setSpreads(x.measures); setSpreadsOf(own); } }).catch(() => { if (on && own) { setSpreads((was) => was ?? {}); setSpreadsOf(own); } });
     return () => { on = false; };
   }, [region, metaTries, own]);
+  useEffect(() => { let on = true; setReady(null); screensApi.ready(region).then((x) => { if (on) setReady(x.screens); }).catch(() => { if (on) setReady([]); }); return () => { on = false; }; }, [region, metaTries]);
   useEffect(() => { screensApi.saved().then(setSaved).catch(() => undefined); }, []);
 
   const run = useCallback((offset = 0) => {
@@ -326,7 +330,12 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
   const known = new Set(FILTER_GROUPS.flatMap((g) => g.ranges)), extra = (meta?.ranges ?? []).filter((r) => !known.has(r.id) && !isOwn(r.id)).map((r) => r.id);
   const groups = [...FILTER_GROUPS.map((g) => (g.id === "size" ? { ...g, ranges: [...g.ranges, ...owns] } : g)), ...(extra.length ? [{ id: "more" as const, title: "More", ranges: extra, choices: [] as string[] }] : [])]
     .filter((g) => g.ranges.some((id) => meta?.ranges.some((r) => r.id === id)) || g.choices.some((c) => choices[c]));
-  const isSet = (c: string) => (c === "own" ? 0 : c === "sector" ? filters.sector.length : c === "cap" ? filters.cap.length : c === "stage" ? filters.stage.length : c === "red_flags" ? filters.red_flags : c === "insider_buy" ? filters.insider_buy : filters.surveillance) ? 1 : 0;
+  /** What is set in one subject, in a few words, for its box. */
+  const saidOf = (g: { ranges: RangeId[]; choices: string[] }): string[] => [
+    ...g.choices.flatMap((c) => (c === "sector" ? (filters.sector.length > 1 ? [`${filters.sector.length} ${region === "US" ? "industries" : "sectors"}`] : filters.sector) : c === "cap" ? (filters.cap.length ? [`${filters.cap.map((x) => x[0].toUpperCase() + x.slice(1)).join(", ")} companies`] : [])
+      : c === "stage" ? (filters.stage.length ? [`Stage ${filters.stage.join(", ")}`] : []) : c === "red_flags" ? (filters.red_flags ? [filters.red_flags === "yes" ? "At least one in 3 months" : "None in 3 months"] : [])
+      : c === "insider_buy" ? (filters.insider_buy ? [filters.insider_buy === "yes" ? "An insider bought" : "No insider bought"] : []) : c === "surveillance" ? (filters.surveillance ? [filters.surveillance === "on" ? "On a surveillance list" : "On no surveillance list"] : []) : [])),
+    ...g.ranges.filter((id) => ranges[id]).map((id) => `${rangeName(id, meta?.ranges.find((x) => x.id === id)?.label)} ${limitText(id, ranges[id], region)}`)];
   const group = groups.find((g) => g.id === pic.view.group);
   // every filter set, as a chip that takes it off
   const chips = filterChips([
@@ -353,23 +362,12 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
     : <span className="k-small k-muted" data-testid="screens-compare-more">Tick one more to compare</span>);
   return (
     <div className="k-page">
-      <CalmHead eyebrow="Invest · Screener" title={out ? `${out.total.toLocaleString("en-IN")} of ${out.indexed.toLocaleString("en-IN")} companies match` : error ? "Screener" : "Checking the companies…"}
+      <CalmHead eyebrow="Invest · Screener" title="Screener" lede="Set a few limits and see which companies pass"
         asOf={out?.as_of} asOfPending={!out} asOfLabel={out?.as_of_newest && out.as_of && out.as_of_newest.slice(0, 10) !== out.as_of.slice(0, 10) ? "Oldest close" : "Prices as of"} asOfTz={marketTz(region)}
         info={<>Pick the conditions; see every company that meets them. Nothing here scores companies: the list starts with the largest market value; sort by any column. {out?.index_at ? <>List gathered as of {asOf(out.index_at) ?? out.index_at}. </> : null}Facts from reported results, exchange filings and daily prices, not advice.</>}>
         {viewSwitch}<RegionSwitch short region={region} setRegion={pickRegion} />
-          {saved && saved.items.length > 0 && (
-            <PopButton key={open?.id ?? "all"} text={open ? open.name : `Your screens (${saved.items.length})`} label="Your saved screens" on={!!open} testId="your-screens">
-              <h3>Your screens</h3>
-              {saved.items.map((s) => (
-                <div key={s.id} className="scr-box-row">
-                  <button className={`btn quiet sm scr-saved${open?.id === s.id ? " on" : ""}`} aria-pressed={open?.id === s.id} onClick={() => load(s)}>
-                    <span>{s.name}{s.region !== region ? ` (${s.region})` : ""}{s.notify ? " · weekly" : ""}</span><span className="k-note">{s.conditions.join("; ") || "Every company"}</span></button>
-                  <button className="btn quiet sm icon-only" aria-label={`Delete ${s.name}`} onClick={() => setDropping(s)}><Trash size={16} /></button>
-                </div>
-              ))}
-            </PopButton>)}
           {/* one Save for the page, its form in a small box under it (the owner: "why do we have two buttons?") */}
-          <PopButton key={`save${saves}`} filled icon={<Star size={17} />} text="Save" label={open ? `Screen: ${open.name}` : "Save this screen"} testId="screens-save">
+          <PopButton key={`save${saves}`} filled icon={<Star size={17} />} text="Save this screen" label={open ? `Screen: ${open.name}` : "Save this screen"} testId="screens-save">
             <h3>{open ? `Screen: ${open.name}` : "Save this screen"}</h3>
             <form className="k-stack" aria-label="Save this screen" onSubmit={(e) => { e.preventDefault(); void save(!open); }}>
               <Field label="Name" maxLength={60} placeholder="Like: Low debt" value={name} onChange={(e) => setName(e.target.value)} />
@@ -388,20 +386,39 @@ function FiguresScreen({ viewSwitch, toTest }: { viewSwitch: ReactNode; toTest: 
             })()}
           </PopButton>
       </CalmHead>
+      <p className="scr-jump"><button type="button" className="btn" disabled={!out} onClick={() => document.querySelector(".screens-main")?.scrollIntoView({ block: "start" })}>{out ? `See the ${out.total.toLocaleString("en-IN")} that match` : "Checking the companies…"}</button></p>
 
+      {/* picture 58 (the owner's approval, 30 Dec 2026): six ready screens with their counts, then the filters by subject, a box each that says what is set in it */}
+      <Box title="Start from a ready screen" note="filters, not advice; press one to load it, then change it" testId="screens-ready" tools={saved && saved.items.length > 0 && (
+            <PopButton key={open?.id ?? "all"} text={open ? open.name : `My saved screens, ${saved.items.length}`} label="Your saved screens" on={!!open} testId="your-screens">
+              <h3>Your screens</h3>
+              {saved.items.map((s) => (
+                <div key={s.id} className="scr-box-row">
+                  <button className={`btn quiet sm scr-saved${open?.id === s.id ? " on" : ""}`} aria-pressed={open?.id === s.id} onClick={() => load(s)}>
+                    <span>{s.name}{s.region !== region ? ` (${s.region})` : ""}{s.notify ? " · weekly" : ""}</span><span className="k-note">{s.conditions.join("; ") || "Every company"}</span></button>
+                  <button className="btn quiet sm icon-only" aria-label={`Delete ${s.name}`} onClick={() => setDropping(s)}><Trash size={16} /></button>
+                </div>
+              ))}
+            </PopButton>)}>
+        <ReadyScreens list={ready} now={current} onPick={(f) => { setOpen(null); if (f) { setFilters({ ...NO_FILTERS, ...f }); setDraft(toDraft(f)); } else clear(); }} />
+      </Box>
       <Card label="Filters" className="screens-filters">
+        <CardHead title="Your filters" actions={<span className="k-note" data-testid="screens-on">{conditionCount(current) ? `${conditionCount(current)} on` : "none on: every company is in"}</span>} />
         {!meta && metaError ? <ErrorState title="The filters couldn't be loaded" action={{ label: "Try again", onClick: () => setMetaTries((t) => t + 1) }}>{metaError}</ErrorState>
           : !meta ? <div className="screens-filters-wait" data-open={pic.view.group ? "" : undefined}><Skeleton label="Loading the filters" lines={1} /></div>
-            : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, set: g.ranges.filter((id) => ranges[id]).length + g.choices.reduce((n, c) => n + isSet(c), 0) }))}>
-              {group && <>
-                {group.choices.some((c) => choices[c]) && <div className="scr-choices">{group.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
-                <RangeFilters key={group.id} title={group.title} ids={group.ranges} meta={meta} spreads={spreads} coming={owns.filter((id) => !ownList(spreadsOf).includes(id))} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
-              </>}
+            : <FilterBar chips={chips} onReset={clear}><FilterGroups open={group?.id ?? ""} onOpen={(id) => pic.set({ group: id })} groups={groups.map((g) => ({ id: g.id, title: g.title, said: saidOf(g) }))}>
+              {(id) => {
+                const g = groups.find((x) => x.id === id);
+                return g && <>
+                  {g.choices.some((c) => choices[c]) && <div className="scr-choices">{g.choices.map((c) => <Fragment key={c}>{choices[c]}</Fragment>)}</div>}
+                  <RangeFilters key={g.id} title={g.title} ids={g.ranges} meta={meta} spreads={spreads} coming={owns.filter((x) => !ownList(spreadsOf).includes(x))} draft={draft} bounds={ranges} bad={bad} region={region} onSet={setBound} onRemove={dropOwn} />
+                </>;
+              }}
             </FilterGroups></FilterBar>}
       </Card>
 
       <Card label="Companies that match" className="screens-main">
-        <CardHead title="Every match" info={meta && <>Each circle in the picture and each row of the list is a company that meets every filter.</>} />
+        <CardHead title={out ? `${out.total.toLocaleString("en-IN")} of ${out.indexed.toLocaleString("en-IN")} companies match` : error ? "The companies that match" : "Checking the companies…"} info={meta && <>Each circle in the picture and each row of the list is a company that meets every filter.</>} />
         <div className="scr-tools" data-wait={!list && !meta ? "" : undefined}>
             {!list && meta && <PictureControls meta={meta} view={pic.view} set={pic.set} onOwn={addOwn} />}
             {list && <div className="viz-controls">

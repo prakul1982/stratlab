@@ -50,7 +50,7 @@ test("a slider pulled end to end keeps the page, with Safari's limit on address 
     }
   });
   await expect(page.getByTestId("screen-picture")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/match/);
+  await expect(page.getByRole("heading", { name: /companies match$/ })).toBeVisible();      // (changed on purpose, the redesign, picture 58, 30 Dec 2026)
   await expect(low).not.toHaveAttribute("aria-valuetext", "no lowest limit");
   await expect(page).toHaveURL(/roe/, { timeout: 40_000 });            // the last value reaches the address
   await sane(page, errors);

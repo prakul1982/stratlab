@@ -516,9 +516,10 @@ def part_share(rows: list[dict], *, w: float, h: float, title: str = "", how: st
     name, amount = said(rows[0]["name"]), said(rows[0].get("sales"))
     amt = next((z for z in (27.0, 24.0, 20.0, 17.0, 15.0) if ms.width(amount, z, head=True) <= r * 1.7), None)
     got = fits(name, r * 1.6, r * 0.62, (13.5, 12.0, SMALL), lines=3) if amt else None
-    if got and amt and got and len(got[1]) * ms.lh(got[0]) + ms.lh(amt) + lab <= r * 1.55:
+    hh = len(got[1]) * ms.lh(got[0]) + 0.04 + ms.lh(amt) + lab if got and amt else 0.0
+    # ov252 (US regional banks, M&T Bank: "income in a year" in white ran over its small circle's edge): the last line is as wide as the circle where it stands
+    if got and amt and hh - 0.04 <= r * 1.55 and ms.width(f"{noun} in a year", SMALL) / 2 <= math.sqrt(max(0.0, r * r - (hh / 2) ** 2)):
         z, ls = got
-        hh = len(ls) * ms.lh(z) + 0.04 + ms.lh(amt) + lab
         y = iy - hh / 2
         ink = text_on(tk.C["bar"])
         sc.text(cx - r * 0.8, y, r * 1.6, name, z, bold=True, color=ink, align="center", role="inside")

@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, deepdive, docs
+from app import db, deepdive, docs, engine_door
 from app.intel.net import SourceError
 from tests.pdfmaker import make_pdf
 
@@ -468,7 +468,7 @@ def test_monthly_deep_dives_and_decks_count_each_company_once(api, monkeypatch):
     monkeypatch.setattr(main, "deep_base", lambda sym, region="IN", years=2, trades=True: {"sym": sym})
     monkeypatch.setattr(main, "deep_view", lambda sym, base: {"symbol": sym})
     # (changed on purpose, rm199: the company's deck is the engine's; its file stood in here, and no read is started)
-    monkeypatch.setattr(main.company_serve, "v2_file", lambda *a, **k: b"PK")
+    monkeypatch.setattr(main.company_serve, "v2_file", lambda *a, **k: engine_door.checked(b"PK"))          # (changed on purpose, ov252: a file the last check passed)
     monkeypatch.setattr(main, "company_deck_reads", lambda sym, region, base: {})
     assert c.get("/research/deep/AAA").status_code == 200 and c.get("/research/deep/AAA").status_code == 200
     r = c.get("/research/deep/AAA?region=US")                                    # another market: another company
@@ -503,7 +503,7 @@ def test_a_refused_deck_uses_no_deep_dive(api, monkeypatch):
     monkeypatch.setattr(main, "deep_base", lambda sym, region="IN", years=2, trades=True: {"sym": sym})
     monkeypatch.setattr(main, "deep_view", lambda sym, base: {"symbol": sym})
     # (changed on purpose, rm199: the company's deck is the engine's; its file stood in here, and no read is started)
-    monkeypatch.setattr(main.company_serve, "v2_file", lambda *a, **k: b"PK")
+    monkeypatch.setattr(main.company_serve, "v2_file", lambda *a, **k: engine_door.checked(b"PK"))          # (changed on purpose, ov252: a file the last check passed)
     monkeypatch.setattr(main, "company_deck_reads", lambda sym, region, base: {})
     r = c.get("/research/deep/BBB/deck")
     assert r.status_code == 402 and r.json()["detail"]["code"] == "deck_limit"

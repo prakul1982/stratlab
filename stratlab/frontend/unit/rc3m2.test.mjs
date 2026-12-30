@@ -1,5 +1,6 @@
 // RC3-M2 (27 Oct 2026): the Money findings RC3-M left open, the frontend side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -26,15 +27,15 @@ test("RC3M-009: Screens shows the note when the stored promoter and insider purc
 });
 
 test("RC3M-010: a mutual fund's kind says when it was only guessed from the fund's name", () => {
-  const src = read("src/pages/money/MutualFundsPage.tsx");
+  const src = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx)
   assert.match(src, /kind_basis\?: "category" \| "hint" \| "name"/);
   assert.match(src, /if \(s\.kind_set\) return "Set by you";/);
   assert.match(src, /s\.kind_basis === "name"\) return "Guessed from the fund's name; change it if it is wrong"/);
-  assert.match(src, /data-testid="mf-kind-basis">\{kindBasis\(s\)\}/);
+  assert.match(src, /note: kindBasis\(s\), testId: "mf-kind-basis"/);
   assert.doesNotMatch(src, /\{s\.kind_set \? "Set by you" : "From the category"\}/);
 });
 
 test("RC3M-011: the tax report says what intraday turnover and the intraday result are worked on", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /The result is after charges\. Intraday turnover is \{inr\(y\.intraday\.turnover\)\}: each round trip's sale less purchase before charges, every one counted as a positive amount\./);
 });

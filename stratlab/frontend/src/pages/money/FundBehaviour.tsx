@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import { asOf as asOfText, dateOnly, inr, monthLong, pctPlain, signed, signedInrCompact } from "../../lib/format";
-import { Info } from "../../components/ui";
-import { DataTable, EmptyState, FactTable, Notes, PlanNote, Signed, type Column, type Fact, type Figure } from "../../components/kit";
+import { asOf as asOfText, dateOnly, inr, monthLong, pctPlain, signed, signedInrCompact, signTone } from "../../lib/format";
+import { DataTable, EmptyState, FactTable, Notes, PlanNote, Signed, type Column, type Fact } from "../../components/kit";
+import { BoxRow, FigureTiles } from "../../components/kit/blocks";
+import { fundName, sipMonths } from "../../lib/myFunds";
 
 // Your SIP and fund behaviour: your XIRR beside each fund's own NAV return over the same dates, the gap in points and
 // rupees, the SIP record, redemptions after a fall from the high, and holding periods. What happened, never advice. The page says
-// each scheme once (MF-1, RC2B-047): the totals are one block (BehaviourStats, BehaviourNotes), and a scheme's own return, SIP record and
+// each scheme once (MF-1, RC2B-047): the totals are one part (HabitsPart, BehaviourNotes), and a scheme's own return, SIP record and
 // falls are folded under its row (BehaviourDetail), both read from the one load (useFundBehaviour).
 export type Sip = { first: string; last: string; months_paid: number; months_missed: number; missed: string[]; instalments: number; longest_run: number;
   longest_from: string; longest_to: string; current_run: number; stopped: boolean; stopped_after: string | null };
@@ -65,28 +66,53 @@ export function behaviourParts(b: Behaviour | null) {
   const t = b.total;
   return { gap: t.compared > 0, sips: (t.sips ?? 0) > 0, falls: b.pending > 0 || (t.falls ?? 0) > 0, held: t.avg_days_held != null, long: t.long_share != null };
 }
-export const behaviourStatsShown = (q: BehaviourQuery) => { const p = behaviourParts(q.b); return !!p && Object.values(p).some(Boolean); };
 
-/** The totals over every fund, as rows of the page's one table of totals (TABLE-SWEEP): the gap in rupees, SIPs, redemptions after a
- * fall, how long money was held. */
-export function behaviourFigures(q: BehaviourQuery): Figure[] {
-  const { b } = q;
-  const parts = behaviourParts(b);
-  if (!b || !b.total || !parts) return [];
-  const t = b.total;
-  const out: Figure[] = [];
-  if (parts.gap) out.push({ key: "gap", label: <>Gap in rupees, all funds <Info label="How the gap in rupees is worked out">Your value today and what you took out, less what the same purchases and redemptions would come to at each fund's own yearly NAV return. Positive: timing added to the fund's return. Negative: it took away. Your XIRR counts when your money went in and came out; the fund's NAV return is what a rupee kept in it all along earned over the same dates. The gap is what timing did: what happened, not what to do next.</Info></>,
-    value: rupees(t.gap_rupees), note: `${t.compared} of ${t.schemes} fund${t.schemes === 1 ? "" : "s"} compared` });
-  if (parts.sips) out.push({ key: "sips", label: "SIPs", value: t.sips ?? 0, note: `${t.sips_running ?? 0} running · ${t.sips_stopped ?? 0} stopped · ${t.months_missed ?? 0} month${t.months_missed === 1 ? "" : "s"} missed` });
-  if (parts.falls) out.push({ key: "falls", label: `Redemptions after a ${b.fall_pct}% fall`, value: b.pending > 0 ? "–" : t.falls ?? 0,
-    note: b.pending > 0 ? `Reading the NAV history of ${b.pending} fund${b.pending === 1 ? "" : "s"} to find each high` : `${inr(t.falls_received)} received · ${inr(t.falls_worth_today)} today` });
-  // DG-025: by the money redeemed, not by units of different schemes
-  if (parts.held) out.push({ key: "held", label: "Money redeemed was held, on average", value: span(t.avg_days_held), note: t.held_under_year_pct != null ? `${t.held_under_year_pct.toFixed(0)}% of it for a year or less` : undefined });
-  if (parts.long) out.push({ key: "long", label: `Today's value held over ${b.long_years} years`, value: `${t.long_share!.toFixed(0)}%`, note: t.long_value != null ? inr(t.long_value) : undefined });
-  return out;
+/** How you invested, over every fund: timing in rupees, how long redeemed money was held, what was sold after a fall, what is held long, and the SIPs month by month. */
+export function HabitsPart({ q }: { q: BehaviourQuery }) {
+  const { b } = q, parts = behaviourParts(b);
+  if (!b || !b.total || !parts) return null;
+  const t = b.total, sold = b.schemes.reduce((n, s) => n + (s.redeemed_units ? 1 : 0), 0), months = parts.sips ? sipMonths(b.schemes.flatMap((s) => (s.sip ? [s.sip] : [])), b.last_txn) : [], ran = months.some((m) => m.paid || m.missed);          // (twelve empty squares say nothing)
+  return (
+    <>
+      <FigureTiles label="How you invested" cols={2} testId="mf-habit-tiles" tiles={[
+        parts.gap && { label: "Your timing", value: signedInrCompact(t.gap_rupees), tone: signTone(t.gap_rupees), note: `against the funds' own returns, ${t.compared} of ${t.schemes} fund${t.schemes === 1 ? "" : "s"} compared` },
+        // DG-025: by the money redeemed, not by units of different schemes
+        parts.held && { label: "Money taken out was held", value: span(t.avg_days_held), note: `on average${t.held_under_year_pct != null ? `; ${t.held_under_year_pct.toFixed(0)}% of it for a year or less` : ""}` },
+        (parts.falls || sold > 0) && { label: `Sold after a ${b.fall_pct}% fall`, value: b.pending > 0 ? "–" : `${t.falls ?? 0} time${t.falls === 1 ? "" : "s"}`,
+          note: b.pending > 0 ? `reading the NAV history of ${b.pending} fund${b.pending === 1 ? "" : "s"} to find each high` : (t.falls ?? 0) > 0 ? `${inr(t.falls_received)} received, ${inr(t.falls_worth_today)} today` : "no redemption came after one" },
+        parts.long && { label: `Held over ${b.long_years} years`, value: `${t.long_share!.toFixed(0)}%`, note: `of today's value${t.long_value != null ? `, ${inr(t.long_value)}` : ""}` }]} />
+      {parts.sips && (
+        <BoxRow icon="calendar" tint="green" testId="mf-sips" name={ran ? "SIPs, last 12 months" : "SIPs"} value={`${t.sips ?? 0} SIP${t.sips === 1 ? "" : "s"}`} below={ran && (
+          <ol className="mf-months" aria-label={`SIPs, the 12 months to ${month(months[11].month)}`}>{months.map((m) => <li key={m.month} data-is={m.missed ? "missed" : m.paid ? "paid" : "none"} title={`${month(m.month)}: ${m.missed ? "an instalment missed" : m.paid ? "paid" : "no SIP running"}`}><i aria-hidden="true" /><span>{month(m.month).slice(0, 3)}</span><b className="sr-only">{m.missed ? "missed" : m.paid ? "paid" : "none running"}</b></li>)}</ol>)}>
+          {t.sips_running ?? 0} running, {t.sips_stopped ?? 0} stopped, {t.months_missed ? `${t.months_missed} month${t.months_missed === 1 ? "" : "s"} missed in all` : "none missed"}</BoxRow>)}
+    </>);
 }
 
-/** What the habits need said under their stats: why there are none, what the plan keeps back, how far the SIPs are counted. */
+/** Your timing, fund by fund: your return, the fund's own over the same dates, and the gap in points and in rupees. */
+export const timingCols = (b: Behaviour): Column<Row>[] => [
+  { key: "name", header: "Fund", rowHeader: true, wrap: true, cell: (s) => fundName(s.name), csv: (s) => s.name },
+  { key: "you", header: "You", numeric: true, cell: (s) => rate(s.xirr) }, { key: "fund", header: "The fund", numeric: true, cell: (s) => rate(s.fund) },
+  { key: "gap", header: "Gap", numeric: true, cell: (s) => pts(s.gap_pp), csv: (s) => s.gap_pp ?? "" },
+  ...(b.full ? [{ key: "rs", header: "In rupees", numeric: true, cell: (s: Row) => rupees(s.gap_rupees), csv: (s: Row) => s.gap_rupees ?? "" }] : []),
+];
+export const timingRows = (b: Behaviour | null): Row[] => (b?.schemes ?? []).filter((s) => s.gap_pp != null);
+export const TimingTable = ({ b }: { b: Behaviour }) => <><DataTable label="Your timing, fund by fund" columns={timingCols(b)} rows={timingRows(b)} rowKey={(s) => s.key} /><p className="k-note">Your return counts when your money went in and came out; the fund's is what a rupee kept in it all along earned over the same dates. The gap is what timing did: what happened, not what to do next.</p></>;
+
+/** Every redemption after a fall, the latest first, with the fund it was from. */
+export type FallOf = Fall & { key: string; fund: string; source?: Row["high_source"] };
+export const allFalls = (b: Behaviour | null): FallOf[] => (b && b.full && b.pending === 0 ? b.schemes.flatMap((s) => (s.falls ?? []).map((f) => ({ ...f, key: s.key, fund: s.name, source: s.high_source }))).sort((x, y) => y.date.localeCompare(x.date)) : []);
+export const fallCols = (named: boolean): Column<FallOf>[] => [
+  { key: "d", header: "Date", rowHeader: true, cell: (f) => <span className="nowrap">{dateOnly(f.date)}</span> },
+  ...(named ? [{ key: "f", header: "Fund", wrap: true, cell: (f: FallOf) => fundName(f.fund), csv: (f: FallOf) => f.fund }] : []),
+  { key: "t", header: "What", cell: (f) => (f.type === "switch_out" ? "Switch out" : "Redemption") },
+  { key: "u", header: "Units", numeric: true, cell: (f) => f.units },
+  { key: "n", header: "NAV", numeric: true, cell: (f) => f.nav },
+  { key: "h", header: "Below the high", numeric: true, cell: (f) => <>{f.fall_pct}%<span className="k-sub-line">high {f.high} on {dateOnly(f.high_date)}{f.source === "statement" ? ", from your statement" : ""}</span></>, csv: (f) => f.fall_pct },
+  { key: "r", header: "You got", numeric: true, cell: (f) => inr(f.received) },
+  { key: "w", header: "Those units today", numeric: true, cell: (f) => <>{inr(f.worth_today)}<span className="k-sub-line">{rupees(f.difference)}</span></>, csv: (f) => f.worth_today ?? "" },
+];
+export const FallsTable = ({ b }: { b: Behaviour }) => <><DataTable label="Sold after a fall" columns={fallCols(true)} rows={allFalls(b)} rowKey={(f) => `${f.key}${f.date}${f.type}${f.units}`} /><p className="k-note">A redemption when the fund was {b.fall_pct}% or more under its high, and what those units are worth now: known only afterwards.</p></>;
+
 /** What the plan keeps back of the habits, or null when nothing is (LIVE13B-007: joined with the costs' into one note on the card). */
 export const behaviourLock = (q: BehaviourQuery): { what: string; plan: string } | null =>
   q.b && q.b.total && q.b.schemes.length && !q.b.full && !q.failed ? { what: "the gap in rupees, your SIP record, redemptions after a fall and how long you held", plan: q.b.plan } : null;
@@ -118,16 +144,9 @@ export function BehaviourHow({ q }: { q: BehaviourQuery }) {
   );
 }
 
-/** The gap to the fund's own NAV return in points, with that return under it: the one comparison a row shows. */
 /** Whether a scheme has a gap to show (the scheme list leaves out the "Against the fund" column when none has). */
 export function hasGap(q: BehaviourQuery, id: string): boolean {
   return behaviourOf(q, id)?.gap_pp != null;
-}
-
-export function GapCell({ q, id }: { q: BehaviourQuery; id: string }) {
-  const s = behaviourOf(q, id);
-  if (!s || s.gap_pp == null) return <span className="k-none">–</span>;
-  return <>{pts(s.gap_pp)}<span className="k-sub-line">Fund's NAV return {rate(s.fund)}</span></>;
 }
 
 /** The rest of one scheme's story, in its folded detail: the dates compared, the gap in rupees, its SIP record and its redemptions after a fall. */
@@ -146,15 +165,6 @@ export function BehaviourDetail({ q, id, name }: { q: BehaviourQuery; id: string
         {r.stopped ? ` · no instalment after ${month(r.stopped_after!)}` : ` · running for ${r.current_run} month${r.current_run === 1 ? "" : "s"}`}</> }] : []),
     ...(b.full && r && r.missed.length > 0 ? [{ id: "missed", k: "Missed", v: <>{r.missed.map(month).join(", ")}{r.months_missed > r.missed.length ? " and earlier" : ""}</> }] : []),
   ];
-  const fallCols: Column<Fall>[] = [
-    { key: "d", header: "Date", rowHeader: true, cell: (f) => <span className="nowrap">{dateOnly(f.date)}</span> },
-    { key: "t", header: "What", cell: (f) => (f.type === "switch_out" ? "Switch out" : "Redemption") },
-    { key: "u", header: "Units", numeric: true, cell: (f) => f.units },
-    { key: "n", header: "NAV", numeric: true, cell: (f) => f.nav },
-    { key: "h", header: "Below the high", numeric: true, cell: (f) => <>{f.fall_pct}%<span className="k-sub-line">high {f.high} on {dateOnly(f.high_date)}{s.high_source === "statement" ? ", from your statement" : ""}</span></> },
-    { key: "r", header: "Received", numeric: true, cell: (f) => inr(f.received) },
-    { key: "w", header: "Those units today", numeric: true, cell: (f) => <>{inr(f.worth_today)}<span className="k-sub-line">{rupees(f.difference)}</span></> },
-  ];
   // TABLE-SWEEP (owner, 29 Oct): the scheme's story as a table of facts, and each redemption after a fall as a row (they were sentences)
   return (
     <section aria-label={name ? `How you invested, ${name}` : "How you invested"}>
@@ -167,7 +177,7 @@ export function BehaviourDetail({ q, id, name }: { q: BehaviourQuery; id: string
       {b.full && falls.length > 0 && b.pending === 0 && (
         <>
           <h3>Redemptions after a fall of {b.fall_pct}% or more</h3>
-          <DataTable label={name ? `Redemptions after a fall, ${name}` : "Redemptions after a fall, this scheme"} columns={fallCols} rows={falls} rowKey={(f) => `${f.date}${f.type}${f.units}`} />
+          <DataTable label={name ? `Redemptions after a fall, ${name}` : "Redemptions after a fall, this scheme"} columns={fallCols(false)} rows={falls.map((f) => ({ ...f, key: s.key, fund: s.name, source: s.high_source }))} rowKey={(f) => `${f.date}${f.type}${f.units}`} />
         </>
       )}
     </section>

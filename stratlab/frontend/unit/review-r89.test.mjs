@@ -16,8 +16,8 @@ test("R88-007: the landing FAQ answers what it costs and how to cancel, in the r
   assert.ok(cost);
   const a = faqText(cost);
   assert.match(a, /The Free plan costs nothing/);
-  assert.match(a, /Account → Plan and usage/);                     // the section's real name, as /refunds says it
-  assert.match(read("src/content/legal.ts"), /Account → Plan and usage → Cancel subscription/);
+  assert.match(a, /Account → Your plan/);                     // the section's real name, as /refunds says it
+  assert.match(read("src/content/legal.ts"), /Account → Your plan → Cancel subscription/);
   assert.match(a, /stratlab\.studio\/plans/);
   assert.match(a, /stratlab\.studio\/refunds/);
   assert.doesNotMatch(a, /₹\d|\$\d/);                               // no price written here to go stale; the Plans page has them
@@ -71,11 +71,12 @@ test("R89-002: the US prints count as settling for 50 minutes after a traded clo
   const src = read("src/pages/ResearchScans.tsx");
   assert.match(src, /asOfLabel=\{provisional \? "Provisional closes \(prints still settling\) up to" : "Closes up to"\}/);
   assert.match(src, /region === "US" && !!out\?\.as_of && out\.as_of\.slice\(0, 10\) === dayIn\(now, marketTz\("US"\)\)/);
-  assert.match(read("src/pages/MineHome.tsx"), /usSettling\(id === "US"/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /usSettling\(id === "US"/);
 });
 
 test("R89-003: the tile's long 'closing prints settling' words wrap inside the tile; 'on 16 Oct' stays together", () => {
-  assert.match(read("src/pages/MineHome.tsx"), /className=\{`mine-mkt-when \$\{w\.includes\("settling"\) \? "k-note" : "k-note nowrap"\}`\} data-testid="mine-mkt-when"/);
+  assert.match(read("src/pages/MineMarkets.tsx"), /className=\{`mine-mkt-when \$\{w\.includes\("settling"\) \? "k-note" : "k-note nowrap"\}`\} data-testid="mine-mkt-when"/);
 });
 
 test("R89-005: the previous close shows after the close and while prints settle, not only while the market trades", () => {
@@ -201,41 +202,16 @@ test("MS1-004: a finding's age reads in whole days, and the panel shows it besid
   assert.match(panel, /Problems standing:/);
 });
 
-test("MO-4a: the notebook is one centred column and the Lab notes float, with the notes card's behaviour kept", () => {
+test("MO-4a: the notebook is one centred column, its Lab notes a box of it with the notes card's behaviour kept", () => {
   const page = read("src/pages/NotebookPage.tsx");
   assert.doesNotMatch(page, /className="nb-grid"/);                                   // no second column beside the notebook
   assert.doesNotMatch(page, /<aside/);
-  assert.match(page, /<LabNotes ref=\{notesRef\} value=\{nb\.notes \?\? ""\} onChange=\{\(v\) => patch\(\{ notes: v \}\)\} \/>/);   // the same autosave patch, same field
-  assert.match(page, /action === "note"\) notesRef\.current\?\.focus\(\)/);           // a suggestion to write a note opens the panel
-  const notes = read("src/components/LabNotes.tsx");
-  assert.match(notes, /placeholder="What did you notice\? What do you want to try next\?"/);
-  assert.match(notes, /maxLength=\{4000\}/);
-  assert.match(notes, /info=\{HELP\.labNotes\}/);
-  assert.match(notes, /aria-expanded=\{open\} aria-controls=\{PANEL\}/);
-  assert.match(notes, /<Card label="Lab notes">/);                                    // a labelled region
-  assert.match(notes, /e\.key === "Escape" && !e\.defaultPrevented/);
-  assert.match(notes, /button\.current\?\.focus\(\)/);                                // focus back to the button on close
-  assert.match(notes, /area\.current\?\.focus\(\)/);                                  // and into the notes on open
-  assert.match(notes, /try \{ localStorage\.setItem\(KEY/);                           // remembered per device, never throws
-  assert.match(notes, /try \{ return localStorage\.getItem\(KEY\) === "1"; \} catch/);
-  assert.match(notes, /ln-dot/);                                                      // a dot when there are notes
-});
-
-test("MO-4a: the floating notes clear the safe areas, sit under dialogs and toasts, and are a bottom sheet on a phone", () => {
-  const css = read("src/styles.css");
-  const dock = css.match(/\.ln-dock \{[^}]*\}/)[0];
-  assert.match(dock, /position: sticky/);                                              // VR1-050: a zero-height sticky box at the page's end, its tab drawn up from it
-
-  const z = Number(dock.match(/z-index: (\d+)/)[1]);
-  assert.ok(z < 40 && z > 30, "above the sticky top bar (30), below the menu drawer (40), dialogs (60) and toasts (70)");
-  assert.match(css, /\.ln-panel \{ width: 380px;/);
-  assert.match(css, /\.ln-panel\[hidden\] \{ display: none; \}/);
-  assert.match(css, /\.ln-panel \.lab-note \{[^}]*max-height:/);                      // its own scroll, never taller than the screen
-  const phone = css.slice(css.indexOf("@media (max-width: 640px) {\n  .ln-dock"));
-  assert.match(phone, /\.ln-dock-in \{ right: -16px; left: -16px;/);
-  assert.match(phone, /env\(safe-area-inset-bottom\)/);
-  assert.match(phone, /env\(safe-area-inset-right\)/);
-  assert.match(phone, /border-radius: 14px 14px 0 0/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the notes floated at the bottom-right; they are the page's second box, open or shut in the address and on this device as every box is)
+  assert.match(page, /value=\{nb\.notes \?\? ""\} maxLength=\{4000\} placeholder="What did you notice\? What do you want to try next\?" onChange=\{\(e\) => patch\(\{ notes: e\.target\.value \}\)\}/);   // the same autosave patch, same field
+  assert.match(page, /action === "note"\) \{ nav\(\{ search: loc\.search, hash: "#lab-notes" \}, \{ replace: true \}\);[^\n]*getElementById\("notes"\)\?\.focus\(\)/);           // a suggestion to write a note opens the box, the cursor in it
+  assert.match(page, /<Info label="About lab notes">\{HELP\.labNotes\}<\/Info>/);
+  assert.match(page, /what: nb\.notes\?\.trim\(\) \? <span className="nb-cut">/);        // the notes there are show on the shut box
+  assert.doesNotMatch(read("src/styles.css"), /\.ln-/);
 });
 
 test("MO-4b: Positioning's cash and put-call cards stack, and a pair of cards in .k-two ends level", () => {
@@ -248,7 +224,8 @@ test("MO-4b: Positioning's cash and put-call cards stack, and a pair of cards in
   assert.match(css, /\.mc-grid \{ align-items: stretch; \}/);                         // the Money calendar's columns end level too (RC2B-041)
   const sig = read("src/pages/trade/SignalsPage.tsx");
   // R15 #19 (owner, 7 Nov, changed on purpose): the URL and the steps are one card beside the form, the two ending level
-  assert.match(sig, /<div className="k-two sg-two">\s*<UrlCard ov=\{ov\} reload=\{load\}><HowTo format=\{ov\.format\} \/><\/UrlCard>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the form, the address and the alert's steps are three numbered rows of one box)
+  assert.match(sig, /name="Pick what to test"[\s\S]*<AddressStep ov=\{ov\}[\s\S]*name="Paste it in your alert"/);
 });
 
 test("Owner 26 Oct: + Custom flows as the last chip where the row wraps; the cost choice's note sits under the row", () => {
@@ -284,7 +261,7 @@ test("DOC-2: the landing page names the newer tools, its lists keep full grid ro
   // docs/UI_CHECKER.md names every rule the checker has, R1 to R28 (VR7 added R26, LIVE5 R27, the owner's alignment sweep of 18 Nov R28)
   const rules = read("e2e/ui-lint.spec.ts").match(/^  R\d+: /gm) ?? [];
   const doc = readFileSync(new URL("../../../docs/UI_CHECKER.md", import.meta.url), "utf8");
-  assert.equal(rules.length, 32);     // (Release 241, owner 26 Dec: R32 a button twice) (rel219, owner 24 Dec: R31 a switch its choices don't fill) (updated on purpose, owner 18 Nov: R28 off-centre; site83, owner 20 Nov: R29 off its row's centre; site86, owner 21 Nov: R30 uneven pair or hidden items)
+  assert.equal(rules.length, 33);     // (owner, 30 Dec: R33 off its box's middle) (Release 241, owner 26 Dec: R32 a button twice) (rel219, owner 24 Dec: R31 a switch its choices don't fill) (updated on purpose, owner 18 Nov: R28 off-centre; site83, owner 20 Nov: R29 off its row's centre; site86, owner 21 Nov: R30 uneven pair or hidden items)
   for (let i = 1; i <= rules.length; i++) assert.match(doc, new RegExp(`\\| R${i} \\|`), `R${i}`);
 });
 

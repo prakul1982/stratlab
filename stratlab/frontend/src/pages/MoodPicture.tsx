@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fmtDate, pct, signCls } from "../lib/format";
 import { asFar, countsFigure, dayBins, dayMoves, daysBetween, half50Figure, indexFigures, lastMonths, MOOD_INDEX, type Bin, type DayMove } from "../lib/moodDays";
 import { movedBy, quoteMove, riskLevel } from "../lib/pulseMood";
@@ -8,8 +8,11 @@ import { customLabel, fits, type CustomSpec } from "../components/viz";
 import { ownDates } from "../lib/periods";
 import { TYPED } from "../lib/viewState";
 import { Card } from "../components/kit";
-import { AxisBars, DayCounts, Facts, FigureStrip, Pick, ViewControls } from "../components/viz";
+import { AxisBars, DayCounts, Facts, Pick, ViewControls } from "../components/viz";
 import "./mood.css";
+import { Figures } from "../components/invest/Figures";
+import { IconSquare } from "../components/kit/blocks";
+import { worldIcon } from "../lib/moodWords";
 
 /* Market mood's picture (Release 241): the index's days of a year counted by their move with the latest one marked, the day's figures, every sector's move, and the
  * markets, oil, gold and currencies around the world. All but the year of days is the read the page's tables are of (intel/mood.py). */
@@ -68,7 +71,7 @@ function useMoves(region: Region, symbol: string, years: string) {
   return got?.key === key ? got.moves : null;
 }
 
-export function MoodPicture({ mood, sectors, indices, region, view, set, off }: { mood: PulseMood | null; /** its sector indices, with the reader's own days when typed */ sectors: Sector[] | null; indices: IndexLevel[] | null; region: Region; view: MoodChoices; set: (v: Partial<MoodChoices>) => void; /** the figures couldn't be read */ off?: boolean }) {
+export function MoodPicture({ mood, sectors, indices, region, view, set, off, picks, csv }: { /** the page's filters, each beside the part it acts on */ picks: Record<"ix" | "over" | "sec" | "way" | "wo", ReactNode>; /** the sectors' figures as a file */ csv?: ReactNode; mood: PulseMood | null; /** its sector indices, with the reader's own days when typed */ sectors: Sector[] | null; indices: IndexLevel[] | null; region: Region; view: MoodChoices; set: (v: Partial<MoodChoices>) => void; /** the figures couldn't be read */ off?: boolean }) {
   const list = MOOD_INDEX[region], ix = list.find((i) => i.symbol === view.ix) ?? list[0], own = ownDates(view.over), months = own ? Math.ceil((Date.now() - Date.parse(own.from)) / 2_629_800_000) + 1 : Number(view.over);
   const got = useMoves(region, ix.symbol, months > 36 ? "5y" : months > 12 ? "3y" : "1y");
   const moves = useMemo(() => (Array.isArray(got) ? (own ? daysBetween(got, own.from, own.to) : lastMonths(got, months)) : null), [got, view.over]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,23 +103,27 @@ export function MoodPicture({ mood, sectors, indices, region, view, set, off }: 
   const level = (x: (typeof world)[number]) => (x.risk ? riskLevel(x.r) : x.r.price == null ? "" : x.r.price.toLocaleString("en-US", { maximumFractionDigits: 0 }));
   const wait = !mood && !off;
   return (
-    <Card label="The day in a picture" testId="mood-picture" className="viz-card mood-pic">
+    <Card label="The day in a picture" testId="mood-picture" className="viz-card inv-board mood-pic">
       <div className="viz-part">
-        <div className="viz-headline"><h2>Every {ix.name} day {over}, by its move</h2><span className="k-note" data-testid="mood-far">{far ? `${far.n} of ${far.of} days were ${far.up ? "as good or better" : "as bad or worse"}` : ""}</span></div>
+        <div className="viz-headline"><h2>Every {ix.name} day {over}, by its move</h2><span className="k-note" data-testid="mood-far">{far ? `${far.n} of ${far.of} days were ${far.up ? "as good or better" : "as bad or worse"}` : ""}</span><ViewControls label="Which days">{picks.ix}{picks.over}</ViewControls></div>
         {got === "error" || (moves && moves.length < (own ? 1 : 20)) ? <p className="k-note mood-days">{own && got !== "error" ? `The ${ix.name} has no trading day between those two days: give two days further apart.` : `The ${ix.name}'s past days couldn't be read just now.`}</p>
           : <DayCounts testId="mood-days" className="mood-days" bins={bins} last={mark} tip={tip} fmt={(v) => pct(v, Number.isInteger(v) ? 0 : 1)} label={`The ${ix.name}'s days ${over} counted by their move${far && last ? `. The latest, ${day(last.day)}, moved ${pct(last.v, 2)}: ${far.n} of ${far.of} days went as far or further the same way` : ""}`} />}
+        <Figures figures={figures} label="The day's figures" wait={wait || !indices ? 6 : 0} />
       </div>
-      <FigureStrip figures={figures} label="The day's figures" wait={wait || !indices ? 6 : 0} />
       {(wait || s || world.length > 0) && <div className="viz-sides even">
         {(wait || s) && <div className="viz-part">
-          <div className="viz-headline"><h2>Sectors {secWords(view.sec)}</h2><ViewControls><Pick label="Order" value={view.so} fallback="best" options={SO} onChange={(so) => set({ so })} testId="mood-so" /></ViewControls></div>
+          <div className="viz-headline"><h2>Sectors {secWords(view.sec)}</h2>{csv && <span className="mood-csv">{csv}</span>}</div>
+          <ViewControls>{picks.sec}{picks.way}<Pick label="Order" value={view.so} fallback="best" options={SO} onChange={(so) => set({ so })} testId="mood-so" /></ViewControls>
           {wait ? <span className="viz-wait mood-wait" role="img" aria-label="Loading: the sectors" /> : secs.length ? <AxisBars testId="mood-sectors" label={`Sector indices ${secWords(view.sec)}`} rows={secs.map((r) => { const v = sectorMove(r, view.sec); return { id: r.name, name: secName(r.label), value: v ?? null, text: pct(v ?? null, 2) }; })}
             tip={(id) => { const r = s!.find((x) => x.name === id)!; return <><Facts name={r.label} rows={[[day(mood!.session) || "The day", pct(r.change_pct, 2)], ["1 week", pct(r.w1 ?? null, 2)], ["1 month", pct(r.m1 ?? null, 2)], ...(ownDates(view.sec) ? [[customLabel(view.sec), pct(r.own ?? null, 2)] as [string, string]] : [])]} />{r.movers.length > 0 && <span className="k-note">Moved by {movedBy(r.movers, (v) => pct(v, 2))}</span>}</>; }} /> : <p className="k-note">{view.way === "up" || view.way === "down" ? `No sector index ${view.way === "up" ? "rose" : "fell"} ${secWords(view.sec)}.` : "No sector index matches these filters."}</p>}
         </div>}
         {(wait || world.length > 0) && <div className="viz-part">
-          <div className="viz-headline"><h2>Around the world</h2><span className="k-note">The latest day of each</span><ViewControls><Pick label="Order" value={view.worder} fallback="listed" options={WORDER} onChange={(worder) => set({ worder })} testId="mood-worder" /></ViewControls></div>
-          {wait ? <span className="viz-wait mood-wait" role="img" aria-label="Loading: markets around the world" /> : <AxisBars dot testId="mood-world" label="Markets, currencies, oil, gold and rates: the latest day of each" rows={world.map((x) => { const mv = quoteMove(x.r); return { id: x.r.symbol, name: x.r.label, value: x.r.change_pct ?? null, said: " ", text: <><span className="mood-level">{level(x)}</span> <span className={signCls(mv.value, mv.text)}>{mv.text}</span></> }; })}
-            tip={(id) => { const x = world.find((q) => q.r.symbol === id)!, mv = quoteMove(x.r); return <Facts name={x.r.label} rows={[["Level", level(x) || "–"], ["Move", mv.text], ["Session", day(x.r.day) || "–"], ...(x.risk ? [] : [["Area", x.r.tag] as [string, string]])]} />; }} />}
+          <div className="viz-headline"><h2>Around the world</h2></div>
+          <ViewControls>{picks.wo}<Pick label="Order" value={view.worder} fallback="listed" options={WORDER} onChange={(worder) => set({ worder })} testId="mood-worder" /></ViewControls>
+          {wait ? <span className="viz-wait mood-wait" role="img" aria-label="Loading: markets around the world" /> : <ul className="mood-world" data-testid="mood-world" aria-label="Markets, currencies, oil, gold and rates: the latest day of each">
+            {world.map((x) => { const mv = quoteMove(x.r), [icon, tint] = worldIcon(x.r, x.risk); return (
+              <li key={x.r.symbol} title={[x.risk ? null : x.r.tag, day(x.r.day)].filter(Boolean).join(", ") || undefined}><IconSquare icon={icon} tint={tint} size={34} /><span><small>{x.r.label === "USD/INR" ? "Dollar, in rupees" : x.r.label}</small><span className="mood-lv"><b>{level(x) || "–"}</b><strong className={signCls(mv.value, mv.text)}>{mv.text}</strong></span></span></li>); })}
+            <li className="mood-each">The latest day of each</li></ul>}
         </div>}
       </div>}
     </Card>

@@ -124,9 +124,10 @@ test.describe("centre alignment", () => {
     await page.getByRole("button", { name: "Read my funds" }).click();
     await expect(page.getByText(/transactions and .* stamp duty or tax lines added/)).toBeVisible({ timeout: 60_000 });
     // (changed on purpose, web246: the list of schemes is always open under the picture)
-    const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
-    await flexi.locator("summary").click();
-    await expect(flexi.getByText("What you hold")).toBeVisible();
+    const flexi = page.getByTestId("mf-schemes").getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" }).first();          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: its own figures are tiles, its costs a press further)
+    await flexi.getByRole("button", { name: /^Example Flexi/ }).click();
+    await expect(flexi.getByText("Regular plan would cost")).toBeVisible();
+    await flexi.getByRole("button", { name: "What it costs" }).click();
     await page.waitForTimeout(800);
     await flexi.scrollIntoViewIfNeeded();
     await shot(page, `mutual-funds-${info.project.name}`);
@@ -160,19 +161,22 @@ test.describe("centre alignment", () => {
     await open(page, "/tax-report", "Capital gains tax", sessionAs(token, "u-site85-0", "site850@example.com"));
     await settle(page);
     await page.getByRole("combobox", { name: "Tax year" }).selectOption("2025");
-    const sales = page.locator(".k-tbl-wrap").filter({ has: page.getByRole("table", { name: "Realised sales" }) });
-    await expect(sales.getByText(/PARAG PARIKH/)).toBeVisible();
-    const cut = () => sales.evaluate((w) => {
-      const box = w.getBoundingClientRect(), out: string[] = [];
-      if (w.scrollWidth > w.clientWidth + 1) out.push(`table ${w.scrollWidth} px in its ${w.clientWidth} px box`);
-      for (const c of w.querySelectorAll("th, td")) {
-        const r = c.getBoundingClientRect();
-        if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) out.push(`"${(c.textContent || "").trim().slice(0, 20)}" runs ${Math.round(r.left)}-${Math.round(r.right)} past ${Math.round(box.left)}-${Math.round(box.right)}`);
+    // (changed on purpose, 30 Dec 2026, the tax report as approved: the sales are rows with a bar between two days, not a table: the same check on each row)
+    const sales = page.getByTestId("tax-lanes");
+    await expect(sales.getByText(/PARAG PARIKH/i)).toBeVisible();
+    const cut = () => sales.evaluate((list) => {
+      const out: string[] = [];
+      for (const row of list.querySelectorAll<HTMLElement>("[data-testid='tax-sale']")) {
+        const box = row.getBoundingClientRect();
+        if (row.scrollWidth > row.clientWidth + 1) out.push(`row ${row.scrollWidth} px in its ${row.clientWidth} px box`);
+        for (const c of row.querySelectorAll<HTMLElement>("b, span, em")) {
+          const r = c.getBoundingClientRect();
+          if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) out.push(`"${(c.textContent || "").trim().slice(0, 20)}" runs ${Math.round(r.left)}-${Math.round(r.right)} past ${Math.round(box.left)}-${Math.round(box.right)}`);
+        }
+        // the long name: two lines at most
+        const n = row.querySelector<HTMLElement>(".kb-cover");
+        if (!n) out.push("no name"); else if (n.getBoundingClientRect().height > 2 * parseFloat(getComputedStyle(n).lineHeight) + 1) out.push(`the name takes ${Math.round(n.getBoundingClientRect().height)} px`);
       }
-      // the long name: two lines at most, and all of it in its title
-      const n = w.querySelector(".tax-name") as HTMLElement | null;
-      if (!n || !/PARAG PARIKH FLEXI CAP FUND/.test(n.title)) out.push("the name's title");
-      else if (n.getBoundingClientRect().height > 2 * parseFloat(getComputedStyle(n).lineHeight) + 1) out.push(`the name takes ${Math.round(n.getBoundingClientRect().height)} px`);
       return out;
     });
     for (const w of [1000, 1280, 1600]) {
@@ -184,8 +188,10 @@ test.describe("centre alignment", () => {
       expect(await cut(), `at ${w}px`).toEqual([]);
       expect(await misaligned(page), `at ${w}px`).toEqual([]);
     }
-    // every figure still there: the purchase day in its own column, the cost under the cost a share
+    // every figure still there: the purchase day at the bar's end; pressed, the cost under the cost a share, and the whole name
     await expect(sales.getByText("10 Apr 2023")).toBeVisible();
+    await sales.getByTestId("tax-sale").filter({ hasText: /PARAG PARIKH/i }).getByRole("button").first().click();
+    await expect(sales.getByText(/^PARAG PARIKH FLEXI CAP FUND - DIRECT PLA/)).toBeVisible();      // (the server keeps the first 40 letters of a file's name)
     await expect(sales.getByText(/^₹65,4\d\d in all/)).toBeVisible();
   });
 

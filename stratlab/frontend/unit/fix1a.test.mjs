@@ -11,10 +11,11 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("LIVE1A-048/049: the compare page's qualifier is one numbered note under its table, and the AI read comes after the figures", () => {
   const r = read("src/pages/Research.tsx");
-  assert.match(r, /<sup className="cmp-foot-mark"/);
+  // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note says whose figure and which measure it is about)
+  assert.match(r, /\{f\.symbol\}, \{f\.label\}: \{f\.text\}/); assert.doesNotMatch(r, /<sup/);
   assert.match(r, /className="k-note cmp-foots" data-testid="cmp-note"/);
-  // the AI card is drawn after "The numbers side by side"
-  assert.ok(r.indexOf('<CardHead title="AI comparison"') > r.indexOf('<CardHead title="The numbers side by side" />'));
+  // the AI's words are drawn after the numbers (changed on purpose, the redesign, picture 98, 30 Dec 2026: "Where they differ")
+  assert.ok(r.indexOf('aria-label="Where they differ"') > r.indexOf("<PairPicture a={res.a}"));
   assert.match(read("src/charts/price/PriceChart.tsx"), /data-testid="pc-cmp-since"/);
   assert.match(read("src/styles.css"), /\.cmp-foots \{[^}]*overflow-wrap: anywhere/);
 });
@@ -62,11 +63,10 @@ test("LIVE1A-005/007/008/036: the verdict page's numbers and costs are full-widt
   assert.match(e, /className="link back-link"/);
 });
 
-test("LIVE1A-001/052: on a desktop window the Lab notes tab is an edge handle in the page's margin", () => {
-  const s = read("src/styles.css");
-  const i = s.indexOf("@media (min-width: 1100px) {\n  .ln-btn");
-  assert.ok(i > 0);
-  assert.match(s.slice(i, i + 700), /\.ln-btn \{ position: fixed; right: 0;/);
+test("LIVE1A-001/052: the Lab notes lie over nothing: they are a box of the page", () => {
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the edge handle and its panel are gone, so no css draws anything over a card)
+  assert.doesNotMatch(read("src/styles.css"), /\.ln-(btn|dock|panel)/);
+  assert.match(read("src/pages/NotebookPage.tsx"), /id: "lab-notes", icon: "news", tint: "gold", name: "Lab notes"/);
 });
 
 test("LIVE1A-015/016/017/018/019: the options builder's summary, notes, charges and settings", () => {
@@ -78,7 +78,8 @@ test("LIVE1A-015/016/017/018/019: the options builder's summary, notes, charges 
   assert.match(s, /\.opt-charge-lines table \{ width: 100%; max-width: none;/);
   assert.match(o, /<FormGrid label="More settings" quad>/);
   assert.match(s, /\.k-form\.k-form-quad \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
-  assert.match(o, /"Buy a move, a spread, or your own"/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the structures stand in two groups by the most they can lose, eight and four, each in full rows)
+  assert.match(read("src/lib/optionPicture.ts"), /title: "Your loss is limited"[\s\S]*title: "Your loss has no limit"/);
   assert.match(o, /See the plans/);
 });
 
@@ -107,7 +108,7 @@ test("LIVE1A-021/023/024/025/026/027/028: events, positioning, forward test, lib
   const pos = read("src/pages/PositioningPage.tsx");
   assert.ok(pos.indexOf('<Stat label="DII sold"') < pos.indexOf('<Source testId="cash-source">'));       // the figures, then where they come from
   const sig = read("src/pages/trade/SignalsPage.tsx");
-  assert.match(sig, /<div className="k-field wide"><CheckField label="Allow short positions"/);
+  assert.match(sig, /<div className="sg-new-go">[\s\S]{0,260}<CheckField label="Allow short positions"/);       // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec)
   assert.match(read("src/components/LibraryBits.tsx"), /data-testid="lib-window">Tested \{testedRange\(e\.range\)\}/);   // the dates, in each row's details since the library is a table (owner, 4 Nov)
   const { SHARPE_MIN_DAYS, runDays } = await import("../src/lib/tradeUi.ts");
   assert.equal(SHARPE_MIN_DAYS, 180);

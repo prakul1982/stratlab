@@ -132,3 +132,15 @@ Desktop 1300px and phone 400px, dark and light; empty, loading, error, long name
 The public half may not import `lib/api`, `lib/app` or `watchApi` (`unit/mw1.test.mjs` and `unit/seo.test.mjs` check). Lists, sorting, limits and words are in `lib/watch.ts`; the panel's place in `lib/watchLayout.ts`; prices in `lib/watchLive.ts` (one client for the page: a stream for the broker's instruments, a read every 5 seconds for all, stopped two minutes after the page is hidden); the forming candle in `charts/price/ticks.ts`.
 The panel docks (pushes the page) only from a 1600px window (`DOCK_FROM`, `shapeOf`): the layout lint showed pages drawn for a desktop window breaking at a docked panel's width (12 findings at 1440, 39 at 1280), so a narrower window floats it in the corner and leaves the page alone. A visitor's first download holds `PublicLauncher` (the button) and not the launcher (R5V-020).
 Rules: a price that may be behind the market says "Delayed", a shut market says "Closed", and neither is ever "Live"; a plan's limit is said before it bites, with what the next plan keeps; no data source's name appears anywhere; rows carry the sign and arrow as well as the colour.
+
+## Boxes (the owner's approval, 29 Dec 2026)
+
+Everything stands in an outlined box, and the same thing looks the same on every page. The blocks are in `src/components/kit/blocks` (`/dev/kit` shows each one); a page never draws one by hand (`unit/blocks.test.mjs`).
+
+- **Important parts are cards, always open.** One the reader may close and move, kept for them, is `KeptBox`. The rest are `OpenBoxes`: a row of boxes, each with an icon, a name and a second line that says what is inside. One is open at a time, at the full width right under its row. `Behind` draws them for a page's parts; give each row its `what`.
+- **A sum** is `SumRow` (answer first, in blue), **a few figures** `FigureTiles`, **a line of small figures** `FigureLine`, **a whole and its parts** `SplitBar` with `ShareBoxes` (shares add up to 100).
+- **Bars**: `GainBars` (gain and loss on one scale around one line), `IndexBars` (yours beside others), `FallBars` (falls hang down), `RangeBar`.
+- **Rows** of things are `BoxRow`, **dates** `DateList`, **filings** `FilingRow`, **dividends** `DividendBlock`, **a file or a setting** `SlimRow`, **nothing yet** `EmptyBox` with the one button that brings it, **sentences** `FactBoxes`.
+- **One colour a thing** (`colours.ts`): Indian shares blue, funds purple, deposits and gold in gold, US shares teal; market days teal, results blue, dividends green, IPOs purple; orange means it is due within a week or needs a look. Blue outline means open or chosen, a filled button is the page's one main action.
+- **Rows of boxes leave no hole at the end** (`evenRows`), and a list keeps the height of its block and scrolls inside it.
+- **Movement** answers a press only (`src/lib/move.ts`): a panel opens in 260 ms, a tab's marker slides in 220 ms, a list drops in 150 ms. Nothing loops, no figure counts up, and a reader who asked for less movement sees it at once.

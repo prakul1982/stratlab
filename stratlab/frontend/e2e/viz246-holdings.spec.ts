@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { openRow, typeCustom } from "./calm-kit";
+import { moreFilters, openRow, typeCustom } from "./calm-kit";
 import { API, HOLDINGS_FILES, open, sane, sessionAs, touchable } from "./pages-kit";
 
 // Release 246, My Holdings: the value against the money put in, what it is made of and the sectors lead; the list is one press away and the other tables are
@@ -23,7 +23,9 @@ test("what is held is drawn: its days, its blocks and its sectors, and every fil
   await expect(page.getByTestId("holdings-lines").getByRole("img")).toHaveAttribute("aria-label", /Worth: ₹.*Money put in: ₹/);
   await expect(page.getByTestId("holdings-made")).toContainText("a holdings file has no buy dates");
   await expect(map.locator("[data-block]")).toHaveCount(n);
-  await expect(page.getByTestId("holdings-sectors").getByRole("listitem")).toHaveCount(view.allocation.length);
+  // (changed on purpose, 30 Dec 2026: every sector is said once, in "By sector" below; the picture draws them only while filters leave some holdings)
+  await expect(page.getByTestId("holdings-sectors")).toHaveCount(0);
+  await expect(page.getByTestId("h-sector-rows").locator(".kb-row")).toHaveCount(view.allocation.length);
   // the lines: the gain, the same money in the index, and any two days typed
   await pic.getByLabel("Show", { exact: true }).selectOption("pct");
   await pic.getByLabel("Compare", { exact: true }).selectOption("nifty50");
@@ -43,7 +45,8 @@ test("what is held is drawn: its days, its blocks and its sectors, and every fil
   await expect(list).toHaveCount(top.count);
   await bar.getByRole("button", { name: "Clear" }).click();
   await expect(list).toHaveCount(n);
-  // a gain typed by hand
+  // a gain typed by hand (changed on purpose, 30 Dec 2026: on a phone every filter is behind More filters)
+  if (info.project.name === "phone") await moreFilters(page);
   await bar.getByLabel("Gain or loss", { exact: true }).selectOption("custom");
   await bar.getByRole("textbox", { name: /^Gain or loss/ }).nth(1).fill("0");
   await bar.getByRole("button", { name: "Apply" }).click();
@@ -66,22 +69,24 @@ test("everything the page had is a press away, and an answer to a file is said o
   await expect(page.getByRole("radio", { name: "X-ray" })).toBeDisabled();
   await page.getByRole("button", { name: "Add a stock" }).click();
   await expect(page.locator("#h-add input").first()).toBeFocused();
-  await page.getByLabel("Holdings file").setInputFiles(FILE);
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(FILE);
   await expect(page.getByTestId("holdings-result")).toContainText(/stocks? saved/, { timeout: 20_000 });
   await expect(page.getByTestId("holdings-picture")).toBeVisible({ timeout: 20_000 });
   // the title row's boxes: the import with its broker guide, and a stock by hand
   await page.getByTestId("holdings-import").click();
   const box = page.getByRole("group", { name: "Import from your broker" });
-  await expect(box.getByLabel("Holdings file")).toBeAttached();
+  await expect(box.getByLabel("Holdings file", { exact: true })).toBeAttached();
   await expect(box.getByText("Pick your broker", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
   await page.getByTestId("holdings-add").click();
   await expect(page.getByRole("group", { name: "Add a stock by hand" }).getByLabel("Quantity")).toBeVisible();
   await page.keyboard.press("Escape");
-  for (const id of ["h-summary", "h-sectors", "h-made"]) await openRow(page, id);
-  await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Holdings by sector" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: a bar for each stock's gain, a box for each sector, and the file with its two buttons)
+  for (const id of ["h-summary", "h-sectors", "h-file", "h-made"]) await openRow(page, id);
+  await expect(page.getByTestId("h-gains")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Holdings by sector" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import again" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete my holdings" })).toBeVisible();
   await sane(page, errors);
 });

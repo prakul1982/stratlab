@@ -105,7 +105,7 @@
 .wc-heatgrid { width: 100%; }
 .wc-heatgrid.is-grid { table-layout: fixed; }
 .wc-heatgrid thead th.num { text-align: right; }
-.wc-heatgrid thead th.wc-corner { text-align: left; vertical-align: bottom; color: var(--ink); font-weight: 600; }
+.wc-heatgrid thead th.wc-corner { text-align: left; vertical-align: middle; color: var(--ink); font-weight: 600; }
 .wc-heatgrid thead th.wc-colaxis { text-align: center; color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--line); }
 .wc-heatgrid tbody th { text-align: left; font-weight: 600; color: var(--ink); }
 .wc-heatgrid td.wc-heatcell { color: var(--ink); font-weight: 600; }
@@ -152,7 +152,7 @@
 .wc-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 14px; align-items: stretch; }
 .wc-cards.one { grid-template-columns: minmax(0, 1fr); }
 .wc-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 10px 14px; border-left: 3px solid var(--orange); background: var(--paper-2); border-radius: 0 8px 8px 0; min-width: 0; }
-.wc-badge { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.wc-badge { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .wc-cardtitle { font-size: 13px; font-weight: 600; color: var(--ink); }
 .wc-cardtext { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
 .wc-cardsub { font-size: 12px; color: var(--muted); }
@@ -170,6 +170,8 @@
 .wc-ewhat { flex-basis: 100%; color: var(--muted); font-size: 12px; }
 .wc-srow > .wc-hlab:empty { display: none; }
 @media (max-width: 640px) {
+  /* a table of a few measures shows them all: the words wrap, the figures don't */
+  .wc-score:not(.wc-heatgrid) { width: 100%; min-width: 0; } .wc-score:not(.wc-heatgrid) :is(th, td) { padding: 8px 5px; } .wc-score:not(.wc-heatgrid) th { white-space: normal; }
   .wc-hrow { grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) auto; gap: 8px; }
   .wc-flow { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .wc-arrow { text-align: left; }

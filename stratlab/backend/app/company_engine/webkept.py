@@ -38,7 +38,8 @@ def code() -> str:
 
 
 def _of(made_from) -> str:
-    return hashlib.sha256(json.dumps([list(made_from), code()], default=str).encode()).hexdigest()
+    from .. import engine_door
+    return hashlib.sha256(json.dumps([list(made_from), code(), engine_door.check_key()], default=str).encode()).hexdigest()      # ov252: today's checks
 
 
 def _key(r: str, sym: str, wide: str) -> str:

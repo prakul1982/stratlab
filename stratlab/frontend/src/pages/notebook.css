@@ -1,0 +1,8 @@
+/* inside a notebook (the overhaul, 30 Dec): the last result, the rules, testing again */
+.nb-on { color: inherit; text-decoration: none; } .nb-on:hover { color: var(--blue); text-decoration: underline; }
+.nb-last { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 24px; align-items: start; } .nb-last > div:first-child { display: grid; gap: 8px; min-width: 0; } .nb-last .viz-lines { height: 256px; }
+.nb-run { display: flex; gap: 10px; } .nb-run .k-input { flex: 1; min-width: 0; } .nb-run .btn { flex: none; } .nb-period { display: flex; align-items: center; gap: 8px; min-width: 0; } @media (max-width: 640px) { .kb-kept:has(> .nb-period) { flex: 1 1 100%; margin-right: -76px; } }
+.nb-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (max-width: 900px) { .nb-last { grid-template-columns: minmax(0, 1fr); gap: 16px; } .nb-last .viz-lines { height: 210px; } }
+@media (max-width: 640px) { .nb-run { flex-wrap: wrap; } .nb-run > * { flex: 1 0 100% !important; } }
+.calm-actions > .nb-save:empty { position: absolute; }

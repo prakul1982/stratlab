@@ -1,17 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clearFilters, moreFilters, rowCount, typeCustom } from "./calm-kit";
 import { ALERTS, giveAlerts } from "./alert-kit";
+import { openRow } from "./calm-kit";
 import { API, open, sane, sessionAs, settle, touchable } from "./pages-kit";
 
 // web246, page 56: how far each price has to move before its alert fires, closest first, with every alert, note and button under it. Alerts and prices are the test world's.
 const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`);
 const HEAD = "Your stock alerts", bars = (page: Page) => page.getByTestId("alert-bars"), list = (page: Page) => page.getByRole("table", { name: "Alerts that are on" });
+const boxes = (page: Page) => page.getByTestId("alert-rows").locator(".alert-row");
 const names = (page: Page) => list(page).locator(".alert-row .link b").allInnerTexts();
 
 test("the picture: each price's distance from its level, closest first, by percent or usual days, in groups, and any number of your own", async ({ page, request }, info) => {
   const phone = info.project.name === "phone", n = phone ? 47 : 44;
   await giveAlerts(request, `load-${n}`);
   const errors = await open(page, "/alerts", HEAD, as(n));
+  // (changed on purpose, the redesign, picture 103, 30 Dec 2026: the alerts are boxes, each with its own bar; the one scale they were drawn on is a box under them)
+  await expect(boxes(page).first()).toContainText("₹1,425.00", { timeout: 30_000 });
+  await expect(boxes(page).first()).toContainText("1.0%");
+  await openRow(page, "scale");
   await expect(bars(page)).toBeVisible({ timeout: 30_000 });
   const rows = bars(page).locator("li");
   await expect(rows.first()).toContainText(phone ? "RELIANCE" : "Reliance Industries");
@@ -22,13 +28,14 @@ test("the picture: each price's distance from its level, closest first, by perce
   await expect(hdfc).toHaveCount(0);                                                    // 4.2% away
   await typeCustom(page, "alert-near", "5");
   await expect(hdfc).toHaveCount(1);
-  await expect(page.getByTestId("figure-strip")).toContainText("Within 5%");
+  await expect(page.getByTestId("figure-strip")).toContainText("within 5%");
   await page.getByTestId("alert-group").selectOption("way");
   await expect(page.getByTestId("alert-picture").getByRole("heading", { name: "Has to rise" })).toBeVisible();
   await expect(page.getByTestId("alert-picture").getByRole("heading", { name: "Has to fall" })).toBeVisible();
   await page.getByTestId("alert-group").selectOption("");
   await page.getByTestId("alert-by").selectOption("days");
-  await expect(rows.first()).toContainText(/[+−]\d+\.\d$/);
+  // the figure itself, not the whole row: the mouse can rest on the first bar once the drop-down's own list closes, and its card then opens inside the row
+  await expect(rows.first().locator(".viz-axis-v")).toHaveText(/ [+−]\d+\.\d$/);
   await typeCustom(page, "alert-draw", "2");
   await expect(rows).toHaveCount(2);
   await expect(page.getByTestId("alert-note")).toContainText("more further away");
@@ -42,7 +49,9 @@ test("the list: what each waits for with its note, level and distance; filters w
   await giveAlerts(request, `load-${n}`);
   const errors = await open(page, "/alerts", HEAD, as(n));
   await expect(rowCount(page, "list")).toHaveText(String(ALERTS.length), { timeout: 30_000 });
-  await expect(bars(page)).toBeVisible({ timeout: 30_000 });
+  await expect(boxes(page)).toHaveCount(ALERTS.length);
+  await expect(page.locator(".alert-row, tr", { hasText: "ITC" }), "an alert stands on the page once until a box is opened").toHaveCount(1);
+  await openRow(page, "list");
   const row = (s: string) => list(page).locator(".alert-row", { hasText: s });
   await expect(row("TCS")).toContainText("Buy more here");
   await expect(row("ITC")).toContainText("200-day average");
@@ -86,8 +95,8 @@ test("an empty account says what to do, New alert opens the form, and the first 
   await dialog.getByRole("option", { name: /RELIANCE/ }).first().click();
   await dialog.getByLabel(/Price level/).fill("1500");
   await dialog.getByRole("button", { name: "Set alert" }).click();
-  await expect(bars(page).locator("li")).toHaveCount(1, { timeout: 30_000 });
-  await expect(bars(page)).toContainText("₹1,500.00");
+  await expect(boxes(page)).toHaveCount(1, { timeout: 30_000 });
+  await expect(boxes(page).first()).toContainText("₹1,500.00");
   await giveAlerts(request, `load-${n}`, []);
   await sane(page, errors);
 });
@@ -97,4 +106,17 @@ test("the level of an average is the one the check works out: the mean of the la
   const got = await (await request.get(`${API}/alerts/levels`, { headers })).json() as { IN?: { days: string[]; closes: Record<string, (number | null)[]> } };
   expect(got.IN!.closes.ITC.filter((x) => x != null).length).toBeGreaterThanOrEqual(200);
   expect((await request.get(`${API}/alerts/levels`)).status()).toBe(401);
+});
+
+// the redesign, picture 103 (30 Dec 2026): the kinds a person can set are boxes; one the form has opens it with that kind chosen, and what fired can be set again
+test("the kinds you can set open the form with that kind chosen, or the page where the alert is switched on", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 47 : 44;
+  await giveAlerts(request, `load-${n}`);
+  const errors = await open(page, "/alerts", HEAD, as(n)), kinds = page.getByTestId("alert-kinds");
+  await kinds.getByRole("button", { name: "A day's move" }).click();
+  const dialog = page.getByRole("dialog", { name: "New alert" });
+  await expect(dialog.getByLabel("Alert me when")).toHaveValue("move_either");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(kinds.getByRole("link", { name: "The market" })).toHaveAttribute("href", "/invest/breadth");
+  await sane(page, errors);
 });

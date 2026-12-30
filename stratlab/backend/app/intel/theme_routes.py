@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from .. import computed, db, memguard, plans
+from .. import computed, db, engine_door, memguard, plans
 from ..admin import admin_profile
 from ..ai_providers import AIError
 from ..auth import current_profile
@@ -1953,12 +1953,15 @@ WEB_UNREAD = frozenset({"years", "sector_src", "verify", "capital_missing", "sec
 
 def for_page(dive: dict) -> dict:
     """The dive as the page gets it: every company's row without WEB_UNREAD (frontend unit/r236.test.mjs holds the page to that). The kept dive
-    itself is not changed."""
+    itself is not changed. No part that holds companies says that none are placed there (theme_kinds.described, the map's own rule: a kept dive still
+    carried the line the map had left out, 30 Dec 2026)."""
+    from .theme_kinds import described
+    dive = {k: v for k, v in dive.items() if k != "engine_not_ready"}         # ov252: why no build passes is Admin's (codes, an error's type), never a reader's
     layers = dive.get("layers")
     if not isinstance(layers, list):
         return dive
-    return {**dive, "layers": [{**x, "companies": [{k: v for k, v in c.items() if k not in WEB_UNREAD} if isinstance(c, dict) else c for c in x["companies"]]}
-                               if isinstance(x, dict) and isinstance(x.get("companies"), list) else x for x in layers]}
+    return {**dive, "layers": described([{**x, "companies": [{k: v for k, v in c.items() if k not in WEB_UNREAD} if isinstance(c, dict) else c for c in x["companies"]]}
+                               if isinstance(x, dict) and isinstance(x.get("companies"), list) else x for x in layers])}
 
 
 @router.get("/theme-dive")
@@ -2846,6 +2849,23 @@ def look_again(r: str, name: str) -> None:
 
 
 def _make_page(r: str, theme: str, m: dict, refresh: bool = False, by: str | None = None, first: bool = False) -> None:
+    """_made_page, a failure of it said and listed for Admin (engine_watch: its reason was only ever "AI part failed")."""
+    from fastapi import HTTPException
+
+    from .. import engine_watch
+    from ..theme_engine import serve
+    tid = serve.theme_id(theme, m)
+    try:
+        _made_page(r, theme, m, refresh, by, first)
+    except (Logged, HTTPException):
+        raise
+    except Exception as e:
+        engine_watch.crashed("theme", r, tid, m.get("_library") or theme, e, part="figures")
+        raise Logged(f"its page could not be made: {type(e).__name__}") from e
+    engine_watch.passed("theme", r, tid, part="figures")
+
+
+def _made_page(r: str, theme: str, m: dict, refresh: bool, by: str | None, first: bool) -> None:
     """us211: a theme's dive worked out where it is due, the engine's build from it, and what each plan is served from it kept
     (theme_engine/served), in the memory guard's turn (`first`: someone is waiting). Nothing is built when the kept page is of the same dive."""
     from .. import memguard
@@ -2867,24 +2887,35 @@ def _make_page(r: str, theme: str, m: dict, refresh: bool = False, by: str | Non
           f"engine {time.monotonic() - worked:.0f}s)")
 
 
-def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool = False, by: str | None = None, wait: float | None = None) -> dict:
+def page_dive(r: str, theme: str, m: dict, profile: dict | None, refresh: bool = False, by: str | None = None, wait: float | None = None,
+              asked: bool = False) -> dict:
     """us211: the dive a theme's page and decks are served from, never built inside the request: the kept one (theme_engine/served) at once,
     looked at again behind the page (marked "updating" when it is known to be behind the theme's map, the newest close or the engine's
     versions, or a Refresh is being made); with none kept, its first one is made behind the request, waited for at most PAGE_WAIT, then
-    Preparing. With READ_BEHIND off (the test suite) it is worked out in the call, as before."""
+    Preparing. With READ_BEHIND off (the test suite) it is worked out in the call, as before. ov252: a page behind only the engine's versions (a
+    release) is built again in its turn (served.release_turn), or at once when a file of it is asked for (`asked`)."""
     if not BEHIND_ON:
         return engine_dive(r, theme, m, dive_of(r, theme, m, refresh, by=by, behind=not refresh), profile)
     from ..theme_engine import plan_gate, serve, served
     tid, ok = serve.theme_id(theme, m), plan_gate.allowed(profile)
     mode = serve.served_mode(r, tid)
     entry = served.get(r, tid, ok)
+    if entry is not None and not served.fit(r, tid, entry, ok):
+        entry = None                           # ov252 (one door): kept under earlier checks and today's don't pass it: made again, "preparing" meanwhile
     if entry is not None and entry.get("mode") != mode:
         entry = None                           # the owner's rollback (or its lifting) is never answered with the version it took away
     key = ("theme-page", r, tid)
     stamp = computed.hkey(dive_key(r, theme, m))
     if entry is not None and not refresh:
-        late = bool(m.get("_older")) or served.behind(entry, stamp) or _newer_close(r, entry["dive"])
+        late = bool(m.get("_older")) or entry.get("map") != stamp or _newer_close(r, entry["dive"])
         now = time.time()
+        if not late and not asked and (r, tid) not in served._due and entry.get("code") != served.code():
+            if now - _looked.get((r, tid), 0.0) <= served.LOOK_EVERY:
+                return entry["dive"]
+            if not served.release_turn(now):            # looked at again when the next turn is due, answered from memory until then
+                _looked[(r, tid)] = now - served.LOOK_EVERY + served.RELEASE_GAP
+                return entry["dive"]
+        late = late or served.behind(entry, stamp)
         if late or (r, tid) in served._due or now - _looked.get((r, tid), 0.0) > served.LOOK_EVERY:
             j = later(key, lambda: _make_page(r, theme, m), wait=0)
             if j.get("code") != "busy":
@@ -2959,7 +2990,7 @@ class DeckNotReady(Exception):
     def __init__(self, theme: str, kind: str = "deck"):
         what = {"guide": "industry guide", "workbook": "workbook"}.get(kind, "deck")
         super().__init__(f"The {theme} {what} isn't ready: the newest build of this theme did not pass our checks and no earlier build has. "
-                         "We have been told and are looking at it.")
+                         "We have been told and are looking at it. No download was used up.")
 
 
 def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, dive: dict, profile: dict, format: str, marked: bool,
@@ -2974,8 +3005,8 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
     if keep:
         got = computed.get("deck:theme", list(key))
         if got and isinstance(got.get("value"), str):
-            try:
-                body = base64.b64decode(got["value"])
+            try:                               # ov252 (one door): a kept copy is taken only when today's checks passed that very file
+                body = engine_door.admit(base64.b64decode(got["value"]), (got.get("meta") or {}).get("door"))
             except ValueError:
                 body = None
     if body is None:
@@ -2984,7 +3015,8 @@ def drawn_file(kind: str, key: tuple, label: str, r: str, theme: str, m: dict, d
             raise DeckNotReady(theme, kind)
         if keep:
             computed.put("deck:theme", list(key), base64.b64encode(body).decode(), label=label, region=r,
-                         meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by())})
+                         meta={"gate": engine_gate(dive), "prices": str(dive.get("as_of") or "")[:10], "drawn": ".".join(files.drawn_by()),
+                               "door": engine_door.slip_of(body), "checks": engine_door.check_key()})
     DECK_CACHE.set(key, body, DECK_TTL, size=len(body))
     return body
 
@@ -3013,6 +3045,10 @@ def market_day(r: str) -> date:
     """r60b (LIVE9A-005): today in the theme's own market (New York for a US theme, India otherwise), as its deck dates itself."""
     from ..deckkit import market as _deck
     return datetime.now(timezone.utc).astimezone(_deck.market_tz(r)).date()
+
+
+MEDIA = {"pdf": "application/pdf", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 
 
 def deck_file_name(theme: str, r: str, fmt: str, day: date) -> str:
@@ -3109,14 +3145,13 @@ def theme_dive_deck(q: str, region: str = "IN", format: str = "pptx", profile=De
         return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
+    out = engine_door.answer(body, MEDIA[format], deck_file_name(theme, r, format, market_day(r)))
     if mark:                                   # counted once the file is made: a deck that failed to build uses nothing
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from .. import refunds
     refunds.downloaded(profile, refunds.PLAN_FILE)
-    from fastapi.responses import Response
-    return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, format, market_day(r))}"'})
+    return out
 
 
 def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: bool, marked: bool = False, wait: float | None = None) -> bytes:
@@ -3133,7 +3168,7 @@ def deck_file(R, r: str, theme: str, m: dict, profile: dict, format: str, biz: b
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))     # a part read since is in a new file
     # R29 (P0, the live R27 Banks deck: 7 of 19 banks' filed figures): the dive first, so the key says how many companies' filed figures it
     # still waits for; a deck made while they are read is kept under that count and made again from the fuller dive once they are in
-    dive = page_dive(r, theme, m, profile) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
+    dive = page_dive(r, theme, m, profile, asked=True) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     waiting = figures_waiting(dive)
     # polish171: an engine version's deck is the engine's own laid-out document, the one its gates graded (theme_engine/files.py), under a
     # key of its own; rm199: with no engine version served, none (never v1's, nor one kept from before)
@@ -3192,14 +3227,13 @@ def theme_dive_guide(q: str, region: str = "IN", format: str = "pdf", profile=De
         return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
+    out = engine_door.answer(body, MEDIA[format], guide_file_name(theme, r, format, market_day(r)))
     if mark:                                   # counted once the file is made, under the analysis deck's mark (one deck a theme a month)
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from .. import refunds
     refunds.downloaded(profile, refunds.PLAN_FILE)
-    from fastapi.responses import Response
-    return Response(body, media_type="application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    headers={"Content-Disposition": f'attachment; filename="{guide_file_name(theme, r, format, market_day(r))}"'})
+    return out
 
 
 PRIMER_WAIT = 8.0            # guide168: seconds a guide request waits for the industry primer being written before answering "preparing"
@@ -3235,7 +3269,7 @@ def guide_file(R, r: str, theme: str, m: dict, profile: dict, format: str, marke
     replaced_n = (m.get("placements") or {}).get("replaced")
     seen = (NEWS_CACHE.get((r, theme.lower(), int(float(theme_base.for_figures(m)[0].get("generated_at") or 0)))) is not None,
             bool((IPO_CACHE.get((r, theme.lower(), stamp)) or {}).get("checked")))
-    dive = page_dive(r, theme, m, profile) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
+    dive = page_dive(r, theme, m, profile, asked=True) if wait is not None else engine_dive(r, theme, m, dive_of(r, theme, m), profile)
     drawn = engine_drawn(r, theme, m, dive)          # polish171: the engine draws the guide (an engine version served)
     if not drawn:
         raise DeckNotReady(theme, "guide")     # rm199: the guide comes only from the engine (docs/guide.py)
@@ -3263,7 +3297,7 @@ def refresh_sample(profile: dict) -> str | None:
     nothing was due (no sample, its dive still at the deck's close, being worked out, or tried at this close already).
     Release 232 (25 Dec, a holiday: Release 230 took the symbols out of every deck, and the sample kept them until Monday's close): one drawn
     by an earlier release's pages is due at the same close too."""
-    from .. import sample_deck
+    from .. import engine_watch, sample_deck
     from ..theme_engine import files
     row = sample_deck.chosen()
     # rm199: with no engine-drawn sample kept yet (a v1 file is never offered), the sample theme's deck is made
@@ -3291,11 +3325,12 @@ def refresh_sample(profile: dict) -> str | None:
     try:
         deck_file(R, r, theme, m, profile, "pdf", False)
     except DeckNotReady as e:                  # rm199: no engine version passes: no sample made at this close
-        print("sample deck: not made:", str(e)[:160])
+        engine_watch.missing("theme", r, sample_deck.SAMPLE_NAME, theme, str(e)[:200], part=sample_deck.PART)
         return None
     if computed.last_unkept.get("deck:theme"):       # Release 229: "made again" was said every night of a deck past the store's limit, and none was offered
-        print("sample deck: made and not kept (too big):", r, theme, computed.last_unkept["deck:theme"])
+        engine_watch.missing("theme", r, sample_deck.SAMPLE_NAME, theme, f"made and not kept, too big: {computed.last_unkept['deck:theme']}", part=sample_deck.PART)
         return None
+    engine_watch.passed("theme", r, sample_deck.SAMPLE_NAME, part=sample_deck.PART)
     return close
 
 
@@ -3321,14 +3356,13 @@ def theme_dive_workbook(q: str, region: str = "IN", profile=Depends(current_prof
         return preparing(str(e))
     except DeckNotReady as e:                  # rm199: no version passes: said plainly, nothing counted
         err(503, "deck_not_ready", str(e))
+    out = engine_door.answer(body, MEDIA["xlsx"], deck_file_name(theme, r, "xlsx", market_day(r)))
     if mark:
         db.add_usage(profile["id"], "deck")
         db.add_usage(profile["id"], mark)
     from .. import refunds
     refunds.downloaded(profile, refunds.PLAN_FILE)
-    from fastapi.responses import Response
-    return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{deck_file_name(theme, r, "xlsx", market_day(r))}"'})
+    return out
 
 
 def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None = None) -> bytes:
@@ -3336,7 +3370,7 @@ def workbook_file(r: str, theme: str, m: dict, profile: dict, wait: float | None
     memory only: it is made in a second or two), else made behind the request (_file_behind). With no version that passes, DeckNotReady."""
     from ..theme_engine import files
     from ..theme_engine.docs import workbook
-    dive = page_dive(r, theme, m, profile, wait=wait)
+    dive = page_dive(r, theme, m, profile, wait=wait, asked=True)
     if not files.renders(r, theme, m, dive):
         raise DeckNotReady(theme, "workbook")
     today = market_day(r)
@@ -3399,12 +3433,14 @@ def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(head)
+    said: list = []
 
     def line(x: dict, yes) -> None:
         nm = x.get("nm") or []                # r62 (LIVE10A-018): n.m. as on the deck, never "−32423.1"
         row = [x["name"], x["symbol"], x["layer"], x.get("industry"), x.get("cap"), x.get("revenue"),
                "n.m." if "ebitda" in nm else x.get("ebitda"), "n.m." if "net" in nm else x.get("net"),
                x.get("roce"), x.get("year"), x.get("by"), x.get("what"), yes]
+        said.append(row)
         w.writerow(["" if v is None else (f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v) for v in row])
     done = set()
     from .theme_kinds import said_plainly
@@ -3415,7 +3451,9 @@ def companies_csv(m: dict, dive: dict, r: str, model=None) -> bytes:
     for sym, own in counted.items():          # counted by the deck, not on the older list
         if sym not in done:
             line({"name": model.companies[sym].company.name or sym, "symbol": sym, **own}, "Yes")
-    return ("\ufeff" + buf.getvalue()).encode("utf-8")
+    if model is not None and (n := sum(x[-1] == "Yes" for x in said)) != len(counted):          # ov252: the deck's own count, a row each
+        raise engine_door.Refused([engine_door._f("Z7", "list", f"{n} companies said to be counted, the deck counts {len(counted)}")])
+    return engine_door.table(("\ufeff" + buf.getvalue()).encode("utf-8"), said, "list")
 
 
 @router.get("/theme-dive/companies.csv")
@@ -3433,14 +3471,15 @@ def theme_dive_companies_csv(q: str, region: str = "IN", profile=Depends(current
                              "message": "Preparing the list: the AI map is being written."}, status_code=202)
     try:
         rows = kept_or_preparing(r, theme, m)
-        body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT), profile))
+        body = companies_csv(m, rows, r, served_model(page_dive(r, theme, m, profile, wait=PAGE_WAIT, asked=True), profile))
     except Preparing as e:
         return preparing(str(e))
+    except engine_door.Refused as e:
+        engine_door.tell("theme", r, theme_data.slug(theme), theme, e.findings, "companies list")
+        err(503, "list_not_ready", "The list is being checked: it did not pass our last check. We have been told.")
     today = datetime.now(R.IST).date()
-    from fastapi.responses import Response
     name = f"stratlab-theme-{theme_data.slug(theme)}-{r.lower()}-companies-{today.isoformat()}.csv"      # as every table CSV is named (lib/csv.ts csvName)
-    return Response(body, media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "private, no-store"})
+    return engine_door.answer(body, "text/csv; charset=utf-8", name, {"Cache-Control": "private, no-store"})
 
 # ---------- business updates ----------
 def business_reader():
@@ -3911,6 +3950,22 @@ def theme_library_suggest(q: str = "", region: str = "IN", profile=Depends(curre
     search would be served from first, then names that start with or contain it; with nothing typed, the most searched."""
     R = _routes()
     return R.ok({"items": theme_library.suggest(R.region_of(region), q[:80])})
+
+
+@router.get("/theme-library/years")
+def theme_library_years(region: str = "IN", profile=Depends(current_profile)):
+    """What the middle company of each stored theme did over the past year, and the companies its own page counts, by the theme's key as theme_library_suggest
+    gives it: asked for on its own, so the themes themselves never wait for it."""
+    from .. import public_themes as pub
+    R = _routes()
+    r = R.region_of(region)
+    (years, day), counted = pub.middle_years(r), pub._dive_pubs()
+    out = {}
+    for x in theme_library.suggest(r, ""):
+        got = years.get(pub.path(r, pub.slug(pub.short_label(pub.public_words(x["name"] or "", 80) or x["q"] or "")) or pub.slug(x["q"] or "")))
+        n = (counted.get((r, x["q"])) or {}).get("listed")
+        out[x["q"]] = {"year": got[0] if got else None, "of": got[1] if got else 0, "listed": n if isinstance(n, int) else None}
+    return R.ok({"items": out, "day": day})
 
 
 # ---------- ex49 (R49, owner ask): an owner-only switch that has the AI pick a theme's industries again ----------

@@ -11,32 +11,37 @@ import { importWithRetry } from "../lib/lazyRetry";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { marketState } from "../lib/marketHours";
 import { REGION_NAME, researchApi, screenCap, SETTLING, settlingNow, useRegion, useWatchlist, watchNote, type Quote, type Region, type WatchItem } from "../lib/research";
+import { resultsFor } from "../lib/mineLayout";
 import { useViewState } from "../lib/viewState";
 import { labelOf, type WatchItem as ListItem, type WatchList } from "../lib/watch";
 import { getLists, putItems } from "../lib/watchApi";
 import { FILE_LOCK } from "../lib/watchImport";
-import { datesAhead, filterWatch, isDown, nextOrder, placeIn, priceOf, rowOf, sessionOf, sortWatch, WATCH_ALLOWED, WATCH_FILINGS, WATCH_FILTERS, WATCH_NEXT, WATCH_SORTS, WATCH_TRENDS, WATCH_VIEW, type WatchFacts, type WatchRow } from "../lib/watchPage";
+import { aheadKind, datesAhead, filterWatch, isDown, nextOrder, placeIn, priceOf, rowOf, sessionOf, sortWatch, standing, WATCH_ALLOWED, WATCH_FILINGS, WATCH_FILTERS, WATCH_NEXT, WATCH_SORTS, WATCH_TRENDS, WATCH_VIEW, type WatchFacts, type WatchRow } from "../lib/watchPage";
 import { AlertButton, AlertDialog } from "../components/AlertForm";
 import { FoBadges } from "../components/FoBadges";
 import { Bell, Trash, Upload } from "../components/Icons";
+import { DayList } from "../components/DayList";
 import { RegionSwitch } from "../components/Research";
 import { RouteSeg, WATCH_VIEWS } from "../components/RouteSeg";
 import { SurvBadges } from "../components/Surveillance";
 import { openMarkets } from "../components/watch/Launcher";
 import { WatchPicture } from "../components/WatchPicture";
-import { Card, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, Spark, usePhone, type Column } from "../components/kit";
-import { AddBox, Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, HowMade, Pick, RangeMark, shownColumns, ViewControls } from "../components/viz";
+import { Card, CardHead, CsvButton, DataTable, EmptyState, ErrorState, PlanNote, Signed, Skeleton, Spark, TitleNote, usePhone, type Column } from "../components/kit";
+import { BoxRow, FigureTiles, Rows, type Tint } from "../components/kit/blocks";
+import { AddBox, Behind, CalmHead, ColumnPick, FilterBar, filterChips, HowMade, Pick, RangeMark, shownColumns } from "../components/viz";
 import "./watchlist.css";
 
 const ImportWatchlist = lazy(() => importWithRetry(() => import("../components/watch/ImportWatchlist")));
 
-/* /research/watchlist: the companies a person watches. Since Release 246 the picture leads (WatchPicture: the past month across, the past year up), with every company's price,
- * changes, year, place between its 52-week low and high and next date in the list under it. The choices and the arithmetic are lib/watchPage.ts. */
+/* /research/watchlist: the companies a person watches (the owner's approval, 29 Dec 2026). Four figures, the picture (WatchPicture: the past month across, the past year up), then
+ * every company's price, changes, year, place between its 52-week low and high and next date in the list, the dates ahead a day at a time, and the person's other lists. The choices and the arithmetic are lib/watchPage.ts. */
 
 /** What At a glance knows of a company beyond the stored facts (GET /research/investor, Basic and up, the first 20 of the list). */
 type Glance = { symbol: string; st_up: boolean | null; sector: { name: string; quadrant: string | null } | null; checks: { pass: number; watch: number; fail: number; na: number } | null; card: { met: number; missed: number } | null };
 /** columns there to be added, off until picked; the last three are At a glance's own */
 const EXTRA = ["pe", "cap", "sec", "stage", "red", "quad", "checks", "card"], GLANCE = ["quad", "checks", "card"];
+/** the other lists, told apart by colour */
+const LIST_TINTS: Tint[] = ["purple", "green", "gold", "blue", "orange", "teal"];
 const QUAD: Record<string, string> = { leading: "Leading", improving: "Improving", weakening: "Weakening", lagging: "Lagging" };
 const FLAGS = (n: number | null) => (n == null ? "–" : n ? `${n} red flag${n === 1 ? "" : "s"}` : "No red flags");
 
@@ -159,12 +164,11 @@ export function WatchlistPage() {
   const cols: Column<WatchRow>[] = [
     { key: "name", header: "Company", rowHeader: true, wrap: true, sortable: true, csv: (r) => r.symbol, cell: (r) => (
       // the flags sit under the name, not in a column of their own, so a phone fits the row (R63-003)
-      <><Link className="link" to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>
-        {r.name && <span className="k-sub-line k-clip watch-name">{r.name}</span>}
+      <><Link className="link watch-name" title={r.full ?? undefined} to={`/research/${region}/${encodeURIComponent(r.symbol)}`}><b>{r.name ?? r.symbol}</b></Link>
+        <span className="k-sub-line watch-sym"><span data-testid="watch-symbol">{r.symbol}</span><span className="watch-flags"><SurvBadges region={region} symbol={r.symbol} /><FoBadges region={region} symbol={r.symbol} plain /></span></span>
         {phone && underHigh(r) && <span className="k-sub-line k-muted" data-testid="watch-facts">{underHigh(r)!.replace("52-week ", "")}</span>}
-        {alertCount[r.symbol] ? <span className="k-sub-line"><Link className="link" to="/alerts">{alertCount[r.symbol]} alert{alertCount[r.symbol] === 1 ? "" : "s"} on</Link></span> : null}
-        <span className="k-sub-line watch-flags"><SurvBadges region={region} symbol={r.symbol} /><FoBadges region={region} symbol={r.symbol} plain /></span></>) },
-    { key: "full", header: "Name", csvOnly: true, csv: (r) => r.name, cell: () => null },
+        {alertCount[r.symbol] ? <span className="k-sub-line"><Link className="link" to="/alerts">{alertCount[r.symbol]} alert{alertCount[r.symbol] === 1 ? "" : "s"} on</Link></span> : null}</>) },
+    { key: "full", header: "Name", csvOnly: true, csv: (r) => r.full ?? r.name, cell: () => null },
     ...(phone ? [{ key: "spark", header: "Past year", brief: true, sortable: false, csv: null, cell: spark }] as Column<WatchRow>[] : []),
     { key: "price", header: "Price", numeric: true, brief: true, sortable: true, csvHeader: `Price (${us ? "$" : "₹"})`, csv: (r) => r.price, cell: (r) => {
       const q = quotes?.[r.symbol];
@@ -208,7 +212,8 @@ export function WatchlistPage() {
     !us && { label: "Filings", value: f.fil, options: WATCH_FILINGS, onRemove: drop("fil") }, { label: "Coming up", value: f.next, options: WATCH_NEXT, unit: "days", onRemove: drop("next") }]);
   const sorts = WATCH_SORTS.some((o) => o.value === f.sort) ? WATCH_SORTS : [...WATCH_SORTS, { value: f.sort, label: `${cols.find((c) => c.key === f.sort.replace("-", ""))?.header ?? ""}${f.sort.startsWith("-") ? ", turned round" : ""}` }];
   const lists = [{ value: "", label: "Main list" }, ...(others ?? []).map((l) => ({ value: l.id, label: l.name }))];
-  const listName = other ? other.name : `Your ${REGION_NAME[region]} watchlist`, dates = datesAhead(left);
+  const listName = other ? other.name : `Your ${REGION_NAME[region]} watchlist`, dates = datesAhead(left), now = standing(left), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+  const day = (d: string) => fmtDate(d, { year: false });
   const change0 = (r: Region) => { set({ sec: "" }); setRegion(r, (p) => p.delete("sec")); };
 
   return (
@@ -216,17 +221,18 @@ export function WatchlistPage() {
       <CalmHead eyebrow={eyebrowOf("/research/watchlist")} title="Companies you're watching" lede="Where each one stands, and what is next." infoLabel="About your watchlist"
         info="Press Watch on any company page to add it, or add one here. Saved to your account, so it's here on every device.">
         <RegionSwitch region={region} setRegion={change0} short /><RouteSeg label="Watchlist view" views={WATCH_VIEWS} />
-        <span className="calm-slot" data-testid="watch-import-line"><button type="button" className="viz-pick pop-btn" onClick={() => setImporting(true)}><Upload size={16} />Import a watchlist</button></span>
+        <span className="calm-slot" data-testid="watch-import-line"><button type="button" className="viz-pick pop-btn" aria-label="Import a watchlist" title="Import a watchlist" onClick={() => setImporting(true)}><Upload size={16} />Import</button></span>
         <AlertButton region={region} choices={(mine ?? []).map((w) => ({ region, symbol: w.symbol }))} />
       </CalmHead>
       {importing && <Suspense fallback={null}><ImportWatchlist initialList={other?.id} onClose={() => setImporting(false)} onDone={(a) => setOthers(a.lists.filter((l) => !l.default))} lock={<PlanNote plan="basic">{FILE_LOCK}</PlanNote>} /></Suspense>}
       {alertOn && <AlertDialog region={region} symbol={alertOn} onClose={() => { setAlertOn(null); setSaved((n) => n + 1); }} />}
       <FilterBar chips={chips} onReset={clear} more={[]}>
         <Pick label="List" value={other ? f.list : ""} fallback="" options={lists} onChange={(list) => set({ list, sec: "" })} testId="watch-list" />
-        <Pick label="Trend" value={f.trend} fallback="" options={WATCH_TRENDS} onChange={(trend) => set({ trend })} />
+        {/* an empty list has nothing to narrow */}
+        {mine?.length !== 0 && <><Pick label="Trend" value={f.trend} fallback="" options={WATCH_TRENDS} onChange={(trend) => set({ trend })} />
         <Pick label="Sector" value={f.sec} fallback="" options={sectors} onChange={(sec) => set({ sec })} />
         {!us && <Pick label="Filings" value={f.fil} fallback="" options={WATCH_FILINGS} onChange={(fil) => set({ fil })} />}
-        <Pick label="Coming up" value={f.next} fallback="" options={WATCH_NEXT} custom={{ kind: "days", min: 1, max: 365 }} onChange={(v) => set({ next: v })} />
+        <Pick label="Coming up" value={f.next} fallback="" options={WATCH_NEXT} custom={{ kind: "days", min: 1, max: 365 }} onChange={(v) => set({ next: v })} /></>}
         <AddBox key={region} market={region} onAdd={add} placeholder={us ? "Add a company, like AAPL" : undefined} testId="watch-add" />
       </FilterBar>
       {mine === null ? (failed
@@ -234,27 +240,35 @@ export function WatchlistPage() {
         : <Card className="viz-card"><div className="watch-opening"><Skeleton label="Opening your watchlist" lines={5} /></div></Card>)
         : mine.length === 0 ? <Card><EmptyState title={other ? `No ${REGION_NAME[region]} companies on ${other.name}` : `Nothing in your ${REGION_NAME[region]} watchlist yet`}>Add a company above, or press Watch on a company page.</EmptyState></Card>
         : facts && left.length === 0 ? <Card><EmptyState title="No company matches these filters" action={{ label: "Clear filters", onClick: clear }}>{all.length} {all.length === 1 ? "company is" : "companies are"} on this list; none meets every filter.</EmptyState></Card>
-        : <WatchPicture rows={left} view={f} set={set} days={known?.days ?? []} region={region} wait={facts === null} failed={facts === "failed"} />}
+        : <><FigureTiles label="Where your list stands" testId="watch-tiles" cols={4} tiles={[
+            { label: dayName, icon: "list", tint: "blue", testId: "watch-today", value: now.up + now.down + now.flat === 0 ? (quotes ? "–" : "…") : <><span className="k-up">{now.up} up</span>, <span className="k-down">{now.down} down</span></>, note: now.flat ? `${now.flat} unchanged` : "against the close before" },
+            { label: "Best in a month", icon: "upload", tint: "green", value: now.best ? now.best.r.name ?? now.best.r.symbol : facts ? "–" : "…", note: now.best && move(now.best.v) },
+            now.worst && { label: "Worst in a month", icon: "pulse", tint: "red", value: now.worst.r.name ?? now.worst.r.symbol, note: move(now.worst.v) },
+            { label: "Next", icon: "calendar", tint: "gold", value: now.next ? many(now.next.n, "date", "dates") : facts ? "Nothing dated" : "…", note: now.next ? `on ${day(now.next.date)}` : facts && "no results day or ex-date announced" }]} />
+          <WatchPicture rows={left} view={f} set={set} days={known?.days ?? []} region={region} wait={facts === null} failed={facts === "failed"} /></>}
+      {left.length > 0 && <Card id="list" testId="watch-list-row">
+        <CardHead title={<>{listName} <TitleNote>{many(left.length, "company", "companies")}</TitleNote></>} actions={<>
+          <Pick label="Sort" value={f.sort} fallback="list" options={sorts} onChange={(sort) => set({ sort })} testId="watch-sort" />
+          {!phone && <ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} />}
+          <CsvButton name="watchlist" label="Your watchlist" columns={shown} rows={left} text="CSV" /></>} />
+        {/* cards on a phone from the start: the badges under a name arrive after the first draw (UI checker R18) */}
+        <div className="watch-table"><DataTable label="Your watchlist" stack compact tap rows={left} rowKey={(r) => r.symbol} columns={phone ? cols.filter((c) => c.phone !== false) : shown} detail={phone ? { label: "More", render: rest } : undefined}
+          sort={{ key: f.sort.replace("-", ""), desc: isDown(f.sort), onSort: (k) => set({ sort: nextOrder(f.sort, k) }) }} /></div>
+        {!canGlance && me && f.cols.split(",").some((c) => GLANCE.includes(c)) && <PlanNote>The sector's place, the checklist and the report card are on the Basic plan.</PlanNote>}
+      </Card>}
+      {dates.length > 0 && <Card id="dates" testId="watch-dates">
+        <CardHead title={<>Coming up <TitleNote>{many(dates.length, "date", "dates")} for {left.length === 1 ? "this company" : "these companies"}</TitleNote></>} actions={<>
+          <Link className="btn quiet sm" to="/calendar">Calendar</Link><CsvButton name="watchlist dates" label="Dates ahead" columns={DATES} rows={dates} text="CSV" /></>} />
+        <DayList two label="Dates ahead" today={today} rowId="watch-date" rows={dates.map((d) => ({ id: `${d.symbol}:${d.date}:${d.text}`, date: d.date, kind: aheadKind(d), title: d.name ?? d.symbol, line: d.kind === "results" && !us ? `Results, ${resultsFor("", d.date, false).replace("Q", "q")}` : d.text, to: `/research/${region}/${encodeURIComponent(d.symbol)}` }))} />
+      </Card>}
+      {others && others.length > 0 && <Card id="lists" testId="watch-other-lists">
+        <CardHead title={<>Your other lists <TitleNote>made in the Markets panel</TitleNote></>} info="The lists made in the Markets panel. Each opens there, with its prices and charts." />
+        <div className="watch-lists"><Rows label="Your other lists">
+          {others.map((l, i) => <BoxRow key={l.id} icon="book" tint={LIST_TINTS[i % LIST_TINTS.length]} name={l.name} actions={<button type="button" className="btn quiet sm" aria-label={`Open ${l.name} in the Markets panel`} onClick={() => openMarkets({ open: true, list: l.id })}>Open</button>}>
+            {many(l.items.length, "symbol", "symbols")}{l.items.length ? `: ${l.items.slice(0, 6).map(labelOf).join(", ")}${l.items.length > 6 ? ", …" : ""}` : ""}</BoxRow>)}
+        </Rows></div>
+      </Card>}
       <Behind page="watch" rows={[
-        left.length > 0 && { id: "list", testId: "watch-list-row", open: "wide", name: listName, count: left.length, what: "price, changes, the year's range and the next date", csv: { name: "watchlist", label: "Your watchlist", columns: shown, rows: left },
-          body: () => <BehindPart label={listName} tools={<ViewControls label="The list's order and columns"><Pick label="Sort" value={f.sort} fallback="list" options={sorts} onChange={(sort) => set({ sort })} testId="watch-sort" />{!phone && <ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} />}</ViewControls>}>
-            {/* cards on a phone from the start: the badges under a name arrive after the first draw (UI checker R18) */}
-            <DataTable label="Your watchlist" stack compact tap rows={left} rowKey={(r) => r.symbol} columns={phone ? cols.filter((c) => c.phone !== false) : shown} detail={phone ? { label: "More", render: rest } : undefined}
-              sort={{ key: f.sort.replace("-", ""), desc: isDown(f.sort), onSort: (k) => set({ sort: nextOrder(f.sort, k) }) }} />
-            {!canGlance && me && f.cols.split(",").some((c) => GLANCE.includes(c)) && <PlanNote>The sector's place, the checklist and the report card are on the Basic plan.</PlanNote>}
-          </BehindPart> },
-        dates.length > 0 && { id: "dates", testId: "watch-dates", name: "Coming up", count: dates.length, what: "every results day and ex-date ahead", csv: { name: "watchlist dates", label: "Dates ahead", columns: DATES(region), rows: dates },
-          body: () => <BehindPart label="Every date ahead"><DataTable label="Dates ahead" stack compact rows={dates} rowKey={(d) => `${d.symbol}:${d.date}:${d.text}`} columns={DATES(region)} /></BehindPart> },
-        others && others.length > 0 && { id: "lists", testId: "watch-other-lists", name: "Your other lists", count: others.length, what: "the lists made in the Markets panel", body: () => <BehindPart label="Your other lists" info="The lists made in the Markets panel. Each opens there, with its prices and charts.">
-          <ul className="watch-lists">
-            {others.map((l) => (
-              <li key={l.id}>
-                <b>{l.name}</b>
-                <span className="k-small k-muted"> · {l.items.length} symbol{l.items.length === 1 ? "" : "s"}{l.items.length ? `: ${l.items.slice(0, 6).map(labelOf).join(", ")}${l.items.length > 6 ? ", …" : ""}` : ""}</span>
-                {" "}<button type="button" className="link" onClick={() => openMarkets({ open: true, list: l.id })}>Open in the Markets panel</button>
-              </li>
-            ))}
-          </ul></BehindPart> },
         { id: "made", name: "How these figures are made", what: "where each figure comes from, in plain words", body: () => <HowMade>
           <p className="k-note">The price is the latest one, read again each minute while the market is open, or the last close. The changes over a month, three months and a year run from the last close on or before that day to the newest close, as on the Screener{known?.as_of ? ` (${dateOnly(known.as_of)})` : ""}; your own dates work the same way.</p>
           <p className="k-note">The 52-week range runs from the lowest to the highest daily close of the past year, with a tick at the average of the last 200 closes. “Below its high” is measured from the highest price of the past 52 weeks, not the highest close.</p>
@@ -265,8 +279,7 @@ export function WatchlistPage() {
 }
 
 type Date1 = ReturnType<typeof datesAhead>[number];
-const DATES = (region: Region): Column<Date1>[] => [
-  { key: "co", header: "Company", rowHeader: true, csv: (d) => d.symbol, cell: (d) => <><Link className="link" to={`/research/${region}/${encodeURIComponent(d.symbol)}`}>{d.symbol}</Link>{d.name && <span className="k-sub-line">{d.name}</span>}</> },
-  { key: "what", header: "What", brief: true, cell: (d) => <span className="watch-what">{d.text}</span> },
-  { key: "date", header: "Date", brief: true, csv: (d) => d.date, sortValue: (d) => d.date, cell: (d) => fmtDate(d.date, { weekday: true, year: false }) },
+/** what the file of dates holds */
+const DATES: Column<Date1>[] = [
+  { key: "co", header: "Company", csv: (d) => d.symbol, cell: () => null }, { key: "what", header: "What", csv: (d) => d.text, cell: () => null }, { key: "date", header: "Date", csv: (d) => d.date, cell: () => null },
 ];

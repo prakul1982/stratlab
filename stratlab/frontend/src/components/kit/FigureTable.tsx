@@ -22,5 +22,6 @@ export function FigureTable({ label, rows, header = "Figure", valueHeader = "Now
     { key: "v", header: valueHeader, numeric: true, cell: (r) => <span className={toneClass(r.tone)}>{r.value}</span> },
     ...(withNote && !under ? [{ key: "n", header: noteHeader as string, wrap: true, cell: (r: Figure) => (r.note != null && r.note !== "" ? <span className="k-note k-muted">{r.note}</span> : "") } as Column<Figure>] : []),
   ];
-  return <DataTable label={label} rows={rows} rowKey={(r, i) => r.key ?? `${i}`} columns={columns} />;
+  // the figures stand in the order that explains them (a sum down to its total), so no sort: on a phone it drew "Sort: As listed" over eight lines of a tax sum
+  return <DataTable sort={false} label={label} rows={rows} rowKey={(r, i) => r.key ?? `${i}`} columns={columns} />;
 }

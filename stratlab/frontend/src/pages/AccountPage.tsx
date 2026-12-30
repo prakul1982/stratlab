@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, supabase } from "../lib/api";
 import { leavePush } from "../lib/pwa";
@@ -8,36 +8,36 @@ import { useApp } from "../lib/app";
 import { download } from "../lib/share";
 import { dateOnly } from "../lib/format";
 import { endsAt, viewingPlansNote } from "../lib/offer";
-import { HELP } from "../lib/help";
 import { LegalLinks } from "../components/LegalLinks";
 import { InvoicesCard } from "../components/InvoicesCard";
 import { ResearchSharesCard } from "../components/ResearchSharesCard";
-import { Badge, Card, CardHead, ConfirmDialog, Field, FormActions, FormGrid, LinkCard, Notice, PageHeader } from "../components/kit";
+import { Card, CardHead, ConfirmDialog, Field, FormActions, FormGrid, Notice, PageHeader, TitleNote } from "../components/kit";
+import { BoxRow, IconSquare, SlimRow, Tag, type IconName, type Tint } from "../components/kit/blocks";
+import { FactLines, SetBox, SetBoxes } from "../components/SetBox";
+import { ClosestCard } from "../components/UsageCards";
 import { FreeChangeNotice } from "../components/FreeChangeNotice";
+import { CalmHead } from "../components/viz/Calm";
 import { PaymentsPausedNotice } from "../components/PaymentsPaused";
-import { LIMITS } from "../lib/plans";
 import { AccountWait } from "../components/AccountWait";
 import { Modal } from "../components/ui";
-import { accountMethod, aiBuildsUse, confirmMatches, EMAIL_LINK_NOTE, keptRow, monthlyUse, noneOnPlan, plannedKept, planLabel, planRow, planRun, sessionsRunning, trialLeft, trialPrompt, trialUse, usageSpans, type KeptLimit } from "../lib/account";
+import { accountMethod, confirmMatches, EMAIL_LINK_NOTE, planLabel, planRow, planRun, trialLeft, trialPrompt } from "../lib/account";
 import { foundingOf } from "../lib/founding";
-import { aiReadsUse } from "../lib/aiReason";
-import { TileGrid } from "../components/TileGrid";
 import { ExitSurvey } from "../components/ExitSurvey";
 import { publicPost } from "../lib/http";
+import "./account.css";
 
 const PLAN_NAME: Record<string, string> = { free: "Free", basic: "Basic", pro: "Pro" };
-
 
 /** Where each kind of saved data can be deleted on its own page: each one links to the page that has its own delete button.
  * The card also has one download of everything (`/me/export`) and one delete-everything button. */
 // the delete instruction is said once, in the card's line above them (LIVE1B-087: "Delete them on that page" six times)
-const DATA: { to: string; title: string; what: string }[] = [
-  { to: "/holdings", title: "My Holdings", what: "Your shares and ETFs." },
-  { to: "/tax-report", title: "Tax report", what: "Your uploaded tradebooks." },
-  { to: "/money/mutual-funds", title: "Mutual funds", what: "Your statement and its schemes." },
-  { to: "/money/net-worth", title: "Net worth", what: "What you own and owe." },
-  { to: "/notebooks", title: "Notebooks and experiments", what: "Your strategies and their results." },
-  { to: "/alerts", title: "Stock alerts", what: "The alerts you set." },
+const DATA: { to: string; title: string; what: string; icon: IconName; tint: Tint }[] = [
+  { to: "/holdings", title: "My Holdings", what: "Your shares and ETFs", icon: "list", tint: "blue" },
+  { to: "/tax-report", title: "Tax report", what: "Your uploaded tradebooks", icon: "doc", tint: "orange" },
+  { to: "/money/mutual-funds", title: "Mutual funds", what: "Your statement and its schemes", icon: "percent", tint: "purple" },
+  { to: "/money/net-worth", title: "Net worth", what: "What you own and owe", icon: "wallet", tint: "green" },
+  { to: "/notebooks", title: "Notebooks and experiments", what: "Your strategies and their results", icon: "book", tint: "gold" },
+  { to: "/alerts", title: "Stock alerts", what: "The alerts you set", icon: "bell", tint: "grey" },
 ];
 
 export function AccountPage() {
@@ -47,16 +47,8 @@ export function AccountPage() {
   const [exporting, setExporting] = useState(false);
   // feat207cal: once a cancel has gone through, "What stopped you?" under Plan and usage (optional, one tap, Skip closes it)
   const [why, setWhy] = useState(false);
-  // every kept-count limit Plans lists, with what the account holds (DP2-031); its own call, so /me reads no more
-  const [kept, setKept] = useState<KeptLimit[] | null>(null);
-  useEffect(() => {
-    if (!me?.id) return;
-    let live = true;
-    api<{ rows: KeptLimit[] }>("/me/limits").then((r) => { if (live) setKept(r.rows); }).catch(() => { if (live) setKept(null); });
-    return () => { live = false; };
-  }, [me?.id, me?.plan]);
   if (!me) return <div className="k-page"><PageHeader title="Account" /><Card label="Loading your account"><AccountWait label="Loading your account" /></Card></div>;
-  const b = me.billing, u = me.usage;
+  const b = me.billing;
   const meta = session?.user.user_metadata as { full_name?: string; name?: string } | undefined;
   const name = meta?.full_name || meta?.name || "";
   const provider = (session?.user.app_metadata?.provider as string | undefined) || me.signed_in_with || undefined;
@@ -82,114 +74,86 @@ export function AccountPage() {
     try { markSignOutOnPurpose(); await leavePush(); const { error } = await supabase.auth.signOut({ scope: "global" }); if (error) throw error; } catch (e) { fail(e); setBusy(false); }
   };
 
-  const usage: [string, string][] = [
+  const facts: [string, ReactNode][] = [
     ...(me.promo ? [["Launch offer", `Every Pro feature free until ${endsAt(me.promo.until)}`] as [string, string]] : []),
     ...(!me.promo && me.free_basic_until ? [["Free Basic from invites", `Until ${dateOnly(me.free_basic_until)}`] as [string, string]] : []),
     ...(!me.promo && me.pro_trial ? [["Pro trial", `${trialLeft(me.pro_trial).replace("Pro trial: ", "")}, until ${dateOnly(me.pro_trial.until)}`] as [string, string]] : []),
     // a plan given by the owner under the launch offer: one statement, so "ends 22 Oct" never sits beside "No end date"
     // a plan StratLab gave has nothing to renew or cancel: said, as there's no Cancel button for it (DP2-031)
     ...(row ? [me.promo && row[0] === "Given by StratLab" ? ["After the launch offer", `${planName}, given by StratLab. ${row[1]}`] as [string, string]
-      : row[0] === "Given by StratLab" ? [row[0], `${row[1]}. Nothing renews and there's nothing to cancel.`] as [string, string] : row] : []),
-    ["Backtests this month", monthlyUse(u.backtests_used, u.backtests_limit)],
-    ["AI builds this month", aiBuildsUse(u.ai_used, u.ai_limit, u.ai_builds_per_day, !!me.is_admin)],
-    // the plan's own limits are the Plans page's; when early access or the launch offer lifts them, it says so
-    ...(u.deepdive_used != null ? [["Company analyses this month", monthlyUse(u.deepdive_used, u.deepdive_limit, u.deepdive_plan_limit, u.lifted_by, planName)] as [string, string]] : []),
-    ...(u.deck_used != null ? [["Slide decks this month", u.deck_limit === 0 ? noneOnPlan(planName, "Basic", LIMITS.basic.decks_per_month, "The sample deck is on Plans.")
-      : monthlyUse(u.deck_used, u.deck_limit, u.deck_plan_limit, u.lifted_by, planName)] as [string, string]] : []),
-    // FREE-TIER: new themes mapped this month (every theme already in the library opens on every plan)
-    ...(u.theme_used != null && u.theme_limit !== undefined ? [["New themes this month", monthlyUse(u.theme_used, u.theme_limit)] as [string, string]] : []),
-    // the daily cap on fresh AI reads, said plainly with today's count (R8O-002); a company's read already written today
-    // and the market mood never count
-    ...(u.ai_reads_today != null ? [["Fresh AI reads today", aiReadsUse(u.ai_reads_today, u.ai_reads_limit ?? null, u.ai_reads_cap_for ?? null, u.ai_reads_plan_limit)] as [string, string]] : []),
-    // the search box's AI answers have their own daily count on every plan, Pro too (LIVE20B-017: the "no daily cap" above is for fresh reads only)
-    ...(me.plan_info.search_ai_per_day != null ? [["AI answers in the search box", `${me.plan_info.search_ai_per_day} a day (starts again at midnight India time)`] as [string, string]] : []),
-    // Free's sessions run in the trial: its days left, or that it ended (DP2-031)
-    ["Paper sessions running", me.trial ? trialUse(me) : sessionsRunning(me)],
-    ...((kept ?? plannedKept(me.plan_info as unknown as Record<string, unknown>)).map(keptRow).filter((r): r is [string, string] => !!r)),
+      : row] : []),
+    ...(row && !me.promo && row[0] === "Given by StratLab" ? [["Renewal", "Nothing renews"], ["To cancel", "Nothing to cancel"]] as [string, string][] : []),
+    ...(run === "renews" && b.renews_or_ends ? [["If you cancel", `You keep ${planName} until ${dateOnly(b.renews_or_ends)}`] as [string, string]] : []),
   ];
+  const email = me.email ?? session?.user.email ?? "–", google = method === "Google";
 
   return (
     <div className="k-page">
-      <PageHeader title="Account" lede="Who you are, your plan and invoices, how you sign in, and where your data lives. Alerts, emails and what you see first are in Settings."
-        actions={<Link to="/settings" className="btn outline sm">Settings</Link>} />
+      <CalmHead title="Account" lede="Who you are, your plan and invoices, and your data."><Link to="/settings" className="btn outline sm">Settings</Link></CalmHead>
       <FreeChangeNotice />
 
-      <Card id="profile" label="Profile">
-        <CardHead title="Profile" />
-        <dl className="k-dl spread">
-          {name && <div><dt>Name</dt><dd>{name}</dd></div>}
-          <div><dt>Email</dt><dd>{me.email ?? session?.user.email ?? "–"}</dd></div>
-          {method && <div><dt>Signed in with</dt><dd>{method}{method === "Email link" && !emailSignInOn() && <span className="k-sub-line" data-testid="email-link-note">{EMAIL_LINK_NOTE}</span>}</dd></div>}
-          {/* the plan is named once on this page, on Plan and usage just below (LIVE9B-028: Profile, the card's pill and the sidebar said it three times) */}
-        </dl>
-      </Card>
+      <div className="k-two acc-top">
+        <Card id="profile" label="Profile">
+          <CardHead title="Profile" />
+          <div className="acc-box">
+            <div className="acc-who"><span className="acc-face" aria-hidden="true">{(name || email).trim().charAt(0).toUpperCase()}</span><div className="set-words">{name && <b>{name}</b>}<span>{email}</span></div></div>
+            <FactLines label="How you sign in" facts={[
+              !!method && ["Signed in with", <>{method}{method === "Email link" && !emailSignInOn() && <span className="k-sub-line" data-testid="email-link-note">{EMAIL_LINK_NOTE}</span>}</>],
+              google && ["Password and two-step", "Managed by Google"],
+              ["On each device", "Signed in until you sign out"]]} />
+            <div className="set-btns">
+              <button type="button" className="btn quiet" onClick={() => void signOutHere(supabase.auth)}>Sign out</button>
+              <button type="button" className="btn quiet" onClick={() => setAsk("everywhere")}>Sign out everywhere</button>
+            </div>
+          </div>
+        </Card>
 
-      <Card id="plan" label="Plan and usage">
-        <CardHead title="Plan and usage" info={HELP.experimentsQuota}
-          actions={<Badge tone="plain" dot={false}>{me.pro_trial && !me.promo ? trialLeft(me.pro_trial) : <>{planName}{me.promo ? " (launch offer)" : me.free_basic_until ? " (free from invites)" : ""}</>}</Badge>} />
-        <PaymentsPausedNotice />
-        {/* auto105: the trial's end said honestly, with the founding prices while they run, and the way to choose a plan */}
-        {me.pro_trial && !me.promo && <Notice label="Pro trial" actions={<Link className="btn sm" to="/plans">See plans</Link>}><span data-testid="trial-prompt">{trialPrompt(me.pro_trial, foundingOf(me.offer)?.line)}</span></Notice>}
-        {/* View as shows the viewed plan's limits beside the account's own use: said, so "5 of 2" never reads as a fault (R6O-013) */}
-        {me.view_as && <p className="k-small k-muted k-hint-line" data-testid="viewas-usage">Your own use this month, against the {me.plan_info.name} plan's limits you're viewing as. Your real plan's limits are unchanged.</p>}
-        {/* VR2-008: a long value takes the whole row (it wrapped to a second line and made its neighbour in the other column as tall) */}
-        {/* VR6-014: a row left alone in its line (the last one when the count is odd, or one before a long value) takes the whole line, so no cell stands empty beside it */}
-        <div className={`k-rows${usage.length > 6 ? " two" : ""}`}>{usageSpans(usage.map(([, v]) => v.length > 44)).map((wide, i) => <div key={usage[i][0]} className={[wide ? "wide" : "", usage[i][1].length > 44 ? "long" : ""].filter(Boolean).join(" ") || undefined}><span>{usage[i][0]}</span><b>{usage[i][1]}</b></div>)}</div>
-        <div className="k-row">
-          {run === "free" ? <Link to="/plans" className="btn">See paid plans</Link>
-            : run === "given" ? <Link to="/plans" className="btn outline">Compare plans</Link>
-            : run === "viewing" ? <><span className="k-small k-muted" data-testid="viewas-billing">{viewingPlansNote(PLAN_NAME[me.view_as ?? ""] ?? planName)}</span><Link to="/plans" className="btn outline">Compare plans</Link></>
-            : run === "cancelled" ? <><span className="k-small k-muted">Cancelled. You keep {planName} until {dateOnly(b.renews_or_ends)}.</span><Link to="/plans" className="btn outline">Compare plans</Link></>
-              : <><Link to="/plans" className="btn outline">Change plan</Link><button type="button" className="btn quiet danger" onClick={() => setAsk("cancel")}>Cancel subscription</button></>}
-        </div>
-        {why && <div className="xs-panel"><ExitSurvey send={(reason, text) => api("/me/exit-survey", { method: "POST", body: { reason, text, where: "cancel" } })}
-          lede={`Cancelled: your plan stays until the end of the paid period${until}, and you won't be charged again. One tap, optional.`} onDone={() => setWhy(false)} /></div>}
-      </Card>
+        <Card id="plan" label="Your plan">
+          <CardHead title="Your plan" />
+          <PaymentsPausedNotice />
+          <div className="acc-box" data-on="">
+            <BoxPlan name={<>{me.pro_trial && !me.promo ? trialLeft(me.pro_trial) : <>{planName}{me.promo ? " (launch offer)" : me.free_basic_until ? " (free from invites)" : ""}</>}</>} line={planLine(run, !!me.pro_trial, !!me.promo)}
+              tag={run === "cancelled" ? <Tag tint="orange">Cancelled</Tag> : run === "viewing" ? <Tag>Viewing</Tag> : run === "free" && !me.free_basic_until && !me.pro_trial && !me.promo ? <Tag>Free</Tag> : <Tag tint="green">Active</Tag>} />
+            {facts.length > 0 && <FactLines label="Your plan" facts={facts} />}
+            {/* auto105: the trial's end said honestly, with the founding prices while they run, and the way to choose a plan */}
+            {me.pro_trial && !me.promo && <Notice label="Pro trial" actions={<Link className="btn sm" to="/plans">See plans</Link>}><span data-testid="trial-prompt">{trialPrompt(me.pro_trial, foundingOf(me.offer)?.line)}</span></Notice>}
+            {run === "viewing" && <p className="k-small k-muted" data-testid="viewas-billing">{viewingPlansNote(PLAN_NAME[me.view_as ?? ""] ?? planName)}</p>}
+            {run === "cancelled" && <p className="k-small k-muted">Cancelled. You keep {planName} until {dateOnly(b.renews_or_ends)}.</p>}
+            <div className="set-btns">
+              {run === "free" ? <Link to="/plans" className="btn">See paid plans</Link>
+                : run === "renews" ? <><Link to="/plans" className="btn quiet">Change plan</Link><button type="button" className="btn quiet danger" onClick={() => setAsk("cancel")}>Cancel subscription</button></>
+                  : <Link to="/plans" className="btn quiet">Compare plans</Link>}
+            </div>
+          </div>
+          {why && <div className="xs-panel"><ExitSurvey send={(reason, text) => api("/me/exit-survey", { method: "POST", body: { reason, text, where: "cancel" } })}
+            lede={`Cancelled: your plan stays until the end of the paid period${until}, and you won't be charged again. One tap, optional.`} onDone={() => setWhy(false)} /></div>}
+        </Card>
+      </div>
 
-      {/* the invite page was reachable from the account menu only (DP2-035) */}
-      <Card compact label="Invite friends">
-        <p className="k-small">A friend who joins with your link and uses StratLab gets a month of Basic free, and you earn free time too.</p>
-        <Link to="/invite" className="btn outline sm">Your invite link</Link>
-      </Card>
-
-      <ResearchSharesCard />
+      <ClosestCard />
 
       <InvoicesCard />
 
-      <Card id="security" label="Sign-in and security">
-        <CardHead title="Sign-in and security" />
-        <p className="k-small k-muted k-hint-line">
-          {provider === "google" ? "You sign in with your Google account, so your password and two-step settings are managed there. " : ""}
-          StratLab keeps you signed in on each device until you sign out.
-        </p>
-        <div className="k-row">
-          <button type="button" className="btn outline" onClick={() => void signOutHere(supabase.auth)}>Sign out</button>
-          <button type="button" className="btn quiet" onClick={() => setAsk("everywhere")}>Sign out everywhere</button>
-        </div>
-      </Card>
+      <ResearchSharesCard />
+
+      {/* the invite page was reachable from the account menu only (DP2-035) */}
+      <SlimRow icon="person" tint="purple" name="Invite a friend" actions={<Link to="/invite" className="btn quiet">Your invite link</Link>}>A friend who joins with your link and uses StratLab gets a month of Basic free, and you earn free time too.</SlimRow>
 
       <Card id="data" label="Your data">
-        <CardHead title="Your data" info="Download everything StratLab keeps for you as one file (tokens and passwords are left out), delete each kind of data on its own page, or delete all of it at once below." />
-        <p className="k-small k-muted k-hint-line">What you have saved stays with your account and is never shared. Open one of these to delete just that kind: each page has its own Delete button.</p>
-        {/* six cards share the row: in four columns the last two left the right half of a row empty (VR4-001) */}
-        <TileGrid className="k-linkcards" fill>{DATA.map((d) => <LinkCard key={d.to} to={d.to} title={d.title}>{d.what}</LinkCard>)}</TileGrid>
-        <h3 className="k-sub">Download everything</h3>
-        <p className="k-small k-muted k-hint-line">One JSON file with everything StratLab keeps for you: your profile, holdings, tradebooks and funds, net worth,
-          notebooks and experiments, journal, drawings, alerts and preferences. Tokens and passwords are left out.</p>
-        <div className="k-row"><button type="button" className="btn outline" disabled={exporting} onClick={() => void exportAll()}>{exporting ? "Preparing…" : "Download all my data"}</button></div>
-        <h3 className="k-sub">Delete everything</h3>
-        <p className="k-small k-muted k-hint-line">
-          Removes everything above, plus your chart drawings, connected accounts, alerts and preferences, with no way back. Your sign-in account,
-          plan, payment records and usage counts for your plan's limits stay: payment records are kept as the law asks.
-        </p>
-        <div className="k-row"><button type="button" className="btn quiet danger" onClick={() => setAsk("erase")}>Delete all my data…</button></div>
-        {/* closing the account in the page, not by asking us (RC2B-031) */}
-        <h3 className="k-sub">Delete my account</h3>
-        <p className="k-small k-muted k-hint-line">
-          Deletes all of the above and then your sign-in account, with no way back. Invoices and the payment records behind them are kept, as tax law asks.
-          Your usage counts go with the account. If you pay for a plan, cancel it first (Plan and usage, above) so you aren't charged again.
-        </p>
-        <div className="k-row"><button type="button" className="btn quiet danger" onClick={() => setAsk("close")}>Delete my account…</button></div>
+        <CardHead title={<>Your data <TitleNote>it stays with your account and is never shared</TitleNote></>} info={<>Download everything StratLab keeps for you as one file (tokens and passwords are left out): your profile, holdings, tradebooks and funds, net worth, notebooks and experiments, journal, drawings, alerts and preferences.
+          Delete each kind of data on its own page, or delete all of it at once: that removes everything above, plus your chart drawings, connected accounts, alerts and preferences. Your sign-in account, plan, payment records and usage counts for your plan's limits stay.</>} />
+        <h3 className="k-sub">Open one to delete only that kind</h3>
+        <div className="set-boxes acc-data">{DATA.map((d) => <BoxRow key={d.to} to={d.to} icon={d.icon} tint={d.tint} name={d.title}>{d.what}</BoxRow>)}</div>
+        <h3 className="k-sub">Or all of it at once</h3>
+        <SetBoxes n={3}>
+          <SetBox tall icon="download" tint="blue" name="Download everything" line="One JSON file with all StratLab keeps for you: your profile, holdings, tradebooks and funds, net worth, notebooks, journal, drawings, alerts and preferences. Tokens and passwords are left out.">
+            <button type="button" className="btn quiet" disabled={exporting} onClick={() => void exportAll()}>{exporting ? "Preparing…" : "Download all my data"}</button></SetBox>
+          <SetBox tall danger icon="trash" tint="orange" name="Delete everything" line="Everything you saved goes, with no way back. Your sign-in account, plan and payment records stay: payment records are kept as the law asks.">
+            <button type="button" className="btn quiet danger" onClick={() => setAsk("erase")}>Delete all my data…</button></SetBox>
+          {/* closing the account in the page, not by asking us (RC2B-031) */}
+          <SetBox tall danger icon="person" tint="red" name="Delete my account" line="Your data, your usage counts and your sign-in account go, with no way back. Invoices and the payment records behind them are kept, as tax law asks. If you pay for a plan, cancel it first, so you aren't charged again.">
+            <button type="button" className="btn quiet danger" onClick={() => setAsk("close")}>Delete my account…</button></SetBox>
+        </SetBoxes>
       </Card>
 
       <LegalLinks blog />
@@ -203,6 +167,11 @@ export function AccountPage() {
     </div>
   );
 }
+
+/** What the plan opens, in a line under its name. */
+const planLine = (run: ReturnType<typeof planRun>, trial: boolean, promo: boolean) => trial || promo ? "Every Pro feature is open" : run === "free" ? "No paid plan" : run === "given" ? "Nothing to pay" : run === "viewing" ? "Only a preview" : "Paid plan";
+const BoxPlan = ({ name, line, tag }: { name: ReactNode; line: string; tag: ReactNode }) => (
+  <div className="acc-who"><IconSquare icon="wallet" tint="blue" size={44} /><div className="set-words"><b>{name}</b><span>{line}</span></div>{tag}</div>);
 
 /** Deleting all your own data, in the page: the account's email typed in first (never the browser's own box). */
 function DeleteMyData({ email, onClose }: { email: string; onClose: () => void }) {
@@ -275,7 +244,7 @@ function DeleteMyAccount({ email, onClose }: { email: string; onClose: () => voi
       <div className="k-stack">
         <p className="k-small k-muted">Everything you saved is deleted: holdings, tradebooks, funds, net worth, notebooks and experiments, chart drawings, connected
           accounts, alerts and preferences. Then your sign-in account is deleted, with no way back. Invoices and the payment records behind them are kept, as tax law
-          asks. A plan that is still billed has to be cancelled first, under Plan and usage.</p>
+          asks. A plan that is still billed has to be cancelled first, under Your plan.</p>
         <FormGrid label="Delete my account" onSubmit={(e) => { e.preventDefault(); void close(); }}>
           <Field label="Type your email to confirm" wide value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={email} autoComplete="off" spellCheck={false} error={problem} />
           <FormActions>

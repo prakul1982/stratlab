@@ -216,6 +216,13 @@ def test_preview_and_every_export(w):
     assert any(r[0] == "Advance tax" and r[2] == 4000 for r in by["tax_paid"]["rows"])
     assert by["fa"]["rows"] and by["fa"]["rows"][0][1] == "2-UNITED STATES OF AMERICA"
     assert v["sources"] and v["assumptions"][0] == I.LABEL
+    # the year at a glance: the same figures as the lines of the summary, and the return's own last date (business income, no audit: 31 August)
+    say, g = {x["label"]: x["value"] for x in v["summary"]}, v["glance"]
+    assert I.money(g["paid"]["advance"]) == say["Advance tax entered"] and I.money(g["paid"]["tds"]) == say["TDS entered"]
+    assert I.money(g["interest"]) == say["Interest under sections 234A, 234B and 234C"]
+    assert g["who"]["age"] == "below60" and g["who"]["resident"] is True and f"({g['who']['regime']} regime" in " ".join(say)
+    fits = say["Return that fits"].startswith("ITR-3")
+    assert g["due"]["date"] == ("2026-08-31" if fits else "2026-07-31") and g["due"]["belated"] == "2026-12-31" and g["due"]["audit"] is None
     # the workbook
     r = c.get("/money/itr/export?fy=2025&format=xlsx", headers=PRO)
     assert r.status_code == 200 and "spreadsheetml" in r.headers["content-type"]
@@ -255,3 +262,16 @@ def test_free_sees_what_each_schedule_would_hold(w, paid):
     t = next(t for t in v["tables"] if t["key"] == "112a")
     assert t["count"] >= 1 and "rows" not in t and "columns" not in t
     assert c.get("/money/itr/export?fy=2025&format=xlsx", headers=FREE).status_code == 402
+
+
+def test_tax_paid_in_excess_is_set_against_the_late_fee():
+    """The return adds tax, interest and fee and takes off what is paid: extra tax paid is not asked for again beside a fee (overhaul, lane A's question)."""
+    from datetime import date
+    from app import money_advance_tax as M
+    s = {"tds": 104590.0, "tcs": 0.0, "interest_234c": 0.0, "b234": {"applies": False, "interest": 0.0, "months": 0}}
+    p = M.payable(2025, s, 100000.0, 1200000.0, [], date(2026, 10, 28), exempt=400000.0)
+    assert p["fee_234f"] == 5000 and p["total"] == 410 and p["refund"] == 0
+    st = M.standing(2025, s, 100000.0, [], date(2026, 10, 28), p)
+    assert st["status"] == "to_pay" and st["amount"] == p["total"]
+    p = M.payable(2025, {**s, "tds": 120000.0}, 100000.0, 1200000.0, [], date(2026, 10, 28), exempt=400000.0)
+    assert p["total"] == 0 and p["refund"] == 15000

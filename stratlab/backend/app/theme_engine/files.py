@@ -166,21 +166,66 @@ def deck_document(model, kind: str, about: dict | None, primer: dict | None, pri
     """The document a download draws. deck241: the analysis deck with the share prices the server already keeps beside the model (market.py,
     `prices` its reader: the past-year page and the price over the profit); the document as it was graded when none are kept, when the priced
     one has a blocking finding of the gates, or on any error: a price never costs a download."""
-    if kind != "analysis":
-        return document(model, kind, about, primer)
-    try:
-        from . import market
-        from .gates import run
-        m = market.priced(model, prices or market.read)
-        if m is not model:
-            spec = document(m, kind, about, primer)
+    from .gates import run
+    for m, spec in _drawable(model, kind, about, primer, prices):
+        if m is model:
+            return spec
+        try:
             bad = [f for f in run.run_docs(m, {kind: spec}).findings if f.severity == "P0"]
             if not bad:
                 return spec
             print("theme engine: the priced deck not used:", bad[0].code, bad[0].subject[:80], bad[0].message[:120])
-    except Exception as e:
-        print("theme engine: the priced deck not made:", type(e).__name__, str(e)[:160])
+        except Exception as e:
+            print("theme engine: the priced deck not made:", type(e).__name__, str(e)[:160])
     return document(model, kind, about, primer)
+
+
+def _drawable(model, kind: str, about: dict | None, primer: dict | None, prices=None):
+    """(the model, its document) a download may be drawn from, the best first: with the kept share prices, then as it was graded."""
+    if kind == "analysis":
+        try:
+            from . import market
+            m = market.priced(model, prices or market.read)
+            spec = document(m, kind, about, primer) if m is not model else None
+        except Exception as e:
+            spec = None
+            print("theme engine: the priced deck not made:", type(e).__name__, str(e)[:160])
+        if spec is not None:
+            yield m, spec
+    yield model, document(model, kind, about, primer)
+
+
+def checked_pages(model, kind: str, spec: dict, ki: dict | None, mark: str | None = None) -> tuple[list, list[dict]]:
+    """ov252 (one door): the document's pages as they will be drawn, checked (engine_door.drawn), a faulty section left out and said on them, with
+    the sections left out; engine_door.Refused when it can't be cleared."""
+    from .. import engine_door as D
+    from .gates import run
+    notice = D.own_notice(ki, kind)
+    pages, _spec, left = D.drawn(kind, {kind: spec}, lambda sp, gone: pages_of(sp, D.said(notice, gone, kind), mark),
+                                 lambda sp: run.run_docs(model, {kind: sp}, paged=(kind,)).findings)
+    return pages, left
+
+
+def _pages_for(model, kind: str, about: dict | None, primer: dict | None, ki: dict | None, mark: str | None, say) -> list:
+    from .. import engine_door as D
+    why: Exception | None = None
+    for m, spec in _drawable(model, kind, about, primer):
+        try:
+            pages, left = checked_pages(m, kind, spec, ki, mark)
+        except D.Refused as e:
+            why = why or e
+            continue
+        except Exception as e:                  # a price never costs a download
+            if m is model:
+                raise
+            why = why or e
+            continue
+        if left:
+            say(left)
+        elif m is model and why is not None:
+            say([{"id": "prices", "title": "share prices", "why": str(why)}])
+        return pages
+    raise why
 
 
 COVER_TILES = 6
@@ -290,7 +335,11 @@ def cover_page(spec: dict) -> Any:
                 sc.meta.update({"page_kind": "cover", "section": "cover"})
                 return sc
         except Exception as e:                  # a cover never costs a download
-            print("theme engine: cover not drawn, the plain one used:", type(e).__name__, str(e)[:160])
+            from .. import engine_watch
+            h = (spec or {}).get("header") or {}
+            kind = str(spec.get("kind") or "")
+            engine_watch.crashed({"company": "company", "compare": "comparison"}.get(kind, "theme"), str(h.get("region") or ""),
+                                 str(h.get("symbol") or h.get("theme_id") or h.get("name") or ""), str(h.get("name") or ""), e, part="cover (the plain one is used)")
     return plain_cover(spec)
 
 
@@ -417,6 +466,12 @@ def title_of(kind: str, sector: str) -> str:
     return f"{sector}: theme deep dive" if kind == "analysis" else f"{sector}: how the industry works"
 
 
+def _failed(r: str, theme: str, m: dict | None, e: BaseException, part: str) -> None:
+    from .. import engine_watch
+    from . import serve
+    engine_watch.crashed("theme", r, serve.theme_id(theme, m), (m or {}).get("_library") or theme, e, part=part)
+
+
 def workbook_for(r: str, theme: str, m: dict, dive: dict, profile: dict | None, made, store=None) -> bytes | None:
     """wb211: the served dive's model as an Excel workbook (docs/workbook.py): the model its deck and page are drawn from, as the viewer's
     plan is shown it, with the same known-issues notice; None (no engine version, no model kept, any error: "not ready") as `file_for`."""
@@ -426,10 +481,48 @@ def workbook_for(r: str, theme: str, m: dict, dive: dict, profile: dict | None, 
         from .docs import workbook
         from .store import Store
         model = model_of(dive, profile, store if store is not None else Store())
-        return None if model is None else workbook.to_bytes(model, made, dive.get("known_issues"))
+        if model is None:
+            return None
+        from .. import engine_door as D
+        body = workbook.to_bytes(model, made, D.own_notice(dive.get("known_issues"), "workbook"))
+        if bad := D.workbook(body, *_holds(model)):                  # ov252: read back from the finished file
+            D.tell("theme", r, model.header.theme_id, model.header.name, bad, "workbook")
+            return None
+        return D.checked(body)
     except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
-        print("theme engine: workbook not made:", type(e).__name__, str(e)[:160])
+        _failed(r, theme, m, e, "workbook")
         return None
+
+
+def look(model, about: dict, name: str, made) -> tuple[dict[str, list[dict]], list]:
+    """ov252 (the nightly check, app/engine_nightly.py): the theme's two documents and its workbook made as a download makes them and thrown away:
+    ({kind: the pages left out}, what fails)."""
+    from .. import engine_door as D
+    from .docs import workbook
+    left: dict[str, list[dict]] = {}
+    bad: list = []
+    for kind in KINDS:
+        try:
+            pages, left[kind] = checked_pages(model, kind, document(model, kind, about, None), None)
+            draw(pages, "pdf", name)
+        except D.Refused as e:
+            bad += e.findings
+        pages = None
+    return left, bad + D.workbook(workbook.to_bytes(model, made), *_holds(model))
+
+
+def _holds(model) -> tuple[list[tuple[str, float]], list[str]]:
+    """What a theme's workbook must hold of its model: the theme's totals and count, and every company counted."""
+    from .narrative.text import short_name
+    out = [(i, a.value) for i in ("theme:revenue:sum", "theme:cap:sum") if (a := model.aggregates.get(i)) is not None and a.value is not None]
+    return out, [short_name(model.companies[s].company.name) for x in model.layers for s in x.members if model.companies[s].company.name]
+
+
+def _older_good(store, r: str, tid: str, key: str, words, profile: dict | None) -> Any:
+    """The last good build's model, when it is another one and passes today's checks (best.good_candidate grades it again); else None."""
+    from . import best, plan_gate
+    cand, model = best.good_candidate(store, r, tid, key, words)
+    return plan_gate.for_viewer(model, plan_gate.allowed(profile), store) if model is not None and cand and not best.p0(cand) else None
 
 
 def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profile: dict | None, marked: bool = False,
@@ -445,14 +538,37 @@ def file_for(kind: str, fmt: str, r: str, theme: str, m: dict, dive: dict, profi
         model = model_of(dive, profile, store)
         if model is None:
             return None
-        about, kept_primer = serve.words_for(r, theme, m, model, readers if readers is not None else serve._readers(r, theme))
-        spec = deck_document(model, kind, about, primer if primer is not None else kept_primer)
+        from .. import engine_door as D
+        from .. import engine_watch
+        readers = readers if readers is not None else serve._readers(r, theme)
         sector = (m or {}).get("sector") or theme
+        tid, name = serve.theme_id(theme, m), (m or {}).get("_library") or theme
         mark = None
         if marked:
             from ..deckkit import mark as deck
             mark = f"{deck.MADE_WITH} · {deck.theme_address(r, sector)}"
-        return draw(pages_of(spec, dive.get("known_issues"), mark), fmt, title_of(kind, sector))
+
+        def pages_from(model, ki):
+            about, kept_primer = serve.words_for(r, theme, m, model, readers)
+            gone: list = []
+            got = _pages_for(model, kind, about, primer if primer is not None else kept_primer, ki, mark, gone.extend)
+            if gone:
+                from .contracts import Finding
+                D.tell("theme", r, tid, name, [Finding(code="Z0", severity="P0", subject=f"{kind}:{x['id']}", message=f"“{x['title']}”: {x['why']}"[:300])
+                                               for x in gone], kind, left=True)
+            else:
+                engine_watch.passed("theme", r, tid, part=f"{kind}, a page left out")
+            return got
+        try:
+            pages = pages_from(model, dive.get("known_issues"))
+            engine_watch.passed("theme", r, tid, part=kind)
+        except D.Refused as e:                  # ov252: an older version only when it passes today's check; else none
+            D.tell("theme", r, tid, name, e.findings, kind)
+            older = _older_good(store, r, tid, dive["engine_key"], lambda x: serve.words_for(r, theme, m, x, readers), profile)
+            if older is None:
+                return None
+            pages = pages_from(older, None)
+        return D.checked(draw(pages, fmt, title_of(kind, sector)))
     except Exception as e:                      # the download never breaks: the route answers "not ready" (rm199)
-        print("theme engine: file not drawn:", type(e).__name__, str(e)[:160])
+        _failed(r, theme, m, e, kind)
         return None

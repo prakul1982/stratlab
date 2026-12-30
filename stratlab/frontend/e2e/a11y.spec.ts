@@ -115,7 +115,11 @@ test("accessible names start with the visible text", async ({ page }, info) => {
   for (const sel of [".search-btn", ".acct-btn"]) {
     const el = page.locator(sel);
     const visible = (await el.innerText()).replace(/\s+/g, " ").trim();
-    const name = await el.evaluate((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/\s+/g, " ").trim());
+    // what isn't drawn is in no name: the narrow menu's short word stands beside the long one, hidden (30 Dec 2026)
+    const name = await el.evaluate((e) => {
+      const said = (n: Node): string => n.nodeType === 3 ? n.textContent ?? "" : n instanceof Element && getComputedStyle(n).display !== "none" ? [...n.childNodes].map(said).join(" ") : "";
+      return (e.getAttribute("aria-label") ?? said(e)).replace(/\s+/g, " ").trim();
+    });
     expect(name.startsWith(visible.split(" ")[0]), `${sel}: "${name}" vs "${visible}"`).toBe(true);
     expect(name.replace(/\s/g, "")).toContain(visible.replace(/\s/g, ""));
   }
@@ -254,7 +258,9 @@ test("every Tab stop shows where focus is, and Tab never gets stuck", async ({ p
       const s = await page.evaluate(() => {
         const e = document.activeElement as HTMLElement | null;
         if (!e || e === document.body) return null;
-        const mark = (el: Element) => { const cs = getComputedStyle(el); return (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1) || cs.boxShadow !== "none"; };
+        const ring = (cs: CSSStyleDeclaration) => (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 1) || cs.boxShadow !== "none";
+        // (30 Dec 2026: a box that is one button draws its ring round the whole box, on its ::after, which covers it)
+        const mark = (el: Element) => { const after = getComputedStyle(el, "::after"); return ring(getComputedStyle(el)) || (after.content !== "none" && after.position === "absolute" && ring(after)); };
         const wrap = e.closest(".search-box, .k-search, .viz-find");                 // a bare input inside a search box: the box around it shows the focus
         return { id: `${e.tagName}.${e.className}|${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().slice(0, 24)}|${Math.round(e.getBoundingClientRect().top + scrollY)}`, shows: mark(e) || (!!wrap && mark(wrap)) };
       });
@@ -451,7 +457,7 @@ test("a number that refreshes by itself is not in a live region, and what has fo
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, lasting);
   await page.clock.install({ time: new Date(at) });
   await page.goto("/mine");
-  await expect(page.getByTestId("mine-markets").locator(".mine-mkt")).toHaveCount(6, { timeout: 30_000 });
+  await expect(page.getByTestId("mine-markets").locator(".mine-mkt")).toHaveCount(12 /* 30 Dec 2026: twelve tiles */, { timeout: 30_000 });
   // the first load is over before listening: a lower card still reading when the faked clock jumps a minute shows its
   // "Still loading…" note (rightly announced), which is the first load's, not the refresh's (R2: the cards now start as soon
   // as the first screen's calls are back, LIVE1B-085, so the jump could land while the calendars were out)

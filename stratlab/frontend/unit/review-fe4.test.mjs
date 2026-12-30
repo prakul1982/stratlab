@@ -1,4 +1,6 @@
 // Frontend review (watchlist, races, provider names, uploads, zones, formatting slips). Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
+import { taxTools } from "./fixtures/taxtools.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -150,7 +152,7 @@ test("the ITR year select stays enabled while a year loads; the old view is dimm
   const src = read("src/pages/money/ItrExportPage.tsx");
   assert.match(src, /setLoadingFy\(fy\); setError\(null\);/);
   assert.doesNotMatch(src, /setV\(null\); setError\(null\);\s*\n\s*setMovedFrom/);
-  assert.match(src, /value=\{loadingFy \?\? v\?\.fy \?\? ""\} disabled=\{!v\}/);
+  assert.match(src, /value=\{String\(loadingFy \?\? v\?\.fy \?\? ""\)\} disabled=\{!v\}/);          // (30 Dec 2026: the year is a menu in the title row)
   assert.match(src, /aria-busy=\{loadingFy != null\}/);
 });
 
@@ -191,12 +193,12 @@ test("answering a holdings notice puts focus on the next thing, not the top of t
   assert.match(src, /className="ha-notice"/);
   assert.match(src, /className="k-note ha-undo"/);
   // (updated on purpose, Release 246, the calm rule: the dividends are a closed row of "The figures behind it", which keeps the id the focus goes to)
-  assert.match(read("src/pages/HoldingsPage.tsx"), /id: "holdings-dividends", name: "Dividends"/);
+  assert.match(read("src/pages/HoldingsPage.tsx"), /id: "holdings-dividends", open: "wide", name: "Dividends"/);
 });
 
 test("lot tables key each row by its place too, so equal lots don't share a key", () => {
-  assert.equal((read("src/pages/money/TaxToolsPage.tsx").match(/rowKey=\{\(r, i\) => `\$\{r\.key\}\$\{r\.bought\}\$\{r\.qty\}-\$\{i\}`\}/g) ?? []).length, 3);
-  assert.match(read("src/pages/money/UsTaxPage.tsx"), /rowKey=\{\(l, i\) => `\$\{l\.symbol\}\$\{l\.bought\}\$\{l\.qty\}-\$\{i\}`\}/);
+  assert.equal((taxTools().match(/(rowKey=\{\(r, i\) => |key=\{)`\$\{r\.key\}\$\{r\.bought\}\$\{r\.qty\}-\$\{i\}`\}/g) ?? []).length, 3);          // (changed on purpose, 30 Dec 2026, Tax tools as approved: two of the three lists are boxes)
+  assert.match(usTax(), /key=\{`\$\{l\.symbol\}\$\{l\.bought\}\$\{l\.qty\}-\$\{i\}`\}/);          // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row a lot)
   // the row and its details row (TABLES EVERYWHERE, owner 4 Nov) share one keyed Fragment, keyed by rowKey(row, index)
   assert.match(read("src/components/kit/DataTable.tsx"), /const k = rowKey\(r, ri\)[^]*<Fragment key=\{k\}>/);
 });

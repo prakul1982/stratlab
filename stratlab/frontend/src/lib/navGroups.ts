@@ -1,7 +1,7 @@
 /* The menu's entries kept as data: their one-line titles and the longer blurbs on each space's home. Where they live in
  * the menu (space, group, order) is lib/nav.ts. */
 
-/** One menu entry kept as data. `icon` names one of the menu's icons (ICONS in Shell); an unknown name gets a plain
+/** One menu entry kept as data. `icon` names one of the menu's icons (ICONS in components/SideIcons); an unknown name gets a plain
  * one. `blurb` is the line under it on its space's home page. */
 export type NavEntry = { to: string; label: string; icon?: string; title?: string; blurb?: string };
 

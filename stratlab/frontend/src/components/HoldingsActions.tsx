@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
-import { inr, price, qty as qtyText } from "../lib/format";
-import { exDay } from "./CorpActions";
+import { inr, istToday, price, qty as qtyText } from "../lib/format";
 import { fyLink } from "../lib/fy";
-import { Card, CardHead, DataTable, FactTable, Notice, Working, type Column } from "./kit";
+import { CardHead, Notice, Working } from "./kit";
+import { BoxRow, DateList, DateTile, dateTint, FigureTiles, inDays, MonthBars, Rows, type DatedRow } from "./kit/blocks";
+import { sortRows, type SortWay } from "../lib/sortRows";
+import { Pick } from "./viz";
+import { monthsPaid } from "../lib/moneyHome";
 
 /* My Holdings: bonuses and splits since the holdings were saved (offered, never made silently), and dividend income. */
 interface IncomeLine { symbol: string; label: string; ex_date: string; record_date: string | null; amount: number; qty: number; total: number }
@@ -20,15 +23,6 @@ export interface HoldingsActions {
 
 /** A dividend a share as announced: ₹11.00, ₹0.50, ₹0.125 (never padded to four places). */
 const perShare = (v: number) => `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-
-const incomeCols: Column<IncomeLine>[] = [
-  // the dividend's name under the stock, so the ex-date fits a phone without a sideways swipe (R1-080)
-  { key: "stock", header: "Stock", rowHeader: true, wrap: true, cell: (d) => <><Link className="link" to={`/research/IN/${encodeURIComponent(d.symbol)}`}><b>{d.symbol}</b></Link><span className="k-sub-line">{d.label}</span></> },
-  { key: "ex", header: "Ex-date", numeric: true, cell: (d) => exDay(d.ex_date, true) },
-  { key: "ps", header: "A share", numeric: true, cell: (d) => perShare(d.amount) },
-  { key: "qty", header: "Shares", numeric: true, cell: (d) => qtyText(Math.round(d.qty * 10000) / 10000) },
-  { key: "amt", header: "Amount", numeric: true, cell: (d) => inr(d.total) },
-];
 
 /** The button that was pressed is gone once the notice is answered, which drops focus to the top of the page. Put it on the next
  * notice's first button; else on the Undo beside the adjusted stocks; else on the dividends card; else the page heading. */
@@ -103,32 +97,32 @@ export function HoldingsNotices({ data, busy, act }: HoldingsActionsOf) {
 /** How many dividend lines there are to list: none, and the row isn't drawn. */
 export const dividendLines = (d: HoldingsActions | null): number => (d ? d.ahead.length + d.received.length : 0);
 
-/** The dividends of what is held: announced, and paid in the last 12 months. */
+/** The ways the dividends' table could be put in order; the first is by day. */
+export const PAID_WAYS: SortWay<IncomeLine>[] = [{ value: "name", label: "By company", of: (d) => d.symbol }, { value: "most", label: "Largest first", of: (d) => d.total, down: true }, { value: "share", label: "Most a share", of: (d) => d.amount, down: true }, { value: "qty", label: "Most shares", of: (d) => d.qty, down: true }];
+
+/** The dividends of what is held: announced, and paid in the last 12 months, a bar a month (laid out as kit/blocks' DividendBlock, inside this page's own card). */
 export function HoldingsDividends({ data }: { data: HoldingsActions }) {
-  // SCROLL (owner, 21 Nov: "add a scroll, don't extend it"): every row, scrolling inside the card past six (it was the first six and "Show all")
-  const received = data.received;
-  const key = (d: IncomeLine) => `${d.symbol}-${d.ex_date}-${d.label}`;
+  const row = (d: IncomeLine): DatedRow => ({ id: `${d.symbol}-${d.ex_date}-${d.label}`, date: d.ex_date, kind: "dividend", title: d.symbol, to: `/research/IN/${encodeURIComponent(d.symbol)}`, line: `${d.label}, ${perShare(d.amount)} a share on ${qtyText(Math.round(d.qty * 10000) / 10000)} shares`, amount: inr(d.total) });
+  const stocks = (l: IncomeLine[]) => { const n = new Set(l.map((d) => d.symbol)).size; return `from ${n} stock${n === 1 ? "" : "s"}`; }, pays = (n: number) => `${n} payment${n === 1 ? "" : "s"}`;
+  // a financial year with the same total as the last twelve months is that figure said twice (LIVE1C-058: ₹49,724 twice): one tile, which says it is both
+  const years = (data.by_fy ?? []).filter((y) => y.count > 0), same = years.find((y) => Math.round(y.total) === Math.round(data.received_total)), day = data.today || istToday();
+  const [by, setBy] = useState(""), sorted = (label: string, rows: IncomeLine[], scroll: number, testId: string) => <Rows label={label} scroll={scroll} testId={testId}>{sortRows(rows, PAID_WAYS, by).map(row).map((r) => (
+    <BoxRow key={r.id} lead={<DateTile date={r.date} tint={dateTint(r.kind, r.date, day)} />} name={r.title} value={r.amount} under={inDays(r.date, day)} to={r.to}>{r.line}</BoxRow>))}</Rows>;
   return (
-    <Card label="Dividends">
-          <CardHead title="Dividends" info="Amount a share as the company announced it, times the shares you'd hold on the ex-date. The last 12 months assume you held today's quantity throughout (worked back through any bonus or split), so they're an estimate; amounts are before tax. Every total here places a dividend by its record date (the ex-date where none is given), as Tax tools and the ITR export do by financial year (April to March): the financial-year rows below are their figures, and the twelve months are the same payments over a rolling year."
-            actions={<Link className="link k-small" to="/research/corporate-actions?region=IN">Corporate actions calendar →</Link>} />
-          {/* a financial year with the same total as the last twelve months is that figure said twice (LIVE1C-058: ₹49,724 twice): one row, which says it is both */}
-          {(() => {
-            const years = (data.by_fy ?? []).filter((y) => y.count > 0);
-            const same = years.find((y) => Math.round(y.total) === Math.round(data.received_total));
-            return (
-              // amounts right-aligned as figures, and every row's payments said, the first one too (LIVE9B-023: "Amount" left-aligned, "Payments" blank on row one)
-              <FactTable label="Dividends in total" itemHead="Period" figureHead="Amount" noteHead="Payments" numeric rows={[
-                { id: "ahead", k: "Announced, ex-date ahead", v: inr(data.ahead_total), n: `${data.ahead.length} payment${data.ahead.length === 1 ? "" : "s"}` },
-                ...(!same ? [{ id: "12m", k: "Last 12 months (estimated)", v: inr(data.received_total), n: "by record date" }] : []),
-                ...years.map((y) => ({ id: `fy${y.fy}`, k: `${y.label} (estimated)`, v: inr(y.total),
-                  n: <>{y.count} payment{y.count === 1 ? "" : "s"}{y === same ? ", the same as the last 12 months" : ""} · <Link className="link" to={fyLink("/money/tax-tools", y.fy)}>as in tax tools</Link></> })),
-              ]} />
-            );
-          })()}
-          {data.ahead.length > 0 && <><h3 className="k-sub">Ex-date ahead</h3><DataTable label="Dividends ahead" columns={incomeCols} rows={data.ahead} rowKey={key} stack /></>}
-          {received.length > 0 && <><h3 className="k-sub">Paid in the last 12 months, by company</h3><DataTable label="Dividends in the last 12 months" columns={incomeCols} rows={received} rowKey={key} stack /></>}
-          {data.checking > 0 && <div data-testid="ha-checking"><Working small label="Collecting the rest of your stocks' dividends…" /></div>}
-        </Card>
-  );
+    <>
+      <CardHead title="Dividends" info="Amount a share as the company announced it, times the shares you'd hold on the ex-date. The last 12 months assume you held today's quantity throughout (worked back through any bonus or split), so they're an estimate; amounts are before tax. Every total here places a dividend by its record date (the ex-date where none is given), as Tax tools and the ITR export do by financial year (April to March): the financial-year rows below are their figures, and the twelve months are the same payments over a rolling year."
+        actions={<>{dividendLines(data) > 1 && <Pick label="Sort" testId="h-div-sort" value={by} fallback="" onChange={setBy} options={[{ value: "", label: "By ex-date" }, ...PAID_WAYS.map(({ value, label }) => ({ value, label }))]} />}<Link className="link k-small" to="/research/corporate-actions?region=IN">Corporate actions calendar →</Link></>} />
+      <div className="hold-divs">
+        {/* the figures beside their months, then what is coming beside what was paid: one long list beside the figures left a hole under the chart */}
+        <FigureTiles label="Dividends in total" cols={2} tiles={[
+            { label: same ? `Last 12 months, and ${same.label}` : "In the last 12 months", value: inr(data.received_total), tone: data.received_total > 0 ? "up" : undefined, note: `${stocks(data.received)}, ${pays(data.received.length)}, estimated by record date`, to: same ? fyLink("/money/tax-tools", same.fy) : undefined },
+            { label: "Announced, still to come", value: inr(data.ahead_total), note: data.ahead.length ? `${stocks(data.ahead)}, ${pays(data.ahead.length)}` : "nothing announced" },
+            ...years.filter((y) => y !== same).map((y) => ({ label: `${y.label}, as in Tax tools`, to: fyLink("/money/tax-tools", y.fy), value: inr(y.total), note: `${pays(y.count)}, estimated` })),
+        ]} />
+        <MonthBars label="Dividends by month, by record date" months={monthsPaid(data.received, day).map((m) => ({ ...m, text: inr(m.value) }))} />
+        {data.ahead.length > 0 && <section aria-label="Dividends ahead"><h3 className="k-sub">{by ? "Coming" : "Coming, by ex-date"}</h3>{by ? sorted("Dividends ahead", data.ahead, 250, "div-ahead") : <DateList label="Dividends ahead" flat today={day} scroll={250} rows={data.ahead.map(row)} testId="div-ahead" />}</section>}
+        {data.received.length > 0 && <section aria-label="Dividends in the last 12 months"><h3 className="k-sub">{by ? "Paid in the last 12 months" : "Paid in the last 12 months, by ex-date"}</h3>{by ? sorted("Dividends in the last 12 months", data.received, 250, "div-paid") : <DateList label="Dividends in the last 12 months" flat newest today={day} scroll={250} rows={data.received.map(row)} testId="div-paid" />}</section>}
+      </div>
+      {data.checking > 0 && <div data-testid="ha-checking"><Working small label="Collecting the rest of your stocks' dividends…" /></div>}
+    </>);
 }

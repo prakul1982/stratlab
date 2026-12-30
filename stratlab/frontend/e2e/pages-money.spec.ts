@@ -18,14 +18,14 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("RELIANCE", { exact: true })).toBeVisible();
   await expect(table.getByText("TINYCO", { exact: true })).toBeVisible();            // listed only on BSE
-  await openRow(page, "h-summary");              // where the shares came from is under the totals, a closed row now
+  await openRow(page, "h-file");                 // (changed on purpose, 30 Dec 2026, Holdings as approved: where the shares came from is the card of the file itself)
   await expect(page.getByText(/your Zerodha Console file/)).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Unrealised P&L", exact: true })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toHaveCount(0);                 // the extra columns wait behind a click
   if (info.project.name === "desktop") {                                                         // so the table fits a 1280px screen
     await page.setViewportSize({ width: 1280, height: 900 });
-    const wrap = await table.evaluate((t) => ({ scroll: t.parentElement!.scrollWidth, width: t.parentElement!.clientWidth }));
-    expect(wrap.scroll, "the positions table needs a sideways swipe at 1280px").toBeLessThanOrEqual(wrap.width + 1);
+    // (30 Dec 2026: the table measures its new box a frame after the window changes, so this waits for it to settle)
+    await expect.poll(() => table.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth), { message: "the positions table needs a sideways swipe at 1280px" }).toBeLessThanOrEqual(1);
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
   // (changed on purpose, Release 246: "Columns" names each extra one, in place of one button for all of them)
@@ -38,12 +38,12 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   await page.reload();                                                                           // remembered on this device
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toBeVisible({ timeout: 30_000 });
   await openRow(page, "h-filings");
-  await expect(page.getByTestId("behind").getByText("Recent filings")).toBeVisible();
+  await expect(page.getByTestId("behind").getByRole("heading", { name: "Recent filings", exact: true })).toBeVisible();   // (30 Dec 2026: by its heading; the list under it carries the same name for a screen reader)
   expect(await page.locator("main").innerText()).not.toMatch(/\b(buy|sell|accumulate|avoid)\b/i);
   // R15 #4: Add or Start again once the file is picked, then Read this file
   // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
   await holdingsBox(page, "import");
-  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "groww_holdings_statement.xlsx");
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "groww_holdings_statement.xlsx");
   await page.getByRole("radio", { name: "Add to my holdings" }).click();
   await page.getByRole("button", { name: "Read this file" }).click();
   await expect(page.getByText("Read as a Groww file")).toBeVisible({ timeout: 30_000 });   // matching a first file reads the stock lists
@@ -172,20 +172,22 @@ test("tax report: tradebooks from several brokers, one year's gains, lots below 
   await expect(page.getByText("Estimate only.")).toHaveCount(1);                                  // once, at the top
 
   await page.getByRole("combobox", { name: "Tax year" }).selectOption("2024");
+  await openRow(page, "tax-rates");      // (changed on purpose, 30 Dec: by rate is a box that opens; the total and how it is worked out stand open)
   await expect(page.getByRole("heading", { name: "How FY 2024-25 adds up" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Gains by rate" }).getByText("Long-term, sold from 23 Jul 2024")).toBeVisible();
-  await expect(page.getByText("1 same-day round trip", { exact: false })).toBeVisible();          // INFY, kept apart
-  const sales = page.getByRole("table", { name: "Realised sales" });
+  await expect(page.getByTestId("tax-by-rate").getByRole("heading", { name: "Long-term, sold from 23 Jul 2024" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Intraday trades" })).toContainText(/Same-day round trips\s*1/);          // INFY, kept apart
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the sales are one list of rows, the day bought and the day sold at the ends of its bar)
+  const sales = page.getByTestId("tax-lanes");
   await expect(sales.getByText("RELIANCE").first()).toBeVisible();
   await expect(sales.getByText("grandfathered")).toBeVisible();                                   // WIPRO, from the tax P&L
   // a laptop shows every column of the sales at once (LIVE1B-012: the purchase date was folded away at 1440px); a phone leads with what the tax works out from
   // (changed on purpose, web246: the redesigned page, the purchase day is a column of its own, always there, on a phone a line of the sale's card)
-  const reliance = sales.getByRole("row").filter({ hasText: "RELIANCE" }).first();
+  const reliance = sales.getByTestId("tax-sale").filter({ hasText: "RELIANCE" }).first();
   await expect(reliance).toContainText("10 May 2023"); await expect(reliance).toContainText("14 Jun 2024");
   await expect(page.getByRole("table", { name: "Open lots below cost" }).getByText("TCS")).toBeVisible();
-  await expect(page.getByText("Shares held on 31 Jan 2018").first()).toBeVisible();
-  await page.getByRole("button", { name: "What is tax-loss harvesting?" }).click();
-  await expect(page.getByRole("note").filter({ hasText: "wash-sale" })).toBeVisible();
+  await openRow(page, "tax-check");      // (changed on purpose, 30 Dec 2026, the tax report as approved: shares held on 31 Jan 2018 are rows under Worth checking, each naming its share)
+  await expect(page.getByTestId("tax-fmv").first()).toContainText("price on 31 January 2018");
+  await expect(page.locator('[id="tax-below"]').getByText(/wash-sale/)).toBeVisible();          // a box in its part, not behind an "i"
 
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/you should|we suggest|consider selling|sell now|recommend/i);
@@ -224,27 +226,28 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
   await expect(page.getByRole("button", { name: "Show FY 2024-25" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "ETFs and gold bonds" }).getByText("Gold ETF")).toBeVisible();
   // the year with the sales
+  await openRow(page, "tax-rates");      // (changed on purpose, 30 Dec: by rate is a box that opens; the total and how it is worked out stand open)
   await expect(page.getByRole("heading", { name: "How FY 2024-25 adds up" })).toBeVisible();
-  await expect(page.getByText("2 same-day round trips", { exact: false })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Intraday trades" })).toContainText(/Same-day round trips\s*2/);
   await expect(page.getByText("Estimate only.")).toHaveCount(1);
   await expect(page.getByText(/advance tax and TDS already paid aren't included/)).toBeVisible();
 
   // the total, at the top of the year, with where it comes from
   // (changed on purpose, web246: the redesigned page, the total, how we got here and Your income are three places, not one card)
   const total = await openRow(page, "tax-total"), steps = await openRow(page, "tax-steps");
-  await expect(total.getByRole("heading", { name: "Total tax estimate, FY 2024-25" }).first()).toBeVisible();
+  await expect(total.getByText("Your tax for FY 2024-25").first()).toBeVisible();
   // R15 #6 (owner, 7 Nov: "keep this open by default"): the workings' fold starts open
   await expect(steps.getByRole("table", { name: "Total tax breakdown" }), "the workings are open to start with").toBeVisible();
-  const chips = total.getByRole("table", { name: "Where the tax comes from" });          // a table (RES-1): a row for each source
-  await expect(chips.getByRole("row")).toHaveCount(5);                                      // the header and four sources
-  for (const c of ["Capital gains", "Intraday", "F&O", "Other income"]) await expect(chips.getByRole("row").filter({ hasText: c })).toHaveCount(1);
+  const chips = steps.getByRole("list", { name: "Where the tax comes from" });          // (changed on purpose, 30 Dec 2026, the tax report as approved: a box for each source, in Step by step)
+  await expect(chips.getByRole("listitem")).toHaveCount(4);
+  for (const c of ["Tax on capital gains:", "Tax on intraday:", "Tax on F&O:", "Tax on other income:"]) await expect(chips.getByRole("listitem").filter({ hasText: c })).toHaveCount(1);
   await expect(total.getByText(/no other income entered yet/)).toBeVisible();
   await expect(steps.getByRole("table", { name: "Total tax breakdown" }).getByText("Estimated total tax")).toBeVisible();
   // F&O by segment, and the return and audit facts
   const segs = page.getByRole("table", { name: "F&O by segment" });
   for (const s of ["F&O", "Commodity", "Currency"]) await expect(segs.getByText(s, { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "F&O by underlying" }).getByText("BANKNIFTY")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Returns and tax audit" }).getByText(/ITR-3/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Returns and tax audit" }).getByText(/ITR-3/).first()).toBeVisible();         // (30 Dec 2026: the form is named in two of the boxes)
   if (info.project.name === "phone") await touchable(page);
 
   // other income and the regime: saved, and the estimate follows
@@ -258,14 +261,14 @@ test("tax report: the tax P&L ZIP as the broker gives it, F&O included, checked 
   await inc.getByRole("button", { name: "Save and update" }).click();
   await expect(page.getByText("Saved. The estimate is updated.")).toBeVisible();
   await expect(total.getByText(/^Old regime/)).toBeVisible();
-  await expect(total.getByText(/With the same figures, the new regime works out to/)).toBeVisible();
+  await expect(total.getByTestId("tax-regimes")).toContainText(/The (new|old) one comes to ₹[\d,]+ on the same figures/);
   await openWorking(steps);          // the steps in words are one fold under the table (LIVE1C-056)
   await expect(steps.getByText(/Deductions you entered \(80C and the like\): ₹1,50,000/)).toBeVisible();
   const amount = await yearTotal(page);      // the summary at the top: the total is not printed twice (VR1-144)
   expect(Number(amount.replace(/[^\d]/g, ""))).toBeGreaterThan(100000);
-  await expect(total.getByText(/Covers only the income you enter or import here/)).toBeVisible();
+  await expect(steps.getByText(/Covers only the income you enter or import here/)).toBeVisible();
   await expect(total.getByText(/Rules for this year not yet confirmed/)).toHaveCount(0);
-  await total.getByRole("link", { name: "Which return and whether a tax audit applies" }).click();
+  await expect(total).toContainText("Which return, and whether a tax audit applies"); await total.getByRole("button", { name: "See it" }).click();
   await expect(page.getByRole("list", { name: "Returns and tax audit" })).toBeInViewport();
   await expect(page.locator('[id="tax-fno"]').getByRole("link", { name: "incometax.gov.in" })).toHaveAttribute("href", /incometax\.gov\.in/);
 
@@ -348,33 +351,39 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   // MF-1 (RC2B-047): each scheme is one row of one list; its units, costs, return and sales are folded under it. (web246: how many are held is
   // beside the list's name, their value the first figure of the picture)
   await expect(page.getByTestId("mf-schemes").locator(".behind-n")).toHaveText("2");
-  await expect(page.getByTestId("figure-strip")).toContainText("₹42,500");
-  const schemes = page.getByRole("list", { name: "Schemes" });
-  const flexi = schemes.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund - Direct Plan - Growth" });
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the figures are the first card's, a scheme is a row of the shared blocks, and its redemptions, costs and story are a press further)
+  await expect(page.getByTestId("mf-worth")).toContainText("₹42,500");
+  const schemes = page.getByTestId("mf-schemes");
+  const flexi = schemes.getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
   await expect(flexi).toHaveCount(1);
-  await expect(schemes.getByText("Sample Short Duration Fund - Direct Plan - Growth")).toBeVisible();
+  await expect(schemes.getByText("Sample Short Duration Fund", { exact: true })).toBeVisible();
   await expect(page.getByText("₹42,500").first()).toBeVisible();             // 1,100 units at 25 and 500 at 30
-  await expect((await openRow(page, "mf-totals")).getByText("Share of the current value, by each scheme's official category.")).toBeVisible();
+  await expect((await openRow(page, "mf-hold")).getByText("Share of the current value, by each scheme's official category.")).toBeVisible();
   await expect(page.getByRole("table", { name: "Schemes" }), "no second table of the same schemes").toHaveCount(0);
 
   await openRow(page, "mf-gains");
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2025");
-  await expect(page.getByRole("table", { name: "Gains by rate" }).getByText("Short-term at your slab rate (debt and other funds)")).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the rates are rows of the shared blocks, a named group)
+  await expect(page.getByRole("group", { name: "Gains by rate" }).getByText("Short-term at your slab rate (debt and other funds)")).toBeVisible();
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2024");
   await expect(page.getByTestId("mf-sales-pointer")).toContainText("Each is listed under its scheme");
   // the year's sales are under their scheme, with every year it sold in
-  await flexi.locator("summary").click();
+  await flexi.getByRole("button", { name: /^Example Flexi/ }).click();
+  await expect(flexi.getByTestId("mf-full-name")).toHaveText("Example Flexi Cap Fund - Direct Plan - Growth");
+  await flexi.getByRole("button", { name: "See redemptions" }).click();
   await expect(flexi.getByRole("table", { name: "Redemptions matched to purchases" }).getByText("grandfathered")).toBeVisible();
 
   // what the funds cost: the totals once, each fund's TER and rupees a year in its row, and both plans, the TER since bought and a category change in its fold
   await expect((await openRow(page, "mf-costs")).getByText("₹185").first()).toBeVisible({ timeout: 30_000 });   // 143 + 42 a year
-  await expect(flexi.getByText("₹143 a year")).toBeVisible();
+  await expect(flexi.getByRole("list", { name: /^Figures/ })).toContainText("₹143");
+  await flexi.getByRole("button", { name: "What it costs" }).click();
   const costs = flexi.getByRole("region", { name: "What it costs" });
   await expect(costs.getByText("₹352")).toBeVisible();                       // the 1.28-point plan gap on ₹27,500
   await costs.getByText("Parts of the TER").first().click();
   await expect(costs.getByRole("row", { name: /^Brokerage and transaction costs 0\.08%/ })).toBeVisible();          // TABLE-SWEEP: a row of the parts' table
-  const short = schemes.getByRole("listitem").filter({ hasText: "Sample Short Duration Fund - Direct Plan - Growth" });
-  await short.locator("summary").click();
+  const short = schemes.getByTestId("mf-scheme").filter({ hasText: "Sample Short Duration Fund" });
+  await short.getByRole("button", { name: /^Sample Short/ }).click();
+  await short.getByRole("button", { name: "What it costs" }).click();
   await expect(short.getByText(/Category changed on 16 Mar 2026 \(2026 recategorisation\)/)).toBeVisible();
 
   const text = await page.locator("main").innerText();
@@ -385,12 +394,14 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
 
   // the tax report counts the same gains
   await page.goto(REPORT);
-  await expect(page.getByRole("region", { name: "Mutual funds" }).getByText(/redemption/)).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, Tax report as approved: the funds' sales are in a box, and their count is a figure of its own)
+  await openRow(page, "tax-other");
+  await expect(page.getByRole("region", { name: "Mutual funds" }).getByText("Redemptions", { exact: true })).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/money/mutual-funds");
-  await expect(schemes.getByText("Example Flexi Cap Fund - Direct Plan - Growth")).toBeVisible({ timeout: 30_000 });
-  await (await openRow(page, "mf-made")).getByRole("button", { name: "Delete my mutual fund data" }).click();
-  await page.getByRole("dialog", { name: "Delete my mutual fund data?" }).getByRole("button", { name: "Delete my mutual fund data" }).click();
+  await expect(schemes.getByText("Example Flexi Cap Fund", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await (await openRow(page, "mf-yours")).getByRole("button", { name: "Delete my fund data" }).click();
+  await page.getByRole("dialog", { name: "Delete my mutual fund data?" }).getByRole("button", { name: "Delete my fund data" }).click();
   await expect(page.getByText("Your mutual fund data is deleted.")).toBeVisible();
   await expect(page.getByText("No funds yet")).toBeVisible();
 });
@@ -419,25 +430,27 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   const year = page.locator("main");
   // the page opens on the year being filed now (the one before this year) when it has dividends; these are this year's
   await page.getByTestId("tools-year").selectOption(String(fy));
-  await expect(page.getByTestId("tools-picture").getByText("From your files")).toBeVisible();
+  await expect(page.locator('[id="div-year"]').getByText("From your files")).toBeVisible();
   await expect(year.getByLabel("Dividend income")).toHaveText("₹15,000");
-  const byCompany = year.getByRole("table", { name: "Dividends by company" });
-  await expect(byCompany.getByRole("row").filter({ hasText: "INFY" })).toContainText("₹1,200");        // 10% once over the threshold
-  await expect(byCompany.getByRole("row").filter({ hasText: "TCS" })).toContainText("₹0");             // under it
-  const inEstimate = page.getByRole("radiogroup", { name: "In the total tax estimate" });
-  await expect(inEstimate.getByRole("radio", { name: "Include in the tax estimate" })).toHaveAttribute("aria-checked", "true");
-  await inEstimate.getByRole("radio", { name: "Leave out" }).click();
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: a box a company, the estimate's choice a switch, the due dates and instalments four boxes)
+  const byCompany = page.getByTestId("dividend-bars").getByRole("listitem");
+  await expect(byCompany.filter({ hasText: "INFY" })).toContainText("TDS ₹1,200");        // 10% once over the threshold
+  await expect(byCompany.filter({ hasText: "TCS" })).toContainText("no TDS");             // under it
+  const inEstimate = page.getByRole("switch", { name: /Count these dividends in your tax estimate/ });
+  await expect(inEstimate).toHaveAttribute("aria-checked", "true");
+  await inEstimate.click();
   await expect(page.getByText("Left out of the total tax estimate.")).toBeVisible();
-  await inEstimate.getByRole("radio", { name: "Include in the tax estimate" }).click();
+  await inEstimate.click();
   await expect(page.getByText("Included in the total tax estimate.")).toBeVisible();
   if (info.project.name === "phone") await touchable(page);
 
   // advance tax: the four dates, the amounts after TDS and a payment, and reminders
   await page.getByRole("radio", { name: "Advance tax" }).click();
-  await expect(page.getByRole("table", { name: "Due dates" }).locator("tbody tr")).toHaveCount(4);          // TABLE-SWEEP: the four dates are a table
-  await expect(page.getByLabel("Tax for the year", { exact: true })).toBeVisible();
+  const dates = page.getByTestId("tools-dates").getByRole("listitem");
+  await expect(dates).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "What is left for the year", exact: true })).toContainText("Tax for the year");
   // (changed on purpose, tax106: TDS is a line with its section and deductor, and each payment is added on its own and saved at once)
-  await page.getByTestId("tools-tds").click();          // (web246: each under its own figure in the row over the picture)
+  await page.getByTestId("tools-tds").click();          // each opens under the sum it is in
   const paidCard = page.getByRole("group", { name: "TDS and TCS", exact: true });
   await paidCard.getByLabel("TDS or TCS amount").fill("50000");
   await paidCard.getByRole("button", { name: "Add line" }).click();
@@ -449,9 +462,7 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   await paidOn.getByLabel("Amount paid").fill("20000");
   await paidOn.getByRole("button", { name: "Add payment" }).click();
   await expect(page.getByText("Payment added. Still to pay is updated.")).toBeVisible();
-  const instalments = page.getByRole("table", { name: "Instalments" });
-  await expect(instalments.getByRole("row")).toHaveCount(5);
-  await expect(instalments.getByRole("row").nth(1)).toContainText("₹20,000");
+  await expect(dates.first()).toContainText("₹20,000 paid by then");
   await page.keyboard.press("Escape");
   const reminders = (await remindBox(page)).getByRole("radiogroup", { name: "Advance tax reminders" });
   await reminders.getByRole("radio", { name: "On" }).click();
@@ -466,7 +477,7 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
 
   // the long-term exemption, with the lots below cost next to it
   await page.keyboard.press("Escape");
-  await page.getByRole("radio", { name: "Long-term exemption" }).click();
+  await page.getByRole("radio", { name: "Tax-free gains" }).click();
   const ex = await openRow(page, "lots-year");
   await expect(ex.getByText(/doesn't carry forward/)).toBeVisible();
   await expect(ex.getByLabel("Exemption used")).toBeVisible();
@@ -480,7 +491,7 @@ test("money tax tools: dividends from a file into the estimate, advance tax by d
   // the tax report links here, and its estimate for the year now counts the dividends
   await page.goto("/tax-report");
   await settle(page);
-  await expect((await openRow(page, "tax-total")).getByRole("link", { name: "Tax tools" })).toBeVisible();      // a line in the total's card, no card of its own (LIVE1B-011)
+  await expect((await openRow(page, "tax-steps")).getByRole("link", { name: "Tax tools" })).toBeVisible();      // a line in the working's box, no card of its own (LIVE1B-011)
   await page.getByRole("combobox", { name: "Tax year" }).selectOption(String(fy));
   const steps = await openRow(page, "tax-steps");
   await openWorking(steps);          // LIVE1C-056

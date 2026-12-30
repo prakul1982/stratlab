@@ -68,14 +68,16 @@ test("rates: a range typed under Custom keeps the rates inside it, both ends in"
   assert.deepEqual(ROWS.filter((r) => R.rateFits(r, r.kind, f)).map((r) => r.key), ["gs2036", "td5"]);
 });
 
-test("SIP: a kept setting out of its bounds is the page's default, and the closed form's line says the rest", () => {
+test("SIP: a kept setting out of its bounds is the page's default, and the tiles under the picture say the rest", () => {
   assert.equal(S.sipKept("high", "45"), "45");
   assert.equal(S.sipKept("high", "4"), "252");
   assert.equal(S.sipKept("dom", "29"), "1");
   assert.equal(S.sipKept("amount", "abc"), "10000");
   const s = { rule: "plain", dip: "10", high: "252", extra: "50", fee: "0", freq: "monthly", dom: "1", day: "0" };
-  assert.equal(S.sipSettings(s), "day 1 of the month, no dip rule, ₹0 brokerage an order");
-  assert.equal(S.sipSettings({ ...s, rule: "extra_on_dips", freq: "weekly", day: "2", fee: "20" }), "Wednesday, 50% extra when 10% below its 252-day high, ₹20 brokerage an order");
+  // (changed on purpose, 30 Dec 2026, Test a SIP as approved: the closed form's one line is tiles, the brokerage a tile of its own)
+  assert.deepEqual(S.sipTiles(s), { buys: ["Day 1", "of each month"], dip: ["None", "buys on schedule"] });
+  assert.deepEqual(S.sipTiles({ ...s, rule: "extra_on_dips", freq: "weekly", day: "2", fee: "20" }), { buys: ["Wednesday", "of each week"], dip: ["50% extra", "when 10% below its 252-day high"] });
+  assert.deepEqual(S.sipTiles({ ...s, rule: "only_dips", freq: "daily" }), { buys: ["Every trading day", "at its close"], dip: ["Only on dips", "10% below its 252-day high"] });
 });
 
 test("SIP: a window that ends before the prices do says both months", () => {

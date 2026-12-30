@@ -1,3 +1,4 @@
+import { taxTools } from "./fixtures/taxtools.mjs";
 // 25 Oct 2026, the deep audit of the plan locks and limits on the Money pages, the lock wording everywhere, the alerts form,
 // notifications, Account's usage panel and the invite page (DP2-003 .. DP2-037, with DP1-007, DP1-018, DP1-023, DP1-024): a
 // locked figure is "–" with the lock, one lock wording with the line icon, locked choices marked and explained when picked,
@@ -24,25 +25,26 @@ const acct = await import("../src/lib/account.ts");
 const inv = await import("../src/lib/invite.ts");
 
 test("DP2-003: a locked lot count is '–' with the lock, never 0", () => {
-  const p = read("src/pages/money/TaxToolsPage.tsx");
+  const p = taxTools();
   assert.match(p, /open_lt: \{ lots: number; gains: number; losses: number; with_gain: number \} \| null; soon_counts: Record<string, number> \| null;/);
-  // TABLE-SWEEP: the figures are rows of one table; a locked one is still '–' with the lock
-  assert.match(p, /const lockedFig = \(key: string, label: string\) => \(\{ key, label, value: <span aria-label=\{`\$\{label\}: on the Pro plan`\}><Lock \/>–<\/span>, note: "On the Pro plan" \}\);/);
-  assert.match(p, /v\.open_lt \? \{ key: "open", label: "Open long-term lots"[\s\S]*?: lockedFig\("open", "Open long-term lots"\)/);
-  assert.match(p, /v\.soon_counts \? \{ key: "soon", label: "Turning long-term soon"[\s\S]*?: lockedFig\("soon", "Turning long-term soon"\)/);
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: the figures are boxes; a locked one is still '–' with the lock)
+  assert.match(p, /const lockedFig = \(label: string\): FigureTile => \(\{ label, value: <span aria-label=\{`\$\{label\}: on the Pro plan`\}><Lock \/>–<\/span>, note: "On the Pro plan" \}\);/);
+  assert.match(p, /v\.open_lt \? \{ label: "Open long-term lots"[\s\S]*?: lockedFig\("Open long-term lots"\)/);
+  assert.match(p, /v\.soon_counts \? \{ label: "Turning long-term soon"[\s\S]*?: lockedFig\("Turning long-term soon"\)/);
 });
 
 test("DP2-004, DP2-012, DP2-013: Tax tools words each tab's lock at its top; reminders locked on Free; past dates marked", () => {
-  const p = read("src/pages/money/TaxToolsPage.tsx");
+  const p = taxTools();
   assert.match(p, /<div className="k-page" data-plan-notes="own">/);
   assert.match(read("src/components/PageLock.tsx"), /main \.plan-note:not\(\.page-lock\), main \[data-plan-notes\]/);
   // DH-021 reworded the advance tax lock to what Pro adds (the shares of the tax are shown on every plan)
   for (const note of ["Dividends by company, with the TDS expected", "the amount still due by each date", "Each open lot's long-term gain"]) assert.equal(p.split(note).length - 1, 1, note);
   assert.match(p, /\{v\.remind_locked\s*\? <p className="k-small k-muted" data-testid="advance-remind-locked">/);
   assert.match(p, /<FieldGroup label="Reminders" infoLabel="About advance tax reminders"/);
-  // TABLE-SWEEP: the due dates are a table, each marked in its When column; the assumptions numbered notes
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: the due dates are boxes, each named by what it stands at, and their file keeps the When column; the assumptions are boxes too)
+  assert.match(p, /name=\{STATE_NAME\[st\]\}/); assert.match(p, /passed: "Passed", next: "Next", ahead: "Ahead"/);
   assert.match(p, /\{ key: "s", header: "When", cell: \(d\) => \(d\.date < today \? <span className="k-muted">Passed<\/span> : d\.n === nextDue \? <b>Next<\/b> : "Ahead"\) \}/);
-  assert.match(p, /<h3 className="k-sub">Assumptions<\/h3>\s*<Notes label="Assumptions" items=\{v\.assumptions\} \/>/);
+  assert.match(p, /<h3 className="k-sub">Assumptions<\/h3>\s*<FactBoxes label="Assumptions" facts=\{v\.assumptions\.map\(/);
 });
 
 test("DP2-022, DP1-018: one limit wording, with the month's reset and what the next plan gives", () => {
@@ -111,9 +113,10 @@ test("DP2-009, DP2-010: Plans says what the Money pages lock and what they show 
 
 test("DP2-011: the ITR downloads look alike and say why they're off", () => {
   const p = read("src/pages/money/ItrExportPage.tsx");
-  assert.match(p, /<button key=\{f\} type="button" className="btn outline" disabled=\{v\.locked/);
+  assert.match(p, /<button key=\{f\} type="button" className="btn outline" disabled=\{!v \|\| v\.locked/);
   assert.doesNotMatch(p, /f === "pdf" \? "" : " quiet"/);
-  assert.match(p, /\{v\.locked && <div id="itr-why-off"><PlanNote>Part of this page is on the \{v\.plan\} plan\./);       // the lock is said once (RC2B-017)
+  assert.match(p, /\{lock && <div id="itr-why-off"><PlanNote>Part of this page is on the \{lock\} plan\./); assert.match(p, /const lock = v \? \(v\.locked \? v\.plan : null\) : me\?\.plan_info\?\.features\?\.itr_export === false/);   // (changed on purpose, 30 Dec 2026: the same lock, known from the account before the answer comes)
+        // the lock is said once (RC2B-017)
 });
 
 test("DP2-014: Money's home cards carry their plan tags and read in full on a phone", () => {
@@ -152,10 +155,11 @@ test("DP2-023, DP1-023, DP2-024: plain 'Sent by', no address printed, a far leve
 
 test("DP2-030: the daily report isn't shown ticked on Free; an empty email box says where alerts go; Daily explains itself", () => {
   const s = read("src/components/AlertSettings.tsx");
-  assert.match(s, /<CheckField checked=\{canReport && alerts\.daily\} disabled=\{!canReport\}/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: a switch, off on a plan without the report as the tick was)
+  assert.match(s, /on=\{canReport && daily\} disabled=\{!canReport \|\|/);
   // (updated on purpose, site76 LIVE14B-014: the sign-in address needs confirming too, as the test button's line says)
   assert.match(s, /hint=\{!alerts\.email\.trim\(\) && me\.email \? "Empty: alerts go to the email you sign in with, once it is confirmed\." : undefined\}/);
-  assert.match(s, /k-hint-line k-form-wide" data-testid="alert-where"/);
+  assert.match(s, /k-hint-line" data-testid="alert-where"/);
   const n = read("src/components/NewslettersCard.tsx");
   assert.match(n, /if \(plan\) \{ setAsked\(\{ key, plan \}\); return; \}/);
   assert.match(n, /disabled: busy === key \};/);
@@ -175,18 +179,20 @@ test("DP2-031: Account lists every kept limit and the trial's days left", () => 
   assert.equal(acct.trialUse({ ...me, trial: { started: true, active: false, ends_at: "2026-10-30T18:30:00+00:00", available: false, days: 5 } }),
     "0 of 1 · trial ended on 30 Oct");
   const p = read("src/pages/AccountPage.tsx");
-  assert.match(p, /api<\{ rows: KeptLimit\[\] \}>\("\/me\/limits"\)/);
-  assert.match(p, /row\[0\] === "Given by StratLab" \? \[row\[0\], `\$\{row\[1\]\}\. Nothing renews and there's nothing to cancel\.`\]/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: the kept limits are rows of Settings' "Your usage", from GET /me/usage, which holds every row of /me/limits)
+  assert.match(p, /<ClosestCard \/>/);
+  assert.match(read("../backend/app/main.py"), /rows \+= \[\{"key": r\["key"\], "label": USAGE_LABELS\.get/);
+  // (changed on purpose, 30 Dec 2026: a line each, so the plan's box is as full as Profile beside it)
+  assert.match(p, /row\[0\] === "Given by StratLab" \? \[\["Renewal", "Nothing renews"\], \["To cancel", "Nothing to cancel"\]\]/);
 });
 
 test("DP2-034, DP2-035: My stocks says what starts it; the invite page says its title once, and is linked from Account", () => {
   assert.match(read("src/pages/NewsPage.tsx"), /tab === "mine"\s*\? <Card><EmptyState title="No My Stocks briefs yet" action=\{\{ label: "Add to your watchlist", to: "\/research" \}\}>/);
   const i = read("src/pages/InvitePage.tsx");
-  assert.match(i, /<CardHead title="Friends and free time"/);
+  assert.match(i, /<CardHead title="What you get" \/>/);          // (changed on purpose, 30 Dec 2026, Invite friends as approved: four cards, a row for each thing you get)
   assert.equal(i.split('label="Your invite link"').length - 1, 1);
-  assert.match(i, /<ul className="k-list">\{youGetLines\(v, paid\)/);
-  const lines = inv.youGetLines({}, "basic");
-  assert.equal(lines.length, 4);
-  assert.equal(lines[3], "You're on Basic, so it's kept for you and starts only if your Basic plan stops.");
-  assert.match(read("src/pages/AccountPage.tsx"), /<Link to="\/invite" className="btn outline sm">Your invite link<\/Link>/);
+  assert.match(i, /\{youGet\(v\)\.map\(\(g\) => <LineRow/);
+  assert.equal(inv.youGet({}).length, 3);
+  assert.equal(inv.youStart("basic"), "You're on Basic, so it's kept for you and starts only if your Basic plan stops.");
+  assert.match(read("src/pages/AccountPage.tsx"), /<Link to="\/invite" className="btn quiet">Your invite link<\/Link>/);
 });

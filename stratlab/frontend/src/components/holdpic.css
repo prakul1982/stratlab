@@ -2,7 +2,7 @@
 .hold-side > div > p { margin: 0; } .hold-side > div > .viz-big { margin: 6px 0 4px; font-size: clamp(30px, 2.7vw, 40px); overflow-wrap: anywhere; }
 .hold-side { gap: 14px; } .hold-gain { font-size: 15px; font-variant-numeric: tabular-nums; } .hold-gain b { font-weight: 600; } .hold-side .viz-returns small { font-size: 12.5px; font-weight: 400; }
 .hold-side .viz-returns th { padding-right: 10px; white-space: normal; } .hold-side .k-note { margin: 0; }
-.hold-lines { flex: 1 1 auto; display: grid; min-height: 300px; min-width: 0; } .hold-lines > .viz-lines-box { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; } .hold-lines .viz-lines { height: 100%; min-height: 290px; }
+.hold-lines { flex: 1 1 auto; display: grid; min-height: 300px; min-width: 0; } .hold-lines > .viz-lines-box { display: grid; grid-template-rows: 1fr auto; min-height: 0; } .hold-lines .viz-lines { height: 100%; min-height: 290px; }
 .hold-made { margin: 0; min-height: 3em; }
 .hold-result { display: grid; gap: var(--s3); }
 .hold-year { display: block; width: 92px; margin-inline-start: auto; }
@@ -17,6 +17,31 @@
 .behind-part .h-filings { grid-template-columns: minmax(0, 1fr); }
 @container (max-width: 560px) { #h-positions .k-table .k-clip { max-width: 140px; } #h-positions .has-narrow .k-table :is(th, td) { padding-inline: 6px; } }      /* a 901 px screen beside the menu: the list keeps the day's change in view */
 /* Tax tools: the figure and its few lines stand in the middle of the height the columns take */
-.viz-part.tools-side { align-content: center; }
 /* one table in a box of its own under its figure (TDS and TCS, Tax already paid): no line over it, and a title of the box's size */
 .pop-box > .tp-part { border: 0; padding: 0; margin: 0; } .pop-box > .tp-part h2 { font: 600 15.5px/1.4 var(--sans); letter-spacing: 0; }
+/* under the picture (29 Dec 2026): what made the gain with its notes, and the dividends' figures and months beside their dates */
+.viz-bar[aria-label="Which holdings"] .viz-find { flex-basis: 130px; }   /* the row with Picture and List at its end stays one row at 1440 */
+#h-sectors[data-even] .behind-part { grid-template-rows: 1fr auto; }   /* the boxes take the height, not the sentence under them */
+#h-sectors .kb-split { border-radius: 6px; background: var(--box-line); } .h-sec { color: inherit; font-weight: inherit; text-decoration: none; } .h-sec:hover { text-decoration: underline; }
+.h-gain { display: grid; gap: 12px; min-width: 0; } .h-gain p { margin: 0; }
+.hold-divs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; min-width: 0; } .hold-divs > section { display: grid; align-content: start; gap: 8px; min-width: 0; } .hold-divs > section h3 { margin: 0; } .hold-divs > section:last-child:nth-child(3) { grid-column: 1 / -1; }
+.hold-divs > .kb-months li { grid-template-rows: minmax(74px, 1fr) auto; } .hold-divs > .kb-months .kb-col { height: 100%; }   /* the months are as tall as the figures beside them */
+@media (max-width: 900px) { .hold-divs { grid-template-columns: minmax(0, 1fr); } }
+
+/* a phone's two rows over the picture (30 Dec 2026): the page's buttons by their first word, whose whole name a screen reader still says; then More filters beside Picture and List */
+@media (max-width: 640px) {
+  .calm-head[data-page-name="My Holdings"] > .calm-actions { flex-wrap: nowrap; gap: 6px; } .calm-head[data-page-name="My Holdings"] .calm-actions :is(.k-seg button, .pop-btn) { padding-inline: 9px; font-size: 13.5px; } .calm-head[data-page-name="My Holdings"] .pop-btn > svg { display: none; }
+  .calm-head[data-page-name="My Holdings"] .pop-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .calm-head[data-page-name="My Holdings"] .pop-word { display: inline-block; } .calm-head[data-page-name="My Holdings"] .pop-word::first-letter { text-transform: uppercase; }
+  .viz-bar[aria-label="Which holdings"] .viz-filters-end { flex: 1; width: auto; } .viz-bar[aria-label="Which holdings"] .viz-filters-end > .k-seg { flex: 1; width: auto; }
+}
+@media (max-width: 350px) { .calm-head[data-page-name="My Holdings"] > .calm-actions { flex-wrap: wrap; } }
+/* By sector on a row of its own: two sectors a line */
+@media (min-width: 901px) { #h-sectors[data-alone] .kb-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } #h-sectors[data-alone] .kb-rows > .kb-row:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  .kb-tools:has(> .h-delete) > .btn { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
+  /* a filing's kind on one line of its own, from the edge of the name over it */
+  #h-filings .kb-row { gap: 8px; } #h-filings .kb-row .kb-tags { display: flex; margin: 2px 0 0; } #h-filings .kb-tags .kb-tag { padding-inline: 6px; font-size: 12px; } #h-filings .kb-row .kb-tools > .btn { padding-inline: 7px; } #h-filings .kb-row .kb-date { width: 40px; }
+}
+/* a filing on a phone: Open stands level with the stock's name, so its kind has the whole line under them ("Promoter pledge or encumbrance" broke in two beside the button) */
+@media (max-width: 640px) { [data-testid="h-filing-rows"] .kb-words > b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } [data-testid="h-filing-rows"] .kb-words > b > .kb-cover { min-height: 36px; margin-right: 70px; } [data-testid="h-filing-rows"] .kb-tags { margin-left: 0; }
+  [data-testid="h-filing-rows"] .kb-words { flex: 1 1 calc(100% - 60px); } [data-testid="h-filing-rows"] .kb-row > .kb-tools { position: absolute; top: 8px; right: 12px; } }

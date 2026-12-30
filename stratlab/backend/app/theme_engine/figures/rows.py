@@ -159,7 +159,9 @@ def figures_of(region: str, symbol: str, row: dict, facts: dict | None, piece_ha
         groups[bucket][k] = fv
     history: dict = {}
     rate = ((row.get("fx") or {}).get("rate") if row.get("fx") else 1.0)
-    for y in (facts or {}).get("years") or []:
+    # ov252: a year's amounts of a company whose revenue is held (its filing's scale is wrong) are in no series, no growth: Universe Pharmaceuticals'
+    # $17.9 bn was out of its part's total ($111.0 bn) and in the same part's line for the year ($127.6 bn)
+    for y in [] if row.get("held_revenue") else (facts or {}).get("years") or []:
         lab = str(y.get("year") or "")
         per = Period(label=lab, end=period_end(lab), months=12)
         for raw, key in HISTORY_KEYS:

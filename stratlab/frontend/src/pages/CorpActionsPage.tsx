@@ -26,6 +26,7 @@ import { TYPED, useViewState } from "../lib/viewState";
 import { Card, CheckField, DataTable, EmptyState, ErrorState, Seg, type Column } from "../components/kit";
 import { tableCsv } from "../components/kit/DataTable";
 import { Download } from "../components/IconsLite";
+import "../components/invest/invest.css";
 
 /** A row of the calendar with what the app keeps about its company (the same facts the results calendar's table has). */
 export interface ActionRow extends CorpAction {
@@ -146,14 +147,12 @@ export function CorpActionsPage() {
   };
   const allColumns: Column<ActionRow>[] = [
     { key: "co", header: "Company", rowHeader: true, wrap: true, cell: (r) => (
-      <span className="k-stack tight">
-        <span className="res-sym">
+      <><span className="res-sym">
           <Link className="link" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`}><b>{r.symbol}</b></Link>
           {showMine && r.mine && <span className="k-note k-muted">Yours</span>}
           {r.fo && <span className="k-note k-muted">F&amp;O</span>}
         </span>
-        {r.name && <span className="k-note k-muted">{r.name}</span>}
-      </span>) },
+        {r.name && <span className="k-sub-line k-muted">{r.name}</span>}</>) },
     { key: "ex", header: "Ex-date", cell: (r) => <>{exDay(r.ex_date)}{r.ex_date === data?.today && <span className="k-note k-muted"> today</span>}</>, sortValue: (r) => Date.parse(r.ex_date) },
     { key: "act", header: "Action", wrap: true, cell: (r) => <ActionCell a={r} cur={cur} /> },
     { key: "fig", header: "Amount or ratio", numeric: true, cell: (r) => <ActionFigure a={r} cur={cur} /> },
@@ -244,9 +243,9 @@ export function CorpActionsPage() {
     <div className="k-page">
       <CalmHead eyebrow={eyebrowOf("/research/corporate-actions")} title={!data && !error ? "Dividends, bonuses and splits" : data ? actionsHeadline(aheadN, goneN, !!days2) : "Dividends, bonuses and splits"} label="Dividends, bonuses and splits"
         asOf={data?.updated_at} asOfPending={!data && !error} asOfLabel="Updated" asOfTz={marketTz(region)}
-        info={region === "US" ? <>Dividends and splits of the S&amp;P 500 and the US companies you follow, by ex-date. Dividends ahead are the ones companies have declared, from the US market calendar, for the next four weeks, with the record and pay dates the company gave.
+        info={region === "US" ? <>Own the share before its ex-date to get the dividend or split. Dividends and splits of the S&amp;P 500 and the US companies you follow, by ex-date. Dividends ahead are the ones companies have declared, from the US market calendar, for the next four weeks, with the record and pay dates the company gave.
           Past ex-dates, and splits, are read once a day from each company's price history: the S&P 500 and StratLab's own groups{data?.universe?.companies ? ` (${data.universe.companies.toLocaleString("en-IN")} companies read)` : ""}, plus any US stock you follow. A split ahead isn't listed until its ex-date. Amounts are per share.</>
-          : "Dividends, bonus issues, splits, buybacks, rights issues and demergers by ex-date, as companies announced them to the exchange."}
+          : "Own the share before its ex-date to get the dividend, bonus or split. Dividends, bonus issues, splits, buybacks, rights issues and demergers by ex-date, as companies announced them to the exchange."}
         infoLabel={region === "US" ? "About the US list" : "About this list"}>
         <RegionSwitch region={region} setRegion={setRegion} short />
         <Seg label="Which companies" value={scope} onChange={setScope} options={SCOPE_OPTIONS} />
@@ -281,18 +280,16 @@ export function CorpActionsPage() {
         </Card>
       )}
       {data && !empty && (
-        <Card className="viz-card" label="Ex-dates, gone by and ahead">
           <ActionsPicture marks={marks} today={data.today} region={region} cur={cur} aheadTotal={aheadN} onMore={() => loadPart("ahead")}
-            lead={<>Own the share before its ex-date to get the dividend, bonus or split.{countLine && <span data-testid="actions-count"> {countLine}</span>}</>}
+            count={countLine && <span data-testid="actions-count">{countLine}</span>}
             note={data.ahead.length === 0 && <span data-testid="ahead-note">{n ? "Nothing ahead meets the filters." : data.ahead_note ?? "Nothing announced with an ex-date ahead."}</span>}
             ahead={data.ahead.map((r) => ({ ...r, pct: share(r), now: quotes[r.symbol]?.price != null ? price(quotes[r.symbol]!.price!, cur) : r.last != null ? price(r.last, cur) : null }))}
             controls={<Pick label="Order by" value={f.sort} fallback="date" onChange={(v) => set({ sort: v })} options={Object.entries(SORT_NAME).map(([value, label]) => ({ value, label }))} />} />
-        </Card>
       )}
       {data && <Behind page="corp" rows={[
         { id: "ahead", testId: "behind-ahead", name: "Coming up", count: aheadN, what: "amount or ratio, record date, price now, yield, market value", csv: fileRow("ahead", "Coming up"), body: () => table("ahead", "Coming up") },
-        { id: "gone", testId: "behind-gone", name: lookBack, count: goneN, what: "the same columns, for what has gone ex", csv: fileRow("recent", lookBack), body: () => table("recent", lookBack) },
-        { id: "record", tab: "One company's record", testId: "behind-record", name: "One company's whole record", count: record.data ? record.rows.length : null, what: region === "IN" ? "every dividend, bonus and split the exchange lists, for your tax filing" : "every dividend and split of the past three years, for your tax filing",
+        { id: "gone", icon: "calendar", tint: "purple", testId: "behind-gone", name: lookBack, count: goneN, what: "the same columns, for what has gone ex", csv: fileRow("recent", lookBack), body: () => table("recent", lookBack) },
+        { id: "record", icon: "building", tint: "orange", tab: "One company's record", testId: "behind-record", name: "One company's whole record", count: record.data ? record.rows.length : null, what: region === "IN" ? "every dividend, bonus and split the exchange lists, for your tax filing" : "every dividend and split of the past three years, for your tax filing",
           csv: { name: `${record.symbol.toLowerCase()} corporate actions`, label: `Every action of ${record.symbol}`, columns: recordColumns(cur, record.symbol), rows: record.shown }, body: () => <CompanyRecordTable record={record} region={region} year={f.yr} kind={f.rk} set={(p) => set(p)} /> },
         { id: "made", name: "How these figures are made", what: "ex-date, record date and yield, in plain words", body: () => <HowMade>
           <p className="k-note">The ex-date is the first day the shares trade without the entitlement; the record date (on each row when it's another day) is when the company reads its list of holders. {data.note}{data.updated_at ? ` Updated ${ago(data.updated_at)}.` : ""}</p>

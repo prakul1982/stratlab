@@ -1,4 +1,6 @@
 // FIX-1B (28 Oct 2026): the findings of the live-site review LIVE-1B, each with its check. Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -101,14 +103,16 @@ test("LIVE1B-019: a figure never breaks inside its digits; ₹100 crore and more
 
 // ---------- Tax report ----------
 test("LIVE1B-009, 010, 011: one tax figure beside the total; the notes said once; the workings folded; no card for one link", () => {
-  const t = read("src/pages/TaxReportPage.tsx");
+  const t = taxReport();
   assert.doesNotMatch(t, /<Stat label=\{<>Tax on share gains/);                                      // 009: no second tax figure in the gains card
   assert.match(t, /`Estimated tax for \$\{y\.label\}`/);                            // 010: the top figure is not the next card's heading again (changed on purpose, web246: the redesigned page, a figure over the picture)
   // (updated on purpose, site80 LIVE17B-004: the year is one unbroken phrase, "Total tax estimate, FY" / "2026-27" broke it on a phone)
-  assert.match(t, /<CardHead title=\{<>Total tax estimate, <span className="nowrap">\{y\.label\}<\/span><\/>\}/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the card is named for the year, and the sum in it says the rest)
+  assert.match(t, /name: `Your tax for \$\{y\.label\}`/);
   assert.doesNotMatch(t, /rep\?\.disclaimer/);                                                      // the long note was the "Covers only..." paragraph twice
-  assert.match(t, /for an individual of the age band and residency you choose\. House property, foreign income[^"]*advance tax and TDS already paid aren't included\./);
-  assert.match(t, /\{ id: "tax-steps", open: "side", name: "How we got here"/);                      // open to start with (R15 #6, owner 7 Nov); (changed on purpose, web246: the redesigned page, a card of its own beside the total, always open)
+  assert.match(t, /for an individual of the age band and residency you choose\.<[\s\S]{0,120}House property, foreign income[^"]*advance tax and TDS already paid aren't included\./);
+  assert.match(t, /\{ id: "tax-steps", name: "Step by step", icon: "list"/); // (changed on purpose, 30 Dec 2026, the tax report as approved: the total is a sum on the page's first card, and the lines behind it are the first box, "Step by step")
+                       // open to start with (R15 #6, owner 7 Nov); (changed on purpose, web246: the redesigned page, a card of its own beside the total, always open)
   assert.doesNotMatch(t, /<Card label="Tax tools">/);                                              // 011
   assert.match(t, /are in <Link className="link" to=\{fyLink\("\/money\/tax-tools", y\.fy\)\}>Tax tools<\/Link>\./);
 });
@@ -147,10 +151,11 @@ test("LIVE1B-015: nothing held says so first; no empty tiles or table", () => {
   assert.match(p, /<EmptyState title="Every scheme in your files has been fully redeemed">/);
   // (updated on purpose, web246: the picture leads and the totals are a part under it; both are drawn only while something is held, and with nothing
   // held the list opens on what was held, not on a table with only its headers)
-  assert.match(p, /\{held\.length > 0 && <FundsPicture /);
-  assert.match(p, /held\.length > 0 && \{ id: "mf-totals"/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: each part is a card of its own, and those of what is held are drawn only while something is)
+  for (const id of ["mf-totals", "mf-hold", "mf-habits"]) assert.match(p, new RegExp(id === "mf-habits" ? 'showHabits && \\{ id: "mf-habits"' : `held\\.length > 0 && [^\\n]*\\{ id: "${id}"`));
+  assert.match(p, /const showCosts = held\.length > 0 &&/);
   assert.match(p, /show: f\.show === "held" && view && !held\.length \? "past" : f\.show/);
-  assert.match(p, /\{left\.length > 0 \? <FoldTable /);
+  assert.match(p, /\{left\.length > 0 \? <FundRows /);
   assert.doesNotMatch(p, /<p className="k-note">Every scheme in your files has been fully redeemed\.<\/p>/);
 });
 
@@ -168,9 +173,8 @@ test("LIVE1B-017: a total with nothing to say is left out of the costs and habit
   assert.match(c, /export const costStatsShown = \(q: CostsQuery\) => q\.c\?\.state === "ok" && !!q\.c\.total && q\.c\.total\.funds > 0;/);
   const b = read("src/pages/money/FundBehaviour.tsx");
   assert.match(b, /return \{ gap: t\.compared > 0, sips: \(t\.sips \?\? 0\) > 0, falls: b\.pending > 0 \|\| \(t\.falls \?\? 0\) > 0, held: t\.avg_days_held != null, long: t\.long_share != null \};/);
-  // TABLE-SWEEP: the costs and habits are rows of one table now, each row only when it has something to say
-  assert.match(b, /if \(parts\.sips\) out\.push\(\{ key: "sips", label: "SIPs"/);
-  assert.match(read("src/pages/money/MutualFundsPage.tsx"), /\{\(costStatsShown\(costs\) \|\| behaviourStatsShown\(habits\)\) && <FigureTable label="What your funds cost, and how you invested"/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the figures are tiles, still each only when it has something to say)
+  assert.match(b, /parts\.sips && /); assert.match(b, /parts\.gap && \{ label: "Your timing"/); assert.match(c, /costStatsShown\(q\)/);
 });
 
 test("LIVE1B-064: the footer date is the day it was worked out, not a second 'as of'", () => {
@@ -184,7 +188,8 @@ test("LIVE1B-020: a signed US figure is one unbreakable piece; the US tile's lab
   assert.match(nb, /className="k-nb"/);
   assert.match(read("src/styles.css"), /\.k-nb \{ white-space: nowrap; \}/);
   for (const f of ["src/pages/HoldingsPage.tsx", "src/pages/MineHome.tsx", "src/pages/MoneyHome.tsx"]) assert.match(read(f), /<NoBreak text=/, f);
-  assert.match(read("src/pages/MoneyHome.tsx"), /label: "US stocks", value: money\(h\.us\.value, "USD"\)/);       // a row of the holdings table (RES-1), still the short label
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /US stocks: \{money\(h\.us\.value, "USD"\)\}/);       // a line of the holdings card, still the short label
 });
 
 test("LIVE1B-021: Money home's two summary cards are one height", () => {
@@ -218,11 +223,12 @@ test("LIVE1B-026: the loan sentence is not a live region; LIVE1B-073: a full pla
   assert.match(read("src/pages/money/NetWorthPage.tsx"), /\{view\.limit != null && !full && <span className="k-note">/);
 });
 
-test("LIVE1B-027: each sale in rupees is eight columns, the rate under each rupee figure", () => {
-  const p = read("src/pages/money/UsTaxPage.tsx");
-  const cols = p.slice(p.indexOf("const saleCols"), p.indexOf("const divCols"));
-  assert.equal((cols.match(/\{ key: "/g) ?? []).length, 8);
-  assert.doesNotMatch(cols, /header: "Rate used"/);
+test("LIVE1B-027: each sale in rupees is a row that fits, the rate under each rupee figure", () => {
+  const p = usTax(), row = p.slice(p.indexOf('testId="us-sale"'), p.indexOf("Rule 115: the sale"));
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row with four figures and the rate under two of them, the dollars, the days and the tax in its box, in place of a table of eight columns)
+  assert.match(row, /label: "Cost", value: inr\(r\.indexed_cost \?\? r\.cost\), note: `\$\{atRate\(r\.rate_buy\)\}/);
+  assert.match(row, /label: "Sale", value: inr\(r\.sale\), note: atRate\(r\.rate_sell\)/);
+  for (const x of ["Shares", "Gain", "Bought", "Cost in dollars", "Sale in dollars", "Taxed at"]) assert.ok(row.includes(`label: "${x}"`), x);
 });
 
 test("LIVE1B-060, 061: the add-a-trade form says what is wrong under each box", async () => {
@@ -246,16 +252,18 @@ test("LIVE1B-028: the ITR page's answers are tiles, its other figures a list, it
   const p = read("src/pages/money/ItrExportPage.tsx");
   assert.match(p, /const HEADLINE = \/\^\(Total tax estimate\|Payable now\)\/;/);
   assert.match(p, /<FigureTable label="The year's figures"/);          // TABLE-SWEEP: one table, not two columns of rows
-  assert.match(p, /<ul className="k-fold-rows" aria-label="Schedules with lines">/);
-  assert.match(p, /<Disclosure summary="Where the figures come from, and the assumptions">/);
+  // (changed on purpose, 30 Dec 2026, ITR export as approved: a box a schedule in one card; the sources and the assumptions are two boxes that open)
+  assert.match(p, /<OpenBoxes label="Schedules with lines"/);
+  assert.match(p, /name: "Where the figures come from"/); assert.match(p, /name: "What is assumed"/);
   assert.doesNotMatch(read("src/styles.css"), /\.k-dl\.figs/);          // TABLE-SWEEP: the rows-of-pairs list is gone with it
 });
 
 test("LIVE1B-029: dividends left out of the total are said beside it", () => {
-  const t = read("src/pages/TaxReportPage.tsx");
+  const t = taxReport();
   assert.match(t, /dividends_left_out\?: number;/);
-  assert.match(t, /<Notice tone="warn" label="Dividends left out"/);
-  assert.match(t, /are not counted in this total\.<\/b>/);
+  // (changed on purpose, 30 Dec 2026: a box with its quiet button, like the page's other notes; the same words)
+  assert.match(t, /role="note" aria-label="Dividends left out"><SlimRow icon="warn"/);
+  assert.match(t, /are not counted in this total\./);
 });
 
 test("LIVE1B-030: the Tax tools page is titled Tax tools", () => {
@@ -290,7 +298,9 @@ test("LIVE1B-033, 056, 057, 058: the journal's line under the title is one sente
   assert.doesNotMatch(p, /<p className="k-mono k-small">(Yours|Gross)/);
   // (updated on purpose, web249: the curve stands over a bar for every trade, its months marked under it; the checks are four across, two by two on a laptop under 1100px)
   assert.match(read("src/components/journal/JournalPicture.tsx"), /<RunBars bars=\{bars\} before=\{before\} dated=/);
-  assert.match(read("src/pages/trade/journal.css"), /@media \(max-width: 1100px\) \{ \.j-checks \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the checks are the same four boxes as a backtest's, two by two on a laptop, one under the other on a phone)
+  assert.match(p, /<ul className="rp-four">\{v\.checks\.map/);
+  assert.match(read("src/components/test/runpicture.css"), /@media \(max-width: 1500px\) \{ \.rp-four \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });
 
 test("LIVE1B-062: a line below zero gets a tick at or below its lowest point; the area runs to the zero line", () => {
@@ -325,8 +335,8 @@ test("LIVE1B-051: the home page's description fits a search result and still say
 
 test("LIVE1B-036, 055, 070: a phone's small controls are 44px", () => {
   const css = read("src/styles.css");
-  const phone = css.slice(css.lastIndexOf("LIVE1B-036, 055, 070"));
-  for (const re of [/\.btn\.sm \{ min-height: 44px; \}/, /\.k-date-btn \{ width: 44px; height: 44px;/, /\.help-topic summary/, /\.k-crumb a, \.k-crumb-btn/, /\.k-tbl-wrap\.stack th\[scope="row"\] a\.link/]) assert.match(phone, re);
+  const phone = css.slice(css.lastIndexOf("LIVE1B-036, 055, 070"));          // (changed on purpose, 30 Dec 2026, Help as approved: its explanations have no summary to press any more, they are read in full in their group's box)
+  for (const re of [/\.btn\.sm \{ min-height: 44px; \}/, /\.k-date-btn \{ width: 44px; height: 44px;/, /\.k-crumb a, \.k-crumb-btn/, /\.k-tbl-wrap\.stack th\[scope="row"\] a\.link/]) assert.match(phone, re);
 });
 
 test("LIVE1B-043: Help is at the page's width and its explanations are in groups", async () => {
@@ -335,20 +345,21 @@ test("LIVE1B-043: Help is at the page's width and its explanations are in groups
   assert.ok(HELP_GROUPS.length >= 4);
   const p = read("src/pages/AppGates.tsx");
   assert.match(p, /<div className="k-page">\n\s*<PageHeader title="Help"/);
-  assert.match(p, /<h3 className="k-sub">\{g\}<\/h3>/);
+  assert.match(p, /<OpenBoxes label="Explanations by group"/);          // (changed on purpose, 30 Dec 2026, Help as approved: a group is a box that opens at the page's width)
 });
 
 test("LIVE1B-044, 045, 041, 087: the alerts page has no second 'space', the tour names the Account button, one sentence for the newsletter email, the delete line once", () => {
   assert.doesNotMatch(read("src/pages/AlertsPage.tsx"), /eyebrow=\{eyebrowOf/);
   // (updated on purpose, R42 i1: the tours' steps moved to lib/intro.ts, the Account step's words kept)
   assert.match(read("src/lib/intro.ts"), /The Account button opens your plan, Settings and Help\./);
-  assert.match(read("src/components/NewslettersCard.tsx"), /\{!prefs\.confirmed && "\. Newsletters start once you've confirmed it\."\}/);
+  assert.match(read("src/components/NewslettersCard.tsx"), /!prefs\.confirmed && "Newsletters start once you've confirmed it\."/);
   assert.equal((read("src/pages/AccountPage.tsx").replace(/^\s*\/\/.*$/gm, "").match(/Delete them on that page/g) ?? []).length, 0);
 });
 
 test("LIVE1B-066, 040, 042: a bad email is said in the app's words; the email box takes the row; no Zerodha offer where it isn't open", () => {
   const a = read("src/components/AlertSettings.tsx");
-  assert.match(a, /<FormGrid label="Alerts" noValidate/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: the same form, its boxes side by side)
+  assert.match(a, /<form id="alert-form"[^>]*aria-label="Alerts" noValidate/);
   assert.match(a, /That email address doesn't look right\./);
   assert.match(a, /<Field label="Email" optional wide/);
   // R11 (owner, 5 Nov: Upstox and Dhan) changed this on purpose: the offer names the brokers the server says this

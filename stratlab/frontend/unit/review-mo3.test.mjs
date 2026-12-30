@@ -1,5 +1,6 @@
 // MO-3 (25 Oct 2026): three tax layouts the owner called "weird UI", the frontend side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -31,9 +32,10 @@ test("MO-3a: the tax inputs are a three-column form, its switches sized to their
 
 test("MO-3b: the year's two figures fill the card, and the Tax tools link is not left after a dot", () => {
   assert.match(css, /\.k-card\.compact > \.k-stats \{ flex: 1 1 100%; \}/);
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   // RC2B-004: the link sits inside the note's sentence (it was a block of its own under the figure)
-  assert.match(src, /const toolsLink = <Link className="link" to=\{fyLink\("\/money\/tax-tools", y\.fy\) \+ "&tab=advance"\}>Tax tools<\/Link>;/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the link is the button of the line that says what the plan has)
+  assert.match(src, /testId="tax-payable-locked"[^\n]*actions=\{<Link className="btn quiet sm" to=\{fyLink\("\/money\/tax-tools", y\.fy\) \+ "&tab=advance"\}>Tax tools<\/Link>\}/);
   assert.doesNotMatch(src, /<span className="k-stat-link">/);
   assert.doesNotMatch(src, /"" \} · <Link className="link" to=\{fyLink\("\/money\/tax-tools"/);
 });
@@ -43,8 +45,9 @@ test("MO-3c: the downloads share the width equally and the facts in words leave 
   assert.match(css, /\.k-downloads \.btn \{[^}]*white-space: normal; min-width: 0; \}/);
   assert.match(css, /\.k-dl\.facts \{ grid-template-columns: repeat\(auto-fit, minmax\(min\(260px, 100%\), 1fr\)\); \}/);
   const src = read("src/pages/money/ItrExportPage.tsx");
-  assert.match(src, /const isFigure = /);
-  assert.match(src, /<dl className="k-dl facts" aria-label="This year's return">/);
+  // (changed on purpose, 30 Dec 2026, ITR export as approved: the return that fits is a box, what else is said in words a row of its own)
+  assert.match(read("src/lib/itr.ts"), /export const isFigure = /);
+  assert.match(src, /whichReturn\(fits\.value\)/); assert.match(src, /words\.filter\(\(s\) => s !== fits\)\.map/);
   assert.match(src, /\(v\?\.summary \?\? \[\]\)\.filter\(\(s\) => !isFigure\(s\.value\) && s\.label !== "Financial year"\)/);
   // LIVE1B-028: the figures are the two answers as tiles and the rest as a list, all taken from the lines that are figures
   assert.match(src, /const figs = \(v\?\.summary \?\? \[\]\)\.filter\(\(s\) => isFigure\(s\.value\)\);/);

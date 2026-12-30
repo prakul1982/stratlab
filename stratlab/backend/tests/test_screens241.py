@@ -151,3 +151,20 @@ def test_a_saved_screen_and_its_weekly_note_work_it_out_again(held, monkeypatch)
     assert n == 1 and "Risers" in sent[0][0] and "TCS" in sent[0][1] and "last 90 days at least 20%" in sent[0][1]
     kept = {x["name"]: x["matched"] for x in screens.items("u-1")}
     assert kept == {"Risers": ["RELIANCE", "TCS"], "Two days": ["RELIANCE"]}          # its days are no longer held: left as it was, never emptied
+
+
+def test_a_ready_screen_counts_what_running_it_finds_in_both_markets(moved):
+    """The redesign (30 Dec 2026): the six boxes the page starts from say how many companies meet each; the same filters run from the page find as many."""
+    c, h = moved["client"], headers("pro-token")
+    screens.build_index("US")
+    for region in ("IN", "US"):
+        got = c.get(f"/research/screens/ready?region={region}", headers=h).json()
+        assert [s["id"] for s in got["screens"]] == [sid for sid, _ in screens.READY] and got["indexed"] == len(screens.load_index(region)["rows"])
+        for s in got["screens"]:
+            assert s["count"] == c.post("/research/screens/run", headers=h, json={"region": region, "filters": s["filters"]}).json()["total"], (region, s["id"])
+    assert any(s["count"] for s in screens.ready("IN")["screens"])
+    # a new index is counted again
+    was = {s["id"]: s["count"] for s in screens.ready("IN")["screens"]}
+    screens._mem["IN"][1]["rows"].append({**screens.load_index("IN")["rows"][0], "symbol": "NEWCO", "pe": 3.0})
+    assert {s["id"]: s["count"] for s in screens.ready("IN")["screens"]}["cheap"] == was["cheap"] + 1
+    assert c.get("/research/screens/ready").status_code == 401

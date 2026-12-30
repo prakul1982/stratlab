@@ -4,7 +4,8 @@ import { deckFileName } from "../lib/deckName";
 import { deckWhenReady } from "../lib/deckReady";
 import { REGION_NAME } from "../lib/research";
 import { Link } from "react-router-dom";
-import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, DownloadCard, DownloadShelf, Working, type Column } from "./kit";
+import { Badge, Card, CardHead, DataTable, Select, Spark, Signed, Meter, PlanNote, usePhone, DownloadShelf, Working, type Column } from "./kit";
+import { BoxRow } from "./kit/blocks";
 import { DeckButton } from "./DeckButton";
 import { ThemeCsvButton, WorkbookButton } from "./ThemeChanges";
 import { useApp } from "../lib/app";
@@ -14,7 +15,7 @@ import { countsLine, marginCell, quarterText } from "../lib/themeFormat";
 import { decksWord, useUsage } from "../lib/usage";
 import { SampleDeckLink } from "./SampleDeck";
 import { DocSpecView } from "./theme/DocSpecView";
-import { hasV2Page, knownIssues, planNote } from "./theme/docspec";
+import { hasV2Page, heldNote, knownIssues, planNote } from "./theme/docspec";
 import { LineChart } from "./Charts";
 import { bizChange, bizValue, periodName } from "../lib/biz";
 import { filedOn } from "./BizUpdates";
@@ -26,7 +27,7 @@ import {
   type BizRow, type Business, type Dive, type DiveRow, type Layer, type LayerLine, type Listing, type NewsRow, type Prices, type Stat,
 } from "../lib/theme";
 import { themeNav } from "../lib/themeNav";
-import { members } from "../lib/themeCard";
+import { heldPeriods, members, PERIOD_NAME } from "../lib/themeCard";
 
 /* The theme deep dive's cards (THEME-1). Every block that shows figures is a table with a header row and aligned columns; every figure is from
  * the stored company facts, with its year and basis said once under the chain table. The AI wrote none of them. */
@@ -241,24 +242,24 @@ export function ThemeDownloads({ r, dive, region, theme }: { r: SectorAI; dive: 
   const busy = !!making || !!guiding;
   return (
     <DownloadShelf label="Download this theme" testId="theme-downloads">
-      <div className="dl-row">
-      <DownloadCard icon="guide" title="Industry guide" about="Start here: how the industry works.">
+      <div className="dl-files">
+      <BoxRow icon="book" tint="blue" name="Industry guide" actions={<>
         {locked ? <Link className="btn quiet sm" to="/plans" title={deckLock()}>🔒 Guide: on Basic</Link> : <>
           <DeckButton what="Industry guide" format="pdf" making={guiding === "pdf"} disabled={busy || !dive} onClick={() => guide("pdf")} title="How the industry works, in pictures: what it is, how its companies make money, its parts and largest companies, the numbers that matter and what moves it. Counted with this theme's slides as one deck" />
           {!pptxOff && <DeckButton what="Industry guide" format="pptx" making={guiding === "pptx"} disabled={busy || !dive} onClick={() => guide("pptx")} title="The industry guide as PowerPoint" />}</>}
-      </DownloadCard>
-      <DownloadCard icon="slides" title="Theme slides" about="Its companies, figures, news and risks.">
+      </>}>start here: how the industry works</BoxRow>
+      <BoxRow icon="news" tint="purple" name="Theme slides" actions={<>
         {locked ? <><Link className="btn quiet sm" to="/plans" title={deckLock()} data-testid="deck-locked">🔒 Slides: on Basic</Link><SampleDeckLink className="btn quiet sm" label="Sample deck" /></> : <>
           <DeckButton format="pdf" making={making === "pdf"} disabled={busy || !dive} onClick={() => deck("pdf")} title="The whole theme as slides in a PDF: the chain and each layer, every company with its figures, the tailwinds and risks with their sources, the news and the theme in numbers" />
           {pptxOff ? <Link className="btn quiet sm" to="/plans" title={pptxLock()} data-testid="pptx-locked">🔒 PowerPoint<span className="sr-only">: on Basic</span></Link>
         : <DeckButton format="pptx" making={making === "pptx"} disabled={busy || !dive} onClick={() => deck("pptx")} title="The same slides as PowerPoint" />}</>}
-      </DownloadCard>
-      <DownloadCard icon="sheet" title="Excel workbook" about="Every figure to sort and change, with live formulas.">
+      </>}>its companies, figures, news and risks</BoxRow>
+      <BoxRow icon="bars" tint="green" name="Excel workbook" actions={<>
         <WorkbookButton region={region} theme={theme} dive={dive} locked={lock === "workbook"} onLock={() => setLock("workbook")} />
-      </DownloadCard>
-      {rows.length > 0 && <DownloadCard icon="list" title="Company list" about="One plain table for any spreadsheet.">
+      </>}>every figure to sort and change, with live formulas</BoxRow>
+      {rows.length > 0 && <BoxRow icon="list" tint="gold" name="Company list" actions={<>
         <ThemeCsvButton region={region} theme={theme} dive={dive} locked={lock === "csv"} onLock={() => setLock("csv")} />
-      </DownloadCard>}
+      </>}>one plain table for any spreadsheet</BoxRow>}
       </div>
       {/* the month's count after the buttons, not between two of them (LIVE11A-014) */}
       {decksNote && <span className="k-note" data-testid="decks-left">{decksNote}{marked ? `; each page of a Free deck says "Made with StratLab · stratlab.studio" with this theme's link` : ""}{pptxOff && !locked ? ". PowerPoint is on Basic" : ""}</span>}
@@ -479,7 +480,8 @@ export function NumbersCards({ dive, prices, pricesBusy }: { dive: Dive; prices:
         <DataTable sort={false} label="The theme's biggest companies by market value" columns={[
           { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (x: (typeof s.size.biggest)[number]) => <Name r={r} sym={x.symbol} name={x.name} wide={dive.company_wide.includes(x.symbol)} /> },
           { key: "m", header: "Market value", numeric: true, cell: (x) => amount(x.cap, r) },
-          { key: "s", header: "Share of the theme", numeric: true, cell: (x) => pc(x.share) },
+          // no share of a total that lacks a large company's market value: the column goes, as the deck states none
+          ...(s.size.biggest.some((x) => x.share != null) ? [{ key: "s", header: "Share of the theme", numeric: true, cell: (x: (typeof s.size.biggest)[number]) => pc(x.share) }] : []),
         ]} rows={s.size.biggest} rowKey={(x) => x.symbol} foot={{ c: `All ${s.size.companies} listed companies (${s.size.with_value} with a market value)`, m: amount(s.size.total_cap, r), s: "100.0%" }} />
         {s.size.top3_share != null && <p className="k-note">The three largest make up {pc(s.size.top3_share)} of the theme's market value.</p>}
       </Card>
@@ -646,9 +648,9 @@ function PriceCards({ dive, prices, busy }: { dive: Dive; prices: Prices | null;
     ...(prices ? [{ key: "200", measure: "Above the 200-day average", a: prices.above200.n ? `${prices.above200.count} of ${prices.above200.n}` : dash, b: prices.above200.share != null ? `${prices.above200.share}%` : dash }] : []),
   ];
   const ret = prices?.returns;
-  const periods = ["1M", "3M", "1Y", "3Y"] as const;
+  const periods = heldPeriods(prices);
   const retRows: KV[] = periods.map((p) => ({
-    key: p, measure: p === "1M" ? "1 month" : p === "3M" ? "3 months" : p === "1Y" ? "1 year" : "3 years",
+    key: p, measure: PERIOD_NAME[p],
     a: prices?.median[p] ? chg(prices.median[p]!.median) : dash, b: ret?.[p]?.theme != null ? chg(ret[p].theme) : dash, c: ret?.[p]?.bench != null ? chg(ret[p].bench) : dash, d: prices?.median[p]?.n ?? dash,
   }));
   return (
@@ -738,7 +740,8 @@ export function ThemeV2({ dive, later, onWhole }: { dive: Dive; later?: string[]
 /** serve170: the known-issues notice at the top of a theme page served by the engine with P0 findings: one calm line, and the list behind
  *  "See known issues". Nothing at all when the dive carries none (every v1 dive, every passing engine version). */
 export function KnownIssuesNote({ dive }: { dive: Dive | null | undefined }) {
-  const k = knownIssues(dive);
+  const k = knownIssues(dive), held = heldNote(dive);
+  if (held) return <p className="k-note" role="status" data-testid="theme-held">{held}</p>;
   if (!k) return null;
   return (
     <div className="k-note" data-testid="theme-known-issues">
