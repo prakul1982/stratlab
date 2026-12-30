@@ -148,6 +148,8 @@ def test_a_number_on_a_page_that_its_document_does_not_hold_is_found():
     got = D.page_faults("analysis", [_page("Sales of ₹1,243 crore")], spec)
     assert [(f.code, f.subject) for f in got] == [("Z4", "analysis:page 0")]
     assert D.page_faults("analysis", [_page("2000", role="tick")], spec) == []          # a chart's own scale
+    spec["sections"][0]["blocks"][0]["dots"] = [{"group": "A"}] * 56 + [{"group": "B"}] * 7
+    assert D.page_faults("analysis", [_page("5.5% (n=56)")], spec) == [] and D.page_faults("analysis", [_page("5.5% (n=55)")], spec)
 
 
 # ---------- what happens then ----------
@@ -324,6 +326,11 @@ def test_a_total_that_its_companies_do_not_give_is_found(theme):
 def test_an_amount_of_nothing_is_said_so():
     from app.theme_engine.docs import fmt
     assert [fmt.inr_cr(x) for x in (0, 0.04, 0.4)] == ["nil", "<₹0.1 cr", "₹0.4 cr"] and [fmt.usd_m(x) for x in (0, 0.04)] == ["nil", "<$0.1 m"]
+
+
+def test_a_line_filed_as_nil_is_no_step_of_the_bridge():
+    got = next(b for s in CS.document_json(CF.golden("hdfclife"))["sections"] for b in s["blocks"] if b.get("id") == "where_sales_went")["meta"]["steps"]
+    assert "Interest paid" not in [x["name"] for x in got] and all(x["value"] for x in got)
 
 
 def test_a_trade_filed_with_no_price_has_no_value():

@@ -251,8 +251,9 @@ def test_on_builder_bs_documents_the_gates_run_bs_checks_and_add_parity_c2_and_c
     fs = run.run_docs(m, bad).findings
     assert {"P1", "C1", "C2"} <= {f.code for f in fs} and any(f.code == "P1" and f.subject == tile["ref"] for f in fs)
     # B's walk reads the tile's value cell since 69a7848c: its C1 names it, and this module's reproduce check adds no second finding
-    assert [f for f in fs if f.code == "C1" and tile["ref"] in f.refs]
-    assert not [f for f in fs if f.code == "C1" and f.subject.startswith("analysis:cover") and tile["ref"] in f.refs]
+    # (changed on purpose, ov252: B's C1 names its document first, as this module's do, so "no second finding" is counted, not read from the subject)
+    got = [f for f in fs if f.code == "C1" and tile["ref"] in f.refs]
+    assert len(got) == 1 and got[0].subject.startswith("analysis:cover")
     bad = copy.deepcopy(docs)
     other = next(x.def_.family for x in m.layers if x.def_.family and x.def_.family != C.family_by_revenue(m)) if \
         len({x.def_.family for x in m.layers if x.def_.family}) > 1 else "elsewhere"
