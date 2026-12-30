@@ -45,7 +45,9 @@ export const RESULT = [o("", "Any"), o("up", "In profit"), o("down", "In loss"),
 export const DRAW = [o("", "Together"), o("each", "Each session")];
 export const PERIOD = [o("", "Since the start"), o("7", "1 week"), o("30", "1 month"), o("90", "3 months")];
 export const VERSUS = [o("", "Money started with"), o("hold", "Buying and holding"), o("none", "Nothing")];
-export const PAPER_VIEW = { show: "", market: "", kind: "", since: "", q: "", pos: "", tf: "", ret: "", draw: "", period: "", vs: "", cur: "", cols: "" };
+/** each session as a box, or all of them as one table */
+export const LOOK = [o("", "Boxes"), o("table", "Table")];
+export const PAPER_VIEW = { show: "", market: "", kind: "", since: "", q: "", pos: "", tf: "", ret: "", draw: "", period: "", vs: "", cur: "", cols: "", look: "" };
 export type PaperView = typeof PAPER_VIEW;
 export const PAPER_FILTERS = ["show", "market", "kind", "since", "q", "pos", "tf", "ret"] as const;
 

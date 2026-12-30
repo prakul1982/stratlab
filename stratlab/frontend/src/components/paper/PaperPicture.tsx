@@ -3,6 +3,8 @@ import { fmtDate, money, num, pct } from "../../lib/format";
 import { moneyCompact } from "../../lib/chartFormat";
 import type { Figure } from "../../lib/viz";
 import { gainText, inWord, KIND, type CurTotals, type Drawing, type PaperRow, type Together } from "../../lib/paperView";
+import { Tag } from "../kit/blocks";
+import { PairLines } from "../trade/PickBoxes";
 import { Lines, type LineOf } from "../viz";
 
 /* The paper trading page's picture (62): all sessions added together, or one of them, against the money started with or the same money held in the shares. */
@@ -63,13 +65,12 @@ export function PaperLines({ d, rows, each, vs, cur, base, name }: { d: Drawing;
 
 /** The side of the picture: the value now, what it gained, and what stands behind it. */
 export function PaperSide({ title, t, cur, children }: { title: ReactNode; t: Together; cur: string; children?: ReactNode }) {
-  const m = (v: number) => money(v, cur), rows: [string, ReactNode][] = [["Started with", m(t.capital)], ["Holding now", t.n === 1 ? (t.holding ? "Yes" : "No") : `${t.holding} of ${t.n}`], ["Closed trades", t.trades.toLocaleString("en-IN")],
-    ["Closed at a profit", t.trades ? `${t.wins} of ${t.trades}` : "–"], ["Charges so far", t.charges == null ? "–" : m(t.charges)]];
+  const m = (v: number) => money(v, cur), rows: [string, ReactNode][] = [["Started with", m(t.capital)], ["Holding now", t.n === 1 ? (t.holding ? "Yes" : "No") : `${t.holding} of ${t.n}`], ["Closed trades", t.trades ? `${t.trades.toLocaleString("en-IN")}, and ${t.wins} made money` : "0"], ["Charges so far", t.charges == null ? "–" : m(t.charges)]];
   return (
-    <div className="viz-hero-side pp-side">
+    <div className="pp-side">
       <div><p className="pp-k">{title}</p><p className="pp-big" data-testid="paper-value">{m(t.equity)}</p>
-        <p className={`pp-ch ${tone(t.pnl) ? `k-${tone(t.pnl)}` : ""}`} data-testid="paper-gain">{gainText(t.pnl, cur)}{t.capital ? ` (${pct(t.pnl / t.capital * 100, 2)})` : ""}</p></div>
-      <dl className="pp-facts">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <p className="pp-ch" data-testid="paper-gain"><Tag tint={t.pnl > 0 ? "green" : t.pnl < 0 ? "red" : "grey"}>{gainText(t.pnl, cur)}{t.capital ? ` (${pct(t.pnl / t.capital * 100, 2)})` : ""}</Tag></p></div>
+      <PairLines rows={rows} />
       {children}
     </div>);
 }

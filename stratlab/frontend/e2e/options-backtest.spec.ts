@@ -55,7 +55,7 @@ test("Free: the lock with the standard words and one sample result", async ({ pa
   await expect(page.getByTestId("obt-bars")).toHaveAttribute("data-n", "147");
   await expect(page.getByTestId("obt-expiries")).toContainText("Net premium");
   for (const [id, words] of [["trades", "Ended by"], ["figures", "Average trade"], ["costs", "STT"], ["account", "start"], ["checks", "Bad luck"]] as const) { await openRow(page, id); await expect(page.locator(`#${id}`)).toContainText(words === "Bad luck" ? /reshuffles/ : words); }
-  await page.getByRole("button", { name: "What this does and doesn't cover" }).click();
+  await openRow(page, "made");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: "What this does and doesn't cover" is the box "What it cannot see")
   await expect(page.locator("#made")).toContainText("Margin isn't modelled");
   expect(errors).toEqual([]);
 });
