@@ -142,11 +142,11 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 - 30 Dec: failure notices (the owner: some fifty a day): PR 611. A push to a draft tests nothing; the `report` label on a draft lists its failures once without red checks; ready for review runs the strict set. The overhaul's branch has it already. So: push the draft freely, take the label off and put it on again for a full list (about hourly), and mark ready only when a whole space is done.
 
 ### Where it stands (30 Dec, 6:40 pm IST)
-- **At most THREE agents at a time** (owner, 30 Dec: the 5-hour limit was hit at 6:20 pm). Look at photos once per finished page, run only the tests a change touches, let GitHub run the full set.
+- **At most TWO agents at a time until the owner says "full speed"** (30 Dec, evening: they need the usage for other work; cut 20 to 30%). Photos once per finished page, only the tests a change touches, GitHub runs the full set, few full runs.
 - **Live:** Release 254 (PR 612), small currencies' dollar rates; checked on the Full analysis of BCH, KB, PKX, EC, BBAR: P/E and P/B now sit beside the data supplier's own. The company overview page takes its ratios from the supplier and was never wrong.
 - **Shared build** (PR 609, `claude/overhaul`): run on 88bb09b07: 13,247 server tests pass; browser faults left are two phone filter rows and the phone's scan page (Trade lane), plus R10/R29 in the layout check.
 - **Finished:** side menu; My space; Money and tax; Invest built (wrapping up photos); the engine's steps 1 to 6.
-- **Running:** Trade (`ov-c`, last faults), Invest (`ov-d`, photos and report), company, theme and Full analysis (`ov-p`).
+- **Running:** Trade (`ov-c`, last faults), Invest (`ov-d`, photos and report), company, theme and Full analysis (`ov-p`) waits for a place.
 - **Paused, work kept in their folders** (patches in `/tmp/hold/ov/wip-*.patch`): deck reviewer (`ov-eng`), My space and Money reviewer (`ov-r`). One comes back each time a place frees up.
 - **Then:** F public pages and Admin; review of Trade and Invest; G held work and faults; H clean-up of everything.
 - **Shown to the owner:** real pictures of My space and Money (6 pm). Before any space goes live the owner sees its pictures with the boxes open.
