@@ -9,6 +9,7 @@ import { isPublicForAll, wantsAccount } from "../lib/entry";
 import { VisitorApp } from "./VisitorApp";
 import { useFeedbackOpen } from "../components/FeedbackOpen";
 import { PaymentsPausedHost } from "../components/PaymentsPaused";
+import { readPricesAgain } from "../lib/payPause";
 import { publicPost } from "../lib/http";
 import { seekPart } from "../lib/scrollMemory";
 
@@ -53,7 +54,7 @@ export function startVisitor(root: HTMLElement) {
           <Tracking />{/* after the page (LIVE8B-004, LIVE8A-017): its arrival never pushes the page down */}
           {/* Help & feedback for a visitor: a plain request, none of the app's account code (owner, 4 Nov) */}
           <VisitorFeedback />
-          <PaymentsPausedHost onOpen={() => void import("../lib/currency").then((m) => m.pricingAgain()).catch(() => undefined)} />
+          <PaymentsPausedHost onOpen={readPricesAgain} />
         </BrowserRouter>
       </LoadGuard>
     </StrictMode>,

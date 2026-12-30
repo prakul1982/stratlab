@@ -37,6 +37,12 @@ export function usePaused(): boolean {
 /** A price in a lock's words, with the pause said after it. */
 export const withPause = (price: string | null): string | null => (price && now ? `${price} ${PAUSED_SHORT}` : price);
 
+let again: (() => unknown) | null = null;
+/** The price code (lib/currency.ts) says here how it is read again, so a page that shows no price needs none of it. */
+export const pricesReadBy = (f: () => unknown): void => { again = f; };
+/** The prices asked again, where the page has them (a visitor's page left open since the pause began or ended). */
+export const readPricesAgain = (): void => { void again?.(); };
+
 const OPEN = "stratlab:payments-paused";
 /** Open the notice over the page (components/PaymentsPaused.tsx PaymentsPausedHost draws it, on every page). */
 export function openPaused(): void { window.dispatchEvent(new Event(OPEN)); }

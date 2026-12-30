@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CFG } from "./config";
 import { configOn } from "./flags";
 import { homeRegion } from "./homeMarket";
-import { pausedByPricing, pausedNow, usePaused, withPause } from "./payPause";
+import { pausedByPricing, pausedNow, pricesReadBy, usePaused, withPause } from "./payPause";
 import { publicGet } from "./http";
 import { pickPriceCur, savePriceCur, savedPriceCur, type PriceCur } from "./priceCurrency";
 import type { Offer } from "./types";
@@ -46,6 +46,7 @@ export function pricingRead(now = Date.now()): Promise<Pricing> {
 
 /** Asked now, not from the kept copy (the payments notice, opened on a page left open). */
 export function pricingAgain(): Promise<Pricing> { shared = null; return pricingRead(Date.now()); }
+pricesReadBy(() => pricingAgain().catch(() => undefined));
 
 /** Prices, from /pricing: always shown in rupees, the currency every card is charged in, with "about $" beside each (item 34,
  * owner 29 Oct: no browser locale or saved choice shows dollars alone, LIVE1B-067/078). `rate` is the USD/INR rate the dollar
