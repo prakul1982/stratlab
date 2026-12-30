@@ -114,7 +114,10 @@ test("the page menu at the end of the trail stays on the screen of a phone", () 
 });
 
 test("a phone's cards keep no unseen sort button for the Tab key to stop on", () => {
-  assert.match(read("src/components/kit/DataTable.tsx"), /const by = canSort\(c\) && \(page \? !cardsNow : !phone\) \?/);
+  const t = read("src/components/kit/DataTable.tsx");
+  assert.match(t, /\{by && page && !cardsNow && \(phone \|\| !compact\) \? <button/);
+  // (changed on purpose, 30 Dec 2026: the first way took the sorted column's mark away with the button, and pages-research.spec.ts caught it)
+  assert.match(t, /const by = canSort\(c\) && \(page \|\| !phone\) \?/);
 });
 
 test("the four places on the page not found stand two by two, never three and one", () => {
