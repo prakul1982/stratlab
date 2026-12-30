@@ -200,7 +200,7 @@ export type Group = { name: string; total: number;
   value: number | null; box: Rect; head: number; tiles: Placed[] };
 export type Layout = { groups: Group[]; left_out: number };
 
-export const HEAD = 20;          // a group's name strip, in px
+export const HEAD = 20, HEAD_TOUCH = 32;          // a group's name strip, in px; on a phone it is a button a finger can press
 const HEAD_MIN_W = 56, HEAD_MIN_H = 44;
 
 export function groupName(t: Tile, by: GroupBy): string {
@@ -212,7 +212,7 @@ export function groupName(t: Tile, by: GroupBy): string {
 /** Every tile's place in a `w` × `h` box: the groups squarified by their totals, then each group's tiles squarified inside it under
  * the group's name. Tiles without a size figure are left out and counted (`left_out`). */
 export function layout(tiles: Tile[], o: { size: SizeBy; color: ColorBy; period: Over; group: GroupBy; index?: (number | null)[] | null },
-  w: number, h: number): Layout {
+  w: number, h: number, strip = HEAD): Layout {
   const by = new Map<string, Placed[]>();
   let left_out = 0;
   for (const t of tiles) {
@@ -234,7 +234,7 @@ export function layout(tiles: Tile[], o: { size: SizeBy; color: ColorBy; period:
   const boxes = squarify(groups.map((g) => g.total), { x: 0, y: 0, w, h });
   groups.forEach((g, i) => {
     g.box = boxes[i];
-    g.head = o.group !== "none" && g.box.w >= HEAD_MIN_W && g.box.h >= HEAD_MIN_H ? HEAD : 0;
+    g.head = o.group !== "none" && g.box.w >= HEAD_MIN_W && g.box.h >= HEAD_MIN_H + strip - HEAD ? strip : 0;
     const inner = squarify(g.tiles.map((p) => p.size), { x: g.box.x, y: g.box.y + g.head, w: g.box.w, h: g.box.h - g.head });
     g.tiles.forEach((p, j) => { p.box = inner[j]; });
   });

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { watchSize } from "../../lib/resize";
-import { groupWords, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
+import { groupWords, HEAD, HEAD_TOUCH, layout, legend, matches, step, stepClass, tileWords, type ColorBy, type GroupBy, type Over, type Placed, type SizeBy, type Tile } from "../../lib/heatmap";
 import "./treemap.css";
 
 /* The heatmap's drawing: a treemap of tiles, each a link to its company's page, sized and coloured by the figures the page picks
@@ -36,6 +36,8 @@ export type TreemapProps = {
   /** the tooltip's lines for a tile */
   tip: (p: Placed) => ReactNode;
   label: string;
+  /** a group's strip pressed: seen alone */ onGroup?: (name: string) => void; /** the one seen alone now */ alone?: string;
+  /** at least this tall (the map over the whole screen) */ tall?: number;
 };
 
 /** The drawing's height for its width: wider than tall on a desktop, taller than wide on a phone; shorter when there are only a few
@@ -48,7 +50,7 @@ export function mapHeight(width: number, tiles: number): number {
   return Math.round(Math.min(900, Math.max(Math.max(420, Math.min(700, width * 0.56)) * few, (tiles * 1500) / width)));
 }
 
-export function Treemap({ tiles, size, color, period, group, index, query = "", href, figure, tip, label }: TreemapProps) {
+export function Treemap({ tiles, size, color, period, group, index, query = "", href, figure, tip, label, onGroup, alone, tall = 0 }: TreemapProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<{ p: Placed; x: number; y: number } | null>(null);
@@ -67,8 +69,8 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
     read();
     return watchSize(el, read);
   }, []);
-  const height = mapHeight(width, tiles.length);
-  const laid = useMemo(() => (width > 0 ? layout(tiles, { size, color, period, group, index }, width, height) : null), [tiles, size, color, period, group, index, width, height]);
+  const height = Math.max(tall, mapHeight(width, tiles.length));
+  const laid = useMemo(() => (width > 0 ? layout(tiles, { size, color, period, group, index }, width, height, onGroup && width < 640 ? HEAD_TOUCH : HEAD) : null), [tiles, size, color, period, group, index, width, height, !onGroup]);
   const searching = query.trim() !== "";
   const move = (p: Placed) => (e: MouseEvent) => {
     const r = box.current?.getBoundingClientRect();
@@ -81,10 +83,10 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
       {laid?.groups.map((g) => (
         <div key={g.name || "all"} className="hm-group" role="group" aria-label={g.name ? `${g.name}${g.value != null ? `, ${figure(g.value)}` : ""}` : undefined}>
           {g.head > 0 && (
-            <div className="hm-group-head" aria-hidden="true" style={{ left: g.box.x + GAP / 2, top: g.box.y + GAP / 2, width: Math.max(0, g.box.w - GAP), height: g.head - GAP / 2 }}>
-              <span className="hm-group-name">{groupWords(g.name, Math.max(0, g.box.w - GAP) - 12 - (g.value != null && g.box.w >= 150 ? (textWidth(figure(g.value), 500) * 11.5) / 10 + 8 : 0), textWidth)}</span>
-              {g.value != null && g.box.w >= 150 && <span className="hm-group-fig">{figure(g.value)}</span>}
-            </div>
+            <GroupHead name={g.name} alone={alone === g.name} onGroup={onGroup} at={{ left: g.box.x + GAP / 2, top: g.box.y + GAP / 2, width: Math.max(0, g.box.w - GAP), height: g.head - GAP / 2 }}>
+              <span className="hm-group-name">{groupWords(g.name, Math.max(0, g.box.w - GAP) - 12 - (g.value != null && g.box.w >= 150 ? (textWidth(figure(g.value), 500) * 12) / 10 + 8 : 0), textWidth)}</span>
+              {g.value != null && g.box.w >= 150 && <span className={`hm-group-fig${color === "volume" ? "" : g.value > 0 ? " k-up" : g.value < 0 ? " k-down" : ""}`}>{figure(g.value)}</span>}
+            </GroupHead>
           )}
           {g.tiles.map((p) => {
             const w = Math.max(0, p.box.w - GAP), h = Math.max(0, p.box.h - GAP);
@@ -113,6 +115,12 @@ export function Treemap({ tiles, size, color, period, group, index, query = "", 
       )}
     </div>
   );
+}
+
+/** A group's strip over its tiles: a button that shows that group alone, where the page can. */
+function GroupHead({ name, alone, onGroup, at, children }: { name: string; alone: boolean; onGroup?: (name: string) => void; at: { left: number; top: number; width: number; height: number }; children: ReactNode }) {
+  return onGroup ? <button type="button" className="hm-group-head" style={at} aria-label={alone ? "See every group again" : `See ${name} alone`} aria-pressed={alone} title={alone ? "See every group again" : `See ${name} alone`} onClick={() => onGroup(name)}>{children}</button>
+    : <div className="hm-group-head" aria-hidden="true" style={at}>{children}</div>;
 }
 
 /** The legend under the map: each colour step with the figure it starts at. */

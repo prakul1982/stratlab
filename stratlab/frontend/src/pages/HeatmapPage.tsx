@@ -13,6 +13,7 @@ import { TYPED, useViewState } from "../lib/viewState";
 import { Treemap, TreemapLegend } from "../components/chart/Treemap";
 import { Card, DataTable, EmptyState, ErrorState, Seg, Signed, Working, usePhone, type Column } from "../components/kit";
 import { Behind, BehindPart, CalmHead, filterChips, FilterBar, FindBox, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany, ViewControls } from "../components/viz";
+import { Figures } from "../components/invest/Figures";
 import { ReportScope } from "../components/kit/ReportFigure";
 
 /* /invest/heatmap (L4): a market as one picture. Every company of a group is a tile, sized by its market value (or equally, or by the
@@ -51,6 +52,9 @@ export function figureText(v: number | null, by: ColorBy): string {
   return by === "vs" ? pct(v, 1).replace("%", " pts") : pct(v, 1);
 }
 
+const toneOf = (v: number) => (v > 0 ? ("up" as const) : v < 0 ? ("down" as const) : undefined);
+/** The room a map has over the whole screen, under its title line and over its legend. */
+const fullHeight = () => Math.max(320, window.innerHeight - 190);
 type ThemeCos = { name: string; layers: Map<string, string>; symbols: string[] };
 
 export function HeatmapPage() {
@@ -75,6 +79,14 @@ export function HeatmapPage() {
   const [again, setAgain] = useState(0);
   const [sort, setSort] = useState<{ key: string; desc: boolean }>({ key: "cap", desc: true });
   const seq = useRef(0);
+  // the map over the whole screen: Esc or Close goes back
+  const [full, setFull] = useState(false), [tall, setTall] = useState(0);
+  useEffect(() => {
+    if (!full) return;
+    const size = () => setTall(fullHeight()), esc = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    size(); window.addEventListener("resize", size); document.addEventListener("keydown", esc); document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("resize", size); document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [full]);
   // a link from before the list was a part under the map (?view=table) opens it
   useEffect(() => {
     if (params.get("view") === "table") setParams((q) => { const n = new URLSearchParams(q); n.delete("view"); n.set("open", "companies"); return n; }, { replace: true, preventScrollReset: true });
@@ -163,7 +175,7 @@ export function HeatmapPage() {
   const change = (i: number): Col => ({ key: `d${i}`, header: names[i], numeric: true, sortable: true, brief: i === pi, phone: i === pi ? undefined : false, get: (t) => t.r[i] ?? null, cell: (t) => <Signed value={t.r[i] ?? null} fmt={(x) => pct(x, 2)} />,
     csv: (t) => t.r[i] ?? null, csvHeader: `${names[i]} (%)` });
   const cols: Col[] = [
-    { key: "n", header: "Company", rowHeader: true, wrap: true, sortable: true, get: (t) => t.s, csv: (t) => t.n, cell: (t) => <Link className="link" to={href(t)}><b>{t.s}</b> <span className={phone ? "k-sub-line k-muted" : "k-muted"}>{t.n}</span></Link> },
+    { key: "n", header: "Company", rowHeader: true, wrap: true, sortable: true, get: (t) => t.s, csv: (t) => t.n, cell: (t) => <Link className="link" to={href(t)}><b>{t.s}</b><span className="k-sub-line k-muted">{t.n}</span></Link> },
     { key: "sym", header: "Symbol", csvOnly: true, get: (t) => t.s, cell: (t) => t.s, csv: (t) => t.s },
     ...(cos ? [{ key: "lay", header: "Layer", wrap: true, narrow: false, sortable: true, get: (t: Tile) => t.layer ?? null, csv: (t: Tile) => t.layer ?? null, cell: (t: Tile) => t.layer ?? "–" } as Col] : []),
     { key: "g", header: "Sector", wrap: true, narrow: false, sortable: true, get: (t) => t.sec, csv: (t) => t.sec, cell: (t) => t.sec ?? "–" },
@@ -190,6 +202,10 @@ export function HeatmapPage() {
   useEffect(() => setDrawn(STEP), [STEP, view, v.q, v.sec, v.mv, per, sort]);
   const best = useMemo(() => sectorEnds(every, pi), [every, pi]);
   const lead = best && `${best.up.name} did best ${overSaid}, ${best.up.r >= 0 ? "up" : "down"} ${Math.abs(best.up.r).toFixed(1)}%, and ${best.down.name} did worst, ${best.down.r > 0 ? "up" : "down"} ${Math.abs(best.down.r).toFixed(1)}%.`;
+  const share = counts.up + counts.down + counts.flat;
+  const figures = [!cos && index?.[pi] != null && { label: view!.index.name, value: pct(index[pi]!, 2), tone: toneOf(index[pi]!), note: overSaid },
+    { label: "Rose", value: counts.up.toLocaleString("en-IN"), tone: "up" as const, note: `of ${share.toLocaleString("en-IN")}` }, { label: "Fell", value: counts.down.toLocaleString("en-IN"), tone: "down" as const, note: `${counts.flat.toLocaleString("en-IN")} unchanged` },
+    best && { label: "Best sector", value: pct(best.up.r, 1), tone: toneOf(best.up.r), icon: "upload" as const, note: best.up.name }, best && { label: "Worst sector", value: pct(best.down.r, 1), tone: toneOf(best.down.r), icon: "download" as const, note: best.down.name }].filter((x) => !!x);
   const drop = (k: (typeof FILTERS)[number]) => () => set({ [k]: DEFAULTS[k] });
   const usual = region === "IN" ? "nifty500" : "sp500";
   const chips = filterChips([
@@ -230,15 +246,14 @@ export function HeatmapPage() {
             {theme && !narrowed && !minCap ? "A company appears here once the daily closes include it." : "Take one of the filters above away, or pick a wider range."}</EmptyState></Card>
         ) : (
           <>
-            <Card label="The heatmap" testId="heatmap">
+            <Card label="The heatmap" testId="heatmap" className={full ? "hm-full" : undefined}>
               <div className="viz-headline"><h2>{name}: {pi === OWN ? said : said.toLowerCase()}</h2>
                 <ViewControls><Pick label="Colour by" value={color} fallback="change" options={COLORS} onChange={(c) => set({ c })} testId="hm-color" />
                   <Pick label="Size by" value={size} fallback="cap" options={SIZES} onChange={(s) => set({ s })} testId="hm-size" />
-                  <Pick label="Group by" value={group} fallback={groups[0].value} options={groups} onChange={(g) => set({ g: g === groups[0].value ? "" : g })} testId="hm-group" /></ViewControls></div>
+                  <Pick label="Group by" value={group} fallback={groups[0].value} options={groups} onChange={(g) => set({ g: g === groups[0].value ? "" : g })} testId="hm-group" />
+                  <button type="button" className="btn quiet sm" aria-pressed={full} data-testid="hm-full" onClick={() => setFull(!full)}>{full ? "Close" : "Full screen"}</button></ViewControls></div>
               <p className="hm-facts" data-testid="hm-facts">
                 {pi === OWN && mine.moves ? <span data-testid="hm-day">Closes of <b>{fmtDate(mine.moves.from)}</b> and <b>{fmtDate(mine.moves.to)}</b></span> : line && <span data-testid="hm-day">{line.lead}<b>{line.day}</b>{line.tail}</span>}
-                {!cos && index?.[pi] != null && <span>{view.index.name} <b><Signed value={index[pi]} fmt={(x) => pct(x, 2)} /></b></span>}
-                <span><b>{counts.up}</b> up, <b>{counts.down}</b> down{counts.flat ? <>, <b>{counts.flat}</b> unchanged</> : null}</span>
                 {/* LIVE12A-010: with companies left out of the map (no value on record), the count says how many are on it ("500 companies" sat
                     over "5 companies … are left out of the map") */}
                 <span data-testid="hm-count">{leftOut > 0
@@ -248,13 +263,15 @@ export function HeatmapPage() {
               {busy && <Working small label="Reading the new settings" />}
               {noIndex && <p className="k-note">The index has no figure for this period yet, so there is nothing to set the changes against. Pick Change, or another period.</p>}
               <Treemap tiles={tiles} size={size} color={color} period={over} group={group} index={index} query={v.q} href={href}
-                figure={(x) => figureText(x, color)} tip={tip}
+                figure={(x) => figureText(x, color)} tip={tip} tall={full ? tall : 0} alone={picked.length === 1 ? picked[0] : undefined}
+                onGroup={group === "sector" ? (g) => set({ sec: picked.length === 1 && picked[0] === g ? "" : g }) : undefined}
                 label={`${name}: ${tiles.length} companies as tiles, sized by ${SIZES.find((s) => s.value === size)!.label.toLowerCase()} and coloured by ${colorTitle.toLowerCase()}. The list under the map has every company.`} />
-              <TreemapLegend color={color} period={over} title={colorTitle} />
+              <div className="hm-under"><TreemapLegend color={color} period={over} title={colorTitle} />{group === "sector" && <span className="k-note">{picked.length === 1 ? "Press the sector again to see them all" : "Press a sector's name to see it alone"}</span>}</div>
               {cut && <p className="k-note">The {view.shown.toLocaleString("en-IN")} largest of {view.matching.toLocaleString("en-IN")} companies are shown. Pick a market value to narrow the group.</p>}
               {leftOut > 0 && <p className="k-note">{leftOut} {leftOut === 1 ? "company has" : "companies have"} no {size === "cap" ? "market value" : "traded value"} on record and {leftOut === 1 ? "is" : "are"} left out of the map. The list under it has {leftOut === 1 ? "it" : "them"}.</p>}
               {note && <p className="k-note" data-testid="hm-closes-note">{note}</p>}
             </Card>
+            <Figures label="The map in figures" cols={5} figures={figures} />
             <Behind page="heatmap" rows={[
               { id: "companies", testId: "hm-list", name: "Every company on the map", count: rows.length, what: "its price, its move over every period, against the index, its market value and its volume",
                 csv: { name: `heatmap ${name} ${said}`, label: `${name}: every company`, columns: cols, rows },

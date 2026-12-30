@@ -43,7 +43,8 @@
 /* the map */
 .hm-map { position: relative; width: 100%; min-height: 360px; border-radius: var(--r-ctl); overflow: hidden; background: var(--card); }
 .hm-group-head { position: absolute; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 6px; box-sizing: border-box;
-  background: var(--chip); color: var(--ink-2); font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap; overflow: hidden; border-radius: 3px 3px 0 0; }
+  background: var(--chip); color: var(--ink-2); font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; overflow: hidden; border-radius: 3px 3px 0 0; }
+button.hm-group-head { border: 0; font-family: var(--sans); text-align: left; cursor: pointer; } button.hm-group-head:hover, button.hm-group-head[aria-pressed="true"] { background: var(--press); color: var(--ink); } button.hm-group-head:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .hm-group-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hm-group-fig { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
 .hm-tile { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px;
@@ -85,3 +86,7 @@
 .hm-sym.clip { text-overflow: ellipsis; }   /* owner, 20 Nov: a long ticker on a small tile is cut with "…", never split inside itself; the hover names it */
 .hm-tile.vert { justify-content: center; align-items: center; }
 .hm-tile.vert .hm-sym { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+
+/* the map over the whole screen */
+.k-card.hm-full { position: fixed; inset: 0; z-index: 62; overflow: auto; border: 0; border-radius: 0; margin: 0; }
+.hm-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
