@@ -14,12 +14,12 @@ export interface HoldingRow {
   sector?: string | null; cap?: number | null; last?: number | null; last_at?: string | null; chg_1y?: number | null; value?: number | null;
 }
 
-export const HOLD_VIEW = { show: "all", change: "", sector: "", stake: "", quarter: "", x: "pct", y: "year", size: "value", tint: "change", cols: "" };
+export const HOLD_VIEW = { show: "all", change: "", sector: "", stake: "", quarter: "", x: "pct", y: "row", size: "value", tint: "change", cols: "" };
 export const SHOW = [{ value: "all", label: "With dropped" }, { value: "held", label: "Held now" }];
 export const CHANGES = [{ value: "", label: "Any" }, { value: "new", label: "New above 1%" }, { value: "up", label: "More shares" }, { value: "down", label: "Fewer shares" }, { value: "same", label: "No change" }, { value: "dropped", label: "Below 1% or out" }];
 export const STAKES = [{ value: "", label: "Any above 1%" }, { value: "2", label: "Above 2%" }, { value: "5", label: "Above 5%" }, { value: "10", label: "Above 10%" }, { value: "25", label: "Above 25%" }];
 export const ACROSS = [{ value: "pct", label: "Stake held" }, { value: "value", label: "Worth of the stake" }, { value: "cap", label: "Company’s value" }];
-export const UP = [{ value: "year", label: "Share, 1 year" }, { value: "move", label: "Change in the stake" }];
+export const UP = [{ value: "row", label: "Nothing: one row" }, { value: "year", label: "Share, 1 year" }, { value: "move", label: "Change in the stake" }];
 export const SIZED = [{ value: "value", label: "Worth of the stake" }, { value: "cap", label: "Company’s value" }, { value: "none", label: "All alike" }];
 export const TINTED = [{ value: "change", label: "Change in the quarter" }, { value: "year", label: "Share, 1 year" }];
 
@@ -44,12 +44,29 @@ export function sinceText(r: HoldingRow): string {
 export function holderDots(rows: HoldingRow[], f: Pick<typeof HOLD_VIEW, "x" | "y" | "size" | "tint">) {
   const x = (r: HoldingRow) => (f.x === "value" ? r.value : f.x === "cap" ? r.cap : r.pct), y = (r: HoldingRow) => (f.y === "move" ? (r.change === "new" ? r.pct : r.pct_change) : r.chg_1y);
   return rows.flatMap((r) => {
-    const a = x(r), b = y(r);
+    const a = x(r), b = f.y === "row" ? 0 : y(r);
     if (a == null || a <= 0 || b == null || r.pct == null) return [];
     return [{ id: r.symbol, name: r.company, x: a, y: b, size: f.size === "none" ? null : f.size === "cap" ? r.cap : r.value, href: `/research/IN/${encodeURIComponent(r.symbol)}`,
       tone: f.tint === "year" ? (r.chg_1y == null ? "flat" : r.chg_1y >= 0 ? "up" : "down") : TONE[r.change ?? ""] ?? "flat",
       facts: [{ k: "Stake", v: `${r.pct.toFixed(2)}%` }, { k: "Since last quarter", v: sinceText(r) }, ...(r.value ? [{ k: "Worth", v: money(r.value) }] : []), ...(r.chg_1y != null ? [{ k: "Share, 1 year", v: yearText(r.chg_1y) }] : []), ...(r.sector ? [{ k: "Sector", v: r.sector }] : [])] }];
   });
+}
+
+const STEPS = [1, 2, 5];
+/** The same companies along one line, by the figure chosen for across; each tenfold is as wide as the next, so 1% and 40% both have room. */
+export function holderRow(rows: HoldingRow[], f: Pick<typeof HOLD_VIEW, "x" | "size" | "tint">, say: (v: number) => string) {
+  const dots = holderDots(rows, { ...f, y: "row" }), xs = dots.map((d) => d.x), lo = Math.min(...xs), hi = Math.max(...xs), biggest = Math.max(1, ...dots.map((d) => d.size ?? 0));
+  if (!dots.length) return { items: [], min: 0, max: 1, ticks: [] };
+  const ticks: { at: number; text: string }[] = [];
+  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const s of hi / lo < 12 ? [1, 1.5, 2, 3, 4, 5, 7] : STEPS) { const v = Number((s * 10 ** e).toPrecision(3)); if (v >= lo * 0.8 && v <= hi * 1.25) ticks.push({ at: Math.log10(v), text: say(v) }); }
+  // one with no price is drawn small, never left out: its stake is known
+  return { items: dots.map((d) => ({ id: d.id, at: Math.log10(d.x), size: f.size === "none" ? 1 : Math.max(d.size ?? 0, biggest * 0.02), name: d.name, tone: (d.tone === "s1" ? "sand" : d.tone) as "up" | "down" | "flat" | "sand", facts: d.facts.map((x) => `${x.k}: ${x.v}`), href: d.href, short: d.id })),
+    min: Math.log10(lo * 0.85), max: Math.log10(hi * 1.18), ticks };
+}
+/** What a name says it is: a fund, a company or body, or a person. Only its drawing follows it. */
+export function holderKind(name: string): "fund" | "body" | "person" {
+  if (/\b(fund|funds|etf|scheme|mutual|trustee|portfolio|growth|series)\b/i.test(name)) return "fund";
+  return /\b(ltd|limited|llp|inc|corp|corporation|company|co|bank|insurance|assurance|government|president|authority|trust|holdings?|investments?|capital|partners|securities|ventures|enterprises|plc|pte|lp|llc|huf|foundation|society|pension|lic)\b/i.test(name) ? "body" : "person";
 }
 
 /** The few figures under the picture. */

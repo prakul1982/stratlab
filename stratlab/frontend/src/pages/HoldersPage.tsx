@@ -12,12 +12,15 @@ import { useApp } from "../lib/app";
 import type { DocPicture } from "../lib/docSearch";
 import { SHOWS, timeline } from "../lib/docPicture";
 import { CompanyPop } from "../components/CompanyPop";
-import { ACROSS, CHANGES, filersOf, HOLD_VIEW, holderDots, holderSums, money, pickRows, pts, quarterName, quartersOf, sectorsOf, SHOW, sinceText, SIZED, STAKES, stakesOf, TINTED, UP, US_VIEW, yearText, type HoldingRow } from "../lib/holdersView";
+import { ACROSS, CHANGES, filersOf, HOLD_VIEW, holderDots, holderKind, holderRow, holderSums, money, pickRows, pts, quarterName, quartersOf, sectorsOf, SHOW, sinceText, SIZED, STAKES, stakesOf, TINTED, UP, US_VIEW, yearText, type HoldingRow } from "../lib/holdersView";
 import { screenCap } from "../lib/research";
 import { TYPED, useViewState } from "../lib/viewState";
-import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, filterChips, FilterBar, HowMade, Key, Lead, NameBars, Pick, PictureWait, Scatter, shownColumns, StackCols, ViewControls } from "../components/viz";
+import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, HowMade, Key, Lead, NameBars, Pick, PictureWait, Scatter, Spread, shownColumns, StackCols, ViewControls } from "../components/viz";
 import { Badge, Card, DataTable, EmptyState, ErrorState, PlanNote, Signed, Suggest, usePhone, type Column, type SuggestItem } from "../components/kit";
 import "./holders.css";
+import { Figures } from "../components/invest/Figures";
+import { EvenGrid } from "../components/invest/EvenGrid";
+import { BoxRow, DateTile } from "../components/kit/blocks";
 
 /* Named holders across companies: search a name in every company's latest shareholding pattern (holders above 1%),
  * pick the spellings that are the same holder, see each company alphabetically with the change since the quarter
@@ -36,6 +39,22 @@ const companies = (n: number) => `${n} compan${n === 1 ? "y" : "ies"}`;
 async function holderNames(q: string): Promise<SuggestItem[]> {
   const a = await api<SearchAnswer>(`/invest/holders?q=${encodeURIComponent(q)}`);
   return a.groups.map((g) => ({ key: g.label, label: g.label, note: `${companies(g.companies)}${g.names.length > 1 ? ` · ${g.names.length} spellings` : ""}` }));
+}
+
+const KIND_ICON = { fund: { icon: "wallet", tint: "blue" }, body: { icon: "bank", tint: "orange" }, person: { icon: "person", tint: "purple" } } as const;
+const drawing = (name: string) => KIND_ICON[holderKind(name)];
+/** How many companies each followed holder is in, and what changed: "62 companies, 4 new in the quarter". The first eight; a box without it still opens. */
+function useFollowed(follows: Follow[]): Record<string, string> {
+  const [said, setSaid] = useState<Record<string, string>>({}), key = follows.map((x) => x.id).join(" ");
+  useEffect(() => {
+    let live = true;
+    for (const x of follows.slice(0, 8)) if (!said[x.id]) api<Holdings>("/invest/holders/holdings", { method: "POST", body: { names: x.names } }).then((h) => {
+      const cut = h.rows.filter((r) => r.change === "down").length, more = [h.new && `${h.new} new`, cut && `${cut} cut`, h.dropped && `${h.dropped} below 1% or out`].filter(Boolean).slice(0, 2).join(", ");
+      if (live) setSaid((s) => ({ ...s, [x.id]: `${companies(h.count)}${more ? `, ${more} in the quarter` : ", no change in the quarter"}` }));
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return said;
 }
 
 /** Named holders: India's (every company's shareholding pattern) or the US's (13D and 13G filings above 5%). */
@@ -167,20 +186,31 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
     { key: "s", header: "Spellings", numeric: true, cell: (g) => g.names.length.toLocaleString("en-IN") },
   ];
   const popular = ans?.popular ?? [], seek = (label: string) => { setText(label); go(label); };
+  /** Follow from the list: the name's own spellings are looked up first, as a search does. */
+  const [asking, setAsking] = useState<string | null>(null);
+  const followName = async (label: string) => {
+    setAsking(label);
+    try {
+      const got = await api<SearchAnswer>(`/invest/holders?q=${encodeURIComponent(label)}`), g = got.groups.find((x) => x.label === label) ?? got.groups[0];
+      if (!g) { setError("That name wasn't found."); return; }
+      setFollows((await api<{ follows: Follow[] }>("/invest/holders/follow", { method: "PUT", body: { label: g.label, names: g.names.map((n) => n.key) } })).follows);
+    } catch (e) { setError((e as Error).message); } finally { setAsking(null); }
+  };
+  const counts = useFollowed(follows);
   const followed = (
-    <><div className="hold-follows">
-      {follows.map((x) => (
-        <span key={x.id} className="saved-screen">
-          <button className="btn quiet sm" onClick={() => openFollow(x)}>{x.label}</button>
-          <button className="btn quiet sm icon-only" aria-label={`Stop following ${x.label}`} onClick={() => unfollow(x.id)}>×</button>
-        </span>))}
-      </div>
+    <><EvenGrid cols={3} label="Holders you follow">
+      {[...follows.map((x) => <BoxRow key={x.id} {...drawing(x.label)} name={x.label} onOpen={() => openFollow(x)}
+        actions={<button className="btn quiet sm" aria-label={`Stop following ${x.label}`} onClick={() => unfollow(x.id)}>Stop</button>}>{counts[x.id] ?? "every spelling you ticked"}</BoxRow>),
+        <BoxRow key="+" dashed icon="search" tint="grey" name="Search to follow another" onOpen={() => document.querySelector<HTMLInputElement>(".holder-search input")?.focus()} />]}
+      </EvenGrid>
       <p className="k-note">You get a message when a company's new shareholding filing changes a followed holder's line: new above 1%, more or fewer shares, or no longer listed.</p></>);
+  const line = useMemo(() => holderRow(rows, f, (v) => (f.x === "pct" ? `${v}%` : f.x === "cap" ? screenCap(v, "IN") : money(v))), [hold, f]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const papers = rows.filter((r) => r.url && r.filed).sort((a, b) => b.filed!.localeCompare(a.filed!) || a.symbol.localeCompare(b.symbol));
 
   return (
     <div className="k-page holders-page">
       <CalmHead eyebrow={eyebrowOf("/invest/holders")} title="Named holders"
-        lede="Every quarter a company names its promoters and every holder above 1%. Search a name to see all its companies."
+        lede="Every holder above 1%, named by the companies themselves each quarter. Search a name to see all its companies."
         asOf={dateOnceIn(ans ?? error, ans?.coverage.latest_quarter)} asOfPending={!shut && !ans && !error} asOfLabel="Filings up to the quarter to"
         info={<>Every quarter, each listed company names its promoter group and every public holder above 1% in its shareholding pattern.{ans && <> {ans.coverage.companies.toLocaleString("en-IN")} companies read{ans.coverage.queued > 0 && <>; {ans.coverage.queued.toLocaleString("en-IN")} more filings being read</>}. {ans.note}</>}</>}
         infoLabel="Where the names come from">
@@ -221,12 +251,13 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
 
           {wait ? <Card className="viz-card" label="Named holders"><PictureWait high={asks ? (phone ? 640 : 560) : 330} label="Searching the shareholding filings" /></Card>
             : group ? (
-              <Card id="holder" className="viz-card" label={`${group.label}'s holdings`}>
+              <Card id="holder" className="viz-card inv-board" label={`${group.label}'s holdings`}>
                 <div className="viz-part">
-                  <div className="viz-headline"><h2>{group.label}</h2>
-                    {hold && (drawn || rows.filter((r) => r.pct != null && (r.chg_1y != null || r.pct_change != null)).length >= 3) && <ViewControls>
+                  <div className="viz-headline"><h2>{group.label}</h2>{hold && <span className="k-note">{companies(rows.length)}</span>}
+                    {hold && (drawn || rows.filter((r) => r.pct != null).length >= 3) && <ViewControls>
+                      {n > 1 && <Link className="btn quiet sm" to={{ search: params.toString(), hash: "spellings" }}>Spellings counted, {on}</Link>}
                       <Pick label="Across" value={f.x} fallback="pct" onChange={(v) => set({ x: v })} options={ACROSS} />
-                      <Pick label="Up" value={f.y} fallback="year" onChange={(v) => set({ y: v })} options={UP} />
+                      <Pick label="Up" value={f.y} fallback="row" onChange={(v) => set({ y: v })} options={UP} />
                       <Pick label="Size by" value={f.size} fallback="value" onChange={(v) => set({ size: v })} options={SIZED} />
                       <Pick label="Colour by" value={f.tint} fallback="change" onChange={(v) => set({ tint: v })} options={TINTED} />
                     </ViewControls>}</div>
@@ -234,15 +265,16 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                   {!picked.length ? <EmptyState title="Tick at least one spelling">Every spelling of this holder is unticked, under “Spellings counted as this holder”.</EmptyState>
                     : !hold ? null : !rows.length ? <EmptyState title="No company matches these filters" action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>{hold.rows.length ? "Every company of this holder is left out by them." : "No company names this holder in its latest filings."}</EmptyState>
                     : drawn ? <>
-                      <div className="hold-pic"><Scatter dots={dots} testId="holder-picture" label={`${group.label}: each company by ${across.toLowerCase()} and ${up.toLowerCase()}`}
-                        x={{ label: across, fmt: f.x === "pct" ? (v) => `${v}%` : f.x === "cap" ? (v) => screenCap(v, "IN") : money, log: true }} y={{ label: up, fmt: f.y === "move" ? pts : (v) => minus(`${v > 0 ? "+" : ""}${v}%`), zero: true }} /></div>
+                      {f.y === "row" ? <Spread testId="holder-picture" label={`${group.label}: each company along one line, by ${across.toLowerCase()}`} {...line} height={phone ? 250 : 270} big={34} small={6} />
+                        : <div className="hold-pic"><Scatter dots={dots} testId="holder-picture" label={`${group.label}: each company by ${across.toLowerCase()} and ${up.toLowerCase()}`}
+                        x={{ label: across, fmt: f.x === "pct" ? (v) => `${v}%` : f.x === "cap" ? (v) => screenCap(v, "IN") : money, log: true }} y={{ label: up, fmt: f.y === "move" ? pts : (v) => minus(`${v > 0 ? "+" : ""}${v}%`), zero: true }} /></div>}
                       <Key items={f.tint === "year" ? [{ tone: "up", text: "Up over a year" }, { tone: "down", text: "Down over a year" }]
-                        : [...(dots.some((d) => d.tone === "s1") ? [{ tone: "blue" as const, text: "Same stake" }] : []), ...(dots.some((d) => d.tone === "up") ? [{ tone: "up" as const, text: "New or more shares" }] : []), ...(dots.some((d) => d.tone === "down") ? [{ tone: "down" as const, text: "Fewer shares" }] : [])]}>
-                        {across} across, {up.toLowerCase()} up.{dots.length < sums.held && ` ${dots.length} of ${sums.held} drawn, the ones with both figures.`}</Key></>
+                        : [...(dots.some((d) => d.tone === "s1") ? [{ tone: f.y === "row" ? "sand" as const : "blue" as const, text: "The same" }] : []), ...(dots.some((d) => d.tone === "up") ? [{ tone: "up" as const, text: "New or more shares" }] : []), ...(dots.some((d) => d.tone === "down") ? [{ tone: "down" as const, text: "Fewer shares" }] : [])]}>
+                        {f.y === "row" ? `${across} along the line${f.size === "none" ? "" : "; a larger circle is a larger " + (f.size === "cap" ? "company" : "stake in money")}.` : `${across} across, ${up.toLowerCase()} up.`}{dots.length < sums.held && ` ${dots.length} of ${sums.held} drawn, ${f.y === "row" ? "the ones with that figure" : "the ones with both figures"}.`}</Key></>
                     : <><NameBars testId="holder-stakes" label="The stake in each company" rows={rows.filter((r) => r.pct != null).sort((a, b) => b.pct! - a.pct!).slice(0, 12).map((r) => ({ id: r.symbol, name: r.company, n: r.pct!, text: `${r.pct!.toFixed(2)}%`, title: `${r.company}: ${r.pct!.toFixed(2)}%, ${sinceText(r)}` }))} />
                       <p className="k-note">The stake in each company{rows.length > 12 ? ", the 12 largest" : ""}. {dots.length ? `Only ${dots.length} of them ha${dots.length === 1 ? "s" : "ve"}` : "None of them has"} both figures a circle needs, so this shows the stakes alone.</p></>}
                 </div>
-                {hold && hold.rows.length > 0 && <FigureStrip label={`${group.label} in figures`} figures={[
+                {hold && hold.rows.length > 0 && <Figures label={`${group.label} in figures`} figures={[
                   { label: "Companies above 1%", value: sums.held.toLocaleString("en-IN"), note: `${hold.coverage.companies.toLocaleString("en-IN")} companies read` },
                   ...(sums.priced ? [{ label: "Worth", value: money(sums.worth), note: `${sums.priced === sums.held ? "all of them" : `the ${sums.priced} with a price`}${sums.at ? `, ${fmtDate(sums.at)} close` : ""}` }] : []),
                   { label: "New or more shares", value: String(sums.fresh + sums.more), note: sums.fresh ? `${sums.fresh} new above 1%` : "none new above 1%" },
@@ -251,29 +283,33 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                 ]} />}
               </Card>)
             : ans && q ? (ans.groups.length === 0 ? <Card><EmptyState title="No holder found">No holder above 1% by that name in the filings read so far.</EmptyState></Card>
-              : <Card className="viz-card" label="Names found"><div className="viz-part"><div className="viz-headline"><h2>{ans.groups.length} names match</h2><span className="k-note">Press one to see its companies</span></div>
+              : <Card className="viz-card inv-board" label="Names found"><div className="viz-part"><div className="viz-headline"><h2>{ans.groups.length} names match</h2><span className="k-note">Press one to see its companies</span></div>
                   <NameBars testId="holder-names" label="Names found, by how many companies name them" onPick={(label) => choose(ans.groups.find((g) => g.label === label)!)}
                     rows={ans.groups.slice(0, 12).map((g) => ({ id: g.label, name: g.label, n: g.companies, title: `${g.label}: ${companies(g.companies)}${g.names.length > 1 ? `, ${g.names.length} spellings` : ""}` }))} /></div></Card>)
             : null}
           {!wait && ans && !asks && (popular.length > 0 || follows.length > 0) && (
-            <Card className="viz-card" label="Holders to open">
-              {follows.length > 0 && <section className="viz-part" aria-label="Holders you follow"><h2 className="hold-h">Holders you follow</h2>{followed}</section>}
-              {popular.length > 0 && <div className="viz-part"><h2 className="hold-h">Named in the most companies</h2>
-                <NameBars testId="holder-popular" label="Named in the most companies" onPick={seek} rows={popular.map((p) => ({ id: p.label, name: p.label, n: p.companies, title: `${p.label}: ${companies(p.companies)}` }))} /></div>}
+            <Card className="viz-card inv-board" label="Holders to open">
+              {follows.length > 0 && <section className="viz-part" aria-label="Holders you follow"><div className="viz-headline"><h2>Holders you follow</h2><span className="k-note">{follows.length}</span></div>{followed}</section>}
+              {popular.length > 0 && <div className="viz-part"><div className="viz-headline"><h2>Named in the most companies</h2><span className="k-note">shareholding filings{ans.coverage.latest_quarter && `, quarter to ${fmtDate(ans.coverage.latest_quarter)}`}</span></div>
+                <NameBars testId="holder-popular" label="Named in the most companies" onPick={seek} rows={popular.map((p) => ({ id: p.label, name: p.label, n: p.companies, text: companies(p.companies), title: `${p.label}: ${companies(p.companies)}`, icon: [drawing(p.label).icon, drawing(p.label).tint],
+                  act: follows.some((x) => x.label === p.label) ? <Badge tone="plain">Following</Badge> : <button className="btn quiet sm" disabled={asking != null} aria-label={`Follow ${p.label}`} onClick={() => followName(p.label)}>Follow</button> }))} /></div>}
             </Card>)}
 
           {ans && <Behind page="holders" rows={[
-            !!group && !!hold && { id: "companies", testId: "holder-companies", open: "wide", name: "Companies", count: rows.length, what: "every company that names this holder, with its stake and the filing",
+            !!group && !!hold && { id: "companies", testId: "holder-companies", open: "wide", icon: "list", tint: "blue", name: "Every company, with the stake", tab: "Companies", count: rows.length, what: "every company that names this holder, with its stake and the filing",
               csv: rows.length ? { name: "companies where the holder is named", label: "Companies where the holder is named", columns: shownColumns(cols, f.cols, EXTRA), rows } : null,
               body: () => <BehindPart label="Companies where the holder is named" tools={<ColumnPick all={cols} value={f.cols} onChange={(v) => set({ cols: v })} extra={EXTRA} />}>
                 <DataTable stack label="Companies where the holder is named" rows={rows} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-company": r.symbol })} columns={shownColumns(cols, f.cols, EXTRA)} empty="No company matches these filters." />
                 <p className="k-note">Companies in alphabetical order. Holdings above 1% only, at each quarter's end, as the company filed them; a holder below 1% isn't named.</p></BehindPart> },
-            !!q && ans.groups.length > 0 && { id: "names", testId: "holder-found", name: "Names found", count: ans.groups.length, what: "every name that matches what you typed",
+            !!group && papers.length > 0 && { id: "papers", testId: "holder-papers", icon: "news", tint: "orange", name: "Its filings", count: papers.length, what: "the newest first, each opens at the exchange",
+              body: () => <BehindPart label="Its filings"><EvenGrid cols={3}>{papers.map((r) => <BoxRow key={r.symbol} lead={<DateTile date={r.filed!.slice(0, 10)} tint="blue" />} name={r.company} value={r.pct == null ? "–" : `${r.pct.toFixed(2)}%`} under={sinceText(r)}
+                actions={<a className="btn quiet sm" href={safeHref(r.url)} target="_blank" rel="noopener noreferrer" aria-label={`Open the filing of ${r.company}`}>Filing</a>}>{isQuarterEnd(r.quarter) ? `quarter to ${fmtDate(r.quarter)}` : `as of ${fmtDate(r.quarter)}`}</BoxRow>)}</EvenGrid></BehindPart> },
+            !!q && ans.groups.length > 0 && { id: "names", testId: "holder-found", icon: "search", tint: "purple", name: "Names found", count: ans.groups.length, what: "every name that matches what you typed",
               csv: { name: "holders found", label: "Holders found", columns: nameCols, rows: ans.groups },
               body: () => <BehindPart label="Names found"><DataTable stack label="Holders found" rows={ans.groups} rowKey={(g) => g.label} rowAttrs={(g) => ({ "data-holder-group": g.label })} columns={nameCols} empty="No holder found." /></BehindPart> },
             // site88 (owner: "what is this UI": one tick box a row and "N companies" wrapping in a narrow column): one closed line, "N spellings counted as this holder", opening a
             // compact table: a tick box column, the spelling on one line (cut with …, the whole of it on hover) and its companies at the right
-            !!group && n > 1 && { id: "spellings", testId: "holder-spellings", name: "Spellings", count: n, what: "every way the filings write this holder’s name",
+            !!group && n > 1 && { id: "spellings", testId: "holder-spellings", icon: "sliders", tint: "grey", name: "Spellings counted as this holder", tab: "Spellings", count: n, what: "tick or untick each one",
               body: () => <BehindPart label="Spellings counted as this holder"><div className="holder-spellings"><p className="k-note">{on === n ? `${n} spellings counted as this holder` : `${on} of ${n} spellings counted as this holder`}. Untick any that's someone else.</p>
                 <DataTable label="Spellings counted as this holder" stack={false} rows={group.names} rowKey={(x) => x.key} rowAttrs={(x) => ({ "data-spelling": x.key })}
                   selectAll={{ on: on === n ? true : on === 0 ? false : "mixed", set: (every) => setPicked(every ? group.names.map((x) => x.key) : []), label: "Count every spelling" }}
@@ -283,9 +319,9 @@ function IndiaHolders({ market }: { market: React.ReactNode }) {
                     { key: "s", header: "Spelling", rowHeader: true, cell: (x) => <span className="holder-spelling" title={x.name}>{x.name}</span> },
                     { key: "c", header: "Companies", numeric: true, cell: (x) => (x.companies > 0 ? x.companies.toLocaleString("en-IN") : "–") },
                   ]} /></div></BehindPart> },
-            asks && popular.length > 0 && { id: "popular", testId: "holder-popular", name: "Named in the most companies", tab: "Most named", count: popular.length, what: "a press searches the name",
+            asks && popular.length > 0 && { id: "popular", testId: "holder-popular", icon: "building", tint: "blue", name: "Named in the most companies", tab: "Most named", count: popular.length, what: "a press searches the name",
               body: () => <BehindPart label="Named in the most companies"><div className="hold-popular">{popular.map((p) => <button key={p.label} type="button" className="chip" title={p.label} onClick={() => seek(p.label)}><span className="chip-name">{p.label}</span> <span className="k-muted">{p.companies.toLocaleString("en-IN")}</span></button>)}</div></BehindPart> },
-            asks && follows.length > 0 && { id: "follows", testId: "holder-follows", name: "Holders you follow", tab: "You follow", count: follows.length, what: "open one, or stop following it", body: () => <BehindPart label="Holders you follow">{followed}</BehindPart> },
+            asks && follows.length > 0 && { id: "follows", testId: "holder-follows", icon: "bell", tint: "orange", name: "Holders you follow", tab: "You follow", count: follows.length, what: "open one, or stop following it", body: () => <BehindPart label="Holders you follow">{followed}</BehindPart> },
             { id: "made", name: "How these figures are made", what: "where the names come from, and what is counted", body: () => <HowMade>
               <p className="k-note">{ans.note}</p>
               <p className="k-note">{ans.coverage.companies.toLocaleString("en-IN")} companies read{ans.coverage.queued > 0 ? `; ${ans.coverage.queued.toLocaleString("en-IN")} more filings being read` : ""}. Names that look like one holder are counted together; the spellings can be unticked one by one.</p>
@@ -403,7 +439,7 @@ function UsHolders({ market }: { market: React.ReactNode }) {
       {!locked && !error && <Lead testId="us-holders-count">{data ? <>{count}.{data.updated_at ? ` Read ${asOf(data.updated_at, { tz: ET })}` : ""}{data.newest ? `, the newest filed ${fmtDate(data.newest)}` : ""}.</> : " "}</Lead>}
       {!data && !error && !locked && <Card className="viz-card" label="13D and 13G filings"><PictureWait high={phone ? 640 : 360} label="Opening the stored filings" /></Card>}
       {data && !p && <Card><EmptyState title="No filing to draw" action={chips.length ? { label: "Clear filters", onClick: clear } : undefined}>{holder ? "No holder by that name in the filings read so far." : symbol ? `No 13D or 13G filing found for ${symbol} in the last 13 months.` : "No filings stored yet."}</EmptyState></Card>}
-      {data && p && t && <Card className="viz-card" label="13D and 13G filings">
+      {data && p && t && <Card className="viz-card inv-board" label="13D and 13G filings">
         <div className="viz-sides">
           <div className="viz-part">
             <div className="viz-headline"><h2>Filings, {t.show} by {t.show}</h2><ViewControls><Pick label="Show" value={f.show} fallback="month" onChange={(v) => set({ show: v })} options={SHOWS} /></ViewControls></div>
@@ -419,7 +455,7 @@ function UsHolders({ market }: { market: React.ReactNode }) {
         </div>
       </Card>}
       {data && <Behind page="holders-us" rows={[
-        { id: "filings", testId: "us-holders-list", name: "Filings", count: data.total, what: "every one, newest first, with the document",
+        { id: "filings", testId: "us-holders-list", icon: "doc", tint: "blue", open: "wide", name: "Every filing", tab: "Filings", count: data.total, what: "every one, newest first, with the document",
           csv: pages.rows.length ? { name: "holders above 5 percent", label: "13D and 13G filings", columns: shownColumns(cols, f.cols, EXTRA), rows: pages.rows, all: every } : null,
           body: () => <BehindPart label="13D and 13G filings" tools={<ColumnPick all={cols} value={f.cols} onChange={(v) => set({ cols: v })} extra={EXTRA} />}>
             {holder && data.unread > 0 && <p className="k-note">Only filings whose cover page has been read can be found by holder: {data.unread.toLocaleString("en-IN")} {data.unread === 1 ? "is" : "are"} still waiting to be read.</p>}
