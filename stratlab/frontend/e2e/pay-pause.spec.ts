@@ -142,7 +142,7 @@ async function switchHere(page: Page, forced = false) {
     if (r.request().method() === "PUT") log.unshift({ on: (r.request().postDataJSON() as { on: boolean }).on, by: "owner@example.com", at: "2026-10-28T05:20:00+00:00" });
     await r.fulfill({ json: { paused: on(), forced, on: !!log[0]?.on, by: log[0]?.by ?? null, at: log[0]?.at ?? null, log, words: WORDS } });
   });
-  await page.route(`${API}/admin/overview`, async (r) => {
+  await page.route((u) => u.pathname === "/admin/overview" && u.origin === API, async (r) => {
     const res = await r.fetch(), j = await res.json();
     await r.fulfill({ response: res, json: { ...j, server: { ...j.server, payments_paused: on() } } });
   });
