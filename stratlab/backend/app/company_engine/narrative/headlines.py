@@ -255,7 +255,11 @@ def peers(model, sym: str, basis: str, metric_label: str, measures: list[tuple[s
                  [Name(sym), " is valued at ", Ref(f"co:{sym}:{basis}"), " " + metric_label, *dated, "; its peers are compared below"],
                  *([*valued, "; its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")]
                    for k, words in (measures or [])),
-                 [*valued, "; its peers are compared below"])
+                 [*valued, "; its peers are compared below"],
+                 # ov252 (HUDCO, ADTRAN: no close stored, and the page fell back to its title): a measure of the filings, which needs no close; with none
+                 # of its own, the peers' median
+                 *(["Its " + words + " was ", Ref(f"co:{sym}:{k}"), ", against a peer median of ", Ref(f"co:peers:{k}")] for k, words in (measures or [])),
+                 *(["The median " + words + " of its peers was ", Ref(f"co:peers:{k}")] for k, words in (measures or [])))
 
 
 def ownership(model, sym: str, Q: str, Q0: str | None, moved: set | None = None) -> list[dict] | None:

@@ -3699,12 +3699,8 @@ def research_hub_market_open(region: str) -> bool:
 
 def usd_per(cur: str) -> float | None:
     """Today's US dollars to one unit of a currency, from the market data source's quote of the pair (or the
-    other way round, turned over)."""
-    try:
-        return research_hub.yahoo.meta(f"{cur}USD=X").get("price")
-    except SourceError:
-        back = research_hub.yahoo.meta(f"USD{cur}=X").get("price")
-        return 1 / back if back else None
+    other way round, turned over: pricing.usd_per)."""
+    return pricing.usd_per(cur, lambda pair: research_hub.yahoo.meta(pair).get("price"))
 
 
 def deep_years(years: int) -> int:

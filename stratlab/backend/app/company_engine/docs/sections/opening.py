@@ -29,8 +29,9 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
+    from ....theme_engine.narrative.blurbs import not_business
     from .base import sentences
-    s = ctx.model.business.summary
+    s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
     t = " ".join(((s.text if s else "") or "").split())
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
@@ -38,6 +39,8 @@ def _about(ctx: Ctx) -> str:
     for x in sentences(t):
         if figures_in(x) or banned_in(x):
             break
+        if not_business(x, name):                # ov252 (Bradesco: "We are a sociedade anônima organized under the laws of Brazil."): true, and nothing it does
+            continue
         kept += x
     t = whole_clause(kept.strip(), 300) if kept.strip() else ""
     return "" if not t or figures_in(t) or banned_in(t) else t
@@ -128,7 +131,7 @@ def _about_table(ctx: Ctx, about: str):
     if read_as:
         lines.append(S.row("family", {"what": text("Read as"), "text": read_as}))
     dates = []
-    for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to "),
+    for ref, words in (("header:prices_as_of", "Prices as of "), ("header:figures_as_of", "figures to " if usable(ctx, "header:prices_as_of") else "Figures to "),
                        ("header:latest_filing_at", "latest filing read "), ("header:next_results", "next results due ")):
         if usable(ctx, ref):
             dates += [{"text": ("; " if dates else "") + words}, cell(ctx, ref)]

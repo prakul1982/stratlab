@@ -138,6 +138,7 @@ def peers(ctx: Ctx):
         # cfix193: no multiple of its own at the close: its market value at the dated close (D5, S4)
         [H.Name(sym), " is valued at ", H.Ref(f"co:{sym}:cap"), " at the close of ", H.Ref("header:prices_as_of"),
          "; its peers are compared below"])
+    head = head or [{"text": H.short_name(m, sym), "name": sym}, {"text": " and its peers, figure by figure"}]       # ov252: never the page's bare name (D5)
     if blocks[0].id == "peer_scatter":
         # deck241 (the approved deck pictures): the circles take a page, titled by where the company stands among them; the table behind them
         # is a page of its own under the title this page had. The web page keeps its scatter, its table and that title together

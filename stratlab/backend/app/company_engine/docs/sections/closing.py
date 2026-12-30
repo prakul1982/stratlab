@@ -68,7 +68,7 @@ def method(ctx: Ctx):
     # cdeck2b: one row a page: a page left out says why, with the model's own gaps for it after; a page drawn with a part missing says
     # that part
     details: dict[str, list[str]] = {}
-    seen = set()
+    seen, unread = set(), set()
     for g in m.data_gaps:
         what = _plain(g.what)
         name = page_name(ctx, g.section)
@@ -80,6 +80,8 @@ def method(ctx: Ctx):
         why = GAP_WORDS.get(g.why, g.why)
         line = _cut(f"{what[:1].upper()}{what[1:]}" + ("" if why.lower() in what.lower() else f": {why}"), GAP_CHARS)
         details.setdefault(g.section, []).append(line)
+        if g.why in ("not_read_yet", "source_unavailable"):
+            unread.add(line)
     gaps = []
     done = set()
     same: dict[str, int] = {}       # cfix191: pages left out for the same reason and nothing more share one row, the reason said once
@@ -87,7 +89,9 @@ def method(ctx: Ctx):
         if o["id"] in done or _digits(o["why"]):
             continue
         done.add(o["id"])
-        more = details.pop(o["id"], [])[:GAP_DETAILS]
+        # ov252 (HUDCO: "Not drawn: fewer than two quarters are stored; No stored quarters: its source could not be read"): a page left out has said that
+        # nothing is stored; only what else the model says of it follows
+        more = [w for w in details.pop(o["id"], []) if w not in unread][:GAP_DETAILS]
         where = top_line(ctx, page_name(ctx, o["id"]))     # deep206deck: a lender's revenue
         if not more and o["why"] in same:
             r = gaps[same[o["why"]]]

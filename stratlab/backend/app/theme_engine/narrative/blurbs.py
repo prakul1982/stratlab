@@ -150,6 +150,11 @@ _NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|
                            r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
 
 
+def not_business(s: str, name: str = "") -> bool:
+    """Whether a sentence is of a company's name, listing, law or offices and says nothing of what it does (the company deck's own line asks it too)."""
+    return bool(_NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", re.sub(r"^We\s+", "", _without_name(s, name).strip(" ,.")))))
+
+
 def _not_a_fact(s: str, name: str) -> str:
     """Why one sentence says nothing of what the company does ("" when it does) (round 4): it only restates its industry ("is among the
     leading cement companies in India"), only says who owns it ("is a member of the Adani Group"), still reads as boilerplate, speaks as
