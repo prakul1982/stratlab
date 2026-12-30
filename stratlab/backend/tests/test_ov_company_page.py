@@ -360,3 +360,15 @@ def test_a_heading_or_a_list_run_into_a_company_s_text_is_not_printed():
         "X is a next generation IT solutions & services Company. It has offices.": "X is a next generation IT solutions & services Company. It has offices.",
         "X runs FMCG, Paperboards and Agri Business.": "X runs FMCG, Paperboards and Agri Business."}
     assert {t: unheaded(t) for t in said} == said
+
+
+def test_a_business_page_with_no_margin_to_state_says_the_two_amounts():
+    from app.company_engine.model import ratios as R
+    from app.company_engine.narrative import headlines as H
+    m = F.cement()
+    for profit, says in ((168.0, "Net profit was"), (-400.0, "The net loss was")):
+        st = F.statements(1)
+        Y = st.years[0].label
+        st = st.model_copy(update={"lines": {"sales": F.line("sales", [42.0], years=[Y]), "profit": F.line("profit", [profit], years=[Y])}})
+        got = H.business(m.model_copy(update={"statements": st, "ratios": R.compute(st)}), m.header.symbol, Y)
+        assert got and str(got).count(says) == 1 and "on sales of" in str(got)
