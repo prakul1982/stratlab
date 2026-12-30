@@ -1,5 +1,5 @@
 /* one IPO's picture (IpoCard.tsx) */
-.ipo-one h2 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); } .ipo-h2 { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ipo-one h2 { margin: 0; font: 600 var(--t-body)/1.4 var(--sans); } .ipo-part > .ipo-total { margin: -4px 0 0; } .ipo-h2 { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ipo-one ul { margin: 0; padding: 0; list-style: none; }
 .ipo-one p { margin: 0; } .ipo-one p.k-note { max-width: none; }
 .ipo-business { max-width: 92ch; font-size: 15.5px; line-height: 1.55; }

@@ -29,6 +29,8 @@ const EXTRA = ["days", "note", "set", "sent"];
 /** The kinds of alert on a paid plan, and the feature each needs (the form says the same). */
 const PAID: Record<string, string> = { etfgap: "etf_gaps", bizupdate: "biz_updates", mwpl: "stock_futures", mtf: "mtf" };
 
+/** What an alert's buttons are called: a stock can have several, so its own words come with it. */
+const alertName = (a: AnyAlert) => `the alert on ${a.symbol}: ${a.text}`;
 /** The alerts the user set on stocks (Release 246, the picture first): how far each price has to move, the ones on, the ones that fired, and a form for a new one. */
 export function AlertsPage() {
   const { fail, notify, me } = useApp();
@@ -85,12 +87,12 @@ export function AlertsPage() {
     {a.note && <span className="k-sub-line k-any">{a.note}</span>}</>;
   const acts = (a: AnyAlert) => <span className="alert-acts">
     {a.kind === "rule"
-      ? <Link className="btn quiet sm" to={`/n/${a.rule.notebook}`} aria-label={`Open the notebook of the alert on ${a.symbol}`}>Open notebook</Link>
-      : <button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Edit the alert on ${a.symbol}`}><Pencil size={16} />Edit</button>}
-    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete the alert on ${a.symbol}`}><Trash size={16} />{phone && "Delete"}</button></span>;
+      ? <Link className="btn quiet sm" to={`/n/${a.rule.notebook}`} aria-label={`Open the notebook of ${alertName(a)}`}>Open notebook</Link>
+      : <button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Edit ${alertName(a)}`}><Pencil size={16} />Edit</button>}
+    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete ${alertName(a)}`}><Trash size={16} />{phone && "Delete"}</button></span>;
   /** One that went off: "Set again" opens it as it was, and saving it turns it back on. */
-  const firedActs = (a: AnyAlert) => (a.kind === "rule" ? acts(a) : <span className="alert-acts"><button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Set the alert on ${a.symbol} again`}>Set again</button>
-    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete the alert on ${a.symbol}`}><Trash size={16} />{phone && "Delete"}</button></span>);
+  const firedActs = (a: AnyAlert) => (a.kind === "rule" ? acts(a) : <span className="alert-acts"><button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Set again: ${alertName(a)}`}>Set again</button>
+    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete ${alertName(a)}`}><Trash size={16} />{phone && "Delete"}</button></span>);
   const cur = (r: AlertLine) => (r.a.region === "IN" ? "INR" : "USD"), ask = wait ? "…" : "–";
   const cols: Column<AlertLine>[] = [
     { key: "name", header: "Company", rowHeader: true, wrap: true, sortable: true, csv: (r) => r.a.symbol, cell: (r) => who(r.a, r.name) },

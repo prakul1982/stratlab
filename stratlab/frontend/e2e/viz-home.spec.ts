@@ -18,7 +18,7 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
   for (const id of ["watch", "coming"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");                // the important parts are always open
   await openAll(page);
   await expect(page.locator("#made").getByRole("link", { name: "Look up a company" })).toBeVisible();
-  for (const h of ["Your watchlist", "Coming up"]) await expect(main.getByRole("heading", { name: h, exact: true })).toBeVisible();
+  for (const h of ["Your watchlist", "Your companies ahead"]) await expect(main.getByRole("heading", { name: h, exact: true })).toBeVisible();
   await expect(main.getByRole("heading", { name: /[Rr]ed flags/ }).first()).toBeVisible();
   await expect(page.getByTestId("breadth-card")).toBeVisible();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
