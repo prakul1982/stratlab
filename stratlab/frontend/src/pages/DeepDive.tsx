@@ -1,5 +1,5 @@
-import { unsettledNote, saidOn } from "../lib/reportCard";
-import { useEffect, useRef, useState } from "react";
+import { periodSaid, unsettledNote, saidOn } from "../lib/reportCard";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -121,7 +121,7 @@ function ReportCard({ c, cur = "$" }: { c: Card; cur?: string }) {
                 {r.settled_by && <span className="k-note rc-quote"><span className="k-muted">Result from the company's own words:</span> "{r.settled_by.quote}" <a className="link" href={safeHref(r.settled_by.source.url)} target="_blank" rel="noopener noreferrer">{r.settled_by.source.title}, {day(r.settled_by.source.at)} ↗</a></span>}
                 {r.revised && <span className="k-note">Later changed to {r.each && r.revised.low != null ? eachShare(r.revised.low, r.revised.high, r.unit, cur) : target(r.revised.low, r.revised.high, r.unit, cur)} ({day(r.revised.at)}).</span>}
               </span>) },
-            { key: "p", header: "For", cell: (r) => r.period || "No period named" },
+            { key: "p", header: "For", cell: (r) => periodSaid(r.period) },
             { key: "s", header: "Said", numeric: true, cell: (r) => (
               <span className="rc-said">
                 <b className="mono">{r.low == null ? "No figure" : r.each ? eachShare(r.low, r.high, r.unit, cur) : target(r.low, r.high, r.unit, cur)}</b>
@@ -204,10 +204,17 @@ export function DeepDivePage() {
   return <Navigate replace to={{ pathname: `/research/${loc.pathname.startsWith("/research/US/") ? "US" : "IN"}/${encodeURIComponent(symbol.toUpperCase())}`, search: `?${q}`, hash: loc.hash }} />;
 }
 
-/** The part of a company's Full analysis that is asked for and read on the spot, under the deck's own sections: the rule checks, the company's
- * documents and what they say, management's promises. `figures`: the growth and cash tables too, for a reader whose plan does not open the
- * deck's sections (they hold the same figures over more years). Opening it is what the plan counts as a company opened. */
-export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" | "US"; symbol: string; name: string; figures: boolean }) {
+/** One of its parts, for the box it stands in: what the box says, how many it holds, and the part itself (null: this company has none). */
+export interface DeepBit { what?: string; count?: number | null; due?: string; body: ReactNode }
+export interface Deep { v: DeepView | null; /** what stands in every part's place until it is read, or when it can't be */ wait: ReactNode; /** the plan's limit or an error: said on the page, not only in a box */ stopped: boolean;
+  tools: ReactNode; /** the days of its figures and what the plan counts */ notes: ReactNode; made: ReactNode;
+  checks: DeepBit | null; growth: DeepBit | null; cash: DeepBit | null; read: DeepBit | null; business: DeepBit | null; measures: (DeepBit & { name: string }) | null; plans: DeepBit | null; promises: DeepBit | null; documents: DeepBit | null }
+
+/** The parts of a company's Full analysis that are asked for and read on the spot (the rule checks, the company's documents and what they say,
+ * management's promises), each for a box of the page (components/company/FullAnalysis). `figures`: the growth and cash tables too, for a reader
+ * whose plan does not open the deck's sections (they hold the same figures over more years). Opening the analysis is what the plan counts as a
+ * company opened. */
+export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US"; symbol: string; figures: boolean }): Deep {
   const us = region === "US";
   const q = (extra = "") => (us ? `?region=US${extra ? `&${extra}` : ""}` : extra ? `?${extra}` : "");
   const { me, fail, notify, refreshMe } = useApp();
@@ -281,10 +288,16 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
   const salesS = scaleFor(years.flatMap((y) => [y.sales, y.profit]), us, n?.unit), profitS = salesS;
   const capS = scaleFor([...years].reverse().slice(0, 8).flatMap((y) => [y.sales, y.capex, y.cfo, y.fcf, y.debt]), us, n?.unit);
   const b = v?.reads?.business, p = v?.reads?.plans;
-  return (
-    <section className="k-stack co-deep" aria-label={`${v?.name ?? name}: checks, documents and promises`} data-testid="company-deep">
-      <div className="k-row dd-tools">
-        <h2 className="k-section-title">{figures ? "Figures, checks and documents" : "Checks and documents"}</h2>
+  const wait = (
+    <>
+      {limited && <PlanNote>{error}</PlanNote>}
+      {limited && <DeckPassCard region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive_limit" onDone={() => setTries((n) => n + 1)} />}
+      {!limited && error && <ErrorState title="The checks and documents couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
+      {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}
+    </>);
+  const none: Omit<Deep, "tools" | "notes"> = { v, wait, stopped: limited || !!error, made: null, checks: { body: wait }, growth: figures ? { body: wait } : null, cash: figures ? { body: wait } : null, read: { body: wait }, business: null, measures: null, plans: null, promises: { body: wait }, documents: null };
+  const tools = (
+    <div className="k-row dd-tools">
         {v && <>
           <SaveButton kind="deep_dive" label="Save this analysis" name={`${v.name ?? sym} full analysis`} params={{ region, symbol: sym }} />
           {/* EXPORT: every reported year's figures, as numbers in the reporting unit (the company page's 10 years) */}
@@ -292,20 +305,25 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
             columns={yearCsv(n!.unit)} />}
           <ShareResearchButton kind="deep" region={region} target={sym} label="this analysis" />
         </>}
-      </div>
+    </div>);
+  const notes = (
+    <>
       {v?.numbers_at && <p className="k-note">Reported numbers as of {asOf(v.numbers_at, { tz: marketTz(region) })}{v.price_at ? `; last close as of ${asOf(v.price_at, { tz: marketTz(region) })}` : ""}.
         {us && v.source_url && <> From the company's <a className="link" href={safeHref(v.source_url)} target="_blank" rel="noopener noreferrer">filings with the SEC ↗</a>.</>}</p>}
-      {limited && <PlanNote>{error}</PlanNote>}
-      {limited && <DeckPassCard region={region} symbol={sym} name={v?.name ?? sym} source="deep_dive_limit" onDone={() => setTries((n) => n + 1)} />}
-      {!limited && error && <ErrorState title="The checks and documents couldn't be opened" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
-      {!v && !error && <Card>{busy && <p className="k-small" role="status" data-testid="deep-busy">{busy}</p>}<Skeleton label="Reading the reported numbers" lines={5} /></Card>}
       {v?.figures_kept && <p className="k-small k-muted" data-figures-kept>These are the company's figures as read on {fmtDate(v.numbers_at ?? "")}: the latest couldn't be read just now.</p>}
       {v && u?.deepdive_limit != null && (
         <p className="k-note">{deepDiveLimitLine(u.deepdive_used ?? 0, u.deepdive_limit, u.deck_used ?? 0, u.deck_limit, planDecks)}{bought ? " This one is bought and counts for nothing here." : ""} <Link className="link" to="/plans">Plans</Link></p>
       )}
-      {v && n && (
-        <>
-          {figures && <ReportScope section="Growth and margins" source="The company's reported annual and quarterly results">
+    </>);
+  if (!v || !n) return { ...none, tools, notes };
+  const card = v.card, settled = card ? card.met + card.missed : 0;
+  return {
+    v, wait, stopped: limited || !!error, tools, notes,
+    made: <p className="inv-text">Numbers are the company's reported figures.{us ? " Ratios that need a price (market value, P/E, dividend yield) use the latest share price and the share count on the company's latest report." : ""}
+            {" "}The document read quotes the company and links each point to its source; it can miss or misread things, so open the source before relying on it. Nothing here is investment advice.</p>,
+    checks: v.checklist ? { count: v.checklist.checks.length, what: "Fixed rules on its numbers, each with the rule beside it", body: <ChecklistPanel c={v.checklist} /> } : null,
+    growth: figures ? { what: "Growth over 3 and 5 years, and each year's sales and profit", body: (
+          <ReportScope section="Growth and margins" source="The company's reported annual and quarterly results">
           <Panel title="Growth and margins" info="Compound annual growth from the reported annual sales and net profit. EBITDA margin is operating profit before depreciation, interest and tax, as a share of sales.">
             {(() => {
               // a table: Sales, Net profit and earnings per share by the 3 and 5 years' rate a year; a reason a rate is blank is a numbered note under it
@@ -331,15 +349,9 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
                 baseSales={(() => { const f = years.find((y) => y.profit != null); return f?.sales != null ? f.sales / profitS.k : null; })()} />
             </div>
           </Panel>
-          </ReportScope>}
-
-
-          {v.checklist && <ChecklistPanel c={v.checklist} />}
-
-
-          {/* the named holders and the deals tables are the company page's (DD-054); no card here that only linked to them (R15, owner 7 Nov) */}
-
-          {!figures ? null : n.bank ? (
+          </ReportScope>) } : null,
+    /* the named holders and the deals tables are the company page's (DD-054); no card here that only linked to them (R15, owner 7 Nov) */
+    cash: !figures ? null : { what: "Spent on plant and machines, and the cash left after it, by year", body: n.bank ? (
             <Panel title="Capex and cash">
               <p className="k-small k-muted">This is a bank or lender: its revenue is mostly interest, and lending runs through its cash flow, so capex, free cash flow, operating margin and debt to equity don't describe it. The checklist uses return on equity instead.</p>
             </Panel>
@@ -355,8 +367,8 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
                 { key: "f", header: "Free cash flow", numeric: true, cell: (y) => capS.fmt(y.fcf) }, { key: "d", header: "Debt", numeric: true, cell: (y) => capS.fmt(y.debt) }]} />
           </Panel>
           </ReportScope>
-          )}
-
+          ) },
+    read: { what: us ? "Its annual report and releases, read for you" : "Its presentations and calls, read for you", body: (
           <Card>
             <CardHead title="From the company's own documents" sub={v.reads ? `Read ${day(v.reads.at)}, from the documents below.` : us ? `${v.documents.filter((d) => d.kind === "annual_report").length} annual report${v.documents.filter((d) => d.kind === "annual_report").length === 1 ? "" : "s"} and ${v.documents.filter((d) => d.kind === "earnings_release").length} earnings releases filed in the last two years.`
                   : `${v.documents.length} presentations and call transcripts found in the last two years.`}
@@ -372,9 +384,8 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
             {reading && <Skeleton label={us ? "Reading the annual report (10-K) and earnings releases" : "Reading the latest investor presentation and earnings calls"} lines={3} />}
             {!v.reads && !reading && <p className="k-small k-muted">The business model, {v.industry_measures?.label ? `the ${lowerKeepAcronyms(v.industry_measures.label)} measures (${v.industry_measures.measures.slice(0, 3).join(", ")}…), ` : ""}capex plans and management's outlook come from these documents. Reading them takes about a minute and counts as one of your daily AI reads; a read is kept for a week and shared, so someone may already have done it.</p>}
             {v.reads?.problems?.length ? <p className="k-note">Couldn't read: {v.reads.problems.join(" · ")}</p> : null}
-          </Card>
-
-          {b && (
+          </Card>) },
+    business: b ? { what: [b.segments.length ? `${b.segments.length} ${b.segments.length === 1 ? "business" : "businesses"}` : null, "who buys", "what drives it"].filter(Boolean).join(", "), body: (
             <Panel title="Business model">
               <p>{b.summary}</p>
               {b.segments.length > 0 && (
@@ -401,30 +412,26 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
                 ) : null;
               })()}
               <div className="k-row">{b.sources.map((s, i) => <SourceLink key={i} s={s} />)}</div>
-            </Panel>
-          )}
-
-          {b && (b.measures?.length || v.industry_measures?.label) ? (
+            </Panel>) } : null,
+    measures: b && (b.measures?.length || v.industry_measures?.label) ? { name: `${v.industry_measures?.label ?? b.industry ?? "Operating"} measures`, count: b.measures?.length || null, what: "As the company states them", body: (
             <Panel title={`${v.industry_measures?.label ?? b.industry ?? "Operating"} measures, from the company`}
               info="The numbers this industry is judged on (for a hospital, revenue per occupied bed and occupancy), as the company states them in its presentation. They aren't in the financial tables.">
               {b.measures?.length ? (
                 <DataTable label="Operating measures, from the company" rows={b.measures} rowKey={(m, i) => `${m.name}-${i}`} stack
                   columns={[{ key: "n", header: "Measure", rowHeader: true, wrap: true, cell: (m) => <span className="rc-target"><b className="k-small">{m.name}</b>{m.quote && <span className="k-note rc-quote">"{m.quote}"</span>}{m.filed_note && <span className="k-note" data-testid="filed-note">{m.filed_note}.</span>}</span> },
                     { key: "v", header: "Value", numeric: true, cell: (m) => <b className="num">{m.value}</b> },
-                    { key: "p", header: "Period", cell: (m) => m.period ?? "–" },
+                    { key: "p", header: "Period", cell: (m) => periodSaid(m.period) },
                     { key: "c", header: "Change", cell: (m) => m.change ?? "–" },
                     { key: "s", header: "Source", cell: (m) => <SourceLink s={m.source} /> }]} />
               ) : <p className="k-small k-muted">The presentation read didn't state these: {v.industry_measures?.measures.join(", ")}.</p>}
-            </Panel>
-          ) : null}
-
-          {p && (p.capex.length > 0 || p.outlook.length > 0) && (
+            </Panel>) } : null,
+    plans: p && (p.capex.length > 0 || p.outlook.length > 0) ? { count: p.capex.length + p.outlook.length, what: "What it says it will build and expects, with its words", body: (
             <Panel title="Capex and growth plans, in management's words">
               {p.capex.length > 0 && (
                 <DataTable label="Capex plans, in management's words" rows={p.capex} rowKey={(c, i) => `${c.what}-${i}`} stack
                   columns={[{ key: "w", header: "Plan", rowHeader: true, wrap: true, cell: (c) => <span className="rc-target"><b className="k-small">{c.what}</b>{c.quote && <span className="k-note rc-quote">"{c.quote}"</span>}</span> },
                     { key: "a", header: "Amount", numeric: true, cell: (c) => <span className="rc-said">{c.amount ? <b>{c.amount}</b> : "–"}{c.size && <span className="k-note">{c.size}</span>}</span> },
-                    { key: "t", header: "When", cell: (c) => c.timeline ?? "–" },
+                    { key: "t", header: "When", cell: (c) => periodSaid(c.timeline) },
                     { key: "s", header: "Status", cell: (c) => <span className={`badge ${c.status === "done" ? "pass" : c.status === "under way" ? "next" : "skip"}`}>{c.status}</span> },
                     { key: "r", header: "Source", cell: (c) => <SourceLink s={c.source} /> }]} />
               )}
@@ -434,9 +441,8 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
                     { key: "d", header: "When", cell: (o) => saidOn(o.source?.at, day) },
                     { key: "s", header: "Source", cell: (o) => <SourceLink s={o.source} /> }]} />
               )}
-            </Panel>
-          )}
-
+            </Panel>) } : null,
+    promises: { count: card?.rows.length || null, what: card ? (settled ? `${card.met} of ${settled} that can be settled were met` : "Targets it gave, none settled yet") : us ? "Its forecasts, against what happened" : "Targets from its calls, against what happened", body: (
           <Card>
             <CardHead title="Management report card" sub={us
                   ? (v.card ? `What they said in ${v.card.read.length} earnings release${v.card.read.length === 1 ? "" : "s"}, and what the numbers showed. Checked ${day(v.card.at)}.`
@@ -453,17 +459,10 @@ export function DeepPart({ region, symbol: sym, name, figures }: { region: "IN" 
               : us ? "No earnings releases were found in the company's filings for the last two years." : "No earnings-call transcripts were found in the company's filings for the last two years."}</p>}
             {v.card && <ReportCard c={v.card} cur={cur} />}
             {v.card?.problems?.length ? <p className="k-note">Couldn't read: {v.card.problems.join(" · ")}</p> : null}
-          </Card>
-
-          {v.documents.length > 0 && (
+          </Card>) },
+    documents: v.documents.length > 0 ? { count: v.documents.length, what: us ? "Annual reports and earnings releases" : "Reports, calls and slides", body: (
             <Panel title="Documents">
               <DocTable label="Documents" docs={v.documents} />
-            </Panel>
-          )}
-          <CardNote><p className="inv-text">Numbers are the company's reported figures.{us ? " Ratios that need a price (market value, P/E, dividend yield) use the latest share price and the share count on the company's latest report." : ""}
-            {" "}The document read quotes the company and links each point to its source; it can miss or misread things, so open the source before relying on it. Nothing here is investment advice.</p></CardNote>
-        </>
-      )}
-    </section>
-  );
+            </Panel>) } : null,
+  };
 }

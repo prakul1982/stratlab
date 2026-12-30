@@ -2924,10 +2924,6 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
    deck's sections has their own figures first and what the rest is after them */
 .co-full { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
 .co-full > * { min-width: 0; }
-.co-full[data-below] > .co-full-deck { order: 2; }
-.co-deep { gap: var(--s5); }
-.co-deep > .dd-tools > .k-section-title { margin: 0; margin-inline-end: auto; }
-@media (max-width: 640px) { .co-deep > .dd-tools > .k-section-title { flex: 1 1 100%; } }
 .k-card[id] { scroll-margin-top: 72px; }
 .k-card[tabindex="-1"]:focus { outline: none; }
 

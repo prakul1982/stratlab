@@ -78,7 +78,7 @@ test("Free: three peers and the company's own row, three years of profit and los
     await expect(pl.locator("thead th")).toHaveCount(3);
     await expect(st.getByTestId("ct-window").getByRole("button", { name: "Earlier" })).toBeEnabled();
   } else await expect(pl.locator("thead th")).toHaveCount(4);                   // the row names and three years
-  await expect(st.getByRole("combobox", { name: "Statement" })).toHaveCount(0);
+  await expect(st.getByRole("tab")).toHaveCount(0);      // (changed on purpose, 30 Dec 2026: the statements are tabs)
   await expect(st.getByText(/years of profit and loss, the balance sheet, cash flow, ratios and the last \d+ quarters/)).toBeVisible();
   await sane(page, errors, "#co-statements");
 
@@ -134,7 +134,7 @@ test("Basic: every peer and sorting, every statement and the quarters, twelve qu
   await show(page, "co-statements");
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 20_000 });
   for (const name of ["Balance sheet", "Cash flow", "Ratios", "Quarters"]) {
-    await st.getByRole("combobox", { name: "Statement" }).selectOption({ label: name });
+    await st.getByRole("tab", { name }).click();      // (changed on purpose, 30 Dec 2026, the owner's approved page: the statements are tabs)
     await expect(st.getByRole("table", { name: new RegExp(name) })).toBeVisible();
     // the fundamentals page holds fewer years of cash flow than of profit and loss: "–" there, with its note
     if (name === "Cash flow") {

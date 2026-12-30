@@ -5,7 +5,7 @@ import { useViewState } from "../lib/viewState";
 import { download as saveFile } from "../lib/share";
 import { cellText, downloadPath, periodWindow, wholeOnly, yearLabel, type Region, type StatementRow, type Statements } from "../lib/companyTables";
 import { DataTable, ErrorState, PlanNote, Skeleton, usePhone, type Column } from "./kit";
-import { ColumnPick, Pick, shownColumns } from "./viz";
+import { ColumnPick, PartTabs, partProps, shownColumns } from "./viz";
 import "./companyTables.css";
 
 /* Financial statements (lane c-f2): profit and loss, balance sheet, cash flow and ratios by year (as many as are stored, up to 12) and the
@@ -14,6 +14,8 @@ import "./companyTables.css";
 
 const BASIS: Record<string, string> = { consolidated: "Consolidated", standalone: "Standalone" };
 const VIEW = { stmt: "pl", scols: "" };
+/** The tabs on a phone, so all five stay in view. */
+const SHORT: Record<string, string> = { pl: "Profit", balance: "Balance", cashflow: "Cash" };
 
 /** A table of periods: one line a figure, one column a year or a quarter, the newest last. */
 export const periodColumns = (cols: string[], region: Region, quarters: boolean): Column<StatementRow>[] => [
@@ -84,7 +86,6 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
   return (
     <>
       <div className="behind-tools">
-        {options.length > 1 && <Pick label="Statement" value={shown} fallback="pl" onChange={(x) => set({ stmt: x, scols: "" })} options={options} />}
         <ColumnPick all={columns} value={picked.scols} onChange={(x) => set({ scols: x })} />
         {v.can_export && <>
           <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => void file("statements.xlsx")}>{getting === "statements.xlsx" ? "Preparing…" : "Excel"}</button>
@@ -93,7 +94,8 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
         {changed > 0 && <button type="button" className="viz-reset" onClick={() => reset()}>Reset</button>}
       </div>
       <p className="k-small k-muted">{BASIS[v.basis] ?? v.basis} figures in {v.unit}, by {what}{v.full ? `; ${v.years_stored} year${v.years_stored === 1 ? "" : "s"} stored` : ""}.{v.basis_note ? ` ${v.basis_note}` : ""}</p>
-      <PeriodTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} columns={shownColumns(columns, picked.scols)} view={shown} at={`${view}|${v.basis}|${symbol}`} />
+      {options.length > 1 && <PartTabs id="co-stmt" label="Statement" value={shown} onChange={(x) => set({ stmt: x, scols: "" })} items={options.map((o) => ({ ...o, short: SHORT[o.value] ?? o.label }))} />}
+      <div {...partProps("co-stmt", shown)}><PeriodTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} columns={shownColumns(columns, picked.scols)} view={shown} at={`${view}|${v.basis}|${symbol}`} /></div>
       {rows.some((r) => r.worked) && <p className="k-note" data-testid="ct-worked-note">* Worked out from two figures of the same period, not a figure the company reports.</p>}
       {(quarters || shown === "pl") && v.profit_note && <p className="k-note" data-testid="ct-profit-note">{v.profit_note}</p>}
       {/* the "–" note only under a table that has one */}

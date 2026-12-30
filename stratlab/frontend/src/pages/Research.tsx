@@ -30,11 +30,11 @@ import { YourCompanies } from "../components/invest/YourCompanies";
 import { DifferBoxes, figureWords, ownersCsv, PairDeck, PairFlags, PairOwners, PairPicture, PairSide, wordsOf } from "../components/invest/ComparePair";
 import { CompanyButtons, ViewBoxes } from "../components/company/CompanyButtons";
 import { CompanyCard } from "../components/company/CompanyCard";
-import { CompanyWebPage } from "../components/company/CompanyWebPage";
+import { useCompanyWeb } from "../components/company/CompanyWebPage";
+import { boxOfLink } from "../lib/fullBoxes";
 import { DcfCard } from "../components/company/DcfCard";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { useShareCompany } from "../components/ShareCompany";
-import type { WebState } from "../lib/companyPage";
 import { seekTo } from "../lib/seekTo";
 import { AskDeck } from "../components/AskDeck";
 import { suggestions, type Suggestion } from "../components/CompanyCombobox";
@@ -276,13 +276,13 @@ export function CompanyPage() {
 }
 
 /** The company page's three views (R211), as the address says them (?view=analysis); the overview when it says none. */
-const DeepPart = lazy(() => importWithRetry(() => import("./DeepDive")).then((m) => ({ default: m.DeepPart })));
+const FullAnalysis = lazy(() => importWithRetry(() => import("../components/company/FullAnalysis")).then((m) => ({ default: m.FullAnalysis })));
 const COMPANY_VIEWS = ["overview", "analysis", "filings", "dcf"] as const;
 /** rel219: the view a link into one part of the page opens ("…/TCS#filings" from Market Watch, "#co-peers" from the public page). */
 const PART_VIEW: Record<string, (typeof COMPANY_VIEWS)[number]> = { "co-years": "analysis", "co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis", filings: "filings",
   "business-updates": "filings", "named-holders": "filings", "fund-moves": "filings", deals: "filings", "corporate-actions": "filings", "us-owners": "filings", insiders: "filings", "customers-suppliers": "filings" };
 /** Its own table, or a section of the full analysis by its id ("#te-peers": components/theme/usePieces goes there). */
-const partView = (part: string) => PART_VIEW[part] ?? (part.startsWith("te-") ? "analysis" as const : undefined);
+const partView = (part: string) => PART_VIEW[part] ?? (boxOfLink(part) ? "analysis" as const : undefined);
 
 function CompanyView() {
   const { region: r = "IN", symbol = "" } = useParams();
@@ -304,18 +304,12 @@ function CompanyView() {
   const hash = useLocation().hash.slice(1), [kept, keep] = useState(hash), part = hash || kept;
   useEffect(() => { if (hash) keep(hash); }, [hash]);
   const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? partView(part) ?? "overview";
-  const [web, setWeb] = useState<WebState | "wait">("wait"), phone = usePhone();
+  const phone = usePhone(), analysis = useCompanyWeb({ region: region === "US" ? "US" : "IN", symbol: c?.symbol ?? sym, name: c?.name ?? sym, on: !!c && !c.delisted }), web = analysis.state;
   // a view's own reads start when it is first opened (opening the full analysis is what the plan counts), and it stays as it was left
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => { setOpened({}); keep(window.location.hash.slice(1)); }, [sym, region]);
   useEffect(() => { setOpened((o) => (o[view] ? o : { ...o, [view]: true })); }, [view, sym, region]);
   useEffect(() => { if (part && (PART_VIEW[part] || part.startsWith("co-"))) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
-  // F6: the analysis is drawn in pieces (components/theme/usePieces); the figures under it come once its last section is in, so nothing the reader
-  // sees is pushed down. A link to one of them, or an analysis that is still being made or isn't there, has them drawn at once; drawn, they stay
-  const [whole, setWhole] = useState(false);
-  const [below, setBelow] = useState(false);
-  useEffect(() => { setBelow(false); setWhole(false); }, [sym, region]);
-  useEffect(() => { if (opened.analysis && ((web !== "page" && web !== "wait") || whole || PART_VIEW[part] === "analysis")) setBelow(true); }, [opened.analysis, web, whole, part, sym, region]);
   const setView = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true }); };
   // the overview's own parts, one at a time (lib/companyView): the one a link names, else the one in the address, else the key numbers
   const tab = overviewTab(part, params.get("part"));
@@ -507,13 +501,8 @@ function CompanyView() {
         { value: "filings", name: "Filings and deals", line: region === "US" ? "what it told the regulator" : "what it told the exchange", icon: "doc", tint: "orange" }, { value: "dcf", name: "Value it yourself", line: "your own DCF", icon: "compass", tint: "gold" }]} />}
       {!c.delisted && (
         <div className="k-view" hidden={view !== "analysis"} data-testid="view-analysis">
-          {opened.analysis && <CompanyYears region={region} symbol={c.symbol} />}
-          <div className="co-full" data-below={web === "locked" || web === "none" ? "" : undefined}>
-            <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb}
-              show={!!opened.analysis} onWhole={setWhole} /></div>
-            {below && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
-              <DeepPart region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} figures={web === "locked" || web === "none" || web === "ask"} /></Suspense>}
-          </div>
+          {opened.analysis && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={8} /></Card>}>
+            <FullAnalysis key={`${region}:${c.symbol}`} region={region === "US" ? "US" : "IN"} symbol={c.symbol} web={analysis} part={part} /></Suspense>}
         </div>
       )}
       {!c.delisted && view === "dcf" && <DcfCard region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}

@@ -27,3 +27,6 @@
   .co-row > .k-chip { grid-column: 1 / -1; order: 4; justify-self: start; }
   .inv-actions.co-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .inv-actions.co-row > * { grid-column: auto; } .co-row .pop-btn { width: 100%; justify-content: center; }
 }
+.inv-board .surv-badge { font-size: 12px; } .co-row .ct-worked { font-size: 12px; }
+/* the full analysis (FullAnalysis.tsx): the notes over what the filings show, and a page's own part above the deck's in one box */
+.co-notes { display: grid; gap: 4px; } .co-notes:empty { display: none; } .co-own { min-width: 0; } .co-full > .behind { margin-top: 0; }
