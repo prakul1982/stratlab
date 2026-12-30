@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { boxOpen } from "./calm-kit";
-import { open, sane, sessionAs, settle, touchable } from "./pages-kit";
+import { API, open, sane, sessionAs, settle, touchable } from "./pages-kit";
 
 // Plans as approved (29 Dec 2026, picture 38): the reader's own plan is lit, the comparison is a table with its paid features as bars, and what a plan lacks opens in boxes
 const as = (n: number) => sessionAs(`own-${n}`, `u-own-${n}`, `own${n}@example.com`);
@@ -46,4 +46,35 @@ test("plans: what separate tools cost stands in boxes with each price's source, 
   await expect(page.getByTestId("pro-who")).toContainText(/^For /);
   await expect(page.getByTestId("sample-deck-line")).toContainText("Free makes one theme deck a month as a PDF");
   await sane(page, errors);
+});
+
+// the pause of 29 Dec 2026 while the founding price runs: the offer's line is the server's (backend offers.founding_words with `paused`)
+for (const paused of [true, false]) test(`plans: the founding price stands, payments ${paused ? "paused: the notice is on top and nothing can be bought" : "on: it can be bought"}`, async ({ page }, info) => {
+  const cant = "It can't be bought while payments are paused.", line = `Founding-member price for the first 100 members, until 31 Dec 2026, 11:59 pm IST: Pro ₹14,999 a year (was ₹19,999).${paused ? ` ${cant}` : ""}`;
+  const founding = { open: true, until: "2099-12-31T18:29:00+00:00", seats: 100, prices: { basic: 4999, pro: 14999 }, was: { basic: 4999, pro: 19999 }, deadline: "31 Dec 2026, 11:59 pm IST", line, note: { basic: "", pro: "" } };
+  for (const path of ["/me", "/pricing"]) await page.route(`${API}${path}`, async (r) => {
+    const res = await r.fetch(), j = await res.json();
+    await r.fulfill({ response: res, json: { ...j, ...(path === "/me" ? { billing_enabled: true, yearly_enabled: true } : {}), offer: { ...(j.offer ?? {}), mode: "paid", payments: true, yearly: true, founding, paused } } });
+  });
+  const n = (info.project.name === "phone" ? 0 : 1) + (paused ? 0 : 2), errors = await open(page, "/plans", "Compare the plans", sessionAs(`planpause-${n}`, `u-planpause-${n}`, `planpause${n}@example.com`));
+  const pro = page.getByTestId("plan-card-pro"), banner = page.getByTestId("founding-banner"), notice = page.getByTestId("payments-paused");
+  await expect(pro.locator(".k-plan-price")).toContainText("₹14,999");
+  await expect(pro.getByTestId("was-pro")).toHaveText("₹19,999");
+  if (paused) {
+    await expect(banner).toContainText(cant);
+    await expect(pro.getByRole("button", { name: "Payments paused" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Upgrade to/ })).toHaveCount(0);
+    await expect(page.locator('[data-testid^="cancel-note-"]')).toHaveCount(0);                     // the terms of a buy, where nothing can be bought
+    const y = async (l: typeof pro) => (await l.boundingBox())!.y;
+    expect(await y(notice)).toBeLessThan(await y(banner));
+    expect(await y(banner)).toBeLessThan(await y(page.getByTestId("plan-card-free")));
+  } else {
+    await expect(notice).toHaveCount(0);
+    await expect(banner).not.toContainText(cant);
+    await expect(pro.getByRole("button", { name: "Upgrade to Pro" })).toBeEnabled();
+    await expect(page.getByTestId("cancel-note-pro")).toBeVisible();
+  }
+  await settle(page);
+  await sane(page, errors);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
