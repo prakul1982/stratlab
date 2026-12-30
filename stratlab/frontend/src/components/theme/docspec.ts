@@ -112,10 +112,19 @@ export function blockHeadlineSpans(b: Block): Span[] {
 
 /** The source line the deck prints at the foot of every page (gates/layout.py source_line), from the spec's header dates (the model's
  * cells, printed as sent). */
+/** A day of the spec's header, or nothing when it has none: a day not known is left out of the words, never a dash in them (Apple's "exchange closes of –", 30 Dec 2026). */
+export const headerDay = (header: Record<string, unknown> | undefined, key: "figures_as_of" | "prices_as_of"): string => { const t = cellText(header?.[key]).trim(); return /\d/.test(t) ? t : ""; };
+
+/** Whether two headings say one thing: the same words but for the small ones that join them ("Tata Steel against the median of its peers" over "Tata Steel beside the median of
+ *  its peers", 30 Dec 2026). */
+export function sameHeading(a: string, b: string): boolean {
+  const of = (t: string) => (t.toLowerCase().match(/[\p{L}\p{N}%]+/gu) ?? []).filter((w) => !/^(a|an|the|of|its|in|on|to|and|with|against|beside|versus|vs)$/.test(w)).join(" ");
+  return of(a) !== "" && of(a) === of(b);
+}
+
 export function sourceLine(header: Record<string, unknown> | undefined): string {
-  const fy = cellText(header?.figures_as_of);
-  const px = cellText(header?.prices_as_of);
-  const parts = [fy ? `company filings (years to ${fy})` : "company filings", px ? `exchange closes of ${px}` : "exchange closes"];
+  const fy = headerDay(header, "figures_as_of"), px = headerDay(header, "prices_as_of");
+  const parts = [fy ? `company filings (years to ${fy})` : "company filings", ...(px ? [`exchange closes of ${px}`] : [])];
   return `Source: ${parts.join(" and ")}; StratLab analysis. Not investment advice.`;
 }
 

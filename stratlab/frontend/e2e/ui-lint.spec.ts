@@ -246,6 +246,14 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   // R8 the same figure three times on a card
   expect(await fire(`<div class="k-card"><b>₹77,61,298</b><p>Your gain is ₹77,61,298</p><div>Total ₹77,61,298</div></div>`), "R8 repeated figure").toContain("R8");
   expect(await fire(`<div class="k-card"><b>₹77,61,298</b><p>Your gain is ₹12,000</p></div>`), "R8 distinct figures").not.toContain("R8");
+  // (30 Dec 2026: a box of several deck sections: once in each is each section's own figure; a true repeat inside one section, or in the box's words and its section, still fails)
+  const box8 = (own: string, ...secs: string[]) => `<div class="k-card"><h2>Value</h2>${own}${secs.map((s, i) => `<section data-testid="te-section-s${i}">${s}</section>`).join("")}</div>`, says8 = (n: number) => "<p>It grew +10.1% a year.</p>".repeat(n);
+  expect(await fire(box8("", says8(1), says8(1), says8(1))), "R8 once in each of three sections").not.toContain("R8");
+  expect(await fire(box8("", says8(1), says8(3))), "R8 three times in one section").toContain("R8");
+  const bars8 = (cls: string) => box8("", says8(1) + `<div class="${cls}">${"<div><span>₹2.75 lakh cr</span></div>".repeat(4)}</div>`);
+  expect(await fire(bars8("wc-plot")), "R8 a chart's own amounts, drawn in HTML").not.toContain("R8");
+  expect(await fire(bars8("tiles")), "R8 the same amounts as tiles").toContain("R8");
+  expect(await fire(box8(says8(1), says8(1), says8(2))), "R8 in the box's words and twice in a section").toContain("R8");
   // R9 four cards and one alone
   const cells = (n: number) => Array.from({ length: n }, (_, i) => `<div class="k-card" style="height:90px">Card ${i}</div>`).join("");
   expect(await fire(`<div class="grid">${cells(5)}</div>`), "R9 4+1").toContain("R9");

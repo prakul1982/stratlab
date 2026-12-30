@@ -514,7 +514,8 @@ function HeatGrid({ block, s }: { block: Block; s: Score }) {
   const phone = usePhone();
   // web205 (the cement theme's parts side by side at 390: one column showing, the rest scrolled out of sight): on a phone a grid of more
   // than three columns is a card a row, each measure and its shaded figure two to a line
-  const cards = phone && s.cols.length > 3;
+  // (30 Dec 2026: three measures named in words are as wide: the peers' table was cut at its second. Only a grid of numbers under numbers keeps three)
+  const cards = phone && s.cols.length > (grid ? 3 : 2);
   return (
     <div className="wc wc-heat" data-chart="heatmap" data-mode={h.mode}>
       {cards ? (
