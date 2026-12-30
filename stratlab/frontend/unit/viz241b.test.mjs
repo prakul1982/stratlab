@@ -9,7 +9,7 @@ register("data:text/javascript," + encodeURIComponent(`export async function res
 
 const spread = await import("../src/lib/spread.ts");
 const ipo = await import("../src/lib/ipoView.ts");
-const { actionsHeadline, actionsLine, means } = await import("../src/lib/actionsLine.ts");
+const { actionDays, actionsHeadline, means } = await import("../src/lib/actionsLine.ts");
 
 const apart = (ps) => ps.every((p, i) => ps.every((q, j) => j <= i || Math.hypot(p.x - q.x, p.y - q.y) >= p.r + q.r));
 
@@ -138,21 +138,23 @@ test("India's company calls join the Calendar; the US's are its results days", (
   assert.equal(callRows([r, { ...r, id: "B", region: "US" }, { ...r, id: "C", date: "2027-02-01" }], "2027-01-10", () => null).length, 1);
 });
 
-test("the corporate actions line: every action drawn once on its ex-date, none over another, at any width", () => {
+// (changed on purpose, the redesign, picture 93, 30 Dec 2026: a box a day instead of circles on a line; still every action once, on its own ex-date, at any width)
+test("the corporate actions days: every action once on its ex-date, whole weeks when they don't fit one row, at any width", () => {
   const mk = (i, d, kind = "dividend") => ({ id: `a${i}`, symbol: `S${i}`, name: null, kind, text: "Dividend", ex_date: d });
-  const marks = [...Array.from({ length: 23 }, (_, i) => mk(i, "2026-12-18")), mk(23, "2026-12-24", "bonus"), mk(24, "2026-12-25"), mk(25, "2027-01-08", "split")];
-  for (const w of [320, 990]) {
-    const l = actionsLine(marks, "2026-12-25", w, 150);
-    assert.equal(l.put.length, marks.length);
-    assert.ok(l.tall <= 150 + 1e-9, `${w}: ${l.tall}`);
-    const wide = w / (l.to - l.from + 1);
-    for (const [i, a] of l.put.entries()) {
-      const day = Math.round(Date.parse(`${a.m.ex_date}T00:00:00Z`) / 864e5) - l.from;
-      assert.ok(a.x - l.d / 2 >= day * wide - 1e-6 && a.x + l.d / 2 <= (day + 1) * wide + 1e-6, "inside its own day");
-      for (const b of l.put.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= l.d - 1e-6, "no two overlap");
-    }
+  const marks = [...Array.from({ length: 23 }, (_, i) => mk(i, "2026-12-18", i % 2 ? "split" : "dividend")), mk(23, "2026-12-24", "bonus"), mk(24, "2026-12-25"), mk(25, "2027-01-08", "split")];
+  for (const across of [6, 15, 24]) {
+    const g = actionDays(marks, "2026-12-25", across), all = g.days.flatMap((d) => d.acts.map((a) => [d.date, a]));
+    assert.equal(all.length, marks.length);
+    for (const [d, a] of all) assert.equal(d, a.ex_date);
+    assert.equal(g.days.reduce((n, d) => n + d.marks.reduce((k, m) => k + m.n, 0), 0), marks.length, "the marks add up to the actions");
+    assert.ok(g.days.some((d) => d.date === "2026-12-25"));
+    if (g.weeks) { assert.ok(g.cols === 7 || g.cols === 14); assert.equal(g.days.length % g.cols, 0); assert.equal(new Date(`${g.days[0].date}T00:00:00Z`).getUTCDay(), 1, "a row starts on a Monday"); }
+    else assert.equal(g.days.length, 22);
   }
-  assert.equal(actionsLine([], "2026-12-25", 900, 150), null);
+  // a busy day: each kind once, with its count; a day with few: a mark an action
+  const busy = actionDays(marks, "2026-12-25", 24).days[0];
+  assert.deepEqual(busy.marks, [{ kind: "dividend", n: 12 }, { kind: "split", n: 11 }]);
+  assert.equal(actionDays([], "2026-12-25", 24), null);
   assert.equal(actionsHeadline(3, 6), "3 ex-dates ahead, 6 just gone");
   assert.equal(actionsHeadline(1, 0), "1 ex-date ahead, none just gone");
   assert.equal(actionsHeadline(0, 212), "Nothing ahead, 212 ex-dates just gone");
@@ -266,6 +268,15 @@ test("business groups: the longer periods are offered only as far back as closes
   assert.deepEqual(g.spanOf("c:2026-03-03..2026-11-19", held), { from: "2026-03-03", to: "2026-11-19" });
   assert.equal(g.spanOf("1y", held), null);
   assert.equal(g.monthsBefore("2026-08-31", 6), "2026-02-28");
+});
+
+test("one group against the index: the line starts at zero on the period's first day and ends on its last", async () => {
+  const g = await import("../src/lib/groupsView.ts"), days = ["2025-12-31", "2026-06-30", "2026-11-30", "2026-12-30"];
+  assert.equal(g.lineFrom("1d", days, null), "2026-11-30"); assert.equal(g.lineFrom("1y", days, null), "2025-12-30"); assert.equal(g.lineFrom("ytd", days, null), "2025-12-31");
+  assert.equal(g.lineFrom("6m", days, { from: "2026-06-30", to: "2026-12-30" }), "2026-06-30");
+  const c = g.lineOver(days, { group: [0, 10, 21, 32], index: [null, 100, 50, 100] }, "2026-07-02");
+  assert.deepEqual(c, { days: days.slice(1), lines: { group: [0, 10, 20], index: [0, -25, 0] } });
+  assert.deepEqual(g.lineOver(days, { group: [0, 10, 21, 32] }, "2025-01-01", "2026-12-01").lines.group, [0, 10, 21]);
 });
 
 test("business groups: the filters, a company's name finding its group, and the move over the page's period", async () => {

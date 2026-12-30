@@ -29,3 +29,5 @@
 .rot-trail { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; } .rot-trail input[type="range"] { width: 120px; }
 @media (max-width: 640px) { .calm-actions [data-testid="rot-top"] { flex: 1 1 100%; } .calm-actions [data-testid="rot-top"] > * { width: 100%; } .calm-actions [data-testid="rot-top"] button { flex: 1; } .rot-trail { min-height: 44px; } }
 @media (max-width: 640px) { [data-testid="sr-card"] .viz-headline:first-child h2 { min-height: 2.8em; } }   /* two lines once the companies are read, held from the start */
+/* what the circles and the upright line are */
+.sr-key { margin: 0; } .sr-key .viz-key.up::before, .sr-key .viz-key.down::before { width: 10px; height: 10px; border-radius: 50%; } .sr-key .viz-key.sr-mark::before { width: 3px; height: 14px; background: var(--ink); }

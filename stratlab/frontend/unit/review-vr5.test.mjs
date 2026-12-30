@@ -87,8 +87,7 @@ test("VR5-owner-1: the Invest home's watchlist shows six, with See all in its he
   // (changed on purpose, site87, owner: every stock is in the card, which ends level with the column beside it; the list scrolls inside it
   // only past the room it has. No row count and no "See all": every stock is already there)
   assert.doesNotMatch(src, /WATCH_SHOWN|watch-see-all/);
-  assert.match(src, /<WatchTable region=\{region\} symbols=\{mine\.map\(\(w\) => w\.symbol\)\}/);
-  assert.doesNotMatch(src, /<span className="eyebrow">\{REGION_NAME\[r\]\}<\/span>\n\s+<WatchTable/);
-  // LIVE3-015 changed this on purpose: the six are rows of a table (they were tiles)
-  assert.match(src, /<WatchTable region=\{region\} symbols=\{mine\.map/);       // (changed on purpose, site87)
+  // (changed on purpose, 30 Dec 2026, the owner's approval: a box a company, every one still in the card)
+  assert.match(src, /<WatchBoxes order=\{order\} region=\{region\} symbols=\{mine\.map\(\(w\) => w\.symbol\)\}/);
+  assert.doesNotMatch(src, /<span className="eyebrow">\{REGION_NAME\[r\]\}<\/span>\n\s+<WatchBoxes/);
 });

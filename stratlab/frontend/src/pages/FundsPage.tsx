@@ -5,10 +5,12 @@ import { eyebrowOf } from "../lib/eyebrow";
 import { bigMoney, fmtDate, pct } from "../lib/format";
 import { homeRegion } from "../lib/homeMarket";
 import { aboutUsdBig, fromCrore, type FundList, type FundRow } from "../lib/funds";
-import { FUND_FILTERS, FUND_RETURNS, FUND_SIZES, FUND_SORTS, FUNDS_VIEW, YEARS, aheadBy, barScale, fundShort, fundsAsk, fundsHeadline, gapTicks, reach, returnsOf, subWords } from "../lib/fundsView";
+import { FUND_FILTERS, FUND_RETURNS, FUND_SIZES, FUND_SORTS, FUNDS_VIEW, YEARS, aheadBy, barScale, fundShort, fundsAsk, fundsHeadline, gapTicks, reach, returnsOf, riskTint, subWords } from "../lib/fundsView";
 import { TYPED, useViewState } from "../lib/viewState";
-import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Key, Pick, PictureWait, filterChips, holdsOf, shownColumns, Spread, VsBar, type SpreadItem } from "../components/viz";
+import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Key, Pick, PictureWait, filterChips, holdsOf, shownColumns, Spread, VsCell, type SpreadItem } from "../components/viz";
 import { Card, DataTable, EmptyState, ErrorState, Signed, Skeleton, usePhone, type Column } from "../components/kit";
+import { Tag } from "../components/kit/blocks";
+import "../components/invest/invest.css";
 
 /* Mutual funds (feat207mf, Release 241): every open-ended fund in AMFI's fund performance table. The picture leads: each fund as a circle by how far its direct
  * plan stands from its own index over the period chosen, as large as the money it manages. Under it, closed until it is asked for (the calm rule), every fund as a line: its house, its size, its direct plan's
@@ -69,7 +71,7 @@ export function FundsPage() {
   const scales = useMemo(() => Object.fromEntries(YEARS.map((y) => [y.value, barScale(rows, y.value)])), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const ret = (r: FundRow, y: string) => {
     const x = returnsOf(r, y);
-    return <><Signed value={x.fund} fmt={(v) => pct(v, 1)} /><VsBar value={x.fund} against={x.index} {...scales[y]} />{x.index != null && <span className="k-sub-line">index {pct(x.index, 1)}</span>}</>;
+    return <VsCell value={x.fund} against={x.index} text={<Signed value={x.fund} fmt={(v) => pct(v, 1)} />} beside={x.index != null ? <>index {pct(x.index, 1)}</> : null} {...scales[y]} />;
   };
   const period = YEARS.find((y) => y.value === years)!.label;
   const allColumns: Column<FundRow>[] = [
@@ -78,12 +80,12 @@ export function FundsPage() {
     { key: "aum", sortable: true, header: "Size (AUM)", numeric: true, sortValue: (r) => r.aum_cr, csv: (r) => r.aum_cr, csvHeader: "AUM (₹ crore)",
       cell: (r) => (r.aum_cr == null ? "–" : <>{bigMoney(fromCrore(r.aum_cr), "INR")}{rate ? <span className="k-sub-line">{aboutUsdBig(fromCrore(r.aum_cr), rate)}</span> : null}</>) },
     { key: "r1", sortable: true, header: "1 year, direct plan", cardLabel: "1 year, direct", numeric: true, sortValue: (r) => r.r1y, csv: (r) => r.r1y, csvHeader: "1-year return, direct plan (%)",
-      info: "The direct plan's return over the year, and the benchmark's (index) under it.", cell: (r) => ret(r, "1") },
+      info: "The direct plan's return over the year, and the benchmark's (index) beside it. The bar is the fund, the mark on it the index.", cell: (r) => ret(r, "1") },
     { key: "r3", sortable: true, header: "3 years, direct plan", cardLabel: "3 years, direct", numeric: true, sortValue: (r) => r.r3y, csv: (r) => r.r3y, csvHeader: "3-year return a year, direct plan (%)",
-      info: "A year, compounded over three years: the direct plan's, and the benchmark's under it.", cell: (r) => ret(r, "3") },
+      info: "A year, compounded over three years: the direct plan's, and the benchmark's beside it. The bar is the fund, the mark on it the index.", cell: (r) => ret(r, "3") },
     { key: "r5", sortable: true, header: "5 years, direct plan", cardLabel: "5 years, direct", numeric: true, sortValue: (r) => r.r5y, csv: (r) => r.r5y, csvHeader: "5-year return a year, direct plan (%)",
-      info: "A year, compounded over five years: the direct plan's, and the benchmark's under it.", cell: (r) => ret(r, "5") },
-    { key: "risk", header: "Riskometer", wrap: true, cell: (r) => r.risk || "–" },
+      info: "A year, compounded over five years: the direct plan's, and the benchmark's beside it. The bar is the fund, the mark on it the index.", cell: (r) => ret(r, "5") },
+    { key: "risk", header: "Riskometer", wrap: true, sortable: false, cell: (r) => (r.risk ? <Tag tint={riskTint(r.risk)}>{r.risk}</Tag> : "–") },
     { key: "ahead", sortable: true, header: `Ahead of its index, ${period}`, numeric: true, info: "The direct plan's return less its own benchmark's, in points; past one year, points a year.",
       csv: (r) => { const g = aheadBy(r, years); return g == null ? null : Number(g.toFixed(2)); }, cell: (r) => { const g = aheadBy(r, years); return g == null ? "–" : <Signed value={g} fmt={(v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`} />; } },
     { key: "house", header: "Fund house", wrap: true, cell: (r) => r.amc || "–" },
@@ -125,7 +127,7 @@ export function FundsPage() {
       <DataTable label="Mutual funds" rows={rows} rowKey={(r) => r.id} stack sort={{ key: sorted, desc: NATURAL(f.sort) !== !!f.turn, onSort }}
         more={data && rows.length < data.total ? { total: data.total, load: more, busy, noun: "funds" } : undefined}
         empty="No fund matches these filters." rowAttrs={(r) => ({ "data-fund": r.id })} columns={columns} />
-      <p className="k-note">The mark on each bar is the fund's own index over the same time: green is ahead of it, red behind.</p>
+      <p className="k-note">The white mark is the fund's own index over the same time: a green bar is ahead of it, a red one behind.</p>
     </BehindPart>);
 
   return (
@@ -153,14 +155,15 @@ export function FundsPage() {
           <Card><EmptyState title={q ? "No fund matches those words" : narrowed ? "No fund matches these filters" : "No fund in this category yet"} action={narrowed ? { label: "Clear filters", onClick: clear } : undefined}>
             {q ? "Try the fund house's name, or fewer words." : "The industry body's table has no fund that meets them all."}</EmptyState></Card>)
         : (
-          <Card className="viz-card" label="Every fund against its own index" testId="funds-picture">
+          <Card className="viz-card inv-board" label="Every fund against its own index" testId="funds-picture">
             <div className="viz-part">
-              <p className="k-note">{years === "1" ? "Returns over 1 year" : `Returns a year over ${period}`}, direct plans. A fund right of the line did better than the index it measures itself against.
-                {without > 0 && ` The other ${without.toLocaleString("en-IN")} ${without === 1 ? "has" : "have"} no ${period.replace(/s$/, "").replace(" ", "-")} figure, so ${without === 1 ? "it is" : "they are"} only in the list.`}
-                {rows.length < data.total && (stuck.current === ask ? ` Drawn: the first ${rows.length.toLocaleString("en-IN")} of ${data.total.toLocaleString("en-IN")}; the rest couldn't be read just now.` : ` Reading the rest: ${rows.length.toLocaleString("en-IN")} of ${data.total.toLocaleString("en-IN")} so far.`)}</p>
-              <Spread items={items} min={-lim} max={lim} ticks={gapTicks(lim, years, phone)} mark={{ at: 0 }} height={(items.length > 150 ? 330 : 230) + (phone ? 30 : 0)} big={phone ? 34 : 46} small={3}
+              <header className="viz-headline"><h2>{f.against === "ahead" ? "Each stands ahead of its own index" : f.against === "behind" ? "Each stands behind its own index" : `${tally.ahead.toLocaleString("en-IN")} of ${tally.of.toLocaleString("en-IN")} beat the index they measure against`}</h2>
+                <span className="k-note">{years === "1" ? "over 1 year" : `a year, over ${period}`}, direct plans</span></header>
+              <Spread items={items} min={-lim} max={lim} ticks={gapTicks(lim, years, phone)} mark={{ at: 0 }} height={(items.length > 150 ? 360 : items.length > 12 ? 300 : 210) + (phone ? 30 : 0)} big={phone ? 40 : 66} small={phone ? 4 : 6}
                 label={`${items.length} funds by how far each stands from its own index over ${period}. The list below has every one.`} />
               <Key items={[{ tone: "up", text: "Ahead of its index" }, { tone: "down", text: "Behind it" }]}>A bigger circle manages more money</Key>
+              {(without > 0 || rows.length < data.total) && <p className="k-note">{without > 0 && `The other ${without.toLocaleString("en-IN")} ${without === 1 ? "has" : "have"} no ${period.replace(/s$/, "").replace(" ", "-")} figure yet, so ${without === 1 ? "it is" : "they are"} only in the list.`}
+                {rows.length < data.total && (stuck.current === ask ? ` Drawn: the first ${rows.length.toLocaleString("en-IN")} of ${data.total.toLocaleString("en-IN")}; the rest couldn't be read just now.` : ` Reading the rest: ${rows.length.toLocaleString("en-IN")} of ${data.total.toLocaleString("en-IN")} so far.`)}</p>}
             </div>
           </Card>)}
       {data && rows.length > 0 && <Behind page="funds" rows={[

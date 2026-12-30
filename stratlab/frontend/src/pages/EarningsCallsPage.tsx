@@ -1,3 +1,4 @@
+import { shortName } from "../lib/movers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
@@ -14,13 +15,15 @@ import { SIZE_NAME, indexChoices, type Facets } from "../components/CalendarFilt
 import { RegionSwitch } from "../components/Research";
 import { Behind, BehindPart, CalmHead, ColumnPick, DayTimes, filterChips, FilterBar, FindBox, HowMade, Key, Lead, Pick, PictureWait, shownColumns, ViewControls, type TimeChip } from "../components/viz";
 import { Card, DataTable, EmptyState, ErrorState, PlanNote, Seg, usePhone, type Column } from "../components/kit";
+import { Tag } from "../components/kit/blocks";
+import "../components/invest/invest.css";
 
 /* /research/earnings-calls (f5): the Calendar's "Earnings calls" tab. Every results call and meeting with analysts or investors
  * coming up, India from the companies' own notices to the exchange (date, time and zone as filed, the notice and a webcast or
  * dial-in link when the filing gives one) and the US from the results calendar (the day and the session). "Held" lists the last
  * three weeks with what was filed after each call: its transcript, recording and presentation. Links are only ever the filings'
  * own. Free: this week's calls; Basic: the full calendar, the filters and the feed (plans.py earnings_calls). Facts only.
- * web246 (the owner's pick 49): the days stand across and the time of day down, so clashes show; the list, with every notice and dial-in link, is a row under it. */
+ * The redesign (picture 94): a card a day, its companies in order of time; the list, with every notice and dial-in link, is a row under it. */
 
 export interface CallLink { kind: string; label: string; url: string; filed: string | null }
 export interface CallRow {
@@ -36,6 +39,8 @@ interface CallsView {
 }
 
 const WHEN = [{ value: "upcoming", label: "Coming up" }, { value: "past", label: "Held" }];
+
+const SESSION: Record<string, string> = { before: "Before open", during: "In session", "z-after": "After close" };
 
 /** "Mon 16 Nov" or "Mon 16 Nov to Wed 18 Nov" for a run of meetings. */
 export function callDay(r: Pick<CallRow, "date" | "until">): string {
@@ -61,7 +66,7 @@ function Links({ r }: { r: CallRow }) {
   return (
     <span className="calls-links">
       {oneEach(r.links).map((x) => (
-        <a key={x.url} className="link" href={safeHref(x.url)} target="_blank" rel="noopener noreferrer">
+        <a key={x.url} className="btn quiet sm" href={safeHref(x.url)} target="_blank" rel="noopener noreferrer">
           {x.label}<span aria-hidden="true"> ↗</span><span className="sr-only">, {r.name} (opens in a new tab)</span>
         </a>
       ))}
@@ -137,14 +142,14 @@ export function EarningsCallsPage() {
 
   const tz = marketTz(region), IN = region === "IN", facets = data?.facets ?? null;
   const cols: Column<CallRow>[] = [
-    { key: "when", header: past ? "Held" : "When", rowHeader: true, cell: (r) => (
+    { key: "co", header: "Company", rowHeader: true, wrap: true, csv: (r) => (r.name === r.symbol ? r.name : `${r.name} · ${r.symbol}`), cell: (r) => (
+      <><Link className="link" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`} title={r.name}>{shortName(r.name)}</Link>
+        {/* LIVE14A-019: a row whose source gives no name ("AGTX · AGTX") says the ticker once */}
+        {(r.name !== r.symbol || r.mine) && <span className="k-sub-line k-muted">{[r.name !== r.symbol && r.symbol, r.mine && "yours"].filter(Boolean).join(" · ")}</span>}</>) },
+    { key: "when", header: past ? "Held" : "When", cell: (r) => (
       <span className="calls-when"><span className="nowrap">{callDay(r)}{r.date === data?.today ? " · today" : ""}</span>
         {callTime(r) && <span className="k-sub-line">{callTime(r)}</span>}</span>) },
-    { key: "co", header: "Company", wrap: true, cell: (r) => (
-      <><Link className="link" to={`/research/${r.region}/${encodeURIComponent(r.symbol)}`}>{r.name}</Link>
-        {/* LIVE14A-019: a row whose source gives no name ("AGTX · AGTX") says the ticker once */}
-        {(r.name !== r.symbol || r.mine) && <span className="k-note k-muted">{r.name !== r.symbol ? ` · ${r.symbol}` : ""}{r.mine ? " · yours" : ""}</span>}</>) },
-    { key: "type", header: "Event", wrap: true, cell: (r) => r.type_label + (r.noticed ? "" : " (from the filing after it)") },
+    { key: "type", header: "Event", wrap: true, cell: (r) => <>{r.type === "meet" ? r.type_label : <Tag tint="blue">{r.type_label}</Tag>}{!r.noticed && <span className="k-sub-line">from the filing after it</span>}</>, csv: (r) => r.type_label + (r.noticed ? "" : " (from the filing after it)") },
     { key: "sec", header: IN ? "Sector" : "Industry division", wrap: true, cell: (r) => r.sector ?? <span className="k-muted">–</span>, csv: (r) => r.sector ?? "" },
     { key: "cap", header: "Market value", numeric: true, cell: (r) => (r.cap != null ? screenCap(r.cap, region) : <span className="k-muted">–</span>), csv: (r) => r.cap ?? "" },
     { key: "links", header: "Links", wrap: true, csv: (r) => r.links.map((x) => `${x.label}: ${x.url}`).join(" | "), cell: (r) => <Links r={r} /> },
@@ -154,7 +159,7 @@ export function EarningsCallsPage() {
   const tone = (m: CallMark): TimeChip["tone"] => (f.tint === "mine" ? (m.mine ? "gold" : "flat") : f.tint === "size" ? (m.cap == null ? "flat" : m.cap >= mid ? "blue" : "sand") : m.type === "meet" ? "flat" : "blue");
   // the middle company of these days: larger ones and smaller ones, whatever the market or the season
   const mid = useMemo(() => { const c = (data?.marks ?? []).map((m) => m.cap).filter((x): x is number => x != null).sort((a, b) => a - b); return c.length ? c[Math.floor(c.length / 2)] : Infinity; }, [data?.marks]);
-  const chipOf = (m: CallMark): TimeChip => ({ id: m.id, band: bandOf(m), name: m.symbol, time: m.local ?? null, tone: tone(m), mine: f.tint !== "mine" && m.mine, href: `/research/${region}/${encodeURIComponent(m.symbol)}`,
+  const chipOf = (m: CallMark): TimeChip => ({ id: m.id, name: m.symbol, time: m.local ?? (m.session ? SESSION[bandOf(m)] : "No time given"), tone: tone(m), mine: f.tint !== "mine" && m.mine, href: `/research/${region}/${encodeURIComponent(m.symbol)}`,
     facts: [m.name, [m.type === "call" ? "Earnings call" : m.type === "meet" ? "Analyst or investor meet" : "Results", callDay(m), callTime({ ...m, region })].filter(Boolean).join(", "), ...(m.cap != null ? [`Worth ${screenCap(m.cap, region)}`] : []),
       ...(m.links.length ? [`Filed: ${m.links.join(", ")}`] : []), ...(m.mine ? ["Yours"] : [])] });
   const key = f.tint === "mine" ? [{ tone: "gold" as const, text: "Yours" }, { tone: "flat" as const, text: "Others" }] : f.tint === "size" ? [{ tone: "blue" as const, text: "The larger half" }, { tone: "sand" as const, text: "The smaller half" }, { tone: "flat" as const, text: "No market value kept" }]
@@ -208,17 +213,17 @@ export function EarningsCallsPage() {
         ) : !data.rows.length ? (
           <Card><EmptyState title={nothing.replace(/\.$/, "")} action={narrowed ? { label: "Clear filters", onClick: clear } : data.scope === "mine" ? { label: "See all companies", onClick: () => setScope("all") } : undefined}>
             {`${fmtDate(data.from, { weekday: true, year: false })} to ${fmtDate(data.to, { weekday: true, year: false })}.`}</EmptyState></Card>
-        ) : picture.bands.length > 0 && (
-          <Card className="viz-card" label="When they are, days across and the time of day down" testId="calls-picture">
+        ) : picture.some((d) => d.marks.length) && (
+          <Card className="viz-card inv-board" label="When they are, a card a day in order of time" testId="calls-picture">
             <div className="viz-part">
-              <div className="viz-headline"><h2>{past ? "When they were" : "When they are"}</h2>
+              <div className="viz-headline"><h2>{past ? "When they were" : "When they are"}</h2><span className="k-note">{IN ? "times in India" : "before the open or after the close"}</span>
                 <ViewControls label="How the days are drawn">
                   <Pick label="Show" value={f.days} fallback="with" onChange={(v) => set({ days: v })} options={DAYS_DRAWN} />
                   <Pick label="Colour by" value={f.tint} fallback="kind" onChange={(v) => set({ tint: v })} options={CALL_TINTS} />
                 </ViewControls></div>
-              <Key items={key.filter((k) => drawn.has(k.tone))}>{f.tint !== "mine" && data.marks?.some((m) => m.mine) ? "An outline is one of your stocks. " : ""}{IN ? "Times in India's time." : ""}</Key>
+              <DayTimes label="A card a day, in order of time" today={data.today} days={picture.map((d) => ({ date: d.date, count: d.count, chips: d.marks.map(chipOf) }))} />
+              <Key items={key.filter((k) => drawn.has(k.tone)).map((k) => ({ ...k, shape: "bar" as const }))}>{f.tint !== "mine" && data.marks?.some((m) => m.mine) ? "An outline is one of your stocks" : null}</Key>
             </div>
-            <DayTimes label="Days across, the time of day down" today={data.today} bands={picture.bands} days={picture.days.map((d) => ({ date: d.date, count: d.count, chips: d.marks.map(chipOf) }))} />
           </Card>)}
       {data && !pending && <Behind page="calls" rows={[
         { id: "calls", testId: "calls-table", name: past ? "Held" : "Coming up", count: data.matching, what: past ? "each with what was filed after it: transcript, recording, presentation" : IN ? "each with its notice and its webcast or dial-in link" : "each with its session, and the release once it is filed",

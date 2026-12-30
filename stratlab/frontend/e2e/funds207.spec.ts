@@ -88,13 +88,14 @@ test("Free sees a fund's facts and its largest five holdings, with the Basic pla
   await shot(page, "fund-free", phone);
 });
 
+// (changed on purpose, the redesign 88, 30 Dec 2026: what the month did is a tag, "Added to", with the count under it; shares, bonds and cash are one table)
 test("Pro sees every holding with the change in shares since the month before", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   await signIn(page, who("pro", phone));
   await page.goto("/invest/funds/parag-parikh-flexi-cap-fund");
   await expect(page.getByTestId("behind")).toBeVisible({ timeout: 30_000 });
   const card = await openRow(page, "fund-holdings");
-  await expect(card.getByRole("table", { name: "Holdings" })).toContainText(/Added [\d,]+ shares|Cut [\d,]+ shares|Same shares/, { timeout: 30_000 });
+  await expect(card.getByRole("table", { name: "Holdings" })).toContainText(/(Added to|Cut)[+−][\d,]+ shares|Same/, { timeout: 30_000 });
   await expect(card).toContainText("Since Oct 2026:");
   await expect(page.locator("main")).not.toContainText("Basic plan");
   expect(await card.locator("tbody tr").count()).toBeGreaterThan(5);

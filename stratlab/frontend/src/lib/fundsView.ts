@@ -74,3 +74,9 @@ export function fundsHeadline(t: { ahead: number; of: number }, what: string, pe
   if (against === "behind") return `${n(t.of)} ${w}${t.of === 1 ? "fund" : "funds"} fell behind ${t.of === 1 ? "its" : "their"} index`;
   return `${n(t.ahead)} of ${n(t.of)} ${w}funds beat their index`;
 }
+
+/** The colour of a riskometer's word: the two highest in red and orange, the middle in gold, the rest in green. */
+export function riskTint(risk: string): "red" | "orange" | "gold" | "green" | "grey" {
+  const w = risk.trim().toLowerCase();
+  return w === "very high" ? "red" : w === "high" ? "orange" : /^moderate(ly high)?$/.test(w) ? "gold" : /low/.test(w) ? "green" : "grey";
+}

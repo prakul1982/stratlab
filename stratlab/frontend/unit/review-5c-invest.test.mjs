@@ -144,8 +144,9 @@ test("R5C-006: every Invest home link opens its page on the market picked there"
   assert.deepEqual(ui.investStrip("US").map((t) => t.to), ["/research/screens?region=US", "/research/rotation?region=US", "/research/scan?region=US", "/research/corporate-actions?region=US"]);
   assert.equal(ui.investStrip("IN")[2].to, "/research/scan?set=nifty50&region=IN");
   const home = read("src/pages/SpaceHomes.tsx");
-  assert.match(home, /const tools: Tool\[\] = investStrip\(region\)\.map\(\(t\) => \(\{ \.\.\.INVEST_STRIP\[t\.key\], to: t\.to \}\)\);/);
-  assert.match(home, /<Link to=\{withRegion\("\/research\/investor", region\)\} className="link">At a glance →<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: the doors are boxes with a drawing each, still opened from investStrip's addresses)
+  assert.match(home, /investStrip\(region\)\.map\(\(t\) => \{ const d = INVEST_DOORS\[t\.key\]/); assert.match(home, /<BoxRow key=\{t\.key\} to=\{t\.to\}/);
+  assert.match(home, /<Link to=\{withRegion\("\/research\/investor", region\)\} className="btn quiet sm">At a glance<\/Link>/);
   // LIVE4-008: the header link says "All N →" when the day has more than the six named
   assert.match(home, /<Link to=\{withRegion\("\/research\/results", region\)\} className="link" data-testid="invest-results-all">/);
   assert.match(home, /<Link to="\/research\/filings\?region=IN" className="link">All filings →<\/Link>/);

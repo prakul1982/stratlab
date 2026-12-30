@@ -35,7 +35,7 @@ test("an ETF badge never sets today's price against yesterday's NAV (R5O-005)", 
   assert.equal(gapAtPrice(row, 257.0, "2026-10-07").gap, -0.31);   // a 7 Oct price is
   const badge = read("src/components/EtfGap.tsx");
   assert.match(badge, /close` : ""\)/);
-  assert.match(read("src/pages/EtfGapsPage.tsx"), /header: "Close vs NAV"/);
+  assert.match(read("src/pages/EtfGapsPage.tsx"), /header: "Gap at the close"/);   // (renamed on purpose, the redesign 89, 30 Dec 2026)
 });
 
 test("AAPL's page: no unsourced segment split, an insider net that matches its rows, US grouping (R5O-007)", async () => {

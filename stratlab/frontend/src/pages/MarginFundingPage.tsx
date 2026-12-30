@@ -12,9 +12,12 @@ import { LineChart } from "../components/Charts";
 import { XYChart } from "../components/chart/XYChart";
 import { AlertButton } from "../components/AlertForm";
 import { Info } from "../components/ui";
-import { Behind, BehindPart, CalmHead, ColumnPick, Columns, cutSpan, FigureStrip, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, PictureWait, shownColumns, spanName, SpanPick, Tiles } from "../components/viz";
-import { Card, CardHead, ChartFrame, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, PlanNote, ResultBlock, Skeleton, StockPicker, usePhone, useRange, type Column } from "../components/kit";
+import { Behind, BehindPart, CalmHead, ColumnPick, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, PictureWait, shownColumns, spanName, SpanPick, ViewControls } from "../components/viz";
+import { Card, CardHead, ChartFrame, DataTable, Delta, EmptyState, ErrorState, FactTable, Field, FormActions, FormGrid, PlanNote, Skeleton, StockPicker, usePhone, useRange, type Column } from "../components/kit";
+import { BoxRow, GainBars, ShareBoxes, SplitBar } from "../components/kit/blocks";
+import { EvenGrid } from "../components/invest/EvenGrid";
 import "./margin.css";
+import { Figures } from "../components/invest/Figures";
 
 /* /invest/margin-funding (the picture leads since Release 241): the money brokers together had lent under the margin trading facility, day by day since it was
  * first kept; the reader's own holdings and watchlist under it; and what a position of their own costs and does to their money. Dated facts and arithmetic: no
@@ -117,11 +120,12 @@ function Calculator({ step, setStep }: { step: string; setStep: (v: string) => v
   const days = out?.for_days ?? 0;
   const each = parseCustom(step), size = each?.kind === "number" ? each.n : Number(step) || 10;
   const after = out ? moneyAfter(out, size) : null;
+  const halves = out ? [{ id: "own", name: "Your money", value: out.own, text: inr(out.own), tint: "blue" as const }, { id: "lent", name: "The broker’s money", value: out.funded, text: inr(out.funded), tint: "gold" as const }] : [];
   return (
-    <Card id="mtf-cost" className="viz-card">
+    <Card id="mtf-cost" className="viz-card inv-board">
       <div className="mf-own">
         <div className="viz-part mf-form">
-          <div className="viz-headline"><h2>What your MTF position costs<Info label="Your MTF position">Enter your own position. Interest is worked out daily on the funded amount, as most brokers charge it. Check your broker's contract note for the exact figures.</Info></h2></div>
+          <div className="viz-headline"><h2>What your position costs<Info label="Your MTF position">Enter your own position. Interest is worked out daily on the funded amount, as most brokers charge it. Check your broker's contract note for the exact figures.</Info></h2><span className="k-note">arithmetic on your numbers</span></div>
           <FormGrid onSubmit={run} label="Your MTF position">
             <Field label="Buy price" unit="₹" inputMode="decimal" placeholder="1000" value={f.buy} onChange={set("buy")} error={shownErr("buy")} info="The price you pay for each share." />
             <Field label="Shares" inputMode="numeric" placeholder="100" value={f.qty} onChange={set("qty")} error={shownErr("qty")} />
@@ -133,37 +137,29 @@ function Calculator({ step, setStep }: { step: string; setStep: (v: string) => v
             <Field label="Margin to keep" unit="%" inputMode="decimal" placeholder="Optional" value={f.maint_pct} onChange={set("maint_pct")} error={shownErr("maint_pct")} info="The margin your broker asks you to keep, as a percent of the position's value. Add it to see the price where your margin falls under it." />
             <FormActions>
               <button className="btn" disabled={busy}>{busy ? "Working it out…" : "Work it out"}</button>
-              <span className="k-note">Arithmetic on the numbers you enter, not advice.</span>
             </FormActions>
           </FormGrid>
-        </div>
-        <div className="viz-part mf-cost">
-          {!out ? (busy ? <Skeleton label="Working it out" lines={5} />
-            : bad ? <p className="k-small" data-testid="mtf-cost-wait">Fix the figures marked above to see what the position costs.</p>
-            : failed ? <p className="k-small" role="alert">{failed}</p>
-            : <p className="k-small" data-testid="mtf-cost-wait">Press Work it out for these figures.</p>) : (
-            <ResultBlock testId="mtf-cost-out" label={`Holding for ${days} day${days === 1 ? "" : "s"} costs`} big={inr(out.costs, 2)}
-              note={`${out.cost_pct_own != null ? `${pctPlain(out.cost_pct_own, 2)} of your own money · ` : ""}${inr(out.interest_day, 2)} a day in interest`}
-              split={{ aLabel: "You pay", aValue: inr(out.own), aPct: out.value ? (out.own / out.value) * 100 : 0, bLabel: "Broker funds", bValue: inr(out.funded) }}
-              rows={[
-                { label: "Interest", value: inr(out.interest, 2) },
-                { label: "Charges", value: inr(out.costs - out.interest, 2) },
-                { label: "To break even, the price needs to reach", value: <>{inr(out.breakeven, 2)} <span className="k-muted">({pct(out.breakeven_pct, 2)})</span></>, highlight: true },
-                ...(out.breach_price != null ? [{ label: "Price where the margin falls under your broker's %",
-                  value: <>{inr(out.breach_price, 2)} <span className="k-muted">({(out.breach_fall_pct ?? 0) > 0 ? `${pctPlain(out.breach_fall_pct, 2)} under ${inr(out.breach_from, 2)}` : `already at or under it at ${inr(out.breach_from, 2)}`})</span></> }] : []),
-                ...(out.pnl != null ? [
-                  { label: `At ${inr(out.price, 2)}, the position is ${out.pnl >= 0 ? "up" : "down"}`, value: <>{inr(Math.abs(out.pnl), 2)} <span className="k-muted">({pct(out.pnl_pct_own, 1)} of your part)</span></> },
-                  { label: "Margin left at that price", value: pctPlain(out.margin_now_pct, 1) }] : []),
-              ]} />
-          )}
+          {out && after && <div className="mf-split"><SplitBar label="Who pays for the shares" parts={halves} /><ShareBoxes label="Who pays for the shares" cols={1} parts={halves} /></div>}
         </div>
         <div className="viz-part mf-money">
-          <div className="viz-headline"><h2>What it does to your {out ? inr(out.own) : "own money"}</h2><Pick label="Price steps" value={step} fallback="10" onChange={setStep} options={MOVES} custom={{ kind: "number", unit: "%", min: 1, max: 50, step: 0.5 }} /></div>
-          {after ? (<>
-            <Columns testId="mtf-moves" label={`What moves of the share's price do to your ${inr(out!.own)}, after interest and charges`} bars={after.map((m) => ({ id: String(m.move), name: m.move ? `Share ${pct(m.move, m.move % 1 ? 1 : 0)}` : "No move", value: m.pct, text: pct(m.pct, 0),
-              title: `${m.move ? `The share ${m.move > 0 ? "up" : "down"} ${Math.abs(m.move)}%` : "The share's price unchanged"}: ${signedInrCompact(m.rupees)}, ${pct(m.pct, 1)} of your own money` }))} />
+          <div className="viz-headline"><h2>What it does to your own money</h2><Pick label="Price steps" value={step} fallback="10" onChange={setStep} options={MOVES} custom={{ kind: "number", unit: "%", min: 1, max: 50, step: 0.5 }} /></div>
+          {!out || !after ? (busy ? <Skeleton label="Working it out" lines={8} />
+            : bad ? <p className="k-small" data-testid="mtf-cost-wait">Fix the figures marked beside this to see what the position costs.</p>
+            : failed ? <p className="k-small" role="alert">{failed}</p>
+            : <p className="k-small" data-testid="mtf-cost-wait">Press Work it out for these figures.</p>) : (<>
+            <Figures testId="mtf-cost-out" label={`Holding for ${days} day${days === 1 ? "" : "s"}`} cols={3} figures={[
+              { label: "Your money", value: inr(out.own), note: `of ${inr(out.value)}` }, { label: "Borrowed", value: inr(out.funded), note: `${pctPlain(out.value ? out.funded / out.value * 100 : 0, 0)} of it, from the broker` },
+              { label: `Interest, ${days} day${days === 1 ? "" : "s"}`, value: inr(out.interest, 2), note: `${inr(out.interest_day, 2)} a day`, tone: "down" },
+              { label: "Costs in all", value: inr(out.costs, 2), note: `${out.cost_pct_own != null ? `${pctPlain(out.cost_pct_own, 2)} of your money` : "interest and charges"}${out.costs > out.interest ? `, ${inr(out.costs - out.interest, 2)} of it charges` : ""}` },
+              { label: "Breaks even at", value: inr(out.breakeven, 2), note: `${pct(out.breakeven_pct, 2)} on the price`, icon: "scale", tint: "blue" },
+              { label: "Broker asks for more under", value: out.breach_price != null ? inr(out.breach_price, 2) : "–", icon: "warn", tint: "orange", tone: out.breach_price != null ? "due" : undefined,
+                note: out.breach_price == null ? "add the margin to keep" : (out.breach_fall_pct ?? 0) > 0 ? `${pctPlain(out.breach_fall_pct, 2)} under ${inr(out.breach_from, 2)}` : `already there at ${inr(out.breach_from, 2)}` },
+              ...(out.pnl != null ? [{ label: `At ${inr(out.price, 2)}`, value: `${out.pnl < 0 ? "−" : "+"}${inr(Math.abs(out.pnl), 2)}`, note: `${pct(out.pnl_pct_own, 1)} of your money`, icon: "line" as const, tint: "blue" as const, tone: out.pnl < 0 ? "down" as const : "up" as const },
+                { label: "Margin left then", value: pctPlain(out.margin_now_pct, 1), note: "of the position's value", icon: "percent" as const, tint: "blue" as const }] : [])]} />
+            <GainBars testId="mtf-moves" label={`What moves of the share's price do to your ${inr(out.own)}, after interest and charges`} rows={after.map((m) => ({ id: String(m.move), value: m.pct, text: pct(m.pct, 1), pct: signedInrCompact(m.rupees),
+              name: m.move ? `Price ${m.move > 0 ? "up" : "down"} ${Math.abs(m.move)}%` : "Price as bought" }))} />
             <p className="k-note">After {days} day{days === 1 ? "" : "s"} of interest and your charges.{after.some((m) => m.pct < -100) ? " Below −100% is a loss of more than you put in." : ""}</p>
-          </>) : <p className="k-small">It is drawn from the figures you enter.</p>}
+          </>)}
         </div>
       </div>
     </Card>
@@ -247,48 +243,49 @@ export function MarginFundingPage() {
           <Pick label="Funded" value={f.lent} fallback="" onChange={(x) => set({ lent: x })} options={LENTS} custom={{ kind: "range", unit: "₹ cr", ...holdsOf(yours.map((r) => r.crore)) }} />
           <Pick label="Change in 30 days" value={f.d30} fallback="" onChange={(x) => set({ d30: x })} options={CHANGES} custom={{ kind: "range", unit: "%", ...holdsOf(yours.map((r) => r.d30?.pct)) }} /></> }] : undefined}>
           <Field label="Look up a stock">{(id) => <StockPicker id={id} value={pick} placeholder="Any stock's margin funding" onPick={(s) => open(s)} />}</Field>
-          {(p ? draws : me?.plan_info?.features?.mtf !== false) && <><SpanPick label="Period" times={times} options={rng.options} value={range} fallback="all" onChange={setRange} />
-            <Pick label="Show" value={show} fallback="end" onChange={(x) => set({ show: x })} options={SHOWS} />
-            <Pick label="By" value={by} fallback="day" onChange={(x) => set({ by: x })} options={STEPS} /></>}
+          {(p ? draws : me?.plan_info?.features?.mtf !== false) && <SpanPick label="Period" times={times} options={rng.options} value={range} fallback="all" onChange={setRange} />}
         </FilterBar>)}
       {reason && <p className="k-note" data-testid="mtf-status" role="status">{reason}</p>}
       {pick && <OneStock key={pick} symbol={pick} />}
       {error ? <ErrorState title="The margin funding numbers couldn't be read" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>
         : !p || !m ? <Card className="viz-card"><div className="viz-part"><PictureWait high={phone ? 330 : 400} label="Reading the margin trading disclosure" /></div></Card> : (
-        <Card className="viz-card" label="The market's MTF book" testId="mtf-market">
+        <Card className="viz-card inv-board" label="The market's MTF book" testId="mtf-market">
           <div className="viz-part">
             {!m.as_of ? <EmptyState title="No margin funding data yet">{p.status.reason ?? "The exchange's first disclosure will show here once it is published."}</EmptyState>
               : !p.full ? <PlanNote>The book day by day is on the {p.plan_needed} plan.</PlanNote>
               : all.length < 2 ? <EmptyState title="Not enough days to draw yet">The chart appears once two days of the exchange's disclosure are in.</EmptyState> : (<>
-                <div className="viz-headline"><h2>{SAID[show]}<Info label="The market's MTF book">{p.about.book}</Info></h2><p className="k-note">{show === "end" ? `At the end of each ${unit.toLowerCase()}` : `Each ${unit.toLowerCase()}`}{flat ? "; the scale starts near the lowest" : ""}</p></div>
+                <div className="viz-headline"><h2>{SAID[show]}<Info label="The market's MTF book">{p.about.book}</Info></h2><span className="k-note">{show === "end" ? `at the end of each ${unit.toLowerCase()}` : `each ${unit.toLowerCase()}`}{flat ? "; the scale starts near the lowest" : ""}</span>
+                  <ViewControls label="What is drawn"><Pick label="Show" value={show} fallback="end" onChange={(x) => set({ show: x })} options={SHOWS} /><Pick label="By" value={by} fallback="day" onChange={(x) => set({ by: x })} options={STEPS} /></ViewControls></div>
                 {drawn.length < 2 ? <EmptyState title="Not enough to draw" action={{ label: "Every day held", onClick: () => { rng.pick("all"); set({ range: "all", by: "day" }); } }}>These days make a single {unit.toLowerCase()}. Try more days, or a shorter step.</EmptyState>
                   : <XYChart key={`${range}-${by}-${show}`} series={[{ values: vals, color: "var(--pos-call)", width: 2, label: SHOWS.find((o) => o.value === show)!.label, area: flat || show === "net" ? undefined : { base: 0, color: "var(--pos-call)" } }]} labels={drawn.map(name)} times={drawn.map((r) => r.day)}
                       refs={show === "net" ? [{ v: 0, strong: true }] : []} includeZero={!flat} ranges={false} table={false} format={exact} axisFormat={axisCrore} height={phone ? 220 : 280} ariaLabel={`${SAID[show]}, by ${unit.toLowerCase()}, in rupees crore`} />}
               </>)}
-          </div>
-          {m.as_of && <FigureStrip label="The market's margin funding" figures={[
-            { label: `Funded on ${day}`, value: cr(m.end), note: m.stocks != null ? `${m.stocks.toLocaleString("en-IN")} stocks` : undefined },
-            { label: "That day", value: moved != null ? signedInrCompact(moved * CRORE) : "–", note: m.start ? pct((moved ?? 0) / m.start * 100, 1) : undefined },
+          {m.as_of && <Figures label="The market's margin funding" figures={[
+            { label: `Lent on ${day}`, value: cr(m.end), note: m.stocks != null ? `${m.stocks.toLocaleString("en-IN")} stocks` : undefined },
+            { label: "That day", value: moved != null ? signedInrCompact(moved * CRORE) : "–", tone: moved == null ? undefined : moved < 0 ? "down" : "up", note: m.start ? pct((moved ?? 0) / m.start * 100, 1) : undefined },
             { label: "New that day", value: cr(m.fresh), note: "lent" }, { label: "Closed that day", value: cr(m.liquidated), note: "paid back" },
-            { label: "Over 30 days", value: m.d30 ? signedInrCompact(m.d30.crore * CRORE) : "–", note: m.d30 ? `${pct(m.d30.pct, 1)} since ${noYear(m.d30.from)}` : "Needs 30 days of data" },
+            { label: "Over 30 days", tone: !m.d30 ? undefined : m.d30.crore < 0 ? "down" : "up", value: m.d30 ? signedInrCompact(m.d30.crore * CRORE) : "–", note: m.d30 ? `${pct(m.d30.pct, 1)} since ${noYear(m.d30.from)}` : "Needs 30 days of data" },
             ...(draws && top && drawn.length > 1 ? [{ label: show === "end" ? "Most in the period" : `Largest ${unit.toLowerCase()}`, value: cr(high), note: name(top) }] : [])]} />}
+          </div>
           <div className="viz-part" data-testid="mtf-yours">
-            <div className="viz-headline"><h2>Your shares' margin funding</h2>{funded.length > 0 && <p className="k-note">{funded.length} of {mine.length} had money lent against them on {day}</p>}</div>
+            <div className="viz-headline"><h2>Your shares</h2><span className="k-note">{funded.length > 0 ? `${funded.length} of ${mine.length} you hold or watch had money lent against them on ${day}` : "margin funding on what you hold or watch"}</span></div>
             {!yours.length ? <p className="k-small">Add Indian stocks to <Link className="link" to="/holdings">My Holdings</Link> or your <Link className="link" to="/research/watchlist">watchlist</Link>, or look one up above.</p>
               : !funded.length ? <p className="k-small">{mine.length ? "None of them had margin funding in the newest disclosure." : "None of them matches these filters."}</p>
-              : <Tiles tiles={funded.slice(0, 8).map((r) => ({ id: r.symbol, name: r.symbol, sub: r.held ? "You hold it" : "Watchlist", line: <><i>{cr(r.crore)}</i> lent{r.d30 ? `, ${pct(r.d30.pct, 1)} in 30 days` : ""}</>, figure: r.pct_shares != null ? `${pctPlain(r.pct_shares, 2)} of shares` : "–", onOpen: () => open(r.symbol) }))} />}
+              : <EvenGrid cols={3} label="Your shares with money lent against them">{[...funded.slice(0, 8).map((r) => <div className="gap-card" key={r.symbol} data-id={r.symbol}><BoxRow icon="bank" tint="blue" name={r.symbol} onOpen={() => open(r.symbol)} value={cr(r.crore)} under={r.d30 ? `${pct(r.d30.pct, 1)} in 30 days` : "lent against it"}>
+                {r.held ? "You hold it" : "Watchlist"}{r.pct_shares != null ? `, ${pctPlain(r.pct_shares, 2)} of its shares` : ""}</BoxRow></div>),
+                <BoxRow key="add" icon="search" tint="grey" dashed name="Add a stock" to="/research/watchlist">to your watchlist, or look one up above</BoxRow>]}</EvenGrid>}
           </div>
         </Card>)}
       {(p || error) && <Calculator step={f.step} setStep={(x) => set({ step: x })} />}   {/* Release 236: drawn with the figures above it, which would push it off the screen */}
       {p && !error && <Behind page="mtf" rows={[
-        mine.length > 0 && { id: "mine", testId: "mtf-mine", name: "Your holdings and watchlist", count: mine.length, what: "the amount funded, of the shares issued, its change over a day and 30 days",
+        mine.length > 0 && { id: "mine", icon: "people", tint: "blue", testId: "mtf-mine", name: "Your holdings and watchlist", count: mine.length, what: "the amount funded, of the shares issued, its change over a day and 30 days",
           csv: { name: "margin funding your stocks", label: "Margin funding for your stocks", columns: own, rows: mine }, body: () => (
             <BehindPart label="Your holdings and watchlist" tools={<ColumnPick all={own} value={f.mycols} extra={MINE_EXTRA} onChange={(x) => set({ mycols: x })} />}>
               <DataTable stack label="Margin funding for your stocks" rows={mine} rowKey={(r) => r.symbol} rowAttrs={(r) => ({ "data-stock": r.symbol })} columns={shownColumns(own, f.mycols, MINE_EXTRA)}
                 rowNote={(r) => (r.funded ? undefined : "No margin funding in the newest disclosure")} />
               {!p.full && <p className="k-note">A year of each stock's funding and alerts on a funded level are on the {p.plan_needed} plan.</p>}
             </BehindPart>) },
-        draws && { id: "book", testId: "mtf-book", name: `The market's book by ${unit.toLowerCase()}`, count: rows.length, what: "the amount funded, new lending, lending closed",
+        draws && { id: "book", open: "wide", testId: "mtf-book", name: `The market's book by ${unit.toLowerCase()}`, count: rows.length, what: "the amount funded, new lending, lending closed",
           csv: { name: `margin funding by ${unit.toLowerCase()} ${kept[0]?.day ?? ""} to ${kept[kept.length - 1]?.day ?? ""}`, label: "The market's margin-funded book", columns: book, rows: [...rows].reverse() }, body: () => (
             <BehindPart label="The market's book" tools={<ColumnPick all={book} value={f.cols} extra={BOOK_EXTRA} onChange={(x) => set({ cols: x })} />}>
               <DataTable label={`The market's margin-funded book by ${unit.toLowerCase()}`} rows={[...rows].reverse()} rowKey={(r) => r.day} columns={shownColumns(book, f.cols, BOOK_EXTRA)} />

@@ -274,13 +274,12 @@ test("An IPO's page is a table for every block: a full red herring prospectus re
   await expect(objects.getByRole("row", { name: /Prepayment of all or a portion.*42\.23.*10\.6%/ })).toBeVisible();
   await expect(objects.getByRole("row", { name: /Funding our working capital.*74\.92.*18\.7%/ })).toBeVisible();
   await expect(objects.getByRole("row", { name: /General corporate purposes.*Not given/ })).toBeVisible();
-  // the risks: five in the picture, every one in the table, each with its page
+  // the risks: every one in the table, each with its page
   const risks = page.getByTestId("ipo-risks");
   await expect(risks).toContainText("top 10 customers");
   await expect(risks.getByRole("row", { name: /We derive a significant part of our revenue.*31$/ })).toBeVisible();
   await expect(risks.locator("tbody tr")).toHaveCount(12);
-  await expect(page.getByTestId("ipo-risk-list").getByRole("listitem")).toHaveCount(5);
-  await expect(page.getByTestId("ipo-risk-list").getByRole("button", { name: "12 in the full table" })).toBeVisible();
+  // (30 Dec 2026, one IPO as approved: the risks are one box, with every one of them in it; the short list of five over it is gone)
   // the key indicators beside the peers, and the price to earnings against them
   await expect(page.getByTestId("ipo-kpis")).toContainText("Order book");
   await expect(page.getByTestId("ipo-peer-kpis")).toContainText("Thermax");
@@ -352,19 +351,23 @@ test("one IPO's picture: the dates, who owns it, who the shares are for, what th
   expect((await request.put(`${API}/invest/ipos/alerts`, { headers: auth, data: { on: false, events: ["open", "close", "allotment", "listing"], markets: ["IN"], sme: false, issues: [] } })).ok()).toBeTruthy();
   const errors = await open(page, "/invest/ipos/in-bse-4907", "Who the shares are kept for", sessionFor(basic(phone)));
   const pic = page.getByTestId("ipo-picture");
-  await expect(pic.getByTestId("ipo-kept")).toContainText("Anchor investors, 7,36,000");
+  await expect(pic.getByTestId("ipo-kept")).toContainText(/Anchor investors\s*7,36,000/);
   await expect(pic.getByTestId("ipo-kept")).toContainText("Prospectus, page 55.");
-  await expect(pic.getByTestId("ipo-paid")).toContainText("₹12.50");
-  await expect(pic.getByTestId("ipo-cases")).toContainText("Company, tax: 7 cases");
-  await expect(pic.getByTestId("ipo-cases")).toContainText("₹10.77 cr");
-  await expect(pic.getByTestId("ipo-says")).toContainText("Our top 10 suppliers accounted for");
+  // (30 Dec 2026, one IPO as approved: what the owners paid, the cases and the document's words are in their boxes)
+  await rows(page, "owners");
+  await expect(page.getByTestId("ipo-paid")).toContainText("₹12.50");
   await expect(page.locator("main .btn:not(.quiet):visible"), "one filled button").toHaveCount(1);
   await expect(page.getByRole("link", { name: "Prospectus", exact: true })).toHaveAttribute("href", /^https:\/\/www\.sebi\.gov\.in\//);
-  // the issue's own terms are always shown; "n in the full table" brings the risks' tab and the address keeps it
+  // the issue's own terms are always shown; a press on the risks' box opens it and the address keeps it
   await expect(page.locator("#issue")).toHaveAttribute("data-open", "");
-  await pic.getByRole("button", { name: /^\d+ in the full table$/ }).click();
+  await openRow(page, "risks");
   await expect(page.getByTestId("ipo-risks")).toBeVisible();
   await expect(page).toHaveURL(/open=risks/);
+  await openRow(page, "cases");
+  await expect(page.getByTestId("ipo-cases-table").getByRole("row", { name: /Company.*tax.*7/i }).first()).toBeVisible();
+  await expect(page.getByTestId("ipo-cases-table")).toContainText("10.77");
+  await openRow(page, "words");
+  await expect(page.getByTestId("ipo-words")).toContainText("Our top 10 suppliers accounted for");
   await rows(page, "split", "years", "cases", "words");
   await expect(page.getByTestId("ipo-split").getByRole("row", { name: /market maker.*1,31,200/i })).toBeVisible();
   await expect(page.getByTestId("ipo-cases-table").getByRole("row", { name: /Possible dues, in all.*10\.79/ })).toBeVisible();

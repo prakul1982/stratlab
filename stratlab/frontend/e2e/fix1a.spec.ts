@@ -120,13 +120,13 @@ test("compare runs: the two selects fill their card and show a run's whole name 
 
 test("the company compare page: no note runs out of its cell, and the AI read follows the figures (LIVE1A-048/049)", async ({ page }) => {
   const errors = await open(page, "/research/compare?region=IN&a=TCS&b=INFY");
-  await expect(page.getByRole("heading", { name: "The numbers side by side" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Their numbers, side by side" })).toBeVisible({ timeout: 30_000 });      // (changed on purpose, the redesign, picture 98, 30 Dec 2026)
   const overflow = await page.evaluate(() => Array.from(document.querySelectorAll("main td, main th")).filter((c) => {
     const cell = c.getBoundingClientRect();
     return Array.from(c.querySelectorAll("*")).some((x) => x.getBoundingClientRect().right > cell.right + 1);
   }).length);
   expect(overflow, "cells with text running past them").toBe(0);
-  const ai = await page.getByRole("heading", { name: "AI comparison" }).boundingBox(), numbers = await page.getByRole("heading", { name: "The numbers side by side" }).boundingBox();
+  const ai = await page.getByRole("heading", { name: "Where they differ" }).boundingBox(), numbers = await page.getByRole("heading", { name: "Their numbers, side by side" }).boundingBox();
   expect(ai!.y, "the AI read is under the figures").toBeGreaterThan(numbers!.y);
   expect(errors).toEqual([]);
 });

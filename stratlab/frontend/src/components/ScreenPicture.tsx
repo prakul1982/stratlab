@@ -6,6 +6,7 @@ import type { Bound, RangeId, ScreenMeta, ScreenResult } from "../lib/screens";
 import type { Spread } from "../lib/scatter";
 import { Pick, Scatter, SpreadSlider, ViewControls, type Dot } from "./viz";
 import { Info } from "./ui";
+import { OpenBoxes, type IconName, type Tint } from "./kit/blocks";
 import "./screenpic.css";
 
 export const PIC_DEFAULT = { x: "market_cap", y: "chg_1y", size: "same", colour: "one", /** picture or list */ show: "picture", /** the filters' open subject */ group: "", /** the reader's own periods, as columns and measures */ own: "" };
@@ -152,14 +153,13 @@ export function RangeFilters({ title, ids, meta, spreads, coming = [], draft, bo
   );
 }
 
-/** The subjects in a row; a press opens one, a second closes it. A number says how many of a subject's filters are set. */
-export function FilterGroups({ groups, open, onOpen, children }: { groups: { id: string; title: string; set: number }[]; open: string; onOpen: (id: string) => void; children: ReactNode }) {
+/** The filters by subject, a box each (picture 58): what is set in it stands on the box, and a press opens its drop-downs and sliders under its row, one at a time. */
+const LOOK: Record<string, [IconName, Tint]> = { size: ["building", "grey"], growth: ["upload", "green"], profit: ["check", "blue"], value: ["compass", "gold"], debt: ["coins", "orange"], owners: ["person", "purple"], trend: ["pulse", "teal"], flags: ["warn", "red"], more: ["list", "grey"] };
+export function FilterGroups({ groups, open, onOpen, children }: { groups: { id: string; title: string; /** each filter set in it, in words */ said: string[] }[]; open: string; onOpen: (id: string) => void; children: ReactNode }) {
   return (
     <div className="scr-groups">
-      <div className="scr-tabs" role="group" aria-label="Filters by subject">
-        {groups.map((g) => <button key={g.id} type="button" aria-expanded={open === g.id} aria-controls="scr-group" onClick={() => onOpen(open === g.id ? "" : g.id)}>{g.title}{g.set > 0 && <span className="scr-n">{g.set}<span className="sr-only"> set</span></span>}</button>)}
-      </div>
-      {open && <div id="scr-group" className="scr-group" role="region" aria-label={groups.find((g) => g.id === open)?.title}>{children}</div>}
+      <OpenBoxes label="Filters by subject" min={230} open={open || null} onOpen={(id) => onOpen(id ?? "")} boxes={groups.map((g) => ({ id: g.id, name: g.title, icon: LOOK[g.id][0], tint: LOOK[g.id][1],
+        what: g.said.length ? <span className="scr-set">{g.said.length > 2 ? `${g.said[0]} and ${g.said.length - 1} more` : g.said.join(", ")}</span> : "Any", body: () => <div className="scr-group">{children}</div> }))} />
     </div>
   );
 }

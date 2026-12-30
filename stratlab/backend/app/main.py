@@ -7155,6 +7155,12 @@ def screens_meta(region: str = "IN", profile=Depends(current_profile)):
     return ok({**got, "pending": stock_pages.day_due(got.get("region") or region, got.get("as_of"))})
 
 
+@app.get("/research/screens/ready")
+def screens_ready(region: str = "IN", profile=Depends(current_profile)):
+    """The ready screens the page starts from, with how many companies meet each now (from the stored index)."""
+    return ok(screens.ready(region))
+
+
 @app.get("/research/screens/spread")
 def screens_spread(region: str = "IN", periods: str = "", profile=Depends(current_profile)):
     """Release 241: where every company sits on each number filter (the bars behind the sliders), from the stored index. `periods`: price changes over

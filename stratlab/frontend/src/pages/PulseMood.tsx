@@ -7,6 +7,8 @@ import { researchApi, type MoodBreadthRow, type NewsItem, type PulseAI, type Pul
 import { keepMood, keptMood, moodOldAt, moodStale } from "../lib/moodCache";
 import { companyRows, crore, fromHighText, moverRows, movedBy, quoteMove, riskLevel, sectorCount, sessionHeader, sessionWord, signedPoints, signedPts, signedWhole, storyOf, whole } from "../lib/pulseMood";
 import { Card, CardHead, DataTable, Delta, EmptyState, Signed, Skeleton, Working, type Column } from "../components/kit";
+import { IconSquare, Tag } from "../components/kit/blocks";
+import { moodTone, moodWords } from "../lib/moodWords";
 import { sparseNotes } from "../components/kit/DataTable";
 
 /* The Market pulse's tables (MOOD-1). On a phone the tables of figures are DataTable's `compact` rows (LIVE4-010/007: Mood was 16,604px
@@ -67,15 +69,15 @@ export function MoodCard({ m, region, updating = false, behindNote }: { m: Pulse
   // session and its headline starts with that day, and the line saying the new session's read is under way comes first
   const behind = !!behindNote && !!m.session;
   // LIVE15A-002: a session read over 20 minutes old says its time: its lines and the tables below are of then, the index levels above of now
-  const old = !behind ? moodOldTime(m, region) : null;
+  const old = !behind ? moodOldTime(m, region) : null, tone = m.headline ? moodTone(m.headline) : null, said = tone ? tone.rest : m.headline;
   return (
     <Card testId="pulse-mood-card">
       <CardHead title={behind ? `The mood · ${day(m.session)} session` : "The mood"} info="One short headline and a few lines, each worked out from the tables below with one rounding, so a line and its table cannot disagree. Facts about today, not a forecast. The index levels are in the first table."
         actions={m.read_at ? <span className="k-row k-note" data-testid="pulse-mood-read">Read {readAt}{m.during ? ", during the session" : ""}{updating && <Working inline label="Reading the market again" />}</span> : undefined} />   {/* with its zone (LIVE4-007) */}
       {behindNote && <p className="k-note" data-testid="pulse-mood-behind">{behindNote}</p>}
       {old && <p className="k-note" data-testid="pulse-mood-old">These lines and the tables below are from the {old} read; the index levels above are newer.{updating ? " A new read is under way." : ""}</p>}
-      {m.headline ? <p className="inv-summary" data-testid="pulse-mood"><b>{behind ? `On ${day(m.session)}: ${m.headline}` : old ? `At ${old}: ${m.headline}` : m.headline}</b></p> : <p className="k-small k-muted">The tables below are the day's figures; their summary isn't available right now.</p>}
-      {m.lines.length > 0 && <ul className="k-list" data-testid="pulse-mood-lines">{m.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
+      {m.headline ? <p className="inv-summary" data-testid="pulse-mood">{tone && <Tag tint={tone.tint}>{tone.tone}</Tag>} <b>{behind ? `On ${day(m.session)}: ${said}` : old ? `At ${old}: ${said}` : said}</b></p> : <p className="k-small k-muted">The tables below are the day's figures; their summary isn't available right now.</p>}
+      {m.lines.length > 0 && <ul className="mood-words" data-testid="pulse-mood-lines">{moodWords(m).map((w) => <li key={w.line}><IconSquare icon={w.icon} tint={w.tint} size={36} />{w.title && <b>{w.title}</b>}<span>{w.line}</span></li>)}</ul>}
     </Card>
   );
 }

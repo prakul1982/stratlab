@@ -5,7 +5,7 @@ import { bigMoney, dayIn, fmtDate, marketTz, pct, price } from "../lib/format";
 import { dayLine, type HeatView } from "../lib/heatmap";
 import { overWords, PERIOD_ALLOWED, PERIOD_OPTIONS, periodCustom, periodNames, placeOf } from "../lib/periods";
 import { useTilesOver } from "../lib/ownPeriod";
-import { homeDays, homeLead, type DayLine, type DaySources } from "../lib/homeDays";
+import { dayBox, homeDays, homeLead, type DayLine, type DayPart, type DaySources } from "../lib/homeDays";
 import { countsFigure, countsOn, half50Figure, indexFigures } from "../lib/moodDays";
 import { crore } from "../lib/positioning";
 import { signedPoints } from "../lib/pulseMood";
@@ -20,8 +20,11 @@ import { evenScale, swarmSpots } from "../lib/vizMarks";
 import { useViewState } from "../lib/viewState";
 import { shortCo, type Figure } from "../lib/viz";
 import { Card } from "../components/kit";
-import { AxisBars, circleName, Facts, FigureStrip, filterChips, FilterBar, FindBox, fits, holdsOf, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
+import { AxisBars, circleName, Facts, filterChips, FilterBar, FindBox, fits, holdsOf, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import { moodOldTime, usePulseMood } from "./PulseMood";
+import { DATED, DateTile, BoxRow, Rows } from "../components/kit/blocks";
+import { Figures } from "../components/invest/Figures";
+import "../components/invest/invest.css";
 import "./home.css";
 
 /* The Invest home's picture (Release 241): every company of the market's index a circle at its own move, the day's figures, what moved the index, and the days
@@ -113,10 +116,10 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   const flow = mood?.flows?.rows.find((r) => r.day === mood.flows?.as_of) ?? mood?.flows?.rows[mood.flows.rows.length - 1], b = mood?.breadth;
   const counts = mood && countsFigure(b, mood.today), half = mood && half50Figure(b, mood.session);
   const net = (label: string, v: number): Figure => ({ label, value: crore(Math.abs(v)), note: `net ${v < 0 ? "sold" : "bought"} on ${day(flow!.day)}`, tone: v > 0 ? "up" : v < 0 ? "down" : undefined });
-  const figures: Figure[] = [...indexFigures(levels, region),
-    ...(counts ? [counts] : []),
-    ...(flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(half ? [half] : []),
-      ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : [])])];
+  const figures: Figure[] = [...indexFigures(levels, region), ...(counts ? [counts] : [])];
+  // under what moved the index: the day's money where the market publishes it, else how wide the move was
+  const more: Figure[] = flow ? [net("Foreign funds", flow.fii), net("Indian funds", flow.dii)] : [...(half ? [half] : []),
+    ...(mood?.compare ? [{ label: `${mood.compare.index}'s usual day`, value: `${mood.compare.avg_abs.toFixed(2)}%`, note: `up or down, over ${mood.compare.days} sessions` }] : [])];
   const lists = mood?.movers ?? [], mv = lists.find((m) => m.index === view.mv) ?? lists[0];
   const pts = mv ? [...[...mv.taking].sort((x, y) => (x.points ?? 0) - (y.points ?? 0)), ...[...mv.adding].sort((x, y) => (x.points ?? 0) - (y.points ?? 0))] : [];
   const line = heat ? dayLine(heat, false, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
@@ -135,36 +138,40 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
         <Pick label="Market value" value={min} fallback="" options={MINS[region]} custom={{ kind: "range", unit: CAP_IN[region], ...caps }} onChange={(m) => set({ min: m })} testId="home-min" />
       </FilterBar>
       {why && <p className="k-note" role="status">{why}</p>}
-      <Card label="The market in a picture" testId="home-picture" className="viz-card">
+      <Card label="The market in a picture" testId="home-picture" className="viz-card inv-board">
         <div className="viz-part">
           <div className="viz-headline"><h2>{heat ? `Every ${groupName(heat)} company, by its move ${on}` : "Every company, by its move"}{heat && <span className="viz-count-of" data-testid="home-count">{drawn.length < heat.tiles.length ? `${drawn.length.toLocaleString("en-IN")} of ${heat.tiles.length.toLocaleString("en-IN")}` : drawn.length.toLocaleString("en-IN")}</span>}</h2><span className="k-note">{view.r === "same" ? "" : `A bigger circle ${view.r === "tv" ? "traded more" : "is worth more"}. `}{line && <>{line.lead}{line.day}{line.tail}</>}</span>
             <ViewControls><Pick label="Size by" value={view.r} fallback="cap" options={SIZES} onChange={(r) => set({ r })} testId="home-size" /></ViewControls></div>
           {st.failed ? <p className="k-note home-swarm">The companies couldn't be read just now. The rest of the page doesn't depend on them.</p>
             : heat && !drawn.length ? <p className="k-note home-swarm">No company matches these filters.</p>
             : <Plot testId="home-swarm" className="home-swarm" draw={heat ? draw : null} tip={tip} label={`${heat ? groupName(heat) : "The market"}: ${drawn.length} companies by their move ${on}. ${fell} fell and ${rose} rose.`} />}
+          <Figures figures={figures} label="The day's figures" wait={(mood || moodOff) && levels ? 0 : 4} />
         </div>
-        <FigureStrip figures={figures} label="The day's figures" wait={(mood || moodOff) && levels ? 0 : 6} />
         <div className="viz-sides even home-two">
           <div className="viz-part">
             <div className="viz-headline"><h2>What moved the {mv?.index ?? (region === "IN" ? "NIFTY 50" : "S&P 500")}</h2><span className="k-note">{mv ? `Points${mv.actual != null ? `, out of ${signedPoints(mv.actual)}` : ""}` : ""}</span>
               {lists.length > 1 && <ViewControls><Pick label="Index" value={mv!.index} fallback={lists[0].index} options={lists.map((m) => ({ value: m.index, label: m.index }))} onChange={(x) => set({ mv: x === lists[0].index ? "" : x })} testId="home-mv" /></ViewControls>}</div>
             {!mv ? <p className="k-note home-wait">{mood ? "Which companies moved the index comes with the day's own read." : ""}</p> : <AxisBars testId="home-movers" label={`Points each company added to or took from the ${mv.index}`} rows={pts.map((m) => ({ id: m.symbol, name: shortCo(m.name ?? m.symbol), value: m.points ?? null, text: signedPoints(m.points) }))}
               tip={(id) => { const m = pts.find((x) => x.symbol === id)!; return <Facts name={m.name ?? m.symbol} rows={[["Points", signedPoints(m.points)], ["Its own move", pct(m.change_pct, 2)], ["Symbol", m.symbol]]} />; }} />}
+            <Figures figures={more} label={flow ? "What the funds did" : "How wide the move was"} testId="home-funds" />
           </div>
           <div className="viz-part">
-            <div className="viz-headline"><h2>The days ahead</h2><Link className="link" to={withRegion(calHref("all"), region)}>Calendar</Link></div>
-            {!days ? <p className="k-note home-wait" /> : !days.length ? <p className="k-note">Nothing dated in the days ahead.</p> : <ul className="home-days" data-testid="home-days">{days.map((d) => (
-              <li key={d.date}><b>{fmtDate(d.date, { weekday: true, year: false })}</b><span>{d.events.map((e, i) => <span key={e.text}>{i > 0 && ", "}<span title={e.title}>{e.text}</span></span>)}{d.parts.map((x, i) => <span key={x.text}>{(i > 0 || d.events.length > 0) && ", "}<Link to={x.to} title={x.names}>{x.text}</Link></span>)}</span></li>))}</ul>}
+            <div className="viz-headline"><h2>The days ahead</h2><Link className="btn quiet sm" to={withRegion(calHref("all"), region)}>Calendar</Link></div>
+            {!days ? <p className="k-note home-wait" /> : !days.length ? <p className="k-note">Nothing dated in the days ahead.</p> : <Rows label="The days ahead" testId="home-days">{days.map((d) => { const x = dayBox(d);
+              return <BoxRow key={d.date} testId="home-day" lead={<DateTile date={d.date} tint={DATED[x.kind]} />} name={<>{d.events.map((e, i) => <span key={e.text} title={e.title}>{i > 0 && ", "}{e.text}</span>)}{parts(x.lead)}</>}>{x.rest.length > 0 ? parts(x.rest) : fmtDate(d.date, { weekday: true, year: false })}</BoxRow>; })}</Rows>}
           </div>
         </div>
       </Card>
     </>
   );
 }
+/** A day's counts, each a link to the page that lists them, the names behind it in its title. */
+const parts = (list: DayPart[]) => list.map((x, i) => <span key={x.text}>{i > 0 && ", "}<Link to={x.to} title={x.names}>{x.text}</Link></span>);
 const groupName = (h: HeatView) => h.universes.find((u) => u.id === h.universe)?.name ?? h.index.name;
 
 /** Every company the picture draws, as a part at the foot of the page. */
 export function useInvestCompanies(region: Region, st: InvestState) {
   const { heat, kept, view, set, p, names } = st, title = heat ? `Every company of ${groupName(heat)}` : "";
-  return useCompaniesRow({ testId: "home-companies", title, name: heat ? `${groupName(heat)} companies` : "", tiles: heat?.tiles.length ? kept : null, market: region, unit: heat?.cap_unit ?? "", index: heat?.index.r, first: `d${p}`, names, cols: view.cols, onCols: (c) => set({ cols: c }) });
+  const row = useCompaniesRow({ testId: "home-companies", title, name: heat ? `${groupName(heat)} companies` : "", tiles: heat?.tiles.length ? kept : null, market: region, unit: heat?.cap_unit ?? "", index: heat?.index.r, first: `d${p}`, names, cols: view.cols, onCols: (c) => set({ cols: c }) });
+  return row && { ...row, open: "wide" as const };
 }

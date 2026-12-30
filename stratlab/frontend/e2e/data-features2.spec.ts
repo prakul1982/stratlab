@@ -61,18 +61,20 @@ test("market breadth: live while the market is open, and what it says when live 
   await expect(live.getByText("Above 50-day average")).toBeVisible();
   await expect(live.getByText("Above 200-day average")).toBeVisible();
   // up to 6 points (a quarter hour apart, the last six): the day's two lines
-  await expect(live.getByRole("heading", { name: "Rose and fell through the day" })).toBeVisible();
-  await expect(live.getByRole("heading", { name: "Above their averages today" })).toBeVisible();
-  await expect(live.locator("svg[role=img]")).toHaveCount(2);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: each chart is a card of its own beside the other, over the counts)
+  const rose = page.getByTestId("breadth-live-rose"), avg = page.getByTestId("breadth-live-avg");
+  await expect(rose.getByRole("heading", { name: "Rose and fell through the day" })).toBeVisible();
+  await expect(avg.getByRole("heading", { name: "Above their averages today" })).toBeVisible();
+  for (const x of [rose, avg]) await expect(x.locator("svg[role=img]")).toHaveCount(1);
   // the daily numbers stay, labelled as the last close; between the close and the evening's count it says when
   // today's comes ("Latest close 15 Oct · today's count comes after …"), and after the close until that count it says when
   // it is due ("Latest: 22 Oct · 23 Oct due about 18:30 IST"; CI ran at 15:40 IST and failed without it), so any wording,
   // whenever this runs
   await expect(page.getByTestId("breadth-today").getByText(/^(Last close · |Latest close |Latest: |Previous session · )/).first()).toBeVisible();
   // the Table switch has the same numbers
-  await live.getByRole("button", { name: "Table" }).first().click();
-  await expect(live.getByRole("table", { name: "Rose and fell through the day" }).locator("tbody tr")).toHaveCount(points);
-  await live.getByRole("button", { name: "Table" }).first().click();
+  await rose.getByRole("button", { name: /^Table/ }).first().click();
+  await expect(rose.getByRole("table", { name: "Rose and fell through the day" }).locator("tbody tr")).toHaveCount(points);
+  await rose.getByRole("button", { name: /^Table/ }).first().click();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/breadth-live-${info.project.name}.png`, fullPage: true });
   await sane(page, errors);
 

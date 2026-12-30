@@ -11,8 +11,9 @@ const cells = (p: Page) => p.getByTestId("pulse-sectors").locator("tbody tr").co
 test("the picture, and every card the page had under it", async ({ page }, info) => {
   const errors = await open(page, "/research/pulse?region=IN", "Market mood");
   await expect(page.getByTestId("mood-days").locator("svg")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#sectors")).toBeVisible({ timeout: 60_000 });
-  for (const id of ["mood", "sectors"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");                // the important parts are always open
+  await expect(page.getByTestId("mood-sectors")).toBeVisible({ timeout: 60_000 });
+  // (changed on purpose, 30 Dec 2026, Market mood as approved: every sector is drawn beside the markets around the world, so its table of the week, the month and what moved it is a box)
+  await expect(page.locator("#mood")).toHaveAttribute("data-open", "");
   await openAll(page);
   await expect(page.getByTestId("pulse-mood-card")).toBeVisible();
   expect(await days(page)).toBeGreaterThan(20);
@@ -32,7 +33,7 @@ test("the picture, and every card the page had under it", async ({ page }, info)
 
 test("the filters drive the picture and the sectors' table together; the index and its days change; one Clear", async ({ page }) => {
   const errors = await open(page, "/research/pulse?region=IN", "Market mood");
-  await expect(page.locator("#sectors")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("mood-sectors")).toBeVisible({ timeout: 60_000 });
   await openRow(page, "sectors");
   await expect.poll(() => bars(page)).toBeGreaterThan(1);
   const all = await bars(page); expect(await cells(page)).toBe(all);
@@ -52,7 +53,7 @@ test("the filters drive the picture and the sectors' table together; the index a
   await expect.poll(() => days(page)).toBeLessThan(year);
   await page.getByTestId("mood-ix").selectOption({ index: 1 });
   await expect(page.getByTestId("mood-picture").getByRole("heading").first()).toContainText("SENSEX");
-  const w = page.getByTestId("mood-world").locator("li"), n = await w.count();
+  const w = page.getByTestId("mood-world").locator("li:not(.mood-each)"), n = await w.count();
   await page.getByTestId("mood-wo").selectOption("markets");
   await expect.poll(() => w.count()).toBeLessThan(n);
   await page.getByRole("radio", { name: /United States|US/ }).first().click();
@@ -64,7 +65,7 @@ test("the filters drive the picture and the sectors' table together; the index a
 
 test("\"Custom…\": the index's days and the sectors' moves between any two days held, and any size of move", async ({ page }) => {
   const errors = await open(page, "/research/pulse?region=IN", "Market mood");
-  await expect(page.locator("#sectors")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("mood-sectors")).toBeVisible({ timeout: 60_000 });
   await expect.poll(() => bars(page)).toBeGreaterThan(1);
   const year = await days(page), all = await bars(page);
   await typeCustom(page, "mood-over", "3 Aug 2026", "4 Sep 2026");
