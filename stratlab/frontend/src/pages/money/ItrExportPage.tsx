@@ -201,7 +201,7 @@ function ItrExportPageInner() {
       {error && <ErrorState title="Your schedules couldn't be laid out" action={{ label: "Try again", onClick: () => (picked.current != null ? load(picked.current) : setTries((n) => n + 1)) }}>{error}</ErrorState>}
       {(v || !error) && <div className="k-page itr-year" aria-busy={loadingFy != null}>
         <Card id="itr-download">
-          <CardHead title={v ? <><span className="nowrap">Download for {v.label}</span>{" "}<TitleNote>assessment year {v.ay}</TitleNote></> : <>Download<span className="itr-soon" aria-hidden="true"><span className="nowrap"> for FY 2026-27</span>{" "}<TitleNote>assessment year 2027-28</TitleNote></span></>} />
+          <CardHead title={v ? <><span className="nowrap">Download for {v.label}</span>{" "}<TitleNote>assessment year {v.ay}</TitleNote></> : <><span className="nowrap">Download<span className="itr-soon" aria-hidden="true"> for FY 2026-27</span></span>{" "}<TitleNote><span className="itr-wait" aria-hidden="true">assessment year 2027-28</span></TitleNote></>} />
           {/* the page lock's words (PageLock.lockWords), so the two never read differently (R6O-013, DP2-012); said once (RC2B-017) */}
           {lock && <div id="itr-why-off"><PlanNote>Part of this page is on the {lock} plan. {lockWords(featureName("itr_export"), lock, yours, false)} Below is what each schedule would hold.</PlanNote></div>}
           {/* the three stand alike, and when they're off the reason is over them (DP2-011) */}

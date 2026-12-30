@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Meter, Notice } from "../../components/kit";
+import { Meter } from "../../components/kit";
 import { Box, BoxRow, DateTile, FigureLine, FigureTiles, ShareBoxes, SlimRow, SplitBar, SumRow, Turn, type SharePart, type Tint } from "../../components/kit/blocks";
 import type { Age } from "../../components/TaxIncome";
 import { api } from "../../lib/api";
@@ -94,9 +94,9 @@ export function YourTax({ y, payable, advance, other, onIncome, onOpen }: YearPr
         {said.by < 0.5 ? `${inr(t.total)} on the same figures${o.regime === "old" || t.regime === "old" ? ", with the deductions entered, if any" : ""}` : `The ${said.other} one comes to ${inr(said.otherTotal)} on the same figures, ${inr(said.by)} more${y.inputs.deductions ? ` (the old regime with your ${inr(y.inputs.deductions)} of deductions)` : ""}. ${said.less === t.regime ? "" : "Change it under Your income."}`}</SlimRow>}
       {both && o && <div className="tx-both">{[t as RegimeSum, o].map((r) => <section key={r.regime} aria-label={REGIME[r.regime]}><h3 className="k-sub">{REGIME[r.regime]}{r.regime === t.regime ? ", yours" : ""}</h3><FigureLine label={`${REGIME[r.regime]}, line by line`} figures={under(r, "Tax for the year")} /></section>)}</div>}
       {(y.dividends_left_out ?? 0) > 0 && (
-        <Notice tone="warn" label="Dividends left out" role="note" action={{ label: "Include them in Tax tools", to: fyLink("/money/tax-tools", y.fy) }}>
-          <b>Dividends of {inr(y.dividends_left_out)} in {y.label} are not counted in this total.</b> They are taxable income; the total counts them once you include them in Tax tools.
-        </Notice>)}
+        /* a box like the others here, its button quiet: the page's one filled button is Upload trades */
+        <div role="note" aria-label="Dividends left out"><SlimRow icon="warn" tint="orange" name={`Dividends of ${inr(y.dividends_left_out)} in ${y.label} are not counted in this total.`}
+          actions={<Link className="btn quiet sm" to={fyLink("/money/tax-tools", y.fy)}>Include them in Tax tools</Link>}>They are taxable income; the total counts them once you include them in Tax tools.</SlimRow></div>)}
       {t.confirmed === false && <SlimRow icon="warn" tint="orange" name="Rules for this year not yet confirmed">The figures repeat the year before until they are checked against the Finance Act.</SlimRow>}
       {/* the Act's renumbering is said once, in the working, not here as well (LIVE9B-018: printed twice on the page) */}
       {t.available && (t.notes ?? []).filter((n) => !/not yet confirmed/.test(n) && !/Income-tax Act, 2025/.test(n)).map((n) => <SlimRow key={n} icon="question" tint="blue" name="Note">{n}</SlimRow>)}

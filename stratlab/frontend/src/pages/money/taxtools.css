@@ -6,8 +6,8 @@
 .tt-due b { color: var(--ink); font-weight: 600; } .tt-due b[data-tone="up"] { color: var(--up); } .tt-due b[data-tone="down"] { color: var(--down); } .tt-due b[data-tone="due"] { color: var(--orange-ink); }
 .tt-note { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; } .tt-do { min-height: 32px; font: 600 13.5px/1.4 var(--sans); }
 .tt-form { padding: 16px; border: 1px solid var(--box-line); border-radius: 12px; background: var(--card); } .tt-form > .tp-part { margin: 0; padding: 0; border: 0; }
-.tt-pay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; align-items: start; min-width: 0; } .tt-amount { font: 600 26px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
-@media (max-width: 1100px) { .tt-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tt-pay { grid-template-columns: minmax(0, 1fr); } }
+.tt-pay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; min-width: 0; } .tt-pay > .tt-left { grid-auto-rows: 1fr; } .tt-amount { font: 600 26px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .tt-pay > .tt-left { grid-auto-rows: auto; } .tt-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tt-pay { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .tt-dates { grid-template-columns: minmax(0, 1fr); gap: 10px; } .tt-form { padding: 12px; } }
 /* two picks, three tabs and a button beside the title leave it no room on a smaller screen: they stand under it */
 @media (max-width: 1500px) { .calm-head[data-page-name="Tax tools"] { grid-template-columns: minmax(0, 1fr); } .calm-head[data-page-name="Tax tools"] > .calm-actions { justify-content: flex-start; } }

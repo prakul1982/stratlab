@@ -10,6 +10,7 @@
 /* the sum of the dividends needs its room, so the two cards stand side by side on a wider screen only */
 @media (max-width: 1340px) { .ut-page > .even-pair { grid-template-columns: minmax(0, 1fr); } }
 /* a card with nothing in it yet beside a list leaves a hole under it: each takes the row */
+.ut-page > .even-pair { row-gap: var(--s5); }   /* two cards under each other are as far apart as the page's others */
 .ut-page > .even-pair:has(> .k-card > .k-state) { grid-template-columns: minmax(0, 1fr); }
 /* half a page's width: the title and its download share the head, what the rows are and how they are sorted stand over them */
 .ut-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 36px; color: var(--muted); font: 400 13.5px/1.45 var(--sans); }

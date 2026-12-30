@@ -452,7 +452,7 @@ function NetWorthPageInner() {
     { key: "d", header: "Date, and how it was taken", rowHeader: true, wrap: true, csv: (h) => h.d, cell: (h) => <><b>{dateOnly(h.d)}</b><span className="k-sub-line">{howTaken(h)}</span></> },
     { key: "n", header: "Net worth", numeric: true, csv: (h) => h.net, cell: (h) => <>{inr(h.net)}{h.partial?.length ? <span className="k-sub-line">partial</span> : null}</> },
     { key: "a", header: "Assets", numeric: true, csv: (h) => h.assets, cell: (h) => inr(h.assets) }, { key: "l", header: "Loans", numeric: true, csv: (h) => h.liabilities, cell: (h) => inr(h.liabilities) },
-    { key: "x", header: "", action: true, cell: (h) => (
+    { key: "x", header: "", action: true, corner: true, cell: (h) => (
       <button type="button" className="btn quiet sm" onClick={() => askRemoveSnapshot(h.d)} aria-label={`Remove the snapshot of ${dateOnly(h.d)}`} title="Remove this snapshot"><Trash size={14} /></button>) },
   ];
   // on the page the loans stand under the assets, so a side card holds crores without a sideways swipe; the CSV keeps a column for each

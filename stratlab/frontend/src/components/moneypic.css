@@ -22,4 +22,4 @@
   .mp-axis, .mp-row { grid-template-columns: minmax(0, 1fr); } .mp-axis .mp-track { grid-column: 1; } .mp-row { padding: 6px 0 2px; row-gap: 3px; } .mp-row .mp-track { height: 24px; } .mp-row { min-height: 44px; }
 }
 .mp-wait { min-height: 520px; align-content: center; } @media (max-width: 640px) { .mp-wait { min-height: 640px; } }
-.sip-into { display: inline-flex; align-items: center; gap: 6px; font: inherit; } .sip-into b { font-weight: 600; color: var(--ink); }
+.sip-into { display: inline-flex; align-items: center; gap: 6px; font-family: inherit; } .sip-into b { font-weight: 600; color: var(--ink); }

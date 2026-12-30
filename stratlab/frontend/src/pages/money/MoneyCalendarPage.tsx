@@ -65,7 +65,7 @@ function Dates({ events, today, label = "Money dates", newest }: { events: Ev[];
       line: (e.detail || e.link) && <>{e.detail}{e.link && <>{e.detail ? " " : ""}<a className="link mc-file" href={safeHref(e.link)} target="_blank" rel="noopener noreferrer">Filing ↗</a></>}</> };
   });
   // site87 (owner: "scroll the specific block"): the days are a block sized to the screen, scrolling inside past it
-  return <DateList label={label} rows={rows} today={today} scroll={640} newest={newest} empty={<p className="k-small k-muted">Nothing in these dates.</p>} />;
+  return <div className="rows-long"><DateList label={label} rows={rows} today={today} scroll={640} newest={newest} empty={<p className="k-small k-muted">Nothing in these dates.</p>} /></div>;
 }
 
 /** The person's own dates, each with Change and Delete. */

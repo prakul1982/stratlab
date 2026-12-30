@@ -366,14 +366,15 @@ function TaxReportPageInner() {
                 { label: "Gain or loss", value: f.gain, options: TAX_GAINS, unit: "₹", onRemove: off("gain") }, { label: "Days held", value: f.days, options: TAX_DAYS, unit: "days", onRemove: off("days") }])}
               more={[{ name: "The sale", children: <>{kinds.length > 0 && <Pick label="Kind" testId="tax-kind" value={f.kind} fallback="" options={kinds} onChange={(kind) => set({ kind })} />}
                 <Pick label="Gain or loss" testId="tax-gain" value={f.gain} fallback="" options={TAX_GAINS} onChange={(gain) => set({ gain })} custom={{ ...GAIN_SPEC, ...holdsOf(rows.map((r) => r.gain)) }} />
-                <Pick label="Days held" testId="tax-days" value={f.days} fallback="" options={TAX_DAYS} onChange={(days) => set({ days })} custom={{ kind: "range", unit: "days", step: 1, ...holdsOf(rows.map(daysHeld)) }} /></> }]}>
+                <Pick label="Days held" testId="tax-days" value={f.days} fallback="" options={TAX_DAYS} onChange={(days) => set({ days })} custom={{ kind: "range", unit: "days", step: 1, ...holdsOf(rows.map(daysHeld)) }} /></> },
+                /* the calm rule: one row of drop-downs, so how a row looks waits here */
+                { name: "How a sale is shown", children: <><Pick label="Colour by" value={f.tone} fallback="term" options={TAX_TONES} onChange={(tone) => set({ tone })} />
+                <ColumnPick all={allSaleCols} value={f.cols} extra={SALE_EXTRA} onChange={(cols) => set({ cols })} /></> }]}>
               <FindBox label="Find a stock" value={f.q} onChange={(q) => set({ q })} />
               {brokers.length > 0 && <Pick label="Broker" testId="tax-broker" value={f.broker} fallback="" options={brokers} onChange={(broker) => set({ broker })} />}
               <Pick label="Term" value={f.term} fallback="" options={TAX_TERMS} onChange={(term) => set({ term })} />
               <Pick label="Sort" value={f.sort} fallback="bought" options={TAX_SORTS} onChange={(sort) => set({ sort })} />
               <Pick label="Group by" value={f.group === "broker" && !brokers.length ? "" : f.group} fallback="" options={brokers.length ? TAX_GROUPS : TAX_GROUPS.filter((g) => g.value !== "broker")} onChange={(group) => set({ group })} />
-              <Pick label="Colour by" value={f.tone} fallback="term" options={TAX_TONES} onChange={(tone) => set({ tone })} />
-              <ColumnPick all={allSaleCols} value={f.cols} extra={SALE_EXTRA} onChange={(cols) => set({ cols })} />
             </FilterBar>
               <TaxSales label={y.label} fy={y.fy} rows={left} all={rows.length} view={f} shown={shownCols} name={name} kind={(k) => rep.kinds?.[k]} clear={clear} />
               {y.count > y.rows.length && <p className="k-note">The first {y.rows.length.toLocaleString("en-IN")} of the year's {y.count.toLocaleString("en-IN")} sales are here. The download has all of them.</p>}

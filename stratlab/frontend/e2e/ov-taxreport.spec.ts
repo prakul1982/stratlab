@@ -50,10 +50,11 @@ test("the year's tax adds up, the next payment is Tax tools' own, and every part
   const first = rows.filter({ hasText: "INDIGO" }).first(), s = y.rows.find((r: { key: string }) => /INDIGO/.test(r.key));
   await first.getByRole("button", { name: "INDIGO" }).click();
   for (const t of ["Shares", "Bought at", "Sold at", "Held", "Taxed at", `${rupees(s.cost)} in all`, `${rupees(s.sale)} in all`]) await expect(first).toContainText(t);
-  for (const name of ["Term", "Sort", "Group by", "Colour by"]) await expect(page.getByRole("combobox", { name, exact: true })).toBeAttached();
+  for (const name of ["Term", "Sort", "Group by"]) await expect(page.getByRole("combobox", { name, exact: true })).toBeAttached();
   for (const id of ["tax-year", "tax-regime", "tax-broker"]) await expect(page.getByTestId(id)).toBeAttached();
-  await expect(page.getByTestId("column-pick")).toBeAttached();
+  // (changed on purpose, 30 Dec 2026: one row of drop-downs; the colour and the columns are under More filters with the rest)
   await moreFilters(page);
+  await expect(page.getByTestId("column-pick")).toBeAttached(); await expect(page.getByRole("combobox", { name: "Colour by", exact: true })).toBeAttached();
   for (const id of ["tax-gain", "tax-days"]) await expect(page.getByTestId(id)).toBeAttached();
   await expect(page.locator('[id="tax-sales"]').getByRole("button", { name: /CSV/ })).toBeAttached();
 

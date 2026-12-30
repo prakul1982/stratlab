@@ -140,7 +140,7 @@ function UsTaxPageInner() {
     { key: "qty", header: "Shares", numeric: true, cell: (t) => qtyText(t.qty) },
     { key: "price", header: "Price", numeric: true, cell: (t) => usd(t.price) },
     { key: "fees", header: "Fees", numeric: true, cell: (t) => usd(t.fees ?? 0) },
-    { key: "x", header: "", action: true, cell: (t) => (t.id ? <button type="button" className="btn quiet sm" aria-label={`Delete the ${t.sym} trade of ${t.d}`} onClick={() => removeOne(t.id)}><Trash size={14} /></button> : null) },
+    { key: "x", header: "", action: true, corner: true, cell: (t) => (t.id ? <button type="button" className="btn quiet sm" aria-label={`Delete the ${t.sym} trade of ${t.d}`} onClick={() => removeOne(t.id)}><Trash size={14} /></button> : null) },
   ];
   const some = !!v && v.trades.length > 0, last = v ? v.trades.reduce((m, t) => (t.d > m ? t.d : m), "") : "", n = v?.trades.length ?? 0;
   const TRADES_INFO = "A trade list needs columns for the date, purchase or sale, the ticker, shares and the price in dollars (fees optional); dates are best as YYYY-MM-DD. Or add each purchase and sale below.";

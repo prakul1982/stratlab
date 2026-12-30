@@ -7,4 +7,4 @@
 .itr-year { transition: opacity .15s; } .itr-year[aria-busy="true"] { opacity: .5; }
 
 /* the title before the year is known: its words hold their place, so nothing under it moves when they come */
-.itr-soon { visibility: hidden; }
+.itr-soon, .itr-wait { visibility: hidden; }

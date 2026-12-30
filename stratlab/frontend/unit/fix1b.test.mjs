@@ -261,8 +261,9 @@ test("LIVE1B-028: the ITR page's answers are tiles, its other figures a list, it
 test("LIVE1B-029: dividends left out of the total are said beside it", () => {
   const t = taxReport();
   assert.match(t, /dividends_left_out\?: number;/);
-  assert.match(t, /<Notice tone="warn" label="Dividends left out"/);
-  assert.match(t, /are not counted in this total\.<\/b>/);
+  // (changed on purpose, 30 Dec 2026: a box with its quiet button, like the page's other notes; the same words)
+  assert.match(t, /role="note" aria-label="Dividends left out"><SlimRow icon="warn"/);
+  assert.match(t, /are not counted in this total\./);
 });
 
 test("LIVE1B-030: the Tax tools page is titled Tax tools", () => {

@@ -67,3 +67,18 @@ test("My space and Money: a sentence alone in a card is boxed by one rule; Save 
   assert.match(readFileSync("src/components/Shell.tsx", "utf8"), /className="main" data-space=\{space\}/);
   assert.match(readFileSync("src/components/AlertSettings.tsx", "utf8"), /disabled=\{!canReport \|\| !edited\}/);
 });
+
+test("My space and Money: folds are boxes, a pair of parts ends level, a sum's table has no sort", () => {
+  const css = readFileSync("src/components/kit/blocks/blocks.css", "utf8");
+  assert.match(css, /\.behind-part > \.k-disclosure \{ border: 1px solid/); assert.match(css, /\.k-card > \.earlier \{ border: 1px solid/);
+  assert.match(css, /ul\.k-notes \{ list-style: none;/);
+  assert.match(readFileSync("src/lib/evenPairs.ts", "utf8"), /dataset\[even\[i\] \? "even" : "alone"\]/);
+  assert.match(readFileSync("src/components/viz/behind.css", "utf8"), /\.behind-card\[data-even\] > \.behind-body \{ flex: 1;/);
+  assert.match(readFileSync("src/components/kit/FigureTable.tsx", "utf8"), /<DataTable sort=\{false\}/);
+});
+
+test("the row of filters over a tax year's sales is one row: five at most, the rest under More filters", () => {
+  const p = readFileSync("src/pages/TaxReportPage.tsx", "utf8"), row = p.slice(p.indexOf('<FindBox label="Find a stock"'), p.indexOf("</FilterBar>", p.indexOf('<FindBox label="Find a stock"')));
+  assert.equal((row.match(/<(Pick|ColumnPick)\b/g) ?? []).length, 4);
+  assert.match(p, /name: "How a sale is shown", children: <><Pick label="Colour by"/);
+});
