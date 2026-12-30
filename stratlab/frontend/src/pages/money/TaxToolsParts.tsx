@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { CardHead, EmptyState, FigureTable } from "../../components/kit";
+import { EmptyState, FigureTable } from "../../components/kit";
 import { Info } from "../../components/ui";
 import { BoxRow, DATED, DateTile, FactBoxes, FigureLine, FigureTiles, GainBars, IndexBars, Rows, SlimRow, SplitBar, SumRow, Tag, type FigureTile, type Tint } from "../../components/kit/blocks";
 import { Lock } from "../../components/Icons";
@@ -111,13 +111,14 @@ export function ExemptionLine({ e, label, onOpen }: { e: Ltcg["exemption"] | und
 export function PayableCard({ p }: { p: Payable }) {
   return (
     <div className="tt-left">
-      <CardHead title={`Payable now, ${p.label}`} level={3} info="The tax as the return rounds it, less the TDS and the advance and self-assessment tax you entered, plus interest under sections 234A (a late return), 234B and 234C, and the section 234F fee once the due date has passed. The whole is rounded to ₹10 as the return rounds it (section 288B)." />
       <div className="tt-pay">
-        <BoxRow on lead={<DateTile date={p.due} tint="orange" year />} name={<strong className="tt-amount" aria-label="Payable now">{inr(p.total)}</strong>}>
+        <div className="tt-left"><BoxRow on lead={<DateTile date={p.due} tint="orange" year />} name={<strong className="tt-amount" aria-label="Payable now">{inr(p.total)}</strong>}>
           {/* the day is named, never "today" (owner, 29 Dec 2026) */}
           {p.past_due ? `As if paid and filed on ${dateOnly(p.on)}: the return's due date, ${dateOnly(p.due)}, has passed. Interest under sections 234A and 234B grows by 1% a month of the tax unpaid.`
             : `As if paid, and the return filed, by its due date, ${dateOnly(p.due)}. Each month after it adds interest under sections 234A and 234B.`}
           {p.refund > 0.5 ? ` TDS and tax paid are more than the tax by ${inr(p.refund)}.` : ""}</BoxRow>
+          {/* Release 225: which of the law's tests need a return, from backend return_duty; never "no return is needed" from the income alone */}
+          {p.return?.text && <SlimRow icon="doc" tint="purple" testId="payable-return" name={`Return for ${p.label}`}>{p.return.text}.</SlimRow>}</div>
         <FigureTable label="How the payable figure adds up" header="Line" valueHeader="Amount" noteHeader={null} rows={p.lines.map((l, i) => {
           // TABLE-SWEEP: the last line is the figure the lines add up to, so it reads as the total
           const total = i === p.lines.length - 1;
@@ -125,8 +126,6 @@ export function PayableCard({ p }: { p: Payable }) {
         })} />
       </div>
       {p.interest_held && <SlimRow icon="question" tint="orange" testId="payable-held" name="Before the TDS on your salary">No TDS is entered, so all of the salary's tax is in this figure and no interest is worked out yet. Answer it under What is left for the year.</SlimRow>}
-      {/* Release 225: which of the law's tests need a return, from backend return_duty; never "no return is needed" from the income alone */}
-      {p.return?.text && <SlimRow icon="doc" tint="purple" testId="payable-return" name={`Return for ${p.label}`}>{p.return.text}.</SlimRow>}
     </div>);
 }
 
@@ -218,7 +217,7 @@ export function ExemptionCard({ v }: { v: Ltcg }) {
       </div>
       <FigureTiles label={`Long-term gains and open lots, ${v.label}`} cols={3} tiles={[
         { label: realised, value: inr(ex.realised_lt_net), tone: signTone(ex.realised_lt_net), note: `Short-term ${inr(ex.realised_st_net)}. Above the exemption, taxed at 12.5%` },
-        v.open_lt ? { label: "Open long-term lots", value: v.open_lt.lots, note: `Unrealised gains ${inr(v.open_lt.gains)}${v.open_lt.losses < 0 ? `, losses ${inr(v.open_lt.losses)}` : ""}` } : lockedFig("Open long-term lots"),
+        v.open_lt ? { label: "Open long-term lots", value: v.open_lt.lots, note: <>Unrealised gains {inr(v.open_lt.gains)}{v.open_lt.losses < 0 && <>, losses <span className="nowrap">{inr(v.open_lt.losses)}</span></>}</> } : lockedFig("Open long-term lots"),
         v.soon_counts ? { label: "Turning long-term soon", value: v.soon_counts["90"], note: `${v.soon_counts["30"]} in 30 days, ${v.soon_counts["60"]} in 60, ${v.soon_counts["90"]} in 90` } : lockedFig("Turning long-term soon"),
       ]} />
       {ex.realised_us_lt_net != null && <p className="k-small k-muted" data-testid="ltcg-us-apart">{usSharesNote(ex.realised_us_st_net, ex.realised_us_lt_net, inr)} The exemption is for Indian shares and equity funds only.</p>}
