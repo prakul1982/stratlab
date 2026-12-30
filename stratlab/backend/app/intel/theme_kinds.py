@@ -476,14 +476,67 @@ def _owner_home(lay: str, w: str, names: list[str]) -> tuple[str, str] | None:
     return to, f"its own words are of property it owns or runs (“{_said(m)}”) and name no loan, and “{lay}” is a part for lenders on property"
 
 
+# The parts of a power theme by what turns the turbine, by the wires, and by the gas pipe (ov252: the Utilities deck had Adani Power, "the largest private
+# thermal power producer in India", among "Renewable and hydro project developers", Waa Solar in "Thermal and hydro generation", Insolation Energy's solar
+# panels among the generators, Triveni's gearboxes in "Power transmission and grid networks" and a seller of electric car chargers in "City gas
+# distribution"): each was moved there by its official industry, which names the wire or the plant and not the fuel or the goods.
+_POWER_PART = re.compile(r"\bgenerat(?:ion|ors?)\b|\bpower producers?\b|\bproject developers?\b|\brenewable developers?\b|\bpower transmission\b|\bgrid (?:networks?|operators?)\b|"
+                         r"\b(?:power|electricity) distribution\b", re.I)
+_MAKERS_PART = re.compile(r"\bmakers?\b|\bmanufactur\w+|\bequipment\b", re.I)
+_CITY_GAS_PART = re.compile(r"\b(?:city |natural |piped )?gas (?:distribution|distributors?|networks?|suppl(?:y|iers?))\b", re.I)
+_THERMAL_WORD = re.compile(r"\bthermal\b|\bcoal\b|\blignite\b|\bgas[- ](?:based|fired)\b|\bconventional\b", re.I)
+_CLEAN_WORD = re.compile(r"\brenewables?\b|\bsolar\b|\bwind\b|\b(?:clean|green) (?:energy|power)\b", re.I)
+_HYDRO_WORD = re.compile(r"\bhydro\w*", re.I)
+_GOODS_SAYS = re.compile(r"\b(?:manufactur\w*|makes|making|builds?|building|delivers?|suppl(?:y|ies|ier))\b[^.;]{0,60}?\b(solar (?:PV )?(?:panels?|modules?|cells?)|wind turbines?|"
+                         r"gear ?box(?:es)?|gears|transformers?|switchgears?|insulators?|cables?|conductors?|boilers?)\b", re.I)
+_MAKES_POWER = re.compile(r"\bgenerat(?:es?|ing|ion)\b|\bpower producers?\b|\b(?:sale|sells?|selling) (?:of )?(?:bulk )?(?:power|electricity)\b", re.I)
+
+
+def _power_home(lay: str, w: str, ind: str, names: list[str]) -> tuple[str | None, str] | None:
+    head = w[:FOSSIL_HEAD]
+    if not head.strip() or _MAKERS_PART.search(lay):
+        return None
+    if _CITY_GAS_PART.search(lay) and any(_POWER_PART.search(n) for n in names) and not re.search(r"\bgas\b|\bCNG\b|\bLNG\b", f"{w} {ind}", re.I):
+        return None, f"“{lay}” is a part for sellers of gas, and neither its own words nor its official industry names gas"
+    if not _POWER_PART.search(lay):
+        return None
+    if (m := _GOODS_SAYS.search(head)) and not _MAKES_POWER.search(head[:m.end()]):
+        made = set(re.findall(r"[a-z]{4,}", re.sub(r"s\b", "", m.group(1).lower())))
+        to = max((n for n in names if n != lay and _MAKERS_PART.search(n)), key=lambda n: (sum(x in n.lower() for x in made), "equipment" in n.lower()), default=None)
+        return (to, f"its own words say it makes goods (“{_said(m)}”), and “{lay}” is a part for those that run plants or lines") if to else None
+    coal, clean = _FOSSIL_SAYS.search(head), _CLEAN_SAYS.search(head)
+    if coal and (clean is None or coal.start() < clean.start()) and _CLEAN_WORD.search(lay) and not _THERMAL_WORD.search(lay):
+        to = next((n for n in names if n != lay and _THERMAL_WORD.search(n) and not _MAKERS_PART.search(n)), None)
+        return (to, f"its own words say its main power is from coal or gas (“{_said(coal)}”)") if to else None
+    clean = _CLEAN_WORD.search(head)
+    if clean and _THERMAL_WORD.search(lay) and not _CLEAN_WORD.search(lay) and not _THERMAL_WORD.search(w) and not _HYDRO_WORD.search(w):
+        to = next((n for n in names if n != lay and _CLEAN_WORD.search(n) and not _MAKERS_PART.search(n) and _POWER_PART.search(n)), None)
+        return (to, f"its own words say its power is from the sun or the wind (“{_said(clean)}”)") if to else None
+    return None
+
+
+# A part a theme keeps for groups based abroad (ov252, the live Regional banks theme: KB Financial of Korea and Bank Bradesco of Brazil were sent out of
+# "Foreign banking groups earning loan interest", no line of theirs saying "foreign", and led the US regional and property lenders by income)
+_ABROAD_PART = re.compile(r"^(?:large |major |other )?(?:foreign|non-US|overseas)\b|\bbased (?:abroad|outside the US)\b", re.I)
+
+
+def _abroad_home(lay: str, c: dict, names: list[str]) -> tuple[str, str] | None:
+    to = next((n for n in names if _ABROAD_PART.search(n)), None)
+    if to is None or not c.get("abroad") or _ABROAD_PART.search(lay):
+        return None
+    return to, f"it is based abroad, and “{to}” is the theme's part for those"
+
+
 def home(layer: str, c: dict, words: str | None, theme: str, names: list[str], money=None) -> tuple[str | None, str] | None:
     """(the name of the part it belongs in, why) for a company in a part of the theme it can't be of; (None, why) when the theme has no part for
     it; None when it is where it belongs or nothing it says shows otherwise. `names`: the theme's parts; `money(c)`: its latest year's (revenue, margin)."""
     lay = HALF.sub("", str(layer or ""))
     w = _words(c, words)
-    got = _bank_home(lay, c, w, names)
+    got = _abroad_home(lay, c, names) or _bank_home(lay, c, w, names)
     if got is None:
         got = _owner_home(lay, w, names)
+    if got is None:
+        got = _power_home(lay, w, str(c.get("industry") or ""), names)
     if got is None and CHIP_THEME.search(str(theme or "")):
         got = _chip_home(lay, c, w, names)
     if got is None and DRUG_THEME.search(str(theme or "")):

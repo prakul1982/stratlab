@@ -11,7 +11,7 @@ import re
 import httpx
 from bs4 import BeautifulSoup
 
-from .. import figure_scale
+from .. import figure_scale, old_quarters
 from .net import BROWSER_UA, Source, SourceError, TTLCache, num, in_job, rate_wait, with_rate_wait
 
 
@@ -947,7 +947,7 @@ class Screener(Source):
                 # ₹3.36 lakh cr). Busy: asked again later, the stored page kept meanwhile
                 raise con_busy
             if pages:
-                got = figure_scale.tables_checked(_pick(pages))
+                got = old_quarters.tables(figure_scale.tables_checked(_pick(pages)))
                 if (got.get("pl") or {}).get("cols") or reloaded or self.cache.get(("reloaded", sym)):
                     return got
                 # a company page that came without its results tables (a partial page under load) isn't kept for hours:

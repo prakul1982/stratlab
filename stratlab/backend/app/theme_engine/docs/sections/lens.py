@@ -399,6 +399,9 @@ def sector_lens(ctx: Ctx, ids: dict | None = None, title: str = "") -> list[DocS
         ctx.omit(ids["sec"], "the model holds none of the business's own measures")
         return None
     seg = segment_blocks(ctx, ids["seg"])
+    if not season and not any(b.visual for b in seg) and not any(k["status"] == "populated" and refs.usable(m, k["ref"]) for k in core_rows(ctx)):
+        ctx.omit(ids["sec"], "none of the business's own measures was found")          # ov252: a page of tiles that all said "not found"
+        return None
     seg_vis = [b for b in seg if b.visual]
     seg_words = [b for b in seg if not b.visual]
     # R217: what the page holds in plain words, and the season's page its own name (the contents list said "Sector lens: Telecom" twice)

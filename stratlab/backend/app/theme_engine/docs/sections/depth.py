@@ -109,9 +109,9 @@ def _maker_flow(ctx: Ctx):
               _on_arrow(ctx, "theme:debt_equity:median", "interest, on a median debt of ", "interest on what they borrow", after=" equity")},
              {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:net:median", "tax and dividends, from a median net margin of ", "tax and dividends, from the profit",
                                                 "tax; the median net margin is a loss, ")}]
-    head = ([{"text": "Customers pay the companies "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year; "}] +
-            ([S.ref_cell(m, "theme:ebitda:weighted"), {"text": " of it is left after running costs"}]
-             if usable(ctx, "theme:ebitda:weighted") and (raw(ctx, "theme:ebitda:weighted") or 0) > 0 and not _thin(ctx, "theme:ebitda:weighted") else [{"text": "the rest pays suppliers, staff, lenders and the state"}]))
+    head = ([{"text": "Customers pay the companies "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
+            ([{"text": "; "}, S.ref_cell(m, "theme:ebitda:weighted"), {"text": " of it is left after running costs"}]
+             if usable(ctx, "theme:ebitda:weighted") and (raw(ctx, "theme:ebitda:weighted") or 0) > 0 and not _thin(ctx, "theme:ebitda:weighted") else [{"text": ", which pays suppliers, staff, lenders and the state"}]))
     return items, flows, head
 
 
@@ -136,9 +136,10 @@ def _insurer_flow(ctx: Ctx):
              {"title": S.text_cell("Investments"), "text": S.text_cell("the premiums held until claims fall due")},
              {"title": S.text_cell("The state and shareholders"), "text": S.text_cell("paid tax, then dividends")}]
     flows = [{"a": 1, "b": 0, "text": _cell(ctx, "theme:revenue:sum") + [{"text": " of premiums and investment income, the latest year"}]},
-             {"a": 0, "b": 2, "text": [{"text": "claims, a median claims ratio of "}] + _cell(ctx, f"{f}:claims_ratio:median", "stated") +
-              [{"text": "; combined ratio "}] + _cell(ctx, f"{f}:combined_ratio:median", "stated")},
-             {"a": 0, "b": 3, "text": [{"text": "the float, invested; solvency a median "}] + _cell(ctx, f"{f}:solvency:median", "stated")},
+             # ov252 (step 5, US insurance: "a median claims ratio of stated; combined ratio stated"): a ratio is named only with its figure
+             {"a": 0, "b": 2, "text": _on_arrow(ctx, f"{f}:claims_ratio:median", "claims, a median claims ratio of ", "claims and running costs") +
+              ([{"text": "; combined ratio "}, S.ref_cell(m, f"{f}:combined_ratio:median")] if usable(ctx, f"{f}:combined_ratio:median") else [])},
+             {"a": 0, "b": 3, "text": _on_arrow(ctx, f"{f}:solvency:median", "the float, invested; solvency a median ", "the float, invested")},
              {"a": 3, "b": 0, "text": [{"text": "investment income"}]},
              {"a": 0, "b": 4, "text": _on_arrow(ctx, f"{f}:roe:median", "tax and dividends, from a median return on equity of ",
                                                 "tax and dividends, from the profit", "tax; the median return on equity is a loss, ")}]
@@ -158,8 +159,8 @@ def _lender_flow(ctx: Ctx):
              {"title": S.text_cell("The state and shareholders"), "text": S.text_cell("paid tax, then dividends")}]
     flows = [{"a": 1, "b": 0, "text": [{"text": "deposits and borrowings"}]},
              {"a": 2, "b": 0, "text": _cell(ctx, "theme:revenue:sum") + [{"text": " of income, the latest year"}]},
-             {"a": 0, "b": 1, "text": [{"text": "interest, leaving income on assets of "}] + _cell(ctx, "theme:nii_assets:median", "a spread")},
-             {"a": 0, "b": 3, "text": [{"text": "costs and provisions; median gross bad loans "}] + _cell(ctx, "theme:gnpa:median", "stated")},
+             {"a": 0, "b": 1, "text": _on_arrow(ctx, "theme:nii_assets:median", "interest, leaving income on assets of ", "interest on their money")},
+             {"a": 0, "b": 3, "text": _on_arrow(ctx, "theme:gnpa:median", "costs and provisions; median gross bad loans ", "costs and provisions")},
              {"a": 0, "b": 4, "text": _on_arrow(ctx, "theme:roa:median", "tax and dividends, from a median return on assets of ",
                                                 "tax and dividends, from the profit", "tax; the median return on assets is a loss, ")}]
     head = ([{"text": "Borrowers pay the lenders "}, S.ref_cell(m, "theme:revenue:sum"), {"text": " a year"}] +
@@ -284,10 +285,13 @@ def trend_revenue(ctx: Ctx) -> DocSection | None:
             return None
         best = max(cos, key=lambda g: g["points"][-1]["value"] / g["points"][0]["value"] if g["points"][0]["value"] else 0)
         b = best["points"][-1]
-        head = [S.name_cell(m, best["key"]), {"text": f" grew fastest of the {T.number_word(len(cos))} largest companies over "
+        # ov252 (US insurance: "Guidewire grew fastest of the three largest", beside Chubb's $59 bn): the largest are named so only when they are
+        biggest = {g["key"] for g in cos} == set(by_revenue(ctx, [s for s in counted_members(ctx) if usable(ctx, f"co:{s}:revenue")])[:len(cos)])
+        whom = f"{T.number_word(len(cos))} largest companies" if biggest else f"{T.number_word(len(cos))} companies with yearly figures on file"
+        head = [S.name_cell(m, best["key"]), {"text": f" grew fastest of the {whom} over "
                                                       f"{T.number_word(len(best['points']))} years, its revenue reaching "}, b["cell"],
                 {"text": f" in {b['label']}"}]
-        blocks = [S.visual("small_multiples", "trend_revenue", "Revenue of the largest companies, year by year",
+        blocks = [S.visual("small_multiples", "trend_revenue", f"Revenue of the {'largest ' if biggest else ''}companies{'' if biggest else ' with yearly figures on file'}, year by year",
                            {"groups": cos, "shared": False, "dropped": gone},
                            "One small chart a company, each on its own scale: its own filed revenue, oldest on the left; the first and the "
                            "latest year are printed.", min_h=3.0)]
@@ -497,7 +501,7 @@ def profile(ctx: Ctx, sym: str, i: int) -> DocSection | None:
     tiles = []
     # round 4: a bank's own measures on its page (its tiles were revenue, ROE, P/E and market value, beside an empty slot)
     keys = ((("revenue", "Revenue, latest year"), ("roa", "ROA"), ("nii_assets", "NII / assets"), ("gnpa", "Gross NPA"), ("roe", "ROE"),
-             ("pb", "P/B"), ("pe", "P/E")) if _lender(ctx) else
+             ("pb", "P/B"), ("pe", "P/E"), ("net", "Net margin"), ("cap", "Market value")) if is_lender_layer(ctx, mc.decision.layer_id) else
             (("revenue", "Revenue, latest year"), ("ebitda", "EBITDA margin"), ("roce", "ROCE"), ("roe", "ROE"), ("pe", "P/E"),
              ("cap", "Market value")))
     for k, lab in keys:

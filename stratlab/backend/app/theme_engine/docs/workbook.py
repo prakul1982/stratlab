@@ -76,7 +76,7 @@ HEAD_ROW, FIRST = 5, 6             # the Companies sheet's heading row (the row 
 
 # why a company is listed and not counted, said of one company (the deck's bands say it of many)
 ONE_WHY = {"suppliers": "a supplier to the theme", "customers": "a customer of the theme", "their theme segment is not counted": "its theme segment is not counted",
-           "their theme segment is not attributed": "a conglomerate with no filed figure for its segment of the theme"}
+           "groups that don't file this business's figures apart": "a conglomerate with no filed figure for its segment of the theme"}
 
 # what a company's place in the theme rests on, the strongest first (l55, the owner: named, never one undifferentiated "confirmed")
 EVIDENCE = (("description_quote", "Checked in its own words"), ("filing", "Checked in its own words"), ("segment", "Reported segment"),
