@@ -63,7 +63,8 @@ test("6 IPOs: each stage under its heading with its count, every name, bar and c
   await expect(rowCount(page, "listed")).toHaveText(String(held.Listed));
   const placed = await circles(pic.getByTestId("ipo-spread"));
   expect(placed).toBeGreaterThan(1);
-  await expect(pic.getByTestId("ipo-since-line")).toContainText(`of ${placed} trade above their issue price`);      // the sentence counts the circles, and says where the rest are
+  // (30 Dec 2026, IPOs as approved: the sentence is the part's own title now)
+  await expect(pic.getByTestId("ipo-since").getByRole("heading")).toContainText(`of ${placed} trade above their issue price`);      // the sentence counts the circles, and says where the rest are
   if (placed < held.Listed) await expect(pic.getByTestId("ipo-since-line")).toContainText(`The other ${held.Listed - placed} ha`);
   await expect(pic.locator('[data-row="in-bonfig"]')).toContainText("46x");
   if (!phone) {
@@ -239,8 +240,12 @@ test("23 Dividends and splits: every action on its ex-date with its exact terms,
   const truth = await (await request.get(`${API}/research/corp-actions?region=IN&scope=all`, { headers })).json();
   await expect(title).toHaveText(`${truth.ahead_total} ex-date${truth.ahead_total === 1 ? "" : "s"} ahead, ${truth.recent_total || "none"} just gone`);
   await expect(line).toHaveAttribute("data-n", String(truth.ahead_total + truth.recent_total));
-  await expect(line.locator("circle")).toHaveCount(truth.ahead_total + truth.recent_total);
-  await expect(page.getByTestId("act-cards").getByRole("listitem")).toHaveCount(truth.ahead.length);
+  // (changed on purpose, the redesign, picture 93, 30 Dec 2026: a box a day; the marks still come to every action, and a day pressed lists its companies)
+  expect((await line.locator("i[data-n]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-n"))))).reduce((a, b) => a + b, 0)).toBe(truth.ahead_total + truth.recent_total);
+  await line.getByRole("button").first().click();
+  await expect(line.getByRole("status").getByRole("link").first()).toBeVisible();
+  await line.getByRole("button").first().click();
+  await expect(page.getByTestId("act-cards").locator("[data-id]")).toHaveCount(truth.ahead.length);
   for (const r of truth.ahead.slice(0, 4)) await expect(page.getByTestId("act-cards")).toContainText(r.text);       // the terms in the server's own words, never rounded
   // what is coming is always open and what has gone is a tab, each with its count; each row has the exact figure
   const ahead = page.getByTestId("behind-ahead"), gone = page.getByTestId("behind-gone");
@@ -486,7 +491,7 @@ test("10 Business groups: every group by what it is worth, more periods and type
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("groups-table").getByRole("button", { name: /Download CSV/ }).click()]);
   const csv = readFileSync(await file.path(), "utf8").trim().split(/\r?\n/);
   expect(csv.length - 1).toBe(d.groups.length);
-  for (const h of ["Group", "Companies", "Market value (₹ crore)", "1 day (%)", "1 week (%)", "1 month (%)", "3 months (%)", "Year to date (%)", "1 year (%)", "Confidence", "Sectors", "Every company"]) expect(csv[0]).toContain(h);
+  for (const h of ["Group", "Companies", "Market value (₹ crore)", "1 day (%)", "1 week (%)", "1 month (%)", "3 months (%)", "Year to date (%)", "1 year (%)", "How sure" /* (30 Dec 2026, groups as approved: was "Confidence") */, "Sectors", "Every company"]) expect(csv[0]).toContain(h);
   // a company's name finds its group, on the map and in the list
   const other = d.groups[1], member = other.members[other.members.length - 1];
   await page.getByRole("searchbox", { name: "Group or company" }).fill(member.n);
@@ -507,8 +512,9 @@ test("10 Business groups: every group by what it is worth, more periods and type
   await block.click();
   const group = await (await request.get(`${API}/invest/groups/${largest.slug}`, { headers: { Authorization: `Bearer load-${who}` } })).json();
   await expect(page.getByTestId("group-map").locator("[data-block]")).toHaveCount(group.companies.length);
-  await pick(page, "Period", page.getByTestId("group-map")).selectOption("fy");
-  await expect(page.getByTestId("group-map").getByTestId("figure-strip")).toContainText("This financial year");
+  // (30 Dec 2026, one group as approved: the period stands in the filter row and the figures above the map)
+  await pick(page, "Period").selectOption("fy");
+  await expect(page.getByTestId("figure-strip")).toContainText("This financial year");
   await openRow(page, "companies");
   await expect(page.getByTestId("group-table").locator("[data-company]")).toHaveCount(group.companies.length);
   await expect(page.getByTestId("group-table").getByRole("table")).toContainText("This financial year");
@@ -524,9 +530,9 @@ test("19 ETF prices: every ETF a dot a press opens, the gap and its days as type
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/ETFs? (trade within 1%|costs? far more)/);
   await expect(dots).toHaveCount(withGap.length);
   // the four furthest, by the order chosen
-  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("SILVERBEES");
+  await expect(page.getByTestId("etf-far").locator("[data-id]").first()).toContainText("SILVERBEES");
   await pick(page, "Order").selectOption("below");
-  await expect(page.getByTestId("etf-far").locator("li").first()).toContainText("GOLDBEES");
+  await expect(page.getByTestId("etf-far").locator("[data-id]").first()).toContainText("GOLDBEES");
   await pick(page, "Order").selectOption("wide");
   // a typed gap filters the dots and the list alike
   await pick(page, "Gap").selectOption("custom");
@@ -675,8 +681,8 @@ test("20 Margin funding: the market's book over any days, by week or month, the 
   await step.getByRole("textbox").fill("15");
   await step.getByRole("button", { name: "Apply" }).click();
   const said = await (await request.post(`${API}/invest/margin-funding/cost`, { headers: auth, data: { buy: 1000, qty: 100, margin_pct: 25, rate_pct: 15, days: 30, charges: 0, price: 1150, maint_pct: 0 } })).json();
-  await expect(moves.locator('[data-id="15"]')).toContainText(`+${Math.round(said.pnl_pct_own)}%`);
-  await expect(moves.locator('[data-id="30"]')).toContainText("Share +30%");
+  await expect(moves.locator('[data-id="15"]')).toContainText(`+${said.pnl_pct_own.toFixed(1)}%`);      // (changed on purpose, the redesign 90, 30 Dec 2026: bars with one decimal, "Price up 30%")
+  await expect(moves.locator('[data-id="30"]')).toContainText("Price up 30%");
   await calc.getByRole("textbox", { name: /^Shares/ }).fill("50");
   await expect(moves).toHaveCount(0);                                   // the old answer goes with the old figures
   await calc.getByRole("button", { name: "Work it out" }).click();
