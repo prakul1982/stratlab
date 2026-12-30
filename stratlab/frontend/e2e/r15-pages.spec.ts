@@ -259,14 +259,15 @@ test("R15 #7 (item 5): Your schemes: one-line names, one muted note each, Downlo
     const [a, b] = [await fold.boundingBox(), await csv.boundingBox()];
     expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2)), "the CSV button is on the head row").toBeLessThan(8);
   }
-  const flexi = card.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
-  const name = flexi.locator(".mf-name");
-  await expect(name).toHaveAttribute("title", "Example Flexi Cap Fund - Direct Plan - Growth");
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a row of the shared blocks; the whole name, with its plan and option, is the first line of the opened scheme)
+  const flexi = card.getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
+  const name = flexi.getByRole("button", { name: /^Example Flexi Cap Fund/ });
   // (changed on purpose, Release 249: the name is read whole on a computer too, on a second line when it needs one, and never more than two)
   expect(await name.evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) <= 2 }))).toEqual({ cut: false, lines: true });
   // the category and anything to look at: one muted line, not a stack of lines
-  await expect(flexi.locator(".k-fold-name .k-sub-line")).toHaveCount(1);
-  await expect(flexi.locator(".k-fold-name .k-down")).toHaveCount(0);
+  await expect(flexi.locator("em").filter({ hasText: "Flexi Cap Fund, folio" })).toHaveCount(1);
+  await name.click();
+  await expect(flexi.getByTestId("mf-full-name")).toHaveText("Example Flexi Cap Fund - Direct Plan - Growth");
   await expect((await openRow(page, "mf-made")).getByRole("list", { name: "What each tax kind means" })).toBeVisible();
   await sane(page, errors);
   await request.delete(`${API}/money/mutual-funds`, { headers: auth });

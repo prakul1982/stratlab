@@ -33,7 +33,7 @@ test("the order: a scheme without the figure is last, and the file's own order i
 });
 test("the sums of what is left count as the page's totals do: the gain on the cost of the priced schemes alone", () => {
   assert.deepEqual(sums(rows), { value: 4000, invested: 5100, gain: -300, base: 4300, held: 3 });
-  assert.deepEqual(kinds(rows).map((k) => [k.name, k.value, k.count, k.lead]), [["Flexi Cap Fund", 1000, 1, "A Fund"], ["Small Cap Fund", 3000, 1, "B Fund"]]);
+  assert.deepEqual(kinds(rows).map((k) => [k.name, k.value, k.count, k.lead]), [["Small Cap Fund", 3000, 1, "B Fund"], ["Flexi Cap Fund", 1000, 1, "A Fund"]]);          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the largest first)
 });
 test("names and words", () => {
   assert.equal(fundName("Parag Parikh Flexi Cap Fund - Direct Plan - Growth"), "Parag Parikh Flexi Cap Fund");

@@ -25,6 +25,7 @@ import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
 import { orList } from "../lib/brokers";
 import { BrokerGuide } from "../components/BrokerGuide";
+import { InboxButton, InboxPanel, useInbox } from "../components/InboxPanel";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
 import { MemberScope } from "../components/MemberScope";
@@ -115,6 +116,7 @@ function HoldingsPageInner() {
   const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
+  const [box, setBox] = useInbox(tab === "positions"), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -496,20 +498,22 @@ function HoldingsPageInner() {
         lede="Against the index, what a few holdings carry, and how far they fell." info="Worked from your own stored holdings, trades and funds. Facts, not advice, and only you can see them." infoLabel="About the X-ray">
         {seg}
       </CalmHead>
-  ) : (
+  ) : (<>
       <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Each stock at its latest price: the last close when the market is shut."
         info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
         {seg}
+        <InboxButton box={box} open={mail} onOpen={setMail} />
         {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />Import a file</button>
           : <PopButton label="Import from your broker" text="Import a file" icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
               <div className="hold-box" data-arrange="off"><CardHead title="Import from your broker" info={importInfo} />{importForm}{guide}</div></PopButton>}
         {empty ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={() => goTo("#h-add input")}><Plus size={16} />Add a stock</button>
           : <PopButton label="Add a stock by hand" text="Add a stock" icon={<Plus size={16} />} wide filled disabled={!view} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
       </CalmHead>
-  );
+      {mail && box && <InboxPanel box={box} set={setBox} what="holdings" />}
+  </>);
   const accounts = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map(accountOf))].sort().map((x) => ({ value: x, label: x }))], [rows]);
   const sectors = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map((r) => r.sector))].sort().map((x) => ({ value: x, label: x }))], [rows]);
   const off = (k: (typeof HOLD_FILTERS)[number]) => () => set({ [k]: "" });

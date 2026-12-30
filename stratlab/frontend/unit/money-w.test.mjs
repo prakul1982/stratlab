@@ -56,7 +56,8 @@ test("MONEY-5: money forms say what is needed up front; funds at cost wait for a
   assert.match(nw, /aria-required=\{!f\.optional \|\| undefined\}/);
   const mf = read("src/pages/money/MutualFundsPage.tsx");
   assert.match(mf, /const base = t \? t\.invested_priced \?\? t\.invested : 0;/);
-  assert.match(mf, /at cost from your statement: \$\{t\.no_nav === 1 \? "its value waits" : "their values wait"\} for a NAV/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: said in a row under the sum)
+  assert.match(read("src/pages/money/FundsPicture.tsx"), /testId="mf-no-nav">Counted at cost from your statement, and left out of the gain\.</);
   assert.match(read("src/components/HoldingsActions.tsx"), /value: inr\(data\.received_total\), [^\n]*estimated by record date`/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: a tile)
   const us = read("src/pages/money/UsTaxPage.tsx");
   assert.match(us, /The initial value is the lot's cost at Rule 115's rate/);

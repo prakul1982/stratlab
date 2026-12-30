@@ -82,9 +82,10 @@ test("TABLE-SWEEP: the swept records: a loan's rate changes, a fund's falls, its
   assert.match(c, /<FigureTable label=\{name \? `What \$\{name\} costs` : "What it costs"\}/);
   assert.match(c, /<Disclosure summary="Parts of the TER"><FigureTable label="Parts of the TER"/);
   const mf = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(mf, /<FigureTable label=\{`What you hold in \$\{s\.name\}`\}/);
+  const own = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx, its holding a list of tiles)
+  assert.match(own, /<FigureTiles label=\{`What you hold in \$\{s\.name\}`\}/);
   assert.match(mf, /<DataTable label="Lines left out" columns=\{problemCols\} rows=\{result\.problems\.map/);   // (changed on purpose, site87: no phone paging; the cards are a block sized to the screen)
-  assert.match(mf, /rows=\{sales\.map\(\(r, i\) => \(\{ \.\.\.r, i \}\)\)\}/);
+  assert.match(own, /rows=\{sales\.map\(\(r, i\) => \(\{ \.\.\.r, i \}\)\)\}/);
   // the holdings and the year's tax: figures as tables; a payable's total line in bold, TDS taken off with its sign
   assert.match(read("src/pages/HoldingsPage.tsx"), /name: "holdings totals", label: "The totals", columns: totalCols/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals stand in the picture; their file stays)
   const tax = read("src/pages/money/TaxToolsPage.tsx");

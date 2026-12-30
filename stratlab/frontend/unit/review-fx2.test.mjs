@@ -103,7 +103,7 @@ test("RC2B-018: a saved amount is written 20,00,000 in its box", () => {
 
 test("RC2B-022: the funds page counts transactions apart from the stamp duty and tax lines", () => {
   const src = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(src, /view\.txns - \(view\.charge_lines \?\? 0\)/);
+  assert.match(src, /v\.txns - \(v\.charge_lines \?\? 0\)/);
   assert.match(src, /stamp duty or tax lines/);
 });
 

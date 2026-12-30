@@ -89,9 +89,9 @@ test("DG-011 .. DG-013: the loan's rate now, points not percent, and what the ne
 test("DP2-017, DG-026: the import says the stamp duty lines and the schemes kept apart", () => {
   assert.equal(importLine({ added: 133, duplicates: 0, schemes: 7, kept: 5, charges: 63 }), "70 transactions and 63 stamp duty or tax lines added, from 5 of the file's 7 schemes.");
   assert.equal(importLine({ added: 4, duplicates: 1, schemes: 2, kept: 2, charges: 0 }), "4 transactions added, 1 already saved (skipped), from 2 schemes.");
-  const mf = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(mf, /data-testid="mf-short"/);                  // DG-021
-  assert.match(mf, /data-testid="mf-elss-early"/);             // DG-024
+  const mf = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx)
+  assert.match(mf, /testId="mf-short"/);                  // DG-021
+  assert.match(mf, /testId="mf-elss-early"/);             // DG-024
   assert.match(mf, /equity: "Equity", debt: "Debt"/);          // DG-026: the narrow box
 });
 

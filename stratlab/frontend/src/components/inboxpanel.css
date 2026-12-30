@@ -1,0 +1,14 @@
+/* The statement inbox under a page's title (InboxPanel.tsx): three numbered steps side by side, or one row once it is on. Its rows are the shared SlimRow. */
+.ibx { display: grid; gap: var(--s3); padding: 20px; border-color: var(--blue); } .ibx > * { margin: 0; min-width: 0; }
+.ibx:has(> [data-testid="inbox-on"]:only-child) { padding: 12px; }
+.ibx-h { font: 600 17px/1.4 var(--sans); } .ibx-h small { margin-left: 6px; color: var(--muted); font: 400 13.5px var(--sans); }
+.ibx-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; list-style: none; }
+.ibx-step { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); }
+.ibx-step > p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.ibx-name { display: flex; align-items: center; gap: 11px; font-size: 15px; } .ibx-name i { flex: none; display: grid; place-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--t-blue); color: var(--t-blue-ink); font: 600 14px var(--sans); }
+.ibx-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ibx-line { display: flex; align-items: flex-end; gap: 8px; width: 100%; min-width: 0; max-width: 520px; } .ibx-line > .k-field { flex: 1 1 0; min-width: 0; } .ibx-line > .btn { flex: none; min-height: 42px; }
+.ibx-line > .k-address { flex: 1 1 0; min-width: 0; padding: 9px 12px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.ibx-mail { padding: 14px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); } .ibx-mail > * { margin: 0; } .ibx-mail > p { margin-bottom: 8px; }
+@media (max-width: 900px) { .ibx-steps { grid-template-columns: minmax(0, 1fr); } .ibx-step { grid-template-rows: none; } }
+@media (max-width: 640px) { .ibx { padding: 14px; } .ibx-step { padding: 13px; } [data-testid="inbox-on"] > .kb-tools:has(> :nth-child(2)) { flex-wrap: wrap; } [data-testid="inbox-on"] > .kb-tools > * { flex: 1 1 calc(50% - 4px); } }

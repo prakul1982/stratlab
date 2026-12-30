@@ -8,3 +8,7 @@
 .kb-row .kb-tags { max-width: 100%; } .kb-row .kb-tags .kb-tag { white-space: normal; }
 /* rows whose line is a sentence or two (how a value is worked out): on a phone the words take the row's width and the value stands under them, with its date beside it */
 @media (max-width: 640px) { .rows-long .kb-row > .kb-words { flex: 1 1 calc(100% - 60px); } .rows-long .kb-row > .kb-val { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; text-align: left; } .rows-long .kb-row { align-items: flex-start; } }
+/* a row that opens or leads on is pressed anywhere; on a phone its own words are a finger high too */
+@media (max-width: 640px) { .kb-row .kb-cover { display: inline-flex; align-items: center; min-height: 32px; } }
+/* a slim row with a long button: on a phone the words keep a readable width and the button goes under them */
+@media (max-width: 640px) { .kb-slim > .kb-words { flex: 1 1 170px; } }

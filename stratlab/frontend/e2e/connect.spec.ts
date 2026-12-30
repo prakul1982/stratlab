@@ -94,11 +94,10 @@ test("statement inbox: an address, the filter steps, a password, and a statement
   // the funds page offers the same inbox beside its statement upload, with this address, and links back here (owner, 5 Nov)
   const mine = (await address.textContent())!;
   await page.goto("/money/mutual-funds");
-  const note = main.getByTestId("inbox-note");
-  await expect(note).toContainText("Statement inbox is on", { timeout: 30_000 });
-  await expect(note).toContainText(mine);
-  await note.getByRole("link", { name: "Inbox settings" }).click();
-  await expect(page).toHaveURL(/\/settings#inbox$/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: "Connect by email" is a button beside the upload, and its panel opens on the page itself)
+  await main.getByTestId("inbox-open").click({ timeout: 30_000 });
+  await expect(main.getByTestId("inbox-panel").getByTestId("inbox-address")).toHaveText(mine);
+  await page.goto("/settings#inbox");
   await expect(inbox.getByTestId("inbox-address")).toHaveText(mine, { timeout: 30_000 });
   await sane(page, errors, phone);
 

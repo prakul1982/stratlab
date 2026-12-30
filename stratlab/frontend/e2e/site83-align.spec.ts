@@ -124,9 +124,10 @@ test.describe("centre alignment", () => {
     await page.getByRole("button", { name: "Read my funds" }).click();
     await expect(page.getByText(/transactions and .* stamp duty or tax lines added/)).toBeVisible({ timeout: 60_000 });
     // (changed on purpose, web246: the list of schemes is always open under the picture)
-    const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" });
-    await flexi.locator("summary").click();
-    await expect(flexi.getByText("What you hold")).toBeVisible();
+    const flexi = page.getByRole("list", { name: "Schemes" }).getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund" }).first();          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: its own figures are tiles, its costs a press further)
+    await flexi.getByRole("button", { name: /^Example Flexi/ }).click();
+    await expect(flexi.getByText("Regular plan would cost")).toBeVisible();
+    await flexi.getByRole("button", { name: "What it costs" }).click();
     await page.waitForTimeout(800);
     await flexi.scrollIntoViewIfNeeded();
     await shot(page, `mutual-funds-${info.project.name}`);
