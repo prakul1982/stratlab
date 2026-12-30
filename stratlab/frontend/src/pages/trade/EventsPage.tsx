@@ -6,6 +6,7 @@ import { asOf, istToday, safeHref } from "../../lib/format";
 import { evDay, evWhen, failedLine, happened, istHm, loadEvents, type EvKind, type EvPrefs, type EventsView, type IndexChange, type MarketEvent } from "../../lib/marketEvents";
 import { Info } from "../../components/ui";
 import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
+import { BoxRow, Rows } from "../../components/kit/blocks";
 import "./trade.css";
 import "./events.css";
 
@@ -246,11 +247,12 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
                       ]} />
                   </div>
                 ) : <p className="k-small k-muted">No scheduled events in the next seven days.</p>}
-                <ul className="k-list plain ev-week-more">
-                  <li className="k-note">Results this week: <Link className="link tap" to="/research/results">{v.week.results ?? "the results calendar"}</Link></li>
-                  <li className="k-note">Dividends and other corporate actions: <Link className="link tap" to="/research/corporate-actions">{v.week.actions ?? "the calendar"}</Link></li>
-                  <li className="k-note">Lot and expiry-day changes: <Link className="link" to="/trade/fo-changes">F&amp;O changes</Link></li>
-                </ul>
+                {/* the week's other dates as boxes that open their page, not three loose lines beside an empty half (30 Dec 2026) */}
+                <Rows label="Also this week">
+                  <BoxRow icon="bars" tint="blue" name="Results this week" to="/research/results" value={v.week.results} />
+                  <BoxRow icon="gift" tint="green" name="Dividends and other corporate actions" to="/research/corporate-actions" value={v.week.actions} />
+                  <BoxRow icon="swap" tint="orange" name="Lot and expiry-day changes" to="/trade/fo-changes" />
+                </Rows>
               </div>
             </Card>
             <RemindCard v={v} onSave={save} />

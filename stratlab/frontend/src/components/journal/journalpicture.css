@@ -4,7 +4,7 @@
 .jp-big { font: 600 clamp(28px, 2.6vw, 36px)/1.2 var(--sans); font-variant-numeric: tabular-nums; } .jp-sum .up { color: var(--up); } .jp-sum .down { color: var(--down); }
 .jp-draw { display: grid; align-content: start; gap: 14px; min-width: 0; }
 .jp-foot { margin: 0; } .jp-foot > span { white-space: normal; }
-.jp-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .jp-lists h2 { display: flex; align-items: center; gap: 12px; }
+.jp-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .jp-lists .kb-card { display: flex; flex-direction: column; } /* the three feet end level */ .jp-lists h2 { display: flex; align-items: center; gap: 12px; }
 @media (min-width: 641px) { .jp-lists .kb-bars > ul { grid-template-columns: minmax(min-content, max-content) minmax(40px, 1fr) max-content; } } .jp-lists .kb-bars li { overflow-wrap: normal; word-break: normal; } .jp-lists .kb-bars b { overflow-wrap: normal; }
 .jp-says { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin: auto 0 0; padding-top: 10px; }
 @media (max-width: 1100px) { .jp { grid-template-columns: minmax(0, 1fr); gap: 20px; } .jp-sum { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); } .jp-lists { grid-template-columns: minmax(0, 1fr); } }
