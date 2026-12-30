@@ -400,6 +400,9 @@ test("Change market: a press picks and the last row uses it, a group with its li
   // a press on a name changes nothing until it is used
   await boxes.getByRole("button", { name: /^Crypto/ }).click();
   await page.getByRole("button", { name: "ETH/USD", exact: true }).click();
+  // coins have one ready-made group: the limits stand under it, never beside a hole
+  const above = (await page.getByRole("region", { name: "Test on a group" }).boundingBox())!, under = (await page.getByTestId("group-limits").boundingBox())!;
+  expect(under.y).toBeGreaterThan(above.y + above.height - 1); expect(Math.abs(under.width - above.width)).toBeLessThan(2);
   await expect(use).toContainText("ETH/USD, Crypto"); await expect(use).toContainText(/Daily candles, up to \d+ years back/);
   expect((await now()).instrument.id).toBe("CRYPTO:BTC-USD");
   await sane(page, errors);
