@@ -8,7 +8,7 @@ const session = (token: string, id: string, email: string) => ({ access_token: t
   expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r", user: { id, aud: "authenticated", email, role: "authenticated", app_metadata: {}, user_metadata: {} } });
 const WHO = { free: session("free-token", "u-free", "free@example.com"), basic: session("basic-token", "u-basic", "basic@example.com"), pro: session("pro-token", "u-pro", "pro@example.com") };
 
-const READ = { summary: "Runs refineries, a telecom network and retail stores. It sells fuels and chemicals to industry, data plans to households and groceries, clothes and electronics through its own shops, and is building plants for solar panels and batteries.", valuation_note: "P/E 24 against 20-28 over five years.",
+const READ = { summary: "Runs refineries, a telecom network and retail stores.", valuation_note: "P/E 24 against 20-28 over five years.",
   facts: [{ id: "growth", label: "Growth", items: [{ label: "Sales, 3 years", text: "11.6% a year" }] }],
   bull: ["Jio has 470 million users."], bear: ["Refining margins move with crude."], segments: [], position: "", watch: [], ideas: [], get generated_at() { return worldDate().getTime() / 1000; } };
 
@@ -52,9 +52,9 @@ async function open(page: Page, path: string, ready: string | RegExp, o: Setup =
   return { errors, google };
 }
 
-// (changed on purpose, 30 Dec: the page's other parts are shut boxes now, whose words are not on it, so the stand-in read says what the company does at the length a real one has)
+// (changed on purpose, 30 Dec 2026, the company page's redesign: its other parts are boxes, whose words are on the page once opened, so the page is opened with every part shown; the page with few words of its own has a test below)
 // (changed on purpose, web246: the AI read is a tab under the key numbers, and the address opens it)
-const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE?part=numbers&open=co-ai", "Runs refineries", { who, ...o });
+const company = (page: Page, who: keyof typeof WHO, o: Setup = {}) => open(page, "/research/IN/RELIANCE?part=numbers&open=all", "Runs refineries", { who, ...o });
 const noSideways = async (page: Page) => {
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
@@ -159,6 +159,17 @@ test("ads on: a saved Allow shows the ad without asking again", async ({ page })
   await expect(page.getByTestId("consent")).toHaveCount(0);
   await page.getByTestId("ad-slot").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-fake-ad]")).toHaveCount(1);
+});
+
+test("ads on: a company page showing only a short read has too few words of its own: a StratLab card, nothing asked of Google; every part shown, the ad", async ({ page }) => {
+  const { google } = await open(page, "/research/IN/RELIANCE?part=numbers&open=co-ai", "Runs refineries", { who: "free", ads: true, choice: "yes" });
+  await expect(page.getByTestId("ad-house")).toHaveCount(1);
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId("ad-slot")).toHaveCount(0);
+  expect(google).toEqual([]);
+  await page.getByRole("button", { name: "Show every part" }).filter({ visible: true }).first().click();
+  await expect(page.getByTestId("ad-slot")).toHaveCount(1);
+  await expect(page.getByTestId("ad-house")).toHaveCount(0);
 });
 
 for (const who of ["basic", "pro"] as const) {

@@ -112,6 +112,8 @@ test("the company page, the two-company page and the screener open the compariso
   await page.getByTestId("cmp-to-deck").getByRole("link").click();
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TCS,INFY$/);
   await page.goto("/research/IN/TATASTEEL");
+  // (changed on purpose, 30 Dec 2026, the company page's redesign: on a phone it is under More)
+  if (test.info().project.name === "phone") await page.getByTestId("company-more").click({ timeout: 90_000 });
   await page.locator("main").getByRole("link", { name: "Compare", exact: true }).first().click({ timeout: 90_000 });
   await expect(page).toHaveURL(/\/research\/compare\/deck\?symbols=TATASTEEL$/);
   await expect(page.getByText("Add one more company")).toBeVisible();

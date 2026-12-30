@@ -154,6 +154,7 @@ test("while the analysis loads, the Ask button is seen but can't be pressed: no 
   const held = new Promise<void>((ok) => { release = ok; });
   await page.route(/\/research\/deep\/TATASTEEL\/web/, async (r) => { await held; await r.fallback(); });
   await openPage(page, "/research/IN/TATASTEEL", "Key numbers");
+  if (test.info().project.name === "phone") await page.getByTestId("company-more").click();      // (changed on purpose, 30 Dec 2026, the company page's redesign: on a phone it is under More, its place held there too)
   const place = page.getByTestId("ask-place");
   await expect(place).toBeVisible();
   await expect(place).toBeDisabled();
