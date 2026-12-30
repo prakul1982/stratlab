@@ -1,0 +1,44 @@
+import { expect, test, type Page } from "@playwright/test";
+import { API, open, sane, screenGroup, touchable } from "./pages-kit";
+
+// The redesign of the Invest pages (the owner's approval of 30 Dec 2026), the ones that find a company: Compare (picture 98), Search inside filings (99), Screener (58),
+// Themes (59), Results (60) and Look up a company (57). The figures on a page are the server's, for India and the US.
+const get = async (page: Page, path: string, method: "get" | "post" = "get", data?: unknown) => (await page.request[method](`${API}${path}`, { headers: { Authorization: "Bearer pro-token" }, data })).json();
+
+for (const region of ["IN", "US"] as const) {
+  test(`${region} Screener: a ready screen says how many companies meet it, loads its filters, and each subject's box says what is set`, async ({ page }, info) => {
+    const errors = await open(page, `/research/screens?region=${region}`, "Screener");
+    const ready = page.getByTestId("ready-screens"), want = await get(page, `/research/screens/ready?region=${region}`) as { indexed: number; screens: { id: string; count: number }[] };
+    for (const s of want.screens) await expect(ready.getByTestId(`ready-${s.id}`).locator(".kb-val b")).toHaveText(s.count.toLocaleString("en-IN"), { timeout: 30_000 });
+    const cheap = want.screens.find((s) => s.id === "cheap")!;
+    await ready.getByRole("button", { name: "Low price for its earnings" }).click();
+    await expect(page.getByRole("heading", { name: `${cheap.count} of ${want.indexed} companies match` })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("group", { name: "Filters by subject" }).getByRole("button", { name: /^Valuation/ })).toContainText("up to 15");
+    await expect(page.getByTestId("screens-on")).toHaveText("1 on");
+    await screenGroup(page, "Growth");
+    await expect(page.locator("[data-range]").first()).toBeVisible();
+    await ready.getByRole("button", { name: "Low price for its earnings" }).click();                    // a second press takes it off
+    await expect(page.getByTestId("screens-on")).toContainText("none on");
+    if (info.project.name === "phone") await touchable(page);
+    await sane(page, errors);
+  });
+}
+
+for (const [region, a, b] of [["IN", "TCS", "INFY"], ["US", "AAPL", "MSFT"]] as const) {
+  test(`${region} Compare: each company's box, their numbers facing each other, their year from the same 100, and the boxes under them`, async ({ page }) => {
+    const errors = await open(page, `/research/compare?region=${region}&a=${a}&b=${b}`, "Their numbers, side by side");
+    const sides = page.getByRole("group", { name: "The two companies" });
+    await expect(sides.getByTestId("pair-a").getByRole("link")).toHaveAttribute("href", `/research/${region}/${a}`);
+    await expect(page.getByTestId("pair-lines")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Where they differ" })).toBeVisible();
+    for (const id of ["table", "flags", "made"]) {
+      const under = page.getByTestId("behind"), way = under.locator(`[data-row="${id}"]`);
+      if (await way.count()) { await way.click(); await expect(under.locator(`[id="${id}"]`)).toHaveAttribute("data-open", ""); }
+      await expect(under.locator(`[id="${id}"]`)).not.toBeEmpty();
+    }
+    // a different company in one box: the search opens in the box itself
+    await sides.getByRole("button", { name: `Change ${b}` }).click();
+    await expect(sides.getByTestId("pair-b").getByRole("combobox").or(sides.getByTestId("pair-b").locator("input")).first()).toBeFocused();
+    await sane(page, errors);
+  });
+}

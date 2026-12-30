@@ -115,7 +115,8 @@ test("item 9: the Screener's numeric filters are sliders with two boxes each, a 
   // (changed again, the calm rule, owner: "the screener is again very cluttered … why do we have two buttons?": by subject, one open at a time; Save is one button with its form under it)
   assert.match(f, /role="group" aria-label=\{`\$\{title\}: at least and at most`\}/);
   assert.match(f, /className="k-input-unit"/);                                                              // the unit inside the box, whatever it is
-  assert.match(f, /g\.set > 0 && <span className="scr-n">\{g\.set\}/);
+  // (changed on purpose, the redesign, picture 58, 30 Dec 2026: each subject is a box that says in words what is set in it, not how many)
+  assert.match(f, /<OpenBoxes label="Filters by subject"/); assert.match(f, /what: g\.said\.length \? <span className="scr-set">/);
   assert.equal((s.match(/testId="screens-save"/g) ?? []).length, 1);
   assert.doesNotMatch(s, /<Card[^>]*label="Save this screen"/, "no second Save at the foot of the page");
 });

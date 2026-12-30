@@ -1,18 +1,9 @@
 /* Release 241, the Screener: the filters by subject in one card, one open at a time; every match as a circle or as a list under them. */
 .scr-sector { display: inline; }
-.screens-filters { padding-block: 14px; gap: var(--s3); }
-.scr-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--blue); color: var(--on-blue); font: 600 12px var(--sans); }
 .scr-box-row { display: flex; align-items: center; gap: var(--s2); min-width: 0; } .scr-box-row > :first-child { flex: 1 1 auto; min-width: 0; } .scr-box-acts { display: flex; flex-wrap: wrap; gap: var(--s2); } .scr-box-acts > .btn { flex: 1 1 auto; }
 .pop-box h3 { margin: 0; font: 600 var(--t-body) var(--sans); } .pop-box .k-note { margin: 0; }
 .scr-groups { flex: 1 1 100%; display: grid; gap: var(--s4); min-width: 0; }
-.scr-tabs { display: flex; gap: 2px; margin: 0 -10px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.scr-tabs::-webkit-scrollbar { display: none; }
-.scr-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 11px; border: 0; border-radius: 9px; background: none; font: 500 14.5px var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; }
-.scr-tabs button:hover { color: var(--ink); background: var(--chip); }
-.scr-tabs button:has(.scr-n) { color: var(--ink); font-weight: 600; }
-.scr-tabs button[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
-.scr-tabs button:focus-visible { outline-offset: -2px; }
-.scr-group { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); min-width: 0; }
+.scr-group { display: grid; gap: var(--s4); min-width: 0; } .scr-set { color: var(--blue); }
 .scr-choices { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .screens-filters .viz-bar { gap: var(--s3); } .screens-filters .viz-chips { padding-top: var(--s3); border-top: 1px solid var(--line); }
 .screens-ranges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: var(--s5) 36px; min-width: 0; padding: 0 8px 4px; }
@@ -48,15 +39,13 @@
   .scr-tools { width: 100%; } .scr-tools > .viz-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } .scr-tools > .viz-controls .btn { width: 100%; }
   .scr-tools > .viz-controls :is(.viz-pick-box, .viz-pick) { width: 100%; min-width: 0; } .scr-tools > .viz-controls .viz-pick > svg { margin-left: auto; }
   .scr-tools > .k-seg { width: 100%; } .scr-tools > .k-seg button { flex: 1; }
-  .scr-tabs { flex-wrap: wrap; overflow: visible; } .scr-tabs button { padding: 0 10px; }
   .scr-choices { display: grid; } .scr-choices .viz-menu, .scr-choices .viz-pick { width: 100%; } .scr-choices .viz-pick > svg { margin-left: auto; }
 }
-@media (pointer: coarse) { .scr-tabs button, .scr-range-said { min-height: 44px; } .scr-range-drop { width: 44px; height: 44px; margin: -10px 0; } }
+@media (pointer: coarse) { .scr-range-said { min-height: 44px; } .scr-range-drop { width: 44px; height: 44px; margin: -10px 0; } }
 /* a smaller laptop: the title stays on one line beside the page's buttons */
 @media (min-width: 1081px) and (max-width: 1400px) {
   .k-page:has(.screens-main, .formula-box) .calm-head .k-h1 { font-size: 27px; white-space: nowrap; }
   .k-page:has(.screens-main, .formula-box) .calm-actions { flex-wrap: nowrap; gap: 6px; } .k-page:has(.screens-main, .formula-box) .calm-actions :is(.k-seg button, .btn, .viz-pick) { padding-inline: 11px; font-size: 13.5px; }
-  .k-page:has(.screens-main, .formula-box) .calm-head:has([data-testid="your-screens"]) .k-h1 { font-size: 22px; }
 }
 @media (max-width: 640px) {
   .k-page:has(.screens-main, .formula-box) .calm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .k-page:has(.screens-main, .formula-box) .calm-actions > * { width: 100%; min-width: 0; } .k-page:has(.screens-main, .formula-box) .calm-actions :is(.k-seg button, .viz-pick, .btn) { width: 100%; min-height: 44px; justify-content: center; }
