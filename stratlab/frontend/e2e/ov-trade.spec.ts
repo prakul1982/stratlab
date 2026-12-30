@@ -256,3 +256,27 @@ test("Chart replay: what came next is hidden, a trade with its stop and target i
   await sane(page, errors);
   await request.delete(`${API}/trade/journal`, { headers });
 });
+
+test("Stock futures: five boxes count the stocks of the picture and pick them, the plain names with the market's own in the notes, one stock's own card", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 317 : 311, headers = { Authorization: `Bearer load-${n}` };
+  const errors = await open(page, "/trade/positioning/stocks", "Price across, open contracts up", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const t = (await (await request.get(`${API}/trade/futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
+  const count = async (id: string) => Number((await page.getByTestId(`pick-${id}`).innerText()).trim().split(/\s+/).at(-1)), dots = page.getByTestId("sf-scatter"), table = page.getByRole("table", { name: "Stock futures by stock" });
+  for (const b of ["LB", "SB", "SC", "LU"]) expect(await count(b), b).toBe(t.rows.filter((r) => r.b === b).length);
+  const near = t.rows.filter((r) => (r.m ?? 0) >= t.watch_at).length;
+  expect(await count("near")).toBe(near);
+  const all = Number(await dots.getAttribute("data-n"));
+  await page.getByTestId("pick-near").click();
+  await expect(dots).toHaveAttribute("data-n", String(near));
+  await expect(table.locator("tbody tr[data-stock]")).toHaveCount(near);
+  expect(await count("LB"), "the other boxes still count every stock").toBe(t.rows.filter((r) => r.b === "LB").length);
+  await page.getByTestId("pick-near").click();
+  await expect(dots).toHaveAttribute("data-n", String(all));
+  await openRow(page, "made");
+  await expect(page.locator("#made")).toContainText("Sellers leaving, the market's short covering");
+  await table.getByRole("link", { name: "RELIANCE" }).click();
+  const one = page.locator("#sf-detail");
+  await expect(one.getByRole("button", { name: /^Alert on MWPL use/ })).toBeVisible();
+  await expect(one.getByRole("list", { name: "RELIANCE figures" })).toContainText(/% a year, share ₹/);
+  await sane(page, errors);
+});

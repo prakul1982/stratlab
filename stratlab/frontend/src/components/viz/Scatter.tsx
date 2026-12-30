@@ -53,7 +53,7 @@ export function Scatter({ dots, x, y, label, names = 24, testId = "scatter", cor
             <circle key={p.id} className={`viz-pt ${p.tone ?? "s1"}${p.strong ? " strong" : ""}${on === p.id ? " on" : ""}`} cx={px} cy={py} r={r} data-id={p.id}
               onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(p.id); }}
               onClick={() => { if (on === p.id && p.href) nav(p.href); else setOn(p.id); }} />))}
-          {corners && w > 480 && corners.map((c, i) => <text key={c} className="viz-corner" x={i % 2 ? w - 6 : d.left + 10} y={i < 2 ? d.top + 14 : h - d.foot - 10} textAnchor={i % 2 ? "end" : "start"}>{c}</text>)}
+          {corners && w > 480 && corners.map((c, i) => <text key={c} className={`viz-corner c${i}`} x={i % 2 ? w - 6 : d.left + 10} y={i < 2 ? d.top + 14 : h - d.foot - 10} textAnchor={i % 2 ? "end" : "start"}>{c}</text>)}
           {d.said.map((s) => <text key={s.id} className="viz-name" x={s.x} y={s.y} textAnchor={s.end ? "end" : "start"}>{d.text.get(s.id)}</text>)}
         </svg>
       )}
