@@ -127,3 +127,13 @@ test("the week's other dates are boxes that open their page; orders of one group
   assert.match(read("src/styles.css"), /\.order-list \{ display: grid; grid-template-columns: repeat\(auto-fit,/);
   assert.match(read("src/components/journal/journalpicture.css"), /\.jp-lists \.kb-card \{ display: flex; flex-direction: column; \}/);
 });
+
+test("Money home, Test a SIP and the calendar say a failed read in place, with the button that reads it again, and never as a count of none", () => {
+  const m = read("src/pages/MoneyHome.tsx");
+  assert.equal((m.match(/<Missed what="/g) ?? []).length, 5); assert.doesNotMatch(m, /Try the page|Try the Calendar/);
+  assert.match(m, /tries && read\.current === path && v && v !== "error"/);           // only what failed is asked for again
+  assert.match(read("src/pages/money/SipTestPage.tsx"), /<ErrorState title="No test to show yet"/);
+  const c = read("src/pages/CalendarPage.tsx");
+  assert.match(c, /loading \|\| failed\.length \? \{\}/); assert.match(c, /No date was read,/);
+  assert.match(read("src/components/calendar/CalDays.tsx"), /missed \? "Not read" : "Nothing on file yet"/);
+});

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
@@ -21,7 +21,7 @@ import { Calendar, Layers, Plus, Receipt, Upload, Wallet } from "../components/I
 import { NoBreak } from "../components/NoBreak";
 import { PromoCountdown } from "../components/PromoCountdown";
 import { AsOf } from "../components/ui";
-import { Card, EmptyState, type Column } from "../components/kit";
+import { Card, EmptyState, ErrorState, type Column } from "../components/kit";
 import { BoxRow, DateList, FigureLine, FigureTiles, MonthBars, NoteBoxes, Rows, ShareBoxes, SplitBar, PARTS, topAndOthers, type FigureTile, type SharePart } from "../components/kit/blocks";
 import { Climb } from "../components/money/Climb";
 import { Behind, BehindPart, CalmHead, cutSpan, DateLine, HowMade, isSpan, Lines, Pick, PictureWait, PopButton, SpanPick, ViewControls, type LineOf } from "../components/viz";
@@ -43,11 +43,13 @@ type Income = { received_total: number; received: { ex_date: string; record_date
 /** A read on its way (null), its answer, or that it couldn't be had. */
 type Read<T> = T | null | "error";
 const got = <T,>(v: Read<T>): T | null => (v && v !== "error" ? v : null);
-function useRead<T>(path: string | null): Read<T> {
-  const [v, setV] = useState<Read<T>>(null);
-  useEffect(() => { if (!path) return; let live = true; setV(null); api<T>(path).then((x) => live && setV(x)).catch(() => live && setV("error")); return () => { live = false; }; }, [path]);
+function useRead<T>(path: string | null, /** one more asks again for what failed, and only for that */ tries = 0): Read<T> {
+  const [v, setV] = useState<Read<T>>(null), read = useRef(path);
+  useEffect(() => { if (!path || (tries && read.current === path && v && v !== "error")) return; let live = true; read.current = path; setV(null); api<T>(path).then((x) => live && setV(x)).catch(() => live && setV("error")); return () => { live = false; }; }, [path, tries]);   // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }
+/** A part that couldn't be read: said in the middle of its place, with the button that reads it again (30 Dec 2026: a loose line in an empty half). */
+const Missed = ({ what, again }: { what: string; again: () => void }) => <ErrorState title={`${what} couldn't be read`} action={{ label: "Try again", onClick: again }}>Nothing was changed.</ErrorState>;
 /** A half with nothing in it yet. On a later visit its words' place is kept while the figures are read (`wait`), so the cards under it don't move (30 Dec 2026). */
 function NoneYet({ to, add, wait, children }: { to: string; add: string; wait?: string; children: string }) {
   return <div className={`money-none${wait ? " is-wait" : ""}`} role={wait ? "status" : undefined}>{wait && <span className="money-wait">{wait}…</span>}<p>{children}</p><Link to={to} className="btn quiet sm" tabIndex={wait ? -1 : undefined}>{add}</Link></div>;
@@ -81,13 +83,14 @@ export function MoneyHome() {
   const { view: f, set } = useViewState("money", MONEY_VIEW, { line: HOLD_LINES.map((o) => o.value), regime: ["", "new", "old"], ahead: [...AHEAD.map((a) => a.value), TYPED] });
   const [h, setH] = useState<Read<Holdings>>(null), [history, setHistory] = useState<HoldHistory | null>(null), [noDays, setNoDays] = useState(false);
   const read = useCallback(() => api<Holdings>("/holdings"), []);
-  useEffect(() => { read().then((v) => { setH(v); if (v.rows.length) api<HoldHistory>("/holdings/history").then(setHistory).catch(() => setNoDays(true)); }).catch(() => setH("error")); }, [read]);
+  const [tries, setTries] = useState(0), again = () => { if (h === "error") setH(null); setTries((n) => n + 1); };
+  useEffect(() => { if (tries && h && h !== "error") return; read().then((v) => { setH(v); if (v.rows.length) api<HoldHistory>("/holdings/history").then(setHistory).catch(() => setNoDays(true)); }).catch(() => setH("error")); }, [read, tries]);   // eslint-disable-line react-hooks/exhaustive-deps
   // value, gain or loss and Today again each minute while the stocks' markets trade; the tax beside it is not read again (LIVE-1)
   useMarketRefresh(["IN", "US"], () => { read().then(setH).catch(() => undefined); }, h !== null && h !== "error" && h.rows.length > 0);
-  const t = useRead<Tax>("/tax"), worth = useRead<NetWorth>("/money/net-worth"), funds = useRead<Funds>("/money/mutual-funds");
-  const held = got(h), income = useRead<Income>(held && held.rows.length ? "/holdings/corp-actions" : null);
+  const t = useRead<Tax>("/tax", tries), worth = useRead<NetWorth>("/money/net-worth", tries), funds = useRead<Funds>("/money/mutual-funds", tries);
+  const held = got(h), income = useRead<Income>(held && held.rows.length ? "/holdings/corp-actions" : null, tries);
   const today = istToday(), ahead = aheadDays(f.ahead), end = addDaysIso(today, ahead);
-  const dates = useRead<{ events: MoneyDate[] }>(`/money/calendar?start=${today}&end=${end}&cats=tax,money,custom`);
+  const dates = useRead<{ events: MoneyDate[] }>(`/money/calendar?start=${today}&end=${end}&cats=tax,money,custom`, tries);
   const next = useMemo(() => (got(dates)?.events ?? []).filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)), [dates, today]);
 
   // the Money pages' one rule for the year (lib/fy openFy): the one being filed now, or the latest year with sales when that has none (said in one line)
@@ -108,7 +111,7 @@ export function MoneyHome() {
   }, [h, ok, none, setNone]);
   const noTax = (wait?: string) => <NoneYet to="/tax-report" add="Add your tradebooks" wait={wait}>Upload your broker's tradebooks to see each financial year's capital gains and the tax on them.</NoneYet>;
 
-  const owned = () => <Owned wasNone={none.includes("h")} h={h} history={history} failed={noDays} f={f} set={set} />;
+  const owned = () => <Owned wasNone={none.includes("h")} h={h} history={history} failed={noDays} f={f} set={set} again={again} />;
   const taxes = () => (
     <section className="viz-part money-side" aria-labelledby="money-tax">
       <div className="viz-headline"><h2 id="money-tax">{taxTitle(year ? year.fy : thisFy())}</h2>
@@ -117,7 +120,7 @@ export function MoneyHome() {
           <Pick label="Regime" value={due.regime ?? ""} disabled={!due.both} onChange={(regime) => set({ regime })} options={due.regime ? Object.entries(REGIME).map(([value, label]) => ({ value, label })) : [{ value: "", label: "New" }]} testId="money-regime" />
         </ViewControls></div>
       {t === null ? none.includes("t") ? noTax("Working out this year's gains") : <PictureWait high={230} label="Working out this year's gains" />
-        : t === "error" ? <p className="small muted">The tax report couldn't be opened just now. <Link className="link" to="/tax-report">Try the page</Link>.</p>
+        : t === "error" ? <Missed what="The tax report" again={again} />
         : !taxHasData(t) ? noTax() : (<>
           <div><p className="viz-big" data-testid="money-tax-total">{inr(due.value)}</p>
             <p className="k-note">An estimate{year?.count ? `, on ${year.count} sale${year.count === 1 ? "" : "s"}` : ""}{due.regime ? `, under the ${due.regime} regime` : ""}.{open?.from != null ? ` ${fyLabel(year!.fy)} is the latest year with sales.` : ""}
@@ -134,7 +137,7 @@ export function MoneyHome() {
       <div className="viz-headline"><h2>Coming up</h2>
         <ViewControls><Pick label="Ahead" value={f.ahead} fallback="180" onChange={(a) => set({ ahead: a })} options={AHEAD} custom={{ kind: "days", unit: "days", min: 1, max: AHEAD_MOST }} testId="money-ahead" /><SeeCalendar to="/money/calendar" /></ViewControls></div>
       {dates === null ? <PictureWait high={236} label="Reading your money dates" />
-        : dates === "error" ? <p className="small muted">Your money dates couldn't be read just now. <Link className="link" to="/money/calendar">Try the Calendar</Link>.</p>
+        : dates === "error" ? <Missed what="Your money dates" again={again} />
         : !next.length ? <EmptyState title="Nothing dated yet" action={{ label: "Open the calendar", to: "/money/calendar" }}>Nothing in the days ahead asked for. Tax due dates show here, and the dates you add: an FD maturing, an EMI, a premium.</EmptyState>
         : (<>
           <DateLine today={today} end={end} label="The dates ahead" testId="money-line" dots={next.map((e, i) => ({ id: e.id, date: e.date, name: e.title, tone: i === 0 ? "orange" : e.cat === "tax" ? "blue" : "gold" }))} />
@@ -180,9 +183,9 @@ export function MoneyHome() {
       ) : <Card label="Your money in a picture"><EmptyState title="Every card is hidden" action={{ label: "Show them again", onClick: () => setKept("") }}>Arrange cards, at the top, brings any of them back.</EmptyState></Card>}
       <Behind page="money" rows={[
         !(held && !held.rows.length) && { id: "holdings", open: "side", name: "My Holdings", count: held?.rows.length ?? null, what: "the totals, what is left out of them, and how old the prices are", csv: total && held.rows.length ? { name: "money-holdings", columns: figCols, rows: [{ k: "Current value (₹)", v: total.value }, { k: "Invested (₹)", v: total.invested }, { k: "Gain or loss (₹)", v: total.pnl }, { k: "Gain or loss (%)", v: total.pnl_pct }, { k: "Last session (₹)", v: total.day }] } : null,
-          body: () => <BehindPart label="My Holdings"><HoldingsSummary h={h} markets={markets} /></BehindPart> },
+          body: () => <BehindPart label="My Holdings"><HoldingsSummary h={h} again={again} markets={markets} /></BehindPart> },
         !(ok && !taxHasData(ok)) && { id: "tax", open: "main", name: `How your tax adds up${year ? `, ${year.label}` : ""}`, count: null, what: "the year's estimate, step by step, and the tax audit where one is due", csv: year ? { name: `money-tax-${year.fy}`, columns: figCols, rows: [{ k: "Total tax estimate", v: due.value }, ...steps.filter((x) => !x.whole).map((x) => ({ k: x.name, v: x.value })), ...(unpaid ? [{ k: "To pay now", v: unpaid.total ?? 0 }] : []), { k: "Short-term gains", v: year.stcg.net }, { k: "Long-term gains", v: year.ltcg.net }, { k: "F&O and other business income", v: year.total?.income?.business ?? 0 }, { k: "Intraday income", v: year.total?.income?.intraday ?? 0 }] } : null,
-          body: () => <BehindPart label="Tax"><TaxSummary t={t} year={year} steps={steps} regimes={both} from={open?.from ?? null} /></BehindPart> },
+          body: () => <BehindPart label="Tax"><TaxSummary t={t} again={again} year={year} steps={steps} regimes={both} from={open?.from ?? null} /></BehindPart> },
         { id: "dates", open: "wide", scrolls: true, name: "Dates ahead", count: dates && dates !== "error" ? next.length : null, what: "your tax, EMI, maturity and premium dates", csv: next.length ? { name: "money-dates", columns: dateCols, rows: next } : null,
           body: () => <BehindPart label="Dates ahead">{next.length ? <div className="rows-long"><DateList label="Coming up" today={today} scroll={620} rows={next.map((e) => ({ id: e.id, date: e.date, kind: e.cat === "tax" ? "tax" : "own", title: titleOnly(e.title, e.amount), amount: e.amount ? inr(e.amount) : undefined, open: day === e.id, onOpen: () => setDay(day === e.id ? null : e.id), line: day === e.id ? undefined : firstLine(e.detail),
             detail: <div className="money-day"><p>{e.detail || "A date you added."}</p><p className="k-note">{fmtDate(e.date, { weekday: true })}{e.amount ? `, ${inr(e.amount)}` : ""}</p><div className="k-row">{e.url?.startsWith("/") && <Link className="btn quiet sm" to={e.url}>{e.cat === "tax" ? "Open Tax tools" : "Open its page"}</Link>}<Link className="btn quiet sm" to="/money/calendar">Open the calendar</Link></div></div> }))} /></div> : <p className="k-note">{dates === null ? "Reading your money dates." : "Nothing dated in the days asked for."}</p>}</BehindPart> },
@@ -199,7 +202,7 @@ export function MoneyHome() {
 }
 
 /** What the person holds, day by day, against the money put in. */
-function Owned({ wasNone, h, history, failed, f, set }: { wasNone: boolean; h: Read<Holdings>; history: HoldHistory | null; failed: boolean; f: typeof MONEY_VIEW; set: (v: Partial<typeof MONEY_VIEW>) => void }) {
+function Owned({ wasNone, h, history, failed, f, set, again }: { again: () => void; wasNone: boolean; h: Read<Holdings>; history: HoldHistory | null; failed: boolean; f: typeof MONEY_VIEW; set: (v: Partial<typeof MONEY_VIEW>) => void }) {
   const v = got(h), some = !!v?.rows.length, t = v?.totals;
   const all = useMemo(() => (v && some ? daysOf(history, v.rows, rateOf(v.usd_inr), v.totals.session) : null), [history, v, some]);
   const times = all?.days ?? [], span = all && isSpan(f.p, times) ? f.p : "all";
@@ -217,7 +220,7 @@ function Owned({ wasNone, h, history, failed, f, set }: { wasNone: boolean; h: R
         <ViewControls><SpanPick label="Period" times={times} options={offeredRanges(times)} value={span === "all" && !all ? f.p : span} fallback="1y" onChange={(p) => set({ p })} disabled={!all} testId="money-period" />
           <Pick label="Show" value={f.line} fallback="value" onChange={(line) => set({ line })} options={HOLD_LINES} disabled={!all} /></ViewControls></div>
       {h === null ? wasNone ? nothing("Adding up your holdings") : <PictureWait high={230} label="Adding up your holdings" />
-        : h === "error" ? <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>
+        : h === "error" ? <Missed what="Your holdings" again={again} />
         : !some || !t ? nothing() : (<>
           <div><p className="viz-big" data-testid="money-value">{inr(t.value)}</p>
             <p className="k-note">{t.pnl == null ? gainMissing(t) : <><b className={signCls(t.pnl)}>{signed(t.pnl)} ({pct(t.pnl_pct)})</b> on {inr(t.invested)} put in{t.pnl_partial ? `, on the ${t.pnl_partial.priced} of ${t.pnl_partial.lines} with a price` : ""}</>}</p></div>
@@ -230,9 +233,9 @@ function Owned({ wasNone, h, history, failed, f, set }: { wasNone: boolean; h: R
 }
 
 /** The totals the page had as a table, with every word on what they leave out. */
-function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameters<typeof usTodayNote>[0] }) {
+function HoldingsSummary({ h, again, markets }: { again: () => void; h: Read<Holdings>; markets: Parameters<typeof usTodayNote>[0] }) {
   if (h === null) return <PictureWait high={260} label="Adding up the totals" />;
-  if (h === "error") return <p className="small muted">Your holdings couldn't be opened just now. <Link className="link" to="/holdings">Try the page</Link>.</p>;
+  if (h === "error") return <Missed what="Your holdings" again={again} />;
   const usNote = usTodayNote(markets, h.us, h.usd_inr), t = h.totals, n = t.count - (t.no_cost?.count ?? 0);      // the lines the value is of
   const bars = stockBars(h.rows, h.usd_inr), most = Math.max(...bars.map((b) => b.put + b.gain + b.lost), 0), anyLoss = bars.some((b) => b.lost > 0), anyBare = bars.some((b) => b.value != null && b.pnl == null);
   const said = priceNote(h.prices ?? true, h.closes, h.rows, (d) => fmtDate(d, { weekday: true, year: false }));
@@ -263,10 +266,10 @@ function HoldingsSummary({ h, markets }: { h: Read<Holdings>; markets: Parameter
 }
 
 /** The year's estimate as bars that climb to it, what it comes from, the two regimes and the audit, and what the year is. `from`: the year it was moved from. */
-function TaxSummary({ t, year, steps, regimes, from }: { t: Read<Tax>; year: TaxYear | null; steps: ReturnType<typeof taxClimb>; regimes: ReturnType<typeof regimesSaid>; from: number | null }) {
+function TaxSummary({ t, again, year, steps, regimes, from }: { again: () => void; t: Read<Tax>; year: TaxYear | null; steps: ReturnType<typeof taxClimb>; regimes: ReturnType<typeof regimesSaid>; from: number | null }) {
   const [audit, setAudit] = useState(false);
   if (t === null) return <PictureWait high={260} label="Working out the estimate" />;
-  if (t === "error") return <p className="small muted">The tax report couldn't be opened just now. <Link className="link" to="/tax-report">Try the page</Link>.</p>;
+  if (t === "error") return <Missed what="The tax report" again={again} />;
   const lines = taxLines(year).filter((b) => b.id !== "free").map((b) => ({ label: b.name, value: money(b.value, "INR"), tone: b.value > 0 ? "up" as const : b.value < 0 ? "down" as const : undefined }));
   return (
     <div className="k-stack" data-testid="tax-summary">
