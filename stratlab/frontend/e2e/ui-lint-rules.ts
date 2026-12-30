@@ -75,6 +75,10 @@
 // Owner, 26 Dec ("why do we have two buttons? ... check for these buttons in every page"):
 //   R32 a button twice                       two buttons with the same words on one page that are not one per row of a list; two filled buttons in
 //                                            one card, form or page head
+// Owner, 30 Dec ("keep in check that everything is center aligned"):
+//   R33 off its box's middle                 a box with an icon square, a date tile or buttons beside its words: two of them on one line whose middles
+//                                            are > 2px apart, or the lot > 2px off the box's own middle; a button's words or icon > 2px off its middle;
+//                                            tiles side by side whose names, figures or notes stand on different lines
 export interface Violation { rule: string; element: string; key: string; detail: string }
 export interface LintOpts { phone: boolean; mark: boolean }
 export interface PageFrame { h1Top: number; h1Left: number; right: number }
@@ -632,7 +636,9 @@ export function lintPage(opts: LintOpts): LintResult {
       if (!el.matches("button, select, a, [role=button], textarea, input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden])")) continue;
       if (el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, [aria-hidden=true]") || el.matches(".info-btn, .chip-x, .sr-only") || S(el).display === "inline") continue;
       if (!shown(el)) continue;
-      const h = R(el).height;
+      // a name whose ::after covers its whole box (kb-cover) is pressed anywhere in that box: the box is the target, not the words (30 Dec 2026)
+      const over = getComputedStyle(el, "::after"), covers = S(el).position === "static" && over.position === "absolute" && over.content !== "none" && [over.top, over.bottom].every((x) => parseFloat(x) === 0);
+      const h = covers && (el as HTMLElement).offsetParent ? R((el as HTMLElement).offsetParent!).height : R(el).height;
       if (h < 32) add("R11", el, `${Math.round(h)}px tall`);
     }
   }
@@ -738,6 +744,71 @@ export function lintPage(opts: LintOpts): LintResult {
     const left = Math.min(...b.map((x) => x.left)) - s.left, right = s.right - Math.max(...b.map((x) => x.right));
     if (Math.abs(over - under) > 2) add("R31", seg, `its choices sit ${Math.round(over)}px from the top and ${Math.round(under)}px from the bottom`);
     else if (Math.abs(left - right) > 2) add("R31", seg, `its choices sit ${Math.round(left)}px from the left and ${Math.round(right)}px from the right`);
+  }
+
+  // ---- R33 off its box's middle ----------------------------------------------------------------------------------------------
+  {
+    const TOL = 2, ICON = ".kb-ic, .kb-date, .ic, .k-ic, .dl-pic";
+    type Span = { top: number; bottom: number };
+    const over = (a: Span | null, b: Span): Span => (a ? { top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) } : { top: b.top, bottom: b.bottom });
+    // what is seen of a thing, from its first line to its last: its lines of words (each as tall as its line height, so a small line and a large one are held to their
+    // own middles), its pictures, and any box drawn inside it; not the empty room of a stretched wrapper
+    const drawn = (e: Element): Span | null => {
+      if (!shown(e) || e.matches(".sr-only")) return null;
+      const st = S(e), edge = px(st.borderTopWidth) > 0 && st.borderTopStyle !== "none";
+      if (e instanceof SVGElement || e.matches("img, canvas, input, select, textarea, .btn, .kb-tag, .kb-track, .kb-split") || e.matches(ICON) || edge || alpha(st.backgroundColor) > 0) return R(e);
+      let got: Span | null = null;
+      for (const n of Array.from(e.childNodes)) {
+        if (n.nodeType === 1) { const c = n as Element, p = S(c).position; if (p !== "absolute" && p !== "fixed") { const d = drawn(c); if (d) got = over(got, d); } continue; }
+        if (n.nodeType !== 3 || !(n.textContent || "").trim()) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const r of Array.from(rg.getClientRects())) if (r.width > 0) { const mid = (r.top + r.bottom) / 2, h = Math.max(r.height, px(st.lineHeight)); got = over(got, { top: mid - h / 2, bottom: mid + h / 2 }); }
+      }
+      return got;
+    };
+    const mid = (x: Span) => (x.top + x.bottom) / 2;
+    for (const b of all) {
+      if (!shown(b) || closedDetails(b) || b.closest("table, .viz-plot, .k-seg, [role=dialog] .btn") || R(b).height > 320) continue;
+      const st = S(b), boxed = px(st.borderTopWidth) > 0 && px(st.borderBottomWidth) > 0 && px(st.borderLeftWidth) > 0 && px(st.borderTopLeftRadius) > 0;
+      const button = b.matches(".btn, button.kb-box, button.kb-share");
+      if (!button && !(boxed && /flex|grid/.test(st.display))) continue;
+      const kids = Array.from(b.children).filter((k) => { const p = S(k).position; return p !== "absolute" && p !== "fixed"; }).map((k) => ({ k, d: drawn(k) })).filter((x): x is { k: Element; d: Span } => !!x.d);
+      const aside = kids.filter(({ k }) => k instanceof SVGElement || k.matches(ICON) || k.matches(".btn, .kb-tools, .kb-val, .kb-turn, .sw-btn") || !!k.querySelector(":scope > .btn"));
+      if (!button && (!aside.length || kids.length < 2)) continue;
+      // two on one line: their middles
+      let said = false;
+      for (const a of aside) for (const w of kids) {
+        if (said || w.k === a.k || Math.min(a.d.bottom, w.d.bottom) - Math.max(a.d.top, w.d.top) < Math.min(a.d.bottom - a.d.top, w.d.bottom - w.d.top) / 2) continue;
+        const ar = R(a.k), wr = R(w.k); if (ar.left < wr.right - 1 && wr.left < ar.right - 1) continue;       // one over the other, not side by side
+        const off = mid(a.d) - mid(w.d);
+        if (Math.abs(off) > TOL) { add("R33", b, `${keyOf(a.k)} stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} the middle of ${keyOf(w.k)} beside it`); said = true; }
+      }
+      if (said) continue;
+      // the lot, in the box
+      const lot = button && !kids.length ? drawnText(b) : kids.reduce<Span | null>((g, x) => over(g, x.d), button ? drawnText(b) : null);
+      if (!lot || (!button && b.querySelector(":scope > .kb-below, :scope > .kb-under"))) continue;
+      const r = R(b), off = mid(lot) - (r.top + px(st.borderTopWidth) + r.bottom - px(st.borderBottomWidth)) / 2;
+      if (Math.abs(off) > TOL) add("R33", b, `what it holds stands ${Math.round(Math.abs(off))}px ${off < 0 ? "above" : "below"} its middle`);
+    }
+    // the words written straight in a button
+    function drawnText(b: Element): Span | null {
+      let got: Span | null = null;
+      for (const n of Array.from(b.childNodes)) if (n.nodeType === 3 && (n.textContent || "").trim()) {
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const r of Array.from(rg.getClientRects())) if (r.width > 0) got = over(got, r);
+      }
+      return got;
+    }
+    // tiles side by side: a name, a figure and a note, each on its line
+    for (const row of all) if (row.matches(".kb-tiles, .kb-line, .kb-sum") && shown(row) && !closedDetails(row)) {
+      const cells = Array.from(row.matches(".kb-sum") ? row.querySelectorAll(":scope .kb-tile") : row.children).filter((c) => c.querySelector(":scope > .kb-v") && shown(c));
+      for (const [part, word] of [[".kb-v", "figures"], [".kb-d", "notes"]]) {
+        const by = new Map<number, { el: Element; top: number }[]>();
+        for (const c of cells) { const p = c.querySelector(`:scope > ${part}`), d = p && drawn(p); if (!d) continue; const k = Math.round(R(c).top); by.set(k, [...(by.get(k) ?? []), { el: c, top: d.top }]); }
+        const bad = [...by.values()].find((l) => Math.max(...l.map((x) => x.top)) - Math.min(...l.map((x) => x.top)) > TOL + 1);
+        if (bad) { const t = bad.map((x) => x.top), lo = bad.reduce((a, x) => (x.top > a.top ? x : a)); add("R33", lo.el, `its ${word.slice(0, -1)} stands ${Math.round(Math.max(...t) - Math.min(...t))}px lower than the ${word} beside it`); break; }
+      }
+    }
   }
 
   // ---- R32 a button twice ----------------------------------------------------------------------------------------------------
@@ -1000,8 +1071,11 @@ export function lintPage(opts: LintOpts): LintResult {
     for (const h of Array.from(mainEl.querySelectorAll(".k-card-head"))) {
       const title = h.querySelector(".k-card-title"), act = h.querySelector(":scope > .k-card-actions");
       if (!title || !act || !shown(title) || !shown(act) || h.querySelector(".k-card-headtext")) continue;
-      const tr = R(title), ar = R(act), line = Math.min(px(S(title).lineHeight) || tr.height, tr.height);
+      // a title with its icon square is one line as tall as the square
+      const tr = R(title), ar = R(act), line = title.querySelector(".kb-ic") && tr.height < 40 ? tr.height : Math.min(px(S(title).lineHeight) || tr.height, tr.height);
       if (ar.top > tr.top + line || ar.left < tr.right) continue;          // the controls wrapped under the title
+      // a title with its note on a line under it is one block of words, and the controls stand at the block's middle (the owner, 30 Dec: one middle line)
+      const block = h.querySelector(":scope > .k-card-titlerow"); if (block && R(block).height > line + 12 && Math.abs((R(block).top + R(block).bottom) / 2 - (ar.top + ar.bottom) / 2) <= 2) continue;
       const off = (tr.top + line / 2) - (ar.top + ar.height / 2);
       if (Math.abs(off) > 2) add("R28", act, `the head's controls sit ${Math.round(Math.abs(off))}px ${off > 0 ? "above" : "below"} the middle of the title's line`);
     }
@@ -1148,7 +1222,7 @@ export function lintPage(opts: LintOpts): LintResult {
     if (counts[f.rule] <= 25) violations.push({ rule: f.rule, element: f.el === document.body ? "body" : labelOf(f.el), key: f.el === document.body ? "body" : keyOf(f.el), detail: f.detail });
   }
   if (opts.mark) {
-    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33" };
+    const colour: Record<string, string> = { R1: "#ff2d55", R2: "#ff9500", R3: "#af52de", R4: "#ff3b30", R5: "#ffcc00", R6: "#34c759", R7: "#00c7be", R8: "#5856d6", R9: "#ff2d95", R10: "#ff0000", R11: "#8e8e93", R12: "#a2845e", R13: "#ff6482", R14: "#bf5af2", R15: "#32ade6", R16: "#ffd60a", R17: "#ac8e68", R18: "#64d2ff", R19: "#ff375f", R20: "#30d158", R21: "#0a84ff", R22: "#ff9f0a", R23: "#5e5ce6", R24: "#8e8e93", R25: "#d1d1d6", R26: "#ff4500", R27: "#ff8c00", R28: "#00b894", R29: "#e84393", R30: "#ff6b00", R31: "#00a8ff", R32: "#c0ca33", R33: "#0a84ff" };
     const st = document.createElement("style");
     st.textContent = Object.entries(colour).map(([r, c]) => `[data-uilint~="${r}"]{outline:3px solid ${c} !important;outline-offset:-2px !important}`).join("\n");
     document.head.appendChild(st);
