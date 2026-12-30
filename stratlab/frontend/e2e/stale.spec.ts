@@ -233,7 +233,7 @@ test("money calendar: the next 90 days in view, the past week and passed one-off
   await expect(card.getByText("ITR due date")).toBeVisible();
   await expect(card.getByText("Old tax date")).toHaveCount(0);
   await expect(card.locator("details.earlier summary")).toContainText("The past week (2)");
-  const mine = page.getByRole("list", { name: "Your dates" });
+  const mine = page.getByRole("group", { name: "Your dates" });      // (30 Dec 2026: the shared rows)
   await expect(mine.getByText("Rent goes up")).toBeVisible();
   await expect(mine.getByText("Insurance")).toBeVisible();                       // repeats, so it comes round again
   await expect(page.getByText("FD matured")).toHaveCount(0);

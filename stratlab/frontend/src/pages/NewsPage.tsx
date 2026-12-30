@@ -1,22 +1,24 @@
 import { homeRegion } from "../lib/homeMarket";
 import { download as save } from "../lib/share";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
-import { asOf, fmtDate, marketTz, pct, safeHref } from "../lib/format";
-import { briefDay, briefTitle, dayName, issueStamp, issueTab, issueToShow, NEWS_FOOTER, pastBriefs, SECTIONS, type BriefCell, type Issue, type IssueRow } from "../lib/news";
-import { Badge, Card, EmptyState, ErrorState, Seg, Signed, Skeleton, type Column, DataTable } from "../components/kit";
+import { asOf, dayIn, fmtDate, marketTz, pct, safeHref } from "../lib/format";
+import { briefDay, briefTitle, issueStamp, issueTab, issueToShow, NEWS_FOOTER, pastBriefs, SECTIONS, type BriefCell, type Issue, type IssueRow } from "../lib/news";
+import { Badge, Card, CardHead, CsvButton, EmptyState, ErrorState, Seg, Signed, Skeleton, type Column, DataTable } from "../components/kit";
 import { Behind, CalmHead, filterChips, FilterBar, FindBox, Pick, PickMany, type BehindRow } from "../components/viz";
 import { Bell, Download } from "../components/Icons";
 import { BriefTables } from "../components/BriefTables";
 import { BriefParts } from "../components/brief/BriefParts";
+import { PastBriefs } from "../components/brief/PastBriefs";
+import { summaryBeyond } from "../lib/briefCal";
 import { inAppPath } from "../lib/investUi";
 import { TYPED, useViewState } from "../lib/viewState";
 import { scrollBehavior } from "../lib/motion";
 
-/* Today's brief (Release 241, picture 55): one brief at a time, drawn from the same parts as its email, in the same order and with the same figures
- * (newsletter/pictures.py). The day's own tables are under the picture under it, and every past brief is a tile under the picture and a line in the last row. */
+/* Today's brief (picture 25, approved 29 Dec 2026): one brief at a time, drawn from the same parts as its email, in the same order and with the same figures
+ * (newsletter/pictures.py). Every past brief is a day of the calendar under it, or a line of its list; the day's own tables are the boxes at the foot. */
 
 type Tab = "IN" | "US" | "mine";
 const TABS: [Tab, string, string][] = [["IN", "Market brief: India", "India"], ["US", "Market brief: US", "US"], ["mine", "My stocks", "My stocks"]];
@@ -28,13 +30,17 @@ const FIRST = 20, ALL = 60;
 /** Each list as last read, by its path: a tab opened again (or read ahead while the first one was shown) paints at once and
  * is read again behind it (LIVE10A-036: the US tab said "Loading the issues…" for over 4 s). */
 const seen = new Map<string, IssueRow[]>();
-const readList = (path: string) => api<{ issues?: IssueRow[] }>(path).then((r) => {
+/** The weekdays each market was shut over the weeks its list covers, by the exchange's calendar; a brief on your own stocks is of both markets, so none is called closed. */
+const shut = new Map<string, string[]>();
+const readList = (path: string) => api<{ issues?: IssueRow[]; closed?: string[] }>(path).then((r) => {
   const rows = Array.isArray(r?.issues) ? r.issues : [];
+  const at = path.replace(/&limit=.*/, "");
+  if (r?.closed && r.closed.length >= (shut.get(at)?.length ?? 0)) shut.set(at, r.closed);
   if (!path.includes("my_stocks")) seen.set(path, rows);   // a reader's own list is never kept past its page
   return rows;
 });
-const DEFAULTS = { kind: "all", span: "all", sections: "", find: "" };
-const ALLOWED = { kind: ["all", "daily", "weekly"], span: ["all", "7", "30", TYPED] };
+const DEFAULTS = { kind: "all", span: "all", sections: "", find: "", as: "calendar" };
+const ALLOWED = { kind: ["all", "daily", "weekly"], span: ["all", "7", "30", TYPED], as: ["calendar", "list"] };
 const KINDS = [{ value: "all", label: "Daily and weekly" }, { value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }];
 const SPANS = [{ value: "all", label: "All kept" }, { value: "7", label: "Last 7 days" }, { value: "30", label: "Last 30 days" }];
 
@@ -87,6 +93,7 @@ export function NewsPage() {
   const { issue, error } = useIssue(shown);
   const past = useMemo(() => pastBriefs(rows ?? [], view), [rows, view]);
   const row = rows?.find((r) => r.id === shown) ?? null, at = issue ?? row;
+  const asList = view.as === "list" || (params.get("open") ?? "").split(",").includes("past-briefs");      // (an address from before opened the list as a row under the picture)
 
   const chips = filterChips([
     { label: "Kind", value: view.kind, fallback: "all", options: KINDS, onRemove: () => set({ kind: "all" }) },
@@ -94,6 +101,7 @@ export function NewsPage() {
     { label: "Sections", value: sections.join(","), fallback: "", options: [{ value: sections.join(","), label: sections.map((x) => SECTIONS[kind].find((o) => o.value === x)?.label).join(", ") }], onRemove: () => set({ sections: "" }) },
     { label: "Find", value: view.find, fallback: "", options: [{ value: view.find, label: view.find }], onRemove: () => set({ find: "" }) },
   ]);
+  const when = issue ? stampOf(issue) : null;
   const days = rows?.length ? [...rows].map((r) => r.day).sort() : null;
 
   return (
@@ -125,19 +133,16 @@ export function NewsPage() {
           {error ? <Card><ErrorState title="This issue couldn't be opened">{error}</ErrorState></Card>
             : !issue ? <Card className="brief-wait"><Skeleton label="Opening the brief" lines={6} page /></Card>
               : <IssueView issue={issue} only={sections} />}
-          <Card label="Past briefs">
-            <div className="viz-headline"><h2 className="k-card-title">Past briefs</h2><span className="k-note" role="status">{past.length === (rows?.length ?? 0) ? "Coloured by the lead index's move" : `${past.length} of ${rows?.length ?? 0}`}</span></div>
-            {past.length ? (
-              <ul className="brief-past" tabIndex={0} aria-label="Past briefs, newest first" data-testid="news-past">
-                {past.map((r) => <li key={r.id}><PastTile r={r} on={r.id === shown} name={briefDay(r)} onPick={() => pick(r.id, true)} /></li>)}
-              </ul>
-            ) : <p className="k-muted">{rows ? "No brief kept has that. Clear a filter to see the others." : ""}</p>}
+          <Card label="Past briefs" className="brief-past">
+            <CardHead title="Past briefs" actions={<><span className="k-note" role="status">{past.length === (rows?.length ?? 0) ? `${past.length || ""} kept${tab === "mine" ? "" : `, coloured by the ${tab === "US" ? "S&P 500" : "NIFTY 50"}`}`.trim() : `${past.length} of ${rows?.length ?? 0}`}</span>
+              {asList && past.length > 0 && <CsvButton name="stratlab-briefs" label="Past briefs" columns={PAST} rows={past} text="CSV" />}
+              <Seg label="Past briefs as" value={asList ? "list" : "calendar"} onChange={(v) => { set({ as: v }); if (v !== "list") setParams((p) => { const n = new URLSearchParams(p); if (n.get("open") === "past-briefs") n.delete("open"); return n; }, { replace: true, preventScrollReset: true }); }} options={[{ value: "calendar", label: "Calendar" }, { value: "list", label: "List" }]} /></>} />
+            {!past.length ? <p className="k-muted">{rows ? "No brief kept has that. Clear a filter to see the others." : ""}</p>
+              : asList ? <DataTable label="Past briefs" columns={PAST} rows={past} rowKey={(r) => r.id} />
+                : <PastBriefs rows={rows!} past={past} tab={tab} shown={shown} today={dayIn(new Date(), marketTz(tab === "US" ? "US" : "IN")) ?? ""} holidays={shut.get(listPath(tab, 0).replace(/&limit=.*/, "")) ?? []} onPick={(id) => pick(id, true)} />}
           </Card>
-          <Behind page="news" rows={[...tableRows(issue), past.length > 0 && {
-            id: "past-briefs", name: "Past briefs", count: past.length, what: "day, title, first lines", csv: { name: "stratlab-briefs", columns: PAST, rows: past },
-            body: () => <DataTable label="Past briefs" columns={PAST} rows={past} rowKey={(r) => r.id} />,
-          }]} />
-          <p className="k-note">{NEWS_FOOTER}</p>
+          <Behind page="news" rows={tableRows(issue)} />
+          <p className="k-note">{when && <><span data-testid="news-stamp">Prices and numbers as of {when}</span>. </>}{NEWS_FOOTER}</p>
         </>
       )}
     </div>
@@ -151,17 +156,6 @@ const PAST: Column<IssueRow>[] = [
   { key: "subject", header: "Title", sortValue: (r) => r.subject, csv: (r) => r.subject, cell: (r) => r.subject },
   { key: "preview", header: "First lines", csv: (r) => r.preview ?? "", cell: (r) => r.preview || "–" },
 ];
-
-// how strong a tile's tint is: the size of the move is the data itself
-const tint = (move: number) => ({ "--k": `${Math.round(10 + Math.min(1, Math.abs(move) / 1.5) * 34)}%` }) as CSSProperties;
-function PastTile({ r, on, name, onPick }: { r: IssueRow; on: boolean; name: string; onPick: () => void }) {
-  const m = r.move;
-  return (
-    <button type="button" aria-current={on ? "true" : undefined} aria-label={`${name}, ${m == null ? "" : `${pct(m, 2)}, `}${r.subject}`} data-tone={m == null || !m ? undefined : m > 0 ? "up" : "down"} style={m ? tint(m) : undefined} title={[r.subject, r.preview].filter(Boolean).join(". ")} onClick={onPick}>
-      <b>{name}</b><span>{m == null ? "–" : pct(m, 2)}</span>
-    </button>
-  );
-}
 
 /** The two long names, short for a tab. */
 const tabName = (t: string) => (t.startsWith("Newly matched Stage 2") ? "New in Stage 2 and Supertrend" : t.startsWith("Newly in Stage 2") ? "New in Stage 2 only" : t === "Who moved the market most" ? "Who moved it" : undefined);
@@ -205,19 +199,22 @@ function PdfButton({ id }: { id: string | null }) {
   return <button type="button" className="btn quiet" onClick={() => void download()} disabled={getting || !id} data-testid="news-pdf" aria-label={getting ? "Making the PDF" : "Download PDF"}><Download size={16} />{getting ? "Making…" : "PDF"}</button>;
 }
 
+/** The close its numbers are of, or when it was made. */
+const stampOf = (issue: Issue) => issueStamp({ ...issue, day: issue.close_day ?? issue.day, weekly: issue.close_day ? false : issue.weekly }, asOf(issue.at) ? asOf(issue.at, { tz: marketTz(issue.region) }) : null);
+
 function IssueView({ issue, only }: { issue: Issue; only: string[] }) {
-  const when = issueStamp({ ...issue, day: issue.close_day ?? issue.day, weekly: issue.close_day ? false : issue.weekly }, asOf(issue.at) ? asOf(issue.at, { tz: marketTz(issue.region) }) : null);
+  // its title and its first line say each index's move, which the boxes under them say too: they stand only where the boxes don't
+  const boxed = !!issue.parts?.some((p) => p.id === "indices"), more = summaryBeyond(issue.summary, issue.parts);
+  const lead = <>
+    <p className="k-note brief-label">{issue.kind === "my_stocks" ? "My stocks" : `Market brief, ${issue.region === "US" ? "US" : "India"}`}{issue.weekly && <Badge>Weekly</Badge>}</p>
+    {!boxed && <h2>{issue.subject}</h2>}
+    {more && <p className="k-lede">{more}</p>}
+    {issue.ai_summary && <p className="brief-words" data-testid="news-ai-summary">{issue.ai_summary}</p>}
+  </>;
   return (
-    <section className="k-card brief news-issue" aria-label={issue.subject} data-testid="brief">
-      <div className="brief-lead">
-        <p className="k-note brief-label">{issue.kind === "my_stocks" ? "My stocks" : `Market brief · ${issue.region === "US" ? "US" : "India"}`} · {dayName(issue.close_day ?? issue.day)}{issue.weekly && <Badge>Weekly</Badge>}</p>
-        <h2>{issue.subject}</h2>
-        {issue.summary && <p className="k-lede">{issue.summary}</p>}
-        {issue.ai_summary && <p data-testid="news-ai-summary">{issue.ai_summary}</p>}
-      </div>
-      {issue.parts?.length ? <div className="brief-parts"><BriefParts parts={issue.parts} only={only} /></div>
-        : <div className="brief-foot">{sectionsOf(issue)}</div>}
-      {when && <p className="k-note brief-foot" data-testid="news-stamp">Prices and numbers as of {when}</p>}
+    <section className="brief news-issue" aria-label={issue.subject} data-testid="brief">
+      {issue.parts?.length ? <BriefParts parts={issue.parts} only={only} near={issue.close_day ?? issue.day} lead={lead} market={issue.kind === "market"} />
+        : <div className="k-card brief-lead">{lead}{sectionsOf(issue)}</div>}
     </section>
   );
 }

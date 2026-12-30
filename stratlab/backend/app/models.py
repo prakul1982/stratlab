@@ -453,11 +453,19 @@ class PushReq(BaseModel):
     subscription: PushSubscription
 
 
+class MineTilesReq(BaseModel):
+    """The markets on My space's own card, in the person's order (market_board.allowed says which ids there are)."""
+    ids: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=12)
+    over: Literal["day", "week", "month"] = "day"
+    money: Literal["INR", "USD"] = "INR"
+
+
 class MineLayoutReq(BaseModel):
     """My space's cards in the person's order, and the ones hidden (the app keeps only the cards it knows)."""
     order: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=24)
     hidden: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=24)
     wide: list[Annotated[str, Field(max_length=24)]] = Field(default_factory=list, max_length=24)      # the ones given a whole row (Release 246)
+    tiles: MineTilesReq | None = None                      # none: the card's own twelve
 
 
 class PrefsReq(BaseModel):

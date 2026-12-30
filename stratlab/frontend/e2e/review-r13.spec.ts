@@ -48,9 +48,9 @@ test("briefs: switching to the US tab before the day's US issue exists opens the
     [/\/news\?kind=market&region=IN/, { issues: [row(india)] }], [/\/news\?kind=market&region=US/, { issues: [row(us)] }],
   ]);
   const pane = page.locator(".news-issue");
-  await expect(pane).toContainText("Market brief · India", { timeout: 30_000 });
+  await expect(pane).toContainText("Market brief, India", { timeout: 30_000 });
   await page.getByRole("radio", { name: "Market brief: US" }).or(page.getByRole("button", { name: "Market brief: US" })).first().click();
-  await expect(pane).toContainText("Market brief · US", { timeout: 15_000 });
+  await expect(pane).toContainText("Market brief, US", { timeout: 15_000 });
   await expect(pane).not.toContainText("India");
   await expect(page.getByRole("button", { name: /Market Brief US, Thu 8 Oct/ })).toHaveAttribute("aria-current", "true");
   // the stamp is the close the numbers are of (R13-003), never the time the issue was built

@@ -36,9 +36,10 @@ test("what moved your money: the rows the day's total adds up, in rupees, the la
 });
 
 test("nothing on the page is lost, and the holdings are read once for the card, the bars and the line under the date", () => {
-  const p = read("src/pages/MineHome.tsx"), c = read("src/pages/MineCells.tsx");
+  // (30 Dec 2026: the Markets card has its own file)
+  const p = read("src/pages/MineHome.tsx") + read("src/pages/MineMarkets.tsx"), c = read("src/pages/MineCells.tsx");
   assert.equal((p.match(/useCardRead<Holdings>/g) ?? []).length, 1);
   assert.doesNotMatch(c, /"\/holdings"/);
-  for (const x of [/<FreeChangeNotice line \/><PromoCountdown \/><FirstSteps compact \/>/, /<NetWorthCard \/>/, /mine-us-today/, /mine-no-cost/, /Prices as of/, /mine-gold-inr/, /Start paper trading/, /<SavedList/, />Reset<\/button>/]) assert.match(p, x);
+  for (const x of [/<FreeChangeNotice line \/><PromoCountdown \/><FirstSteps compact \/>/, /<NetWorthCard read=/, /mine-us-today/, /mine-no-cost/, /Prices as of/, /mine-gold-inr/, /Start paper trading/, /<SavedList/, />Reset<\/button>/]) assert.match(p, x);
   assert.doesNotMatch(p + c, /style=\{\{|confirm\(/);
 });

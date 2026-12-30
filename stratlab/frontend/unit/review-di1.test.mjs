@@ -99,7 +99,7 @@ test("DI-006: the layout is kept on the account", () => {
   assert.match(mine, /const saved = me\?\.prefs\?\.mine;/);
   // (changed on purpose, R199 mine-home race: a change still goes to the account, through sendLayout, which keeps it in this browser
   // as pending until the account confirms it, so a reload mid-save doesn't bring the older layout back)
-  assert.match(mine, /const change = \(next: Layout\) => \{ setRaw\(next\); sendLayout\(next\); \};/);
+  assert.match(mine, /const change = \(next: Layout\) => \{ setRaw\(next\); sendLayout\(next\); \}[,;]/);
   assert.match(mine, /void savePrefs\(\{ mine: next \}, true\)\.then\(\(ok\) => \{/);
   assert.match(mine, /cleanLayout\(pending \? raw : \(saved \?\? raw\)\)/);
   assert.match(mine, /It is kept with your account, so your phone and laptop show the same My space\./);
@@ -120,14 +120,16 @@ test("DI-009: a results day reads the same whichever calendar it came from, and 
   assert.equal(resultsLine("TCS", "Financial Results").detail, "Among your stocks");
   // (changed on purpose, site86 SCROLL, owner 21 Nov: every date is in the card's scrolling list; the link to the calendar stays)
   assert.doesNotMatch(read("src/pages/MineHome.tsx"), /\+\{more\} more in the calendar/);
-  assert.match(read("src/pages/MineHome.tsx"), /to="\/money\/calendar" data-testid="mine-coming-more">See them by month in the calendar<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: one Calendar button at the card's top, not a second link under the list)
+  assert.match(read("src/pages/MineHome.tsx"), /to="\/calendar" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
 });
 
 test("DI-010, DI-011, DI-012: the markets' period and colours in words, India's date says so, and the polish", () => {
   const mine = read("src/pages/MineHome.tsx");
-  assert.match(mine, /Each line is the last month of daily closes/);                   // VR1-002: in the (i), with the colours, not a paragraph under the title
-  assert.match(mine, /" in India" : ""/);
-  assert.match(mine, /whole\.length >= 3 \? <Spark/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file; a tile says "on 27 Oct" by itself, for every market)
+  assert.match(read("src/pages/MineMarkets.tsx"), /Each line is the last month of daily closes/);                   // VR1-002: in the (i), with the colours, not a paragraph under the title
+  assert.match(read("src/pages/MineMarkets.tsx"), /tileWhen\(s\.day, tileToday\(t, new Date\(\), s\)/);
+  assert.match(mine, /whole\.length >= 3 \? <div className="mine-part mine-over">.*<Spark/);
   assert.match(mine, /<label className="k-check"><input type="checkbox"/);
   assert.ok(mine.indexOf("<CustomisePanel") < mine.indexOf("<PromoCountdown /><FirstSteps compact />"), "Customise opens above the first steps");
   assert.match(read("src/styles.css"), /\.mine-slot \.k-state \{ border: 0;/);

@@ -51,7 +51,8 @@ test("DG-060, DP2-040: one gold price in India, with the duty that is most of th
   const india = { per_10g: 142150, as_of: "2026-10-23T23:30+05:30", duty_pct: 15, duty_note: "India's import duty on gold is 15% (10% customs duty and 5% AIDC) since 13 May 2026, with 3% GST on top" };
   assert.equal(goldLine(india, 122336, inr), "₹1,42,150 per 10 g in India, the price Net worth uses. The world price at the dollar rate is ₹1,22,336; India's import duty on gold is 15% (10% customs duty and 5% AIDC) since 13 May 2026, with 3% GST on top.");
   assert.equal(goldLine(null, 122336, inr), "₹1,22,336 per 10 g at the world price and dollar rate, before India's import duty and GST");
-  assert.match(read("src/pages/MineHome.tsx"), /api<IndiaGold>\("\/money\/gold"\)/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: the Markets card has its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /api<IndiaGold>\("\/money\/gold"\)/);
 });
 
 test("DP2-006: a new FD isn't a gain; daily snapshots get a day axis; the snapshots list sits under the chart", () => {

@@ -71,10 +71,10 @@ test("VR4-008: the welcome question does not say the four spaces, which the tour
   await expect(tour.getByRole("heading", { name: "Four spaces" })).toBeVisible({ timeout: 15_000 });
 });
 
-test("VR4-owner-1 and VR4-014: My space's six market tiles are all green or red, and the watchlist title stays on one line", async ({ page }, info) => {
+test("VR4-owner-1 and VR4-014: My space's twelve market tiles are all green or red, and the watchlist title stays on one line", async ({ page }, info) => {
   await open(page, "/mine", ADMIN);
   const strip = page.getByTestId("mine-markets");
-  await expect(strip.locator(".mine-mkt")).toHaveCount(6, { timeout: 30_000 });
+  await expect(strip.locator(".mine-mkt")).toHaveCount(12, { timeout: 30_000 });
   await expect(strip.locator(".k-skel")).toHaveCount(0, { timeout: 30_000 });
   for (const t of await strip.locator(".mine-mkt").all()) {
     const id = await t.getAttribute("data-market");

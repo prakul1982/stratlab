@@ -121,10 +121,15 @@ export function barsOf(rows: WatchRow[], per: string, way: string, days: string[
   const all = rows.flatMap((r) => { const v = moveOf(r, per, days); return v == null ? [] : [{ r, v }]; });
   return way === "list" ? all : all.sort((a, b) => (way === "worst" ? a.v - b.v : b.v - a.v));
 }
-/** The line under the title once the list is read: "12 companies. HAL is up most in a month." */
-export function watchLede(rows: WatchRow[]): string {
-  const best = barsOf(rows, "m1", "best", [])[0], n = `${rows.length} ${rows.length === 1 ? "company" : "companies"}.`;
-  return rows.length > 1 && best && best.v > 0 ? `${n} ${best.r.symbol} is up most in a month.` : n;
+/** Where the list stands, for the figures over the picture: how many rose and fell in the last session, the best and the worst of the past month (one company is only the best),
+ * and the first day ahead with how many dates it has. */
+export function standing(rows: WatchRow[]): { up: number; down: number; flat: number; best: { r: WatchRow; v: number } | null; worst: { r: WatchRow; v: number } | null; next: { date: string; n: number } | null } {
+  const n = (f: (d: number) => boolean) => rows.filter((r) => r.day != null && f(r.day)).length, month = barsOf(rows, "m1", "best", []), dates = datesAhead(rows), first = dates[0]?.date;
+  return { up: n((d) => d > 0), down: n((d) => d < 0), flat: n((d) => d === 0), best: month[0] ?? null, worst: month.length > 1 ? month[month.length - 1] : null, next: first ? { date: first, n: dates.filter((d) => d.date === first).length } : null };
 }
+/** The count under the picture. */
+export const watchCount = (rows: WatchRow[]): string => `${rows.length} ${rows.length === 1 ? "company" : "companies"}`;
+/** Which drawing a date ahead has. */
+export const aheadKind = (a: Pick<Ahead, "kind" | "text">): "result" | "dividend" | "split" => (a.kind === "results" ? "result" : /dividend/i.test(a.text) ? "dividend" : "split");
 /** Every date ahead on the list, soonest first. */
 export const datesAhead = (rows: WatchRow[]): (Ahead & { symbol: string; name: string | null })[] => rows.flatMap((r) => r.ahead.map((a) => ({ ...a, symbol: r.symbol, name: r.name }))).sort((a, b) => a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol));

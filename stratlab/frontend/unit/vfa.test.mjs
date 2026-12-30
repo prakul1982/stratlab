@@ -34,9 +34,11 @@ test("VR1-002: the gold line's second half (the world price and the duty) goes b
   assert.equal(`${p.short} ${p.more}`, goldLine(india, 122336, inr));
   assert.deepEqual(goldLineParts(null, 122336, inr), { short: goldLine(null, 122336, inr), more: null });
   assert.equal(goldLineParts(null, null, inr), null);
-  const mine = read("src/pages/MineHome.tsx");
+  const mine = read("src/pages/MineMarkets.tsx");      // (30 Dec 2026: the Markets card has its own file)
   assert.doesNotMatch(mine, /mine-mkt-key/);                                           // the "Lines: ..." key is in the (i), not a paragraph
-  assert.match(mine, /the dollar and gold stay blue/);
+  // (changed on purpose, 30 Dec 2026: the words said the dollar and gold stay blue, which stopped being so at VR4-owner-1)
+  assert.doesNotMatch(mine, /stay blue/); assert.match(mine, /Every tile is green or red by that change/);
+  assert.match(mine, /\[gline\.short, gline\.more\]/);
 });
 
 test("VR1-003, VR1-004, VR1-005: My space's heading says only the market state, one corner link on every card, no boxed placeholder chart", () => {
@@ -46,9 +48,10 @@ test("VR1-003, VR1-004, VR1-005: My space's heading says only the market state, 
   // updated on purpose (Release 63 CI UI checker): Paper sessions' Open sits under its figure, as in its no-sessions card, since beside the
   // one-line title it ran 20px into it at 1280; the other five keep the corner link
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): Coming up's corner link is "See calendar", to the one Calendar
-  assert.equal((mine.match(/className="btn quiet sm" to="[^"]+" aria-label="Open [^"]+">Open<\/Link>/g) ?? []).length, 4);   // net worth, P&L, markets, watchlist
-  assert.match(mine, /<CardHead title="Coming up" actions=\{<SeeCalendar to="\/calendar" \/>\} \/>/);   // (changed on purpose, site115 LIVE20B-015: one See calendar link on every home)
-  assert.match(mine, /<Link className="btn quiet sm" to="\/paper">Open paper sessions<\/Link>/);
+  assert.equal((mine.match(/className="btn quiet sm" to="[^"]+" aria-label="Open [^"]+">Open<\/Link>/g) ?? []).length, 4);   // net worth, P&L, watchlist, paper (30 Dec 2026: Paper's button is the same as the others'; Markets is in its own file)
+  assert.match(read("src/pages/MineMarkets.tsx"), /className="btn quiet sm" to="\/research\/pulse" aria-label="Open market pulse">Open<\/Link>/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: a button named Calendar, like each card's own)
+  assert.match(mine, /<Link className="btn quiet sm" to="\/calendar" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
   assert.doesNotMatch(mine, /<svg viewBox="0 0 100 30"/);
   assert.match(mine, /!v\.history_allowed && <HistoryPlaceholder \/>/);
 });

@@ -225,9 +225,12 @@ test("R4-021: a lending title does not repeat its field, the ETF placeholder fit
   await expect(etf).toHaveAttribute("placeholder", "Find an ETF");      // (changed on purpose, Release 241: the shared search box of every filter row says its own label)
   const fits = await etf.evaluate((el: HTMLInputElement) => { const s = document.createElement("span"); s.style.cssText = `font:${getComputedStyle(el).font};position:absolute;visibility:hidden;white-space:nowrap`; s.textContent = el.placeholder; document.body.append(s); const w = s.offsetWidth; s.remove(); return w <= el.clientWidth - 28; });
   expect(fits, "the placeholder is cut").toBe(true);
-  await page.goto("/money/calendar");
-  const chips = page.getByRole("group", { name: "Show" }).getByRole("button");
-  await expect(chips.first()).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026: the money dates' kinds are switches now; the chips are read on Market events, whose reminders pick kinds with them)
+  await page.goto("/trade/events");
+  const chips = page.getByRole("group", { name: "Kinds of event" }).getByRole("button");
+  await expect(chips.first()).toBeVisible({ timeout: 30_000 });
+  if ((await chips.first().getAttribute("aria-pressed")) !== "true") await chips.first().click();
+  await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
   const on = await chips.first().evaluate((el) => getComputedStyle(el, "::before").content);
   expect(on, "an on chip carries a tick").toContain("✓");
   await chips.first().click();

@@ -92,12 +92,12 @@ test("item 2: a long intro is one sentence with More, and a card's notes are a c
   await expect(page.locator(".k-page-head .k-lede")).toHaveCount(0);
   await page.locator(".k-page-head").getByRole("button", { name: /About/ }).click();
   await expect(page.getByRole("note")).toContainText("Pick the conditions; see every company that meets them.");
-  // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still shows its first sentence with More)
-  errors = errors.concat(await open(page, "/money/calendar", "Tax due dates"));
+  // (changed on purpose, Release 245: the funds' intro is behind the (i) too; the money calendar still showed its first sentence with More; 30 Dec 2026, the approved page: a short line, the rest behind the (i): the fold is read on Market events)
+  errors = errors.concat(await open(page, "/trade/events", "RBI policy"));
   const lede = page.locator(".k-page-head .k-lede");
   const rest = lede.getByTestId("lede-rest");
   await expect(rest).toBeHidden();
-  await expect(lede).toContainText("Tax due dates, results and dividends for your holdings and watchlist");
+  await expect(lede).toContainText("exchange holidays on one calendar");
   await lede.getByRole("button", { name: "More" }).click();
   await expect(rest).toBeVisible();
   await expect(lede.getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");
@@ -119,8 +119,10 @@ test("item 1: figure rows centred, card heads' controls on the title's line, hea
   const tiles = page.getByTestId("mine-markets").locator(".mine-mkt");
   await expect(tiles.first()).toBeVisible({ timeout: 30_000 });
   const off = await tiles.evaluateAll((els) => els.map((t) => { const r = t.getBoundingClientRect(), v = t.querySelector(".mine-mkt-v")!, rg = document.createRange(); rg.selectNodeContents(v);
-    const vr = rg.getBoundingClientRect(); return Math.abs((vr.left + vr.width / 2) - (r.left + r.width / 2)); }));
-  for (const d of off) expect(d, "a tile's level is centred in it").toBeLessThanOrEqual(2);
+    const vr = rg.getBoundingClientRect(); return Math.round(vr.left - r.left); }));
+  // (changed on purpose, 30 Dec 2026, the approved My space: a tile's words start at its left edge like every other box's, all at one distance; they were centred)
+  for (const d of off) expect(d, "every tile's level starts at the same distance from its edge").toBe(off[0]);
+  expect(off[0]).toBeLessThanOrEqual(16);
   const heads = async () => page.locator("main .k-card-head").evaluateAll((els) => els.flatMap((h) => {
     const t = h.querySelector(".k-card-title"), a = h.querySelector(":scope > .k-card-actions");
     if (!t || !a || h.querySelector(".k-card-headtext")) return [];

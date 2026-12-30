@@ -23,7 +23,8 @@ test("VR2-003: Money home's holdings card does not carry the date in its day lab
 test("VR2-004, VR2-005: the watchlist says its day once; an Open button stays at the card head's top right", () => {
   const mine = read("src/pages/MineHome.tsx");
   assert.match(mine, /const sameDay = days\.length > 1 && days\[0\] && days\.every\(\(d\) => d === days\[0\]\) \? days\[0\] : null;/);
-  assert.match(mine, /\{!sameDay && \(\(\) => \{ const d = day\(m\)/);
+  // (changed on purpose, 30 Dec 2026, the approved My space: a row's own day stands beside its name)
+  assert.match(mine, /d = sameDay \? null : day\(m\)/);
   assert.match(mine, /Prices from \{fmtDate\(sameDay,/);
   assert.match(css, /\.mine-tl-i \.body \.k-stat-d \{ display: -webkit-box; -webkit-line-clamp: 1;/);   // six events and six movers are about as tall
   assert.match(css, /\.mine-slot \.k-card-head:has\(> \.k-card-actions > a:only-child\) \{ flex-wrap: nowrap;/);

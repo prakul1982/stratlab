@@ -44,9 +44,9 @@ test("O5, O6: a brief's sections are tables, and the PDF button downloads the br
   // the daily issue, opened by name: on a Saturday the newest issue is the weekly one, whose index table has "Week %" in place of
   // the day's change and the 52-week high (it failed every weekend while the test read whichever issue came first)
   // (changed on purpose, Release 241: the past briefs are tiles, and the brief's tables are under its picture)
-  await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: "Week to" }).first().click();
+  await page.getByRole("button", { name: /Market Brief India/ }).filter({ hasNotText: " to " })      /* (30 Dec 2026: a weekly brief's tile says "21 Dec to 24 Dec") */.first().click();
   const pane = page.locator(".news-issue");
-  await expect(pane).toContainText("Market brief · India", { timeout: 30_000 });
+  await expect(pane).toContainText("Market brief, India", { timeout: 30_000 });
   // the indices are a table with a header row, not a bullet list
   await openRow(page, "t-indices");
   const indices = page.getByTestId("behind").getByRole("table", { name: "Indices" });

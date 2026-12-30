@@ -1,13 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clearFilters, openRow, rowCount } from "./calm-kit";
+import { clearFilters } from "./calm-kit";
 import { API, open, sane, sessionAs, settle, touchable } from "./pages-kit";
 import { giveWatch, WATCH_IN } from "./watch-kit";
 
 // web246, page 48: the watchlist's picture first, its companies under it. Every stored figure is the server's own (GET /research/watchlist/facts), every price its quote.
 const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`);
 const HEAD = "Companies you're watching", box = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true }).first();
-const table = (page: Page) => page.getByRole("table", { name: "Your watchlist" }), names = (page: Page) => table(page).locator("tbody th .link b, tbody [data-lead] .link b").allInnerTexts();
-type Facts = { facts: Record<string, { chg_1m: number | null; chg_1y: number | null; sector: string | null; stage: number | null; from_high: number | null }>; days: string[]; closes: Record<string, (number | null)[]>; ahead: Record<string, { date: string; text: string }[]> };
+const table = (page: Page) => page.getByRole("table", { name: "Your watchlist" }), names = (page: Page) => table(page).getByTestId("watch-symbol").allInnerTexts();
+// (changed on purpose, the owner's pictures of 29 Dec 2026: the list, the dates and the other lists are cards that stand open, each with its count beside its name; a row leads with the company's name)
+const list = (page: Page) => page.getByTestId("watch-list-row"), dates = (page: Page) => page.getByTestId("watch-dates");
+type Facts = { facts: Record<string, { name: string; chg_1m: number | null; chg_1y: number | null; sector: string | null; stage: number | null; from_high: number | null }>; days: string[]; closes: Record<string, (number | null)[]>; ahead: Record<string, { date: string; text: string }[]> };
 
 /** "Custom…" on one of the picture's or the row's own drop-downs. */
 async function custom(page: Page, name: string, ...typed: string[]) {
@@ -27,13 +29,13 @@ test("the picture leads: each company by two periods or a bar each for one, any 
     await expect(pic.getByTestId("watch-bars")).toBeVisible({ timeout: 30_000 });          // one period a bar on a phone, two a circle one pick away
     await expect(pic.getByRole("heading", { name: "How each one moved" })).toBeVisible();
     const best = [...WATCH_IN].sort((a, b) => (f.facts[b].chg_1m ?? -999) - (f.facts[a].chg_1m ?? -999))[0];
-    await expect(pic.getByTestId("watch-bars")).toContainText(new RegExp(`^${best}`));
+    await expect(pic.getByTestId("watch-bars")).toContainText(new RegExp(`^${f.facts[best].name}`));
     await page.getByTestId("watch-draw").selectOption("two");
   }
   const dots = pic.getByTestId("watch-scatter");
   await expect(dots).toBeVisible({ timeout: 30_000 });
   await expect(pic.getByRole("heading", { name: "Past month across, past year up" })).toBeVisible();
-  await expect(page.getByTestId("watch-note")).toContainText(`${WATCH_IN.length} companies.`);
+  await expect(page.getByTestId("watch-note")).toHaveText(new RegExp(`^${WATCH_IN.length} companies`));
   await box(page, "Up").selectOption("day");
   await expect(pic.locator("h2")).toContainText("Past month across, ");
   await box(page, "Colour by").selectOption("stage");
@@ -41,8 +43,8 @@ test("the picture leads: each company by two periods or a bar each for one, any 
   await custom(page, "Across", "2 Mar 2026", "30 Sep 2026");
   await expect(pic.locator("h2")).toContainText("2 Mar to 30 Sep 2026 across");
   await expect(page).toHaveURL(/[?&]x=/);
-  // the list: opened under the picture, a row a company in the order it was added
-  await expect(rowCount(page, "list")).toHaveText(String(WATCH_IN.length));
+  // the list: under the picture, a row a company in the order it was added
+  await expect(list(page).getByRole("heading", { level: 2 })).toContainText(`${WATCH_IN.length} companies`);
   expect(await names(page)).toEqual(WATCH_IN);
   const first = table(page).locator("tbody tr").first();
   await expect(first).toContainText("Reliance Industries");
@@ -67,7 +69,7 @@ test("the filters: a sector, a trend and dates coming up, each a chip with one C
   await giveWatch(request, `load-${n}`);
   const f = await (await request.get(`${API}/research/watchlist/facts?region=IN&symbols=${WATCH_IN.join(",")}`, { headers: { Authorization: `Bearer load-${n}` } })).json() as Facts;
   const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
-  await expect(rowCount(page, "list")).toHaveText(String(WATCH_IN.length), { timeout: 30_000 });
+  await expect(list(page).getByRole("heading", { level: 2 })).toContainText(`${WATCH_IN.length} companies`, { timeout: 30_000 });
   const sector = f.facts.HDFCBANK.sector!, banks = WATCH_IN.filter((s) => f.facts[s].sector === sector);
   await box(page, "Sector").selectOption(sector);
   await expect.poll(() => names(page)).toEqual(banks);
@@ -82,8 +84,9 @@ test("the filters: a sector, a trend and dates coming up, each a chip with one C
   await expect.poll(() => names(page)).toEqual(by(3));
   await expect(page.getByTestId("filter-chips")).toContainText("3 days");
   // every date ahead of the companies left
-  await openRow(page, "dates");
-  await expect(rowCount(page, "dates")).toHaveText(String(by(3).reduce((t, s) => t + f.ahead[s].length, 0)));
+  const n3 = by(3).reduce((t, s) => t + f.ahead[s].length, 0);
+  await expect(dates(page).getByRole("heading", { level: 2 })).toContainText(`${n3} date${n3 === 1 ? "" : "s"}`);
+  await expect(dates(page).getByTestId("watch-date")).toHaveCount(n3);
   await sane(page, errors);
 });
 
@@ -102,9 +105,10 @@ test("a company added from the row, one removed with Undo, and a list made in th
   await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => names(page)).toEqual(["RELIANCE", "TCS", "INFY"]);
   // the panel's own list: named under the picture, picked in the row, its Indian companies here
-  const lists = await openRow(page, "lists");
+  const lists = page.getByTestId("watch-other-lists");
   await expect(lists).toContainText("Metals");
   await expect(lists).toContainText("4 symbols");
+  await expect(lists.getByRole("button", { name: "Open Metals in the Markets panel" })).toBeVisible();
   await page.getByTestId("watch-list").selectOption({ label: "Metals" });
   await expect.poll(() => names(page)).toEqual(["TATASTEEL", "JSWSTEEL", "VEDL"]);
   await expect(page.getByTestId("watch-list-row")).toContainText("Metals");
@@ -133,5 +137,23 @@ test("an alert on a company from its own row; the US list; At a glance keeps its
   await expect(page).toHaveURL(/\/research\/investor/);
   await expect(page.locator(".glance-cards .k-card")).toHaveCount(2, { timeout: 30_000 });
   await expect(page.locator(".glance-cards")).toContainText("Checklist");
+  await sane(page, errors);
+});
+
+test("the four figures over the picture say what the list says: up and down, best and worst of the month, the next day with a date", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 178 : 215;
+  await giveWatch(request, `load-${n}`);
+  const f = await (await request.get(`${API}/research/watchlist/facts?region=IN&symbols=${WATCH_IN.join(",")}`, { headers: { Authorization: `Bearer load-${n}` } })).json() as Facts;
+  const errors = await open(page, "/research/watchlist?region=IN", HEAD, as(n));
+  const tiles = page.getByTestId("watch-tiles").getByRole("listitem"), ranked = [...WATCH_IN].filter((s) => f.facts[s].chg_1m != null).sort((a, b) => f.facts[b].chg_1m! - f.facts[a].chg_1m!);
+  await expect(tiles).toHaveCount(4, { timeout: 30_000 });
+  await expect(tiles.nth(0)).toContainText(/\d+ up, \d+ down/);
+  await expect(tiles.nth(1)).toContainText(f.facts[ranked[0]].name);
+  await expect(tiles.nth(2)).toContainText(f.facts[ranked[ranked.length - 1]].name);
+  const first = WATCH_IN.flatMap((s) => (f.ahead[s] ?? []).map((a) => a.date)).sort();
+  await expect(tiles.nth(3)).toContainText(`${first.filter((d) => d === first[0]).length} date`);
+  // a day's dates stand in one box beside its tile, each company by its whole name
+  await expect(dates(page).getByRole("group", { name: "Dates ahead" }).getByRole("region").first()).toBeVisible();
+  await expect(dates(page).getByRole("link", { name: "Calendar" })).toHaveAttribute("href", "/calendar");
   await sane(page, errors);
 });

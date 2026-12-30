@@ -18,10 +18,14 @@ test("the brief is a picture: every part in the email's order, its tables closed
   const errors = await open(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ [A-Z][a-z]+( \d{4})?$/);
   expect(await parts(page)).toEqual(["indices", "breadth", "industries", "movers", "stage2", "headlines", "next"]);
-  await expect(page.getByTestId("brief-breadth")).toContainText("312 of the NIFTY 500 rose, 188 fell");
-  await expect(page.getByTestId("brief-industries")).toHaveCount(2);                                    // the part and its bars
-  await expect(page.locator("ul[data-testid=brief-industries] > li")).toHaveCount(14);
-  await expect(page.locator("ul[data-testid=brief-movers] > li").first()).toContainText("−₹7,420 cr");
+  // (changed on purpose, 30 Dec 2026, the approved brief: how many rose is a box beside the indices; the industries and the companies stand in two boxes each, the rises and the falls)
+  await expect(page.getByTestId("brief-breadth")).toContainText(/Of the NIFTY 500\s*312 rose 188 fell/);
+  const bars = page.getByTestId("brief-industries-bars");
+  await expect(bars.getByRole("listitem")).toHaveCount(14);
+  await expect(bars.getByRole("heading")).toHaveText(["Rose most", "Fell most"]);
+  await expect(page.getByTestId("brief-movers-bars").getByRole("list", { name: "Lost most" }).getByRole("listitem").first()).toContainText("−₹7,420 cr");
+  // the index's move is in its box and nowhere else in the words over them
+  await expect(page.locator(".brief-lead h2")).toHaveCount(0);
   await expect(page.getByRole("img", { name: /^Its last 52 weeks ran from [\d,.]+ to [\d,.]+$/ }).first()).toBeAttached();
   await openRow(page, "t-industries-on-the-day");
   await expect(page.getByRole("table", { name: "Industries on the day" }).locator("tbody tr")).toHaveCount(22);      // all of them, not only both ends
@@ -52,7 +56,8 @@ test("past briefs: any two days typed, a word looked for, and a press opens that
   const errors = await open(page);
   const tiles = page.getByTestId("news-past").getByRole("button");
   await expect(tiles).toHaveCount(5);
-  await expect(tiles.first()).toHaveAttribute("aria-current", "true");
+  // (changed on purpose, 30 Dec 2026: the tiles are a calendar, a row a week, so the newest brief is the last of its row, not the first tile)
+  await expect(page.getByTestId("news-past").locator('button[aria-current="true"]')).toHaveAttribute("aria-label", new RegExp(day(1)));
   await typeCustom(page, "news-span", day(4), day(2));
   await expect(tiles).toHaveCount(3);
   await page.getByRole("searchbox", { name: "Find in past briefs" }).or(page.getByRole("textbox", { name: "Find in past briefs" })).first().fill("tariffs");
@@ -75,7 +80,7 @@ test("My stocks: what changed with its move, the dates, the paper trades and wha
   await expect(page.getByTestId("brief-same")).toContainText("RELIANCE, ITC");
   // the other market is a press away, and never drawn under this one's name
   await page.getByRole("radio", { name: "Market brief: India" }).click();
-  await expect(page.getByTestId("brief")).toContainText("Market brief · India");
+  await expect(page.getByTestId("brief")).toContainText("Market brief, India");
   await expect(page.getByTestId("brief-moved")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

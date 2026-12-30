@@ -80,7 +80,7 @@ test("LIVE11B-010: a level kept from yesterday's session (or before a newer clos
   const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
   M.keepStripTile("nifty", { values: [25291, 25448], last: 25448, prev: 25291, changePct: 0.62, day: "2026-11-17", at }, store);
   assert.equal(M.keptStrip(now, store).nifty.stale, true);
-  const page = read("src/pages/MineHome.tsx");
+  const page = read("src/pages/MineMarkets.tsx");      // (30 Dec 2026: the Markets card has its own file)
   assert.match(page, /: s\.stale \? \(\s*<span className="mine-mkt-old" data-testid="mine-mkt-old"/);
   assert.match(page, /Faded levels are from your last visit, read \{fmtDateTime\(keptAt, \{ tz: IST, zone: true, year: false \}\)\}: the latest are on their way\./);
 });
@@ -141,7 +141,8 @@ test("LIVE11B: a Coming-up row is its link's target, at least 44px tall, not the
 test("LIVE11B-015: the briefs list holds the screen while it is read", () => {
   // (Release 241: one brief at a time, held at about its own height)
   assert.match(read("src/pages/NewsPage.tsx"), /<Card className="brief-wait"><Skeleton label="Opening the brief" lines=\{6\} page \/><\/Card>/);
-  assert.match(read("src/components/brief/brief.css"), /\.brief-wait \{ min-height: 980px; \}/);
+  // (changed on purpose, 30 Dec 2026, the approved brief: the page is as long as its new boxes)
+  assert.match(read("src/components/brief/brief.css"), /\.brief-wait \{ min-height: 1700px; \}/);
 });
 
 test("LIVE11B-013: an offline market with stored daily closes is searchable for a daily test, and says so", async () => {

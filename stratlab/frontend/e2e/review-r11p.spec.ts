@@ -44,7 +44,8 @@ const edited = (edit: (j: Record<string, any>) => Record<string, any>) => async 
 // ---------- R11P-010: a zero change is flat ----------
 test("My space: USD/INR that rounds to no change says Unchanged, with no arrow (R11P-010)", async ({ page }) => {
   const candles = ["2026-10-07", "2026-10-08", "2026-10-09"].map((d, i) => ({ t: `${d}T00:00:00+05:30`, o: 96.7, h: 96.9, l: 96.6, c: [96.9, 96.7599, 96.76][i], v: 0 }));
-  const errors = await open(page, "/mine", [[/\/chart\/candles\/FX(%3A|:)USDINR/, { currency: "INR", source: "x", tf: "1d", more: false, candles }]]);
+  // (changed on purpose, 30 Dec 2026: every tile comes in one read)
+  const errors = await open(page, "/mine", [[/\/watch\/board\?/, { rows: { "FX:USDINR=X": { candles } } }]]);
   const fx = page.locator('.mine-mkt[data-market="usdinr"]');
   await expect(fx.locator(".mine-mkt-v")).toHaveText("96.76", { timeout: 30_000 });
   const delta = fx.locator(".k-delta");

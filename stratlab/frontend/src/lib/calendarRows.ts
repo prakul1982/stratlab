@@ -8,7 +8,8 @@ export type CalType = "results" | "action" | "ipo" | "event" | "call" | "money";
 export const TYPE_NAME: Record<CalType, string> = { results: "Results", action: "Corporate action", ipo: "IPO", event: "Market event", call: "Company call", money: "My money date" };
 export const TYPES = Object.keys(TYPE_NAME) as CalType[];
 
-export interface CalRow { id: string; date: string; type: CalType; name: string; to: string; detail: string; mine?: boolean; symbol?: string; /** the word or two beside the name in the two-week picture ("opens", "₹8.50") */ tag?: string }
+export interface CalRow { id: string; date: string; type: CalType; name: string; to: string; detail: string; mine?: boolean; symbol?: string; /** the word or two beside the name in the two-week picture ("opens", "₹8.50") */ tag?: string;
+  /** under the name in the day's own list, where `detail` is the whole of it in one line */ line?: string; /** its one figure, named ("Record date 29 Dec", "₹8.50 a share") */ fact?: [string, string]; /** at the end of a row: a time, a step */ value?: string }
 
 /** The dates an IPO has in the window, each its own row: "Opens", "Closes", "Allotment", "Lists". */
 export function ipoRows(rows: IpoRow[], from: string, to: string): CalRow[] {
@@ -19,7 +20,8 @@ export function ipoRows(rows: IpoRow[], from: string, to: string): CalRow[] {
     for (const [k, word] of steps) {
       const d = typeof r[k] === "string" ? (r[k] as string).slice(0, 10) : null;
       if (!d || d < from || d > to) continue;
-      out.push({ id: `ipo:${r.id}:${k}`, date: d, type: "ipo", name: r.name, tag: word.toLowerCase(), to: `/invest/ipos/${encodeURIComponent(r.id)}`,
+      out.push({ id: `ipo:${r.id}:${k}`, date: d, type: "ipo", name: r.name, tag: word.toLowerCase(), to: `/invest/ipos/${encodeURIComponent(r.id)}`, value: word,
+        line: [r.segment === "sme" ? "SME" : null, band ? `price band ${band}` : null, r.lot ? `lot ${r.lot.toLocaleString("en-IN")}` : null].filter(Boolean).join(", ") || "Mainboard",
         detail: [word, r.segment === "sme" ? "SME" : null, band ? `price band ${band}` : null, r.lot ? `lot ${r.lot.toLocaleString("en-IN")}` : null].filter(Boolean).join(" · ") });
     }
   }
@@ -43,13 +45,15 @@ const companyTo = (region: string, symbol: string) => `/research/${region}/${enc
 export function resultRows(rows: ResultIn[], today: string): CalRow[] {
   return rows.filter((r) => r.date >= today).map((r) => ({
     id: `res:${r.region}:${r.symbol}:${r.date}`, date: r.date.slice(0, 10), type: "results" as const, name: r.name ?? r.symbol, symbol: r.symbol, mine: r.mine,
-    to: companyTo(r.region, r.symbol), detail: [r.purpose, r.when].filter(Boolean).join(" · ") }));
+    to: companyTo(r.region, r.symbol), line: r.purpose || "Results day", value: r.when ?? undefined, detail: [r.purpose, r.when].filter(Boolean).join(" · ") }));
 }
 
 /** Corporate actions by ex-date up to `until`: the action, a dividend's amount a share, and the record date. */
 export function actionRows(rows: ActionIn[], until: string): CalRow[] {
   return rows.filter((a) => a.ex_date <= until).map((a) => ({
     id: `act:${a.id}`, date: a.ex_date.slice(0, 10), type: "action" as const, name: a.name ?? a.symbol, symbol: a.symbol, mine: a.mine, to: companyTo(a.region, a.symbol),
+    line: `${a.label}, ex-date`, fact: a.amount && a.kind === "dividend" ? [a.record_date ? `Record date ${fmtDate(a.record_date.slice(0, 10), { year: false })}` : "Dividend", `${perShare(a.amount, a.currency)} a share`]
+      : a.record_date ? ["Record date", fmtDate(a.record_date.slice(0, 10), { year: false })] : undefined,
     tag: a.kind === "dividend" ? (a.amount ? perShare(a.amount, a.currency) : "dividend") : a.kind,
     detail: [`Ex-date: ${a.label}`, a.kind === "dividend" && a.amount ? `${perShare(a.amount, a.currency)} a share` : null,
       a.record_date ? `record date ${fmtDate(a.record_date.slice(0, 10), { year: false })}` : null].filter(Boolean).join(" · ") }));
@@ -61,8 +65,11 @@ export interface CallIn { id: string; region: string; symbol: string; name: stri
 /** India's company calls and analyst meets up to `until`: a run of meetings stands on its first day still to come and says its last. (The US's are its
  * results days, already here.) */
 export function callRows(rows: CallIn[], until: string, when: (r: CallIn) => string | null): CalRow[] {
+  // "16:00 IST (assumed: the notice gives no zone)" is a time and, in the line, "time zone assumed"
+  const time = (r: CallIn) => { const w = when(r), t = w?.replace(/ \(assumed.*\)$/, ""); return { value: t || "no time given", assumed: !!w && t !== w }; };
   return rows.filter((r) => r.region === "IN" && r.date <= until).map((r) => ({
-    id: `call:${r.id}`, date: r.date.slice(0, 10), type: "call" as const, name: r.name, symbol: r.symbol, mine: r.mine, to: companyTo(r.region, r.symbol), tag: r.time ?? undefined,
+    id: `call:${r.id}`, date: r.date.slice(0, 10), type: "call" as const, name: r.name, symbol: r.symbol, mine: r.mine, to: companyTo(r.region, r.symbol), tag: r.time ?? undefined, value: time(r).value,
+    line: [r.type_label, r.until && r.until !== r.date ? `to ${fmtDate(r.until, { weekday: true, year: false })}` : null, time(r).assumed ? "time zone assumed" : null].filter(Boolean).join(", "),
     detail: [r.type_label, r.until && r.until !== r.date ? `to ${fmtDate(r.until, { weekday: true, year: false })}` : null, when(r)].filter(Boolean).join(" · ") }));
 }
 
