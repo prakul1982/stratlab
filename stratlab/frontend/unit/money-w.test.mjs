@@ -1,5 +1,6 @@
 // The MONEY lane (Instinct deep QA, 1–2 Nov): imports, holdings, first clicks and small money fixes — the frontend side.
 // Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
 import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +61,7 @@ test("MONEY-5: money forms say what is needed up front; funds at cost wait for a
   // (changed on purpose, 30 Dec 2026, Mutual funds as approved: said in a row under the sum)
   assert.match(read("src/pages/money/FundsPicture.tsx"), /testId="mf-no-nav">Counted at cost from your statement, and left out of the gain\.</);
   assert.match(read("src/components/HoldingsActions.tsx"), /value: inr\(data\.received_total\), [^\n]*estimated by record date`/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: a tile)
-  const us = read("src/pages/money/UsTaxPage.tsx");
+  const us = usTax();
   assert.match(us, /The initial value is the lot's cost at Rule 115's rate/);
   assert.match(us, /FA_INCOME_FROM\[r\.income_from\]/);
 });

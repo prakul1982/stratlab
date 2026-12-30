@@ -102,10 +102,10 @@ test("options builder: legs picked by delta and premium, and the India VIX entry
   await vix.getByLabel("Highest (0 = none)").fill("20");
 
   await page.getByRole("button", { name: "Price it now" }).click();
+  await openRow(page, "opt-legs");             // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: what each rule picked stands under the legs, in their box)
   const picks = page.getByTestId("leg-picks");
   await expect(picks).toContainText("Leg 1: CE 25,400 picked: model delta 0.21, nearest to 0.20");
   await expect(picks).toContainText("Leg 2: PE 24,650 picked: premium ₹49.60, nearest to ₹50.00");
-  await openRow(page, "opt-legs");
   await expect(page.locator("table[aria-label=\"Legs\"] tbody tr").first()).toContainText("25400");
   const sent = previews[previews.length - 1].strategy;
   expect(sent.legs.map((l) => l.pick)).toEqual(["delta", "premium"]);

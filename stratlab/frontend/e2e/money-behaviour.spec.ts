@@ -71,7 +71,8 @@ test("fund behaviour: your return against the fund's, the SIP record and a redem
   // (changed on purpose, 30 Dec 2026, Mutual funds as approved: how you invested is a card of its own; a scheme opens on its figures, and its story is one press further)
   const card = await openRow(page, "mf-habits");
   await expect(card.getByText("Your timing", { exact: true })).toBeVisible({ timeout: 30_000 });
-  const flexi = page.getByRole("list", { name: "Schemes" }).getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
+  // (30 Dec 2026: the schemes are rows of the shared blocks, a named group, so they are found by the list's own mark)
+  const flexi = page.getByTestId("mf-schemes").getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
   await expect(flexi).toHaveCount(1);
   await flexi.getByRole("button", { name: /^Example Flexi/ }).click();
   await flexi.getByRole("button", { name: "How you invested" }).click();

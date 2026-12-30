@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { open, sane } from "./pages-kit";
-import { openAll } from "./calm-kit";
 
 // Release 241, Test a SIP: the page opens with a SIP worked out and drawn, its settings over it as drop-downs that run it again, the whole form in one
 // part and every result table in another.
@@ -32,10 +31,13 @@ test("a SIP is drawn on opening, a setting over it runs it again, and the form a
   await bar.getByRole("button", { name: "Remove Each time" }).click();
   await expect(title).toContainText("₹10,000 a month", { timeout: 60_000 });
   // the results, whole
-  await openAll(page);
+  // (changed on purpose, 30 Dec 2026, Test a SIP as approved: the results stand open as boxes, each table is behind its button and three parts are boxes that open)
   const res = page.getByRole("region", { name: "What the SIP did" });
+  for (const id of ["sip-ways", "sip-hold"]) await page.getByTestId(id).getByRole("button", { name: "As a table" }).click();
+  await res.locator('[data-row="days"]').click();
   for (const t of ["Side by side", "Each stock or ETF", "The SIP's value and the money put in, by date"]) await expect(res.getByRole("table", { name: t })).toBeVisible();
-  await expect(res.getByRole("group", { name: "Every start month" }).getByText("Lowest XIRR")).toBeVisible();
+  await expect(res.getByRole("list", { name: "Every start month, in figures" })).toContainText(/Lowest.*a year/s);
+  await res.locator('[data-row="rule"]').click();
   await expect(res.getByTestId("sip-words")).toContainText("₹10,000");
   await sane(page, errors);
 });

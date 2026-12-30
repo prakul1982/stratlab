@@ -1,3 +1,4 @@
+import { openRow } from "./calm-kit";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 // Round 11 review of the core strategy product (9 Oct 2026): what the app draws, on the reviewer's examples. Every answer
@@ -53,7 +54,8 @@ test("notebook: default answers keep the person's name and the 3% stop the words
   const saved = await (await request.get(`${API}/notebooks/${nb.id}`, { headers: admin })).json();
   expect(saved.name).toBe(name);
   expect(puts.filter((b) => "name" in b)).toEqual([]);
-  await expect(page.getByRole("textbox", { name: "Notebook name" })).toHaveValue(name);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the name is in the box "Name and question")
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(name);
   expect(errors).toEqual([]);
 });
 

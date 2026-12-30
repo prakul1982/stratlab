@@ -17,7 +17,7 @@ export function Tag({ children, tint = "grey" }: { children: ReactNode; tint?: T
 export function Box({ title, note, tools, children, id, testId, on, label }: { title?: ReactNode; note?: ReactNode; tools?: ReactNode; children: ReactNode; id?: string; testId?: string; /** the main one of its row: a blue outline */ on?: boolean; label?: string }) {
   return (
     <section className="kb-card" id={id} data-testid={testId} data-on={on ? "" : undefined} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
-      {(title || tools) && <header className="kb-head"><h3>{title}{note && <small>{note}</small>}</h3>{tools && <div className="kb-tools">{tools}</div>}</header>}
+      {(title || tools) && <header className="kb-head"><h2>{title}{note && <small>{note}</small>}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
       {children}
     </section>);
 }

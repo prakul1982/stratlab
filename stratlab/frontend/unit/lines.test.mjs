@@ -1,7 +1,7 @@
 // Release 241: where a line's own words sit, and the days under it (lib/lines.ts). Run: npm run test:unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayMarks, labelSpots } from "../src/lib/lines.ts";
+import { dayMarks, labelSpots, runsThrough } from "../src/lib/lines.ts";
 
 test("each line's words sit by their own line, clear of the other lines and of each other", () => {
   const top = Array.from({ length: 200 }, (_, i) => 60 + 8 * Math.sin(i / 9)), low = Array.from({ length: 200 }, (_, i) => 170 + 10 * Math.cos(i / 7));
@@ -30,4 +30,11 @@ test("the days under a line are days, months or years, as many as fit", () => {
   assert.deepEqual(dayMarks(run(200, 7), 900).map((m) => m.text), ["2026", "2027", "2028"]);
   assert.ok(dayMarks(run(365), 300).length <= 4);
   assert.deepEqual(dayMarks(["2025-01-01"], 300), []);
+});
+
+test("a level's name moves to the other end when a line runs through it, read between the days as well as at them", () => {
+  const up = [[100, 0, 0, 0]];                                   // leaves the level at once: 100 at the foot, 0 at the top
+  assert.equal(runsThrough(up, 900, 0, 80, 82, 98), true);
+  assert.equal(runsThrough(up, 900, 820, 900, 82, 98), false);
+  assert.equal(runsThrough([[null, null, 90]], 900, 0, 80, 82, 98), false);   // nothing drawn there
 });

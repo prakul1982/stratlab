@@ -123,7 +123,7 @@ test("holdings: nothing under the second loading card moves when the sectors and
   await countShifts(page);
   await held(page, /\/holdings\/corp-actions/, 2500);
   await page.goto("/holdings");
-  await expect(page.getByRole("heading", { name: "By sector" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "By sector" }).first()).toBeVisible({ timeout: 30_000 });      // (30 Dec 2026: the map and the sectors' own card both carry the name)
   await page.waitForTimeout(600);
   expect(await shifts(page), "nothing moved").toBeLessThan(0.01);
 });

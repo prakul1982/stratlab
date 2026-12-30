@@ -5,6 +5,14 @@ export interface LabelSpot { id: string; x: number; y: number }
 
 /** Where each line's words go: just over or under their own line, as far from the other lines and words as there is room, never outside the picture. The lines share one
  * width `w`; `keep` holds boxes already taken. A line with no place left sits out (its words stay in the picture's key). */
+/** Whether a line runs through the words that stand from x0 to x1 between two heights, read along the line, not only at its days. */
+export function runsThrough(rows: readonly (number | null)[][], w: number, x0: number, x1: number, top: number, bottom: number): boolean {
+  return rows.some((ys) => {
+    const n = ys.length - 1; if (n < 1) return false;
+    for (let x = x0; x <= x1; x += 4) { const p = x / w * n, i = Math.min(n - 1, Math.floor(p)), a = ys[i], b = ys[i + 1]; if (a != null && b != null) { const y = a + (b - a) * (p - i); if (y > top && y < bottom) return true; } }
+    return false;
+  });
+}
 export function labelSpots(asks: LabelAsk[], w: number, h: number, keep: { x0: number; x1: number; y0: number; y1: number }[] = []): LabelSpot[] {
   const out: LabelSpot[] = [], taken = [...keep];
   const window = (ys: (number | null)[], x0: number, x1: number) => {

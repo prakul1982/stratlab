@@ -76,13 +76,15 @@ test("paper trading: running sessions first, the stopped ones counted and a pres
   const errors = await open(page, "/paper", { "/live/sessions": rows, "/live/overview": { currencies: [], sessions: [] } }, "Paper trading");
   const table = page.getByTestId("behind-sessions");
   await expect(table.getByRole("link", { name: /Reliance breakout/ })).toBeVisible();
-  await expect(table).toContainText("Three stopped sessions are not listed.");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the stopped ones wait in a box that counts them)
+  await expect(page.locator('[data-row="stopped"]')).toContainText("3");
   await expect(page.getByRole("link", { name: /TCS pullback/ })).toHaveCount(0);        // not drawn
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "paper-list", info.project.name);
-  await table.getByRole("button", { name: "Three stopped sessions" }).click();
-  await expect(table.getByRole("link", { name: /TCS pullback/ })).toBeVisible();
-  await expect(table.getByRole("button", { name: "Clear stopped sessions" })).toBeVisible();
+  await openRow(page, "stopped");
+  const over = page.locator("#stopped");
+  await expect(over.getByRole("link", { name: /TCS pullback/ })).toBeVisible();
+  await expect(over.getByRole("button", { name: "Clear stopped sessions" })).toBeVisible();
 });
 
 test("paper trading: a stopped session opened from its link says so, and stands with the stopped ones in the session box", async ({ page }) => {

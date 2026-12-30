@@ -945,6 +945,21 @@ def indian(v: float, places: int | None = None) -> str:
     return ("-" if neg else "") + whole + (f".{frac}" if frac else "")
 
 
+def glance(g: dict) -> dict:
+    """The year's few answers as figures, for the page's first card (30 Dec 2026): what has been paid, the interest and the late fee in what is
+    left, how the estimate takes the person, and the return's last date. The lines of summary() stay the whole list."""
+    y, st, p = g["y"], g.get("standing") or {}, g.get("payable") or {}
+    advance, later = adv.split_paid(g["fy"], g["paid"])
+    tds, tcs = adv.credits({"tds": g["tds"], "lines": g.get("lines") or []})
+    who, kind = y.get("inputs") or {}, tax_due.return_kind(bool(g.get("business")), bool(g.get("audit")))
+    d, on = tax_due.due(g["fy"], kind), money_routes.today()
+    return {"paid": {"advance": r2(sum(x["amount"] for x in advance)), "self": r2(sum(x["amount"] for x in later)), "tds": r2(tds), "tcs": r2(tcs)},
+            "interest": r2(p["interest_234a"] + p["interest_234b"] + p["interest_234c"]) if p else r2(st.get("interest") or 0), "fee": r2(p.get("fee_234f") or 0),
+            "who": {"resident": bool(who.get("resident", True)), "age": who.get("age") or "below60", "regime": who.get("regime") or "new", "saved": bool(who.get("saved"))},
+            "due": {"date": d["date"].isoformat(), "said": tax_due.deadline(g["fy"], kind), "kind": kind, "past": d["date"] < on,
+                    "belated": tax_due.belated(g["fy"]).isoformat(), "audit": tax_due.audit_dates(g["fy"]) if g.get("audit") else None}}
+
+
 # ---------- routes ----------
 def preview(profile, fy: int) -> dict:
     """What the page shows: every schedule's table on Pro; on other plans each schedule's name and how many lines it
@@ -955,7 +970,7 @@ def preview(profile, fy: int) -> dict:
     cur = tax_lots.fy_of(money_routes.today().isoformat())
     return {"fy": fy, "label": g["y"]["label"], "ay": f"{fy + 1}-{str(fy + 2)[2:]}", "label_text": LABEL, "check": CHECK,
             "locked": not full, "plan": PLANS[FEATURE_PLAN["itr_export"]]["name"], "summary": [{"label": a, "value": b} for a, b in summary(g)],
-            "sources": sources(g), "assumptions": assumptions(g), "not_covered": not_covered(g),
+            "sources": sources(g), "assumptions": assumptions(g), "not_covered": not_covered(g), "glance": glance(g),
             "years": [x for x in range(cur, cur - 6, -1)],
             "tables": [{"key": x["key"], "title": x["title"], "count": len([r for r in x["rows"] if r and r[0] not in ("Total",)]),
                         **({"columns": x["columns"], "rows": x["rows"][:200], "notes": x["notes"]} if full else {})} for x in ts]}

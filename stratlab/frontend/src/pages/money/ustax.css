@@ -1,0 +1,13 @@
+/* US stocks tax (30 Dec 2026): the parts are the shared blocks; only their places are here */
+.ut-checks, .ut-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; } .ut-stack > p { margin: 0; } .ut-delete { color: var(--down); }
+/* a sale: its name and term at the left, its strip of figures filling the rest; a press on the strip is a press on the row */
+.ut-rows .kb-row > .kb-words { flex: 1 1 210px; } .ut-rows .kb-row > .kb-tools { flex: 4 1 560px; flex-wrap: nowrap; gap: 14px; min-width: 0; pointer-events: none; } .ut-rows .kb-row > .kb-tools > .kb-line { flex: 1 1 0; min-width: 0; } .ut-rows .kb-line > div { padding: 10px 12px; }
+.ut-page .kb-row:has(.kb-tags) > .kb-words > b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; } .ut-page .kb-tags { margin-left: 0; } :is(.ut-rows, .ut-pays) .kb-row[data-on] > .kb-tools > .kb-turn { transform: rotate(180deg); }
+.ut-pay .kb-big { font-size: 21px; white-space: nowrap; } .ut-way .kb-split > [data-tint="grey"] { background: var(--chip); }
+@media (max-width: 900px) { .ut-rows .kb-row > .kb-tools { flex: 1 0 100%; } }
+@media (max-width: 640px) { .ut-rows .kb-row > .kb-tools { position: relative; } .ut-rows .kb-row > .kb-tools > .kb-turn { position: absolute; top: -38px; right: 2px; } }
+.ut-page > .k-card > .k-card-head .k-card-title, .ut-page > .even-pair > .k-card > .k-card-head .k-card-title { font: 600 var(--t-body)/1.4 var(--sans); }
+/* the sum of the dividends needs its room, so the two cards stand side by side on a wider screen only */
+@media (max-width: 1340px) { .ut-page > .even-pair { grid-template-columns: minmax(0, 1fr); } }
+/* on a phone a card's own controls take the whole line under its title */
+@media (max-width: 640px) { .ut-page .k-card-head:has(> .k-sec) > .k-card-actions { flex: 1 1 100%; margin-right: -76px; max-width: none; } }
