@@ -24,7 +24,7 @@ export interface NavPage {
   blurb: string;
   /** Everyday words people might search for ("MTF", "borrowed money"): ⌘K finds the page by these too. */
   words: string;
-  /** Name of a sidebar icon (see ICONS in Shell). */
+  /** Name of a sidebar icon (ICONS in components/SideIcons). */
   icon: string;
   /** Other addresses that are part of this page (a company's page is part of "Look up a company"). */
   also?: RegExp;
@@ -40,8 +40,10 @@ export interface NavPage {
 }
 export interface NavGroup {
   id: string; label: string; blurb: string;
-  /** The sidebar's icon for the entry. */
+  /** The sidebar's icon for the entry (ICONS in components/SideIcons). */
   icon: string;
+  /** What is inside, in a few plain words: the menu's second line under the name (one line at 272px: at most WHAT_MAX letters, unit/menu.test.mjs). */
+  what: string;
   /** Its tabs, in order (one page: no tabs). */
   pages: NavPage[];
   /** The ids of the menu groups it took over (IA-1), so an old group page (/trade/g/build-and-test) opens this one. */
@@ -70,7 +72,7 @@ function page(to: string, label: string, icon: string, words: string, o: { line?
  * you have a watchlist or holdings). One row of filters inside it switches; the Calendar's two old addresses are two of them, so a link
  * to either still opens it on that filter. The research tables (results, corporate actions, IPOs, earnings calls) are Invest's. */
 export const CALENDAR: NavGroup = {
-  id: "calendar", label: "Calendar", icon: "calendar", fixed: true,
+  id: "calendar", label: "Calendar", icon: "calendar", what: "Every date ahead", fixed: true,
   // kept short, with no card texts of its own (it has no page of cards): this map is in the visitor's first download (e2e/review-r5's budget)
   blurb: "Every date that matters: results, dividends and splits, IPOs, market events and expiries, and your money dates.",
   start: { trade: "/trade/events", invest: "/calendar", money: "/money/calendar" },
@@ -86,7 +88,7 @@ export const CALENDAR: NavGroup = {
 
 /** Invest's research tables of dates (cal94: they were tabs of the Calendar; the Calendar links to each and lists their dates). */
 const COMPANY_DATES: NavGroup = {
-  id: "company-dates", label: "Results & IPOs", icon: "calendar", was: ["company-news"],
+  id: "company-dates", label: "Results & IPOs", icon: "calendar", what: "Results, dividends, calls", was: ["company-news"],
   blurb: "Results days, corporate actions, IPOs and results calls: the tables behind the Calendar.",
   pages: [
     page("/research/results", "Results", "calendar", "results quarterly earnings calendar results dates q1 q2 q3 q4 profit revenue announcement board meeting", { line: "Results days for your stocks, or every company, week by week.",
@@ -111,10 +113,10 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
   trade: {
     label: "Trade", home: "/trade", groups: [
       // first, right under Trade home (owner, 5 Nov: "put it at top like below trade home"): a person's own trades before the tools
-      { id: "my-trades", label: "Trade journal", icon: "book", blurb: "Your real trades, looked at honestly.", pages: [
+      { id: "my-trades", label: "Trade journal", icon: "news", what: "Your real trades, judged", blurb: "Your real trades, looked at honestly.", pages: [
         page("/trade/journal", "Trade journal", "book", "trade journal round trips tradebook import pnl charges notes real trades review mistakes win rate my trades"),
       ] },
-      { id: "strategies", label: "Strategies", icon: "book", was: ["build-and-test"],
+      { id: "strategies", label: "Strategies", icon: "layers", what: "Notebooks, library, import", was: ["build-and-test"],
         blurb: "Turn an idea into rules and test it on years of real prices after costs, start from a strategy someone published, or bring your own.", pages: [
         page("/notebooks", "Notebooks", "book", "notebook backtest test idea strategy rules describe plain english build new experiment verdict",
           { line: "Describe a trading idea in plain words and test it on years of real prices.",
@@ -126,7 +128,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
         page("/options/backtest", "Options backtest", "layers", "options backtest straddle strangle condor end of day bhavcopy expiry weekday delta premium stt costs nifty banknifty finnifty sensex",
           { line: "Test a structure from the Options builder on the exchange's end-of-day prices, with the four luck checks.", blurb: "Your options structure tested on the exchanges' daily prices, entered by weekday, days before expiry or a notebook's signal, with costs and the four luck checks.", flag: "options_backtest" }),
       ] },
-      { id: "practise", label: "Practise", icon: "pulse",
+      { id: "practise", label: "Practise", icon: "markets", what: "Paper, options, replay",
         blurb: "Trade with fake money: rules live on real prices, option structures at the live bid and ask, your own alerts, or past candles. Nothing here sends a real order.", pages: [
         page("/paper", "Paper trading", "pulse", "paper trading live forward test sessions running fake money simulate practice demo risk exposure all sessions",
           { line: "Run a notebook's rules live on real prices with fake money, until you stop them.", blurb: "Run rules live on real prices with fake money. Every session keeps its orders, its open position and its running result.", also: /^\/(paper|options\/s)\/.*$/ }),
@@ -136,7 +138,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
           { line: "Run your strategy forward on paper: each TradingView or Chartink alert is filled at StratLab's own price.", also: /^\/trade\/signals\/.*$/, flag: "signal_webhooks" }),
         page("/trade/replay", "Chart replay", "lens", "chart replay practise past candles bar replay manual trading practice journal", { flag: "chart_replay" }),
       ] },
-      { id: "fo-desk", label: "F&O desk", icon: "layers", blurb: "What the futures and options market is doing: who holds what, what is changing, how the closing auction prices.", pages: [
+      { id: "fo-desk", label: "F&O desk", icon: "rows", what: "Positions, lots, auction", blurb: "What the futures and options market is doing: who holds what, what is changing, how the closing auction prices.", pages: [
         page("/trade/positioning", "Positioning", "layers", "positioning fii dii pro client participant open interest oi pcr put call ratio max pain iv implied volatility flows cash fno f&o derivatives vix stock futures buildup rollover basis mwpl",
           { also: /^\/trade\/positioning\/stocks$/ }),
         page("/trade/fo-changes", "F&O changes", "calendar", "f&o changes lot size lot revisions entering leaving fno list ban expiry day contract exchange circular"),
@@ -147,10 +149,10 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
   invest: {
     label: "Invest", home: "/invest", groups: [
       // first, above Companies, its own row (owner, 18 Nov: "put it at top like above the companies"): the one Themes entry in the menu
-      { id: "themes", label: "Themes", icon: "compass", blurb: THEMES_LINE, pages: [
+      { id: "themes", label: "Themes", icon: "layers", what: "An industry, part by part", blurb: THEMES_LINE, pages: [
         page("/research/themes", "Themes", "compass", "themes sector industry shortlist ev defence banks trend map listed companies value chain", { line: THEMES_LINE }),
       ] },
-      { id: "companies", label: "Companies", icon: "lens",
+      { id: "companies", label: "Companies", icon: "building", what: "Look up, compare, filings",
         blurb: "Look up any Indian or US company, put two side by side, read the monthly and quarterly updates companies file, or find where a holder is named.", pages: [
         page("/research", "Look up a company", "lens", "company stock fundamentals analysis ai read valuation news research search ticker deep dive business model capex growth margins cash flow management report card concall presentation",
           { line: "Any Indian or US company: price, key numbers, results, news, and the full analysis.", blurb: "Price, valuation, growth, news and an AI read for any Indian or US company, and a full analysis of 10 years of its numbers and its business.", tab: "Look up", also: /^\/research\/(IN|US)\/.*$/ }),
@@ -165,7 +167,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
         // its card said only its name, a 90px hole in it on the Companies page (ui-lint R13)
         page("/research/search", "Search filings", "search", "transcripts concall", { blurb: "Words and phrases inside call transcripts, investor presentations, annual reports and earnings releases, each linked to the filed copy.", flag: "doc_search" }),
       ] },
-      { id: "find-stocks", label: "Find stocks", icon: "search", blurb: "Find companies by their figures, by what their charts do, or by what they filed.", pages: [
+      { id: "find-stocks", label: "Find stocks", icon: "search", what: "Screener, trend, red flags", blurb: "Find companies by their figures, by what their charts do, or by what they filed.", pages: [
         page("/research/screens", "Screener", "search", "figures screener screen filter companies growth debt returns roe pe fundamentals ratios",
           { was: "Figures", line: "Filter companies by plain facts: growth, debt, returns." }),
         page("/research/scan", "Trend scan", "pulse", "chart rules trend scan scanner stage 2 stage two supertrend st s2 weinstein signals nifty 50 daily alert build your own custom scanner chart rules",
@@ -173,7 +175,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
         page("/research/filings", "Filings", "bell", "red flags filings announcements qip fund raise preferential rights issue pledge resignation auditor default sebi rating downgrade",
           { was: "Red flags", line: "Fund raises, pledges, resignations and defaults your held and watched companies filed." }),
       ] },
-      { id: "market-today", label: "Market today", icon: "pulse", was: ["market-view"],
+      { id: "market-today", label: "Market today", icon: "pulse", what: "Mood, heatmap, movers", was: ["market-view"],
         blurb: "The market as a whole today: its mood, how many stocks rise and fall, which sectors lead, where the institutions' money went, and today's brief.", pages: [
         page("/research/pulse", "Market mood", "pulse", "market pulse today news mood indices nifty sensex headlines index levels", { was: "Market pulse", tab: "Mood", line: "Index levels, headlines and today's mood." }),
         page("/invest/breadth", "Breadth", "pulse", "market breadth advance decline advances declines a/d line ad ratio mcclellan oscillator summation index new highs lows 52 week dma moving average trin arms thrust sector breadth nifty 500 midcap smallcap",
@@ -189,7 +191,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
             blurb: "The FIIs' and DIIs' net buying in the cash market: the latest day's bought, sold and net, and every recorded day as a table and a chart." }),
         page("/news", "Today's brief", "news", "news briefs brief newsletter digest email daily weekly market close my stocks watchlist headlines subscribe", { was: "Briefs", line: "A short brief after each market close, for India, the US and the companies you follow." }),
       ] },
-      { id: "market-data", label: "Market data", icon: "wallet", blurb: "The exchange's own data on prices and borrowing: ETFs against their NAV, margin-funded positions and stock lending fees.", pages: [
+      { id: "market-data", label: "Market data", icon: "wallet", what: "ETFs, funds, lending", blurb: "The exchange's own data on prices and borrowing: ETFs against their NAV, margin-funded positions and stock lending fees.", pages: [
         page("/invest/etf-gaps", "ETF vs NAV", "lens", "etf nav premium discount gap price iopv nifty bees goldbees fund unit value"),
         page("/invest/funds", "Mutual funds", "layers", "mutual funds mf scheme schemes amc fund house aum expense ratio ter returns benchmark category portfolio holdings nav",
           { also: /^\/invest\/funds\/[^/]+$/ }),
@@ -197,7 +199,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
         page("/invest/stock-lending", "Stock lending fees", "receipt", "stock lending fees slb securities lending borrowing borrowed shares lend my shares earn on holdings"),
       ] },
       COMPANY_DATES,
-      { id: "watch", label: "Watchlist", icon: "pin", blurb: "The companies you follow, and a message when something happens to them.", pages: [
+      { id: "watch", label: "Watchlist", icon: "pin", what: "Your stocks and alerts", blurb: "The companies you follow, and a message when something happens to them.", pages: [
         // "Stocks", not "Watchlist" again under Watchlist (the trail read "Watchlist › Watchlist")
         page("/research/watchlist", "Stocks", "pin", "watchlist saved favourites companies i follow at a glance investor home dashboard checklist report card track record",
           { was: "Watchlist", line: "The companies you follow, as a list or each one at a glance.", also: /^\/research\/investor$/ }),
@@ -207,7 +209,7 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
   },
   money: {
     label: "Money", home: "/money", groups: [
-      { id: "portfolio", label: "Portfolio", icon: "wallet", was: ["what-you-own"], blurb: "Everything you own and owe, from your own files, in one place.", pages: [
+      { id: "portfolio", label: "Portfolio", icon: "wallet", what: "What you own", was: ["what-you-own"], blurb: "Everything you own and owe, from your own files, in one place.", pages: [
         page("/money/net-worth", "Net worth", "wallet", "net worth networth assets liabilities epf ppf nps fd rd fixed deposit recurring gold sgb sovereign gold bond property cash crypto loan emi prepay prepayment home loan insurance policy premium money wealth"),
         page("/holdings", "Holdings", "book", "holdings portfolio my stocks import upload broker zerodha groww upstox angel one icici direct hdfc securities csv excel xlsx pnl p&l profit loss value sector allocation connect account demat",
           // each stock's red flags, recent filings and results date are the filings feature (Basic), said on its card (DP2-009)
@@ -215,18 +217,26 @@ export const NAV: Record<SpaceId, { label: string; home: string; groups: NavGrou
             flag: "filings", part: true }),
         page("/money/mutual-funds", "Mutual funds", "layers", "mutual funds cas cams kfintech statement xirr sip fund returns category allocation capital gains"),
       ] },
-      { id: "tax", label: "Tax", icon: "receipt", blurb: "What you owe on your gains and when, laid out for you and your CA.", pages: [
+      { id: "tax", label: "Tax", icon: "news", what: "Gains, tools, ITR", blurb: "What you owe on your gains and when, laid out for you and your CA.", pages: [
         page("/tax-report", "Tax report", "receipt", "tax report capital gains stcg ltcg tradebook fifo financial year grandfathering harvest p&l loss set off"),
         page("/money/tax-tools", "Tax tools", "receipt", "tax tools dividends tds advance tax due dates ltcg exemption 1.25 lakh section 87a"),
         page("/money/us-tax", "US stocks tax", "compass", "us stocks tax foreign tax credit schedule fa form 67 tt buying rate sbi 24 month rule indian investors us shares"),
         page("/money/itr", "ITR export", "receipt", "itr export itr-ready schedule 112a cg ca pdf pack income tax return filing f&o turnover audit", { was: "ITR-ready export" }),
       ] },
-      { id: "plan", label: "Plan", icon: "compass", blurb: "Look ahead: what a SIP would have done, and what your savings earn after tax.", pages: [
+      { id: "plan", label: "Plan", icon: "pulse", what: "Test a SIP, compare rates", blurb: "Look ahead: what a SIP would have done, and what your savings earn after tax.", pages: [
         page("/money/sip-test", "Test a SIP", "pulse", "sip stock sip etf sip systematic investment plan monthly weekly daily step up dip rule lump sum xirr niftybees goldbees test", { flag: "sip_luck" }),
         page("/money/rates", "Rates", "receipt", "rates fixed income fd fixed deposit t-bill treasury bill g-sec government bond repo ppf scss ssy nsc kvp post office small savings after tax yield slab tds interest", { flag: "rates_slab" }),
       ] },
     ],
   },
+};
+
+/** The menu's second lines: the longest that fits one line at the menu's 272px, beside the icon and the arrow. */
+export const WHAT_MAX = 26;
+/** My space's own menu rows (Shell), each with its second line. */
+export const MINE_WHAT = {
+  "/news": "The day in one page", "/research/watchlist": "Your stocks and alerts", "/settings#accounts": "Brokers and statements",
+  "/settings": "Alerts, family, usage", "/assistant": "Use this data in your AI",
 };
 
 export const SPACE_LIST: SpaceId[] = ["trade", "invest", "money"];

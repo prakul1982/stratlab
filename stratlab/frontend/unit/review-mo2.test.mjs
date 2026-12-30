@@ -14,22 +14,21 @@ test("MO-2: no page is tagged New (everything is new at launch)", () => {
   assert.doesNotMatch(tags, /isNew/);
 });
 
-test("MO-2: Net worth: a full-size add button at the top and the usual kinds one tap away beside it", () => {
+test("MO-2: Net worth: a full-size add button at the top, and every kind one tap behind it", () => {
   const src = read("src/pages/money/NetWorthPage.tsx");
   assert.match(src, /\{view \? <span className="nw-add">\n\s*<button type="button" className="btn" onClick=\{\(\) => openAdd\(\)\}><Plus size=\{16\} \/>Add an entry<\/button>/);
   assert.doesNotMatch(src, /className="btn sm" onClick=\{\(\) => setAdding\(true\)\}>Add an entry/);
-  assert.match(src, /const QUICK: Kind\[\] = \["cash", "fd", "epf", "ppf", "gold", "property", "loan"\]/);
-  // owner, 5 Nov: the quick add is a menu beside "Add an entry", not a card of chips under the totals
-  assert.match(src, /\{!full && <MoreMenu label="Quick add" buttonClass="btn quiet" items=\{\[/);
-  assert.match(src, /\.\.\.QUICK\.map\(\(k\) => \(\{ label: FORM\[k\]\.title, icon: <Plus size=\{14\} \/>, run: \(\) => openAdd\(k\) \}\)\)/);
-  assert.match(src, /\{ label: "Something else…", run: \(\) => openAdd\(\) \}/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: one button; the Quick add menu went, since the box shows all 13 kinds at once in five groups)
+  assert.doesNotMatch(src, /Quick add|QUICK/);
+  const kinds = [...src.slice(src.indexOf("const TILES"), src.indexOf("].map((g)")).matchAll(/\{ value: "(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...kinds].sort(), ["cash", "crypto", "epf", "fd", "gold", "loan", "nps", "other", "policy", "ppf", "property", "rd", "sgb"]);
   assert.doesNotMatch(src, /<Card compact label="Add to your net worth">/);
   // a kind picked there opens its boxes straight away
-  assert.match(src, /if \(k\) \{ setKind\(k\); setAddStart\(fresh\(k\)\); setStep\("form"\); \} else setStep\("pick"\);/);
+  assert.match(src, /onChange=\{\(k\) => \{ setKind\(k as Kind\); setAddStart\(fresh\(k as Kind\)\); setStep\("form"\);/);
 });
 
 test("MO-2: recent filings line up: date, tag and title in fixed grid columns", () => {
-  assert.match(read("src/pages/HoldingsPage.tsx"), /<div key=\{i\} className="h-filing k-small">/);
+  assert.match(read("src/components/HoldingsFilings.tsx"), /<FilingRow key=/);      // (changed on purpose, 30 Dec 2026, Holdings as approved: the shared filing row: a date tile, the stock with its kind, the title)
   const css = read("src/styles.css");
   assert.match(css, /\.h-filing \{ display: grid; grid-template-columns: 7\.5em 17em minmax\(0, 1fr\); align-items: center;/);
 });

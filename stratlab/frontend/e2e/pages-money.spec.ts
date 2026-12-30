@@ -18,7 +18,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   const table = page.getByRole("table", { name: "Positions" });
   await expect(table.getByText("RELIANCE", { exact: true })).toBeVisible();
   await expect(table.getByText("TINYCO", { exact: true })).toBeVisible();            // listed only on BSE
-  await openRow(page, "h-summary");              // where the shares came from is under the totals, a closed row now
+  await openRow(page, "h-file");                 // (changed on purpose, 30 Dec 2026, Holdings as approved: where the shares came from is the card of the file itself)
   await expect(page.getByText(/your Zerodha Console file/)).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Unrealised P&L", exact: true })).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toHaveCount(0);                 // the extra columns wait behind a click
@@ -38,7 +38,7 @@ test("my holdings: positions, sectors and facts per stock, then a broker file ad
   await page.reload();                                                                           // remembered on this device
   await expect(table.getByRole("columnheader", { name: "Trend", exact: true })).toBeVisible({ timeout: 30_000 });
   await openRow(page, "h-filings");
-  await expect(page.getByTestId("behind").getByRole("heading", { name: "Recent filings" })).toBeVisible();
+  await expect(page.getByTestId("behind").getByRole("heading", { name: "Recent filings", exact: true })).toBeVisible();   // (30 Dec 2026: by its heading; the list under it carries the same name for a screen reader)
   expect(await page.locator("main").innerText()).not.toMatch(/\b(buy|sell|accumulate|avoid)\b/i);
   // R15 #4: Add or Start again once the file is picked, then Read this file
   // (changed on purpose, Release 246, the calm rule: with holdings the import is a box under its button in the title row)
@@ -174,7 +174,7 @@ test("tax report: tradebooks from several brokers, one year's gains, lots below 
   await page.getByRole("combobox", { name: "Tax year" }).selectOption("2024");
   await openRow(page, "tax-rates");      // (changed on purpose, 30 Dec: by rate is a box that opens; the total and how it is worked out stand open)
   await expect(page.getByRole("heading", { name: "How FY 2024-25 adds up" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Gains by rate" }).getByText("Long-term, sold from 23 Jul 2024")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Gains by rate" }).getByText("Long-term, sold from 23 Jul 2024")).toBeVisible();
   await expect(page.getByText("1 same-day round trip", { exact: false })).toBeVisible();          // INFY, kept apart
   const sales = page.getByRole("table", { name: "Realised sales" });
   await expect(sales.getByText("RELIANCE").first()).toBeVisible();
@@ -350,13 +350,14 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   // MF-1 (RC2B-047): each scheme is one row of one list; its units, costs, return and sales are folded under it. (web246: how many are held is
   // beside the list's name, their value the first figure of the picture)
   await expect(page.getByTestId("mf-schemes").locator(".behind-n")).toHaveText("2");
-  await expect(page.getByTestId("figure-strip")).toContainText("₹42,500");
-  const schemes = page.getByRole("list", { name: "Schemes" });
-  const flexi = schemes.getByRole("listitem").filter({ hasText: "Example Flexi Cap Fund - Direct Plan - Growth" });
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the figures are the first card's, a scheme is a row of the shared blocks, and its redemptions, costs and story are a press further)
+  await expect(page.getByTestId("mf-worth")).toContainText("₹42,500");
+  const schemes = page.getByTestId("mf-schemes");
+  const flexi = schemes.getByTestId("mf-scheme").filter({ hasText: "Example Flexi Cap Fund" });
   await expect(flexi).toHaveCount(1);
-  await expect(schemes.getByText("Sample Short Duration Fund - Direct Plan - Growth")).toBeVisible();
+  await expect(schemes.getByText("Sample Short Duration Fund", { exact: true })).toBeVisible();
   await expect(page.getByText("₹42,500").first()).toBeVisible();             // 1,100 units at 25 and 500 at 30
-  await expect((await openRow(page, "mf-totals")).getByText("Share of the current value, by each scheme's official category.")).toBeVisible();
+  await expect((await openRow(page, "mf-hold")).getByText("Share of the current value, by each scheme's official category.")).toBeVisible();
   await expect(page.getByRole("table", { name: "Schemes" }), "no second table of the same schemes").toHaveCount(0);
 
   await openRow(page, "mf-gains");
@@ -365,18 +366,22 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   await page.getByRole("combobox", { name: "Financial year" }).selectOption("2024");
   await expect(page.getByTestId("mf-sales-pointer")).toContainText("Each is listed under its scheme");
   // the year's sales are under their scheme, with every year it sold in
-  await flexi.locator("summary").click();
+  await flexi.getByRole("button", { name: /^Example Flexi/ }).click();
+  await expect(flexi.getByTestId("mf-full-name")).toHaveText("Example Flexi Cap Fund - Direct Plan - Growth");
+  await flexi.getByRole("button", { name: "See redemptions" }).click();
   await expect(flexi.getByRole("table", { name: "Redemptions matched to purchases" }).getByText("grandfathered")).toBeVisible();
 
   // what the funds cost: the totals once, each fund's TER and rupees a year in its row, and both plans, the TER since bought and a category change in its fold
   await expect((await openRow(page, "mf-costs")).getByText("₹185").first()).toBeVisible({ timeout: 30_000 });   // 143 + 42 a year
-  await expect(flexi.getByText("₹143 a year")).toBeVisible();
+  await expect(flexi.getByRole("list", { name: /^Figures/ })).toContainText("₹143");
+  await flexi.getByRole("button", { name: "What it costs" }).click();
   const costs = flexi.getByRole("region", { name: "What it costs" });
   await expect(costs.getByText("₹352")).toBeVisible();                       // the 1.28-point plan gap on ₹27,500
   await costs.getByText("Parts of the TER").first().click();
   await expect(costs.getByRole("row", { name: /^Brokerage and transaction costs 0\.08%/ })).toBeVisible();          // TABLE-SWEEP: a row of the parts' table
-  const short = schemes.getByRole("listitem").filter({ hasText: "Sample Short Duration Fund - Direct Plan - Growth" });
-  await short.locator("summary").click();
+  const short = schemes.getByTestId("mf-scheme").filter({ hasText: "Sample Short Duration Fund" });
+  await short.getByRole("button", { name: /^Sample Short/ }).click();
+  await short.getByRole("button", { name: "What it costs" }).click();
   await expect(short.getByText(/Category changed on 16 Mar 2026 \(2026 recategorisation\)/)).toBeVisible();
 
   const text = await page.locator("main").innerText();
@@ -390,9 +395,9 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
   await expect(page.getByRole("region", { name: "Mutual funds" }).getByText(/redemption/)).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/money/mutual-funds");
-  await expect(schemes.getByText("Example Flexi Cap Fund - Direct Plan - Growth")).toBeVisible({ timeout: 30_000 });
-  await (await openRow(page, "mf-made")).getByRole("button", { name: "Delete my mutual fund data" }).click();
-  await page.getByRole("dialog", { name: "Delete my mutual fund data?" }).getByRole("button", { name: "Delete my mutual fund data" }).click();
+  await expect(schemes.getByText("Example Flexi Cap Fund", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await (await openRow(page, "mf-yours")).getByRole("button", { name: "Delete my fund data" }).click();
+  await page.getByRole("dialog", { name: "Delete my mutual fund data?" }).getByRole("button", { name: "Delete my fund data" }).click();
   await expect(page.getByText("Your mutual fund data is deleted.")).toBeVisible();
   await expect(page.getByText("No funds yet")).toBeVisible();
 });

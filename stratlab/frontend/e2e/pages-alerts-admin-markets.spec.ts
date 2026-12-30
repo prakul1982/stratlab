@@ -378,7 +378,7 @@ test("market breadth on the Free plan: today's numbers, and the charts behind Ba
 
 test("positioning: participants, cash flows, PCR, the chain by strike and the history; facts only", async ({ page }, info) => {
   // (Release 241, the calm rule: the page's tables are under its picture; the address opens them)
-  const errors = await open(page, "/trade/positioning?open=all", "Participant-wise open interest");
+  const errors = await open(page, "/trade/positioning?open=all", "The full table"); // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the table is "The full table" under "Who holds what")
   const main = page.locator("main");
   await expect(main.getByTestId("part-status")).toContainText("As of");
   for (const who of ["client", "dii", "fii", "pro", "total"]) await expect(main.locator(`tr[data-participant="${who}"]`)).toBeVisible();
@@ -405,12 +405,13 @@ test("positioning: participants, cash flows, PCR, the chain by strike and the hi
   await expect(main.getByTestId("cash-source")).toContainText("provisional FII/DII figures");
   await expect(main.getByTestId("pcr-source")).toBeVisible();
   // stock futures and options from the same file
-  await main.getByRole("radio", { name: "Stock F&O", exact: true }).click();
+  const segs = main.getByRole("radiogroup", { name: "Index or stock contracts" });          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: one switch, on the card)
+  await segs.getByRole("radio", { name: "Stock", exact: true }).click();
   await expect(main.getByTestId("part-table")).toHaveAttribute("data-segment", "stk");
   await expect(main.getByText("FII stock futures, net")).toBeVisible();
   await expect(main.getByRole("columnheader", { name: "Stock F&O" })).toBeVisible();
-  await main.getByRole("radio", { name: "Index F&O", exact: true }).click();
-  await main.getByRole("radiogroup", { name: "Open interest or volume" }).getByRole("radio", { name: "Volume", exact: true }).click();
+  await segs.getByRole("radio", { name: "Index", exact: true }).click();
+  await main.getByRole("radiogroup", { name: "Open interest or volume" }).getByRole("radio", { name: "Traded", exact: true }).click();
   await expect(main.getByRole("columnheader", { name: "Futures bought", exact: true })).toBeVisible();
   await expect(main.getByRole("columnheader", { name: "Futures bought / sold" })).toBeVisible();
   await expect(main.locator("#pos-cash").getByRole("row", { name: /^FII\/FPI/ })).toBeVisible();          // the cash market is a table: who, net, bought, sold

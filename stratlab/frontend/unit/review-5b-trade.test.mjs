@@ -173,7 +173,7 @@ test("R5B-007: the signal session page leaves only on a 404, keeps its snapshot 
   assert.match(view, /\}\), \[sid, fail\]\);/);                         // load doesn't change with onGone
   assert.doesNotMatch(view, /setSnap\(null\)/);
   assert.match(page, /const onGone = useCallback\(\(\) => \{ void load\(\); nav\("\/trade\/signals"\); \}, \[load, nav\]\);/);
-  assert.match(page, /<SessionView key=\{sid\} sid=\{sid\} onGone=\{onGone\} \/>/);
+  assert.match(page, /<SessionView key=\{sid\} sid=\{sid\} onGone=\{onGone\} others=/);
 });
 
 /* ---------- 8. a missing options session ---------- */

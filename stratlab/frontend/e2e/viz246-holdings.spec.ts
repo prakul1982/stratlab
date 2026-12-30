@@ -79,9 +79,11 @@ test("everything the page had is a press away, and an answer to a file is said o
   await page.getByTestId("holdings-add").click();
   await expect(page.getByRole("group", { name: "Add a stock by hand" }).getByLabel("Quantity")).toBeVisible();
   await page.keyboard.press("Escape");
-  for (const id of ["h-summary", "h-sectors", "h-made"]) await openRow(page, id);
-  await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Holdings by sector" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: a bar for each stock's gain, a box for each sector, and the file with its two buttons)
+  for (const id of ["h-summary", "h-sectors", "h-file", "h-made"]) await openRow(page, id);
+  await expect(page.getByTestId("h-gains")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Holdings by sector" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import again" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete my holdings" })).toBeVisible();
   await sane(page, errors);
 });

@@ -267,17 +267,17 @@ export type PosOf = "fut" | "call" | "put";
 export const posKey = (seg: "idx" | "stk", of: PosOf, show: "share" | "net") => `${of === "fut" ? `fut_${seg}` : `opt_${seg}_${of}`}_${show === "share" ? "long_pct" : "net"}`;
 export const OF_WORD: Record<PosOf, string> = { fut: "futures", call: "calls", put: "puts" };
 
-/** The day in one line, from the foreign funds' own share: "Foreign funds: 3.3 sold for every 1 bought", and the ordinary clients beside it. Null without the figure. */
+/** The day in one line, from the foreign funds' own share: "Foreign funds have sold 3.3 for every 1 they bought", and the ordinary clients beside it. Null without the figure. */
 export function posHeadline(rows: PRow[], seg: "idx" | "stk", of: PosOf): { title: string; sub: string } | null {
   const share = (id: PRow["id"]) => { const v = rows.find((r) => r.id === id)?.[posKey(seg, of, "share")]; return typeof v === "number" ? v : null; };
   const f = share("fii"), c = share("client");
   if (f == null) return null;
   const what = `${seg === "idx" ? "index" : "stock"} ${OF_WORD[of]}`;
-  const lean = (v: number) => (v === 50 ? "as many bought as sold" : v === 0 ? "every contract sold" : v === 100 ? "every contract bought"
-    : v < 50 ? `${((100 - v) / v).toFixed(1)} sold for every 1 bought` : `${(v / (100 - v)).toFixed(1)} bought for every 1 sold`);
+  const lean = (v: number) => (v === 50 ? "have bought as many as they sold" : v === 0 ? "have only sold" : v === 100 ? "have only bought"
+    : v < 50 ? `have sold ${((100 - v) / v).toFixed(1)} for every 1 they bought` : `have bought ${(v / (100 - v)).toFixed(1)} for every 1 they sold`);
   const most = (v: number) => (v < 50 ? `${(100 - v).toFixed(1)}% are sold` : `${v.toFixed(1)}% are bought`);
   const other = c == null ? "" : (f < 50) !== (c < 50) ? ` Ordinary clients are the other way round: ${most(c).replace(" are", "")}.` : ` Of the ordinary clients', ${most(c)}.`;
-  return { title: `Foreign funds: ${lean(f)}`, sub: `Of the ${what} foreign funds have open, ${most(f)}.${other}` };
+  return { title: `Foreign funds ${lean(f)}`, sub: `Of the ${what} foreign funds have open, ${most(f)}.${other}` };
 }
 
 /** Whose money a line or a bar is, in one colour wherever it is drawn (Flows, Positioning): foreign funds orange, Indian funds blue; ordinary clients and brokers'

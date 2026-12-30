@@ -364,7 +364,7 @@ test("corporate actions: the calendar, a company's actions, and a bonus applied 
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await openRow(page, "holdings-dividends");       // (changed on purpose, Release 246: a closed row under the picture)
   // TCS can have two dividends ahead in the window (around midnight IST the seeded dates shift a day): one or more rows is the point
-  await expect(page.getByRole("table", { name: "Dividends ahead" })).toContainText("TCS");
+  await expect(page.getByTestId("div-ahead")).toContainText("TCS");       // (changed on purpose, 30 Dec 2026, Holdings as approved: rows with a date tile, no table)
   if (info.project.name === "phone") await touchable(page);
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("TCS: quantity 24, average price ₹1,760.00.")).toBeVisible();

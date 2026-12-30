@@ -78,7 +78,8 @@ test("LIVE1A-015/016/017/018/019: the options builder's summary, notes, charges 
   assert.match(s, /\.opt-charge-lines table \{ width: 100%; max-width: none;/);
   assert.match(o, /<FormGrid label="More settings" quad>/);
   assert.match(s, /\.k-form\.k-form-quad \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
-  assert.match(o, /"Buy a move, a spread, or your own"/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the structures stand in two groups by the most they can lose, eight and four, each in full rows)
+  assert.match(read("src/lib/optionPicture.ts"), /title: "Your loss is limited"[\s\S]*title: "Your loss has no limit"/);
   assert.match(o, /See the plans/);
 });
 
@@ -107,7 +108,7 @@ test("LIVE1A-021/023/024/025/026/027/028: events, positioning, forward test, lib
   const pos = read("src/pages/PositioningPage.tsx");
   assert.ok(pos.indexOf('<Stat label="DII sold"') < pos.indexOf('<Source testId="cash-source">'));       // the figures, then where they come from
   const sig = read("src/pages/trade/SignalsPage.tsx");
-  assert.match(sig, /<div className="k-field wide"><CheckField label="Allow short positions"/);
+  assert.match(sig, /<div className="sg-new-go">[\s\S]{0,260}<CheckField label="Allow short positions"/);       // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec)
   assert.match(read("src/components/LibraryBits.tsx"), /data-testid="lib-window">Tested \{testedRange\(e\.range\)\}/);   // the dates, in each row's details since the library is a table (owner, 4 Nov)
   const { SHARPE_MIN_DAYS, runDays } = await import("../src/lib/tradeUi.ts");
   assert.equal(SHARPE_MIN_DAYS, 180);

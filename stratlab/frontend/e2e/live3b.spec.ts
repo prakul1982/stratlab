@@ -133,7 +133,7 @@ test("the phone tour's menu steps ring the thing they describe, on screen and cl
   // (updated on purpose, R42 i1: /tour opens the list of tours; Getting around's menu step is its second)
   await page.getByRole("dialog", { name: "Take a tour" }).getByRole("button", { name: /^Getting around/ }).click({ timeout: 30_000 });
   await note.getByRole("button", { name: "Next" }).click({ timeout: 30_000 });
-  const steps: [string, string][] = [["Four spaces", ".sidebar .space-switch"], ["Ask or do anything", ".topbar [aria-label='Search or ask anything']"]];
+  const steps: [string, string][] = [["Four spaces", ".sidebar .space-switch"], ["Ask or do anything", ".phone-bar [aria-label='Search or ask anything']"]];
   for (const [title, sel] of steps) {
     await expect(note.getByRole("heading", { name: title })).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(600);           // the drawer's slide and the ring's move
@@ -255,7 +255,7 @@ test("Invest's watchlist and Coming up are tables, Coming up agrees with My spac
     // (changed on purpose, Release 246: the totals lead the picture; their table is a closed row, opened by the address)
     await expect(page.getByTestId("holdings-lines").getByRole("img")).toBeVisible({ timeout: 30_000 });
     await openRow(page, "h-summary");
-    await expect(page.getByRole("table", { name: "Where your stocks stand" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("h-gains")).toBeVisible({ timeout: 30_000 });          // (changed on purpose, 30 Dec 2026, Holdings as approved: the totals are in the picture alone, and a bar for each stock's gain stands here)
     expect(await halfEmpty(), `/holdings ${w}`).toEqual([]);
   }
 });

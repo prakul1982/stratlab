@@ -81,7 +81,8 @@ test("the sidebar's More below cue sits under the menu with no box or line of it
   assert.match(cue, /border: 0;/);
   assert.match(cue, /background: none;/);
   assert.match(cue, /color: var\(--muted\)/);
-  assert.match(css, /\n\.side-foot \{[^}]*border-top: 1px solid var\(--line\)/);
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): the foot is one outlined box, not a line across the menu
+  assert.match(css, /\n\.side-foot \{[^}]*border: 1px solid var\(--tile-line\)/);
   assert.doesNotMatch(css.match(/\n\.side-more \{[^}]*\}/)[0], /z-index|position: (absolute|fixed)/);
   assert.match(shell, /<div className="side-more-row">\s*<button type="button" className="side-more"/);
   assert.match(shell, /const below = last \? last\.getBoundingClientRect\(\)\.bottom - el\.getBoundingClientRect\(\)\.bottom > 1/);

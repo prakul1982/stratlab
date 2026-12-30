@@ -147,10 +147,11 @@ test("LIVE1B-015: nothing held says so first; no empty tiles or table", () => {
   assert.match(p, /<EmptyState title="Every scheme in your files has been fully redeemed">/);
   // (updated on purpose, web246: the picture leads and the totals are a part under it; both are drawn only while something is held, and with nothing
   // held the list opens on what was held, not on a table with only its headers)
-  assert.match(p, /\{held\.length > 0 && <FundsPicture /);
-  assert.match(p, /held\.length > 0 && \{ id: "mf-totals"/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: each part is a card of its own, and those of what is held are drawn only while something is)
+  for (const id of ["mf-totals", "mf-hold", "mf-habits"]) assert.match(p, new RegExp(id === "mf-habits" ? 'showHabits && \\{ id: "mf-habits"' : `held\\.length > 0 && [^\\n]*\\{ id: "${id}"`));
+  assert.match(p, /const showCosts = held\.length > 0 &&/);
   assert.match(p, /show: f\.show === "held" && view && !held\.length \? "past" : f\.show/);
-  assert.match(p, /\{left\.length > 0 \? <FoldTable /);
+  assert.match(p, /\{left\.length > 0 \? <FundRows /);
   assert.doesNotMatch(p, /<p className="k-note">Every scheme in your files has been fully redeemed\.<\/p>/);
 });
 
@@ -168,9 +169,8 @@ test("LIVE1B-017: a total with nothing to say is left out of the costs and habit
   assert.match(c, /export const costStatsShown = \(q: CostsQuery\) => q\.c\?\.state === "ok" && !!q\.c\.total && q\.c\.total\.funds > 0;/);
   const b = read("src/pages/money/FundBehaviour.tsx");
   assert.match(b, /return \{ gap: t\.compared > 0, sips: \(t\.sips \?\? 0\) > 0, falls: b\.pending > 0 \|\| \(t\.falls \?\? 0\) > 0, held: t\.avg_days_held != null, long: t\.long_share != null \};/);
-  // TABLE-SWEEP: the costs and habits are rows of one table now, each row only when it has something to say
-  assert.match(b, /if \(parts\.sips\) out\.push\(\{ key: "sips", label: "SIPs"/);
-  assert.match(read("src/pages/money/MutualFundsPage.tsx"), /\{\(costStatsShown\(costs\) \|\| behaviourStatsShown\(habits\)\) && <FigureTable label="What your funds cost, and how you invested"/);
+  // (changed on purpose, 30 Dec 2026, Mutual funds as approved: the figures are tiles, still each only when it has something to say)
+  assert.match(b, /parts\.sips && /); assert.match(b, /parts\.gap && \{ label: "Your timing"/); assert.match(c, /costStatsShown\(q\)/);
 });
 
 test("LIVE1B-064: the footer date is the day it was worked out, not a second 'as of'", () => {
@@ -184,7 +184,8 @@ test("LIVE1B-020: a signed US figure is one unbreakable piece; the US tile's lab
   assert.match(nb, /className="k-nb"/);
   assert.match(read("src/styles.css"), /\.k-nb \{ white-space: nowrap; \}/);
   for (const f of ["src/pages/HoldingsPage.tsx", "src/pages/MineHome.tsx", "src/pages/MoneyHome.tsx"]) assert.match(read(f), /<NoBreak text=/, f);
-  assert.match(read("src/pages/MoneyHome.tsx"), /label: "US stocks", value: money\(h\.us\.value, "USD"\)/);       // a row of the holdings table (RES-1), still the short label
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(read("src/pages/MoneyHome.tsx"), /US stocks: \{money\(h\.us\.value, "USD"\)\}/);       // a line of the holdings card, still the short label
 });
 
 test("LIVE1B-021: Money home's two summary cards are one height", () => {

@@ -29,7 +29,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...theme_engine.contracts import Contract, Finding, GateReport, to_json
-from ...theme_engine.gates.run import _sorted, combined, grade
+from ...theme_engine.gates.run import _sorted, combined, grade, refused
 
 DOC = "company"
 EMPTY_SCORE = 88                # depth210 (the live SIEMENS deck: A 97 over nine cards of "Not stored yet"): the best score of a deck whose industry page
@@ -164,8 +164,9 @@ def whole(built, spec: Any = None, kind: str = DOC) -> GateReport:
             spec = deck.build(built.model)
         d = docs(built.model, spec, kind, held=getattr(built, "flags", None))
     except Exception as e:
-        d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]})"], grade="incomplete")
-    return held_under_a(combined(model_report(built), d))
+        from ...engine_watch import place
+        d = GateReport(stage="docs", incomplete=[f"documents: not built ({type(e).__name__}: {str(e)[:120]}) at {place(e)}"], grade="incomplete")
+    return held_under_a(refused(combined(model_report(built), d)))
 
 
 # ---------- cdeck4b (company plan 2.1, phase 4 "done when": parity between the company deck and its web page) ----------

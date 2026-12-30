@@ -136,18 +136,19 @@ test("VR1-140, VR1-149, VR1-150, VR1-151: Money home's figures and tiles, label 
   assert.match(css, /\.rates-page \.k-table th\.k-wrap\[scope="row"\] \{ min-width: 260px; \}/);
 });
 
-test("VR1-141, VR1-142, VR1-143: Net worth has one quick add, a plain History fold and one 'as of' for the assets", () => {
+test("VR1-141, VR1-142, VR1-143: Net worth has one way to add, a plain History fold and an 'as of' on each asset", () => {
   const n = read("src/pages/money/NetWorthPage.tsx");
   // owner, 5 Nov: the quick add sits beside the header's button as a menu, not a strip card of its own
-  assert.match(n, /<MoreMenu label="Quick add"/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: no quick add; the one button's box has every kind)
+  assert.doesNotMatch(n, /<MoreMenu label="Quick add"/);
   assert.doesNotMatch(n, /<Card compact label="Add to your net worth">/);
   assert.doesNotMatch(n, /<CardHead title="Add to your net worth" \/>/);
   // (updated on purpose, LIVE9B-020: the list's link ends the chart's "Last snapshot" line as "All N snapshots", not a "History:" caption of its own)
-  assert.match(n, /All \{hist\.length\} snapshot/);
+  assert.match(n, /\{hist\.length\} snapshots, on the 1st/);
   assert.doesNotMatch(n, /<summary className="k-small">The history's snapshots/);
   assert.match(n, /aria-label=\{`Remove the snapshot of \$\{dateOnly\(h\.d\)\}`\}/);
-  assert.match(n, /!oneDay && <span className="k-sub-line">as of/);
-  assert.match(n, /oneDay \? `all as of \$\{day\(view\.assets\[0\]\.as_of\)\}`/);          // (changed on purpose, Release 241, the owner's calm rule: said on the Assets row's own line)
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: each asset's row says its own date under its value)
+  assert.match(n, /under=\{`as of \$\{day\(r\.as_of\)\}`\}/);
 });
 
 test("VR1-144, VR1-145, VR1-146, VR1-148: tax report, dividends and US tax controls", () => {

@@ -26,7 +26,8 @@ test("RC2B-020, RC2B-021: the net worth chart waits for a third snapshot, and th
   const page = read("src/pages/money/NetWorthPage.tsx");
   // (changed on purpose, Release 241, the owner's calm rule: the chart is in the History row; it still waits for a third snapshot, and the row says so and lists the ones there are)
   assert.match(page, /view\.history_allowed && !empty && \{ id: "history"/);
-  assert.match(page, /\{hist\.length >= 3 \? line\.length > 1 \? \(\s*<XYChart/);
+  // (changed on purpose, 30 Dec 2026, Net worth as approved: "See every date" puts the list in the line's place)
+  assert.match(page, /\{hist\.length >= 3 \? every \? null : line\.length > 1 \? \(\s*<XYChart/);
   assert.match(page, /the chart starts at the third\{hist\.length > 0/);
   assert.match(page, />← Back<\/button>/);
   assert.doesNotMatch(page, /← Something else/);
@@ -102,7 +103,7 @@ test("RC2B-018: a saved amount is written 20,00,000 in its box", () => {
 
 test("RC2B-022: the funds page counts transactions apart from the stamp duty and tax lines", () => {
   const src = read("src/pages/money/MutualFundsPage.tsx");
-  assert.match(src, /view\.txns - \(view\.charge_lines \?\? 0\)/);
+  assert.match(src, /v\.txns - \(v\.charge_lines \?\? 0\)/);
   assert.match(src, /stamp duty or tax lines/);
 });
 
@@ -135,6 +136,7 @@ test("RC2B-040, RC2B-041, RC2B-043, RC2B-044: the cards of Money home and the ca
 
 test("RC2B-045, RC2B-046: Holdings dividends don't repeat the tile's label as a heading", () => {
   const src = read("src/components/HoldingsActions.tsx");
-  assert.match(src, /Paid in the last 12 months, by company/);
-  assert.equal((src.match(/Last 12 months \(estimated\)/g) ?? []).length, 1);
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: the tile says In the last 12 months, the list Paid in the last 12 months, by ex-date)
+  assert.match(src, /Paid in the last 12 months, by ex-date/);
+  assert.equal((src.match(/"In the last 12 months"/g) ?? []).length, 1);
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Signal forward test (Trade space): make the secret webhook URL, start a signal session on a coin (crypto never closes,
 // so the test doesn't depend on the clock), send a test signal from the page and a real one to the URL, see both in the
@@ -54,27 +55,34 @@ test("signal forward test: the URL, a session, a test signal and a webhook signa
   await request.delete(`${API}/live/sessions`, { headers: auth });
   await request.delete(`${API}/trade/signals/hook`, { headers: auth });
 
-  const errors = await open(page, "/trade/signals", "No URL yet", sessionFor(n));
+  const errors = await open(page, "/trade/signals", "None made yet", sessionFor(n));
   await sane(page, errors);
-  await page.getByRole("button", { name: "Make my URL" }).click();
-  await expect(page.getByRole("dialog", { name: "Make your URL?" })).toBeVisible();      // a secret is made only after a yes (R13S-004)
-  await page.getByRole("dialog").getByRole("button", { name: "Make my URL" }).click();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the first step stands open, the sample is marked as one, and the address is made in step 2)
+  await expect(page.getByRole("button", { name: "Pick what to test" })).toHaveAttribute("aria-expanded", "true");
+  const sample = page.getByTestId("sg-sample");
+  await expect(sample).toContainText("Sample");
+  await expect(sample.getByRole("table", { name: "The sample's alerts" }).locator("tbody tr")).toHaveCount(6);
+  await page.getByRole("button", { name: "Make my address" }).click();
+  await expect(page.getByRole("dialog", { name: "Make your address?" })).toBeVisible();      // a secret is made only after a yes (R13S-004)
+  await page.getByRole("dialog").getByRole("button", { name: "Make my address" }).click();
   const box = page.getByRole("textbox", { name: "Webhook URL", exact: true });
   await expect(box).toHaveValue(/\/hooks\/signal\/[A-Za-z0-9_-]{43}$/);
   const hookUrl = await box.inputValue();
   await expect(page.getByText("Copy it now: it isn't shown again.")).toBeVisible();
 
+  await page.getByRole("button", { name: "Pick what to test" }).click();                 // one step open at a time
   await page.getByLabel("Market", { exact: true }).first().selectOption("CRYPTO");      // (exact: the header has a "Markets" button since MW-1)
   await page.getByRole("button", { name: "BTC/USD" }).first().click();
-  await page.getByLabel("Paper capital").fill("100000");
+  await page.getByLabel("Pretend money").fill("100000");
   await page.getByRole("button", { name: "Start session" }).click();
-  await expect(page.getByTestId("sg-name")).toHaveText(/BTC\/USD/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/BTC\/USD/, { timeout: 30_000 });
   const sid = await page.getByTestId("sg-id").innerText();
   await expect(page.getByTestId("sg-verdict-wait")).toHaveText("0 of 30 closed trades: the luck checks run once there are 30.");
 
   await page.getByLabel("Test quantity").fill("0.01");
   await page.getByRole("button", { name: "Send a test buy signal" }).click();
-  await expect(page.getByTestId("sg-position")).toHaveText(/^Long 0\.01 at /);
+  await expect(page.getByTestId("sg-position")).toHaveText("Long 0.01");
+  await expect(page.getByTestId("sg-entry")).toHaveText(/^\$[\d,.]+$/);
   const log = page.getByRole("table", { name: "Signal log" });
   await expect(log.locator("tr[data-status=filled]")).toHaveCount(1);
 
@@ -99,7 +107,15 @@ test("signal forward test: the URL, a session, a test signal and a webhook signa
 
   await page.goto("/trade/signals");
   await expect(page.getByTestId("sg-hook")).toContainText("Last signal");
-  await page.getByText("Signals that reached no session").click();
+  await expect(page.getByTestId("sg-sample")).toHaveCount(0);                              // a session of one's own takes the sample's place
+  // the page's figures are the server's: the stopped session's row says what its account made
+  const sessions = await (await request.get(`${API}/live/overview?rows=true`, { headers: auth })).json(), mine = sessions.rows.find((r: { id: string }) => r.id === sid);
+  const stopped = (await openRow(page, "sg-stopped")).getByTestId("sg-session");
+  await expect(stopped).toHaveCount(1);
+  await expect(stopped).toContainText(`${mine.wins} of ${mine.trades} trades made money`);
+  await expect(stopped).toContainText(Math.abs(mine.pnl).toFixed(2));
+  await expect((await openRow(page, "sg-format")).getByText("Nothing in a signal is ever run", { exact: false })).toBeVisible();
+  await openRow(page, "sg-misses");
   await expect(page.getByText("No signal session with that id on this account.").first()).toBeVisible();
   await sane(page, errors);
 });

@@ -2844,6 +2844,23 @@ def look_again(r: str, name: str) -> None:
 
 
 def _make_page(r: str, theme: str, m: dict, refresh: bool = False, by: str | None = None, first: bool = False) -> None:
+    """_made_page, a failure of it said and listed for Admin (engine_watch: its reason was only ever "AI part failed")."""
+    from fastapi import HTTPException
+
+    from .. import engine_watch
+    from ..theme_engine import serve
+    tid = serve.theme_id(theme, m)
+    try:
+        _made_page(r, theme, m, refresh, by, first)
+    except (Logged, HTTPException):
+        raise
+    except Exception as e:
+        engine_watch.crashed("theme", r, tid, m.get("_library") or theme, e, part="figures")
+        raise Logged(f"its page could not be made: {type(e).__name__}") from e
+    engine_watch.passed("theme", r, tid, part="figures")
+
+
+def _made_page(r: str, theme: str, m: dict, refresh: bool, by: str | None, first: bool) -> None:
     """us211: a theme's dive worked out where it is due, the engine's build from it, and what each plan is served from it kept
     (theme_engine/served), in the memory guard's turn (`first`: someone is waiting). Nothing is built when the kept page is of the same dive."""
     from .. import memguard

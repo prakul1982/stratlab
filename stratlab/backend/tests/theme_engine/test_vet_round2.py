@@ -85,9 +85,10 @@ def test_d12_fires_on_two_titles_of_one_finding_and_not_on_the_golden_documents(
     got = D.repeat_findings("analysis", broken)
     assert got and got[0].code == "D12"
     # deck241: the map's title says who holds most of the market value, so the valuation's no longer does (one figure: the check is blind to it)
-    for slug in ("it-services", "us-software"):
+    # (changed on purpose, ov252: no share is stated of a total that lacks a large company's market value, as us-software's does)
+    for slug, on in (("it-services", ["cover"]), ("us-software", [])):
         secs = _docs(slug)[1]["analysis"]["sections"]
-        assert [s["id"] for s in secs if any(x.get("ref") == "theme:cap:top3" for x in s["headline_spans"])] == ["cover"]
+        assert [s["id"] for s in secs if any(x.get("ref") == "theme:cap:top3" for x in s["headline_spans"])] == on
 
 
 # ---------- d. an adjacent layer's own-word members ----------

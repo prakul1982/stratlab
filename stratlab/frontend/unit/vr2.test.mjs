@@ -15,7 +15,8 @@ test("VR2-001, VR2-002: the tool tiles and the watchlist tiles of one row are as
 test("VR2-003: Money home's holdings card does not carry the date in its day label; the tax link is short (the page's own name)", () => {
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const home = read("src/pages/MoneyHome.tsx");
-  assert.match(home, /label: h\.totals\.session && h\.totals\.session < istToday\(\) \? "Last session" : "Today"/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(home, /label: t\.session && t\.session < istToday\(\) \? "Last session" : "Today"/);
   assert.match(home, />Tax report →<\/Link>/);
 });
 

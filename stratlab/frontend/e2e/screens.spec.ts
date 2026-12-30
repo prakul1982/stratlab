@@ -178,7 +178,7 @@ test("the sidebar fits a short laptop, a tablet drawer and a phone drawer: slim 
     expect(m.nav, `${at}: the menu keeps most of the height`).toBeGreaterThanOrEqual(vp.height - 340);
     expect(m.asideOverflow, `${at}: only the menu scrolls`).toBeLessThanOrEqual(0);
     expect(m.navSideways, `${at}: nothing in the menu is cut off sideways`).toBeLessThanOrEqual(0);
-    if (vp.width > 900) expect(m.width, `${at}: the sidebar's width`).toBeLessThanOrEqual(260);
+    if (vp.width > 900) expect(m.width, `${at}: the sidebar's width`).toBeLessThanOrEqual(272);     // (changed on purpose, the "Contents" menu, owner 29 Dec 2026)
     await ctx.close();
   }
 });

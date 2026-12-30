@@ -1,7 +1,8 @@
 import { parseCustom, inCustom, fits, type CustomSpec } from "../components/viz/chips";
+import type { Tint } from "../components/kit/blocks/icons";
 /* My mutual funds' picture (Release 246): which schemes are shown, in what order, and each one's published yearly return beside its index's. Every figure is the
  * server's own; the sums here are only of the schemes left by the filters. */
-export const FUND_VIEW = { show: "held", folio: "", kind: "", plan: "", gain: "", house: "", worth: "", gap: "", taxed: "", q: "", years: "3", sort: "value", size: "value", vs: "index", cols: "" };
+export const FUND_VIEW = { show: "held", folio: "", kind: "", plan: "", gain: "", house: "", worth: "", gap: "", taxed: "", q: "", years: "3", sort: "value", vs: "index", cols: "" };
 export type FundView = typeof FUND_VIEW;
 /** The filters: what a "Clear" puts back. The rest is how the picture is drawn. */
 export const FUND_FILTERS = ["show", "folio", "kind", "plan", "gain", "house", "worth", "gap", "taxed", "q"] as const;
@@ -13,7 +14,6 @@ export const FUND_GAPS = [{ value: "", label: "All" }, { value: "ahead", label: 
 /** The table gives these periods and no others, so the choice has no "Custom…". */
 export const FUND_YEARS = [{ value: "1", label: "1 year" }, { value: "3", label: "3 years" }, { value: "5", label: "5 years" }, { value: "10", label: "10 years" }];
 export const FUND_SORTS = [{ value: "value", label: "Value" }, { value: "gap", label: "Furthest ahead" }, { value: "behind", label: "Furthest behind" }, { value: "back", label: "Highest return" }, { value: "name", label: "Name" }, { value: "file", label: "As in your file" }];
-export const FUND_SIZES = [{ value: "value", label: "Value" }, { value: "invested", label: "Put in" }, { value: "same", label: "All alike" }];
 export const FUND_VS = [{ value: "index", label: "Its own index" }, { value: "kind", label: "Funds of its kind" }];
 export const GAIN_CUSTOM: CustomSpec = { kind: "range", unit: "%" };
 
@@ -74,11 +74,47 @@ export function sums(rows: FundLine[]): { value: number; invested: number; gain:
   return out;
 }
 
-/** The band "By kind of fund": each kind's value and its largest scheme. */
-export function kinds(rows: FundLine[]): { id: string; name: string; value: number; count: number; lead: string }[] {
+/** The value held, by whatever `of` says of a scheme, the largest first: each part's value, how many schemes, their class and the largest of them. */
+export interface FundPart { id: string; name: string; value: number; count: number; broad: string; lead: string }
+export function partsBy(rows: FundLine[], of: (s: FundLine) => string): FundPart[] {
   const by = new Map<string, FundLine[]>();
-  for (const s of rows) if ((s.value ?? 0) > 0) by.set(kindName(s), [...(by.get(kindName(s)) ?? []), s]);
-  return [...by].map(([name, l]) => ({ id: name, name, value: l.reduce((a, s) => a + s.value!, 0), count: l.length, lead: fundName(l.reduce((a, s) => (s.value! > a.value! ? s : a)).name) }));
+  for (const s of rows) if ((s.value ?? 0) > 0) by.set(of(s), [...(by.get(of(s)) ?? []), s]);
+  return [...by].map(([name, l]) => ({ id: name, name, value: l.reduce((a, s) => a + s.value!, 0), count: l.length, broad: [...new Set(l.map((s) => s.broad).filter(Boolean))].join(", "), lead: fundName(l.reduce((a, s) => (s.value! > a.value! ? s : a)).name) }))
+    .sort((a, b) => b.value - a.value);
+}
+export const kinds = (rows: FundLine[]): FundPart[] => partsBy(rows, kindName);
+/** A kind of fund keeps its colour on the whole page, whatever the filters leave: by its size among everything in the files, purple (the funds' own colour) first; past seven, grey. */
+const KIND_TINTS: Tint[] = ["purple", "teal", "gold", "blue", "orange", "green", "red"];
+export function kindTints(all: FundLine[]): (kind: string) => Tint {
+  const held = kinds(all).map((k) => k.name), rest = [...new Set(all.map(kindName))].filter((k) => !held.includes(k)).sort(), order = [...held, ...rest];
+  return (kind) => KIND_TINTS[order.indexOf(kind)] ?? "grey";
+}
+
+/** How a fund did beside what it is held against, in words: "ahead by 2.5 points", "level". */
+export function gapWords(gap: number): { text: string; tint: Tint } {
+  const n = Math.abs(gap).toFixed(1);
+  return n === "0.0" ? { text: "level", tint: "grey" } : gap > 0 ? { text: `ahead by ${n} points`, tint: "green" } : { text: `behind by ${n} points`, tint: "red" };
+}
+
+/** A sum the reader can check with the figures in front of them: worth now = put in + gain. It holds only when every scheme has a cost and a NAV. */
+export const sumHolds = (t: { value: number; invested: number; gain: number }, unknown: number, noNav: number): boolean => !unknown && !noNav && Math.abs(Math.round(t.value) - Math.round(t.invested) - Math.round(t.gain)) <= 1;
+
+export interface SipLine { first: string; last: string; missed: string[]; stopped: boolean }
+/** The twelve months up to the statement's last one: whether every SIP running that month was paid, one was missed, or none was running. The months in `missed` are the server's. */
+export function sipMonths(sips: SipLine[], last: string | null): { month: string; paid: number; missed: number }[] {
+  const m = /^(\d{4})-(\d{2})/.exec(last ?? "");
+  if (!m || !sips.length) return [];
+  return Array.from({ length: 12 }, (_, i) => {
+    const at = Number(m[1]) * 12 + Number(m[2]) - 1 - (11 - i), month = `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}`;
+    const missed = sips.filter((s) => s.missed.includes(month)).length;
+    return { month, missed, paid: sips.filter((s) => s.first.slice(0, 7) <= month && month <= s.last.slice(0, 7) && !s.missed.includes(month)).length };
+  });
+}
+/** "4 years 2 months", "7 months", "12 days": how long money has been in a fund. */
+export function heldFor(days: number): string {
+  if (days < 31) return `${days} day${days === 1 ? "" : "s"}`;
+  const m = Math.floor(days / 30.4375), y = Math.floor(m / 12), r = m % 12, w = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? "" : "s"}` : "");
+  return [w(y, "year"), w(r, "month")].filter(Boolean).join(" ");
 }
 
 /** "8 schemes, each beside the index it is measured against." */

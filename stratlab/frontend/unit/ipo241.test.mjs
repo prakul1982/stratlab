@@ -46,6 +46,16 @@ test("the owners after the issue add up to the whole, and nothing is drawn from 
   assert.equal(o.ownedAfter(page({}, {})), null);
 });
 
+test("shares the owners sell are never drawn as new ones too: an issue that is all a sale has no new part", () => {
+  const N = 16191500, split = { page: 70, rows: [{ key: "total", label: "", shares: N }, { key: "ofs", label: "", shares: N }], before: 89675000, after: 89675000 };
+  for (const more of [{ ofs: N }, { fresh: N }]) {        // (the second: a row read before the wording was known)
+    const w = o.ownedAfter(page({ fresh: undefined, ofs: undefined, ...more }, { split }));
+    assert.deepEqual(w.parts.map((p) => [p.key, p.value]), [["own", 89675000 - N], ["sold", N]]);
+    assert.equal(w.total, "8,96,75,000 shares");
+  }
+  assert.equal(o.ownedAfter(page({ fresh: N }, { split: { ...split, after: undefined } })), null);        // the two counts say more than the whole offer: no bar
+});
+
 test("the promoters, the sellers and what each paid are one row a person", () => {
   const rows = o.ownerRows({ promoters: ["Asha Rao", "Vikram Rao"], selling: [{ name: "ASHA RAO", kind: "Promoter selling shareholder" }], cost: { page: 48, rows: [{ name: "Asha Rao", shares: 10, cost: 2.5 }, { name: "Hill Fund", role: "Selling shareholder", shares: 4, cost: 0 }] } });
   assert.deepEqual(rows.map((r) => [r.name, r.role, r.sells, r.cost]), [["Asha Rao", "Promoter", true, 2.5], ["Vikram Rao", "Promoter", false, undefined], ["Hill Fund", "Selling shareholder", false, 0]]);

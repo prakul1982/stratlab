@@ -28,7 +28,7 @@ async function open(page: Page, path: string, ready: string) {
 
 test("positioning: net figures carry the up or down colour; changes in long and short counts keep their sign, uncoloured", async ({ page }) => {
   // (Release 241, the calm rule: the page's tables are under its picture; the address opens them)
-  const errors = await open(page, "/trade/positioning?open=all", "Participant-wise open interest");
+  const errors = await open(page, "/trade/positioning?open=all", "The full table"); // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the table is "The full table" under "Who holds what")
   const main = page.locator("main");
   const table = main.getByTestId("part-table");
   // the change line under each long or short count keeps its sign but takes no colour: more shorts isn't good news, nor
@@ -62,7 +62,7 @@ test("positioning: net figures carry the up or down colour; changes in long and 
 });
 
 // ---- before / after pictures ----
-const SHOT_PAGES: [string, string, string][] = [["positioning", "/trade/positioning", "Participant-wise open interest"], ["holdings", "/holdings", "By sector"], ["mine", "/mine", "Good "]];
+const SHOT_PAGES: [string, string, string][] = [["positioning", "/trade/positioning", "Who holds what"], ["holdings", "/holdings", "By sector"], ["mine", "/mine", "Good "]];
 
 for (const [name, path, ready] of SHOT_PAGES) {
   test(`pictures: ${name}`, async ({ page }, info) => {

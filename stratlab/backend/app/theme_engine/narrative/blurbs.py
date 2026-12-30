@@ -136,6 +136,17 @@ def _only_kind(bare: str) -> bool:
     return not re.search(r"\bof\s+(?!India\b|the country\b)\w|\b(?:that|which|who)\s+\w", pred)
 
 
+# ov252 (the Gold miners deck: "AngloGold Ashanti's legal and commercial name is AngloGold Ashanti plc.", "Franco Nevada is traded on the Toronto Stock Exchange"): a
+# line on a company's name, listing, offices, dividends or its shares' exposure to a price is true, and says nothing of its business
+_NOT_BUSINESS = re.compile(r"\b(?:legal|commercial|registered|corporate) name\b|\bagent for service\b|\b(?:primary|secondary) listings?\b|"
+                           r"^(?:is|are|was|were)\s+(?:also\s+)?(?:publicly\s+)?(?:traded|listed|quoted)\b|"
+                           r"^(?:shares?|stock|ADSs?|securities)\b.{0,60}\b(?:traded?|listed|quoted?)\b|"
+                           r"^(?:is|are|was)\s+(?:headquartered|located|domiciled|incorporated|registered|organi[sz]ed)\b[^,;]*$|"
+                           r"\b(?:headquarters|head office|registered office)\b.{0,30}\b(?:is|are|located)\b|"
+                           r"^(?:has|have|had|offers?|provides?)\s+(?:full\s+|direct\s+)?exposure to\b|"
+                           r"^(?:has|have)\s+(?:paid|declared)\b.{0,40}\bdividends?\b|\bfiscal year (?:ends?|ended|ending)\b", re.I)
+
+
 def _not_a_fact(s: str, name: str) -> str:
     """Why one sentence says nothing of what the company does ("" when it does) (round 4): it only restates its industry ("is among the
     leading cement companies in India"), only says who owns it ("is a member of the Adani Group"), still reads as boilerplate, speaks as
@@ -149,6 +160,10 @@ def _not_a_fact(s: str, name: str) -> str:
         return "only says who owns it"
     if _HISTORY.search(bare):
         return "its history, not what it does"
+    if _NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", bare)):
+        return "its name, listing or offices, not what it does"
+    if re.match(r"^(?:is|are|was|were|has|have)\b", s, re.I):
+        return "cut from its subject"
     if re.match(r"^(?:is|are|has|have)\s+also\b", bare, re.I):
         return "leans on a line before it ('is also')"
     if _BOILER.search(s) or _ENGAGED.search(s):
@@ -243,6 +258,8 @@ def weak(line: str, name: str = "") -> str:
         return "boilerplate opener ('The Co is engaged in'), not said plainly"
     if (g := garbled(t)):
         return f"garbled: {g}"
+    if _NOT_BUSINESS.search(re.sub(r"^['’]s\s+", "", bare)):
+        return "its name, listing or offices, not what it does"
     if any(_OWNED.search(_without_name(x, name).strip(" ,.")) for x in T.split_sentences(t)[:1]):
         return "only says who owns it, not what it does"
     if t[-1:] not in ".!?" or "…" in t or re.search(r"\b(?:etc|e\.g|i\.e)\.?$", t):
@@ -347,7 +364,7 @@ def _each(about, name: str, model, limit: int) -> list[str]:
     if not t.strip() or t.startswith("From its own filings:"):
         return []
     out = []
-    for sent in T.split_sentences(t)[:6]:
+    for sent in T.split_sentences(re.sub(r"\b(Ltd|Inc|Corp|Co|Pvt)\.\s+\(", r"\1 (", t))[:6]:          # "Silvercorp Metals Inc. (Silvercorp) is": one sentence
         got = _sentences_ok(sent, name, model, limit)
         if got:
             out.append(got)
@@ -616,8 +633,9 @@ def rewrite(sentence: str, name: str) -> str:
         o = _OPENER.match(rest)
         if o:
             act = _activity(rest[o.end():])
-            if act:
-                t = f"{short}{aside} {act}"
+            if act:                                       # (what it "is also engaged in" is not what it mainly does: Newmont's copper, after its gold)
+                also = "also " if "also" in o.group(0).lower().split() else ""
+                t = f"{short}{aside} {also}{act}"
     t = _MID_OPENER.sub(_mid, t)
     t = re.sub(r"\s+([.,;:])(?=\s|$)", r"\1", re.sub(r"\s+", " ", t)).strip()
     return t if not t or t.startswith(short) else t[:1].upper() + t[1:]

@@ -90,19 +90,20 @@ export function returnRows(b: ReturnBases | null, now: number | null | undefined
 
 /* ---------- a year's line ---------- */
 export interface Point { t: string; c: number; h?: number | null; l?: number | null }
-export interface YearLineFacts { hi: { i: number; v: number }; lo: { i: number; v: number }; avg200: number | null; min: number; max: number }
+export interface YearLineFacts { hi: { i: number; v: number; on: boolean }; lo: { i: number; v: number; on: boolean }; avg200: number | null; min: number; max: number }
 
 /** What a year's line is drawn with: the day of its high and its low (the day's own extremes, as the 52-week range is), and the 200-day average. `low` and
- * `high` are the range the page already prints; the picture says those, never a second pair of figures for the same thing. */
+ * `high` are the range the page already prints: the picture says those and never a second pair of figures for the same thing, whatever a day's candle holds
+ * (Infosys drew a high of 1,805.83 beside a 52-week high of 1,728). `on`: the candles reach the figure that day; when none does, the day isn't said. */
 export function yearFacts(pts: Point[], low?: number | null, high?: number | null): YearLineFacts | null {
   if (pts.length < 2) return null;
   let hi = 0, lo = 0;
-  const H = (p: Point) => p.h ?? p.c, L = (p: Point) => p.l ?? p.c;
+  const H = (p: Point) => Math.min(p.h ?? p.c, high ?? Infinity), L = (p: Point) => Math.max(p.l ?? p.c, low ?? -Infinity);
   pts.forEach((p, i) => { if (H(p) > H(pts[hi])) hi = i; if (L(p) < L(pts[lo])) lo = i; });
-  const near = (a: number, b?: number | null) => (b != null && Math.abs(a / b - 1) < 0.01 ? b : a);
-  const hv = near(H(pts[hi]), high), lv = near(L(pts[lo]), low);
-  const last = pts.slice(-200);
-  return { hi: { i: hi, v: hv }, lo: { i: lo, v: lv }, avg200: last.length === 200 ? last.reduce((a, p) => a + p.c, 0) / 200 : null, min: lv, max: hv };
+  const hv = high ?? H(pts[hi]), lv = low ?? L(pts[lo]), near = (a: number, b: number) => Math.abs(a / b - 1) < 0.01;
+  const last = pts.slice(-200), closes = pts.map((p) => p.c);
+  return { hi: { i: hi, v: hv, on: near(H(pts[hi]), hv) }, lo: { i: lo, v: lv, on: near(L(pts[lo]), lv) },
+    avg200: last.length === 200 ? last.reduce((a, p) => a + p.c, 0) / 200 : null, min: Math.min(lv, ...closes), max: Math.max(hv, ...closes) };
 }
 
 /** "9% under its high, 36% over its low". */
@@ -175,7 +176,7 @@ export function madeOf(parts: Part[]): { shown: MadePart[]; small: MadePart[]; t
 /** The line a year's picture is read out as. */
 export function yearWords(name: string, f: YearLineFacts, pts: Point[], currency: string): string {
   const day = (i: number) => fmtDate(pts[i].t.slice(0, 10));
-  return `${name} over the past year: from ${price(pts[0].c, currency)} to ${price(pts[pts.length - 1].c, currency)} (${pct((pts[pts.length - 1].c / pts[0].c - 1) * 100)}); high ${price(f.hi.v, currency)} on ${day(f.hi.i)}, low ${price(f.lo.v, currency)} on ${day(f.lo.i)}${f.avg200 ? `; 200-day average ${price(f.avg200, currency)}` : ""}.`;
+  return `${name} over the past year: from ${price(pts[0].c, currency)} to ${price(pts[pts.length - 1].c, currency)} (${pct((pts[pts.length - 1].c / pts[0].c - 1) * 100)}); high ${price(f.hi.v, currency)}${f.hi.on ? ` on ${day(f.hi.i)}` : ""}, low ${price(f.lo.v, currency)}${f.lo.on ? ` on ${day(f.lo.i)}` : ""}${f.avg200 ? `; 200-day average ${price(f.avg200, currency)}` : ""}.`;
 }
 
 /** A company's name without its legal ending, for a label in a picture ("Hindustan Aeronautics Ltd" is "Hindustan Aeronautics"). */

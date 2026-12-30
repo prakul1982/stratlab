@@ -306,6 +306,10 @@ def _crore(m) -> float | None:
     return round(n * TO_CRORE[m.group(2).lower()], 2) if n else None
 
 
+# a sale by the present owners, as the exchanges' notices word it ("Offer for Sale", "Offer of sale", "OFS", "offer to sell", "sale by the selling shareholders")
+SALE = r"(?:\boffers?[- ]?(?:for|of|to)[- ]?(?:sale|sell)\b|\bofs\b|\bsale (?:of [^.;]{0,60} )?by (?:the |its )?(?:existing|selling|present|promoter)\b)"
+
+
 def issue_split(text) -> dict:
     """Fresh issue and offer for sale in an issue's own words ("Fresh issue up to 1,36,00,000 Equity Shares and offer for sale
     up to 34,00,000 Equity shares", or "Fresh Issue aggregating upto Rs. 5000 million and Offer for Sale aggregating upto
@@ -314,8 +318,8 @@ def issue_split(text) -> dict:
     t = clean(text)
     out = {"fresh": None, "ofs": None, "fresh_cr": None, "ofs_cr": None, "total_cr": None}
     # (up to 90 characters after "fresh issue", stopping at a sale: a longer text with its sale far off, or none, still gives its fresh part)
-    fresh = re.search(r"fresh issue\b((?:(?!offer for sale|offer-for-sale|\bofs\b).){0,90})", t, re.I)
-    sale = re.search(r"(?:offer for sale|offer-for-sale|\bofs\b)\b(.{0,120})", t, re.I)
+    fresh = re.search(r"fresh issue\b((?:(?!" + SALE + r").){0,90})", t, re.I)
+    sale = re.search(SALE + r"(.{0,120})", t, re.I)
     for key, m in (("fresh", fresh), ("ofs", sale)):
         part = m.group(1) if m else ""
         sh = re.search(r"([\d,]{4,})\s*(?:fully paid[- ]up\s*)?equity", part, re.I)
@@ -327,9 +331,9 @@ def issue_split(text) -> dict:
     # a plain issue of N shares: "Initial Public Offer of 45,56,400 Equity Shares at the aggregating to 4,283.02 lakhs"
     if out["fresh"] is None and out["ofs"] is None and out["fresh_cr"] is None and out["ofs_cr"] is None:
         m = ISSUE_SHARES.search(t)
-        if m and re.search(r"offer for sale|\bofs\b", t, re.I) and not re.search(r"fresh", t, re.I):
+        if m and re.search(SALE, t, re.I) and not re.search(r"fresh", t, re.I):
             out["ofs"] = whole(m.group(1))
-        elif m and re.search(r"fresh", t, re.I) and not re.search(r"offer for sale|\bofs\b", t, re.I):
+        elif m and re.search(r"fresh", t, re.I) and not re.search(SALE, t, re.I):
             out["fresh"] = whole(m.group(1))
         # (a part in brackets is a portion of the issue, "including an employee reservation aggregating up to Rs. 5,000 million", not its total)
         tot = re.search(r"aggregating (?:up ?to |to )?(?:Rs\.?\s*)?([\d,]+(?:\.\d+)?)\s*(million|mn|lakhs?|lacs?|crores?|cr)\b", re.sub(r"\([^)]*(?:\)|$)", " ", t), re.I)

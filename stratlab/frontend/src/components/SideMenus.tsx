@@ -7,7 +7,7 @@ import { VIEW_AS_CHOICES, choiceToPlan, planToChoice } from "../lib/viewAs";
 import { inWords, marketState } from "../lib/marketHours";
 import { useMinute } from "../lib/clock";
 import type { Market, Me } from "../lib/types";
-import { Close, Compass, Download, Gear, Help, Layers, LogOut, Share, Shield, Updown, User, Wallet } from "./Icons";
+import { Close, Compass, Download, Gear, Help, Layers, LogOut, Share, Shield, User, Wallet } from "./Icons";
 import { openFeedback } from "./FeedbackOpen";
 import { trialChip, trialLeft } from "../lib/account";
 
@@ -93,7 +93,9 @@ export function MarketsNow({ markets }: { markets: Market[] }) {
       <button ref={btn} className="mkt-btn" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         <span className={`mkt-dot${(india ? india.st.open : openCount) ? " on" : ""}`} aria-hidden="true" />
         {/* one market open (crypto on a weekend) is named, not counted (LIVE8B-027: "1/10 markets open" on a Saturday with no stock market open) */}
-        <span>{india ? `India ${india.st.open ? "open" : "closed"} · ` : ""}{marketsOpenText(rows.filter((r) => r.st.open).map((r) => SHORT[r.m.id] ?? r.m.name), live.length)}</span>
+        {/* the box shows India's state; how many are open is in the button's name and in what it opens */}
+        {india && <span>India {india.st.open ? "open" : "closed"}</span>}
+        <span className={india ? "sr-only" : undefined}>{india ? " · " : ""}{marketsOpenText(rows.filter((r) => r.st.open).map((r) => SHORT[r.m.id] ?? r.m.name), live.length)}</span>
       </button>
       {open && <>
         <div className="side-pop-back" aria-hidden="true" />
@@ -117,13 +119,15 @@ export function MarketsNow({ markets }: { markets: Market[] }) {
   );
 }
 
+/** The letter on the person's round badge. */
+export const initialOf = (me: Me | null): string => (me?.email?.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
+
 /** The person's initials button, with the plan, opening Account, Settings, Plan, Invite, Get the app, All features, Help, the
  * tour and Sign out. The plan is named once, on Plan (DI-022); Help opens the help page, the tour is its own item (DI-014). */
 export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () => void; onGo: () => void }) {
   const { open, setOpen, btn, panel } = usePop();
   const id = useId();
   const email = me?.email ?? "";
-  const initial = (email.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
   // auto105: a new account's Pro trial says so, with its days left (the Plan item has the full words)
   const plan = me?.pro_trial && !me.promo ? trialChip(me.pro_trial) : me?.plan_info.name;
   const planFull = me?.pro_trial && !me.promo ? trialLeft(me.pro_trial) : plan;
@@ -143,12 +147,14 @@ export function AccountMenu({ me, onTour, onGo }: { me: Me | null; onTour: () =>
     <div className="side-pop-wrap">
       {/* named by what it shows, then what it opens: "owner Pro plan, account menu" */}
       <button ref={btn} className="acct-btn" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-        <span className="avatar" aria-hidden="true">{initial}</span>
+        <span className="avatar" aria-hidden="true">{initialOf(me)}</span>
         {/* "Account", not the start of the sign-in email: the chip is on every screen, and a screen share showed the owner's address (RC2A-041); the full address is in the menu */}
-        <span className="acct-name">Account</span>
-        {plan && <span className="plan-tag" data-testid="plan-chip" title={planFull}>{plan}</span>}
-        <span className="sr-only">{plan ? " plan" : ""}, account menu</span>
-        <Updown size={14} />
+        <span className="acct-words">
+          <span className="acct-name">Account</span><span className="acct-more"> and settings<br /></span>{" "}
+          {plan && <span className="plan-tag" data-testid="plan-chip" title={planFull}>{plan}</span>}
+          <span className="sr-only">{plan ? " plan" : ""}, account menu</span>
+          <span className="acct-more acct-what" aria-hidden="true">{plan && !me?.pro_trial ? " plan, connections, help" : ""}</span>
+        </span>
       </button>
       {open && <>
         <div className="side-pop-back" aria-hidden="true" />

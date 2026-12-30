@@ -21,14 +21,3 @@
 }
 .mp-wait { min-height: 520px; align-content: center; } @media (max-width: 640px) { .mp-wait { min-height: 640px; } }
 .sip-into { display: inline-flex; align-items: center; gap: 6px; font: inherit; } .sip-into b { font-weight: 600; color: var(--ink); }
-.nwp { position: relative; display: grid; gap: 10px; min-width: 0; min-height: 200px; } .nwp-says { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin: 0; font-size: 14px; color: var(--muted); } .nwp-says b { font-weight: 600; color: var(--ink); }
-.nwp-bar-box { position: relative; display: grid; gap: 8px; min-width: 0; } .nwp-bar { display: flex; min-width: 0; height: 92px; } .nwp-bar.owe { height: 60px; }
-.nwp-slot { min-width: 0; padding-right: 2px; box-sizing: border-box; }
-.nwp-block { display: grid; align-content: start; gap: 1px; width: 100%; height: 100%; min-width: 0; padding: 12px; overflow: hidden; border: 0; border-radius: 6px; font-family: var(--sans); font-size: 13px; line-height: 1.35; text-align: left; white-space: nowrap; color: var(--card); background: var(--nw, var(--series-1)); box-sizing: border-box; }
-button.nwp-block { cursor: pointer; } button.nwp-block:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; } .nwp-block b { font-size: 14px; font-weight: 600; } .nwp-block:empty { padding: 0; } .nwp-block.rest { color: var(--ink); background: var(--chip); }
-.nwp .faint { opacity: .28; } .nwp .viz-keys i.nwp-dot { background: var(--nw, var(--line-2)); }
-.nwp .a { --nw: var(--series-1); } .nwp .a2 { --nw: color-mix(in srgb, var(--series-1) 78%, var(--ink)); } .nwp .a3 { --nw: color-mix(in srgb, var(--series-1) 74%, var(--series-4)); }
-.nwp .b { --nw: var(--up); } .nwp .b2 { --nw: color-mix(in srgb, var(--up) 82%, var(--ink)); } .nwp .b3 { --nw: color-mix(in srgb, var(--up) 72%, var(--blue)); }
-.nwp .c { --nw: var(--series-2); } .nwp .c2 { --nw: color-mix(in srgb, var(--series-2) 76%, var(--ink)); } .nwp .d { --nw: var(--muted); } .nwp .d2 { --nw: color-mix(in srgb, var(--muted) 72%, var(--ink)); }
-.nwp .e { --nw: var(--series-4); } .nwp .e2 { --nw: color-mix(in srgb, var(--series-4) 72%, var(--ink)); } .nwp .owe { --nw: var(--down); }
-.nwp-tip { top: 100%; margin-top: 4px; } .nwp-tip strong { font-weight: 600; color: var(--ink); }

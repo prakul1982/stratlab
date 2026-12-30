@@ -197,7 +197,7 @@ test("options builder: Greeks, the payoff today, what-if sliders and the roll pr
 
 test("options chain: IV and Greeks for every strike, labelled as model estimates", async ({ page }, info) => {
   const { errors } = await open(page, "/options");
-  await openRow(page, "opt-chain");          // (Release 241, the calm layout: a part)
+  await openRow(page, "opt-more");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the chain stands in one box with the other settings)
   await page.getByRole("radio", { name: "IV and Greeks" }).click();
   const t = page.getByTestId("chain-greeks");
   await expect(t.locator("tbody tr")).toHaveCount(11);

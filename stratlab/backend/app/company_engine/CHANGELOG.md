@@ -3,6 +3,12 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov252 (the owner, December 2026: no deck that failed a check is served)
+
+- 2026-12-30: docspec 33. A promise says the period it was for beside what it named, or "No period named"; one with none is never "Can't check yet".
+- 2026-12-30: gates 13. A build whose deck could not be made fails (X0, a P0; theme_engine/gates/run.refused): the last good build stands and Admin is told. It
+  was a note beside a grade that passed.
+
 ## rel247 (the owner, 26 Dec: "the changes we made in illustration and everything, you're just doing it in themes, not in companies?")
 
 - 2026-12-26: figures 20. A year's share count is the shareholders' part of a group's net profit over its earnings a share (it was the whole group's

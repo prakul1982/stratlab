@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
-export type Tile = { value: string; title: string; sub?: string; icon?: ReactNode };
+export type Tile = { value: string; title: string; sub?: string; icon?: ReactNode; /** the colour of its drawing (the shared set) */ tint?: string };
 export type TileGroup = { title: string; tiles: Tile[] };
 
 /** Icon tiles in titled groups, one choice in all: the friendly replacement for a long dropdown. `icon` is the inside of
@@ -25,7 +25,7 @@ export function TilePicker({ label, groups, value, onChange }: { label: string; 
           <span className="k-eyebrow">{g.title}</span>
           <div className="k-tiles" data-n={g.tiles.length}>
             {g.tiles.map((t) => (
-              <button key={t.value} type="button" role="radio" className="k-tile" aria-checked={t.value === value} data-v={t.value}
+              <button key={t.value} type="button" role="radio" className="k-tile" aria-checked={t.value === value} data-v={t.value} data-tint={t.tint}
                 tabIndex={t.value === stop ? 0 : -1} onClick={() => onChange(t.value)}>
                 {t.icon && <span className="ic" aria-hidden="true"><svg viewBox="0 0 24 24">{t.icon}</svg></span>}
                 <b>{t.title}</b>

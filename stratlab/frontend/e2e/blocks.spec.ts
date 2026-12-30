@@ -51,8 +51,9 @@ test("an open box stays the same one when the boxes come to stand in other rows:
     await page.setViewportSize({ width, height: 844 });
     await expect(page.getByTestId("kit-open").locator(".kb-panel")).toHaveCount(1);
     await expect(panel(page).locator(".kb-pane")).toHaveAttribute("data-same", "yes");
-    const q = (await panel(page).boundingBox())!, c = (await box(page, "k-check").boundingBox())!;
-    expect(q.y).toBeGreaterThan(c.y + c.height);
+    // under its own box, once the row has been measured at the new width
+    await expect.poll(async () => { const q = (await panel(page).boundingBox())!, c = (await box(page, "k-check").boundingBox())!; return q.y - c.y - c.height; }).toBeGreaterThan(0);
+    await expect(panel(page).locator(".kb-pane")).toHaveAttribute("data-same", "yes");
   }
 });
 
@@ -73,6 +74,20 @@ test("the switch's marker stands under the chosen one, and a mouse opens the sit
   await expect(list).toHaveCount(0); await expect(pick).toHaveValue("1y"); await expect(pick).toBeFocused();
   await pick.click(); await page.keyboard.press("Escape"); await expect(list).toHaveCount(0);
   await pick.selectOption("1m"); await expect(pick).toHaveValue("1m");                                         // a screen reader's or a phone's way is the device's own
+});
+
+test("a box just pressed never pulls the page back from the reader's own scroll", async ({ page }) => {
+  // 30 Dec: a box holds its place for 300 ms while the page grows around it; a scroll begun in that time was undone, and the next touch landed on the box and shut it
+  const errors = await kit(page, "dark"), b = box(page, "k-rate");
+  const [from, to] = await b.evaluate(async (e: HTMLElement) => {
+    e.click();                                       // and the scroll in the same moment, so a slow machine can't let the 300 ms run out first
+    const at = window.scrollY; window.scrollBy({ top: 160, behavior: "instant" });
+    await new Promise((r) => setTimeout(r, 600));
+    return [at, window.scrollY];
+  });
+  expect(Math.abs(from + 160 - to)).toBeLessThan(3);
+  await expect(b).toHaveAttribute("aria-expanded", "true");
+  expect(errors).toEqual([]);
 });
 
 for (const theme of ["dark", "light"] as const) test(`every block fits its place (${theme})`, async ({ page }, info) => {

@@ -60,7 +60,9 @@ def retail_row(sub: dict | None) -> dict | None:
 def money(row: dict, issue: float | None) -> dict:
     """The issue's size in ₹ crore and its two parts (fresh issue and offer for sale), at the issue price where given in shares."""
     from . import ipo as I
-    sz = I.sizes({**row, "market": "IN", "price": issue or row.get("price")})
+    from .intel.ipo_sources import SALE
+    row = I.with_parts({**row, "market": "IN", "price": issue or row.get("price")})
+    sz = I.sizes(row)
     fresh = row.get("fresh_cr") or (round(row["fresh"] * issue / 1e7, 2) if row.get("fresh") and issue else None)
     ofs = row.get("ofs_cr") or (round(row["ofs"] * issue / 1e7, 2) if row.get("ofs") and issue else None)
     total = sz.get("amount")
@@ -68,7 +70,7 @@ def money(row: dict, issue: float | None) -> dict:
         total = round((fresh or 0) + (ofs or 0), 2)
     # one part known: the other is nil when the issue's own terms (read from its page) don't mention it
     text = str(row.get("issue_text") or "")
-    if text and fresh is not None and ofs is None and not re.search(r"offer for sale|\bofs\b", text, re.IGNORECASE):
+    if text and fresh is not None and ofs is None and not re.search(SALE, text, re.IGNORECASE):
         ofs = 0.0
     if text and ofs is not None and fresh is None and not re.search(r"fresh", text, re.IGNORECASE):
         fresh = 0.0

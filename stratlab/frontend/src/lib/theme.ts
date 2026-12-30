@@ -68,7 +68,7 @@ export interface Dive extends V2Page {
   /** ...and the companies the membership check reached beyond it, with its progress after each stored read ([day, checked, total]) */
   membership_check?: { outside: Record<string, EvidenceState>; checked: number; total: number; history: [string, number, number][]; step?: number };
   sections: {
-    size: { companies: number; with_value: number; total_cap: number | null; biggest: { symbol: string; name: string; cap: number; share: number }[]; top3_share: number | null };
+    size: { companies: number; with_value: number; total_cap: number | null; biggest: { symbol: string; name: string; cap: number; share: number | null }[]; top3_share: number | null };
     medians: Record<"ebitda" | "net" | "roce", Stat | null>;
     growth: { aggregate: Record<string, { value: number; n: number; year: string }>; median: Record<string, Stat> };
     margins: History | null;

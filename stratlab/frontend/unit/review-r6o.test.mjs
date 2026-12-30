@@ -99,7 +99,8 @@ test("View as chips fit the menu, paper-trade messages say Basic, and locks and 
 test("Money: the tax card shows the F&O income the tax is on; Today names its US part, live or at the close (R6O-014, R6O-015)", async () => {
   // (changed on purpose, Release 246: Money home is drawn in its own file, pages/MoneyHome.tsx)
   const homes = read("src/pages/MoneyHome.tsx");
-  assert.match(homes, /label: "F&O and other business income"/);
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures, each stock a bar, the tax bars that climb; the same facts are still asked)
+  assert.match(homes, /taxLines\(year\)/); assert.match(read("src/lib/moneyHome.ts"), /name: "F&O and other business/);
   const { usTodayNote } = await import("../src/lib/marketHours.ts");
   const us = { id: "US", name: "US", venues: "", currency: "USD", symbol: "", tz: "America/New_York", hours: { open: "09:30", close: "16:00", days: "Mon-Fri" },
     what: "", costs: "", brokerage: 0, status: "live", max_days: null };

@@ -55,10 +55,11 @@ test("R4-007: the year follows one rule, and 'as in tax tools' lands on the same
   const errors = await open(page, "/holdings");
   await openRow(page, "holdings-dividends");       // (changed on purpose, Release 246: a page's tables start closed under its picture)
   // (a row of the dividends table, UI-CO: the year, its amount, and the link in the note beside it)
-  const row = page.getByRole("table", { name: "Dividends in total" }).getByRole("row").filter({ hasText: "FY 2026-27 (estimated)" });
+  // (changed on purpose, 30 Dec 2026, Holdings as approved: a tile of the dividends' figures, whose name is the link)
+  const row = page.getByRole("list", { name: "Dividends in total" }).getByRole("listitem").filter({ hasText: "FY 2026-27" });
   await expect(row).toBeVisible({ timeout: 30_000 });
-  const figure = await row.getByRole("cell").first().innerText();
-  await row.getByRole("link", { name: "as in tax tools" }).click();
+  const figure = await row.locator("b").first().innerText();
+  await row.getByRole("link").click();
   await expect(page).toHaveURL(/\/money\/tax-tools\?fy=2026/);
   await expect(page.getByRole("heading", { name: "Dividends, FY 2026-27" })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("main")).toContainText(figure);

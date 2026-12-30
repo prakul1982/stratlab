@@ -18,7 +18,7 @@ def test_a_promise_whose_results_are_out_is_not_waited_for():
     assert MG.result_words(_ctx(), _p("FY23")) == "No figure filed"
     assert MG.result_words(_ctx(), _p("Q2 FY27")) == "No figure filed"            # to September 2026, reported by mid December
     assert MG.result_words(_ctx(), _p("FY27")) == "Can't check yet"
-    assert MG.result_words(_ctx(), _p("")) == "Can't check yet"                   # it names no period
+    assert MG.result_words(_ctx(), _p("")) == "No period named"                   # (changed on purpose, ov252: nothing filed later can settle it)
     assert MG.result_words(_ctx(day=None), _p("FY23")) == "Can't check yet"
     assert MG.result_words(_ctx(), _p("FY23", "met")) == "Met"
     assert MG.result_words(_ctx(day="2026-10-20", fye=12), _p("FY26")) == "Can't check yet"
@@ -53,3 +53,20 @@ def test_a_us_companys_promises_are_in_dollars_beside_ten_years_of_tables():
     got = BU.promises(inputs, tables, False, 12)[0]
     assert got and got[0].target == "$450.0 bn to $455.0 bn" and got[0].actual == "$447.6 bn" and got[0].result == "met"
     assert BU.numbers({"region": "IN"}, tables, False, 3)["unit"] == "₹ crore"
+
+
+def test_ov252_a_promise_says_the_period_it_was_for_or_that_none_was_named():
+    from app.company_engine.docs.sections.base import Ctx
+    from tests.company_engine.test_cdeck2b_deck import RICH
+    m = RICH["cement"]()
+    said = list(m.management.promises)
+    none = said[0].model_copy(update={"period": "", "result": "unchecked", "actual": "", "target": "20%"})
+    ctx = lambda ps: Ctx(m.model_copy(update={"management": m.management.model_copy(update={"promises": ps})}), audience="admin")      # noqa: E731
+    t = next(b for b in MG.management(ctx([*said[1:], none])).blocks if b.id == "promises")
+    assert [getattr(c, "label", None) or c["label"] for c in t.columns][:4] == ["What was said", "Said on", "What it named", "For"]
+    rows = {r["key"]: r["cells"] for r in t.rows}
+    last = next(c for c in rows.values() if c["what"]["text"].startswith(none.what[:30]))
+    assert last["for"]["text"] == "No period named" == last["result"]["text"]
+    assert all(c["for"]["text"].strip() not in ("", "\u2013") for c in rows.values())
+    card = MG.management(ctx([none])).blocks[0].meta["items"][0]
+    assert card["kind"]["text"] == "Named: 20%, no period"

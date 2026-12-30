@@ -80,6 +80,35 @@ export function structureWords(s: Pick<OptionStrategy, "structure" | "underlying
     f.maxLoss == null ? "A big move against it costs you, with no limit." : f.maxLoss < 0 ? `The most it can lose is ${optMoney(Math.abs(f.maxLoss))}.` : ""].filter(Boolean).join(" ");
 }
 
+/** What someone thinks the price will do, and the trades of limited loss that make money if it does. A trade that can lose without limit is never pointed to. */
+export const VIEWS = [
+  { id: "rise", name: "It will rise", line: "A call, or a call spread", icon: "upload", tint: "green", fits: ["bull_call_spread", "buy_call"] },
+  { id: "fall", name: "It will fall", line: "A put, or a put spread", icon: "download", tint: "red", fits: ["bear_put_spread", "buy_put"] },
+  { id: "stay", name: "It will stay put", line: "An iron condor, or an iron fly", icon: "pulse", tint: "blue", fits: ["iron_condor", "iron_fly"] },
+] as const;
+export type ViewId = (typeof VIEWS)[number]["id"];
+export const viewOf = (structure: string): ViewId | null => VIEWS.find((v) => (v.fits as readonly string[]).includes(structure))?.id ?? null;
+/** The structures in two groups, by the most they can lose, each with what it is in a few words. A sold put stands with the sold ones: its loss runs down to a price of zero. */
+export const BY_LOSS: { title: string; id: "limited" | "open"; trades: [string, string][] }[] = [
+  { id: "limited", title: "Your loss is limited", trades: [["bull_call_spread", "Buy a call, sell a higher one"], ["buy_call", "One bought call"], ["bear_put_spread", "Buy a put, sell a lower one"], ["buy_put", "One bought put"],
+    ["iron_condor", "Paid if it stays in a range"], ["iron_fly", "Paid if it hardly moves"], ["long_straddle", "Paid on a big move"], ["custom", "Choose each leg yourself"]] },
+  { id: "open", title: "Your loss has no limit", trades: [["short_straddle", "Sell a call and a put"], ["short_strangle", "Sell both, further out"], ["sell_call", "One sold call"], ["sell_put", "One sold put, loses down to zero"]] },
+];
+
+/** The legs in one line: "buy the 25,300 call, sell the 25,500 call, one lot of 65, ends Tue 5 Jan". */
+export function legsLine(p: Pictured): string {
+  return [...p.legs.map((l) => `${l.side} ${l.lots > 1 ? `${l.lots} of ` : ""}the ${levelText(l.strike, p.tick)} ${l.opt === "CE" ? "call" : "put"}`), `${p.units === 1 ? "one lot" : `${p.units} lots`} of ${p.lot}`, `ends ${fmtDate(p.expiry, { weekday: true, year: false })}`].join(", ");
+}
+/** Where the most it makes, or loses, is reached at expiry: "25,500 or higher", "25,300 or lower", "between 25,100 and 25,500", "25,300". */
+export function reachedAt(p: Pictured, f: Pick<PictureSums, "at">, value: number): string {
+  const ks = [...new Set(p.legs.map((l) => l.strike))].sort((a, b) => a - b), same = (x: number) => Math.abs(f.at(x) - value) < 0.5, t = (v: number) => levelText(v, p.tick);
+  const on = ks.filter(same), below = same(0) && same(ks[0]), above = same(ks[ks.length - 1]) && same(ks[ks.length - 1] * 2);
+  if (below && above) { const inner = ks.filter((k) => !same(k)); return inner.length ? `${t(Math.max(...on.filter((k) => k < inner[0])))} or lower, or ${t(Math.min(...on.filter((k) => k > inner[inner.length - 1])))} or higher` : "any price"; }
+  if (above) return `${t(on[0])} or higher`;
+  if (below) return `${t(on[on.length - 1])} or lower`;
+  return on.length > 1 ? `between ${t(on[0])} and ${t(on[on.length - 1])}` : on.length ? t(on[0]) : same(0) ? "zero" : "";
+}
+
 /** A structure's shape at expiry, as a small picture: the line drawn for every tile. */
 export const SHAPES: Record<string, string> = {
   short_straddle: "M2,24L20,4L38,24", short_strangle: "M2,24L13,6L27,6L38,24", iron_fly: "M2,20L10,20L20,4L30,20L38,20", iron_condor: "M2,20L9,20L15,6L25,6L31,20L38,20",

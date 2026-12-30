@@ -125,7 +125,7 @@ def test_the_appendix_lists_a_few_uncounted_companies_a_line_a_part_and_many_thr
     d = to_json(web.all_three(model, about)["analysis"])
     t = next(b for s in d["sections"] for b in s["blocks"] if b["id"] == "listed")
     assert [c["id"] for c in t["columns"]] == ["group", "names"] and not t["meta"].get("two_up")
-    model, about = F.golden("us-software")
+    model, about = F.golden("utilities")          # (changed on purpose, ov252: most of US software's listed companies are counted now)
     d = to_json(web.all_three(model, about)["analysis"])
     t = next(b for s in d["sections"] for b in s["blocks"] if b["id"] == "listed")
     assert t["meta"].get("two_up") and t["meta"].get("up") == 3

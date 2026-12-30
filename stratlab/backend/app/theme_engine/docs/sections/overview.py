@@ -26,6 +26,11 @@ def of_spans(ctx: Ctx, ref: str, whole: str) -> list[dict]:
     return [S.ref_cell(ctx.model, f"{ref}#n"), {"text": " of "}, S.ref_cell(ctx.model, whole), {"text": " companies"}]
 
 
+def abroad_spans(ctx: Ctx) -> list[dict]:
+    """How many of the companies counted are listed in the US and based abroad, under their count ("14 based abroad"); [] when none is."""
+    return [S.ref_cell(ctx.model, "model:abroad"), {"text": " based abroad"}] if refs.abroad_counted(ctx.model) else []
+
+
 def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
     m = "theme" if scope == "theme" else scope
     lender = f"{m}:nii_assets:median" in ctx.model.aggregates and not usable(ctx, f"{m}:ebitda:median")
@@ -33,7 +38,7 @@ def kpi_tiles(ctx: Ctx, scope: str = "theme") -> list[dict]:
         lender = theme_margin_key(ctx) == "roa"      # EBITDA margin of the one bank that files one, 34.5%, as the theme's median)
     of = lambda k: of_spans(ctx, f"{m}:{k}:median", f"{m}:members:count") if usable(ctx, f"{m}:{k}:median") else None      # noqa: E731
     tiles = [
-        _tile(ctx, f"{m}:members:count", "Companies counted"),
+        _tile(ctx, f"{m}:members:count", "Companies counted", abroad_spans(ctx) if scope == "theme" else None),
         _tile(ctx, f"{m}:revenue:sum", "Revenue, latest year", count_spans(ctx, f"{m}:revenue:sum#n", "company", "companies")
               if usable(ctx, f"{m}:revenue:sum") else None),
         _tile(ctx, f"{m}:cap:sum", "Market value", count_spans(ctx, f"{m}:cap:sum#n", "company", "companies")
@@ -78,7 +83,7 @@ def left_out_kind(d) -> str:
 def not_counted(ctx: Ctx) -> list[dict]:
     """rel225 (the first screen of the live Semiconductors page never said that TSMC, ASML and Arm are in no total; the Paper page never named ITC,
     whose paperboards are one of its four segments): the largest companies named with the theme and not counted, with the reason, largest first by
-    market value: those based abroad, then those with a part of their business in it. [] when there are none."""
+    market value: those based abroad that file nothing with the SEC (the others are counted), then those with a part of their business in it. [] when there are none."""
     from .base import by_cap
     m = ctx.model
     kinds: dict[str, list[str]] = {}
@@ -93,7 +98,7 @@ def not_counted(ctx: Ctx) -> list[dict]:
         if not syms:
             continue
         shown = syms[:NOT_COUNTED_NAMES]
-        spans.append({"text": (" " if spans else "") + ("Listed in the US but based abroad" if k == ABROAD else "With only a part of the business in this theme")
+        spans.append({"text": (" " if spans else "") + ("Based abroad, with no annual report at the SEC" if k == ABROAD else "With only a part of the business in this theme")
                       + ", so in no total, median or chart here: "})
         for i, s in enumerate(shown):
             spans += ([{"text": " and " if i == len(shown) - 1 and len(syms) == len(shown) else ", "}] if i else []) + [S.name_cell(m, s)]

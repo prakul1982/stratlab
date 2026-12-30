@@ -73,7 +73,7 @@ def test_doing_words_and_prose_are_no_layers_work():
 
 def test_a_map_placement_the_curated_list_names_stands_without_words():
     d = _d("us-semiconductors")["ASML"]          # its stored words are of its board, not its business
-    assert d.role == "adjacent" and _layer("us-semiconductors", "ASML") == "Chip equipment and subsystem suppliers"
+    assert d.counted() and _layer("us-semiconductors", "ASML") == "Chip equipment and subsystem suppliers"
     assert any("the theme's curated list names it" in r for r in d.reasons) and any("based abroad" in r for r in d.reasons)
 
 

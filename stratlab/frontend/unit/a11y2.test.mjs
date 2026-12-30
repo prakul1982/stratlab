@@ -15,7 +15,7 @@ test("A11Y-2: the policy pages' own row of links is not named like the footer's 
 });
 
 test("A11Y-2: each fund's sales table is named after the fund, so open folds do not repeat one region name", () => {
-  const page = read("src/pages/money/MutualFundsPage.tsx");
+  const page = read("src/pages/money/FundRows.tsx");          // (changed on purpose, 30 Dec 2026, Mutual funds as approved: a scheme and all of its own is FundRows.tsx)
   assert.match(page, /<DataTable label=\{`Redemptions matched to purchases, \$\{name\}`\}/);
 });
 

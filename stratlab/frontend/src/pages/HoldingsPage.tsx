@@ -8,23 +8,28 @@ import { usTodayNote } from "../lib/marketHours";
 import { aFile, ago, asOf as asOfText, dateOnly, daysOld, fmtDate, HOLDINGS_OLD_DAYS, inr, IST, istToday, marketTz, money, pct, price, qty as qtyText, safeHref, signTone, sourceWords, dateOnceIn } from "../lib/format";
 import { Modal } from "../components/ui";
 import { NoBreak } from "../components/NoBreak";
-import { Download, Plus, Trash, Upload } from "../components/Icons";
+import { Plus, Trash, Upload } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { dividendLines, HoldingsDividends, HoldingsNotices, useHoldingsActions } from "../components/HoldingsActions";
+import { HoldingsFilings, type HeldFiling } from "../components/HoldingsFilings";
 import { HoldingsPicture } from "../components/HoldingsPicture";
+import { BoxRow, GainBars, PARTS, Rows, SlimRow, SplitBar } from "../components/kit/blocks";
+import { gainRows, gainSaid, type GainRow } from "../lib/holdingsPicture";
 import { accountOf, filterHoldings, HOLD_ALLOWED, HOLD_FILINGS, HOLD_FILTERS, HOLD_GAINS, HOLD_KINDS, HOLD_MARKETS, HOLD_MOVES, HOLD_RESULTS, HOLD_TRENDS, HOLD_VIEW, HOLD_WEIGHTS, HOLD_WORTH, marketOf, rateOf, worthOf, type HoldHistory } from "../lib/holdingsPicture";
 import { useViewState } from "../lib/viewState";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns } from "../components/viz";
 import { SurvBadges } from "../components/Surveillance";
 import { EtfGapBadge } from "../components/EtfGap";
-import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Delta, Disclosure, EmptyState, ErrorState, Field, FigureTable, FormActions, FormGrid, PlanNote, Seg, ShareTable, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
+import { Badge, Card, CardHead, CsvButton, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, Field, FormActions, FormGrid, PlanNote, Seg, Signed, Spark, StockPicker, UploadButton, type Column, UploadProblem, usePhone, useUploadProblem } from "../components/kit";
 import { PlanInline } from "../components/PlanInterest";
 import { zerodhaEmpty, type ZerodhaRead } from "../lib/zerodha";
 import { orList } from "../lib/brokers";
 import { BrokerGuide } from "../components/BrokerGuide";
+import { InboxButton, InboxPanel, useInbox } from "../components/InboxPanel";
 import { SourceChip } from "../components/kit/SourceChip";
 import { dayLabel, dollarRate, editChange, importedLine, oldPart, pnlLabel, priceNote, syncedNote, type Change, type Closes, type HoldingSource, type Mkt } from "../lib/holdingsEdit";
 import { MemberScope } from "../components/MemberScope";
+import "../components/money/rows.css";
 import { tableCsv } from "../components/kit/DataTable";
 import { csvName } from "../lib/csv";
 import { downloadCsv } from "../lib/csvDownload";
@@ -101,9 +106,8 @@ const AVG: Limits = { min: 0, max: 1e8, optional: true };
 // feat110: the Portfolio X-ray tab is its own chunk, fetched only when the tab opens
 const XrayTab = lazy(() => import("./XrayTab"));
 
-type XrayReport = { parts: { name: string; columns: Column<never>[]; rows: never[] }[]; day: string };
 /** The X-ray's tables in one file, each under its own name. */
-function saveReport({ parts, day }: XrayReport) {
+function saveReport(parts: { name: string; columns: Column<never>[]; rows: never[] }[], day: string) {
   downloadCsv(csvName("X-ray of your holdings", day), ["X-ray of your holdings", day], parts.flatMap((p) => { const t = tableCsv(p.columns, p.rows); return [[], [p.name], t.head, ...t.rows]; }));
 }
 
@@ -112,7 +116,7 @@ function HoldingsPageInner() {
   const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
-  const [report, setReport] = useState<XrayReport | null>(null), onReport = useCallback((parts: XrayReport["parts"], day: string) => setReport({ parts, day }), []);
+  const [box, setBox] = useInbox(tab === "positions"), [mail, setMail] = useState(false);      // the statement inbox, one part with Mutual funds and Settings
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -443,34 +447,15 @@ function HoldingsPageInner() {
           {add.market === "US" && <p className="k-note">US stocks are valued in dollars, and added to your totals in rupees at the day's exchange rate. Sales of them are worked out from the trades on the <Link className="link" to="/money/us-tax">US stocks tax page</Link>, not from this list.</p>}
     </>
   );
-  const stand = () => { if (!view || !t) return null; return (
-          <BehindPart label="Where your stocks stand">
-            {/* TABLE-SWEEP: the totals as a table (the figure, the amount and its change), not four tiles.
-                Owner (18 Nov, "what ui is this"): on a laptop the four totals are one row across the card, each amount under its own
-                heading with its change under it, and the notes under the table; the half-width table with an empty half beside it is gone.
-                A phone keeps the stacked table (four columns do not fit 390 px). */}
-            {(() => {
-              const figs = [
-                { key: "value", label: "Current value", value: inr(t.value) },
-                { key: "invested", label: "Invested", value: inr(t.invested) },
-                { key: "pnl", label: pnlLabel("Unrealised P&L", t.pnl_partial), value: t.pnl == null ? "–" : inr(t.pnl), tone: signTone(t.pnl),
-                  note: t.pnl == null ? undefined : <><Delta value={t.pnl}>{pct(t.pnl_pct)}</Delta>{t.pnl_partial ? ` on the ${t.pnl_partial.priced} with a price; the rest are at cost` : ""}</> },
-                { key: "day", label: dayLabel(t.session, istToday(), (d) => fmtDate(d, { weekday: true, year: false })), value: t.day == null ? "–" : inr(t.day), tone: signTone(t.day),
-                  note: t.day == null ? undefined : <Delta value={t.day}>{pct(t.day_pct, 2)}</Delta> },
-              ];
-              const notes = (
-            <div className="h-sum-notes">
-            <p className="k-note">
-              {/* "imported from … on 25 Oct": a login's holdings are as of when they were read, not a live connection (LIVE9B-021) */}
-              {/* LIVE10B-026: each source once, with one date of its own (the day in India's time; "(3 h ago)" only while it is recent) */}
-              {t.count} stock{t.count === 1 ? "" : "s"}{importedLine(view.sources, { source: view.source, at: view.updated_at }, (d) => fmtDate(d, { year: false, tz: IST }), sourceWords,
-                (d) => ((daysOld(d) ?? 99) < 7 ? ago(d) : null))}
-              {(() => { const n = priceNote(view.prices, view.closes, rows, (d) => fmtDate(d, { weekday: true, year: false })); return n && ` · ${n}`; })()}
-            </p>
-            {(() => {
-              const old = oldPart(view.sources, view.updated_at, t.count, (d) => daysOld(d), HOLDINGS_OLD_DAYS);
-              return old && <p className="k-note" data-testid="holdings-old">{old.words} {old.days} days old: the prices are today's, the shares and quantities as imported. Import again to bring in any trades since.</p>;
-            })()}
+  // what makes the gain, and all the page's words about what is left out of the totals
+  const gains = gainRows(rows, rate);
+  const gained = () => { if (!view || !t) return null; return (
+          <BehindPart label="What made your gain">
+            <div className="h-gain">
+            {gainSaid(gains) && <p className="k-note">{gainSaid(gains)}</p>}
+            <GainBars label="Gain by stock, most gained first" scroll={rows.length > 8 ? 420 : undefined} testId="h-gains" rows={gains.map((g) => ({ id: g.id, name: g.symbol, to: g.to, value: g.value, text: `${(g.value ?? 0) > 0 ? "+" : ""}${inr(g.value)}`, pct: g.pct == null ? undefined : pct(g.pct), why: g.why }))}
+              total={t.pnl == null ? null : { text: `${t.pnl > 0 ? "+" : ""}${inr(t.pnl)}`, pct: pct(t.pnl_pct), value: t.pnl }} />
+            {t.pnl_partial && <p className="k-note">{pnlLabel("Unrealised P&L", t.pnl_partial)}: on the {t.pnl_partial.priced} with a price; the rest are at cost.</p>}
             {t.no_cost && (
               <p className="k-note">
                 Not in these totals: {t.no_cost.symbols.join(", ")} ({t.no_cost.count === 1 ? "no buy price" : "no buy prices"}), worth {inr(t.no_cost.value)} now{view.usd_inr && rows.some((r) => isUS(r) && t.no_cost!.symbols.includes(r.symbol)) ? ` (at ${dollarRate(view.usd_inr, view.usd_inr_at)})` : ""}, except Today, which includes {t.no_cost.count === 1 ? "its" : "their"} change.
@@ -491,21 +476,15 @@ function HoldingsPageInner() {
               </p>
             )}
             </div>
-              );
-              if (phone) return (
-            <div className="h-sum">
-            <FigureTable label="Where your stocks stand" header="Total" valueHeader="Amount" noteHeader="Change" rows={figs} />
-              {notes}
-            </div>);
-              const cols: Column<typeof t>[] = figs.map((f) => ({ key: f.key, header: f.label, cell: () => <>
-                <span className={`h-total${f.tone && /up|pos/.test(f.tone) ? " k-up" : f.tone && /down|neg/.test(f.tone) ? " k-down" : ""}`}>{f.value}</span>
-                {f.note && <span className="k-sub-line">{f.note}</span>}</> }));
-              return (
-            <div className="h-sum wide">
-              <DataTable label="Where your stocks stand" rows={[t]} rowKey={() => "totals"} columns={cols} />
-              {notes}
-            </div>);
-            })()}
+          </BehindPart>); };
+  // the file itself: how many stocks, where from and when, and how old
+  const file = () => { if (!view || !t) return null; return (
+          <BehindPart label="Your holdings file">
+            <SlimRow icon="doc" tint="blue" name={`${t.count} stock${t.count === 1 ? "" : "s"}`} testId="h-file-row" actions={<><button type="button" className="btn quiet sm" onClick={() => { setImporting(true); window.scrollTo({ top: 0 }); }}>Import again</button><button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button></>}>
+              {importedLine(view.sources, { source: view.source, at: view.updated_at }, (d) => fmtDate(d, { year: false, tz: IST }), sourceWords, (d) => ((daysOld(d) ?? 99) < 7 ? ago(d) : null)).replace(/^\W+/, "").replace(/^./, (c) => c.toUpperCase())}
+              {(() => { const n = priceNote(view.prices, view.closes, rows, (d) => fmtDate(d, { weekday: true, year: false })); return n && ` · ${n}`; })()}
+              {old && <span data-testid="holdings-old"> · {old.words} {old.days} days old: the prices are today's, the shares and quantities as imported. Import again to bring in any trades since.</span>}
+            </SlimRow>
           </BehindPart>); };
   const xray = tab === "xray" && (some || (!view && !error));
   const toTab = (v: string) => { const n = new URLSearchParams(params); if (v === "xray") n.set("tab", "xray"); else n.delete("tab"); setParams(n, { replace: true }); };
@@ -518,22 +497,23 @@ function HoldingsPageInner() {
       <CalmHead eyebrow="Money · Portfolio" title="X-ray of your holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined} asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         lede="Against the index, what a few holdings carry, and how far they fell." info="Worked from your own stored holdings, trades and funds. Facts, not advice, and only you can see them." infoLabel="About the X-ray">
         {seg}
-        <button type="button" className="viz-pick pop-btn" disabled={!report} title="Every table of the X-ray in one file, to open in a spreadsheet" onClick={() => report && saveReport(report)}><Download size={16} />Report</button>
       </CalmHead>
-  ) : (
+  ) : (<>
       <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
         asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         actions={view?.us_prices_at ? <Badge>US prices as of {asOfText(view.us_prices_at, { tz: marketTz("US") })}</Badge> : undefined}
         lede="Each stock at its latest price: the last close when the market is shut."
         info="Your broker's holdings file, valued at the latest prices: each stock's value, gain or loss, and your sector mix. Facts, not advice. Only you can see your holdings." infoLabel="About your holdings">
         {seg}
+        <InboxButton box={box} open={mail} onOpen={setMail} />
         {empty ? <button type="button" className="viz-pick pop-btn" onClick={() => goTo('main input[aria-label="Holdings file"]')}><Upload size={16} />Import a file</button>
           : <PopButton label="Import from your broker" text="Import a file" icon={<Upload size={16} />} wide disabled={!view} at={[importing, setImporting]} testId="holdings-import">
               <div className="hold-box" data-arrange="off"><CardHead title="Import from your broker" info={importInfo} />{importForm}{guide}</div></PopButton>}
         {empty ? <button type="button" className="viz-pick pop-btn" data-filled="" onClick={() => goTo("#h-add input")}><Plus size={16} />Add a stock</button>
           : <PopButton label="Add a stock by hand" text="Add a stock" icon={<Plus size={16} />} wide filled disabled={!view} at={[adding, setAdding]} testId="holdings-add"><div className="hold-box" data-arrange="off"><CardHead title="Add a stock by hand" />{addForm}</div></PopButton>}
       </CalmHead>
-  );
+      {mail && box && <InboxPanel box={box} set={setBox} what="holdings" />}
+  </>);
   const accounts = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map(accountOf))].sort().map((x) => ({ value: x, label: x }))], [rows]);
   const sectors = useMemo(() => [{ value: "", label: "All" }, ...[...new Set(rows.map((r) => r.sector))].sort().map((x) => ({ value: x, label: x }))], [rows]);
   const off = (k: (typeof HOLD_FILTERS)[number]) => () => set({ [k]: "" });
@@ -563,9 +543,9 @@ function HoldingsPageInner() {
   const said = t && { value: t.value, invested: t.invested, pnl: t.pnl, pnl_pct: t.pnl_pct, day: t.day, day_pct: t.day_pct, dayName: dayLabel(t.session, istToday(), (d) => fmtDate(d, { weekday: true, year: false })),
     pnlNote: t.pnl != null && t.pnl_partial ? `On the ${t.pnl_partial.priced} of ${t.pnl_partial.lines} with a price; the rest are at cost.` : null };
   const nothing = <EmptyState title="No holding matches these filters" action={{ label: "Clear filters", onClick: () => reset([...HOLD_FILTERS]) }}>Try a wider range, or another word.</EmptyState>;
-  type Filing = { symbol: string; at: string; label: string; subject: string; url: string | null };
-  const allFilings: Filing[] = withFilings.flatMap((r) => facts!.rows[r.symbol].recent.map((x) => ({ symbol: r.symbol, at: x.at, label: x.label, subject: x.subject, url: x.url })));
-  const filingCols: Column<Filing>[] = [{ key: "s", header: "Stock", cell: (x) => x.symbol }, { key: "d", header: "Date", cell: (x) => dateOnly(x.at), csv: (x) => x.at }, { key: "l", header: "Kind", cell: (x) => x.label }, { key: "t", header: "Subject", cell: (x) => x.subject }, { key: "u", header: "Link", cell: (x) => x.url, csv: (x) => x.url ?? "" }];
+  const allFilings: HeldFiling[] = withFilings.flatMap((r) => facts!.rows[r.symbol].recent.map((x) => ({ symbol: r.symbol, at: x.at, label: x.label, severity: x.severity, subject: x.subject, url: x.url }))).sort((a, b) => b.at.localeCompare(a.at));
+  const gainCols: Column<GainRow>[] = [{ key: "s", header: "Stock", cell: (g) => g.symbol }, { key: "g", header: "Unrealised P&L (₹)", cell: (g) => g.value, csv: (g) => g.value ?? "" }, { key: "p", header: "Unrealised P&L (%)", cell: (g) => g.pct, csv: (g) => g.pct ?? "" }, { key: "w", header: "Note", cell: (g) => g.why, csv: (g) => g.why ?? "" }];
+  const filingCols: Column<HeldFiling>[] = [{ key: "s", header: "Stock", cell: (x) => x.symbol }, { key: "d", header: "Date", cell: (x) => dateOnly(x.at), csv: (x) => x.at }, { key: "l", header: "Kind", cell: (x) => x.label }, { key: "t", header: "Subject", cell: (x) => x.subject }, { key: "u", header: "Link", cell: (x) => x.url, csv: (x) => x.url ?? "" }];
   const share = view?.allocation ?? [], shareCols: Column<(typeof share)[number]>[] = [{ key: "s", header: "Sector", cell: (a) => a.sector }, { key: "n", header: "Holdings", cell: (a) => a.count, csv: (a) => a.count }, { key: "v", header: "Value (₹)", cell: (a) => inr(a.value), csv: (a) => a.value }, { key: "p", header: "Share (%)", cell: (a) => a.pct, csv: (a) => a.pct }];
   const totalCols: Column<NonNullable<typeof t>>[] = [["Current value (₹)", "value"], ["Invested (₹)", "invested"], ["Unrealised P&L (₹)", "pnl"], ["Unrealised P&L (%)", "pnl_pct"], ["Last session (₹)", "day"], ["Last session (%)", "day_pct"]].map(([header, k]) => ({ key: k, header, cell: (x) => x[k as "value"], csv: (x) => x[k as "value"] }));
   const income = actions.data ? [...actions.data.ahead.map((d) => ({ ...d, when: "ahead" })), ...actions.data.received.map((d) => ({ ...d, when: "last 12 months" }))] : [];
@@ -574,7 +554,7 @@ function HoldingsPageInner() {
   return (
     <div className="k-page">
       {head}
-      {xray && !view ? <Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card> : xray ? <Suspense fallback={<Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card>}><XrayTab rows={rows} onReport={onReport} /></Suspense> : (<>
+      {xray && !view ? <Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card> : xray ? <Suspense fallback={<Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card>}><XrayTab rows={rows} onReport={saveReport} /></Suspense> : (<>
       {!empty && !error && filters}
       {resultCard}
 
@@ -617,44 +597,25 @@ function HoldingsPageInner() {
             </>} />
         ) : <Card className="viz-card"><div className="viz-part">{nothing}</div></Card>}
         <Behind page="holdings" rows={[
-          { id: "h-summary", open: "wide", name: "Where your stocks stand", count: t!.count, what: "the totals, where they were imported from, and what is left out of them", csv: { name: "holdings totals", columns: totalCols, rows: [t!] }, body: stand },
-          { id: "h-sectors", name: "By sector", count: share.length, what: "each sector's value, share and holdings", csv: { name: "holdings by sector", columns: shareCols, rows: share }, body: () => (
+          { id: "h-summary", open: "main", name: "What made your gain", count: t!.count, what: "each stock's gain or loss, and what is left out of the totals", csv: { name: "holdings gains", columns: gainCols, rows: gains }, body: gained },
+          { id: "h-sectors", open: "side", name: "By sector", count: share.length, what: "each sector's value, share and holdings", csv: { name: "holdings by sector", columns: shareCols, rows: share }, body: () => (
             <BehindPart label="By sector">
-            {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
-            <ShareTable label="Holdings by sector" head="Sector" countHead="Holdings" footnote={`Share of the current value${rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.`}
-              rows={share.map((a) => ({ key: a.sector, name: a.sector, count: a.count, value: inr(a.value), pct: a.pct }))} />
+              {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
+              <Rows label="Holdings by sector" scroll={share.length > 5 ? 470 : undefined} testId="h-sector-rows">{share.map((a, i) => { const held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
+                <BoxRow key={a.sector} name={a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? held.join(", ") : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
+              <p className="k-note">Share of the current value{rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.</p>
             </BehindPart>) },
-          dividendLines(actions.data) > 0 && { id: "holdings-dividends", name: "Dividends", count: dividendLines(actions.data), what: `${inr(actions.data!.ahead_total)} announced, ${inr(actions.data!.received_total)} in the last 12 months (estimated)`, csv: { name: "holdings dividends", columns: incomeCols, rows: income },
+          dividendLines(actions.data) > 0 && { id: "holdings-dividends", open: "wide", name: "Dividends", count: dividendLines(actions.data), what: `${inr(actions.data!.ahead_total)} announced, ${inr(actions.data!.received_total)} in the last 12 months (estimated)`, csv: { name: "holdings dividends", columns: incomeCols, rows: income },
             body: () => <BehindPart label="Dividends"><HoldingsDividends data={actions.data!} /></BehindPart> },
-          withFilings.length > 0 && { id: "h-filings", name: "Recent filings", count: allFilings.length, what: `from the companies' own exchange filings, for ${withFilings.length} stock${withFilings.length === 1 ? "" : "s"}`, csv: { name: "holdings filings", columns: filingCols, rows: allFilings },
-            body: () => (<BehindPart label="Recent filings" info={<>From the companies' own exchange filings, sorted by fixed rules you can read on the <Link className="link" to="/research/filings">Red flags</Link> page.</>}>
-              <div className="h-filings">
-                {withFilings.map((r) => {
-                  const f = facts!.rows[r.symbol];
-                  return (
-                    <div key={r.symbol} className="k-stack">
-                      <div className="k-row"><b>{r.symbol}</b>{f.flags.length > 0 && <span className="k-note">Last 3 months: {f.flags.join(" · ")}</span>}</div>
-                      {f.recent.map((x, i) => (
-                        // MO-2: one grid for every line, so the dates, tags and titles line up in columns (a flex row put each
-                        // tag wherever its date ended, and the title a few pixels lower than the tag)
-                        <div key={i} className="h-filing k-small">
-                          <span className="k-note">{dateOnly(x.at)}</span>
-                          <Badge dot={false}>{x.label}</Badge>
-                          {x.url ? <a className="link k-any" href={safeHref(x.url)} target="_blank" rel="noreferrer">{x.subject || "Filing"}</a> : <span className="k-any">{x.subject}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            </BehindPart>) },
+          withFilings.length > 0 && { id: "h-filings", open: "wide", name: "Recent filings", count: allFilings.length, what: `from the companies' own exchange filings, for ${withFilings.length} stock${withFilings.length === 1 ? "" : "s"}`, csv: { name: "holdings filings", columns: filingCols, rows: allFilings },
+            body: () => <BehindPart label="Recent filings"><HoldingsFilings filings={allFilings} flags={withFilings.map((r) => ({ symbol: r.symbol, flags: facts!.rows[r.symbol].flags })).filter((x) => x.flags.length > 0)} /></BehindPart> },
+          { id: "h-file", open: "wide", name: "Your holdings file", what: "where it came from, when, and how to bring it again or delete it", csv: { name: "holdings totals", label: "The totals", columns: totalCols, rows: [t!] }, body: file },
           { id: "h-made", name: "How these figures are made, and kept", what: "the days drawn, the prices, and who sees them", body: () => (
             <HowMade>
               <p>Your holdings are stored with your account only, used for this page and your My Stocks newsletter, and never shared. Values use the latest prices; P&amp;L is before charges and taxes. Nothing here is investment advice.</p>
               <p>The line through the past is worked from each stock's daily closes{history?.days.length ? ` since ${fmtDate(history.days[0])}` : ""}. A holdings file says what you hold and what it cost, not when you bought it, so a stock is drawn at today's shares and cost on every day, unless the trades you uploaded for <Link className="link" to="/tax-report">Capital gains tax</Link> add up to exactly what you hold: then its shares and cost step on the days of those trades.</p>
               <p>"Over the period" and "Deepest fall" leave aside money put in or taken out. The index line puts the same money in the index: what your holdings were worth on the first day drawn, and each rupee put in or taken out since. US stocks are in rupees at today's rate on every day. On a phone the smallest blocks are drawn a little larger than their share, so that each can be pressed.</p>
               {(history?.left_out.length ?? 0) > 0 && <p>Not in the line: {history!.left_out.join(", ")}, with no buy price or no past prices.</p>}
-              <p><button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button></p>
             </HowMade>) },
         ]} />
       </>)}

@@ -1,0 +1,153 @@
+/* The menu, "Contents" (the owner's pick, 29 Dec): each entry says what is inside before it is opened. The frame it stands in, its links and its
+   pop-ups are in styles.css (shell); here are the rows, the strip of icons and the phone's page of it. Only a signed-in page loads this file. */
+.shell, .phone-bar { --ease: cubic-bezier(.2, .7, .2, 1); }
+[data-tint="blue"] { --sq: var(--t-blue); --sq-ink: var(--t-blue-ink); }
+[data-tint="orange"] { --sq: var(--t-orange); --sq-ink: var(--t-orange-ink); }
+[data-tint="green"] { --sq: var(--t-green); --sq-ink: var(--t-green-ink); }
+[data-tint="gold"] { --sq: var(--t-gold); --sq-ink: var(--t-gold-ink); }
+[data-tint="purple"] { --sq: var(--t-purple); --sq-ink: var(--t-purple-ink); }
+[data-tint="grey"] { --sq: var(--t-grey); --sq-ink: var(--t-grey-ink); }
+.side-short, .side-where, .phone-bar, .acct-more { display: none; }
+
+/* the search box's words and its keys on one line, whichever keys they are */
+.sidebar .search-btn { gap: 7px; padding: 0 6px 0 10px; }
+.search-btn kbd { padding: 1px 4px; font: 400 12px var(--sans); white-space: nowrap; }
+
+/* the space's home and the Calendar: two boxes, each as wide as its words need */
+.side-two { flex: none; display: flex; gap: 8px; }
+.side-two > .side-list { flex: auto; min-width: 0; }
+.side-two a { flex: 1; gap: 8px; height: 44px; padding: 0 9px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--box); font-size: 13.5px; white-space: nowrap; }
+.side-two a:hover { background: var(--box) linear-gradient(var(--side-hover), var(--side-hover)); }
+.side-two a > svg { flex: none; color: var(--ink-2); }
+.side-two a.active { border-color: var(--blue); background: var(--on-box); box-shadow: none; }
+.side-two a.active > svg { color: var(--blue-ink); }
+.side-date { flex: none; display: grid; align-content: center; justify-items: center; width: 28px; height: 32px; border-radius: 8px; background: var(--t-orange); color: var(--orange-ink); font: 400 12px/1.05 var(--sans); letter-spacing: -.01em; }
+.side-date b { font: 600 13px/1.1 var(--sans); }
+
+/* the rows, in one outlined box with thin lines between them */
+.side-entries, .side-rows { flex: none; border: 1px solid var(--tile-line); border-radius: 15px; background: var(--box); }
+.side-entry + .side-entry { border-top: 1px solid var(--line); }
+.side-rows > * + * { position: relative; margin-top: 1px; }
+.side-rows > * + *::before { content: ""; position: absolute; inset: -1px 0 auto; height: 1px; background: var(--line); }
+.side-group { flex: none; display: flex; flex-direction: column; gap: 7px; }
+.side-group > .side-head { margin: 3px 0 0 4px; }
+.side-entry > .side-head { height: 48px; }
+.side-entry > .side-head > a, .side-rows > a { gap: 11px; height: 48px; padding: 0 4px 0 11px; border-radius: 13px; }
+.side-entry > .side-head > .side-toggle { margin-right: 4px; }
+.sidebar .side-chev svg, .side-hide svg, .side-show svg { width: 16px; height: 16px; stroke-width: 2.4; }
+/* the marked row is the whole row, its arrow with it */
+.side-entry > .side-head:has(> a.active) { border-radius: 13px; background: var(--on-box); box-shadow: inset 0 0 0 1.3px var(--blue); }
+.side-entry > .side-head > a.active { background: none; box-shadow: none; }
+.side-sq { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--sq); color: var(--sq-ink); }
+.side-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.side-name { display: flex; align-items: center; gap: 6px; line-height: 1.25; }
+.side-what { overflow: hidden; color: var(--muted); font: 400 12.5px/1.3 var(--sans); white-space: nowrap; }
+.side-what::after { content: attr(data-what); }
+
+/* a section opens and folds in 200ms. Folded, its pages keep `hidden` (out of the Tab order and of a screen reader) and only their height goes */
+.side-fold { display: grid; grid-template-rows: 1fr; overflow: hidden; }
+.side-entry[data-open="false"] > .side-fold { grid-template-rows: 0fr; }
+.side-fold > .side-sub { min-height: 0; overflow: hidden; }
+.side-fold > .side-sub[hidden] { display: flex !important; visibility: hidden; }
+.side-sub::after { content: ""; flex: none; height: 8px; }
+.sidebar[data-moves] .side-fold { transition: grid-template-rows .2s var(--ease); }
+.sidebar[data-moves] .side-fold > .side-sub { transition: visibility 0s; }
+.sidebar[data-moves] .side-fold > .side-sub[hidden] { transition: visibility 0s .2s; }
+
+/* the strip of icons: the same menu at 76px, each icon over its word */
+@media (min-width: 901px) {
+  .slim .sidebar { z-index: 31; }                       /* its pop-ups stand over the page */
+  .slim .sidebar .side-top { gap: 4px; padding: 6px 4px 0; }
+  .slim .side-brand { flex-direction: column; height: auto; margin: 0; padding: 0; gap: 2px; }
+  .slim .side-brand .logo-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .slim .side-show { width: 44px; height: 24px; }
+  .slim .space-switch { flex-direction: column; gap: 1px; height: auto; padding: 2px; }
+  .slim .space-switch button { flex-direction: column; gap: 1px; height: 38px; padding: 0; font-size: 12px; line-height: 14px; }
+  .slim .space-switch button > svg { display: block; width: 16px; height: 16px; }
+  .slim .side-new, .slim .sidebar .search-btn { flex-direction: column; justify-content: center; gap: 1px; height: 44px; margin: 0; padding: 0; font-size: 12px; line-height: 15px; }
+  .slim .side-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .slim .search-btn .side-long, .slim .search-btn kbd { display: none; }
+  .slim .side-short { display: block; }
+  .slim .side-groups { gap: 6px; padding: 6px 4px 8px; -webkit-mask-image: none; mask-image: none; scrollbar-width: none; }
+  .slim .side-two { flex-direction: column; gap: 4px; }
+  .slim .side-two a { flex-direction: column; justify-content: center; gap: 1px; height: auto; min-height: 46px; padding: 4px 2px; font-size: 12px; font-weight: 500; line-height: 14px; text-align: center; }
+  .slim .side-two .side-home-label { white-space: normal; }
+  .slim .side-two .side-date { height: 28px; }
+  .slim .side-entry > .side-head { position: relative; height: auto; }
+  .slim .side-entry > .side-head > a, .slim .side-rows > a { flex-direction: column; justify-content: flex-start; gap: 3px; height: auto; min-height: 50px; padding: 5px 1px; font-size: 12px; font-weight: 500; text-align: center; }
+  .slim .side-words { flex: none; max-width: 100%; }
+  .slim .side-name { flex-direction: column; gap: 1px; line-height: 14px; }
+  .slim .side-what { display: none; }
+  .slim .side-list a.in-section { font-weight: 600; }
+  .slim .side-entry > .side-head > .side-toggle { position: absolute; top: 6px; right: -2px; width: 24px; height: 26px; margin: 0; }
+  .slim .side-toggle[aria-expanded="true"] .side-chev { transform: none; }
+  .slim .side-group { gap: 4px; }
+  .slim .side-group > .side-head { margin: 0; justify-content: center; text-align: center; }
+  .slim .side-title { font-size: 12px; line-height: 14px; }
+  .slim .side-more { padding: 1px 0; white-space: nowrap; }
+  .slim .side-more svg { display: none; }
+  .slim .side-note-wrap { padding: 8px 2px; font-size: 12px; text-align: center; }
+  /* a section's pages, beside the strip (Shell sets --fly: level with its icon, wholly on the screen) */
+  .slim .side-fold { display: contents; }
+  .slim .side-fold > .side-sub { position: fixed; z-index: 45; top: var(--fly, 8px); left: calc(var(--side) + 4px); width: 232px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 8px;
+    border: 1px solid var(--box-line); border-radius: 13px; background: var(--box); box-shadow: var(--shadow); transition: none; }
+  .slim .side-fold > .side-sub[hidden] { display: none !important; }
+  .slim .side-sub::after { content: none; }
+  .slim .side-foot { flex-direction: column; align-items: stretch; margin: 0 4px 8px; }
+  .slim .acct-btn { justify-content: center; height: 44px; padding: 0; }
+  .slim .acct-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .slim .mkt-btn { flex-direction: column; justify-content: center; gap: 3px; height: 34px; padding: 0 0 4px; font-size: 12px; line-height: 14px; }
+  .slim .side-pop { right: auto; width: 260px; }
+}
+
+/* a phone: the four spaces and Search along the foot of every page, and the menu as a page of its own that ends in the same bar */
+@media (max-width: 900px) {
+  .phone-bar { position: fixed; inset: auto 0 0; z-index: 38; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .k-page > .ln-dock { bottom: var(--bar); }            /* a notebook's Lab notes tab stands on the bar */
+  .phone-bar, .sidebar .side-top::after { height: var(--bar); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); background: var(--paper-2); }
+  .phone-bar button, .sidebar .space-switch button, .sidebar .search-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 59px; min-height: 0; padding: 0;
+    border: 0; border-radius: 0; background: none; color: var(--ink-2); font: 400 12px/1.2 var(--sans); cursor: pointer; }
+  .phone-bar button.on, .sidebar .space-switch button[aria-pressed="true"] { background: none; color: var(--blue); font-weight: 600; }
+  .phone-bar button:focus-visible, .sidebar .space-switch button:focus-visible, .sidebar .search-btn:focus-visible { outline-offset: -3px; }
+  .sidebar .space-switch button > svg, .sidebar .space-switch button[aria-pressed="true"] > svg, .sidebar .search-btn > svg { display: block; width: 20px; height: 20px; color: inherit; }
+
+  /* the menu's page: the logo, the space and its groups, its button, home and Calendar, the rows, the account, the bar */
+  .sidebar { padding-bottom: var(--bar); background: var(--paper); font-size: 15px; }
+  .sidebar > * { width: 100%; max-width: 620px; margin-inline: auto; }
+  .sidebar .side-top { display: contents; }
+  .sidebar .side-top::after { content: ""; position: absolute; inset: auto 0 0; }
+  .sidebar .side-top > * { width: calc(100% - 32px); max-width: 588px; margin-inline: auto; }
+  .sidebar .side-top > .space-switch, .sidebar .side-top > .search-btn { position: absolute; z-index: 1; bottom: env(safe-area-inset-bottom, 0px); max-width: none; margin: 0; height: 59px; }
+  .sidebar .side-top > .space-switch { left: 0; width: 80%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  .sidebar .side-top > .search-btn { right: 0; width: 20%; }
+  .search-btn .side-long, .search-btn kbd { display: none; }
+  .search-btn .side-short { display: block; }
+  .sidebar .side-brand { flex: none; height: 52px; margin-block: 4px 2px; padding: 0; }
+  .topbar .icon-btn { text-decoration: none; }
+  .side-where { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .side-where .serif { font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+  .side-where .muted { font-size: 14px; }
+  .sidebar .side-new { flex: none; height: 40px; margin-top: 8px; }
+  .side-groups { gap: 12px; padding: 10px 16px 12px; }
+  .side-two a { justify-content: center; gap: 9px; height: 46px; font-size: 14.5px; }
+  .side-entry > .side-head { height: 62px; }
+  .side-entry > .side-head > a, .side-rows > a { gap: 14px; height: 62px; padding: 0 4px 0 14px; }
+  .side-sq { width: 38px; height: 38px; border-radius: 12px; }
+  .side-sq > svg { width: 18px; height: 18px; }
+  .side-name { font-size: 15.5px; }
+  .side-what { font-size: 13.5px; }
+  .side-title { min-height: 0; font-size: 13.5px; }
+  .side-toggle { color: var(--ink-2); }
+  .side-toggle .side-chev { transform: rotate(90deg); }
+  .side-toggle[aria-expanded="true"] .side-chev { transform: rotate(270deg); }
+  .side-sub { padding: 0 10px 0 56px; }
+  .side-list.side-sub a { font-size: 15px; }
+  .side-foot { width: calc(100% - 32px); max-width: 588px; margin-block: 4px 8px; border-radius: 15px; }
+  .acct-btn { gap: 14px; height: 60px; padding: 0 6px 0 13px; font-size: 15.5px; }
+  .acct-btn .avatar { width: 38px; height: 38px; border-radius: 12px; font-size: 16px; }
+  /* "Account and settings", and under it the plan and what else is there */
+  .acct-words { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acct-more { display: inline; }
+  .acct-btn .plan-tag, .acct-btn .acct-what { font: 400 13.5px/1.3 var(--sans); color: var(--muted); }
+  .mkt-btn { height: 60px; padding-right: 14px; font-size: 13.5px; }
+}

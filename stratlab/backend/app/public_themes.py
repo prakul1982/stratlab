@@ -125,6 +125,16 @@ def entries(region: str | None = None) -> list[dict]:
         if cur and cur[1]["rules"] >= theme_base.RULES:
             cur[1]["aliases"] = [x for x in dict.fromkeys(cur[1]["aliases"] + [row["slug"]] + row["aliases"]) if x and x != cur[1]["slug"]]
             best.pop(k, None)
+    # one theme to a reader: two entries whose shown name, and so whose address, is the same ("Non-bank lenders" twice, the owner, December 2026):
+    # the one read last stands, and the other's addresses lead to it
+    shown: dict = {}
+    for k, (rank, row) in sorted(best.items(), key=lambda t: t[1][0], reverse=True):
+        if gated.get(k):
+            continue
+        first = shown.setdefault((row["region"], row["slug"]), row)
+        if first is not row:
+            first["aliases"] = [x for x in dict.fromkeys(first["aliases"] + row["aliases"]) if x and x != first["slug"]]
+            best.pop(k)
     # e82 (LIVE18A-002): a theme is offered here only once its newest entry passes the quality gate (theme_library.gate_why)
     return sorted((row for k, (_, row) in best.items() if not gated.get(k)), key=lambda x: (x["region"], x["label"].lower()))
 

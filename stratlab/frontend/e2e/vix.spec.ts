@@ -82,7 +82,7 @@ test("the Trade home has no positioning card, only a link to the Positioning pag
   await link.click();
   await expect(page).toHaveURL(/\/trade\/positioning$/);
   await expect(page.getByRole("heading", { name: "Positioning", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("pos-picture")).toContainText("India VIX", { timeout: 30_000 });      // (Release 241: its figure is in the picture, the panel a part)
+  await expect(page.locator('[data-row="india-vix"]')).toContainText(/India VIX\s*[\d.]+ now/, { timeout: 30_000 });      // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: its figure is on its own box)
   await openRow(page, "india-vix");
   await expect(page.getByTestId("vix-figs")).toBeVisible({ timeout: 30_000 });
   await sane(page, errors);

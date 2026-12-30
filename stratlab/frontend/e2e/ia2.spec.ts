@@ -111,12 +111,17 @@ test("item 36: each heading lists its pages; the section you are in is open, the
   await today.focus();
   await page.keyboard.press("Enter");
   await expect(today).toHaveAttribute("aria-expanded", "true");
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): one open at a time in Invest, so the one that was open folds
+  await expect(nav.getByRole("button", { name: "Find stocks pages", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(nav.locator("#side-sub-find-stocks")).toBeHidden();
   await expect(nav.locator("#side-sub-market-today").getByRole("link")).toHaveText(NAV.invest.groups.find((g) => g.id === "market-today")!.pages.map((p) => p.label));
   await page.reload();
   await expect(mainNav(page).getByRole("button", { name: "Market today pages", exact: true })).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });
   await mainNav(page).getByRole("button", { name: "Market today pages", exact: true }).click();
   await expect(mainNav(page).getByRole("button", { name: "Market today pages", exact: true })).toHaveAttribute("aria-expanded", "false");
-  // the section you are in can be folded too; coming back into it opens it again
+  // the section you are in can be opened and folded too; coming back into it opens it again
+  await mainNav(page).getByRole("button", { name: "Find stocks pages", exact: true }).click();
+  await expect(mainNav(page).locator("#side-sub-find-stocks")).toBeVisible();
   await mainNav(page).getByRole("button", { name: "Find stocks pages", exact: true }).click();
   await expect(mainNav(page).locator("#side-sub-find-stocks")).toBeHidden();
   // a heading still opens its first page, and its section opens
@@ -128,9 +133,12 @@ test("item 36: each heading lists its pages; the section you are in is open, the
   expect(errors).toEqual([]);
 });
 
-test("item 36: on a 1280x800 laptop the menu does not scroll with the section you are in open, in every space", async ({ page }, info) => {
+// (changed on purpose, the "Contents" menu, owner 29 Dec 2026): the rows carry a second line and are 48px, not 32, so on a 1280x800 laptop the longest sections (Companies, Market today,
+// Market data and Results & IPOs in Invest, the notebooks in Trade) run past the menu's foot, where "More below" says so; every other one still fits,
+// and at 1440x900 all do. Nothing runs past its edge at either.
+test("item 36: the menu fits a 1440x900 laptop with the section you are in open, in every space, and says 'More below' where a 1280x800 one doesn't", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a laptop's size");
-  await open(page, "/invest", who(false), 1280, 800);
+  await open(page, "/invest", who(false), 1440, 900);
   // a person with many notebooks: the menu lists six of them and "All 8 notebooks" under Notebooks, the longest a section gets
   await page.route(`${process.env.E2E_API ?? "http://127.0.0.1:8765"}/notebooks`, (r) => r.request().method() !== "GET" ? r.fallback() : r.fulfill({ json: Array.from({ length: 8 }, (_, i) => ({
     id: `nb-${i}`, name: `Opening range breakout with a long name ${i}`, pinned: i < 2, instrument: { market: "IN", symbol: "RELIANCE" }, summary: { experiments: 2, last_verdict: "robust" } })) }));
@@ -154,6 +162,14 @@ test("item 36: on a 1280x800 laptop the menu does not scroll with the section yo
     const over = await nav.evaluate((el) => el.scrollHeight - el.clientHeight);
     expect(over, `${to}: the menu scrolls by ${over}px`).toBeLessThanOrEqual(0);
     await expect(side(page).locator(".side-more")).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(async () => {
+      const small = await nav.evaluate((el) => ({ over: el.scrollHeight - el.clientHeight, side: el.scrollWidth - el.clientWidth }));
+      expect(small.side, `${to} at 1280: nothing runs past the menu's edge`).toBeLessThanOrEqual(0);
+      expect(await side(page).locator(".side-more").count(), `${to} at 1280: "More below" when it scrolls by ${small.over}px`).toBe(small.over > 12 ? 1 : 0);
+      expect(small.over, `${to} at 1280: the menu scrolls a little at most`).toBeLessThanOrEqual(150);
+    }).toPass({ timeout: 5000 });
+    await page.setViewportSize({ width: 1440, height: 900 });
   }
 });
 

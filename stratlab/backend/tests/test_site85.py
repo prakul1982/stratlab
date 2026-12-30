@@ -168,3 +168,21 @@ def test_live21a_007_thanksgiving_and_the_early_close_are_market_events():
     assert ("2026-11-26", "US exchanges closed: Thanksgiving") in [(d, t.split(" Day")[0]) for d, t in us]
     assert ("2026-11-27", "US exchanges close early, at 13:00 ET") in us
     assert all(e["kind"] == "holiday" for e in got if e.get("market") == "US")
+
+
+def test_ov252_a_high_already_brought_out_to_the_exchanges_is_not_scaled_a_second_time(monkeypatch):
+    # INFY, December 2026: the broker's candle of 3 Feb was widened to the exchange's 1,728.00, and undoing a later dividend then drew 1,805.83
+    # beside a 52-week high of 1,728.00
+    from app import official_close
+    _stored_dividend(monkeypatch)
+    traded = _ongc_traded()
+    k = max(range(len(traded) - 240, len(traded) - 60), key=lambda i: traded[i]["h"])
+    day, high = traded[k]["t"][:10], traded[k]["h"]
+    broker = _broker(traded)
+    broker[k] = {**broker[k], "h": high}                                   # as official_close.widen_to_range leaves it
+    last = traded[-1]["t"][:10]
+    low = min((b["l"], b["t"][:10]) for b in traded[-250:])
+    monkeypatch.setattr(official_close, "ranges", lambda: {"day": last, "rows": {"ONGC": [high, day, low[0], low[1]], "X": [1, last, 1, last]}})
+    monkeypatch.setattr(official_close, "range_row", lambda s, rep, now=None: rep["rows"].get(s))
+    assert stock_pages.as_traded(broker, [{"date": "2026-11-09", "amount": 8.0}])[k]["h"] > high * 1.02
+    assert stock_pages.broker_as_traded(broker, "ONGC")[k]["h"] == high

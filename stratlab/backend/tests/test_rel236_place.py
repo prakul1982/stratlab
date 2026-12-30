@@ -145,7 +145,9 @@ def test_the_engine_reads_the_same_rules():
     mem, d = _semis()
     for s in ("OSIS", "PENG", "AAOI", "KOPN", "VIAV"):
         assert d[s].role == "excluded" and any("name no chip" in r for r in d[s].reasons), s
-    for s in ("TSM", "ASML", "SKHY", "IFNNY"):                 # one rule: based abroad, listed beside the theme, in no total
+    for s in ("TSM", "ASML"):                                  # (changed on purpose, ov252, the owner's yes: one that files at the SEC is counted)
+        assert d[s].counted() and any("based abroad" in r for r in d[s].reasons), s
+    for s in ("SKHY", "IFNNY"):                                # one with no annual report at the SEC: listed beside the theme, in no total
         assert d[s].role == "adjacent" and not d[s].counted() and any("based abroad" in r for r in d[s].reasons), s
     names = {x.id: x.name for x in mem.layers}
     assert d["INTC"].counted() and "own products" not in " ".join(names.values())

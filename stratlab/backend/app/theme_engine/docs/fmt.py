@@ -160,6 +160,8 @@ def inr_cr(v) -> str:
     a = abs(v)
     if _half_up(a, 0) >= Decimal(LAKH):
         text = f"₹{_group(_half_up(a / LAKH, 2), 2)} lakh cr"
+    elif 0 < a and _half_up(a, 1) == 0:        # (a filed amount that is not nil is never printed as nil)
+        text = "<₹0.1 cr"
     elif a < 10:
         text = f"₹{_group(_half_up(a, 1), 1)} cr"
     else:
@@ -168,7 +170,8 @@ def inr_cr(v) -> str:
 
 
 def usd_m(v) -> str:
-    """An amount in $ million: "$450 m", "$12.3 bn", "$1.23 tn"."""
+    """An amount in $ million: "$450 m", "$12.3 bn", "$1.23 tn"; under 10 million "$0.4 m", as crore is, never "$0 m" for one that is not nil (the owner,
+    December 2026: the Gold miners deck's explorers)."""
     if v is None:
         return DASH
     a = abs(v)
@@ -176,6 +179,10 @@ def usd_m(v) -> str:
         text = f"${_group(_half_up(a / 1e6, 2), 2)} tn"
     elif _half_up(a, 0) >= 1000:
         text = f"${_group(_half_up(a / 1000, 1), 1)} bn"
+    elif 0 < a and _half_up(a, 1) == 0:
+        text = "<$0.1 m"
+    elif 0 < a and _half_up(a, 1) < 10:
+        text = f"${_group(_half_up(a, 1), 1)} m"
     else:
         text = f"${_group(_half_up(a, 0), 0)} m"
     return _signed(text, v < 0, False)

@@ -479,7 +479,8 @@ export function NumbersCards({ dive, prices, pricesBusy }: { dive: Dive; prices:
         <DataTable sort={false} label="The theme's biggest companies by market value" columns={[
           { key: "c", header: "Company", rowHeader: true, wrap: true, cell: (x: (typeof s.size.biggest)[number]) => <Name r={r} sym={x.symbol} name={x.name} wide={dive.company_wide.includes(x.symbol)} /> },
           { key: "m", header: "Market value", numeric: true, cell: (x) => amount(x.cap, r) },
-          { key: "s", header: "Share of the theme", numeric: true, cell: (x) => pc(x.share) },
+          // no share of a total that lacks a large company's market value: the column goes, as the deck states none
+          ...(s.size.biggest.some((x) => x.share != null) ? [{ key: "s", header: "Share of the theme", numeric: true, cell: (x: (typeof s.size.biggest)[number]) => pc(x.share) }] : []),
         ]} rows={s.size.biggest} rowKey={(x) => x.symbol} foot={{ c: `All ${s.size.companies} listed companies (${s.size.with_value} with a market value)`, m: amount(s.size.total_cap, r), s: "100.0%" }} />
         {s.size.top3_share != null && <p className="k-note">The three largest make up {pc(s.size.top3_share)} of the theme's market value.</p>}
       </Card>

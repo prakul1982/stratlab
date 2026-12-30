@@ -116,7 +116,8 @@ def test_each_shadow_attempt_says_in_one_line_what_came_of_it(kept, jobs, monkey
     # a build that fails says why, where, once
     monkeypatch.setattr(serve, "build", lambda *a, **k: {}["boom"])
     out = said(lambda: serve.shadow("IN", "Batteries", {**M, "generated_at": 7}, V1_DIVE, st, readers, wait=60))
-    lines = [x for x in out.splitlines() if "batteries" in x]
+    # (changed on purpose, ov252: the engine's own line of every build that crashed, engine_watch, stands beside the shadow's)
+    lines = [x for x in out.splitlines() if "batteries" in x and not x.startswith("engine: ")]
     assert len(lines) == 1 and "failed after" in lines[0] and "KeyError: 'boom'" in lines[0] and " at test_ops20_shadow.py:" in lines[0]
     assert "AI part failed" not in out and serve.shadow_status("IN", "batteries")["outcome"] == "failed"
     assert jobs[("engine-shadow", "IN", "batteries", 7)]["state"] == "failed"

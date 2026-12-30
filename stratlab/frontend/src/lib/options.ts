@@ -130,10 +130,15 @@ export function isAutoName(name: string, underlying: string): boolean {
   return rest === "options" || rest.startsWith("options on ") || STRUCTURES.some((s) => s.name.toLowerCase() === rest);
 }
 
+/** The trade a fresh page opens on (the owner, 29 Dec): one whose loss is limited, never one that can lose without limit. */
+export const FIRST_STRUCTURE = "bull_call_spread";
+/** The expiry a fresh structure opens on: the nearest, or the one after it on the day the nearest itself ends. */
+export const firstExpiry = (expiries: string[] | undefined, today: string): "current" | "next" => (expiries && expiries.length > 1 && expiries[0].slice(0, 10) === today ? "next" : "current");
+
 export function blankOptions(): OptionStrategy {
-  const s = STRUCTURES[0];
+  const s = STRUCTURES.find((x) => x.id === FIRST_STRUCTURE)!;
   return {
-    name: "NIFTY short straddle", structure: s.id, exchange: "NFO", underlying: "NIFTY", expiry: "current", offsetUnit: s.unit,
+    name: `NIFTY ${s.name.toLowerCase()}`, structure: s.id, exchange: "NFO", underlying: "NIFTY", expiry: "current", offsetUnit: s.unit,
     legs: s.legs.map((l) => ({ ...l })),
     timing: { entry: "09:30", lastEntry: "14:45", squareoff: "15:15", maxEntries: 1, cooldown: 0 },
     risk: { stopType: "credit_pct", stop: 30, tgtType: "none", tgt: 0, trailAfter: 0, trailBy: 0, legStopPct: 0, dailyLoss: 0 },

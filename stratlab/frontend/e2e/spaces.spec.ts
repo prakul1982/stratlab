@@ -75,7 +75,8 @@ test("spaces: the switcher goes to a space's home and shows its groups, Mine sho
   const errors = await signIn(page, u, "/");
   // `/` opens the space's home: Trade, with Options first
   await expect(page).toHaveURL(/\/trade$/, { timeout: 30_000 });
-  await expect(page.locator(".space-card-lead")).toContainText("Options");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the four tools are boxes at the foot of the page, Options still the first)
+  await expect(page.getByRole("navigation", { name: "Trade tools" }).getByRole("link").first()).toContainText("Options");
   let side = await menu(page, phone);
   const space = side.getByRole("group", { name: "Space" });
   await expect(space.getByRole("button")).toHaveText(["My space", "Trade", "Invest", "Money"]);
@@ -110,7 +111,7 @@ test("spaces: the switcher goes to a space's home and shows its groups, Mine sho
   await expect(page).toHaveURL(/\/money$/);
 
   // Mine: its own menu, not the groups
-  if (phone) await expect(page.locator("aside.sidebar.open")).toHaveCount(0);     // the drawer closes after a pick
+  if (phone) await expect(page.locator("aside.sidebar.open")).toHaveCount(0);     // the space already showing: its home, and the menu goes
   // (on a phone the drawer from the last pick can still be closing as it is opened again on a busy runner, CI shard 4, 29 Oct:
   // open it and pick again until the pick lands; the place it lands on is still checked)
   await expect(async () => {
@@ -118,10 +119,11 @@ test("spaces: the switcher goes to a space's home and shows its groups, Mine sho
     await side.getByRole("group", { name: "Space" }).getByRole("button", { name: "My space" }).click({ timeout: 2000 });
     await expect(page).toHaveURL(/\/mine$/, { timeout: 2000 });
   }).toPass({ timeout: 20_000 });
-  if (phone) await expect(page.locator("aside.sidebar.open")).toHaveCount(0);
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): another space opens its home with its own list showing
+  if (phone) await expect(page.locator("aside.sidebar.open")).toHaveCount(1);
   side = await menu(page, phone);
   await expect(side.getByRole("link", { name: "My space" })).toHaveAttribute("href", "/mine");
-  await expect(mineGroups(side)).toHaveText(["Pinned"]);
+  await expect(mineGroups(side)).toHaveText(["Pinned by you", "Set up"]);     // (changed on purpose, the "Contents" menu, owner 29 Dec 2026)
   await expect(groups(side)).toHaveCount(0);
   await expect(side.getByRole("link", { name: "Today's brief" })).toHaveAttribute("href", "/news");
   await expect(side.getByRole("link", { name: "Calendar" })).toHaveAttribute("href", "/calendar");
@@ -223,8 +225,9 @@ test("space homes: Trade with Options first, Invest at a glance, Money with hold
   const errors = await signIn(page, ADMIN, "/trade");
   await page.getByRole("button", { name: /All of it/ }).click({ timeout: 4000 }).catch(() => undefined);   // first visit of the run
   await page.goto("/trade");     // "All of it" opens My space now; this test is about the Trade home
-  await expect(page.locator(".space-strip")).toBeVisible({ timeout: 30_000 });
-  const strip = page.locator(".space-strip > a");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Trade's four tools are the shared boxes)
+  const strip = page.getByRole("navigation", { name: "Trade tools" }).getByRole("link");
+  await expect(strip.first()).toBeVisible({ timeout: 30_000 });
   await expect(strip.first()).toContainText("Options");
   await expect(strip.first()).toHaveAttribute("href", "/options");
   await expect(page.getByTestId("paper-summary")).toBeVisible({ timeout: 30_000 });     // the status, once its placeholder is gone
@@ -242,7 +245,8 @@ test("space homes: Trade with Options first, Invest at a glance, Money with hold
   await page.goto("/money?open=holdings,tax,made");
   await expect(page.getByRole("heading", { name: "Your money" })).toBeVisible({ timeout: 30_000 });
   const holdings = page.getByTestId("holdings-summary");
-  await expect(holdings).toContainText(/Value · \d+ stocks/, { timeout: 30_000 });
+  // (changed on purpose, 29 Dec 2026, the approved Money home: the totals are a line of figures and the tax is bars that climb; the same facts are asked)
+  await expect(holdings).toContainText(/Value, \d+ stocks/, { timeout: 30_000 });
   await expect(holdings).toContainText("₹");
   await expect(holdings.locator(".as-of")).toContainText("as of");
   const tax = page.getByTestId("tax-summary");
@@ -271,7 +275,7 @@ async function layout(page: Page) {
     const shown = (el: Element) => { const b = box(el); return b.width > 0 && b.height > 0; };
     const home = document.querySelector(".space-home")!;
     const edges = Array.from(home.children).filter(shown).map((el) => [Math.round(box(el).left), Math.round(box(el).right)].join("-"));
-    const strip = document.querySelector(".space-strip");
+    const strip = document.querySelector(".space-strip, .trade-tools");
     const rows: Record<number, { right: number; heights: number[]; widths: number[] }> = {};
     const cards = strip ? Array.from(strip.children).filter(shown) : [];
     for (const a of cards) {
@@ -317,7 +321,8 @@ test("space homes line up: one content width, four equal tool cards without hole
       // every space: four tools, one row of four or two rows of two, every card the same size
       if (path === "/money") expect(l.cards, `${at}: Money has no strip: its two summaries stand for Holdings and Tax, the cards below are the rest`).toBe(0);
       else expect(l.cards, `${at}: four tools on the strip`).toBe(4);
-      if (path !== "/money") expect([1, 2], `${at}: the strip is one row, or two by two`).toContain(l.rows.length);
+      // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: on a phone Trade's tools are one under the other)
+      if (path !== "/money") expect(path === "/trade" ? [1, 2, 4] : [1, 2], `${at}: the strip is one row, or two by two`).toContain(l.rows.length);
       const heights = l.rows.flatMap((r) => r.heights), widths = l.rows.flatMap((r) => r.widths);
       expect(Math.max(...heights) - Math.min(...heights), `${at}: tool cards are the same height`).toBeLessThanOrEqual(1);
       expect(Math.max(...widths) - Math.min(...widths), `${at}: tool cards are the same width`).toBeLessThanOrEqual(1);

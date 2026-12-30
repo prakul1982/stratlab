@@ -36,21 +36,25 @@ const openXray = async (page: Page) => {
 test("X-ray: a Basic account with holdings sees every card", async ({ page }, info) => {
   const errors = await signIn(page, who("basic", info.project.name === "phone"));
   const main = await openXray(page);
-  await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026: the approved page's names; "Past falls" and the funds' own card were "Deepest fall" and "Fund overlap")
+  await expect(main.getByRole("heading", { name: "Your yearly return against each index" })).toBeVisible();
   await expect(main.getByRole("heading", { name: "Your largest holdings" })).toBeVisible({ timeout: 30_000 });
   await expect(main.getByText("Top 5 holdings")).toBeVisible();
   await expect(main.getByText("Top 10 holdings")).toBeVisible();
-  await expect(await openRow(page, "x-sectors")).toContainText("Stocks and ETFs, by value.");
-  await openRow(page, "x-size");
+  await main.getByTestId("x-sectors").getByRole("button", { name: "Sectors" }).click();
+  await expect(main.getByTestId("x-sectors")).toContainText("Stocks and ETFs, by value.");
+  await expect(main.getByTestId("x-size")).toBeVisible();
   await expect(main.getByText("Largest stock").first()).toBeVisible();
   // (changed on purpose, xray120: overlap and the drawdown history are Pro's; Basic sees a plan note in their place)
-  await expect(main.getByRole("heading", { name: "Fund overlap" })).toHaveCount(0);
-  await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);
+  await expect(main.locator('[data-row="x-overlap"]')).toHaveCount(0);
+  await expect(main.getByTestId("xray-twins").or(main.getByTestId("xray-pairs"))).toHaveCount(0);
+  await expect(main.getByRole("heading", { name: "Past falls" })).toHaveCount(0);
   await expect(main.locator(".plan-note").first()).toContainText(/overlap[^.]*on the Pro plan/);
   // the holdings saved today have no month of cash flows: said, not a made-up rate
   await expect(main).toContainText(/isn't worked out/);
   // the table sorts on its headers
-  const head = main.getByRole("table", { name: "Your largest holdings" }).getByRole("columnheader", { name: /Value/ });
+  await openRow(page, "x-lines");
+  const head = main.getByRole("table", { name: "Largest holdings, the full table" }).getByRole("columnheader", { name: /Value/ });
   await expect(head).toBeVisible();
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
@@ -60,13 +64,15 @@ test("X-ray: a Basic account with holdings sees every card", async ({ page }, in
 test("X-ray: a Free account sees its XIRR card and the plan lock", async ({ page }, info) => {
   const errors = await signIn(page, who("free", info.project.name === "phone"));
   const main = await openXray(page);
-  await expect(main.getByRole("heading", { name: "Your XIRR against the index" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026: the approved page's names; "Past falls" and the funds' own card were "Deepest fall" and "Fund overlap")
+  await expect(main.getByRole("heading", { name: "Your yearly return against each index" })).toBeVisible();
   // (changed on purpose, xray120: Free keeps the concentration; the look-through is Basic's, overlap and drawdown history Pro's)
   await expect(main.getByRole("heading", { name: "Your largest holdings" })).toBeVisible({ timeout: 30_000 });
   await expect(main.getByText("Largest stock").first()).toBeVisible();
   await expect(main.locator(".plan-note").first()).toContainText(/inside your funds[^.]*on the Basic plan/);
-  await expect(main.getByRole("heading", { name: "Fund overlap" })).toHaveCount(0);
-  await expect(main.getByRole("heading", { name: /Deepest fall/ })).toHaveCount(0);
+  await expect(main.locator('[data-row="x-overlap"]')).toHaveCount(0);
+  await expect(main.getByTestId("xray-twins").or(main.getByTestId("xray-pairs"))).toHaveCount(0);
+  await expect(main.getByRole("heading", { name: "Past falls" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

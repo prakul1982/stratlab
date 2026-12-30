@@ -1007,7 +1007,22 @@ def broker_as_traded(bars: list[dict], symbol: str) -> list[dict]:
     except Exception as e:                       # the candles as they are rather than none
         print("as-traded candles:", symbol, str(e)[:120])
         return bars
-    return as_traded(bars, divs) if divs else bars
+    return held_to_exchange(as_traded(bars, divs) if divs else bars, symbol)
+
+
+def held_to_exchange(bars: list[dict], symbol: str) -> list[dict]:
+    """An Indian stock's candles, undone (as_traded), held to the exchange's newest 52-week report (fit_to_exchange_range). A candle already
+    brought out to the exchange's high (official_close.widen_to_range) was scaled up a second time when the dividend was undone: INFY's high of
+    3 Feb 2026 drew as 1,805.83 beside a 52-week high of 1,728.00 (the owner's review, December 2026)."""
+    if not bars:
+        return bars
+    try:
+        from . import official_close
+        rep = official_close.ranges() or {}
+        return fit_to_exchange_range(bars, official_close.range_row(symbol, rep), rep.get("day"), official_close.report_through(rep))
+    except Exception as e:                       # the candles as they are rather than none
+        print("52-week report for candles:", symbol, str(e)[:120])
+        return bars
 
 
 def fit_to_exchange_range(bars: list[dict], row, report_day: str | None, through: str | None = None) -> list[dict]:
