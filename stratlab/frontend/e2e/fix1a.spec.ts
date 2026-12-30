@@ -85,7 +85,7 @@ test("the verdict page: the loudest line is the verdict, the numbers and costs a
   for (const [id, words] of [["rules", "As tested"], ["numbers", "Worst fall"]]) {
     const part = await openRow(page, id);
     await expect(part).toContainText(words);
-    expect(Math.abs((await page.locator(".kb-panel").boundingBox())!.width - wide), `${id} as wide as the page`).toBeLessThan(2);
+    expect(Math.abs((await page.locator(".kb-panel:not([data-leaving])").boundingBox())!.width - wide), `${id} as wide as the page`).toBeLessThan(2);
   }
   // (changed on purpose, 30 Dec: a box that opens under its row, no longer a tab)
   await expect(await openRow(page, "keep")).toContainText("Profit before costs");
@@ -111,10 +111,13 @@ test("compare runs: the two selects fill their card and show a run's whole name 
   const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2`);
   const card = page.getByRole("region", { name: "Pick two runs", exact: true });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  const widths = await card.locator("select").evaluateAll((els) => els.map((s) => Math.round(s.getBoundingClientRect().width)));
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec, picture 108: each run is a box half the page wide with its whole name on it; the list of them all opens from its "Change")
+  await expect(card.getByRole("combobox")).toHaveCount(2);
+  for (const b of await card.locator(".kb-row b").all()) expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "the whole name of a run").toBeTruthy();
+  const widths = await card.locator(".kb-row").evaluateAll((els) => els.map((s) => Math.round(s.getBoundingClientRect().width)));
   expect(widths.length).toBe(2);
   if (info.project.name !== "phone") for (const w of widths) expect(w, "a select across half the card").toBeGreaterThan(300);
-  await expect(card.getByTestId("what-changed")).toBeVisible();
+  await expect(page.getByTestId("what-changed")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

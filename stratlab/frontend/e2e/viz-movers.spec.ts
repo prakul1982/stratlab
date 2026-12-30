@@ -78,7 +78,7 @@ test("every filter drives the picture and the table together, stays in the addre
   await expect(page).toHaveURL(/min=100000/);
   await sane(page, errors);
   // another market starts with its own groups and sizes
-  await page.getByRole("radio", { name: "$ United States" }).click();
+  await page.getByRole("radio", { name: "US", exact: true }).click();   // (changed on purpose, 30 Dec 2026: the market switch reads India and US on every Invest page, as in the owner's pictures)
   await expect(named(page)).toHaveText(/^S&P 500: /);
   await expect(page).not.toHaveURL(/min=/);
   await moreFilters(page);

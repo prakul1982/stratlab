@@ -255,7 +255,7 @@ export function DocSearchPage() {
               <div className="viz-headline"><h2>Extracts, {newest ? "newest first" : "best matches first"}</h2><span className="k-note">in the companies’ own words</span>
                 <ViewControls label="The extracts">
                   <Pick label="Order" value={ans.by_date ? "new" : query.sort} fallback="" disabled={ans.by_date} onChange={(v) => go({ sort: v })} options={[{ value: "", label: "Best matches" }, { value: "new", label: "Newest first" }]} />
-                  {canExport && <button type="button" className="btn quiet sm" aria-label="Download CSV" onClick={csv} disabled={getting}>{getting ? "Downloading…" : "CSV"}</button>}
+                  {canExport && <button type="button" className="btn quiet sm" aria-label="Download CSV: every extract" title="Download every extract as a CSV file, to open in a spreadsheet" onClick={csv} disabled={getting}>{getting ? "Downloading…" : "All extracts (CSV)"}</button>}
                 </ViewControls></div>
               {ans.by_date && <p className="k-note">So many documents match that they’re shown newest first; add words or a filter to narrow them.</p>}
               <ScrollList label={`Results for ${ans.q}`} testId="ds-hits-box" onEnd={atPage < ans.pages ? loadMore : undefined}>

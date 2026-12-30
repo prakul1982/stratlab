@@ -1,6 +1,7 @@
 // web246 (47): the results calendar's two weeks, cut to the days chosen and drawn a cell a day.
 import { register } from "node:module";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
@@ -69,4 +70,11 @@ test("days still ahead come first, then those gone by, each in words", () => {
   assert.deepEqual(list.map((d) => [d.date, d.count]), [["2026-10-28", 1], ["2026-11-03", 1], ["2026-10-26", 9]]);
   assert.deepEqual(["2026-10-28", "2026-10-29", "2026-10-30", "2026-10-26"].map((d) => dayWords(d, "2026-10-28")), ["Wednesday, today", "Thursday, tomorrow", "Friday", "Monday, held"]);
   assert.equal(dayWords("2026-10-26", "2026-10-28", "reported"), "Monday, reported");
+});
+
+// 30 Dec 2026: the two weeks' circles took their colours from the card they stood in, and stood in none: the space was there and no circle was
+test("the two weeks' circles have a colour wherever they are drawn", () => {
+  const css = readFileSync(new URL("../src/components/viz/spread.css", import.meta.url), "utf8"), tones = [...css.matchAll(/^:where\(([^)]*)\) \[data-tone=/gm)];
+  assert.ok(tones.length >= 2);
+  for (const [, where] of tones) assert.match(where, /\.viz-week/);
 });

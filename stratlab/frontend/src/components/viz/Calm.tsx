@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Bell } from "../Icons";
+import { shortTitle } from "../../lib/calmHead";
 import { PageHeader } from "../kit";
 import "./calm.css";
 
 /** A page's head by the calm rule (the owner, 26 Dec): the title says what the page found, on one line, with the page's own buttons at the right end of it. */
 export function CalmHead({ children, label, ...head }: ComponentProps<typeof PageHeader> & { children?: ReactNode; /** the page's name, beside its headline for a screen reader */ label?: string }) {
-  return <div className="viz-title calm-head" data-page-name={label}><PageHeader {...head} />{children && <div className="calm-actions">{children}</div>}</div>;
+  return <div className="viz-title calm-head" data-page-name={label} data-short={shortTitle(head.title) ? "" : undefined}><PageHeader {...head} />{children && <div className="calm-actions">{children}</div>}</div>;
 }
 
 /** A button that opens a small box right under it: an alert's settings, a name to save under. Escape or a press outside closes it. */

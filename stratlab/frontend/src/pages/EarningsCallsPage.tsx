@@ -1,5 +1,5 @@
 import { shortName } from "../lib/movers";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../lib/api";
 import { SCOPE_OPTIONS } from "../lib/companyScope";
@@ -147,7 +147,8 @@ export function EarningsCallsPage() {
         {/* LIVE14A-019: a row whose source gives no name ("AGTX · AGTX") says the ticker once */}
         {(r.name !== r.symbol || r.mine) && <span className="k-sub-line k-muted">{[r.name !== r.symbol && r.symbol, r.mine && "yours"].filter(Boolean).join(" · ")}</span>}</>) },
     { key: "when", header: past ? "Held" : "When", cell: (r) => (
-      <span className="calls-when"><span className="nowrap">{callDay(r)}{r.date === data?.today ? " · today" : ""}</span>
+      <span className="calls-when">{/* each day whole on its line; a meet of several days may take two, so the table keeps its links on a small screen */}
+        {`${callDay(r)}${r.date === data?.today ? " · today" : ""}`.split(/ (?=to )/).map((x, i) => <Fragment key={x}>{i > 0 && " "}<span className="nowrap">{x}</span></Fragment>)}
         {callTime(r) && <span className="k-sub-line">{callTime(r)}</span>}</span>) },
     { key: "type", header: "Event", wrap: true, cell: (r) => <>{r.type === "meet" ? r.type_label : <Tag tint="blue">{r.type_label}</Tag>}{!r.noticed && <span className="k-sub-line">from the filing after it</span>}</>, csv: (r) => r.type_label + (r.noticed ? "" : " (from the filing after it)") },
     { key: "sec", header: IN ? "Sector" : "Industry division", wrap: true, cell: (r) => r.sector ?? <span className="k-muted">–</span>, csv: (r) => r.sector ?? "" },

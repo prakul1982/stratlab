@@ -37,7 +37,7 @@ export function spanIn(days: number): string {
 
 /** What bold means in the compare page's table of numbers: the higher figure on a line, and the lower one for costs. It said "the
  * larger", which the bold costs of the cheaper run contradicted (RC3T-005). */
-export const BOLD_NOTE = "Bold marks the higher figure on a line, and for costs the lower one. A higher backtest figure is not proof: the verdict's honesty checks are what test for luck.";
+export const BOLD_NOTE = "Bold marks the higher figure on a line, and for costs and the wait the lower one. A higher backtest figure is not proof: the verdict's honesty checks are what test for luck.";
 
 /** How a run sizes its trades, in words, with its own currency. Leverage is said for either way of sizing: it widens the most a
  * trade can take on a risk-sized run too, so a change in it changes the result (RC3T-004: it was left out when sizing by risk). */
@@ -171,4 +171,36 @@ export function onDates(points: Map<string, number>, dates: string[]): (number |
     const span = ms(b) - ms(a);
     return span > 0 ? va + ((vb - va) * (ms(d) - ms(a))) / span : va;
   });
+}
+
+/** The longest stretch, in days, that an account stood under a high it had made, still going at the end or not. */
+export function longestWait(t: string[], v: (number | null)[]): number | null {
+  let high = -Infinity, at = "", most = 0;
+  t.forEach((d, i) => {
+    const x = v[i];
+    if (x == null) return;
+    if (at) most = Math.max(most, Math.round((Date.parse(d.slice(0, 10)) - Date.parse(at)) / 86400000));
+    if (x >= high) { high = x; at = d.slice(0, 10); }
+  });
+  return at ? most : null;
+}
+
+const near = (x: number) => Math.abs(x) < 0.05;
+/** What the second test did beside the first, as a fact and never a cause: "Test 3 returned less, and fell less, than test 1". Two tests over different dates or on different
+ * markets are only named. */
+export function compareLine(a: { v: number; stats: { ret: number; mdd: number } }, b: { v: number; stats: { ret: number; mdd: number } }, like: boolean): string {
+  if (!like) return `Test ${a.v} against test ${b.v}`;
+  const r = b.stats.ret - a.stats.ret, f = Math.abs(b.stats.mdd) - Math.abs(a.stats.mdd);
+  const ret = near(r) ? "the same" : r > 0 ? "more" : "less", far = near(f) ? "as far" : f > 0 ? "further" : "less";
+  return ret === "the same" && far === "as far" ? `Test ${b.v} returned the same as test ${a.v}, and fell as far` : ret === "the same" ? `Test ${b.v} returned the same as test ${a.v}, and fell ${far}` : `Test ${b.v} returned ${ret} than test ${a.v}, and fell ${far}`;
+}
+
+/** How the second figure stands to the first, in words: "4.2 points lower", "11 more", "144 days shorter", "the same". `better`: whether that is the better way, where one is. */
+export function apart(kind: "points" | "fall" | "count" | "money" | "days" | "num", a: number | null, b: number | null, say: (v: number) => string = String): { text: string; more: number } | null {
+  if (a == null || b == null) return null;
+  const d = b - a, size = Math.abs(d), up = d > 0;
+  if (size < (kind === "points" || kind === "fall" ? 0.05 : kind === "num" ? 0.005 : 0.5)) return { text: "the same", more: 0 };
+  const text = kind === "points" ? `${size.toFixed(1)} points ${up ? "higher" : "lower"}` : kind === "fall" ? `${size.toFixed(1)} points ${up ? "larger" : "smaller"}` : kind === "days" ? `${say(size)} day${size === 1 ? "" : "s"} ${up ? "longer" : "shorter"}`
+    : kind === "num" ? `${size.toFixed(2)} ${up ? "higher" : "lower"}` : `${say(size)} ${up ? "more" : "fewer"}`;
+  return { text: kind === "money" ? `${say(size)} ${up ? "more" : "less"}` : text, more: up ? 1 : -1 };
 }

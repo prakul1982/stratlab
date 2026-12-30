@@ -256,3 +256,103 @@ test("Chart replay: what came next is hidden, a trade with its stop and target i
   await sane(page, errors);
   await request.delete(`${API}/trade/journal`, { headers });
 });
+
+test("Stock futures: five boxes count the stocks of the picture and pick them, the plain names with the market's own in the notes, one stock's own card", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 317 : 311, headers = { Authorization: `Bearer load-${n}` };
+  const errors = await open(page, "/trade/positioning/stocks", "Price across, open contracts up", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const t = (await (await request.get(`${API}/trade/futures`, { headers })).json()) as { rows: { symbol: string; b: string | null; m: number | null }[]; watch_at: number };
+  const count = async (id: string) => Number((await page.getByTestId(`pick-${id}`).innerText()).trim().split(/\s+/).at(-1)), dots = page.getByTestId("sf-scatter"), table = page.getByRole("table", { name: "Stock futures by stock" });
+  for (const b of ["LB", "SB", "SC", "LU"]) expect(await count(b), b).toBe(t.rows.filter((r) => r.b === b).length);
+  const near = t.rows.filter((r) => (r.m ?? 0) >= t.watch_at).length;
+  expect(await count("near")).toBe(near);
+  const all = Number(await dots.getAttribute("data-n"));
+  await page.getByTestId("pick-near").click();
+  await expect(dots).toHaveAttribute("data-n", String(near));
+  await expect(table.locator("tbody tr[data-stock]")).toHaveCount(near);
+  expect(await count("LB"), "the other boxes still count every stock").toBe(t.rows.filter((r) => r.b === "LB").length);
+  await page.getByTestId("pick-near").click();
+  await expect(dots).toHaveAttribute("data-n", String(all));
+  await openRow(page, "made");
+  await expect(page.locator("#made")).toContainText("Sellers leaving, the market's short covering");
+  await table.getByRole("link", { name: "RELIANCE" }).click();
+  const one = page.locator("#sf-detail");
+  await expect(one.getByRole("button", { name: /^Alert on MWPL use/ })).toBeVisible();
+  await expect(one.getByRole("list", { name: "RELIANCE figures" })).toContainText(/% a year, share ₹/);
+  await sane(page, errors);
+});
+
+test("Closing auction: five figures counted from the shares, the boxes shut until pressed, and an expiry day's own box with the person's legs", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 319 : 313, headers = { Authorization: `Bearer load-${n}` };
+  const got = await (await request.get(`${API}/trade/closing-auction`, { headers })).json() as { stocks: { symbol: string; gap: number | null }[]; expiry: object };
+  // an expiry day, in this page only: two series, and one practice trade with a sold call
+  await page.route((u) => u.pathname === "/trade/closing-auction", async (r) => (r.request().resourceType() === "document" ? r.fallback() : r.fulfill({ json: { ...got, expiry: { ...got.expiry, series: ["NIFTY", "BANKNIFTY"],
+    positions: [{ session: "x1", name: "Iron condor", underlying: "NIFTY", settle_on: 25000, basis: "the index's indicative close", open_pnl: 1500, closed_pnl: -200, legs: [{ sym: "NIFTY25100CE", side: "sell", opt: "CE", strike: 25100, qty: 75, entry: 20, value: 0, pnl: 1500 }] }] } } })));
+  const errors = await open(page, "/trade/closing-auction", "Final price against the reference", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const gaps = got.stocks.map((s) => s.gap).filter((g): g is number => g != null), tiles = page.getByRole("list", { name: "The auction in figures" });
+  await expect(page.getByTestId("cas-up")).toContainText(String(gaps.filter((g) => g > 0.005).length));
+  await expect(page.getByTestId("cas-down")).toContainText(String(gaps.filter((g) => g < -0.005).length));
+  await expect(tiles.getByRole("listitem")).toHaveCount(5);
+  await expect(tiles).toContainText(got.stocks.reduce((a, s) => ((s.gap ?? -9) > (a.gap ?? -9) ? s : a)).symbol);
+  await expect(page.locator("#cas-times, #cas-past, #cas-expiry")).toHaveCount(0);
+  const expiry = page.locator('[data-row="cas-expiry"]');
+  await expect(expiry).toContainText("Expiry today: NIFTY, BANKNIFTY");
+  await expiry.click();
+  const legs = page.locator("#cas-expiry");
+  await expect(legs.getByRole("link", { name: "Iron condor" })).toHaveAttribute("href", "/options/s/x1");
+  await expect(legs).toContainText("Sold 25100 CE");
+  await expect(legs).toContainText("Open legs ₹1,500 before charges");
+  const kept = await openRow(page, "cas-past");
+  await expect(kept.locator("tr[data-cas-day]").first()).toBeVisible();
+  await sane(page, errors);
+});
+
+test("Trend scan: the eight rules and how it is made are boxes, a rule pressed in one draws it, Filters keeps the first line on a phone, and a plan without scans reads the rules", async ({ page }, info) => {
+  const phone = info.project.name === "phone", n = phone ? 322 : 316;
+  const errors = await open(page, "/research/scan?region=IN&set=nifty50", "Rules down, companies across", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  await expect(page.locator("#scan-rules, #scan-made")).toHaveCount(0);
+  if (phone) { const a = (await page.getByTestId("scan-group").boundingBox())!, b = (await page.getByTestId("filters-fold").boundingBox())!; expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2), "one line").toBeLessThan(4); }
+  const rules = await openRow(page, "scan-rules"), now = Number(await rules.locator('tr[data-rule="rsi_bounce"] td').last().innerText().then((t) => t.match(/\d+$/)![0]));
+  await rules.getByRole("button", { name: "RSI oversold bounce" }).click();
+  await expect(page.getByTestId("scan-grid")).toHaveAttribute("data-n", String(now));
+  await expect(page.getByTestId("scan-n")).toHaveText(String(now));
+  await sane(page, errors);
+  const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() }), p2 = await free.newPage();
+  const f = phone ? 321 : 315, e2 = await open(p2, "/research/scan", "The eight rules", sessionAs(`load-${f}`, `u-load-${f}`, `load${f}@example.com`));
+  await expect(p2.getByTestId("scan-rules").locator("tr[data-rule]")).toHaveCount(8);
+  await sane(p2, e2);
+  await free.close();
+});
+
+test("Compare two tests: the two in blue and orange, eight figures that are the server's own, and the notebook's other test put beside either", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 328 : 319, auth = { Authorization: `Bearer load-${n}` };
+  const rule = (a: number, b: number) => ({ name: "Two tests", tf: "1d", entry: [{ l: { t: "ema", p: a }, op: "xa", r: { t: "ema", p: b } }], exit: [{ l: { t: "ema", p: a }, op: "xb", r: { t: "ema", p: b } }],
+    risk: { capital: 100000, riskPct: 2, sl: 4, tgt: 0, brokerage: 0, slippage: 0.05 } });
+  const nb = await (await request.post(`${API}/notebooks`, { headers: auth, data: { name: "Two tests", question: "q", strategy: rule(10, 30), instrument: "NSE:RELIANCE" } })).json();
+  for (const [a, b] of [[10, 30], [8, 24], [15, 45]]) {
+    await request.put(`${API}/notebooks/${nb.id}`, { headers: auth, data: { strategy: rule(a, b) } });
+    expect((await request.post(`${API}/notebooks/${nb.id}/experiments`, { headers: auth, data: { days: 1095 } })).ok()).toBeTruthy();
+  }
+  const got = (await (await request.get(`${API}/notebooks/${nb.id}`, { headers: auth })).json()).experiments as { v: number; stats: { ret: number; n: number; win: number } }[];
+  const errors = await open(page, `/n/${nb.id}/compare?a=1&b=2`, "Two tests of", sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`));
+  const pick = page.getByRole("region", { name: "Pick two runs" }), moved = page.getByTestId("moved");
+  await expect(pick.locator(".kb-row")).toHaveCount(2);
+  await expect(page.getByTestId("what-changed")).toContainText("EMA 10 crosses above EMA 30 → EMA 8 crosses above EMA 24");
+  await expect(page.locator("main h1")).toHaveText(/^Test 2 returned (more than|less than|the same as) test 1, and fell (further|less|as far)$/);
+  await expect(moved.locator(".kb-tile")).toHaveCount(8);
+  const say = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`, of = (v: number) => got.find((e) => e.v === v)!.stats;
+  await expect(moved.locator(".kb-tile").first()).toContainText(`${say(of(1).ret)} to ${say(of(2).ret)}`);
+  await expect(moved.locator(".kb-tile").nth(2)).toContainText(`${of(1).n} to ${of(2).n}`);
+  await sane(page, errors);
+  // the third test beside the first, from its row, and the list of them all in "Change"
+  await page.getByTestId("not-compared").getByRole("button", { name: "Compare with test 1" }).click();
+  await expect(page).toHaveURL(/a=1&b=3/);
+  await expect(moved.locator(".kb-tile").first()).toContainText(`${say(of(1).ret)} to ${say(of(3).ret)}`);
+  await pick.getByRole("combobox", { name: "Before" }).selectOption("2");
+  await expect(page).toHaveURL(/a=2&b=3/);
+  const all = await openRow(page, "numbers");
+  await expect(all.locator("tbody tr")).toHaveCount(12);
+  await expect(await openRow(page, "found")).toContainText("Test 2");
+  await sane(page, errors);
+  await pick.getByRole("combobox", { name: "Before" }).selectOption("3");
+  await expect(page.getByText("Pick two different runs: test 3 is on both sides.")).toBeVisible();
+});

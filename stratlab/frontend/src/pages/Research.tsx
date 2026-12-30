@@ -169,12 +169,12 @@ function MarketNow({ region }: { region: Region }) {
   const today = dayIn(new Date(), marketTz(region)), fresh = news?.filter((n) => n.at && dayIn(new Date(n.at), marketTz(region)) === today).length ?? 0;
   return (
     <div className="even-pair lookup-now">
-      <Box title={<>{REGION_NAME[region]} today <Info label={`${REGION_NAME[region]} today`}>{HELP.researchPulse}</Info></>} label={`${REGION_NAME[region]} today`} testId="lookup-levels" tools={<Link to={`/research/pulse?region=${region}`} className="btn sm">Market mood</Link>}>
+      <Box title={<>{REGION_NAME[region]} today <Info label={`${REGION_NAME[region]} today`}>{HELP.researchPulse}</Info></>} label={`${REGION_NAME[region]} today`} testId="lookup-levels" tools={<Link to={`/research/pulse?region=${region}`} className="btn quiet sm">Market mood</Link>}>
         <PulseLevels p={p} />
       </Box>
       {p.state === "loading" ? <Box title="Headlines"><Skeleton label="Reading the headlines" lines={4} /></Box>
         : !!news?.length && <Box title="Headlines" note={fresh ? `${fresh} today` : undefined} label="Market headlines" testId="lookup-news"
-          tools={news.length > HEADLINES ? <button type="button" className="btn sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Read all ${news.length}`}</button> : undefined}>
+          tools={news.length > HEADLINES ? <button type="button" className="btn quiet sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Read all ${news.length}`}</button> : undefined}>
           <NewsList items={all ? news : news.slice(0, HEADLINES)} />
         </Box>}
     </div>);
@@ -188,8 +188,9 @@ export function ResearchHome() {
   const q = (params.get("q") ?? "").slice(0, 40);
   return (
     <div className="k-page">
-      <PageHeader eyebrow={eyebrowOf("/research")} title="Look up a company"
-        lede={<>Price, results, filings and a full analysis of any listed Indian or US company. Your watchlist, results days and red flags are on the <Link to="/invest" className="link">Invest home</Link>.</>} />
+      <CalmHead eyebrow={eyebrowOf("/research")} title="Look up a company"
+        lede="Price, results, filings and a full analysis of any listed company" infoLabel="What is where"
+        info={<>Any listed Indian or US company. Your watchlist, results days and red flags are on the <Link to="/invest" className="link">Invest home</Link>.</>} />
       <Box label="Find a company" testId="lookup-find">
         <div className="lookup-find">
           <RegionSwitch region={region} setRegion={setRegion} />
@@ -682,14 +683,15 @@ export function PulsePage() {
       <CalmHead eyebrow={eyebrowOf("/research/pulse")} title={PULSE_TITLE}
         info={pulseLede((() => { const d = pulseClosedDay(data?.indices); return d ? fmtDate(d, { year: false }) : null; })(), !!data?.indices.some((i) => i.settling), (() => { const t = pulseDelayedAt(data?.indices); return t ? fmtTime(t, { tz: marketTz(region), zone: true }) : null; })())} infoLabel="What this page shows"
         asOf={data?.indices.map((i) => i.at).filter(Boolean).sort().pop() ?? undefined} asOfPending={!data} asOfLabel="Prices as of" asOfTz={marketTz(region)}>
-        <RegionSwitch region={region} setRegion={setRegion} />
+        <RegionSwitch region={region} setRegion={setRegion} short />
       </CalmHead>
       {/* Release 241: the day in a picture and its filters; everything the page always had is a part under it (the owner's calm rule) */}
       <Lead testId="mood-lead" ready={!!mood || !!moodErr}>{moodSays}</Lead>
       {/* each filter stands beside the part it acts on (the owner's approval, 29 Dec 2026); what is set is said here with one Clear */}
       {chips.length > 0 && <FilterBar label="What to show" onReset={() => reset(["over", "ix", "sec", "way", "wo"])} chips={chips}>{null}</FilterBar>}
       {why && <p className="k-note" role="status">{why}</p>}
-      <MoodPicture mood={mood} sectors={secRows} indices={data?.indices ?? (levels.error || levels.slow ? [] : null)} region={region} view={v} set={set} off={!!moodErr && !mood} picks={picks} />
+      <MoodPicture mood={mood} sectors={secRows} indices={data?.indices ?? (levels.error || levels.slow ? [] : null)} region={region} view={v} set={set} off={!!moodErr && !mood} picks={picks}
+        csv={kept?.length ? <CsvButton name="sector indices" label="the sectors drawn" columns={moodSectorCols(ownSec, closedDay, oldAt)} rows={kept} /> : null} />
       {/* the mood and every table under it come from one read of the figures (mood.py): a line and its table cannot disagree (MOOD-1) */}
       {!mood && moodErr && <Card><ErrorState title="The market's figures couldn't be read" action={{ label: "Try again", onClick: moodRetry }}>{moodErr}</ErrorState></Card>}
       <Behind page="mood" rows={[
@@ -845,7 +847,7 @@ export function ComparePage() {
           differ, the deck, and every table as a box under it */}
       <CalmHead eyebrow={eyebrowOf("/research/compare")} title="Two companies, side by side" lede="Any two from the same country" infoLabel="About this page"
         info="Two companies' numbers lined up, their prices from the same start and an AI summary of where they differ; or compare two to four and download the comparison as a deck.">
-        <RegionSwitch region={region} setRegion={setRegion} />
+        <RegionSwitch region={region} setRegion={setRegion} short />
       </CalmHead>
       <div className="pair-sides" role="group" aria-label="The two companies">
         {([0, 1] as const).map((k) => <PairSide key={k} k={k} region={region} sym={(k ? b : a).toUpperCase()} c={k ? cb : ca} today={today} dayText={dayText} onPick={(s) => setSide(k ? "b" : "a", s)} />)}

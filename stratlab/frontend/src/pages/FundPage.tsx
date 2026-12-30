@@ -172,10 +172,11 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
               <WhereMoney parts={b!.groups.map((g) => ({ id: g.key, name: g.label, pct: g.pct, before: g.prev_pct ?? null, lines: g.lines }))} /></section>}
             {v.returns.length > 0 && (
               <section className="viz-part fund-part" id="fund-returns-picture" aria-label="Return a year">
-                <header className="viz-headline"><h2>{view.period === "each" ? "Return a year" : "Return between two days"}</h2>
-                  <div className="fund-tools">{lead && <Pick label="Period" value={view.period} fallback="each" onChange={(x) => set({ period: x })} custom={{ kind: "dates", min: lead.launch ?? undefined, max: lead.date ?? undefined }}
+                <header className="viz-headline"><h2>{view.period === "each" ? "Return a year" : "Return between two days"}</h2></header>
+                {/* on a line of their own, so its title and the one beside it stay level */}
+                <div className="fund-tools">{lead && <Pick label="Period" value={view.period} fallback="each" onChange={(x) => set({ period: x })} custom={{ kind: "dates", min: lead.launch ?? undefined, max: lead.date ?? undefined }}
                     options={[{ value: "each", label: "Each one" }, ...["1y", "3y", "5y", "10y"].filter((p) => !lead.launch || !lead.date || (periodDays(p, lead.date, null)?.start ?? "") >= lead.launch).map((p) => ({ value: p, label: periodName(p) })), ...(lead.launch ? [{ value: "since", label: "Since launch" }] : [])]} />}
-                  {!v.one_plan && <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} />}</div></header>
+                  {!v.one_plan && <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} />}</div>
                 {view.period !== "each" && lead ? <ReturnLine fund={v.id} plan={lead} period={view.period} /> : <ReturnBars names={{ bench: v.benchmark ? `Its index, ${v.benchmark}` : "Its index", cat: v.sub ? `The average ${v.sub.name.toLowerCase()} fund` : "The average fund of its kind" }}
                   rows={v.returns.map((r) => ({ period: periodName(r.period), fund: side === "direct" ? r.direct : r.regular, bench: bench(r, side), cat: (side === "direct" ? r.cat_direct : r.cat_regular) ?? null, n: (side === "direct" ? r.cat_direct_n : r.cat_regular_n) ?? null }))} />}
               </section>

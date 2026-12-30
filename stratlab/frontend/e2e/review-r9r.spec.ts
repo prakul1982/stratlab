@@ -61,7 +61,7 @@ test("R9R-008: the Invest home's United States tab shows the S&P 500 and US card
   page.on("request", (r) => asked.push(new URL(r.url()).pathname + new URL(r.url()).search));
   const errors = await open(page, "/invest?open=all", [[/\/invest\/breadth\?/, sp500()]]);
   await expect(page.getByText("Red flags in your holdings and watchlist")).toBeVisible({ timeout: 30_000 });   // India first
-  await page.getByRole("radio", { name: "$ United States" }).click();
+  await page.getByRole("radio", { name: "US", exact: true }).click();   // (changed on purpose, 30 Dec 2026: the market switch reads India and US on every Invest page, as in the owner's pictures)
   const card = page.getByTestId("breadth-card");
   await expect(card).toContainText("S&P 500", { timeout: 30_000 });
   await expect(page.getByTestId("breadth-card-when")).toHaveText("Latest close 8 Oct · today's count comes after 5:45 PM ET");
@@ -76,7 +76,7 @@ test("R9R-008: the Invest home's United States tab shows the S&P 500 and US card
   await expect.poll(() => asked.some((p) => /\/invest\/breadth\?group=sp500/.test(p))).toBe(true);
   expect(asked.filter((p) => /\/research\/results\?region=US/.test(p)).length).toBeGreaterThan(0);
   // and back: India's cards come back
-  await page.getByRole("radio", { name: "₹ India" }).click();
+  await page.getByRole("radio", { name: "India", exact: true }).click();
   await expect(page.getByText("Red flags in your holdings and watchlist")).toBeVisible();
   await expect(page.getByTestId("invest-us-redflags")).toHaveCount(0);
   expect(errors).toEqual([]);

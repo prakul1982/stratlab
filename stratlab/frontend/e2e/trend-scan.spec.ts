@@ -13,7 +13,7 @@ test("Trend scan: every rule in one picture, its filters, its ways of drawing, a
   const grid = page.getByTestId("scan-grid"), all = Number(await grid.getAttribute("data-n"));
   await expect(grid.getByRole("img")).toHaveAttribute("aria-label", new RegExp(`^${all} companies and the rules each meets: Stage 2 \\+ Supertrend \\d+, `));
   await expect(page.getByTestId("scan-any")).toContainText(`Meet a rule${all}of 50 read`);
-  await expect(page.getByTestId("scan-companies").locator(".behind-n")).toHaveText(String(all));
+  await expect(page.getByTestId("scan-n")).toHaveText(String(all));          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the companies are a card of their own)
   await expect(page.getByText(/A match is a fact about the chart on 27 Oct/)).toBeVisible();
   // the picture and the list take the same filters
   await page.getByTestId("scan-rule-pick").selectOption("pullback");
