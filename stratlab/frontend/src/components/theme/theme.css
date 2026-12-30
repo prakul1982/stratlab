@@ -11,6 +11,6 @@
 .theme-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; } .theme-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .theme-parts :is(.theme-list-head, .viz-headline) h3 { margin: 0; font: 600 15px/1.4 var(--sans); letter-spacing: 0; }
 .theme-parts .k-table :is(th, td) { padding-left: 5px; padding-right: 5px; } .theme-parts .k-table :is(th, td):first-child { padding-left: 0; } .theme-parts .k-table :is(th, td):last-child { padding-right: 0; }
-.theme-co { display: flex; align-items: baseline; gap: 9px; min-width: 0; } .theme-co > .kb-dot { flex: none; } .theme-co > span { min-width: 0; } .theme-co .k-sub-line { white-space: normal; }
+.theme-co { display: flex; align-items: center; gap: 9px; min-width: 0; } .theme-co > .kb-dot { flex: none; } .theme-co > span { min-width: 0; } .theme-co .k-sub-line { white-space: normal; }
 .theme-tries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .theme-open > .theme-map { flex: 1 1 560px; } .theme-open { display: flex; flex-flow: row wrap; align-items: center; gap: 12px 18px; }
 @media (max-width: 760px) { .theme-card .viz-hero-side { min-height: 0; padding: 0; } .theme-card .viz-hero-main { padding: 14px 0 0; } }

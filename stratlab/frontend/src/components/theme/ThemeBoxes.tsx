@@ -14,7 +14,7 @@ export function ThemeBoxes({ rows, day, typed, failed, onPick, onAgain }: { rows
   const { view, set } = useViewState("theme-boxes", VIEW, { sort: THEME_SORTS.map((s) => s.value), show: ["all", "up", "down"] });
   const all = rows ?? [], shown = sortThemes(showThemes(all, view.show), view.sort), most = yearScale(all), moved = all.some((r) => r.year != null);
   if (failed) return <ErrorState title="The ready themes couldn't be loaded" action={{ label: "Try again", onClick: onAgain }}>Mapping a theme by its name still works.</ErrorState>;
-  const said = `${typed ? `${all.length} ${all.length === 1 ? "matches" : "match"} “${typed}”` : `${all.length} themes`}${moved ? `; the bar is what the middle company's share did over a year${day ? `, to ${fmtDate(day)}` : ""}` : ""}`;
+  const said = `${typed ? `${all.length} ${all.length === 1 ? "matches" : "match"} “${typed}”` : `${all.length} ${all.length === 1 ? "theme" : "themes"}`}${moved ? `; the bar is what the middle company's share did over a year${day ? `, to ${fmtDate(day)}` : ""}` : ""}`;
   return (
     <Box title="Ready to open" note={rows ? said : "Loading the themes"} testId="theme-already"
       tools={all.length > 5 ? <><Pick label="Sort" value={view.sort} options={THEME_SORTS} fallback={VIEW.sort} onChange={(sort) => set({ sort })} /><Pick label="Show" value={view.show} options={showPicks(all)} fallback={VIEW.show} onChange={(show) => set({ show })} /></> : undefined}>

@@ -99,7 +99,7 @@ export const sectionCardId = (s: { id: string }) => `te-${s.id}`;
 
 /** The day a spec's figures are of, and what was left out of it, in its page's own words. */
 export const asOfLine = (spec: DocSpecWeb, of: string): string | null => (headerDay(spec.header, "prices_as_of") ? `${of}, prices to the ${headerDay(spec.header, "prices_as_of")} close.` : null);
-export const omittedLine = (spec: DocSpecWeb, what: string): string | null => ((spec.omitted ?? []).length ? `Not shown for this ${what}: ${(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.` : null);
+export const omittedLine = (spec: DocSpecWeb, what: string): string | null => ((spec.omitted ?? []).length ? `Not shown for this ${what}: ${(spec.omitted ?? []).map((o) => `${o.title || (o.section || o.id || "").replace(/_/g, " ").replace(/kpis/, "measures")}${o.why ? ` (${o.why})` : ""}`).join("; ")}.` : null);
 
 export function DocSpecView({ spec: given, scenes, region, subject = "theme", only, after, later, onWhole }: { /** one section, or a few that belong together, alone (a box of its page); the page says the day and what was left out itself */ only?: string | string[]; spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
   region?: string; subject?: "theme" | "company" | "compare"; after?: (section: DocSection) => ReactNode;

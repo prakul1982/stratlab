@@ -34,7 +34,7 @@ export function ThemeUnder({ page, r, dive, web, parts, prices, pricesBusy, news
       body: () => <BehindPart label={name} titled={many > 1}>{deck(id)}{mine.map((x, i) => <div key={i} className="co-own">{x.body}</div>)}</BehindPart> };
   };
   const funds = themeFunds(r.etfs), ev = dive?.sections?.events, dates = (ev?.results_due.length ?? 0) + (ev?.actions.length ?? 0), heads = news?.filter((x) => x.headline && x.source).length, held = !!dive && dive.members > 0;
-  const latest = [heads != null ? `${heads} ${heads === 1 ? "headline" : "headlines"}` : null, dates ? `${dates} ${dates === 1 ? "date" : "dates"}` : null].filter(Boolean).join(", ");
+  const latest = [heads ? `${heads} ${heads === 1 ? "headline" : "headlines"}` : null, dates ? `${dates} ${dates === 1 ? "date" : "dates"}` : null].filter(Boolean).join(", ");
   const largest = drawn("theme-largest").map((s) => (s.title ? shortCo(s.title) : null)), left = web && omittedLine(web.docspec_web, "theme"), known = new Set<string>([...THEME_BOXES.map((b) => b.id)]);
   return (
     <Behind page={page} title="The theme, part by part and box by box" rows={[

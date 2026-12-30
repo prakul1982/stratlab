@@ -251,7 +251,10 @@ export function ThemesPage() {
   // the deck's sections by part; a link to a section, or to a card the page had before its boxes, opens the box it stands in
   const sections = useMemo(() => partSections(dive?.layers ?? [], v2Dive?.docspec_web.sections ?? []), [dive, v2Dive]);
   const { hash } = useLocation(), part = decodeURIComponent(hash.slice(1)), openRow = useOpenRow(PAGE), linked = show && dive ? boxOfThemeLink(part, sections) : null;
-  useEffect(() => { if (linked) { openRow(linked); return seekTo(part); } if (part && show) return seekTo(part); }, [linked, part, show]); // eslint-disable-line react-hooks/exhaustive-deps
+  // opening a box writes the address anew, without the part the link named, so the search for that part lives on until the next link or theme
+  const seeking = useRef<() => void>(undefined);
+  useEffect(() => { if (!part || !show) return; if (linked) openRow(linked); seeking.current?.(); seeking.current = seekTo(part); }, [linked, part, show]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { seeking.current?.(); seeking.current = undefined; }, [id]);
   const model = v2Dive ? asOfLine(v2Dive.docspec_web, "Figures from the theme's model") : null, plan = v2Dive ? planNote(v2Dive) : null, older = r ? olderNote(r.older, fmtDate) : null;
   const saved = <SavedList kind="theme" id="saved-themes" title="Your saved themes" />, fresh = busy || rf.busy;
   const boxes = <ThemeBoxes rows={library.items && themeRows(items, library.years, shortTheme)} day={library.years?.day ?? null} typed={text.trim()} failed={library.failed} onPick={go} onAgain={library.again} />;
@@ -322,10 +325,12 @@ export function ThemesPage() {
             </Notice>
           )}
           {diveError && <ErrorState title="The theme's numbers couldn't be loaded" action={{ label: "Try again", onClick: () => run(q, { keep: true }) }}>{diveError}</ErrorState>}
-          {dive && <ThemeMade key={`made-${id}`} page={PAGE} dive={dive} sections={sections} biz={biz} />}
-          <div data-testid={v2Dive ? "theme-v2" : undefined}><ThemeUnder key={id} page={PAGE} r={r} dive={dive} web={v2Dive} parts={sections} prices={shownPrices} pricesBusy={pricesBusy} news={news} newsBusy={newsBusy} ipos={ipos} biz={biz} theme={q} region={region}
+          <div className="k-view" data-testid={v2Dive ? "theme-v2" : undefined}>
+            {dive && <ThemeMade key={`made-${id}`} page={PAGE} dive={dive} sections={sections} biz={biz} />}
+            <ThemeUnder key={id} page={PAGE} r={r} dive={dive} web={v2Dive} parts={sections} prices={shownPrices} pricesBusy={pricesBusy} news={news} newsBusy={newsBusy} ipos={ipos} biz={biz} theme={q} region={region}
             more={<div className="theme-section">{boxes}<ThemeIdeas ideas={ideas} onGo={go} />{saved}</div>}
-            made={<><p className="k-note">{HOW_MAPPED}</p><p className="k-note">The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></>} /></div>
+            made={<><p className="k-note">{HOW_MAPPED}</p><p className="k-note">The text on this page that describes how a layer or sub-theme works is written by AI from general knowledge, with no figures. Every company of the theme's official industries is listed, whatever the AI says; a company the AI added from another industry is kept only while its own description doesn't show otherwise, with its words shown where they confirm the work. Every figure is from the companies' reported numbers or stored pages, with its year and basis.</p></>} />
+          </div>
           {/* on every theme with figures (owner, 7 Nov: "did you remove the blog button for me too?": it showed only when the figures were notable); the
               page's very last row (R217, the owner, 24 Dec), under everything a reader sees */}
           {me?.is_admin && dive && dive.members > 0 && (
