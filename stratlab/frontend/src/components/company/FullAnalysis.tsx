@@ -50,7 +50,7 @@ export function FullAnalysis({ region, symbol, web, part }: { region: "IN" | "US
           box("co-growth", [deep.growth], null),
           box("co-worth", [], null),
           box("co-peers", [{ body: peers }], "The nearest in size, side by side"),
-          box("co-holding-history", [{ body: owners }], region === "IN" ? "Each group's share, quarter by quarter" : "What it files about its owners"),
+          box("co-holding-history", [{ body: owners(drawn("co-holding-history").some((s) => s.blocks?.some((b) => b.kind === "ownership_bars"))) }], region === "IN" ? "Each group's share, quarter by quarter" : "What it files about its owners"),
           box("co-promises", [deep.promises], null),
           box("co-risks", [], null),
           box("co-business", [deep.business ?? (deep.v ? deep.read : null)], null),

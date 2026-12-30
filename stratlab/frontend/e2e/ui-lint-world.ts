@@ -118,10 +118,11 @@ export async function seedWorld(request: APIRequestContext): Promise<World> {
   const app: string[] = ["/", "/trade", "/invest", "/money", "/mine", "/features", ...groups, ...navPaths,
     "/new", "/trade/positioning/stocks", "/research/scan?scan=high52", "/research/filings?view=all", "/research/filings?region=US&view=all",
     "/invest/holders?region=US", "/research/corporate-actions?scope=all", "/research/corporate-actions?region=US&scope=all",
-    "/research/themes?region=IN&q=India%20steel%20and%20mining", "/research/IN/RELIANCE", "/research/IN/TCS", "/research/US/AAPL", "/research/IN/RELIANCE/deep", "/research/US/AAPL/deep",
+    "/research/themes?region=IN&q=India%20steel%20and%20mining", "/research/themes?region=IN&q=India%20steel%20and%20mining&open=all", "/research/IN/RELIANCE",      // (the second: every box of a theme open)
+     "/research/IN/TCS", "/research/US/AAPL", "/research/IN/RELIANCE/deep", "/research/US/AAPL/deep",
     // web246: the company page's own tabs and views, and the two pages a search fills
     "/research/IN/RELIANCE?part=chart", "/research/IN/RELIANCE?part=trend", "/research/IN/RELIANCE?part=about", "/research/IN/RELIANCE?view=analysis", "/research/IN/RELIANCE?view=filings",
-    "/research/IN/RELIANCE/deep?open=all", "/research/US/AAPL/deep?open=all",      // every part of a full analysis: its boxes are shut on the page itself
+    "/research/IN/TATASTEEL?view=analysis&open=all", "/research/IN/RELIANCE/deep?open=all", "/research/US/AAPL/deep?open=all",      // every part of a full analysis: its boxes are shut on the page itself
     "/research/IN/RELIANCE?view=dcf", "/research/US/AAPL?view=filings", "/invest/holders?q=kacholia", "/research/search?q=order+book", "/research/earnings-calls?region=US",
     "/invest/ipos/in-bonfig", "/invest/ipos/in-sfctech", "/invest/ipos/us-1273626-119431",
     // feat207mf: a fund's own page (the funds list is in the menu)

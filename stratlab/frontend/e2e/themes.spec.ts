@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 const ADVICE = /\b(strong buy|buy (the|this|it)|sell (the|this|it)|accumulate|avoid (the|this)|undervalued|overvalued|target price|we recommend)\b/i;      // advice, not the word "sell" in "generators sell electricity"
 const PROVIDERS = /kite|zerodha|yahoo|screener\.in|finnhub|trendlyne|nseindia/i;
 const SHOTS = process.env.E2E_SHOTS;
-const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining");
+const THEME_URL = "/research/themes?region=IN&q=" + encodeURIComponent("India steel and mining") + "&open=all";      // (changed on purpose, 30 Dec 2026, the Theme page as approved: its sections stand in boxes: every one is opened to be read here)
 
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 
@@ -75,10 +75,9 @@ test("the theme page is a deep dive made of tables, with each company only where
   await expect(steelCos.locator("tbody tr")).toHaveCount(3);                  // Tata Steel, JSW Steel, SAIL
   for (const n of ["Tata Steel", "JSW Steel", "Steel Authority of India"]) await expect(steelCos).toContainText(n);
   await expect(steel.getByTestId("phone-fold")).toHaveCount(0);
-  // LIVE6-017: the section links come before the companies
-  const navY = await page.getByRole("navigation", { name: "On this page" }).first().evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
-  const pageY = await v2.evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
-  expect(navY, "section links above the companies").toBeLessThan(pageY);
+  // LIVE6-017: the parts come before the companies (changed on purpose, 30 Dec 2026, the Theme page as approved: each part is a box in place of a section link)
+  const [partsY, listY] = await Promise.all(["theme-made-of", "theme-companies"].map((id) => page.getByTestId(id).evaluate((e) => e.getBoundingClientRect().top + window.scrollY)));
+  expect(partsY, "the parts above the companies").toBeLessThan(listY);
   // claims: the one an old scheme rests on is gone, the rest is marked general background, the missing dated source said once
   const claims = section("Tailwinds and risks");
   await expect(claims).toContainText("General background");
@@ -115,7 +114,8 @@ test("the theme page is a deep dive made of tables, with each company only where
   }).toPass({ timeout: 10_000 });
   // no stat tiles in the page's sections: figures are in tables (changed on purpose, Release 241: the first card the owner picked has one strip of figures)
   expect(await page.locator(".k-stat:not(.viz-figures > .k-stat)").count()).toBe(0);
-  await expect(page.locator(".viz-figures")).toHaveCount(1);
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: the strip is six tiles of the shared kind)
+  await expect(page.locator(".viz-figures")).toHaveCount(0); await expect(page.getByTestId("theme-figures").locator(".kb-tile")).toHaveCount(6);
   // sane
   expect(errors, "uncaught errors in the page").toEqual([]);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
@@ -137,7 +137,7 @@ test("a theme whose AI read is slow shows one bar and nothing else, then the who
   // with "slowly" in it after 35 s (tests/fake_theme.py); each project asks its own theme, so neither finds the other's map already written
   test.setTimeout(150_000);
   const phone = info.project.name === "phone";
-  const errors = await open(page, phone ? 280 : 277, "light", "/research/themes?region=IN&q=" + encodeURIComponent(`India steel and mining slowly ${info.project.name}`));
+  const errors = await open(page, phone ? 280 : 277, "light", "/research/themes?region=IN&q=" + encodeURIComponent(`India steel and mining slowly ${info.project.name}`) + "&open=all");
   // (changed on purpose, R211, the owner 24 Dec: "remove everything and just put the bar and load everything together once": the exchange's
   // list no longer stands in while the map is written; the bar says a first map takes a minute or two)
   const wait = page.getByTestId("theme-loading");

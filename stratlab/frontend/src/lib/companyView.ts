@@ -61,6 +61,12 @@ export function moneyScale(values: (number | null)[], india: boolean, currency =
 
 /* ---------- who owns it ---------- */
 export const OWNER_NAME: Record<string, string> = { promoters: "Promoters", fiis: "Foreign funds", diis: "Indian funds", government: "Government", public: "Public", others: "Others" };
+/** Each owner's one colour (a kit tint), wherever a page or its deck draws who owns a company. */
+export const OWNER_TINT: Record<string, "purple" | "blue" | "gold" | "orange" | "grey" | "teal"> = { promoters: "purple", diis: "blue", fiis: "gold", government: "orange", public: "grey", others: "teal" };
+const OWNER_SAID: [RegExp, string][] = [[/promoter/i, "promoters"], [/\bfiis?\b|\bfpis?\b|foreign/i, "fiis"], [/\bdiis?\b|domestic|indian fund|mutual fund/i, "diis"], [/government|president of india/i, "government"], [/public|retail/i, "public"]];
+/** The owner a label names, in any of the words the filings, the site and the decks use ("FIIs", "Foreign funds", "Promoter group"). */
+export const ownerOf = (label: string): string => OWNER_SAID.find(([re]) => re.test(label))?.[1] ?? "others";
+export const ownerInk = (label: string): string => `var(--t-${OWNER_TINT[ownerOf(label)]}-ink)`;
 /** From the holders at the foot of the picture up; the ones who are always there first. */
 const OWNER_ORDER = ["promoters", "diis", "fiis", "government", "public", "others"] as const;
 export interface Owner { key: string; name: string; values: (number | null)[]; last: number; move: number | null }
@@ -92,6 +98,8 @@ export function plainMeasure(label: string, group: string): string {
   if (of && y) return `${of}, ${y[1]} ${y[1] === "1" ? "year" : "years"}`;
   return of && label === "Latest YoY" ? `${of}, latest` : label;
 }
+/** A group of measures by its name in plain words: "Stock price CAGR" is the share price's growth a year. */
+export const plainGroup = (title: string): string => (/^(stock|share) price cagr$/i.test(title) ? "Share price growth" : title);
 export interface KeyRow { id: string; name: string; label: string; group: string; m: MetricItem; band: ReturnType<typeof bandPosition> }
 export const keyRows = (groups: Company["metrics"], industry?: string | null): KeyRow[] =>
   groups.flatMap((g) => g.items.map((m) => ({ id: `${g.title}:${m.label}`, name: plainMeasure(m.label, g.title), label: m.label, group: g.title, m, band: bandPosition(m.label, m.value, industry) })));

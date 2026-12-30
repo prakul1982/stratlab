@@ -65,13 +65,13 @@ const day = (s: string) => fmtDate(s);
 const KIND: Record<string, string> = { transcript: "Call transcript", presentation: "Investor presentation", annual_report: "Annual report",
   quarterly_report: "Quarterly report", earnings_release: "Earnings release" };
 
-/** One growth cell of the table: the rate (green or red), or n/m or a dash with its reason as a numbered note under the table (UI-CO: the figures as a table). */
+/** One growth cell of the table: the rate (green or red), or n/m or a dash with its reason under the table, by the figure's name (UI-CO: the figures as a table). */
 type GrowthNote = { n: number; text: string };
 function growthCell(label: string, v: number | null, why: string | undefined, nm: { from: number; year: string } | null | undefined, notes: GrowthNote[]) {
   // a rate off a tiny base is not meaningful, said with the base it starts from (DD-018)
   const text = nm ? `From a base of ${nm.from.toLocaleString("en-IN")} in ${nm.year}` : v == null ? why : undefined;
-  const mark = text ? (notes.find((x) => x.text === `${label}: ${text}`) ?? (notes.push({ n: notes.length + 1, text: `${label}: ${text}` }), notes[notes.length - 1])) : null;
-  return <>{nm ? "n/m" : v == null ? "–" : <Signed value={v}>{pct(v)}</Signed>}{mark && <sup className="cmp-foot-mark" aria-label={`see note ${mark.n}`}>{mark.n}</sup>}</>;
+  if (text && !notes.some((x) => x.text === `${label}: ${text}`)) notes.push({ n: notes.length + 1, text: `${label}: ${text}` });
+  return <>{nm ? "n/m" : v == null ? "–" : <Signed value={v}>{pct(v)}</Signed>}</>;
 }
 
 /** Why a growth rate is blank: a loss (or zero) at the start of the period or along the way makes a yearly rate meaningless. */
@@ -327,7 +327,7 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
           <ReportScope section="Growth and margins" source="The company's reported annual and quarterly results">
           <Panel title="Growth and margins" info="Compound annual growth from the reported annual sales and net profit. EBITDA margin is operating profit before depreciation, interest and tax, as a share of sales.">
             {(() => {
-              // a table: Sales, Net profit and earnings per share by the 3 and 5 years' rate a year; a reason a rate is blank is a numbered note under it
+              // a table: Sales, Net profit and earnings per share by the 3 and 5 years' rate a year; a reason a rate is blank stands under it by its name
               const notes: GrowthNote[] = [];
               const rows = [
                 { k: "sales", name: us ? "Revenue" : "Sales", y3: growthCell("Sales, last 3 years", n.growth.sales_cagr_3y, undefined, n.growth_nm?.sales_cagr_3y, notes), y5: growthCell("Sales, last 5 years", n.growth.sales_cagr_5y, undefined, n.growth_nm?.sales_cagr_5y, notes) },
@@ -339,7 +339,7 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
                   <div className="dd-fit"><DataTable csv={`${sym} growth a year`} label="Growth a year" rows={rows} rowKey={(r) => r.k} stack={false}
                     columns={[{ key: "n", header: "Growth a year", rowHeader: true, cell: (r) => r.name },
                       { key: "3", header: "Last 3 years", numeric: true, cell: (r) => r.y3 }, { key: "5", header: "Last 5 years", numeric: true, cell: (r) => r.y5 }]} /></div>
-                  {notes.length > 0 && <ul className="k-note cmp-foots" data-testid="growth-notes">{notes.map((x) => <li key={x.n}><sup>{x.n}</sup> {x.text}</li>)}</ul>}
+                  {notes.length > 0 && <ul className="k-note cmp-foots" data-testid="growth-notes">{notes.map((x) => <li key={x.n}>{x.text}</li>)}</ul>}
                 </>
               );
             })()}

@@ -5,7 +5,7 @@
 import { cellText, type DocSpecWeb } from "../components/theme/docspec";
 
 export type Inputs = { start: number; exit: number; rate: number; years: number; dividend: number };
-export type Assumes = { base: Inputs; metric: "P/E" | "P/B" | "multiple"; grows: string; delivered: { label: string; text: string }[] };
+export type Assumes = { base: Inputs; metric: "P/E" | "P/B" | "multiple"; grows: string };
 export type Bound = { min: number; max: number; step: number };
 
 /** The growth a year (%) with start x (1 + rate)^years = exit x (1 + growth)^years x (1 + dividend)^years; null when an input is not above nil. */
@@ -45,10 +45,8 @@ export function assumesOf(spec: DocSpecWeb | null | undefined): Assumes | null {
     start = back.length ? back[Math.floor(back.length / 2)] : null;
   }
   if (rate == null || exit == null || start == null || start <= 0 || exit <= 0) return null;
-  const tiles = (sec?.blocks?.find((b) => b.id === "assumes_history")?.meta as { tiles?: { label?: string; value?: unknown }[] } | undefined)?.tiles ?? [];
-  const delivered = tiles.filter((t) => t.label && !/^Today/.test(t.label)).map((t) => ({ label: String(t.label), text: cellText(t.value) })).filter((t) => t.text && t.text !== "–");
   const metric = meta.metric === "pb" ? "P/B" : meta.metric === "pe" ? "P/E" : "multiple";
-  return { base: { start, exit, rate, years: YEARS, dividend: 0 }, metric, delivered,
+  return { base: { start, exit, rate, years: YEARS, dividend: 0 }, metric,
     grows: metric === "P/B" ? "book value" : metric === "P/E" ? "profit" : "profit or book value" };
 }
 

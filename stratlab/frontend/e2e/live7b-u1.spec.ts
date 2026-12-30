@@ -125,13 +125,18 @@ for (const width of [1440, 390]) {
 // wrapping to seven lines, "₹11,808 cr" broken over two)
 test("a company page's quarters and Key numbers fit a phone: no sideways table, each value on one line (LIVE7B-010)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const errors = await open(page, "/research/IN/TCS?open=co-every", "Key numbers");      // (changed on purpose, 30 Dec: every key number is a box that opens, asked for in the address)
-  const q = page.locator("[aria-label^='The last quarters']").first();
+  // (changed on purpose, 30 Dec 2026, the company page's redesign: the quarters stand under Sales and profit, their unit said once under the table, and every key number is a box that opens: both asked for in the address)
+  const errors = await open(page, "/research/IN/TCS?part=trend", "Sales and profit");
+  const q = page.locator("#co-quarters");
   await q.scrollIntoViewIfNeeded();
   await expect(q).toBeVisible({ timeout: 30_000 });
-  const qs = await q.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
-  expect(qs.sw, "the quarters table scrolls sideways").toBeLessThanOrEqual(qs.cw + 1);
-  await expect(q.getByText("(₹ cr)").first()).toBeVisible();                       // the unit is still said
+  await expect(q.getByRole("table").or(q.locator(".pt-cards, table")).first()).toBeVisible();
+  const wide = await q.evaluate((e) => [e, ...Array.from(e.querySelectorAll("*"))].filter((x) => getComputedStyle(x).overflowX !== "visible" && x.scrollWidth > x.clientWidth + 1 && x.clientWidth > 40).map((x) => `${x.className}: ${x.scrollWidth} in ${x.clientWidth}`));
+  expect(wide, "the quarters table scrolls sideways").toEqual([]);
+  await expect(page.getByText(/^Money in ₹/).first()).toBeVisible();                       // the unit is still said
+  await sane(page, errors);
+  await page.goto("/research/IN/TCS?open=co-every");
+  await expect(page.locator(".inv-mt").first()).toBeVisible({ timeout: 30_000 });
   const bad = await page.locator(".inv-mt").evaluateAll((els) => els.flatMap((g) => {
     const out: string[] = [];
     const wrap = g.querySelector(".k-tbl-wrap") as HTMLElement;

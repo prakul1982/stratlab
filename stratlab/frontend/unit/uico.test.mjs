@@ -41,7 +41,8 @@ test("item 2: Key numbers are small tables (name | Value | Basis | Range), one w
   // a long qualifier is a numbered note under the tables (updated on purpose, LIVE9B-012: and so is a basis only a few of the group's rows have)
   // (updated on purpose, LIVE12B-016: the same rule, through metricFoots, which numbers a repeated note once)
   assert.match(r, /g\.items\.filter\(\(m\) => m\.note && \(m\.note\.length > LONG_NOTE \|\| sparse\(g\)\)\)/);
-  assert.match(r, /\{mark\(m\) && <sup className="cmp-foot-mark"/);                                               // marked next to the value
+  // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note under the tables starts with its measure's name)
+  assert.match(r, /\{noted\(f\)\}: \{f\.text\}/); assert.doesNotMatch(r, /<sup/);
   assert.match(r, /m\.note && !mark\(m\) \? m\.note : ""/);                                                      // and never inside the row
   const css = read("src/styles-invest.css");
   assert.match(css, /\.inv-mt \.k-table \{ table-layout: fixed; \}/);
@@ -94,10 +95,11 @@ test("item 6: the documents read, the business model, the measures, the plans an
   assert.doesNotMatch(dd, /How it's valued/);     // (updated on purpose, owner 18 Nov: valuation is the company page's Key numbers)
 });
 
-test("item 8 (LIVE1A-048): a long note on a compared figure is a numbered note under its table, with its mark beside the value", () => {
+test("item 8 (LIVE1A-048): a long note on a compared figure is a note under its table, by its company and measure", () => {
   const r = read("src/pages/Research.tsx");
   assert.match(r, /note\.length > 48/);
-  assert.match(r, /<sup className="cmp-foot-mark" aria-label=\{`see note \$\{foot\.n\}`\}>/);
+  // (changed on purpose, 30 Dec 2026, the owner: no raised mark beside a figure: the note names the company and the measure)
+  assert.match(r, /\{f\.symbol\}, \{f\.label\}: \{f\.text\}/);
   assert.match(r, /data-testid="cmp-note"/);
 });
 

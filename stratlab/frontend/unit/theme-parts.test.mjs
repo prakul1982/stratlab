@@ -37,10 +37,14 @@ test("a row for each part in the theme's order, its middle company only for thre
   assert.deepEqual(by("part", rows.filter((r) => r.part === "Ships")).length, 1);        // a part with nobody left has no row
 });
 
-test("banks file no EBITDA: the picture opens on the first figure most of them have", () => {
-  assert.equal(T.openPlace(rows), "margin");
-  const banks = rows.map((r) => ({ ...r, ebitda: null }));
+test("the picture opens on the first figure most of them have; banks file no EBITDA", () => {
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: by the past year's price first, as the approved picture is)
+  assert.equal(T.openPlace(rows), "1Y");
+  const unpriced = T.partRows(dive, null);
+  assert.equal(T.openPlace(unpriced), "margin");
+  const banks = unpriced.map((r) => ({ ...r, ebitda: null }));
   assert.equal(T.openPlace(banks), "roce");
+  assert.equal(T.openPlace(rows.map((r) => ({ ...r, ebitda: null }))), "1Y");
   assert.equal(T.openPlace(banks.map((r) => ({ ...r, roce: null, sales_1y: null }))), "1Y");
   assert.deepEqual(rows.map((r) => T.toneOf(r, "index")), ["up", "down", "sand", "down", "up", "sand"]);
 });

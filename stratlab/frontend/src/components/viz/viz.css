@@ -19,7 +19,7 @@
 .viz-none { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; }
 .viz-bub { cursor: pointer; }
 .viz-bub circle { fill: color-mix(in oklab, var(--down) 84%, var(--card)); }
-.viz-bub.up circle { fill: color-mix(in oklab, var(--up) 84%, var(--card)); } .viz-bub.flat circle { fill: var(--dash); }
+.viz-bub.up circle { fill: color-mix(in oklab, var(--up) 84%, var(--card)); } .viz-bub.flat circle { fill: var(--dash); } .viz-bub[data-tint] circle { fill: color-mix(in oklab, var(--tk) 84%, var(--card)); }
 .viz-bub.on circle { stroke: var(--ink); stroke-width: 2; }
 .viz-swarm .viz-bub text { fill: var(--on-ink); pointer-events: none; }
 
@@ -29,6 +29,11 @@
 .viz-returns td { padding: 6px 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .viz-returns tbody tr { border-top: 1px solid var(--line); }
 .viz-returns td .k-muted, .viz-returns.two td.k-muted { font-weight: 400; }
+/* a press on a row draws its period in the picture beside it */
+.viz-returns[data-pick] { border-collapse: separate; border-spacing: 0; } .viz-returns[data-pick] :is(th, td) { padding: 8px 10px; border: 1px solid transparent; border-width: 1px 0; } .viz-returns[data-pick] thead :is(th, td) { padding-block: 4px; } .viz-returns[data-pick] tbody tr { position: relative; border: 0; }
+.viz-returns[data-pick] tbody :is(th, td):first-child { border-left-width: 1px; border-radius: 10px 0 0 10px; } .viz-returns[data-pick] tbody :is(th, td):last-child { border-right-width: 1px; border-radius: 0 10px 10px 0; }
+.viz-returns[data-pick] tr:hover > * { border-color: var(--box-line); } .viz-returns[data-pick] tr:has([aria-pressed="true"]) > * { border-color: var(--blue); background: var(--on-box); } .viz-returns[data-pick] tr:has(:focus-visible) > * { border-color: var(--blue); }
+.viz-returns[data-pick] button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .viz-returns[data-pick] button::after { content: ""; position: absolute; inset: 0; } .viz-returns[data-pick] button:focus-visible { outline: 0; }
 .viz-returns.two thead th { font-size: 13px; text-align: right; }
 .viz-dash { display: inline-block; width: 44px; height: 9px; border-radius: 4px; background: var(--chip); }
 
@@ -137,8 +142,8 @@
   .viz-figures > .k-stat:nth-child(odd) { border-left: 0; } .viz-figures > .k-stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .viz-hero .dl-card, .viz-hero .dl-card:first-child { border-left: 0; } .viz-hero .dl-card + .dl-card { border-top: 1px solid var(--line); }
   .viz-made { padding: 16px; }
-  .theme-title > [data-testid="theme-actions"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .theme-title > [data-testid="theme-actions"] :is(.btn, :has(> .btn)) { width: 100%; justify-content: center; }
+  .theme-title [data-testid="theme-actions"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-title [data-testid="theme-actions"] :is(.btn, :has(> .btn)) { width: 100%; justify-content: center; }
   .viz-made-band { display: none; }
   .viz-made ul { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .viz-made li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
@@ -151,7 +156,7 @@
   .viz-custom:is([data-kind="number"], [data-kind="days"]) { grid-template-columns: minmax(0, 1fr) auto; } .viz-custom:not([data-kind="number"], [data-kind="days"]) > .btn { grid-column: 1 / -1; }
   .viz-filters-end { margin-left: 0; width: 100%; } .viz-filters-end:has(> [role="status"]:only-child) { width: auto; margin-left: auto; }   /* a count alone ends the last row of drop-downs, not a row of its own */
 }
-@media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } }
+@media (pointer: coarse) { .viz-pick, .viz-reset { min-height: 44px; } .viz-controls .viz-pick { min-height: 36px; } }
 
 /* the calm rule: the rest of the filters in a panel under the row, and a chip for each filter that is set */
 .viz-bar { display: grid; gap: var(--s2); min-width: 0; }

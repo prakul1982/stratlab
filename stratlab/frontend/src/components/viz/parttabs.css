@@ -1,8 +1,12 @@
 /* the parts of a view, one at a time (PartTabs.tsx) */
-.viz-parts { display: flex; gap: 2px; min-width: 0; padding: 4px; border: 1px solid var(--box-line); border-radius: 13px; background: var(--card); }
+/* the row is measured by its own width, not the window's (the menu may be open or shut): a page of 641 to 1100px was pushed up to 102px sideways by six whole names. Under 760px it
+ * takes the short names, and whatever still doesn't fit scrolls inside the row, never the page */
+.viz-parts-box { min-width: 0; container-type: inline-size; }
+.viz-parts { display: flex; gap: 2px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 4px; border: 1px solid var(--box-line); border-radius: 13px; background: var(--card); }
 .viz-parts > button { flex: 1 1 auto; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: none; font: 600 14.5px var(--sans); color: var(--muted); white-space: nowrap; cursor: pointer; transition: color 150ms; }
 .viz-parts > button:hover, .viz-parts > button[aria-selected="true"] { color: var(--ink); } .viz-parts.kb-slide::before { border-radius: 9px; }
 .viz-parts > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .viz-parts-s { display: none; }
 .viz-tabpart { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); min-width: 0; } .viz-tabpart[hidden] { display: none; }
-@media (max-width: 640px) { .viz-parts { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } .viz-parts > button { min-height: 44px; padding: 0 5px; font-size: 14px; } .viz-parts-l { display: none; } .viz-parts-s { display: inline; } }
+@container (max-width: 760px) { .viz-parts > button { padding: 0 8px; } .viz-parts-l { display: none; } .viz-parts-s { display: inline; } }
+@media (max-width: 640px) { .viz-parts > button { min-height: 44px; padding: 0 5px; font-size: 14px; } }

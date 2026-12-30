@@ -264,7 +264,9 @@ test("THEMES BUG: India's \"India defence\" open, then \"$ United States\": neve
     if (/\/research\/(sector|theme-dive)/.test(u.pathname) && u.searchParams.get("region") === "US") usAsks.push(u.searchParams.get("q") ?? "");
   });
   await page.goto("/research/themes?region=IN&q=India%20defence");
-  await expect(page.getByRole("textbox", { name: "Theme" })).toHaveValue("India defence");
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: an open theme's name is the page's title; the field is for another one)
+  await expect(page.getByRole("heading", { level: 1, name: "India defence" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("textbox", { name: "Theme" })).toHaveValue("");
   await page.getByRole("radio", { name: /United States/ }).or(page.getByRole("button", { name: /United States/ })).first().click();
   await page.waitForTimeout(1500);
   expect(usAsks.filter((q) => /india/i.test(q)), "no India theme asked for in the US").toEqual([]);

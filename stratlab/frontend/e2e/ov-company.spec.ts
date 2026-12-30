@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRow } from "./calm-kit";
+import { cardOf, openRow } from "./calm-kit";
 
 // The company page as the owner approved it (30 Dec 2026): the price with its returns beside its picture, the day on a strip, six figures, its files in rows, and the page's four views as boxes.
 const API = process.env.E2E_API!;
@@ -108,4 +108,58 @@ test("its next results say the day and offer its filings by email; every figure 
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   }
   expect(errors).toEqual([]);
+});
+
+// (30 Dec 2026: the test world's AI answers one company and gives the rest an empty reply, so the parts check of the new page couldn't see this read for three of its companies)
+for (const [region, sym] of [["IN", "HDFCBANK"], ["US", "AAPL"], ["IN", "ORIONPOLY"]]) test(`the AI read of ${sym} opens with its words, their day, its table and its ideas`, async ({ page }) => {
+  test.setTimeout(120_000);
+  const idea = { title: "A strong stock that dips", text: "buy when RSI(2) is under 10 above the 200-day average", why: "Its trend is up." };
+  await page.route(new RegExp(`/research/company/${region}/${sym}/ai`), (r) => r.fulfill({ json: { summary: `What the numbers of ${sym} say.`, facts: [{ id: "growth", label: "Growth", items: [{ label: "Revenue, 3 years", text: "11.6% a year" }] }, { id: "price", label: "Price trend", items: [{ label: "Stage (150-day average)", text: "Stage 3 (topping)" }] }],
+    valuation_note: "", bull: ["Debt is under a year of profit"], bear: [], segments: [], position: "", region, price_facts: { one_year_change: "−2.4%", as_of: "2026-10-28" }, watch: ["Its next results"], ideas: [idea], generated_at: Date.parse("2026-10-27T06:00:00Z") / 1000 }, headers: { "access-control-allow-origin": "*" } }));
+  const errors = await open(page, `/research/${region}/${sym}`);
+  await openRow(page, "co-ai");
+  const read = cardOf(page, "co-ai");
+  await expect(read).toContainText(`What the numbers of ${sym} say.`, { timeout: 30_000 });
+  await expect(read).toContainText("The words of this read were written 27 Oct 2026; the figures in the tables below are the page's own");
+  for (const words of ["Growth", "Revenue, 3 years", "11.6% a year", "Price trend", "Price now", "1-year price change −2.4% (as of 28 Oct 2026)", "Notable figures", "Debt is under a year of profit", "What to watch", "Its next results", idea.title, idea.why]) await expect(read).toContainText(words);
+  for (const name of ["Save read", "Refresh", "About Stage 3 (topping)", "Test this idea →"]) await expect(read.getByRole("button", { name })).toBeVisible();
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("between a phone and a wide screen no row of tabs pushes the page, and every tab is in view", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "its windows are set here");
+  test.setTimeout(150_000);
+  const errors = await open(page, "/research/IN/TATASTEEL");
+  for (const [path, id] of [["/research/IN/TATASTEEL", "co-tabs"], ["/research/IN/TATASTEEL?view=filings", "cf-tabs"], ["/research/IN/TATASTEEL?view=analysis", "co-stmt-tabs"]]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    const row = page.getByTestId(id);
+    await expect(row).toBeVisible({ timeout: 45_000 });
+    for (const width of [660, 800, 950, 1024, 1100, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => sideways(page), `${path} at ${width}`).toBeLessThanOrEqual(0);
+      await expect.poll(() => row.evaluate((e) => e.scrollWidth - e.clientWidth), `${path} at ${width}: the row holds its tabs`).toBeLessThanOrEqual(1);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test("on a phone the foot's links are under the boxes, a long one open or not, never between two of them", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a phone's order");
+  let long = 0, boxed = 0;
+  for (const path of ["/research/IN/TATASTEEL?view=analysis", "/research/IN/TATASTEEL?view=filings", "/research/US/AAPL?view=analysis"]) {
+    const errors = await open(page, path), behind = page.getByTestId("behind").first(), boxes = behind.locator(":scope > .behind-boxes");
+    await expect(behind.locator(":scope > .behind-foot")).toBeAttached({ timeout: 45_000 });
+    await page.waitForLoadState("networkidle");
+    // the box with the most rows, whichever the figures give (a company whose parts are all important ones has cards alone)
+    const most = (await boxes.locator("[data-row]").evaluateAll((els) => els.map((e) => ({ id: e.getAttribute("data-row")!, n: Number(/(\d[\d,]*)/.exec(e.textContent ?? "")?.[1]?.replace(/,/g, "") ?? 0) })))).sort((a, b) => b.n - a.n)[0];
+    if (most) { await openRow(page, most.id); boxed++; if (most.n > 20) long++; }
+    const at = await behind.evaluate((el) => { const foot = el.querySelector(":scope > .behind-foot")!; return { foot: foot.getBoundingClientRect().top, above: Math.max(...[...el.children].filter((x) => x !== foot && !x.hasAttribute("data-after")).map((x) => x.getBoundingClientRect().bottom)) }; });
+    expect(at.foot, `${path} ${most?.id ?? "cards"}: the foot is under the boxes and the short parts (a long one stands after it, lib/behind)`).toBeGreaterThanOrEqual(at.above);
+    await expect(page.locator("main sup"), "no raised mark beside a figure").toHaveCount(0);
+    expect(errors).toEqual([]);
+  }
+  expect(boxed, "pages with boxes").toBeGreaterThan(1);
+  expect(long, "a box with a long list was opened").toBeGreaterThan(0);
 });

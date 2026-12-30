@@ -46,11 +46,11 @@ export function CompanyLinksPart({ region, symbol }: { region: "IN" | "US"; symb
         <EmptyState title="No filing names anyone">None of the filings read names a customer or a supplier of this company, or this company as one.</EmptyState>
       ) : (
         <div className="k-stack">
-          <div className={`co-links-groups${groups.length > 1 ? " two" : ""}`}>
+          <div className="co-links-groups">
             {groups.map((g) => (
               <section key={g.id} className="co-links-group" aria-label={g.title}>
                 <h3>{g.title}</h3>
-                <ul className="co-links-list">{g.rows.map((i) => <Row key={i.id} i={i} />)}</ul>
+                <ul className="co-links-list" data-n={g.rows.length}>{g.rows.map((i) => <Row key={i.id} i={i} />)}</ul>
               </section>
             ))}
           </div>

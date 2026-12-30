@@ -9,6 +9,7 @@ A company's own list is read live (cached for an hour). Once every evening a job
 disclosures in a few calls and uses them three ways: the stock alerts on deals and insider trades, the screens'
 "a promoter or insider bought in the last N days" filter (one stored date per company), and the My Stocks
 newsletter (the last few days' disclosures, stored by the day they were filed)."""
+import functools as _functools
 import json
 import re as _re
 import threading
@@ -101,6 +102,19 @@ def tidy_party(name: str | None) -> str | None:
         i = next((k for k, ch in enumerate(w) if ch.isalpha()), 0)
         return w[:i + 1] + w[i + 1:].lower()
     return " ".join(word(w, i == 0) for i, w in enumerate(out.split()))
+
+
+_ROMAN = _re.compile(r"(?:II|III|IV|VII|VIII|IX|XII)")          # (not VI or XI, which are also names)
+
+
+@_functools.lru_cache(maxsize=65536)
+def own_capitals(name: str) -> str:
+    """A name filed in title case with its short names and numbers given their capitals back: "Dsp Small Cap Fund", "Icici Prudential", "Fund Iv AIF"
+    are DSP, ICICI and IV. Only a word written with one capital first is read, and never the name's other words."""
+    def one(m: "_re.Match") -> str:
+        w = m.group(0).upper()
+        return w if w in _ACRONYMS or _ROMAN.fullmatch(w) else m.group(0)
+    return _re.sub(r"\b[A-Z][a-z]+\b", one, str(name or ""))
 
 
 def tidy_items(items: list[dict]) -> list[dict]:

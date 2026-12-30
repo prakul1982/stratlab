@@ -21,7 +21,7 @@ const SHORT: Record<string, string> = { pl: "Profit", balance: "Balance", cashfl
 export const periodColumns = (cols: string[], region: Region, quarters: boolean): Column<StatementRow>[] => [
   { key: "label", header: quarters ? "Quarter" : "Year", rowHeader: true, wrap: true,
     // LIVE12B-017 (owner pattern 9): a star with its note under the table, never a "·" left at the label's end with its meaning out of sight
-    cell: (r) => <>{r.label}{r.worked && <sup className="ct-worked" title="Worked out from the figures above">*<span className="sr-only"> worked out from the figures above</span></sup>}</> },
+    cell: (r) => <>{r.label}{r.worked && <span className="ct-worked">, worked out</span>}</> },
   ...cols.map((c, i): Column<StatementRow> => ({ key: `c${i}`, header: quarters ? c : yearLabel(c, region), numeric: true,
     cell: (r) => cellText(r.values[i], r.kind, region, r.kind === "pct" && wholeOnly(r.values)), csvHeader: c, csv: (r) => r.values[i] ?? "" })),
 ];
@@ -95,7 +95,7 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
       <p className="k-small k-muted">{BASIS[v.basis] ?? v.basis} figures in {v.unit}, by {what}{v.full ? `; ${v.years_stored} year${v.years_stored === 1 ? "" : "s"} stored` : ""}.{v.basis_note ? ` ${v.basis_note}` : ""}</p>
       {options.length > 1 && <PartTabs id="co-stmt" label="Statement" value={shown} onChange={(x) => set({ stmt: x, scols: "" })} items={options.map((o) => ({ ...o, short: SHORT[o.value] ?? o.label }))} />}
       <div {...partProps("co-stmt", shown)}><PeriodTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} columns={shownColumns(columns, picked.scols)} view={shown} at={`${view}|${v.basis}|${symbol}`} /></div>
-      {rows.some((r) => r.worked) && <p className="k-note" data-testid="ct-worked-note">* Worked out from two figures of the same period, not a figure the company reports.</p>}
+      {rows.some((r) => r.worked) && <p className="k-note" data-testid="ct-worked-note">Worked out: from two figures of the same period, not a figure the company reports.</p>}
       {(quarters || shown === "pl") && v.profit_note && <p className="k-note" data-testid="ct-profit-note">{v.profit_note}</p>}
       {/* the "–" note only under a table that has one */}
       {rows.some((r) => r.values.some((x) => x == null)) && v.notes.map((n) => <p key={n} className="k-note">{n}</p>)}

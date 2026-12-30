@@ -140,7 +140,7 @@ export function membershipLine(dive: Dive | null | undefined, symbols: string[])
   return `Membership checked ${checked.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")}: ${states}; ${none.toLocaleString("en-IN")} not checked yet`;
 }
 
-export interface PriceRow { symbol: string; name: string; ret: Record<"1M" | "3M" | "1Y" | "3Y", number | null>; date: string; above200: boolean | null; near_high: boolean | null; near_low: boolean | null }
+export interface PriceRow { symbol: string; name: string; ret: Record<"1M" | "3M" | "1Y" | "3Y", number | null> & { /** (30 Dec 2026) not in a row kept before that */ "6M"?: number | null }; date: string; above200: boolean | null; near_high: boolean | null; near_low: boolean | null }
 export interface Prices {
   companies: PriceRow[]; median: Record<string, { median: number; n: number } | null>; pending: number;
   /** companies with no price shown at all; the rest of `pending` are shown from their stored daily row until their candles are read (LIVE7A-002) */

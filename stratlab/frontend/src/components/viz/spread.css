@@ -10,7 +10,7 @@
 .viz-spread-mark { stroke: var(--dash); stroke-width: 1.5; }
 .viz-spread-rule { stroke: var(--line); }
 .viz-spread g[data-tone] { cursor: pointer; }
-.viz-spread g[data-tone] circle { fill: var(--c); fill-opacity: .8; }
+.viz-spread g[data-tone] circle { fill: var(--c); fill-opacity: .8; } .viz-spread g[data-tint][data-tint] { --c: var(--tk); }
 .viz-spread g[data-tone] circle.viz-spread-touch { fill: transparent; }
 .viz-spread g[data-tone].on circle:first-child { fill-opacity: 1; stroke: var(--ink); stroke-width: 2; }
 .viz-spread g[data-tone] text.in { fill: var(--on-ink); font-weight: 600; pointer-events: none; }

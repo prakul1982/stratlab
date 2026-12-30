@@ -47,8 +47,9 @@ test("a theme's first card: every company a circle, placed, sized and coloured a
   await expect(card.getByTestId("swarm")).toBeVisible({ timeout: 120_000 });
   const circles = card.locator(".viz-bub");
   expect(await circles.count()).toBeGreaterThan(2);
-  await expect(card.getByTestId("made-of")).toBeVisible();
-  await expect(card.getByRole("group", { name: "Download this theme" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: what it is made of and its files are boxes of their own under the card)
+  await expect(page.getByTestId("theme-made-of").getByLabel("Share of its market value")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Download this theme" })).toBeVisible();
   for (const label of ["Place by", "Size by", "Colour by", "Part"]) await expect(card.getByRole("combobox", { name: label })).toBeVisible();
   // placed by a business figure: the title and the line say so, and it is in the address
   await card.getByRole("combobox", { name: "Place by" }).selectOption({ label: "EBITDA margin" });

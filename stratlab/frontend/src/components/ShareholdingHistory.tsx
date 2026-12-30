@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { grouped, pctPlain } from "../lib/format";
-import { changeOver, HOLDER_NAME, stacks, type HolderKey, type HoldingQuarter, type Region, type Shareholding } from "../lib/companyTables";
+import { changeOver, HOLDER_NAME, type HolderKey, type HoldingQuarter, type Region, type Shareholding } from "../lib/companyTables";
+import { OWNER_TINT } from "../lib/companyView";
+import { Bands } from "./viz";
 import { Card, CardNote, CardHead, DataTable, ErrorState, PlanNote, Signed, Skeleton, usePhone, type Column } from "./kit";
 import "./companyTables.css";
 
@@ -9,28 +11,14 @@ import "./companyTables.css";
  * shareholding pattern. Free: the latest quarter; Basic: the last 12 quarters and a small stacked chart. US companies file no such
  * pattern: a note says so and where the holders above 5% are. */
 
-/** Each quarter as one bar of 100%, the groups stacked bottom up: drawn in SVG with the kit's series colours, its numbers in the table below. */
+/** Each quarter as a column of 100%, as the Overview draws it, each owner in its one colour (lib/companyView). */
 export function HoldingBars({ quarters, keys }: { quarters: HoldingQuarter[]; keys: HolderKey[] }) {
-  const bars = stacks(quarters, keys);
-  const W = 100 / Math.max(1, bars.length);
-  const last = quarters[quarters.length - 1];
-  const words = keys.map((k) => `${HOLDER_NAME[k]} ${last?.[k] == null ? "–" : pctPlain(last[k] as number, 2)}`).join(", ");
-  return (
-    <figure className="ct-bars">
-      <svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label={`Who owns it, quarter by quarter, ${quarters[0]?.quarter} to ${last?.quarter}. In ${last?.quarter}: ${words}.`}>
-        {bars.map((b, i) => b.parts.map((p) => (
-          <rect key={`${b.quarter}-${p.key}`} x={i * W + W * 0.12} width={W * 0.76} y={60 - p.to * 0.6} height={Math.max(0, (p.to - p.from) * 0.6)} className={`ct-h-${p.key}`}>
-            <title>{`${b.quarter}: ${HOLDER_NAME[p.key]} ${pctPlain(p.to - p.from, 2)}`}</title>
-          </rect>
-        )))}
-      </svg>
-      <div className="ct-bars-x" aria-hidden="true"><span>{quarters[0]?.quarter}</span><span>{last?.quarter}</span></div>
-      <figcaption className="k-legend">{keys.map((k) => <span key={k}><i className={`ct-h-${k}`} />{HOLDER_NAME[k]}</span>)}</figcaption>
-    </figure>
-  );
+  return <Bands bars label="Who owns it, quarter by quarter" cols={quarters.map((q) => q.quarter)} say={(v) => pctPlain(v, 2)} testId="ct-bars"
+    bands={keys.map((k) => ({ id: k, name: HOLDER_NAME[k], values: quarters.map((q) => q[k] ?? null), tint: OWNER_TINT[k] }))} />;
 }
 
-export function ShareholdingCard({ region, symbol }: { region: Region; symbol: string }) {
+/** `drawn`: the deck's own picture of these quarters stands beside it, so they are not drawn a second time. */
+export function ShareholdingCard({ region, symbol, drawn }: { region: Region; symbol: string; drawn?: boolean }) {
   const [v, setV] = useState<Shareholding | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -62,7 +50,7 @@ export function ShareholdingCard({ region, symbol }: { region: Region; symbol: s
   return (
     <Card>
       {head}
-      {v.chart && <HoldingBars quarters={v.quarters} keys={keys} />}
+      {v.chart && !drawn && <HoldingBars quarters={v.quarters} keys={keys} />}
       {moves.length > 0 && (
         <p className="k-small">Since {v.quarters[0].quarter}: {moves.map((x, i) => <span key={x.k}>{i > 0 && " · "}{HOLDER_NAME[x.k]} <Signed value={x.d}>{`${x.d! > 0 ? "+" : x.d! < 0 ? "−" : ""}${Math.abs(x.d!).toFixed(2)} pts`}</Signed></span>)}</p>
       )}

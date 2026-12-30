@@ -20,7 +20,7 @@ test("LIVE12A-002: a theme served from its read under an earlier version of the 
   assert.doesNotMatch(olderNote({ at: null, rechecking: false }, day), /being checked again/);
   const page = read("src/pages/ThemesPage.tsx");
   assert.match(page, /data-testid="theme-older"/);
-  assert.match(page, /dive\.updating && <p className="k-note" data-testid="theme-dive-updating">\{DIVE_UPDATING\}/);
+  assert.match(page, /dive\?\.updating && <p className="k-note" data-testid="theme-dive-updating">\{DIVE_UPDATING\}/);
   assert.match(page, /r\?\.older\?\.rechecking/);                       // asked again, gently, while it is checked again
   assert.match(DIVE_UPDATING, /last stored read/);
 });

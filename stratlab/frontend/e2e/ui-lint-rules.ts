@@ -548,22 +548,31 @@ export function lintPage(opts: LintOpts): LintResult {
   const FIG = /[+\-−–]?[₹$€£]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:Cr|crore|lakh|L|K|M|B|mn|bn))?|[+\-−–]?\d+(?:\.\d+)?%/g;
   for (const c of all) {
     if (!isCard(c) || !shown(c) || Array.from(c.querySelectorAll("[class*=card]")).some(isCard)) continue;       // the innermost cards only
-    const counts = new Map<string, number>();
+    // a box of a full analysis holds several of the deck's sections, each a card of its own on the page it came from: a figure is counted section by section, the box's own words with
+    // each (30 Dec 2026: "10.1%" once in each of three sections isn't a repeat; three times in one section is)
+    const parts = new Map<Element, Map<string, number>>([[c, new Map()]]);
     const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       const pe = n.parentElement;
       // (a list's entries repeat on purpose: a loan's EMI on each month's date, the same fee on each line of a statement)
-      if (!pe || pe.closest("table, [role=table], [role=grid], svg, .k-tbl-wrap, select, option, script, style, li, " + SKIP)) continue;
+      // (and a chart is left out however it is drawn, 30 Dec 2026: the deck's stacked bars write each year's amount in the bar, in HTML and not in an svg)
+      if (!pe || pe.closest("table, [role=table], [role=grid], svg, .wc-plot, .k-tbl-wrap, select, option, script, style, li, " + SKIP)) continue;
       if (!shown(pe)) continue;
       for (const m of (n.textContent || "").match(FIG) || []) {
         const norm = m.replace(/^[+\-−–]/, "").replace(/\s+/g, "");
         const digits = norm.replace(/\D/g, "");
         if (/%$/.test(norm) && !/\./.test(norm) && !/^[+\-−–]/.test(m) && digits.length < 3) continue;       // "10%": a threshold named in words, not a figure
         if (/^0+(\.0+)?%?$/.test(norm.replace(/[₹$€£,]/g, "")) || norm === "100%" || (!/%/.test(norm) && digits.length < 3)) continue;
-        counts.set(norm, (counts.get(norm) || 0) + 1);
+        const sec = pe.closest('[data-testid^="te-section-"]'), at = sec && c.contains(sec) ? sec : c;
+        const counts = parts.get(at) ?? new Map<string, number>();
+        parts.set(at, counts.set(norm, (counts.get(norm) || 0) + 1));
       }
     }
-    for (const [fig, n] of counts) if (n >= 3) add("R8", c, `"${fig}" appears ${n} times in this card`);
+    const own = parts.get(c)!;
+    for (const [at, counts] of parts) for (const [fig, k] of counts) {
+      const n = k + (at === c ? 0 : own.get(fig) || 0);
+      if (n >= 3) add("R8", at, `"${fig}" appears ${n} times in this card`);
+    }
   }
 
   // ---- R9 orphan row ---------------------------------------------------------------------------------------------------

@@ -147,7 +147,7 @@ export function rangeLine(px: number | null | undefined, low?: number | null, hi
 }
 
 /* ---------- every company as a circle ---------- */
-export interface Bubble { id: string; name: string; size: number; value: number; tone?: "up" | "down" | "flat"; href?: string }
+export interface Bubble { id: string; name: string; size: number; value: number; tone?: "up" | "down" | "flat"; /** a colour of the blocks in place of its tone */ tint?: string; href?: string }
 export interface Placed extends Bubble { x: number; y: number; r: number }
 
 /** Circles packed around a middle line, the largest first, each at its own value across and as near the line as it fits. `min` and `max` are the scale's

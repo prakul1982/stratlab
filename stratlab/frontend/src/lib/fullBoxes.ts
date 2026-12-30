@@ -38,8 +38,8 @@ export function bySection<S extends { id: string }>(sections: readonly S[]): Map
 /** The box a link names: "#te-peers" is a section, "#co-promises" a box itself. */
 export const boxOfLink = (part: string): string | null => (part.startsWith("te-") ? boxOfSection(part.slice(3)) : part === FOUND || part === HOW || part === "co-statements" || part === "co-years" || FULL_BOXES.some((b) => b.id === part) ? part : null);
 
-/** What a box says it holds, from the titles of the sections in it. */
-export function heldLine(titles: (string | null | undefined)[], most = 3): string | null {
-  const t = titles.filter((x): x is string => !!x).map((x, i) => (i && !/^[A-Z]{2}|^[A-Z][a-z]+ [A-Z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x));
+/** What a box says it holds, from the titles of the sections in it; `names`: they are companies' names, which keep their capitals. */
+export function heldLine(titles: (string | null | undefined)[], most = 3, names = false): string | null {
+  const t = titles.filter((x): x is string => !!x).map((x, i) => (i && !names && !/^[A-Z]{2}|^[A-Z][a-z]+ [A-Z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x));
   return t.length ? t.slice(0, most).join(", ") + (t.length > most ? ` and ${t.length - most} more` : "") : null;
 }

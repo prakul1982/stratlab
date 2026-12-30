@@ -27,6 +27,7 @@ async function shoot(page: Page, name: string, phone: boolean, el?: string) {
 test("Follow by email says what it sends before the person confirms, then Settings lists and stops it", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   const errors = await open(page, PAGE, "Tata Consultancy", as(0, phone));
+  if (phone) await page.getByTestId("company-more").click({ timeout: 30_000 });      // (changed on purpose, 30 Dec 2026, the company page's redesign: on a phone it is under More)
   const button = page.getByTestId("follow-company");
   await expect(button).toHaveText("Follow by email", { timeout: 30_000 });
   await button.scrollIntoViewIfNeeded();
@@ -84,6 +85,7 @@ test("at the plan's number the sheet says so and offers no Follow; a stopped com
   const over = await page.request.post(`${API}/me/follows`, { headers: { Authorization: `Bearer ${me.access_token}` }, data: { region: "IN", symbol: "TCS" } });
   expect(over.status()).toBe(402);
   const errors = await open(page, PAGE, "Tata Consultancy", me);
+  if (phone) await page.getByTestId("company-more").click({ timeout: 30_000 });
   await page.getByTestId("follow-company").click({ timeout: 30_000 });
   const sheet = page.getByTestId("follow-sheet");
   await expect(sheet).toContainText("You already follow 3 companies, the most your plan mails about");

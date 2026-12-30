@@ -564,11 +564,12 @@ def deck_backfill(symbol: str, nse=None, limit: int = DECK_READS, sleep=time.sle
 
 
 def _rows(qrow: dict | None) -> list[dict]:
+    from .deals import own_capitals          # one rule for a holder's and a deal party's short names
     out = []
     for r in (qrow or {}).get("rows") or []:
         try:
             name, kind, group, shares, pct = r
-            out.append({"name": str(name), "key": norm(name), "mkey": holder_key(name), "kind": str(kind), "group": str(group), "shares": int(shares), "pct": float(pct)})
+            out.append({"name": own_capitals(name), "key": norm(name), "mkey": holder_key(name), "kind": str(kind), "group": str(group), "shares": int(shares), "pct": float(pct)})
         except (TypeError, ValueError):
             continue
     return out

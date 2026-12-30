@@ -1,4 +1,4 @@
-"""A theme's price picture from its companies' daily closes (THEME-1): returns over one, three and twelve months and three years, how
+"""A theme's price picture from its companies' daily closes (THEME-1): returns over one, three, six and twelve months and three years, how
 many of the companies are above their 200-day average or near a 52-week extreme, and an equal-weighted line for the theme set
 against the market's own index (its relative strength over time).
 
@@ -9,7 +9,7 @@ from statistics import median
 
 # LIVE6-002: every period is a calendar one, counted back from the last close: one month is the close on or before the same day a month back
 # (the live SPY "1 month" was worked out over two weeks of a weekly line with gaps, and "3 months" over four)
-PERIODS = (("1M", 1), ("3M", 3), ("1Y", 12), ("3Y", 36))
+PERIODS = (("1M", 1), ("3M", 3), ("6M", 6), ("1Y", 12), ("3Y", 36))
 WEEKS = 160                                   # weekly closes kept for a company: three years and a bit
 NEAR_HIGH, NEAR_LOW = 0.05, 0.10             # within 5% below the 52-week closing high, within 10% above the closing low
 
@@ -65,7 +65,7 @@ def week_of(d: date) -> int:
 
 
 def reduce_bars(bars: list[dict]) -> dict | None:
-    """One company's candles as a few numbers: {"last", "date", "ret": {1M, 3M, 1Y, 3Y}, "above200", "above50", "near_high", "near_low",
+    """One company's candles as a few numbers: {"last", "date", "ret": {1M, 3M, 6M, 1Y, 3Y}, "above200", "above50", "near_high", "near_low",
     "weeks": [Friday ordinals], "closes": [weekly closes]}; None without two closes."""
     pairs = _pairs(bars)
     if len(pairs) < 2:
@@ -97,7 +97,7 @@ def sig(c: float) -> float:
 def from_daily_row(row: list | None, day: str | None) -> dict | None:
     """A company's price figures from its stored daily row (the heatmap's: [last close, 1d, 1w, 1m, 3m, ytd, 1y, volume, average volume],
     each change from the last close on or before 30, 91 and 365 calendar days back), for a company whose own candles aren't read yet
-    (LIVE7A-002: 78 of 98 companies "not read yet" for a minute and more, the largest among them). No weekly line, no 3-year change and no
+    (LIVE7A-002: 78 of 98 companies "not read yet" for a minute and more, the largest among them). No weekly line, no 6-month or 3-year change and no
     200-day average: those wait for its candles."""
     if not isinstance(row, list) or len(row) < 7 or not day:
         return None
@@ -105,7 +105,7 @@ def from_daily_row(row: list | None, day: str | None) -> dict | None:
     if not isinstance(last, (int, float)) or last <= 0:
         return None
     one = lambda v: round(float(v), 1) if isinstance(v, (int, float)) and not isinstance(v, bool) else None      # noqa: E731
-    return {"last": float(last), "date": str(day)[:10], "ret": {"1M": one(row[3]), "3M": one(row[4]), "1Y": one(row[6]), "3Y": None},
+    return {"last": float(last), "date": str(day)[:10], "ret": {"1M": one(row[3]), "3M": one(row[4]), "6M": None, "1Y": one(row[6]), "3Y": None},
             "above200": None, "above50": None, "near_high": None, "near_low": None, "weeks": [], "closes": [], "daily": True}
 
 

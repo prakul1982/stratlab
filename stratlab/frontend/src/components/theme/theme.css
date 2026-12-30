@@ -1,0 +1,16 @@
+/* a theme's page: its first card (ThemeCard.tsx), what it is made of (ThemeMade.tsx) and its companies part by part (PartByPart.tsx) */
+.theme-card .viz-hero-side { gap: 14px; min-height: 380px; padding: 0 22px 0 0; } .theme-card .viz-hero-main { padding: 0 0 0 22px; } .theme-card .viz-returns { flex: 0 0 auto; margin-top: auto; }
+.theme-far { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.theme-ends { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; } .theme-ends li { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 40px; padding: 6px 11px; border: 1px solid var(--box-line); border-radius: 10px; font-size: 14px; }
+.theme-ends span { color: var(--muted); } .theme-ends a { min-width: 0; text-decoration: none; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .theme-ends a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } .theme-ends b { font-variant-numeric: tabular-nums; white-space: nowrap; } .theme-ends li:hover { border-color: var(--press); }
+.theme-key { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
+.theme-stamps { display: flex; flex-wrap: wrap; gap: 2px 14px; } .theme-words { margin: 0; line-height: 1.6; }
+@media (min-width: 1341px) { [data-testid="theme-figures"] { grid-template-columns: repeat(2, minmax(0, 1.35fr)) repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr); } [data-testid="theme-figures"] > * { grid-column: auto; } }
+@media (min-width: 901px) and (max-width: 1340px) { [data-testid="theme-figures"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } [data-testid="theme-figures"] > * { grid-column: auto; } }
+.theme-made { display: grid; gap: 14px; } .theme-section { display: grid; gap: 14px; min-width: 0; }
+.theme-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; } .theme-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.theme-parts :is(.theme-list-head, .viz-headline) h3 { margin: 0; font: 600 15px/1.4 var(--sans); letter-spacing: 0; }
+.theme-parts .k-table :is(th, td) { padding-left: 5px; padding-right: 5px; } .theme-parts .k-table :is(th, td):first-child { padding-left: 0; } .theme-parts .k-table :is(th, td):last-child { padding-right: 0; }
+.theme-co { display: flex; align-items: center; gap: 9px; min-width: 0; } .theme-co > .kb-dot { flex: none; } .theme-co > span { min-width: 0; } .theme-co .k-sub-line { white-space: normal; }
+.theme-tries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .theme-open > .theme-map { flex: 1 1 560px; } .theme-open { display: flex; flex-flow: row wrap; align-items: center; gap: 12px 18px; }
+@media (max-width: 760px) { .theme-card .viz-hero-side { min-height: 0; padding: 0; } .theme-card .viz-hero-main { padding: 14px 0 0; } }

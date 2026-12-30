@@ -96,9 +96,11 @@ test("themes: Slides (PDF), Slides (PowerPoint) and the companies' CSV each save
   await expect(box).toBeVisible();
   // Release 231 (the owner, 25 Dec: "how would I know there is a theme guide unless I click on download?"): a card a file on the page itself,
   // the industry guide first, each saying what is in it; nothing to press first
-  await expect(box.getByRole("region")).toHaveCount(4);
-  await expect(box.getByRole("region").first()).toContainText("Industry guide");
-  await expect(box.getByRole("region").first()).toContainText("Start here: how the industry works");
+  // (changed on purpose, 30 Dec 2026, the Theme page as approved: a file is a row with its picture, its words and its buttons)
+  const files = box.locator(".kb-row");
+  await expect(files).toHaveCount(4);
+  await expect(files.first()).toContainText("Industry guide");
+  await expect(files.first()).toContainText(/start here: how the industry works/i);
   for (const f of ["Industry guide (PDF)", "Slides (PDF)", "Workbook (Excel)"]) await expect(box.getByRole("button", { name: f })).toBeVisible();
   const at = (await page.getByRole("group", { name: "Download this theme" }).boundingBox())!, size = page.viewportSize()!;
   expect(at.x).toBeGreaterThanOrEqual(0); expect(at.x + at.width).toBeLessThanOrEqual(size.width);

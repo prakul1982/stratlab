@@ -52,7 +52,8 @@ test("LIVE7A-005: a layer's operating figures are its own companies', whatever t
   assert.deepEqual(TF.bizFor(biz, { companies: [{ symbol: "TVS" }, { symbol: "HERO" }, { symbol: "NONE" }] }), [{ symbol: "TVS" }, { symbol: "HERO" }]);
   assert.deepEqual(TF.bizFor(biz, { companies: [{ symbol: "ASHOK" }] }), [{ symbol: "ASHOK" }]);
   assert.equal(TF.bizFor(null, { companies: [] }), undefined);
-  assert.match(read("src/pages/ThemesPage.tsx"), /business=\{bizFor\(biz, l\)\}/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: a part opens in components/theme/ThemeMade.tsx)
+  assert.match(read("src/components/theme/ThemeMade.tsx"), /business=\{bizFor\(biz, layer\)\}/);
 });
 
 test("LIVE7A-011: a layer's table lists the largest company first", async () => {
@@ -69,8 +70,10 @@ test("LIVE7A-013, 002, 003, 007: the page's words and reads", () => {
   assert.match(dive, /header: "Average company"/);
   assert.match(dive, /prices\.missing \?\? prices\.pending/);
   const page = read("src/pages/ThemesPage.tsx");
-  assert.match(page, /prices to the \$\{fmtDate\(dive\.as_of\)\} close/);
-  assert.match(page, /as_of_older/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved theme page: the line under its name and the model's own line say the day of the prices, lib/themeCard.ts and DocSpecView asOfLine)
+  assert.match(page, /lede=\{show \? themeLine\(dive, shownPrices\) : undefined\}/);
+  assert.match(read("src/components/theme/DocSpecView.tsx"), /prices to the/);
+  assert.match(read("src/components/theme/ThemeUnder.tsx"), /prices to the \$\{fmtDate\(dive!\.as_of\)\} close[\s\S]{0,60}as_of_older/);
   assert.match(page, /if \(l\.pending && \+\+ipoTries < LISTING_TRIES\) ipoTimer = setTimeout\(listings, PRICE_EVERY_MS\)/);
 });
 

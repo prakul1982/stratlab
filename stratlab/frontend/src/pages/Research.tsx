@@ -794,7 +794,7 @@ export function ComparePage() {
   // that qualifier is a long sentence ("Includes Mar 2024: HDFC Ltd merged into it: ..."): it ran out of its table cell over the other
   // company's figures and was said six times in two tables. The cell carries a small number and the sentence is said once, under the
   // table, naming the company (LIVE1A-048)
-  type Foot = { n: number; symbol: string; text: string };
+  type Foot = { n: number; symbol: string; label: string; text: string };
   type Item = Company["metrics"][number]["items"][number];
   // (UI-CO item 8: any note longer than a short basis is one, whatever its words: "₹112 a share in the last 12 months, including a ₹46 special dividend;
   // 2.7% without it" ran across both columns)
@@ -804,15 +804,13 @@ export function ComparePage() {
     const out: Foot[] = [];
     for (const l of sec.labels) for (const c of [res!.a, res!.b]) {
       const q = qualifier((c === res!.a ? ra : rb)[key(sec.title, l)]);
-      if (q && !out.some((f) => f.symbol === c.symbol && f.text === q)) out.push({ n: out.length + 1, symbol: c.symbol, text: q });
+      if (q && !out.some((f) => f.symbol === c.symbol && f.text === q)) out.push({ n: out.length + 1, symbol: c.symbol, label: l, text: q });
     }
     return out;
   };
-  const show = (m: Item | undefined, c: Company, foots: Foot[]) => {
+  const show = (m: Item | undefined, c: Company) => {
     if (!m) return "–";
-    const q = qualifier(m);
-    const foot = q ? foots.find((f) => f.symbol === c.symbol && f.text === q) : undefined;
-    return <>{metricText(m, c.currency)}{foot && <sup className="cmp-foot-mark" aria-label={`see note ${foot.n}`}>{foot.n}</sup>}
+    return <>{metricText(m, c.currency)}
       {(m as { period?: string }).period && <span className="k-sub-line">{(m as { period?: string }).period}</span>}</>;
   };
   const words = useMemo(() => (res ? figureWords(res.a, res.b) : []), [res]), dates = (c: Company) => (c.quote?.kept ? "" : priceLabel(c, today, dayText).label ?? "");
@@ -842,8 +840,8 @@ export function ComparePage() {
             <PairPicture a={res.a} b={res.b} csv={<CsvButton name={`compare ${res.a.symbol} ${res.b.symbol}`} label="the numbers side by side"
               rows={sections.flatMap((sec) => sec.labels.map((l) => ({ sec, l })))}
               columns={[{ key: "s", header: "Section", cell: (x) => x.sec.title }, { key: "m", header: "Measure", cell: (x) => x.l },
-                { key: "a", header: res.a.symbol, cell: (x) => show(ra[key(x.sec.title, x.l)], res.a, footsOf(x.sec)) },
-                { key: "b", header: res.b.symbol, cell: (x) => show(rb[key(x.sec.title, x.l)], res.b, footsOf(x.sec)) }]} />} />
+                { key: "a", header: res.a.symbol, cell: (x) => show(ra[key(x.sec.title, x.l)], res.a) },
+                { key: "b", header: res.b.symbol, cell: (x) => show(rb[key(x.sec.title, x.l)], res.b) }]} />} />
             {/* the AI's read comes after the figures it reads (LIVE1A-049) */}
             <section className="viz-part" aria-label="Where they differ">
               <div className="viz-headline"><h2>Where they differ</h2><span className="k-note">{res.ai && !res.ai.error && res.ai.verdict ? "an AI read of the figures above" : "from the figures above"}</span>
@@ -880,9 +878,9 @@ export function ComparePage() {
                 <span className="k-eyebrow">{sec.title}</span>
                 <DataTable stack label={`${sec.title} for both companies`} rows={sec.labels} rowKey={(l) => l}
                   columns={[{ key: "m", header: "Measure", rowHeader: true, cell: (l) => l },
-                    { key: "a", header: res.a.symbol, numeric: true, cell: (l) => show(ra[key(sec.title, l)], res.a, foots) },
-                    { key: "b", header: res.b.symbol, numeric: true, cell: (l) => show(rb[key(sec.title, l)], res.b, foots) }]} />
-                {foots.length > 0 && <ul className="k-note cmp-foots" data-testid="cmp-note">{foots.map((f) => <li key={f.n}><sup>{f.n}</sup> {f.symbol}: {f.text}</li>)}</ul>}
+                    { key: "a", header: res.a.symbol, numeric: true, cell: (l) => show(ra[key(sec.title, l)], res.a) },
+                    { key: "b", header: res.b.symbol, numeric: true, cell: (l) => show(rb[key(sec.title, l)], res.b) }]} />
+                {foots.length > 0 && <ul className="k-note cmp-foots" data-testid="cmp-note">{foots.map((f) => <li key={f.n}>{f.symbol}, {f.label}: {f.text}</li>)}</ul>}
               </div>
               );
             })}
