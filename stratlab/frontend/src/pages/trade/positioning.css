@@ -21,7 +21,7 @@
 
 /* VR1-072: on a phone each participant is a card of seven figures in two columns; the last (Puts short) took a row to itself beside nothing. It spans the
    card instead, as the one that closes the list. */
-@media (max-width: 640px) { /* the net across the card, so each pair after it (long beside short) stays a pair */ [data-testid="part-table"] .k-tbl-wrap.stack .k-table td[data-label="Futures net"] { grid-column: 1 / -1; } }
+@media (max-width: 640px) { /* the net across the card, so each pair after it (long beside short) stays a pair */ [data-testid="part-table"] .k-tbl-wrap.stack .k-table td:is([data-label="Futures net"], [data-label*=" / "]) { grid-column: 1 / -1; } }
 /* stock futures (30 Dec 2026, as approved): each corner's name in the colour of its circles, and the days of one stock as small boxes */
 .sf-dots[data-kinds] .viz-corner { font-weight: 600; } .sf-dots[data-kinds] .c0 { fill: var(--down); } .sf-dots[data-kinds] .c1 { fill: var(--up); } .sf-dots[data-kinds] .c2 { fill: var(--t-orange-ink); } .sf-dots[data-kinds] .c3 { fill: var(--blue); }
 .sf-day b { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: var(--t-note); }

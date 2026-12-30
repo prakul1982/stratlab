@@ -155,7 +155,8 @@ test("VR1-070, VR1-071, VR1-072, VR1-073: Positioning", async () => {
   assert.match(vixIvLine(25000, "Live chain, 09:40 IST", f, true), /^At the 25,000 strike · Live chain, 09:40 IST\. The IV of the next expiry's options, as today's expire today\.$/);
   assert.ok(vixIvNote(25000, "x", f).length > vixIvLine(25000, "x", f).length);              // the long note is unchanged, the card shows its first sentence
   assert.match(read("src/components/VixPanel.tsx"), /India VIX measures the next 30 days while the IV is of one expiry/);
-  assert.match(read("src/pages/trade/positioning.css"), /part-table"\] \.k-tbl-wrap\.stack \.k-table td:last-child:nth-child\(even\) \{ grid-column: 1 \/ -1; \}/);
+  // (30 Dec 2026, on purpose) still no hole on a phone's card: the net and the split go across it, so each long stands beside its short
+  assert.match(read("src/pages/trade/positioning.css"), /part-table"\] \.k-tbl-wrap\.stack \.k-table td:is\(\[data-label="Futures net"\], \[data-label\*=" \/ "\]\) \{ grid-column: 1 \/ -1; \}/);
 });
 
 test("VR1-080, VR1-081, VR1-082: the F&O desk", () => {
