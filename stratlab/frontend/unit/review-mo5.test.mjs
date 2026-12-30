@@ -37,7 +37,9 @@ test("MO-5a (as a table): a row says each fact once: one author line, the figure
     assert.match(table, new RegExp(`\\{ key: "${key}", header: ${header}, numeric: true, sortable: true`), key);
   assert.match(table, /\{ key: "checks", header: "Checks", wrap: true, sortable: true/);
   // the dates, the reason, the words and the rules are in the row's details, one tap away
-  assert.match(table, /data-testid="lib-window"[^]*e\.reason[^]*<Rules s=\{e\.strategy\} \/>/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the notes are one part, drawn in the list's details and in the picture's opened row)
+  assert.match(bits, /function LibraryNotes[^]*data-testid="lib-window"[^]*e\.reason/);
+  assert.match(table, /<LibraryNotes e=\{e\} \/>[^]*<Rules s=\{e\.strategy\} \/>|<Rules s=\{e\.strategy\} \/>[^]*<LibraryNotes e=\{e\} \/>/);
   assert.match(table, /detail=\{\{ label: "Rules and details", render: details \}\}/);
   // both libraries draw it; the public one has no rules in it (its own page has the rules and the checks)
   assert.match(read("src/pages/LibraryPage.tsx"), /<LibraryTable key=\{`[^`]*`\} rows=\{listed\}/);   // (Release 241: over the rows its filters leave)
