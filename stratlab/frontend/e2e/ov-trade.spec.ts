@@ -470,3 +470,37 @@ test("A free account's plan note stands under the title and its buttons, never b
     await ctx.close();
   }
 });
+
+test("Boxes that stand open close to their title and move, kept after a reload, on every Trade page that has them; Reset order puts them back; the menu ends the title's line", async ({ page, request }) => {
+  const nb = await (await request.post(`${API}/notebooks`, { headers: as, data: { name: "Boxes that move", question: "Does it?", strategy: RSI, instrument: "IN:RELIANCE" } })).json();
+  const at: [path: string, first: string, second: string][] = [["/import", "bring", "ends"], ["/trade", "rules", "dates"], ["/trade/signals", "sample", "setup"], [`/n/${nb.id}`, "rules-h", "exp-h"], [`/n/${nb.id}/market`, "group-h", "limits"]];
+  for (const [path, a, b] of at) {
+    await page.goto(path);
+    const kept = page.locator("main [data-section]"), one = (id: string) => page.locator(`main [data-section="${id}"]`);
+    // a page with sessions of its own shows them where the sample stood
+    const first = path === "/trade/signals" && await (async () => { await expect(one(b)).toBeVisible({ timeout: 30_000 }); return await one("sessions").count(); })() ? one("sessions") : one(a), second = one(b);
+    await expect(first, path).toBeVisible({ timeout: 30_000 });
+    await expect(second, path).toBeVisible();
+    for (const s of await kept.all()) {
+      const h = (await s.locator("h2").first().boundingBox())!, m = (await s.locator(".k-sec").first().boundingBox())!;
+      expect(m.y - h.y, `${path}: the menu stands on the title's first line`).toBeLessThan(12);
+    }
+    const above = async () => { const [x, y] = [(await first.boundingBox())!, (await second.boundingBox())!]; return x.y < y.y || (x.y === y.y && x.x < y.x); };
+    const wasAbove = await above();
+    await second.getByRole("button", { name: "Close section" }).click();
+    await expect(second.getByRole("button", { name: "Open section" })).toBeVisible();
+    await page.reload();
+    await expect(second.getByRole("button", { name: "Open section" }), `${path}: closed is kept`).toBeVisible({ timeout: 30_000 });
+    await second.getByRole("button", { name: "Open section" }).click();
+    const menu = (s: typeof first) => s.getByRole("button", { name: /^(Move section|Section menu)$/ }).first();
+    await menu(wasAbove ? second : first).click();
+    await page.getByRole("menuitem", { name: "Move up" }).click();
+    await expect.poll(above, { message: `${path}: it moved` }).toBe(!wasAbove);
+    await page.reload();
+    await expect(second).toBeVisible({ timeout: 30_000 });
+    await expect.poll(above, { message: `${path}: the order is kept` }).toBe(!wasAbove);
+    await menu(first).click();
+    await page.getByRole("menuitem", { name: "Reset order" }).click();
+    await expect.poll(above, { message: `${path}: put back` }).toBe(wasAbove);
+  }
+});

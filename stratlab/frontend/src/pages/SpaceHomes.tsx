@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { DOT_COLS, IdeaBox, RulesPicture, useRuleDots } from "../components/TradeHero";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
-import { Box, BoxRow, DateList, DateTile, dateTint, DATED, FigureTiles, inDays, Rows, Tag, type DatedKind, type IconName, type Tint } from "../components/kit/blocks";
+import { Box, BoxRow, DateList, DateTile, dateTint, DATED, FigureTiles, inDays, KeptBox, Rows, Tag, type DatedKind, type IconName, type Tint } from "../components/kit/blocks";
 import { api } from "../lib/api";
 import { vixChange, type VixQuote } from "../lib/vix";
 import { useApp } from "../lib/app";
@@ -196,11 +196,11 @@ function TradeDates() {
   const { ev, failed, retry } = useEventsRead(), next = ev ? tradeAhead(ev) : null;
   if (next && !next.length) return null;
   return (
-    <Box title="Coming up" tools={<SeeCalendar to="/trade/events" />} testId="trade-coming" id="dates">
+    <KeptBox id="dates" name="Coming up" tools={<SeeCalendar to="/trade/events" />} testId="trade-coming">
       {failed ? <ErrorState title="The market events couldn't be read" action={{ label: "Try again", onClick: retry }}>Nothing was changed.</ErrorState>
         : next === null ? <div className="coming-skel"><PanelSkel label="Reading the market events" lines={1} /></div>
         : <div className="trade-dates"><DateList flat label="Coming up" rows={next.map((e) => ({ id: e.id, date: e.date, kind: EV_KIND[e.kind] ?? "market", title: e.title, line: evWhen(e) }))} /></div>}
-    </Box>);
+    </KeptBox>);
 }
 
 const HAD_KEY = "stratlab.notebooks.had";
@@ -223,19 +223,19 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
   if (notebooks === null && !none) return <div className="trade-wait" style={stood}><Box label="Opening your notebooks"><PanelSkel lines={3} label="Opening your notebooks" /></Box></div>;
   if (none && hideStart) return null;
   if (none || !notebooks) return (
-    <Box title="Start here: your first notebook" testId="trade-start">
+    <KeptBox id="start" name="Start here: your first notebook" testId="trade-start">
       <ol className="how" aria-label="How a test goes">
         <li><b>1. Describe it</b><span>In plain words, in the box above. It becomes rules you can read and edit.</span></li>
         <li><b>2. Test it honestly</b><span>On years of real prices, after costs, with four checks for luck.</span></li>
         <li><b>3. Trade it on paper</b><span>If the edge holds up, run it live with fake money.</span></li>
       </ol>
-    </Box>
+    </KeptBox>
   );
   const willDraw = (n: (typeof notebooks)[number]) => !n.summary?.last_legacy && !!n.summary?.experiments;   // its line is still being read: its room is kept
   const recent = [...notebooks].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).slice(0, count);
   return (
     // a new idea is the box at the top of the page: no second button for it here (Release 241, the calm rule)
-    <Box title="Pick up where you left off" testId="trade-recent" tools={<Link to="/notebooks" className="btn quiet sm">All {notebooks.length} notebook{notebooks.length === 1 ? "" : "s"}</Link>}>
+    <KeptBox id="recent" name="Pick up where you left off" testId="trade-recent" tools={<Link to="/notebooks" className="btn quiet sm">All {notebooks.length} notebook{notebooks.length === 1 ? "" : "s"}</Link>}>
       <div className="trade-recent" data-n={recent.length}>
         {recent.map((n) => { const run = n.summary?.last_legacy ? null : lines?.[n.id] ?? null, runs = n.summary?.experiments ?? 0, read = !lines && willDraw(n); return (
           <Link key={n.id} to={`/n/${n.id}`} className="trade-idea" data-run={run ? "" : undefined}>
@@ -245,7 +245,7 @@ function NextIdea({ count = 3, hideStart = false }: { count?: number; hideStart?
           </Link>); })}
       </div>
       {recent.some((n) => (lines ? lines[n.id] : willDraw(n))) && <p className="k-note">Blue is the rule after costs, grey the same money simply held. The tinted end was kept unseen while the rule was built.</p>}
-    </Box>
+    </KeptBox>
   );
 }
 

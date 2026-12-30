@@ -13,7 +13,7 @@ import { getLists } from "../lib/watchApi";
 import { InstrumentSearch } from "../components/InstrumentSearch";
 import { SurvBadges } from "../components/Surveillance";
 import { EmptyState, Field, FormGrid, Notice, Seg, Select, Skeleton, usePhone } from "../components/kit";
-import { Box, BoxRow, FactBoxes } from "../components/kit/blocks";
+import { Box, BoxRow, FactBoxes, KeptBox } from "../components/kit/blocks";
 import { PickBoxes } from "../components/trade/PickBoxes";
 import { TradeBoxes } from "../components/trade/TradeBoxes";
 import { CalmHead } from "../components/viz";
@@ -72,7 +72,7 @@ function FromMarket({ nb, market, kinds, boxes, old, choose, onDone }: { nb: Not
   useEffect(() => { if (group) getLists().then((a) => setMine(watched(a.lists, market.id))).catch(() => undefined); }, [market.id, group]);
   useEffect(() => {
     if (location.hash !== "#group") return;
-    const t = window.setTimeout(() => document.getElementById("group-h")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }), 300);
+    const t = window.setTimeout(() => document.querySelector('[data-section="group-h"]')?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }), 300);
     return () => window.clearTimeout(t);
   }, [presets]);
   const preset = presets.find((p) => p.id === pick);
@@ -117,7 +117,7 @@ function FromMarket({ nb, market, kinds, boxes, old, choose, onDone }: { nb: Not
 
   return (
     <>
-      <Box title="A market" note="press one" label="Market" tools={<Info label="About markets">{HELP.markets} The same rules run on any market: prices, trading hours, currency and costs switch to match it.</Info>}>
+      <KeptBox id="market" name="Market" title="A market" note="press one" tools={<Info label="About markets">{HELP.markets} The same rules run on any market: prices, trading hours, currency and costs switch to match it.</Info>}>
         {boxes}
         <div className="mk-find">
           <InstrumentSearch key={(kinds ?? []).join()} market={market} kinds={kinds} placeholder={kinds ? "Search an index: NIFTY 50, NIFTY Bank" : undefined} label={kinds ? "Search Indian indices" : undefined} picked={inst?.symbol ?? null} autoFocus={!phone}
@@ -126,10 +126,10 @@ function FromMarket({ nb, market, kinds, boxes, old, choose, onDone }: { nb: Not
           {market.status === "offline" && <p className="k-note" data-testid="stored-daily-note">{storedDailyLine(market.name, me?.data_note)}</p>}
           <p className="k-note">{market.name}: {market.what} · {localHours(market)} · Costs: {market.costs}</p>
         </div>
-      </Box>
+      </KeptBox>
       {group && (
         <div className="mk-two">
-          <Box id="group-h" title={`Or a group of ${said}`} note="one rule, many" label="Test on a group" tools={<Info label="About groups">{HELP.groupPick}</Info>}>
+          <KeptBox id="group-h" name="Test on a group" title={`Or a group of ${said}`} note="one rule, many" tools={<Info label="About groups">{HELP.groupPick}</Info>}>
             <PickBoxes label="Group" value={pick ?? ""} onChange={take} options={[...presets.map((p, i) => ({ value: p.id, name: p.name.replace(/ stocks$/, ""), icon: i % 2 ? "bank" as const : "building" as const, tint: i % 2 ? "green" as const : "blue" as const, line: `${p.count} ${said}` })),
               mine.length > 1 && { value: "watchlist", name: "Your watchlist", icon: "star", tint: "purple", line: `${mine.length} ${said}` }, { value: "custom", name: "Build my own", icon: "sliders", tint: "grey", line: "Pick up to 50" }]} />
             {pick === "custom" && (
@@ -144,8 +144,8 @@ function FromMarket({ nb, market, kinds, boxes, old, choose, onDone }: { nb: Not
                 {members.length > 0 && chips(true)}
               </div>
             )}
-          </Box>
-          <Box title="Group limits" note="only for a group" testId="group-limits">
+          </KeptBox>
+          <KeptBox id="limits" name="Group limits" note="only for a group" testId="group-limits">
             <FormGrid label="Group limits" onSubmit={(e) => { e.preventDefault(); if (pick) void save(); }}>
               <Field label="Most open at once" type="number" min={1} max={members.length || 50} value={openText ?? String(open)}
                 error={openText == null || !members.length ? null : rangeProblem(openText, { min: 1, max: members.length, whole: true })}
@@ -156,7 +156,7 @@ function FromMarket({ nb, market, kinds, boxes, old, choose, onDone }: { nb: Not
             <p className="k-note" data-testid="group-money">{fixed != null ? `Your rules put ${money(fixed, market.currency ?? "INR", 0)} in each trade.`
               : `Each trade gets at most ${shareOf(open, each)}% of the money${each * open > 100 ? `: an equal share of the pot for ${open} trades` : ""}${(r.leverage ?? 1) > 1 ? `, times your leverage of ${r.leverage}` : ""}.`} All of them share one pot of capital.</p>
             <p className="k-note">For a portfolio, size trades by <b>fixed capital per trade</b> in the rules' costs and position size, so each position gets its share.</p>
-          </Box>
+          </KeptBox>
         </div>
       )}
       <div className="mk-use">
@@ -262,7 +262,7 @@ export function MarketPage() {
         <FromMarket key={market.id} nb={nb} market={market} kinds={kindsOf(sel)} boxes={boxes} old={old} choose={choose} onDone={() => nav(`/n/${nb.id}`)} />
       )}
       {!from && (
-        <Box title="A market" note="press one" label="Market" tools={<Info label="About markets">{HELP.markets} The same rules run on any market: prices, trading hours, currency and costs switch to match it.</Info>}>
+        <KeptBox id="market" name="Market" title="A market" note="press one" tools={<Info label="About markets">{HELP.markets} The same rules run on any market: prices, trading hours, currency and costs switch to match it.</Info>}>
           {boxes}
           {market && market.status === "soon" && (
             <EmptyState title={`${market.name} is coming soon`} action={{ label: "Use your own data", onClick: () => setSel("CSV") }}>
@@ -273,11 +273,11 @@ export function MarketPage() {
             // India's data comes back with the daily data login, at the time the top banner gives, and no promise of a few minutes (DA-004)
             <Notice tone="warn">{INDIA_FEED.has(market.id) ? offlineLine(market.name, me?.data_note) : `Market data for ${market.name} is offline right now. Try again later.`}</Notice>
           )}
-        </Box>
+        </KeptBox>
       )}
 
       {market?.id === "CSV" && (<>
-        <Box title="Upload candles as a CSV" label="Upload candles" note="any market" tools={<Info label="What should the file look like?">{HELP.csv}</Info>}>
+        <KeptBox id="upload" name="Upload candles" title="Upload candles as a CSV" note="any market" tools={<Info label="What should the file look like?">{HELP.csv}</Info>}>
           <FactBoxes label="What the file holds" cols={2} facts={[
             { icon: "grid", tint: "blue", name: "The first row is headings", text: <><span className="k-mono">date, open, high, low, close, volume</span>, any candle size, with dates as 2026-10-28 or 28-10-2026.</> },
             { icon: "doc", tint: "green", name: "From anywhere", text: "Exports from charting sites, broker apps and Excel work as they are: commas or semicolons between the columns, and extra columns (an adjusted close, say) are ignored." }]} />
@@ -294,7 +294,7 @@ export function MarketPage() {
                 <Seg label="Quantities" value={String(upStep)} onChange={(v) => setUpStep(+v)} options={[{ value: "1", label: "Whole shares or lots" }, { value: "0.0001", label: "Fractions" }]} /></div>
             </FormGrid>
           )}
-        </Box>
+        </KeptBox>
         <UseRow nb={nb} old={old} picked={upload ? `${upName.trim() || "Uploaded data"}, your own candles` : null} line={upload ? "The file stays in this browser; only the candles are sent for each test" : ""}>
           {upload && <button type="button" className="btn" onClick={() => void useUpload()}>Use this market</button>}
         </UseRow>

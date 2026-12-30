@@ -183,5 +183,5 @@ test("IA-1: the space homes and 'More you can do' follow the menu's entries", ()
   // (changed on purpose, 30 Dec 2026, the owner: one look for the way to the Calendar on every home, the outlined small button)
   assert.match(homes, /<Link to=\{to\} className="btn quiet sm" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);
   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: Trade's dates are a box of date tiles, its link on the box's own title line)
-  assert.match(homes, /<Box title="Coming up" tools=\{<SeeCalendar to="\/trade\/events" \/>\}/);
+  assert.match(homes, /<KeptBox id="dates" name="Coming up" tools=\{<SeeCalendar to="\/trade\/events" \/>\}/);  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the box can be closed and moved again)
 });

@@ -8,7 +8,7 @@ import { InstrumentSearch } from "../../components/InstrumentSearch";
 import { STATUS_NAME } from "../../components/ui";
 import { capitalField, stoppable, testQty, testSignalId, upDown } from "../../lib/tradeUi";
 import { Badge, Card, CheckField, ConfirmDialog, CsvButton, DataTable, ErrorState, Field, FormActions, FormGrid, Notice, PageHeader, Seg, Select, Skeleton, Spark, type Column } from "../../components/kit";
-import { Box, BoxRow, FactBoxes, FigureTiles, IconSquare, Rows, Tag, type IconName, type Tint } from "../../components/kit/blocks";
+import { Box, BoxRow, FactBoxes, FigureTiles, IconSquare, KeptBox, Rows, Tag, type IconName, type Tint } from "../../components/kit/blocks";
 import { OpenRow, PairLines, StepNo } from "../../components/trade/PickBoxes";
 import { TradeBoxes } from "../../components/trade/TradeBoxes";
 import { BehindPart, CalmHead } from "../../components/viz";
@@ -171,7 +171,7 @@ function SetUp({ ov, reload, onStarted }: { ov: Overview; reload: () => void; on
   const [step, setStep] = useState(() => (!ov.sessions.length ? 1 : ov.hook ? 0 : 2)), [app, setApp] = useState("tradingview");
   const flip = (n: number) => setStep(step === n ? 0 : n);
   return (
-    <Box testId="sg-setup" title="Set it up" note="three steps, a few minutes">
+    <KeptBox id="setup" testId="sg-setup" name="Set it up" note="three steps, a few minutes">
       <Rows label="The three steps">
         <OpenRow testId="sg-step-1" open={step === 1} onOpen={() => flip(1)} lead={<StepNo n={1} now={step === 1} done={ov.sessions.length > 0} />} name="Pick what to test" detail={() => <NewSession onStarted={onStarted} />}>One session for each stock, index or future</OpenRow>
         <AddressStep ov={ov} reload={reload} open={step === 2} show={(on) => setStep(on ? 2 : 0)} />
@@ -179,7 +179,7 @@ function SetUp({ ov, reload, onStarted }: { ov: Overview; reload: () => void; on
           actions={<Seg label="Where your alert is" value={app} onChange={(x) => { setApp(x); setStep(3); }} options={[{ value: "tradingview", label: "TradingView" }, { value: "chartink", label: "Chartink" }]} />} detail={() => <HowTo format={ov.format} app={app} />}>
           TradingView: under Notifications, tick Webhook URL. Chartink: the alert's webhook box</OpenRow>
       </Rows>
-    </Box>);
+    </KeptBox>);
 }
 
 const Line = () => (
@@ -200,14 +200,14 @@ const signed0 = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${money(Math.
 function SampleOne() {
   const x = sampleSession();
   return (
-    <Box testId="sg-sample" title="Your sessions" note="a sample, until you start your own" tools={<Tag>Sample</Tag>}>
+    <KeptBox id="sample" testId="sg-sample" name="Your sessions" note="a sample, until you start your own" tools={<Tag>Sample</Tag>}>
       <div className="sg-sample">
         <BoxRow name={SAMPLE_NAME} below={<><p className={`sg-made ${upDown(x.made)}`}>{signed0(x.made)}</p><Spark values={x.curve} tone={x.made < 0 ? "down" : "up"} area height={64} label="The sample's value after each trade" />
           <PairLines rows={[["Started with", money(SAMPLE_START, "INR", 0)], ["Made money", `${x.won} of ${x.trades}`], ["Worst fall", <span className="k-down">−{x.fall.toFixed(1)}%</span>]]} /></>}>{x.rows.length} alerts since {x.rows[0].at.slice(0, -6)}</BoxRow>
         <DataTable stack tap sort={false} label="The sample's alerts" columns={SAMPLE_COLS} rows={[...x.rows].reverse()} rowKey={(r) => r.at} />
       </div>
       <p className="k-note">Made-up alerts, to show the page. The six add up as a real session's do.</p>
-    </Box>);
+    </KeptBox>);
 }
 
 /** What each field of the alert's message means, in boxes. */
@@ -333,7 +333,7 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
         { label: "Closed trades", value: a.trades, note: `${a.wins} made money` }]} />
       <div className="sg-two-up">
         <SessionPicture boxed sid={sid} facts={facts} capital={a.capital} curve={snap.equity_curve ?? []} cur={cur} tz={tzOf(snap.instrument)} intraday step="signal" info={`From the starting ${money(a.capital, cur, 0)} of fake money.`} />
-        <Box title={running ? "Send a test signal" : "This session"}>
+        <KeptBox id="test" name={running ? "Send a test signal" : "This session"}>
           {running && <>
             <FormGrid label="A test signal">
               <Field label="Test qty" aria-label="Test quantity" inputMode="decimal" value={qty} onChange={(e) => { setQty(e.target.value); setQtyNote(null); }}
@@ -345,13 +345,13 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
               </FormActions>
             </FormGrid></>}
           <PairLines rows={[["Session id, for your alert's message", <code key="id" data-testid="sg-id" className="sg-id">{snap.id}</code>], ["Signals so far", snap.signals.length.toLocaleString("en-IN")], ["Started", at(snap.started_at)]]} />
-        </Box>
+        </KeptBox>
       </div>
-      <Box title="Signal log" note={snap.signals.length ? `${snap.signals.length} signal${snap.signals.length === 1 ? "" : "s"}, newest first` : undefined}><SignalLog rows={snap.signals} cur={cur} /></Box>
-      <Box title="Closed trades" note={trades.length ? String(trades.length) : undefined} tools={trades.length > 0 && <CsvButton name={`${snap.name} trades`} label="Closed trades" columns={tradeCols} rows={trades} />}>
+      <KeptBox id="log" name="Signal log" note={snap.signals.length ? `${snap.signals.length} signal${snap.signals.length === 1 ? "" : "s"}, newest first` : undefined}><SignalLog rows={snap.signals} cur={cur} /></KeptBox>
+      <KeptBox id="closed" name="Closed trades" note={trades.length ? String(trades.length) : undefined} tools={trades.length > 0 && <CsvButton name={`${snap.name} trades`} label="Closed trades" columns={tradeCols} rows={trades} />}>
         {trades.length ? <DataTable stack tap label="Closed trades" columns={tradeCols} rows={trades} rowKey={(t) => `${t.exit_t}${t.qty}${t.entry}`} /> : <p className="k-small k-muted">None yet.</p>}
-      </Box>
-      <Box title="Skill or luck" note="the verdict's checks on this forward test">
+      </KeptBox>
+      <KeptBox id="luck" name="Skill or luck" note="the verdict's checks on this forward test">
         {!v.ready ? <p className="k-small k-muted" data-testid="sg-verdict-wait">{v.trades} of {v.need} closed trades: the luck checks run once there are {v.need}.</p> : (
           <div className="k-stack">
             <p><b>{v.headline}</b> {v.summary}</p>
@@ -360,7 +360,7 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
             </Rows>
           </div>
         )}
-      </Box>
+      </KeptBox>
       <TradeBoxes page="forward-session" label="More about this session" rows={[
         { id: "sg-format", icon: "key", name: "For people who write their own messages", what: LIMITS(null), body: () => <BehindPart label="The alert's message"><Format format={snap.format} /></BehindPart> },
         others.length > 0 && { id: "sg-others", icon: "pulse", tint: "blue", name: "Your other sessions", count: others.length, what: "each with what it has made", body: () => <SessionRows label="Your other sessions" list={others} facts={facts} /> }]} />
@@ -374,9 +374,9 @@ function SessionView({ sid, onGone, others }: { sid: string; onGone: () => void;
 function Home({ ov, reload, current, stopped, onStarted }: { ov: Overview; reload: () => void; current: Row[]; stopped: Row[]; onStarted: (id: string) => void }) {
   const facts = usePaperFacts(), own = ov.sessions.length > 0;
   const mine = own && (
-    <Box testId="sg-sessions" title="Your sessions" note={current.length ? `${current.length} running` : "none running"}>
+    <KeptBox id="sessions" testId="sg-sessions" name="Your sessions" note={current.length ? `${current.length} running` : "none running"}>
       {current.length > 0 ? <SessionRows label="Your sessions" list={current} facts={facts} /> : <p className="k-note">The stopped ones are in the box at the foot of the page.</p>}
-    </Box>);
+    </KeptBox>);
   return (
     <>
       <Line />

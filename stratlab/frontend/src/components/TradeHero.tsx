@@ -10,7 +10,7 @@ import { IDEA_STARTS, rulesFate, rulesTitle } from "../lib/tradeHome";
 import { useViewState } from "../lib/viewState";
 import { examplesFor } from "./IdeaComposer";
 import type { Column } from "./kit";
-import { Box } from "./kit/blocks";
+import { KeptBox } from "./kit/blocks";
 import { Pick, ViewControls, useSize } from "./viz";
 import "./viz/scatter.css";
 import "./tradehero.css";
@@ -87,7 +87,7 @@ export function RulesPicture({ got, children }: { got: Dot[] | null | "none"; ch
   const hit = pic?.put.find((p) => p.id === on), dot = rows.find((d) => d.id === on);
   if (got === "none") return null;                       // the library couldn't be read: the rest of the page stands without it
   return (
-    <Box title={got === null ? "Rules StratLab tested itself" : rulesTitle(rows.length, beat, fate.passed)} label="The rules StratLab tested" testId="trade-rules" tools={
+    <KeptBox id="rules" name="The rules StratLab tested" title={got === null ? "Rules StratLab tested itself" : rulesTitle(rows.length, beat, fate.passed)} testId="trade-rules" tools={
         <ViewControls label="Which rules are drawn">
           <Pick label="Market" value={market} fallback="all" onChange={(v) => set({ rules: v })} options={[{ value: "all", label: "All markets" }, ...markets.map((m) => ({ value: m, label: marketName(m) }))]} />
           <Pick label="Placed by" value={view.place} fallback="gap" onChange={(v) => set({ place: v })} options={[{ value: "gap", label: "Points against holding" }, { value: "ret", label: "Return after costs" }]} />
@@ -113,6 +113,6 @@ export function RulesPicture({ got, children }: { got: Dot[] | null | "none"; ch
         </div>
       </div>
       {children}
-    </Box>
+    </KeptBox>
   );
 }

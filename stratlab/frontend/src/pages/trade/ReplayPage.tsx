@@ -13,7 +13,7 @@ import { PriceChart, type Tf } from "../../charts/price/lazy";
 import type { PriceLevel } from "../../charts/price/engine";
 import { InstrumentSearch } from "../../components/InstrumentSearch";
 import { Badge, Card, ChipBar, type Column, ConfirmDialog, DataTable, DateField, ErrorState, Field, FieldGroup, PageHeader, Seg, Select, Signed, Skeleton, usePhone } from "../../components/kit";
-import { Box, BoxRow, EmptyBox, FactBoxes, FigureTiles, Rows, Tag } from "../../components/kit/blocks";
+import { Box, BoxRow, EmptyBox, FactBoxes, FigureTiles, KeptBox, Rows, Tag } from "../../components/kit/blocks";
 import { PairLines } from "../../components/trade/PickBoxes";
 import { TradeBoxes } from "../../components/trade/TradeBoxes";
 import { Pick } from "../../components/viz";
@@ -103,7 +103,7 @@ function Setup({ ov, onStart }: { ov: Overview; onStart: (s: Session) => void })
   };
   const sizes = CANDLE_SIZES.filter((c) => ov.tfs.includes(c.value));
   return (
-    <Box id="new-replay" testId="rp-new" title="Start a replay" note="pick, or let us surprise you">
+    <KeptBox id="new-replay" testId="rp-new" name="Start a replay" note="pick, or let us surprise you">
       <form className="rpl-new" aria-label="Pick a stock and a date" onSubmit={(e) => { e.preventDefault(); void go(false); }}>
         <div className="rpl-line">
           {live.length > 1 && (
@@ -130,7 +130,7 @@ function Setup({ ov, onStart }: { ov: Overview; onStart: (s: Session) => void })
         {!rupees && <p className="k-note" data-testid="rp-not-saved">{JOURNAL_RUPEES}</p>}
         {problem && <p className="k-note k-bad" role="alert" data-testid="rp-problem">{problem}</p>}
       </form>
-    </Box>
+    </KeptBox>
   );
 }
 
@@ -359,12 +359,12 @@ function PracticeTrades({ p }: { p: Overview["practice"] }) {
     { key: "net", header: "Result", numeric: true, brief: true, cell: (t) => <span className={upDown(t.net)}>{signed(t.net, "INR")}</span>, sortValue: (t) => t.net },
   ];
   return (
-    <Box id="practice" testId="rp-practice-box" title="Practice trades" note="from replays you finished" tools={p.n > 0 && <Link className="btn outline" to="/trade/journal">Open the journal</Link>}>
+    <KeptBox id="practice" testId="rp-practice-box" name="Practice trades" note="from replays you finished" tools={p.n > 0 && <Link className="btn outline" to="/trade/journal">Open the journal</Link>}>
       {p.n > 0 ? <>
         {rows.length > 0 && <DataTable stack tap compact label="Practice trades" columns={cols} rows={rows} rowKey={(t) => t.id} />}
         <p className="k-small k-muted" data-testid="rp-practice">{p.n} practice trade{p.n === 1 ? "" : "s"} in your journal, <Signed value={p.net}>{signed(p.net, "INR")}</Signed> after {money(p.charges, "INR", 2)} of charges{p.last ? `, the latest closed ${dayText(p.last)}` : ""}.{rows.length > 0 && rows.length < p.n && ` The last ${rows.length} are listed.`}</p>
       </> : <EmptyBox icon="book" tint="purple" name="No practice trades yet">Finish a replay of an Indian market (India, MCX or NSE currency) and its trades show here and in your journal, where the verdict's checks can run on them. Replays in other currencies show their result but aren't saved to the rupee journal.</EmptyBox>}
-    </Box>);
+    </KeptBox>);
 }
 
 export function ReplayPage() {
@@ -411,12 +411,12 @@ export function ReplayPage() {
             {phone && s && !another ? <BoxRow icon="play" tint="purple" name="Start another replay" onOpen={() => setAnother(true)}>This one is kept as unfinished</BoxRow>
               : <Setup ov={ov} onStart={(x) => { started.current = true; start(x); }} />}
             <div ref={top} className="rpl-top">
-              {done ? <Result f={done} onNew={() => { setDone(null); document.getElementById("new-replay")?.scrollIntoView({ block: "start" }); }} />
+              {done ? <Result f={done} onNew={() => { setDone(null); document.querySelector('[data-section="new-replay"]')?.scrollIntoView({ block: "start" }); }} />
                 : s ? <Player key={s.id} s={s} onDone={(f) => { setDone(f); setS(null); void load(); }} onDiscard={() => { setS(null); void load(); }} />
                 : opening ? <Card><Skeleton label="Opening your replay" /></Card> : null}
             </div>
             {waiting.length > 0 && !opening && (
-              <Box id="unfinished" testId="rp-unfinished" title="Unfinished" note={s ? "others you can go on with" : "go on where you left"}>
+              <KeptBox id="unfinished" testId="rp-unfinished" name="Unfinished" note={s ? "others you can go on with" : "go on where you left"}>
                 <Rows label="Unfinished replays">
                   {/* the date written as dates are, when it was opened and how far it got, so two replays of one start tell
                       apart (DB-033) */}
@@ -426,7 +426,7 @@ export function ReplayPage() {
                       Opened {fmtDateTime(x.created, { year: false })}{x.candles ? `, candle ${done} of ${x.candles}` : ""}{at?.orders.length ? `, ${at.orders.length} order${at.orders.length === 1 ? "" : "s"}` : ""}</BoxRow>
                   ); })}
                 </Rows>
-              </Box>
+              </KeptBox>
             )}
             <PracticeTrades p={ov.practice} />
             <TradeBoxes page="replay" label="More about chart replay" rows={[{ id: "how", icon: "doc", tint: "purple", name: "How practice orders fill", what: "At the last close shown. Rupee markets save to your journal as practice", body: () => (
