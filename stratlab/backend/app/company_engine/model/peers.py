@@ -29,7 +29,7 @@ from ...theme_engine.figures.rows import NOT_FOR_LENDERS
 from ...theme_engine.model import aggregates
 from ..contracts import DataGap, PeerMember, Peers
 from ..family import INSURER_FAMILIES, LENDER_FAMILIES, by_industry, industry_path
-from .ratios import MARGIN_MAX
+from .ratios import no_margin
 
 MIN_PEERS = 3
 MAX_PEERS = 15
@@ -107,8 +107,8 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
         return PeerMember(symbol=sym, name=name, family=family)
     figs = {own_key(k): cf.figures[k].model_copy(update={"key": own_key(k)}) for k in METRICS if k in cf.figures}
     _year_debt(figs, facts)
-    for k in ("ebitda_margin", "net_margin"):       # ov252 (Camp4 beside Altimmune: "−2,297.1%"): the company's own rule (ratios.MARGIN_MAX) for its peers too
-        if k in figs and figs[k].value is not None and abs(figs[k].value) > MARGIN_MAX:
+    for k in ("ebitda_margin", "net_margin"):       # ov252 (Camp4 beside Altimmune: "−2,297.1%"): the company's own rule for its peers too
+        if k in figs and no_margin(figs[k].value):
             figs[k] = figs[k].model_copy(update={"state": "not_meaningful", "value": None})
     return PeerMember(symbol=sym, name=name, family=family, figures=figs,
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
@@ -129,7 +129,7 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
                 print("company peers: page not read:", m.get("symbol"), type(e).__name__, str(e)[:100])
         one = _member(str(m["symbol"]), str(m.get("name") or ""), region, facts)
         if one.figures and kind_of(one.family, facts) != kind:
-            other_kind.append(one.name or one.symbol)       # its margins and returns are of other accounts: not a peer on any page
+            other_kind.append(f"{one.name} ({one.symbol})" if one.name else one.symbol)       # its margins and returns are of other accounts: not a peer on any page
             continue
         members.append(one)
     basis = basis_of(inputs)

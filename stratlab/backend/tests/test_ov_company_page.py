@@ -189,7 +189,7 @@ def test_the_workbook_of_a_filer_in_another_currency_says_which_money_each_figur
     assert dcf.cell(at, 2).value in (None, "")
 
 
-def test_a_loss_larger_than_the_sales_is_no_margin():
+def test_a_loss_of_more_than_twice_the_sales_is_no_margin():
     m = F.cement()
     i = len(m.statements.years) - 1
     was = ratios.compute(m.statements).series
@@ -299,3 +299,33 @@ def test_a_peer_s_margin_beyond_its_sales_is_not_printed():
              "price_at": "2026-12-24", "built_at": "2026-12-24", "quarters": [], "growth": {}}
     got = P._member("CAMP", "Camp4", "US", facts).figures["net_margin"]
     assert got.value is None and not got.usable()
+
+
+def test_a_company_with_no_price_figure_has_a_cover_of_its_filed_ones():
+    from app.company_engine.model import ratios as R
+    m = F.cement()
+    st = F.statements(1)
+    st = st.model_copy(update={"lines": {k: v for k, v in st.lines.items() if k in ("sales", "profit")}})
+    bare = m.model_copy(update={"valuation": type(m.valuation)(), "statements": st, "ratios": R.compute(st)})
+    cover = next((s for s in to_json(deck.build(bare))["sections"] if s["id"] == "cover"), None)
+    assert cover, "no cover, so no deck"
+    tiles = next(b for b in cover["blocks"] if b["id"] == "cover_tiles")
+    assert [x["label"] for x in (tiles.get("meta") or tiles)["tiles"]] == ["Sales", "Net profit", "Net margin"]
+
+
+def test_a_bank_in_a_theme_of_other_lenders_is_still_a_bank():
+    from app.company_engine import family
+    of = lambda ind, theme: family.pick({"region": "IN", "symbol": "X", "page_facts": {"industry": ind}, "themes": [{"theme": theme, "layer": "NBFCs"}]}).family  # noqa: E731
+    assert family.industry_path({"page_facts": {"industry": ["Banks", "Private Sector Bank"]}})
+    assert of(["Banks", "Private Sector Bank"], "Non-bank lenders") == "banks"
+    assert of(["Insurance", "Life Insurance"], "Non-bank lenders") == "insurance"
+    assert of(["Finance", "Non Banking Financial Company (NBFC)"], "Non-bank lenders") == "nbfc"
+
+
+def test_cash_of_more_than_ten_times_the_profit_is_no_share_of_it():
+    from app.company_engine.model import ratios as R
+    st = F.statements(3)
+    years = [y.label for y in st.years]
+    st = st.model_copy(update={"lines": {**st.lines, "cfo": F.line("cfo", [120.0, 1200.0, -500.0], years=years), "profit": F.line("profit", [100.0, 100.0, 10.0], years=years)}})
+    got = {v.period.label: v for v in R.compute(st).series["cfo_to_profit"]}
+    assert [got[y].state for y in years] == ["ok", "not_meaningful", "not_meaningful"] and got[years[0]].value == 120.0
