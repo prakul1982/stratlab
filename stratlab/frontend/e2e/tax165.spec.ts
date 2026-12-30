@@ -113,6 +113,8 @@ test("the salary button opens the box under the gains box, focused; it stays ope
 
 test("a negative salary in the four-figure form gets a plain message and sends nothing", async ({ page }) => {
   await open(page);
+  // (30 Dec 2026: the page asks once for its own example's answer as it opens; on a busy machine that request came after the count began)
+  await page.waitForLoadState("networkidle");
   let sent = 0;
   page.on("request", (r) => { if (r.url().includes("/public/tax-tryout/typed")) sent += 1; });
   await page.getByTestId("tax-more").click();

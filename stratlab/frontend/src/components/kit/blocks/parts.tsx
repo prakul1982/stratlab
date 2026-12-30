@@ -1,7 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { isValidElement, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
-import { textOf } from "../Card";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { tone, type Tone } from "./card";
 export { Box, BoxRow, Rows, Tag, useScrolls, type Tone } from "./card";
@@ -9,6 +8,9 @@ import { PARTS } from "./colours";
 import { evenRows } from "./even";
 import { figureEms, fillPct, shareText, sharesOf, spread } from "./sums";
 
+/** The words of a tile's figure (here and not kit/Card's: that one brought the tables and the forms, 54 kB, to every public page that draws a tile). */
+const textOf = (node: ReactNode): string => (typeof node === "string" || typeof node === "number" ? String(node) : Array.isArray(node) ? node.map(textOf).join("")
+  : isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children) : "");
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
 const grid = (n: number, cols?: number) => { const g = evenRows(n, cols ?? spread(n)); return { set: { "--t": g.tracks, "--n": Math.min(n, cols ?? spread(n)) } as CSSProperties, at: (i: number) => ({ "--s": g.span[i] } as CSSProperties) }; };
 
