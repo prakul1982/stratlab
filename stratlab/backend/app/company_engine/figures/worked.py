@@ -410,7 +410,7 @@ def per_tonne(fig: CompanyFigures, got: dict[str, dict[str, Filing]]) -> dict[st
     for key, v, what in (("cem_realisation", f.q("revenue"), "Revenue"), ("cem_cost_t", cost, "Operating costs"),
                          ("fuel_t", f.named(r"\bfuel\b"), "Power and fuel"), ("freight_t", f.named(r"freight|forwarding|logistic"), "Freight")):
         if v:
-            _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} ", " over ", " tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
+            _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} ", " over ", " million tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
             out[key].unit = "₹ a tonne"
     return out
 
@@ -551,7 +551,7 @@ def metal_tonne(row: dict | None, got: dict[str, dict[str, Filing]]) -> dict[str
         f = rows.get(_ym_end(ym))
         for key, v, what in (("ebitda_t", _ebitda(f), "EBITDA"), ("realisation_t", f.q("revenue"), "Revenue")) if f is not None and t else ():
             if v:
-                _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} ", " over ", " tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
+                _add(out, key, f, (v * 1e7 / (t * 1e6), (f"{what} ", " over ", " million tonnes sold"), ((what, v, CR), ("Sales volume", t, "million"))), 3)
     return out
 
 
@@ -572,7 +572,7 @@ def price_sqft(fig: CompanyFigures) -> dict[str, Work]:
             or a.unit not in (CR, "") or not a.period.end:
         return {}
     v = a.value * 1e7 / (b.value * 1e6)
-    return {"realisation_sqft": Work("realisation_sqft", "₹ a sq ft", [Point(v, a.period.end, 3, ("Bookings ", " over ", " square feet booked"),
+    return {"realisation_sqft": Work("realisation_sqft", "₹ a sq ft", [Point(v, a.period.end, 3, ("Bookings ", " over ", " million square feet booked"),
                                      (("Bookings", a.value, CR), ("Area booked", b.value, "million")), a.source, a.basis)])}
 
 

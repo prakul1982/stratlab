@@ -70,6 +70,8 @@ RULES: list[tuple[str, str, str, list[str]]] = [
     ("pledge", "Promoter pledge or encumbrance", "red", [r"\bpledge", r"encumbrance", r"regulation 31\b(?!\s*\(4\))"]),
     ("regulator", "Regulator or tax action", "red", [r"\bsebi\b.{0,40}(order|penalt|show cause|adjudicat)", r"show[- ]cause", r"search (and|&) seizure",
                                                    r"income tax (search|survey)", r"enforcement directorate", r"\bpenalty\b"]),
+    # ov r1 (Maruti Suzuki: "Credit rating: ESG rating by SES ESG Research"): a score of how a company is run and treats its surroundings says nothing of its debt
+    ("esg_rating", "ESG rating", "info", [r"\besg\b.{0,60}\brating", r"\brating.{0,60}\besg\b"]),
     ("rating_down", "Credit rating downgraded", "red", [r"downgrad", r"rating .{0,30}(revised|placed) .{0,30}(negative|watch)"]),
     # DE-033: the exchange's "Credit Rating- Revision" summary never says which way (12 of 85 rating filings, 12-23 Oct),
     # so a downgrade could never be flagged: a revision that names no direction is one to read; one that says it is an

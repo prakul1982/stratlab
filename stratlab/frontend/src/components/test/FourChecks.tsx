@@ -42,7 +42,12 @@ export function Enough({ d, trades, most = 48 }: { d: { trades: number }; trades
 }
 
 const LOOKS: Record<string, [IconName, Tint]> = { unseen: ["lock", "blue"], nearby: ["sliders", "purple"], shuffle: ["warn", "orange"], sample: ["list", "teal"] };
+/** What a check found, in the tint every page gives it: the card in full had blue for passed and orange for failed beside the summary's green and red. */
+export const CheckTag = ({ status }: { status: Check["status"] }) => <Tag tint={SAYS[status] ?? "grey"}>{STATUS_NAME[status]}</Tag>;
 const SAYS: Record<string, Tint> = { pass: "green", warn: "orange", fail: "red", skip: "grey" };
+
+/** A check's name on every page inside: "Bad-luck drawdown" and "Bad luck" stood for the same one. */
+export const checkName = (c: { id: string; title: string }): string => (c.id === "shuffle" ? "Bad luck" : c.title);
 
 /** The four checks side by side: what each asked as a small picture, whether it passed, and a line in words. Used by a backtest, an options backtest and a published one. */
 export function FourChecks({ v, trades, say, label = "The four checks" }: { v: Pick<Verdict, "checks" | "passed" | "total">; trades?: Done[]; /** the verdict in words, over the four */ say?: ReactNode; label?: string }) {
@@ -52,7 +57,7 @@ export function FourChecks({ v, trades, say, label = "The four checks" }: { v: P
           <span className="k-note">{checksLine(v.passed, v.total)}</span><Info label="About the strength of evidence">{HELP.strength}</Info></span>}>
       {say}
       <ul className="rp-four" data-testid="four-checks">{v.checks.map((c) => (
-        <li key={c.id} data-check={c.id}><BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={c.id === "shuffle" ? "Bad luck" : c.title} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
+        <li key={c.id} data-check={c.id}><BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={checkName(c)} actions={<CheckTag status={c.status} />} below={<div className="rp-one">
           {c.data && c.status !== "skip" && (c.id === "unseen" ? <Unseen d={c.data} /> : c.id === "nearby" ? <Nearby d={c.data} /> : c.id === "shuffle" ? <Luck d={c.data} /> : <Enough d={c.data} trades={trades} />)}
           <p>{checkLine(c)}</p></div>} />
         </li>))}</ul>

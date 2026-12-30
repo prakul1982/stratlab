@@ -1,12 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
+import { textOf } from "../Card";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { tone, type Tone } from "./card";
 export { Box, BoxRow, Rows, Tag, useScrolls, type Tone } from "./card";
 import { PARTS } from "./colours";
 import { evenRows } from "./even";
-import { fillPct, shareText, sharesOf, spread } from "./sums";
+import { figureEms, fillPct, shareText, sharesOf, spread } from "./sums";
 
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
 const grid = (n: number, cols?: number) => { const g = evenRows(n, cols ?? spread(n)); return { set: { "--t": g.tracks, "--n": Math.min(n, cols ?? spread(n)) } as CSSProperties, at: (i: number) => ({ "--s": g.span[i] } as CSSProperties) }; };
@@ -18,7 +19,7 @@ export function FigureTiles({ tiles, label, cols, testId }: { tiles: (FigureTile
   if (!list.length) return null;
   const g = grid(list.length, cols);
   return (
-    <div className="kb-tiles" role="list" aria-label={label} data-testid={testId} style={g.set} data-odd={list.length % 2 ? "" : undefined}>
+    <div className="kb-tiles" role="list" aria-label={label} data-testid={testId} style={{ ...g.set, "--w": figureEms(list.map((t) => textOf(t.value))).toFixed(2) } as CSSProperties} data-odd={list.length % 2 ? "" : undefined}>
       {list.map((t, i) => (
         <div key={t.label} className="kb-tile" style={g.at(i)} role="listitem" data-on={t.on ? "" : undefined} data-testid={t.testId}>
           <span className="kb-k">{t.icon && <IconSquare icon={t.icon} tint={t.tint} size={26} />}{t.to ? <Link to={t.to}>{years(t.label)}</Link> : years(t.label)}</span>

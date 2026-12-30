@@ -1619,7 +1619,7 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                 return hit["value"], hit.get("at")
             # r60b (R60): a US financial filer's piece kept before its page kept its revenue's lines (stock_pages.basis_missing) is taken
             # again once the stored page keeps them, so the deck says its revenue basis; until then the deck says it is not stored
-            from ..stock_pages import basis_missing, figure_rule_due, revenue_part_due
+            from ..stock_pages import basis_missing, figure_rule_behind, figure_rule_due, revenue_part_due
             # e78: likewise a US piece whose revenue is below its net profit, kept from a page built before the principal revenue line was read
             # (Camden Property Trust's $13 m): taken again once its stored page is built with it
             if revenue_part_due(hit["value"]) and callable(R.public_facts):
@@ -1629,12 +1629,15 @@ def facts_piece(region: str, sym: str, fresh: bool = False) -> tuple[dict | None
                     return page, (kept or {}).get("at")
                 return hit["value"], hit.get("at")
             # Release 236: likewise a piece kept from before today's rules for EBITDA and capex, once its page is built under them
-            if figure_rule_due(hit["value"]) and callable(R.public_facts):
+            # ov252 (BOX: 9.9% of EBITDA in a theme, its operating profit alone, beside a page that had been built again): a company of any size, as its
+            # page is built again at its next opening whatever its size
+            if figure_rule_behind(hit["value"]) and callable(R.public_facts):
                 page = R.public_facts(region, sym)
-                if page and not figure_rule_due(page):
+                if page and not figure_rule_behind(page):
                     kept = computed.put(theme_library.FACTS, [region, sym], page, label=sym, region=region)
                     return page, (kept or {}).get("at")
-                return hit["value"], hit.get("at")
+                if figure_rule_due(hit["value"]):
+                    return hit["value"], hit.get("at")
             # e79 (LIVE15A-017/008: Camden's $13 m kept in the theme's piece after its page was rebuilt to $1,574 m): a piece whose newest
             # year's revenue the company's page, as the screens' index has it now, gives otherwise for the same year is taken again
             if restated_since(region, sym, hit["value"]) and callable(R.public_facts):
@@ -1951,6 +1954,12 @@ def listed_reader(region: str, today):
 WEB_UNREAD = frozenset({"years", "sector_src", "verify", "capital_missing", "sector_as_of", "sector_end", "rev_line", "held"})
 
 
+def _row_for_page(c: dict) -> dict:
+    """A company's row without what no page reads, its name as the company writes it (ov r1: a theme stored before the rule kept "Asml", "Kla" and "Axt")."""
+    from .. import stock_pages
+    return {**{k: v for k, v in c.items() if k not in WEB_UNREAD}, **({"name": stock_pages.as_written(c["name"])} if isinstance(c.get("name"), str) else {})}
+
+
 def for_page(dive: dict) -> dict:
     """The dive as the page gets it: every company's row without WEB_UNREAD (frontend unit/r236.test.mjs holds the page to that). The kept dive
     itself is not changed. No part that holds companies says that none are placed there (theme_kinds.described, the map's own rule: a kept dive still
@@ -1960,7 +1969,7 @@ def for_page(dive: dict) -> dict:
     layers = dive.get("layers")
     if not isinstance(layers, list):
         return dive
-    return {**dive, "layers": described([{**x, "companies": [{k: v for k, v in c.items() if k not in WEB_UNREAD} if isinstance(c, dict) else c for c in x["companies"]]}
+    return {**dive, "layers": described([{**x, "companies": [_row_for_page(c) if isinstance(c, dict) else c for c in x["companies"]]}
                                if isinstance(x, dict) and isinstance(x.get("companies"), list) else x for x in layers])}
 
 

@@ -50,7 +50,7 @@ export const FEATURES: Feature[] = [
     words: "import pine script tradingview python metatrader amibroker config json bot code upload", home: true, goal: "test" },
   { id: "paper", title: "Paper trade", what: "Run rules live on real prices with fake money, until you stop them.", to: "/paper",
     words: "paper trading live forward test sessions running fake money simulate", home: true, goal: "trade" },
-  { id: "risk", title: "All running sessions together", what: "Open value, today, total P&L, worst day and deepest fall across every paper session.", to: "/paper",
+  { id: "risk", title: "All running sessions together", what: "Open value, today, total P&L, worst day and worst fall across every paper session.", to: "/paper",
     words: "risk exposure portfolio overview all sessions combined drawdown worst day total pnl" },
   { id: "walkforward", title: "Walk-forward test", what: "Re-tune on the past, trade the next unseen stretch, repeat. On any verdict.", to: "@verdict",
     words: "walk forward walkforward out of sample optimise optimize tune robust", level: "advanced" },

@@ -108,6 +108,7 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
     name = str(pf.get("name") or lp.get("name") or inputs.get("listed_name") or sym)
     if region == "US":                       # R211 ("NEXTERA ENERGY INC", "Delta AIR Lines"): the one caser of US names
         name = stock_pages.proper_name(name, sym) or name
+    name = stock_pages.as_written(name) or name          # ov r1 (cover "Aurum Proptech Ltd" over a title on "Aurum PropTech"): one way of writing it in a deck
     unit = str(pf.get("unit") or lp.get("unit") or ("$ million" if region == "US" else "₹ crore"))
     h = CompanyHeader(
         symbol=sym, region=region, name=name, exchange=str(pf.get("exchange") or ""),
@@ -121,7 +122,7 @@ def header(inputs: dict, fp: FamilyPick, st: Statements, q: Quarterly, built_at:
     gaps = [DataGap(section="method", what="listing date and corporate actions (demergers and mergers): not stored yet, so no series is "
                     "broken by one (K10)", why="not_read_yet")]
     if not fp.family:
-        gaps.append(DataGap(section="cover", what="the company's industry family: nothing stored places it", why="not_disclosed"))
+        gaps.append(DataGap(section="cover", what="the company's industry family (nothing stored places it)", why="not_disclosed"))
     if before:
         gaps.append(DataGap(section="cover", what=f"figures before the {before} results: the stored figures predate that filing",
                             why="not_read_yet"))

@@ -36,13 +36,14 @@ OTHERS_ON_PAGE = 8
 NAMES_MOST = 6                   # depth210: measures with no figure named in the page's line of them, a reason
 TILE_HOW = 66                    # depth210: characters of a tile's period and arithmetic over the charts of the page: two lines of a tile a quarter wide
 PAGE_ROWS_WITH_TILES = 8         # deep206deck: ... and under a row of tiles
+ON_SPLIT = "on_split"            # ov r1: a share the page of its segments or regions prints (`_of_the_split`)
 NOT_DISCLOSED = NOT_FOUND          # the state "not_disclosed" in words: looked for, never "the company doesn't give it" (data_rules)
 STATUS = {"not_disclosed": NOT_DISCLOSED, "not_read_yet": "Not found yet", "source_unavailable": "Not applicable",
-          "not_filed_in_market": "Not filed in this market"}
+          "not_filed_in_market": "Not filed in this market", ON_SPLIT: "On another page"}
 # depth210 (the owner: "Not stored yet" is our word, not a reader's): what the page says before the names of the measures with no figure
-LINE = {**STATUS, "not_disclosed": NOT_FOUND_IN[0].upper() + NOT_FOUND_IN[1:], "not_read_yet": "Not found in the documents read so far"}
+LINE = {**{k: v for k, v in STATUS.items() if k != ON_SPLIT}, "not_disclosed": NOT_FOUND_IN[0].upper() + NOT_FOUND_IN[1:], "not_read_yet": "Not found in the documents read so far"}
 SHORT = {"not_disclosed": "not in what we have read", "not_read_yet": "not in the documents read so far", "source_unavailable": "does not apply here",
-         "not_filed_in_market": "not filed in this market"}
+         "not_filed_in_market": "not filed in this market", ON_SPLIT: "a share of revenue, on the Segments page"}
 FALLBACK = {"not_disclosed": "looked for in the company's stored filings and documents, not found",
             "not_read_yet": "none of the documents that state it has been read yet", "source_unavailable": "does not apply to the company",
             "not_filed_in_market": "not filed in this market"}
@@ -101,6 +102,11 @@ def family_word(fam: str, region: str | None = "") -> str:
     return name if name[:2].isupper() or name[1:2] == "&" else name[:1].lower() + name[1:]
 
 
+def in_family(word: str) -> str:
+    """A family's name before the word "family" ("drug and biotech companies" -> "the drug and biotech family")."""
+    return re.sub(r"\s+(?:companies|company)$", "", word)
+
+
 LEASES_OUT = "leases left out"
 
 
@@ -137,6 +143,8 @@ def measures(ctx: Ctx) -> list[dict]:
     # depth210: the measures only the industry (or another of the company's businesses) has lead; those of any company's accounts (RELIANCE's
     # EBITDA margin and inventory days took its page's tiles before its throughput, subscribers and ARPU) come after them
     out.sort(key=lambda m: bool(m["kpi"] is not None and m["kpi"].source_kind in ACCOUNTS))
+    # ov r1 (Sun Pharma: "Not found in what we have read: US share of revenue", a page after the split that prints it at 29%): a share the segments' page
+    # prints, with no period stated for it, is that page's: its row here says so, and it is not said to be missing
     for m in out:
         k = m["kpi"]
         # the measure's periods, oldest first by their end: its history (builder A's, phase 2: up to twelve periods) with its values
@@ -158,6 +166,8 @@ def measures(ctx: Ctx) -> list[dict]:
         m["median"] = bool(m["median_ref"])
         m["gap"] = (k.gap if k and k.gap in STATUS else "not_disclosed") if not m["shown"] else None
         m["why"] = reason(k, m["gap"]) if not m["shown"] else ""
+        if not m["shown"] and _of_the_split(k) and not any(o.get("id") == "segments" for o in ctx.omitted):
+            m["gap"], m["why"] = ON_SPLIT, SHORT[ON_SPLIT]
         m["held"] = bool(k and not m["shown"] and ("held by the collector" in _flag(k) or _flag(k).startswith("F7:")))
     return out
 
@@ -172,6 +182,11 @@ def median_ref(ctx: Ctx, k, last: str) -> str:
     if last and usable(ctx, f"kpi:{k.id}:median@{last}"):
         return f"kpi:{k.id}:median@{last}"
     return ""
+
+
+def _of_the_split(k) -> bool:
+    vs = (list(k.history) + list(k.values)) if k is not None else []
+    return bool(k is not None and any(v.usable() and v.basis == "segment" for v in k.values) and not any(v.period.label for v in vs if v.usable()))
 
 
 def _flag(k) -> str:
@@ -200,7 +215,8 @@ def reason(k, gap: str | None) -> str:
 
 _SPAN = re.compile(r"^\s*(\d+)\s+months?\s+to\s+", re.I)
 _MONTH_YEAR = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (?:19|20)\d{2}\b")
-SPAN_WORDS = {"3": "quarter to ", "6": "half year to ", "9": "nine months to ", "12": "year to "}
+# ov r1 (HDFC Life: "Six months to Sep 2026" and "half year to Sep 2026" on one page of cards): one wording, with the capital the read ones have; `mid` lowers it
+SPAN_WORDS = {"3": "Quarter to ", "6": "Six months to ", "9": "Nine months to ", "12": "Year to "}
 
 
 def mid(t: str) -> str:
@@ -215,14 +231,14 @@ _BALANCE_OVER = re.compile(r"^\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov
 
 
 def period_words(label: str) -> str:
-    """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "half year
+    """A measure's period as printed: its month and year, with a span said in words ("6 months to Sep 2026, annualised" prints "Six months
     to Sep 2026, annualised"): no digit is printed that is not a period's month and year (C1). int198: a balance over a year's flow (US
-    inventory days, "Dec 2025, over the fiscal year to Dec 2025") is said once, "year to Dec 2025", so a tile's period stays on one line;
+    inventory days, "Dec 2025, over the fiscal year to Dec 2025") is said once, "Year to Dec 2025", so a tile's period stays on one line;
     a balance dated before the year's end keeps both ("Sep 2025; year to Dec 2025")."""
     b = _BALANCE_OVER.match(str(label or ""))
     if b:
-        return f"year to {b.group(2)}" if b.group(1) == b.group(2) else f"{b.group(1)}; year to {b.group(2)}"
-    t = _SPAN.sub(lambda m: SPAN_WORDS.get(m.group(1), "months to "), str(label or ""))
+        return f"Year to {b.group(2)}" if b.group(1) == b.group(2) else f"{b.group(1)}; year to {b.group(2)}"
+    t = _SPAN.sub(lambda m: SPAN_WORDS.get(m.group(1), "Months to "), str(label or ""))
     if _digits(_MONTH_YEAR.sub("", t)):
         got = _MONTH_YEAR.findall(t)
         return got[-1] if got else "–"
@@ -370,7 +386,7 @@ def lens(ctx: Ctx):
     if not shown:
         # R211 (the owner: a page of boxes that each say "not found" tells a reader nothing): with no figure the page is not drawn, in either
         # market; the method page names the measures looked for
-        ctx.omit("lens", "a holding company makes no loans of its own, so a lender's measures say nothing of it" if ctx.holding else none_words(hidden))
+        ctx.omit("lens", "a holding company makes no loans of its own, so a lender's measures say nothing of it" if ctx.holding else none_words([m for m in hidden if m["gap"] != ON_SPLIT] or hidden))
         return None
     multi = sum(1 for m in shown if len(m["labels"]) >= LINE_MIN) >= 2
     groups = []
@@ -388,7 +404,7 @@ def lens(ctx: Ctx):
     # measures with none are rows of the page's table of every measure (its latest, or why it has none, and what it is), never a tile
     tiled = shown[:TILES_WITH_LINES] if lined else shown[:TILES_MOST]
     tiles = [_tile(ctx, m, lined) for m in tiled]
-    rest = [m for m in ms if m not in tiled and not m["shown"]]
+    rest = [m for m in ms if m not in tiled and not m["shown"] and m["gap"] != ON_SPLIT]
     tall = len(tiles) > TILES_A_ROW and any(len(t["series"]) >= 2 for t in tiles) and not ctx.on_variants and not multi and len(groups) < 2
     if len(tiles) > TILES_A_ROW and not lined and not tall and not multi and not ctx.on_variants:
         # the page's table under the tiles says each one's arithmetic in its row: said on the tiles too, it made them two rows and left no
@@ -436,7 +452,7 @@ def lens(ctx: Ctx):
             rest = [m for m in rest if m not in listed]
     if rest:
         spans = []
-        for gap in STATUS:
+        for gap in LINE:
             ms_ = [m for m in rest if m["gap"] == gap]
             if not ms_:
                 continue
@@ -572,7 +588,7 @@ def unit_around(unit: str, name: str = "") -> tuple[str, str]:
 def in_period(label: str) -> str:
     """" in the quarter to Sep 2026", " in Sep 2026": a period inside a title's sentence."""
     t = mid(period_words(label))
-    return " in " + ("the " if re.match(r"(?:quarter|half year|nine months|year|months) to\b", t) else "") + t
+    return " in " + ("the " if re.match(r"(?:quarter|half year|six months|nine months|year|months) to\b", t) else "") + t
 
 
 def said(m: dict, ref: str, unit: bool = True) -> list:

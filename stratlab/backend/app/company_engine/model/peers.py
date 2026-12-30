@@ -114,6 +114,25 @@ def _member(sym: str, name: str, region: str, facts: dict | None) -> PeerMember:
                       source=SourceRef(kind="page", ref=f"{region}:{sym}", hash=h, as_of=str(facts.get("built_at") or "")[:10] or None))
 
 
+def _one_set_of_accounts(me: PeerMember, members: list[PeerMember]) -> dict[str, str]:
+    """ov r1 (Erayak: Rantizo and SKK Holdings, one filer under its new and its old symbol, both among ten peers and twice in the median): {a peer whose
+    stored accounts are another's: that other}, by the theme engine's own rule (consolidation.same_accounts); the company itself is always the one kept."""
+    from types import SimpleNamespace
+    from ...theme_engine.figures import consolidation
+    of = {m.symbol: SimpleNamespace(figures={"revenue": m.figures.get("revenue"), "ebitda": m.figures.get("ebitda_margin"), "net": m.figures.get("net_margin"),
+                                             "cap": m.figures.get("cap")}) for m in [*members, me] if m.figures.get("revenue") is not None}
+    whole = {m.symbol: m.figures for m in [*members, me]}
+
+    def other_returns(a: str, b: str) -> bool:          # one set of accounts has one return on equity and on capital
+        x, y = whole[a], whole[b]
+        return any(x.get(k) is not None and y.get(k) is not None and x[k].usable() and y[k].usable() and abs(x[k].value - y[k].value) > 0.2 for k in ("roe", "roce"))
+    same = {a: b for a, b in consolidation.same_accounts(set(of), of).items() if not other_returns(a, b)}
+    if me.symbol in same:
+        top = same.pop(me.symbol)
+        same = {**{s: me.symbol if k == top else k for s, k in same.items()}, top: me.symbol}
+    return same
+
+
 def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str], dict | None] | None = None) -> tuple[Peers, list[DataGap]]:
     region, sym = str(inputs.get("region") or ""), str(inputs.get("symbol") or "")
     p = inputs.get("peers") if isinstance(inputs.get("peers"), dict) else {}
@@ -132,6 +151,10 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
             other_kind.append(f"{one.name} ({one.symbol})" if one.name else one.symbol)       # its margins and returns are of other accounts: not a peer on any page
             continue
         members.append(one)
+    own = inputs.get("page_facts") if isinstance(inputs.get("page_facts"), dict) else None
+    twice = _one_set_of_accounts(_member(sym, "", region, own), members)
+    said = {m.symbol: m.name or m.symbol for m in members}
+    members = [m for m in members if m.symbol not in twice]
     basis = basis_of(inputs)
     counted = [m for m in members if any(fv.usable() for fv in m.figures.values())]
     enough = len(counted) >= MIN_PEERS
@@ -151,8 +174,11 @@ def peer_set(inputs: dict, family: str, lender: bool, peer_facts: Callable[[str]
         gaps.append(DataGap(section="peers", what="the peers' stored page figures (not in this build's inputs)", why="not_read_yet"))
     if not enough:
         gaps.append(DataGap(section="peers", what=f"too few peers: {len(counted)} with figures, {MIN_PEERS} needed for a median", why="too_few_peers"))
+    if twice:
+        gaps.append(DataGap(section="peers", what="counted once, the accounts stored for the two being one: " + ", ".join(
+            f"{said[s]} ({s}) and {said.get(k, 'the company itself')}" + (f" ({k})" if k in said else "") for s, k in sorted(twice.items())), why="too_few_peers"))
     if other_kind:
-        gaps.append(DataGap(section="peers", what=f"left out, their accounts being of another kind (a bank's or an insurer's): {', '.join(other_kind)}", why="too_few_peers"))
+        gaps.append(DataGap(section="peers", what=f"left out, their accounts being of another kind than the company's: {', '.join(other_kind)}", why="too_few_peers"))
     return Peers(basis=basis, family=family, min_peers=MIN_PEERS, enough=enough, members=members, aggregates=aggs, self_excluded=True), gaps
 
 

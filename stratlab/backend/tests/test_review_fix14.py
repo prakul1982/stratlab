@@ -209,7 +209,7 @@ def test_the_cost_check_is_not_passed_on_charges_that_leave_stt_out():
     assert J.check_costs(ts)["status"] == "pass"
     marked = [{**t, "no_stt": i < 2} for i, t in enumerate(ts)]
     c = J.check_costs(marked)
-    assert c["status"] == "warn" and "2 trades (marked *) have charges below the STT alone" in c["detail"] and c["data"]["no_stt"] == 2
+    assert c["status"] == "warn" and "2 trades (marked \"no STT\") have charges below the STT alone" in c["detail"] and c["data"]["no_stt"] == 2
     assert J.verdict(marked)["verdict"] != "edge"
 
 
@@ -262,3 +262,12 @@ def test_an_indian_daily_test_runs_on_stored_closes_while_offline_and_says_so(ap
         assert prov.stored.resolve("NIFTY 50")["type"] == "INDEX"
     finally:
         del prov.stored
+
+
+def test_a_mixed_result_with_nothing_passed_says_so():
+    """30 Dec 2026: "some checks pass and some don't" stood under "0 passed"."""
+    from app.engine.verdict import mixed_words
+    st = lambda *s: [{"status": x} for x in s]                      # noqa: E731
+    assert mixed_words(st("pass", "warn", "skip")) == "some checks pass and some don't"
+    assert mixed_words(st("warn", "warn", "skip")) == "none of the checks that could run passed"
+    assert mixed_words(st("skip")) == "no check could be run"

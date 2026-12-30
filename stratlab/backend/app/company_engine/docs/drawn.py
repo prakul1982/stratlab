@@ -182,7 +182,7 @@ FLOORS = {"net_worth": "the shareholders' own money", "borrowings": "owed to len
 
 
 def balance(ctx: Ctx, funding, uses) -> Block | None:
-    """What it owns beside who paid for it; one tower where the year has one side alone; losses past the owners' money stand on what it owns."""
+    """What it owns beside who paid for it, where the year has both sides; losses past the owners' money stand on what it owns."""
     Y, rows = ctx.Y, []
     for side, kind, parts in (("own", "uses", uses), ("paid", "fund", funding)):
         for name, k in parts:
@@ -195,12 +195,12 @@ def balance(ctx: Ctx, funding, uses) -> Block | None:
                     rows.append({"side": "own", "key": "short", "name": "Owed past all it owns", "text": "losses have used up the shareholders' money", "cell": cell(ctx, ref + "#size")})
                 continue
             rows.append({"side": side, "key": k, "name": us_line(ctx, name), "text": FLOORS[k], "cell": cell(ctx, ref)})
-    if len(rows) < 2:
-        return None
     own, paid = (sum(float(r["cell"]["value"]) for r in rows if r["side"] == s) for s in ("own", "paid"))
+    if not own or not paid:                # ov r1 (Bon Natural Life: one tower and an empty half): one side alone is the bar across the page
+        return None
     level = own and paid and abs(own - paid) <= LEVEL * max(own, paid)
     return draw("towers", "drawn_balance", rows, f"A floor is as tall as its amount in {Y}: what the company owns, and whose money paid for it.", 3.0,
-                foot="" if level or not own or not paid else "Only the parts stored are drawn, so the two sides do not reach one height.")
+                foot="" if level else "Only the parts stored are drawn, so the two sides do not reach one height.")
 
 
 # ---------- the seasons ----------
@@ -246,6 +246,12 @@ def named(ctx: Ctx, idx: list[int]) -> Block | None:
 
 
 # ---------- what the filings show ----------
+def _behind(ctx: Ctx, c: dict, labels: list[str]) -> list[str]:
+    from .sections.base import years_behind
+    rid = str(c.get("ref") or "").split("#")[0].rsplit(":", 1)[-1]
+    return years_behind(ctx, rid) if "_cagr_" in rid else labels[-6:]
+
+
 def findings(ctx: Ctx, items: list[dict]) -> Block | None:
     """Each finding as a card: its sentence, its figure large, and the figure's own picture (the years behind a growth, a share as a hundred seats)."""
     lined = {"growth": ("st:sales", ctx.years), "profit": ("st:profit", ctx.years), "quarter": ("q:sales", [q.label for q in ctx.model.quarterly.quarters])}
@@ -258,7 +264,7 @@ def findings(ctx: Ctx, items: list[dict]) -> Block | None:
         prefix, labels = lined.get(i["key"], ("", []))
         cards.append({"name": i["text"], "cell": c, "share": i["key"] in ("margin", "returns", "holding"), "times": i["key"] == "debt",
                       **({"of": "Profit", "set": "Cash"} if i["key"] == "cash" and "%" in str(c.get("text") or "") else {}),
-                      "series": [{"label": y, "cell": cell(ctx, f"{prefix}@{y}")} for y in labels[-6:] if usable(ctx, f"{prefix}@{y}")] if prefix else []})
+                      "series": [{"label": y, "cell": cell(ctx, f"{prefix}@{y}")} for y in _behind(ctx, c, labels) if usable(ctx, f"{prefix}@{y}")] if prefix else [], **({"all_years": True} if i["key"] in ("growth", "profit") else {})})
     return draw("seats", "drawn_findings", cards, "Each card is a filed figure; a share is drawn as a hundred seats, a growth as the years behind it.", 3.4)
 
 

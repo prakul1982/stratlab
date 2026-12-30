@@ -67,6 +67,7 @@ def prices_as_of(closes: list[str]) -> str | None:
     return max(held) if held else max(c, key=lambda d: (c[d], d))
 
 
+PEER_SHARES = 7          # the companies whose share of their part is kept: as many as a part's page lists (docs/sections/pictures.SHARE_ROWS)
 MEDIAN_KEYS = ("ebitda", "net", "roce", "roe", "pe", "pb", "ev_ebitda", "debt_equity", "debt_ebitda", "cfo_to_profit", "interest_cover",
                "sales_1y", "sales_3y", "sales_5y", "profit_1y", "profit_3y", "profit_5y", "div_yield")
 LENDER_MEDIANS = ("nii_assets", "roa", "gnpa", "nnpa", "nii_growth", "deposit_growth")
@@ -113,7 +114,7 @@ def counted_amounts(model: ThemeModel) -> dict[str, tuple[dict[str, float], dict
     seg = {s for s in counted if model.companies[s].decision.role == "conglomerate_segment"}
     attrs = {s: segments.attribute(comps[s], model.companies[s].decision, by_id.get(model.companies[s].decision.layer_id),
                                    _value(figs.get(s), "revenue"), model.header.name) for s in seg}
-    link = consolidation.links(comps, counted)
+    link = consolidation.links(comps, counted, figs)
     all_rev = {s: (attrs[s].revenue if s in seg else _value(figs.get(s), "revenue")) for s in counted}
     out = {}
     for scope, syms in [(f"layer:{x.def_.id}", set(x.members)) for x in model.layers] + [("theme", counted)]:
@@ -129,10 +130,11 @@ def _sums(p: _Pool, unit: str) -> list[Aggregate]:
                                                     for s in p.seg if p.attrs[s].state != "ok"],
         extra={"netted": p.rev_notes, "attributed": {s: p.attrs[s].segment for s in p.seg if p.attrs[s].state == "ok"}})
     complete, missing = market_value.completeness(p.cap_raw, p.rev_raw)
-    cap = A.total(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, of=len(p.members), unit=unit, complete=complete,
+    said = p.scope == "theme" or market_value.speaks(p.cap_raw, p.rev_raw)
+    cap = A.total(p.scope, "cap", {s: p.cap.get(s) if said else None for s in p.members}, of=len(p.members), unit=unit, complete=complete,
                   extra={"netted": p.cap_notes, "missing_top": missing,
                          "attributed": {s: p.attrs[s].segment for s in p.seg if p.attrs[s].state == "ok"}})
-    top3 = A.top_share(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, 3, complete=complete)
+    top3 = A.top_share(p.scope, "cap", {s: p.cap.get(s) for s in p.members}, 3, complete=complete and said and market_value.top_known(p.cap_raw, p.rev_raw))
     return [revenue, cap, top3]
 
 
@@ -192,6 +194,9 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     layers = sorted(membership.layers, key=lambda x: (x.order, x.id))
     by_id: dict[str, LayerDef] = {x.id: x for x in layers}
     counted = {s for s, d in decisions.items() if d.counted() and d.layer_id in by_id}
+    for s, kept in consolidation.same_accounts(counted, figures).items():        # ov r1: one set of accounts is counted once, the other named beside it
+        decisions[s] = decisions[s].model_copy(update={"role": "adjacent", "reasons": [f"{consolidation.SAME_SAYS} {kept}", *decisions[s].reasons]})
+        counted.discard(s)
     seg_members = {s for s, d in decisions.items() if d.role == "conglomerate_segment" and d.confidence in ("high", "medium") and d.layer_id in by_id}
     comps = {s: companies.get(s) or Company(symbol=s, region=membership.region, name=s) for s in decisions}
     attrs = {s: segments.attribute(comps[s], decisions[s], by_id.get(decisions[s].layer_id), _value(figures.get(s), "revenue"),
@@ -200,7 +205,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
     # Healthcare leading branded packaged foods the same way): a conglomerate with no stored segment of the theme's business is listed,
     # not counted (as this module's note says): never a member of its part, in no count, share or leader
     seg_members = {s for s in seg_members if attrs[s].state == "ok"}
-    link = consolidation.links(comps, counted | seg_members)
+    link = consolidation.links(comps, counted | seg_members, figures)
     all_rev = {s: _value(figures.get(s), "revenue") for s in counted}
     all_rev.update({s: attrs[s].revenue for s in seg_members if attrs[s].state == "ok"})
     figs = {s: f for s, f in figures.items() if s in decisions}
@@ -274,7 +279,7 @@ def build_model(membership: Membership, companies: dict[str, Company], figures: 
         rev = {s: all_rev.get(s) for s in next(m.members for m in model_layers if m.def_.id == x.id)}    # vet: counted revenue only
         tot = sum(v for v in rev.values() if v)
         if tot:
-            peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:5] if v]
+            peer[x.id] = [{"symbol": s, "share": round(v / tot * 100, 1)} for s, v in sorted(rev.items(), key=lambda t: -(t[1] or 0))[:PEER_SHARES] if v]
     lens = Lens(family=family or "", kpis=sorted({k for s in whole if s in figs for k in figs[s].ops.kpis}),
                 seasonality=A.seasonality({s: figs[s].quarters for s in whole if s in figs}), peer_shares=peer, capex_intensity=capex.value,
                 working_capital={"state": "unavailable", "why": "not stored until release 3 keeps the Ratios table"},

@@ -52,9 +52,31 @@ def whole_clause(text: str, limit: int) -> str:
     return deck.whole_clause(text, limit)
 
 
+# ov r1: what ends no sentence, though a full stop and a capital say so. One place for the theme's lines and the company's (docs/sections/base.sentences):
+# a name's legal ending before a bracket ("Innodata Inc. (Nasdaq: INOD) is ..."), a title or a person's initials before a name ("Arthur J. Gallagher",
+# "M/s. Lelon"), "U.S." before a name it is part of ("U.S. Food and Drug Administration", "U.S. GAAP")
+_NO_END = re.compile(r"\b(?:Inc|Corp|Ltd|Co|plc|PLC|LLC|L\.P|N\.V|S\.A|U\.S|S\.E|A\.G)\.\s*$")
+_TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Prof|St|Ste|No|Nos|vs|viz|Pvt|M/s)\.\s*$|"
+                     r"(?:^|(?<!\d)\s)(?!U\.S|U\.K|N\.V|S\.A|B\.V|L\.P|A\.G|P\.C|D\.C|S\.E|A\.S|N\.A)[A-Z]\.(?:[A-Z]\.){0,3}\s*$")
+_OF_US = re.compile(r"\bU\.S\.\s*$")
+_US_NAMES = re.compile(r"(?:Food|Department|Government|GAAP|Treasury|Treasuries|Securities|Small Business|Army|Navy|Air Force|Dollar|Steel|Banc?\w*|Gold\w*|Federal|Congress|Virgin|"
+                       r"Census|Postal|Nuclear|Customs|Patent|Supreme|Bankruptcy|District|Energy|Environmental|Centers|EPA|FDA|DOE|DoD|SEC|NRC|National|Geological|Physical|Coast|LNG)\b")
+
+
+def ends_none(said: str, rest: str) -> bool:
+    """Whether the full stop `said` closes on ends no sentence, `rest` being what follows it."""
+    return bool(_NO_END.search(said) and rest[:1] == "(" or _TITLED.search(said) or _OF_US.search(said) and _US_NAMES.match(rest))
+
+
 def split_sentences(text: str) -> list[str]:
     from ...deckkit import text as deck
-    return [s.strip() for s in deck._SENT.split(re.sub(r"\s+", " ", str(text or "")).strip()) if s.strip()]
+    out: list[str] = []
+    for s in (x.strip() for x in deck._SENT.split(re.sub(r"\s+", " ", str(text or "")).strip())):
+        if s and out and ends_none(out[-1][-24:], s):
+            out[-1] += " " + s
+        elif s:
+            out.append(s)
+    return out
 
 
 def join_and(xs) -> str:
@@ -231,22 +253,39 @@ def problems(text: str, model: ThemeModel | None = None, theme: str = "", ai: bo
 
 # ---------- slots ----------
 _LEGAL_FORM = re.compile(r"[\s,]+(?:ltd|limited|inc|incorporated|plc|llc|l\.?l\.?c|pvt|private|"
-                         r"(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
+                         r"national association|"          # ov r1 ("Zions Bancorporation, National Association" on every title)
+                         r"S\.?A\.?B\.?(?:\s+de\s+C\.?V)?|S\.?A\.?\s+de\s+C\.?V|(?-i:N\.?V|S\.?A|S\.?E|A\.?G|S\.?p\.?A|GmbH|B\.?V|AB|ASA|Oyj|KGaA|Tbk|Bhd|L\.?P))\.?,?$", re.I)
 _CORP_WORD = re.compile(r"[\s,]+(corporation|corp|company|co)\.?,?$", re.I)
 _SMALL = {"and", "of", "the", "for", "in", "on", "at", "to", "&"}
+
+
+# ov r1 ("Cleveland-cliffs", "Xtra-gold Resources"): each half of a double name has its capital, but for a prefix ("Co-operative") and a joining word
+_HYPHENED = re.compile(r"\b(?!(?:Co|Re|Pre|Non|Sub|Anti|Semi|E)-)([A-Z][\w.&']+-)(?!(?:and|of|the|for|in|on|at|to|de|du|la|le|n|un|ichi)\b)([a-z])(?=[a-z]{2})")
+
+
+def _halves(name: str) -> str:
+    if re.search(r"(?<![\w-])(?!(?:and|of|the|for|in|on|at|to|de|du)\b)[a-z]{3,}", name):
+        return name                                      # words in small letters: a phrase, not a name ("Mini-mill steel, pipe and alloy makers")
+    return _HYPHENED.sub(lambda x: x.group(1) + x.group(2).upper(), name)
 
 
 def _cased(name: str) -> str:
     """A name filed all in capitals in ordinary case ("MICROSOFT CORP" -> "Microsoft Corp"); short words that are acronyms (KLA, NVE, IBM)
     and any name with a lower-case letter stay as filed."""
+    from ...stock_pages import _IN_ACRONYMS, _KEEP_UPPER, _SPELLED, _WORDS3, _squash, as_written, spellings
+    name = re.sub(r"\b[A-Z](?:\.[a-z])+\.", lambda x: x.group(0).upper(), name)          # ov r1 ("E.w. Scripps"): initials are capitals
+    name = _halves(name)
     if re.search(r"[a-z]", name):
-        return name
-    from ...stock_pages import _WORDS3, _squash, spellings
+        return as_written(name) or name         # ov252: "Eog Resources", "Crisil": the one table of the names companies write their own way
     own = spellings()                       # Release 227: a word the US market list spells its own way ("Lam Research", "Eli Lilly", "AbbVie")
     out = []
     for i, w in enumerate(name.split(" ")):
         core = re.sub(r"[^A-Za-z]", "", w)
-        if i and core.lower() in _SMALL:
+        if core in _SPELLED:                    # ov252: "Nvidia" beside the pages' "NVIDIA", "Icici Bank", "NNN Reit"
+            out.append(w.replace(core, _SPELLED[core]))
+        elif core in _KEEP_UPPER or core in _IN_ACRONYMS:
+            out.append(w)
+        elif i and core.lower() in _SMALL:
             out.append(w.lower())
         elif i and core.lower() in ("inc", "ltd", "corp", "co", "llc", "plc"):
             out.append(w[:1] + w[1:].lower())
@@ -258,7 +297,8 @@ def _cased(name: str) -> str:
             out.append(w[:1] + w[1:].lower())
         else:
             out.append(w)
-    return " ".join(out)
+    t = _halves(" ".join(out))
+    return as_written(t) or t
 
 
 def _wordy(t: str) -> int:
@@ -277,6 +317,9 @@ def short_name(name: str) -> str:
     full = re.sub(r"\s+", " ", D.clean_name(name or "")).strip()
     t = full
     while True:
+        if re.search(r"\bthe [a-z]+ company\b[\s,]*(?:Inc|Ltd|Corp|PLC)?\.?$", t):
+            t = re.sub(r"(?<=company)[\s,]+\w+\.?$", "", t)          # ov r1 ("TMC the metals"): "the metals company", in small letters, is what it calls itself
+            break
         nxt = _LEGAL_FORM.sub("", t).strip(" ,")
         if nxt != t and _plain_word(nxt):
             break                                                  # "People Inc", "Premier Ltd", "Strategy Inc": a word alone names nothing

@@ -73,7 +73,8 @@ test("DB-008: each expiry choice shows its date, the fallback chips match the se
   const src = read("src/pages/OptionsPage.tsx");
   // (updated on purpose, LIVE11B-005: the sentence is worked out from the expiry calendar in lib/options.ts sameExpiryNote)
   assert.match(read("src/lib/options.ts"), /has monthly expiries only, so Nearest and Monthly are the same day\./);
-  assert.match(src, /placeholder=\{und\?\.freeze \? `\$\{und\.freeze\.toLocaleString\("en-IN"\)\}, the exchange's`/);
+  // (30 Dec 2026, on purpose) the number alone in the narrow box: ", the exchange's" was cut there
+  assert.match(src, /placeholder=\{und\?\.freeze \? und\.freeze\.toLocaleString\("en-IN"\)/);
 });
 
 test("DB-009 and DB-010: export is said, the import names the options builder, the help's words match the toggle", () => {

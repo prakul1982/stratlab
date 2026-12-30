@@ -12,7 +12,7 @@ import { JOURNAL_COVERS, JOURNAL_LEDE, journalSavedNote, journalVsTax } from "..
 import { breakBy, HELD, JOURNAL_FILTERS, JOURNAL_VIEW, narrow, narrowed, periodDays, periods, PLANNED, SIDES, sumUp, TRADES, type JRow, type JSummary, type JTrade } from "../../lib/journalView";
 import { TYPED, useViewState } from "../../lib/viewState";
 import { BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, Pick, PictureWait, PopButton, shownColumns } from "../../components/viz";
-import { Enough } from "../../components/test/FourChecks";
+import { checkName, Enough } from "../../components/test/FourChecks";
 import { PairLines } from "../../components/trade/PickBoxes";
 import { TradeBoxes } from "../../components/trade/TradeBoxes";
 import { Box, BoxRow, FactBoxes, FigureTiles, Rows, Tag, type IconName, type Tint } from "../../components/kit/blocks";
@@ -273,12 +273,12 @@ export function JournalPage() {
                 locked={j.full ? null : <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" />}
                 foot={<>{s.gross <= 0 && <><span>Before charges the trades came to {signedMoney(s.gross, j.currency)}; the charges were on top of that.</span> </>}
                   {j.show !== "real" && practice > 0 && <span>Practice trades come from <Link className="link" to="/trade/replay">chart replay</Link>: a simulation on past candles, not real trades.</span>}</>} />)}
-            {n > 0 && (j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} ts={cut ? null : shown} /> : <Box id="checks" title="Your trades, checked like a backtest"><Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad-luck drawdown, charges)`} /></Box>)}
+            {n > 0 && (j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} ts={cut ? null : shown} /> : <Box id="checks" title="Your trades, checked like a backtest"><Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad luck, charges)`} /></Box>)}
             {n > 0 && <Trades j={j} ts={shown} n={n} cut={cut} by={f.by} setBy={(by) => set({ by })} picked={f.cols} setCols={(cols) => set({ cols })} onEdit={setEditing} />}
           </>
         )}
         <TradeBoxes page="journal" label="More about your journal" rows={[
-          has && n > 0 && { id: "figures", icon: "grid", tint: "blue", name: "Every figure", what: "Averages, streaks, the deepest fall", body: () => <Stats s={s} /> },
+          has && n > 0 && { id: "figures", icon: "grid", tint: "blue", name: "Every figure", what: "Averages, streaks, the worst fall", body: () => <Stats s={s} /> },
           has && n > 0 && j.r && { id: "risk", icon: "target", tint: "red", name: "Against the risk", what: j.r.n ? `${j.r.n} of ${trades(j.r.of)} with a planned stop` : "Set a planned stop on a trade to see it", body: () => <RChart r={j.r!} /> },
           has && j.full && { id: "paper", icon: "scale", tint: "purple", name: "Paper vs real", what: "One of your setups beside its paper session", body: () => <PaperVsReal j={j} /> },
           has ? (tax || taxTrades > 0) && { id: "tax", icon: "receipt", tint: "gold", name: "From your tax report", tab: "Tax report", what: tax ? "F&O, commodity and currency, a total a year" : "Why its numbers differ from these", count: tax ? j.tax_totals.length : undefined, body: () => (
@@ -377,15 +377,16 @@ function Stats({ s }: { s: Summary }) {
   const st = s.streaks;
   return (
     <BehindPart label="Every figure">
-      <FigureTiles label="Stats" cols={5} tiles={[
+      <FigureTiles label="Stats" cols={4} tiles={[
         { label: "P&L after charges", value: signed(s.net), tone: tone(s.net), note: `${signed(s.gross)} before them` },
-        { label: "Win rate", value: s.win_rate == null ? "–" : `${s.win_rate}%`, note: `${s.wins}W · ${s.losses}L` },
+        { label: "Win rate", value: s.win_rate == null ? "–" : `${s.win_rate}%`, note: `${s.wins} won, ${s.losses} lost${s.flat ? `, ${s.flat} even` : ""}` },
         // a missing average (no wins, no losses) and a fall of nothing are neutral, not red (LIVE10B-009)
         { label: "Average win", value: m(s.avg_win), tone: s.avg_win ? "up" : undefined }, { label: "Average loss", value: m(s.avg_loss), tone: s.avg_loss ? "down" : undefined },
         { label: "Expectancy", value: signed(s.expectancy), tone: tone(s.expectancy), note: "a trade's average result after charges" },
         { label: "Profit factor", value: s.profit_factor ?? (s.wins ? "No losses" : "–"), note: "made on winners for each 1 lost on losers" },
-        { label: "Deepest fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
-        { label: "Longest streaks", value: `${st.longest_win}W · ${st.longest_loss}L`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
+        ...(s.best != null && s.worst != null ? [{ label: "Best trade", value: signed(s.best), tone: tone(s.best) }, { label: "Worst trade", value: signed(s.worst), tone: tone(s.worst) }] : []),
+        { label: "Worst fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
+        { label: "Longest streaks", value: `${st.longest_win} won, ${st.longest_loss} lost`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
         { label: "Held on average", value: s.avg_hold_days == null ? "–" : s.avg_hold_days < 1 ? "Under a day" : `${Math.round(s.avg_hold_days).toLocaleString("en-IN")} day${Math.round(s.avg_hold_days) === 1 ? "" : "s"}` },
         { label: "Charges", value: m(s.charges), note: s.charges_pct != null ? `${s.charges_pct}% of gross` : undefined }]} />
       <p className="k-note">Charges are STT/CTT, exchange and SEBI fees, stamp duty, GST and brokerage in India. For US stocks and crypto, the ones you entered. The fall is a % of your capital plus the P&amp;L at that high, once you've entered your capital.</p>
@@ -451,7 +452,7 @@ function CheckCard({ c, ts }: { c: Check; ts: JTrade[] | null }) {
   const { m, signed } = useMoney();
   const d = c.data;
   return (
-    <BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={<>{c.title} <Info label={`About ${c.title}`}>{CHECK_HELP[c.id]}</Info></>} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
+    <BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={<>{checkName(c)} <Info label={`About ${checkName(c)}`}>{CHECK_HELP[c.id]}</Info></>} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
         {c.id === "sample" && d && <Enough d={d} most={100} trades={ts?.map((t) => ({ exit_t: t.exit_t, pnl: t.net, symbol: t.symbol }))} />}
         {c.id === "luck" && d && <Halves a={d.earlier} b={d.later} an={d.earlier_n} bn={d.later_n} />}
         {c.id === "shuffle" && d && d.unit === "pct" && <><Shuffled d={d} text={(v) => fall(v)} /><p className="k-small">Yours <span className="nowrap">{fall(d.yours)}</span> · 95% of reshuffles at or above <span className="nowrap">{fall(d.p95)}</span> · worst <span className="nowrap">{fall(d.worst)}</span></p></>}
@@ -531,7 +532,7 @@ function PaperVsReal({ j }: { j: Journal }) {
   const CMP: [string, string, (v: number | null) => string][] = [["n", "Trades", (v) => String(v ?? "–")], ["win_rate", "Win rate", (v) => (v == null ? "–" : `${v}%`)],
     ["avg_win", "Average win", (v) => m(v)], ["avg_loss", "Average loss", (v) => m(v)], ["expectancy", "Expectancy", (v) => signed(v)],
     ["profit_factor", "Profit factor", (v) => (v == null ? "–" : String(v))], ["net", "P&L after costs", (v) => signed(v)],
-    ["max_dd", "Deepest fall", (v) => (v == null ? "–" : m(-v))], ["avg_hold_days", "Average holding (days)", (v) => (v == null ? "–" : String(v))]];
+    ["max_dd", "Worst fall", (v) => (v == null ? "–" : m(-v))], ["avg_hold_days", "Average holding (days)", (v) => (v == null ? "–" : String(v))]];
   type C = (typeof CMP)[number];
   const cols: Column<C>[] = got ? [
     { key: "l", header: "", rowHeader: true, cell: (c) => c[1] },
@@ -575,13 +576,13 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
         {t.expired && <span className="k-sub-line">Expired: counted at {money(0, t.currency)}</span>}</>) },
     { key: "in", header: "Bought", numeric: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => <DayCell iso={t.entry_t} /> },
     { key: "exit", header: "Sold", numeric: true, csv: (t) => t.exit_t, sortValue: (t) => t.exit_t, cell: (t) => <DayCell iso={t.exit_t} /> },
-    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => <span className="j-day">{holdText(t)}</span> },
+    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => <span className="j-day j-held">{holdText(t)}</span> },
     { key: "qty", header: "Quantity", numeric: true, csv: (t) => t.qty, sortValue: (t) => t.qty, cell: (t) => qtyText(t.qty) },
     { key: "px", header: "In", numeric: true, csv: (t) => t.entry, sortValue: (t) => t.entry, cell: (t) => px(t.entry) },
     { key: "out", header: "Out", numeric: true, csv: (t) => t.exit, sortValue: (t) => t.exit, cell: (t) => px(t.exit) },
     { key: "gross", header: "Before charges", numeric: true, csv: (t) => t.gross, sortValue: (t) => t.gross, cell: (t) => <span className={upDown(t.gross)}>{signed(t.gross)}</span> },
     { key: "ch", header: "Charges", numeric: true, csv: (t) => t.charges, sortValue: (t) => t.charges, cell: (t) => (
-      <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <sup aria-label="leaves STT out">*</sup>}</span>) },
+      <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <span className="k-sub-line">no STT</span>}</span>) },
     { key: "net", header: "After charges", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
     { key: "pct", header: "After charges, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
     { key: "r", header: "Against the risk", numeric: true, csv: (t) => t.r, sortValue: (t) => t.r, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },
@@ -591,7 +592,9 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
     { key: "fills", header: "Fills", numeric: true, csv: (t) => t.fills, sortValue: (t) => t.fills, cell: (t) => t.fills },
     { key: "note", header: "", action: true, cell: (t) => <button type="button" className="btn quiet sm" onClick={() => onEdit(t)} aria-label={`Journal: ${t.symbol} ${when(t.exit_t)}`}>{Object.keys(t.note).length ? "Edit" : "Note"}</button> },
   ];
-  const cols = shownColumns(all, picked, MORE), noStt = rows.filter((t) => t.no_stt).length, view = VIEWS.find(([k]) => k === by), label = view?.[1] ?? "";
+  // a column with nothing in it on any row waits under Columns: until a trade has a planned stop, "Against the risk" was a dash in every row
+  const extra = ts.some((t) => t.r != null) ? MORE : ["r", ...MORE];
+  const cols = shownColumns(all, picked, extra), noStt = rows.filter((t) => t.no_stt).length, view = VIEWS.find(([k]) => k === by), label = view?.[1] ?? "";
   const breakPick = <Pick label="Break the P&L down by" value={view ? by : ""} fallback="" onChange={setBy} options={[{ value: "", label: "Nothing" }, ...VIEWS.map(([k, l]) => ({ value: k, label: l }))]} />;
   const head = { id: "trades", testId: "j-trades", label: "Every trade", title: "Every trade", note: `${n.toLocaleString("en-IN")} closed` };
   if (view) return (
@@ -601,11 +604,11 @@ function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Jour
     </Box>
   );
   return (
-    <Box {...head} tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={MORE} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
+    <Box {...head} tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={extra} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
       {rows.some((t) => t.side !== "long" && t.side !== "short") && <p className="k-note" data-testid="j-no-side">{rows.every((t) => t.side !== "long" && t.side !== "short") ? "Your files don't say whether these trades were long or short" : "Trades with no Long or Short under them: your file doesn't say which they were"}. Add it with Note on a trade.</p>}
       {/* site87 (owner: no "Show more"): every trade, the table a block sized to the screen that scrolls inside itself */}
       <DataTable stack compact={phone} label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
-      {noStt > 0 && <p className="k-note" data-testid="j-no-stt">* {noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
+      {noStt > 0 && <p className="k-note" data-testid="j-no-stt">{noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
       {j.overlap > 0 && <p className="k-note">{j.overlap} tax P&amp;L line{j.overlap === 1 ? " is" : "s are"} left out: your tradebook has the same trades, with their times.</p>}
       {j.count > j.trades.length && <p className="k-note">The latest {j.trades.length.toLocaleString("en-IN")} trades are listed; {cut ? "the filters look through these" : `the stats count all ${j.count.toLocaleString("en-IN")}`}.</p>}
     </Box>
@@ -807,7 +810,7 @@ function Settings({ j, onClose, onSaved }: { j: Journal; onClose: () => void; on
   return (
     <Modal title="Money and brokerage" onClose={onClose}>
       <div className="k-stack">
-        {field("Trading capital (₹)", cap, setCap, { optional: true, placeholder: "5,00,000", info: "Shows the deepest fall and the bad-luck drawdown as a % of it." })}
+        {field("Trading capital (₹)", cap, setCap, { optional: true, placeholder: "5,00,000", info: "Shows the worst fall and the bad-luck drawdown as a % of it." })}
         {field("Brokerage on a delivery order (₹)", del, setDel)}
         {field("Brokerage on an intraday, F&O, commodity or currency order (₹)", oth, setOth, { info: "A flat amount on each line of a tradebook, whatever its size. A broker that charges 0.03% up to ₹20 charges less on a small order: enter what you usually pay. Tax P&L lines keep the charges your broker listed." })}
         {/* DB-044: these are rupees for Indian trades; US stocks and crypto keep the charges entered with them */}

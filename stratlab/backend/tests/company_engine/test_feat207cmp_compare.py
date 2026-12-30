@@ -126,7 +126,7 @@ def test_companies_of_different_industries_are_compared_with_a_warning(built):
     t = blocks(both[doc.KIND], "cover")["not_compared"]
     assert t.how_to_read.startswith("These companies are in different industries (")
     rows = {r["key"]: r["cells"] for r in t.rows}
-    assert any(c["what"][0]["text"].startswith("The consumer durables industry's measures:") for c in rows.values())
+    assert any(c["what"][0]["text"].startswith("The measures of consumer durables:") for c in rows.values())
     assert all(c["why"]["text"] for c in rows.values())
     # (changed on purpose, feat207cmp follow-up: said on the first page only, so the method page's definitions fit beside its sources)
     defs = {r["key"] for r in blocks(both[doc.KIND], "method")["definitions"].rows}

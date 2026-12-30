@@ -35,21 +35,21 @@ export function EtfGapDetailView({ symbol, quiet, price: shown, day: shownDay }:
   const list = useEtfGaps();
   const known = !!list?.rows.some((x) => x.symbol === symbol);
   const [d, setD] = useState<EtfGapDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
     if (quiet && !known) return;
     let live = true;
     setD(null); setError(null);
     etfGapApi.detail(symbol).then((x) => live && setD(x)).catch((e) => live && setError((e as Error).message));
     return () => { live = false; };
-  }, [symbol, quiet, known]);
+  }, [symbol, quiet, known, tries]);
   // the price, the gap and their times again each minute while India trades, in place (LIVE-1)
   useMarketRefresh(["IN"], () => { etfGapApi.detail(symbol).then((x) => setD((cur) => (cur && cur.row.symbol === x.row.symbol ? x : cur))).catch(() => undefined); }, !!d);
   const all = useMemo(() => (d?.history ?? []).filter((h) => h.gap != null), [d]);
   const times = useMemo(() => all.map((h) => h.day), [all]);
   const rng = useRange("etf-gap", times);
   if (quiet && !known) return null;
-  if (error) return quiet ? null : <ErrorState title={`${symbol} couldn't be read`}>{error}</ErrorState>;
+  if (error) return quiet ? null : <ErrorState title={`${symbol} couldn't be read`} action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>;
   if (!d) return quiet ? null : <Skeleton label={`Reading ${symbol}`} lines={3} />;
   const r = gapAtPrice(d.row, shown, shownDay);
   const hist = all.slice(rng.from);
@@ -94,7 +94,7 @@ export function EtfGapDetailView({ symbol, quiet, price: shown, day: shownDay }:
               labels={hist.map((h) => dayY(h.day))} times={hist.map((h) => h.day)} height={190} baseline={0} ranges={false} table={false}
               format={(v) => pct(v, 2)} axisFormat={(v) => `${num(v, 1)}%`}
               ariaLabel={`${r.symbol}'s gap to NAV at each close, ${day(hist[0].day)} to ${day(hist[hist.length - 1].day)}`} />
-            {sum && <div data-testid="etf-gap-line"><FactTable label={`${r.symbol}'s gap over the days shown`} itemHead={`${sum.days} trading days, ${dayY(sum.from)} to ${dayY(sum.to)}`} figureHead="Gap" rows={[
+            {sum && <div data-testid="etf-gap-line"><FactTable label={`${r.symbol}'s gap over the days shown`} itemHead={`${sum.days.toLocaleString("en-IN")} trading days, ${dayY(sum.from)} to ${dayY(sum.to)}`} figureHead="Gap" rows={[
               { id: "low", k: "Lowest", v: gapShort(sum.low) }, { id: "high", k: "Highest", v: gapShort(sum.high) }, { id: "avg", k: "Average", v: gapShort(sum.avg) }]} /></div>}
           </>
         ) : <p className="k-small k-muted">The daily history builds up from each close; there isn't enough of it yet.</p>}

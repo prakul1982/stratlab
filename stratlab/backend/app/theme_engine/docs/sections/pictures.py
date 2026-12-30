@@ -13,7 +13,7 @@ from ...narrative import layer_text as LT
 from .. import derived as D
 from .. import refs
 from .. import spec as S
-from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, mostly_lenders, raw, size_why, theme_margin_key, usable
+from .base import Ctx, by_cap, by_revenue, count_spans, counted_members, is_lender_layer, label, layer_name, mostly_lenders, raw, size_why, theme_margin_key, usable
 
 DECKS = ("analysis", "guide")
 MAP_MIN = 3              # companies with a market value the map needs
@@ -111,6 +111,11 @@ def finding_home(iid: str, has: set[str]) -> str:
     return next((s for s in (*order, "value_chain", "size_valuation", "economics") if s in has), "")
 
 
+def refs_first(spans: list[dict]) -> str:
+    """The first words a list of spans prints."""
+    return next((str(s.get("text")) for s in spans if str(s.get("text") or "").strip()), "").lstrip()
+
+
 def place_findings(ctx: Ctx, sections: list) -> list:
     """The findings the opening page used to list, each as words on the page it is about (the owner's cmp: "the sentences move beside the
     slides they belong to")."""
@@ -127,7 +132,9 @@ def place_findings(ctx: Ctx, sections: list) -> list:
         if got:
             spans: list[dict] = [t("What the figures show: ")]
             for i, it in enumerate(got):
-                spans += ([t("; ")] if i else []) + list(it["text"])
+                # ov r1 ("...the lowest, 5.7%; Of the four parts compared"): each finding is a sentence of its own
+                opens = str(refs_first(it["text"]))
+                spans += ([t(". " if opens[:1].isupper() or opens[:1].isdigit() else "; ")] if i else []) + list(it["text"])
             spans.append(t("."))
             s = s.model_copy(update={"blocks": list(s.blocks) + [S.words(f"finding:{s.id}", spans, priority=3)]})
         out.append(s)
@@ -255,6 +262,9 @@ def economics_table(ctx: Ctx, table):
     cols[at:at] = [S.col("lo", "Lowest", True), S.col("hi", "Highest", True), S.col("n", "Companies", True)]
     cols = [c for c in cols if c["id"] == "part" or any(_has(r["cells"].get(c["id"])) for r in rows)]
     words = f"Medians of each part's companies; lowest, highest and how many companies are of its {label(k)}; Together is the part's EBITDA over its revenue."
+    from .figures import small_parts
+    if few := [layer_name(ctx, x) for x in small_parts(ctx)]:
+        words += " Not shown, with too few companies for a median: " + (", ".join(few[:-1]) + " and " + few[-1] if len(few) > 1 else few[0]) + "."
     return _behind(table.model_copy(update={"columns": cols, "rows": rows, "span": 12, "how_to_read": words, "excluded_note": words}),
                    H.for_section("economics", m))
 
@@ -310,10 +320,15 @@ def part_keys(ctx: Ctx, syms: list[str], lender: bool) -> tuple[str, ...]:
     "n.a." and one of dashes under "EBITDA margin" and "ROCE", and a foot that explained them), the next ones in their place."""
     have = lambda k: any(D.fig(ctx.model, s, k) is not None for s in syms)          # noqa: E731
     base = ("roa", "gnpa", "pb") if lender else ("ebitda", "roce", "pe")
-    first = next((k for k in (base[0], *BAR_KEYS) if have(k)), None)
+    # ov r1 (consumer lenders: a bar for one company of five and "No figure" four times, with the net margin of all five on file): the bars are of the
+    # first measure that half of them have
+    half = lambda k: 2 * sum(1 for s in syms if D.fig(ctx.model, s, k) is not None) >= len(syms)          # noqa: E731
+    first = next((k for k in (base[0], *BAR_KEYS) if half(k)), None) or next((k for k in (base[0], *BAR_KEYS) if have(k)), None)
     if first is None:
         return (*base, "cap")
-    rest = [k for k in dict.fromkeys((*base[1:], *((*BAR_KEYS, "pb", "pe") if first != base[0] or lender else ()))) if k != first and have(k)]
+    rest = [k for k in dict.fromkeys((*base, *((*BAR_KEYS, "pb", "pe") if first != base[0] or lender else ()))) if k != first and have(k)]
+    # ov r1 (US hotel REITs: an "EBITDA margin" column of four dashes and one figure): a column that most of them have goes before one that few have
+    rest = [k for k in rest if half(k)] or rest[:1 if len(syms) < 3 else 0]
     return (first, *rest[:2], "cap")
 
 
@@ -390,7 +405,7 @@ def part(ctx: Ctx, x) -> DocSection | None:
         spans.append(t((" " if spans else "") + "Listed with it but not counted: "))
         for i, s_ in enumerate(by_revenue(ctx, x.adjacent)[:LARGEST]):
             spans += ([t(", ")] if i else []) + [S.name_cell(m, s_)]
-        spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (each with why in the appendix)."))
+        spans.append(t((" and others" if len(x.adjacent) > LARGEST else "") + " (why is in the lists at the back)."))
     if spans:
         blocks.append(S.words(f"what:{lid}", spans, priority=3))
     head = [S.name_cell(m, top), t(" has "), S.ref_cell(m, share), t(f" of the {noun(lender)} of "), S.layer_cell(m, lid)]
@@ -572,7 +587,7 @@ def flow(ctx: Ctx, stages: list[dict]) -> object | None:
             t("have an income of " if lender else "sell "), S.ref_cell(m, "theme:revenue:sum"),
             t(f" in a year. The thicker the band, the more that part {'earns from its customers' if lender else 'sells'}.")]
     b = S.visual("parts_flow", "chain", "What each part sells", {"parts": parts, "total": S.ref_cell(m, "theme:revenue:sum"),
-                                                                "count": count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
+                                                                "count": [short[0], t(" companies")] if short else count_spans(ctx, "theme:members:count", "company", "companies"), "lead": lead, "noun": noun(lender)},
                  "Each band is a part of the theme, as thick as its companies' sales in the latest year; beside it, its largest companies.", min_h=3.8)
     return b if fits(b) else None
 
@@ -582,14 +597,6 @@ def _with_revenue(ctx: Ctx, ref: str) -> tuple[dict, dict] | None:
     a part where most have no revenue at all (Gold miners' explorers)."""
     a = ctx.model.aggregates.get(ref)
     return (S.ref_cell(ctx.model, f"{ref}#n"), S.ref_cell(ctx.model, f"{ref}#of")) if a is not None and a.of and a.n < a.of else None
-
-
-def order_line(ctx: Ctx, stages: list[dict]):
-    """The parts in the order goods and services move (the arrows' order: the flow puts the largest first)."""
-    spans: list[dict] = [t("In the order goods and services move: ")]
-    for i, s in enumerate(stages):
-        spans += ([t(", then ")] if i else []) + [S.layer_cell(ctx.model, s["key"])]
-    return S.words("chain_order", spans + [t(".")], priority=3)
 
 
 # ---------- 38: the note ----------
@@ -639,4 +646,4 @@ def dial(ctx: Ctx, bid: str, quarters: list[dict], priority: int = 1):
 
 
 __all__ = ["on", "fits", "streets", "value_map", "place_findings", "profit_pool", "economics_table", "year", "part", "company", "company_years", "flow",
-           "order_line", "note", "dial"]
+           "note", "dial"]

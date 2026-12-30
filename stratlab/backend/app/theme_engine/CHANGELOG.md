@@ -3,6 +3,57 @@
 Every stage version bump in `versions.py` gets a line here, newest first: the date, the stage and its new version as `<stage> <version>`,
 and what its artifacts now hold differently. A test checks that every current version is named.
 
+## ov r1 (30 Dec 2026: the decks read page by page by a fresh reader)
+
+- 2026-12-30: figures 10. The latest year of an EBITDA margin's line is the figure its card prints (17.5%, not the source's whole 18%). A year's cash conversion
+  cycle is left out where one of its three parts is missing that most years have.
+- 2026-12-30: docspec 26. The mix of a theme takes its page's width with the notes under it. A small amount reads "under $0.1 m". The parts side by side say on which
+  measures the lower figure is the darker cell. "Median EBITDA margin" and "Median gross margin" both start their measure in lower case.
+- 2026-12-30: layout 20. A page with only lines of words is no page (they go to the back). Points stand by their date where a period is missing. One minus sign on axes
+  and in tables. A rebased index carries no price of its own. One figure column's heading stands on one line. Ranked bars take the room there is.
+- 2026-12-30, round 2, under the same versions: a part is said to lead only the parts its page draws ("Of the two parts drawn, ..."); parts of one business set side by side
+  are named; a part with too few companies for a median is said to be outside the widest margin; companies that lose money together "spend more than they earn"; a part's one
+  company is said as that, never "100.0% of" it; the flow counts the companies with revenue; the guide says its companies are the largest by market value; "a year" once in
+  "Revenue growth a year, 3 years"; a company page's heading says how many years it draws. A line of words about one page never stands under the next page's title.
+- 2026-12-30, round 3, under the same versions: a wide figure is always printed ("₹12.54 lakh cr" is printed smaller, not as a bare mark); lanes of
+  one guide keep one scale over two pages; panels whose ticks have no room for their unit say it once ("Scales in ₹ crore"); the title of a part's five years names the end of
+  the line it is said of and no other set's growth; a lens title of a family that is under two thirds of the companies names it ("Of the 6 software companies, median ...");
+  the three largest are told only when no member without a market value is one of them by revenue; "largest by market value" lists only companies that have one; two members with
+  the same first word and the same filed revenue are counted once; "connects" is no "connected TV"; a sentence that opens on another company's whole name, in the company's own
+  "we" or on being a parent is no line of the company; a multiple's period is "Latest close"; a US measure never speaks of India; initials in capitals and the Mexican legal
+  form left off; an amount that rounds to 0.0 prints two decimals.
+- 2026-12-30, round 4, under the same versions: a part of one or two companies has its market value on the size page and is named where medians are drawn; a measure a part's
+  business does not have is n.a., never a blank; a part whose median prints "few" is ranked nowhere, and "few" is explained by the whole of its rule; a page of closes with no P/E has
+  no chart of them; the dots' title says which parts are drawn; a family that is not all of the companies counted is named in its title, and so are the companies a share is of. One whose
+  own words say it builds homes stands in a homebuilders' part (theme_kinds). Initials stand before the surname the SEC files first ("D.R. Horton").
+- 2026-12-30, round 5, under the same versions: no page says the parts stand "in the order goods and services move" (nothing held shows one sells to the next); a part's
+  market value is told, and its companies are ranked by it, only where those with one make half of its revenue; a part's page gives each company it lists its share; the bars
+  of its largest companies are of the first measure half of them have; a mix counts the companies in the theme's total; measures not found are "not found so far", never
+  undisclosed; the economics title is of the measure drawn; a part's words lose the clauses that set one part of the map apart from another ("layer" is said as "part");
+  a company's line is not cut before its figure or its place, says no word twice, takes its article and is about its business. A held multiple of nil or below is n.m.;
+  a waterfall's step just under zero has its amount below it; the UK insurers' protection share is looked for in India alone.
+- 2026-12-30, round 6, under the same versions: a company with nothing filed but a market value is named with it in one line a part, never a row of dashes; what is left after
+  running costs is told of the companies that file it ("the 24 that file both figures keep 17.7%"); a part left out of a ranking is left out for a reason said; the market value of
+  the companies that have one ("the 84 companies with a market value are worth ..."); the company a chart's title names is named on the chart; the panels of a row start at one
+  height; a share that prints 0.0% is not said; names: letters in capitals wherever they stand ("ASML", "KLA", "Fund IV"), both halves of a double name ("Cleveland-Cliffs"); a
+  company's line leaves out its history, its headings and "In particular", and "believes" is said as "says it is".
+- 2026-12-30, round 7: one company's accounts filed under its subsidiaries' names count once; a part's line is the company's own business
+  (never its officers, its law, its listing, another subject or an encyclopedia's article on a word), cut only at the end of a clause and
+  after a whole sentence ("U.S. LNG", "Ste. Marie"); plain verbs take only deeds ("Building materials" is none); a margin not reconciled and
+  beyond ±100% prints n.m.; the capitals inside a name (NextEra, MetLife, HubSpot).
+- 2026-12-30, round 8, under the same versions: the companies' margin together prints "few" where a median would (one real estate trust's 11.9% is not the theme's); a holder and
+  its operating partnership with one very revenue are counted once; a column most companies have stands before one that a few have, and net margin heads the lists where almost
+  nobody files EBITDA; a theme with none of its industry's measures found shows its mix without four tiles of "not found"; the heatmap prints "few" for a median of too few; a line
+  under a former name says so or takes today's; a filing's defined terms, a company's values and "a subsidiary through which" are no line; the four parts compared are named by
+  their family; the guide points at an earlier page only for a measure that is on it; findings under a picture are sentences of their own.
+- 2026-12-30, round 9, under the same versions: a part's name over six words is cut where a phrase ends ("eVTOL and drone makers"); a table leaves out a column with a figure for no
+  part; two parts that print one figure lead together, or another measure is titled; a mix of one kind of business is not drawn, and what is in no segment is "the other parts";
+  "L3Harris", "1st Source"; a line on accounting or on affiliates is no business; "with enough companies for a median".
+- 2026-12-30, round 10, under the same versions: a part's years rank by the growth a year where the lines are of different lengths ("over five years" stood beside a line of four);
+  "the other N companies" of a ring counts those with a revenue; a count of companies over a limit is "–" where no company of the part has the figure, never 0; a table's
+  note goes to the appendix with it; the appendix's last thin page takes rows from the part of the table before it; a company's line has no heading inside it and no comma
+  between its name and its verb.
+
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 
 - 2026-12-30: a dollar rate cut to four decimals (the Chilean peso's 0.001, the Colombian one's 0.0003, the won's 0.0007) converts nothing: the rate is read the other

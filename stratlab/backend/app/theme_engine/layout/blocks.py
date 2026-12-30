@@ -131,7 +131,7 @@ def _own(rows, meta, b):
 
 
 def _scatter(rows, meta, b):
-    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians")
+    return points.margin_growth, ([flat(r) for r in rows],), _opts(meta, "x_label", "y_label", "unit", "label", "most", "medians", "lead")
 
 
 def _dots(rows, meta, b):
@@ -511,7 +511,8 @@ def to_section(section, required: bool = True, mergeable: bool = False) -> Secti
         lb = to_layout_block(b)
         blocks.append(lb)
         if lb.kind == "table" and b.excluded_note and not field(b, "meta", {}).get("no_note"):
-            blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False))
+            blocks.append(LayoutBlock(f"{lb.id}:note", kind="text", priority=3, paras=[b.excluded_note], min_h=0.3, splittable=False,
+                                      appendix=lb.appendix))          # ov r1 (Nuclear: "lowest, highest and how many companies ..." on a page, its table in the appendix)
     return SectionSpec(section.id, section.title or section.id, field(section, "headline", ""), blocks, required, mergeable)
 
 

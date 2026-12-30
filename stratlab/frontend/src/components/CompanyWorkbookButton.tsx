@@ -49,7 +49,7 @@ export function CompanyWorkbookButton({ region, symbol, name, lead }: { region: 
         <Download size={16} />{lead ? (making ? "Making the model…" : "Excel model") : making ? "Making…" : "Excel"}
       </button>
       {offer && <DeckPassDialog region={region} symbol={symbol} name={name} source="company_workbook" why={offer} onClose={() => setOffer(null)} />}
-      {(preparing || error) && <DownloadNote>{preparing && <Working small label={preparing} />}
+      {(preparing || error) && <DownloadNote words={preparing || error || ""}>{preparing && <Working small label={preparing} />}
       {error && <span id={`wb-note-${symbol}`} className="k-small k-muted" role="status" data-testid="company-workbook-note">{error}</span>}</DownloadNote>}
     </>
   );

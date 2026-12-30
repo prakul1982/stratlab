@@ -3,7 +3,7 @@ import { pct } from "../../lib/format";
 import { checksBeyond, checksOf, headTone, libMeta, pricesStop, shownStats, strategyName, type LibEntry } from "../LibraryBits";
 import { labelParts } from "../../lib/tradeUi";
 import { IndexBars } from "../kit/blocks";
-import { useScrolls } from "../kit/blocks/parts";
+import { useScrolls } from "../kit/blocks/card";
 import { VerdictBadge } from "../ui";
 import "./rules.css";
 

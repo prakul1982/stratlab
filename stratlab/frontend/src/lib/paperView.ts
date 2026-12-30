@@ -114,7 +114,7 @@ export function drawing(rows: PaperRow[], period = ""): Drawing | null {
   return { at, intraday, each, total, held, unheld: own.length - can.length };
 }
 
-/** The worst and the best day of a line of day closes that starts at `start`, and its deepest fall from a high point. */
+/** The worst and the best day of a line of day closes that starts at `start`, and its worst fall from a high point. */
 export function daysOf(days: string[], values: number[], start: number) {
   let worst: { date: string; pnl: number } | null = null, best: { date: string; pnl: number } | null = null, fall: { date: string; pnl: number; pct: number } | null = null, was = start, top = start;
   values.forEach((v, i) => {

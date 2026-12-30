@@ -25,4 +25,4 @@
 @media (max-width: 640px) { .pop-box .j-bring-row { display: grid; } .pop-box .j-bring-row > * { width: 100%; box-sizing: border-box; } }
 /* the trades' eleven columns, the button last: every one in view from 1280 */
 [data-testid="j-trades"] .k-tbl-wrap.k-fit .k-table.k-table :is(th, td) { padding-inline: 5px; }
-@media (min-width: 641px) and (max-width: 1360px) { [data-testid="j-trades"] .k-tbl-wrap.k-fit .k-table.k-table { td:has(.j-day) { white-space: normal; } .j-day { display: inline-block; width: 48px; } :is(th, td) { padding-inline: 4px; } tbody > tr > :first-child { overflow-wrap: anywhere; min-width: 120px; } .btn { padding-inline: 10px; } } }
+@media (min-width: 641px) and (max-width: 1360px) { [data-testid="j-trades"] .k-tbl-wrap.k-fit .k-table.k-table { &:has(thead th:nth-child(11)) { td:has(.j-day) { white-space: normal; } .j-day { display: inline-block; width: 48px; } } td:has(.j-held) { white-space: normal; } .j-held { display: inline-block; width: 48px; } :is(th, td) { padding-inline: 3px; } tbody > tr > :first-child { overflow-wrap: anywhere; min-width: 120px; } .btn { padding-inline: 10px; } } }

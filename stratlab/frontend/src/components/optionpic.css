@@ -1,6 +1,7 @@
 /* The options builder's picture (Release 241) */
 .opt-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .opt-views .kb-row { flex-wrap: nowrap; }
 .opt-shapes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr); gap: 20px; margin-top: 4px; }
+.opt-shape-group { display: grid; grid-template-rows: auto minmax(0, 1fr); }   /* the two groups are one height: the shorter one's tiles share what is left */
 .opt-shape-group + .opt-shape-group { padding-left: 20px; border-left: 1px solid var(--box-line); }
 .opt-shape-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 15px/1.4 var(--sans); } .opt-shape-group h3 svg { flex: none; color: var(--up); } .opt-shape-group[data-loss="open"] h3, .opt-shape-group[data-loss="open"] h3 svg { color: var(--down); }
 .opt-shape-group > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; } .opt-shape-group[data-loss="open"] > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -25,7 +26,7 @@
 /* the expiry's notes come with the dates: their room is held from the first frame, so nothing under them moves (LIVE19B-006, LIVE20B-007) */
 .viz-pick:has(> select[aria-label="Ends"]) { justify-content: space-between; min-width: 186px; }          /* "Nearest" gains its date when the expiries come: the boxes after it stay put */
 @media (max-width: 640px) { .viz-pick:has(> select[aria-label="Ends"]) { min-width: 40vw; } }          /* and leaves "Filters" its place on the line */
-.opt-expiry-notes { display: flex; flex-wrap: wrap; gap: 2px var(--s4); margin-top: calc(-1 * var(--s2)); min-height: 20px; } .opt-expiry-notes > .k-note { margin: 0; }
+.opt-expiry-notes { display: flex; flex-wrap: wrap; gap: 2px var(--s4); min-height: 20px; } .opt-expiry-notes > .k-note { display: inline-flex; align-items: center; margin: 0; padding: 4px 12px; border: 1px solid var(--tile-line); border-radius: 999px; background: var(--tile); } .opt-expiry-notes > .k-note[aria-hidden] { visibility: hidden; }
 .opt-pic-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4); padding-top: 2px; }
 .opt-pic-foot > * { grid-column: 1 / -1; margin: 0; } .opt-pic-foot > .k-plain { grid-column: 1; } .opt-pic-foot > .opt-go { grid-column: 2; }
 .opt-go { display: flex; flex-wrap: wrap; gap: var(--s2); }

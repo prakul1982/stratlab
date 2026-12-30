@@ -34,8 +34,10 @@
 .k-choice-btn .k-note { font-weight: 400; }
 .k-amount { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .more-pop.right { left: auto; right: 0; }
-.k-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: start; }
-.k-checks-col { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.k-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* each check is a box of its own, its result at the right of its name; the boxes of the shorter column share what is left, so both end level */
+.k-checks .k-checks-slot { display: grid; flex: 1 0 auto; } .k-checks .k-checks-slot > .k-card { align-content: start; padding: 14px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); }
+.k-checks-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 @media (max-width: 700px) { .k-checks { display: flex; flex-direction: column; } .k-checks-col { display: contents; } }
 @media (max-width: 700px) { .k-checks-slot[data-i="1"] { order: 1; } .k-checks-slot[data-i="2"] { order: 2; } .k-checks-slot[data-i="3"] { order: 3; } }
 .search-box.compact { min-height: 50px; }

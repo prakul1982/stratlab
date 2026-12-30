@@ -56,7 +56,7 @@ export function dayMarks(days: string[], w: number, wide?: number, tz?: string):
   if (days[0].length > 10 && span < 1) for (let i = 0; i < n; i++) all.push({ i, text: new Date(days[i]).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }) });
   else if (span < 45) { for (let i = 0; i < n; i++) if (!i || days[i].slice(0, 10) !== days[i - 1].slice(0, 10)) all.push({ i, text: new Date(`${days[i].slice(0, 10)}T00:00:00Z`).toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }) }); }
   else for (let i = 1; i < n; i++) if (days[i].slice(0, cut) !== days[i - 1].slice(0, cut))
-    all.push({ i, text: cut === 4 ? days[i].slice(0, 4) : new Date(`${days[i].slice(0, 10)}T00:00:00Z`).toLocaleString("en", { month: "short", timeZone: "UTC" }) });
+    all.push({ i, text: cut === 4 ? days[i].slice(0, 4) : new Date(`${days[i].slice(0, 10)}T00:00:00Z`).toLocaleString("en", { month: "short", timeZone: "UTC" }) + (span > 366 ? ` '${days[i].slice(2, 4)}` : "") });   // over a year a month's name comes round again: it says whose it is
   const every = Math.max(1, Math.ceil(all.length / Math.max(2, Math.floor(w / gap))));
   return all.filter((m, k) => { const x = m.i / (n - 1) * w; return k % every === 0 && x > 16 && x < w - 16; });
 }

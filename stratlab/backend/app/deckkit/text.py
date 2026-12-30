@@ -6,8 +6,8 @@ from __future__ import annotations
 import re
 
 
-_SENT_END = re.compile(r"(?<![A-Z]\.)(?<!\b[A-Z])(?<!\bInc)(?<!\bINC)(?<!\bCorp)(?<!\bLtd)(?<!\bCo)(?<!\bPvt)(?<!\bNo)(?<!\bSt)(?<!\bDr)"
-                       r"(?<!\bvs)(?<!\bU\.S)[.!?](?= )")
+_SENT_END = re.compile(r"(?<![A-Z]\.)(?<!\b[A-Z])(?<!\bInc)(?<!\bINC)(?<!\bCorp)(?<!\bLtd)(?<!\bCo)(?<!\bco)(?<!\bPvt)(?<!\bNo)(?<!\bSt)(?<!\bDr)"
+                       r"(?<!\bvs)(?<!\bU\.S)(?<!\bReg)(?<!\bRegs)(?<!\bSec)(?<!\bRs)(?<!\bMr)(?<!\bMs)(?<!\bMrs)[.!?](?= )")
 
 
 def sentences(text: str, limit: int) -> str:
@@ -54,9 +54,17 @@ def whole_clause(text: str, limit: int) -> str:
         # sentence cut after a word that needs what follows it, and no ellipsis): such a word goes with the clause it opened
         while _DANGLING.search(t) and len(_DANGLING.sub("", t)) >= 24:
             t = _no_joiner(_DANGLING.sub("", t))
+        # ov r1 (UltraTech Cement: "to ₹3,000 crore in a 3-year [window]", "that you've announced, all [of that]"): a cut's tail that needs the next word
+        t = _TAIL.sub("", t) if len(_TAIL.sub("", t)) >= 24 else t
+        # ov r1 (TCS: "is expected to reduce margin by about 50 [basis points]", "to support the AI-led [transformation]"): a number goes with its unit
+        rest = text[len(t):] if text.startswith(t) else ""
+        if re.match(r"\s+[a-z]", rest) and len(_BARE.sub("", t)) >= 24:
+            t = _no_joiner(_BARE.sub("", t))
         return t.rstrip(" ,;:-–—(")
     least = max(24, int(limit * 0.4))
     for at in sorted({m.start() for rx in (_CLAUSE_END, _CLAUSE_LEAD) for m in rx.finditer(cut)}, reverse=True):
+        if re.match(r"\s(?:and|&)\s+[A-Z]", text[at:]) and re.search(r"[A-Z][\w'-]*$", text[:at]):
+            continue                                     # ov r1 ("... approved by the U.S. Food [and Drug Administration]"): a name is not cut at its "and"
         kept = closed(text[:at])                         # the latest place a clause ends, or a new one is joined on
         if re.match(r"\s*(?:and|or)\s", text[at:], re.I) and re.search(r"\s(?:and|or|&)\s+[A-Za-z-]+$", kept):
             kept = closed(re.sub(r"\s(?:and|or|&)\s+[A-Za-z-]+$", "", kept))      # "…properties and Management [and Hospitality…]": the pair goes together
@@ -69,6 +77,9 @@ _DANGLING = re.compile(r"\s+(?:engaged|involved|focused|located|based|headquarte
                        r"mainly|principally|predominantly|largely|operating|is|are|was|were|being|has|have|which|that|who)$", re.I)
 
 
+_TAIL = re.compile(r"\s+(?:(?:in|over|within|by|for|of|during|under)\s+)?an?\s+[\w.]+-(?:year|month|quarter|week|day)$|,\s*(?:all|some|most|both|each|any|also|so|then)$", re.I)
+_BARE = re.compile(r"\s+(?:(?:by|to|of|at|from|over|under|above|about|around|nearly|some|approximately|up)\s+)*[₹$]?\d[\d,.]*$|"
+                   r"\s+(?:to\s+\w+\s+|(?:by|with|for|of|as|in|on|through)\s+)?(?:(?:an?|the|its)\s+)?[\w-]+-(?:led|driven|based|powered|enabled)$", re.I)
 _JOINER = re.compile(r"[\s,;:(–-]+(?:and|or|of|the|a|an|for|in|to|with|by|on|at|from|its|their|&)$", re.I)
 
 
@@ -104,7 +115,7 @@ def clean_name(name) -> str:
     t = str(name or "").strip()
     for rx, to, _ in NAME_FIXES:
         t = rx.sub(to, t)
-    return t.strip()
+    return re.sub(r"(?<=[A-Za-z])\((?=[A-Za-z])", " (", t).strip()          # ov r1: "First Custodian Fund(I)"
 
 
 # ---------- R27: the publication gate ----------

@@ -9,6 +9,7 @@ import { Notice } from "../kit";
 import { Box, FigureTiles } from "../kit/blocks";
 import { STATUS_NAME, VerdictBadge } from "../ui";
 import { Lines } from "../viz";
+import { checkName } from "./FourChecks";
 import "../../pages/notebooks.css";
 
 /** A notebook's newest test at the top of its page: the rule's line against holding, four figures and the four checks. `changed`: the notebook has other rules or another market by now. */
@@ -27,7 +28,7 @@ export function LastResult({ nb, e, changed }: { nb: Notebook; e: Experiment; ch
             { label: "Won", value: st.n ? `${st.win.toFixed(0)}%` : "–", note: st.n ? `${won} of ${st.n}` : "no trade closed" },
             { label: "Worst fall", value: fall(st.mdd), note: "from a high" }]} />
         </div>
-        <ul className="ib-checks" aria-label="The four checks">{e.verdict.checks.map((c) => <li key={c.id}><i data-status={c.status} aria-hidden="true" />{c.id === "shuffle" ? "Bad luck" : c.title}: {STATUS_NAME[c.status].toLowerCase()}</li>)}</ul>
+        <ul className="ib-checks" aria-label="The four checks">{e.verdict.checks.map((c) => <li key={c.id}><i data-status={c.status} aria-hidden="true" />{checkName(c)}: {STATUS_NAME[c.status].toLowerCase()}</li>)}</ul>
         {changed && <p className="k-note" data-testid="last-older">The rules or the market have changed since this test. Run them below to see the difference.</p>}
       </>}
     </Box>);

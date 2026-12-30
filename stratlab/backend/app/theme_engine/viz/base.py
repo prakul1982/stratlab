@@ -56,7 +56,7 @@ def fmt(v: float | None, unit: str = "", dp: int = 1) -> str:
     """A display number with a fixed precision (the docs formatter supplies display strings; this is only the visuals' fallback)."""
     if v is None:
         return "n.a."
-    s = f"{v:,.{dp}f}"
+    s = f"{v:,.{dp}f}".replace("-", "\u2212")            # ov r1: an axis's "-50%" beside figures that print "−50%": one minus sign everywhere
     return f"{s}{unit}" if unit in ("%", "x") else f"{s} {unit}".strip()
 
 

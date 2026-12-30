@@ -625,6 +625,7 @@ class Promise(Contract):
     target: str = ""
     actual: str = ""
     result: PromiseResult = "unchecked"
+    near: bool = False              # ov r1: met within the card's tolerance, the filed figure a little under the least that was said
     quote: str = ""
     said_on: str | None = None
     source_ref: SourceRef | None = None

@@ -1,5 +1,5 @@
 """Round 8B review of the live site at India's close (9 Oct 2026): daily candles that kept the pre-auction price (and
-the My Stocks email that repeated it), the paper overview's worst day and deepest fall read from a capped minute curve,
+the My Stocks email that repeated it), the paper overview's worst day and worst fall read from a capped minute curve,
 AI reads whose words disagree with their numbers, a Pulse mood that counted sectors it never saw, a PCR column that
 repeated another, the chain "at the close" read a minute early, the email's preheader and style, "today's numbers"
 of yesterday, 52-week highs from history that missed a bonus, advice-flavoured headlines and the Newsletters row."""
@@ -165,7 +165,7 @@ def test_my_stocks_reports_the_official_close_and_its_move(monkeypatch, mem):
     assert row["price"] == 2156.0 and row["change_pct"] == 3.85
 
 
-# ---------- R8B-002: the paper overview's worst day and deepest fall ----------
+# ---------- R8B-002: the paper overview's worst day and worst fall ----------
 def _trade(t: str, pnl: float) -> dict:
     return {"opened": t, "closed": t, "pnl": pnl}
 

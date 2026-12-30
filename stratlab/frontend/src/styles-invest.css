@@ -32,10 +32,10 @@
 .co-figures-wait { min-height: 106px; }
 /* Release 244: the wait is the finished card's shape: what the company does under its name, a phone's five rows of buttons and its badges, and the price's side
    as tall as the price and its six returns. The room under the card is the page's, so the year's line is drawn at the size it stays */
-.co-what-wait { height: 3em; }
+.co-what-wait { min-height: 3em; }
 .co-card-wait > .k-skel-box.k-skel-page { min-height: 0; } .co-wait { min-height: 1200px; } .co-card .viz-hero-side { min-height: 412px; }
 @media (max-width: 900px) { .co-card .viz-hero-side { min-height: 357px; } }
-@media (max-width: 640px) { .co-what-wait { height: 4.5em; } }
+@media (max-width: 640px) { .co-what-wait { min-height: 4.5em; } }
 @media (max-width: 640px) { .inv-actions-wait { height: 44px; } .co-wait .viz-title-foot { min-height: 56px; align-content: flex-start; } }
 .viz-hero-note { display: grid; gap: 4px; padding: 12px 22px; border-top: 1px solid var(--line); }
 /* LIVE9B-027: on a phone the header's actions are even rows, never ragged ones with "More" alone; the main action has a row of its own and the
@@ -181,8 +181,6 @@
 .inv-filing:first-child { border-top: 0; padding-top: 0; }
 @media (max-width: 560px) { .inv-filing { grid-template-columns: minmax(0, 1fr) auto; } .inv-filing > :first-child { grid-column: 1 / -1; } }
 .inv-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.inv-stat-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3) var(--s5); }
-.inv-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
 /* the sector heat table (Market breadth) */
 .inv-scale { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bx-a) 45%, transparent)); border: 1px solid var(--line); }

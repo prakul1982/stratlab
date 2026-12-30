@@ -59,7 +59,7 @@ def test_deepest_fall_at_a_day_close_is_not_intraday():
 
 
 def test_the_deepest_fall_counts_the_account_now_not_the_curves_last_point():
-    # R83-004: the curve's last point for today lagged the account, and the deepest fall was shallower than "since the start"
+    # R83-004: the curve's last point for today lagged the account, and the worst fall was shallower than "since the start"
     s = snap("a", "INR", 1000000, 482605, [{"t": "2026-10-22T15:30", "eq": 485509}, {"t": "2026-10-23T09:45", "eq": 484945}])
     c = risk.summary([s], today="2026-10-23")["currencies"][0]
     assert c["pnl"] == -517395.0

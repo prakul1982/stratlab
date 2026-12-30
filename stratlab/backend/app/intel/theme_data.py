@@ -210,7 +210,7 @@ def shown_name(*names) -> str:
     k = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())        # noqa: E731
     same = [c for c in cands if k(c) == k(cands[0])]
     best = next((c for c in same if "'" in c or "’" in c), cands[0])
-    return _IRISH_O.sub("O'", best)
+    return stock_pages.as_written(_IRISH_O.sub("O'", best)) or best          # ov r1: a name stored as "Asml" is shown as the company writes it, on the page as in the deck
 
 
 def member_name(region: str, symbol: str, listed: str | None, own: str | None, f: dict | None = None) -> str:
@@ -588,7 +588,7 @@ CHECKS = {"sign": "net profit positive, return on capital negative", "sign_page"
 PAGE_CAP_TOL = 0.10          # acc113 (LIVE20-005): a deck's market value for a company and its page's within this share of each other, else out of the totals
 REVENUE_CAP_MAX = 200         # lane n2: a revenue above this many times the market value...
 REVENUE_PROFIT_MIN = 0.002    # ...whose years' profit or loss never reached this share of it is out of scale with the filing (a unit slip)
-PB_MIN = 0.05                 # ov252: a P/B under this prints as 0.0x and says nothing
+PB_MIN = stock_pages.CAP_BOOK_MIN          # ov252: a P/B under this prints as 0.0x and says nothing
 FILING_CAP_MAX = 1000        # ov252: ...and above this many times it whatever the profit: the whole filing is tagged too large (Universe Pharmaceuticals:
 #                               $17.9 bn of revenue and a $3.7 bn loss beside a $0.8 m value; the next of 2,273 companies read was at 154 times)
 FILING_BIG = 1000.0           # with no market value to set it against: a year's revenue YEAR_GAP times the year before's and this large ($ m, ₹ crore)
@@ -918,6 +918,9 @@ def checks_word(k: str, r: dict) -> str:
     return CHECKS[k]
 
 
+NO_EBITDA = "no EBITDA margin is stored for the year to check it against"
+
+
 def verify_net(r: dict) -> None:
     """R44: a net margin a check finds unusual (beyond ±NET_UNUSUAL%, above the year's EBITDA margin, or with income outside operations
     above half the net profit) reconciled with the company's own filed figures for the same year (`filed`: revenue, net profit, EBITDA
@@ -982,7 +985,7 @@ def verify_net(r: dict) -> None:
                 f"; {gone}" if gone else "; the year's stored lines don't add up to it"))
     elif "net_unusual" in flags:
         if e is None:
-            ok, why = False, ["no EBITDA margin is stored for the year to check it against"]
+            ok, why = False, [NO_EBITDA]
         else:
             why.append(f"at or below its {gpts(e)} EBITDA margin" if net <= e else "")
     if ok and "other_income" in flags:          # the one-off that explains it, said
@@ -1835,6 +1838,20 @@ def same_company(rows: list[dict], about=None) -> dict:
             kb = [w for w in entity_key(b.get("name")).split() if w not in OP_WORDS]
             ra, rb = num(a["revenue"]), num(b["revenue"])
             if kb == sa and abs(ra - rb) <= SAME_REVENUE * max(ra, rb):
+                out[a["symbol"]] = b["symbol"]
+                break
+    # ov r1 (the live Restaurants deck: "Restaurant Brands International Limited Partnership" and "Restaurant Brands International Inc.", $9.4 bn of sales each and
+    # both in the part's total and medians): a limited partnership whose name is another member's but for entity words, with the same latest year and revenue
+    # within SAME_REVENUE, is the company that runs it: kept once, under the company
+    is_lp = lambda r: bool(re.search(r"\b(?:limited partnership|l\.?\s?p\.?)\s*$", str(r.get("name") or ""), re.I))          # noqa: E731
+    stem = lambda r: [w for w in entity_key(r.get("name")).split() if w not in ENTITY_WORDS]                                # noqa: E731
+    for a in rows:
+        if a.get("symbol") in out or not is_lp(a) or not num(a.get("revenue")) or not a.get("year") or len(stem(a)) < 2:
+            continue
+        for b in rows:
+            if b is a or b.get("symbol") in out or is_lp(b) or str(b.get("year")) != str(a["year"]) or not num(b.get("revenue")) or stem(b) != stem(a):
+                continue
+            if abs(num(a["revenue"]) - num(b["revenue"])) <= SAME_REVENUE * max(num(a["revenue"]), num(b["revenue"])):
                 out[a["symbol"]] = b["symbol"]
                 break
     # r572 (R57.2, the live R57.1 Oil and gas US deck: "TC Energy Corp and Transcanada Pipelines Ltd: $10.7 bn · +10.7% · 70.9% · 23.1%", a

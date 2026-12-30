@@ -7,7 +7,7 @@ document time (theme_engine/market.py), never a new reading.
   profit (each one's sales times its margin, added up); "pic:opmargin:<layer>": that profit, of those sales; "pic:opshare:<layer>": it, of the
   operating profit of every part that made one; "pic:optop2": the two largest parts' share together; "pic:opn", "pic:opof": how many companies
   file both, of how many counted;
-- "pic:others:<layer>": a part's companies but its largest; "pic:capn": the companies with a market value;
+- "pic:others:<layer>": a part's companies with a revenue but its largest; "pic:capn": the companies with a market value;
 - "pic:hundred": a note of 100 in the theme's money; "pic:of100:<bridge step>": a step of the margin bridge, of that note;
 - "pic:level": a quarter's share of a year with no season;
 - "mkt:ret:<SYM>", "mkt:bench:ret", "mkt:bench:name", "mkt:n", "mkt:beat", "mkt:median": the past year's price changes, "mkt:day"
@@ -142,7 +142,8 @@ def resolve(model, ref: str):
         x = layer_of(model, arg)
         if x is None:
             raise Unknown(ref)
-        return R(max(0, len(x.members) - 1), "count")
+        # ov r1 (Building materials: "the other 13 companies" of 14, one with no revenue filed): the ring is drawn from the sales of those that have them
+        return R(max(0, sum(1 for s in x.members if (fig(model, s, "revenue") or 0) > 0) - 1), "count")
     if what == "capn":
         return R(sum(1 for x in model.layers for s in x.members if (fig(model, s, "cap") or 0) > 0), "count")
     sign = "$" if model.header.region == "US" else "₹"

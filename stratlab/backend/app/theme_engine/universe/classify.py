@@ -118,7 +118,9 @@ _DOING = re.compile(r"^(?:manufactur|make|makes|making|made|sell|sells|selling|s
 # never the layer's work said in a company's words (Whirlpool's "marketers", Polycab's "manufacturers")
 _NOT_WORK = re.compile(r"^(?:market(?:s|ers?|ing)?|exports?|export(?:ers?|ing)|trad(?:e|es|ers?|ing)|sales?|that|this|these|those|through|"
                        r"which|while|where|whose|also|such|into|than|then|when|each|more|most|over|under|about|across|within|without|"
-                       r"including|leading|largest|major)$", re.I)
+                       r"including|leading|largest|major|"
+                       # ov r1 (eBay, "a global commerce leader that connects people", in Media's "Connected-TV platforms"): a doing word, never a trade
+                       r"connect(?:s|ed|ing)?)$", re.I)
 
 def work_stems(text) -> set:
     """The words of a text's work, as keys of at most six letters of their stems ("distributors" and "distribution" one, "agrochemical" and

@@ -25,19 +25,19 @@ function openNote(open: number, capital: number, fmt: (v: number) => string): st
   return open < 0 ? `${share}: sold positions, what buying them back would cost now` : share;
 }
 
-/** The figures under the picture. `c`: the totals of every running session in the currency, for exactly the sessions shown (their worst day and deepest fall are read from every
+/** The figures under the picture. `c`: the totals of every running session in the currency, for exactly the sessions shown (their worst day and worst fall are read from every
  * point of their history, not from the day closes the picture draws); left out when the filters leave other sessions, whose figures come from the days drawn. */
 export function paperFigures(c: CurTotals | null, t: Together, cur: string, drawn: { worst: { date: string; pnl: number } | null; best: { date: string; pnl: number } | null; fall: { date: string; pnl: number; pct: number } | null }, label: string): Figure[] {
-  const m = (v: number) => money(v, cur), worst = c ? c.worst_day : drawn.worst, best = c ? (c.best_day && c.best_day.pnl > 0 ? c.best_day : null) : drawn.best, today = c ? c.session_pnl ?? c.today : t.today;
+  const m = (v: number) => money(v, cur), g = (v: number) => gainText(v, cur), worst = c ? c.worst_day : drawn.worst, best = c ? (c.best_day && c.best_day.pnl > 0 ? c.best_day : null) : drawn.best, today = c ? c.session_pnl ?? c.today : t.today;
   const f = c?.deepest_fall, p = c ? c.max_drawdown_pct : drawn.fall?.pct ?? 0;
   return [
     // a figure in the figure's style, the words beside it (DB-023: "No open positions" in the big type)
     { label: "Open value", value: m(t.open), note: openNote(t.open, t.capital, m) },
-    ...(today == null ? [] : [{ label, value: m(today), tone: tone(today), note: t.capital ? pct(today / t.capital * 100, 2) : undefined }]),
-    { label: "Best day", value: best ? m(best.pnl) : "–", tone: tone(best?.pnl), note: best ? day(best.date) : "None yet" },
+    ...(today == null ? [] : [{ label, value: g(today), tone: tone(today), note: t.capital ? pct(today / t.capital * 100, 2) : undefined }]),
+    { label: "Best day", value: best ? g(best.pnl) : "–", tone: tone(best?.pnl), note: best ? day(best.date) : "None yet" },
     { label: "Worst day", value: worst ? m(worst.pnl) : "–", tone: tone(worst?.pnl), note: worst ? day(worst.date) : "None yet" },
     // a fall under a tenth of a percent keeps its digits (LIVE10A-013 / LIVE10B-029: "0.0%" beside "−₹392 at the lowest point")
-    { label: "Deepest fall", value: `${num(p, p && Math.abs(p) < 0.1 ? 2 : 1)}%`,
+    { label: "Worst fall", value: `${num(p, p && Math.abs(p) < 0.1 ? 2 : 1)}%`,
       note: f ? (f.intraday && (f.held ?? f.day_close === f.pnl)
         // the low held to the close: one figure, not "-3,94,147 ... the day closed at -3,94,147" (R77-007)
         ? `${m(f.pnl)} on ${day(f.date)}${f.at ? `, reached at ${f.at} IST` : ""} and held to the close`

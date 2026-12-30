@@ -46,6 +46,10 @@ export function useSmooth<T>(value: T, ms = 50): T {
   return out;
 }
 
+/** Beside an IV that is the at-the-money strike's: in words where it stands (a raised star sent the reader to a line far below, 30 Dec 2026). */
+export const AtmIv = () => <span className="k-sub-line">ATM IV</span>;
+export const ATM_IV = "An IV marked “ATM IV” is the at-the-money strike's: this option's own price gives none.";
+
 /** The model's inputs, in a line under every figure that uses them. */
 export function ModelInputs({ m, extra }: { m: GreekModel; extra?: string }) {
   const { markets } = useApp();
@@ -93,7 +97,7 @@ function GreeksTable({ rows, spot, w, r, net, hourly = false }: { rows: ModelRow
   };
   const cols: Column<GRow>[] = [
     { key: "leg", header: "Leg", rowHeader: true, cell: (x) => (x.row ? x.label : <b>Net</b>) },
-    { key: "iv", header: "IV", numeric: true, cell: (x) => { const l = leg(x); return l ? (l.v ? `${l.v.iv > 0 ? pctIv(l.v.iv) : "expired"}${l.atm ? "*" : ""}` : "No price, so no IV") : ""; } },
+    { key: "iv", header: "IV", numeric: true, cell: (x) => { const l = leg(x); return l ? (l.v ? <>{l.v.iv > 0 ? pctIv(l.v.iv) : "expired"}{l.atm && <AtmIv />}</> : "No price, so no IV") : ""; } },
     { key: "qty", header: "Units held", numeric: true, cell: (x) => (x.row ? signed((x.row.held.side === "sell" ? -1 : 1) * x.row.held.qty, 0) : "") },
     { key: "delta", header: "Delta", numeric: true, cell: (x) => { const l = leg(x); return x.row ? (l?.pos ? signed(l.pos.delta, 1) : "") : <b data-testid="net-delta">{net ? signed(net.delta, 1) : ""}</b>; } },
     { key: "gamma", header: "Gamma", numeric: true, cell: (x) => { const l = leg(x); return x.row ? (l?.pos ? sig(l.pos.gamma) : "") : <b data-testid="net-gamma">{net ? sig(net.gamma) : ""}</b>; } },
@@ -182,7 +186,7 @@ export function ModelPanel({ model, rows, xs, expiry, markers, base = 0, charges
         <span className="k-eyebrow">Greeks, model estimate{settings ? ` (${settings})` : ""}</span>
         <GreeksTable rows={rows} spot={model.spot} w={{ ...w, days }} r={r} net={complete && sc ? sc : null} hourly={hourly} />
         {!complete && <p className="k-note">{missing.join(", ")}: no price right now, so the model can't value {missing.length === 1 ? "it" : "them"} and the net Greeks and the today curve wait for one.</p>}
-        {rows.some((x) => x.g?.iv_from === "atm") && <p className="k-note">* IV of the at-the-money strike: this option's own price gives none.</p>}
+        {rows.some((x) => x.g?.iv_from === "atm") && <p className="k-note">{ATM_IV}</p>}
         {/* the explanations come after the figures, behind one line (LIVE1A-016: two grey paragraphs sat between the chart and the numbers) */}
         <Disclosure className="opt-explain" summary="How the Greeks are worked out">
           <p className="k-note" data-testid="greeks-sum-note">Each leg's Greeks are for the units it holds, negative for a sold leg, so the legs add up to the net (give or take rounding). IV is per option.</p>

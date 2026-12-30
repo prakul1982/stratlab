@@ -36,7 +36,7 @@ const openXray = async (page: Page) => {
 test("X-ray: a Basic account with holdings sees every card", async ({ page }, info) => {
   const errors = await signIn(page, who("basic", info.project.name === "phone"));
   const main = await openXray(page);
-  // (changed on purpose, 30 Dec 2026: the approved page's names; "Past falls" and the funds' own card were "Deepest fall" and "Fund overlap")
+  // (changed on purpose, 30 Dec 2026: the approved page's names; "Past falls" and the funds' own card were "Worst fall" and "Fund overlap")
   await expect(main.getByRole("heading", { name: "Your yearly return against each index" })).toBeVisible();
   await expect(main.getByRole("heading", { name: "Your largest holdings" })).toBeVisible({ timeout: 30_000 });
   await expect(main.getByText("Top 5 holdings")).toBeVisible();
@@ -64,7 +64,7 @@ test("X-ray: a Basic account with holdings sees every card", async ({ page }, in
 test("X-ray: a Free account sees its XIRR card and the plan lock", async ({ page }, info) => {
   const errors = await signIn(page, who("free", info.project.name === "phone"));
   const main = await openXray(page);
-  // (changed on purpose, 30 Dec 2026: the approved page's names; "Past falls" and the funds' own card were "Deepest fall" and "Fund overlap")
+  // (changed on purpose, 30 Dec 2026: the approved page's names; "Past falls" and the funds' own card were "Worst fall" and "Fund overlap")
   await expect(main.getByRole("heading", { name: "Your yearly return against each index" })).toBeVisible();
   // (changed on purpose, xray120: Free keeps the concentration; the look-through is Basic's, overlap and drawdown history Pro's)
   await expect(main.getByRole("heading", { name: "Your largest holdings" })).toBeVisible({ timeout: 30_000 });

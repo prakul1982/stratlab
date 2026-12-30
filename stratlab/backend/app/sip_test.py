@@ -3,7 +3,7 @@ day, week or month into one Indian stock or ETF or a split across up to 10, with
 optional dip rule, run over past daily closes with the real charges of each purchase (STT, exchange and SEBI fees,
 stamp duty, GST and the user's brokerage, from engine/costs.py).
 
-Results: money put in, value, XIRR, the deepest fall of the pot, the longest time the pot was worth less than the money
+Results: money put in, value, XIRR, the worst fall of the pot, the longest time the pot was worth less than the money
 put in, charges, and the same money as one lump sum on day one. The verdict's twist (Basic, with the dip rules): the same
 SIP from every start month in the price history, as the spread of XIRRs, and for a dip rule how often it beat the plain
 SIP. History of the user's own rule, labelled as such: no "best day" or "best dip level" anywhere."""
@@ -42,7 +42,7 @@ ASSUMPTIONS = [
     "Value is the shares at the last close plus any cash waiting (on a trading day, before the market closes, the latest "
     "traded price: the table then says \"Last price\"). XIRR treats each instalment as money in and the value as money out on "
     "the last day.",
-    "Deepest fall: the largest drop of the pot from a high, leaving out the instalments themselves (a time-weighted index). "
+    "Worst fall: the largest drop of the pot from a high, leaving out the instalments themselves (a time-weighted index). "
     "Longest underwater: the longest stretch the pot was worth less than the money put in so far.",
     "A step-up raises the instalment by the same share on each anniversary of the first instalment.",
     "Only on dips: each instalment waits as cash until a close at least the set fall below the highest close of the chosen "

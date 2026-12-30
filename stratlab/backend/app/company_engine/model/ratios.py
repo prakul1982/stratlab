@@ -198,7 +198,8 @@ def _per_year(st: Statements, rid: str, fn, lender: bool) -> list[FigureValue]:
 
 MARGIN_MAX = 100.0          # deep206deck: a net margin above this (profit larger than sales) is not meaningful
 LOSS_MAX = 200.0            # ov252: a loss of more than twice the sales is none either; a smaller one (−150%) still says how much was lost on each sale
-CASH_TIMES = 1000.0         # ov252 (Wolfspeed: "Cash from operations to net income −4,618.0%"): more than ten times the profit is a profit too small to measure by
+TIMES_PROFIT = 1000.0       # ov252 (Wolfspeed: "Cash from operations to net income −4,618.0%"; "Other income, share of profit 1,150.0%"): an amount of more than
+#                             ten times the profit is no share of it, the profit is too small to measure by; one rule for every ratio over a year's profit
 
 
 def no_margin(v) -> bool:
@@ -286,11 +287,16 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
             f = S["cfo"][i] - S["capex"][i]
         return no_loss_beyond(_div(f, S["sales"][i], b_name="sales"))
 
-    def cash_of_profit(i):
-        got = _div(S["cfo"][i], S["profit"][i], b_name="net profit")
-        if got[0] == "ok" and got[1] is not None and abs(got[1]) > CASH_TIMES:
-            return "not_meaningful", None, "n.m.: the profit is under a tenth of the cash from operations"
+    def of_profit(got, what):
+        if got[0] == "ok" and got[1] is not None and abs(got[1]) > TIMES_PROFIT:
+            return "not_meaningful", None, f"n.m.: the profit is under a tenth of {what}"
         return got
+
+    def cash_of_profit(i):
+        return of_profit(_div(S["cfo"][i], S["profit"][i], b_name="net profit"), "the cash from operations")
+
+    def other_of_profit(i):
+        return of_profit(_div(S["other_income"][i], S["pbt"][i], b_name="profit before tax"), "the other income")
 
     makers = {
         "ebitda_margin": lambda i: no_loss_beyond(_div(S["ebitda"][i], S["sales"][i], b_name="sales")),
@@ -304,7 +310,7 @@ def compute(st: Statements, lender: bool = False, breaks: list[str] | None = Non
         "debt_ebitda": lambda i: _div(S["borrowings"][i], S["ebitda"][i], 1.0, b_name="EBITDA"),
         "interest_cover": interest_cover,
         "cwip_share": lambda i: _div(S["cwip"][i], S["fixed_assets"][i], b_name="fixed assets"),
-        "other_income_share_of_pbt": lambda i: _div(S["other_income"][i], S["pbt"][i], b_name="profit before tax"),
+        "other_income_share_of_pbt": other_of_profit,
         "effective_tax": effective_tax,
         "dividend_payout": stated_line("dividend_payout"),
     }

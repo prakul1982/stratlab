@@ -35,12 +35,12 @@ const monthOf = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleString("en
 /** One stock's own view, under the filters; the cross on its chip closes it. */
 function OneStock({ symbol }: { symbol: string }) {
   const [d, setD] = useState<MtfOne | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null), [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
     desksApi.mtfOne(symbol).then((x) => live && setD(x)).catch((e) => live && setError(e instanceof ApiError ? e.message : "That stock couldn't be read."));
     return () => { live = false; };
-  }, [symbol]);
+  }, [symbol, tries]);
   const h = useMemo(() => d?.history ?? [], [d?.history]);
   const days = useMemo(() => h.map((x) => x.day), [h]);
   const rng = useRange("mtf-stock", days);
@@ -51,7 +51,7 @@ function OneStock({ symbol }: { symbol: string }) {
     return (
       <Card id="mtf-one">
         <CardHead title={title} actions={actions} />
-        {error ? <ErrorState title="That stock couldn't be read">{error}</ErrorState>
+        {error ? <ErrorState title="That stock couldn't be read" action={{ label: "Try again", onClick: () => { setError(null); setTries((n) => n + 1); } }}>{error}</ErrorState>
           : !d ? <Skeleton label={`Reading ${symbol}`} lines={3} />
           : <EmptyState title={`No margin funding in ${d.as_of ? dayText(d.as_of) : "the newest disclosure"}`}>
               {d.as_of ? `${symbol} had no margin funding in the exchange's disclosure of ${dayText(d.as_of)}.` : "Nothing yet."}</EmptyState>}
@@ -145,7 +145,7 @@ function Calculator({ step, setStep }: { step: string; setStep: (v: string) => v
           <div className="viz-headline"><h2>What it does to your own money</h2><Pick label="Price steps" value={step} fallback="10" onChange={setStep} options={MOVES} custom={{ kind: "number", unit: "%", min: 1, max: 50, step: 0.5 }} /></div>
           {!out || !after ? (busy ? <Skeleton label="Working it out" lines={8} />
             : bad ? <p className="k-small" data-testid="mtf-cost-wait">Fix the figures marked beside this to see what the position costs.</p>
-            : failed ? <p className="k-small" role="alert">{failed}</p>
+            : failed ? <ErrorState title="That couldn't be worked out" action={{ label: "Try again", onClick: () => { void run(); } }}>{failed}</ErrorState>
             : <p className="k-small" data-testid="mtf-cost-wait">Press Work it out for these figures.</p>) : (<>
             <Figures testId="mtf-cost-out" label={`Holding for ${days} day${days === 1 ? "" : "s"}`} cols={3} figures={[
               { label: "Your money", value: inr(out.own), note: `of ${inr(out.value)}` }, { label: "Borrowed", value: inr(out.funded), note: `${pctPlain(out.value ? out.funded / out.value * 100 : 0, 0)} of it, from the broker` },

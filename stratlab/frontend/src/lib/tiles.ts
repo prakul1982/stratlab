@@ -21,14 +21,15 @@ export function readTiles(market: "IN" | "US", universe: string): Promise<HeatVi
 }
 
 /** The group's tiles: null while they are read, "error" when they couldn't be (the page then draws what it has without them). */
-export function useTiles(market: "IN" | "US", universe: string): HeatView | null | "error" {
+export function useTiles(market: "IN" | "US", universe: string, /** one more asks again after a read that failed */ tries = 0): HeatView | null | "error" {
   const [got, setGot] = useState<{ key: string; v: HeatView | "error" } | null>(null);
   const key = `${market}:${universe}`;
   useEffect(() => {
     let on = true;
+    if (tries) setGot(null);
     readTiles(market, universe).then((v) => { if (on) setGot({ key, v }); }).catch(() => { if (on) setGot({ key, v: "error" }); });
     return () => { on = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   return got?.key === key ? got.v : null;
 }
 

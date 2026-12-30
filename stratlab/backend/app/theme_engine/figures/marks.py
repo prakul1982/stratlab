@@ -31,11 +31,11 @@ MARKS: dict[str, tuple[str, str]] = {
 STATES: list[tuple[str, str]] = [
     ("n.m.", "not meaningful: outside its business family's bounds (a margin beyond plus or minus one hundred per cent of revenue), so "
              "left out of medians"),
-    ("n.a.", "not applicable: a lender files no EBITDA margin; a loss has no P/E"),
+    ("n.a.", "not applicable: a lender files no EBITDA margin; a company with no profit has no P/E"),
     ("n.c.", "not comparable: filed on another basis than its part's"),
     ("–", "not stored: the figure is missing, never a zero"),
-    ("few", "fewer than three companies have the figure: too few to compare, so no median is printed; each company's own figure is in "
-            "its row"),
+    ("few", "fewer than three companies have the figure, or a few that are a small part of their group: too few to compare, so no median is "
+            "printed; each company's own figure is in its row"),
 ]
 NOTE_MAX = 16                 # words of a check's own reason in its note (whole words, never an ellipsis)
 

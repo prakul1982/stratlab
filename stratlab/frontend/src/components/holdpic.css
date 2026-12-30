@@ -18,7 +18,7 @@
 @container (max-width: 560px) { #h-positions .k-table .k-clip { max-width: 140px; } #h-positions .has-narrow .k-table :is(th, td) { padding-inline: 6px; } }      /* a 901 px screen beside the menu: the list keeps the day's change in view */
 /* Tax tools: the figure and its few lines stand in the middle of the height the columns take */
 /* one table in a box of its own under its figure (TDS and TCS, Tax already paid): no line over it, and a title of the box's size */
-.pop-box > .tp-part { border: 0; padding: 0; margin: 0; } .pop-box > .tp-part h2 { font: 600 15.5px/1.4 var(--sans); letter-spacing: 0; }
+.pop-box > .tp-part { border: 0; padding: 0; margin: 0; background: none; } .pop-box > .tp-part h2 { font: 600 15.5px/1.4 var(--sans); letter-spacing: 0; }
 /* under the picture (29 Dec 2026): what made the gain with its notes, and the dividends' figures and months beside their dates */
 .viz-bar[aria-label="Which holdings"] .viz-find { flex-basis: 130px; }   /* the row with Picture and List at its end stays one row at 1440 */
 #h-sectors[data-even] .behind-part { grid-template-rows: 1fr auto; }   /* the boxes take the height, not the sentence under them */

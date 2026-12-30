@@ -61,13 +61,16 @@ export default defineConfig({
             // (30 Dec 2026, the overhaul: the plain blocks, a card, a row, a tile, an icon and their sums, with nothing of the opening boxes' movement, the sections'
             // controls or the tables behind them: a public page that draws a card downloads these alone)
             // (the card, the tag, the plain rows, the icons and the even rows apart from the tiles, the bars and the lists: the landing page draws only these)
-            { name: "card", priority: 2, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](card|icons|even|index)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
-            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|colours|sums)\.tsx?)$/ },
+            { name: "card", priority: 2, includeDependenciesRecursively: false, test: /src[\\/](components[\\/](kit[\\/]blocks[\\/](card|icons|even|index)|pub[\\/]PubBoxes)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
+            { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|colours|sums|Bars)\.tsx?)$/ },
+            // (30 Dec 2026: the library's own small pieces in two files, not eight, which the trade pages read too: a visitor's /library asks for fewer than 25 files (R8V-013))
+            { name: "library", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]LibraryBits\.tsx|lib[\\/](libraryList|libraryText|ruleMarks|termMeanings)\.ts)$/ },
+            { name: "rules", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/](rules|tradeUi|scatter)\.ts$/ },
             // the kit pieces the public pages draw (the library, a shared verdict, the policies, the sign-in gate), on their
             // own: in the rest of the kit's file they brought the sign-in library and the account code with them, some
             // forty files and 100 kB a visitor's /library waited for (R8V-013); the market chips and the card's details fold are here too (MO-5)
             // (30 Dec 2026: and the note under a test over a demerger, which the library and a verdict draw and the landing page doesn't)
-            { name: "kit-public", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]DemergerNote\.tsx|components[\\/]kit[\\/](Badge|Card|ChipBar|DataTable|FactTable|Disclosure|Stat|States|Form|PageHeader|LinkCard|Signed|Spark|Section|ReportFigure|ScrollList|FilterSheet)\.tsx|components[\\/]kit[\\/]barSlot\.ts|lib[\\/](noOrphan|lede|sections|persist|lockSlot|resize|scrollRows)\.ts)$/ },
+            { name: "kit-public", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](csvDownload|intervals)\.ts|components[\\/]DemergerNote\.tsx|components[\\/]kit[\\/](Badge|Card|ChipBar|DataTable|FactTable|Disclosure|Stat|States|Form|PageHeader|LinkCard|Signed|Spark|Section|ReportFigure|ScrollList|FilterSheet)\.tsx|components[\\/]kit[\\/]barSlot\.ts|lib[\\/](noOrphan|lede|sections|persist|lockSlot|resize|scrollRows)\.ts)$/ },
             { name: "kit", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](?!index|Notice|StockPicker|Seg|Dialog|barSlot)[^\\/]+\.tsx?|lib[\\/]dateInput\.ts)$/ },
             // Market Watch's launcher: the signed-in app has it in its first download, a visitor only when they press the button
             { name: "markets", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]watch[\\/]Launcher\.tsx|lib[\\/]watchLayout\.ts)$/ },

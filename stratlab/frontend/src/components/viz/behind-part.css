@@ -1,7 +1,7 @@
 /* what stands in a part under the picture (BehindPart.tsx) */
 .behind-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; }
 .behind-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 0; }
-.behind-made { max-width: 84ch; } .main:is([data-space="mine"], [data-space="money"]) .behind-made { max-width: none; } .behind-made p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.behind-made { max-width: 84ch; } .main[data-boxed] .behind-made { max-width: none; } .behind-made p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .behind-part .k-card { padding: 0; border: 0; background: none; box-shadow: none; }
 .behind-part .k-card { gap: var(--s2); } .behind-part .k-card-head { margin: 0 0 var(--s2); }
 .behind-part .k-chart-plain > .k-card-head { align-items: center; } .behind-part .k-chart-plain > .k-card-head > .k-card-actions { height: auto; }

@@ -183,7 +183,8 @@ test("DA-020/DA-028: the verdict headline is one sentence with the checks under 
 test("DA-023/DA-024/DA-025: one count of nearby settings, the built and unseen periods named, and an open trade explained", () => {
   const page = read("src/pages/ExperimentPage.tsx");
   assert.doesNotMatch(page, /nearby settings made money\. Yours is outlined/);
-  assert.match(page, /<p className="k-small k-muted">Yours is outlined\.<\/p>/);
+  // (30 Dec 2026, on purpose) the map's key says it: "Your settings" beside the outlined square
+  assert.match(readFileSync(new URL("../src/components/Charts.tsx", import.meta.url), "utf8"), /Your settings<\/span>/);
   assert.doesNotMatch(page, /Spans the split|before the split and closed after it|tuned on these years/);
   assert.match(page, /opened in the built period and closed in the unseen one/);
   assert.match(page, /opened in the built part and closed in the unseen one counts as built on/);     // (web249: the part each trade counts in is a column in words)

@@ -76,9 +76,11 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
                     for r in range(-(-len(shown) // k))) + tk.S3 * (-(-len(shown) // k) - 1)
         cards = least <= box.h + 1e-6
     led = figured and not cards and (beside or fallback)   # a list, each line led by its figure in the serif
-    lead = BADGE if marks else 0.04 + tk.S1
+    lead, led_fig = BADGE if marks else 0.04 + tk.S1, FIGURE
     if led:
-        lead = min(LED_MAX, max(ms.width(it.get("figure") or "", FIGURE, head=True) for it in shown) + 0.02)
+        # ov r1 (Telecom: "₹12.54 lakh cr" gave way to a bare mark): every figure alike, at the largest size the widest of them fits its column
+        led_fig = next((z for z in (FIGURE, 16, 14, 12) if max(ms.width(it.get("figure") or "", z, head=True) for it in shown) + 0.02 <= LED_MAX), 12)
+        lead = min(LED_MAX, max(ms.width(it.get("figure") or "", led_fig, head=True) for it in shown) + 0.02)
     tw = cw - lead - tk.S2
     if cards:                # ui197: findings with their figures as cards, each leading with its figure large (the v1 decks' tiles),
         # side by side: up to four a row, two rows alike
@@ -121,7 +123,7 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
                 break
     rh = heights(size)
     if cards and rows > 0:       # the cards share the height they are given, a row's cards alike
-        spare = box.h - sum(rh) - tk.S3 * (rows - 1)
+        spare = box.h - sum(rh) - tk.S3 * (rows - 1) - 0.08          # ov r1 (Public sector banks): the last row stood on the footer's rule
         if spare > 0:
             rh = [x + min(spare / rows, 0.6) for x in rh]
     gap = tk.S3 if rows < 2 or cards else min(LIST_GAP_MAX, max(tk.S3, (box.h - sum(rh)) / (rows - 1)))
@@ -137,8 +139,8 @@ def icons(items: list[dict], *, w: float, h: float, cols: int = 2, size: float =
             badge = str(it.get("badge") or (k + 1 if numbered else ""))
             if cards:
                 sc.rect(x, y, cw, rh[r], tk.C["card"], stroke=tk.C["line"], stroke_w=0.75, radius=0.06, role="tile")
-            elif led and it.get("figure") and ms.width(it["figure"], FIGURE, head=True) <= lead:
-                sc.text(x, y, lead, it["figure"], FIGURE, h=ms.lh(FIGURE), max_lines=1, head=True, color=tk.C["ink"], role="number",
+            elif led and it.get("figure") and ms.width(it["figure"], led_fig, head=True) <= lead:
+                sc.text(x, y, lead, it["figure"], led_fig, h=ms.lh(led_fig), max_lines=1, head=True, color=tk.C["ink"], role="number",
                         group=f"{vid}:figure:{k}")
             elif badge:               # a mark or an order: the badge as bold text in the accent, no circle
                 sc.text(x, y, BADGE, badge, tk.BODY, h=ms.lh(tk.BODY), max_lines=1, bold=True, color=tk.C["accent"], role="number")
@@ -187,7 +189,7 @@ def _parts(sc: Scene, box: Box, shown: list[dict], vid: str) -> Scene:
     lab, size = tk.BODY, tk.SMALL
     lw = max(min(2.4, box.w * 0.2), max(two_line_width(ln["title"], lab, True) for ln in shown) + 2 * tk.S2 + 0.01)
     vals = [ln["value"] for ln in shown if isinstance(ln.get("value"), (int, float)) and ln["value"] > 0]
-    top = max(vals) if vals else 0.0
+    top = max(vals + [ln.get("of") or 0.0 for ln in shown]) if vals else 0.0          # ov r1 (Media: a part of $35.6 bn as long as one of $145.6 bn, on two pages)
     bw = (box.w - lw) * 0.36 if top else 0.0
     vw = max([ms.width(ln.get("display") or "", size, True) for ln in shown] + [0.0]) + tk.S2
     cx0 = box.x + lw + tk.S3 + (bw + vw + tk.S3 if top else 0.0)

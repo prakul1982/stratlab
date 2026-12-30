@@ -38,7 +38,7 @@ import { useShareCompany } from "../components/ShareCompany";
 import { seekTo } from "../lib/seekTo";
 import { AskDeck } from "../components/AskDeck";
 import { suggestions, type Suggestion } from "../components/CompanyCombobox";
-import { companyName, knownName, lineExpected, rememberLine, rememberName, useDocTitle } from "../lib/title";
+import { companyName, knownName, rememberName, useDocTitle } from "../lib/title";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
 import { SaveButton } from "../components/SavedSearches";
 import { readSnap } from "../lib/savedSnap";
@@ -48,7 +48,8 @@ import { typingFirst } from "../lib/typingFirst";
 import { companyRows, moodBehindNote, moodDay, moverRows, PULSE_TITLE, PULSE_AI_RETRY_MS, PULSE_AI_TRIES, PULSE_UPDATING_NOTE, pulseAskAgain, pulseBeingWritten } from "../lib/pulseMood";
 import { Behind, BehindPart, CalmHead, customLabel, filterChips, FilterBar, holdsOf, HowMade, Lead, partProps, PartTabs, Pick } from "../components/viz";
 import { OverviewNumbers } from "../components/company/OverviewNumbers";
-import { overviewTab } from "../lib/companyView";
+import { overviewTab, plainGroup } from "../lib/companyView";
+import { measureName } from "../lib/comparePicture";
 import { ownDates, periodCustom } from "../lib/periods";
 import { useViewState } from "../lib/viewState";
 import { MOOD_INDEX, moodLead } from "../lib/moodDays";
@@ -325,8 +326,7 @@ function CompanyView() {
   // the name and the symbol (R8O-009), as the first frame gives them: "Reliance Industries (RELIANCE) · StratLab", one pattern
   // with every other tab and no price (owner, 18 Nov); the name is kept for the next first frame (lib/title titleFor)
   useDocTitle(c ? companyName(c.name, c.symbol) : null);
-  useEffect(() => { if (c) { rememberName(region, c.symbol, c.name); rememberLine(region, c.symbol, !!c.what); } }, [c, region]);
-  const lineHeld = useMemo(() => lineExpected(region, sym), [region, sym]);      // as it was when the page was opened
+  useEffect(() => { if (c) rememberName(region, c.symbol, c.name); }, [c, region]);
   // the price and the day's change again each minute while the market trades; the rest of the page stays as read
   useLiveRefresh(!!c?.market_open && (c.quote?.at == null || liveQuote(c.quote.at)), () => {
     const s0 = c?.symbol;
@@ -389,7 +389,7 @@ function CompanyView() {
   if (!c) return (
     <div className="k-page co-wait" data-name-known={knownName(region, sym) ? "1" : "0"}>
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span>{lineHeld && <span className="co-what co-what-wait" aria-hidden="true" />}</>} />
+        <PageHeader eyebrow={eyebrow} title={knownName(region, sym) ?? sym} lede={<><span className="k-meta-wait">{sym}</span><span className="co-what co-what-wait" aria-hidden="true" /></>} />
         {!phone && place}
       </div>
       <CompanyCard c={null} region={region} symbol={sym} foot={phone && place} onRetry={() => setTries((n) => n + 1)} />
@@ -482,7 +482,11 @@ function CompanyView() {
       {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
           views as boxes. On a phone the price and its picture come first and the buttons after them, in one row */}
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span> : lineHeld && <span className="co-what co-what-wait" aria-hidden="true" />}</>} />
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}{c.what_url && <> <a className="link" href={safeHref(c.what_url)} target="_blank" rel="noopener noreferrer">Wikipedia ↗</a></>}</span>
+          // still being read with the rest of the page (the encyclopedia entry comes second): its place is held
+          : c.lazy?.length ? <span className="co-what co-what-wait" aria-hidden="true" />
+          // a company with no line says so in the line's own place: nothing moves when the page arrives, and no strip is left empty
+          : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description of this company is written yet. Its results, owners and filings are in the boxes below.</span>}</>} />
         {!phone && buttons}
         {!phone && badges}
         {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
@@ -714,6 +718,7 @@ export function ComparePage() {
   const a = params.get("a") ?? "", b = params.get("b") ?? "";
   const [res, setRes] = useState<{ a: Company; b: Company; ai: CompareAI } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   const [sameMsg, setSameMsg] = useState<string | null>(null);        // the server found the two to be one company (DD-061)
   // "Asking…" is the pair's it was pressed for: another pair or market never shows it, and never gets its answer
   const [asking, setAsking] = useState<string | null>(null);
@@ -750,7 +755,7 @@ export function ComparePage() {
       setError(t.tried && t.error ? t.error : (e as Error).message);
     });
     return () => { live = false; };
-  }, [a, b, region, same]);
+  }, [a, b, region, same, tries]);
   // both prices and day moves again each minute while their market trades; the rest of the page stays as read (LIVE-1)
   useLiveRefresh(!!res && [res.a, res.b].some((c) => c.market_open && (c.quote?.at == null || liveQuote(c.quote.at))), () => {
     const key = shownKey;
@@ -830,7 +835,7 @@ export function ComparePage() {
       </div>
       {same && <EmptyState title={`${a.toUpperCase()} is in both boxes`}>Pick a different company in one of them to line the two up.</EmptyState>}
       {sameMsg && <EmptyState title="That's one company twice">{sameMsg}</EmptyState>}
-      {error && <ErrorState title="The two couldn't be compared">{error}</ErrorState>}
+      {error && <ErrorState title="The two couldn't be compared" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>{error}</ErrorState>}
       {(!a || !b) && !error && <EmptyState title="Pick two companies">Type a name in each box above. Their numbers, prices and an AI read of the differences line up here.</EmptyState>}
       {a && b && !same && !sameMsg && !res && !error && <Card><Skeleton label={`Comparing ${a} and ${b}`} lines={4} /></Card>}
       {/* rel219 (the owner, 24 Dec: "write somewhere that you can compare and make a deck"): said and offered before anything is picked too, never only after */}
@@ -841,7 +846,7 @@ export function ComparePage() {
             {/* EXPORT: every section's measures for both companies in one CSV, as the tables show them */}
             <PairPicture a={res.a} b={res.b} csv={<CsvButton name={`compare ${res.a.symbol} ${res.b.symbol}`} label="the numbers side by side"
               rows={sections.flatMap((sec) => sec.labels.map((l) => ({ sec, l })))}
-              columns={[{ key: "s", header: "Section", cell: (x) => x.sec.title }, { key: "m", header: "Measure", cell: (x) => x.l },
+              columns={[{ key: "s", header: "Section", cell: (x) => plainGroup(x.sec.title) }, { key: "m", header: "Measure", cell: (x) => measureName(x.sec.title, x.l) },
                 { key: "a", header: res.a.symbol, cell: (x) => show(ra[key(x.sec.title, x.l)], res.a) },
                 { key: "b", header: res.b.symbol, cell: (x) => show(rb[key(x.sec.title, x.l)], res.b) }]} />} />
             {/* the AI's read comes after the figures it reads (LIVE1A-049) */}
@@ -877,12 +882,12 @@ export function ComparePage() {
               const foots = footsOf(sec);
               return (
               <div key={sec.title} className="k-stack">
-                <span className="k-eyebrow">{sec.title}</span>
+                <span className="k-eyebrow">{plainGroup(sec.title)}</span>
                 <DataTable stack label={`${sec.title} for both companies`} rows={sec.labels} rowKey={(l) => l}
-                  columns={[{ key: "m", header: "Measure", rowHeader: true, cell: (l) => l },
+                  columns={[{ key: "m", header: "Measure", rowHeader: true, cell: (l) => measureName(sec.title, l) },
                     { key: "a", header: res.a.symbol, numeric: true, cell: (l) => show(ra[key(sec.title, l)], res.a) },
                     { key: "b", header: res.b.symbol, numeric: true, cell: (l) => show(rb[key(sec.title, l)], res.b) }]} />
-                {foots.length > 0 && <ul className="k-note cmp-foots" data-testid="cmp-note">{foots.map((f) => <li key={f.n}>{f.symbol}, {f.label}: {f.text}</li>)}</ul>}
+                {foots.length > 0 && <ul className="k-note cmp-foots" data-testid="cmp-note">{foots.map((f) => <li key={f.n}>{f.symbol}, {measureName(sec.title, f.label)}: {f.text}</li>)}</ul>}
               </div>
               );
             })}

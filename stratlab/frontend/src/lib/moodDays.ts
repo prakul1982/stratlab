@@ -88,5 +88,5 @@ export function half50Figure(b: PulseMood["breadth"] | undefined, session: strin
 export function countsFigure(b: PulseMood["breadth"] | undefined, today: string): { label: string; value: string; note?: string } | null {
   if (b?.adv == null || b.dec == null) return null;
   const n = (v: number) => v.toLocaleString("en-IN"), when = !b.day ? "at the last close" : b.day.slice(0, 10) === today ? "today" : `on ${fmtDate(b.day.slice(0, 10), { year: false })}`;
-  return { label: `${b.group} ${when}`, value: `${n(b.adv)} up, ${n(b.dec)} down`.replace(/ (up|down)/g, "\u00a0$1"), note: b.stocks == null ? undefined : `of ${n(b.stocks)} companies` };
+  return { label: `${b.group} ${when}`, value: `${n(b.adv)}\u00a0up`, note: `${n(b.dec)} down${b.stocks == null ? "" : `, of ${n(b.stocks)}`}` };
 }

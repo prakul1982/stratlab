@@ -119,7 +119,7 @@ function SessionView({ sid }: { sid: string }) {
   useEffect(() => { if (own && own !== `/paper/${sid}`) nav(own, { replace: true }); }, [own, sid, nav]);
 
   if (!snap && missing) return <Card><EmptyState title="Session not found" action={{ label: "See your sessions", to: "/paper" }}>There's no paper session at this address. It may have been deleted, or the link may be from another account.</EmptyState></Card>;
-  if (!snap && error) return <Card><ErrorState title="The session didn't load" action={{ label: "Try again", onClick: () => { void load(); } }}>{error}</ErrorState></Card>;
+  if (!snap && error) return <div className="k-page"><CalmHead title="Paper session" /><Card><ErrorState title="The session didn't load" action={{ label: "Try again", onClick: () => { void load(); } }}>{error}</ErrorState></Card></div>;
   if (!snap || (own && own !== `/paper/${sid}`)) return <Card><Skeleton label="Connecting to the session" /></Card>;
   if ((snap as unknown as GroupSnapshot).kind === "group") {
     const g = snap as unknown as GroupSnapshot;

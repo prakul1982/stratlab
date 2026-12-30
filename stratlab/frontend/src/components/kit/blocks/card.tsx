@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
-import { phoneFlows, scrollCut } from "../../../lib/scrollRows";
+import { moreBelow, phoneFlows, scrollCut } from "../../../lib/scrollRows";
 import { IconSquare, type IconName, type Tint } from "./icons";
 
 /* The plainest blocks, a card, a tag and rows, on their own: a public page that draws only these downloads only these (vite.config.ts "card"). */
@@ -40,7 +40,10 @@ export function useScrolls<T extends HTMLElement>(most?: number) {
     if (!el || typeof ResizeObserver === "undefined") return;
     const read = () => {
       if (most) {
+        // rows as tall as their words: stretched ones (a list that fills its card) read taller, and the answer went back and forth with itself
+        el.style.gridAutoRows = "max-content";
         const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop, own = el.querySelectorAll(":scope > .kb-group > ul > li"), rows = Array.from(own.length ? own : el.children).map((c) => c.getBoundingClientRect().bottom - top);
+        el.style.gridAutoRows = "";
         const cut = scrollCut(rows, most), phone = !!window.matchMedia?.("(max-width: 640px)").matches;
         const over = cut.over && !(phone && phoneFlows(rows[rows.length - 1], document.documentElement.clientHeight, false, false));
         el.toggleAttribute("data-scroll", over);
@@ -48,11 +51,15 @@ export function useScrolls<T extends HTMLElement>(most?: number) {
         if (over) el.tabIndex = 0; else el.removeAttribute("tabindex");
       }
       el.toggleAttribute("data-over", el.scrollHeight > el.clientHeight + 1);
+      more();
     };
+    // cut at a row's end it read as the whole list on a screen with no scroll bar: it fades until its last row is reached, as tables do
+    const more = () => { el.toggleAttribute("data-more", /auto|scroll/.test(getComputedStyle(el).overflowY) && moreBelow(el.scrollTop, el.clientHeight, el.scrollHeight)); };
+    el.addEventListener("scroll", more, { passive: true });
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el); for (const c of el.children) ro.observe(c);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); el.removeEventListener("scroll", more); };
   });
   return ref;
 }

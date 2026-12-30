@@ -29,7 +29,7 @@ export function usePaperFacts(): PaperSessions {
   return { rows, last, read, again };
 }
 
-/** How long a session has run and the deepest fall of its day closes, for the tiles over its picture. */
+/** How long a session has run and the worst fall of its day closes, for the tiles over its picture. */
 export function useDeepest(facts: PaperSessions, sid: string, capital: number) {
   const row = facts.rows?.find((r) => r.id === sid) ?? null;
   return useMemo(() => { const d = row ? drawing([row]) : null; return { row, fall: d && !d.intraday ? daysOf(d.at, d.total, capital).fall : null }; }, [row, capital]);
@@ -52,7 +52,7 @@ export function SessionSwitch({ facts, sid }: { facts: PaperSessions; sid: strin
 
 const DRAWN = [{ value: "", label: "Each day" }, { value: "candle", label: "Each candle" }], STEP = { candle: ["Each candle", "After each closed candle.", "The line starts after the first closed candle."], minute: ["Each minute", "Every minute the market was open.", "Fills in minute by minute while the market is open."], signal: ["Each signal", "After each signal that filled.", "The line starts after the first signal that fills."] }, VS = [{ value: "", label: "Buying and holding" }, { value: "none", label: "Money started with" }];
 export function SessionPicture({ sid, facts, capital, curve, cur, tz, intraday, figures = [], children, info, step = "candle", boxed, fall = true }: { sid: string; facts: PaperSessions; capital: number; /** the value after each closed candle, as the session keeps it */ curve: { t: string; eq: number }[];
-  cur: string; tz: string; intraday: boolean; /** the session's own figures, first in the strip */ figures?: Figure[]; /** the side: its value and its account */ children?: ReactNode; /** in the overhaul's box: the line with its controls, and its best, worst and deepest days on one strip under it */ boxed?: boolean; /** false: the deepest fall stands elsewhere on the page */ fall?: boolean; /** what the value counts */ info?: ReactNode; /** what the kept values follow: a closed candle, a minute the market is open, a signal */ step?: "candle" | "minute" | "signal" }) {
+  cur: string; tz: string; intraday: boolean; /** the session's own figures, first in the strip */ figures?: Figure[]; /** the side: its value and its account */ children?: ReactNode; /** in the overhaul's box: the line with its controls, and its best, worst and deepest days on one strip under it */ boxed?: boolean; /** false: the worst fall stands elsewhere on the page */ fall?: boolean; /** what the value counts */ info?: ReactNode; /** what the kept values follow: a closed candle, a minute the market is open, a signal */ step?: "candle" | "minute" | "signal" }) {
   const { view: f, set } = useViewState("paper-one", { draw: "", period: "", vs: "" }, { draw: ["", "candle"], period: [...PERIOD.map((x) => x.value), TYPED], vs: ["", "none"] });
   const row = facts.rows?.find((r) => r.id === sid) ?? null, one = useMemo(() => (row ? [row] : []), [row]);
   const days = useMemo(() => drawing(one, f.period), [one, f.period]), whole = useMemo(() => drawing(one), [one]), byDay = f.draw === "" && days && !days.intraday ? days : null;
@@ -64,7 +64,7 @@ export function SessionPicture({ sid, facts, capital, curve, cur, tz, intraday, 
   const strip: Figure[] = [...figures,
     ...(h != null ? [{ label: "Holding instead", value: pct(h, 2), tone: h > 0 ? "up" as const : h < 0 ? "down" as const : undefined, note: gainText(capital * h / 100, cur) }] : []),
     { label: "Best day", value: d?.best ? gainText(d.best.pnl, cur) : "–", tone: d?.best ? "up" : undefined, note: d?.best ? on(d.best.date) : "None yet" }, { label: "Worst day", value: d?.worst ? money(d.worst.pnl, cur) : "–", tone: d?.worst ? "down" : undefined, note: d?.worst ? on(d.worst.date) : "None yet" },
-    ...(!fall ? [] : [{ label: "Deepest fall", value: d?.fall ? pct(d.fall.pct, 1) : "–", note: d?.fall ? `${money(d.fall.pnl, cur)}, to the close on ${on(d.fall.date)}` : "None yet" }])];
+    ...(!fall ? [] : [{ label: "Worst fall", value: d?.fall ? pct(d.fall.pct, 1) : "–", note: d?.fall ? `${money(d.fall.pnl, cur)}, to the close on ${on(d.fall.date)}` : "None yet" }])];
   const controls = (
     <ViewControls>
       {days && !days.intraday && curve.length > 1 && <Pick label="Draw" value={f.draw} fallback="" onChange={(x) => set({ draw: x })} options={DRAWN.map((x) => (x.value ? { ...x, label: STEP[step][0] } : x))} />}

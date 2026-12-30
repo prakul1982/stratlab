@@ -12,6 +12,7 @@ and its results days.
 Events are newest first, one per (date, kind, link). The text is the filing's own subject, never a summary of it."""
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 
 from ...theme_engine.contracts import SourceRef
@@ -46,6 +47,7 @@ def red_flag_events(items) -> list[CompanyEvent]:
 def page_filing_events(items) -> list[CompanyEvent]:
     from ...intel import filings
     labels = {cid: label for cid, label, _sev, _rx in filings.RULES}
+    kinds = {label: (cid, sev) for cid, label, sev, _rx in filings.RULES}
     out = []
     for i in items or []:
         if not isinstance(i, dict) or not _day(i.get("at")):
@@ -55,7 +57,13 @@ def page_filing_events(items) -> list[CompanyEvent]:
             cid, sev = filings.classify(title, name, url)
         except Exception:
             cid, sev = "other", "info"
-        out.append(CompanyEvent(kind="filing", date=_day(i["at"]), text=name or title, source=SourceRef(kind="filing", ref=url, as_of=_day(i["at"])),
+        # ov r1: the page keeps a filing as "its kind: its title", the kind read from more of the filing than is stored ("Analyst or investor meeting:
+        # Analysts/Institutional Investor Meet/Con. Call Updates", an "Earnings call" by its title alone): that kind stands, and is said by the label
+        kind, _, rest = (name or title).partition(": ")
+        said = name or title
+        if rest.strip() and kind in kinds:
+            said, (cid, sev) = rest.strip(), (cid, sev) if cid == "esg_rating" else kinds[kind]
+        out.append(CompanyEvent(kind="filing", date=_day(i["at"]), text=said, source=SourceRef(kind="filing", ref=url, as_of=_day(i["at"])),
                                 label=labels.get(cid, title or "Filing"), severity_rule=f"filings.classify:{cid}:{sev}"))
     return out
 
@@ -108,6 +116,38 @@ def results_events(results: dict | None, region: str, symbol: str) -> tuple[list
     return out, nr
 
 
+def one_each(lists: list[list[CompanyEvent]]) -> list[CompanyEvent]:
+    """ov r1 (ITC, 2 Nov 2026: one filing on a merger listed as a red flag and again as the page's, and both counted in "108 filings classified"):
+    a filing is one event whichever stored lists hold it. The same day and link, or with a link missing the same day and title, is the same filing;
+    the first list that has it names it, and a later one lends its title where the first one's names no subject."""
+    out: list[CompanyEvent] = []
+    by_link: dict[tuple, int] = {}
+    by_text: dict[tuple, list[int]] = {}
+    for evs in lists:
+        for e in evs:
+            ref = e.source.ref if e.source else ""
+            words = (e.date, " ".join(re.findall(r"[a-z0-9]+", e.text.lower())))
+            at = by_link.get((e.date, ref)) if ref else None
+            if at is None:
+                at = next((j for j in by_text.get(words, []) if not ref or not (out[j].source and out[j].source.ref) or out[j].source.ref == ref), None)
+            if at is not None:
+                was = out[at]
+                if was.text.lower() in NO_SUBJECT and e.text.lower() not in NO_SUBJECT:
+                    out[at] = was.model_copy(update={"text": e.text})
+                if ref and not (was.source and was.source.ref):
+                    out[at] = out[at].model_copy(update={"source": e.source})
+                    by_link[(e.date, ref)] = at
+                continue
+            out.append(e)
+            by_text.setdefault(words, []).append(len(out) - 1)
+            if ref:
+                by_link[(e.date, ref)] = len(out) - 1
+    return out
+
+
+NO_SUBJECT = frozenset({"", "general", "updates", "general updates", "others", "other", "filing"})
+
+
 def events(inputs: dict) -> tuple[list[CompanyEvent], NextResults | None, list[DataGap]]:
     evs, nxt, gaps, _cov = look_back(inputs)
     return evs, nxt, gaps
@@ -124,16 +164,9 @@ def look_back(inputs: dict) -> tuple[list[CompanyEvent], NextResults | None, lis
     piece = piece if isinstance(piece, dict) else None
     res, nxt = results_events(f.get("results"), region, sym)
     kept, counts = kept_filing_events(piece, since)
-    evs = red_flag_events(f.get("red_flags")) + page_filing_events(f.get("page")) + res + kept
-    seen, links, out, kept_ids = set(), set(), [], {id(e) for e in kept}
+    evs = one_each([red_flag_events(f.get("red_flags")), res, page_filing_events(f.get("page")), kept])
+    out = []
     for e in sorted(evs, key=lambda e: (e.date or "", e.kind, e.source.ref if e.source else "", e.text), reverse=True):
-        k = (e.date, e.kind, e.source.ref if e.source else "", e.text)
-        link = (e.date, e.source.ref if e.source else "") if e.source and e.source.ref else None
-        if k in seen or (id(e) in kept_ids and link in links):        # a kept announcement already listed as a red flag or a page filing
-            continue
-        seen.add(k)
-        if link:
-            links.add(link)
         if not e.category:
             cid, sev = _sev_of(e.severity_rule)
             e = e.model_copy(update={"category": cid, "severity": sev})

@@ -50,7 +50,7 @@ test("a session counts at the money it started with before it began and at its l
   assert.equal(V.drawing([row("c")]), null);          // no figures: no picture
 });
 
-test("the best day, the worst day and the deepest fall are read from the day closes", () => {
+test("the best day, the worst day and the worst fall are read from the day closes", () => {
   const d = V.daysOf(["2026-10-05", "2026-10-06", "2026-10-07"], [1050, 1000, 1020], 1000);
   assert.deepEqual([d.best, d.worst], [{ date: "2026-10-05", pnl: 50 }, { date: "2026-10-06", pnl: -50 }]);
   assert.equal(d.fall.pnl, -50);

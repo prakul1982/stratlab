@@ -14,6 +14,10 @@ export function sharesOf(values: readonly number[], dp = 1): number[] {
 export const shareText = (pct: number, value: number, dp = 1): string => (pct === 0 && value > 0 ? `under ${1 / 10 ** dp}%` : `${pct}%`);
 /** How full a limit is, in percent of its track: 0 draws nothing, more than the limit is full. */
 export const fillPct = (used: number, of: number): number => (used > 0 && of > 0 ? Math.min(100, (used / of) * 100) : 0);
+/** The width of the longest unbroken figure among these, in ems of the tile's bold type: "$99,998.50" broke after its point in a narrow tile (30 Dec 2026), so a row of
+ * tiles whose longest figure doesn't fit writes them all a little smaller. Words may wrap and don't count. */
+export const figureEms = (values: unknown[]): number => Math.max(0, ...values.map((v) => (typeof v !== "string" && typeof v !== "number" ? 0
+  : Math.max(0, ...String(v).split(/\s+/).filter((x) => /\d/.test(x)).map((x) => [...x].reduce((n, c) => n + (/[.,:]/.test(c) ? 0.3 : /[%A-Z]/.test(c) ? 0.85 : 0.62), 0))))));
 /** How many tiles a row holds at the most: 5 stay on one line, 6 are three and three, 7 are four and three. */
 export const spread = (n: number): number => (n <= 5 ? Math.max(1, n) : n === 6 ? 3 : n === 9 ? 3 : n === 10 ? 5 : 4);
 

@@ -78,7 +78,7 @@ function useDays(region: Region): DayLine[] | null {
     let live = true;
     const get = <T,>(path: string) => api<T>(path).catch(() => null);
     Promise.all([
-      get<{ weeks: { rows: { date: string; symbol: string }[] }[] }>(`/research/results?region=${region}&scope=all`), get<{ rows: { date: string; symbol: string }[] }>(`/research/earnings-calls?region=${region}&scope=all&when=upcoming&kind=`),
+      get<{ weeks: { rows: { date: string; symbol: string }[] }[] }>(`/research/results?region=${region}&scope=all`), get<{ rows: { date: string; symbol: string }[] }>(`/research/earnings-calls?region=${region}&scope=all&when=upcoming&kind=all`),
       get<{ tabs: Record<string, NonNullable<DaySources["ipos"]>> }>(`/invest/ipos?market=${region}`), get<{ ahead: NonNullable<DaySources["actions"]> }>(`/research/corp-actions?region=${region}&scope=all`),
     ]).then(([res, calls, ipos, corp]) => { if (live) setGot({ region, s: { results: res?.weeks.flatMap((w) => w.rows), calls: calls?.rows, ipos: Object.values(ipos?.tabs ?? {}).flat(), actions: corp?.ahead } }); });
     return () => { live = false; };
@@ -166,7 +166,7 @@ export function InvestPicture({ region, st }: { region: Region; st: InvestState 
   );
 }
 /** A day's counts, each a link to the page that lists them, the names behind it in its title. */
-const parts = (list: DayPart[]) => list.map((x, i) => <span key={x.text}>{i > 0 && ", "}<Link to={x.to} title={x.names}>{x.text}</Link></span>);
+const parts = (list: DayPart[]) => list.map((x, i) => <span key={x.text}>{i > 0 && " "}<span className="nowrap"><Link to={x.to} title={x.names}>{x.text}</Link>{i < list.length - 1 && ","}</span></span>);
 const groupName = (h: HeatView) => h.universes.find((u) => u.id === h.universe)?.name ?? h.index.name;
 
 /** Every company the picture draws, as a part at the foot of the page. */

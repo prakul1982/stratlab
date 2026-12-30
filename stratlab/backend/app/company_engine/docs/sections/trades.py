@@ -23,7 +23,7 @@ def _order(ctx: Ctx) -> list[int]:
 
 def _who(t) -> str:
     who = " ".join(str(t.who or "").split()) or (t.category or "").capitalize() or "Not named"
-    return who[:60]
+    return (who.title() if who.islower() else who)[:60]          # ov r1: "p vijayakumar reddy" beside "Suneeta Reddy"
 
 
 def trades(ctx: Ctx):
@@ -84,9 +84,10 @@ def trades(ctx: Ctx):
         blocks.append(S.table("trades_quarters", "Net value by quarter", [S.col("q", "Quarter"), S.col("pro", "Promoters", True),
                               S.col("ins", "Insiders", True)], qrows, "Bought less sold in the quarter, as filed; a minus is net sold.", priority=2))
     largest = [i for i in m.ownership.trade_summary.largest if 0 <= i < len(ts)]
-    order = largest + [i for i in order if i not in largest] if largest else order
+    # ov r1 (Apollo Hospitals: the page's "latest" trade was the largest one's day, three months back): the table holds the largest, the title the latest
+    held = set((largest + [i for i in order if i not in largest])[:ROWS])
     rows = []
-    for i in order[:ROWS]:
+    for i in (j for j in order if j in held):
         t = ts[i]
         rows.append(S.row(f"t{i}", {"date": cell(ctx, f"trade:date@{i}"), "who": quoted(_who(t), "holder"),
                                     "kind": text(KIND_WORDS.get(t.kind, t.kind)), "side": text(SIDE_WORDS.get(t.side, t.side).capitalize()),

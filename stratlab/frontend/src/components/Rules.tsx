@@ -420,7 +420,7 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
       ))}
 
       <RuleBox icon={short ? "download" : "upload"} tint={short ? "red" : "green"} title={short ? "When it sells short" : "When it buys"}
-        add={addBtn("entry", { l: { t: "price" }, op: short ? "lt" : "gt", r: { t: "sma", p: 50 } }, "Add an entry rule")}>
+        add={addBtn("entry", { l: { t: "price" }, op: short ? "lt" : "gt", r: { t: "sma", p: 50 } }, "Add entry rule")}>
         {joinLine(s.entry, sideTok("long"))}
         {s.entry.length === 0 && <p className="sentence k-muted">{sideTok("long")} when… no entry rule yet.</p>}
         {list("entry", s.entry, (i) => s.entry.length > 1 || scored ? <span className="k-muted">{i + 1}.</span> : <b>{sideTok("long")} when</b>, true)}
@@ -434,7 +434,7 @@ export function RulesCard({ s, currency, onChange, onRebuilt, defaultStop, noSto
       )}
 
       <RuleBox icon={short ? "upload" : "download"} tint={short ? "green" : "red"} title={both ? "When it closes a trade" : short ? "When it buys back" : "When it sells"} info={s.entry.length > 0 ? <Info label="Crosses or is above?">{HELP.crosses}</Info> : undefined}
-        add={<>{exitPick("exit", both ? "Add a sell rule" : "Add an exit rule")}{both && exitPick("shortExit", "Add a buy-back rule")}</>}>
+        add={<>{exitPick("exit", both ? "Add a sell rule" : "Add exit rule")}{both && exitPick("shortExit", "Add a buy-back rule")}</>}>
         {list("exit", s.exit, (i) => i === 0 ? <b>{short ? "Buy back" : "Sell"} when</b> : <b>or when</b>, false)}
         {both && list("shortExit", shortExit, (i) => i === 0 ? <b>Buy back a short when</b> : <b>or when</b>, false)}
         {!s.exit.length && !shortExit.length && <p className="sentence k-muted" data-testid="no-sell-rule">No sell rule yet.{intraday && sess.squareoff ? ` Every open trade closes at ${sess.squareoff}, the square-off time.` : ""}</p>}

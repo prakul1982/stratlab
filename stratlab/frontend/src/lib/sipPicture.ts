@@ -58,7 +58,7 @@ export function sipDays(series: SipPoint[], lump: { d: string; value: number }[]
 
 /** The drawing beside one of the server's assumptions, by what it is about. */
 export function sipFact(text: string): { icon: IconName; tint: Tint } {
-  const LOOK: [RegExp, IconName, Tint][] = [[/^Charges/, "receipt", "purple"], [/^Value is/, "percent", "green"], [/^Deepest fall/, "pulse", "red"], [/step-up/i, "plus", "teal"], [/dips/i, "scale", "orange"], [/lump sum/i, "coins", "gold"], [/^Closes are/, "candles", "blue"], [/whole shares/, "wallet", "gold"]];
+  const LOOK: [RegExp, IconName, Tint][] = [[/^Charges/, "receipt", "purple"], [/^Value is/, "percent", "green"], [/^Worst fall/, "pulse", "red"], [/step-up/i, "plus", "teal"], [/dips/i, "scale", "orange"], [/lump sum/i, "coins", "gold"], [/^Closes are/, "candles", "blue"], [/whole shares/, "wallet", "gold"]];
   const hit = LOOK.find(([re]) => re.test(text));
   return hit ? { icon: hit[1], tint: hit[2] } : { icon: "book", tint: "grey" };
 }

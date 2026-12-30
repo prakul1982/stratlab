@@ -121,7 +121,7 @@ function baseColumns(m: Market, tab: Stage, newest: string | null = null): Colum
       {r.size_base != null && <span className="k-sub-line" data-testid="ipo-size-option">{sizeText({ ...r, size: r.size_base })} without the underwriters' 15% option</span>}
       {r.size_was && <span className="k-sub-line k-muted" data-testid="ipo-size-was">{sizeWasText(r)}</span>}</> };
   const times: Column<IpoRow> = { key: "times", header: tab === "open" ? "Bids so far" : "Bids received", numeric: true, info: "How many times the shares on offer the bids came to, counting the bids placed on both exchanges (NSE and BSE), as the exchange's issue page totals them. NSE's own count alone is lower. The time of the reading is under each figure.",
-    cell: (r) => (r.sub_times != null ? <>{timesText(r.sub_times)}{tab === "open" && r.sub_as_of && <span className="k-sub-line" data-testid="ipo-sub-at">as of {bidsAt(r.sub_as_of)}</span>}</>
+    cell: (r) => (r.sub_times != null ? <>{timesText(r.sub_times)}{tab === "open" && r.sub_as_of && <span className="k-sub-line nowrap" data-testid="ipo-sub-at">as of {bidsAt(r.sub_as_of)}</span>}</>
       : tab === "open" && m === "IN" ? <span className="k-muted" data-testid="ipo-bids-none" title={missingWhy(r)}>{bidsMissing(r)}</span> : <span className="k-muted">–</span>) };
   if (m === "US") {
     if (tab === "upcoming") {

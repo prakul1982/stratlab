@@ -24,7 +24,7 @@ export interface SourceStatus { source: string; ok: boolean; error: string | nul
 export interface SeriesPoint { y: string; v: number }
 
 export interface Company {
-  /** what it does, in one line, from its own stored description (Release 225); absent when there is none */ what?: string | null;
+  /** what it does, in one line, from its own stored description (Release 225), else the encyclopedia entry's sentence with that entry's address in `what_url`; absent when there is none */ what?: string | null; what_url?: string | null;
   region: Region; symbol: string; name: string; exchange: string | null; currency: string; logo: string | null;
   website: string | null; industry: string | null; facts: { label: string; value: string }[];
   market_cap: number | null; cap_note?: string | null;
@@ -65,7 +65,7 @@ export interface Company {
 }
 
 /** What a lean company page leaves for its second request. */
-export interface CompanyMore { news: NewsItem[]; wiki: Company["about"]["wiki"]; peers: string[]; sources: SourceStatus[] }
+export interface CompanyMore { news: NewsItem[]; wiki: Company["about"]["wiki"]; peers: string[]; sources: SourceStatus[]; what?: string | null; what_url?: string | null }
 
 /** A lean company answer with what it left out put in: the news, the encyclopedia entry, the peers, and the sources' status.
  * The two answers' sources are merged by label: one that failed in either request shows as failed (so a news read that
@@ -77,7 +77,8 @@ export function withMore(c: Company, m: CompanyMore): Company {
     if (i < 0) sources.push(s);
     else if (sources[i].ok && !s.ok) sources[i] = s;
   }
-  return { ...c, news: m.news, peers: m.peers, about: { ...c.about, wiki: m.wiki }, sources, lazy: undefined };
+  const line = c.what ? {} : { what: m.what ?? null, what_url: m.what_url ?? null };
+  return { ...c, ...line, news: m.news, peers: m.peers, about: { ...c.about, wiki: m.wiki }, sources, lazy: undefined };
 }
 
 export interface Idea { title: string; text: string; why: string }
