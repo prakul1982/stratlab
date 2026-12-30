@@ -198,7 +198,7 @@ const epCols: Column<Episode>[] = [
 const monthOf = (d: string) => dateOnly(d).split(" ").slice(1).join(" ");
 const between = (a: string, b: string) => (monthOf(a) === monthOf(b) ? monthOf(b) : a.slice(0, 4) === b.slice(0, 4) ? `${monthOf(a).split(" ")[0]} to ${monthOf(b)}` : `${monthOf(a)} to ${monthOf(b)}`);
 
-/** The falls at the shares held today: another sum than the strip under the line, so it has another name (it was "Deepest fall" in both places). */
+/** The falls at the shares held today: another sum than the strip under the line, so it has another name (both were "Deepest fall"; since 30 Dec 2026 each says what it covers: the shares as you held them, and today's shares all along). */
 function FallPart({ f, rs }: { f: NonNullable<Xray["fall"]>; rs: (v: number) => string }) {
   const r = f.result, eps = r?.episodes ?? [];
   return (
@@ -207,7 +207,7 @@ function FallPart({ f, rs }: { f: NonNullable<Xray["fall"]>; rs: (v: number) => 
       {eps.length > 0 && <FallBars label="Your holdings' past falls" testId="xray-falls" falls={eps.map((e, i) => ({ id: e.peak, name: "", depth: Math.abs(e.fall_pct), text: `−${Math.abs(e.fall_pct).toFixed(1)}%`, from: between(e.peak, e.trough), back: e.recovered ? `back by ${monthOf(e.recovered)}` : "not made up yet", key: i }))} />}
       {!r ? <p className="k-note">Not enough price history for your holdings to work out a fall.</p>
         : r.fall_pct === 0 ? <p className="k-note">No fall in this period.</p>
-          : <FigureTiles label="The largest of them" cols={3} tiles={[{ label: "Largest past fall", value: `−${Math.abs(r.fall_pct).toFixed(1)}%`, tone: "down", note: `${rs(r.peak_value)} to ${rs(r.trough_value)}` }, { label: "From its peak on", value: dateOnly(r.peak) },
+          : <FigureTiles label="The largest of them" cols={3} tiles={[{ label: "Largest fall at today's shares", value: `−${Math.abs(r.fall_pct).toFixed(1)}%`, tone: "down", note: `${rs(r.peak_value)} to ${rs(r.trough_value)}` }, { label: "From its peak on", value: dateOnly(r.peak) },
             { label: "To its low on", value: dateOnly(r.trough), note: r.recovered ? `Back above the peak on ${dateOnly(r.recovered)}` : "Not back above the peak yet" }]} />}
       <Notes items={[f.note, `${n(f.stocks, "stock")} counted.${f.left_out.length ? ` No price history for ${f.left_out.join(", ")}.` : ""}${f.funds_left_out.length ? ` Funds left out: ${f.funds_left_out.join(", ")}.` : ""}`]} />
     </BehindPart>);

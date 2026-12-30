@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { canInstall, disablePush, enablePush, install, installed, isIos, onInstallChange, pushOnHere, pushSupported } from "../lib/pwa";
-import { Card, CardHead } from "./kit";
+import { Card, CardHead, TitleNote } from "./kit";
 import { Tag } from "./kit/blocks";
 import { AppLink, InstallSteps, onPhone } from "./InstallSteps";
 import { planOf } from "../lib/plans";
 import { LogoMark } from "./Logo";
-import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SetBox, SetBoxes } from "./SetBox";
 
 /** Put StratLab on the home screen and get trade alerts and the daily report as phone notifications. */
 export function PhoneCard() {

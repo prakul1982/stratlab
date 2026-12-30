@@ -134,7 +134,7 @@ test("DI-014, DI-022: Help is in the account menu and lists the explanations; Se
   await expect(page).toHaveURL(/\/help$/);
   await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
   const topics = page.getByTestId("help-topics");
-  await expect(topics.locator("details")).not.toHaveCount(0);
+  await topics.getByRole("button", { name: /^Testing an idea/ }).click();          // (changed on purpose, 30 Dec 2026, Help as approved: each group of explanations is a box)
   await expect(topics).toContainText("Walk-forward test");
   await expect(page.getByRole("link", { name: /Contact us/ }).first()).toBeVisible();
   expect(errors).toEqual([]);

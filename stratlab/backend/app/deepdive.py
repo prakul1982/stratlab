@@ -252,7 +252,7 @@ def numbers(p: dict) -> dict:
     scols = [c or "" for c in _by_year(ycols, ycols)]           # the year of each of those places ("" a skipped one)
     spread_sales = _by_year(ycols, sales[:len(ycols)])
     # what the figures are in (a foreign filer's own currency) and what isn't shown for this kind of company (US)
-    notes = [p[k] for k in ("basis_note", "currency_note", "share_note", "margin_note", "ebitda_note") if p.get(k)]
+    notes = [p[k] for k in ("basis_note", "currency_note", "scale_note", "share_note", "margin_note", "ebitda_note") if p.get(k)]
     note = profit_note(p)
     if note:
         notes.append(note)

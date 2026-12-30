@@ -11,10 +11,10 @@ const Name = ({ name, to, sub }: { name: ReactNode; to?: string; sub?: ReactNode
 export interface GainBar { id: string; name: ReactNode; to?: string; sub?: ReactNode; /** what the bar is drawn from; null: said, no bar */ value: number | null; text: ReactNode; pct?: ReactNode; /** why there is no bar */ why?: ReactNode }
 /** Gain by stock, most gained first: green to the right of one middle line and red to its left, both sides on ONE scale. The total stands at the foot. */
 export function GainBars({ rows, label, total, scroll, testId }: { rows: GainBar[]; label: string; total?: { text: ReactNode; pct?: ReactNode; value: number } | null; scroll?: number; testId?: string }) {
-  const { zero, unit } = sides(rows.map((r) => r.value ?? 0)), el = useScrolls<HTMLUListElement>();
+  const { zero, unit } = sides(rows.map((r) => r.value ?? 0)), el = useScrolls<HTMLUListElement>(scroll);
   return (
     <div className="kb-bars" data-testid={testId}>
-      <ul ref={el} aria-label={label} data-scroll={scroll ? "" : undefined} tabIndex={scroll ? 0 : undefined} style={scroll ? { maxHeight: scroll } : undefined}>
+      <ul ref={el} aria-label={label}>
         {rows.map((r, i) => {
           const v = r.value ?? 0, w = Math.abs(v) * unit;
           return (
@@ -30,9 +30,9 @@ export function GainBars({ rows, label, total, scroll, testId }: { rows: GainBar
 export interface PlainBar { id: string; name: ReactNode; to?: string; sub?: ReactNode; value: number | null; text: ReactNode; tint?: Tint; /** the reader's own, or the one the others are held against: full colour, the rest quiet */ own?: boolean; tag?: ReactNode; onOpen?: () => void }
 /** A bar for each on one scale: the reader beside each index, a fund beside its index, a stock's weight. A figure under zero goes left of a zero line. */
 export function IndexBars({ rows, label, testId, scroll }: { rows: PlainBar[]; label: string; testId?: string; scroll?: number }) {
-  const { zero, unit } = sides(rows.map((r) => r.value ?? 0)), el = useScrolls<HTMLUListElement>();
+  const { zero, unit } = sides(rows.map((r) => r.value ?? 0)), el = useScrolls<HTMLUListElement>(scroll);
   return (
-    <div className="kb-bars" data-testid={testId}><ul ref={el} aria-label={label} data-scroll={scroll ? "" : undefined} tabIndex={scroll ? 0 : undefined} style={scroll ? { maxHeight: scroll } : undefined}>
+    <div className="kb-bars" data-testid={testId}><ul ref={el} aria-label={label}>
       {rows.map((r, i) => {
         const v = r.value ?? 0, w = Math.abs(v) * unit;
         return (

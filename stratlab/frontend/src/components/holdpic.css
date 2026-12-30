@@ -17,10 +17,17 @@
 .behind-part .h-filings { grid-template-columns: minmax(0, 1fr); }
 @container (max-width: 560px) { #h-positions .k-table .k-clip { max-width: 140px; } #h-positions .has-narrow .k-table :is(th, td) { padding-inline: 6px; } }      /* a 901 px screen beside the menu: the list keeps the day's change in view */
 /* Tax tools: the figure and its few lines stand in the middle of the height the columns take */
-.viz-part.tools-side { align-content: center; }
 /* one table in a box of its own under its figure (TDS and TCS, Tax already paid): no line over it, and a title of the box's size */
 .pop-box > .tp-part { border: 0; padding: 0; margin: 0; } .pop-box > .tp-part h2 { font: 600 15.5px/1.4 var(--sans); letter-spacing: 0; }
 /* under the picture (29 Dec 2026): what made the gain with its notes, and the dividends' figures and months beside their dates */
 .h-gain { display: grid; gap: 12px; min-width: 0; } .h-gain p { margin: 0; }
 .hold-divs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; min-width: 0; } .hold-divs-sum { display: grid; gap: 20px; min-width: 0; } .hold-divs-list { display: grid; gap: 14px; min-width: 0; } .hold-divs-list section { display: grid; gap: 8px; min-width: 0; } .hold-divs-list h3 { margin: 0; }
 @media (max-width: 900px) { .hold-divs { grid-template-columns: minmax(0, 1fr); } }
+
+/* a phone's two rows over the picture (30 Dec 2026): the page's buttons by their first word, whose whole name a screen reader still says; then More filters beside Picture and List */
+@media (max-width: 640px) {
+  .calm-head[data-page-name="My Holdings"] > .calm-actions { flex-wrap: nowrap; gap: 6px; } .calm-head[data-page-name="My Holdings"] .calm-actions :is(.k-seg button, .pop-btn) { padding-inline: 9px; font-size: 13.5px; } .calm-head[data-page-name="My Holdings"] .pop-btn > svg { display: none; }
+  .calm-head[data-page-name="My Holdings"] .pop-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .calm-head[data-page-name="My Holdings"] .pop-word { display: inline-block; } .calm-head[data-page-name="My Holdings"] .pop-word::first-letter { text-transform: uppercase; }
+  .viz-bar[aria-label="Which holdings"] .viz-filters-end { flex: 1; width: auto; } .viz-bar[aria-label="Which holdings"] .viz-filters-end > .k-seg { flex: 1; width: auto; }
+}
+@media (max-width: 350px) { .calm-head[data-page-name="My Holdings"] > .calm-actions { flex-wrap: wrap; } }

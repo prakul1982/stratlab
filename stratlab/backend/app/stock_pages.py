@@ -42,6 +42,7 @@ from . import dividends as div_rules
 from . import blog, db, instrument_kinds, memguard, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
+from . import figure_scale
 from .data_rules import FIGURE_RULE, period_label, stale_quarter
 from .intel.net import SourceError, TTLCache
 from .titles import page_title
@@ -2145,7 +2146,8 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "div_yield": snap.get("div_yield"), **{k: snap[k] for k in DIV_KEYS[1:] if snap.get(k) is not None}, "profit_ttm": _ttm_profit(p), **({"owners_ttm": o} if (o := _owners_ttm(p)) is not None else {}),
         "net_margin": snap.get("net_margin"), **({"gain_why": snap["gain_why"]} if snap.get("gain_why") else {}), "opm": opm, "debt": snap.get("debt_cr"), "debt_equity": snap.get("debt_equity"),
         **({"debt_as_of": snap["debt_as_of"]} if snap.get("debt_as_of") else {}),
-        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": p.get("currency_note"), "basis": nums.get("basis"),
+        "bank": financial, "years": years, **({"quarters": quarters} if quarters else {}), "currency_note": " ".join(x for x in (p.get("currency_note"), p.get("scale_note")) if x) or None,
+        "scale_rule": figure_scale.RULE, **({"scale_left_out": p["scale_left_out"]} if p.get("scale_left_out") else {}), "basis": nums.get("basis"),
         # for a theme's deep dive (THEME-1), from the figures the company page shows: book value and P/B (the page's Valuation), interest cover (its Debt
         # and cash), cash on hand (the balance sheet's breakdown, for enterprise value) and the latest quarter against the year-ago quarter
         **_theme_figures(p, snap, financial),
@@ -2321,6 +2323,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False
     if figure_rule_due(stored["facts"]):
         return False                     # Release 236: built before today's rules for EBITDA and capex
+    if figure_scale.page_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
+        return False                     # ov252: a year or an amount at the wrong scale, built before the rule that leaves it out: built again when opened
     if financial_mismatch(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # r581: a financial filer's revenue below its net profit: built again (at most hourly)
     if revenue_part_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
@@ -2602,7 +2606,7 @@ class Pages:
             stored = _setting(key)
         except Exception:
             return None
-        facts = with_regular_yield(region, symbol, (stored or {}).get("facts") or None)
+        facts = figure_scale.facts_checked(with_regular_yield(region, symbol, (stored or {}).get("facts") or None))
         if facts and fresh(stored, region):
             self.mem.set(key, facts, 600)            # what _get keeps for a fresh stored page, so the next view skips the parse
         return with_reporting_name(region, symbol, facts)          # e77
@@ -2611,7 +2615,7 @@ class Pages:
 
     def get(self, region: str, symbol: str, co: dict) -> dict | None:
         """The company's facts as served: stored or built (see `_get`), with `adjust` applied."""
-        f = with_reporting_name(region, symbol, self._get(region, symbol, co))          # e77
+        f = figure_scale.facts_checked(with_reporting_name(region, symbol, self._get(region, symbol, co)))          # e77, ov252
         if f and self.adjust:
             try:
                 return self.adjust(region, symbol, f) or f

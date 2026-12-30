@@ -5,9 +5,9 @@ import { useApp } from "../lib/app";
 import { HELP } from "../lib/help";
 import type { Cadence, NewsletterPrefs } from "../lib/news";
 import { track } from "../lib/analytics";
-import { Badge, Card, CardHead, ErrorState, PlanNote, Seg, Skeleton } from "./kit";
+import { Badge, Card, CardHead, ErrorState, PlanNote, Seg, Skeleton, TitleNote } from "./kit";
 import type { IconName, Tint } from "./kit/blocks";
-import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SetBox, SetBoxes } from "./SetBox";
 
 type Key = "market_in" | "market_us" | "my_stocks";
 const ROWS: [Key, string, string, IconName, Tint][] = [["market_in", "Market brief: India", "Daily about 4:15 PM India time", "building", "green"], ["market_us", "Market brief: US", "Daily by 5:15 PM New York time", "globe", "blue"],

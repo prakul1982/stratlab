@@ -1,4 +1,5 @@
 // tax106: taxes paid per year and a filed return's losses, as the Tax report and Tax tools edit them (lib/advanceTax.ts).
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -41,8 +42,9 @@ test("tax106: both pages carry taxes paid and the filed return; the total card p
   assert.match(report, /<TaxesPaidCard key=\{y\.fy\} fy=\{y\.fy\} stamp=\{taxStamp\(y\)\} onChanged=\{load\} \/>/);          // (changed on purpose, Release 225: read again when the estimate changes)
   assert.match(report, /<FiledReturnCard filed=\{rep\.filed\}/);
   assert.match(report, /\{ id: "tax-paid", name: "Taxes paid and still to pay", tab: "Taxes paid"/);      // (changed on purpose, web246: the redesigned page, a part under the picture)
-  const tools = read("src/pages/money/TaxToolsPage.tsx");
-  assert.match(tools, /<TaxesPaid key=\{v\.fy\} v=\{v\}/);
+  const tools = taxTools();
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: the lines and the payments open under the sum they are in; the statement is a box)
+  assert.match(tools, /<LinesTable rows=\{lines\}/); assert.match(tools, /<PaymentsTable fy=\{v\.fy\} rows=\{paid\}/); assert.match(tools, /<StatementDoor key=\{v\.fy\} v=\{v\}/); assert.match(tools, /<AskTds v=\{v as PaidView\}/);
   assert.match(tools, /<FiledReturnLoader /);
   const paid = read("src/components/TaxesPaid.tsx");
   assert.match(paid, /Not tax advice|not tax advice/);

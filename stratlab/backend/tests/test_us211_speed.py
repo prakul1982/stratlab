@@ -156,6 +156,36 @@ def test_a_kept_page_of_the_same_figures_is_not_built_again(slow):
     assert slow["made"] == [1]
 
 
+def test_a_release_builds_no_page_again_in_a_burst(slow, monkeypatch):
+    """ov252: after a release (the engine's versions moved, the figures not) the kept pages are served as they are and built again one a turn,
+    or at once for a deck somebody asks for."""
+    slow["gate"].set()
+    names = ["ships", "boats", "ferries", "tugs"]
+    see = lambda n, **k: theme_routes.page_dive("IN", n, {**slow["m"], "_library": n}, None, **k)       # noqa: E731
+    for n in names:
+        see(n, wait=10)
+    _ready()
+    assert len(slow["made"]) == 4
+    monkeypatch.setattr(served, "code", lambda: "the next release")
+    clock = [time.time() + 3600]
+    monkeypatch.setattr(theme_routes.time, "time", lambda: clock[0])
+    monkeypatch.setitem(served._release, "at", 0.0)
+    for _ in range(3):                                        # every theme opened, again and again
+        for n in names:
+            assert see(n)["mark"].startswith("build")
+            _ready()
+    assert len(slow["made"]) == 5
+    clock[0] += served.RELEASE_GAP + 1
+    got = [see(n) for n in names]
+    _ready()
+    assert len(slow["made"]) == 6 and all(g["mark"] for g in got)
+    # a deck asked for: its theme is built at once, and the kept one is served meanwhile
+    left = next(n for n in names if served.get("IN", n, True)["code"] != "the next release")
+    assert see(left, asked=True)["mark"].startswith("build")
+    _ready()
+    assert len(slow["made"]) == 7 and served.get("IN", left, True)["code"] == "the next release"
+
+
 def test_a_deck_still_being_drawn_answers_preparing_and_is_kept_for_the_next_ask(monkeypatch):
     monkeypatch.setattr(theme_routes, "BEHIND_ON", True)
     gate, key = threading.Event(), ("us211", "deck")

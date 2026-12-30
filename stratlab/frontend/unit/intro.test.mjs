@@ -140,5 +140,5 @@ test("the tours' note: keyboard, a live region, a focus trap, and it waits for i
   assert.doesNotMatch(read("src/components/IntroOffer.tsx"), /autoFocus|\.focus\(/);
   // "Take the tour" opens the list; a space's id opens its tour
   const onb = read("src/components/Onboarding.tsx");
-  assert.match(onb, /setTour\(t && TOUR_IDS\.includes\(t\) \? \{ tour: t, step: 0 \} : "pick"\)/);
+  assert.match(onb, /setTour\(t && TOUR_IDS\.includes\(t\) \? \{ tour: t, step \} : "pick"\)/);
 });

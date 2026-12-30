@@ -229,6 +229,9 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   // (Release 225) a word of the text that explains itself has no box: it wraps with its line; the same words in a box still count
   expect(await fire(`<p style="width:74px">of <button style="all:unset">Total debt / equity</button></p>`), "R4 a word in the text").not.toContain("R4");
   expect(await fire(`<p style="width:74px"><button style="all:unset;border:1px solid #333">Total debt / equity</button></p>`), "R4 the same in a box").toContain("R4");
+  // (30 Dec 2026) a row's own name that opens the row: it wraps as a row's name does; a button in the same row still counts
+  expect(await fire(`<div class="kb-row" style="width:120px"><button class="kb-cover" style="padding:0;display:inline-flex">ITR due date for the year (audit cases)</button></div>`), "R4 a row's name").not.toContain("R4");
+  expect(await fire(`<div class="kb-row" style="width:120px"><button style="width:70px">Delete my holdings</button></div>`), "R4 a button in a row").toContain("R4");
   // R5 labels of different heights push the controls out of line
   expect(await fire(`<div class="k-form"><div class="k-field"><label>A label that is long enough to wrap onto a second line here</label><input></div><div class="k-field"><label>Short</label><input></div><div class="k-field" style="width:150px"><label>Another very long label for wrapping</label><input></div></div>`), "R5 controls at different y").toContain("R5");
   // R6 a four-line hint squeezed under one box of a row of boxes
