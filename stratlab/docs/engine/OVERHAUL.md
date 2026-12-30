@@ -139,11 +139,11 @@ Every agent commits often; this file gets a line per finished piece under "Done"
 
 ## Done
 - 30 Dec: Release 253, memory and the payments pause (task G's memory step and the owner's pause), live and checked.
-(nothing yet)
+- 30 Dec: failure notices (the owner: some fifty a day): PR 611. A push to a draft tests nothing; the `report` label on a draft lists its failures once without red checks; ready for review runs the strict set. The overhaul's branch has it already. So: push the draft freely, take the label off and put it on again for a full list (about hourly), and mark ready only when a whole space is done.
 
 ### Where it stands (30 Dec, 4:00 pm IST)
-- **Release 253 is live** (PR 610, 02f19dd, 30 Dec 3:47 pm IST): less memory; the payments pause is ON (Admin, Money, Payments), Plans and Account say so on phone and computer. Left: read the memory after half an hour and after a day (it was 1.53 GB before).
-- **Shared branch:** PR 609 (draft, `claude/overhaul`), with Release 253 merged in. GitHub's full run fell from 105 to 80 to about 55 failing browser tests, backend all green; layout faults from 86 to 49 to 7 (then the new group pages, fixed). Each run is sorted per lane in `/tmp/hold/ov/<lane>/run<N>.md`. In it: the side menu, the shared boxes, and:
+- **Release 253 is live** (PR 610, 02f19dd, 30 Dec 3:47 pm IST): less memory; the payments pause is ON (Admin, Money, Payments), Plans and Account say so on phone and computer. Memory half an hour later: 0.81 GB, flat (1.54 GB just before). Left: read it again after a day.
+- **Shared branch:** PR 609 (draft, `claude/overhaul`), with Release 253 merged in. GitHub's full run fell from 105 to 80 to 16 different failing browser tests (run on 6dcbc7ab9), one backend test (the utilities snapshot, with the engine lane); layout faults from 86 to 49 to 7 (then the new group pages, fixed). Each run is sorted per lane in `/tmp/hold/ov/<lane>/run<N>.md`. In it: the side menu, the shared boxes, and:
   - Money: home, Holdings, X-ray, Net worth, Mutual funds, Tax report, Tax tools, US stocks tax, Test a SIP. Left: ITR, Rates and the rest (lane A, `ov-a`).
   - My space, Today's brief, Calendar, Watchlist, Settings, AI assistant, Account, Help, the pop-ups, invite, app, All features. Left: Plans, built, waits for the payments pause to be merged in (lane B, `ov-b`).
   - Trade: home, Options builder, Positioning, F&O changes, Forward test, notebook, test result, library, import, options backtest, paper trading. Left: the rest (lane C, `ov-c`).
