@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openRow } from "./calm-kit";
 
 // Release 15, the page frame (owner, 7 Nov), in the fake world: sections that close and move, remembered across a reload; "Show less"
 // after "Show all"; the "Estimate only" note at the top; one click that acts at once everywhere; the kit's calendar; no light stripe
@@ -250,6 +251,7 @@ test("a date box opens the kit's calendar on its first click; a day picks; Esc a
 // ---------- 7: no light stripe ----------
 test("a table that does not scroll has no painted edge or fade at its right side", async ({ page }) => {
   await open(page, "/tax-report");
+  await openRow(page, "tax-steps");          // (changed on purpose, 30 Dec 2026, Tax report as approved: its tables stand in the boxes under the year)
   await expect(page.locator("main .k-tbl-wrap").first()).toBeVisible({ timeout: 30_000 });
   const edges = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".k-tbl-wrap, .table-wrap"))
     .filter((w) => w.scrollWidth <= w.clientWidth + 1)

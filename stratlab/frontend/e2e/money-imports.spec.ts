@@ -39,7 +39,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
   // (and the import is a box under its button in the title row)
   await holdingsBox(page, "import");
   // Start again: the dialog names the count, and Cancel sends nothing
-  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   await expect(page.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
   await page.getByRole("radio", { name: "Start again with this file" }).click();
   await page.getByRole("button", { name: "Read this file" }).click();
@@ -53,7 +53,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
 
   // the same file again, confirmed: the old stocks go
   await holdingsBox(page, "import");
-  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   await page.getByRole("radio", { name: "Start again with this file" }).click();
   await page.getByRole("button", { name: "Read this file" }).click();
   await ask.getByRole("button", { name: "Replace my holdings" }).click();
@@ -65,7 +65,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
   await page.reload();
   await expect(table.getByText("BHARTIARTL", { exact: true })).toBeVisible({ timeout: 30_000 });
   await holdingsBox(page, "import");
-  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + kite);
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + kite);
   await expect(page.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
   await page.getByRole("button", { name: "Read this file" }).click();
   await expect(page.getByText("Read as a Zerodha Kite file")).toBeVisible({ timeout: 30_000 });
@@ -75,7 +75,7 @@ test("MONEY-2: a holdings file adds by default; Start again asks first, naming w
 
   // LIVE10B-024: a file naming stocks already held adds nothing until the user says these are more shares
   await holdingsBox(page, "import");
-  await page.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "icici_direct_portfolio.csv");
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "icici_direct_portfolio.csv");
   await expect(page.getByTestId("holdings-mode-note")).toContainText("you're asked before anything is added");
   const before = imports();
   await page.getByRole("button", { name: "Read this file" }).click();
@@ -93,7 +93,7 @@ test("MONEY-6a/1: a file with good and bad lines says exactly what was saved and
   await settle(page);
   // Instinct's file: lower-case column names, one good line and each kind of bad one
   const csv = "symbol,quantity,avg_price\nINFY,10,1500\nSBIN,notanumber,abc\n,7,500\nTATAMOTORS,-5,800\nFAKESYM123,3,100\n";
-  await page.getByLabel("Holdings file").setInputFiles({ name: "lower.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles({ name: "lower.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(page.getByText("1 stock saved.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("4 lines couldn't be matched (below).")).toBeVisible();
   const missed = page.getByRole("table", { name: "Lines that couldn't be matched" });
@@ -115,7 +115,7 @@ test("MONEY-6a: a refused file shows the columns that are read and the broker fi
   expect((await request.delete(`${API}/holdings`, { headers: auth(u) })).ok()).toBeTruthy();
   const errors = await open(page, "/holdings", "No holdings yet", sessionAs(u.token, u.id, u.email));
   await settle(page);
-  await page.getByLabel("Holdings file").setInputFiles({ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("these,are,not\nmy,holdings,at all\n") });
+  await page.getByLabel("Holdings file", { exact: true }).setInputFiles({ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("these,are,not\nmy,holdings,at all\n") });
   await expect(page.getByTestId("upload-problem")).toBeVisible({ timeout: 30_000 });
   const how = page.getByTestId("holdings-format");
   await expect(how).toContainText("Symbol (or ISIN), Quantity and Average price");

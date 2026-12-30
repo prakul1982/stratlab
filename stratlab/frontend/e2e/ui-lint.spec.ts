@@ -301,6 +301,8 @@ test("rules fire on known-bad layouts and stay quiet on good ones", async ({ pag
   const head = (gap: number) => `<main><h1 style="margin:0;font-size:28px;line-height:34px">Notebook</h1><p style="margin:0">What it tests</p><div class="k-card" style="margin-top:${gap}px;height:100px">About</div></main>`;
   expect(await fire(head(80)), "R21 blank band").toContain("R21");
   expect(await fire(head(24)), "R21 normal gap").not.toContain("R21");
+  // a part of a picture drawn as a card of its own (.inv-board, the Invest pages) is the first card, and is checked like any other card
+  expect(await fire(`<main><h1 style="margin:0">IPOs</h1><div class="k-card viz-card inv-board"><section class="viz-part" style="border:1px solid #888;height:300px"></section><div class="k-card" style="height:100px;border:1px solid #888">List</div></div></main>`), "R21 a part drawn as a card").not.toContain("R21");
   // R22 change rows whose tags differ in width push the name to a different x ("Leaving F&O", "Lot size", "Expiry or session")
   const tagRow = (tag: string, fixed: boolean) => `<div style="display:flex;gap:8px;align-items:center"><span class="badge" style="${fixed ? "width:140px" : ""}">${tag}</span><a href="#">RELIANCE</a></div>`;
   expect(await fire(`<div>${["Leaving F&O", "Lot size", "Expiry or session"].map((t) => tagRow(t, false)).join("")}</div>`), "R22 names out of column").toContain("R22");

@@ -10,8 +10,10 @@ every LOOK_EVERY seconds to see whether anything else has. An entry made under e
 passed the checks of its day."""
 from __future__ import annotations
 
+import threading
 import time
 
+from .. import engine_door, engine_watch
 from . import hashing, versions
 from .store import Store, _pack, _unpack
 
@@ -80,9 +82,52 @@ def put(r: str, tid: str, dives: dict, of: str, stamp, mode: str = "v2", store=N
         if dive is None:                    # no gated figure in this build: every plan is served "all", and an older cut of it goes
             store.backend.drop(KIND, _key(r, tid, variant))
             continue
-        entry = {"dive": dive, "built": now, "of": of, "code": code(), "map": stamp, "mode": mode, "gated": dives.get("gated") is not None}
+        entry = {"dive": dive, "built": now, "of": of, "code": code(), "check": engine_door.check_key(), "map": stamp, "mode": mode, "gated": dives.get("gated") is not None}
         store.backend.put(KIND, _key(r, tid, variant), _pack(entry), label=tid, region=r)
     _due.discard((r, tid))
+
+
+_fit_lock = threading.Lock()
+_unfit: dict = {}                 # (market, theme id, plan variant) -> (the entry's time, today's checks) found not to pass (bounded)
+
+
+def fit(r: str, tid: str, entry: dict, ok: bool = True, store=None) -> bool:
+    """ov252 (one door): whether a kept page passes today's checks. One kept since they last changed did when it was made. An older one is checked
+    once, on the model it was made from (its totals and medians worked out again, its page's words and figures; under a second, one at a time), and then
+    says so; one that fails, or whose model can't be read any more, is not served: it is built again. Never raises."""
+    now, dive = engine_door.check_key(), entry.get("dive") or {}
+    if entry.get("check") == now or not dive.get("docspec_web"):
+        return True
+    variant = "gated" if dive.get("engine_plan") == "gated" else "all"
+    k, at = (r, tid, variant), (entry.get("built"), now)
+    with _fit_lock:
+        if _unfit.get(k) == at:
+            return False
+        store = store if store is not None else Store()
+        try:
+            from . import plan_gate
+            from .contracts import model_from_json
+            from .gates import figures as F
+            from .gates.run import run_docs
+            raw = store.get_model(dive.get("engine_key") or "")
+            if raw is None:
+                raise LookupError("its model is not kept any more")
+            model = plan_gate.for_viewer(model_from_json(raw), variant == "all", store)
+            docs = {"web": dive["docspec_web"]}
+            bad = [f for f in F.check(model, {}) + run_docs(model, docs, scenes=dive.get("scenes")).findings + engine_door.spec_faults("web", docs["web"])
+                   if engine_door.blocks(f)]
+            if not bad:
+                entry["check"] = now
+                store.backend.put(KIND, _key(r, tid, variant), _pack(entry), label=tid, region=r)
+                engine_watch.passed("theme", r, tid, part="kept page")
+                return True
+            engine_door.tell("theme", r, tid, str((dive.get("header") or {}).get("name") or tid), bad, "kept page")
+        except Exception as e:
+            print("theme engine: kept page not checked, it is built again:", r, tid, type(e).__name__, str(e)[:120])
+        if len(_unfit) > 300:
+            _unfit.clear()
+        _unfit[k] = at
+        return False
 
 
 def stamp(r: str, tid: str) -> tuple:

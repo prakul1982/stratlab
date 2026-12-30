@@ -141,7 +141,8 @@ test("R15 #16, #17: Market today's mood: the headlines read sits under the mood;
 });
 
 test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O row says Not F&O; F&O rows fill in", async ({ page }, info) => {
-  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week,next-week", "Results this week and next");
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=IN&scope=all&look=list&when=both", "Results this week and next");
   await expect(page.getByTestId("results-count")).toHaveText("20 companies", { timeout: 30_000 });
   await expect(page.getByText("Reading the option prices")).toHaveCount(0, { timeout: 20_000 });
   const tables = page.getByRole("table", { name: /^Results on/ });
@@ -169,10 +170,12 @@ test("R15 #11: Results' Implied column only on days with an F&O stock; a non-F&O
 
 test("R15 #13: Find a company's search spans its card, the chips under it", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "a phone's box is the card's width anyway");
-  const errors = await open(page, "/research", "Find a company");
-  const card = page.locator("section.k-card").filter({ has: page.getByRole("heading", { name: "Find a company" }) });
+  // (changed on purpose, 30 Dec 2026, picture 57: the box needs no title of its own, and India or the US stands before the search in one row)
+  const errors = await open(page, "/research", "Look up a company");
+  const card = page.getByTestId("lookup-find");
   const [c, box] = [await card.boundingBox(), await card.getByRole("combobox").or(card.locator("input")).first().boundingBox()];
-  expect(box!.width).toBeGreaterThan(c!.width * 0.85);
+  expect(box!.width).toBeGreaterThan(c!.width * 0.7);
+  expect(c!.x + c!.width - (box!.x + box!.width), "the search ends where its card does").toBeLessThan(40);
   await sane(page, errors);
 });
 
@@ -211,7 +214,7 @@ test("R15 #4: Holdings' import is one row, the upload and a chip a connected bro
   await expect(page.getByText("Read 3 holdings from Upstox.")).toBeVisible({ timeout: 15_000 });
   await expect(up.getByTestId("cell-working")).toHaveCount(0);
   // a file picked: its name with Add (chosen) or Start again, Read and Cancel
-  await card.getByLabel("Holdings file").setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
+  await card.getByLabel("Holdings file", { exact: true }).setInputFiles(HOLDINGS_FILES + "upstox_holdings.csv");
   const pending = card.getByTestId("holdings-pending");
   await expect(pending).toContainText("upstox_holdings.csv");
   await expect(pending.getByRole("radio", { name: "Add to my holdings" })).toBeChecked();
@@ -295,20 +298,21 @@ test("R15 #19: Forward test: the form, the address and the alert's steps are thr
   await sane(page, errors);
 });
 
-test("R15 #20: Chart replay's New replay is three compact rows", async ({ page }, info) => {
+// (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: what to replay, from when and both buttons stand on one row on a computer, the candle size under it)
+test("R15 #20: Chart replay's form is compact, its fields and buttons on one row", async ({ page }, info) => {
   const who = r15(info, 0);
-  const errors = await open(page, "/trade/replay", "New replay", sessionAs(who.token, who.id, who.email));
-  const card = page.getByRole("region", { name: "New replay" });
-  const random = card.getByRole("button", { name: "Random stock and date" });
+  const errors = await open(page, "/trade/replay", "Start a replay", sessionAs(who.token, who.id, who.email));
+  const card = page.getByRole("region", { name: "Start a replay" });
+  const random = card.getByRole("button", { name: "Surprise me" });
   const chips = card.getByRole("group", { name: "Candle size" }).first();
   const pick = card.getByRole("form", { name: "Pick a stock and a date" });
   const start = pick.getByRole("button", { name: "Start replay" });
-  const date = pick.getByLabel("Start date").first();
+  const date = pick.getByLabel("From").first();
   await expect(random).toBeVisible();
   if (info.project.name === "desktop") {
     const mid = async (l: typeof random) => { const b = (await l.boundingBox())!; return b.y + b.height / 2; };
-    const [c, r] = [await chips.boundingBox(), await random.boundingBox()];
-    expect(r!.y, "the random button beside the candle sizes").toBeLessThan(c!.y + c!.height);
+    expect(Math.abs(await mid(random) - await mid(start)), "Surprise me beside Start replay").toBeLessThan(6);
+    expect((await chips.boundingBox())!.y, "the candle sizes under the row").toBeGreaterThan(await mid(start));
     expect(Math.abs(await mid(start) - await mid(date)), "the start date and Start replay on one row").toBeLessThan(12);
     const market = pick.getByLabel("Market");
     if (await market.count()) {

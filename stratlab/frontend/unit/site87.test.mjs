@@ -70,7 +70,7 @@ test("side by side ends level: panels stretch, a column's last card fills it; th
   assert.match(css, /\.grid2 > \.space-col > :last-child, \.k-cols > \.space-col > :last-child \{ flex: 1 0 auto; \}/);
   assert.match(css, /\.k-card > \.k-card-head \+ \.k-tbl-wrap:not\(\.pinhead\):not\(\.stack\)/);
   // (updated on purpose, Release 241, the owner's calm rule: a table's CSV is on its own row, so the card's menu no longer has it)
-  assert.match(read("src/components/Research.tsx"), /say\.current\(symbols\.length \? \{ name: `watchlist \$\{label\}`/);
+  assert.match(read("src/components/invest/WatchBoxes.tsx"), /say\.current\(symbols\.length \? \{ name: `watchlist \$\{label\}`/);
   assert.match(read("src/pages/SpaceHomes.tsx"), /csv: watchCsv, body:/);
   const sec = read("src/components/kit/Section.tsx");
   assert.match(sec, /\.\.\.frame\.extra\.map\(\(e\) => \(\{ \.\.\.e, ok: true \}\)\),/);
@@ -98,7 +98,9 @@ test("THEMES page: a market switch clears the open theme (or opens the other mar
   assert.match(page, /setRegion\(to, \(p\) => p\.delete\("q"\)\);/);
   assert.match(page, /for \(const name of twinNames\(open, to\)\)/);
   assert.match(page, /if \(q && foreignTheme\(q, region\)\)/);
-  assert.match(page, /const items = useLibrary\(region, text\)\.filter\(\(i\) => !foreignTheme\(i\.name, region\)\);/);
+  // (changed on purpose, the redesign of 30 Dec 2026: the page itself asks for the library, for its boxes and its chips alike)
+  assert.match(page, /const library = useLibrary\(region, text\), items = \(library\.items \?\? \[\]\)\.filter\(\(i\) => !foreignTheme\(i\.name, region\)\);/);
+  assert.match(page, /const mine = got\.region === region;/, "never a moment of the other market's themes after a switch");
   assert.match(read("src/lib/research.ts"), /const p = new URLSearchParams\(params\); p\.set\("region", r\); edit\?\.\(p\); setParams\(p, \{ replace: true \}\);/);
 });
 

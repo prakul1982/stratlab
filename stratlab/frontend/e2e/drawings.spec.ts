@@ -354,8 +354,8 @@ test("a replay chart takes drawings too, kept apart from any symbol", async ({ p
   const welcome = page.getByRole("dialog", { name: "What brings you here?" });
   if (await welcome.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) { await welcome.getByRole("button", { name: /^All of it/ }).click(); await page.goto("/trade/replay"); }
   await page.getByRole("group", { name: "Candle size" }).getByRole("button", { name: "Daily" }).click();
-  await page.getByRole("button", { name: "Random stock and date" }).click();
-  await expect(page.getByTestId("rp-label")).toHaveText("Hidden symbol", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Surprise me" }).click();
+  await expect(page.getByTestId("rp-label")).toHaveText("Hidden stock", { timeout: 30_000 });          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: renamed)
   const chart = page.getByTestId("price-chart");
   await expect(chart).toHaveAttribute("data-bars", /\d+/);
   await pickTool(page, chart, phone, "Lines", "Horizontal line");
@@ -363,7 +363,7 @@ test("a replay chart takes drawings too, kept apart from any symbol", async ({ p
   await count(chart, 1);
   await page.getByRole("button", { name: "Next candle" }).click();
   await count(chart, 1);
-  await expect(page.getByTestId("rp-label")).toHaveText("Hidden symbol");
+  await expect(page.getByTestId("rp-label")).toHaveText("Hidden stock");
   await request.delete(`${API}/trade/replay`, { headers: h });
 });
 

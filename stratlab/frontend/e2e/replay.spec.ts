@@ -45,23 +45,25 @@ test("chart replay: a hidden random replay, practice orders, finish into the jou
   const auth = { Authorization: `Bearer load-${n}` };
   expect((await request.delete(`${API}/trade/journal`, { headers: auth })).ok()).toBeTruthy();
   expect((await request.delete(`${API}/trade/replay`, { headers: auth })).ok()).toBeTruthy();
-  const errors = await open(page, "/trade/replay", "New replay", sessionFor(n));
+  const errors = await open(page, "/trade/replay", "Start a replay", sessionFor(n));
   await expect(page.getByText("No practice trades yet")).toBeVisible();
   await sane(page, errors);
 
   await page.getByRole("group", { name: "Candle size" }).getByRole("button", { name: "Daily" }).click();
-  await page.getByRole("button", { name: "Random stock and date" }).click();
-  await expect(page.getByTestId("rp-label")).toHaveText("Hidden symbol", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Surprise me" }).click();
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: "Surprise me", one box with the account and the order beside the chart, a trade is bought or sold first and closed)
+  await expect(page.getByTestId("rp-label")).toHaveText("Hidden stock", { timeout: 30_000 });
   const chart = page.getByTestId("price-chart");
   await expect(chart).toHaveAttribute("data-bars", /\d+/);
   const before = Number(await chart.getAttribute("data-bars"));
-  await expect(page.getByTestId("rp-progress")).toHaveText(/^Candle 0 of \d+$/);
+  await expect(page.getByTestId("rp-progress")).toHaveText(/^0 of \d+ candles$/);
 
   await page.getByLabel("Quantity").fill("10");
-  await page.getByRole("button", { name: "Long", exact: true }).click();
-  await expect(page.getByTestId("rp-position")).toHaveText(/^Long 10 at /);
+  await page.getByRole("button", { name: /^Buy at the last close, ₹/ }).click();
+  await expect(page.getByTestId("rp-position")).toHaveText("10 shares");
+  await expect(page.getByTestId("rp-player")).toContainText(/Bought at\s*₹/);
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next candle" }).click();
-  await expect(page.getByTestId("rp-progress")).toHaveText(/^Candle 3 of /);
+  await expect(page.getByTestId("rp-progress")).toHaveText(/^3 of \d+ candles$/);
   await expect(chart).toHaveAttribute("data-bars", String(before + 3));
   await expect(chart).toHaveAttribute("data-markers", "1");
   // a stop picked on the chart: the button arms the chart, a click on the candles sets it below the price
@@ -69,9 +71,9 @@ test("chart replay: a hidden random replay, practice orders, finish into the jou
   await expect(chart).toHaveAttribute("data-picking", "true");
   await page.getByRole("button", { name: "Stop on chart" }).click();
   await expect(chart).toHaveAttribute("data-picking", "false");
-  await page.getByRole("button", { name: "Flat" }).click();
-  await expect(page.getByTestId("rp-position")).toHaveText("None");
-  await expect(page.getByTestId("rp-closed")).toHaveText(/^1 \([01] won\)$/);
+  await page.getByRole("button", { name: "Close the trade" }).click();
+  await expect(page.getByTestId("rp-position")).toHaveText("Nothing");
+  await expect(page.getByTestId("rp-closed")).toHaveText(/^1, (1|none) made money$/);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.waitForTimeout(1500);
   await page.getByRole("button", { name: "Pause" }).click();
@@ -88,7 +90,7 @@ test("chart replay: a hidden random replay, practice orders, finish into the jou
   const which = page.getByTestId("filter-bar").getByRole("combobox", { name: "Account", exact: true });
   await expect(which.locator("option", { hasText: "Practice (1)" })).toHaveCount(1, { timeout: 30_000 });
   await which.selectOption({ label: "Practice (1)" });
-  await expect(page.getByRole("heading", { name: "1 closed trade" })).toBeVisible();
+  await expect(page.getByTestId("j-trades").getByRole("heading").first()).toHaveText(/^Every trade\s*1 closed$/);          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the trades stand in a card of their own)
   await expect(page.getByText("Chart replay", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await which.selectOption({ label: "Real trades (0)" });
   await expect(page.getByText("No real trades yet")).toBeVisible();

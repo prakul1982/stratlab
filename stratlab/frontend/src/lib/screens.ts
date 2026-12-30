@@ -67,7 +67,11 @@ export interface SavedScreen {
 }
 export interface SavedPage { items: SavedScreen[]; limit: number; count: number; email: string | null; email_confirmed: boolean }
 
+/** A ready screen the page starts from, with how many companies meet it now. */
+export interface ReadyScreen { id: string; filters: Filters; count: number }
+
 export const screensApi = {
+  ready: (r: Region) => api<{ region: Region; indexed: number; screens: ReadyScreen[] }>(`/research/screens/ready?region=${r}`),
   meta: (r: Region) => api<ScreenMeta>(`/research/screens/meta?region=${r}`),
   run: (r: Region, filters: Filters, sort: string, desc: boolean, offset = 0, points?: string[], periods?: string[]) =>
     api<ScreenResult>("/research/screens/run", { method: "POST", body: { region: r, filters, sort, desc, offset, limit: 100, ...(points && !offset ? { points } : {}), ...(periods?.length ? { periods } : {}) } })

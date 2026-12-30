@@ -26,7 +26,7 @@ from app.deckkit import versions as deckkit_versions  # noqa: E402  (rm199: move
 
 
 def test_a_kept_deck_is_keyed_by_the_figures_still_being_read_and_one_made_meanwhile_is_not_stored(monkeypatch):
-    from app import computed, main
+    from app import computed, engine_door, main
     region, m, f = bank_theme()[:3]
     dives = {"now": {"metrics_pending": ["A", "B"], "metrics_families": {"A": "bank", "B": "bank"}}}
     built, stored = [], []
@@ -39,7 +39,7 @@ def test_a_kept_deck_is_keyed_by_the_figures_still_being_read_and_one_made_meanw
 
     def file_for(kind, fmt, r, theme, m_, dive, profile, **k):
         built.append(len(dive["metrics_pending"]))
-        return f"deck {len(dive['metrics_pending'])}".encode()
+        return engine_door.checked(f"deck {len(dive['metrics_pending'])}".encode())          # (changed on purpose, ov252: a file the last check passed)
     engine_files(monkeypatch, file_for)
     real_get = computed.get
     monkeypatch.setattr(computed, "get", lambda kind, key, **kw: None if kind == "deck:theme" else real_get(kind, key, **kw))

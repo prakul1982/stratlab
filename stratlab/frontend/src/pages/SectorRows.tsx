@@ -11,6 +11,7 @@ import { evenScale, swarmSpots } from "../lib/vizMarks";
 import { Card, DataTable, ErrorState, Signed, type Column } from "../components/kit";
 import { Behind, BehindPart, Facts, filterChips, FilterBar, FindBox, fits, holdsOf, HowMade, Lead, parseCustom, Pick, PickMany, Plot, useCompaniesRow, ViewControls, type Drawn, type Mark } from "../components/viz";
 import "./sectors.css";
+import { Figures, type InvestFigure } from "../components/invest/Figures";
 
 /* Sector rotation's rows (Release 241): each sector a row with every company in it as a circle at its own move, the middle company marked, and the
  * sector's middle move over six periods beside it. The rotation map is the page's other view. Figures: the closes the Heatmap reads. */
@@ -61,6 +62,16 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
     const a = best[0], z = best[best.length - 1], say = (x: number) => (against ? `${pct(x, 1).replace("%", " points")} against the ${heatmap!.index.name}` : pct(x, 1));
     return `${a.name} led ${past}: its middle company ${against ? `was ${say(a.mid[p]!)}` : `${a.mid[p]! < 0 ? "fell" : "rose"} ${Math.abs(a.mid[p]!).toFixed(1)}%`}. ${z.name} was last, at ${pct(z.mid[p]!, 1).replace("%", against ? " points" : "%")}.`;
   }, [best, past, p, against, heatmap]);
+  // the four figures over the picture: who led and who was last over the period, the best over a year (or the past month when the period is the year), and how many rose
+  const figures = useMemo((): InvestFigure[] => {
+    if (best.length < 2) return [];
+    const a = best[0], z = best[best.length - 1], long = p === 5 ? 2 : 5, far = orderSectors(found, "mid", long).filter((r) => r.mid[long] != null)[0], up = best.filter((r) => r.mid[p]! > 0).length;
+    const say = (x: number) => (against ? pct(x, 1).replace("%", " pts") : pct(x, 1)), tone = (x: number) => (x > 0 ? "up" : x < 0 ? "down" : undefined) as "up" | "down" | undefined, one = (r: SectorRow) => `${r.name}, its middle company`;
+    const named = p > 5 ? "your dates" : spans[p].toLowerCase();
+    return [{ label: `Led over ${named}`, value: say(a.mid[p]!), tone: tone(a.mid[p]!), note: one(a), icon: "upload", tint: "green" }, { label: `Last over ${named}`, value: say(z.mid[p]!), tone: tone(z.mid[p]!), note: one(z), icon: "download", tint: "red" },
+      ...(far ? [{ label: `Best over ${spans[long].toLowerCase()}`, value: say(far.mid[long]!), tone: tone(far.mid[long]!), note: one(far), icon: "upload", tint: "green" } as InvestFigure] : []),
+      { label: `${v.g === "industry" ? "Industries" : "Sectors"} that ${against ? `beat the ${heatmap?.index.name}` : "rose"}`, value: `${up} of ${best.length}`, note: over, icon: "layers", tint: "blue" }];
+  }, [best, found, p, against, heatmap, spans.join(), v.g, over]); // eslint-disable-line react-hooks/exhaustive-deps
   const biggest = Math.max(1, ...rows.flatMap((r) => r.tiles.map((t) => (v.r === "tv" ? t.tv : t.cap) ?? 0)));
   const line = heatmap ? dayLine(heatmap, false, "map", (d) => fmtDate(d), region === "IN" ? "IST" : "ET") : null;
   const pts = (x: number | null, i: number) => (x == null ? "–" : against ? pct(x, 1).replace("%", " pts") : pct(x, i ? 1 : 2));
@@ -72,7 +83,7 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
     ...spans.map((k, i): Column<SectorRow> => ({ key: `m${i}`, header: k, numeric: true, cell: (r) => <Signed value={r.mid[i]} fmt={(x) => pts(x, 1)} />, sortValue: (r) => r.mid[i], csv: (r) => (r.mid[i] == null ? null : Math.round(r.mid[i]! * 100) / 100), csvHeader: `Middle company, ${k} (${against ? "pts against the index" : "%"})` })),
     { key: "b", header: "Rose most", cell: (r) => (r.first?.r[p] == null ? "–" : <>{r.first.s} <span className="move-under"><Signed value={r.first.r[p]} fmt={(x) => pct(x, 1)} /></span></>), sortValue: (r) => r.first?.r[p] ?? null, csv: (r) => r.first?.s ?? null },
     { key: "w", header: "Fell most", cell: (r) => (r.last?.r[p] == null ? "–" : <>{r.last.s} <span className="move-under"><Signed value={r.last.r[p]} fmt={(x) => pct(x, 1)} /></span></>), sortValue: (r) => r.last?.r[p] ?? null, csv: (r) => r.last?.s ?? null },
-    { key: "m", header: "Market value", numeric: true, cell: (r) => bigMoney(r.cap * unit, ccy), sortValue: (r) => r.cap, csv: (r) => Math.round(r.cap), csvHeader: `Market value (${heatmap?.cap_unit ?? ""})` },
+    { key: "m", header: "Market value", numeric: true, cell: (r) => (r.cap > 0 ? bigMoney(r.cap * unit, ccy) : "–"), sortValue: (r) => r.cap || null, csv: (r) => (r.cap > 0 ? Math.round(r.cap) : null), csvHeader: `Market value (${heatmap?.cap_unit ?? ""})` },
   ];
   const about = `Each figure is the ${word}'s middle company: half of its companies did better, half worse. One very large or very small company doesn't move it.`;
   const every = `Every ${word}: its middle company over ${spans.length > 6 ? "seven" : "six"} periods`;
@@ -99,12 +110,14 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
       </FilterBar>
       {why && <p className="k-note" role="status">{why}</p>}
       {got === "error" ? <ErrorState title="The sectors couldn't be read just now">Try again in a moment. The rotation map is read apart from these.</ErrorState> : (
-        <Card label={`Every company by ${word}`} testId="sr-card" className="viz-card">
+        <>
+        <Figures figures={figures} wait={heatmap ? 0 : 4} label="The period in figures" />
+        <Card label={`Every company by ${word}`} testId="sr-card" className="viz-card inv-board">
           <div className="viz-part">
             <div className="viz-headline"><h2>Every company {p === 4 ? "over the year to date" : over}{against ? `, against the ${heatmap?.index.name}` : ""}{heatmap && <span className="viz-count-of" data-testid="sr-count">{n < all ? `${n.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")}` : n.toLocaleString("en-IN")} companies in {rows.length} {rows.length === 1 ? word : words}</span>}</h2>
               <ViewControls><Pick label="Order" value={v.o} fallback="mid" options={ORDERS} onChange={(o) => set({ o })} testId="sr-order" /><Pick label="Size by" value={v.r} fallback="cap" options={SIZES} onChange={(r) => set({ r })} testId="sr-size" />
                 <Pick label="Show" value={against ? "vs" : "move"} fallback="move" options={heatmap && !index ? SHOWS.slice(0, 1) : SHOWS} onChange={(s) => set({ s })} testId="sr-show" /></ViewControls></div>
-            <p className="k-note sr-how">Each circle is a company, the upright line the {word}'s middle one. Beside it, the middle company over each period{line ? <>. {line.lead}{line.day}{line.tail}</> : ""}.</p>
+            <p className="k-note sr-how">Beside the circles, the middle company of each {word} over each period{line ? <>. {line.lead}{line.day}{line.tail}</> : ""}.</p>
             <div className="sr-rows" data-n={spans.length} >
               <div className="sr-row sr-head" aria-hidden="true"><span>{word === "sector" ? "Sector" : "Industry"}</span><span className="sr-ends"><i>{pct(-scale.end, 0)}{scale.under ? " or more" : ""}</i><i>0%</i><i>{pct(scale.end, 0)}{scale.over ? " or more" : ""}</i></span>
                 <span className="sr-cells">{spans.map((k, i) => <span key={k} data-on={i === p ? "" : undefined}>{SHORT(k, i)}</span>)}</span></div>
@@ -112,12 +125,13 @@ export function SectorRows({ region, onDay }: { region: Region; onDay: (d: strin
               {heatmap && !rows.length && <p className="k-note sr-none">No {word} matches these filters.</p>}
               <ul aria-label={`The ${words}, one row each`}>{rows.map((r) => <Row key={r.name} r={r} p={p} off={off} end={scale.end} size={v.r} biggest={biggest} region={region} ccy={ccy} unit={unit} say={pts} spans={spans} fulls={fulls} only={picked.length === 1} onPick={() => set({ sec: picked.length === 1 ? "" : r.name })} />)}</ul>
             </div>
+            <p className="k-note sr-key"><span className="viz-key up">A company that {against ? "beat the index" : "rose"}</span><span className="viz-key down">One that {against ? "did worse" : "fell"}</span><span className="viz-key sr-mark">The middle company</span></p>
             {small.length > 0 && <p className="k-note">{small.length === 1 ? `One more ${word} has` : `${small.length} more ${words} have`} fewer than {least} companies: More filters draws {small.length === 1 ? "it" : "them"}, and How these figures are made names {small.length === 1 ? "it" : "each"}.</p>}
             {heatmap && heatmap.members > heatmap.tiles.length && <p className="k-note">These are the {heatmap.tiles.length} largest of {heatmap.members.toLocaleString("en-IN")} companies.</p>}
           </div>
-        </Card>)}
+        </Card></>)}
       {heatmap && <Behind page="sectors" rows={[
-        rows.length > 0 && { id: "sectors", testId: "sr-table", name: `Every ${word}`, count: rows.length, what: "its middle company over each period, how many rose, and the ones that moved most",
+        rows.length > 0 && { id: "sectors", open: "wide", testId: "sr-table", name: `Every ${word}`, count: rows.length, what: "its middle company over each period, how many rose, and the ones that moved most",
           csv: { name: `${words} ${region}`, label: every, columns: cols, rows }, body: () => <BehindPart label={every} info={about}><DataTable stack compact label={every} columns={cols} rows={rows} rowKey={(r) => r.name} /></BehindPart> },
         companies,
         { id: "made", name: "How these figures are made", what: "the closes read, the middle company, and the rotation map", body: () => (

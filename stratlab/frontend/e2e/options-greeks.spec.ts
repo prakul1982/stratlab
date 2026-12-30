@@ -248,7 +248,11 @@ test("options session: the open trade's Greeks and payoff today, with the slider
   const held = { model: MODEL, spot: SPOT, legs: legs.map((l) => l.g), model_legs: modelLegs, complete: true,
     net: { delta: now.delta, gamma: now.gamma, theta: now.theta, vega: now.vega, pnl: now.pnl }, close_charges: { total: 101.3, orders: 4 } };
   const { errors } = await open(page, "/options/s/s9", { "/live/sessions/s9": snap, "/options/greeks": held });
-  const box = page.getByTestId("session-model");
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the payoff, the legs and the four Greeks stand open; the model in full, with its sliders, is the box "The model")
+  await expect(page.getByTestId("session-payoff").locator(".opt-today")).toHaveCount(1);
+  await expect(page.getByTestId("session-greeks").getByRole("listitem").first()).toContainText("Delta");
+  await openRow(page, "model");
+  const box = page.locator('#model');
   await expect(box).toBeVisible();
   await expect(box.getByTestId("greeks-table").locator("tbody tr")).toHaveCount(5);
   await expect(box).toContainText("After charges takes off ₹118 paid so far and about ₹101 to close what's open.");

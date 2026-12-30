@@ -209,5 +209,43 @@ def f9(model: ThemeModel) -> list[Finding]:
     return out
 
 
+def f10(model: ThemeModel) -> list[Finding]:
+    """ov252: every total, median and count worked out again from the figures of the companies it names, and one set of companies everywhere: the
+    theme's are its parts' together, each in one part, and no total or median holds a company its part doesn't count."""
+    from statistics import median
+
+    from ..model.build import counted_amounts
+    parts = {f"layer:{x.def_.id}": set(x.members) for x in model.layers}
+    every = [s for ms in parts.values() for s in ms]
+    parts["theme"] = set(every)
+    out = [Finding(code="F10", severity="P0", subject=s, message="counted in two parts") for s in sorted({s for s in every if every.count(s) > 1})]
+    amounts = counted_amounts(model)
+    for a in model.aggregates.values():
+        ms = parts.get(a.scope)
+        if ms is None or a.method not in ("sum", "median", "count"):
+            continue
+        if strange := sorted(set(a.members) - ms):
+            out.append(Finding(code="F10", severity="P0", subject=a.id, message=f"holds {', '.join(strange[:4])}, not counted there"))
+        want = None
+        if a.metric == "members" and a.method == "count":
+            want = float(len(ms))
+        elif a.method == "sum" and a.metric in ("revenue", "cap"):
+            got = amounts[a.scope][0 if a.metric == "revenue" else 1]
+            want = sum(got[s] for s in a.members if s in got) if a.members else None
+        elif a.method == "median" and a.metric != "net_all":
+            vals = []
+            for s in a.members:
+                f = model.companies[s].figures
+                fv = next((g[a.metric] for g in (f.figures, f.lender, f.insurer, f.us) if a.metric in g), None) if f else None
+                if fv is None or fv.value is None:
+                    vals = None                      # an industry's own measure, held elsewhere: its own checks read it
+                    break
+                vals.append(fv.value)
+            want = median(vals) if vals else None
+        if want is not None and (a.value is None or abs(a.value - want) > max(0.0051, abs(want) * 1e-6)):
+            out.append(Finding(code="F10", severity="P0", subject=a.id, message=f"is {a.value} and its companies' figures give {want:.4f}"))
+    return out
+
+
 def check(model: ThemeModel, figs: dict[str, CompanyFigures], pieces: dict[str, str] | None = None) -> list[Finding]:
-    return f1(figs, pieces) + f2(model) + f3(model) + f4(model) + f5(model) + f6(model) + f7(model) + f8(model) + f9(model)
+    return f1(figs, pieces) + f2(model) + f3(model) + f4(model) + f5(model) + f6(model) + f7(model) + f8(model) + f9(model) + f10(model)

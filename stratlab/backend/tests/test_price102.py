@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app import billing, db, offers, plans
+from app import billing, db, engine_door, offers, plans
 from app.config import settings
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -323,7 +323,7 @@ def test_the_free_deck_route_gives_one_marked_pdf_a_month(monkeypatch):
     monkeypatch.setattr(theme_routes, "_routes", lambda: None)
     made = []
     # (changed on purpose, R211: the route says how long it waits for the file; the stand-in takes it)
-    monkeypatch.setattr(theme_routes, "deck_file", lambda R, r, theme, m, profile, fmt, biz, marked=False, wait=None: made.append((theme, fmt, marked)) or b"%PDF-1.4")
+    monkeypatch.setattr(theme_routes, "deck_file", lambda R, r, theme, m, profile, fmt, biz, marked=False, wait=None: made.append((theme, fmt, marked)) or engine_door.checked(b"%PDF-1.4"))          # (changed on purpose, ov252: a file the last check passed)
     monkeypatch.setattr(theme_routes, "market_day", lambda r: datetime(2026, 11, 28).date())
     free = {"id": "u1", "plan": "free", "_plan": "free", "created_at": "2026-11-20T00:00:00+05:30"}
     assert theme_routes.theme_dive_deck("Defence", "IN", "pdf", profile=free).status_code == 200

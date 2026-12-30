@@ -34,7 +34,7 @@ export function useCompaniesRow({ id = "companies", testId, title, name, tiles, 
   ];
   const on = all.filter((c) => (cols ? cols.split(".") : SHOWN).includes(c.key) || (c.key === `d${OWN}` && first === c.key)).map((c) => c.key);         // the period typed is always in it
   const columns: Col[] = [
-    { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (t) => <Link className="link" to={`/research/${market}/${encodeURIComponent(t.s)}`}><b>{t.s}</b>{t.n && t.n.replace(/\s/g, "").toUpperCase() !== t.s.toUpperCase() && <> <span className="k-muted">{t.n}</span></>}</Link>, get: (t) => t.s, csv: (t) => t.n } as Col,
+    { key: "n", header: "Company", rowHeader: true, wrap: true, cell: (t) => <Link className="link" to={`/research/${market}/${encodeURIComponent(t.s)}`}><b>{t.s}</b>{t.n && t.n.replace(/\s/g, "").toUpperCase() !== t.s.toUpperCase() && <span className="k-sub-line k-muted">{t.n}</span>}</Link>, get: (t) => t.s, csv: (t) => t.n } as Col,
     { key: "sym", header: "Symbol", csvOnly: true, cell: (t) => t.s, get: (t) => t.s, csv: (t) => t.s } as Col,
     ...all.filter((c) => on.includes(c.key)),
   ].map((c) => ({ ...c, sortable: true }));

@@ -4,17 +4,22 @@ import { api } from "../lib/api";
 import { bigMoney, fmtDate, inrCompact, pct, price, safeHref } from "../lib/format";
 import { homeRegion } from "../lib/homeMarket";
 import { TYPED, useViewState } from "../lib/viewState";
-import { aboutUsdBig, changeSign, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundFile, type FundPage as Fund, type FundPlan,
-  type Holding, type ReturnRow } from "../lib/funds";
+import { aboutUsdBig, changeWords, fromCrore, fromLakh, leadPlan, monthName, periodName, type FundFile, type FundPage as Fund, type FundPlan,
+  type ReturnRow } from "../lib/funds";
+import { riskTint } from "../lib/fundsView";
 import { DEBT, EQUITY, SHARES, below, factWords, held, ladder, leadFacts, narrow, ratingOf, sizeOf, periodDays, sumBy, type Held, type HeldFilter, type SizeBy } from "../lib/fundBook";
 import { Card, DataTable, ErrorState, PlanNote, Seg, Signed, Skeleton, type Column } from "../components/kit";
-import { Behind, CalmHead, FigureStrip, FilterBar, MadeOf, Pick, filterChips, holdsOf, type BehindRow } from "../components/viz";
+import { Tag } from "../components/kit/blocks";
+import { Behind, CalmHead, FilterBar, Pick, filterChips, holdsOf, type BehindRow } from "../components/viz";
 import { ReturnLine } from "../components/fund/ReturnLine";
 import { Bars, HoldMap, ReturnBars, type ColourBy } from "../components/fund/HoldMap";
+import { EachMonth, GoodYears, SameShares, WhereMoney } from "../components/fund/FundBoxes";
+import { Figures } from "../components/invest/Figures";
+import "../components/invest/invest.css";
 
 /* One mutual fund (feat207mf; Release 241, picture 53): its size, cost, NAV and risk; everything it held at a month's end as tiles, from the listed shares to bonds and
  * cash, coloured by what the month did; its returns beside its benchmark and its category; and every figure behind them in closed tables. The holdings are the fund house's
- * own monthly file, linked. Every line on Basic and Pro; the largest five shares and each group's share on Free. Facts as filed; never a view on the fund. */
+ * own monthly file, linked; under them the money put in each month, each year and the funds with the same shares (the redesign, 88). Every line on Basic and Pro; the largest five shares and each group's share on Free. Facts as filed; never a view on the fund. */
 
 const pts = (v: number | null | undefined) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)} pts`);
 const per = (v: number | null | undefined, d = 2) => (v == null ? "–" : `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}%`);
@@ -58,25 +63,28 @@ export function FundPage() {
   const launch = v.plans.map((p) => p.launch).filter(Boolean).sort()[0] ?? null;
   const file = h?.url ?? b?.url ?? null, house = h?.house ?? b?.house ?? "";
   const setMonth = (m: string) => setParams((p) => { const q = new URLSearchParams(p); if (m === v.months?.[0]) q.delete("month"); else q.set("month", m); return q; }, { replace: true, preventScrollReset: true });
+  const five = ["5y", "3y", "1y"].map((p) => v.returns.find((r) => r.period === p && (side === "direct" ? r.direct : r.regular) != null)).find(Boolean) ?? null, year = five ? (side === "direct" ? five.direct : five.regular) as number : null, against = five ? bench(five, side) : null;
+  const largest = b?.groups.length ? [...b.groups].sort((x, y) => y.pct - x.pct)[0] : null, cut = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
   const figures = [
     { label: "Size", value: aum == null ? "–" : bigMoney(aum, "INR"), note: aum != null && rate ? `${aboutUsdBig(aum, rate)}, on ${fmtDate(v.perf_date)}` : v.perf_date ? `on ${fmtDate(v.perf_date)}` : "not in AMFI's table" },
     v.one_plan ? { label: "Yearly cost", value: per(ter?.regular), note: ter ? "its one plan" : "not matched in the TER disclosure" }
-      : { label: "Yearly cost, direct", value: per(ter?.direct), note: ter ? `regular ${per(ter.regular)}` : "not matched in the TER disclosure" },
-    { label: v.one_plan ? "NAV" : `NAV, ${lead?.plan || side}${lead && /growth/i.test(lead.option) ? " growth" : lead?.option ? ` ${lead.option.toLowerCase()}` : ""}`, value: lead ? price(lead.nav, "INR") : "–", note: lead?.date ? `on ${fmtDate(lead.date)}` : undefined },
-    { label: "Risk", value: v.risk || "–", note: v.risk_benchmark ? `benchmark: ${v.risk_benchmark}` : undefined },
-    ...(h ? [{ label: "Listed Indian shares", value: per(h.equity_pct), note: `${h.total_rows} ${h.total_rows === 1 ? "company" : "companies"}, ${fmtDate(h.as_of)}` }]
-      : b?.groups[0] ? [{ label: "Its largest part", value: per([...b.groups].sort((x, y) => y.pct - x.pct)[0].pct), note: [...b.groups].sort((x, y) => y.pct - x.pct)[0].label.toLowerCase() }] : []),
+      : { label: "Yearly cost", value: per(ter?.direct), note: ter ? `direct plan; regular ${per(ter.regular)}` : "not matched in the TER disclosure" },
+    { label: v.one_plan ? "One unit" : `One unit, ${lead?.plan || side}`, value: lead ? price(lead.nav, "INR") : "–", note: lead ? [lead.option && !/growth/i.test(lead.option) ? lead.option.toLowerCase() : "", lead.date ? `on ${fmtDate(lead.date)}` : ""].filter(Boolean).join(", ") : undefined },
+    { label: "Risk", value: v.risk || "–", note: v.risk_benchmark ? (cut(v.risk_benchmark) === cut(v.risk) ? "same as its index" : `its index: ${v.risk_benchmark}`) : undefined, icon: "warn" as const, tint: v.risk ? riskTint(v.risk) : "grey" as const, tone: /^(very )?high$/.test(cut(v.risk)) ? "due" as const : undefined },
+    ...(h ? [{ label: "In Indian shares", value: per(h.equity_pct), note: `${h.total_rows} ${h.total_rows === 1 ? "company" : "companies"}, ${fmtDate(h.as_of)}`, icon: "pie" as const, tint: "blue" as const }]
+      : largest ? [{ label: "Its largest part", value: per(largest.pct), note: largest.label.toLowerCase(), icon: "pie" as const, tint: "blue" as const }] : []),
+    ...(five && year != null ? [{ label: periodName(five.period), value: `${pct(year, 1)}${five.period === "1y" ? "" : " a year"}`, note: against != null ? `its index ${pct(against, 1)}` : "no index figure", tone: year < 0 ? "down" as const : "up" as const, icon: "line" as const }] : []),
   ];
 
   return (
     <div className="k-page fund-page">
       <CalmHead title={v.name} info={<>{v.method} {v.disclaimer}</>} infoLabel="Where the figures come from"
-        lede={<>{v.amc || "Mutual fund"}, {v.category || "Open-ended fund"}{v.benchmark ? <>, measured against the <b>{v.benchmark}</b></> : null}.{v.report ? ` Returns to ${fmtDate(v.report)}.` : ""}</>}>
+        lede={<>{v.amc || "Mutual fund"}, {(v.sub?.name ?? v.category)?.toLowerCase() || "open-ended fund"}{v.benchmark ? <>, measured against the <b>{v.benchmark}</b></> : null}.{v.report ? ` Returns to ${fmtDate(v.report)}.` : ""}</>}>
         {file && <a className="btn quiet" href={safeHref(file)} target="_blank" rel="noopener noreferrer">{house}'s own file</a>}
         {back}
       </CalmHead>
 
-      <Holdings v={v} figures={<FigureStrip label="The fund at a glance" figures={figures} />} onMonth={setMonth} side={side} setSide={setSide} launch={launch} rate={homeRegion() === "US" ? rate : null} />
+      <Holdings v={v} figures={<Figures label="The fund at a glance" figures={figures} cols={figures.length > 4 ? 3 : undefined} />} onMonth={setMonth} side={side} setSide={setSide} launch={launch} rate={homeRegion() === "US" ? rate : null} />
       <p className="k-small k-muted">Past returns are as published; they don't say what comes next. Not investment advice.</p>
     </div>
   );
@@ -116,16 +124,17 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
   const debt = b && v.full ? narrow(all, { show: "all", moved: "any", industry: "all", share: "any" }).filter((x) => DEBT.has(x.group)) : [];
   const lent = debt.reduce((n, x) => n + x.pct, 0);
   const industries = sumBy(all.filter((x) => x.group === EQUITY && x.note), (x) => x.note);
+  const where = !!b && b.groups.filter((g) => g.pct > 0).length > 1;
   const owed = b ? below(b) : [], facts = b ? leadFacts(b.facts) : [];
 
   return (
     <>
-      <Card className="fund-card">
-        {figures}
+      {figures}
+      <Card className="viz-card inv-board fund-card" label="What it holds and what it returned">
         {all.length > 0 ? (
-          <section className="fund-part" id="fund-map" aria-label="What it holds">
-            <header>
-              <h2>{h && !b ? "Stocks it held" : "What it held"} at the end of {monthName(now)}{some ? `: ${more} of ${total}` : ""}</h2>
+          <section className="viz-part fund-part" id="fund-map" aria-label="What it holds">
+            <header className="viz-headline">
+              <h2>{h && !b ? "Stocks it held" : "What it held"} at the end of {monthName(now)}</h2><span className="k-note" data-testid="fund-lines">{some ? `${more.toLocaleString("en-IN")} of ` : ""}{total.toLocaleString("en-IN")} {total === 1 ? "line" : "lines"}</span>
               <FilterBar chips={chips} onReset={() => reset(FILTERS)} moreSet={extra} more={[
                 { name: "Narrow it", children: <>
                   {notes.length > 1 && <Pick label="Industry or rating" value={f.industry} fallback="all" onChange={(x) => set({ industry: x })} options={[{ value: "all", label: "All" }, ...notes.map((n) => ({ value: n, label: n }))]} />}
@@ -154,40 +163,41 @@ function Holdings({ v, figures, onMonth, side, setSide, launch, rate }: { v: Fun
             {!v.full && <PlanNote plan="basic">The largest {v.free_rows} shares are named{h ? ` of ${h.total_rows}` : ""}. Every holding, with the change since the month before, is on the {v.plan_name} plan.</PlanNote>}
           </section>
         ) : (
-          <section className="fund-part" id="fund-map"><h2>What it holds</h2>
+          <section className="viz-part fund-part" id="fund-map"><h2>What it holds</h2>
             <p className="k-small k-muted" id="fund-holdings">This fund house's monthly portfolio isn't read by StratLab yet. Portfolios are read for {v.coverage.houses.map((x) => x.name).join(", ")} funds so far: each fund house publishes its own, in its own layout.</p></section>
         )}
-        {b && b.groups.length > 1 && <MadeOf title="Where the money is" note={`on ${fmtDate(as_of)}, share of the fund`}
-          parts={b.groups.filter((g) => g.pct > 0).map((g) => ({ id: g.key, name: g.label, value: g.pct, lead: `${g.lines.toLocaleString("en-IN")} ${g.lines === 1 ? "line" : "lines"}${g.prev_pct != null ? `, ${per(g.prev_pct)} the month before` : ""}` }))} />}
-        {(v.returns.length > 0 || industries.length > 1) && (
-          <div className="fund-two">
+        {(where || v.returns.length > 0) && (
+          <div className="viz-sides fund-two" data-one={where && v.returns.length > 0 ? undefined : ""}>
+            {where && <section className="viz-part fund-part" data-testid="made-of" aria-label="Where the money is"><header className="viz-headline"><h2>Where the money is</h2><span className="k-note">on {fmtDate(as_of)}, share of the fund</span></header>
+              <WhereMoney parts={b!.groups.map((g) => ({ id: g.key, name: g.label, pct: g.pct, before: g.prev_pct ?? null, lines: g.lines }))} /></section>}
             {v.returns.length > 0 && (
-              <section className="fund-part" id="fund-returns-picture" aria-label="Return a year">
-                <header><h2>{view.period === "each" ? "Return a year" : "Return between two days"}</h2>
-                  <div className="fund-tools">{lead && <Pick label="Period" value={view.period} fallback="each" onChange={(x) => set({ period: x })} custom={{ kind: "dates", min: lead.launch ?? undefined, max: lead.date ?? undefined }}
+              <section className="viz-part fund-part" id="fund-returns-picture" aria-label="Return a year">
+                <header className="viz-headline"><h2>{view.period === "each" ? "Return a year" : "Return between two days"}</h2></header>
+                {/* on a line of their own, so its title and the one beside it stay level */}
+                <div className="fund-tools">{lead && <Pick label="Period" value={view.period} fallback="each" onChange={(x) => set({ period: x })} custom={{ kind: "dates", min: lead.launch ?? undefined, max: lead.date ?? undefined }}
                     options={[{ value: "each", label: "Each one" }, ...["1y", "3y", "5y", "10y"].filter((p) => !lead.launch || !lead.date || (periodDays(p, lead.date, null)?.start ?? "") >= lead.launch).map((p) => ({ value: p, label: periodName(p) })), ...(lead.launch ? [{ value: "since", label: "Since launch" }] : [])]} />}
-                  {!v.one_plan && <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} />}</div></header>
-                {view.period !== "each" && lead ? <ReturnLine fund={v.id} plan={lead} period={view.period} /> : <ReturnBars names={{ bench: v.benchmark || "Its benchmark", cat: v.sub ? `Other ${v.sub.name.toLowerCase()} funds` : "Its category" }}
+                  {!v.one_plan && <Seg label="Plan" value={side} onChange={(x) => setSide(x as "direct" | "regular")} options={[{ value: "direct", label: "Direct plan" }, { value: "regular", label: "Regular plan" }]} />}</div>
+                {view.period !== "each" && lead ? <ReturnLine fund={v.id} plan={lead} period={view.period} /> : <ReturnBars names={{ bench: v.benchmark ? `Its index, ${v.benchmark}` : "Its index", cat: v.sub ? `The average ${v.sub.name.toLowerCase()} fund` : "The average fund of its kind" }}
                   rows={v.returns.map((r) => ({ period: periodName(r.period), fund: side === "direct" ? r.direct : r.regular, bench: bench(r, side), cat: (side === "direct" ? r.cat_direct : r.cat_regular) ?? null, n: (side === "direct" ? r.cat_direct_n : r.cat_regular_n) ?? null }))} />}
               </section>
             )}
-            {industries.length > 1 && v.full && (
-              <section className="fund-part" aria-label="By industry"><header><h2>Its shares by industry</h2><span className="k-note">Share of the fund</span></header>
-                <Bars label="Shares by industry" rows={industries} tall={industries.length > 10} /></section>
-            )}
           </div>
         )}
-        {v.returns.length === 0 && <section className="fund-part"><h2>Returns</h2><p className="k-small k-muted">This fund isn't in AMFI's fund performance table{v.reading ? " yet (it is being read for the first time)" : ""}, so its returns aren't shown.</p></section>}
+        {industries.length > 1 && v.full && (
+          <section className="viz-part fund-part" aria-label="By industry"><header className="viz-headline"><h2>Its shares by industry</h2><span className="k-note">share of the fund, and how many companies</span></header>
+            <Bars label="Shares by industry" rows={industries} cols /></section>
+        )}
+        {v.returns.length === 0 && <section className="viz-part fund-part"><h2>Returns</h2><p className="k-small k-muted">This fund isn't in AMFI's fund performance table{v.reading ? " yet (it is being read for the first time)" : ""}, so its returns aren't shown.</p></section>}
         {lent >= 5 && (
-          <div className="fund-two">
-            <section className="fund-part" aria-label="How what it lends is rated"><header><h2>How what it lends is rated</h2><span className="k-note">{per(lent, 1)} of the fund</span></header>
+          <div className="viz-sides fund-two">
+            <section className="viz-part fund-part" aria-label="How what it lends is rated"><header className="viz-headline"><h2>How what it lends is rated</h2><span className="k-note">{per(lent, 1)} of the fund</span></header>
               <Bars label="By rating" rows={sumBy(debt, (x) => (x.isin ? ratingOf(x.note) : "Overnight, no rating"))} /></section>
-            <section className="fund-part" aria-label="When it is paid back"><header><h2>When it is paid back</h2><span className="k-note">from {fmtDate(as_of)}</span></header>
+            <section className="viz-part fund-part" aria-label="When it is paid back"><header className="viz-headline"><h2>When it is paid back</h2><span className="k-note">from {fmtDate(as_of)}</span></header>
               <Bars label="By time left" rows={ladder(debt, as_of)} /></section>
           </div>
         )}
-        {facts.length > 1 && <FigureStrip label="What the house's file says of the whole fund" figures={facts.map((x) => ({ label: x[0] === "turnover_ex" ? "Turnover, no arbitrage" : x[1], value: factWords(x, inrCompact), note: `${b!.house}'s file, ${monthName(b!.month)}` }))} />}
       </Card>
+      {facts.length > 1 && <Figures label="What the house's file says of the whole fund" figures={facts.map((x) => ({ label: x[0] === "turnover_ex" ? "Turnover, no arbitrage" : x[1], value: factWords(x, inrCompact), note: `${b!.house}'s file, ${monthName(b!.month)}` }))} />}
       <Behind page="fund" rows={tables(v, list, side, launch, rate)} />
     </>
   );
@@ -197,8 +207,8 @@ const bench = (r: ReturnRow, side: "direct" | "regular") => (r.period === "since
 
 /** Every figure behind the pictures, a closed table each. */
 function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: string | null, rate: number | null): (BehindRow | null | false)[] {
-  const h = v.holdings, b = v.book ?? null, seen = new Set(list.map((x) => x.id)), shares = (h?.rows ?? []).filter((r) => seen.has(r.isin)), rest = v.full ? list.filter((x) => x.group !== EQUITY && !x.rest) : [];
-  const hc = h ? holdingColumns(v, rate) : [], oc = otherColumns(b?.prev_month ?? null, rate), rc = returnColumns(side), hist = v.ter?.history ?? [];
+  const h = v.holdings, b = v.book ?? null, lead = leadPlan(v.plans, side), named = list.filter((x) => !x.rest), lines = named.length;
+  const ec = everyColumns(v, named, h?.prev_month ?? b?.prev_month ?? null, rate), rc = returnColumns(side), hist = v.ter?.history ?? [];
   const facts = b?.facts ?? [], factCols: Column<(typeof facts)[number]>[] = [
     { key: "k", header: "What", rowHeader: true, wrap: true, cell: (x) => x[1] }, { key: "v", header: "Figure", numeric: true, cell: (x) => factWords(x, inrCompact) }];
   const navCols: Column<NonNullable<typeof b>["navs"][number]>[] = [
@@ -220,28 +230,29 @@ function tables(v: Fund, list: Held[], side: "direct" | "regular", launch: strin
     { key: "f", header: `${house}'s file`, sortValue: (x) => (x.url ? 1 : 0), csv: (x) => x.url ?? v.page ?? "", cell: (x) => <a className="link" href={safeHref(x.url ?? v.page ?? "")} target="_blank" rel="noopener noreferrer">{x.url ? "Open the file" : `One of ${x.files} on the house's page`}</a> },
     { key: "h", header: "On this page", sortValue: (x) => (x.held ? 1 : 0), csv: (x) => (x.held ? "yes" : "no"), cell: (x) => (x.held ? <Link className="link" to={`?month=${x.month}`} preventScrollReset>See it drawn</Link> : <span className="k-muted">The file only</span>) }];
   return [
-    h && { id: "fund-holdings", open: "wide", testId: "row-holdings", name: "Listed Indian shares", count: v.full ? shares.length : h.total_rows, what: v.full ? `share of the fund, value, shares, change since ${monthName(h.prev_month)}` : `the largest ${v.free_rows} on this plan`,
-      csv: v.full ? { name: `${v.name} holdings`, columns: hc, rows: shares } : null,
+    (h || (b && v.full && b.total_lines > 0)) && { id: "fund-holdings", open: "wide", testId: "row-holdings", name: v.full && b ? "Everything it holds" : v.full ? "Every listed share it holds" : "The largest shares it holds", count: lines, icon: "list", tint: "blue",
+      what: v.full ? "each line's share of the fund, its value and what the month did" : `the largest ${v.free_rows} of ${h?.total_rows ?? 0} on this plan`, csv: { name: `${v.name} holdings`, columns: ec, rows: named },
       body: () => <>
-        {v.full && h.counts && h.prev_month && <p className="k-small k-muted">Since {monthName(h.prev_month)}: {h.counts.added ?? 0} added shares, {h.counts.cut ?? 0} cut, {h.counts.new ?? 0} new, {h.counts.exited ?? 0} no longer held, {h.counts.same ?? 0} unchanged.</p>}
-        <DataTable label="Holdings" rows={shares} rowKey={(r) => r.isin} columns={hc} stack empty="No listed share fits the filters over the picture." /></> },
-    left.length > 0 && { id: "fund-left", tab: "No longer held", name: `No longer held since ${monthName(h!.prev_month)}`, count: left.length, what: "what each was a month before", csv: { name: `${v.name} no longer held`, columns: leftCols, rows: left },
+        {v.full && h?.counts && h.prev_month && <p className="k-note">Since {monthName(h.prev_month)}: {h.counts.added ?? 0} listed {h.counts.added === 1 ? "share" : "shares"} added to, {h.counts.cut ?? 0} cut, {h.counts.new ?? 0} new, {h.counts.exited ?? 0} no longer held, {h.counts.same ?? 0} unchanged.</p>}
+        <DataTable label="Holdings" rows={named} rowKey={(x) => x.id} columns={ec} stack empty="Nothing it held fits the filters over the picture." /></> },
+    !!lead?.date && { id: "fund-monthly", name: "₹10,000 put in each month", what: "what it would be worth now", icon: "pulse", tint: "blue", body: () => <EachMonth key={lead.code} fund={v.id} plan={lead} /> },
+    !!lead?.date && { id: "fund-years", name: "Good and bad years", what: "each year's change, since it began", icon: "bars", tint: "purple", body: () => <GoodYears key={lead.code} fund={v.id} plan={lead} index={v.benchmark} /> },
+    h && { id: "fund-same", name: "Funds with the same shares", what: "how much of the two is the same", icon: "layers", tint: "green", body: () => <SameShares fund={v.id} name={v.name} /> },
+    left.length > 0 && { id: "fund-left", tab: "No longer held", icon: "download", tint: "red", name: `No longer held since ${monthName(h!.prev_month)}`, count: left.length, what: "what each was a month before", csv: { name: `${v.name} no longer held`, columns: leftCols, rows: left },
       body: () => <DataTable label="No longer held" rows={left} rowKey={(x) => x.isin} columns={leftCols} /> },
-    b && v.full && b.total_lines > 0 && { id: "fund-other", tab: "Bonds and cash", name: "Bonds, cash and everything else", count: rest.length, what: "kind, rating, value, yield, the day it is paid back", csv: { name: `${v.name} other holdings`, columns: oc, rows: rest },
-      body: () => <DataTable label="Everything else it holds" rows={rest} rowKey={(x) => x.id} columns={oc} stack empty="Nothing else fits the filters over the picture." /> },
-    facts.length > 0 && { id: "fund-facts", tab: "The house's figures", name: "What the house's file says of the fund", count: facts.length, what: "turnover, maturity, yield, derivatives, income paid out", csv: { name: `${v.name} facts`, columns: factCols, rows: facts },
+    facts.length > 0 && { id: "fund-facts", tab: "The house's figures", icon: "building", tint: "teal", name: "What the house's file says of the fund", count: facts.length, what: "turnover, maturity, yield, derivatives, income paid out", csv: { name: `${v.name} facts`, columns: factCols, rows: facts },
       body: () => <DataTable label="What the file says" rows={facts} rowKey={(x) => x[0]} columns={factCols} sort={false} /> },
-    b && b.navs.length > 0 && { id: "fund-navs", tab: "NAVs", name: `NAVs over ${monthName(b.month)}`, count: b.navs.length, what: "each plan at the month's start and end", csv: { name: `${v.name} NAVs`, columns: navCols, rows: b.navs },
+    b && b.navs.length > 0 && { id: "fund-navs", tab: "NAVs over the month", icon: "line", tint: "blue", name: `NAVs over ${monthName(b.month)}`, count: b.navs.length, what: "each plan at the month's start and end", csv: { name: `${v.name} NAVs`, columns: navCols, rows: b.navs },
       body: () => <DataTable label="NAVs over the month" rows={b.navs} rowKey={(x) => x[0]} columns={navCols} /> },
-    b && b.positions.length > 0 && { id: "fund-positions", tab: "Futures and options", name: "Futures and options, contract by contract", count: b.positions.length, what: "price when opened, price now, margin", csv: { name: `${v.name} futures and options`, columns: posCols, rows: b.positions },
+    b && b.positions.length > 0 && { id: "fund-positions", tab: "Futures and options", icon: "swap", tint: "orange", name: "Futures and options, contract by contract", count: b.positions.length, what: "price when opened, price now, margin", csv: { name: `${v.name} futures and options`, columns: posCols, rows: b.positions },
       body: () => <DataTable label="Futures and options" rows={b.positions} rowKey={(x, i) => `${i}-${x[1]}`} columns={posCols} stack /> },
-    v.returns.length > 0 && { id: "fund-returns", open: "wide", name: "Returns by period", count: v.returns.length, what: `${v.one_plan ? "its one plan" : `${side} plan`}, beside the benchmark and the category's average`, csv: { name: `${v.name} returns`, columns: rc, rows: v.returns },
+    v.returns.length > 0 && { id: "fund-returns", icon: "percent", tint: "green", name: "Returns by period", count: v.returns.length, what: `${v.one_plan ? "its one plan" : `${side} plan`}, beside the benchmark and the category's average`, csv: { name: `${v.name} returns`, columns: rc, rows: v.returns },
       body: () => <DataTable label="Returns by period" rows={v.returns} rowKey={(r) => r.period} columns={rc} sort={false} grid /> },
-    { id: "fund-plans", tab: "Plans", name: "Plans and options", count: v.plans.length, what: "NAV, scheme code, launch day", csv: { name: `${v.name} plans`, columns: pc, rows: v.plans },
+    { id: "fund-plans", tab: "Plans and launch", icon: "wallet", tint: "orange", name: "Plans, options and launch days", count: v.plans.length, what: "one unit's price, scheme code, launch day", csv: { name: `${v.name} plans`, columns: pc, rows: v.plans },
       body: () => <DataTable label="Plans and options" rows={v.plans} rowKey={(p) => p.code} columns={pc} stack /> },
-    hist.length > 0 && { id: "fund-cost", tab: "Yearly cost", name: "Yearly cost over time", count: hist.length, what: `each expense ratio in force, the last from ${fmtDate(v.ter!.date)}`, csv: { name: `${v.name} expense ratios`, columns: terCols, rows: [...hist].reverse() },
+    hist.length > 0 && { id: "fund-cost", tab: "Cost over time", icon: "coins", tint: "gold", name: "Yearly cost over time", count: hist.length, what: `each expense ratio in force, the last from ${fmtDate(v.ter!.date)}`, csv: { name: `${v.name} expense ratios`, columns: terCols, rows: [...hist].reverse() },
       body: () => <DataTable label="Expense ratios" rows={[...hist].reverse()} rowKey={(x) => x.date} columns={terCols} /> },
-    (v.files?.length ?? 0) > 0 && { id: "fund-files", tab: "Monthly files", name: "Every monthly file the house lists", count: v.files!.length, what: "each month's own file, and the ones drawn on this page", csv: { name: `${v.name} monthly files`, columns: fileCols, rows: v.files! },
+    (v.files?.length ?? 0) > 0 && { id: "fund-files", tab: "Monthly files", icon: "doc", tint: "grey", name: "Every monthly file the house lists", count: v.files!.length, what: "each month's own file, and the ones drawn on this page", csv: { name: `${v.name} monthly files`, columns: fileCols, rows: v.files! },
       body: () => <DataTable label="Monthly files" rows={v.files!} rowKey={(x) => x.month} columns={fileCols} /> },
     { id: "fund-how", name: "How these figures are made", what: "where each comes from, and what isn't read",
       body: () => <div className="k-small fund-how">
@@ -275,33 +286,23 @@ const planColumns = (): Column<FundPlan>[] => [
   { key: "l", header: "Launched", numeric: true, sortValue: (p) => p.launch, csv: (p) => p.launch, cell: (p) => (p.launch ? fmtDate(p.launch) : "–") },
 ];
 
-function holdingColumns(v: Fund, rate: number | null): Column<Holding>[] {
+const MOVE_TAG = { new: ["New", "green"], added: ["Added to", "green"], cut: ["Cut", "red"], same: ["Same", "grey"] } as const;
+/** Every line the fund holds in one table: a share, a bond and cash alike, each with its share of the fund and what the month did. A column no line has a figure in is left out. */
+function everyColumns(v: Fund, rows: Held[], before: string | null, rate: number | null): Column<Held>[] {
+  const change = (x: Held) => (x.moved === "unknown" || x.qtyChange == null || x.moved === "same" ? "" : `${x.qtyChange > 0 ? "+" : "−"}${whole(Math.abs(x.qtyChange))}${x.group === EQUITY ? " shares" : ""}`);
   return [
-    { key: "n", header: "Company", rowHeader: true, wrap: true, sortValue: (r) => r.name, csv: (r) => r.name, cell: (r) => <>{r.symbol ? <Link className="link" to={`/research/IN/${encodeURIComponent(r.symbol)}`}>{r.name}</Link> : r.name}</> },
-    { key: "i", header: "Industry", wrap: true, sortValue: (r) => r.industry, cell: (r) => <span className="k-muted">{r.industry || "–"}</span> },
-    { key: "p", header: "Share of fund", numeric: true, sortValue: (r) => r.pct, csv: (r) => r.pct, csvHeader: "% of net assets", cell: (r) => per(r.pct) },
-    ...(v.full ? [
-      { key: "w", header: "Month before", numeric: true, sortValue: (r: Holding) => r.prev_pct ?? null, csv: (r: Holding) => r.prev_pct ?? null, csvHeader: "% of net assets, month before", cell: (r: Holding) => per(r.prev_pct) },
-      { key: "v", header: "Market value", numeric: true, sortValue: (r: Holding) => r.value_lakh ?? null, csv: (r: Holding) => r.value_lakh ?? null, csvHeader: "Market value (₹ lakh)",
-        cell: (r: Holding) => (r.value_lakh == null ? "–" : <>{inrCompact(fromLakh(r.value_lakh))}{rate ? <span className="k-sub-line">{aboutUsdBig(fromLakh(r.value_lakh), rate)}</span> : null}</>) },
-      { key: "q", header: "Shares", numeric: true, sortValue: (r: Holding) => r.qty ?? null, csv: (r: Holding) => r.qty ?? null, cell: (r: Holding) => (r.qty == null ? "–" : whole(r.qty)) },
-      { key: "c", header: "In the month", numeric: true, sortValue: (r: Holding) => r.qty_change ?? null, csv: (r: Holding) => r.qty_change ?? null, csvHeader: "Change in shares",
-        cell: (r: Holding) => <><Signed value={changeSign(r.change)}>{changeWords(r.change, r.qty_change)}</Signed>{r.restated && <span className="k-sub-line">after a bonus or split</span>}</> },
-    ] : []),
-  ];
-}
-
-function otherColumns(before: string | null, rate: number | null): Column<Held>[] {
-  return [
-    { key: "n", header: "Holding", rowHeader: true, wrap: true, cell: (x) => x.name },
-    { key: "g", header: "Kind", wrap: true, sortValue: (x) => x.kind, csv: (x) => x.kind, cell: (x) => <><span className="k-muted">{x.kind}</span>{x.note && <span className="k-sub-line">{x.note}</span>}</> },
-    { key: "r", header: "Rating or industry", csvOnly: true, csv: (x) => x.note, cell: () => null }, { key: "k", header: "ISIN", csvOnly: true, csv: (x) => x.isin ?? "", cell: () => null },
-    { key: "p", header: "Share of fund", numeric: true, sortValue: (x) => x.pct, csv: (x) => x.pct, csvHeader: "% of net assets", cell: (x) => per(x.pct) },
-    ...(before ? [{ key: "w", header: "Month before", numeric: true, sortValue: (x: Held) => x.prevPct, csv: (x: Held) => x.prevPct, csvHeader: "% of net assets, month before", cell: (x: Held) => (x.moved === "new" ? "New" : per(x.prevPct)) }] : []),
-    { key: "v", header: "Market value", numeric: true, sortValue: (x) => x.value, csv: (x) => x.value, csvHeader: "Market value (₹ lakh)", cell: (x) => <>{lakhs(x.value)}{rate && x.value != null && x.value > 0 ? <span className="k-sub-line">{aboutUsdBig(fromLakh(x.value), rate)}</span> : null}</> },
-    { key: "q", header: "Quantity", numeric: true, sortValue: (x) => x.qty, csv: (x) => x.qty, cell: (x) => (x.qty == null ? "–" : <>{whole(x.qty)}{x.qtyChange && x.moved !== "same" ? <span className="k-sub-line"><Signed value={x.qtyChange}>{`${x.qtyChange > 0 ? "+" : ""}${whole(x.qtyChange)}`}</Signed></span> : null}</>) },
-    { key: "y", header: "Yield", numeric: true, sortValue: (x) => x.ytm ?? null, csv: (x) => x.ytm ?? null, csvHeader: "Yield to maturity (%)", cell: (x) => <>{per(x.ytm)}{x.ytc != null && <span className="k-sub-line">{per(x.ytc)} to call</span>}</> },
-    { key: "m", header: "Paid back", numeric: true, sortValue: (x) => x.maturity ?? null, csv: (x) => x.maturity ?? null, cell: (x) => (x.maturity ? fmtDate(x.maturity) : "–") },
+    { key: "n", header: "Holding", rowHeader: true, wrap: true, sortValue: (x) => x.name, csv: (x) => x.name, cell: (x) => <>{x.symbol ? <Link className="link" to={`/research/IN/${encodeURIComponent(x.symbol)}`}>{x.name}</Link> : x.name}<span className="k-sub-line">{x.group === EQUITY ? x.note || x.kind : [x.kind, x.note].filter(Boolean).join(", ")}</span></> },
+    { key: "g", header: "Kind", csvOnly: true, csv: (x) => x.kind, cell: () => null }, { key: "r", header: "Industry or rating", csvOnly: true, csv: (x) => x.note, cell: () => null }, { key: "k", header: "ISIN", csvOnly: true, csv: (x) => x.isin ?? "", cell: () => null },
+    { key: "p", header: "Share of the fund", numeric: true, sortValue: (x) => x.pct, csv: (x) => x.pct, csvHeader: "% of net assets", cell: (x) => <b>{per(x.pct)}</b> },
+    ...(!v.full ? [] : [
+      ...(before ? [{ key: "w", header: "Month before", numeric: true, sortValue: (x: Held) => x.prevPct, csv: (x: Held) => x.prevPct, csvHeader: "% of net assets, month before", cell: (x: Held) => per(x.prevPct) },
+        { key: "c", header: "In the month", numeric: true, sortValue: (x: Held) => (x.qtyChange && x.qty && x.value ? (x.qtyChange * x.value) / x.qty : x.moved === "new" ? x.value : x.moved === "same" ? 0 : null), csv: (x: Held) => (x.moved === "unknown" ? null : x.qtyChange), csvHeader: "Change in quantity",
+          cell: (x: Held) => (x.moved === "unknown" ? "–" : <><Tag tint={MOVE_TAG[x.moved][1]}>{MOVE_TAG[x.moved][0]}</Tag>{change(x) && <span className="k-sub-line">{change(x)}</span>}{x.restated && <span className="k-sub-line">after a bonus or split</span>}</>) }] : []),
+      { key: "v", header: "Value", numeric: true, sortValue: (x: Held) => x.value, csv: (x: Held) => x.value, csvHeader: "Market value (₹ lakh)", cell: (x: Held) => <>{lakhs(x.value)}{rate && x.value != null && x.value > 0 ? <span className="k-sub-line">{aboutUsdBig(fromLakh(x.value), rate)}</span> : null}</> },
+      { key: "q", header: "Quantity", numeric: true, sortValue: (x: Held) => x.qty, csv: (x: Held) => x.qty, cell: (x: Held) => (x.qty == null ? "–" : whole(x.qty)) },
+      ...(rows.some((x) => x.ytm != null) ? [{ key: "y", header: "Yield", numeric: true, sortValue: (x: Held) => x.ytm ?? null, csv: (x: Held) => x.ytm ?? null, csvHeader: "Yield to maturity (%)", cell: (x: Held) => <>{per(x.ytm)}{x.ytc != null && <span className="k-sub-line">{per(x.ytc)} to call</span>}</> }] : []),
+      ...(rows.some((x) => x.maturity) ? [{ key: "m", header: "Paid back", numeric: true, sortValue: (x: Held) => x.maturity ?? null, csv: (x: Held) => x.maturity ?? null, cell: (x: Held) => (x.maturity ? fmtDate(x.maturity) : "–") }] : []),
+    ]),
   ];
 }
 

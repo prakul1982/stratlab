@@ -926,6 +926,31 @@ def no_value(region: str, rows: list[dict], f: dict, cover=_LIVE) -> dict[str, i
     return out
 
 
+# the ready screens on the Screener's page (the redesign, 30 Dec 2026): plain filters a reader starts from and changes, never a pick. The words are the page's
+READY = (("growing", {"ranges": {"sales_cagr_3y": {"min": 15}, "debt_equity": {"max": 0.5}}}),
+         ("dividend", {"ranges": {"div_yield": {"min": 2}}}),
+         ("returns", {"ranges": {"roce": {"min": 20}}}),
+         ("cheap", {"ranges": {"pe": {"max": 15}}}),                      # a company with a loss has no P/E, so it never meets this
+         ("high", {"ranges": {"from_high": {"min": -5}}}),
+         ("clean", {"red_flags": "no"}))
+_ready: dict = {}
+
+
+def ready(region: str) -> dict:
+    """Each ready screen's filters and how many companies meet them now: counted once for each reading of the index, then kept."""
+    region = region.upper() if str(region).upper() in REGIONS else "IN"
+    index = load_index(region)
+    key = (version(region), index.get("at"), len(index["rows"]))
+    kept = _ready.get(region)
+    if not kept or kept[0] != key:
+        out = []
+        for sid, filters in READY:
+            f = clean(region, filters)
+            out.append({"id": sid, "filters": f, "count": sum(1 for r in index["rows"] if matches(region, r, f))})
+        kept = _ready[region] = (key, out)
+    return {"region": region, "indexed": len(index["rows"]), "screens": kept[1]}
+
+
 def _shown(region: str, r: dict, flags: dict) -> dict:
     """One row as the table shows it, with the stock's surveillance flags today (India)."""
     out = {k: v for k, v in r.items() if k not in ("built_at", "cap_rank")}

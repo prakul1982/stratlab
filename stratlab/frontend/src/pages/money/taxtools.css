@@ -11,3 +11,5 @@
 @media (max-width: 640px) { .tt-dates { grid-template-columns: minmax(0, 1fr); gap: 10px; } .tt-do { min-height: 32px; } .tt-form { padding: 12px; } }
 /* two picks, three tabs and a button beside the title leave it no room on a smaller screen: they stand under it */
 @media (max-width: 1500px) { .calm-head[data-page-name="Tax tools"] { grid-template-columns: minmax(0, 1fr); } .calm-head[data-page-name="Tax tools"] > .calm-actions { justify-content: flex-start; } }
+/* a sum of five boxes on a small computer screen: eight figures and their commas keep the box's own space on both sides */
+@media (min-width: 901px) and (max-width: 1340px) { .tt-left .kb-sum:has(> :nth-child(5)) .kb-big { font-size: 18px; } }

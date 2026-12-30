@@ -18,7 +18,7 @@ test("the picture, the shortcut boxes and every card the page had", async ({ pag
   for (const id of ["watch", "coming"]) await expect(page.locator(`#${id}`)).toHaveAttribute("data-open", "");                // the important parts are always open
   await openAll(page);
   await expect(page.locator("#made").getByRole("link", { name: "Look up a company" })).toBeVisible();
-  for (const h of ["Your watchlist", "Coming up"]) await expect(main.getByRole("heading", { name: h, exact: true })).toBeVisible();
+  for (const h of ["Your watchlist", "Your companies ahead"]) await expect(main.getByRole("heading", { name: h, exact: true })).toBeVisible();
   await expect(main.getByRole("heading", { name: /[Rr]ed flags/ }).first()).toBeVisible();
   await expect(page.getByTestId("breadth-card")).toBeVisible();
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
@@ -53,7 +53,7 @@ test("the filters move the picture and the table together, stay in the address, 
   await expect(page.getByRole("heading", { name: new RegExp(`by its move from .* to ${to}`) })).toBeVisible();
   await clearFilters(page);
   await expect(cardOf(page, "companies").getByRole("button", { name: /^Download CSV/ })).toBeVisible();
-  await page.getByRole("radio", { name: "$ United States" }).click();
+  await page.getByRole("radio", { name: "US", exact: true }).click();   // (changed on purpose, 30 Dec 2026: the market switch reads India and US on every Invest page, as in the owner's pictures)
   await expect(page).toHaveURL(/region=US/);
   await expect(page.getByRole("heading", { name: /Every S&P 500 company/ })).toBeVisible({ timeout: 30_000 });
   await openRow(page, "breadth");

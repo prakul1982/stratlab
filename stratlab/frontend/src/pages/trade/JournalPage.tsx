@@ -2,23 +2,27 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { ET, IST, dayIn, istToday, marketTz, money, fmtDate, tzLabel, dateOnceIn } from "../../lib/format";
+import { ET, IST, dayIn, fall, istToday, marketTz, money, fmtDate, tzLabel, dateOnceIn } from "../../lib/format";
 import { track } from "../../lib/analytics";
 import { CHECKS, checksLine, heroSummary, upDown } from "../../lib/tradeUi";
 import { Info, STATUS_NAME } from "../../components/ui";
-import { DrawdownBand } from "../../components/Charts";
-import { Pencil, Plus, Trash } from "../../components/Icons";
+import { Plus, Trash } from "../../components/Icons";
 import { journalEmpty } from "../../lib/journalEmpty";
 import { JOURNAL_COVERS, JOURNAL_LEDE, journalSavedNote, journalVsTax } from "../../lib/journalTax";
 import { breakBy, HELD, JOURNAL_FILTERS, JOURNAL_VIEW, narrow, narrowed, periodDays, periods, PLANNED, SIDES, sumUp, TRADES, type JRow, type JSummary, type JTrade } from "../../lib/journalView";
 import { TYPED, useViewState } from "../../lib/viewState";
-import { Behind, BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, Pick, PictureWait, PopButton, shownColumns } from "../../components/viz";
+import { BehindPart, CalmHead, ColumnPick, filterChips, FilterBar, FindBox, holdsOf, Pick, PictureWait, PopButton, shownColumns } from "../../components/viz";
+import { Enough } from "../../components/test/FourChecks";
+import { PairLines } from "../../components/trade/PickBoxes";
+import { TradeBoxes } from "../../components/trade/TradeBoxes";
+import { Box, BoxRow, FactBoxes, FigureTiles, Rows, Tag, type IconName, type Tint } from "../../components/kit/blocks";
 import { JournalPicture, signedMoney } from "../../components/journal/JournalPicture";
-import { Badge, Card, CardHead, ChipSet, ConfirmDialog, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, Notice, PlanNote, Seg, Select, Signed, Stat, StatRow, TimeInput, UploadButton, type Column, UploadProblem, useUploadProblem, usePhone, ScrollList } from "../../components/kit";
+import { Badge, Card, CardHead, ChipSet, ConfirmDialog, CsvButton, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, Notice, PlanNote, Seg, Select, Signed, TimeInput, UploadButton, type Column, UploadProblem, useUploadProblem, usePhone, ScrollList } from "../../components/kit";
 import { Modal } from "../../components/ui";
 import type { CheckStatus, VerdictKind } from "../../lib/types";
 import "./trade.css";
 import "./journal.css";
+import "../../components/test/runpicture.css";
 import { PlanActions } from "../../components/PlanInterest";
 
 /* The real-trade journal (Trade space): import a tradebook or tax P&L, see every round trip with its charges, keep a
@@ -85,7 +89,7 @@ function holdText(t: Trade) {
 }
 
 /** A trade's day, with its time under it when the file has one. */
-const DayCell = ({ iso }: { iso: string }) => <>{day(iso)}{iso.length > 10 && <span className="k-sub-line">{iso.slice(11, 16)}</span>}</>;
+const DayCell = ({ iso }: { iso: string }) => <><span className="j-day">{day(iso)}</span>{iso.length > 10 && <span className="k-sub-line">{iso.slice(11, 16)}</span>}</>;
 const HAD = "stratlab.journal.had";
 const VIEWS: [string, string][] = [["weekday", "Day of week (entry day)"], ["hour", "Time of day"], ["tag", "Setup"], ["instrument", "Instrument"], ["hold", "Holding time"],
   ["segment", "Segment"], ["side", "Long or short"], ["mistake", "Mistakes"], ["emotion", "Feelings"]];
@@ -187,7 +191,7 @@ export function JournalPage() {
       {bar && <>
         <PopButton filled wide text="Upload files" label="Upload your trades" testId="j-upload">{j && <Bring j={j} busy={busy} mode={mode} setMode={setMode} pick={pick} fromTax={fromTax} problem={problem} />}</PopButton>
         <button type="button" className="viz-pick pop-btn" aria-label="Add a trade by hand" onClick={() => setAdding(true)}><Plus size={16} />Add a trade</button>
-        <button type="button" className="viz-pick pop-btn" onClick={() => setSetup(true)}>Capital and brokerage</button>
+        <button type="button" className="viz-pick pop-btn" onClick={() => setSetup(true)}>Money and brokerage</button>
       </>}
     </CalmHead>);
   const clearAll = () => reset([...JOURNAL_FILTERS]), off = (k: (typeof JOURNAL_FILTERS)[number]) => () => set({ [k]: JOURNAL_VIEW[k] });
@@ -213,6 +217,8 @@ export function JournalPage() {
   // the newest real (not chart-replay) trade's exit day, beside the tax report's newest (R81-020)
   const newestReal = f.period ? null : j.trades.filter((t) => t.src !== "practice").map((t) => t.exit_t.slice(0, 10)).sort().pop() ?? null;
   const n = s.n, tax = j.tax_totals.length > 0;
+  /** A breakdown's own line opens the table broken down the same way, and brings it into view. */
+  const toTrades = (by: string) => { set({ by }); document.getElementById("trades")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); };
 
   return (
     <CurrencyCtx.Provider value={j.currency}>
@@ -222,7 +228,7 @@ export function JournalPage() {
           <Card label="Bring in your trades" className="j-bring">
             <CardHead title="Bring in your trades"
               actions={<>
-                <button type="button" className="btn quiet sm" onClick={() => setSetup(true)}>Capital and brokerage</button>
+                <button type="button" className="btn quiet sm" onClick={() => setSetup(true)}>Money and brokerage</button>
                 <button type="button" className="btn quiet sm" onClick={() => setAdding(true)}><Plus size={16} />Add a trade by hand</button>
               </>} />
             <Bring j={j} busy={busy} mode={mode} setMode={setMode} pick={pick} fromTax={fromTax} problem={problem} waiting={!has && taxTrades > 0 && j.show !== "practice"} />
@@ -263,42 +269,43 @@ export function JournalPage() {
               </p>
             )}
             {!n ? <Card><EmptyState title="No trade matches these filters" action={{ label: "Clear filters", onClick: clearAll }}>{j.kept.toLocaleString("en-IN")} closed trade{j.kept === 1 ? " is" : "s are"} in this journal. Try a longer period, or fewer filters.</EmptyState></Card> : (
-              <JournalPicture ts={shown} s={s} cur={j.currency} view={f} set={set} rows={cut ? null : j.breakdowns}
+              <JournalPicture onBreak={toTrades} ts={shown} s={s} cur={j.currency} view={f} set={set} rows={cut ? null : j.breakdowns}
                 locked={j.full ? null : <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" />}
                 foot={<>{s.gross <= 0 && <><span>Before charges the trades came to {signedMoney(s.gross, j.currency)}; the charges were on top of that.</span> </>}
                   {j.show !== "real" && practice > 0 && <span>Practice trades come from <Link className="link" to="/trade/replay">chart replay</Link>: a simulation on past candles, not real trades.</span>}</>} />)}
-            <Behind page="journal" rows={[
-              n > 0 && { id: "trades", open: "wide" as const, name: `${n.toLocaleString("en-IN")} closed trade${n === 1 ? "" : "s"}`, tab: "Trades", what: "Every round trip, with your note on it", body: () => <Trades j={j} ts={shown} cut={cut} by={f.by} setBy={(by) => set({ by })} picked={f.cols} setCols={(cols) => set({ cols })} onEdit={setEditing} />, testId: "j-trades" },
-              n > 0 && { id: "checks", open: "wide" as const, name: "The checks of a backtest", tab: "Checks", what: "Enough trades, luck or edge, bad luck and charges", body: () => (
-                j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} /> : <Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad-luck drawdown, charges)`} />) },
-              n > 0 && { id: "figures", name: "Every figure", body: () => <Stats s={s} /> },
-              n > 0 && j.r && { id: "risk", name: "Against the risk", body: () => <RChart r={j.r!} /> },
-              j.full && { id: "paper", name: "Paper vs real", body: () => <PaperVsReal j={j} /> },
-              (tax || taxTrades > 0) && { id: "tax", name: "From your tax report", tab: "Tax report", count: tax ? j.tax_totals.length : undefined, body: () => (
-                <BehindPart label="From your tax report">
-                  {tax && <TaxTotals rows={j.tax_totals} />}
-                  <Disclosure summary="Why these numbers differ from your tax report" testId="j-vs-tax">
-                    <div className="k-stack k-tight">
-                      {journalVsTax(tax).map((t) => <p key={t} className="k-small">{t}</p>)}
-                      <p className="k-small">Here: {j.summary.n.toLocaleString("en-IN")} closed round trip{j.summary.n === 1 ? "" : "s"}. Your <Link className="link" to="/tax-report">tax report</Link> has the sale lines and the yearly totals.</p>
-                    </div>
-                  </Disclosure>
-                </BehindPart>) },
-              (j.open.length > 0 || j.unmatched.length > 0) && { id: "waiting", name: "Not counted yet", count: j.open.length + j.unmatched.length, body: () => <OpenList j={j} /> },
-            ]} />
+            {n > 0 && (j.verdict ? <VerdictView v={j.verdict} n={j.summary.n} totals={tax} whose={whose} part={cut} ts={cut ? null : shown} /> : <Box id="checks" title="Your trades, checked like a backtest"><Locked plan={j.plan_name} what={`The honesty checks on ${whose} (enough trades, luck or edge, bad-luck drawdown, charges)`} /></Box>)}
+            {n > 0 && <Trades j={j} ts={shown} n={n} cut={cut} by={f.by} setBy={(by) => set({ by })} picked={f.cols} setCols={(cols) => set({ cols })} onEdit={setEditing} />}
           </>
         )}
-        {!has && tax && <Card label="From your tax report"><CardHead title="From your tax report" /><TaxTotals rows={j.tax_totals} /></Card>}
+        <TradeBoxes page="journal" label="More about your journal" rows={[
+          has && n > 0 && { id: "figures", icon: "grid", tint: "blue", name: "Every figure", what: "Averages, streaks, the deepest fall", body: () => <Stats s={s} /> },
+          has && n > 0 && j.r && { id: "risk", icon: "target", tint: "red", name: "Against the risk", what: j.r.n ? `${j.r.n} of ${trades(j.r.of)} with a planned stop` : "Set a planned stop on a trade to see it", body: () => <RChart r={j.r!} /> },
+          has && j.full && { id: "paper", icon: "scale", tint: "purple", name: "Paper vs real", what: "One of your setups beside its paper session", body: () => <PaperVsReal j={j} /> },
+          has ? (tax || taxTrades > 0) && { id: "tax", icon: "receipt", tint: "gold", name: "From your tax report", tab: "Tax report", what: tax ? "F&O, commodity and currency, a total a year" : "Why its numbers differ from these", count: tax ? j.tax_totals.length : undefined, body: () => (
+            <BehindPart label="From your tax report">
+              {tax && <TaxTotals rows={j.tax_totals} />}
+              <Disclosure summary="Why these numbers differ from your tax report" testId="j-vs-tax">
+                <div className="k-stack k-tight">
+                  {journalVsTax(tax).map((t) => <p key={t} className="k-small">{t}</p>)}
+                  <p className="k-small">Here: {j.summary.n.toLocaleString("en-IN")} closed round trip{j.summary.n === 1 ? "" : "s"}. Your <Link className="link" to="/tax-report">tax report</Link> has the sale lines and the yearly totals.</p>
+                </div>
+              </Disclosure>
+            </BehindPart>) } : tax && { id: "tax", icon: "receipt", tint: "gold", name: "From your tax report", what: "F&O, commodity and currency, a total a year", count: j.tax_totals.length, body: () => <BehindPart label="From your tax report"><TaxTotals rows={j.tax_totals} /></BehindPart> },
+          has && (j.open.length > 0 || j.unmatched.length > 0) && { id: "waiting", icon: "clock", tint: "orange", name: "Not counted yet", what: "Still open, or sold with no purchase in your files", count: j.open.length + j.unmatched.length, body: () => <OpenList j={j} /> },
+          { id: "ways", icon: "upload", tint: "blue", name: "Ways to bring trades in", what: "Tradebook, tax P&L, any CSV, or your tax report", body: () => (
+            <BehindPart label="Ways to bring trades in"><FactBoxes label="Ways to bring trades in" facts={[
+              { icon: "doc", tint: "blue", name: "A tradebook", text: "Every purchase and sale, from Zerodha Console, Groww, Upstox, Angel One, ICICI Direct or HDFC Securities." },
+              { icon: "receipt", tint: "gold", name: "A tax P&L", text: 'The ZIP or its "Tradewise Exits" files: equity, F&O, commodity and currency, intraday and delivery.' },
+              { icon: "grid", tint: "purple", name: "Any CSV", text: "With the columns Date, Symbol, Type (B or S), Quantity and Price. Trades already in the journal are skipped." },
+              { icon: "percent", tint: "green", name: "Your tax report here", text: "It keeps equity trade by trade, so those come across. Its F&O, commodity and currency are kept as totals for each year, and the tax P&L's own files bring them in trade by trade." },
+              { icon: "plus", tint: "teal", name: "By hand", text: "Any trade, and US stocks and crypto, which are added by hand." }]} /></BehindPart>) },
+          { id: "how", icon: "book", tint: "purple", name: "How this works", what: "Pairing, charges and the checks", testId: "j-how", body: () => (
+            <BehindPart label="How this works"><FactBoxes label="How this works" facts={[...j.assumptions.split(/(?<=\.)\s+(?=[A-Z])/).map((t, i) => ({ icon: (["swap", "receipt", "clock"] as const)[i] ?? "doc" as const, tint: (["blue", "gold", "orange"] as const)[i] ?? "grey" as const, text: t })),
+              { icon: "scale", tint: "purple", text: "The checks are the ones a backtest gets. Facts about past trades, not advice." }]} /></BehindPart>) },
+        ]} />
 
         <section className="k-stack k-tight" aria-label="About these numbers">
           {has && <p className="k-note">{journalSavedNote(j.as_of, j.updated_at, day)}</p>}
-          <Disclosure summary="How this works" testId="j-how">
-            <div className="k-stack k-tight">
-              <p className="k-small">Upload the tradebook (every purchase and sale) from Zerodha Console, Groww, Upstox, Angel One, ICICI Direct or HDFC Securities, or the tax P&amp;L ZIP or its "Tradewise Exits" files (equity, F&amp;O, commodity and currency, intraday and delivery). Any CSV works with the columns Date, Symbol, Type (B or S), Quantity and Price. Trades already in the journal are skipped. US stocks and crypto are added by hand.</p>
-              <p className="k-small">The tax report keeps equity trade by trade, so those come across. Its F&amp;O, commodity and currency are kept as totals for each year: they show under the trades, and the tax P&amp;L's own files bring them in trade by trade.</p>
-              <p className="k-small">{j.assumptions} Facts about past trades, not advice.</p>
-            </div>
-          </Disclosure>
           <div className="k-row">
             {j.removed > 0 && <button type="button" className="btn quiet sm" onClick={() => api<Journal>("/trade/journal/restore", { method: "POST" }).then(adopt).catch(fail)}>Show {j.removed} removed trade{j.removed === 1 ? "" : "s"} again</button>}
             {!journalEmpty(j) && <button type="button" className="btn quiet sm danger" onClick={() => setAskDelete(true)}><Trash size={16} />Delete my journal</button>}
@@ -368,24 +375,20 @@ function Locked({ plan, what }: { plan: string; what: string }) {
 function Stats({ s }: { s: Summary }) {
   const { m, signed } = useMoney();
   const st = s.streaks;
-  const k = (label: string, help: string) => <>{label}<Info>{help}</Info></>;
   return (
     <BehindPart label="Every figure">
-      <StatRow label="Stats">
-        <Stat item label="P&L after charges" value={signed(s.net)} tone={tone(s.net)} />
-        <Stat item label="Win rate" value={s.win_rate == null ? "–" : `${s.win_rate}%`} note={`${s.wins}W · ${s.losses}L`} />
-        {/* a missing average (no wins, no losses) and a fall of nothing are neutral, not red (LIVE10B-009) */}
-        <Stat item label="Average win" value={m(s.avg_win)} tone={s.avg_win ? "up" : undefined} />
-        <Stat item label="Average loss" value={m(s.avg_loss)} tone={s.avg_loss ? "down" : undefined} />
-        <Stat item label={k("Expectancy", "The average result per trade after charges: the total P&L divided by the number of trades.")} value={signed(s.expectancy)} tone={tone(s.expectancy)} />
-        <Stat item label={k("Profit factor", "Money made on winning trades divided by money lost on losing ones. Above 1 means the wins added up to more than the losses.")} value={s.profit_factor ?? (s.wins ? "No losses" : "–")} />
-        <Stat item label={k("Deepest fall", "The biggest drop of the running P&L from a high, after charges. As a % of your capital plus the P&L at that high, when you've entered your capital.")}
-          value={m(-s.max_dd)} tone={s.max_dd ? "down" : undefined} note={s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : undefined} />
-        <Stat item label="Longest streaks" value={`${st.longest_win}W · ${st.longest_loss}L`}
-          note={st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined} />
-        <Stat item label={k("Charges", "STT/CTT, exchange and SEBI fees, stamp duty, GST and brokerage in India, as a share of the P&L before charges. For US stocks and crypto, the charges you entered.")}
-          value={m(s.charges)} note={s.charges_pct != null ? `${s.charges_pct}% of gross` : undefined} />
-      </StatRow>
+      <FigureTiles label="Stats" cols={5} tiles={[
+        { label: "P&L after charges", value: signed(s.net), tone: tone(s.net), note: `${signed(s.gross)} before them` },
+        { label: "Win rate", value: s.win_rate == null ? "–" : `${s.win_rate}%`, note: `${s.wins}W · ${s.losses}L` },
+        // a missing average (no wins, no losses) and a fall of nothing are neutral, not red (LIVE10B-009)
+        { label: "Average win", value: m(s.avg_win), tone: s.avg_win ? "up" : undefined }, { label: "Average loss", value: m(s.avg_loss), tone: s.avg_loss ? "down" : undefined },
+        { label: "Expectancy", value: signed(s.expectancy), tone: tone(s.expectancy), note: "a trade's average result after charges" },
+        { label: "Profit factor", value: s.profit_factor ?? (s.wins ? "No losses" : "–"), note: "made on winners for each 1 lost on losers" },
+        { label: "Deepest fall", value: m(-s.max_dd), tone: s.max_dd ? "down" : undefined, note: s.max_dd_pct != null ? `${s.max_dd_pct}% of capital` : "of the running result, from a high" },
+        { label: "Longest streaks", value: `${st.longest_win}W · ${st.longest_loss}L`, note: st.current.kind ? `now ${st.current.n} ${st.current.kind === "win" ? "win" : "loss"}${st.current.n === 1 ? "" : st.current.kind === "win" ? "s" : "es"}` : undefined },
+        { label: "Held on average", value: s.avg_hold_days == null ? "–" : s.avg_hold_days < 1 ? "Under a day" : `${Math.round(s.avg_hold_days).toLocaleString("en-IN")} day${Math.round(s.avg_hold_days) === 1 ? "" : "s"}` },
+        { label: "Charges", value: m(s.charges), note: s.charges_pct != null ? `${s.charges_pct}% of gross` : undefined }]} />
+      <p className="k-note">Charges are STT/CTT, exchange and SEBI fees, stamp duty, GST and brokerage in India. For US stocks and crypto, the ones you entered. The fall is a % of your capital plus the P&amp;L at that high, once you've entered your capital.</p>
       {s.gross <= 0 && s.n > 0 && <p className="k-small k-muted">Before charges the trades came to <Signed value={s.gross}>{signed(s.gross)}</Signed>; charges of {m(s.charges)} were on top of that.</p>}
     </BehindPart>
   );
@@ -402,9 +405,9 @@ const CHECK_HELP: Record<string, string> = {
  * Both tab, whose one trade was a practice trade). */
 const whoseTrades = (show: Show, practice: number) => (show === "practice" ? "your practice trades" : show === "all" && practice > 0 ? "your trades" : "your real trades");
 
-function VerdictView({ v, n, totals, whose, part }: { v: NonNullable<Journal["verdict"]>; n: number; totals: boolean; whose: string; /** the page's own filters leave some of these trades out of the picture */ part: boolean }) {
+function VerdictView({ v, n, totals, whose, part, ts }: { v: NonNullable<Journal["verdict"]>; n: number; totals: boolean; whose: string; /** the page's own filters leave some of these trades out of the picture */ part: boolean; /** the trades one by one, oldest first, when they are the ones checked */ ts: JTrade[] | null }) {
   return (
-    <BehindPart label="The checks of a backtest">
+    <Box id="checks" title="Your trades, checked like a backtest" label="Your trades, checked like a backtest" testId="j-checks">
       <section className="j-verdict" aria-label={`Verdict on ${whose}`}>
         <div className="k-stack j-verdict-main">
           <span className="k-eyebrow">Verdict on {whose}</span>
@@ -424,48 +427,44 @@ function VerdictView({ v, n, totals, whose, part }: { v: NonNullable<Journal["ve
           <span className="k-small">{checksLine(v.passed, v.total)}</span>
         </div>
       </section>
-      <div className="j-checks">{v.checks.map((c) => <CheckCard key={c.id} c={c} />)}</div>
-    </BehindPart>
+      <ul className="rp-four">{v.checks.map((c) => <li key={c.id} data-check={c.id}><CheckCard c={c} ts={ts} /></li>)}</ul>
+    </Box>
   );
 }
 
-/** Two bars, each side of nothing: the earlier and later halves of the trades. */
+/** Two bars on one scale: the earlier and later halves of the trades. */
 function Halves({ a, b, an, bn }: { a: number; b: number; an: number; bn: number }) {
-  const { signed } = useMoney();
-  const max = Math.max(Math.abs(a), Math.abs(b), 1);
-  const bar = (v: number, label: string) => (
-    <div className="k-stack k-tight" title={`${label}: ${signed(v)}`}>
-      <span className="k-small k-muted">{label}</span>
-      <div className="k-row">
-        <svg className="j-half" viewBox="0 0 140 12" width="140" height="12" aria-hidden="true"><rect className={v >= 0 ? "j-pos" : "j-neg"} x="0" y="0" rx="4" height="12" width={Math.max(4, (Math.abs(v) / max) * 140)} /></svg>
-        <span className={`k-mono k-small ${upDown(v)}`}>{signed(v)}</span>
-      </div>
-    </div>
-  );
-  return <div className="k-stack">{bar(a, `Earlier ${trades(an)}`)}{bar(b, `Later ${trades(bn)}`)}</div>;
+  const { signed } = useMoney(), max = Math.max(Math.abs(a), Math.abs(b), 1);
+  return <ul className="rp-two">{([["Earlier", a, an], ["Later", b, bn]] as const).map(([name, v, k]) => (
+    <li key={name} title={`${name} ${trades(k)}: ${signed(v)}`}><span>{name}</span><i aria-hidden="true"><em className={v < 0 ? "down" : "up"} style={share(v, max)} /></i><b className={upDown(v)}>{signed(v)}</b><small>{trades(k)}</small></li>))}</ul>;
+}
+const share = (v: number, max: number) => ({ width: `${Math.max(2, Math.abs(v) / max * 100)}%` });
+/** How far the running result fell, on the scale of how far the same trades could have. */
+function Shuffled({ d, text }: { d: { yours: number; p95: number; worst: number }; text: (v: number) => string }) {
+  const top = Math.max(d.worst, d.p95, d.yours, 1e-9) * 1.02, wide = share(d.p95, top), at = { left: `${Math.min(100, d.yours / top * 100)}%` };
+  return <div className="rp-luck" role="img" aria-label={`It fell ${text(d.yours)} at worst; 95 of 100 other orders fell no more than ${text(d.p95)}; the worst fell ${text(d.worst)}`}><i><em style={wide} /><u style={at} /></i></div>;
 }
 
-function CheckCard({ c }: { c: Check }) {
+const LOOKS: Record<string, [IconName, Tint]> = { luck: ["lock", "blue"], costs: ["receipt", "purple"], shuffle: ["warn", "orange"], sample: ["list", "teal"] };
+const SAYS: Record<string, Tint> = { pass: "green", warn: "orange", fail: "red", skip: "grey" };
+function CheckCard({ c, ts }: { c: Check; ts: JTrade[] | null }) {
   const { m, signed } = useMoney();
   const d = c.data;
   return (
-    <section data-check={c.id} className="j-check" aria-label={c.title}>
-        <div className="k-card-head">
-          <div className="k-card-titlerow"><h3 className="k-card-title">{c.title}</h3><Info label={`About ${c.title}`}>{CHECK_HELP[c.id]}</Info></div>
-          <span className={`badge ${c.status}`}>{STATUS_NAME[c.status]}</span>
-        </div>
-        {c.id === "sample" && d && <div className="j-big">{d.trades}</div>}
+    <BoxRow icon={LOOKS[c.id]?.[0] ?? "check"} tint={LOOKS[c.id]?.[1] ?? "grey"} name={<>{c.title} <Info label={`About ${c.title}`}>{CHECK_HELP[c.id]}</Info></>} actions={<Tag tint={SAYS[c.status] ?? "grey"}>{STATUS_NAME[c.status]}</Tag>} below={<div className="rp-one">
+        {c.id === "sample" && d && <Enough d={d} most={100} trades={ts?.map((t) => ({ exit_t: t.exit_t, pnl: t.net, symbol: t.symbol }))} />}
         {c.id === "luck" && d && <Halves a={d.earlier} b={d.later} an={d.earlier_n} bn={d.later_n} />}
-        {c.id === "shuffle" && d && d.unit === "pct" && <DrawdownBand yours={d.yours} p95={d.p95} worst={d.worst} />}
+        {c.id === "shuffle" && d && d.unit === "pct" && <><Shuffled d={d} text={(v) => fall(v)} /><p className="k-small">Yours <span className="nowrap">{fall(d.yours)}</span> · 95% of reshuffles at or above <span className="nowrap">{fall(d.p95)}</span> · worst <span className="nowrap">{fall(d.worst)}</span></p></>}
+        {c.id === "shuffle" && d && d.unit === "rupees" && <Shuffled d={d} text={(v) => m(-v)} />}
         {/* LIVE13B-013: with few losses the 95% line and the worst are one figure (all the losses in a row): said once */}
         {c.id === "shuffle" && d && d.unit === "rupees" && (m(-d.p95) === m(-d.worst)
           ? <p className="k-small">Yours <span className="nowrap">{m(-d.yours)}</span> · worst reshuffle <span className="nowrap">{m(-d.worst)}</span>, which is also the level 95% of reshuffles stay at or above</p>
           : <p className="k-small">Yours <span className="nowrap">{m(-d.yours)}</span> · 95% of reshuffles at or above <span className="nowrap">{m(-d.p95)}</span> · worst <span className="nowrap">{m(-d.worst)}</span></p>)}
-        {c.id === "costs" && d && <p className="k-small">Gross <span className="nowrap"><Signed value={d.gross}>{signed(d.gross)}</Signed></span> · charges <span className="nowrap">{m(d.charges)}</span> · doubled <span className="nowrap"><Signed value={d.doubled}>{signed(d.doubled)}</Signed></span></p>}
+        {c.id === "costs" && d && <PairLines rows={[["Before charges", <Signed value={d.gross}>{signed(d.gross)}</Signed>], ["Charges", m(d.charges)], ["If charges doubled", <Signed value={d.doubled}>{signed(d.doubled)}</Signed>]]} />}
         {/* LIVE20B-005: "too few" was said three times (headline, summary, this card): the card says what makes a fair sample instead */}
         <p className="k-small k-muted">{c.id === "sample" && c.status === "fail" ? "Under 15 trades, luck can decide the result; 30 or more make a fair sample." : c.detail}</p>
-        {c.id === "shuffle" && d?.unit === "rupees" && <span className="k-note">Enter your trading capital (Capital and brokerage) to see this as a %.</span>}
-    </section>
+        {c.id === "shuffle" && d?.unit === "rupees" && <p className="k-note">Enter your trading capital (Money and brokerage) to see this as a %.</p>}
+    </div>} />
   );
 }
 
@@ -562,7 +561,7 @@ function PaperVsReal({ j }: { j: Journal }) {
 /** Columns the trades' table can add. */
 const MORE = ["gross", "pct", "seg", "side", "tag", "feel", "slip", "stop", "target", "fills"];
 /** Every trade, with its note a press away; or, broken down, a line for each day, setup, company or kind. */
-function Trades({ j, ts, cut, by, setBy, picked, setCols, onEdit }: { j: Journal; /** the trades the filters keep, oldest sale first */ ts: Trade[]; cut: boolean; by: string; setBy: (v: string) => void; picked: string; setCols: (v: string) => void; onEdit: (t: Trade) => void }) {
+function Trades({ j, ts, n, cut, by, setBy, picked, setCols, onEdit }: { j: Journal; /** the trades the filters keep, oldest sale first */ ts: Trade[]; n: number; cut: boolean; by: string; setBy: (v: string) => void; picked: string; setCols: (v: string) => void; onEdit: (t: Trade) => void }) {
   const phone = usePhone(), { m, signed } = useMoney(), market = j.market;
   const rows = useMemo(() => [...ts].reverse(), [ts]);
   const px = (v: number | null | undefined) => (v == null ? "–" : v.toLocaleString("en-IN", { maximumFractionDigits: 2 }));
@@ -576,39 +575,40 @@ function Trades({ j, ts, cut, by, setBy, picked, setCols, onEdit }: { j: Journal
         {t.expired && <span className="k-sub-line">Expired: counted at {money(0, t.currency)}</span>}</>) },
     { key: "in", header: "Bought", numeric: true, csv: (t) => t.entry_t, sortValue: (t) => t.entry_t, cell: (t) => <DayCell iso={t.entry_t} /> },
     { key: "exit", header: "Sold", numeric: true, csv: (t) => t.exit_t, sortValue: (t) => t.exit_t, cell: (t) => <DayCell iso={t.exit_t} /> },
-    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => holdText(t) },
+    { key: "held", header: "Held", numeric: true, csv: (t) => t.hold_days, csvHeader: "Days held", sortValue: (t) => t.hold_s ?? t.hold_days * 86400, cell: (t) => <span className="j-day">{holdText(t)}</span> },
     { key: "qty", header: "Quantity", numeric: true, csv: (t) => t.qty, sortValue: (t) => t.qty, cell: (t) => qtyText(t.qty) },
     { key: "px", header: "In", numeric: true, csv: (t) => t.entry, sortValue: (t) => t.entry, cell: (t) => px(t.entry) },
     { key: "out", header: "Out", numeric: true, csv: (t) => t.exit, sortValue: (t) => t.exit, cell: (t) => px(t.exit) },
     { key: "gross", header: "Before charges", numeric: true, csv: (t) => t.gross, sortValue: (t) => t.gross, cell: (t) => <span className={upDown(t.gross)}>{signed(t.gross)}</span> },
     { key: "ch", header: "Charges", numeric: true, csv: (t) => t.charges, sortValue: (t) => t.charges, cell: (t) => (
       <span title={t.charges_from === "file" ? "As your broker listed them" : t.charges_from === "mixed" ? "As your broker listed them where the file had them, else worked out at the published rates" : t.charges_from === "you" ? "As you entered them" : t.charges_from === "none" ? "None entered" : t.charges_from === "replay" ? "Worked out at the published rates when the replay was played" : "Worked out at the published rates"}>{m(t.charges, 2)}{t.no_stt && <sup aria-label="leaves STT out">*</sup>}</span>) },
-    { key: "net", header: "Net", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
-    { key: "pct", header: "Net, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
+    { key: "net", header: "After charges", numeric: true, brief: phone, up: !phone, csv: (t) => t.net, sortValue: (t) => t.net, cell: (t) => <span className={upDown(t.net)}>{signed(t.net)}</span> },
+    { key: "pct", header: "After charges, % of the cost", numeric: true, csv: (t) => cost(t), sortValue: cost, cell: (t) => { const v = cost(t); return v == null ? "–" : <Signed value={v}>{`${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`}</Signed>; } },
     { key: "r", header: "Against the risk", numeric: true, csv: (t) => t.r, sortValue: (t) => t.r, cell: (t) => (t.r == null ? "–" : <Signed value={t.r}>{rText(t.r)}</Signed>) },
     { key: "seg", header: "Segment", cell: (t) => t.segment_label }, { key: "side", header: "Long or short", cell: (t) => (t.side === "long" ? "Long" : t.side === "short" ? "Short" : "–") },
     { key: "tag", header: "Setup", cell: (t) => t.note.tag || "–" }, { key: "feel", header: "How you felt", wrap: true, cell: (t) => t.note.emotions?.join(", ") || "–" }, { key: "slip", header: "Mistakes", wrap: true, cell: (t) => t.note.mistakes?.join(", ") || "–" },
     { key: "stop", header: "Planned stop", numeric: true, csv: (t) => t.note.stop ?? null, sortValue: (t) => t.note.stop ?? null, cell: (t) => px(t.note.stop) }, { key: "target", header: "Planned target", numeric: true, csv: (t) => t.note.target ?? null, sortValue: (t) => t.note.target ?? null, cell: (t) => px(t.note.target) },
     { key: "fills", header: "Fills", numeric: true, csv: (t) => t.fills, sortValue: (t) => t.fills, cell: (t) => t.fills },
-    { key: "note", header: "", action: true, cell: (t) => <button type="button" className="btn quiet sm" onClick={() => onEdit(t)} aria-label={`Journal: ${t.symbol} ${when(t.exit_t)}`}><Pencil size={15} />{Object.keys(t.note).length ? "Edit" : "Note"}</button> },
+    { key: "note", header: "", action: true, cell: (t) => <button type="button" className="btn quiet sm" onClick={() => onEdit(t)} aria-label={`Journal: ${t.symbol} ${when(t.exit_t)}`}>{Object.keys(t.note).length ? "Edit" : "Note"}</button> },
   ];
   const cols = shownColumns(all, picked, MORE), noStt = rows.filter((t) => t.no_stt).length, view = VIEWS.find(([k]) => k === by), label = view?.[1] ?? "";
   const breakPick = <Pick label="Break the P&L down by" value={view ? by : ""} fallback="" onChange={setBy} options={[{ value: "", label: "Nothing" }, ...VIEWS.map(([k, l]) => ({ value: k, label: l }))]} />;
+  const head = { id: "trades", testId: "j-trades", label: "Every trade", title: "Every trade", note: `${n.toLocaleString("en-IN")} closed` };
   if (view) return (
-    <BehindPart label="Trades" tools={breakPick}>
+    <Box {...head} tools={breakPick}>
       {!j.breakdowns ? <Locked plan={j.plan_name} what="Breakdowns by day, time of day, setup, instrument and holding time, and R-multiples" /> : <BreakdownTable rows={cut ? breakBy(ts, by) : j.breakdowns[by] ?? []} label={label} />}
       {by === "hour" && j.breakdowns && <p className="k-note">Same-day trades with times in the file, by the hour they were entered ({tzLabel(marketTz(market.toUpperCase()))}).</p>}
-    </BehindPart>
+    </Box>
   );
   return (
-    <BehindPart label="Trades" tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={MORE} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
+    <Box {...head} tools={<>{breakPick}<ColumnPick all={all} value={picked} onChange={setCols} extra={MORE} /><CsvButton name="journal trades" label="Trades" columns={cols} rows={rows} /></>}>
       {rows.some((t) => t.side !== "long" && t.side !== "short") && <p className="k-note" data-testid="j-no-side">{rows.every((t) => t.side !== "long" && t.side !== "short") ? "Your files don't say whether these trades were long or short" : "Trades with no Long or Short under them: your file doesn't say which they were"}. Add it with Note on a trade.</p>}
       {/* site87 (owner: no "Show more"): every trade, the table a block sized to the screen that scrolls inside itself */}
       <DataTable stack compact={phone} label="Trades" columns={cols} rows={rows} rowKey={(t) => t.id} empty="No trade matches that." />
       {noStt > 0 && <p className="k-note" data-testid="j-no-stt">* {noStt === 1 ? "1 delivery trade has" : `${noStt.toLocaleString("en-IN")} delivery trades have`} charges, as your broker's file listed them, below the STT alone (0.1% of the purchase and of the sale): the file leaves STT out, so {noStt === 1 ? "its charges are" : "their charges are"} understated here and in the charges check.</p>}
       {j.overlap > 0 && <p className="k-note">{j.overlap} tax P&amp;L line{j.overlap === 1 ? " is" : "s are"} left out: your tradebook has the same trades, with their times.</p>}
       {j.count > j.trades.length && <p className="k-note">The latest {j.trades.length.toLocaleString("en-IN")} trades are listed; {cut ? "the filters look through these" : `the stats count all ${j.count.toLocaleString("en-IN")}`}.</p>}
-    </BehindPart>
+    </Box>
   );
 }
 
@@ -636,8 +636,10 @@ function OpenList({ j }: { j: Journal }) {
   const { signed } = useMoney();
   return (
     <BehindPart label="Not counted yet">
-      {j.open.length > 0 && <p className="k-small k-muted">Still open in your files, so not a closed trade yet: {j.open.slice(0, 20).map((o) => `${o.symbol} (${o.side} ${qtyText(o.qty)} since ${day(o.since)}${o.realised ? `, ${signed(o.realised)} on the part closed` : ""})`).join("; ")}.</p>}
-      {j.unmatched.length > 0 && <p className="k-small k-muted">Sold with no purchase in your files (bought before the earliest file, or moved in from another account): {j.unmatched.slice(0, 20).map((o) => o.symbol).join(", ")}. Upload the older tradebook to pair them.</p>}
+      {j.open.length > 0 && <Rows label="Still open in your files">{j.open.slice(0, 20).map((o, i) => <BoxRow key={i} icon="clock" tint="orange" name={o.symbol} tags={<Tag>{o.side}</Tag>} value={qtyText(o.qty)} under={o.realised ? `${signed(o.realised)} on the part closed` : undefined}>since {day(o.since)}</BoxRow>)}</Rows>}
+      {j.open.length > 0 && <p className="k-note">Still open in your files, so not a closed trade yet.</p>}
+      {j.unmatched.length > 0 && <Rows label="Sold with no purchase in your files">{j.unmatched.slice(0, 20).map((o, i) => <BoxRow key={i} icon="question" tint="grey" name={o.symbol} />)}</Rows>}
+      {j.unmatched.length > 0 && <p className="k-note">Sold with no purchase in your files: bought before the earliest file, or moved in from another account. Upload the older tradebook to pair them.</p>}
     </BehindPart>
   );
 }
@@ -803,7 +805,7 @@ function Settings({ j, onClose, onSaved }: { j: Journal; onClose: () => void; on
   const field = (label: string, value: string, set: (v: string) => void, extra?: { optional?: boolean; info?: ReactNode; placeholder?: string }) =>
     <Field label={label} inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} {...extra} wide />;
   return (
-    <Modal title="Capital and brokerage" onClose={onClose}>
+    <Modal title="Money and brokerage" onClose={onClose}>
       <div className="k-stack">
         {field("Trading capital (₹)", cap, setCap, { optional: true, placeholder: "5,00,000", info: "Shows the deepest fall and the bad-luck drawdown as a % of it." })}
         {field("Brokerage on a delivery order (₹)", del, setDel)}

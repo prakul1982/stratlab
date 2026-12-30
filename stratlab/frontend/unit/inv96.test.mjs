@@ -48,7 +48,8 @@ test("the Calendar's My stocks and the Invest home's card read the same rows", (
   assert.match(card, /\.slice\(0, 5\)/);
   // Date · Company · What, the company a link to its page
   // (the symbol, as the watchlist beside it names the stocks; the full name is the link's title)
-  assert.match(card, /header: "Date"[\s\S]*header: "Company", rowHeader: true, cell: \(r\) => <Link className="link" to=\{r\.to\} title=\{r\.name\}>\{r\.symbol \?\? r\.name\}<\/Link>[\s\S]*header: "What"/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: a box a date: its tile, the symbol that opens the company, what it is)
+  assert.match(card, /lead=\{<DateTile date=\{r\.date\}[\s\S]*to=\{r\.to\} name=\{<span title=\{r\.name\}>\{r\.symbol \?\? r\.name\}<\/span>\}[\s\S]*\{r\.detail \|\| TYPE_NAME\[r\.type\]\}<\/BoxRow>/);
   // See calendar: the Calendar on My stocks, in the market picked here
   assert.match(card, /<SeeCalendar to=\{withRegion\(calHref\("mine"\), region\)\} \/>/);
   // the wait holds the five-row table's height (cal94, LIVE12B-012)

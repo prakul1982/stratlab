@@ -13,8 +13,8 @@ test("LIVE1A-048/049: the compare page's qualifier is one numbered note under it
   const r = read("src/pages/Research.tsx");
   assert.match(r, /<sup className="cmp-foot-mark"/);
   assert.match(r, /className="k-note cmp-foots" data-testid="cmp-note"/);
-  // the AI card is drawn after "The numbers side by side"
-  assert.ok(r.indexOf('<CardHead title="AI comparison"') > r.indexOf('<CardHead title="The numbers side by side" />'));
+  // the AI's words are drawn after the numbers (changed on purpose, the redesign, picture 98, 30 Dec 2026: "Where they differ")
+  assert.ok(r.indexOf('aria-label="Where they differ"') > r.indexOf("<PairPicture a={res.a}"));
   assert.match(read("src/charts/price/PriceChart.tsx"), /data-testid="pc-cmp-since"/);
   assert.match(read("src/styles.css"), /\.cmp-foots \{[^}]*overflow-wrap: anywhere/);
 });

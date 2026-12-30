@@ -131,7 +131,9 @@ test("DP1-020: home tiles for a paid tool say its plan on the tile", () => {
   assert.match(ex, /tag: tag && <span className="k-more-lock">\{tag\}<\/span>/);
   const feats = read("src/lib/features.ts");
   for (const f of ["scans", "filings", "alerts", "investor_home"]) assert.match(feats, new RegExp(`flag: "${f}" \\}`), f);
-  assert.match(read("src/pages/SpaceHomes.tsx"), /title: "Trend scan", line: "Stocks in a rising trend with the Supertrend up\.", flag: "scans" \}/);
+  // (changed on purpose, 30 Dec 2026, the owner's approval: the door is a box, the plan it needs a tag on it)
+  assert.match(read("src/pages/SpaceHomes.tsx"), /name: "Trend scan", line: "Stocks in a rising trend, Supertrend up", flag: "scans" \}/);
+  assert.match(read("src/pages/SpaceHomes.tsx"), /locked \? <Tag tint="gold">\{PLAN_NAME\[planOf\(d\.flag!\)\]\} plan<\/Tag>/);
 });
 
 test("DP1-021, DP1-022, DI-032, DP1-026: an honest Free line, decks one per company, and the comparison in parts", () => {

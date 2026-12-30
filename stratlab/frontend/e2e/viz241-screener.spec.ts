@@ -14,9 +14,10 @@ test("the picture draws every match, and one set of filters drives it and the li
   // every filter there was, a subject at a time: the choices and all 18 figures
   const bar = page.getByTestId("filter-bar"), count = { ranges: 0 };
   for (const [g, choices] of [["Sector, size and price", ["Sector", "Company size"]], ["Growth", []], ["Profitability", []], ["Valuation", []], ["Debt", []], ["Ownership", ["Promoter or insider bought"]], ["Trend", ["Stage"]], ["Red flags", ["Recent red-flag filings", "Exchange surveillance"]]] as [string, string[]][]) {
-    await screenGroup(page, g);
+    const panel = await screenGroup(page, g);
+    await expect(panel).toBeVisible();
     for (const f of choices) await expect(bar.getByRole("button", { name: new RegExp(`^${f} ?(Any|Every|Either)`) })).toBeVisible();
-    count.ranges += await bar.locator("[data-range]").count();
+    count.ranges += await panel.locator("[data-range]").count();        // (its own panel, 30 Dec 2026: the one before it may still be closing)
   }
   expect(count.ranges).toBe(18);
   await expect(page.getByRole("radio", { name: "Formula" })).toBeVisible();                // the formula, in plain view
@@ -25,7 +26,7 @@ test("the picture draws every match, and one set of filters drives it and the li
   await bar.getByRole("button", { name: /^Stage/ }).click();
   await page.getByRole("dialog", { name: "Stage" }).getByRole("checkbox", { name: /Stage 2/ }).check();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { level: 1, name: "5 of 20 companies match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "5 of 20 companies match" })).toBeVisible();      // (changed on purpose, the redesign, picture 58, 30 Dec 2026: the count heads the picture, under the page's name)
   await expect(dots).toHaveCount(5);
   await expect(page).toHaveURL(/stage/);
   await page.getByRole("button", { name: "Remove Stage" }).click();
@@ -94,8 +95,8 @@ test("a price change over the reader's own days filters, places, sorts and is a 
   await expect(page.getByTestId("filter-chips")).toContainText("45-day change");
   await screenLimit(page, "45-day change", "at least", "0");
   await expect(page.getByTestId("filter-chips")).toContainText("45-day change 0% or more");
-  const left = Number((await page.getByRole("heading", { level: 1 }).innerText()).split(" ")[0]);
-  await expect.poll(async () => Number((await page.getByRole("heading", { level: 1 }).innerText()).split(" ")[0])).toBeLessThan(20);
+  const left = Number((await page.getByRole("heading", { name: /companies match$/ }).innerText()).split(" ")[0]);
+  await expect.poll(async () => Number((await page.getByRole("heading", { name: /companies match$/ }).innerText()).split(" ")[0])).toBeLessThan(20);
   expect(left).toBeGreaterThan(0);
   // two dates, from the picture's own "Up"; outside the days held it says which are, and changes nothing
   await page.getByLabel("Up", { exact: true }).selectOption("custom");

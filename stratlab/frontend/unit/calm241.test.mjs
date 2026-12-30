@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const { isFoot, laid, openIds, picked, boxOf, toggled } = await import("../src/lib/behind.ts");
+const { shortTitle } = await import("../src/lib/calmHead.ts");
 const read = (f) => readFileSync(new URL(`../src/components/viz/${f}`, import.meta.url), "utf8");
 const r = (id, open) => ({ id, open });
 const at = (l) => l.cards.map((c) => `${c.row.id}:${c.at}`), ids = (rows) => rows.map((x) => x.id);
@@ -56,4 +57,14 @@ test("a box says whether it is open and what it opens, with a way to see every p
 test("one part each for more filters and chips: they live in FilterBar, not a second time in Calm", () => {
   assert.doesNotMatch(read("Calm.tsx"), /MoreFilters|SetChips/);
   assert.match(read("FilterBar.tsx"), /chips/);
+});
+
+// 30 Dec 2026 (the Screener's switches stood by its sentence, one line lower than every other page's buttons): a page with a short name has its buttons in the title's row
+test("a short-named page's buttons stand level with its title, a sentence under it or not; a finding's stand by the line under it", () => {
+  for (const name of ["Screener", "Themes", "Named holders", "Look up a company", "Market breadth"]) assert.ok(shortTitle(name), name);
+  for (const found of ["Financials lead and power lags this month", "Two companies, side by side, over a year", null, undefined, 4]) assert.ok(!shortTitle(found), String(found));
+  const css = read("calm.css"), head = read("Calm.tsx");
+  assert.match(head, /data-short=\{shortTitle\(head\.title\)/);
+  assert.match(css, /:is\(\[data-short\], :not\(:has\(> \.k-page-head > \.k-lede\)\)\) \{ align-items: start; \}/, "the short-named page's row starts at the title");
+  assert.match(css, /\.calm-head:not\(\[data-short\]\):has\(> \.calm-actions\) > \.k-page-head > \.k-h1/, "only a longer title may run on over the buttons");
 });

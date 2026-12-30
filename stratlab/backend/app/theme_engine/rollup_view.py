@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
 
 from .. import engine_watch
 from .contracts import to_json
@@ -149,7 +148,15 @@ def deck(r: str, q: str, fmt: str, store=None, reader=None, about: dict | None =
     try:
         sets = rollup.read_sets(model, reader, store)
         docs = rollup.documents(model, sets, about if about is not None else _about(r, q, model))
-        return files.draw(files.pages_of(to_json(docs["analysis"])), fmt, f"{model.header.name}: theme deep dive, with the companies' checks")
+        from .. import engine_door as D
+        try:
+            pages, _left = files.checked_pages(docs["model"], "analysis", to_json(docs["analysis"]), None)
+        except D.Refused as e:
+            D.tell("theme", r, tid, model.header.name, e.findings, PART)
+            raise HTTPException(503, "The roll-up deck is being checked: it did not pass the last check. Its reasons are in Admin.") from e
+        return D.checked(files.draw(pages, fmt, f"{model.header.name}: theme deep dive, with the companies' checks"))
+    except HTTPException:
+        raise
     except Exception as e:
         engine_watch.crashed("theme", r, tid, model.header.name, e, part=PART)
         raise
@@ -177,4 +184,5 @@ def rollup_deck_route(region: str, q: str, format: str = "pdf", _=Depends(_admin
         raise HTTPException(404, "No engine model is kept for this theme.")
     from .files import MIME
     name = f"{q.replace(' ', '-').lower()}-rollup.{format}"
-    return Response(body, media_type=MIME[format], headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    from ..engine_door import answer
+    return answer(body, MIME[format], name)

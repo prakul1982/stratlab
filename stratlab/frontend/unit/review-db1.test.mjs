@@ -103,9 +103,11 @@ test("DB-022: the equity curve starts at the capital, money to the cent, a rules
   assert.match(src, /\[\{ t: snap\.started_at, eq: a\.capital \}, \.\.\.snap\.equity_curve\]/);
   assert.match(src, /\["Cash", money\(a\.cash, cur, 2\)/);
   // (updated on purpose, web249: the paper pages' picture; what this guards is where the figures now are)
-  assert.match(src, /name: "Closed trades", count: a\.trades/);
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the closed trades are a table of their own, the rules a component the group's page shares)
+  assert.match(src, /<ClosedTrades events=\{orders\} total=\{a\.trades\}/);
   assert.match(src, /<BehindPart label="Orders">/);
-  assert.match(src, /data-testid="sess-rules"/);
+  assert.match(src, /<SessionRules s=\{s\}/);
+  assert.match(read("src/components/paper/SessionRules.tsx"), /data-testid="sess-rules"/);
 });
 
 test("DB-024: the session chart fills the card on a phone; the sidebar keeps the newest list of notebooks", () => {

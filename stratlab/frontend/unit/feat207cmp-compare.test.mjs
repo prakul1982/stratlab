@@ -74,7 +74,7 @@ test("a company's own history keeps the words the server gave its marks", () => 
 test("the entry points: a company page's Compare, the two-company page and the screener's ticks open the comparison", () => {
   const research = read("src/pages/Research.tsx");
   assert.match(research, /<Link className="btn quiet sm" to=\{comparePage\(region, \[c\.symbol\]\)\}>Compare<\/Link>/);
-  assert.match(research, /data-testid="cmp-to-deck"/);
+  assert.match(read("src/components/invest/ComparePair.tsx"), /data-testid="cmp-to-deck"/); assert.equal((research.match(/<PairDeck /g) ?? []).length, 2);      // (changed on purpose, the redesign, picture 98, 30 Dec 2026: before anything is picked and after)
   const screens = read("src/pages/Screens.tsx");
   assert.match(screens, /aria-label=\{`Compare \$\{r\.name\}`\}/);
   assert.match(screens, /to=\{comparePage\(region, pickable\)\} data-testid="screens-compare"/);
@@ -87,7 +87,7 @@ test("the entry points: a company page's Compare, the two-company page and the s
   const page = read("src/pages/CompareDeck.tsx");
   assert.match(page, /subject="compare"/);
   assert.match(page, /data-testid="compare-to-two"/);           // the two-company page with its AI read, one link away
-  assert.match(page, /deckWhenReady\(\(\) => api<Response>\(deckPath\(region, syms, format\)/);
+  assert.match(page, /useDeckFile\(region, syms\)/); assert.match(read("src/components/invest/useDeckFile.ts"), /deckWhenReady\(\(\) => api<Response>\(deckPath\(region, syms, format\)/);      // (changed on purpose, 30 Dec 2026: one way to the file for both compare pages)
 });
 
 test("a comparison's scorecard shades levels, never better or worse", () => {

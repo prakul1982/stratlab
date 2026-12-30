@@ -27,12 +27,15 @@ function keepEven(roots: HTMLElement[]): () => void {
 
 /** Every pair of cards under a page's picture (viz/Behind.tsx, `open: "main"` beside `"side"`), or two cards in an `even-pair` box: the two stand side by side while their heights are alike, and each takes the
  * whole row when one is much the shorter (two lines on funds beside a year of falls). What a part holds is the reader's own, so it is measured, not guessed. */
+const held = new WeakMap<HTMLElement, object>();   // a box is watched by one caller only: the page and the part inside it may both ask
 export function useEvenPairs(): void {
   const on = useRef<{ roots: HTMLElement[]; stop: () => void }>({ roots: [], stop: () => undefined });
   useLayoutEffect(() => {
-    const roots = [...document.querySelectorAll<HTMLElement>(".behind, .even-pair")];
+    const roots = [...document.querySelectorAll<HTMLElement>(".behind, .even-pair")].filter((r) => (held.get(r) ?? on) === on);
     if (typeof ResizeObserver === "undefined" || (roots.length === on.current.roots.length && roots.every((r, i) => r === on.current.roots[i]))) return;
-    on.current.stop(); on.current = { roots, stop: keepEven(roots) };
+    on.current.stop(); for (const r of on.current.roots) held.delete(r);
+    for (const r of roots) held.set(r, on);
+    on.current = { roots, stop: keepEven(roots) };
   });
-  useEffect(() => () => { on.current.stop(); on.current = { roots: [], stop: () => undefined }; }, []);
+  useEffect(() => () => { on.current.stop(); for (const r of on.current.roots) held.delete(r); on.current = { roots: [], stop: () => undefined }; }, []);
 }

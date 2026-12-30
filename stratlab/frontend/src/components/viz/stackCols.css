@@ -9,9 +9,14 @@
 .viz-namebars :is(button, div) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 27%) minmax(24px, auto); align-items: center; gap: 12px; width: 100%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: 400 14px/18px var(--sans); text-align: left; }
 .viz-namebars button { cursor: pointer; } .viz-namebars button:hover, .viz-namebars button[aria-pressed="true"] { background: var(--chip); color: var(--ink); }
 .viz-namebars span { overflow-wrap: break-word; }   /* a name whole, on a second line where one has no room (two funds of one house were cut to the same words on a phone) */
-.viz-namebars i { height: 9px; } .viz-namebars em { display: block; height: 100%; border-radius: 2px; background: var(--blue); }
+.viz-namebars i { height: 9px; } .viz-namebars em { display: block; height: 100%; border-radius: 5px; background: var(--blue); } .viz-namebars > li[data-tint] em { background: var(--tk); }
 .viz-namebars b { font-weight: 600; text-align: right; color: var(--ink); }
 @media (max-width: 640px) { .viz-namebars :is(button, div) { min-height: 40px; padding-block: 5px; grid-template-columns: minmax(0, 1fr) minmax(48px, 20%) minmax(24px, auto); } .viz-stacks { height: 210px; } }
-@media (max-width: 480px) { .viz-stacks-n { font-size: 11.5px; } .viz-stacks[data-many] > li:nth-last-child(even) .viz-stacks-n { visibility: hidden; } }
+@media (max-width: 480px) { .viz-stacks-n { font-size: 12px; } .viz-stacks[data-many] > li:nth-last-child(even) .viz-stacks-n { visibility: hidden; } }
 /* beside a taller picture the lines stand further apart, so the list ends nearer to where the picture does */
 @media (min-width: 861px) { .viz-sides > .viz-part:has(> .viz-namebars) { grid-template-rows: auto minmax(0, 1fr); } .viz-sides > .viz-part > .viz-namebars { align-content: stretch; grid-auto-rows: minmax(32px, 56px); } .viz-sides > .viz-part > .viz-namebars li { display: grid; } }
+
+/* a name with its drawing before it and its own button after it (Named holders): a line under each */
+.viz-namebars > li[data-icon] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+.viz-namebars > li[data-icon] > :is(button, div):first-of-type { min-height: 36px; grid-template-columns: minmax(0, 1fr) minmax(56px, 52%) minmax(108px, auto); } .viz-namebars > li[data-icon] > .btn { display: inline-flex; width: auto; min-height: 34px; grid-template-columns: none; }
+@media (max-width: 640px) { .viz-namebars > li[data-icon] > :is(button, div):first-of-type { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; } .viz-namebars > li[data-icon] i { grid-row: 2; grid-column: 1 / -1; width: 100%; } }

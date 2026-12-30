@@ -59,6 +59,7 @@ US_WORDS = {
 }
 _lock = threading.Lock()
 _mem = TTLCache(max_items=60)
+KEEP = 600                              # seconds a month's rows are kept: only the evening's read changes them, and it drops its own months here
 
 
 class Months:
@@ -76,11 +77,11 @@ class Months:
         if hit is not None:
             return hit
         try:
-            raw = db.json_value(db.get_setting(k), {})
+            raw, keep = db.json_value(db.get_setting(k), {}), KEEP
         except Exception:
-            raw = {}
+            raw, keep = {}, 60                 # a read that failed is tried again within the minute
         items = [i for i in raw.get("items") or [] if isinstance(i, dict) and i.get("id") and i.get("at")]
-        _mem.set(k, items, 60)
+        _mem.set(k, items, keep)
         return items
 
     def add(self, region: str, items: list[dict], replace: bool = False) -> int:
@@ -116,11 +117,10 @@ class Months:
         return len(items)
 
     def between(self, region: str, frm: date, to: date) -> list[dict]:
-        out, m = [], date(frm.year, frm.month, 1)
-        while m <= to:
-            out += [i for i in self.load(region, m.strftime("%Y-%m")) if frm.isoformat() <= i["at"][:10] <= to.isoformat()]
-            m = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
-        return out
+        months = [f"{y}-{mo:02d}" for y in range(frm.year, to.year + 1) for mo in range(1, 13) if (frm.year, frm.month) <= (y, mo) <= (to.year, to.month)]
+        # the months not in memory in one call: one trip each made the filings page's first open 3 to 5 seconds (30 Dec 2026)
+        db.prefetch_settings([self.key(region, m) for m in months if _mem.get(self.key(region, m)) is None])
+        return [i for m in months for i in self.load(region, m) if frm.isoformat() <= i["at"][:10] <= to.isoformat()]
 
 
 flags, holds = Months(KEY), Months(HOLD_KEY)

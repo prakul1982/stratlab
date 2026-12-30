@@ -3,6 +3,7 @@ to try without an account, the owner's own visits 92% of the numbers, sign-ups a
 the pageview beacon and ?from= on every page it draws, StratLab's own accounts left out, sign-up and checkout events from the server, a
 visitor's one try, the stock page's way in at the top and its peers by size, the theme page's way in and deck preview, the sample deck's own
 page, and the theme deck's footer address."""
+from tests import door_kit
 import re
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -307,7 +308,7 @@ def test_the_sample_deck_has_a_page_with_a_preview_and_a_stable_pdf_address(w, m
     assert none.status_code == 200 and 'content="noindex,follow"' in none.text and "no sample deck" in none.text
     row = {"id": "deck-1", "label": "India defence (PDF, 2026-11-20)", "region": "IN", "meta": {}}
     monkeypatch.setattr(sample_deck, "chosen", lambda deck_id=None: row)
-    monkeypatch.setattr(sample_deck.computed, "get_hk", lambda kind, hk: {"value": "JVBERi0xLjQK"})       # "%PDF-1.4\n"
+    monkeypatch.setattr(sample_deck.computed, "get_hk", lambda kind, hk: door_kit.kept(b"%PDF-1.4\n"))       # (changed on purpose, ov252: a kept deck says today's last check passed that very file; one that says nothing is not offered)
     page = c.get("/sample-deck")
     t = page.text
     assert page.status_code == 200 and 'content="index,follow"' in t

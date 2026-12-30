@@ -394,7 +394,9 @@ test("mutual funds: a password-protected CAS read, holdings, allocation, gains b
 
   // the tax report counts the same gains
   await page.goto(REPORT);
-  await expect(page.getByRole("region", { name: "Mutual funds" }).getByText(/redemption/)).toBeVisible({ timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, Tax report as approved: the funds' sales are in a box, and their count is a figure of its own)
+  await openRow(page, "tax-other");
+  await expect(page.getByRole("region", { name: "Mutual funds" }).getByText("Redemptions", { exact: true })).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/money/mutual-funds");
   await expect(schemes.getByText("Example Flexi Cap Fund", { exact: true })).toBeVisible({ timeout: 30_000 });

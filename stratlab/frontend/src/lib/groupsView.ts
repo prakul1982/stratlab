@@ -60,3 +60,20 @@ export function filterGroups(rows: GroupRow[], v: typeof GROUPS_VIEW, p: string)
 }
 /** The one with the most of something, among those that have a figure; null for none. */
 export const mostOf = <T,>(rows: T[], get: (r: T) => number | null | undefined): T | null => rows.reduce<T | null>((a, b) => (get(b) != null && (a == null || get(b)! > get(a)!) ? b : a), null);
+
+/** The first day the group's line starts from for the page's period: a day, a week or a month show the month, too few days draw no line. */
+export function lineFrom(p: string, days: string[], span: { from: string; to: string } | null): string {
+  const last = days[days.length - 1] ?? "", back = { "1d": 1, "1w": 1, "1m": 1, "3m": 3, "1y": 12 }[p];
+  return span ? span.from : back ? monthsBefore(last, back) : p === "ytd" ? `${Number(last.slice(0, 4)) - 1}-12-31` : days[0] ?? "";
+}
+/** Two lines of changes since the first day held, cut to the days from the last one on or before `from` to `to`, each starting again at zero. */
+export function lineOver<K extends string>(days: string[], lines: Record<K, (number | null)[]>, from: string, to?: string): { days: string[]; lines: Record<K, (number | null)[]> } {
+  let a = 0;
+  days.forEach((d, i) => { if (d <= from) a = i; });
+  const z = to ? days.reduce((n, d, i) => (d <= to ? i : n), days.length - 1) : days.length - 1, out = {} as Record<K, (number | null)[]>;
+  for (const k of Object.keys(lines) as K[]) {
+    const cut = lines[k].slice(a, z + 1), first = cut.find((v) => v != null);
+    out[k] = cut.map((v) => (v == null || first == null ? null : Math.round(((100 + v) / (100 + first) - 1) * 1e4) / 100));
+  }
+  return { days: days.slice(a, z + 1), lines: out };
+}

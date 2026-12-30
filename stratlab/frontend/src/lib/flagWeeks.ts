@@ -34,8 +34,13 @@ export function spanName(c: { from: string; to: string }): string {
   return c.from.slice(0, 7) === c.to.slice(0, 7) ? `${Number(c.from.slice(8))} to ${day(c.to)}` : `${day(c.from)} to ${day(c.to)}`;
 }
 const things = (n: number, one: string, many: string) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
-/** "17 filings from 15 companies, 9 of them red flags". */
-export const tallyWords = (n: number, cos: number, red: number | null) => `${things(n, "filing", "filings")} from ${things(cos, "company", "companies")}${red ? `, ${red === n ? "all" : `${red} of them`} red flags` : ""}`;
+/** "17 filings from 15 companies, 9 red flags and 8 worth a closer look": each colour its own count, an amber one never among the red (the redesign, picture 95). */
+export const tallyWords = (n: number, cos: number, red: number | null) => `${things(n, "filing", "filings")} from ${things(cos, "company", "companies")}${red == null ? "" : `, ${[red && (red === n ? "all red flags" : things(red, "red flag", "red flags")), n > red && (red ? `${(n - red).toLocaleString("en-IN")} worth a closer look` : "all worth a closer look")].filter(Boolean).join(" and ")}`}`;
+/** The page's figures, from the picture's own columns: every filing, the red ones, the ones worth a closer look, and the busiest column. */
+export function flagTotals(g: FlagGrid): { count: number; red: number; amber: number; busiest: FlagGrid["cols"][number] | null } {
+  const count = g.cols.reduce((n, c) => n + c.count, 0), red = g.cols.reduce((n, c) => n + c.red, 0);
+  return { count, red, amber: count - red, busiest: g.cols.reduce<FlagGrid["cols"][number] | null>((a, c) => (c.count > (a?.count ?? 0) ? c : a), null) };
+}
 
 /** The later half of the period against the earlier one, for "Rose the most". */
 export function rise(cells: number[]): number {

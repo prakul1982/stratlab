@@ -190,10 +190,10 @@ test("themes: the Ready to open chips carry no date", async ({ page }) => {
   const names = ["Cement (Indian cement makers and their suppliers)", "Utilities (Indian power, gas and water-linked infrastructure)", "Defence (India's defence makers)"];
   await page.route("**/research/theme-library/suggest**", (r) => r.fulfill({ json: { items: names.map((name) => ({ name, q: name.toLowerCase(), region: "IN", at: "2026-11-13T09:00:00Z", day: "2026-11-13", members: 40, searched: 3 })) } }));
   await open(page, "/research/themes?region=IN", "Map it", 176);
-  const chips = page.getByTestId("theme-already").locator(".theme-chip");
+  // (changed on purpose, the redesign of 30 Dec 2026: every ready theme is a box of its own; the chips are the short row a theme that is open keeps above it)
+  const chips = page.getByTestId("theme-open").locator(".kb-cover");
   await expect(chips.first()).toBeVisible();
-  await expect(page.getByTestId("theme-already").locator(".theme-chip-day")).toHaveCount(0);
-  const texts = await chips.allInnerTexts();
-  expect(texts).toContain("Cement");
+  const texts = await page.getByTestId("theme-open").allInnerTexts();
+  expect(texts.some((t) => t.startsWith("Cement"))).toBe(true);
   for (const t of texts) expect(t, "no date on a chip").not.toMatch(/\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/);
 });

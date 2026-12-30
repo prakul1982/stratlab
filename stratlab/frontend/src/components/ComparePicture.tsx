@@ -34,7 +34,7 @@ function useCompanies(region: Region, syms: string[]) {
 }
 
 /** Two facing (the first company's bars run left, the second's right), three or four side by side. The highest figure's bar is the solid one. */
-function Bars({ rows, names }: { rows: CompareRow[]; names: string[] }) {
+export function Bars({ rows, names }: { rows: CompareRow[]; names: string[] }) {
   const two = names.length === 2;
   return (
     <div className={`cmp-bars n${names.length}`} role="table" aria-label="Their figures side by side" data-testid="compare-bars" data-n={rows.length}>

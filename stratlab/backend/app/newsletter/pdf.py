@@ -36,6 +36,32 @@ def _cell_xml(c, size: float = 8.5) -> str:
     return out
 
 
+def _tabs(issue: dict) -> list[dict]:
+    """The tables the PDF prints."""
+    region, kind = issue.get("region"), issue.get("kind") or "market"
+    secs = [s for s in issue.get("sections") or [] if isinstance(s, dict)]
+    indices = issue.get("indices") or []
+    if indices and not any(s.get("title") == "Indices" for s in secs):
+        secs = write.market_sections({"region": region or "IN", "weekly": bool(issue.get("weekly")), "indices": indices})[:1] + secs
+    drawn = {**issue, "kind": kind, "sections": secs}
+    tabs = tables.of(drawn)
+    # Release 241: the industries and the companies that moved the market, which the page and the email draw, as the tables the page has of them
+    try:
+        tabs += pictures.as_tables(pictures.of(drawn, tabs))
+    except Exception as e:
+        print("brief pdf: the pictures' tables left out:", str(e)[:120])
+    return tabs
+
+
+def printed(issue: dict) -> list[list[str]]:
+    """What the PDF prints, a row each, for the last check (engine_door)."""
+    issue = write.regional_links(issue)
+    out = [[str(issue.get(k) or "")] for k in ("subject", "summary", "ai_summary")]
+    for t in _tabs(issue):
+        out += [[tables.plain(c) for c in r] for r in (t["rows"] if t["kind"] != "text" else [[i] for i in t["items"]])]
+    return out
+
+
 def build(issue: dict, now: datetime | None = None) -> bytes:
     """The issue as a PDF: a title block, the facts line, every section of figures as a table, the footer line and page numbers."""
     from reportlab.lib.colors import HexColor
@@ -72,19 +98,8 @@ def build(issue: dict, now: datetime | None = None) -> bytes:
     if issue.get("ai_summary"):
         story.append(Spacer(1, 3))
         story.append(Paragraph(escape(write.house_numbers(issue["ai_summary"], issue.get("indices"))), body))
-    secs = [s for s in issue.get("sections") or [] if isinstance(s, dict)]
-    indices = issue.get("indices") or []
-    if indices and not any(s.get("title") == "Indices" for s in secs):
-        secs = write.market_sections({"region": region or "IN", "weekly": weekly, "indices": indices})[:1] + secs
     avail = A4[0] - 32 * mm
-    drawn = {**issue, "kind": kind, "sections": secs}
-    tabs = tables.of(drawn)
-    # Release 241: the industries and the companies that moved the market, which the page and the email draw, as the tables the page has of them
-    try:
-        tabs += pictures.as_tables(pictures.of(drawn, tabs))
-    except Exception as e:
-        print("brief pdf: the pictures' tables left out:", str(e)[:120])
-    for t in tabs:
+    for t in _tabs(issue):
         parts = [Paragraph(escape(t["title"]), h2)]
         if t["kind"] == "text":
             parts += [Paragraph("• " + _cell_xml(i), body) for i in t["items"]]

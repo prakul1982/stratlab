@@ -80,6 +80,7 @@ type Slots = { at: HTMLElement | null; /** before the switch between the tabs */
 const DIVIDEND_INFO = "Upload your broker's dividend statement as CSV or Excel, with columns for the date, the company (symbol, name or ISIN) and the amount (or quantity and dividend a share); TDS and currency are optional (USD for US dividends). A tax P&L ZIP uploaded to the tax report brings its dividend sheet too. Without a file, the year is estimated from your holdings and the dividends the companies declared.";
 
 function DividendsTab({ at, picks }: Slots) {
+  useEvenPairs();          // in the tab itself: it is the one drawn again when its figures come
   const { fail, notify } = useApp();
   const [v, setV] = useState<Dividends | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -219,6 +220,7 @@ function DividendsTab({ at, picks }: Slots) {
 // ---------- advance tax ----------
 
 function AdvanceTab({ at, picks, onTab }: Slots & { onTab: (t: Tab) => void }) {
+  useEvenPairs();
   const acting = useActiveMember();
   const { fail, notify } = useApp();
   const [v, setV] = useState<Advance | null>(null);
@@ -334,7 +336,7 @@ function AdvanceTab({ at, picks, onTab }: Slots & { onTab: (t: Tab) => void }) {
               <p className="k-note">Advance tax is paid in four parts, and each date counts what was paid before it{plain ? "; the amounts are of the tax report's figure before TDS" : ""}. It is due when the year's tax less TDS is {inr(v.threshold)} or more (section 208; section 404 of the Income-tax Act, 2025 from FY 2026-27).</p>
             </div>
           </BehindPart>) },
-        s && v.payable && { id: "payable-now", name: `Payable now, ${v.payable.label}`, open: "wide", what: "the year is over: its tax with the interest, as one figure", body: () => <BehindPart label="Payable now"><PayableCard p={v.payable!} /></BehindPart> },
+        s && v.payable && { id: "payable-now", name: `Payable now, ${v.payable.label}`, open: "wide", what: "the year is over: its tax with the interest, as one figure", body: () => <BehindPart label="Payable now" info="The tax as the return rounds it, less the TDS and the advance and self-assessment tax you entered, plus interest under sections 234A (a late return), 234B and 234C, and the section 234F fee once the due date has passed. The whole is rounded to ₹10 as the return rounds it (section 288B)."><PayableCard p={v.payable!} /></BehindPart> },
         (v.income || v.inputs || v.empty) && { id: "what-due", name: "What is left for the year", open: "wide", what: "the tax, less what was cut and paid, plus the interest", body: () => (
           <BehindPart label="Advance tax amounts" info={<>The year's estimated tax less the TDS, TCS, advance tax and self-assessment tax already paid, with interest under sections 234A, 234B and 234C worked out from the dates you enter. An estimate, not tax advice; check with a CA.</>}>
             <LeftForYear key={v.fy} v={v} other={other} saved={saved} onSaved={(n) => { setV(n); if (f.regime) setTries((x) => x + 1); }} onIncome={saveIncome} onOpen={open}
@@ -369,6 +371,7 @@ function AdvanceTab({ at, picks, onTab }: Slots & { onTab: (t: Tab) => void }) {
 
 // ---------- tax-free gains: the long-term exemption ----------
 function LtcgTab() {
+  useEvenPairs();
   const { fail } = useApp();
   const [v, setV] = useState<Ltcg | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -462,6 +465,5 @@ function LtcgTab() {
 
 /** feat111: the member switcher on top, the page below drawn again for the person picked. */
 export function TaxToolsPage() {
-  useEvenPairs();
   return <MemberScope><TaxToolsPageInner /></MemberScope>;
 }

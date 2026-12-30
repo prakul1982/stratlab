@@ -65,7 +65,7 @@ const under = (r: RegimeSum | null | undefined, label: string) => (r ? [
   { label: "Tax at the slabs", value: inr(r.slab_tax) }, { label: "On your gains", value: inr(r.special_tax) }, (r.rebate ?? 0) > 0 && { label: "87A rebate", value: inr(-(r.rebate ?? 0)) },
   (r.surcharge ?? 0) > 0 && { label: "Surcharge", value: inr(r.surcharge) }, { label: "Cess, 4%", value: inr(r.cess) }, { label, value: inr(r.total) }] : []);
 
-export interface YearProps { y: Year; payable: Payable | null; advance: AdvanceYear | null; /** the regime looked at when it isn't the person's own */ other: "new" | "old" | null; onIncome: () => void; onOpen: (id: string) => void }
+export interface YearProps { y: Year; payable: Payable | null; advance: AdvanceYear | null; /** the regime looked at when it isn't the person's own */ other: "new" | "old" | null; onIncome: () => void; onOpen: (id: string, part?: string) => void }
 /** The year's tax: on the income plus on the sales, and the next payment; under it, which regime costs less and whatever the total leaves out. */
 export function YourTax({ y, payable, advance, other, onIncome, onOpen }: YearProps) {
   const t = y.total, [both, setBoth] = useState(false), o = y.other_regime, look = other && o?.regime === other ? o : null;
@@ -102,7 +102,7 @@ export function YourTax({ y, payable, advance, other, onIncome, onOpen }: YearPr
       {t.available && (t.notes ?? []).filter((n) => !/not yet confirmed/.test(n) && !/Income-tax Act, 2025/.test(n)).map((n) => <SlimRow key={n} icon="question" tint="blue" name="Note">{n}</SlimRow>)}
       {t.available && (t.carry_forward.speculative > 0 || t.carry_forward.business > 0) && (
         <SlimRow icon="line" tint="orange" name="To carry forward">{t.carry_forward.speculative > 0 && <>Intraday (speculative) loss <b className="k-down">{inr(t.carry_forward.speculative)}</b> (4 years, against speculative income only)</>}{t.carry_forward.speculative > 0 && t.carry_forward.business > 0 && "; "}{t.carry_forward.business > 0 && <>business loss <b className="k-down">{inr(t.carry_forward.business)}</b> (8 years, against business income)</>}. Only if the return is filed by its due date.</SlimRow>)}
-      {y.filing.length > 0 && <SlimRow icon="doc" tint="purple" name="Which return, and whether a tax audit applies" actions={<button type="button" className="btn quiet sm" onClick={() => onOpen("tax-fno")}>See it</button>}>You have intraday or F&amp;O results this year, so the return differs.</SlimRow>}
+      {y.filing.length > 0 && <SlimRow icon="doc" tint="purple" name="Which return, and whether a tax audit applies" actions={<button type="button" className="btn quiet sm" onClick={() => onOpen("tax-fno", "tax-filing")}>See it</button>}>You have intraday or F&amp;O results this year, so the return differs.</SlimRow>}
       {payable && !payable.locked && payable.return_needed === false && payable.return?.text && <SlimRow icon="question" tint="blue" name="Do you have to file a return?">{payable.return.text}</SlimRow>}
       {payable?.locked && <SlimRow icon="lock" tint="gold" testId="tax-payable-locked" name={`What is still payable is on the ${payable.plan ?? "Pro"} plan`} actions={<Link className="btn quiet sm" to={fyLink("/money/tax-tools", y.fy) + "&tab=advance"}>Tax tools</Link>}>With your TDS and payments taken off and the interest under sections 234A, 234B and 234C added.</SlimRow>}
     </div>);

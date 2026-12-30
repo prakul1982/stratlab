@@ -41,7 +41,7 @@ test("Ready to open: short names (full name and date in the title), two rows of 
   assert.match(page, /<span className="theme-chip-name">\{shortTheme\(i\.name\)\}<\/span>/);
   assert.doesNotMatch(page, /theme-chip-day/);     // (changed on purpose, site88, owner: no date on the chips at all)
   assert.doesNotMatch(page, /title=\{libraryLabel|All \{items\.length\} themes|<Disclosure summary="More ideas"/);
-  assert.match(page, /const ideas = ideasBeside\(THEME_IDEAS\[region\], items, region, shortTheme\);/);
+  assert.match(page, /const ideas = ready \? ideasBeside\(THEME_IDEAS\[region\], items, region, shortTheme\) : \[\];/);
 });
 
 // item 3 (owner, 18 Nov: HDFC Bank's update filings, "NSE filing ↗" dropped to its own line under a long subject)

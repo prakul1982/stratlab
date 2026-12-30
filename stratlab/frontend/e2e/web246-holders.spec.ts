@@ -25,18 +25,20 @@ const more = (page: Page) => page.route((u) => u.href.startsWith(API) && u.pathn
   body.count = body.rows.length; body.new = 1;
   await r.fulfill({ response: res, json: body });
 });
-const drawn = (page: Page) => page.getByTestId("holder-picture").locator("circle[data-id]").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-id")).sort());
+const drawn = (page: Page) => page.getByTestId("holder-picture").locator("[data-id]").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-id")).sort());
 
 test("before a search: the names most companies name, a press away", async ({ page }) => {
   const errors = await open(page, "/invest/holders");
   const bars = page.getByTestId("holder-popular");
   await expect(bars).toContainText("Ashish Kacholia");
   await expect(page.getByTestId("filter-bar")).toHaveCount(0);                    // nothing to filter yet
-  await bars.getByRole("button", { name: /Ashish Kacholia/ }).click();
+  // (changed on purpose, the redesign, picture 97, 30 Dec 2026: each name has its own Follow button beside it)
+  await expect(bars.getByRole("button", { name: "Follow Ashish Kacholia" })).toBeVisible();
+  await bars.locator("li", { hasText: "Ashish Kacholia" }).getByRole("button").first().click();
   await expect(page.getByTestId("holder-count")).toContainText("Listed in 3 companies");
-  // one company has a price here: too few circles, so the stakes are bars and the page says why
-  await expect(page.getByTestId("holder-stakes")).toContainText("3.91%");
-  await expect(page.locator("#holder")).toContainText("shows the stakes alone");
+  // (changed on purpose, picture 97, 30 Dec 2026: the companies stand on one line by the stake, which needs no price, so all three are drawn whatever is priced)
+  await expect.poll(() => drawn(page)).toHaveLength(3);
+  await expect(page.getByTestId("holder-companies")).toContainText("3.91%");
   await fits(page);
   expect(errors).toEqual([]);
 });
@@ -49,10 +51,10 @@ test("a long name is whole: two funds of one house never read the same", async (
     await r.fulfill({ response: res, json: body });
   });
   const errors = await open(page, "/invest/holders");
-  const rows = page.getByTestId("holder-popular").getByRole("button");
+  const rows = page.getByTestId("holder-popular").locator("li > button:first-of-type");
   await expect(rows).toHaveCount(2);
   for (const [i, name] of names.entries()) {
-    const label = rows.nth(i).locator("span");
+    const label = rows.nth(i).locator("span").first();
     await expect(label).toHaveText(name);
     expect(await label.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).whiteSpace !== "nowrap"), name).toBe(true);
   }
@@ -63,6 +65,9 @@ test("a long name is whole: two funds of one house never read the same", async (
 test("a holder's companies: the filters act on the picture and the table, a stake typed by hand too", async ({ page }) => {
   await more(page);
   const errors = await open(page, "/invest/holders?q=kacholia");
+  await expect.poll(() => drawn(page)).toHaveLength(6);      // one row: every stake is on it
+  // (changed on purpose, the redesign, picture 97, 30 Dec 2026: the page opens on one row; with the year up, the ones without that figure are left out and counted)
+  await page.getByRole("combobox", { name: "Up", exact: true }).selectOption({ label: "Share, 1 year" });
   await expect.poll(() => drawn(page)).toEqual(["AXISBANK", "ITC", "RELIANCE", "TITAN"]);
   await expect(page.locator("#holder")).toContainText("4 of 6 drawn");
   await page.getByRole("combobox", { name: "Change", exact: true }).selectOption({ label: "New above 1%" });

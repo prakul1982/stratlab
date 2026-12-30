@@ -7,6 +7,7 @@
 4. A figure the filings have that was not read: Metallus' EBITDA margin (no operating profit line, interest as InterestExpenseOperating).
 5. deck_diff's "layer words" on Oriental Trimex: supplying imported goods states the way of earning of a distribution and trading layer.
 """
+from tests import door_kit
 import pathlib
 import sys
 import threading
@@ -229,11 +230,12 @@ def test_fix20_the_sample_deck_is_one_whose_gate_passed():
     """Fails before (LIVE14B-005): the sample was the newest kept PDF, whatever its gate said (the IT services deck with engine notes)."""
     from app import sample_deck as S
     # (changed on purpose, rm199: only a deck the theme engine drew is offered, its gate says "engine": true)
+    # (changed on purpose, ov252: a kept deck says today's last check passed that very file; one that says nothing is not offered)
     ok = {"items": [{"id": "a", "ok": True}, {"id": "b", "ok": True}], "engine": True}
     bad = {"items": [{"id": "a", "ok": True}, {"id": "b", "ok": False}], "engine": True}
-    rows = [{"id": "1", "label": "India IT services (PDF, 2026-11-19)", "region": "IN", "meta": {"versions": [1], "gate": bad}},
-            {"id": "2", "label": "India cement (PDF, 2026-11-18)", "region": "IN", "meta": {"versions": [1], "gate": ok}},
-            {"id": "3", "label": "India defence (PDF, 2026-11-17)", "region": "IN", "meta": {"versions": [1], "gate": bad}}]
+    rows = [{"id": "1", "label": "India IT services (PDF, 2026-11-19)", "region": "IN", "meta": door_kit.passed({"versions": [1], "gate": bad})},
+            {"id": "2", "label": "India cement (PDF, 2026-11-18)", "region": "IN", "meta": door_kit.passed({"versions": [1], "gate": ok})},
+            {"id": "3", "label": "India defence (PDF, 2026-11-17)", "region": "IN", "meta": door_kit.passed({"versions": [1], "gate": bad})}]
     assert S.pick(rows, [1])["id"] == "2"
     rows[2]["meta"]["gate"] = ok
     assert S.pick(rows, [1])["id"] == "3"                    # the sample theme, clean, first

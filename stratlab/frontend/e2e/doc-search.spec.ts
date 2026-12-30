@@ -35,6 +35,8 @@ test("Pro: a search shows extracts with the match marked, linked to the filed co
   const errors = await open(page, "/research/search?q=order%20book", "mention “order book”", who(info, 2));
   const hits = page.getByRole("list", { name: "Results for order book" }).getByRole("listitem");
   await expect(hits.first()).toBeVisible();
+  // (30 Dec 2026, the redesign, picture 99: the search's four figures come first, each the server's own)
+  await expect(page.getByTestId("ds-figs").locator(".kb-tile")).toHaveCount(4);
   expect(await hits.count()).toBeGreaterThanOrEqual(4);                         // every year: last year's RELIANCE transcript too
   await expect(page.getByText("Filed since")).toHaveCount(0);
   const rel = hits.filter({ hasText: "Transcript of the earnings call for Q2 FY27" }).filter({ hasText: "Reliance Industries Ltd" });
@@ -66,7 +68,7 @@ test("Pro: a search shows extracts with the match marked, linked to the filed co
   await expect(page.getByRole("heading", { name: "Extracts, newest first" })).toBeVisible();
   await expect(hits.last()).toContainText("5 Jul 2025");
   const csv = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download CSV" }).click();
+  await page.getByRole("button", { name: "Download CSV", exact: true }).click();     // (exact, 30 Dec 2026: "who says it" has a CSV of its own now)
   expect((await csv).suggestedFilename()).toMatch(/^stratlab-filings-order-book\.csv$/);
   await checks(page, errors);
   await shots(page, "doc-search-pro", info.project.name);

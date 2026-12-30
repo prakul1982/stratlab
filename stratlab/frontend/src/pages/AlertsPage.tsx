@@ -3,15 +3,15 @@ import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { ago, fmtDate, pct, price } from "../lib/format";
 import { CHANNEL_NAME, CONDITIONS, alertsApi, type AlertsPage as Page, type AnyAlert, type StockAlert } from "../lib/alerts";
-import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestLine, daysText, filterAlerts, goText, isNear, lineOf, most, nextAlertSort, sortAlerts,
+import { ALERT_ALLOWED, ALERT_FILTERS, ALERT_MARKETS, ALERT_REPEATS, ALERT_SET, ALERT_SORTS, ALERT_VIEW, ALERT_WITHIN, KIND_NAMES, alertSortDown, closestOf, daysText, filterAlerts, goText, isNear, lineOf, most, nextAlertSort, sortAlerts,
   type AlertLine } from "../lib/alertPage";
 import { AlertForm } from "../components/AlertForm";
 import { AlertPicture } from "../components/AlertPicture";
 import { Bell, Pencil, Trash } from "../components/Icons";
 import { Modal } from "../components/ui";
-import { Earlier, LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
-import { Badge, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
-import { Behind, BehindPart, CalmHead, ColumnPick, FigureStrip, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
+import { LOCAL_TZ, dayIn, splitToday } from "../components/Earlier";
+import { Badge, Card, ConfirmDialog, CsvButton, DataTable, EmptyState, ErrorState, Notice, PlanNote, Skeleton, Spark, usePhone, type Column } from "../components/kit";
+import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, FindBox, HowMade, Pick, ViewControls, filterChips, shownColumns } from "../components/viz";
 import { limitLine, planIdOf } from "../lib/lockText";
 import { useAlertReads } from "../lib/alertReads";
 import { planOf } from "../lib/plans";
@@ -20,11 +20,17 @@ import { changeDay } from "../lib/freeChange";
 import { useViewState } from "../lib/viewState";
 import "../components/holdpic.css";
 import "./alerts.css";
+import { Figures } from "../components/invest/Figures";
+import { AlertRows, FiredRows, KindBoxes } from "../components/invest/AlertRows";
+import { Box, EmptyBox } from "../components/kit/blocks";
+import { useEvenPairs } from "../lib/evenPairs";
 
 const EXTRA = ["days", "note", "set", "sent"];
 /** The kinds of alert on a paid plan, and the feature each needs (the form says the same). */
 const PAID: Record<string, string> = { etfgap: "etf_gaps", bizupdate: "biz_updates", mwpl: "stock_futures", mtf: "mtf" };
 
+/** What an alert's buttons are called: a stock can have several, so its own words come with it. */
+const alertName = (a: AnyAlert) => `the alert on ${a.symbol}: ${a.text}`;
 /** The alerts the user set on stocks (Release 246, the picture first): how far each price has to move, the ones on, the ones that fired, and a form for a new one. */
 export function AlertsPage() {
   const { fail, notify, me } = useApp();
@@ -32,7 +38,7 @@ export function AlertsPage() {
   const { view: f, set } = useViewState("alerts", ALERT_VIEW, ALERT_ALLOWED, ["q"]);
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(false), [cond, setCond] = useState<string | undefined>();      // the kind the new alert starts with, when one of the boxes was pressed
   const [editing, setEditing] = useState<StockAlert | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [asking, setAsking] = useState<AnyAlert | null>(null);       // the alert waiting for "Delete alert"
@@ -81,9 +87,12 @@ export function AlertsPage() {
     {a.note && <span className="k-sub-line k-any">{a.note}</span>}</>;
   const acts = (a: AnyAlert) => <span className="alert-acts">
     {a.kind === "rule"
-      ? <Link className="btn quiet sm" to={`/n/${a.rule.notebook}`} aria-label={`Open the notebook of the alert on ${a.symbol}`}>Open notebook</Link>
-      : <button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Edit the alert on ${a.symbol}`}><Pencil size={16} />Edit</button>}
-    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete the alert on ${a.symbol}`}><Trash size={16} />{phone && "Delete"}</button></span>;
+      ? <Link className="btn quiet sm" to={`/n/${a.rule.notebook}`} aria-label={`Open the notebook of ${alertName(a)}`}>Open notebook</Link>
+      : <button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Edit ${alertName(a)}`}><Pencil size={16} />Edit</button>}
+    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete ${alertName(a)}`}><Trash size={16} />{phone && "Delete"}</button></span>;
+  /** One that went off: "Set again" opens it as it was, and saving it turns it back on. */
+  const firedActs = (a: AnyAlert) => (a.kind === "rule" ? acts(a) : <span className="alert-acts"><button className="btn quiet sm" onClick={() => setEditing(a)} aria-label={`Set again: ${alertName(a)}`}>Set again</button>
+    <button className="btn quiet sm" disabled={busy === a.id} onClick={() => setAsking(a)} aria-label={`Delete ${alertName(a)}`}><Trash size={16} />{phone && "Delete"}</button></span>);
   const cur = (r: AlertLine) => (r.a.region === "IN" ? "INR" : "USD"), ask = wait ? "…" : "–";
   const cols: Column<AlertLine>[] = [
     { key: "name", header: "Company", rowHeader: true, wrap: true, sortable: true, csv: (r) => r.a.symbol, cell: (r) => who(r.a, r.name) },
@@ -105,16 +114,18 @@ export function AlertsPage() {
     { key: "at", header: "Fired", csv: (a) => a.triggered_at, sortValue: (a) => a.triggered_at ?? "", cell: (a) => (a.triggered_at ? fmtDate(a.triggered_at, { year: false }) : "–") },
     { key: "act", header: "", action: true, cell: acts },
   ];
-  const row = () => ({ className: "alert-row" }), firedTable = (label: string, rows: AnyAlert[]) => <DataTable label={label} stack rows={rows} rowKey={(a) => a.id} columns={firedCols} rowAttrs={row} csvInMenu />;
-  const shown = shownColumns(cols, f.cols, EXTRA), firedNow = fired.today.length;
+  const row = () => ({ className: "alert-row" });
+  const shown = shownColumns(cols, f.cols, EXTRA), firedNow = fired.today.length, next = closestOf(all), nearN = all.filter((r) => isNear(r, near)).length;
+  const sorts = ALERT_SORTS.some((o) => o.value === f.sort) ? ALERT_SORTS : [...ALERT_SORTS, { value: f.sort, label: `${cols.find((c) => c.key === f.sort.replace("-", ""))?.header ?? ""}${f.sort.startsWith("-") ? ", turned round" : ""}` }];
+  useEvenPairs();
 
   return (
     <div className="k-page">
       {/* no eyebrow: this page is in Invest's map and in My space's menu, and the breadcrumb above says where it was opened from (LIVE1B-044: "INVEST · WATCH" over "My space › Stock alerts") */}
-      <CalmHead title="Your stock alerts" lede="How far each price is from the level you set." infoLabel="About stock alerts"
+      <CalmHead title="Your stock alerts" lede="How far each price is from the level you set" infoLabel="About stock alerts"
         info="A message when a stock crosses a price, an average or an RSI level, moves a lot in a day, or makes a 52-week high or low, checked every minute while its market is open. Alerts on a notebook's own rules are checked after each close. Your plan's limit counts the alerts that are on: ones that already fired don't count, and repeating ones count once.">
         {/* the button stays on at the limit and opens the limit's note, as Net worth's does (DP2-022: one pattern) */}
-        <button type="button" className="viz-pick pop-btn" data-filled="" disabled={!page} onClick={() => setAdding(true)}><Bell size={16} />New alert</button>
+        <button type="button" className="viz-pick pop-btn" data-filled="" disabled={!page} onClick={() => { setCond(undefined); setAdding(true); }}><Bell size={16} />New alert</button>
       </CalmHead>
       {error && <ErrorState title="Your alerts couldn't be opened" action={{ label: "Try again", onClick: load }}>{error}</ErrorState>}
       {!page && !error && <Card className="viz-card"><div className="alert-opening"><Skeleton label="Opening your alerts" lines={4} /></div></Card>}
@@ -129,19 +140,22 @@ export function AlertsPage() {
           <Pick label="To go" value={f.in} fallback="" options={ALERT_WITHIN} custom={{ kind: "number", unit: "%", min: 0.1, max: 100, step: 0.1 }} onChange={(v) => set({ in: v })} testId="alert-in" />
           <FindBox label="Find an alert" value={f.q} onChange={(q) => set({ q })} />
         </FilterBar>}
-        <Card className="viz-card" label="Your alerts">
+        <Card className="viz-card inv-board" label="Your alerts">
+          {/* picture 103 (the owner's approval, 30 Dec 2026): how many are on, the closest, today's, and where they go; then each alert as a box with its bar */}
+          {(page.active.length > 0 || firedAll.length > 0) && <Figures label="Your alerts in figures" wait={wait ? 4 : 0} cols={4} figures={[
+            { label: "On now", value: String(page.count), note: `of ${page.limit} on your plan`, icon: "bell", tint: "blue" },
+            { label: "Closest", value: next?.symbol ?? "–", note: next ? `${next.go} to go, ${nearN} within ${most(near) ?? 3}%` : "none still on its way", icon: "pulse", tint: "orange" },
+            { label: "Fired today", value: String(firedNow), note: firedNow ? fired.today.map((a) => a.symbol).slice(0, 3).join(", ") : fired.earlier.length ? `${fired.earlier.length} before today` : "none before today", icon: "check", tint: "green" },
+            { label: "Sent by", value: page.channels.length ? sentBy[0].toUpperCase() + sentBy.slice(1) : "This page only", note: page.channels.length ? "change it in Settings" : "nothing else is set up", icon: "mail", tint: "grey" }]} />}
           {page.active.length === 0
             ? <EmptyState title="No alerts on">Set one with New alert, or with Set alert on any company page or your watchlist. For your own buy and sell rules, use Alert me in a notebook.</EmptyState>
             : left.length === 0 ? <EmptyState title="No alert meets these filters" action={{ label: "Clear filters", onClick: wipe }}>{page.active.length} {page.active.length === 1 ? "alert is" : "alerts are"} on; none meets every filter{f.q ? `, and no alert on matches "${f.q.trim()}"` : ""}.</EmptyState>
-            : <AlertPicture rows={left} view={f} set={set} wait={wait} />}
-          {page.active.length > 0 && <FigureStrip label="Your alerts in figures" wait={wait ? 4 : 0} figures={[
-            { label: "On now", value: String(page.count), note: `of ${page.limit} on your plan` },
-            { label: `Within ${most(near) ?? 3}%`, value: String(all.filter((r) => isNear(r, near)).length), note: closestLine(all) || "none still on its way" },
-            { label: "Fired today", value: String(firedNow), note: fired.earlier.length ? `${fired.earlier.length} before today` : "none before today" },
-            { label: "Kinds you can set", value: String(open.length), note: open.length < ownKinds.length ? `${ownKinds.length - open.length} more on ${planOf("etf_gaps") === "basic" ? "Basic" : "a paid plan"}` : "price, average, RSI, filings and more" }]} />}
+            : <div className="viz-part"><div className="viz-headline"><h2>Alerts that are on</h2><span className="k-note">{left.length}</span>
+              <ViewControls label="The order"><Pick label="Sort" value={f.sort} fallback="near" options={sorts} onChange={(sort) => set({ sort })} testId="alert-sort" /></ViewControls></div>
+              <AlertRows rows={left} near={near} wait={wait} held={held} words={words} acts={acts} /></div>}
           {/* one sentence row, not two stats beside a three-line note with the settings link alone under them (VR1-130); where a
               fired alert goes, in plain words (DP2-023, DP1-023: "Sent by: Nowhere yet") */}
-          <div className="alert-foot">
+          <div className="viz-part alert-foot">
           <p className="k-small" data-testid="alerts-summary"><b>{page.count} of {page.limit}</b> alerts on · {page.channels.length ? <>Sent by <b>{page.channels.map((c) => CHANNEL_NAME[c] ?? c).join(", ")}</b></> : <>Shown <b>on this page only</b></>}
             {" · "}<Link className="link" to="/settings#notifications">Where alerts go and what to send</Link></p>
           {/* one note for the state, not two: an address that isn't confirmed is the reason nothing is sent, so it is said once, with what to do (RC5-005) */}
@@ -161,19 +175,22 @@ export function AlertsPage() {
           {page.channels.length > 0 && page.email && !page.email_confirmed && <p className="k-note">Alerts go to your email too once you've confirmed the address in Settings (Notifications).</p>}
           </div>
         </Card>
-        <Behind page="alerts" rows={[
-          left.length > 0 && { id: "list", testId: "alerts-list", open: "wide", name: "Alerts that are on", count: left.length, what: "what each waits for, its level and how far it is", csv: { name: "stock alerts", label: "Your alerts", columns: shown, rows: left },
-            body: () => <BehindPart label="Alerts that are on" tools={<ViewControls label="The list's order and columns"><Pick label="Sort" value={f.sort} fallback="near" options={ALERT_SORTS.some((o) => o.value === f.sort) ? ALERT_SORTS : [...ALERT_SORTS, { value: f.sort, label: `${cols.find((c) => c.key === f.sort.replace("-", ""))?.header ?? ""}${f.sort.startsWith("-") ? ", turned round" : ""}` }]} onChange={(sort) => set({ sort })} testId="alert-sort" />
-              {!phone && <ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} />}</ViewControls>}>
+        {/* today's and earlier ones both stand open (the owner, 30 Dec 2026), one box each: set it again or delete it */}
+        <div className="even-pair" data-testid="alerts-fired">
+          <Box title="Fired today" note={firedNow || undefined} tools={firedAll.length > 0 && <><CsvButton name="fired alerts" label="Fired alerts" columns={firedCols} rows={firedAll} /><button className="btn quiet sm" title="Takes every fired alert off this page, today's and earlier ones" disabled={busy === "clear"} onClick={clear}>Clear the list</button></>}>
+            {firedNow === 0 ? <EmptyBox icon="check" tint="grey" name="None today">An alert that goes off is listed here, with what it found</EmptyBox> : <FiredRows label="Fired today" rows={fired.today} words={words} acts={firedActs} />}
+          </Box>
+          {fired.earlier.length > 0 && <Box title="Fired earlier" note={fired.earlier.length}><FiredRows label="Fired earlier" rows={fired.earlier} words={words} acts={firedActs} dated /></Box>}
+        </div>
+        <Box title="Kinds you can set" note={open.length < ownKinds.length ? `${open.length} of ${ownKinds.length} on your plan, the rest on ${planOf("etf_gaps") === "basic" ? "Basic" : "a paid plan"}` : "press one to start"} testId="alerts-kinds"><KindBoxes onPick={(c) => { setCond(c); setAdding(true); }} /></Box>
+        <Behind page="alerts" title="More on your alerts" rows={[
+          left.length > 0 && { id: "scale", testId: "alerts-scale", icon: "pulse", tint: "orange", name: "How far each price has to move", what: "all on one scale, by percent or in usual days", body: () => <AlertPicture rows={left} view={f} set={set} wait={wait} /> },
+          left.length > 0 && { id: "list", testId: "alerts-list", icon: "list", tint: "blue", name: "The full list", count: left.length, what: "every column, with your notes, and a download", csv: { name: "stock alerts", label: "Your alerts", columns: shown, rows: left },
+            body: () => <BehindPart label="The full list" tools={!phone && <ViewControls label="The list's columns"><ColumnPick all={cols} extra={EXTRA} value={f.cols} onChange={(c) => set({ cols: c })} /></ViewControls>}>
               <div className={held ? "alert-held" : undefined} aria-busy={held || undefined}><DataTable label="Alerts that are on" stack rows={left} rowKey={(r) => r.id} columns={shown} rowAttrs={row} sort={{ key: f.sort.replace("-", ""), desc: alertSortDown(f.sort), onSort: (k) => set({ sort: nextAlertSort(f.sort, k) }) }} /></div>
             </BehindPart> },
-          firedAll.length > 0 && { id: "fired", testId: "alerts-fired", open: "wide", name: "Fired today", count: firedNow, what: "the ones that went off, and when", csv: { name: "fired alerts", label: "Fired alerts", columns: firedCols, rows: firedAll },
-            body: () => <BehindPart label="Fired today" tools={<button className="btn quiet sm" disabled={busy === "clear"} onClick={clear}>Clear the list</button>}>
-              {firedNow === 0 ? <p className="k-small k-muted">None today.</p> : firedTable("Fired today", fired.today)}
-              <Earlier label="Fired earlier" count={fired.earlier.length}>{firedTable("Fired earlier", fired.earlier)}</Earlier>
-            </BehindPart> },
           { id: "made", name: "How these figures are made", what: "where each level comes from, in plain words", body: () => <HowMade>
-            <p className="k-note">To go is how far the price now is from the level, as a share of the price. A price alert uses the level you typed. An average is worked out from the stored daily closes with the price now as the last one, so its level moves a little each day. A day's move is measured from the previous close. The 52-week high and low are the company page's.</p>
+            <p className="k-note">To go is how far the price now is from the level, as a share of the price: a bar is full at its level and empty 15% or more away. A price alert uses the level you typed. An average is worked out from the stored daily closes with the price now as the last one, so its level moves a little each day. A day's move is measured from the previous close. The 52-week high and low are the company page's.</p>
             <p className="k-note">Usual days compares the distance with the size of that stock's average daily change over its last 60 sessions. It says how big the move is, not how likely.</p>
             <p className="k-note">An alert fires when the price crosses its level, so one already past it waits for the next crossing. RSI, trend stage, filings, surveillance, F&O and margin funding alerts have no price level: they are in the list with what they wait for.{levels === "failed" ? " The stored closes couldn't be read just now, so averages have no level." : ""} Facts to read, not advice.</p></HowMade> },
         ]} />
@@ -188,7 +205,7 @@ export function AlertsPage() {
         <Modal title={full ? "Your alerts are full" : "New alert"} onClose={() => setAdding(false)}>
           {full && limit
             ? (limit.next ? <PlanNote plan={limit.next}>{limit.text}</PlanNote> : <Notice>{limit.text}</Notice>)
-            : <AlertForm nowhere={!page.channels.length} link={false} onSaved={(r) => { setPage(r); setAdding(false); }} />}
+            : <AlertForm condition={cond} nowhere={!page.channels.length} link={false} onSaved={(r) => { setPage(r); setAdding(false); }} />}
         </Modal>
       )}
       {editing && (

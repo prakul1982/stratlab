@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Card, CardHead, type Column, CsvButton, DataTable, EmptyState, Select, TitleNote } from "../../components/kit";
+import { Card, CardHead, type Column, CsvButton, DataTable, EmptyState, TitleNote } from "../../components/kit";
 import { BoxRow, FactBoxes, FigureLine, FigureTiles, OpenBoxes, Rows, SlimRow, SplitBar, SumRow, Tag, Turn } from "../../components/kit/blocks";
 import { Download } from "../../components/Icons";
 import { Pick } from "../../components/viz";
@@ -105,9 +105,10 @@ export function DividendsCard({ y }: { y: UsYear }) {
   return (
     <Card id="us-dividends-and-the-foreign-tax-credit" testId="us-dividends">
       <CardHead title="Dividends and US tax" info={`The US withholds 25% of dividends paid to an Indian resident who gave the broker a W-8BEN (India-US treaty, Article 10). India taxes the dividend at your slab rate and gives credit for the US tax, but never more than the Indian tax on that dividend. You claim it by filing ${ftc} by the end of the assessment year.`} infoLabel="How the credit works"
-        actions={rows.length > 0 && <>{sort}<CsvButton name={`US dividends ${y.label}`} label="US dividends and credit" columns={divCols} rows={rows} /></>} />
+        actions={rows.length > 0 && <><CsvButton name={`US dividends ${y.label}`} label="US dividends and credit" columns={divCols} rows={rows} /></>} />
       {!d || !rows.length ? <EmptyState title={`No US dividends in ${y.label}`}>Dividends from your US holdings show here with the US tax withheld.</EmptyState> : (
         <>
+          {sort && <div className="ut-bar"><span>What each stock paid</span>{sort}</div>}
           <div className="ut-pay"><SumRow label="US dividends and credit" parts={[
             { label: "US tax kept", value: inr(d.tax_inr), note: `${d.inr > 0 ? `${Math.round((d.tax_inr / d.inr) * 100)}% ` : ""}of ${inr(d.inr)}` },
             { op: "−", label: "Can't claim", value: inr(d.ftc.not_credited), note: "over India's tax" },
@@ -137,14 +138,15 @@ export function LotsCard({ v }: { v: UsView }) {
   const [rows, sort] = useSort(v.open_lots, LOT_SORTS, "As bought", "lots");
   return (
     <Card id="shares-you-still-hold" testId="us-lots">
-      <CardHead title={<>Shares you still hold<TitleNote>until long-term</TitleNote></>} actions={rows.length > 0 && <>{sort}<CsvButton name="US shares held" label="Open US lots" columns={lotCols} rows={rows} /></>} />
+      <CardHead title="Shares you still hold" actions={rows.length > 0 && <><CsvButton name="US shares held" label="Open US lots" columns={lotCols} rows={rows} /></>} />
       {!rows.length ? <EmptyState title="No US shares open">Your trades leave no US shares open.</EmptyState> : (
+        <><div className="ut-bar"><span>Until each turns long-term</span>{sort}</div>
         <Rows label="Open US lots" scroll={rows.length > 6 ? 560 : undefined}>
           {rows.map((l, i) => { const w = lotWay(l, v.as_of), long = l.term === "LT"; return (
             <BoxRow key={`${l.symbol}${l.bought}${l.qty}-${i}`} name={l.symbol} tags={<TermTag long={long}>{long ? "Long-term" : `long-term in ${w.months} month${w.months === 1 ? "" : "s"}`}</TermTag>} value={usd(l.cost_usd)} under="cost"
               below={<div className="ut-way"><SplitBar thin label={`${l.symbol} on its way to long-term`} parts={[{ id: "held", name: "Held", value: w.part, tint: long ? "green" : "blue" }, { id: "others", name: "Left", value: 1 - w.part }]} /></div>}>
               {qtyText(l.qty)} share{l.qty === 1 ? "" : "s"}, bought {dateOnly(l.bought)}{!long && <>, turns {dateOnly(l.long_from)}</>}</BoxRow>); })}
-        </Rows>)}
+        </Rows></>)}
       <p className="k-note">Facts only: when each lot turns long term under the 24-month rule.</p>
     </Card>);
 }
@@ -167,7 +169,7 @@ export function ForeignList({ fa, years, onYear, getting, onCsv }: { fa: Fa; yea
     <Card id="schedule-fa" label="Schedule FA">
       <CardHead title="Foreign shares list for your return" info="Residents list every foreign asset held at any time in the calendar year (1 January to 31 December) in Schedule FA of ITR-2 or ITR-3. Table A3 takes one line per purchase lot of foreign shares, with the initial, peak and closing value and the income. The initial value is the lot's cost at Rule 115's rate (SBI's TT buying rate on the last day of the month before the purchase), as in the gains table; the peak, closing value and income are at SBI's TT buying rate on their own dates. The income is the dividends: from your dividend file where you uploaded one, else the company's declared payouts times the lot's shares on each payment's date, not the trades entered here." infoLabel="What Schedule FA is"
         actions={<>
-          <Select small label="Calendar year" value={fa.cy} onChange={(c) => onYear(Number(c))} options={years.map((c) => ({ value: c, label: String(c) }))} />
+          <Pick label="Year" testId="us-fa-year" value={String(fa.cy)} onChange={(c) => onYear(Number(c))} options={years.map((c) => ({ value: String(c), label: String(c) }))} />
           {n > 0 && <button type="button" className="btn quiet sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide the lines" : n === 1 ? "See the line" : `See the ${n} lines`}</button>}
           <button type="button" className="btn quiet sm" disabled={getting} onClick={onCsv}><Download size={16} />{getting ? "Making the CSV…" : "Download CSV"}</button>
         </>} />

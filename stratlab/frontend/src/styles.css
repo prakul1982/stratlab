@@ -1142,8 +1142,8 @@ label.btn.disabled { opacity: .5; }
 /* while the first matches load: the table's own height, so the card below doesn't jump when they arrive */
 .screens-wait { min-height: 70vh; }
 /* the filter card keeps its height while it loads, so the page does not jump (LIVE1A-035): one line of subjects (four on a phone), or a subject's filters when one was left open */
-.screens-filters-wait { height: 40px; overflow: hidden; } .screens-filters-wait[data-open] { height: min(70vh, 640px); }
-@media (max-width: 640px) { .screens-filters-wait:not([data-open]) { height: 124px; } .scr-tools[data-wait] { min-height: 136px; } }
+.screens-filters-wait { height: 144px; overflow: hidden; } .screens-filters-wait[data-open] { height: min(70vh, 640px); }
+@media (max-width: 640px) { .screens-filters-wait:not([data-open]) { height: 580px; } .scr-tools[data-wait] { min-height: 136px; } }
 /* LIVE2-020: a page showing its own "Try again" for the same failure leaves the account banner's Retry out: one retry, not two */
 body:has(main .k-state.error button, main .k-state.error a.btn) .banner .account-retry { display: none; }
 /* LIVE7B-021: the results table and its Download CSV keep the card's inner padding, as the Filters card beside it does (it ran to the card's
@@ -1523,20 +1523,6 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 .sg-two > .k-card { height: 100%; }
 .sg-howto { display: flex; flex-direction: column; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s1); }
 .sg-howto .k-card-title { font-size: var(--t-body); margin: 0; }
-/* R15 #20: chart replay's new-replay form in three rows */
-.rp-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3) var(--s5); }
-.rp-row-top { align-items: flex-start; justify-content: space-between; }
-.rp-row-top > .k-field { flex: 1 1 360px; min-width: 0; }
-.rp-random { flex: none; padding-top: 26px; }
-.rp-row-inst { align-items: flex-start; }
-.rp-row-inst > .k-field:not(.wide) { flex: 0 0 220px; }
-.rp-row-inst > .k-field.wide { flex: 1 1 320px; min-width: 0; }
-.rp-row-go > .k-field { flex: 0 0 220px; }
-.rp-row-go > .k-note { align-self: flex-end; padding-bottom: 13px; }
-@media (max-width: 640px) {
-  .rp-random { padding-top: 0; }
-  .rp-row-inst > .k-field:not(.wide), .rp-row-go > .k-field { flex: 1 1 100%; }
-}
 .sg-code { margin: 0; padding: 12px 14px; background: var(--chip); border-radius: 10px; font-family: var(--mono); font-size: 13px; overflow-x: auto; white-space: pre; max-width: 100%; }
 
 /* business updates and named holders (BizUpdates.tsx, NamedHolders.tsx, HoldersPage, BizUpdatesPage) */
@@ -1570,7 +1556,7 @@ ul.order-rows li .order-pick { grid-column: 2 / -1; margin-top: -4px; }
 .sf-search { max-width: 220px; }
 
 .sf-days { display: flex; flex-wrap: wrap; gap: 4px; }
-.sf-day { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.72rem; color: var(--muted); padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; min-width: 44px; }
+.sf-day { display: inline-flex; flex-direction: column; align-items: center; font-size: var(--t-note); color: var(--muted); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 44px; }
 .sf-day b { color: var(--ink); font-size: 0.8rem; }
 
 
@@ -2140,7 +2126,7 @@ a.k-chip { display: inline-flex; align-items: center; text-decoration: none; }
 .theme-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .theme-chip-name { overflow: hidden; text-overflow: ellipsis; }
 .theme-chip.idea { background: none; border-color: var(--line); }
-.theme-ideas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px var(--s2); }   /* LIVE10A-021 */
+.theme-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s2); }   /* LIVE10A-021 */
 @media (max-width: 560px) {
   /* R72 (ui-lint R18): on a phone the ideas wrap as chips, none cut by the edge of a sideways row */
   .theme-ideas { row-gap: var(--s2); }
@@ -2314,13 +2300,14 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 /* Release 236: a table squeezed to the screen gives each column at least its longest word: no word is ever split across two lines ("Revenu / e") */
 :is(.dd-fit, .coming-fit, .ca-table, .check-group, .screens-ranges) .k-table :is(th, td) { overflow-wrap: break-word !important; }
 .k-table .k-sub-line { display: block; font-size: var(--t-note); color: var(--muted); font-weight: 400; }
+.k-table a:has(> .k-sub-line) { display: inline-block; vertical-align: middle; padding-block: 0; }   /* a name with its line under it is one block: an inline link left an empty third line under it (30 Dec 2026) */
 .k-table td.k-wrap, .k-table th.k-wrap { white-space: normal; min-width: 160px; }
 @media (min-width: 900px) { .rates-page .k-table th.k-wrap[scope="row"] { min-width: 260px; } }
 /* LIVE1C-062: the market and small-savings tables share their column positions (the Rate and After tax figures of one sat left of the other's) */
 @media (min-width: 900px) {
   .rates-page .k-table { table-layout: fixed; width: 100%; }
-  .rates-page .k-table th:nth-child(1) { width: 30%; } .rates-page .k-table th:nth-child(2) { width: 15%; } .rates-page .k-table th:nth-child(3) { width: 11%; }
-  .rates-page .k-table th:nth-child(4) { width: 21%; } .rates-page .k-table th:nth-child(5) { width: 23%; }
+  .rates-page .k-table th:nth-child(1) { width: 40%; } .rates-page .k-table th:nth-child(2) { width: 10%; } .rates-page .k-table th:nth-child(3) { width: 11%; }
+  .rates-page .k-table th:nth-child(4) { width: 13%; } .rates-page .k-table th:nth-child(5) { width: 26%; }
 }   /* VR1-151: "Government bond, 6.20% GS 2029" over three lines beside a Tax column with room to spare */
 .k-table td.k-act, .k-table th.k-act { text-align: right; width: 1%; padding-left: var(--s1); }
 .k-table td.k-act .k-row { justify-content: flex-end; flex-wrap: nowrap; }

@@ -1,5 +1,6 @@
 /* The Rates page's picture (Release 241): every rate as a bar of what is kept and what goes in tax, its filters, and the line over it. Pure, with unit tests. */
 import { fits } from "../components/viz/chips";
+import type { IconName, Tint } from "../components/kit/blocks";
 import { pctPlain } from "./format";
 
 export type Tax = "eee" | "taxable" | "discount" | "reference";
@@ -22,16 +23,31 @@ export function rateFits(r: { tax: Tax; rate: number; c80?: boolean }, kind: Rat
   return fits(f.least, r.rate);      // a fixed step, or a range typed under "Custom…"
 }
 
+/** What goes in tax: the rate quoted less what is kept, so the two add up to the rate beside them (7.50% = 5.16% kept + 2.34%). Where interest compounds the bar runs further than the
+ *  rate; what it adds is not tax, and the kept figure leaves it out too. */
+export const taxTaken = (r: { rate: number; after_tax: number | null }): number | null => (r.after_tax == null ? null : Math.max(0, Math.round((r.rate - r.after_tax) * 100) / 100));
+
 /** The rates that have an after-tax figure, in the order asked for; a policy rate isn't something to put money in, so it has no bar. */
 export function rateBars(rows: (RateLine & { kind: RateKind })[], order: string): RateBar[] {
   const out = rows.filter((r) => r.after_tax != null).map((r) => ({ ...r, gross: Math.max(r.effective ?? r.rate, r.after_tax!) }));
-  const by: Record<string, (r: RateBar) => number> = { keep: (r) => r.after_tax!, rate: (r) => r.rate, tax: (r) => r.gross - r.after_tax! };
+  const by: Record<string, (r: RateBar) => number> = { keep: (r) => r.after_tax!, rate: (r) => r.rate, tax: (r) => taxTaken(r)! };
   const f = by[order];
   return f ? out.map((r, i) => ({ r, i })).sort((a, b) => f(b.r) - f(a.r) || b.r.gross - a.r.gross || a.i - b.i).map((x) => x.r) : out;
 }
 
 /** The name on a bar: without the short form in brackets, which the table below has. */
 export const barName = (s: string) => s.replace(/^Government bond, /, "Govt bond ").replace(/\s*\([^)]*\)/g, "");
+/** A row's name on one line, and what it leaves out for the line under it: "Kisan Vikas Patra", then "KVP" and "doubles in 115 months". */
+export function rowName(s: string): { name: string; more: string[] } {
+  const short = s.match(/\(([^)]*)\)/)?.[1], tail = s.match(/, (doubles in .*)$/)?.[1];
+  return { name: barName(tail ? s.replace(`, ${tail}`, "") : s), more: [short, tail].filter((x): x is string => !!x) };
+}
+/** The drawing of a sentence on how the figures are worked out, and its name: read from what it is about. */
+export function rateFact(text: string): { icon: IconName; tint: Tint; name: string } {
+  const LOOK: [RegExp, IconName, Tint, string][] = [[/^TDS/, "receipt", "orange", "TDS is tax paid early"], [/80C/, "shield", "green", "Section 80C"], [/^After-tax yield/, "percent", "blue", "What after tax means"], [/T-bill|G-sec/, "candles", "teal", "Bonds and bills"], [/Floating Rate/, "calendar", "purple", "The floating rate bond"]];
+  const hit = LOOK.find(([re]) => re.test(text));
+  return hit ? { icon: hit[1], tint: hit[2], name: hit[3] } : { icon: "book", tint: "grey", name: "Also" };
+}
 export const kept = (r: RateBar) => (r.gross > 0 ? Math.max(0, Math.min(1, r.after_tax! / r.gross)) : 0);
 
 /** One line over the bars, from the rows drawn: two at the same rate that the tax tells apart, else what the kept rates run between. */

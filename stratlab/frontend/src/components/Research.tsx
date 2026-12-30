@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from "react-router-dom";
 import { useApp } from "../lib/app";
 import { marketState } from "../lib/marketHours";
-import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { aiLimited, aiReason } from "../lib/aiReason";
 import { stageMeaning } from "../lib/stageNote";
 import { fmtDate, marketTz, monthLong, num, pct, price, safeHref, signCls, signedMove } from "../lib/format";
@@ -18,7 +17,6 @@ import { tinyBase } from "../lib/researchFormat";
 import { Star } from "./Icons";
 import { Info } from "./ui";
 import { Term, Card, CardNote, CardHead, DataTable, Delta, Disclosure, Meter, Notice, ScrollList, Seg, Signed, Skeleton, type Column } from "./kit";
-import { SurvBadges } from "./Surveillance";
 import { AiAd } from "./AiAd";
 import { StoredNote, StoredStamp, useStoredRefresh } from "./StoredStamp";
 import { SaveButton } from "./SavedSearches";
@@ -33,7 +31,7 @@ export { CompanySearch } from "./CompanySearch";
  * and shows nothing here. */
 export function RegionSwitch({ region, setRegion, short }: { region: Region; setRegion?: (r: Region) => void; /** "India" and "US": beside a headline and its buttons, so they fit one line */ short?: boolean }) {
   if (!setRegion) return null;
-  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: short ? "India" : "₹ India" }, { value: "US", label: short ? "US" : "$ United States" }]} />;
+  return <Seg label="Market" value={region} onChange={(v) => setRegion(v as Region)} options={[{ value: "IN", label: "India" }, { value: "US", label: short ? "US" : "United States" }]} />;
 }
 
 /* ---------- small pieces ---------- */
@@ -366,12 +364,16 @@ function ReadTable({ r }: { r: CompanyAI }) {
 }
 
 /* ---------- lists ---------- */
+/** Headlines, the newest first; one with no time last. */
+export function newestFirst(items: NewsItem[]): NewsItem[] {
+  const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
+  return [...items].sort((a, b) => when(b) - when(a));
+}
 /** Every headline, newest first; a long list scrolls inside its card (SCROLL, owner 21 Nov). */
 export function NewsList({ items }: { items: NewsItem[] }) {
   if (!items.length) return <p className="k-small k-muted">No recent headlines.</p>;
   // newest first; an item over a week old says how old it is beside its date, so it never reads as today's news
-  const when = (n: NewsItem) => (n.at ? new Date(n.at).getTime() : -Infinity);
-  const sorted = [...items].sort((a, b) => when(b) - when(a));
+  const sorted = newestFirst(items);
   return (
     <ScrollList label="Headlines"><div className="inv-news">
       {sorted.map((n, i) => {
@@ -383,52 +385,6 @@ export function NewsList({ items }: { items: NewsItem[] }) {
         );
       })}
     </div></ScrollList>
-  );
-}
-
-/** Companies as small tiles that open them: the symbol, its name, the price and the day's change (a neutral pill). */
-export interface WatchFile { name: string; label: string; columns: Column<string>[]; rows: string[] }
-/** The Invest home's watchlist as a table (LIVE3-015: tiles two across left an empty cell beside an odd one, and "Tables
- * everywhere"): the stock with its name and any exchange or F&O note under it, its price and the day's change; each opens the
- * company (its F&O lot changes are on the watchlist page). The prices are asked again each minute while they are live, each row kept until its new price comes (LIVE-1). */
-export function WatchTable({ region, symbols, names, label = "Your watchlist", onCsv }: { region: Region; symbols: string[]; names?: Record<string, string | null>; label?: string; /** the table as a file, handed to the row it opens in, whose CSV button it is (the calm rule) */ onCsv: (f: WatchFile | null) => void }) {
-  const [q, setQ] = useState<Record<string, Quote | null> | null>(null);
-  const key = symbols.join(",");
-  useEffect(() => {
-    let live = true;
-    setQ(null);
-    if (!symbols.length) return;
-    researchApi.quotesAll(region, symbols).then((r) => live && setQ(r)).catch(() => live && setQ({}));
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region, key]);
-  useLiveRefresh(!!q && Object.values(q).some((x) => liveQuote(x?.at)), () => {
-    researchApi.quotesAll(region, symbols).then((r) => setQ((cur) => ({ ...cur, ...Object.fromEntries(Object.entries(r).filter(([, x]) => x?.price != null)) }))).catch(() => undefined);
-  });
-  const ccy = region === "IN" ? "INR" : "USD";
-  const columns: Column<string>[] = [
-      { key: "s", header: "Stock", rowHeader: true, wrap: true, cell: (s) => (
-        <>
-          <Link className="link" to={`/research/${region}/${encodeURIComponent(s)}`}><b>{s}</b></Link>
-          {names?.[s] && <span className="k-sub-line">{names[s]}</span>}
-          {/* the exchange's surveillance note only: an F&O lot change is the watchlist page's and the company's (LIVE2-015: derivatives
-              jargon on the home's summary, and a two-line pill that pushed the Change column off a phone) */}
-          <span className="watch-notes"><SurvBadges region={region} symbol={s} /></span>
-        </>) },
-      { key: "p", header: "Price", numeric: true, cell: (s) => (q == null ? <span className="skel" /> : q[s]?.price != null ? price(q[s]!.price!, ccy) : "–") },
-      { key: "d", header: "Change", numeric: true, cell: (s) => (q?.[s]?.change_pct != null ? <Delta value={q[s]!.change_pct}>{pct(q[s]!.change_pct!, 2)}</Delta> : q == null ? "" : "–") },
-  ];
-  const say = useRef(onCsv);
-  say.current = onCsv;
-  useEffect(() => { say.current(symbols.length ? { name: `watchlist ${label}`, label, columns, rows: symbols } : null); }, [q, region, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => say.current(null), []);
-  return (
-    <>
-      {/* on a phone a card a row (the app's phone pattern): beside a stock's name and its surveillance note the Change column ran off
-          a 390px screen. site87 (owner): the card is the table's frame (no box inside it); the CSV is on its row (Release 241) */}
-      <DataTable label={label} rows={symbols} rowKey={(s) => s} stack
-        columns={columns} />
-    </>
   );
 }
 

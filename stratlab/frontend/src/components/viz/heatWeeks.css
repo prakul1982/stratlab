@@ -24,6 +24,6 @@
   /* a narrow screen writes every other date, and the first one starts at its own column so the card's edge never cuts it */
   .viz-heatw tfoot span[data-spare] { display: none; } .viz-heatw tfoot td:nth-child(2) { text-align: left; } .viz-heatw tfoot td:nth-child(2) span { margin-left: 0; }
   .viz-heatw thead th:first-child div { height: auto; }
-  .viz-heatw thead b { font-size: 11.5px; } .viz-heatw tbody td, .viz-heatw tbody td > button, .viz-heatw tbody td > span { height: 32px; }
+  .viz-heatw thead b { font-size: 12px; } .viz-heatw tbody td, .viz-heatw tbody td > button, .viz-heatw tbody td > span { height: 32px; }
   .viz-heatw tbody td:last-child { display: grid; align-items: center; }
 }

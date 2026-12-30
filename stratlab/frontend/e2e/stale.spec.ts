@@ -99,6 +99,7 @@ test("paper trading: a stopped session opened from its link says so, and stands 
 
 test("paper session: today's orders in view, the earlier ones folded with their P&L", async ({ page }, info) => {
   const errors = await open(page, "/paper/p1", { "/live/sessions": rows, "/live/sessions/p1": single }, "Orders");
+  await openRow(page, "orders");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the orders are a box)
   const card = page.getByTestId("sess-orders");
   const todays = card.locator(".order-list").first();                                    // today's orders; the earlier ones are inside the fold
   await expect(todays.locator(".order-group")).toHaveCount(1);
@@ -116,6 +117,7 @@ test("paper session: today's orders in view, the earlier ones folded with their 
 
 test("paper session: nothing today says so in one line", async ({ page }) => {
   await open(page, "/paper/p1", { "/live/sessions": rows, "/live/sessions/p1": { ...single, events: single.events.slice(0, 6) } }, "Orders");
+  await openRow(page, "orders");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the orders are a box)
   const card = page.getByTestId("sess-orders");
   await expect(card).toContainText("No orders today.");
   await expect(card.locator("details.earlier summary")).toContainText("Earlier orders (6)");
@@ -133,6 +135,7 @@ test("group session: today's orders in view, the earlier ones folded", async ({ 
     account: { capital: 500000, equity: 501200, realised: 1200, unrealised: 0, open: 0, max_open: 5, halted: false, today: 0, trades: 1, wins: 1 },
   };
   const errors = await open(page, "/paper/g1", { "/live/sessions": rows, "/live/sessions/g1": group }, "Orders today");
+  await openRow(page, "orders");          // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the orders are a box)
   const card = page.getByTestId("group-orders");
   const todays = card.locator(".order-list").first();
   await expect(todays.locator(".order-group")).toHaveCount(1);                     // the two entries sent together, one line
@@ -163,7 +166,7 @@ const alert = (id: string, symbol: string, status: "active" | "triggered", trigg
   created_at: "2026-09-01T03:45:00+00:00", triggered_at, fired: status === "triggered" ? 1 : 0, last_text: status === "triggered" ? `${symbol} crossed ₹3,000` : null, text,
 });
 
-test("alerts: the ones on first, today's fired ones next, the ones that fired before today folded", async ({ page }, info) => {
+test("alerts: the ones on first, today's fired ones next, the ones that fired before today in a box of their own", async ({ page }, info) => {
   const answers = { "/alerts": { active: [alert("a1", "RELIANCE", "active", null, "Price crosses above ₹3,000")],
     triggered: [alert("a2", "TCS", "triggered", "2026-10-05T05:00:00+00:00", "Price crosses above ₹3,000"),
       alert("a3", "INFY", "triggered", "2026-09-20T05:00:00+00:00", "Price crosses above ₹3,000"),
@@ -172,14 +175,15 @@ test("alerts: the ones on first, today's fired ones next, the ones that fired be
   const errors = await open(page, "/alerts", answers, "Your stock alerts");
   const fired = page.locator("section", { has: page.getByRole("heading", { name: "Fired today" }) });
   await expect(fired.getByRole("link", { name: "TCS" })).toBeVisible();
-  const fold = fired.locator("details.earlier");
-  await expect(fold.locator("summary")).toContainText("Fired earlier (2)");
-  await expect(page.getByRole("link", { name: "INFY" })).toHaveCount(0);
+  // (changed on purpose, the redesign, picture 103, 30 Dec 2026, the owner: both stay open, never folded)
+  const before = page.locator("section", { has: page.getByRole("heading", { name: "Fired earlier" }) });
+  await expect(fired.getByRole("link", { name: "INFY" })).toHaveCount(0);
+  await expect(before.getByRole("heading")).toContainText("2");
+  await expect(before.getByRole("link", { name: "TCS" })).toHaveCount(0);
   await sane(page, errors, info.project.name === "phone");
   await shot(page, "alerts", info.project.name);
-  await fold.locator("summary").click();
-  await expect(fold.getByRole("link", { name: "INFY" })).toBeVisible();
-  await expect(fold.getByRole("link", { name: "WIPRO" })).toBeVisible();
+  await expect(before.getByRole("link", { name: "INFY" })).toBeVisible();
+  await expect(before.getByRole("link", { name: "WIPRO" })).toBeVisible();
 });
 
 // ---------- calendars: the days gone by fold below the ones ahead ----------
@@ -188,8 +192,9 @@ test("results calendar: days gone by this week fold into one line", async ({ pag
   const view = { region: "IN", scope: "all", today: "2026-10-07", updated_at: null, more: 0, mine_count: 0, alerts: false, note: "Dates as the companies announced them.",
     weeks: [{ label: "This week", from: "2026-10-05", to: "2026-10-11", rows: [r("TCS", "2026-10-05"), r("INFY", "2026-10-06"), r("WIPRO", "2026-10-08")] },
       { label: "Next week", from: "2026-10-12", to: "2026-10-18", rows: [r("HDFCBANK", "2026-10-13")] }] };
-  const errors = await open(page, "/research/results?region=IN&scope=all&open=this-week", { "/research/results": view }, "Results this week and next");
-  const week = page.getByTestId("results-week").filter({ hasText: "This week" });      // (changed on purpose, web246: a week is a row under the picture)
+  // (changed on purpose, the redesign of 30 Dec 2026: the tables a day are the page's List, over both weeks here)
+  const errors = await open(page, "/research/results?region=IN&scope=all&look=list&when=this", { "/research/results": view }, "Results this week and next");
+  const week = page.getByTestId("results-picture").filter({ hasText: "This week" });
   await expect(week.getByText("WIPRO", { exact: true })).toBeVisible();
   await expect(week.locator("details.earlier summary")).toContainText("Earlier this week (2)");
   await expect(week.getByText("TCS", { exact: true })).toHaveCount(0);

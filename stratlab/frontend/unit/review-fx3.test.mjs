@@ -50,7 +50,7 @@ test("RC2B-029: the live row says what its price is against, and never changes t
   assert.equal(gapAtLastTrade(row, null), null);
   const page = read("src/pages/EtfGapsPage.tsx");
   assert.match(page, /gapShort\(live\)\} the \{fmtDate\(r\.nav_date, \{ year: false \}\)\} NAV/);
-  assert.match(page, /header: "Close vs NAV"/);                                      // the row's gap is still the close's
+  assert.match(page, /header: "Gap at the close"/);  // (renamed on purpose, the redesign 89, 30 Dec 2026)                                      // the row's gap is still the close's
 });
 
 test("RC2B-032: /help, /faq, /about, /login and /pricing each draw their own part of the page", () => {

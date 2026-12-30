@@ -133,7 +133,8 @@ test("O7: every block of the issue page is a table, the risks have one fold, and
   assert.equal((page.match(/<Disclosure summary="Show the document's words"/g) ?? []).length, 1);
   // (changed on purpose, Release 241, the owner's calm rule: the risks' table is closed behind its own row and holds every one; the picture lists the first five)
   assert.match(page, /row\("risks", "Risks it names"/);
-  assert.match(read("src/components/ipo/IpoCard.tsx"), /const SHOWN = 5;/);
+  // (30 Dec 2026, one IPO as approved: the list of the first five is gone, the box holds them all; the table itself is not cut short)
+  assert.match(page, /rows: f\.risks, rowKey/); assert.doesNotMatch(page, /f\.risks\.slice/);
   assert.doesNotMatch(page, /ipo-sum-promoters|ipo-sum-risks/);              // the AI no longer writes the risks, the promoters or the objects
 });
 
