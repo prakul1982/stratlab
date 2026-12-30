@@ -315,9 +315,16 @@ def company(region: str, symbol: str, lean: bool = False, profile=Depends(curren
     r = region_of(region)
     s = symbol_of(symbol, r)
     c = page_figures(r, source_call(lambda: hub.company(r, s, lean=True) if lean else hub.company(r, s)))
-    from .. import what_it_does
     return ok({**c, "as_of": prices_as_of(c, r), "market_open": market_open(r), "phase": price_phase(r, c), "quote_day": quote_day(r, c),
-               "what": what_it_does.line(r, c.get("symbol") or s, (c.get("about") or {}).get("profile")) or None})
+               **what_line(r, s, c)})
+
+
+def what_line(r: str, s: str, c: dict) -> dict:
+    """{"what", "what_url"}: the company's line, and the encyclopedia entry's address when it is that entry's sentence."""
+    from .. import what_it_does
+    about = c.get("about") or {}
+    got = what_it_does.said(r, c.get("symbol") or s, about.get("profile"), about.get("wiki"), c.get("name") or "")
+    return {"what": got["text"] if got else None, "what_url": got["url"] if got else None}
 
 
 @router.get("/company/{region}/{symbol}/more")
@@ -325,7 +332,8 @@ def company_more(region: str, symbol: str, profile=Depends(current_profile)):
     """What a lean company page left out: the company's news, its encyclopedia entry and its peers."""
     r = region_of(region)
     s = symbol_of(symbol, r)
-    return ok(source_call(lambda: hub.company_more(r, s)))
+    m = source_call(lambda: hub.company_more(r, s))
+    return ok({**m, **what_line(r, s, {"about": {"wiki": m.get("wiki")}})})
 
 
 def page_figures(region: str, c: dict) -> dict:

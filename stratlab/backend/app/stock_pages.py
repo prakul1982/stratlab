@@ -4220,7 +4220,7 @@ def render(f: dict | None, region: str, symbol: str, name: str | None, extras: d
     # Picture 83 (Release 249): one card holds the name, the price, the chart, the key figures, the two bar pictures and the company beside its peers;
     # every table, filing, question and note waits folded under it, in the page's own HTML, so a search engine reads all of it
     head = (f'''<div class="co-head"><div class="co-id"><h1>{e(name)} <span class="muted">({e(symbol)})</span></h1>
-{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol)}{_price_block(f, as_of)}
+{_sub_line(f.get("exchange") or country, ind)}{_what_line(market, symbol, name)}{_price_block(f, as_of)}
 <p class="small muted" data-advice>Facts from reported results and exchange filings. Not investment advice.</p></div>'''
             + f'<div class="co-go">{_cta_top(symbol, test, deep, region)}</div></div>')
     figs = _figures(f)
@@ -4406,14 +4406,17 @@ def _stats(f: dict) -> list[tuple[str, str]]:
 TILE_LABEL_MAX = 24            # a tile's label is one short line (two on a phone), never three: the longer wording is its title and the notes at the foot
 
 
-def _what_line(market: str, symbol: str) -> str:
-    """What the company does, in one line under its name (Release 225), from its kept description; "" without one."""
+def _what_line(market: str, symbol: str, name: str = "") -> str:
+    """What the company does, in one line under its name (Release 225): its kept description's, else its encyclopedia entry's, credited; "" without one."""
     try:
         from . import what_it_does
-        text = what_it_does.line(market, symbol)
+        got = what_it_does.said(market, symbol, name=name)
     except Exception:
-        text = ""
-    return f'<p class="what" data-what>{e(text)}{"" if text.endswith("…") else "."}</p>\n' if text else ""
+        got = None
+    if not got:
+        return ""
+    credit = f' <a href="{e(got["url"])}" rel="nofollow noopener" target="_blank">Wikipedia</a>' if got["url"] else ""
+    return f'<p class="what" data-what>{e(got["text"])}{"" if got["text"].endswith("…") else "."}{credit}</p>\n'
 
 
 def _sub_line(exchange: str, industry: str) -> str:

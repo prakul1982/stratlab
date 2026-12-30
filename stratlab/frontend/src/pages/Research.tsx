@@ -482,7 +482,9 @@ function CompanyView() {
       {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
           views as boxes. On a phone the price and its picture come first and the buttons after them, in one row */}
       <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what ? <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}{c.what_url && <> <a className="link" href={safeHref(c.what_url)} target="_blank" rel="noopener noreferrer">Wikipedia ↗</a></>}</span>
+          // still being read with the rest of the page (the encyclopedia entry comes second): its place is held
+          : c.lazy?.length ? <span className="co-what co-what-wait" aria-hidden="true" />
           // a company with no line says so in the line's own place: nothing moves when the page arrives, and no strip is left empty
           : <span className="co-what co-what-wait" data-testid="co-what-none"> No short description of this company is written yet. Its results, owners and filings are in the boxes below.</span>}</>} />
         {!phone && buttons}
