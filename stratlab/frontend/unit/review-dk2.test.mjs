@@ -27,7 +27,7 @@ test("DK-005: the comparison tables share their column widths, and Free's one se
   assert.match(css, /\.k-compare \.k-table \{ table-layout: fixed; \}/);
   assert.match(css, /\.k-compare \.k-table th:not\(:first-child\), \.k-compare \.k-table td:not\(:first-child\) \{ width: 17%;/);
   const src = read("src/components/PlanCompare.tsx");
-  assert.match(src, /className="k-compare"/);
+  assert.match(src, /className=\{`k-compare\$\{own \? ` pc-own-\$\{own\}` : ""\}`\}/);          // (30 Dec 2026, the approved Plans page: the reader's own plan has its column lit)
   assert.match(src, /`\$\{v\} \(5-market-day trial\)`/);
   assert.doesNotMatch(src, /, for 5 market days/);
 });

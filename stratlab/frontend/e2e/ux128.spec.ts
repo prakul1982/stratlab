@@ -34,8 +34,9 @@ test("/faq has one heading and no hero over its questions", async ({ page }) => 
 test("/plans says which tools Basic lacks, and says once that rupee prices are India pricing", async ({ page }) => {
   await go(page, "/plans");
   await expect(page.locator(".lp").getByRole("heading", { level: 1 })).toHaveText("Plans and prices", { timeout: 30_000 });
-  await expect(page.getByTestId("basic-lacks")).toContainText("Not in Basic", { timeout: 30_000 });
-  await expect(page.getByTestId("basic-lacks")).toContainText("Money and tax:");
+  // (changed on purpose, 30 Dec 2026, the approved Plans page: the list stands open in the box "Only in Pro", a heading a part with its count)
+  await expect(page.locator("#compare").getByRole("button", { name: /Only in Pro.*not in Basic/ })).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });
+  await expect(page.getByTestId("basic-lacks").getByRole("heading", { name: /^Money and tax, \d+$/ })).toBeVisible();
   const india = page.getByTestId("india-pricing");
   if (await india.count()) await expect(india).toContainText("India pricing");
   // one H1 scale: the page's title is at most 46px

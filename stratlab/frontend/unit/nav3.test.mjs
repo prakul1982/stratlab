@@ -84,12 +84,13 @@ test("the landing page's real verdicts: one that passed every check and one that
   assert.equal(exampleEyebrow(e("RELIANCE", "IN", 0, 4, "luck"), "Moving average cross"), "RELIANCE");
 });
 
-test("the plans table shows 12 rows at a glance; the full comparison is one fold below, its rows unchanged", () => {
+test("the plans table shows 10 rows at a glance and the paid features as bars; the full comparison is one box below, its rows unchanged", () => {
   const src = read("src/components/PlanCompare.tsx");
   const glance = src.slice(src.indexOf("const glance: Row[] = ["), src.indexOf("];", src.indexOf("const glance: Row[] = [")));
-  const rows = (glance.match(/\{ id: "g-[a-z]+"/g) ?? []).length + (/\.\.\.FLAG_GROUPS\.map/.test(glance) ? 3 : 0);
-  assert.equal(rows, 12);
-  assert.match(src, /<Disclosure summary="The full comparison, row by row">/);
+  // (changed on purpose, 30 Dec 2026, the approved Plans page: the three "n of N paid features" rows are three boxes of bars under the table, the holdings and the fund schemes are a row each, and the fold is a box)
+  assert.equal((glance.match(/\{ id: "g-[a-z]+"/g) ?? []).length, 10);
+  assert.match(src, /FLAG_GROUPS\.map\(\(g\) => \{ const n = paid\(g\.id\)\.length;[\s\S]{0,400}<IndexBars[\s\S]{0,220}`\$\{has\(g\.id, p\)\} of \$\{n\}`/);
+  assert.match(src, /id: "row-by-row"[^\n]+name: "Row by row", what: "The full comparison", body: \(\) => full/);
   // same plans, same prices, same limits: the glance reads the same LIMITS and features as the full table
   assert.match(glance, /num\(p, "backtests_per_month"\)/);
   assert.doesNotMatch(glance, /\b\d{2,}\b(?! a day)/);

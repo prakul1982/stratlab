@@ -1,0 +1,7 @@
+/* Plans (PlansPage.tsx, picture 38 of 29 Dec 2026); the cards' grid and rows are in styles.css (.k-plans) */
+.pl-head { display: flex; align-items: center; gap: 14px; } .pl-head > .k-stack { flex: 1; min-width: 0; }
+.k-plans > .k-plan { border: 1px solid var(--box-line); background: var(--box); } .k-plans > .k-plan.own { border-color: var(--blue); background: var(--on-box); }
+.k-plans .k-plan-list { gap: 0; border-top: 1px solid var(--tile-line); } .k-plans .k-plan-list li { padding: 9px 0; border-bottom: 1px solid var(--tile-line); } .k-plans .k-plan-list li > span { color: var(--up); }
+/* the two switches side by side, the terms at the end of their line */
+.k-plan-opts { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; } .k-plan-opts > .k-form { flex: 0 1 auto; min-width: 0; } .pl-terms { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) { .k-plan-opts > .k-form { flex: 1 0 100%; } .pl-terms { margin: 0; } }
