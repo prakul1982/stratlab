@@ -29,10 +29,10 @@ def _about(ctx: Ctx) -> str:
     """The company's own one-line description (the business read's summary), when it carries no figure (N1) and none of the words the
     advice line bans (S1: AI's words are ours)."""
     from ....theme_engine.narrative.text import figures_in, whole_clause
-    from ....theme_engine.narrative.blurbs import not_business
+    from ....theme_engine.narrative.blurbs import not_business, unheaded
     from .base import sentences
     s, name = ctx.model.business.summary, H.short_name(ctx.model, ctx.sym)
-    t = " ".join(((s.text if s else "") or "").split())
+    t = unheaded(" ".join(((s.text if s else "") or "").split()))
     # gold196 (the recaptured MSFT, 19 Dec: "... Fiscal 2026 revenue was $331.8 billion, up 18%." after two sentences of what it does, and
     # the whole description was dropped from the cover and the business page): its leading sentences that carry no figure are kept
     kept = ""
@@ -175,7 +175,7 @@ def findings(ctx: Ctx):
         if len(blocks) == 1:                      # rel247: no peers' medians to shade: each finding with its own picture
             blocks = DR.lead(DR.findings(ctx, items), blocks)
     if not blocks:
-        ctx.omit("findings", "the model has no figure to state")
+        ctx.omit("findings", "too few figures are stored to work a finding out from")
         return None
     return section("findings", "findings", "What the filings show", H.findings_title(m, sym) if len(cols) >= SCORE_MIN else
                    (items[0]["text"] if items else None), blocks)

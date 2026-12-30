@@ -281,6 +281,15 @@ def weak(line: str, name: str = "") -> str:
 _THE_COMPANY = re.compile(r"^(?:The|Our)\s+(?:Company|company|Group|group)(?:['’]s)?\b")
 
 
+_RUN_IN = re.compile(r"([.!?]?)\s*\*{0,2}\s*\b(?:(?:[A-Z][a-z]+ )?Busines{1,2}|Company|Product|Products|Industry)\s+(?:Overview|Profile|Portfolio)\s*\*{0,2}\s*:?\s*\*{0,2}\s+(?=[A-Z])")
+
+
+def unheaded(text: str) -> str:
+    """ov252 ("... operates as an investment company Business Overview: Dhunseri Investments is ..."): a heading run into a company's text ends the
+    sentence before it and is not printed."""
+    return _RUN_IN.sub(lambda m: (m.group(1) or ".") + " " if m.start() else "", str(text or ""))
+
+
 def headless(line: str, name: str) -> str:
     """ov252 (step 5: "Service Offerings Angel One is India's largest ...", "MOFSL Group Services: The company offers ...", "Rating Services -
     ICRA is ..."): a heading run into the sentence after it goes: words with no verb of their own before the company's name or "The company"."""

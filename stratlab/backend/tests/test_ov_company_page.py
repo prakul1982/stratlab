@@ -261,3 +261,10 @@ def test_a_page_left_out_says_once_that_nothing_is_stored():
     words = [str(r["cells"]["what"].get("text")) for r in rows]
     left = [w for w in words if w.startswith("Not drawn: ")]
     assert left and not any(w.endswith((": not read yet.", ": its source could not be read.")) for w in left)
+
+
+def test_a_heading_run_into_a_company_s_text_is_not_printed():
+    from app.theme_engine.narrative.blurbs import unheaded
+    assert unheaded("Dhunseri operates as an investment company Business Overview: Dhunseri is an NBFC.") == "Dhunseri operates as an investment company. Dhunseri is an NBFC."
+    assert unheaded("It makes tubes. Business Overview : It sells them.") == "It makes tubes. It sells them."
+    assert unheaded("It gives a business overview to its clients.") == "It gives a business overview to its clients."
