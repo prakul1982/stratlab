@@ -17,7 +17,7 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   // the contracts the page is about: the participant table under the picture follows the same filter, and the other way round
   await openRow(page, "pos-part");          // the page's tables are under the picture; the filters drive them all the same
   await bar.getByLabel("Contracts", { exact: true }).selectOption("stk fut");
-  await expect(pic).toContainText(/Stock futures/);
+  await expect(pic).toContainText(/stock futures/);                 // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the words stand in the card's note now, in small letters)
   await expect(page.getByRole("radiogroup", { name: "Index or stock contracts" }).getByRole("radio", { name: "Stock" })).toBeChecked();
   await expect(page).toHaveURL(/seg=stk/);
   await page.getByRole("radiogroup", { name: "Index or stock contracts" }).getByRole("radio", { name: "Index" }).click()          /* the switch stands on the card now, one for the boxes and the table */;
