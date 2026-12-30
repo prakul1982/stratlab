@@ -1,4 +1,5 @@
 // FIX-1B (28 Oct 2026): the findings of the live-site review LIVE-1B, each with its check. Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
 import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -222,11 +223,12 @@ test("LIVE1B-026: the loan sentence is not a live region; LIVE1B-073: a full pla
   assert.match(read("src/pages/money/NetWorthPage.tsx"), /\{view\.limit != null && !full && <span className="k-note">/);
 });
 
-test("LIVE1B-027: each sale in rupees is eight columns, the rate under each rupee figure", () => {
-  const p = read("src/pages/money/UsTaxPage.tsx");
-  const cols = p.slice(p.indexOf("const saleCols"), p.indexOf("const divCols"));
-  assert.equal((cols.match(/\{ key: "/g) ?? []).length, 8);
-  assert.doesNotMatch(cols, /header: "Rate used"/);
+test("LIVE1B-027: each sale in rupees is a row that fits, the rate under each rupee figure", () => {
+  const p = usTax(), row = p.slice(p.indexOf('testId="us-sale"'), p.indexOf("Rule 115: the sale"));
+  // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row with four figures and the rate under two of them, the dollars, the days and the tax in its box, in place of a table of eight columns)
+  assert.match(row, /label: "Cost", value: inr\(r\.indexed_cost \?\? r\.cost\), note: `\$\{atRate\(r\.rate_buy\)\}/);
+  assert.match(row, /label: "Sale", value: inr\(r\.sale\), note: atRate\(r\.rate_sell\)/);
+  for (const x of ["Shares", "Gain", "Bought", "Cost in dollars", "Sale in dollars", "Taxed at"]) assert.ok(row.includes(`label: "${x}"`), x);
 });
 
 test("LIVE1B-060, 061: the add-a-trade form says what is wrong under each box", async () => {
@@ -329,8 +331,8 @@ test("LIVE1B-051: the home page's description fits a search result and still say
 
 test("LIVE1B-036, 055, 070: a phone's small controls are 44px", () => {
   const css = read("src/styles.css");
-  const phone = css.slice(css.lastIndexOf("LIVE1B-036, 055, 070"));
-  for (const re of [/\.btn\.sm \{ min-height: 44px; \}/, /\.k-date-btn \{ width: 44px; height: 44px;/, /\.help-topic summary/, /\.k-crumb a, \.k-crumb-btn/, /\.k-tbl-wrap\.stack th\[scope="row"\] a\.link/]) assert.match(phone, re);
+  const phone = css.slice(css.lastIndexOf("LIVE1B-036, 055, 070"));          // (changed on purpose, 30 Dec 2026, Help as approved: its explanations have no summary to press any more, they are read in full in their group's box)
+  for (const re of [/\.btn\.sm \{ min-height: 44px; \}/, /\.k-date-btn \{ width: 44px; height: 44px;/, /\.k-crumb a, \.k-crumb-btn/, /\.k-tbl-wrap\.stack th\[scope="row"\] a\.link/]) assert.match(phone, re);
 });
 
 test("LIVE1B-043: Help is at the page's width and its explanations are in groups", async () => {
@@ -339,7 +341,7 @@ test("LIVE1B-043: Help is at the page's width and its explanations are in groups
   assert.ok(HELP_GROUPS.length >= 4);
   const p = read("src/pages/AppGates.tsx");
   assert.match(p, /<div className="k-page">\n\s*<PageHeader title="Help"/);
-  assert.match(p, /<h3 className="k-sub">\{g\}<\/h3>/);
+  assert.match(p, /<OpenBoxes label="Explanations by group"/);          // (changed on purpose, 30 Dec 2026, Help as approved: a group is a box that opens at the page's width)
 });
 
 test("LIVE1B-044, 045, 041, 087: the alerts page has no second 'space', the tour names the Account button, one sentence for the newsletter email, the delete line once", () => {

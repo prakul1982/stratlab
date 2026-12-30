@@ -4,9 +4,9 @@ import { HELP } from "../lib/help";
 import { planLabel, trialLeft } from "../lib/account";
 import { closest, isClose, usageLines, usageOfMe, type UsageLine } from "../lib/usageRows";
 import { useUsage } from "../lib/usage";
-import { Card, CardHead, Skeleton } from "./kit";
+import { Card, CardHead, Skeleton, TitleNote } from "./kit";
 import { IconSquare, SlimRow, SplitBar, type IconName, type Tint } from "./kit/blocks";
-import { LineRow, LineRows, TitleNote } from "./SetBox";
+import { LineRow, LineRows } from "./SetBox";
 import "./usage.css";
 
 /** How full a limit is: blue, and orange from four fifths on. */

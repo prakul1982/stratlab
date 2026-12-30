@@ -111,18 +111,17 @@ test("the company page has no Show all and no Show less: every list is whole, ea
 
 // ---------- 4: the standing note at the top ----------
 // (changed on purpose, web246: the tax report says it in its title line and under the picture, unit/tax60; the pages still in the old frame keep the box)
-test("the Estimate only note sits at the top of the page under its title, above every section", async ({ page }) => {
+// (changed on purpose, 30 Dec 2026, US stocks tax as approved: the note stands at the foot of the page, as on the tax report and Tax tools: still one, in full, open, and outside every section, so closing one never hides it)
+test("the Estimate only note stands open on the page, once, outside every section", async ({ page }) => {
   for (const [path, first] of [["/money/us-tax", "your-us-trades"]] as const) {
     await open(page, path);
     const note = page.getByRole("note", { name: "Estimate only" });
     await expect(note).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".k-page-head + .page-lock-slot > .k-notice")).toHaveCount(1);
+    await expect(note).toHaveCount(1); await expect(note).toContainText("not tax advice");
     await expect(section(page, first)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("main [data-section]").filter({ has: note })).toHaveCount(0);
     // measured once the page has settled (its figures arriving move everything down together)
-    await expect.poll(async () => {
-      const n = (await note.boundingBox())!, head = (await page.locator(".k-page-head").boundingBox())!;
-      return n.y > head.y + head.height - 1 && n.y < (await top(section(page, first)));
-    }).toBe(true);
+    await expect.poll(async () => (await note.boundingBox())!.y > (await top(section(page, first)))).toBe(true);
   }
 });
 

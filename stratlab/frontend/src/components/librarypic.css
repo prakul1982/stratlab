@@ -1,36 +1,30 @@
-/* The strategy library's picture (Release 241): one row a rule, its return, holding's, and the gap between them on one scale */
-.lib-pic > .lib-table { margin: 0 -16px; }
-.lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); } .lib-tools > .lib-n { flex: 1 1 auto; }
-.lib-pic { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); min-width: 0; padding: 22px 24px 16px; }
-.lib-pic > p { margin: 0; }
-.lib-pic-head { display: grid; gap: 4px; } .lib-pic-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.25; } .lib-pic-head p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 90ch; }
-.lib-key span { display: inline-flex; align-items: center; gap: 6px; }
-.lib-rows { max-height: 620px; overflow-y: auto; min-width: 0; }
-.lib-rows > ul { margin: 0; padding: 0; list-style: none; }
-.lib-axis { position: sticky; top: 0; z-index: 1; height: 24px; background: var(--card); }
-.lib-axis, .lib-row > button { display: grid; grid-template-columns: 210px minmax(0, 1fr) 120px 190px; align-items: center; column-gap: 24px; }
-.lib-axis .lib-track { grid-column: 2; height: 20px; }
-.lib-axis i { position: absolute; top: 0; transform: translateX(-50%); font: 400 12.5px var(--sans); font-style: normal; color: var(--muted); white-space: nowrap; }
-.lib-row { border-top: 1px solid var(--line); }
-.lib-row > button { width: 100%; min-height: 42px; padding: 0; border: 0; background: none; font-family: var(--sans); color: var(--ink-2); text-align: left; cursor: pointer; }
-.lib-row > button:hover { background: var(--paper-2); }
-.lib-row > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-.lib-who { display: grid; min-width: 0; line-height: 1.3; } .lib-who b { font-size: 13.5px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .lib-who span { font-size: 12.5px; color: var(--muted); }
+/* The strategy library: one row a rule, its return, holding's and the gap between them on one scale, its figures beside it; a pressed row opens in place (LibraryPicture.tsx) */
+.lib-pic { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .lib-pic > p { margin: 0; }
+.lib-rows[data-long] { max-height: 680px; overflow-y: auto; } .lib-rows { min-width: 0; overflow: clip; border: 1px solid var(--line); border-radius: 12px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; } .lib-rows > ul { margin: 0; padding: 0; list-style: none; }
+.lib-axis, .lib-row > button { display: grid; grid-template-columns: minmax(150px, 220px) minmax(120px, 1fr) 70px 70px 80px 180px 16px; align-items: center; column-gap: 14px; padding: 0 18px; }
+.lib-axis { position: sticky; top: 0; z-index: 1; height: 42px; background: var(--tile); border-bottom: 1px solid var(--line); font: 500 13px var(--sans); color: var(--muted); } .lib-axis > .lib-fig { font-weight: 500; font-size: 13px; }
+.lib-axis i { position: absolute; top: 50%; transform: translate(-50%, -50%); font-style: normal; white-space: nowrap; }
+.lib-row + .lib-row { border-top: 1px solid var(--line); } .lib-row > button { width: 100%; min-height: 58px; border: 0; background: none; font-family: var(--sans); color: var(--ink-2); text-align: left; cursor: pointer; }
+.lib-row > button:hover { background: var(--tile); } .lib-row > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; } .lib-row[data-open] { background: var(--blue-soft); } .lib-row[data-open] > button { background: none; }
+.lib-row > button > svg { transition: transform 200ms var(--ease); } .lib-row[data-open] > button > svg { transform: rotate(180deg); }
+.lib-who { display: grid; min-width: 0; line-height: 1.35; } .lib-who b { font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; } .lib-who span { font-size: 13px; color: var(--muted); }
 .lib-track { position: relative; display: block; align-self: stretch; min-width: 0; margin: 0 14px; }
-.lib-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); } .lib-line.zero { background: var(--line-2); }
+.lib-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); opacity: .5; } .lib-grid.zero { background: var(--line-2); opacity: 1; }
 .lib-gap { position: absolute; top: calc(50% - 1.5px); height: 3px; opacity: .55; } .lib-gap.up { background: var(--up); } .lib-gap.down { background: var(--down); }
-.lib-dot, .lib-ring { box-sizing: border-box; width: 13px; height: 13px; border-radius: 50%; }
-.lib-ring { background: var(--card); border: 2px solid var(--muted); } .lib-dot.up { background: var(--up); } .lib-dot.down { background: var(--down); }
-.lib-track .lib-dot, .lib-track .lib-ring { position: absolute; top: calc(50% - 6.5px); margin-left: -6.5px; }
-.lib-key .lib-ring { background: var(--card); } .lib-key .lib-dot + .lib-dot { margin-left: -2px; } .lib-key .lib-dot, .lib-key .lib-ring { width: 11px; height: 11px; }
-.lib-fall { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.lib-says { font-size: 13px; font-weight: 600; text-align: right; line-height: 1.3; color: var(--ink-2); } .lib-says:is(.luck, .no_edge) { color: var(--orange-ink); } .lib-says.edge { color: var(--blue-ink); }
-.lib-tip { max-width: 260px; width: 260px; pointer-events: none; } .lib-tip strong { font-weight: 600; }
-@media (max-width: 1100px) { .lib-axis, .lib-row > button { grid-template-columns: 170px minmax(0, 1fr) 150px; column-gap: 14px; } .lib-fall { display: none; } }
-@media (max-width: 640px) {
-  .lib-tools > .viz-pick, .lib-tools > .k-seg { flex: 1 0 100%; order: 1; }
-  .lib-pic { padding: 16px; } .lib-pic > .lib-table { margin: 0; } .lib-pic-head h2 { font-size: 22px; } .lib-rows { max-height: none; overflow: visible; }
-  .lib-axis { grid-template-columns: minmax(0, 1fr); } .lib-axis .lib-track { grid-column: 1; }
-  .lib-row > button { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: 8px 0 6px; } .lib-row .lib-track { grid-row: 2; grid-column: 1 / -1; height: 24px; }
-  .lib-says { max-width: 44vw; }
+.lib-dot, .lib-ring { box-sizing: border-box; width: 13px; height: 13px; border-radius: 50%; } .lib-ring { background: var(--card); border: 2px solid var(--muted); } .lib-dot.up { background: var(--up); } .lib-dot.down { background: var(--down); }
+.lib-track .lib-dot, .lib-track .lib-ring { position: absolute; top: calc(50% - 6.5px); margin-left: -6.5px; } .viz-keys.lib-key .lib-ring { background: none; }
+.lib-figs, .lib-figs > span { display: contents; } .lib-figs i { display: none; } .lib-fig { text-align: right; font: 600 14px/1.3 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; } .lib-fig[data-tone="up"] { color: var(--up); } .lib-fig[data-tone="down"] { color: var(--down); }
+.lib-says { text-align: right; font: 600 13px/1.35 var(--sans); color: var(--muted); } .lib-says[data-tint="blue"] { color: var(--t-blue-ink); } .lib-says[data-tint="red"] { color: var(--down); } .lib-says[data-tint="orange"] { color: var(--t-orange-ink); }
+.lib-open { display: grid; gap: 12px; padding: 4px 18px 18px; } .lib-open > p { margin: 0; max-width: 100ch; } .lib-open dl { margin: 0; } .lib-open dt { color: var(--muted); font-size: 13px; } .lib-open dd { margin: 2px 0 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.lib-open-top { display: flex; gap: 12px; align-items: stretch; } .lib-open-top > dl { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; min-width: 0; } .lib-open-top > dl > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--tile-line); border-radius: 12px; } .lib-open-acts { display: grid; align-content: start; }
+.lib-open-more { display: flex; flex-wrap: wrap; gap: 8px 28px; } .lib-open-more dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 1360px) { .lib-axis, .lib-row > button { grid-template-columns: minmax(130px, 170px) minmax(90px, 1fr) 56px 62px 74px 150px 14px; column-gap: 10px; padding: 0 12px; } .lib-open { padding-inline: 12px; } }
+@media (max-width: 900px) {
+  .lib-rows[data-long] { max-height: none; overflow: clip; } .lib-axis > :not(.lib-track) { display: none; } .lib-axis { grid-template-columns: minmax(0, 1fr); height: 30px; }
+  .lib-row > button { grid-template-columns: minmax(0, 1fr) 14px; gap: 4px 10px; padding: 10px 12px; } .lib-row .lib-track { grid-row: 2; grid-column: 1 / -1; height: 26px; }
+  .lib-row > button > svg { grid-row: 1; grid-column: 2; } .lib-says { grid-row: 4; grid-column: 1 / -1; margin-top: 2px; text-align: left; }
+  .lib-figs { grid-row: 3; grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 13px; } .lib-figs > span { display: inline-flex; align-items: baseline; gap: 5px; } .lib-figs i { display: inline; font-style: normal; color: var(--muted); } .lib-figs .lib-fig { font-size: 13px; }
+  .lib-open-top { flex-direction: column; } .lib-open-top > dl { grid-template-columns: minmax(0, 1fr); } .lib-open-acts > .btn { min-height: 44px; }
 }
+/* beside the menu on a 1280 screen: the headings wrap, so the Copy button stays in view */
+@media (min-width: 641px) and (max-width: 1500px) { .lib-pic .lib-table table th :is(button, span) { white-space: normal; text-align: inherit; } .lib-pic .lib-table .k-tbl-wrap table tr > :is(td, th) { padding-inline: 6px; } .lib-pic .lib-table .k-tbl-wrap table tr > .k-wrap { min-width: 98px; } }

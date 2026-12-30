@@ -1,4 +1,6 @@
 // Frontend review (watchlist, races, provider names, uploads, zones, formatting slips). Run: npm run test:unit
+import { usTax } from "./fixtures/ustax.mjs";
+import { taxTools } from "./fixtures/taxtools.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -195,8 +197,8 @@ test("answering a holdings notice puts focus on the next thing, not the top of t
 });
 
 test("lot tables key each row by its place too, so equal lots don't share a key", () => {
-  assert.equal((read("src/pages/money/TaxToolsPage.tsx").match(/rowKey=\{\(r, i\) => `\$\{r\.key\}\$\{r\.bought\}\$\{r\.qty\}-\$\{i\}`\}/g) ?? []).length, 3);
-  assert.match(read("src/pages/money/UsTaxPage.tsx"), /rowKey=\{\(l, i\) => `\$\{l\.symbol\}\$\{l\.bought\}\$\{l\.qty\}-\$\{i\}`\}/);
+  assert.equal((taxTools().match(/(rowKey=\{\(r, i\) => |key=\{)`\$\{r\.key\}\$\{r\.bought\}\$\{r\.qty\}-\$\{i\}`\}/g) ?? []).length, 3);          // (changed on purpose, 30 Dec 2026, Tax tools as approved: two of the three lists are boxes)
+  assert.match(usTax(), /key=\{`\$\{l\.symbol\}\$\{l\.bought\}\$\{l\.qty\}-\$\{i\}`\}/);          // (changed on purpose, 30 Dec 2026, US stocks tax as approved: a row a lot)
   // the row and its details row (TABLES EVERYWHERE, owner 4 Nov) share one keyed Fragment, keyed by rowKey(row, index)
   assert.match(read("src/components/kit/DataTable.tsx"), /const k = rowKey\(r, ri\)[^]*<Fragment key=\{k\}>/);
 });

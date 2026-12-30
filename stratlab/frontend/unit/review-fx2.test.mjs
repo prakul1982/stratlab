@@ -1,6 +1,7 @@
 // Re-score of 26 Oct 2026, Money data and Tax (RC2B): the frontend's side.
 // Run: npm run test:unit
 import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -59,8 +60,8 @@ test("RC2B-003, RC2B-004: no late fee for a year with no return; one headline fi
   assert.match(src, /plus 234A, 234B and 234C\{payable\.fee_234f \? " and the 234F late fee" : ""\}/);
   assert.match(src, /rounds = t\.rounded != null && t\.rounded\.tax !== Math\.round\(t\.total\)/);
   assert.doesNotMatch(src, /value=\{<a className="link" href="#tax-total">\{inr\(t\.total\)\}<\/a>\}/);
-  const tools = read("src/pages/money/TaxToolsPage.tsx");
-  assert.match(tools, /data-testid="payable-return"/);
+  const tools = taxTools();
+  assert.match(tools, /testId="payable-return"/);
   assert.match(tools, /Not counted in the <Link/);
 });
 

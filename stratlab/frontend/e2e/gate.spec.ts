@@ -124,11 +124,12 @@ test("signed in: a page that doesn't exist, Admin for someone else, /pricing and
   await expect(page).toHaveURL(/\/plans$/);
   await page.goto("/help");
   await expect(main.getByRole("heading", { level: 1, name: "Help" })).toBeVisible({ timeout: 30_000 });
-  // (updated on purpose, R42 i1: Help's button opens the list of tours, one per space)
-  await main.getByRole("button", { name: "Start the tour" }).click();
-  await expect(page.getByRole("dialog", { name: "Take a tour" })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Help as approved: Help shows the four tours itself, each with its own button)
+  await main.getByRole("button", { name: "Start: Getting around" }).click();
+  const tour = page.getByRole("dialog", { name: "Tour: Getting around" });
+  await expect(tour).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "Take a tour" })).toHaveCount(0);
+  await expect(tour).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

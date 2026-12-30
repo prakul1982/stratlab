@@ -9,9 +9,9 @@ import { api, dataUrl } from "../lib/api";
 import { useApp } from "../lib/app";
 import { ago, dateOnly } from "../lib/format";
 import { aheadExample } from "../lib/dateInput";
-import { Badge, Card, CardHead, CheckField, ConfirmDialog, DateField, Disclosure, Field, FormActions, FormGrid, Notice, Skeleton, UploadButton, UploadProblem, useUploadProblem, Working } from "./kit";
+import { Badge, Card, CardHead, CheckField, ConfirmDialog, DateField, Disclosure, Field, FormActions, FormGrid, Notice, Skeleton, UploadButton, UploadProblem, useUploadProblem, Working, TitleNote } from "./kit";
 import { OpenBoxes, Tag, type IconName, type OpenBox, type Tint } from "./kit/blocks";
-import { SetBox, SetBoxes, TitleNote } from "./SetBox";
+import { SetBox, SetBoxes } from "./SetBox";
 import "./connect.css";
 
 /* Settings -> Connected accounts, the "connect once" cards: the statement inbox, the broker logins (Zerodha, Upstox, Dhan),
@@ -129,7 +129,7 @@ function InboxCard({ c, set, load }: P) {
       {!i.ready && <p className="k-small k-muted">The inbox isn't set up yet. You can still upload a statement below.</p>}
       <InboxCode box={i} />
       <div className="set-bare"><SetBoxes n={2}>
-        {i.ready && !i.address && <SetBox icon="mail" tint="blue" name="Your private address" line="Makes a private address for you. Nobody else can use it.">
+        {i.ready && !i.address && <SetBox wide icon="mail" tint="blue" name="Your private address" line="Makes a private address for you. Nobody else can use it.">
           <button type="button" className="btn" disabled={busy} onClick={() => void go.turnOn()}>Set up my inbox</button></SetBox>}
         {i.address && <>
           <SetBox icon="mail" tint="blue" name="Your private address" line="Forward your statements here">
@@ -145,8 +145,8 @@ function InboxCard({ c, set, load }: P) {
           <SetBox icon="check" tint="green" name="Set up the filter, once" line="Your mail does the rest by itself">
             <button type="button" className="btn quiet" aria-expanded={steps} onClick={() => setSteps(!steps)}>{steps ? "Hide the steps" : "Show the steps"}</button></SetBox>
         </>}
-        <SetBox icon="upload" tint="purple" name="Upload one by hand" line="If an email didn't arrive. The PDF is read the same way" testId="inbox-upload">
-          <div className="set-line"><Field label="Password" optional type="password" autoComplete="off" value={upPw} maxLength={64} placeholder="Password, optional" onChange={(e) => setUpPw(e.target.value)} />
+        <SetBox icon="upload" tint="purple" name="Upload one by hand" line="If an email didn't arrive. The PDF is read the same way" wide={!i.address} testId="inbox-upload">
+          <div className="set-line"><Field label="Password" optional type="password" autoComplete="off" value={upPw} maxLength={64} placeholder="Password" onChange={(e) => setUpPw(e.target.value)} />
             <UploadButton label="Upload a statement" accept="application/pdf,.pdf" ariaLabel="Statement PDF" busy={busy} quiet onFiles={(f, r) => void upload(f, r)} /></div>
           {!i.has_password && <p>A password is needed when none is saved above. It is used once to open the file.</p>}
           {/* on its own line under the box: squeezed into the grid's next column its label ran over two lines (VR3-008) */}
@@ -381,7 +381,7 @@ function DocUpload({ kind, saved, set }: { kind: keyof typeof DOCS; saved: Recor
     <SetBox icon={d.icon} tint={d.tint} name={d.title} line={d.help} wide={!!read} on={!!read} testId={`doc-${kind}`} tag={saved ? <Tag tint="green">Saved</Tag> : undefined}>
       {!read && <>
         <div className="set-line set-bare">
-          {kind !== "ais" ? <Field label="File password" optional type="password" autoComplete="off" placeholder="File password, optional" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)} /> : <p className="cn-fill">JSON is best, a PDF works too.</p>}
+          {kind !== "ais" ? <Field label="File password" optional type="password" autoComplete="off" placeholder="Password" value={pw} maxLength={64} onChange={(e) => setPw(e.target.value)} /> : <p className="cn-fill">JSON is best, a PDF works too.</p>}
           <UploadButton label="Upload" accept={d.accept} ariaLabel={`${d.title} file`} busy={busy} quiet onFiles={(f, r) => void pick(f, r)} />
         </div>
         <UploadProblem problem={problem} />

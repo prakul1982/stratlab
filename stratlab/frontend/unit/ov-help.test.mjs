@@ -1,0 +1,53 @@
+// Help, day lists and tours as approved (owner's picture 42, 29 Dec 2026; built 30 Dec): every word and every explanation is in one box, a tour says where it was left, and one map
+// says what colour a date has.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { register } from "node:module";
+import { readFileSync } from "node:fs";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
+  try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.\\w+$/.test(s)) return next(s + ".ts", c); throw e; } }`));
+globalThis.window ??= { STRATLAB_CONFIG: { API_BASE: "", SUPABASE_URL: "", SUPABASE_ANON_KEY: "" } };
+const { WORDS } = await import("../src/content/words.ts");
+const { HELP_GROUPS, HELP_TOPICS } = await import("../src/lib/helpTopics.ts");
+const { EMPTY, finished, stopped, tourStand, TOURS } = await import("../src/lib/intro.ts");
+const { dayTint } = await import("../src/lib/dayTint.ts");
+const { DATED } = await import("../src/components/kit/blocks/colours.ts");
+const { kindOfDate } = await import("../src/lib/mine.ts");
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+test("Help: each of the 22 words is in one of the four boxes, and each explanation in one of its five", () => {
+  const help = read("src/pages/AppGates.tsx"), ids = [...help.matchAll(/\{ id: "(company|prices|chart|test)", name:/g)].map((m) => m[1]);
+  assert.equal(ids.length, 4);
+  assert.ok(WORDS.length >= 22 && WORDS.every((w) => ids.includes(w.group)));
+  for (const g of ids) assert.ok(WORDS.some((w) => w.group === g), g);
+  assert.equal(HELP_GROUPS.reduce((n, [g]) => n + HELP_TOPICS.filter((h) => h.group === g).length, 0), HELP_TOPICS.length, "none is left out of the boxes");
+  assert.equal([...help.match(/const TOPIC_LOOK: Look\[\] = (.*);/)[1].matchAll(/\["/g)].length, HELP_GROUPS.length, "a drawing for each group");
+});
+
+test("a tour says how many steps it has, where it was stopped and whether it was seen", () => {
+  const n = TOURS.trade.steps.length;
+  assert.deepEqual(tourStand(EMPTY, "trade"), { resume: 0, seen: false, steps: n });
+  assert.equal(tourStand(stopped(EMPTY, "trade", 2), "trade").resume, 2);
+  assert.equal(tourStand(stopped(EMPTY, "trade", 2), "invest").resume, 0);
+  assert.equal(tourStand({ ...EMPTY, at: { tour: "trade", step: n } }, "trade").resume, 0, "a step the tour no longer has");
+  assert.deepEqual(tourStand(finished(stopped(EMPTY, "trade", 2), "trade"), "trade"), { resume: 0, seen: true, steps: n });
+});
+
+test("one colour for one kind of date on My space, the brief, the Calendar and the space homes", () => {
+  const row = (kind, tint = DATED[kind]) => ({ kind, tint });
+  assert.equal(dayTint([row("market")]), "teal");
+  assert.equal(dayTint([row("market"), row("expiry")]), "teal");
+  assert.equal(dayTint([row("result")]), "blue");
+  assert.equal(dayTint([row("dividend")]), "green");
+  assert.equal(dayTint([row("ipo")]), "purple");
+  assert.equal(dayTint([row("call")]), "grey");
+  assert.equal(dayTint([row("own")]), "gold");
+  assert.equal(dayTint([row("call"), row("market"), row("dividend")]), "green", "what matters most to the reader");
+  assert.equal(dayTint([row("market"), row("result", "orange")]), "orange", "their own date within a week");
+  // the lists take the shared map, none has colours of its own
+  assert.match(read("src/components/DayList.tsx"), /tint=\{dayTint\(list\.map\(\(r\) => \(\{ kind: r\.kind, tint: r\.due \? "orange" : dateTint\(r\.kind, d, today\) \}\)\)\)\}/);
+  assert.match(read("src/components/calendar/CalBoxes.tsx"), /event: \{ icon: "pulse", tint: DATED\.market \}, action: \{ icon: "gift", tint: DATED\.dividend \}, results: \{ icon: "bars", tint: DATED\.result \}, ipo: \{ icon: "building", tint: DATED\.ipo \}, call: \{ icon: "people", tint: DATED\.call \}, money: \{ icon: "wallet", tint: DATED\.own \}/);
+  assert.equal(kindOfDate("INFY: analyst or investor meet at 09:00 SGT", "Your stocks"), "call");
+  assert.equal(kindOfDate("RBI policy decision (MPC)", "Market"), "market");
+});

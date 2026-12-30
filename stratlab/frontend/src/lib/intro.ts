@@ -173,7 +173,14 @@ export function loadState(uid: string | null | undefined): IntroState {
   try { return parseState(localStorage.getItem(key(uid))); } catch { return { ...EMPTY }; }
 }
 export function saveState(uid: string | null | undefined, s: IntroState) {
-  try { localStorage.setItem(key(uid), JSON.stringify(s)); } catch { /* private window */ }
+  try { localStorage.setItem(key(uid), JSON.stringify(s)); window.dispatchEvent(new Event(INTRO_SAVED)); } catch { /* private window */ }
+}
+/** Sent when a tour starts, stops or ends, so a page that says how far each got (Help) says it at once. */
+export const INTRO_SAVED = "stratlab:intro";
+/** How far a tour got: the step to resume at (counted from 0; 0 = from the start), and whether it was seen to its end. */
+export function tourStand(s: IntroState, t: TourId): { resume: number; seen: boolean; steps: number } {
+  const steps = TOURS[t].steps.length;
+  return { resume: s.at?.tour === t && s.at.step > 0 && s.at.step < steps ? s.at.step : 0, seen: s.done.includes(t), steps };
 }
 
 const add = (list: TourId[], t: TourId) => (list.includes(t) ? list : [...list, t]);

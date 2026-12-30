@@ -129,7 +129,7 @@ export function stockBars(rows: readonly { symbol: string; name: string; value: 
   }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
 }
 /** A year's sales at a gain and at a loss. */
-export const soldSides = (y: TaxYear | null): { gain: number; loss: number } => { const r = y?.rows ?? []; return { gain: r.filter((x) => (x.gain ?? 0) > 0).length, loss: r.filter((x) => (x.gain ?? 0) < 0).length }; };
+export const soldSides = (y: TaxYear | null): { gain: number; loss: number; sum: number } => { const r = y?.rows ?? []; return { gain: r.filter((x) => (x.gain ?? 0) > 0).length, loss: r.filter((x) => (x.gain ?? 0) < 0).length, sum: r.reduce((a, x) => a + (x.gain ?? 0), 0) }; };
 /** Twelve months of dividends to this one, by the day each was recorded; a month with none is there with nothing. */
 export function monthsPaid(list: readonly { record_date?: string | null; ex_date: string; total: number }[], today: string): { month: string; value: number }[] {
   const [y, m] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];

@@ -12,3 +12,5 @@
 /* the dates take the line's place, in a room of about its height */
 @media (min-width: 641px) { .nw-hist-foot + .nw-snaps { max-height: 330px; overflow: auto; overscroll-behavior: contain; } }
 .nw-hist-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } .nw-hist-foot > p { flex: 1 1 300px; margin: 0; } .nw-hist-foot > .btn { flex: none; }
+/* How soon you can use it, in a narrow card beside another: the name and its figure on one line and the bar under them, as on a phone */
+@media (min-width: 1081px) and (max-width: 1500px) { .behind-card[data-at="side"]:not([data-alone]) [data-testid="nw-soon"] { > ul { grid-template-columns: minmax(0, 1fr) auto; } li { gap: 4px 12px; padding: 6px 0; } li > .kb-track { grid-row: 2; grid-column: 1 / -1; height: 10px; } } }

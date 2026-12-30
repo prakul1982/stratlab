@@ -529,7 +529,9 @@ function useScrollFade(ref: { current: HTMLElement | null }): "top" | "bottom" |
       const above = el.scrollTop > 2;
       const kids = Array.from(el.children).filter((c) => getComputedStyle(c).position !== "absolute");
       const last = kids[kids.length - 1];
-      const below = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 2;
+      // the words' own row takes its height from the box: a menu that fits without them doesn't need them (30 Dec 2026: at 1440x900 they came once and never again)
+      const words = el.parentElement?.querySelector(".side-more-row")?.getBoundingClientRect().height ?? 0;
+      const below = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom - words > 1 : el.scrollHeight - el.clientHeight - el.scrollTop > 2;
       setFade(above && below ? "both" : above ? "top" : below ? "bottom" : "none");
     };
     look();

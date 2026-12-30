@@ -55,7 +55,7 @@ test("account: profile, plan and usage, invoices, sign-in and your data", async 
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Account" })).toBeVisible({ timeout: 30_000 });
   // (changed on purpose, 30 Dec 2026, Account as approved: "Plan and usage" is "Your plan", signing out is in Profile, the limits are the nearest four with the rest in Settings)
-  for (const h of ["Profile", "Your plan", "Closest to a limit", "Invoices", "Shared research links", "Your data"]) await expect(main.getByRole("heading", { name: h })).toBeVisible();
+  for (const h of ["Profile", "Your plan", "Closest to a limit", "Invoices", "Shared research links", "Your data"]) await expect(main.getByRole("heading", { name: new RegExp(`^${h}`) })).toBeVisible();          // (a card's note is in its heading: "... no limit on your plan")
 
   // who you are, as the app knows it
   const profile = main.locator("#profile");

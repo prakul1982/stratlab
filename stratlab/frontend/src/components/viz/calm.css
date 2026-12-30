@@ -29,6 +29,8 @@
 .viz-filters:has(> .pop) { position: relative; } .viz-filters > .pop { position: static; } .viz-filters > .pop > .pop-btn { font-weight: 400; } .viz-filters > .pop > .pop-box { left: 0; right: auto; max-width: min(760px, 100%); }
 .calm-slot { display: contents; }
 @media (max-width: 900px) { .calm-head { grid-template-columns: minmax(0, 1fr); } .calm-actions { justify-content: flex-start; } .calm-actions .pop-box { right: auto; left: 0; } }
+/* a phone: room under an open box, so its last button can be scrolled clear of the bar at the foot of the screen, however short the page is */
+@media (max-width: 640px) { .pop-box::after { content: ""; position: absolute; top: 100%; left: 0; width: 1px; height: 96px; pointer-events: none; } }
 @media (max-width: 640px) { .calm-actions { position: relative; } .calm-actions > .pop, .calm-slot > .pop { position: static; } .calm-actions .pop-box { width: auto; max-width: none; right: 0; }
   .viz-bar .viz-find { flex-basis: 100%; max-width: none; } .calm-actions > .btn, .calm-actions .viz-pick { min-height: 44px; } }
 /* a filter that opens a box under it (CompanyPop): the box starts at the filter's left edge; on a phone it is as wide as the row */

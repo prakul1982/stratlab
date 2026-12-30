@@ -68,10 +68,11 @@ async function seed(request: import("@playwright/test").APIRequestContext, n: nu
 test("US stocks tax: a sale added from the form, each sale in rupees, and Schedule FA with its CSV", async ({ page, request }, info) => {
   const n = info.project.name === "phone" ? 290 : 287;
   await seed(request, n);
-  const errors = await open(page, "/money/us-tax", "US stocks in Indian tax", n);
+  const errors = await open(page, "/money/us-tax", "Tax on your US shares", n);          // (changed on purpose, 30 Dec 2026, US stocks tax as approved: its title, the form under "Add US trades" once there are trades, a row a sale)
   await expect(page.getByRole("heading", { name: "Your US trades" })).toBeVisible();
 
   // a sale typed in
+  await page.getByTestId("us-add-trades").click();
   const form = page.getByRole("group", { name: "Add a trade" });
   await form.getByLabel("Trade date", { exact: true }).fill("2025-08-14");
   await form.getByLabel("Purchase or sale").selectOption("S");
@@ -82,19 +83,22 @@ test("US stocks tax: a sale added from the form, each sale in rupees, and Schedu
   await expect(page.getByText("Sale of AAPL added.")).toBeVisible({ timeout: 15_000 });
 
   // the year it fell in, with the sale in rupees at the month-end rate
-  await page.getByLabel("Financial year").selectOption({ label: "FY 2025-26" });
-  const sales = page.getByRole("table", { name: "US sales in rupees" });
-  await expect(sales).toBeVisible({ timeout: 15_000 });
-  await expect(sales.getByRole("row").filter({ hasText: "AAPL" }).first()).toContainText("31 Jul 2025");
-  await expect(sales.getByRole("row").filter({ hasText: "AAPL" }).first()).toContainText("Long, 12.5%");
-  await expect(page.getByRole("table", { name: "Open US lots" })).toContainText("AAPL");
+  await page.keyboard.press("Escape");
+  await page.getByRole("combobox", { name: "Tax year" }).selectOption({ label: "FY 2025-26" });
+  const sale = page.getByRole("group", { name: "US sales in rupees" }).getByTestId("us-sale").filter({ hasText: "AAPL" }).first();
+  await expect(sale).toContainText("Long-term", { timeout: 15_000 });
+  await sale.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(sale).toContainText("rate of 31 Jul 2025"); await expect(sale).toContainText("12.5%");
+  await expect(page.getByRole("group", { name: "Open US lots" })).toContainText("AAPL");
 
   // Schedule FA for last year, and its CSV
   const fa = page.getByRole("region", { name: "Schedule FA" });
-  await expect(fa.getByRole("heading", { name: "Schedule FA, Table A3" })).toBeVisible();
+  await expect(fa.getByRole("heading", { name: "Foreign shares list for your return" })).toBeVisible(); await expect(fa).toContainText("Schedule FA, Table A3");
+  await fa.getByRole("button", { name: /^See the / }).click();
   await expect(fa.getByRole("table", { name: "Schedule FA" })).toContainText("AAPL");
   const [csv] = await Promise.all([page.waitForEvent("download"), fa.getByRole("button", { name: "Download CSV" }).click()]);
   expect(csv.suggestedFilename()).toMatch(/^stratlab-schedule-FA-CY\d{4}\.csv$/);
+  await page.locator('[data-row="us-deadlines"]').click();
   await expect(page.getByRole("list", { name: "Deadlines and rules" })).toContainText("Form 67");
   if (info.project.name === "phone") await touchable(page);
   await sane(page, errors);
@@ -159,6 +163,6 @@ test("ITR-ready export and US stocks tax: tabs of the Money menu's Tax entry", a
   await expect(page.getByRole("heading", { name: "Your year, laid out for the return" })).toBeVisible();
   await tab("US stocks tax");
   await expect(page).toHaveURL(/\/money\/us-tax$/);
-  await expect(page.getByRole("heading", { name: "US stocks in Indian tax" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tax on your US shares" })).toBeVisible();
   expect(errors).toEqual([]);
 });

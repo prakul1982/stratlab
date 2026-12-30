@@ -1,12 +1,13 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
-import { Card, CardHead, EmptyState, PageHeader } from "../components/kit";
+import { Card, CardHead, EmptyState, PageHeader, TitleNote } from "../components/kit";
 import { BoxRow } from "../components/kit/blocks";
-import { ChoiceBoxes, TitleNote } from "../components/SetBox";
+import { ChoiceBoxes } from "../components/SetBox";
 import { PageTags } from "../components/PageTags";
 import { TileGrid } from "../components/TileGrid";
 import { ALL_GROUPS, NAV, SPACE_LIST, groupPath, locateGroup, startOf, type NavPage } from "../lib/nav";
 import { pageLook, SPACE_LOOK } from "../lib/pageLook";
+import { HOME_LINE, MINE_PAGES } from "../lib/minePages";
 import { MINE_NAME } from "../lib/spaces";
 import "./features.css";
 
@@ -49,30 +50,6 @@ export function GroupPage() {
   );
 }
 
-/** My space's own pages and the account's, listed beside the three spaces' groups: every page, as the lede says (DI-015:
- * Settings, Account, Plans, Help, Contact and the assistant were missing). */
-const MINE_PAGES: { to: string; label: string; line: string }[] = [
-  { to: "/mine", label: MINE_NAME, line: "Your net worth, today's change, the markets, what is coming up and your watchlist, in the order you choose." },
-  { to: "/news", label: "Today's brief", line: "A short brief after each market close, for India, the US and the companies you follow." },
-  { to: "/research/watchlist", label: "Watchlist", line: "The companies you follow, and the Alerts tab: a message when a stock or the market does what you asked about." },
-  { to: "/calendar", label: "Calendar", line: "Results, corporate actions, IPO dates, market events and your own money dates, day by day." },
-  { to: "/settings#accounts", label: "Connected accounts", line: "Your broker's holdings file and tradebooks, your funds statement, the statements inbox, and the connections that update them by themselves: Zerodha, Upstox, Dhan, IBKR, EPF, NPS and the tax statement." },
-  { to: "/settings", label: "Settings", line: "Where alerts and emails go, what you see first, the theme and the connection check." },
-  { to: "/account", label: "Account", line: "Your profile, plan, usage, invoices, how you sign in and your data." },
-  { to: "/plans", label: "Plans", line: "What each plan includes, and the prices." },
-  { to: "/invite", label: "Invite friends", line: "Your invite link, and the free months you earn when friends join." },
-  { to: "/app", label: "Get the app", line: "Put StratLab on your phone's home screen and get notifications." },
-  { to: "/assistant", label: "Connect an AI assistant", line: "Keys that let Claude or ChatGPT use your StratLab, each one revocable." },
-  { to: "/help", label: "Help", line: "The tour, every explanation StratLab has written, and how to reach a person." },
-  { to: "/contact", label: "Contact us", line: "Write to a person at StratLab." },
-];
-/** Each space's own home, first in its card. */
-const HOME_LINE: Record<string, string> = {
-  trade: "Your notebooks, paper trading and options in one place.",
-  invest: "Your watchlist at a glance, today's results and red flags, and any company to look up.",
-  money: "Your holdings, this year's tax estimate and everything you own.",
-};
-
 const COUNT = (n: number) => `${n} page${n === 1 ? "" : "s"}`;
 /** One group's pages, up to four in a row. Small groups that fit one row together share it, as the picture has them (`--span`: how many of its row's columns a group takes). A group of more has rows of three when
  * four would leave one or two alone (5 as 3 and 2, 6 as 3 and 3). */
@@ -95,7 +72,7 @@ export function FeaturesPage() {
       return { id: s, label: NAV[s].label, home: NAV[s].home, homeShown, groups, n: groups.reduce((k, x) => k + x.pages.length, homeShown ? 1 : 0) };
     });
   }, [t]);
-  const mine = useMemo(() => MINE_PAGES.filter((p) => !t || `${p.label} ${p.line}`.toLowerCase().includes(t)), [t]);
+  const mine = useMemo(() => MINE_PAGES.filter((p) => !t || `${p.label} ${p.line} ${p.words ?? ""}`.toLowerCase().includes(t)), [t]);
   const counts = [{ id: "mine" as const, label: MINE_NAME, n: mine.length }, ...spaces];
   const asked = params.get("space"), at = counts.find((c) => c.id === asked)?.id ?? "mine";
   const shown = (id: string) => (t ? true : id === at);

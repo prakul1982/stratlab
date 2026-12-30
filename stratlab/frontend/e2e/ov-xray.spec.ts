@@ -28,7 +28,7 @@ test("pick any index: the list, the line and the address follow, and every figur
   // compared with gold: the picture's own list and its words
   await page.getByLabel("Compare with", { exact: true }).first().selectOption("gold");
   await expect(page.getByTestId("figure-strip")).toContainText("Same money in gold", { timeout: 30_000 });
-  await expect(page.getByText("Deepest fall", { exact: true }), "one figure has the name").toHaveCount(1);
+  await expect(page.getByText("Deepest fall as held", { exact: true }), "each fall says what it covers").toHaveCount(1); await expect(page.getByText("Deepest fall", { exact: true })).toHaveCount(0);
   await settle(page);
   if (phone) await touchable(page);
   await sane(page, errors);

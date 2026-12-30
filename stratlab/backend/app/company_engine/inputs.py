@@ -83,9 +83,11 @@ def long_page(region: str, sym: str) -> dict | None:
 
 def long_piece(region: str, sym: str) -> dict | None:
     """Plan 3.4's stored long piece (kind "company:long"), once phase 1 keeps it."""
-    from .. import computed
+    from .. import computed, figure_scale
     hit = computed.get("company:long", [region, sym], count=False)
-    return hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+    v = hit.get("value") if isinstance(hit, dict) and isinstance(hit.get("value"), dict) else None
+    # ov252: a piece kept before the rule for figures filed at the wrong scale has them still
+    return figure_scale.tables_checked(v, v["tables"], figure_scale.cap_of_facts(_quiet(page_facts, region, sym))) if v and v.get("tables") else v
 
 
 def named_holders(region: str, sym: str) -> dict | None:

@@ -4,9 +4,9 @@ import { useApp } from "../lib/app";
 import { dateOnly } from "../lib/format";
 import { shareCountLine, shareKindLabel, type ShareList, type ShareRow } from "../lib/researchShare";
 import { researchShareApi } from "../lib/researchShareApi";
-import { Card, CardHead, ConfirmDialog, Skeleton } from "./kit";
+import { Card, CardHead, ConfirmDialog, Skeleton, TitleNote } from "./kit";
 import { EmptyBox, Tag } from "./kit/blocks";
-import { LineRow, LineRows, TitleNote } from "./SetBox";
+import { LineRow, LineRows } from "./SetBox";
 
 /** Account: the person's share links to deep dives and themes (bet 3), each open or turned off, with this month's count against the
  *  plan's limit. Turning one off takes its public page down at once (the link then says it isn't available). */

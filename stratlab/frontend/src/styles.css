@@ -288,10 +288,10 @@ a.link { margin-inline: -2px; }
 .side-list a:focus-visible, .side-toggle:focus-visible { outline-offset: -2px; }
 /* the pages of an open section, their names in line with the heading's */
 .side-sub { padding: 0 8px 0 45px; }
-.side-list.side-sub a { height: 32px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-size: 13.5px; font-weight: 400; }
+.side-list.side-sub a { flex: none; height: 32px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-size: 13.5px; font-weight: 400; }
 .side-list.side-sub a.active { color: var(--ink); font-weight: 600; }
 .side-sub .side-nbs { padding-left: 6px; }
-.side-list.side-sub .side-nbs a { gap: 8px; height: 30px; padding: 0 8px; font-size: 13px; }
+.side-list.side-sub .side-nbs a { gap: 8px; height: 32px; padding: 0 8px; font-size: 13px; }
 /* the space's home and the Calendar, side by side */
 .side-home { flex-direction: row; }
 .side-home-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -2202,7 +2202,10 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 
 /* TABLE-SWEEP: a card's long qualifiers as numbered notes (kit Notes) */
 .k-notes { margin: 0; padding-left: var(--s5); display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); line-height: 1.5; color: var(--muted); }
-.k-notes li { padding-left: 2px; }
+.k-notes li { padding-left: 2px; } ul.k-notes { list-style: disc; }
+/* two parts side by side of very different heights: each takes the whole row (lib/evenPairs.ts) */
+.behind > .behind-card[data-alone] { grid-column: 1 / -1; }
+.even-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) 20px; min-width: 0; } .even-pair[data-alone], .even-pair:has(> :only-child) { grid-template-columns: minmax(0, 1fr); } @media (max-width: 1080px) { .even-pair { grid-template-columns: minmax(0, 1fr); } }
 .k-notes li::marker { font-variant-numeric: tabular-nums; color: var(--muted); }
 .k-meter { height: 6px; border-radius: 99px; background: var(--chip); overflow: hidden; }
 .k-meter i { display: block; height: 100%; background: var(--blue); border-radius: 99px; }
@@ -3207,11 +3210,6 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
 @media (max-width: 640px) { .vix-sep { display: none; } .vix-day { display: block; } }   /* LIVE7B-012: the line's place kept while it is read, nothing shown in it */
 
 /* the Help page's explanations, one line each until opened (DI-014) */
-.help-topics { display: flex; flex-direction: column; }
-.help-topic { border-bottom: 1px solid var(--line); padding: 10px 0; }
-.help-topic:last-child { border-bottom: 0; }
-.help-topic summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
-.help-topic p { margin: 6px 0 0; color: var(--ink-2); }
 
 /* a choice with a phone label: the full one is its name, the short one what a phone shows, so the row fits (DI-028) */
 .k-seg-short { display: none; }
@@ -3353,7 +3351,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .k-input.sm { height: 44px; }
   .k-date-btn { width: 44px; height: 44px; right: 0; }
   .k-crumb a, .k-crumb-btn, .k-crumb li > [aria-current="page"] { min-height: 44px; }
-  .k-fold, .k-disclosure > summary, .help-topic summary, .lp-faq summary, .lp-menu > summary, .pub-menu > summary { min-height: 44px; }
+  .k-fold, .k-disclosure > summary, .lp-faq summary, .lp-menu > summary, .pub-menu > summary { min-height: 44px; }
   .k-tbl-wrap.stack th[scope="row"] a.link, .k-tbl-wrap.stack td a.link { padding-block: 13px; margin-block: -13px; }
   .k-page a.link.k-small { padding-block: 13px; margin-block: -5px; }
 }

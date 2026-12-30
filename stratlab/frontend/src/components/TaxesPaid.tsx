@@ -4,6 +4,7 @@ import { useApp } from "../lib/app";
 import { dateOnly, inr } from "../lib/format";
 import { track } from "../lib/analytics";
 import { fyLink } from "../lib/fy";
+import { roundedSaid } from "../lib/taxTools";
 import { rupees } from "../lib/rupees";
 import { editorLines, fyText, mergeRead, payKind, total, type PaidRow, type PaidYear, type Src, type TdsLine } from "../lib/advanceTax";
 import { Card, CardHead, DataTable, DateField, EmptyState, Field, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
@@ -34,17 +35,17 @@ export function NothingYet({ fy, label }: { fy: number; label: string }) {
 }
 
 /** The headline: still to pay, refund due or nothing, and how it is worked out. */
-export function StandingBlock({ st, label, plain, rounded }: { /** what the return rounds it to, when a year is over */ rounded?: number | null; st: Standing; label: string; /** the page says what to add above it already */ plain?: boolean }) {
-  if (st.status === "empty") return plain ? <p className="k-small k-muted">Nothing is entered for {label} yet, so what you owe isn't known.</p> : <NothingYet fy={st.fy} label={label} />;
+export function StandingBlock({ st, label, rounded }: { /** what the return rounds it to, when a year is over */ rounded?: number | null; st: Standing; label: string }) {
+  if (st.status === "empty") return <NothingYet fy={st.fy} label={label} />;
   const head = st.status === "to_pay" ? "Still to pay" : st.status === "refund" ? "Refund due" : "Still to pay";
   return (
     <div className="k-stack" data-testid="tax-standing">
       <SumRow label="Estimated tax less taxes paid" parts={[
-        { label: `${head}, ${label}${st.running ? " so far" : ""}`, value: inr(st.amount), note: st.status === "to_pay" && rounded != null && Math.round(rounded) !== Math.round(st.amount) ? `${inr(rounded)} as the return rounds it` : undefined, testId: "tax-standing-sum" },
+        { label: `${head}, ${label}${st.running ? " so far" : ""}`, value: inr(st.amount), note: roundedSaid(st, rounded, inr) || undefined, testId: "tax-standing-sum" },
         { op: "=", label: "Estimated tax", value: inr(st.tax), note: st.running ? "the year so far" : "for the whole year" },
         { op: "−", label: st.tcs ? "TDS and TCS" : "TDS", value: inr(st.tds + st.tcs), note: st.tcs ? `${inr(st.tds)} of TDS, ${inr(st.tcs)} of TCS` : "cut before you were paid" },
         { op: "−", label: "Paid by you", value: inr(st.advance + st.self_assessment), note: `${inr(st.advance)} advance tax, ${inr(st.self_assessment)} self-assessment` },
-        (st.interest > 0 || st.fee > 0) && { op: "+", label: st.fee ? "Interest and late fee" : "Interest", value: inr(st.interest + st.fee), note: st.fee ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : "sections 234A, 234B and 234C" },
+        (st.interest > 0 || st.fee > 0) && { op: "+", label: st.fee ? "Interest and late fee" : "Interest", value: inr(st.interest + st.fee), note: st.fee ? (st.interest > 0 ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : "all of it the late fee, section 234F") : "sections 234A, 234B and 234C" },
       ]} />
       <FactBoxes label="How still to pay is worked out" facts={st.steps.map((t, i) => ({ icon: (["receipt", "wallet", "scale", "percent", "check"] as const)[Math.min(i, 4)], tint: "blue", text: t }))} />
     </div>
@@ -91,22 +92,31 @@ export function usePaid(v: PaidView, onSaved: (next: PaidView) => void) {
   return { lines, paid, saving, save };
 }
 
-/** The year's taxes paid: two tables and a form for each, saved at once; the AIS or Form 26AS read first, then used. `apart`: the page has the two tables in
- * boxes of their own (Tax tools: under TDS and TCS, and Tax already paid). */
-export function TaxesPaid({ v, onSaved, apart }: { v: PaidView; onSaved: (next: PaidView) => void; apart?: boolean }) {
-  const { lines, paid, saving, save } = usePaid(v, onSaved), fy = v.fy, [doing, setDoing] = useState<"pay" | "tds" | "read" | null>(null);
+type Held = ReturnType<typeof usePaid>;
+/** Whether TDS was cut on the salary entered, asked until it is answered. */
+export function AskTds({ v, held }: { v: PaidView; held: Held }) {
+  return v.tds_ask ? <TdsAsk ask={v.tds_ask} label={v.label} busy={held.saving}
+    onCut={() => void held.save([...held.lines, { kind: "TDS", section: v.fy >= 2026 ? "392" : "192", who: "Employer, tax on salary", amount: v.tds_ask!.tax, src: "manual" }], held.paid, "TDS on your salary added. Still to pay is updated.")}
+    onNone={() => void held.save(held.lines, held.paid, "Noted: no TDS on your salary.", true)} /> : null;
+}
+/** The AIS or Form 26AS read, and what it holds used for the year: with the taxes paid here, and a box of its own on Tax tools. */
+export function ReadStatement({ v, held }: { v: PaidView; held: Held }) {
+  return <StatementRead fy={v.fy} label={v.label} onUse={(r) => held.save(mergeRead(held.lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
+    mergeRead(held.paid, r.paid.map((p) => ({ ...p, src: r.source }))), `Used what was read from your ${r.source === "ais" ? "AIS" : "Form 26AS"}. Still to pay is updated.`)} />;
+}
+
+/** The year's taxes paid: two tables and a form for each, saved at once; the AIS or Form 26AS read first, then used. */
+export function TaxesPaid({ v, onSaved }: { v: PaidView; onSaved: (next: PaidView) => void }) {
+  const held = usePaid(v, onSaved), { lines, paid, saving, save } = held, fy = v.fy, [doing, setDoing] = useState<"pay" | "tds" | "read" | null>(null);
   const forms = [["pay", "Add a payment"], ["tds", "Add TDS or TCS"], ["read", "Fill from AIS or Form 26AS"]] as const;
   return (
     <>
-      {v.tds_ask && <TdsAsk ask={v.tds_ask} label={v.label} busy={saving}
-        onCut={() => void save([...lines, { kind: "TDS", section: fy >= 2026 ? "392" : "192", who: "Employer, tax on salary", amount: v.tds_ask!.tax, src: "manual" }], paid, "TDS on your salary added. Still to pay is updated.")}
-        onNone={() => void save(lines, paid, "Noted: no TDS on your salary.", true)} />}
-      {v.standing ? <StandingBlock st={v.standing} label={v.label} plain={apart} rounded={v.payable?.total} /> : <Skeleton label="Working out still to pay" lines={3} />}
-      {!apart && <PaymentsTable fy={fy} rows={paid} busy={saving} adding={doing === "pay"} onChange={async (next, said) => { const ok = await save(lines, next, said); if (ok) setDoing(null); return ok; }} />}
-      {!apart && <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} adding={doing === "tds"} onChange={async (next, said) => { const ok = await save(next, paid, said); if (ok) setDoing(null); return ok; }} />}
-      {!apart && <div className="k-row" role="group" aria-label="Add what was paid">{forms.map(([id, name]) => <button key={id} type="button" className="btn quiet" aria-expanded={doing === id} onClick={() => setDoing(doing === id ? null : id)}>{name}</button>)}</div>}
-      {(apart || doing === "read") && <StatementRead fy={fy} label={v.label} onUse={(r) => save(mergeRead(lines, r.lines.map(({ entries: _e, ...x }) => ({ ...x, src: r.source }))),
-        mergeRead(paid, r.paid.map((p) => ({ ...p, src: r.source }))), `Used what was read from your ${r.source === "ais" ? "AIS" : "Form 26AS"}. Still to pay is updated.`)} />}
+      <AskTds v={v} held={held} />
+      {v.standing ? <StandingBlock st={v.standing} label={v.label} rounded={v.payable?.total} /> : <Skeleton label="Working out still to pay" lines={3} />}
+      <PaymentsTable fy={fy} rows={paid} busy={saving} adding={doing === "pay"} onChange={async (next, said) => { const ok = await save(lines, next, said); if (ok) setDoing(null); return ok; }} />
+      <LinesTable rows={lines} busy={saving} dividendTds={v.dividend_tds} adding={doing === "tds"} onChange={async (next, said) => { const ok = await save(next, paid, said); if (ok) setDoing(null); return ok; }} />
+      <div className="k-row" role="group" aria-label="Add what was paid">{forms.map(([id, name]) => <button key={id} type="button" className="btn quiet" aria-expanded={doing === id} onClick={() => setDoing(doing === id ? null : id)}>{name}</button>)}</div>
+      {doing === "read" && <ReadStatement v={v} held={held} />}
     </>
   );
 }

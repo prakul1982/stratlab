@@ -65,7 +65,7 @@ test("paste symbols on the watchlist page: found, to confirm, not found, then ad
   await expect(dlg).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator(".toast")).toContainText("Added 3 to Watchlist.");
   const list = page.getByRole("table", { name: "Your watchlist" });
-  for (const s of ["RELIANCE", "TCS", "INFY"]) await expect(list.getByRole("link", { name: s, exact: true })).toBeVisible({ timeout: 30_000 });
+  for (const s of ["RELIANCE", "TCS", "INFY"]) await expect(list.locator(`a.watch-name[href="/research/IN/${s}"]`)).toBeVisible({ timeout: 30_000 });          // (changed on purpose, 30 Dec 2026: the link says the company's name, its symbol under it)
   expect(errors).toEqual([]);
   await reset(request, w);
 });

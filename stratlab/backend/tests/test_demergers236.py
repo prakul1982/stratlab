@@ -352,7 +352,8 @@ USES_THE_RULE = {"research.py": "demergers.apply(", "replay_routes.py": "demerge
                  "options_bt_routes.py": "demergers.apply(", "screen_backtest.py": "demergers.apply(", "live.py": "PaperActions(",
                  "group_live.py": "PaperActions(", "options/signal.py": "PaperActions(", "signal_session.py": "demergers.position_factor("}
 SHOWS_OR_SCANS = {"main.py", "rotation.py", "scan.py", "chart_routes.py", "watch_quotes.py", "platform_check.py", "fixtures.py",
-                  "intel/theme_routes.py", "intel/company.py", "data/__init__.py", "data/mcx.py", "data/yahoo_markets.py"}
+                  "intel/theme_routes.py", "intel/company.py", "data/__init__.py", "data/mcx.py", "data/yahoo_markets.py",
+                  "market_board.py"}   # My space's market tiles: a month of a commodity's, a pair's or a coin's closes, drawn and never tested on
 
 
 def test_every_file_that_reads_past_candles_uses_the_rule_or_is_known_not_to_test_on_them():

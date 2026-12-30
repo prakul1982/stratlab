@@ -8,6 +8,7 @@ import { marketOf } from "../lib/holdingsPicture";
 import { offeredRanges } from "../lib/range";
 import { download as saveFile } from "../lib/share";
 import { inrWithUsd, usdRate } from "../lib/usdAbout";
+import { useEvenPairs } from "../lib/evenPairs";
 import { useViewState } from "../lib/viewState";
 import { accountsOf, aheadOf, bestAndWorst, drawn, LINES_MOST, lineQuery, pdfQuery, pickedOf, sameMoney, vsName, XRAY_ALLOWED, XRAY_LINES, XRAY_VIEW, XRAY_VS, xrayQuery, type XrayLine } from "../lib/xrayPage";
 import { Card, EmptyState, ErrorState, PlanNote, Seg } from "../components/kit";
@@ -25,6 +26,7 @@ const tone = (v: number | null | undefined) => (v ? (v > 0 ? "k-up" as const : "
 const ALL = "all";
 export function XrayTab({ rows, onReport }: { /** the page's own holdings */ rows: HoldRow[]; /** saves the CSV of every table (its names, columns and rows) */ onReport: (parts: ReportPart[], day: string) => void }) {
   const [x, setX] = useState<Xray | null>(null), [failed, setFailed] = useState(false), [tick, setTick] = useState(0);
+  useEvenPairs();
   const { view: f, set } = useViewState("xray", XRAY_VIEW, XRAY_ALLOWED);
   const words = xrayQuery(f), [reading, setReading] = useState(false), { notify } = useApp(), [making, setMaking] = useState(false);
   const [whole, setWhole] = useState<XrayLine | null>(null), [line, setLine] = useState<XrayLine | null | "failed">(null), [asking, setAsking] = useState(false);
@@ -121,7 +123,7 @@ function Picture({ x, d, stale, rows, vs, list, f, set, us, span }: { x: Xray; d
         { label: same, value: idx?.xirr == null ? "–" : pct(idx.xirr * 100, 1), tone: signTone(idx?.xirr), note: short ?? (idx?.starts ? `its closes begin on ${dateOnly(idx.starts)}, after your first buy` : idx && !idx.available ? "no index prices could be read" : idx && idx.xirr == null && mine != null ? "not worked out: you took out more than it would hold" : "on the same days") },
         { label: "Difference", value: idx?.gap_pp == null ? "–" : `${idx.gap_pp > 0 ? "+" : idx.gap_pp < 0 ? "−" : ""}${Math.abs(idx.gap_pp).toFixed(1)} points`, tone: signTone(idx?.gap_pp), note: "a year" },
         { label: "Largest stock", value: c.largest ? share(c.largest.pct, 1) : "–", note: c.largest?.name ?? "No stocks held directly" },
-        pro ? { label: "Deepest fall", value: fall ? pct(fall.pct, 1) : "–", tone: signTone(fall?.pct), note: fall && fall.pct < 0 ? `from its best, on ${dateOnly(fall.low)}` : "from its best" } : { label: "The five largest", value: share(c.top5.pct, 1), note: "of everything you hold" }]} />
+        pro ? { label: "Deepest fall as held", value: fall ? pct(fall.pct, 1) : "–", tone: signTone(fall?.pct), note: fall && fall.pct < 0 ? `from its best, on ${dateOnly(fall.low)}` : "from its best" } : { label: "The five largest", value: share(c.top5.pct, 1), note: "of everything you hold" }]} />
       <section className="viz-part" aria-label="Your shares against the same money in the index">
         <div className="viz-headline"><h2>{f.xl === "value" ? "Your shares against the same money in the index" : f.xl === "gain" ? "Your gain against the index's, on the same money" : "Your gain against the index's, in % of the money put in"}</h2>
           <ViewControls>

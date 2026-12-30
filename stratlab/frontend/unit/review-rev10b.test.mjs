@@ -1,4 +1,6 @@
+import { usTax } from "./fixtures/ustax.mjs";
 import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
+import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -27,7 +29,7 @@ test("rev10b: US share sales are labelled apart from the Indian totals", async (
   const report = taxReport();
   assert.match(report, /label: gainLabel\("st", !!y\.foreign\)/);
   assert.match(report, /usSharesNote\(y\.foreign\.st\.net, y\.foreign\.lt\.net, inr\)/);
-  const tools = read("src/pages/money/TaxToolsPage.tsx");
+  const tools = taxTools();
   assert.match(tools, /usSharesNote\(ex\.realised_us_st_net, ex\.realised_us_lt_net, inr\)/);
 });
 
@@ -38,8 +40,8 @@ test("rev10b: section 234B says whether it has stopped or is still growing", asy
   assert.equal(b234Note({ months: 7, until: "2026-10-15", to_today: true, unpaid: 50000, self_assessment: 50000 }, fmt),
     "7 months, to October 2026; ₹50000 still unpaid, so it goes up each month until paid");
   assert.equal(b234Note({ months: 4, until: "2026-07-31", unpaid: 100000 }, fmt), "4 months, to July 2026, as if the rest is paid by the return's due date");
-  // TABLE-SWEEP: a row of the payable table now
-  assert.match(read("src/pages/money/TaxToolsPage.tsx"), /\{ key: "234b", label: "Interest \(234B\)", value: inr\(s\.b234\.interest\), tone: "down", note: b234Note\(s\.b234, inr\) \}/);
+  // (changed on purpose, 30 Dec 2026, Tax tools as approved: a line of its own under the sum)
+  assert.match(taxTools(), /testId="tools-234b" name=\{[^}]*`Interest \(234B\): \$\{inr\(s\.b234\.interest\)\}`[\s\S]*?b234Note\(s\.b234, inr\)/);
 });
 
 test("rev10b: a failed reload of the US tax page shows an error with Try again, not the old figures under a toast", () => {
@@ -51,5 +53,5 @@ test("rev10b: a failed reload of the US tax page shows an error with Try again, 
 });
 
 test("rev10b: Schedule FA's missing-price line fits a lot sold in the year", () => {
-  assert.match(read("src/pages/money/UsTaxPage.tsx"), /their peak value, and the closing value of shares still held on 31 December, are blank/);
+  assert.match(usTax(), /their peak value, and the closing value of shares still held on 31 December, are blank/);
 });

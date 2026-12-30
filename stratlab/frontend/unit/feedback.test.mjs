@@ -38,7 +38,7 @@ test("Feedback in the account menu beside Help (owner, 5 Nov), Help, the public 
   // not in the logo's row or the phone's top bar any more ("put this in accounts section": it crowded the logo)
   assert.doesNotMatch(read("src/components/Shell.tsx"), /FeedbackButton|openFeedback/);
   const menu = read("src/components/SideMenus.tsx");
-  const help = menu.indexOf('to="/help"'), fb = menu.indexOf('onClick={done(openFeedback)}><Chat size={16} />Feedback</button>');
+  const help = menu.indexOf('to="/help"'), fb = menu.indexOf('onClick={done(openFeedback)}><Square icon={Chat} tint="green" />Feedback</button>');          // (changed on purpose, 30 Dec 2026, the pop-ups as approved: each line has its coloured square)
   assert.ok(help > 0 && fb > help && fb < menu.indexOf("Take the tour"), "right after Help, before the tour");
   // the opener, the button and the host ride in the shared file every page downloads; the dialog comes only when opened
   assert.match(read("vite.config.ts"), /\{ name: "common", test: [^\n]*FeedbackOpen/);
@@ -54,7 +54,7 @@ test("Feedback in the account menu beside Help (owner, 5 Nov), Help, the public 
   assert.match(read("src/components/FeedbackOpen.tsx"), /if \(location\.hash === "#feedback"\) setOpen\(true\);/);      // a link opens it too
   assert.match(read("e2e/ui-lint-world.ts"), /\.\.\.PLACES\.map\(placePath\),[^\n]*"\/help#feedback"\]/);           // the inbox and the dialog are laid out by the checker
   assert.match(read("src/components/LegalLinks.tsx"), /onClick=\{openFeedback\}>Feedback<\/button>/);
-  assert.match(read("src/pages/AppGates.tsx"), /onClick=\{openFeedback\}>Report a problem or an idea<\/button>/);
+  assert.match(read("src/pages/AppGates.tsx"), /name="Report or suggest" onOpen=\{openFeedback\}/);
   // the public Help page's footer has the Feedback link (LegalLinks), so the landing page's download carries no second one
   // sent with the words: the path (no query), version, browser line, screen; nothing else from the page
   const dlg = read("src/components/Feedback.tsx");

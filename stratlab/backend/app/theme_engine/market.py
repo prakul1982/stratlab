@@ -126,5 +126,6 @@ def priced(model: ThemeModel, reader=read) -> ThemeModel:
         lead += [s for s in by_revenue(ctx, counted) if s not in lead][:PROFILE_MAX]
         return attach(model, reader(model.header.region, counted, lead))
     except Exception as e:
-        print("deck prices: not attached:", type(e).__name__, str(e)[:120])
+        from .. import engine_watch                # the deck is drawn without its price pages: said, for the pages are missed by who reads it
+        engine_watch.crashed("theme", model.header.region, model.header.theme_id, model.header.name, e, part="price pages")
         return model

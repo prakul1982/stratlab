@@ -35,7 +35,7 @@ export function useInboxDo<C extends HasInbox>(set: (c: C) => void) {
     savePassword: (password: string) => run(() => api<C>("/connect/inbox/password", { method: "PUT", body: { password } }), "Password saved."),
     dropPassword: () => run(() => api<C>("/connect/inbox/password", { method: "DELETE" }), "Password removed."),
     turnOff: () => run(() => api<C>("/connect/inbox", { method: "DELETE" }), "The inbox is off and your password is deleted."),
-    copy: async (address: string | null) => { try { await navigator.clipboard.writeText(address ?? ""); notify("Address copied."); } catch { notify("Select the address and copy it."); } },
+    copy: async (address: string | null) => { try { await navigator.clipboard.writeText(address ?? ""); notify("Address copied."); return true; } catch { notify("Select the address and copy it."); return false; } },
   };
 }
 /** The inbox as the server knows it: undefined while it is read, null when it can't be, or this server has none. */
@@ -62,10 +62,13 @@ export const InboxCode = ({ box }: { box: Inbox }) => (box.forwarding_code ? <No
 export const InboxOff = ({ busy, onYes, onClose }: { busy: boolean; onYes: () => void; onClose: () => void }) => (
   <ConfirmDialog title="Turn off the statement inbox?" confirmLabel="Turn it off" busy={busy} onClose={onClose} onConfirm={onYes}>Your address stops working and your saved statement password is deleted. Holdings and funds already read stay.</ConfirmDialog>);
 
-/** The title row's button: it opens the panel under the title; blue once an address is there. Nothing where this server has no inbox. */
+const InboxAsk = () => <span><span className="pop-rest">Connect by </span><span className="pop-word">email</span></span>;
+/** The title row's button: it opens the panel under the title; blue once an address is there. Nothing where this server has no inbox. While that is
+ *  being read it stands there, not yet pressable, so the title row doesn't move when the answer comes. */
 export function InboxButton({ box, open, onOpen }: { box: Inbox | null | undefined; open: boolean; onOpen: (open: boolean) => void }) {
-  if (!box) return null;
-  return <button type="button" className="viz-pick pop-btn" data-on={box.address ? "" : undefined} aria-expanded={open} aria-controls="inbox-panel" data-testid="inbox-open" onClick={() => onOpen(!open)}><BoxIcon name="mail" size={16} />{box.address ? "Email is connected" : "Connect by email"}</button>;
+  if (box === null) return null;
+  if (!box) return <button type="button" className="viz-pick pop-btn" disabled><BoxIcon name="mail" size={16} /><InboxAsk /></button>;
+  return <button type="button" className="viz-pick pop-btn" data-on={box.address ? "" : undefined} aria-expanded={open} aria-controls="inbox-panel" data-testid="inbox-open" onClick={() => onOpen(!open)}><BoxIcon name="mail" size={16} />{box.address ? <span>Email<span className="pop-rest"> is connected</span></span> : <InboxAsk />}</button>;
 }
 
 const Step = ({ n, name, text, children }: { n: number; name: string; text: ReactNode; children: ReactNode }) => (
@@ -105,7 +108,7 @@ export function InboxPanel({ box, set, what }: { box: Inbox; set: (c: HasInbox) 
         <p className="k-note">The PDF is read once and thrown away. Only your {funds ? "funds and transactions" : "holdings and transactions"} are kept.</p>
       </> : <>
         <SlimRow icon="mail" tint={last && last.status !== "ok" ? "orange" : "green"} testId="inbox-on" name={<>Email is connected <Tag tint="green">On</Tag></>} actions={<>
-          <button type="button" className="btn quiet" onClick={() => void go.copy(box.address)}>Copy address</button>
+          <button type="button" className="btn quiet" onClick={() => void go.copy(box.address).then((ok) => { if (!ok) setSteps(true); })}>Copy address</button>
           <button type="button" className="btn quiet" aria-expanded={change} onClick={() => setChange(!change)}>{box.has_password ? "Change password" : "Set the password"}</button>
           <button type="button" className="btn quiet" onClick={() => setSteps(true)}>See the steps</button>
           <button type="button" className="btn quiet" onClick={() => setAsking(true)}>Turn off</button></>}><span data-testid="inbox-last">{said}</span></SlimRow>

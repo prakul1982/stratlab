@@ -57,10 +57,11 @@ test("LIVE1B-036, 055, 070: on a phone the small buttons and links are 44px tall
   test.skip(info.project.name !== "phone", "the 44px targets are the phone's");
   const errors = await open(page, "/help");
   await expect(page.locator("main").getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
-  const summaries = page.locator("main .help-topic summary");
-  await expect(summaries.first()).toBeVisible();
-  const box = await summaries.first().boundingBox();
-  expect(box?.height ?? 0, "a Help explanation's summary").toBeGreaterThanOrEqual(43.5);
+  // (changed on purpose, 30 Dec 2026, Help as approved: the explanations are read in full in their group's box, so what is pressed is the box)
+  const boxes = page.getByTestId("help-topics").getByRole("button", { name: /explained/ });
+  await expect(boxes.first()).toBeVisible();
+  const box = await boxes.first().boundingBox();
+  expect(box?.height ?? 0, "a Help group's box").toBeGreaterThanOrEqual(43.5);
   expect(errors).toEqual([]);
 });
 
@@ -68,8 +69,7 @@ test("LIVE1B-043: Help is at the page's width and its explanations are under gro
   const errors = await open(page, "/help");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
-  await expect(main.locator(".help-group h3").first()).toBeVisible();
-  expect(await main.locator(".help-group h3").count(), "group headings").toBeGreaterThanOrEqual(4);
+  expect(await main.getByTestId("help-topics").getByRole("button", { name: /explained/ }).count(), "a box a group").toBeGreaterThanOrEqual(4);          // (changed on purpose, 30 Dec 2026, Help as approved)
   if (info.project.name !== "phone") {
     const w = (await main.locator(".k-page").first().boundingBox())?.width ?? 0;
     expect(w, "Help is as wide as the other pages").toBeGreaterThan(600);

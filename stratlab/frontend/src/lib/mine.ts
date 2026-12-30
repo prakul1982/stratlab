@@ -218,7 +218,7 @@ export interface Up { key: string; date: string; title: string; detail: string; 
 export function kindOfDate(title: string, tag = ""): DatedKind {
   const t = title.toLowerCase();
   if (tag === "Tax") return "tax";
-  return /\bcall\b|analyst meet/.test(t) ? "call" : /dividend|ex-date/.test(t) ? "dividend" : /\bbonus\b|\bsplit\b|\brights\b|buyback|demerger/.test(t) ? "split" : /results?\b/.test(t) ? "result" : /\bipo\b|allotment|listing/.test(t) ? "ipo"
+  return /\bcall\b|\banalysts?\b|investors? meet/.test(t) ? "call" : /dividend|ex-date/.test(t) ? "dividend" : /\bbonus\b|\bsplit\b|\brights\b|buyback|demerger/.test(t) ? "split" : /results?\b/.test(t) ? "result" : /\bipo\b|allotment|listing/.test(t) ? "ipo"
     : /expiry|expiries/.test(t) ? "expiry" : /holiday|closed/.test(t) ? "holiday" : tag === "Market" ? "market" : tag === "Money" || tag === "Yours" ? "own" : "market";
 }
 const HELD = /\s*You hold this stock\./;

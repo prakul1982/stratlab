@@ -15,9 +15,9 @@ const IntroOffer = lazy(() => importWithRetry(() => import("./IntroOffer")).then
 
 const OPEN_TOUR = "stratlab:tour";
 /** Open the tours from anywhere: "Take the tour" in the account menu, /tour and the Help page open the list of tours; a space's
- * id opens that space's tour. */
-export const openTour = (tour?: TourId | unknown) => {      // also a click handler as it is (the Help page's button): an event is no tour
-  window.dispatchEvent(new CustomEvent(OPEN_TOUR, { detail: { tour: typeof tour === "string" ? tour : undefined } }));
+ * id opens that space's tour, at the step it was left on when `step` says so. */
+export const openTour = (tour?: TourId | unknown, step = 0) => {      // also a click handler as it is (the Help page's button): an event is no tour
+  window.dispatchEvent(new CustomEvent(OPEN_TOUR, { detail: { tour: typeof tour === "string" ? tour : undefined, step } }));
 };
 
 const readLocal = () => { try { return localStorage.getItem(TOUR_SEEN); } catch { return "1"; } };
@@ -52,9 +52,9 @@ export function Onboarding({ main: _main }: { main?: string }) {
   // listening before the page is drawn: a "Take the tour" the moment a page shows (useEffect runs after the paint) is never lost
   useLayoutEffect(() => {
     const open = (e: Event) => {
-      const t = (e as CustomEvent<{ tour?: TourId }>).detail?.tour;
+      const { tour: t, step = 0 } = (e as CustomEvent<{ tour?: TourId; step?: number }>).detail ?? {};
       setOffer(null);
-      setTour(t && TOUR_IDS.includes(t) ? { tour: t, step: 0 } : "pick");
+      setTour(t && TOUR_IDS.includes(t) ? { tour: t, step } : "pick");
     };
     window.addEventListener(OPEN_TOUR, open);
     return () => window.removeEventListener(OPEN_TOUR, open);

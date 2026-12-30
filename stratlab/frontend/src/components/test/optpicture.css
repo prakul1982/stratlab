@@ -1,7 +1,9 @@
 /* an options test's picture (web249, page 66) */
-.obt-says { display: grid; gap: 6px; } .obt-says p { margin: 0; max-width: 900px; color: var(--ink-2); } .obt-says h2.verdict-head { margin: 0; font: 600 17px/1.35 var(--sans); letter-spacing: 0; color: var(--ink); }
+.obt-says { display: grid; gap: 6px; } .obt-says .k-card-titlerow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; } .obt-says p { margin: 0; max-width: 900px; color: var(--ink-2); } .obt-says h4.verdict-head { margin: 0; font: 600 16px/1.35 var(--sans); letter-spacing: 0; color: var(--ink); }
 .obt-none { min-height: 200px; display: grid; align-content: center; }
 [data-testid="obt-moves"] { height: 330px; }
+/* every expiry, the big moves beside it on a wide screen */
+.obt-pair { display: grid; gap: 24px; min-width: 0; align-items: start; } @media (min-width: 1360px) { .obt-pair:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .obt-pair > * { height: 100%; } .obt-pair .k-tbl-wrap { max-height: 420px; overflow-y: auto; } }   /* the table scrolls inside, as tall as the picture beside it */
 .obt-legs { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; } .obt-legs > li { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 14px; }
 .obt-legs i { width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); } .obt-legs i[data-side="sell"] { background: var(--series-2); }
 .obt-wait { min-height: 430px; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; } .obt-wait p { margin: 0; max-width: 620px; } .obt-wait h2 { margin: 0; font: 600 18px/1.35 var(--sans); letter-spacing: 0; } .obt-wait .obt-legs { justify-content: center; }

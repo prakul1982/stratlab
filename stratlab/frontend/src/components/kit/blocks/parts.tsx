@@ -4,6 +4,7 @@ import { minusNode } from "../../../lib/format";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { PARTS } from "./colours";
 import { evenRows, shareText, sharesOf, spread } from "./sums";
+import { phoneFlows, scrollCut } from "../../../lib/scrollRows";
 
 export type Tone = "up" | "down" | "due";
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
@@ -16,7 +17,7 @@ export function Tag({ children, tint = "grey" }: { children: ReactNode; tint?: T
 export function Box({ title, note, tools, children, id, testId, on, label }: { title?: ReactNode; note?: ReactNode; tools?: ReactNode; children: ReactNode; id?: string; testId?: string; /** the main one of its row: a blue outline */ on?: boolean; label?: string }) {
   return (
     <section className="kb-card" id={id} data-testid={testId} data-on={on ? "" : undefined} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
-      {(title || tools) && <header className="kb-head"><h3>{title}{note && <small>{note}</small>}</h3>{tools && <div className="kb-tools">{tools}</div>}</header>}
+      {(title || tools) && <header className="kb-head"><h2>{title}{note && <small>{note}</small>}</h2>{tools && <div className="kb-tools">{tools}</div>}</header>}
       {children}
     </section>);
 }
@@ -98,13 +99,25 @@ export function BoxRow({ icon, tint, lead, name, tags, children, value, under, t
       {below && <div className="kb-below">{below}</div>}
     </div>);
 }
-/** Marks a list that really is taller than its place, so only that one keeps room for its scroll bar. */
-export function useScrolls<T extends HTMLElement>() {
+/** A list no taller than `most`: past it, it scrolls inside its card by whole rows, never for fewer than three hidden ones (then every row shows), and
+ * on a phone it moves with the page unless it would bury the rest of it (the site's one rule: lib/scrollRows.ts). With no `most` it only marks a list
+ * its page has made scroll, so that one alone keeps room for its scroll bar. */
+export function useScrolls<T extends HTMLElement>(most?: number) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const read = () => el.toggleAttribute("data-over", el.scrollHeight > el.clientHeight + 1);
+    const read = () => {
+      if (most) {
+        const top = el.getBoundingClientRect().top + el.clientTop - el.scrollTop, own = el.querySelectorAll(":scope > .kb-group > ul > li"), rows = Array.from(own.length ? own : el.children).map((c) => c.getBoundingClientRect().bottom - top);
+        const cut = scrollCut(rows, most), phone = !!window.matchMedia?.("(max-width: 640px)").matches;
+        const over = cut.over && !(phone && phoneFlows(rows[rows.length - 1], document.documentElement.clientHeight, false, false));
+        el.toggleAttribute("data-scroll", over);
+        el.style.maxHeight = over ? `${cut.fit + el.offsetHeight - el.clientHeight}px` : "";
+        if (over) el.tabIndex = 0; else el.removeAttribute("tabindex");
+      }
+      el.toggleAttribute("data-over", el.scrollHeight > el.clientHeight + 1);
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el); for (const c of el.children) ro.observe(c);
@@ -114,8 +127,8 @@ export function useScrolls<T extends HTMLElement>() {
 }
 /** Rows one under the other; a list taller than `scroll` scrolls inside the card, never a "show more". */
 export function Rows({ children, label, scroll, testId }: { children: ReactNode; label: string; /** taller than this scrolls inside */ scroll?: number; testId?: string }) {
-  const el = useScrolls<HTMLDivElement>();
-  return <div ref={el} className="kb-rows" role="group" aria-label={label} data-testid={testId} data-scroll={scroll ? "" : undefined} tabIndex={scroll ? 0 : undefined} style={scroll ? { maxHeight: scroll } : undefined}>{children}</div>;
+  const el = useScrolls<HTMLDivElement>(scroll);
+  return <div ref={el} className="kb-rows" role="group" aria-label={label} data-testid={testId}>{children}</div>;
 }
 /** The one line about the reader's own file or data: what it covers, bring it again, delete it. */
 export function SlimRow({ icon = "doc", tint = "grey", name, children, actions, dashed, testId }: { icon?: IconName; tint?: Tint; name: ReactNode; children?: ReactNode; actions?: ReactNode; dashed?: boolean; testId?: string }) {

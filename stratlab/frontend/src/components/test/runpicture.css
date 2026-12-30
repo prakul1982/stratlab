@@ -3,14 +3,13 @@
 .rp-round { border-radius: 50% !important; }
 .rp-foot { margin: 0; }
 .rp-strength { display: inline-flex; align-items: center; gap: 10px; }
-.rp-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 20px; margin: 0; padding: 4px 0 0; list-style: none; }
-.rp-four > li { display: grid; gap: 10px; align-content: start; min-width: 0; font-size: 14px; line-height: 1.5; } .rp-four > li + li { padding-left: 20px; border-left: 1px solid var(--line); }
-.rp-four > li > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .rp-four h3 { margin: 0; font: 600 14px/1.4 var(--sans); letter-spacing: 0; }
-.rp-four p { margin: 0; color: var(--ink-2); }
+.rp { display: grid; gap: 24px; min-width: 0; } .rp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } @media (max-width: 900px) { .rp-pair { grid-template-columns: minmax(0, 1fr); } }
+.rp-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; } .rp-four > li { display: grid; min-width: 0; } .rp-four > li > * { align-content: flex-start; }
+.rp-one { display: grid; gap: 10px; align-content: start; min-width: 0; font-size: 14px; line-height: 1.5; } .rp-one p { margin: 0; color: var(--ink-2); }
 .rp-two, .rp-near, .rp-steps { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .rp-two { display: grid; gap: 7px; } .rp-two > li { display: grid; grid-template-columns: 56px minmax(20px, 1fr) auto auto; gap: 8px; align-items: center; font-size: 13.5px; }
 .rp-two > li > span, .rp-two small { color: var(--muted); font-size: 13px; } .rp-two i, .rp-steps i { position: relative; display: block; height: 13px; } .rp-two em { display: block; height: 100%; border-radius: 3px; }
-.rp em.up { background: var(--up); } .rp em.down { background: var(--down); } .rp em.ink { background: var(--ink-2); } .rp-four .up:is(em, i) { background: var(--up); } .rp-four .down:is(em, i) { background: var(--down); }
+.rp-steps em.up { background: var(--up); } .rp-steps em.down { background: var(--down); } .rp-steps em.ink { background: var(--ink-2); } .rp-four .up:is(em, i) { background: var(--up); } .rp-four .down:is(em, i) { background: var(--down); }
 .rp-near { display: flex; gap: 4px; } .rp-near > li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 1px; padding: 6px 0; border-radius: 6px; font-size: 12.5px; color: var(--ink); }
 .rp-near > li[data-tone="up"] { background: color-mix(in srgb, var(--up) var(--k), var(--card)); } .rp-near > li[data-tone="down"] { background: color-mix(in srgb, var(--down) var(--k), var(--card)); } .rp-near > li[data-mine] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .rp-near b { font-weight: 600; } .rp-near span { color: var(--ink-2); font-size: 12px; }
@@ -22,13 +21,11 @@
 /* the title of a run is its verdict, at a page title's size (it was the largest line of the app) */
 .calm-head .k-h1 > .verdict-head { font: inherit; letter-spacing: inherit; color: inherit; }
 .rp .viz-l.muted { stroke: var(--muted); } .rp .viz-lend.muted { fill: var(--muted); } .rp .viz-keys i.muted { background: var(--muted); }
+.rp-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .rp-line > .rp-acts { margin-left: auto; }
+.rp .viz-lines-box > .viz-keys { display: none; }   /* the list under the chart names the lines with the marks */
 .rp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .rp-next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink-2); font-size: 14px; }
-/* every figure of a run as a list: its name on the left, the figure on the right (it stands beside the rules) */
-.behind [data-testid="run-numbers"] .k-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.behind [data-testid="run-numbers"] .k-stats > .k-stat { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; padding: 4px 0; text-align: left; border: 0; border-bottom: 1px solid var(--line); }
-.behind [data-testid="run-numbers"] .k-stat > .k-stat-k { align-self: center; justify-content: flex-start; text-align: left; width: auto; } .behind [data-testid="run-numbers"] .k-stat > .k-stat-v { width: auto; font: 500 14.5px/1.4 var(--sans); letter-spacing: 0; text-align: right; }
 .viz-pick:has(> [data-testid="run-version"]) > .viz-pick-v { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* what changed in a version is said whole in its list and by the rules */
 .rp-say { display: grid; gap: 6px; max-width: 900px; } .rp-say p { margin: 0; }
-@media (max-width: 1100px) { .rp-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 20px; } .rp-four > li:nth-child(odd) { padding-left: 0; border-left: 0; } }
-@media (max-width: 640px) { .rp .viz-lines { height: 250px; } .rp-four { grid-template-columns: minmax(0, 1fr); gap: 16px; } .rp-four > li + li { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); } .rp-steps > li { grid-template-columns: minmax(0, 128px) minmax(0, 1fr) auto; gap: 8px; font-size: 13.5px; } }
-@media (max-width: 640px) { .viz-filters-end:has(> .rp-acts) { flex: 1 0 100%; } .rp-acts { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-acts > .btn, .rp-acts > .more-menu > .btn { width: 100%; min-height: 44px; justify-content: center; } .rp-next > .btn { min-height: 44px; height: auto; } }
+@media (max-width: 1500px) { .rp-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .rp .viz-lines { height: 250px; } .rp { gap: 18px; } .rp-four { grid-template-columns: minmax(0, 1fr); } .rp-steps > li { grid-template-columns: minmax(0, 128px) minmax(0, 1fr) auto; gap: 8px; font-size: 13.5px; } }
+@media (max-width: 640px) { .rp-line > .rp-acts { flex: 1 0 100%; } .rp-acts { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-acts > .btn, .rp-acts > .more-menu > .btn { width: 100%; min-height: 44px; justify-content: center; } .rp-next > .btn { min-height: 44px; height: auto; } }

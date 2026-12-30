@@ -4,13 +4,13 @@
 .set-tag { flex: none; align-self: center; }
 .set-box { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 16px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); scroll-margin-top: 90px; } .set-box[data-on] { border-color: var(--blue); background: var(--on-box); } .set-box[data-wide] { grid-column: 1 / -1; } .set-box[data-danger] { border-color: color-mix(in srgb, var(--down) 45%, var(--tile-line)); }
 .set-box > header { display: flex; align-items: center; gap: 12px; min-width: 0; } .set-box[data-tall] > header { flex-wrap: wrap; align-items: flex-start; } .set-box[data-tall] > header > .set-words { flex: 1 0 100%; gap: 4px; }
-.set-box:not(:has(> .set-do)) { justify-content: center; }
+.set-box:not(:has(> .set-do), [data-tall]) { justify-content: center; }
 .set-do { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; } .set-box > .set-do { flex: 1; } .set-do > * { margin: 0; } .set-do > p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .set-do .btn { justify-content: center; } .set-do > .btn { width: 100%; } .set-box[data-tall] > .set-do { align-content: end; }
 /* a box to type in and its button on one line; the box's name is the label, still read by a screen reader */
-.set-line { display: flex; align-items: flex-end; gap: 8px; min-width: 0; } .set-line > .k-field, .set-line > .k-address { flex: 1 1 0; min-width: 0; } .set-line > .btn { flex: none; min-height: 42px; } .set-line > .k-address { padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.set-line { display: flex; align-items: flex-end; gap: 8px; min-width: 0; } .set-line > .k-field, .set-line > .k-address { flex: 1 1 0; min-width: 0; } .set-line > .btn { flex: none; min-height: 42px; } .set-line:has(> .k-address) { align-items: center; } .set-line > .k-address { padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 9px; background: none; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 .set-bare .k-label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .set-bare .k-field { position: relative; }
-.set-btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .set-btns > .btn { padding-inline: 8px; }
+.set-btns { display: flex; flex-wrap: wrap; gap: 8px; } .set-btns > .btn { flex: 1 1 0; min-width: max-content; padding-inline: 8px; white-space: nowrap; }
 .set-do > .k-seg { display: flex; width: 100%; } .set-do > .k-seg button { flex: 1 1 0; padding-inline: 6px; }
 /* one of a few */
 .set-pick { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 14px 16px 16px; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 160ms, background 160ms; }
@@ -27,3 +27,6 @@
 @media (max-width: 640px) { .set-boxes { grid-template-columns: minmax(0, 1fr); gap: 10px; } .set-boxes[data-small] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .set-box, .set-pick { padding: 12px 14px 14px; } .set-rows { padding: 2px 14px; }
   [data-look="tall"] > .set-pick:not(:has(> .set-art)) { flex-flow: row wrap; align-items: flex-start; gap: 12px; } [data-look="tall"] > .set-pick:not(:has(> .set-art)) > .set-words { flex: 1 1 0; width: auto; } [data-look="tall"] > .set-pick > .set-tag { position: static; align-self: flex-start; } [data-look="tabs"] > .set-pick { gap: 8px; padding: 12px; } }
 .set-switch { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; } .set-scroll { max-height: 640px; overflow-y: auto; overscroll-behavior: contain; } .set-tag:has(> .btn) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+/* small boxes in a pop-up: the icon over the name, in the middle; a phone keeps them in one row and leaves the second line to a screen reader */
+.set-boxes[data-look="tile"] { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } [data-look="tile"] > .set-pick { align-items: center; gap: 8px; padding: 14px 8px; text-align: center; } [data-look="tile"] > .set-pick > .set-words > span { font-size: 12.5px; }
+@media (max-width: 640px) { [data-look="tile"] > .set-pick > .set-words > span { display: none; } [data-look="tile"] > .set-pick > .set-words > b { font-size: 14px; } }
