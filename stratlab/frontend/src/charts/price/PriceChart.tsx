@@ -18,6 +18,7 @@ import { watchSize } from "../../lib/resize";
 import { api } from "../../lib/api";
 import { chartsSaid, indicatorsSaid, nextPlanWith } from "../../lib/watch";
 import { ChipBar } from "../../components/kit/ChipBar";
+import { Pick } from "../../components/viz/FilterBar";
 import { ConfirmDialog } from "../../components/kit/ConfirmDialog";
 import { CHART_TF_UNITS, chartTfCheck } from "../../lib/intervals";
 import { arrowOf, currencySymbol, signCls } from "../../lib/format";
@@ -32,6 +33,9 @@ export interface Loaded { candles: RawCandle[]; more?: boolean; live?: boolean; 
  *  says whether ticks arrive one by one or the chart is moved by a read every few seconds. */
 export interface LiveFeed { subscribe: (on: (t: Tick) => void, state: (streaming: boolean) => void) => () => void; market: string }
 export type Loader = (tf: BaseTf, opts: { range?: string; before?: string }) => Promise<Loaded>;
+
+/** The ranges in words, where they are a named box and not a row of short keys. */
+const RANGE_WORDS: Record<RangeKey, string> = { "1D": "1 day", "5D": "5 days", "1M": "1 month", "6M": "6 months", YTD: "This year", "1Y": "Past year", "5Y": "5 years", All: "All of it" };
 
 export interface PriceChartProps {
   /** What the chart shows, in the legend and the PNG's title. */
@@ -57,6 +61,8 @@ export interface PriceChartProps {
   /** Compare with this symbol as soon as the candles are in (the Compare page's % chart of its two companies, DD-060). */
   compareWith?: string;
   height?: number;
+  /** The chart is the page (/chart, picture 105): the timeframes lead its bar, the chart type, how many indicators are on and the range are named boxes, and "Save picture" is in words. */
+  page?: boolean;
   note?: ReactNode;
   /** How far back the first read of daily candles goes when no range is picked ("1y", "3y", "5y", "max"). */
   history?: string;
@@ -723,7 +729,7 @@ const [saveNote, setSaveNote] = useState("");
   const summary = first && last
     ? `${symbol}, ${TF_LONG[tf].toLowerCase()} candles from ${new Date(first.t).toLocaleDateString("en-GB")} to ${new Date(last.t).toLocaleDateString("en-GB")}. Last close ${fmt(last.c)}.`
     : `${symbol} price chart.`;
-  const tfSelect = offered.length > 1;
+  const tfSelect = offered.length > 1, ranges = RANGES.filter((r) => offered.includes(r.tf) || offered.includes("1d"));
   // each indicator in a pane of its own (RSI, MACD) adds its height to the chart, so the candles keep theirs: with BB, RSI
   // and MACD on, the price pane was about 170px of a fixed 418 (DD-040)
   const ownPanes = studies.filter((s) => STUDY[s.type]?.pane === "own").length;
@@ -745,31 +751,40 @@ const [saveNote, setSaveNote] = useState("");
       <button type="button" className="pc-btn icon pc-hide-phone" aria-label="Zoom out" title="Zoom out" onClick={() => engineRef.current?.zoomBy(0.8)}>{ICON.zoomOut}</button>
       <button type="button" className="pc-btn icon pc-hide-phone" aria-label="Zoom in" title="Zoom in" onClick={() => engineRef.current?.zoomBy(1.25)}>{ICON.zoomIn}</button>
       <button type="button" className="pc-btn icon" aria-label="Reset the view" title="Reset the view (double-click the chart)" onClick={() => { engineRef.current?.resetView(); if (range) applyRange(range); }}>{ICON.reset}</button>
-      <button type="button" className="pc-btn icon pc-hide-phone" aria-label="Download as PNG" title="Download as PNG" onClick={shot}>{ICON.camera}</button>
+      {props.page ? <button type="button" className="pc-btn pc-hide-phone" title="Download as PNG" onClick={shot}>{ICON.camera}Save picture</button>
+        : <button type="button" className="pc-btn icon pc-hide-phone" aria-label="Download as PNG" title="Download as PNG" onClick={shot}>{ICON.camera}</button>}
       <button type="button" className="pc-btn icon" aria-label={full ? "Exit full screen" : "Full screen"} title={full ? "Exit full screen" : "Full screen"} aria-pressed={full} onClick={toggleFull}>{full ? ICON.exit : ICON.full}</button>
     </span>
   );
+  const types = CHART_TYPES.filter((c) => !props.closesOnly || ["line", "area", "baseline"].includes(c.type));
+  const chartType = (
+    <select className="pc-sel" aria-label="Chart type" value={shownType} onChange={(ev) => { touched.current = true; setType(ev.target.value as ChartType); }}>
+      {types.map((c) => <option key={c.type} value={c.type}>{c.name}</option>)}
+    </select>
+  );
+  const timeframes = <>
+    {/* on a phone the timeframe is one box beside the chart type, so the chart isn't four rows of buttons down (R1-080) */}
+    {tfSelect && tight && (
+      <select className="pc-sel" aria-label="Timeframe" value={offered.includes(tf) ? tf : ""} onChange={(ev) => pickTf(ev.target.value as Tf)}>
+        {!offered.includes(tf) && <option value="">{TF_CHIP[tf] ?? tf}</option>}
+        {offered.map((t) => <option key={t} value={t}>{TF_CHIP[t]}</option>)}
+      </select>
+    )}
+    {tfSelect && !tight && (
+      <div className="pc-tf">
+        <ChipBar label="Timeframe" value={tf} onChange={(v) => pickTf(v as Tf)} options={offered.map((t) => ({ value: t, label: offered.length > 6 ? TF_LABEL[t] : TF_CHIP[t] }))}
+          custom={offered.length > 6 ? undefined : { storageKey: "stratlab.chips.pricechart", units: CHART_TF_UNITS, defaultUnit: "min", validate: chartTfCheck(offered) }} />
+      </div>
+    )}
+  </>;
   return (
-    <div ref={rootRef} className={`pc${full ? " pc-full" : ""}${narrow ? " pc-narrow" : ""}`} data-testid="price-chart" data-height={stageH} data-at={h && status !== "loading" ? h.bar.t : undefined} data-hovering={hover && status !== "loading" ? "1" : undefined} style={{ ["--pc-h" as string]: `${stageH}px` }}>
+    <div ref={rootRef} className={`pc${props.page ? " pc-page" : ""}${full ? " pc-full" : ""}${narrow ? " pc-narrow" : ""}`} data-testid="price-chart" data-height={stageH} data-at={h && status !== "loading" ? h.bar.t : undefined} data-hovering={hover && status !== "loading" ? "1" : undefined} style={{ ["--pc-h" as string]: `${stageH}px` }}>
       <div className="pc-bar" role="toolbar" aria-label="Chart tools">
-        <select className="pc-sel" aria-label="Chart type" value={shownType} onChange={(ev) => { touched.current = true; setType(ev.target.value as ChartType); }}>
-          {CHART_TYPES.filter((c) => !props.closesOnly || ["line", "area", "baseline"].includes(c.type)).map((c) => <option key={c.type} value={c.type}>{c.name}</option>)}
-        </select>
-        {/* on a phone the timeframe is one box beside the chart type, so the chart isn't four rows of buttons down (R1-080) */}
-        {tfSelect && tight && (
-          <select className="pc-sel" aria-label="Timeframe" value={offered.includes(tf) ? tf : ""} onChange={(ev) => pickTf(ev.target.value as Tf)}>
-            {!offered.includes(tf) && <option value="">{TF_CHIP[tf] ?? tf}</option>}
-            {offered.map((t) => <option key={t} value={t}>{TF_CHIP[t]}</option>)}
-          </select>
-        )}
-        {tfSelect && !tight && (
-          <div className="pc-tf">
-            <ChipBar label="Timeframe" value={tf} onChange={(v) => pickTf(v as Tf)} options={offered.map((t) => ({ value: t, label: offered.length > 6 ? TF_LABEL[t] : TF_CHIP[t] }))}
-              custom={offered.length > 6 ? undefined : { storageKey: "stratlab.chips.pricechart", units: CHART_TF_UNITS, defaultUnit: "min", validate: chartTfCheck(offered) }} />
-          </div>
-        )}
+        {props.page && timeframes}
+        {props.page ? <Pick label="Candles" value={shownType} fallback="candles" onChange={(v) => { touched.current = true; setType(v as ChartType); }} options={types.map((c) => ({ value: c.type, label: c.name }))} /> : chartType}
+        {!props.page && timeframes}
         <div className="pc-wrap">
-          <button type="button" className="pc-btn" aria-haspopup="menu" aria-expanded={menu === "studies"} onClick={() => setMenu(menu === "studies" ? null : "studies")}>Indicators</button>
+          <button type="button" className="pc-btn" aria-haspopup="menu" aria-expanded={menu === "studies"} onClick={() => setMenu(menu === "studies" ? null : "studies")}>Indicators{props.page && studies.length > 0 && <b>{studies.length} on</b>}</button>
           {menu === "studies" && (
             <div className="pc-pop" role="menu" aria-label="Add an indicator">
               {studyLimit && <p className="pc-pop-note" role="status">{studyLimit} <Link to="/plans">See plans</Link></p>}
@@ -777,6 +792,9 @@ const [saveNote, setSaveNote] = useState("");
             </div>
           )}
         </div>
+        {props.page && load && (
+          <Pick label="Range" value={range ?? ""} fallback="1Y" onChange={(v) => v && pickRange(v as RangeKey)} options={[...(range ? [] : [{ value: "", label: "As you moved it" }]), ...ranges.map((r) => ({ value: r.key, label: RANGE_WORDS[r.key] }))]} />
+        )}
         {phone && <button type="button" className="pc-btn" aria-haspopup="dialog" aria-expanded={sheet} aria-pressed={!!tool || sheet} onClick={() => setSheet(!sheet)}>Draw</button>}
         {/* undo, redo and the shortcuts wrap as one group: the (i) was left alone on a row in a narrow panel (MWR1-011). On a phone
             they move into the Draw sheet (they act on drawings), so the bar is two rows, not three, at 360-390px (LO1-1) */}
@@ -884,9 +902,9 @@ const [saveNote, setSaveNote] = useState("");
       {phone && sheet && <DrawSheet {...drawProps} onClose={() => setSheet(false)} />}
 
       <div className="pc-foot">
-        {load ? (
+        {load && props.page ? null : load ? (
           <div className="pc-seg" role="radiogroup" aria-label="Range">
-            {RANGES.filter((r) => offered.includes(r.tf) || offered.includes("1d")).map((r) => (
+            {ranges.map((r) => (
               <button key={r.key} type="button" className="pc-btn" role="radio" aria-checked={range === r.key} onClick={() => pickRange(r.key)}>{r.key}</button>
             ))}
           </div>

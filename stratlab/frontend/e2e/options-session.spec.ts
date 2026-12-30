@@ -82,8 +82,8 @@ test("options session, mid-day: the open trade with its orders folded under it, 
   const opened = at(MONDAY, "06:30"), closed = { opened: at(MONDAY, "04:00"), closed: at(MONDAY, "06:00") };
   const body = snap({
     position: { opened, center: 22450, spot_in: 22441, credit: 830635, mtm: 12000, costs: 2000, net: 10000, best: 15000, worst: -2000, rolls: 0, units: 52, orders: 2, expiry: "2026-10-06" },
-    legs: [{ sym: "NIFTY2600622450CE", side: "sell", qty: 3380, entry: 152.55, mark: 150, pnl: 8619, open: true },
-      { sym: "NIFTY2600622450PE", side: "sell", qty: 3380, entry: 113.25, mark: 112.8, pnl: 1521, open: true }],
+    legs: [{ sym: "NIFTY2600622450CE", opt: "CE", strike: 22450, side: "sell", qty: 3380, entry: 152.55, mark: 150, pnl: 8619, open: true },
+      { sym: "NIFTY2600622450PE", opt: "PE", strike: 22450, side: "sell", qty: 3380, entry: 113.25, mark: 112.8, pnl: 1521, open: true }],
     trades: [...pastTrades, { ...pastTrades[0], ...closed, pnl: -56346, gross: -52221, costs: 4125, why: "Stop loss" }],
     events: [...pastEvents,
       leg("sell", 22450, "CE", 152.55, "Entry", closed.opened), leg("sell", 22450, "PE", 113.25, "Entry", closed.opened),

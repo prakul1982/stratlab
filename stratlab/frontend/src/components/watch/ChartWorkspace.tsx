@@ -11,7 +11,7 @@ import { readLocal } from "../../charts/price/drawSync";
 import { live } from "../../lib/watchApi";
 import { chartSource, currencyOf, labelOf, type WatchItem } from "../../lib/watch";
 
-export function ChartWorkspace({ item, height = 420 }: { item: WatchItem; height?: number }) {
+export function ChartWorkspace({ item, height = 420, page }: { item: WatchItem; height?: number; /** it is the page, not a panel (PriceChart) */ page?: boolean }) {
   const { markets } = useApp();
   const src = chartSource(item);
   const load = useMemo(() => (src.kind === "company" ? companyLoader(src.region, src.symbol, null, true) : instrumentLoader(src.id)),
@@ -40,7 +40,7 @@ export function ChartWorkspace({ item, height = 420 }: { item: WatchItem; height
   }, [src.storageKey]);
   return (
     <PriceChart key={src.storageKey} symbol={labelOf(item)} storageKey={src.storageKey} currency={currency} load={load}
-      timeframes={WORKSPACE_TFS as unknown as Tf[]} tf={saved.tf} range={saved.range} feed={feed} rememberView marketOpen={open} market={item.market} height={height}
+      timeframes={WORKSPACE_TFS as unknown as Tf[]} tf={saved.tf} range={saved.range} feed={feed} rememberView marketOpen={open} market={item.market} height={height} page={page}
       decimals={priceDp({ market: item.market, symbol: item.symbol, currency })} noVolume={item.market === "FX"} />
   );
 }

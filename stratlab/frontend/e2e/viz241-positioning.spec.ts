@@ -9,7 +9,7 @@ test("the picture draws the days and the strikes, and the filters drive it and t
   await expect(lines.locator("path").first()).toBeVisible({ timeout: 30_000 });
   await expect(strikes.locator("rect").first()).toBeVisible({ timeout: 30_000 });
   // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: three cards, the first named by the day in a sentence; the two strips of figures are four same boxes, two cash tiles and five tiles of the chain)
-  await expect(pic.getByTestId("pos-lines-card").getByRole("heading", { level: 3 })).toContainText(/^Foreign funds have (sold|bought)/);
+  await expect(pic.getByTestId("pos-lines-card").getByRole("heading", { level: 2 })).toContainText(/^Foreign funds have (sold|bought)/);
   await expect(pic.getByTestId("pos-day").locator("[data-testid^=pos-who-]")).toHaveCount(4);
   await expect(pic.getByTestId("pos-cash-tiles").getByRole("listitem")).toHaveCount(2);
   await expect(pic.getByTestId("pos-chain-tiles").getByRole("listitem")).toHaveCount(5);
