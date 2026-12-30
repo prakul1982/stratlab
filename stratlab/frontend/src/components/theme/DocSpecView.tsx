@@ -84,7 +84,8 @@ const SectionCard = memo(function SectionCard({ s, sc, cls, region, money, sourc
             if (g.heat?.mode === "grid" && g.cols.length <= 3) { raw[k] = 6; raw[k + 1] = 6; }
           });
           const spans = fillRows(raw);
-          return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
+          // a block named as its section is says the name once
+          return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b.title && b.title === s.title ? { ...b, title: "" } : b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
         })()}
       </div>
       {after?.(s)}

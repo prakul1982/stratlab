@@ -87,7 +87,7 @@ export function CompanyYears({ region, symbol, delisted = false, more, made }: {
       </Card>
       <Behind page="company-years" rows={[
         { id: "co-statements", open: "wide", name: "Financial statements", count: lines, what: `Profit and loss, balance sheet, cash flow and ratios, line by line${v ? `, ${yearLabel(v.cols[0] ?? "", region)} to ${yearLabel(v.cols[v.cols.length - 1] ?? "", region)}` : ""}`,
-          body: () => <BehindPart label="Financial statements"><StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /></BehindPart> },
+          body: () => <StatementsCard region={region} symbol={symbol} v={v} error={error} again={() => setTries((n) => n + 1)} /> },
         ...(more ? more({ peers: <PeersCard region={region} symbol={symbol} />, owners: <ShareholdingCard region={region} symbol={symbol} />, dividends }) : [
           !delisted && { id: "co-peers", name: "Peers", what: "Companies in the same line of business nearest in size, side by side", body: () => <BehindPart label="Peers"><PeersCard region={region} symbol={symbol} /></BehindPart> },
           { id: "co-holding-history", tab: "Shareholding", name: "Shareholding history", what: ownersWhat, body: () => <BehindPart label="Shareholding history"><ShareholdingCard region={region} symbol={symbol} /></BehindPart> }]),

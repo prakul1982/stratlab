@@ -53,7 +53,7 @@ function LockedAnalysis({ region, symbol, name }: { region: "IN" | "US"; symbol:
 }
 
 export interface WebPage { state: WebState | "wait"; web: CompanyWeb | null; /** under "What the price assumes": the reader's own inputs */ after: (s: DocSection) => ReactNode; /** what stands in its place while it is not a page */ wait: ReactNode;
-  /** over its sections: what is known to be wrong, a deck held back, the note of the results day */ top: ReactNode }
+  /** over its sections: what is known to be wrong, a deck held back, the note of the results day */ top: ReactNode; /** there is one of them */ said: boolean }
 
 /** The deck's part of a company's full analysis: asked for as the page opens (the owner wants it ready), drawn in the page's boxes once the reader opens the analysis (FullAnalysis). */
 export function useCompanyWeb({ region, symbol, name, on }: { region: "IN" | "US"; symbol: string; name: string; /** false until the company is read, and for one that no longer trades */ on: boolean }): WebPage {
@@ -96,7 +96,7 @@ export function useCompanyWeb({ region, symbol, name, on }: { region: "IN" | "US
   const state = webState(web);
   const stands = asked ? state : "wait";
   const after = useCallback((s: DocSection) => (tool && (s.kind === "assumes" || s.id === "assumes") ? <AssumesTool key={symbol} of={tool} /> : null), [tool, symbol]);
-  const at = (wait: ReactNode, top: ReactNode = null): WebPage => ({ state: stands, web, after, wait, top });
+  const at = (wait: ReactNode, top: ReactNode = null, said = false): WebPage => ({ state: stands, web, after, wait, top, said });
   if (!asked || (state === "preparing" && !late)) return at(<Card><Working label={web?.message || `Preparing ${name}'s full analysis from its filings`} /></Card>);
   if (state === "locked") return at(<LockedAnalysis region={region} symbol={symbol} name={name} />);
   if (state === "none" || state === "preparing") return at(<Card><CardHead title="Full analysis" /><p className="k-small" role="status" data-testid="company-web-none">{webNote(name, web, again)}</p></Card>);
@@ -130,5 +130,5 @@ export function useCompanyWeb({ region, symbol, name, on }: { region: "IN" | "US
       <DeckPassHeld region={region} symbol={symbol} />
       {web?.results_note && <ResultsNoteCard note={web.results_note} />}
     </>
-  ));
+  ), !!issues || !!web?.results_note);
 }

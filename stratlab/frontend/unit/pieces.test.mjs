@@ -42,5 +42,6 @@ test("the page ends in the one bar until every section is in, and nothing stands
   assert.match(p, /"beforeprint", now/, "printing draws everything first");
   assert.match(themes, /\{dive && below && <NewsCard/);
   assert.match(themes, /const below = !v2Dive \|\| whole;/);
-  assert.match(co, /show=\{!!opened\.analysis\}/, "the analysis isn't drawn behind its closed view");
+  // (changed on purpose, 30 Dec 2026, the owner's approved page: the analysis is one part, drawn when it is first opened)
+  assert.match(co, /\{opened\.analysis && <Suspense [\s\S]{0,200}<FullAnalysis /, "the analysis isn't drawn behind its closed view");
 });

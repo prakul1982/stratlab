@@ -5,7 +5,7 @@ import { useViewState } from "../lib/viewState";
 import { download as saveFile } from "../lib/share";
 import { cellText, downloadPath, periodWindow, wholeOnly, yearLabel, type Region, type StatementRow, type Statements } from "../lib/companyTables";
 import { DataTable, ErrorState, PlanNote, Skeleton, usePhone, type Column } from "./kit";
-import { ColumnPick, PartTabs, partProps, shownColumns } from "./viz";
+import { BehindPart, ColumnPick, PartTabs, partProps, shownColumns } from "./viz";
 import "./companyTables.css";
 
 /* Financial statements (lane c-f2): profit and loss, balance sheet, cash flow and ratios by year (as many as are stored, up to 12) and the
@@ -84,15 +84,14 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
   const rows: StatementRow[] = quarters ? v.quarters!.rows : (v.sections.find((s) => s.key === shown)?.rows ?? []);
   const columns = periodColumns(cols, region, !!quarters), what = quarters ? "quarter" : region === "IN" ? "financial year" : "fiscal year";
   return (
-    <>
-      <div className="behind-tools">
+    <BehindPart label="Financial statements" tools={<>
         <ColumnPick all={columns} value={picked.scols} onChange={(x) => set({ scols: x })} />
         {v.can_export && <>
           <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => void file("statements.xlsx")}>{getting === "statements.xlsx" ? "Preparing…" : "Excel"}</button>
           <button type="button" className="btn quiet sm" disabled={!!getting} onClick={() => void file("statements.csv")}>{getting === "statements.csv" ? "Preparing…" : "CSV"}</button>
         </>}
         {changed > 0 && <button type="button" className="viz-reset" onClick={() => reset()}>Reset</button>}
-      </div>
+      </>}>
       <p className="k-small k-muted">{BASIS[v.basis] ?? v.basis} figures in {v.unit}, by {what}{v.full ? `; ${v.years_stored} year${v.years_stored === 1 ? "" : "s"} stored` : ""}.{v.basis_note ? ` ${v.basis_note}` : ""}</p>
       {options.length > 1 && <PartTabs id="co-stmt" label="Statement" value={shown} onChange={(x) => set({ stmt: x, scols: "" })} items={options.map((o) => ({ ...o, short: SHORT[o.value] ?? o.label }))} />}
       <div {...partProps("co-stmt", shown)}><PeriodTable label={`${v.name}: ${options.find((o) => o.value === shown)?.label ?? ""}`} rows={rows} columns={shownColumns(columns, picked.scols)} view={shown} at={`${view}|${v.basis}|${symbol}`} /></div>
@@ -104,6 +103,6 @@ export function StatementsCard({ region, symbol, v, error, again }: { region: Re
       <p className="k-note">The company's reported figures by financial year and by quarter, as filed.</p>
       {v.locked && <PlanNote plan={v.locked.plan}>{v.locked.message}</PlanNote>}
       {v.export_locked && <p className="k-note">{v.export_locked.message}</p>}
-    </>
+    </BehindPart>
   );
 }

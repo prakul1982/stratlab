@@ -321,8 +321,8 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
     v, wait, stopped: limited || !!error, tools, notes,
     made: <p className="inv-text">Numbers are the company's reported figures.{us ? " Ratios that need a price (market value, P/E, dividend yield) use the latest share price and the share count on the company's latest report." : ""}
             {" "}The document read quotes the company and links each point to its source; it can miss or misread things, so open the source before relying on it. Nothing here is investment advice.</p>,
-    checks: v.checklist ? { count: v.checklist.checks.length, what: "Fixed rules on its numbers, each with the rule beside it", body: <ChecklistPanel c={v.checklist} /> } : null,
-    growth: figures ? { what: "Growth over 3 and 5 years, and each year's sales and profit", body: (
+    checks: v.checklist ? { count: v.checklist.checks.length, what: "Each with its rule", body: <ChecklistPanel c={v.checklist} /> } : null,
+    growth: figures ? { what: "Growth a year, and each year's figures", body: (
           <ReportScope section="Growth and margins" source="The company's reported annual and quarterly results">
           <Panel title="Growth and margins" info="Compound annual growth from the reported annual sales and net profit. EBITDA margin is operating profit before depreciation, interest and tax, as a share of sales.">
             {(() => {
@@ -351,7 +351,7 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
           </Panel>
           </ReportScope>) } : null,
     /* the named holders and the deals tables are the company page's (DD-054); no card here that only linked to them (R15, owner 7 Nov) */
-    cash: !figures ? null : { what: "Spent on plant and machines, and the cash left after it, by year", body: n.bank ? (
+    cash: !figures ? null : { what: "What it spends and what is left, by year", body: n.bank ? (
             <Panel title="Capex and cash">
               <p className="k-small k-muted">This is a bank or lender: its revenue is mostly interest, and lending runs through its cash flow, so capex, free cash flow, operating margin and debt to equity don't describe it. The checklist uses return on equity instead.</p>
             </Panel>
@@ -425,7 +425,7 @@ export function useDeep({ region, symbol: sym, figures }: { region: "IN" | "US";
                     { key: "s", header: "Source", cell: (m) => <SourceLink s={m.source} /> }]} />
               ) : <p className="k-small k-muted">The presentation read didn't state these: {v.industry_measures?.measures.join(", ")}.</p>}
             </Panel>) } : null,
-    plans: p && (p.capex.length > 0 || p.outlook.length > 0) ? { count: p.capex.length + p.outlook.length, what: "What it says it will build and expects, with its words", body: (
+    plans: p && (p.capex.length > 0 || p.outlook.length > 0) ? { count: p.capex.length + p.outlook.length, what: "What it will build and expects", body: (
             <Panel title="Capex and growth plans, in management's words">
               {p.capex.length > 0 && (
                 <DataTable label="Capex plans, in management's words" rows={p.capex} rowKey={(c, i) => `${c.what}-${i}`} stack
