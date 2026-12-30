@@ -166,7 +166,7 @@ test("a v2 page made without business-update figures says so as v1's page does",
   assert.equal(d.planNote({ engine_mode: "v2" }), null);
   assert.equal(d.planNote(null), null);
   assert.match(read("src/pages/ThemesPage.tsx"), /\(monthly sales, output, traffic\) are on the Basic plan\./);       // v1's own words
-  assert.match(read("src/components/ThemeDive.tsx"), /planNote\(dive\)/);
+  assert.match(read("src/pages/ThemesPage.tsx"), /planNote\(v2Dive\)/);       // (changed on purpose, 30 Dec 2026, the overhaul: the page itself says it; the part that did was drawn nowhere any more and is gone)
 });
 
 test("ov252: a theme whose builds don't pass the checks says so, and one with its page or an older version of it does not", () => {

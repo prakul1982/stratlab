@@ -198,6 +198,8 @@ ul.dir li{border-color:var(--tile-line);background:var(--tile)}ul.dir li:hover{b
 footer.site{border:0;margin-top:0}footer.site .in{padding-top:0}.fbox{display:flex;flex-wrap:wrap;gap:0 26px;padding:10px 20px;margin:0 0 16px;border:1px solid var(--box-line);border-radius:16px;background:var(--card)}
 footer.site .fbox nav{display:contents}footer.site .fbox a{display:inline-flex;align-items:center;min-height:44px;padding:0;text-decoration:none;color:var(--muted)}footer.site .fbox a:hover{color:var(--ink);text-decoration:underline}footer.site p{max-width:none}
 .nav nav a[aria-current]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--blue)}.nav details.menu nav a[aria-current]{box-shadow:none;background:var(--on-box)}
+/* on paper nothing can be pressed: what every box holds is printed under its name */
+@media print{.kbs,.kbs>.kbx{display:block!important}.kbs>.kbx{margin-bottom:12px}.kbx::details-content{display:block!important;content-visibility:visible!important}}
 @media (max-width:900px){.kbs>.kbx{--s:6!important}.kbs>.kbx:last-child:nth-child(odd){--s:12!important}}
 @media (max-width:640px){.kbs{grid-template-columns:minmax(0,1fr);gap:10px}.kbs>.kbx,.kbs>.kbx:last-child:nth-child(odd){--s:1!important}.kbx>summary{min-height:62px;padding:10px 13px}.kb-pane,.kb-card,main>.card,main>.dt,.co>.card,.co-pair>section{padding:14px}.fbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 14px}}
 """

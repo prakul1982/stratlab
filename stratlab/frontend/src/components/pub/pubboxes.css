@@ -14,4 +14,5 @@
 }
 @media (max-width: 900px) and (min-width: 641px) { .kbs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .kbs > .kbx { --s: 1 !important; } .kbs > .kbx:last-child:nth-child(odd) { --s: 2 !important; } }
 @media (max-width: 640px) { .kbs { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; } .kbs > .kbx { --s: 1 !important; } .pub-box { min-height: 62px; padding: 10px 13px; } }
-@media print { .pub-box { break-inside: avoid; } }
+/* on paper nothing can be pressed: what every box holds is printed under its name */
+@media print { .kbs, .kbs > .kbx { display: block !important; } .kbx { margin-bottom: 12px; } .kbs > .kbx::details-content { display: block !important; content-visibility: visible !important; } .pub-box { break-inside: avoid; } }
