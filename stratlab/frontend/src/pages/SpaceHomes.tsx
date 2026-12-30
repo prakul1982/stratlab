@@ -104,9 +104,9 @@ export function TradeHome() {
   // paused and stopped apart, as Paper trading and the Options builder list them (R84-013: "1 stopped" for a paused one)
   const tools: Tool[] = [
     { ...TRADE_TOP[0], status: rows === null ? null : options.length ? `${options.length} running` : "", go: "Build a structure →" },
-    { ...TRADE_TOP[1], testId: "paper-summary",
+    { ...TRADE_TOP[1], testId: "paper-summary", go: "None yet: start one from a notebook",
       status: rows === null ? null : running.length ? `${running.length} running` : rows.length ? ["None running", ...notRunning(rows)].join(" · ") : "" },
-    { ...TRADE_TOP[2],
+    { ...TRADE_TOP[2], go: "No trades yet: add one, or a tradebook",
       // the figure named: the trades' total, after charges as the card's line says, not a per-trade expectancy (R7O-012: "11 closed trades · ₹3").
       // Short, as the other cards' feet are: on a phone the strip's cards are one height, and the journal's four-line caveat about the tax
       // report's F&O totals (said on the journal page itself) and a three-line status stretched every card ~150 px past its text (LIVE9B-011)
@@ -201,7 +201,7 @@ function TradeTools({ tools }: { tools: Tool[] }) {
   return (
     <nav className="trade-tools" aria-label="Trade tools">
       {tools.map((t) => <BoxRow key={t.to} to={t.to} icon={TOOL_ICON[t.to][0]} tint={TOOL_ICON[t.to][1]} name={t.title}>{t.line}
-        {t.status === null ? <span className="trade-now" aria-hidden="true"><span className="skel" /></span> : t.status && <span className={`trade-now${t.plain ? "" : " live"}`} data-testid={t.testId}>{t.status}</span>}</BoxRow>)}
+        {t.status === null ? <span className="trade-now" aria-hidden="true"><span className="skel" /></span> : (t.status || t.go) && <span className={`trade-now${t.plain || !t.status ? "" : " live"}`} data-testid={t.testId}>{t.status || t.go}</span>}</BoxRow>)}
     </nav>);
 }
 
