@@ -56,7 +56,7 @@ test("Inside a notebook: the last result on top with the run's own figures, the 
   await expect(page.getByRole("button", { name: "Run test 2" })).toBeEnabled();
   const tests = await openRow(page, "tests");
   await expect(tests.getByRole("link", { name: "First try" })).toBeVisible();
-  await expect((await openRow(page, "about")).getByLabel("Notebook name")).toHaveValue(`Dips ${info.project.name}`);
+  await expect((await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" })).toHaveValue(`Dips ${info.project.name}`);
   await expect((await openRow(page, "sip")).getByRole("link", { name: "Test as a SIP" })).toHaveAttribute("href", /\/money\/sip-test\?symbol=RELIANCE/);
   await sane(page, errors);
 });

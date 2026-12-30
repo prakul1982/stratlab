@@ -176,7 +176,8 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
     risk: { capital: 100000, sl: 2, tgt: 0, brokerage: 0, slippage: 0.05 } };
   const nb = await (await request.post(`${API}/notebooks`, { headers: admin, data: { name: `EMA 20 over EMA 50 · NIFTY 50 · ${info.project.name}`, strategy: SMA, instrument: "CRYPTO:BTC-USD" } })).json();
   const errors = await open(page, `/n/${nb.id}`);
-  const name = page.getByRole("textbox", { name: "Notebook name" });
+  // (changed on purpose, 30 Dec, the overhaul the owner approved 29 Dec: the name is in the box "Name and question")
+  const name = (await openRow(page, "about")).getByRole("textbox", { name: "Notebook name" });
   await expect(name).toBeVisible({ timeout: 30_000 });
   const w = await name.evaluate((el) => ({ box: el.getBoundingClientRect().width, parent: (el.closest("form") as HTMLElement).getBoundingClientRect().width, text: (el as HTMLInputElement).scrollWidth, client: (el as HTMLInputElement).clientWidth }));
   expect(w.box, "the name box is a sliver of its form").toBeGreaterThan(w.parent * 0.9);

@@ -40,12 +40,13 @@ test("the notebook's Lab notes lie over no other box, shut or open, and none of 
   const errors = await open(page, `/n/${nb.id}`);
   const part = await openRow(page, "lab-notes");
   await expect(part.locator("textarea")).toBeVisible();
-  const over = await page.evaluate(() => {
+  // the boxes under an opened one move down over a quarter of a second: what counts is where they come to rest
+  const lies = () => page.evaluate(() => {
     const p = document.getElementById("lab-notes")!.getBoundingClientRect();
     return Array.from(document.querySelectorAll("main .kb-box, main [data-row], .mw-dock")).filter((c) => !c.contains(document.getElementById("lab-notes"))).filter((c) => { const r = c.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && p.left < r.right - 1 && p.right > r.left + 1 && p.top < r.bottom - 1 && p.bottom > r.top + 1; }).map((c) => c.className.toString().slice(0, 40));
   });
-  expect(over, "what the open notes lie over").toEqual([]);
+  await expect.poll(lies, { message: "what the open notes lie over", timeout: 3000 }).toEqual([]);
   expect(await part.evaluate((e) => { for (let x: Element | null = e; x; x = x.parentElement) if (getComputedStyle(x).position === "fixed") return true; return false; })).toBe(false);
   expect(errors).toEqual([]);
 });
