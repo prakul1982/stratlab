@@ -115,7 +115,11 @@ test("accessible names start with the visible text", async ({ page }, info) => {
   for (const sel of [".search-btn", ".acct-btn"]) {
     const el = page.locator(sel);
     const visible = (await el.innerText()).replace(/\s+/g, " ").trim();
-    const name = await el.evaluate((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/\s+/g, " ").trim());
+    // what isn't drawn is in no name: the narrow menu's short word stands beside the long one, hidden (30 Dec 2026)
+    const name = await el.evaluate((e) => {
+      const said = (n: Node): string => n.nodeType === 3 ? n.textContent ?? "" : n instanceof Element && getComputedStyle(n).display !== "none" ? [...n.childNodes].map(said).join(" ") : "";
+      return (e.getAttribute("aria-label") ?? said(e)).replace(/\s+/g, " ").trim();
+    });
     expect(name.startsWith(visible.split(" ")[0]), `${sel}: "${name}" vs "${visible}"`).toBe(true);
     expect(name.replace(/\s/g, "")).toContain(visible.replace(/\s/g, ""));
   }
