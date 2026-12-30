@@ -84,7 +84,8 @@ const SectionCard = memo(function SectionCard({ s, sc, cls, region, money, sourc
             if (g.heat?.mode === "grid" && g.cols.length <= 3) { raw[k] = 6; raw[k + 1] = 6; }
           });
           const spans = fillRows(raw);
-          return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
+          // a block named as its section is says the name once
+          return bs.map(({ b, i, lines: bl }, k) => <BlockView key={b.id || `${b.kind}-${i}`} section={s} block={b.title && b.title === s.title ? { ...b, title: "" } : b} scenes={sc} cls={cls} region={region} money={money} span={spans[k]} note={notes.get(i)} lines={bl} />);
         })()}
       </div>
       {after?.(s)}
@@ -100,12 +101,13 @@ export const sectionCardId = (s: { id: string }) => `te-${s.id}`;
 export const asOfLine = (spec: DocSpecWeb, of: string): string | null => (spec.header?.prices_as_of == null ? null : `${of}, prices to the ${cellText(spec.header.prices_as_of)} close.`);
 export const omittedLine = (spec: DocSpecWeb, what: string): string | null => ((spec.omitted ?? []).length ? `Not shown for this ${what}: ${(spec.omitted ?? []).map((o) => `${o.title || o.section || o.id || ""}${o.why ? ` (${o.why})` : ""}`).join("; ")}.` : null);
 
-export function DocSpecView({ spec: given, scenes, region, subject = "theme", only, after, later, onWhole }: { /** one section alone (a closed row of its page); the page says the day and what was left out itself */ only?: string; spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
+export function DocSpecView({ spec: given, scenes, region, subject = "theme", only, after, later, onWhole }: { /** one section, or a few that belong together, alone (a box of its page); the page says the day and what was left out itself */ only?: string | string[]; spec: DocSpecWeb; scenes?: Record<string, SceneSet> | null;
   region?: string; subject?: "theme" | "company" | "compare"; after?: (section: DocSection) => ReactNode;
   /** The ids of what the page draws under the sections once they are all in (their links wait for them), and when they are. */
   later?: string[]; onWhole?: (whole: boolean) => void }) {
   // the same page read again (newer figures) is worked out beside what is on the screen, not in one stop
-  const one = useMemo(() => (only ? { ...given, sections: given.sections.filter((s) => s.id === only), omitted: [] } : given), [given, only]);
+  const key = Array.isArray(only) ? only.join(",") : only;
+  const one = useMemo(() => (key ? { ...given, sections: given.sections.filter((s) => key.split(",").includes(s.id)), omitted: [] } : given), [given, key]);
   const spec = useDeferredValue(one);
   const sc = useDeferredValue(scenes) ?? NO_SCENES;
   const { has, whole, rest, ctx } = usePieces(spec.sections.map(sectionCardId), { later, onWhole });
@@ -119,7 +121,7 @@ export function DocSpecView({ spec: given, scenes, region, subject = "theme", on
   // (rel225: a page whose header names no unit counts in its own market's money, never rupees on a US page)
   const money = typeof spec.header?.unit === "string" && spec.header.unit ? spec.header.unit : MARKET_MONEY[region ?? ""];
   return (
-    <div className="te-page" data-testid={tid} data-theme-id={spec.theme_id}>
+    <div className="te-page" data-testid={only ? `${tid}-part` : tid} data-theme-id={spec.theme_id}>
       {asOf && <p className="k-note" data-testid={`${tid}-asof`}>{asOf}</p>}
       <PiecesCtx.Provider value={ctx}>{spec.sections.map((s) => has(sectionCardId(s)) && <SectionCard key={s.id} s={s} sc={sc} cls={cls} region={region} money={money} source={source} after={after} />)}</PiecesCtx.Provider>
       {rest}

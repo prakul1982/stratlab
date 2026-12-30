@@ -195,7 +195,9 @@ test("LIVE13B-011: the signed-in page's analytics question waits for the page's 
 
 test("LIVE12B-017: a phone's statements window drops periods that don't fit its card", () => {
   const st = read("src/components/CompanyStatements.tsx");
-  assert.match(st, /if \(phone && wrap && per > 2 && wrap\.scrollWidth > wrap\.clientWidth \+ 1\) setPer\(\(n\) => Math\.max\(2, n - 1\)\);/);
+  assert.match(st, /if \(phone && wrap && per > 2 && wrap\.scrollWidth > wrap\.clientWidth \+ 1\) setFit\(\{ at, back, per: per - 1 \}\);/);
+  // (30 Dec 2026: how many fit is kept with the statement it was measured on, so another statement starts again at three and is measured itself)
+  assert.match(st, /fit\.at === at \? fit : \{ back: 0, per: PHONE_PERIODS \}/);
 });
 
 test("LIVE13B-013: the journal's bad-luck line says one figure once when the 95% line and the worst are the same", () => {

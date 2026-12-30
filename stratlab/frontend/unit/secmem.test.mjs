@@ -55,5 +55,5 @@ test("SECMEM 4: Admin › Data › IPOs shows the IPO offer documents' queue as 
 test("SECMEM 6: a share whose prices on record begin within the year says so under its range, not '52-wk low'", () => {
   const card = read("src/components/company/CompanyCard.tsx");   // Release 241: the range is the year's picture and a figure under it
   assert.match(card, /r52\?\.traded_from \? `Since its first price on record, \$\{fmtDate\(r52\.traded_from\)\}`/);
-  assert.match(card, /r52\?\.traded_from \? "Range on record"/);
+  assert.match(card, /r52\?\.traded_from \? "On record, low to high"/);      // (changed on purpose, 30 Dec 2026, the owner's approved company page: on the day's strip)
 });

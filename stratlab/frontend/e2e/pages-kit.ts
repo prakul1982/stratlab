@@ -97,7 +97,7 @@ export async function barsAroundZero(page: Page) {
 
 export const PAGES: [string, string][] = [
   ["/", "Net worth"], ["/trade", "Straddles, strangles"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "notebook"], ["/library", "librar"], ["/options", "Options"], ["/trade/positioning", "Who holds what"], ["/paper", "Paper"],
-  ["/research", "Companies"], ["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL", "AAPL"], ["/research/IN/RELIANCE/deep", "Investor checklist"],
+  ["/research", "Companies"], ["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL", "AAPL"], ["/research/IN/RELIANCE/deep", "Quality checks"],
   ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "Every ETF, by gap to its NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "ex-date"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "Capital gains tax"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
   ["/account", "Account"], ["/settings", "Set these once. Every page follows them."], ["/assistant", "AI assistant"], ["/app", "Get the app"], ["/invite", "Invite friends"],
   ["/admin", "Everything in Admin"], ["/admin/data/jobs", "A day of jobs"], ["/admin/checks/features", "Check every feature"], ["/admin/people/users", "Everyone with an account"],

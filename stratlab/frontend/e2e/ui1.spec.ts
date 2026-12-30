@@ -142,7 +142,7 @@ test("item 1: figure rows centred, card heads' controls on the title's line, hea
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1500);
   for (const h of await heads()) expect(h.d, `${h.t}: its control on the title's line`).toBeLessThanOrEqual(2);
-  await page.goto("/research/IN/RELIANCE/deep");
+  await page.goto("/research/IN/RELIANCE/deep?open=co-promises");
   const stats = page.locator(".k-stats .k-stat").first();
   await expect(stats).toBeVisible({ timeout: 30_000 });
   expect(await stats.evaluate((s) => getComputedStyle(s).textAlign)).toBe("center");

@@ -75,10 +75,13 @@ test("Free: three peers and the company's own row, three years of profit and los
   // (updated on purpose, LIVE12B-017: on a phone the window holds the periods that fit the card, two at 412 px, with Earlier for the third;
   // three there were wider than the card and the first was out of view sideways)
   if (phone) {
-    await expect(pl.locator("thead th")).toHaveCount(3);
-    await expect(st.getByTestId("ct-window").getByRole("button", { name: "Earlier" })).toBeEnabled();
+    // (30 Dec 2026: with the row names' column narrower all three fit at 412 px, so the check is the rule itself: no year past the card's edge, and Earlier for each year not shown)
+    await expect.poll(() => st.locator(".ct-statement .k-tbl-wrap").evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(1);
+    const years = (await pl.locator("thead th").count()) - 1, earlier = st.getByTestId("ct-window").getByRole("button", { name: "Earlier" });
+    expect([2, 3]).toContain(years);
+    if (years < 3) await expect(earlier).toBeEnabled(); else await expect(earlier).toHaveCount(0);
   } else await expect(pl.locator("thead th")).toHaveCount(4);                   // the row names and three years
-  await expect(st.getByRole("combobox", { name: "Statement" })).toHaveCount(0);
+  await expect(st.getByRole("tab")).toHaveCount(0);      // (changed on purpose, 30 Dec 2026: the statements are tabs)
   await expect(st.getByText(/years of profit and loss, the balance sheet, cash flow, ratios and the last \d+ quarters/)).toBeVisible();
   await sane(page, errors, "#co-statements");
 
@@ -134,7 +137,7 @@ test("Basic: every peer and sorting, every statement and the quarters, twelve qu
   await show(page, "co-statements");
   await expect(st.getByRole("table", { name: /Profit and loss/ })).toBeVisible({ timeout: 20_000 });
   for (const name of ["Balance sheet", "Cash flow", "Ratios", "Quarters"]) {
-    await st.getByRole("combobox", { name: "Statement" }).selectOption({ label: name });
+    await st.getByRole("tab", { name }).click();      // (changed on purpose, 30 Dec 2026, the owner's approved page: the statements are tabs)
     await expect(st.getByRole("table", { name: new RegExp(name) })).toBeVisible();
     // the fundamentals page holds fewer years of cash flow than of profit and loss: "–" there, with its note
     if (name === "Cash flow") {
@@ -193,7 +196,8 @@ test("a US company: its SEC statements, and a note in place of a shareholding pa
 test("the deep dive's address opens the company page's full analysis, which holds each of the three cards once", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   // (changed on purpose, rel219, the owner 24 Dec: the deep dive is the company page's Full analysis; its own address opens that)
-  const errors = await open(page, "/research/IN/RELIANCE/deep", "Investor checklist", who(10, phone));
+  // (changed on purpose, 30 Dec 2026, the Full analysis as approved: its parts are boxes, the checklist is the one called Quality checks; ?open=all shows every part)
+  const errors = await open(page, "/research/IN/RELIANCE/deep", "Quality checks", who(10, phone));
   await expect(page).toHaveURL(/\/research\/IN\/RELIANCE\?view=analysis$/);
   const all = page.getByTestId("view-analysis");
   for (const [id, h] of [["co-peers", "Peers"], ["co-statements", "Financial statements"], ["co-holding-history", "Shareholding history"]]) {

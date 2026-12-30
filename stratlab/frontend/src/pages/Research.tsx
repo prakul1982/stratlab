@@ -15,30 +15,28 @@ import { askAgain, PULSE_PENDING_EVERY_MS, PULSE_SLOW_MS, pulseLoad } from "../l
 import { bseTwinMoved, delistedLine, regionOf } from "../lib/researchFormat";
 import {
   AIRead, aiLimited, aiReason, EarningsBars, MarginCascade, MetricsGrid, newestFirst, NewsList, PriceChart, QuarterTable, QuoteTable, RegionSwitch,
-  Shareholding, SourcesNote, StarButton, TrendBars,
+  Shareholding, SourcesNote, TrendBars,
 } from "../components/Research";
 import { prefetchCompanyChart, preloadPriceChart } from "../charts/price/lazy";
 import { loadSurveillance } from "../lib/surveillance";
 import { loadEtfGaps } from "../lib/etfGaps";
 import { loadFoChanges } from "../lib/foChanges";
-import { AlertButton } from "../components/AlertForm";
 import { FollowButton } from "../components/FollowCompany";
 import { CompanyDownloads } from "../components/CompanyDownloads";
-import { comparePage } from "../lib/compareDeck";
-import { Box, BoxRow, KeptBox, type IconName, type Tint } from "../components/kit/blocks";
+import { Box, BoxRow, DateTile, dateTint, inDays, KeptBox, type IconName, type Tint } from "../components/kit/blocks";
 import { Info } from "../components/ui";
 import { EvenGrid } from "../components/invest/EvenGrid";
 import { YourCompanies } from "../components/invest/YourCompanies";
 import { DifferBoxes, figureWords, ownersCsv, PairDeck, PairFlags, PairOwners, PairPicture, PairSide, wordsOf } from "../components/invest/ComparePair";
+import { CompanyButtons, ViewBoxes } from "../components/company/CompanyButtons";
 import { CompanyCard } from "../components/company/CompanyCard";
-import { CompanyWebPage } from "../components/company/CompanyWebPage";
+import { useCompanyWeb } from "../components/company/CompanyWebPage";
+import { boxOfLink, FOUND } from "../lib/fullBoxes";
 import { DcfCard } from "../components/company/DcfCard";
 import { liveQuote, useLiveRefresh } from "../lib/liveRefresh";
 import { useShareCompany } from "../components/ShareCompany";
-import type { WebState } from "../lib/companyPage";
 import { seekTo } from "../lib/seekTo";
 import { AskDeck } from "../components/AskDeck";
-import { MoreMenu } from "../components/MoreMenu";
 import { suggestions, type Suggestion } from "../components/CompanyCombobox";
 import { companyName, knownName, rememberName, useDocTitle } from "../lib/title";
 import { StoredNote, StoredStamp, useStoredRefresh } from "../components/StoredStamp";
@@ -61,7 +59,7 @@ import { IndexBadges } from "../components/IndexBadges";
 import { CompanyFilings } from "../components/company/CompanyFilings";
 import { CompanyYears } from "../components/company/CompanyYears";
 import {
-  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, EmptyState, ErrorState, Field, PageHeader, PageNav, Seg, Skeleton, StockPicker,
+  Badge, Card, CardHead, ChartFrame, CsvButton, DataTable, EmptyState, ErrorState, Field, PageHeader, PageNav, Skeleton, StockPicker, usePhone,
 } from "../components/kit";
 import { ReportScope } from "../components/kit/ReportFigure";
 import { importWithRetry } from "../lib/lazyRetry";
@@ -278,13 +276,13 @@ export function CompanyPage() {
 }
 
 /** The company page's three views (R211), as the address says them (?view=analysis); the overview when it says none. */
-const DeepPart = lazy(() => importWithRetry(() => import("./DeepDive")).then((m) => ({ default: m.DeepPart })));
+const FullAnalysis = lazy(() => importWithRetry(() => import("../components/company/FullAnalysis")).then((m) => ({ default: m.FullAnalysis })));
 const COMPANY_VIEWS = ["overview", "analysis", "filings", "dcf"] as const;
 /** rel219: the view a link into one part of the page opens ("…/TCS#filings" from Market Watch, "#co-peers" from the public page). */
 const PART_VIEW: Record<string, (typeof COMPANY_VIEWS)[number]> = { "co-years": "analysis", "co-peers": "analysis", "co-statements": "analysis", "co-holding-history": "analysis", filings: "filings",
   "business-updates": "filings", "named-holders": "filings", "fund-moves": "filings", deals: "filings", "corporate-actions": "filings", "us-owners": "filings", insiders: "filings", "customers-suppliers": "filings" };
 /** Its own table, or a section of the full analysis by its id ("#te-peers": components/theme/usePieces goes there). */
-const partView = (part: string) => PART_VIEW[part] ?? (part.startsWith("te-") ? "analysis" as const : undefined);
+const partView = (part: string) => PART_VIEW[part] ?? (boxOfLink(part) ? "analysis" as const : undefined);
 
 function CompanyView() {
   const { region: r = "IN", symbol = "" } = useParams();
@@ -306,22 +304,19 @@ function CompanyView() {
   const hash = useLocation().hash.slice(1), [kept, keep] = useState(hash), part = hash || kept;
   useEffect(() => { if (hash) keep(hash); }, [hash]);
   const view = COMPANY_VIEWS.find((v) => v === params.get("view")) ?? partView(part) ?? "overview";
-  const [web, setWeb] = useState<WebState | "wait">("wait");
+  const phone = usePhone(), analysis = useCompanyWeb({ region: region === "US" ? "US" : "IN", symbol: c?.symbol ?? sym, name: c?.name ?? sym, on: !!c && !c.delisted }), web = analysis.state;
   // a view's own reads start when it is first opened (opening the full analysis is what the plan counts), and it stays as it was left
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => { setOpened({}); keep(window.location.hash.slice(1)); }, [sym, region]);
   useEffect(() => { setOpened((o) => (o[view] ? o : { ...o, [view]: true })); }, [view, sym, region]);
   useEffect(() => { if (part && (PART_VIEW[part] || part.startsWith("co-"))) return seekTo(part); }, [part, !!c]); // eslint-disable-line react-hooks/exhaustive-deps
-  // F6: the analysis is drawn in pieces (components/theme/usePieces); the figures under it come once its last section is in, so nothing the reader
-  // sees is pushed down. A link to one of them, or an analysis that is still being made or isn't there, has them drawn at once; drawn, they stay
-  const [whole, setWhole] = useState(false);
-  const [below, setBelow] = useState(false);
-  useEffect(() => { setBelow(false); setWhole(false); }, [sym, region]);
-  useEffect(() => { if (opened.analysis && ((web !== "page" && web !== "wait") || whole || PART_VIEW[part] === "analysis")) setBelow(true); }, [opened.analysis, web, whole, part, sym, region]);
   const setView = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "overview") q.delete("view"); else q.set("view", v); return q; }, { replace: true, preventScrollReset: true }); };
+  /** To a section of the full analysis: its view, and the box that holds it, opened. */
+  const toPart = (anchor: string) => { keep(anchor); const row = boxOfLink(anchor); setParams((p) => { const q = new URLSearchParams(p); q.set("view", "analysis"); if (row && row !== FOUND) q.set("open", row); return q; }, { replace: true, preventScrollReset: true }); };
   // the overview's own parts, one at a time (lib/companyView): the one a link names, else the one in the address, else the key numbers
   const tab = overviewTab(part, params.get("part"));
   const setTab = (v: string) => { keep(""); setParams((p) => { const q = new URLSearchParams(p); if (v === "numbers") q.delete("part"); else q.set("part", v); return q; }, { replace: true, preventScrollReset: true }); };
+  const toChart = () => { keep(""); setParams((p) => { const q = new URLSearchParams(p); q.delete("view"); q.set("part", "chart"); return q; }, { replace: true, preventScrollReset: true }); window.requestAnimationFrame(() => seekTo("co-chart")); };
   const [charted, setCharted] = useState(false);
   useEffect(() => { setCharted(false); }, [sym, region]);
   useEffect(() => { if (view === "overview" && tab === "chart") setCharted(true); }, [view, tab, sym, region]);
@@ -403,7 +398,6 @@ function CompanyView() {
   const shownFacts = c.facts.filter((f) => !/market cap/i.test(f.label) && !(/^listed$/i.test(f.label) && f.value.includes(c.symbol)));
   const deepTo = `/research/${region}/${encodeURIComponent(c.symbol)}?view=analysis`;
   const lead = focus === "invest" || !c.testable ? "deep" : "test";
-  const deep = (cls: string) => <Link className={`btn ${cls} sm`} to={deepTo} title="Ten years in charts, its industry's measures, peers, valuation, checks and what management promised">Full analysis</Link>;
   const trend = c.trend ? (() => {   // Indian figures are in crore; large, exact-enough charts read in lakh crore (see scaleFor)
     const t = c.trend, inr = /cr/i.test(t.unit);
     // one unit for the two charts side by side (sales and profit), so their labels never read in different units
@@ -416,7 +410,7 @@ function CompanyView() {
   const gaps = region === "IN" && <EtfGapDetailView symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} quiet />;
   const byYear = trend && (
     <ReportScope section="Sales and profit, by year" source="The company's reported annual results">
-    <ChartFrame id="co-trend" title="Sales and profit, by year"
+    <ChartFrame id={c.delisted ? "co-trend" : undefined} title="Sales and profit, by year"
       table={{ label: "Sales and profit by year", rows: trend.rev.points.map((p) => ({ y: p.y, sales: p.v, profit: trend.prof.points.find((q) => q.y === p.y)?.v ?? null })), rowKey: (x) => x.y,
         columns: [{ key: "y", header: "Year", rowHeader: true, cell: (x) => x.y },
           { key: "s", header: `${trend.t.revenue_label} (${trend.rev.unit})`, numeric: true, cell: (x) => trendValue(x.sales, trend.rev.unit) },
@@ -433,7 +427,7 @@ function CompanyView() {
   );
   // (the facts: not the market cap, which has its own place, nor where it is listed, which the heading says)
   const about = (wiki || c.about.profile) ? (
-    <Card id="co-about">
+    <Card id={c.delisted ? "co-about" : undefined}>
       <CardHead title="What they do" info="From an encyclopedia entry and the company's own profile: facts, not AI." />
       {/* the one-line description ("Indian multinational conglomerate") and then the entry's first sentence, which says it again; and "Listed: NSE ·
           RELIANCE" under a page headed "NSE · RELIANCE" (VR4-013): each is said once */}
@@ -449,82 +443,68 @@ function CompanyView() {
   // the results against the estimates are a compact table of their own (owner, 5 Nov: a bar chart beside the insider trades left a hole under it)
   const expected = c.earnings.length > 1 && <Card><CardHead title="Results versus expectations" info={HELP.researchEarnings} /><EarningsBars rows={c.earnings} basis={c.earnings_basis} filed={c.earnings_filed} /></Card>;
   const similar = <Card><CardHead title="Similar companies" info="Companies in the same industry. Tap one to open it." /><QuoteTable region={region} symbols={c.peers} label="Similar companies" /></Card>;
-  const news = <Card id="co-news"><CardHead title="Latest news" />{c.lazy?.length ? <Skeleton label="Loading the latest news" lines={2} />
+  const news = <Card id={c.delisted ? "co-news" : undefined}><CardHead title="Latest news" />{c.lazy?.length ? <Skeleton label="Loading the latest news" lines={2} />
     : c.news_failed && !c.news.length ? <p className="k-small k-muted" data-testid="news-failed">The news couldn't be loaded just now. It is read again when you open the page.</p>
     : <NewsList items={c.news} />}</Card>;
-  return (
-    <div className="k-page">
-      {/* Release 241 (the owner's pick, 26 Dec): the name and what it does with the page's buttons beside them, its dates and badges in one line, then one card:
-          the price and its returns, its year, six figures and its files */}
-      <div className="viz-title co-title">
-        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what && <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>} />
-        {/* the page's two main paths first (the one this person came for solid), then questions, the watchlist, an alert, comparing, following by email; the rest under More */}
-        <div className="k-row inv-actions">
-          {!c.delisted && (lead === "deep" ? deep("") : <button className="btn sm" onClick={() => test(c)}>Test a strategy on {c.symbol}</button>)}
-          {!c.delisted && (lead === "deep" ? (c.testable && <button className="btn quiet sm" onClick={() => test(c)}>Test a strategy</button>) : deep("quiet"))}
-          {/* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); its place is held (AskDeck) */}
-          {!c.delisted && <AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={() => setView("analysis")} />}
-          {!c.delisted && <StarButton region={region} symbol={c.symbol} name={c.name} />}
-          {!c.delisted && <AlertButton region={region} symbol={c.symbol} showOn />}
-          {/* feat207cmp: Compare opens the comparison with this company chosen (the two-company page with its AI read is one link from it) */}
-          {!c.delisted && <Link className="btn quiet sm" to={comparePage(region, [c.symbol])}>Compare</Link>}
-          {/* follow211: what it files, by email, after a sheet that says what is sent and how often */}
-          {!c.delisted && <FollowButton region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
-          <MoreMenu items={[
-              { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
-              ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
-              ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
-              ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
-            ]} />
-        </div>
-        <div className="viz-title-foot">
+  const badges = (
+    <div className="viz-title-foot">
           {c.as_of && <Badge>{c.phase === "settling" ? "Provisional prices as of" : "Prices as of"} {asOf(c.as_of, { tz: marketTz(region) })}</Badge>}
           {c.quarters?.cols.length ? <Badge>Latest results: quarter to {c.quarters.cols[c.quarters.cols.length - 1]}{resultsAge(c.quarters.cols[c.quarters.cols.length - 1])}</Badge> : c.numbers_at ? <Badge>Reported numbers as of {asOf(c.numbers_at, { tz: marketTz(region) })}</Badge> : null}
           <SurvBadges region={region} symbol={c.symbol} />
-              {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
-              <FoBadges region={region} symbol={c.symbol} />
-              <IndexBadges region={region} symbol={c.symbol} />
-          {/* Release 225: the button took a Free account's only full analysis of the month without a word */}
-          {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
-            ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
-        </div>
+          {region === "IN" && <EtfGapBadge symbol={c.symbol} price={c.quote?.price} day={c.quote?.at ? dayIn(c.quote.at) : null} />}
+          <FoBadges region={region} symbol={c.symbol} />
+          <IndexBadges region={region} symbol={c.symbol} />
+      {/* Release 225: opening it took a Free account's only full analysis of the month without a word */}
+      {!c.delisted && freeLeft != null && <p className="k-note inv-free-note" data-testid="free-analysis-note">{freeLeft > 0
+        ? `A full analysis of a new company uses one of your ${me!.usage.deepdive_limit} this month (${freeLeft} left).` : "Your plan's full analyses for this month are used. Ones you already opened stay open."}</p>}
+    </div>);
+  const buttons = <CompanyButtons c={c} region={region} phone={phone} lead={lead === "test"} onTest={() => test(c)}
+    /* rel219: questions about its full analysis, once that is open to this reader (shown only while the owner has it on); its place is held (AskDeck) */
+    ask={<AskDeck kind="company" region={region === "US" ? "US" : "IN"} subject={c.symbol} name={c.name} ready={web === "page" ? true : web === "wait" || web === "preparing" ? null : false} onJump={toPart} />}
+    more={[
+      { label: share.busy ? "Making the card…" : "Share", run: () => { void share.run(); } },
+      ...(region === "IN" ? [{ label: "Test a SIP", run: () => nav(`/money/sip-test?symbol=${encodeURIComponent(c.symbol)}`) }] : []),
+      ...c.links.map((l) => ({ label: `${linkLabel(l)} ↗`, run: () => openOut(l.url) })),
+      ...(c.website ? [{ label: "Company website ↗", run: () => openOut(c.website!) }] : []),
+    ]} />;
+  /* the next results day is a fact about the company: a row with a link. A US day comes from a calendar that carries projected days too, so it says "expected"; an Indian one is the board meeting
+     the company told the exchange of (LIVE8B-023) */
+  const out = filedNow ? results?.next?.out : results?.last?.out, today = dayIn(new Date(), marketTz(region)) ?? undefined, calendar = `/research/results?region=${region}`;
+  const filed = out ? { day: out.at.slice(0, 10), url: out.url } : filedNow && nextDay ? { day: nextDay, url: null } : null;
+  const email = <FollowButton row region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />;
+  const dates = nextResults
+    ? <BoxRow lead={<DateTile date={nextResults} tint={dateTint("result", nextResults, today ?? nextResults)} />} name={<Link className="link" to={calendar}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>} actions={email}>{inDays(nextResults, today ?? nextResults)}</BoxRow>
+    : filed && <BoxRow lead={<DateTile date={filed.day} tint="blue" />} name={filed.url ? <a className="link" href={safeHref(filed.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(filed.day)} ↗</a> : <Link className="link" to={calendar}>Results filed {resultDay(filed.day)}</Link>} actions={email}>{latestQuarter ? `quarter to ${latestQuarter}` : undefined}</BoxRow>;
+  return (
+    <div className="k-page">
+      {/* the owner's approval of 30 Dec: the name with the page's buttons beside it, then the price with its returns and its year, the day on a strip, six figures, its files, and the page's four
+          views as boxes. On a phone the price and its picture come first and the buttons after them, in one row */}
+      <div className="viz-title co-title">
+        <PageHeader eyebrow={eyebrow} title={c.name} lede={<>{`${c.symbol} on ${c.exchange || REGION_NAME[region]}${c.industry ? `, ${c.industry}` : ""}.`}{c.what && <span className="co-what" data-testid="co-what"> {c.what}{c.what.endsWith("…") ? "" : "."}</span>}</>} />
+        {!phone && buttons}
+        {!phone && badges}
         {/* a company that no longer trades says so first, and offers nothing that needs a live share (DD-012) */}
         {c.delisted && <p className="k-small viz-title-foot" role="status" data-testid="delisted">{delistedLine(c.name, c.delisted, (d) => fmtDate(d))}
               {c.delisted.into_symbol && <> <Link className="link" to={`/research/${region}/${encodeURIComponent(c.delisted.into_symbol)}`}>{c.delisted.into ?? c.delisted.into_symbol} →</Link></>}</p>}
       </div>
       <CompanyCard c={c} region={region} symbol={c.symbol}
-        dates={<>
-          {/* the next results day is a fact about the company: a line with a link, not another button. A US day comes from a calendar that carries projected
-              days too, so it says "expected"; an Indian one is the board meeting the company told the exchange of (LIVE8B-023) */}
-          {nextResults && <Link className="link k-small" to={`/research/results?region=${region}`}>{region === "US" ? "Results expected" : "Results on"} {resultDay(nextResults)}</Link>}
-            {filedNow && (results?.next?.out?.url
-              ? <a className="link k-small" href={safeHref(results.next.out.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(results.next.out.at)} ↗</a>
-              : <Link className="link k-small" to={`/research/results?region=${region}`}>Results filed {resultDay(nextDay!)}{latestQuarter ? ` · quarter to ${latestQuarter}` : ""}</Link>)}
-            {!nextResults && !filedNow && results?.last?.out && (results.last.out.url
-              ? <a className="link k-small" href={safeHref(results.last.out.url)} target="_blank" rel="noopener noreferrer">Results filed {resultDay(results.last.out.at)} ↗</a>
-              : <Link className="link k-small" to={`/research/results?region=${region}`}>Results filed {resultDay(results.last.out.at)}</Link>)}
-        </>}
+        foot={phone && <>{buttons}{badges}</>} onFull={c.delisted ? undefined : () => { toChart(); }}
         notes={(c.market_cap == null && c.cap_note) || c.figures_kept ? <div className="viz-hero-note">
           {c.market_cap == null && c.cap_note && <p className="k-small k-muted" data-cap-check>{c.cap_note}</p>}
           {c.figures_kept && <p className="k-small k-muted" data-figures-kept>{typeof c.figures_kept === "string" ? `Figures as of ${fmtDate(c.figures_kept.slice(0, 10))}` : "Last stored figures"}; the latest couldn't be read just now.</p>}
         </div> : undefined}
-        files={!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />} />
+        files={!c.delisted && <CompanyDownloads region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} next={dates} />} />
       <SourcesNote sources={c.sources} />
       {/* R211 (the owner, 24 Dec: the deck's part loaded late and pushed every block under it down): each view in its own place. The full
           analysis is asked for as the page opens and waits behind its tab, so it is ready when opened and never moves the overview.
           rel219 (the owner, 24 Dec: "keep overview like an overview only", "make them go to full analysis for deep view"): the deep dive is the
           full analysis's own part, and what the company files has a view of its own. A delisted company's page is short: one page, no views */}
-      {!c.delisted && <Seg label="Show" value={view} onChange={setView} options={[{ value: "overview", label: "Overview" }, { value: "analysis", label: "Full analysis", short: "Analysis" },
-        { value: "filings", label: "Filings and deals", short: "Filings" }, { value: "dcf", label: "Value it yourself (DCF)", short: "DCF" }]} />}
+      {!c.delisted && <ViewBoxes label="Show" value={view} onChange={setView} views={[{ value: "overview", name: "Overview", line: "price, numbers, owners", icon: "home", tint: "blue" }, { value: "analysis", name: "Full analysis", line: "years, statements, risks", icon: "news", tint: "purple" },
+        { value: "filings", name: "Filings and deals", line: region === "US" ? "what it told the regulator" : "what it told the exchange", icon: "doc", tint: "orange" }, { value: "dcf", name: "Value it yourself", line: "your own DCF", icon: "compass", tint: "gold" }]} />}
       {!c.delisted && (
         <div className="k-view" hidden={view !== "analysis"} data-testid="view-analysis">
-          {opened.analysis && <CompanyYears region={region} symbol={c.symbol} />}
-          <div className="co-full" data-below={web === "locked" || web === "none" ? "" : undefined}>
-            <div className="co-full-deck"><CompanyWebPage region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} onState={setWeb}
-              show={!!opened.analysis} onWhole={setWhole} /></div>
-            {below && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={4} /></Card>}>
-              <DeepPart region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} figures={web === "locked" || web === "none" || web === "ask"} /></Suspense>}
-          </div>
+          {opened.analysis && <Suspense fallback={<Card><Skeleton label="Reading the reported numbers" lines={8} /></Card>}>
+            <FullAnalysis key={`${region}:${c.symbol}`} region={region === "US" ? "US" : "IN"} symbol={c.symbol} web={analysis} part={part} /></Suspense>}
         </div>
       )}
       {!c.delisted && view === "dcf" && <DcfCard region={region === "US" ? "US" : "IN"} symbol={c.symbol} name={c.name} />}
@@ -540,22 +520,18 @@ function CompanyView() {
         <div className="k-view" hidden={view !== "overview"} data-testid="view-overview">
           <div className="k-stack">
             <PartTabs id="co" label={`${c.name}: overview`} value={tab} onChange={setTab} items={[{ value: "chart", label: "Price chart", short: "Chart" }, { value: "numbers", label: "Key numbers", short: "Numbers" },
-              { value: "trend", label: "Sales and profit", short: "Sales" }, { value: "about", label: "What they do", short: "About" }, { value: "news", label: "News" }]} />
+              { value: "trend", label: "Sales and profit", short: "Sales" },
+              { value: "owners", label: "Who owns it", short: "Owners" }, { value: "about", label: "What they do", short: "About" }, { value: "news", label: "News" }]} />
             {charted && <div className="viz-tabpart" hidden={tab !== "chart"} {...(tab === "chart" ? partProps("co", "chart") : {})}>
               <Card id="co-chart"><PriceChart region={region} symbol={c.symbol} currency={ccy} price={c.quote?.price} asOf={c.as_of} /></Card>
               {gaps}</div>}
             {tab !== "chart" && <div className="viz-tabpart" {...partProps("co", tab)}>
-              {tab === "numbers" && <OverviewNumbers key={`${region}:${c.symbol}`} c={c} region={region} deepTo={deepTo} read={() => <AIRead region={region} symbol={c.symbol} onTest={(i) => test(c, i)} />} />}
-              {tab === "trend" && <>
-                {byYear ?? <Card id="co-trend"><p className="k-small k-muted">No yearly sales and profit are stored for this company yet.</p></Card>}
-                <Behind page="company-trend" rows={[
-                  c.earnings.length > 1 && { id: "co-expected", open: "main", name: "Results versus expectations", count: c.earnings.length, what: "Each quarter's earnings a share beside what analysts expected", body: () => <BehindPart label="Results versus expectations">{expected}</BehindPart> },
-                  !!saleGoes && { id: "co-sale", open: "side", name: "Where a sale goes", what: "What is left of every 100 in sales after each layer of costs", body: () => <BehindPart label="Where a sale goes">{saleGoes}</BehindPart> },
-                ]} /></>}
-              {tab === "about" && <>
-                {about ?? <Card id="co-about"><CardHead title="What they do" />{c.lazy?.length ? <Skeleton label="Reading what they do" lines={3} /> : <p className="k-small k-muted">No description is stored for this company yet.</p>}</Card>}
-                <Behind page="company-about" title="Beside it" rows={[c.peers.length > 0 && { id: "co-peers-list", name: "Similar companies", count: c.peers.length, what: "Companies in the same industry, with the day's price and change", body: () => <BehindPart label="Similar companies">{similar}</BehindPart> }]} /></>}
-              {tab === "news" && news}
+              {(tab === "numbers" || tab === "trend" || (tab === "owners" && view === "overview")) && <OverviewNumbers key={`${region}:${c.symbol}:${tab}`} part={tab} c={c} region={region} deepTo={deepTo} read={() => <AIRead region={region} symbol={c.symbol} onTest={(i) => test(c, i)} />} years={byYear} expected={expected} sale={saleGoes} />}
+              {tab === "about" && <Behind page="company-about" title="Beside it" rows={[
+                { id: "co-about", open: "wide", name: "What they do", what: "In the words of an encyclopedia and its own profile", body: () => <BehindPart label="What they do">{about ?? (c.lazy?.length ? <Skeleton label="Reading what they do" lines={3} /> : <p className="k-small k-muted">No description is stored for this company yet.</p>)}
+                  <BoxRow icon="compass" tint="gold" name={<Link className="link" to={`${deepTo}#co-business`}>What it sells, who buys and what drives it</Link>}>From its own annual report and calls, in the full analysis</BoxRow></BehindPart> },
+                c.peers.length > 0 && { id: "co-peers-list", open: "wide", name: "Similar companies", count: c.peers.length, what: "Companies in the same industry, with the day's price and change", body: () => <BehindPart label="Similar companies">{similar}</BehindPart> }]} />}
+              {tab === "news" && <Behind page="company-news" rows={[{ id: "co-news", open: "wide", name: "Latest news", count: c.lazy?.length ? null : c.news.length || null, what: "Headlines, newest first", body: () => <BehindPart label="Latest news">{news}</BehindPart> }]} />}
             </div>}
           </div>
         </div>

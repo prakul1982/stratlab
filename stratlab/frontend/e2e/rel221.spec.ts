@@ -27,6 +27,8 @@ test("a live price is labelled and level with the market value, and no button le
   await open(page, "/research/IN/RELIANCE", OPEN);
   const price = page.getByTestId("company-price");
   await expect(price).toContainText("Price now", { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, the company page as approved: on a phone this button stands under More, opened here first)
+  if (test.info().project.name === "phone") await page.getByTestId("company-more").click();
   await expect(page.locator(".inv-actions .follow-hold")).toBeVisible();       // drawn, not an empty place
   let_go();
   await expect(page.getByTestId("follow-company")).toBeVisible();

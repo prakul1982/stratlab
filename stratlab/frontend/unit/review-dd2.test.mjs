@@ -60,7 +60,8 @@ test("DD-019 (UI-CO item 4), changed on purpose (Release 241, the owner's pick, 
   const css = read("src/components/viz/title.css") + read("src/components/viz/viz.css"), page = read("src/pages/Research.tsx");
   assert.match(css, /\.viz-title \{ display: grid; grid-template-columns:/);
   assert.match(css, /\.viz-hero-top \{ display: grid; grid-template-columns:/);
-  assert.match(page, /<div className="k-row inv-actions">/);
+  // (changed on purpose, 30 Dec 2026, the owner's approved company page: the buttons are a file of their own, beside the name on a computer and under the price on a phone)
+  assert.match(page, /\{!phone && buttons\}/); assert.match(page, /foot=\{phone && <>\{buttons\}\{badges\}<\/>\}/); assert.match(read("src/components/company/CompanyButtons.tsx"), /<div className="k-row inv-actions">\{watch\}/);
   assert.doesNotMatch(page, /inv-head/);
 });
 

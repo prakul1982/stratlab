@@ -49,8 +49,12 @@ test("names in plain words, and the title counts what is drawn", () => {
 
 test("the analysis keeps all it had: its own sections, the statements with their files, the peers, the owners", () => {
   const page = read("src/pages/Research.tsx"), years = read("src/components/company/CompanyYears.tsx"), st = read("src/components/CompanyStatements.tsx");
-  assert.match(page, /<CompanyYears region=\{region\} symbol=\{c\.symbol\} \/>\}\s*<div className="co-full"/);
-  assert.match(page, /<CompanyWebPage /); assert.match(page, /<DeepPart /);
+  // (changed on purpose, 30 Dec 2026, the owner's approved page: one row of boxes holds the deck's sections, the page's tables and what is read from its documents)
+  const full = read("src/components/company/FullAnalysis.tsx"), dive = read("src/pages/DeepDive.tsx");
+  assert.match(page, /<FullAnalysis /); assert.match(full, /<CompanyYears region=\{region\} symbol=\{symbol\}/); assert.match(full, /useDeep\(/); assert.match(page, /useCompanyWeb\(/);
+  // every part that is read on the spot stands in a box: none is made and then left out
+  assert.equal(dive.match(/^export interface Deep \{[\s\S]*?\n.*?DeepBit[^\n]*/m)[0].match(/: \(?DeepBit/g).length, 9);
+  for (const k of ["checks", "growth", "cash", "read", "business", "measures", "plans", "promises", "documents"]) assert.match(full, new RegExp(`deep\\.${k}\\b`), k);
   for (const id of ["co-statements", "co-peers", "co-holding-history"]) assert.match(years, new RegExp(`id: "${id}"`));
   for (const f of ["statements.xlsx", "statements.csv"]) assert.match(st, new RegExp(f.replace(".", "\\.")));
 });

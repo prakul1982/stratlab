@@ -209,13 +209,15 @@ test("the notebook's name box fits its name, and the heatmap has a key (R3-012)"
 });
 
 // the company page's main paths are buttons, not tucked under More: the deep dive, testing a strategy and compare
-test("company page shows Full analysis, Test a strategy and Compare as buttons", async ({ page }) => {
+// (changed on purpose, 30 Dec 2026, the owner's approved company page: the full analysis is one of the four boxes of the page's views; on a phone Compare and Test a strategy are the first things in More, so the price comes first)
+test("company page shows Full analysis, Test a strategy and Compare as buttons", async ({ page }, info) => {
   await page.addInitScript((s) => { localStorage.setItem("sb-demo-auth-token", JSON.stringify(s)); localStorage.setItem("stratlab.tour.v1", "1"); }, {
     access_token: "pro-token", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r",
     user: { id: "u-pro", aud: "authenticated", email: "pro@example.com", role: "authenticated", app_metadata: {}, user_metadata: {} } });
   await page.goto("/research/IN/RELIANCE");
   const main = page.locator("main");
-  await expect(main.getByRole("link", { name: "Full analysis", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("radio", { name: "Full analysis", exact: true })).toBeVisible({ timeout: 30_000 });
+  if (info.project.name === "phone") await page.getByTestId("company-more").click();
   await expect(main.getByRole("link", { name: "Compare", exact: true })).toBeVisible();
   await expect(main.getByRole("button", { name: /Test a strategy/ }).first()).toBeVisible();
 });
