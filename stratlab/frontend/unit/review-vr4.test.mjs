@@ -7,8 +7,9 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("VR4-001: Account's six data cards share the row (3 + 3), not 4 + 2 with the right half of the second row empty", () => {
   const src = read("src/pages/AccountPage.tsx");
-  assert.match(src, /import \{ TileGrid \} from "\.\.\/components\/TileGrid";/);
-  assert.match(src, /<TileGrid className="k-linkcards" fill>\{DATA\.map/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: the six are boxes, three a row)
+  assert.match(src, /className="set-boxes acc-data">\{DATA\.map/);
+  assert.match(read("src/pages/account.css"), /\.acc-data \{ --n: 3; \}/);
   assert.doesNotMatch(src, /<div className="k-linkcards">/);
 });
 

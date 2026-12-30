@@ -14,7 +14,8 @@ test("VR3-001, VR3-009: two or three cards of a group page or a file list share 
   assert.match(hook, /fill && kids\.length >= 2 && kids\.length < fit \? kids\.length : fillCols\(kids\.length, fit\)/);
   assert.match(read("src/components/TileGrid.tsx"), /useNoOrphan<HTMLDivElement>\(fill\)/);
   assert.match(read("src/pages/NavPages.tsx"), /<TileGrid className="nav-cards" fill>/);
-  assert.match(read("src/pages/SettingsPage.tsx"), /<TileGrid className="k-linkcards" fill>/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: Settings' three boxes stand three in a row)
+  assert.match(read("src/pages/SettingsPage.tsx"), /<SetBoxes n=\{3\}>/);
   // the old behaviour for every other grid is untouched
   const { fillCols } = await import("../src/lib/noOrphan.ts");
   assert.equal(fillCols(5, 4), 3);
@@ -61,7 +62,7 @@ test("VR3-007: the saved-screen email box is level with the name box, its group 
 });
 
 test("VR3-008: 'Save this password for next time' has a line of its own under the password box", () => {
-  assert.match(read("src/components/ConnectedAccounts.tsx"), /<div className="k-field wide"><CheckField label="Save this password for next time"/);
+  assert.match(read("src/components/ConnectedAccounts.tsx"), /<\/div>\n[^\n]*\n[^\n]*\n[^\n]*<CheckField label="Save this password for next time"/);
 });
 
 test("VR3-010: Deep dive's look-back box is as wide as its words and its button stays beside it", () => {

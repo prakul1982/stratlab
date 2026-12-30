@@ -152,10 +152,11 @@ test("DP2-023, DP1-023, DP2-024: plain 'Sent by', no address printed, a far leve
 
 test("DP2-030: the daily report isn't shown ticked on Free; an empty email box says where alerts go; Daily explains itself", () => {
   const s = read("src/components/AlertSettings.tsx");
-  assert.match(s, /<CheckField checked=\{canReport && alerts\.daily\} disabled=\{!canReport\}/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: a switch, off on a plan without the report as the tick was)
+  assert.match(s, /on=\{canReport && daily\} disabled=\{!canReport \|\|/);
   // (updated on purpose, site76 LIVE14B-014: the sign-in address needs confirming too, as the test button's line says)
   assert.match(s, /hint=\{!alerts\.email\.trim\(\) && me\.email \? "Empty: alerts go to the email you sign in with, once it is confirmed\." : undefined\}/);
-  assert.match(s, /k-hint-line k-form-wide" data-testid="alert-where"/);
+  assert.match(s, /k-hint-line" data-testid="alert-where"/);
   const n = read("src/components/NewslettersCard.tsx");
   assert.match(n, /if \(plan\) \{ setAsked\(\{ key, plan \}\); return; \}/);
   assert.match(n, /disabled: busy === key \};/);
@@ -175,18 +176,19 @@ test("DP2-031: Account lists every kept limit and the trial's days left", () => 
   assert.equal(acct.trialUse({ ...me, trial: { started: true, active: false, ends_at: "2026-10-30T18:30:00+00:00", available: false, days: 5 } }),
     "0 of 1 · trial ended on 30 Oct");
   const p = read("src/pages/AccountPage.tsx");
-  assert.match(p, /api<\{ rows: KeptLimit\[\] \}>\("\/me\/limits"\)/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: the kept limits are rows of Settings' "Your usage", from GET /me/usage, which holds every row of /me/limits)
+  assert.match(p, /<ClosestCard \/>/);
+  assert.match(read("../backend/app/main.py"), /rows \+= \[\{"key": r\["key"\], "label": USAGE_LABELS\.get/);
   assert.match(p, /row\[0\] === "Given by StratLab" \? \[row\[0\], `\$\{row\[1\]\}\. Nothing renews and there's nothing to cancel\.`\]/);
 });
 
 test("DP2-034, DP2-035: My stocks says what starts it; the invite page says its title once, and is linked from Account", () => {
   assert.match(read("src/pages/NewsPage.tsx"), /tab === "mine"\s*\? <Card><EmptyState title="No My Stocks briefs yet" action=\{\{ label: "Add to your watchlist", to: "\/research" \}\}>/);
   const i = read("src/pages/InvitePage.tsx");
-  assert.match(i, /<CardHead title="Friends and free time"/);
+  assert.match(i, /<CardHead title="What you get" \/>/);          // (changed on purpose, 30 Dec 2026, Invite friends as approved: four cards, a row for each thing you get)
   assert.equal(i.split('label="Your invite link"').length - 1, 1);
-  assert.match(i, /<ul className="k-list">\{youGetLines\(v, paid\)/);
-  const lines = inv.youGetLines({}, "basic");
-  assert.equal(lines.length, 4);
-  assert.equal(lines[3], "You're on Basic, so it's kept for you and starts only if your Basic plan stops.");
-  assert.match(read("src/pages/AccountPage.tsx"), /<Link to="\/invite" className="btn outline sm">Your invite link<\/Link>/);
+  assert.match(i, /\{youGet\(v\)\.map\(\(g\) => <LineRow/);
+  assert.equal(inv.youGet({}).length, 3);
+  assert.equal(inv.youStart("basic"), "You're on Basic, so it's kept for you and starts only if your Basic plan stops.");
+  assert.match(read("src/pages/AccountPage.tsx"), /<Link to="\/invite" className="btn quiet">Your invite link<\/Link>/);
 });

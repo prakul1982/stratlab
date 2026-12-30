@@ -73,18 +73,18 @@ export function RulesPicture({ got, children }: { got: Dot[] | null | "none"; ch
   const nav = useNavigate();
   const rows = useMemo(() => all.filter((d) => (market === "all" || d.market === market) && d.gap != null), [got, market]); // eslint-disable-line react-hooks/exhaustive-deps
   const beat = rows.filter((d) => d.gap! >= 0.05).length, fate = useMemo(() => rulesFate(rows), [rows]);
+  const words = (t: number) => (byGap ? (t === 0 ? "Same as holding" : `${Math.abs(t)} ${t < 0 ? "behind" : "ahead"}`) : t === 0 ? "0%" : pct(t, 0));
   const pic = useMemo(() => {
     if (w < 80 || h < 60 || !rows.length) return null;
     const v = (d: Dot) => (byGap ? d.gap! : d.ret), scale = axisScale(rows.map(v), { n: w > 640 ? 7 : 4, zero: true, whole: true }), side = 14;
     const X = (n: number) => side + Math.max(0, Math.min(1, placeOn(scale, n))) * (w - 2 * side);
     const put = packBubbles(rows.map((d): Bubble => ({ id: d.id, name: d.name, value: X(v(d)), size: 1 })), w, h - FOOT, { min: 0, max: w, big: w > 640 ? 8.5 : 7, small: 4 });
     // the marks that are named: "same as holding" first, the two ends, then the others where there is room for the words (a phone)
-    const at = (t: number) => Math.max(24, Math.min(w - 30, X(t))), said: number[] = [];
+    const half = (t: number) => words(t).length * 3.4 + 2, at = (t: number) => Math.max(half(t), Math.min(w - half(t), X(t))), said: number[] = [];
     for (const t of [0, scale.ticks[0], scale.ticks[scale.ticks.length - 1], ...scale.ticks]) if (scale.ticks.includes(t) && said.every((q) => Math.abs(at(q) - at(t)) >= 92)) said.push(t);
     return { X, at, said, ticks: scale.ticks, put };
   }, [rows, byGap, w, h]);
   const hit = pic?.put.find((p) => p.id === on), dot = rows.find((d) => d.id === on);
-  const words = (t: number) => (byGap ? (t === 0 ? "Same as holding" : `${Math.abs(t)} ${t < 0 ? "behind" : "ahead"}`) : t === 0 ? "0%" : pct(t, 0));
   if (got === "none") return null;                       // the library couldn't be read: the rest of the page stands without it
   return (
     <Box title={got === null ? "Rules StratLab tested itself" : rulesTitle(rows.length, beat, fate.passed)} label="The rules StratLab tested" testId="trade-rules" tools={

@@ -1,5 +1,6 @@
 // Review DH (25 Oct 2026): tax report, Tax tools, ITR export and the money calendar, the frontend side.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -7,20 +8,21 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("DH-003, DH-006: the tax report leads with the year's total and what is payable with the interest", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
-  const head = src.indexOf("<SalesPicture label={y.label}");
-  assert.ok(head > 0 && head < src.indexOf('<Card id="tax-first">'));          // above the upload card (changed on purpose, web246: the redesigned page, the figures are the picture's own row)
+  const src = taxReport();
+  const head = src.indexOf('{ id: "tax-total", open: "wide"');
+  assert.ok(head > 0 && head < src.indexOf('{ id: "tax-gains"') && head < src.indexOf('{ id: "tax-sales"'));          // above the rest (changed on purpose, 30 Dec 2026, the tax report as approved: it is the first card; a year with nothing in it has the upload card alone); (changed on purpose, web246: the redesigned page, the figures are the picture's own row)
   assert.match(src, /Payable now, with interest/);
-  assert.match(src, /data-testid="tax-payable-locked"/);
+  assert.match(src, /testId="tax-payable-locked"/);
   assert.match(src, /as the return rounds it \(sections 288A and 288B\$\{t\.sections \? " of the 1961 Act" : ""\}\)/);   // (updated on purpose, LIVE9B-018)
   assert.match(src, /y\.exemption\.used > 0 && <Meter/);                            // no blue sliver at ₹0
   assert.doesNotMatch(src, /const FIRST_SALES = 10;/);      // (changed on purpose, site87: every sale, no "Show all"; the table is a block sized to the screen)
 });
 
 test("DH-005, DH-007: the gains table shows the losses and adds up; F&O lines are exit lines", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /Short-term losses this year/);
-  assert.match(src, /foot=\{lossRows\.length \? \{ kind: "Net"/);
+  // (changed on purpose, 30 Dec 2026, the tax report as approved: the net is a line of its own under the rates and the losses)
+  assert.match(src, /<h3>Net<\/h3><FigureLine label="Net" figures=\{\[\{ label: "Gains less losses", value: sum\("gains"\)/);
   assert.match(src, /header: "Exit lines"/);
   assert.doesNotMatch(src, /header: "Trades", numeric: true, cell: \(s\)/);
 });

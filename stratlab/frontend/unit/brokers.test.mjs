@@ -37,10 +37,11 @@ test("the names a page offers", () => {
   assert.equal(B.orList(["Zerodha", "Upstox", "Dhan", "your statement inbox"]), "Zerodha, Upstox, Dhan or your statement inbox");
 });
 
-test("Settings lists every broker in one table, a row each; Holdings reads them again and names the ones open", async () => {
+test("Settings lists every broker in one place, a box each; Holdings reads them again and names the ones open", async () => {
   const c = read("src/components/ConnectedAccounts.tsx");
-  assert.match(c, /<DataTable label="Broker logins" columns=\{columns\} rows=\{rows\}/);
-  assert.match(c, /rowAttrs=\{\(b\) => \(\{ id: b\.id, "data-testid": `broker-\$\{b\.key\}` \}\)\}/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: one row of boxes for the logins, the files and the emails, each login still named by its own id)
+  assert.match(c, /<OpenBoxes label="Your broker" boxes=\{boxes\}/);
+  assert.match(c, /data-testid=\{`broker-\$\{b\.key\}`\}/);
   assert.match(c, /\/connect\/\$\{key\}\/confirm/);
   assert.match(c, /r === "refused" \? `\$\{name\} didn't allow this login yet\. Upload your holdings file or forward your statement instead\.`/);
   const h = read("src/pages/HoldingsPage.tsx");

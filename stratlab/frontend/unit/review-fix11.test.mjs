@@ -120,7 +120,9 @@ test("LIVE10B-010: My space's net worth line is coloured by its own direction, f
 
 test("LIVE10B-043: Settings says a holdings import's day once, in India's time", () => {
   const page = read("src/pages/SettingsPage.tsx");
-  assert.match(page, /note=\{h\?\.source && h\.updated_at \? noun\(h\.count, "stock", "stocks"\) : note\(h, noun\(h\?\.count, "stock", "stocks"\)\)\}/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: the count is the box's tag, the day is said once in its line)
+  assert.match(page, /tag=\{tag\(h, "stock", "stocks"\)\}/);
+  assert.match(page, /line=\{h\?\.source \? `Imported once from [^\n]*: note\(h, /);
   assert.match(page, /on \$\{fmtDate\(h\.updated_at, \{ year: false, tz: "Asia\/Kolkata" \}\)\}/);
 });
 

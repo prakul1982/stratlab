@@ -8,7 +8,6 @@ import { CsvButton, DataTable, EmptyState, Notes, type Column } from "../compone
 import { BoxRow, FallBars, FigureTiles, IndexBars, Rows, SplitBar, Tag, Turn, PARTS, type Tint } from "../components/kit/blocks";
 import { BehindPart, HowMade, type BehindRow } from "../components/viz";
 import { themeRows, themeShares, THEME_COLS, FLAG_COLS, CHANGE_COLS, changeLines, type FlagsThemes } from "./XrayThemes";
-import "../components/money/rows.css";
 
 /* Everything under the X-ray's picture, as approved on 29 Dec 2026: the return beside each index, the largest holdings, what it is made of, past falls, the funds, the filings and
  * what changed stand open; each one's full table is a box. Every figure is the server's (backend/app/xray.py). */

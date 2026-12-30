@@ -1,0 +1,6 @@
+/* A holding from its first day to its last on the scale of the whole list (SpanBar.tsx) */
+.span { flex: 1 1 260px; display: grid; grid-template-columns: 88px minmax(40px, 1fr) 88px; align-items: center; gap: 12px; min-width: 0; } .span-day { color: var(--muted); font-size: 13.5px; white-space: nowrap; } .span-day:first-child { text-align: right; }
+.span-track { position: relative; height: 11px; border-radius: 6px; background: var(--chip); } .span-track u { position: absolute; top: 0; bottom: 0; min-width: 4px; border-radius: 6px; background: var(--tk); transform-origin: left; animation: kb-x 380ms var(--ease) backwards; }
+.span-track s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+@media (max-width: 640px) { .span { flex: 1 0 100%; grid-template-columns: auto minmax(30px, 1fr) auto; gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .span-track u { animation: none; } }

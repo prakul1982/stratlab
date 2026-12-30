@@ -54,7 +54,8 @@ test("account: profile, plan and usage, invoices, sign-in and your data", async 
   const errors = await signIn(page, request, u, "/account");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Account" })).toBeVisible({ timeout: 30_000 });
-  for (const h of ["Profile", "Plan and usage", "Invoices", "Sign-in and security", "Your data"]) await expect(main.getByRole("heading", { name: h })).toBeVisible();
+  // (changed on purpose, 30 Dec 2026, Account as approved: "Plan and usage" is "Your plan", signing out is in Profile, the limits are the nearest four with the rest in Settings)
+  for (const h of ["Profile", "Your plan", "Closest to a limit", "Invoices", "Shared research links", "Your data"]) await expect(main.getByRole("heading", { name: h })).toBeVisible();
 
   // who you are, as the app knows it
   const profile = main.locator("#profile");
@@ -62,7 +63,7 @@ test("account: profile, plan and usage, invoices, sign-in and your data", async 
   await expect(profile).toContainText(u.email);
   await expect(profile.getByText("Signed in with")).toBeVisible();
   await expect(profile).toContainText("Google");
-  await expect(main.locator("#plan")).toContainText("Backtests this month");
+  await expect(main.getByRole("link", { name: "See all usage" })).toHaveAttribute("href", "/settings#usage");
   await expect(main.getByText("Details on your invoices")).toBeVisible();
 
   // features that used to sit on this page have their own pages now
@@ -125,8 +126,8 @@ test("account: a plan the owner gave says so, with nothing to renew or cancel; t
   const errors = await signIn(page, request, u, "/account", null);          // a session that doesn't say how they signed in
   const main = page.locator("main");
   const plan = main.locator("#plan");
-  await expect(plan.getByText("Given by StratLab")).toBeVisible({ timeout: 30_000 });
-  await expect(plan.locator(".k-rows > div", { hasText: "Given by StratLab" })).toContainText("No end date");
+  await expect(plan.locator("dt", { hasText: "Given by StratLab" })).toBeVisible({ timeout: 30_000 });
+  await expect(plan.locator("dl > div", { hasText: "Given by StratLab" })).toContainText("No end date");
   await expect(plan).not.toContainText(/Renews on|Ends on|2099/);
   await expect(main.getByRole("button", { name: "Cancel subscription" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Compare plans" })).toHaveAttribute("href", "/plans");
@@ -148,16 +149,14 @@ test("account: Free's limits match the Plans page, and deleting all your data as
   });
   const errors = await signIn(page, request, u, "/account");
   const main = page.locator("main");
-  const plan = main.locator("#plan");
-  await expect(plan.getByText("Company analyses this month")).toBeVisible({ timeout: 30_000 });
-  for (const [label, n] of [["Company analyses this month", plans.free.deepdives_per_month]] as const) {
-    const row = plan.locator(".k-rows > div", { hasText: label });
-    await expect(row).toContainText(new RegExp(`(of ${n}$|Free has ${n} a month)`));
-  }
+  // (changed on purpose, 30 Dec 2026, Account as approved: the limits are rows of Settings' "Your usage")
+  await expect(main.getByTestId("near-theme").or(main.locator("#usage li").first()).first()).toBeVisible({ timeout: 30_000 });
+  await page.goto("/settings#usage");
+  for (const [row, n] of [["deepdive", plans.free.deepdives_per_month], ["deck", plans.free.decks_per_month], ["theme", plans.free.themes_per_month]] as const)
+    await expect(main.getByTestId(`usage-${row}`)).toContainText(new RegExp(`( of ${n}$|Free has ${n} a month)`), { timeout: 30_000 });
   // (changed on purpose, price102: the owner's GTM P2, Free makes one theme deck a month as a PDF, so the row counts it like the others)
   expect(plans.free.decks_per_month).toBe(1);
-  await expect(plan.locator(".k-rows > div", { hasText: "Slide decks this month" })).toContainText(new RegExp(`(of ${plans.free.decks_per_month}$|Free has ${plans.free.decks_per_month} a month)`));
-  await expect(plan.locator(".k-rows > div", { hasText: "New themes this month" })).toContainText(new RegExp(`of ${plans.free.themes_per_month}$`));
+  await page.goto("/account");
   // "Contact us" once on the page
   await expect(main.getByRole("link", { name: "Contact us" })).toHaveCount(1);
   // your own copy of everything, as one JSON file, with no secrets in it
@@ -228,7 +227,7 @@ test("settings: each section is a step in the history, so Back returns to the on
   await page.goBack();
   await expect(page).toHaveURL(/\/settings#experience$/);
   await expect(nav.getByRole("radio", { name: "Experience" })).toHaveAttribute("aria-checked", "true");
-  await expect(main.getByRole("heading", { name: "What you see first" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: /^What you're here for/ })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(nav.getByRole("radio", { name: "Notifications" })).toHaveAttribute("aria-checked", "true");
@@ -245,22 +244,26 @@ test("settings: notifications keep their settings, with the alerts, StratLab ema
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible({ timeout: 30_000 });
   const nav = main.getByRole("radiogroup", { name: "Settings sections" });
-  await expect(nav.getByRole("radio")).toHaveText(["Notifications", "Experience", "Connected accounts", "Family", "Connection check", "Your usage"]);       // (changed on purpose, rel106 merging lane-feat111: Settings has a Family section)
+  for (const [i, name] of ["Notifications", "Experience", "Connected accounts", "Family", "Connection check", "Your usage"].entries()) await expect(nav.getByRole("radio").nth(i)).toHaveAccessibleName(name);       // (changed on purpose, the overhaul of 29 Dec 2026: each is a box with a line under its name)
+  //        // (changed on purpose, rel106 merging lane-feat111: Settings has a Family section)
   await expect(nav.getByRole("radio", { name: "Notifications" })).toHaveAttribute("aria-checked", "true");
-  for (const h of [/^Paper-trade alerts/, /^Newsletters/]) await expect(main.getByRole("heading", { name: h })).toBeVisible({ timeout: 30_000 });
-  await expect(main.getByRole("heading", { name: "Emails from StratLab" })).toBeVisible();
+  for (const h of [/^Where messages go/, /^Newsletters/]) await expect(main.getByRole("heading", { name: h })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: /^What to send/ })).toBeVisible();
 
   // alerts: what to send and where, one Save, the same call as before
-  await main.getByRole("checkbox", { name: "A short report after each market closes" }).uncheck();
+  // (changed on purpose, the overhaul of 29 Dec 2026: what to send is three switches, each kept as it is pressed; Save keeps the two addresses)
+  await main.getByRole("switch", { name: "Daily report" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "The daily report is off." })).toBeVisible();
+  await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).alerts).toMatchObject({ daily_report: false });
   await main.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Alert settings saved." })).toBeVisible();
-  await expect.poll(async () => (await (await request.get(`${API}/me`, { headers: auth(u) })).json()).alerts).toMatchObject({ daily_report: false });
+  await expect(main.getByRole("switch", { name: "Daily report" })).toHaveAttribute("aria-checked", "false");
   await expect(main.getByRole("link", { name: "Get the app" }).first()).toHaveAttribute("href", "/app");
 
   // StratLab emails: tips and reminders
-  const tips = main.getByRole("checkbox", { name: "Tips and reminders" });
-  await expect(tips).toBeChecked();
-  await tips.uncheck();
+  const tips = main.getByRole("switch", { name: "Tips and reminders" });
+  await expect(tips).toHaveAttribute("aria-checked", "true");
+  await tips.click();
   await expect(page.getByRole("status").filter({ hasText: "Tips and reminders are off." })).toBeVisible();
   await expect.poll(async () => (await (await request.get(`${API}/me/emails`, { headers: auth(u) })).json()).tips).toBe(false);
 
@@ -286,7 +289,7 @@ test("settings: what you see first, theme, connected accounts and the connection
   const u = who(281, phone);
   const errors = await signIn(page, request, u, "/settings#experience");
   const main = page.locator("main");
-  await expect(main.getByRole("heading", { name: "What you see first" })).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByRole("heading", { name: /^What you're here for/ })).toBeVisible({ timeout: 30_000 });
   const nav = main.getByRole("radiogroup", { name: "Settings sections" });
   await expect(nav.getByRole("radio", { name: "Experience" })).toHaveAttribute("aria-checked", "true");
 
@@ -312,10 +315,10 @@ test("settings: what you see first, theme, connected accounts and the connection
   await nav.getByRole("radio", { name: "Connected accounts" }).click();
   await expect(page).toHaveURL(/\/settings#accounts$/);
   const cards = main.locator("#accounts");
-  await expect(cards.getByRole("link", { name: /^My Holdings/ })).toHaveAttribute("href", "/holdings");
-  await expect(cards.getByRole("link", { name: /^Mutual funds statement/ })).toHaveAttribute("href", "/money/mutual-funds");
-  await expect(cards.getByRole("link", { name: /^Broker tradebooks/ })).toHaveAttribute("href", "/tax-report");
-  await expect(cards).toContainText(/Nothing uploaded yet|updated/);
+  await expect(cards.getByRole("link", { name: "Open holdings" })).toHaveAttribute("href", "/holdings");
+  await expect(cards.getByRole("link", { name: "Open mutual funds" })).toHaveAttribute("href", "/money/mutual-funds");
+  await expect(cards.getByRole("link", { name: /^(Upload a tradebook|Open the tax report)$/ })).toHaveAttribute("href", "/tax-report");
+  await expect(cards).toContainText(/None yet|Updated/);
   await expect(cards).not.toContainText("Checking…", { timeout: 30_000 });
   await sane(page, errors, phone);
   await shot(page, "settings-accounts", phone);
@@ -323,7 +326,7 @@ test("settings: what you see first, theme, connected accounts and the connection
   // connection check
   await nav.getByRole("radio", { name: "Connection check" }).click();
   await main.getByRole("button", { name: "Run check" }).click();
-  for (const t of ["Signed in", "StratLab server", "Your account"]) await expect(main.locator(".k-line-text", { hasText: t }).first()).toBeVisible({ timeout: 30_000 });
+  for (const t of ["Signed in", "StratLab server", "Your account"]) await expect(main.getByTestId("check-row").filter({ hasText: t }).first()).toBeVisible({ timeout: 30_000 });
   await expect(main.getByRole("button", { name: "Run check" })).toBeEnabled({ timeout: 30_000 });
   await sane(page, errors, phone);
   await shot(page, "settings-check", phone);
@@ -335,7 +338,7 @@ test("get the app: install and phone notifications have their own page", async (
   const errors = await signIn(page, request, who(287, phone), "/app");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1, name: "Get the app" })).toBeVisible({ timeout: 30_000 });
-  await expect(main.getByRole("heading", { name: "Install StratLab" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "StratLab on your phone" })).toBeVisible();
   await expect(main.getByRole("heading", { name: "Notifications on this device" })).toBeVisible();
   await expect(main.getByRole("button", { name: /Turn on notifications|Send a test/ })).toBeVisible();
   await sane(page, errors, phone);
@@ -349,7 +352,7 @@ test("the alerts page points at Settings for where alerts go and what to send", 
   await expect(page.locator("main").getByRole("link", { name: "Where alerts go and what to send" })).toHaveAttribute("href", "/settings#notifications");
   await page.locator("main").getByRole("link", { name: "Where alerts go and what to send" }).click();
   await expect(page).toHaveURL(/\/settings#notifications$/);
-  await expect(page.locator("main").getByRole("heading", { name: /^Paper-trade alerts/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("main").getByRole("heading", { name: /^Where messages go/ })).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
@@ -360,7 +363,7 @@ test("invite: the link has its own page", async ({ page, request }, info) => {
   await expect(page.locator("main").getByLabel("Your invite link")).toHaveValue(/\/\?ref=/, { timeout: 30_000 });
   // a Pro user (given by the owner) is told what they actually get: time kept for when Pro stops, never "a month of Basic" now
   const words = page.getByTestId("invite-reward-line");
-  await expect(words).toContainText("You're on Pro, so it's kept for you and starts only if your Pro plan stops.");
+  await expect(page.getByTestId("invite-start")).toContainText("You're on Pro, so it's kept for you and starts only if your Pro plan stops.");
   await expect(words).not.toContainText("You get a month of Basic");
   await expect(page.locator("main")).not.toContainText(/Use: \d|Extra: \d/);
   await sane(page, errors, phone);

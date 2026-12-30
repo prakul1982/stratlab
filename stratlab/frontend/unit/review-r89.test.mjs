@@ -16,8 +16,8 @@ test("R88-007: the landing FAQ answers what it costs and how to cancel, in the r
   assert.ok(cost);
   const a = faqText(cost);
   assert.match(a, /The Free plan costs nothing/);
-  assert.match(a, /Account → Plan and usage/);                     // the section's real name, as /refunds says it
-  assert.match(read("src/content/legal.ts"), /Account → Plan and usage → Cancel subscription/);
+  assert.match(a, /Account → Your plan/);                     // the section's real name, as /refunds says it
+  assert.match(read("src/content/legal.ts"), /Account → Your plan → Cancel subscription/);
   assert.match(a, /stratlab\.studio\/plans/);
   assert.match(a, /stratlab\.studio\/refunds/);
   assert.doesNotMatch(a, /₹\d|\$\d/);                               // no price written here to go stale; the Plans page has them

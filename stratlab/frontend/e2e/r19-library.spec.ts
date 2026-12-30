@@ -70,20 +70,21 @@ test("a theme read is offered as already read, says when it was updated, and Ref
 test("Settings' Your usage lists every limit as the server counts it", async ({ page }, info) => {
   const me = who(info, 1);
   const errors = await open(page, "/settings#usage", "Your usage", me.session);
-  const table = page.getByRole("table", { name: "Your usage" });
-  await expect(table).toBeVisible();
+  // (changed on purpose, the overhaul of 29 Dec 2026: a row with a bar for each limit, those that start again by themselves beside those that are kept)
+  const rows = page.locator("[data-testid^=\"usage-\"]");
+  await expect(rows.first()).toBeVisible();
   const server = await usageOf(page, me.token);
   expect(server.rows.find((r) => r.key === "refresh")).toBeUndefined();            // (updated on purpose, LIVE7B-002: one daily count)
   // (updated on purpose, FREE-TIER: this user is on Free: 5 fresh AI reads a day and no Refresh)
   expect(server.rows.find((r) => r.key === "research_ai")?.limit).toBe(5);
   expect((server as { refresh_off?: boolean }).refresh_off).toBe(true);
-  await expect(table.getByRole("row")).toHaveCount(server.rows.length + 1);
+  await expect(rows).toHaveCount(server.rows.length + 1);            // the paper sessions too
   for (const r of server.rows) {
-    const row = table.getByRole("row").filter({ hasText: r.label });
-    await expect(row).toHaveCount(1);
-    if (r.used != null) await expect(row).toContainText(r.limit == null ? `${r.used} (no limit)` : `${r.used} of ${r.limit}`);
+    const row = page.getByTestId(`usage-${r.key}`);
+    await expect(row).toContainText(r.label);
+    if (r.used != null) await expect(row).toContainText(r.limit == null ? `${r.used}, no limit` : `${r.used} of ${r.limit}`);
   }
-  await expect(table.getByRole("row").filter({ hasText: "Fresh AI reads, refreshes included" })).toContainText("Midnight India time");
+  await expect(page.getByTestId("usage-research_ai")).toContainText("starts again at midnight, India time");
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/r19-usage-${info.project.name}-${scheme}.png`, fullPage: true });

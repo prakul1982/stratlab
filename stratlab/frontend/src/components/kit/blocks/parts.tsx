@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { minusNode } from "../../../lib/format";
 import { IconSquare, type IconName, type Tint } from "./icons";
 import { PARTS } from "./colours";
-import { evenRows, sharesOf, spread } from "./sums";
+import { evenRows, shareText, sharesOf, spread } from "./sums";
 
 export type Tone = "up" | "down" | "due";
 /** The grid of a set of tiles on a computer: even rows with no hole at the end; narrower screens have their own rule (blocks.css). */
@@ -71,15 +71,15 @@ export function SplitBar({ parts, label, of, thin }: { parts: SharePart[]; label
   const list = parts.filter((p) => p.value > 0), total = list.reduce((a, p) => a + p.value, 0), pct = sharesOf(list.map((p) => p.value));
   if (!total) return null;
   return (
-    <div className="kb-split" data-thin={thin ? "" : undefined} role="img" aria-label={`${label}: ${list.map((p, i) => `${p.name} ${pct[i]}%`).join(", ")}`} style={of && of > total ? { width: `${(total / of) * 100}%` } : undefined}>
-      {list.map((p, i) => <i key={p.id} data-tint={tintOf(p, i)} style={{ flexGrow: p.value / total, "--i": i } as CSSProperties} title={`${p.name} ${pct[i]}%`} />)}
+    <div className="kb-split" data-thin={thin ? "" : undefined} role="img" aria-label={`${label}: ${list.map((p, i) => `${p.name} ${shareText(pct[i], p.value)}`).join(", ")}`} style={of && of > total ? { width: `${(total / of) * 100}%` } : undefined}>
+      {list.map((p, i) => <i key={p.id} data-tint={tintOf(p, i)} style={{ flexGrow: p.value / total, "--i": i } as CSSProperties} title={`${p.name} ${shareText(pct[i], p.value)}`} />)}
     </div>);
 }
 export function ShareBoxes({ parts, label, cols, testId }: { parts: SharePart[]; label: string; cols?: number; testId?: string }) {
   const list = parts.filter((p) => p.value > 0), pct = sharesOf(list.map((p) => p.value)), g = grid(list.length, cols);
   const words = (p: SharePart, i: number) => (
     <>{p.icon ? <IconSquare icon={p.icon} tint={tintOf(p, i)} size={34} /> : <i className="kb-dot" data-tint={tintOf(p, i)} aria-hidden="true" />}
-      <span className="kb-words"><b>{p.name}</b>{(p.text != null || p.note) && <em>{p.text}{p.text != null && p.note ? ", " : ""}{p.note}</em>}</span><strong>{pct[i]}%</strong></>);
+      <span className="kb-words"><b>{p.name}</b>{(p.text != null || p.note) && <em>{p.text}{p.text != null && p.note ? ", " : ""}{p.note}</em>}</span><strong>{shareText(pct[i], p.value)}</strong></>);
   return (
     <ul className="kb-shares" aria-label={label} data-testid={testId} style={g.set}>
       {list.map((p, i) => <li key={p.id} style={g.at(i)} data-id={p.id}>{p.to ? <Link className="kb-share" to={p.to}>{words(p, i)}</Link> : p.onOpen ? <button type="button" className="kb-share" onClick={p.onOpen}>{words(p, i)}</button> : <div className="kb-share">{words(p, i)}</div>}</li>)}

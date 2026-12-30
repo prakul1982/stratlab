@@ -2,18 +2,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-const { byGroup, dateGroup, evenRows, inDays, sharesOf, sides, spread, topAndOthers } = await import("../src/components/kit/blocks/sums.ts");
+const { byGroup, dateGroup, evenRows, inDays, shareText, sharesOf, sides, spread, topAndOthers } = await import("../src/components/kit/blocks/sums.ts");
 const { iconFor } = await import("../src/components/kit/blocks/iconFor.ts");
 const src = new URL("../src/", import.meta.url), read = (f) => readFileSync(new URL(f, src), "utf8");
 
-test("shares of a whole add up to exactly 100, and a part that is there never says 0%", () => {
+test("shares of a whole add up to exactly 100, and a part that is there never says 0%: a tiny one is said in words, and takes nothing from another", () => {
   for (const v of [[1, 1, 1], [2, 1], [100000, 1], [33.33, 33.33, 33.34], [5, 0, 5], [1e7, 3, 2, 1], Array.from({ length: 13 }, (_, i) => i + 1)]) {
     const s = sharesOf(v);
     assert.equal(Math.round(s.reduce((a, b) => a + b, 0) * 10), 1000, String(v));
-    v.forEach((x, i) => assert.equal(s[i] > 0, x > 0, `${v} ${i}`));
+    v.forEach((x, i) => { assert.equal(shareText(s[i], x) !== "0%", x > 0, `${v} ${i}`); assert.ok(Math.abs(s[i] - (x / v.reduce((a, b) => a + b, 0)) * 100) < 0.1, `${v} ${i}`); });
   }
   assert.deepEqual(sharesOf([0, 0]), [0, 0]);
   assert.deepEqual(sharesOf([1, 1, 1], 0), [34, 33, 33]);
+  assert.deepEqual([shareText(0, 5), shareText(0, 0), shareText(12.6, 5), shareText(0, 5, 0)], ["under 0.1%", "0%", "12.6%", "under 1%"]);
 });
 test("a row of tiles is even: none stands alone on a second line", () => {
   for (let n = 2; n <= 12; n += 1) { const g = evenRows(n, spread(n)); assert.ok(Math.max(...g.span) < g.tracks, `${n} tiles`); }

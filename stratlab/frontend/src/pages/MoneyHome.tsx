@@ -25,7 +25,6 @@ import { BoxRow, DateList, FigureLine, FigureTiles, MonthBars, Rows, ShareBoxes,
 import { Climb } from "../components/money/Climb";
 import { Behind, BehindPart, CalmHead, cutSpan, DateLine, HowMade, isSpan, Lines, Pick, PictureWait, PopButton, SpanPick, ViewControls, type LineOf } from "../components/viz";
 import { SeeCalendar } from "./SpaceHomes";
-import "../components/money/rows.css";
 import "./moneyhome.css";
 
 /* /money, "Your money" (Release 246, the calm rule): what you own day by day, the year's tax and what it comes from, the dates ahead on one line, and the rest of

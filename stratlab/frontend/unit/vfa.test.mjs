@@ -48,7 +48,7 @@ test("VR1-003, VR1-004, VR1-005: My space's heading says only the market state, 
   // updated on purpose (Release 63 CI UI checker): Paper sessions' Open sits under its figure, as in its no-sessions card, since beside the
   // one-line title it ran 20px into it at 1280; the other five keep the corner link
   // (changed on purpose, cal94, owner 26 Nov: one Calendar fixed in the sidebar): Coming up's corner link is "See calendar", to the one Calendar
-  assert.equal((mine.match(/className="btn quiet sm" to="[^"]+" aria-label="Open [^"]+">Open<\/Link>/g) ?? []).length, 4);   // net worth, P&L, watchlist, paper (30 Dec 2026: Paper's button is the same as the others'; Markets is in its own file)
+  assert.equal((mine.match(/className="btn quiet sm" to="[^"]+" aria-label="Open [^"]+">Open<\/Link>/g) ?? []).length, 5);   // net worth, P&L, watchlist, the empty watchlist, paper (30 Dec 2026: Paper's button is the same as the others'; Markets is in its own file)
   assert.match(read("src/pages/MineMarkets.tsx"), /className="btn quiet sm" to="\/research\/pulse" aria-label="Open market pulse">Open<\/Link>/);
   // (changed on purpose, 30 Dec 2026, the approved My space: a button named Calendar, like each card's own)
   assert.match(mine, /<Link className="btn quiet sm" to="\/calendar" aria-label="Open the calendar" data-testid="see-calendar">Calendar<\/Link>/);

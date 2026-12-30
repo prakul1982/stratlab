@@ -53,7 +53,9 @@ test("R19: every stored shared read shows the one stamp and note, never its own 
 test("R19: Settings has 'Your usage' and Admin has the library's pages, both on the shared pieces", () => {
   const settings = read("src/pages/SettingsPage.tsx");
   assert.match(settings, /value: "usage", label: "Your usage"/);
-  assert.match(settings, /<UsageTable \/>/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: rows with a bar each, in two cards, from the same read)
+  assert.match(settings, /<UsageCards \/>/);
+  assert.match(read("src/components/UsageCards.tsx"), /useUsage\(\)/);
   for (const p of ["kept", "files", "strangers", "results"]) assert.match(read("src/pages/AdminPage.tsx"), new RegExp(`"decks/${p}": load\\(kept, `), p);
   const lib = read("src/pages/admin/LibrarySection.tsx");
   assert.match(lib, /\/admin\/stored/);

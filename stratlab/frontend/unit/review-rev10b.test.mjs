@@ -1,3 +1,4 @@
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,7 +24,7 @@ test("rev10b: US share sales are labelled apart from the Indian totals", async (
   const fmt = (v) => `₹${v}`;
   assert.equal(usSharesNote(500, -20, fmt), "US shares, kept apart from these totals: short-term ₹500, long-term ₹-20 (net).");
   assert.equal(usSharesNote(null, undefined, fmt), null);
-  const report = read("src/pages/TaxReportPage.tsx");
+  const report = taxReport();
   assert.match(report, /label: gainLabel\("st", !!y\.foreign\)/);
   assert.match(report, /usSharesNote\(y\.foreign\.st\.net, y\.foreign\.lt\.net, inr\)/);
   const tools = read("src/pages/money/TaxToolsPage.tsx");

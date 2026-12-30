@@ -38,9 +38,10 @@ test("Settings → Family: consent first, PAN masked, delete asks for the name",
   await page.getByTestId("family-consent").getByRole("checkbox").check();
   await add.click();
   const row = page.getByTestId("family-member");
-  await expect(row).toContainText("Asha Rao (Spouse)", { timeout: 15_000 });
-  await expect(row).toContainText("PAN XXXXXX234F");
-  await expect(row).toContainText("permission recorded on");
+  await expect(row).toContainText("Asha Rao", { timeout: 15_000 });       // (changed on purpose, the overhaul of 29 Dec 2026: the relation, the PAN and the day of the permission are a line each)
+  await expect(row).toContainText("Spouse");
+  await expect(row).toContainText("XXXXXX234F");
+  await expect(row).toContainText("Permission recorded");
   expect(await page.locator("main").innerText()).not.toContain("ABCDE1234F");
   await page.getByRole("button", { name: /Delete Asha Rao/ }).click();
   const del = page.getByRole("button", { name: "Delete Asha Rao", exact: true });

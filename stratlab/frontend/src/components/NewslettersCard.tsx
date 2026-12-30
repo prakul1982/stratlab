@@ -6,9 +6,12 @@ import { HELP } from "../lib/help";
 import type { Cadence, NewsletterPrefs } from "../lib/news";
 import { track } from "../lib/analytics";
 import { Badge, Card, CardHead, ErrorState, PlanNote, Seg, Skeleton } from "./kit";
+import type { IconName, Tint } from "./kit/blocks";
+import { SetBox, SetBoxes, TitleNote } from "./SetBox";
 
 type Key = "market_in" | "market_us" | "my_stocks";
-const ROWS: [Key, string][] = [["market_in", "Market brief: India"], ["market_us", "Market brief: US"], ["my_stocks", "My stocks"]];
+const ROWS: [Key, string, string, IconName, Tint][] = [["market_in", "Market brief: India", "Daily about 4:15 PM India time", "building", "green"], ["market_us", "Market brief: US", "Daily by 5:15 PM New York time", "globe", "blue"],
+  ["my_stocks", "My stocks", "What changed for yours, after each close", "book", "purple"]];
 const CHOICES: [Cadence, string][] = [["daily", "Daily"], ["weekly", "Weekly"], ["off", "Off"]];
 
 /** Which plan a choice needs, or null when this plan allows it. */
@@ -61,24 +64,23 @@ export function NewslettersCard() {
 
   return (
     <Card id="newsletters" label="Newsletters">
-      <CardHead title="Newsletters" info={HELP.newsletters} actions={<Link to="/news" className="btn quiet sm">Read past issues</Link>} />
+      <CardHead title={<>Newsletters <TitleNote>sent to your sign-in email</TitleNote></>} info={HELP.newsletters} actions={<Link to="/news" className="btn quiet sm">Read past issues</Link>} />
       {state === "loading" && <Skeleton label="Loading your newsletter settings" lines={3} />}
       {state === "missing" && <p className="k-small k-muted">Newsletter settings aren't available yet. Check back soon.</p>}
       {state === "error" && <ErrorState title="Couldn't load your newsletter settings" action={{ label: "Try again", onClick: () => setTries((n) => n + 1) }}>They couldn't be read just now.</ErrorState>}
       {state === "ready" && prefs && <>
-        <div>
-          {ROWS.map(([key, title]) => (
-            <div key={key} className="k-line-row stack-narrow">
-              <b>{title}</b>
+        <SetBoxes n={3}>
+          {ROWS.map(([key, title, when, icon, tint]) => (
+            <SetBox key={key} icon={icon} tint={tint} name={title} line={when}>
               <Seg label={title} value={prefs[key]} onChange={(v) => { const plan = needs(prefs, key, v as Cadence); if (plan) { setAsked({ key, plan }); return; } setAsked(null); void set(key, v as Cadence); }}
                 options={CHOICES.map(([c, name]) => {
                   const plan = needs(prefs, key, c);
                   return { value: c, label: plan ? `${name} · ${plan}` : name, disabled: busy === key };
                 })} />
-              {asked?.key === key && <PlanNote plan="basic">The daily {title === "My stocks" ? "My Stocks email" : "Market Brief"} is on the {asked.plan} plan. The weekly one is on every plan.</PlanNote>}
-            </div>
+            </SetBox>
           ))}
-        </div>
+        </SetBoxes>
+        {asked && <PlanNote plan="basic">The daily {asked.key === "my_stocks" ? "My Stocks email" : "Market Brief"} is on the {asked.plan} plan. The weekly one is on every plan.</PlanNote>}
         {/* the first issue after turning one on is the next close's, never today's if the close has passed (R7M-005) */}
         <p className="k-note">A daily brief goes out after each market's close: India about 4:15 PM IST, the US by 5:15 PM New York time, once the closing prices have settled and every stock is counted, on trading days. If you turn one on after that, the first one comes after the next close. The weekly digest comes on Saturday morning.</p>
         {prefs.email ? (

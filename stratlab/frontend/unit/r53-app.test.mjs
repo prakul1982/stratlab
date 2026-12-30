@@ -39,7 +39,9 @@ test("LIVE8B-007 / LIVE8B-025: Account's kept limits are there from the plan bef
   assert.deepEqual(rows.map((r) => acct.keptRow(r)), [["Stock alerts on", "Up to 5"], ["Saved screens", "Up to 2"], ["Holdings kept", "Up to 30"],
     ["Mutual fund schemes kept", "Up to 5"], ["Net worth entries", "Up to 5"], ["Trades the journal keeps", "The last 50"]]);
   assert.deepEqual(acct.plannedKept(null), []);
-  assert.match(read("src/pages/AccountPage.tsx"), /kept \?\? plannedKept\(/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: every limit stands in Settings, the nearest four here; both read these rows until the counts come)
+  assert.match(read("src/lib/usageRows.ts"), /\.\.\.plannedKept\(me\.plan_info/);
+  assert.match(read("src/components/UsageCards.tsx"), /usageLines\(usage \?\? usageOfMe\(me\), me\)/);
 });
 
 test("LIVE8B-004 / LIVE8A-017: the analytics question comes after the page, once it has drawn; a policy's footer waits for its words", () => {

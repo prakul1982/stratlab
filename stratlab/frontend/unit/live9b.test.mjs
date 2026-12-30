@@ -1,5 +1,6 @@
 // LIVE9B (16 Nov 2026 live review, reviewer B): the frontend side of lane fix9b.
 // Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -112,12 +113,12 @@ test("LIVE9B-015: the grid marks itself scrolled", () => {
 });
 
 test("LIVE9B-018: the Act's renumbering said once, and the year's sections named one way", () => {
-  const src = read("src/pages/TaxReportPage.tsx");
+  const src = taxReport();
   assert.match(src, /!\/not yet confirmed\/\.test\(n\) && !\/Income-tax Act, 2025\/\.test\(n\)/);
   assert.match(src, /export function actSections\(text: string, map: Record<string, string> \| null \| undefined\): string/);
   assert.match(src, /\{actSections\(l\.label, t\.sections\)\}/);
   // the helper's rule, run here on its own text
-  const body = src.slice(src.indexOf("export function actSections"), src.indexOf("/** The year's total tax"));
+  const body = src.slice(src.indexOf("export function actSections"), src.indexOf("\n}\n", src.indexOf("export function actSections")) + 2);
   const fn = new Function("text", "map", body.replace(/^export function actSections\([^)]*\): string \{/, "").replace(/\}\s*$/, ""));
   assert.equal(fn("at the special rates (sections 111A, 112A and 112)", { "111A": "196", "112A": "198" }), "at the special rates (sections 196 (111A before), 198 (112A before) and 112)");
   assert.equal(fn("Tax on intraday", { "111A": "196" }), "Tax on intraday");
@@ -132,7 +133,7 @@ test("LIVE9B-020: net worth shares rounded on their own, the snapshots link on t
   const n = read("src/pages/money/NetWorthPage.tsx");
   // (changed on purpose, 30 Dec 2026, Net worth as approved: the shared boxes' shares add up to 100, so the server's own share of each class is the CSV's, and the page says when the two differ)
   assert.match(n, /header: "Share \(%\)", cell: \(x\) => x\.pct, csv: \(x\) => x\.pct/);
-  assert.match(n, /\{moved\(own\) && " Shares add up to 100%/);
+  assert.match(n, /\{moved\(own\) && " Shares are rounded so that they add up to 100%/);
   assert.match(n, /<div className="nw-hist-foot"><p className="k-note">\{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
   assert.doesNotMatch(n, /History: \{hist\.length\}/);
   assert.match(read("src/styles.css"), /\.dd-share \{ display: flex; flex-direction: row-reverse;/);

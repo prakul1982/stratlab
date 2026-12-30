@@ -2490,16 +2490,6 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 .nav-card .k-card-title a:hover { text-decoration: underline; }
 .nav-card-line { margin: 0; flex: 1; color: var(--muted); font-size: var(--t-label); }
 .nav-card-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
-.feat-group { margin-top: var(--s3); }
-.feat-group-title { margin: 0 0 var(--s1); font: 600 12px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.feat-group-title a { color: inherit; text-decoration: none; }
-.feat-group-title a:hover { color: var(--ink); text-decoration: underline; }
-.feat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.feat-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s3); padding: 8px 0; border-bottom: 1px solid var(--line); }
-.feat-list li:last-child { border-bottom: 0; }
-.feat-list li > a { min-width: 180px; color: var(--ink); text-decoration: none; }
-.feat-list li > a:hover { text-decoration: underline; }
-.feat-line { flex: 1 1 260px; min-width: 0; color: var(--muted); font-size: var(--t-label); }
 
 .mine { gap: var(--s5); }
 /* the lede gains its second line when the calendars answer: keep room for it */
@@ -3062,7 +3052,7 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
   .k-page a.link { padding-block: 8px; }
   .k-page button.link { display: inline-flex; align-items: center; min-height: 32px; }
   a.link.tap, .k-page a.link.tap { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
-  .feat-list li > a, .feat-group-title a, .nav-page .k-card-title a { display: inline-flex; align-items: center; min-height: 32px; min-width: 32px; }
+  .feat-group > .k-sub a, .nav-page .k-card-title a { display: inline-flex; align-items: center; min-height: 32px; min-width: 32px; }
 }
 /* net worth: the history's snapshots, each removable on its own */
 .nw-hist-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); }

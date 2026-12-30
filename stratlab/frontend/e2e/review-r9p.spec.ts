@@ -63,18 +63,20 @@ test("R9P-006 and R9P-007: the confirm step says what the rupee charge is in dol
 });
 
 test("R9P-005: the owner viewing as Free sees the AI-reads cap of the viewed plan on Account", async ({ page }) => {
-  const errors = await open(page, "/account", owner, { "stratlab.viewas.v1": "free" });
-  const reads = page.locator(".k-rows > div", { hasText: "Fresh AI reads today" });
+  // (changed on purpose, 30 Dec 2026, Account as approved: every limit is a row of Settings' "Your usage")
+  const errors = await open(page, "/settings#usage", owner, { "stratlab.viewas.v1": "free" });
+  const reads = page.getByTestId("usage-research_ai");
   // (updated on purpose, FREE-TIER: the viewed plan, Free, has 5 fresh AI reads a day now, no longer Basic's 60)
-  await expect(reads).toContainText(/\d+ of 5 \(not enforced for you as an admin\)/, { timeout: 30_000 });
+  await expect(reads).toContainText(/5 a day, not enforced for you as an admin/, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
 test("R9P-005: Account's AI builds line carries the daily cap a Pro plan has, as the Plans card does", async ({ page }) => {
   await page.route(`${API}/me`, edited((j) => ({ ...j, plan: "pro", paid_plan: "pro", usage: { ...j.usage, ai_limit: null, ai_builds_per_day: 200 } })));
-  const errors = await open(page, "/account", visitor);
-  const builds = page.locator(".k-rows > div", { hasText: "AI builds this month" });
-  await expect(builds).toContainText(/\d+ \(unlimited; up to 200 a day\)/, { timeout: 30_000 });
+  await page.route(`${API}/me/usage`, edited((j) => ({ ...j, rows: j.rows.map((r: { key: string }) => (r.key === "ai" ? { ...r, limit: null, left: null } : r)) })));
+  const errors = await open(page, "/settings#usage", visitor);
+  const builds = page.getByTestId("usage-ai");
+  await expect(builds).toContainText(/up to 200 a day/, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 

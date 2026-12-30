@@ -1,4 +1,5 @@
 // Lane site76: the LIVE14A / LIVE14B site findings (live review after Release 75, Wed 18 Nov 2026). Run: npm run test:unit
+import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -157,7 +158,7 @@ test("LIVE13A-023: /news's heading is its menu name", () => {
 
 test("LIVE14B-011 / LIVE14B-010: the funds page's count line names no plan; the tax table's head is 'Tax'", () => {
   assert.match(read("src/pages/money/MutualFundsPage.tsx"), /<p className="k-note">\{schemes\.length\} of \{view\.limit\} free schemes used\.<\/p>/);
-  assert.match(read("src/pages/TaxReportPage.tsx"), /<FigureTable label="Where the tax comes from" header="Tax" valueHeader="Amount"/);
+  assert.match(taxReport(), /<FactBoxes label="Where the tax comes from"/);      // (changed on purpose, 30 Dec 2026, the tax report as approved: four boxes, each a tax with its amount and what it is, in place of a table)
 });
 
 test("LIVE14B-015: the breadth card after the close says its day twice at most (eyebrow and column), no 'Prices as of' foot", () => {

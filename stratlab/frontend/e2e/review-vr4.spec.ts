@@ -17,7 +17,8 @@ async function open(page: Page, path: string, s: object, tour = true) {
 test("VR4-001: Account's six data cards share the rows, three and three, on a desktop", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "a desktop layout");
   await open(page, "/account", ADMIN);
-  const tiles = page.locator("#data .k-linkcards > *");
+  // (changed on purpose, 30 Dec 2026, Account as approved: boxes, still three and three)
+  const tiles = page.locator("#data .acc-data > *");
   await expect(tiles).toHaveCount(6);
   const tops = await tiles.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   const rows = [...new Set(tops)];

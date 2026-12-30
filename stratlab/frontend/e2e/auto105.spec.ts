@@ -112,8 +112,10 @@ test("loop 3: the Invite page states the invite bonus and this month's count", a
   const me = who(info, 3);
   await signedIn(page, me.session);
   await page.goto("/invite");
-  await expect(page.getByTestId("invite-bonus-line")).toContainText("you both get 5 more backtests that month (for up to 5 friends a month; 0 of 5 this month)", { timeout: 30_000 });
-  await expect(page.getByTestId("invite-status")).toContainText("This month: extra backtests from invites");
+  await expect(page.getByTestId("invite-bonus-line")).toContainText("You both get 5 more backtests that month, for up to 5 friends a month.", { timeout: 30_000 });
+  // (changed on purpose, 30 Dec 2026, Invite friends as approved: the counts are boxes)
+  await expect(page.getByTestId("earned-bonus")).toContainText("Extra backtests, this month");
+  await expect(page.getByTestId("earned-ran")).toContainText("0 of 5");
 });
 
 test("4 and 5: Admin → Growth and sign-up emails shows the growth loops with both switches off until the owner turns them on", async ({ page }) => {

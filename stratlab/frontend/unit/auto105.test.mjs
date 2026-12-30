@@ -57,8 +57,9 @@ test("loop 1: the guest's next step says what an account gives, and the pick goe
 });
 
 test("loop 3: the invite bonus in words, with this month's count", () => {
-  assert.equal(invite.bonusLine({ bonus: 5, bonus_cap: 5, bonus_used: 2 }),
-    "When a friend who joined with your link runs their first backtest, you both get 5 more backtests that month (for up to 5 friends a month; 2 of 5 this month).");
+  // (changed on purpose, 30 Dec 2026, Invite friends as approved: step 2 says it, and the month's count is a box with a bar)
+  assert.equal(invite.bonusLine({ bonus: 5, bonus_cap: 5 }), "You both get 5 more backtests that month, for up to 5 friends a month.");
+  assert.deepEqual(invite.earned({ code: "x", link: "y", joined: 1, bonus: 5, bonus_cap: 5, bonus_used: 2 }, "free").at(-1), { id: "ran", name: "Friends who ran a backtest, this month", value: "2", note: "5 more backtests each", used: 2, cap: 5 });
   const rows = invite.inviteRows({ code: "x", link: "y", joined: 1, bonus_this_month: 5 }, "free");
   assert.deepEqual(rows.find(([k]) => k === "This month: extra backtests from invites"), ["This month: extra backtests from invites", "5"]);
   assert.equal(invite.inviteRows({ code: "x", link: "y", joined: 0 }, "free").some(([k]) => k.includes("extra backtests")), false);

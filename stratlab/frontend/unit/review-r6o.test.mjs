@@ -84,7 +84,8 @@ test("View as chips fit the menu, paper-trade messages say Basic, and locks and 
   const css = read("src/styles.css");
   assert.match(css, /\.acct-viewas \{ display: flex; flex-wrap: wrap;/);
   assert.match(css, /\.acct-pop \[role="menuitemradio"\] \{ flex: 1 1 0; min-width: 0;/);
-  assert.match(read("src/components/AlertSettings.tsx"), /every paper trade\{!canAlert && <span className="k-inline-badge"><Badge tone="warn">Basic<\/Badge>/);
+  // (updated on purpose, the overhaul of 29 Dec 2026: the switch's own line says it)
+  assert.match(read("src/components/AlertSettings.tsx"), /name="Every paper trade" line=\{canAlert \? "[^"]+" : "[^"]*On the Basic plan"\}/);
   const plans = read("src/lib/plans.ts") + read("src/lib/planFeatures.ts");          // LIVE4-020: the full lists are in their own file
   // reworded in DK-003 (short lines on the cards); the same facts
   assert.match(plans, /the Stage 2 scan and every other trend scan/);
@@ -92,7 +93,8 @@ test("View as chips fit the menu, paper-trade messages say Basic, and locks and 
   assert.match(plans, /the daily Market Brief and My Stocks by email/);
   // the page lock's own words (PageLock.lockWords), so the two never read differently (DP2-012)
   assert.match(read("src/pages/money/ItrExportPage.tsx"), /Part of this page is on the \{v\.plan\} plan\. \{lockWords\(featureName\("itr_export"\), v\.plan, yours, false\)\}/);
-  assert.match(read("src/pages/AccountPage.tsx"), /me\.view_as && <p[^>]*>Your own use this month, against the \{me\.plan_info\.name\} plan's limits/);
+  // (changed on purpose, 30 Dec 2026, Account as approved: said on both cards that show a limit)
+  assert.match(read("src/components/UsageCards.tsx"), /me\.view_as \? <p[^>]*>Your own use this month, against the \{me\.plan_info\.name\} plan's limits/);
 });
 
 test("Money: the tax card shows the F&O income the tax is on; Today names its US part, live or at the close (R6O-014, R6O-015)", async () => {

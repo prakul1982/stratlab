@@ -1,10 +1,14 @@
-import { useMemo, useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
-import { Card, CardHead, EmptyState, PageHeader, ScrollList } from "../components/kit";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Card, CardHead, EmptyState, PageHeader } from "../components/kit";
+import { BoxRow } from "../components/kit/blocks";
+import { ChoiceBoxes, TitleNote } from "../components/SetBox";
 import { PageTags } from "../components/PageTags";
 import { TileGrid } from "../components/TileGrid";
 import { ALL_GROUPS, NAV, SPACE_LIST, groupPath, locateGroup, startOf, type NavPage } from "../lib/nav";
+import { pageLook, SPACE_LOOK } from "../lib/pageLook";
 import { MINE_NAME } from "../lib/spaces";
+import "./features.css";
 
 /* The two pages that list the menu as cards: a group's own page (/trade/g/practise, from the group's title in the sidebar)
  * and "All features" (/features). Both are drawn from lib/nav.ts, so a page added there appears in the sidebar, here,
@@ -69,47 +73,55 @@ const HOME_LINE: Record<string, string> = {
   money: "Your holdings, this year's tax estimate and everything you own.",
 };
 
-/** /features: every page by space and group with its one-liner, and a box to narrow the list. */
+const COUNT = (n: number) => `${n} page${n === 1 ? "" : "s"}`;
+/** One group's pages, up to four in a row. Small groups that fit one row together share it, as the picture has them (`--span`: how many of its row's columns a group takes). A group of more has rows of three when
+ * four would leave one or two alone (5 as 3 and 2, 6 as 3 and 3). */
+const cols = (n: number) => ({ "--span": Math.min(n, 4), "--at": n <= 4 ? n : n % 4 === 0 || n % 4 === 3 ? 4 : 3 }) as CSSProperties;
+function PageBoxes({ label, title, n, children }: { label: string; title?: ReactNode; n: number; children: ReactNode }) {
+  return <section className="feat-group" aria-label={label} style={cols(n)}>{title && <h3 className="k-sub">{title}</h3>}<div className="feat-boxes">{children}</div></section>;
+}
+
+/** /features: every page by space and group with what it is for: a box a space, one open at a time (its address keeps which); the search looks across all four. */
 export function FeaturesPage() {
   const [q, setQ] = useState("");
+  const [params, setParams] = useSearchParams();
   const t = q.trim().toLowerCase();
-  const has = (p: { label: string; line: string; words?: string; was?: string }) => !t || `${p.label} ${p.line} ${p.words ?? ""} ${p.was ?? ""}`.toLowerCase().includes(t);
-  const spaces = useMemo(() => SPACE_LIST.map((s) => ({
-    id: s, label: NAV[s].label, home: NAV[s].home,
-    homeShown: has({ label: `${NAV[s].label} home`, line: HOME_LINE[s] }),
-    // each entry once: the Calendar every space shares is listed under Invest, where its own page is
-    groups: ALL_GROUPS.filter((x) => x.space === s).map(({ group: g }) => ({ g, pages: g.pages.filter((p) => has(p) || has({ label: g.label, line: g.blurb })) })).filter((x) => x.pages.length),
-  })).filter((s) => s.groups.length || s.homeShown), [t]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const mine = MINE_PAGES.filter(has);
+  const spaces = useMemo(() => {
+    const has = (p: { label: string; line: string; words?: string; was?: string }) => !t || `${p.label} ${p.line} ${p.words ?? ""} ${p.was ?? ""}`.toLowerCase().includes(t);
+    return SPACE_LIST.map((s) => {
+      // each entry once: the Calendar every space shares is listed under Invest, where its own page is
+      const groups = ALL_GROUPS.filter((x) => x.space === s).map(({ group: g }) => ({ g, pages: g.pages.filter((p) => has(p) || has({ label: g.label, line: g.blurb })) })).filter((x) => x.pages.length);
+      const homeShown = has({ label: `${NAV[s].label} home`, line: HOME_LINE[s] });
+      return { id: s, label: NAV[s].label, home: NAV[s].home, homeShown, groups, n: groups.reduce((k, x) => k + x.pages.length, homeShown ? 1 : 0) };
+    });
+  }, [t]);
+  const mine = useMemo(() => MINE_PAGES.filter((p) => !t || `${p.label} ${p.line}`.toLowerCase().includes(t)), [t]);
+  const counts = [{ id: "mine" as const, label: MINE_NAME, n: mine.length }, ...spaces];
+  const asked = params.get("space"), at = counts.find((c) => c.id === asked)?.id ?? "mine";
+  const shown = (id: string) => (t ? true : id === at);
+  const none = counts.every((c) => !c.n);
   return (
     <div className="stack nav-page" data-testid="features-page">
-      <PageHeader title="All features" lede="Every page in StratLab by space and menu entry, with what it is for in a line. Press Ctrl K or ⌘K to go to any of them by name." />
+      <PageHeader title="All features" lede="Every page in StratLab, by space, with what it is for. Ctrl K or ⌘K goes to any of them by name." />
       <div className="k-field wide">
-        <input className="k-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Narrow the list: a page, or a word like “tax” or “options”" aria-label="Narrow the list of features" />
+        <input className="k-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a page, or a word like tax or options" aria-label="Narrow the list of features" />
       </div>
-      {!spaces.length && !mine.length && <EmptyState title="No page matches that" action={{ label: "Show everything", onClick: () => setQ("") }}>Try a shorter word, or press Ctrl K to ask in your own words.</EmptyState>}
-      {mine.length > 0 && (
+      <ChoiceBoxes look="tabs" n={4} label="Spaces" value={t ? "" : at} onChange={(v) => { setQ(""); setParams((p) => { p.set("space", v); return p; }, { replace: true }); }}
+        options={counts.map((c) => ({ value: c.id, name: c.label, line: t ? `${c.n} found` : COUNT(c.n), icon: SPACE_LOOK[c.id][0], tint: SPACE_LOOK[c.id][1] }))} />
+      {none && <EmptyState title="No page matches that" action={{ label: "Show everything", onClick: () => setQ("") }}>Try a shorter word, or press Ctrl K to ask in your own words.</EmptyState>}
+      {mine.length > 0 && shown("mine") && (
         <Card testId="features-mine">
-          <CardHead title={<Link to="/mine">{MINE_NAME}</Link>} />
-          <ScrollList label={`${MINE_NAME} pages`}><ul className="feat-list">
-            {mine.map((p) => <li key={p.to}><Link to={p.to}><b>{p.label}</b></Link><span className="feat-line">{p.line}</span></li>)}
-          </ul></ScrollList>
+          <CardHead title={<><Link to="/mine">{MINE_NAME}</Link> <TitleNote>your day, your account and your settings</TitleNote></>} actions={<Link className="btn quiet" to="/mine">Open {MINE_NAME}</Link>} />
+          <div className="feat-groups"><PageBoxes label={`${MINE_NAME} pages`} n={Math.max(4, mine.length)}>{mine.map((p) => <BoxRow key={p.to} testId="feature" to={p.to} icon={pageLook(p.to, "mine")[0]} tint={pageLook(p.to, "mine")[1]} name={p.label}>{p.line}</BoxRow>)}</PageBoxes></div>
         </Card>
       )}
-      {spaces.map((s) => (
+      {spaces.filter((s) => s.n > 0 && shown(s.id)).map((s) => (
         <Card key={s.id} testId={`features-${s.id}`}>
-          <CardHead title={<Link to={s.home}>{s.label}</Link>} />
-          {s.homeShown && <ul className="feat-list"><li><Link to={s.home}><b>{s.label} home</b></Link><span className="feat-line">{HOME_LINE[s.id]}</span></li></ul>}
-          {s.groups.map(({ g, pages }) => (
-            <section key={g.id} className="feat-group" aria-label={`${s.label}: ${g.label}`}>
-              <h3 className="feat-group-title"><Link to={groupPath(s.id, g)}>{g.label}</Link></h3>
-              <ScrollList label={`${s.label}: ${g.label}`}><ul className="feat-list">
-                {pages.map((p) => (
-                  <li key={p.to}><Link to={p.to}><b>{p.label}</b></Link>{p.was && <span className="k-note k-muted"> was {p.was}</span>}<PageTags page={p} /><span className="feat-line">{p.line}</span></li>
-                ))}
-              </ul></ScrollList>
-            </section>
-          ))}
+          <CardHead title={<><Link to={s.home}>{s.label}</Link> <TitleNote>{HOME_LINE[s.id]}</TitleNote></>} actions={<Link className="btn quiet" to={s.home}>Open {s.label}</Link>} />
+          <div className="feat-groups">{s.groups.map(({ g, pages }) => (
+            <PageBoxes key={g.id} n={pages.length} label={`${s.label}: ${g.label}`} title={<Link to={groupPath(s.id, g)}>{g.label}</Link>}>
+              {pages.map((p) => { const [icon, tint] = pageLook(p.to, s.id); return <BoxRow key={p.to} testId="feature" to={p.to} icon={icon} tint={tint} name={p.label} tags={<>{p.was && <span className="feat-was">was {p.was}</span>}<PageTags page={p} /></>}>{p.line}</BoxRow>; })}
+            </PageBoxes>))}</div>
         </Card>
       ))}
     </div>

@@ -87,7 +87,7 @@ test("spaces: the switcher goes to a space's home and shows its groups, Mine sho
   // the space's main action is a normal-sized button, not a banner
   const action = side.getByRole("button", { name: "New notebook" });
   await expect(action).toBeVisible();
-  expect((await action.boundingBox())!.height).toBeLessThanOrEqual(40);
+  expect(Math.round((await action.boundingBox())!.height)).toBeLessThanOrEqual(40);     // whole pixels: a phone's 2.6 screen pixels to one give 40.0000076
 
   // Money: a click goes to the space's home, and its menu has its three groups; the Money features come from the one list
   await space.getByRole("button", { name: "Money" }).click();

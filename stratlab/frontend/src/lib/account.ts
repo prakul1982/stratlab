@@ -118,7 +118,7 @@ export function aiBuildsUse(used: number, limit: number | null | undefined, perD
   return `${used} (unlimited; up to ${perDay.toLocaleString("en-IN")} a day${admin ? ", not enforced for you" : ""})`;
 }
 
-/** The plan's row in "Plan and usage", or null for Free. */
+/** The plan's row in "Your plan", or null for Free. */
 export function planRow(me: Pick<Me, "plan" | "paid_plan" | "billing" | "view_as">): [string, string] | null {
   const run = planRun(me), end = me.billing.renews_or_ends;
   if (run === "free" || run === "viewing") return null;

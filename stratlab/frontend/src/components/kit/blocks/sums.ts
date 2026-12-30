@@ -1,16 +1,17 @@
 /* The sums behind the shared boxes: pure, so each is tested on its own (unit/blocks.test.mjs). */
 
-/** Shares of a whole in whole percents, or tenths, that add up to exactly 100 (largest remainder): "33%, 33%, 34%", never 99 or 101. A part that isn't zero never reads 0. */
+/** Shares of a whole in whole percents, or tenths, that add up to exactly 100 (largest remainder): "33%, 33%, 34%", never 99 or 101. A part too small
+ * for one of them is 0 here and is said in words (`shareText`): no other part gives one up for it (30 Dec 2026: Property read 34.8% beside the server's 34.9%). */
 export function sharesOf(values: readonly number[], dp = 1): number[] {
   const total = values.reduce((a, v) => a + Math.max(0, v), 0), unit = 10 ** dp;
   if (!(total > 0)) return values.map(() => 0);
   const raw = values.map((v) => (Math.max(0, v) / total) * 100 * unit), out = raw.map(Math.floor);
   let left = Math.round(100 * unit - out.reduce((a, b) => a + b, 0));
   for (const i of raw.map((r, k) => [r - Math.floor(r), k] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((q) => q[1])) { if (left <= 0) break; out[i] += 1; left -= 1; }
-  // a part that is there says at least one tenth, taken from the largest
-  out.forEach((v, i) => { if (v === 0 && values[i] > 0) { const big = out.indexOf(Math.max(...out)); if (out[big] > 1) { out[big] -= 1; out[i] = 1; } } });
   return out.map((v) => v / unit);
 }
+/** A share in words: "12.6%", and "under 0.1%" for a part that is there but smaller than that. */
+export const shareText = (pct: number, value: number, dp = 1): string => (pct === 0 && value > 0 ? `under ${1 / 10 ** dp}%` : `${pct}%`);
 /** How many tiles a row holds at the most: 5 stay on one line, 6 are three and three, 7 are four and three. */
 export const spread = (n: number): number => (n <= 5 ? Math.max(1, n) : n === 6 ? 3 : n === 9 ? 3 : n === 10 ? 5 : 4);
 

@@ -17,7 +17,7 @@ import { RegionSwitch } from "../components/Research";
 import { EventsPage } from "./trade/EventsPage";
 import { MoneyCalendarPage } from "./money/MoneyCalendarPage";
 import { indexChoices, SIZE_NAME, type Facets } from "../components/CalendarFilters";
-import { Card, CardHead, CsvButton, DataTable, ErrorState, PageHeader, Seg, Skeleton, usePhone, type Column } from "../components/kit";
+import { Card, CardHead, CsvButton, DataTable, ErrorState, PageHeader, Seg, Skeleton, usePhone, type Column, TitleNote } from "../components/kit";
 import { Behind, CalmHead, filterChips, FilterBar, FindBox, HowMade, Lead, Pick, PickMany, PictureWait } from "../components/viz";
 import { CalBoxes, countsOf, keepCounts, useCalCounts, type CalCounts } from "../components/calendar/CalBoxes";
 import { CalDay, CalDays, KIND_LONG, useShowBelow } from "../components/calendar/CalDays";
@@ -280,7 +280,7 @@ function DatesTable({ show, eyebrow, onShow }: { show: Exclude<CalShow, "events"
           : <CalDays grid={grid} today={today} span={f.span} order={f.order} onOrder={(v) => set({ order: v })} picked={every ? null : picked?.date ?? null} onPick={(d) => set({ day: d })} types={types.filter((t) => t !== "call" || region === "IN")} />}
       </Card>
       {!loading && picked && <div ref={under} data-testid="cal-under"><Card label="The dates">
-        <CardHead title={<>{every ? table.name : dayName} <small className="cal-hint">{every ? `${total.toLocaleString("en-IN")}, ${title.replace(/^The/, "the")}` : `${picked.date === today ? "today, " : ""}${picked.count ? picked.count.toLocaleString("en-IN") : "no"} date${picked.count === 1 ? "" : "s"}`}</small></>} actions={<>
+        <CardHead title={<>{every ? table.name : dayName} <TitleNote>{every ? `${total.toLocaleString("en-IN")}, ${title.replace(/^The/, "the")}` : `${picked.date === today ? "today, " : ""}${picked.count ? picked.count.toLocaleString("en-IN") : "no"} date${picked.count === 1 ? "" : "s"}`}</TitleNote></>} actions={<>
           <Seg label="Dates shown" value={every ? "all" : "day"} onChange={(v) => set({ day: v === "all" ? "all" : picked.date })} options={[{ value: "day", label: `This day, ${picked.count.toLocaleString("en-IN")}` }, { value: "all", label: `All ${total.toLocaleString("en-IN")}` }]} />
           <CsvButton name="money calendar" label={every ? table.label : `Dates of ${dayName}`} columns={cols} rows={every ? rows : picked.rows} text="CSV" /></>} />
         {every ? <div data-testid="cal-all"><DataTable stack label={table.label} columns={cols} rows={rows} rowKey={(r) => r.id}
