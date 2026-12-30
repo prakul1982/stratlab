@@ -58,6 +58,8 @@ export async function touchable(page: Page) {
     .filter((el) => {
       const b = (el.matches(".kb-cover") ? el.closest(".kb-tile, .kb-row") ?? el : el).getBoundingClientRect();   // a box is pressed anywhere on it, as in spaces.spec (30 Dec)
       if (!b.width || !b.height || el.closest("p, li, td, th, .info-btn, .chip-x, .search-box, .nb-name, [aria-hidden=true]")) return false;
+      // the heatmap's own tiles and nothing else (30 Dec 2026): a tile is as large as the company's value; ov-invest-market proves that each small one's company has a full link in the list under the map
+      if (location.pathname === "/invest/heatmap" && el.closest('[data-testid="heatmap"] a.hm-tile')) return false;
       if (el.matches(".info-btn, .chip-x") || getComputedStyle(el).display === "inline") return false;
       return b.height < 32;
     }).map((el) => `${el.tagName.toLowerCase()} "${(el.textContent || (el as HTMLInputElement).placeholder || "").trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().height)}px`));

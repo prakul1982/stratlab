@@ -2,7 +2,7 @@
 .rpl-new { display: flex; flex-direction: column; gap: var(--s3); }
 .rpl-line { display: grid; grid-template-columns: 160px minmax(0, 1fr) 170px auto; gap: var(--s3); align-items: start; }
 .rpl-line > .k-field.k-field { min-width: 0; grid-column: auto; }
-.rpl-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-top: 26px; }
+.rpl-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-top: 28px; }
 .rpl-picked { min-height: 44px; }
 .rpl { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; gap: var(--s4) var(--s5); align-items: start; }
 .rpl-chart { min-width: 0; display: flex; flex-direction: column; gap: var(--s4); }

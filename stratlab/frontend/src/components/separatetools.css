@@ -1,0 +1,5 @@
+/* Separate tools and their list prices (SeparateTools.tsx): the four boxes share their lines (name, price, what Pro has, source), so each reads across and none ends in a hole */
+[data-testid="separate-tools"] .set-box { display: grid; grid-row: span 4; grid-template-rows: subgrid; } [data-testid="separate-tools"] .set-box > .set-do { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+@media (max-width: 640px) { [data-testid="separate-tools"] .set-box, [data-testid="separate-tools"] .set-box > .set-do { grid-row: auto; grid-template-rows: none; } }
+.st-price { display: flex; flex-direction: column; gap: 2px; } .st-price > b { font-size: 16px; } .st-price > span, .st-src { color: var(--muted); font-size: 13px; }
+.st-pro { color: var(--ink-2); font-size: 14px; } .st-src { align-self: end; }

@@ -124,3 +124,22 @@ for (const region of ["IN", "US"] as const) {
     await expect(page).toHaveURL(new RegExp(`/research/${region}/${list[0][0]}`));
   });
 }
+
+test("Look up a company: a box closes to its title and moves, both kept after a reload; Reset order puts it back", async ({ page }) => {
+  await open(page, "/research?region=IN", "Look up a company", who);
+  const ways = page.getByTestId("lookup-ways"), yours = page.getByTestId("your-companies"), y = async (b: typeof ways) => (await b.boundingBox())!.y;
+  await expect(ways.getByRole("link")).toHaveCount(4);
+  await ways.getByRole("button", { name: "Close section" }).click();
+  await expect(ways.getByRole("link")).toHaveCount(0);
+  await ways.getByRole("button", { name: "Move section" }).click();
+  await page.getByRole("menuitem", { name: "Move up" }).click();
+  await expect.poll(async () => (await y(ways)) < (await y(yours))).toBe(true);
+  await page.reload();
+  await expect(ways.getByRole("button", { name: "Open section" })).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => (await y(ways)) < (await y(yours))).toBe(true);
+  await ways.getByRole("button", { name: "Open section" }).click();
+  await expect(ways.getByRole("link")).toHaveCount(4);
+  await ways.getByRole("button", { name: "Move section" }).click();
+  await page.getByRole("menuitem", { name: "Reset order" }).click();
+  await expect.poll(async () => (await y(ways)) > (await y(yours))).toBe(true);
+});

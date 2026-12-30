@@ -47,7 +47,7 @@ function span(marks: ActionMark[], today: string): string {
 }
 
 function Ahead({ a, today, cur }: { a: AheadCard; today: string; cur: string }) {
-  const aside = actionAside(a, cur), said = aside && !a.text.includes(aside);
+  const aside = actionAside(a, cur), said = aside && !a.text.includes(aside.replace(/\.00$/, ""));
   return (
     <article className="act-card" data-id={a.id}>
       <BoxRow lead={<DateTile date={a.ex_date} tint={TINT[a.kind]} />} name={shortName(a.name ?? a.symbol)} to={to(a.region, a.symbol)} tags={a.mine ? <Tag tint="blue">Yours</Tag> : undefined}

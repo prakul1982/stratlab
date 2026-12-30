@@ -108,7 +108,7 @@ test("/research/scan: every scan's chip is drawn at once, and the form holds sti
   const rules = page.getByTestId("scan-rules").locator("tr[data-rule]");
   await expect(page.getByRole("heading", { name: "Trend scan", level: 1 })).toBeVisible({ timeout: 30_000 });
   // (changed on purpose, the redesign, picture 96, 30 Dec 2026: the eight rules are a box, there at once and opened by a press; the layout is measured after it, with the groups still on their way)
-  await page.getByTestId("scan-rules").getByRole("button").first().click();
+  await page.locator('[data-row="scan-rules"]').click();
   await expect(rules).toHaveCount(8);
   await expect(page.getByTestId("scan-rules")).toContainText("Supertrend");
   await page.waitForTimeout(2000);

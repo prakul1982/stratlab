@@ -135,3 +135,53 @@ def test_the_backend_image_runs_as_an_unprivileged_user():
     # the start command is unchanged: the same uvicorn line as railway.json, on $PORT
     cmd = next(ln for ln in steps if ln.startswith("CMD "))
     assert "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1" in cmd
+
+
+# When the tests run (the owner, 30 Dec: "this whole pr issue failure that happens like 50 times in a day"). A draft is unfinished work: a push to one
+# tests nothing, a "report" label lists its failures without a red check, and only a run started on a pull request ready for review can merge it.
+def _tests_jobs() -> dict[str, str]:
+    text = next(p for p in WORKFLOWS if p.name == "tests.yml").read_text()
+    body = text.split("\njobs:\n", 1)[1]
+    parts = re.split(r"(?m)^  ([\w-]+):\n", body)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def _runs(job_if: str, *, event: str, action: str = "", draft: bool = False, label: str = "") -> bool:
+    """The job's own `if`, worked out for one event."""
+    e = job_if.replace("&&", " and ").replace("||", " or ")
+    e = re.sub(r"!(?!=)", " not ", e)
+    e = e.replace("github.event.pull_request.head.repo.full_name == github.repository", "True").replace("startsWith(github.head_ref, 'claude/')", "True")
+    for name, value in {"github.event_name": event, "github.event.action": action, "github.event.pull_request.draft": draft, "github.event.label.name": label}.items():
+        e = e.replace(name, repr(value))
+    assert "github." not in e, e
+    return bool(eval(" ".join(e.split()), {"__builtins__": {}}))  # noqa: S307 (our own workflow's words)
+
+
+def _job_if(job: str) -> str:
+    return re.search(r"(?m)^    if: >-\n((?:      .*\n)+)", job).group(1)
+
+
+def test_a_push_to_a_draft_tests_nothing_and_a_ready_request_tests_everything():
+    jobs = _tests_jobs()
+    for name in ("backend", "frontend"):
+        cond = _job_if(jobs[name])
+        for action in ("opened", "synchronize", "reopened"):
+            assert not _runs(cond, event="pull_request", action=action, draft=True), (name, action)
+            assert _runs(cond, event="pull_request", action=action), (name, action)
+        assert _runs(cond, event="pull_request", action="ready_for_review"), name
+        assert _runs(cond, event="push"), name                                                   # main is always tested
+        assert _runs(cond, event="pull_request", action="labeled", draft=True, label="report"), name
+        assert not _runs(cond, event="pull_request", action="labeled", draft=True, label="hold"), name
+        assert not _runs(cond, event="pull_request", action="labeled", label="report"), name     # a ready request has its own strict run
+    for name in ("browser", "ui-lint"):
+        assert "needs: [frontend]" in jobs[name], name                                           # skipped with it
+
+
+def test_a_drafts_report_never_merges_and_a_ready_run_is_as_strict_as_ever():
+    jobs = _tests_jobs()
+    cond = _job_if(jobs["merge"])
+    assert not _runs(cond, event="pull_request", action="labeled", draft=True, label="report")
+    assert _runs(cond, event="pull_request", action="ready_for_review") and _runs(cond, event="pull_request", action="synchronize")
+    soft = [ln.strip() for j in jobs.values() for ln in j.splitlines() if ln.strip().startswith("continue-on-error")]
+    assert len(soft) == 4 and all(ln.split("   #")[0] == "continue-on-error: ${{ github.event.pull_request.draft == true }}" for ln in soft), soft
+    assert "always()" not in cond

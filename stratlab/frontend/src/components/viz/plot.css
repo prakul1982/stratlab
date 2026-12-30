@@ -79,6 +79,7 @@ span.viz-key.blue::before { background: var(--blue); } span.viz-key.orange::befo
 
 /* names with a bar, or a line to a dot, either way from nothing: beside a longer list the rows share its height */
 .viz-sides.even > .viz-part:has(> .viz-axis) { grid-template-rows: auto 1fr; align-content: stretch; } .viz-sides.even .viz-axis { align-content: stretch; }
+.viz-sides.even > .viz-part:has(> .viz-controls ~ .viz-axis) { grid-template-rows: auto auto 1fr; }      /* its choices keep their own height */
 .viz-axis { display: grid; margin: 0; padding: 0; list-style: none; }
 .viz-axis li { position: relative; display: grid; grid-template-columns: var(--viz-name, 150px) minmax(0, 1fr) var(--viz-val, 64px); align-items: center; gap: 12px; min-height: 26px; font-size: 13.5px; border-radius: 6px; } .viz-axis li[data-on] { background: color-mix(in srgb, var(--chip) 60%, transparent); }
 /* no name is cut: one longer than its place takes a second line */

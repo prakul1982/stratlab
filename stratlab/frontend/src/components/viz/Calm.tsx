@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 import { Bell } from "../Icons";
 import { shortTitle } from "../../lib/calmHead";
 import { PageHeader } from "../kit";
+import "./title.css";
 import "./calm.css";
 
 /** A page's head by the calm rule (the owner, 26 Dec): the title says what the page found, on one line, with the page's own buttons at the right end of it. */

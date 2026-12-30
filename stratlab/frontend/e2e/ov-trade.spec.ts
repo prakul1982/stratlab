@@ -316,6 +316,9 @@ test("Trend scan: the eight rules and how it is made are boxes, a rule pressed i
   await rules.getByRole("button", { name: "RSI oversold bounce" }).click();
   await expect(page.getByTestId("scan-grid")).toHaveAttribute("data-n", String(now));
   await expect(page.getByTestId("scan-n")).toHaveText(String(now));
+  // a small laptop keeps every figure beside the company, and the table still fits its card
+  if (!phone) { await page.setViewportSize({ width: 1280, height: 900 });
+    for (const c of ["Under its high", "Over 200-day", "Volume", "1 year"]) await expect(page.getByRole("columnheader", { name: c }).first(), c).toBeVisible(); }
   await sane(page, errors);
   const free = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL, viewport: page.viewportSize() }), p2 = await free.newPage();
   const f = phone ? 321 : 315, e2 = await open(p2, "/research/scan", "The eight rules", sessionAs(`load-${f}`, `u-load-${f}`, `load${f}@example.com`));
@@ -397,6 +400,9 @@ test("Change market: a press picks and the last row uses it, a group with its li
   // a press on a name changes nothing until it is used
   await boxes.getByRole("button", { name: /^Crypto/ }).click();
   await page.getByRole("button", { name: "ETH/USD", exact: true }).click();
+  // coins have one ready-made group: the limits stand under it, never beside a hole
+  const above = (await page.getByRole("region", { name: "Test on a group" }).boundingBox())!, under = (await page.getByTestId("group-limits").boundingBox())!;
+  expect(under.y).toBeGreaterThan(above.y + above.height - 1); expect(Math.abs(under.width - above.width)).toBeLessThan(2);
   await expect(use).toContainText("ETH/USD, Crypto"); await expect(use).toContainText(/Daily candles, up to \d+ years back/);
   expect((await now()).instrument.id).toBe("CRYPTO:BTC-USD");
   await sane(page, errors);
@@ -425,6 +431,7 @@ test("Change market: a press picks and the last row uses it, a group with its li
   const rows = Array.from({ length: 60 }, (_, i) => `${new Date(Date.UTC(2026, 0, 1) + i * 86400_000).toISOString().slice(0, 10)},${100 + i},${103 + i},${98 + i},${101 + i},1000`);
   await page.getByLabel("Choose a CSV file of candles").setInputFiles({ name: "copper.csv", mimeType: "text/csv", buffer: Buffer.from(`date,open,high,low,close,volume\n${rows.join("\n")}`) });
   await expect(page.getByRole("region", { name: "Upload candles" })).toContainText("60 candles from 01/01/2026 to 01/03/2026");
+  await expect(page.getByRole("region", { name: "Upload candles" })).toContainText("Your own session hours · Costs: Brokerage you set");
   await sane(page, errors);
   await use.getByRole("button", { name: "Use this market" }).click();
   await expect(page).toHaveURL(new RegExp(`/n/${nb.id}$`), { timeout: 20_000 });
@@ -449,4 +456,17 @@ test("A menu entry's own page: a card a page, the whole of it a press, with your
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(/\/trade\/fo-changes$/);
   expect(errors).toEqual([]);
+});
+
+test("A free account's plan note stands under the title and its buttons, never between them", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "a phone has the title, the note and the buttons one under another");
+  for (const width of [1280, 1440]) for (const path of ["/trade/positioning", "/trade/fo-changes"]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } }), page = await ctx.newPage();
+    await open(page, path, "Part of this page is on the Basic plan", sessionAs("load-9", "u-load-9", "load9@example.com"));
+    const at = async (sel: string) => (await page.locator(`main .calm-head > ${sel}`).boundingBox())!, head = await at(".k-page-head"), tools = await at(".calm-actions"), note = await at(".page-lock-slot");
+    expect(tools.y, `${path} ${width}: the buttons start on the title's row`).toBeLessThan(head.y + 40);
+    expect(tools.x + tools.width, `${path} ${width}: and end where the note does`).toBeCloseTo(note.x + note.width, 0);
+    expect(note.y, `${path} ${width}: the note is under both`).toBeGreaterThan(Math.max(head.y + head.height, tools.y + tools.height) - 1);
+    await ctx.close();
+  }
 });

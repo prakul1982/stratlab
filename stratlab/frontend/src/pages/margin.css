@@ -5,3 +5,4 @@
 .mf-form .k-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 @media (max-width: 1100px) { .mf-own { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .mf-own { gap: 14px; } }
+@media (min-width: 1101px) and (max-width: 1400px) { .mf-own .kb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mf-own .kb-tiles > .kb-tile { grid-column: auto; } }   /* a rupee figure is never broken over two lines */
