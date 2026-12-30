@@ -41,6 +41,7 @@
 /* a money figure is never broken: three to half a page are a size smaller, and on a smaller computer the first has a line of its own */
 @media (min-width: 641px) { .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) .kb-v { font-size: 18px; } }
 @media (min-width: 641px) and (max-width: 1360px) { .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) > .kb-tile { grid-column: auto; } .mine-slot:not([data-span="12"]) .kb-tiles:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; }
+  .mine-slot:not([data-span="12"]) .mine-chart { min-height: 156px; } .mine-slot:not([data-span="12"]) .mine-chart .viz-lines { min-height: 136px; }      /* so the card beside it has no room over */
   .mine-slot:not([data-span="12"]) .kb-bars > ul { grid-template-columns: fit-content(200px) minmax(52px, 1fr) max-content; } .mine-slot .kb-bars li > .kb-words { min-width: min-content; } }      /* and a name breaks between its words, never in one */
 [data-testid="mine-near"] .kb-val { order: 3; min-width: 72px; }
 /* net worth: the figure, what it is made of and its line side by side where there is room */
