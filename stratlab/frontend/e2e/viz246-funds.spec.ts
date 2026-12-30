@@ -51,7 +51,7 @@ test("each scheme is beside its own index, from the published table, and nothing
   await expect(strip).toHaveCount(0);
   await clearFilters(page);
   // what is no longer held is one press away, with its sale
-  await list.getByTestId("mf-past").getByRole("button").click();
+  await list.getByTestId("mf-past").click();             // (changed on purpose, 30 Dec 2026: the mark is on the button itself)
   const old = list.getByTestId("mf-scheme").filter({ hasText: "DSP Flexi Cap Fund" });
   await old.getByRole("button", { name: /^DSP Flexi/ }).click();
   await old.getByRole("button", { name: "See redemptions" }).click();

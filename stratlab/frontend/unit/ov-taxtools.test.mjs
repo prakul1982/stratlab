@@ -6,7 +6,7 @@ import { register } from "node:module";
 
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) {
   try { return await n(s, c); } catch (e) { for (const x of [".ts", ".tsx", "/index.ts"]) try { return await n(s + x, c); } catch { /* the next one */ } throw e; } }`));
-const { dateState, dayInWords, heldSoFar, STATE_NAME } = await import("../src/lib/taxTools.ts");
+const lib = await import("../src/lib/taxTools.ts"), { dateState, dayInWords, heldSoFar, STATE_NAME } = lib;
 
 const page = readFileSync(new URL("../src/pages/money/TaxToolsPage.tsx", import.meta.url), "utf8"), src = taxTools();
 
@@ -37,4 +37,11 @@ test("a due date is done or short only when what was paid is known; within the l
 test("the day is named, never \"today\", where tax is said to be paid by it", () => {
   assert.doesNotMatch(src, /paid by today|as if paid today|paid today/i);
   assert.match(src, /As if paid and filed on \$\{dateOnly\(p\.on\)\}/);
+});
+test("still to pay beside the payable figure: the return's rounding is said only for a rounding; another figure says why it differs", () => {
+  const { roundedSaid } = lib, m = (n) => `₹${n}`;
+  assert.equal(roundedSaid({ status: "to_pay", amount: 1407, fee: 0 }, 1410, m), "₹1410 as the return rounds it");
+  assert.match(roundedSaid({ status: "to_pay", amount: 410, fee: 5000 }, 5000, m), /^after the extra tax you paid/);
+  assert.equal(roundedSaid({ status: "to_pay", amount: 410, fee: 0 }, 410, m), "");
+  assert.equal(roundedSaid({ status: "refund", amount: 90, fee: 0 }, 0, m), "");
 });

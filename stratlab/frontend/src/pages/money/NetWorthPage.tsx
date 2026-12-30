@@ -455,7 +455,9 @@ function NetWorthPageInner() {
     { key: "x", header: "", action: true, cell: (h) => (
       <button type="button" className="btn quiet sm" onClick={() => askRemoveSnapshot(h.d)} aria-label={`Remove the snapshot of ${dateOnly(h.d)}`} title="Remove this snapshot"><Trash size={14} /></button>) },
   ];
-  const snaps = [...hist].reverse(), snapsTable = <DataTable sort={false} label="The history's snapshots" rows={snaps} rowKey={(h) => h.d} columns={snapCols} />;
+  // on the page the loans stand under the assets, so a side card holds crores without a sideways swipe; the CSV keeps a column for each
+  const snapSeen = snapCols.filter((c) => c.key !== "l").map((c) => (c.key === "a" ? { ...c, header: "Assets, and loans", cell: (h: Snapshot) => <>{inr(h.assets)}<span className="k-sub-line">{h.liabilities ? `${inr(h.liabilities)} owed` : "no loans"}</span></> } : c));
+  const snaps = [...hist].reverse(), snapsTable = <DataTable sort={false} label="The history's snapshots" rows={snaps} rowKey={(h) => h.d} columns={snapSeen} />;
   // "Prices as of" only over market prices: with none on the page the server dates it today, and "Prices as of 19 Oct" stood
   // before that day's open (R60-008)
   const drawn = (view?.assets ?? []).filter((r) => assetFits(r, look));

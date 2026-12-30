@@ -152,3 +152,9 @@ export function heldSoFar(r: { bought: string; long_from: string; days_left: num
   const all = Math.max(1, DAYS(r.long_from) - DAYS(r.bought)), left = Math.min(all, Math.max(0, r.days_left));
   return { gone: all - left, left };
 }
+/** Beside "still to pay": the return's own rounding (to ₹10), or, where the payable figure is another one, why: it asks the late fee in full while the extra
+ *  tax paid comes back as a refund. "" when the two are the same rupee. */
+export const roundedSaid = (st: Pick<Standing, "status" | "amount" | "fee">, rounded: number | null | undefined, money: (n: number) => string): string => {
+  if (st.status !== "to_pay" || rounded == null || Math.round(rounded) === Math.round(st.amount)) return "";
+  return Math.abs(rounded - st.amount) <= 10 ? `${money(rounded)} as the return rounds it` : st.fee > 0 && rounded > st.amount ? "after the extra tax you paid; Payable now asks the late fee in full" : "";
+};
