@@ -12,6 +12,7 @@ duplicates one: their copies count, moderation and first publication date stay. 
 starting, when the library has no StratLab entries yet, or lacks some of them (MO-5b: only the missing ones are run, so
 adding a market costs one background run and nothing on any other start). Each group's candles are read once per strategy,
 paced by the data source's own limits."""
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -248,6 +249,21 @@ def publish(slug: str, spec: dict, market: str, preset: dict, rec: dict, group: 
     return e
 
 
+_stop = threading.Event()
+
+
+def stop(running, wait: float = 60.0) -> bool:
+    """Ask a run that is under way to end after the group it is on, and wait for it (`running` says whether one is). True once none runs."""
+    _stop.set()
+    try:
+        end = time.monotonic() + wait
+        while running() and time.monotonic() < end:
+            time.sleep(0.02)
+        return not running()
+    finally:
+        _stop.clear()
+
+
 def seed(registry, only: list[str] | None = None, now: str | None = None, sleep=time.sleep, gap: float = 1.0,
          max_open: int = 10, ids: set[str] | None = None) -> dict:
     """Run every StratLab strategy (or those in `only`, or only the entries whose ids are in `ids`) on its groups and
@@ -261,9 +277,13 @@ def seed(registry, only: list[str] | None = None, now: str | None = None, sleep=
         for market, pid in spec["groups"]:
             if ids is not None and entry_id(slug, pid) not in ids:
                 continue
+            if _stop.is_set():
+                return {"published": out, "failed": failed}
             strat = strategy_of(spec, spec["name"], market)
             if out or failed:
                 sleep(gap)
+                if _stop.is_set():
+                    return {"published": out, "failed": failed}
             try:
                 preset = preset_of(market, pid)
                 with memguard.heavy("library-seed", force_release=True):      # a group's backtest in its turn, its candles dropped after (MEM-001)

@@ -21,7 +21,6 @@ import { sortRows, type SortWay } from "../../lib/sortRows";
 import { Behind, BehindPart, CalmHead, cutSpan, filterChips, FilterBar, holdsOf, HowMade, isSpan, parseCustom, Pick, spanName, SpanPick, useOpenRow, ViewControls } from "../../components/viz";
 import { NW_BLOCKS, NW_LEAST, NW_ORDER, NW_SHOW, NW_VALUED, NW_VIEW, assetFits, nwFacts, oweBlocks, ownBlocks, soonRows, type Block } from "../../lib/netWorthPicture";
 import { TYPED, useViewState } from "../../lib/viewState";
-import "../../components/money/rows.css";
 import "../../components/moneypic.css";
 import "./networth.css";
 
@@ -536,7 +535,7 @@ function NetWorthPageInner() {
                 {own.length > 0 && <><SplitBar label="What you own" parts={partsOf("assets", own)} of={scale} /><ShareBoxes label="What you own" parts={partsOf("assets", own)} /></>}
                 {cut && own.length > 0 && <p className="k-note" data-testid="nw-picked">Picked by the filters: {inr(facts.picked)}, {of(facts.picked)} of what you own. What they leave out is grey.</p>}
                 {owe.length > 0 && <><h3 className="k-sub">What you owe</h3><SplitBar label="What you owe" parts={partsOf("loans", owe)} of={scale} /><ShareBoxes label="What you owe" parts={partsOf("loans", owe)} /></>}
-                <p className="k-note">{own.length > 0 ? "Shares are of what you own" : ""}{owe.length ? `${own.length ? "; a" : "A"} loan's is of what you owe, drawn to the same scale.` : ". A loan is drawn under it to the same scale; you owe nothing now."}{moved(own) && " Shares add up to 100%: a part under a tenth of a percent is shown as 0.1%, and the largest gives it up. The CSV has each share on its own."}</p>
+                <p className="k-note">{own.length > 0 ? "Shares are of what you own" : ""}{owe.length ? `${own.length ? "; a" : "A"} loan's is of what you owe, drawn to the same scale.` : ". A loan is drawn under it to the same scale; you owe nothing now."}{moved(own) && " Shares are rounded so that they add up to 100%. The CSV has each share on its own."}</p>
                 {own.length > 0 && <FigureTiles label="What it is made of" cols={4} testId="nw-tiles" tiles={[{ icon: "line", tint: "blue", label: "In shares and funds", value: of(facts.shares), note: "of what you own" }, { icon: "star", tint: "gold", label: "The largest part", value: of(whole[0]?.value ?? 0), note: whole[0]?.name },
                   { icon: "card", tint: "red", label: "Loans", value: of(oweSum), note: "of what you own" }, { icon: "list", tint: "grey", label: "Entries", value: view.assets.length, note: view.liabilities.length ? `and ${view.liabilities.length} loan${view.liabilities.length === 1 ? "" : "s"}` : "and no loan" }]} />}
               </div>

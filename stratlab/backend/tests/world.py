@@ -519,8 +519,10 @@ def build(monkeypatch, real_clock: bool = False) -> dict:
     client = TestClient(main.app, raise_server_exceptions=False)
 
     def close():
-        """Stop anything a test left running in the background: the audit, paper sessions."""
+        """Stop anything a test left running in the background: the audit, StratLab's own library strategies (a test that presses
+        every Admin button starts them; they then published into the next test's database), paper sessions."""
         runner.cancel()
+        assert main.library_seed.stop(main._seeding.locked), "the library's strategies were still being run a minute after the test"
         for sid in list(manager.sessions):
             try:
                 manager.stop(sid, "test over")

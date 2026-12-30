@@ -41,6 +41,12 @@ export async function sane(page: Page, errors: string[]) {
   await expect(page.getByText(/couldn't load your account|can't reach the StratLab server/i), "the page couldn't reach the server").toHaveCount(0);
   const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
   expect(scroll, "the page scrolls sideways").toBeLessThanOrEqual(width + 1);
+  // a row is never squeezed under the next one (30 Dec 2026: a scrolling list shrank its two-line rows on a phone)
+  const squeezed = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".kb-rows > *, .kb-bars > ul > li")]
+    .filter((li) => { const next = li.nextElementSibling; if (!next || !li.offsetHeight) return false; const top = next.getBoundingClientRect().top;
+      return next.getBoundingClientRect().left < li.getBoundingClientRect().right - 1 && top > li.getBoundingClientRect().top + 1 && [...li.children].some((c) => getComputedStyle(c).position !== "absolute" && c.getBoundingClientRect().bottom > top + 2); })
+    .map((li) => li.innerText.slice(0, 40)));
+  expect(squeezed, "rows run into the next one").toEqual([]);
   const text = await page.locator("main").innerText();
   for (const bad of [/\bNaN\b/, /\bundefined\b/, /\[object Object\]/, /\b0k\b/, /\bInfinity\b/]) expect(text, `"${bad}" on the page`).not.toMatch(bad);
 }

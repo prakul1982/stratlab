@@ -9,4 +9,4 @@ export { Box, BoxRow, EmptyBox, FactBoxes, FigureLine, FigureTiles, Rows, ShareB
 export { FallBars, GainBars, IndexBars, RangeBar, type FallBar, type GainBar, type PlainBar } from "./Bars";
 export { DateList, DateTile, dateTint, FilingRow, type DatedRow, type Filing } from "./DateList";
 export { DividendBlock, MonthBars, type MonthPaid } from "./DividendBlock";
-export { byGroup, dateGroup, daysTo, evenRows, inDays, sharesOf, sides, spread, topAndOthers } from "./sums";
+export { byGroup, dateGroup, daysTo, evenRows, inDays, shareText, sharesOf, sides, spread, topAndOthers } from "./sums";

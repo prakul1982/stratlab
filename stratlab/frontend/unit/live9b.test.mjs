@@ -132,7 +132,7 @@ test("LIVE9B-020: net worth shares rounded on their own, the snapshots link on t
   const n = read("src/pages/money/NetWorthPage.tsx");
   // (changed on purpose, 30 Dec 2026, Net worth as approved: the shared boxes' shares add up to 100, so the server's own share of each class is the CSV's, and the page says when the two differ)
   assert.match(n, /header: "Share \(%\)", cell: \(x\) => x\.pct, csv: \(x\) => x\.pct/);
-  assert.match(n, /\{moved\(own\) && " Shares add up to 100%/);
+  assert.match(n, /\{moved\(own\) && " Shares are rounded so that they add up to 100%/);
   assert.match(n, /<div className="nw-hist-foot"><p className="k-note">\{hist\.length\} snapshots/);          // (changed on purpose, Release 241, the owner's calm rule: the line stands under the chart inside the History row)
   assert.doesNotMatch(n, /History: \{hist\.length\}/);
   assert.match(read("src/styles.css"), /\.dd-share \{ display: flex; flex-direction: row-reverse;/);

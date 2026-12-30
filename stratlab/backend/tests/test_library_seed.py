@@ -3,6 +3,7 @@ verdict on small stand-ins for the standard groups (fake data), published as Str
 as the engine gave it, idempotent, and worded as facts."""
 import json
 import re
+import time
 
 import pytest
 
@@ -151,3 +152,22 @@ def test_admin_route_runs_it_in_the_background(w, small, monkeypatch):
 def main_markets():
     from app import main
     return main.markets
+
+
+def test_a_run_a_test_left_behind_ends_with_that_tests_world_and_the_next_one_runs_whole(w, small, monkeypatch):
+    """30 Dec 2026: the stress tests press every Admin button; the run they started went on for minutes and published into the
+    next tests' databases ("nothing is stored" found an entry there)."""
+    import threading
+    from app import main
+    began, done = threading.Event(), []
+    real = S.run_group
+    monkeypatch.setattr(S, "run_group", lambda *a, **k: (began.set(), real(*a, **k))[1])
+    monkeypatch.setattr(S, "publish", lambda slug, spec, market, preset, rec, group: done.append(slug) or {"id": slug, "name": slug, "verdict": {"verdict": "ok"}, "stats": {}})
+    assert w["client"].post("/admin/library/seed", headers=headers("admin-token")).status_code == 200
+    assert began.wait(20)
+    w["close"]()
+    n = len(done)
+    assert not main._seeding.locked() and n <= 2
+    time.sleep(1.3)
+    assert len(done) == n                                    # nothing more after the world is closed
+    assert not S._stop.is_set()                              # and the next run isn't held back
