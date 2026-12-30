@@ -26,6 +26,8 @@ async function open(page: Page, where: string, user: User = owner, local: Record
   return errors;
 }
 
+// a request still in this file's route as a test ends is let go (it failed a test whose checks had all passed: "route.fetch: Target page ... has been closed")
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
 /** The fake world's own answer for a request, changed by `edit`. */
 const edited = (edit: (j: Record<string, any>) => Record<string, any>) => async (r: Route) => {
   const res = await r.fetch();

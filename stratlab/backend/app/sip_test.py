@@ -239,7 +239,9 @@ def simulate(legs: list[dict], plan: dict, start: str, end: str, keep: bool = Tr
            "deepest_fall_pct": round(drawdown(index) * 100, 2), "underwater_days": uw, "underwater_from": uw_a, "underwater_to": uw_b,
            # every trading day of the run, and those that closed with the pot below the money put in so far (Release 241)
            "days": len(days), "days_below": sum(v < i - 1e-6 for v, i in zip(values, put_in)),
-           "charges": round(charges, 2), "stamp": round(stamp, 2), "cash_waiting": round(sum(pots), 2)}
+           "charges": round(charges, 2), "stamp": round(stamp, 2), "cash_waiting": round(sum(pots), 2),
+           # what a share cost on average, with its charges: one figure only when one stock is bought
+           "avg_price": round(spent_leg[0] / units[0], 2) if n == 1 and units[0] else None}
     if keep:
         out["legs"] = [{"symbol": leg["symbol"], "weight": round(leg["weight"] * 100, 2), "units": units[j], "buys": buys[j],
                         "spent": round(spent_leg[j], 2), "avg_price": round((spent_leg[j]) / units[j], 2) if units[j] else None,
@@ -291,6 +293,7 @@ def _once(legs, plan, first, end):
     x = xirr([(first, -plan["amount"]), (days[-1], values[-1])])
     return {"invested": round(plan["amount"], 2), "value": round(values[-1], 2), "gain": round(values[-1] - plan["amount"], 2),
             "xirr": x, "deepest_fall_pct": round(drawdown(index) * 100, 2), "charges": round(charges, 2),
+            "avg_price": round((plan["amount"] - pots[0]) / units[0], 2) if n == 1 and units[0] else None,
             "series": [{"d": days[i], "value": round(values[i], 2)} for i in range(0, len(days), max(1, len(days) // 160))]}
 
 

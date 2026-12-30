@@ -15,6 +15,7 @@ import { fundName } from "../lib/myFunds";
 import { ownedParts } from "../lib/owned";
 import { usePersisted } from "../lib/persist";
 import { offeredRanges } from "../lib/range";
+import { useEvenPairs } from "../lib/evenPairs";
 import { TYPED, useViewState } from "../lib/viewState";
 import { Calendar, Layers, Plus, Receipt, Upload, Wallet } from "../components/Icons";
 import { NoBreak } from "../components/NoBreak";
@@ -72,6 +73,7 @@ const ADD: { to: string; name: string; what: string; icon: ReactNode }[] = [
 
 export function MoneyHome() {
   const { markets } = useApp();
+  useEvenPairs();
   const { view: f, set } = useViewState("money", MONEY_VIEW, { line: HOLD_LINES.map((o) => o.value), regime: ["", "new", "old"], ahead: [...AHEAD.map((a) => a.value), TYPED] });
   const [h, setH] = useState<Read<Holdings>>(null), [history, setHistory] = useState<HoldHistory | null>(null), [noDays, setNoDays] = useState(false);
   const read = useCallback(() => api<Holdings>("/holdings"), []);
@@ -137,7 +139,7 @@ export function MoneyHome() {
     { label: "Net worth", to: "/money/net-worth", ...(!nw ? off(worth) : nw.assets.length + nw.liabilities.length ? { note: nw.liabilities.length ? "what you own less what you owe" : "what you own, with nothing owed added", value: inr(nw.totals.net), under: own4.length > 0 && <>{small("What you own", own4)}{nw.totals.liabilities > 0 && <div className="money-owe"><SplitBar thin label="What you owe" of={nw.totals.assets} parts={[{ id: "owe", name: "Owed", value: nw.totals.liabilities, tint: "red" }]} /><span className="k-note">{inrCompact(nw.totals.liabilities)} owed</span></div>}</> } : { note: "shares, funds, deposits, loans", value: "Add your accounts" }) },
     { label: "Mutual funds", to: "/money/mutual-funds", ...(!mf ? off(funds) : mf.total.held ? { note: `${mf.total.held} scheme${mf.total.held === 1 ? "" : "s"} held`, value: inr(mf.total.value), under: small("Mutual funds by scheme", fundParts) } : { note: "the CAS from CAMS or KFintech", value: "Add a statement" }) },
     { label: "Dividends, 12 months", to: "/holdings#holdings-dividends", ...(h === "error" || (held && !held.rows.length) ? { note: "worked out from what you hold", value: "Add your holdings" } : !inc ? off(income) : { note: "estimated, by record date", value: inr(inc.received_total), under: <MonthBars label="Dividends by month" months={months.map((m) => ({ ...m, text: inr(m.value) }))} /> }) },
-    { label: year?.count ? `Sold in ${year.label}` : "Sold in the year", to: year ? fyLink("/tax-report", year.fy) : "/tax-report", ...(!ok ? off(t) : year?.count ? { note: lotsSaid(year) || "lots sold", value: `${year.count} lot${year.count === 1 ? "" : "s"}`, under: sold.gain + sold.loss > 0 && small("Lots sold", [{ id: "gain", name: `${sold.gain} at a gain`, value: sold.gain, tint: "green" }, { id: "loss", name: `${sold.loss} at a loss`, value: sold.loss, tint: "red" }]) } : { note: "from your broker's tradebooks", value: "Nothing sold yet" }) },
+    { label: year?.count ? `Sold in ${year.label}` : "Sold in the year", to: year ? fyLink("/tax-report", year.fy) : "/tax-report", ...(!ok ? off(t) : year?.count ? { note: lotsSaid(year) || "lots sold", value: `${year.count} lot${year.count === 1 ? "" : "s"}`, under: sold.gain + sold.loss > 0 && <>{small("Lots sold", [{ id: "gain", name: `${sold.gain} at a gain`, value: sold.gain, tint: "green" }, { id: "loss", name: `${sold.loss} at a loss`, value: sold.loss, tint: "red" }])}<span className="k-note money-sum">{inr(Math.abs(sold.sum))} {sold.sum < 0 ? "lost" : "gained"} on them in all</span></> } : { note: "from your broker's tradebooks", value: "Nothing sold yet" }) },
   ];
   const more = () => <section className="viz-part money-rest" aria-label="The rest of your money"><FigureTiles tiles={tiles} cols={4} label="The rest of your money" testId="money-more" /></section>;
   const part: Record<CardId, () => ReactNode> = { holdings: owned, tax: taxes, coming, more };

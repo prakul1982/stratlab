@@ -14,6 +14,7 @@ import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindB
 import { fyRole, movedYearNote, openFy } from "../../lib/fy";
 import { useAskedFy } from "../../lib/useFy";
 import { usePersisted } from "../../lib/persist";
+import { useEvenPairs } from "../../lib/evenPairs";
 import { useViewState } from "../../lib/viewState";
 import { ADVANCE_ALLOWED, ADVANCE_SHOW, ADVANCE_VIEW, AMOUNTS, CUTS, dayInWords, daysAhead, DIVIDEND_ALLOWED, DIVIDEND_FILTERS, DIVIDEND_SORTS, DIVIDEND_VIEW, LOT_GAINS, LOT_TERMS, LOTS_ALLOWED, LOTS_FILTERS, LOTS_VIEW, MARKETS, passesLot, payers, RUPEES, WITHIN,
   type Advance, type Ahead, type BelowLot, type Company, type Dividends, type DueDate, type Instalment, type Ltcg, type LtLot, type SoonLot } from "../../lib/taxTools";
@@ -461,5 +462,6 @@ function LtcgTab() {
 
 /** feat111: the member switcher on top, the page below drawn again for the person picked. */
 export function TaxToolsPage() {
+  useEvenPairs();
   return <MemberScope><TaxToolsPageInner /></MemberScope>;
 }

@@ -96,7 +96,7 @@ export async function barsAroundZero(page: Page) {
 export const PAGES: [string, string][] = [
   ["/", "Net worth"], ["/trade", "Straddles, strangles"], ["/invest", "Invest home"], ["/money", "Your money"], ["/notebooks", "notebook"], ["/library", "librar"], ["/options", "Options"], ["/trade/positioning", "Who holds what"], ["/paper", "Paper"],
   ["/research", "Companies"], ["/research/IN/RELIANCE", "Reliance"], ["/research/US/AAPL", "AAPL"], ["/research/IN/RELIANCE/deep", "Investor checklist"],
-  ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "Every ETF, by gap to its NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "ex-date"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "Total tax estimate"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
+  ["/research/scan", "Stage 2"], ["/research/screens", "Screener"], ["/alerts", "Your stock alerts"], ["/research/watchlist", "Companies you're watching"], ["/research/rotation", "rotation"], ["/research/rotation?view=map", "rotation"], ["/invest/breadth?open=today", "Rose / fell"], ["/invest/etf-gaps", "Every ETF, by gap to its NAV"], ["/research/results", "Results this week and next"], ["/research/corporate-actions", "ex-date"], ["/research/investor", "Your watchlist, all in one place"], ["/holdings", "By sector"], ["/tax-report", "Capital gains tax"], ["/money/tax-tools", "Tax tools"], ["/news", "After each market close"], ["/plans", "Plans"],
   ["/account", "Account"], ["/settings", "Set these once. Every page follows them."], ["/assistant", "AI assistant"], ["/app", "Get the app"], ["/invite", "Invite friends"],
   ["/admin", "Everything in Admin"], ["/admin/data/jobs", "A day of jobs"], ["/admin/checks/features", "Check every feature"], ["/admin/people/users", "Everyone with an account"],
   ["/admin/money/payments", "Money in, by what was bought"], ["/admin/checks/rules", "Rates and rules"], ["/admin/posts/emails", "Confirm your email"],
@@ -148,7 +148,8 @@ export async function tab(page: Page, phone: boolean, entry: string, name: strin
 /** On a phone the menu is a drawer: open it. */
 export async function menu(page: Page, phone: boolean) {
   await page.getByRole("button", { name: /I've done a bit/ }).click({ timeout: 1500 }).catch(() => undefined);   // the experience question
-  if (phone) await page.getByRole("button", { name: "Open menu" }).click();
+  // on a phone, picking another space keeps the menu open on that space's list (the menu as approved, 29 Dec 2026)
+  if (phone && !(await page.locator("aside.sidebar.open").count())) await page.getByRole("button", { name: "Open menu" }).click();
   const side = page.locator("aside.sidebar");
   await expect(side.getByRole("navigation", { name: "Main" })).toBeVisible();
   return side;

@@ -4,6 +4,7 @@ import { useApp } from "../lib/app";
 import { dateOnly, inr } from "../lib/format";
 import { track } from "../lib/analytics";
 import { fyLink } from "../lib/fy";
+import { roundedSaid } from "../lib/taxTools";
 import { rupees } from "../lib/rupees";
 import { editorLines, fyText, mergeRead, payKind, total, type PaidRow, type PaidYear, type Src, type TdsLine } from "../lib/advanceTax";
 import { Card, CardHead, DataTable, DateField, EmptyState, Field, FormActions, FormGrid, Notes, Notice, PlanNote, Select, Skeleton, UploadButton, UploadProblem, useUploadProblem, type Column } from "./kit";
@@ -40,11 +41,11 @@ export function StandingBlock({ st, label, rounded }: { /** what the return roun
   return (
     <div className="k-stack" data-testid="tax-standing">
       <SumRow label="Estimated tax less taxes paid" parts={[
-        { label: `${head}, ${label}${st.running ? " so far" : ""}`, value: inr(st.amount), note: st.status === "to_pay" && rounded != null && Math.round(rounded) !== Math.round(st.amount) ? `${inr(rounded)} as the return rounds it` : undefined, testId: "tax-standing-sum" },
+        { label: `${head}, ${label}${st.running ? " so far" : ""}`, value: inr(st.amount), note: roundedSaid(st, rounded, inr) || undefined, testId: "tax-standing-sum" },
         { op: "=", label: "Estimated tax", value: inr(st.tax), note: st.running ? "the year so far" : "for the whole year" },
         { op: "−", label: st.tcs ? "TDS and TCS" : "TDS", value: inr(st.tds + st.tcs), note: st.tcs ? `${inr(st.tds)} of TDS, ${inr(st.tcs)} of TCS` : "cut before you were paid" },
         { op: "−", label: "Paid by you", value: inr(st.advance + st.self_assessment), note: `${inr(st.advance)} advance tax, ${inr(st.self_assessment)} self-assessment` },
-        (st.interest > 0 || st.fee > 0) && { op: "+", label: st.fee ? "Interest and late fee" : "Interest", value: inr(st.interest + st.fee), note: st.fee ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : "sections 234A, 234B and 234C" },
+        (st.interest > 0 || st.fee > 0) && { op: "+", label: st.fee ? "Interest and late fee" : "Interest", value: inr(st.interest + st.fee), note: st.fee ? (st.interest > 0 ? `${inr(st.interest)} interest, ${inr(st.fee)} late fee` : "all of it the late fee, section 234F") : "sections 234A, 234B and 234C" },
       ]} />
       <FactBoxes label="How still to pay is worked out" facts={st.steps.map((t, i) => ({ icon: (["receipt", "wallet", "scale", "percent", "check"] as const)[Math.min(i, 4)], tint: "blue", text: t }))} />
     </div>

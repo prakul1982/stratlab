@@ -16,6 +16,7 @@ import { HoldingsPicture } from "../components/HoldingsPicture";
 import { BoxRow, GainBars, PARTS, Rows, SlimRow, SplitBar } from "../components/kit/blocks";
 import { gainRows, gainSaid, type GainRow } from "../lib/holdingsPicture";
 import { accountOf, filterHoldings, HOLD_ALLOWED, HOLD_FILINGS, HOLD_FILTERS, HOLD_GAINS, HOLD_KINDS, HOLD_MARKETS, HOLD_MOVES, HOLD_RESULTS, HOLD_TRENDS, HOLD_VIEW, HOLD_WEIGHTS, HOLD_WORTH, marketOf, rateOf, worthOf, type HoldHistory } from "../lib/holdingsPicture";
+import { useEvenPairs } from "../lib/evenPairs";
 import { useViewState } from "../lib/viewState";
 import { Behind, BehindPart, CalmHead, ColumnPick, FilterBar, filterChips, FindBox, holdsOf, HowMade, Pick, PictureWait, PopButton, shownColumns } from "../components/viz";
 import { SurvBadges } from "../components/Surveillance";
@@ -112,6 +113,7 @@ function saveReport(parts: { name: string; columns: Column<never>[]; rows: never
 
 function HoldingsPageInner() {
   const phone = usePhone();
+  useEvenPairs();
   const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
@@ -479,7 +481,7 @@ function HoldingsPageInner() {
   // the file itself: how many stocks, where from and when, and how old
   const file = () => { if (!view || !t) return null; return (
           <BehindPart label="Your holdings file">
-            <SlimRow icon="doc" tint="blue" name={`${t.count} stock${t.count === 1 ? "" : "s"}`} testId="h-file-row" actions={<><button type="button" className="btn quiet sm" onClick={() => { setImporting(true); window.scrollTo({ top: 0 }); }}>Import again</button><button type="button" className="btn danger sm" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button></>}>
+            <SlimRow icon="doc" tint="blue" name={`${t.count} stock${t.count === 1 ? "" : "s"}`} testId="h-file-row" actions={<><button type="button" className="btn quiet sm" onClick={() => { setImporting(true); window.scrollTo({ top: 0 }); }}>Import again</button><button type="button" className="btn danger sm h-delete" onClick={() => setAsking(true)}><Trash size={16} />Delete my holdings</button></>}>
               {importedLine(view.sources, { source: view.source, at: view.updated_at }, (d) => fmtDate(d, { year: false, tz: IST }), sourceWords, (d) => ((daysOld(d) ?? 99) < 7 ? ago(d) : null)).replace(/^\W+/, "").replace(/^./, (c) => c.toUpperCase())}
               {(() => { const n = priceNote(view.prices, view.closes, rows, (d) => fmtDate(d, { weekday: true, year: false })); return n && ` · ${n}`; })()}
               {old && <span data-testid="holdings-old"> · {old.words} {old.days} days old: the prices are today's, the shares and quantities as imported. Import again to bring in any trades since.</span>}

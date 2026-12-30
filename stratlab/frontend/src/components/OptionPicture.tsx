@@ -43,7 +43,7 @@ export function StructurePicks({ name, value, onChange }: { name: string; value:
       <div ref={root} className="opt-shapes" role="radiogroup" aria-label="Strategy" onKeyDown={key}>
         {BY_LOSS.map((g) => (
           <div key={g.id} className="opt-shape-group" role="group" aria-label={g.title} data-loss={g.id}>
-            <h4><BoxIcon name={g.id === "limited" ? "lock" : "warn"} size={17} />{g.title}</h4>
+            <h3><BoxIcon name={g.id === "limited" ? "lock" : "warn"} size={17} />{g.title}</h3>
             <div>
               {g.trades.map(([id, line]) => (
                 <button key={id} type="button" role="radio" className="opt-shape" aria-checked={id === value} data-v={id} data-fits={fits.includes(id) ? "" : undefined} tabIndex={id === stop ? 0 : -1} onClick={() => pick(id)}>

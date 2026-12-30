@@ -42,6 +42,6 @@ test("a rate, a loss of the year and a sale with no purchase are said one way", 
 test("still to pay is one sum: the tax, less what was cut, less what was paid, plus the interest", () => {
   const t = read("components/TaxesPaid.tsx");
   assert.match(t, /<SumRow label="Estimated tax less taxes paid"/); assert.match(t, /op: "−", label: st\.tcs \? "TDS and TCS" : "TDS", value: inr\(st\.tds \+ st\.tcs\)/);
-  assert.match(t, /as the return rounds it/);                                                                       // the ₹10 the return rounds to is why the two figures of a past year can differ
+  assert.match(t, /note: roundedSaid\(st, rounded, inr\)/); assert.match(read("lib/taxTools.ts"), /as the return rounds it/);                                                                       // the ₹10 the return rounds to is why the two figures of a past year can differ
   for (const b of ["Add a payment", "Add TDS or TCS", "Fill from AIS or Form 26AS"]) assert.ok(t.includes(b), b);
 });

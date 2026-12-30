@@ -96,6 +96,8 @@ test("statement inbox: an address, the filter steps, a password, and a statement
   await page.goto("/money/mutual-funds");
   // (changed on purpose, 30 Dec 2026, Mutual funds as approved: "Connect by email" is a button beside the upload, and its panel opens on the page itself)
   await main.getByTestId("inbox-open").click({ timeout: 30_000 });
+  // (once an address is there the panel is one line, what came last; the address itself is under "See the steps")
+  await main.getByTestId("inbox-panel").getByRole("button", { name: "See the steps" }).click();
   await expect(main.getByTestId("inbox-panel").getByTestId("inbox-address")).toHaveText(mine);
   await page.goto("/settings#inbox");
   await expect(inbox.getByTestId("inbox-address")).toHaveText(mine, { timeout: 30_000 });
@@ -266,7 +268,8 @@ test("Pick your broker: each broker's ways (connect, file, email), the pick kept
   const box = (id: string) => guide.locator(`[data-row="${id}"]`);
   await expect(box("zerodha")).toHaveAttribute("aria-expanded", "true", { timeout: 30_000 });   // the account's pick
   // (changed on purpose, the overhaul of 29 Dec 2026: the brokers are boxes that open, those with a live login first, Interactive Brokers among them)
-  for (const name of ["Zerodha", "Upstox", "Dhan", "Interactive Brokers", "Groww", "Angel One", "ICICI Direct", "HDFC Sky, HDFC Securities", "Kotak Neo", "Paytm Money", "Motilal Oswal", "Any other broker"]) await expect(chips.locator("[data-row]").filter({ hasText: name })).toHaveCount(1);
+  // (changed on purpose, 30 Dec 2026, the brokers as boxes: each box is counted by its own name, since another box's line may name a broker too)
+  for (const name of ["Zerodha", "Upstox", "Dhan", "Interactive Brokers", "Groww", "Angel One", "ICICI Direct", "HDFC Sky, HDFC Securities", "Kotak Neo", "Paytm Money", "Motilal Oswal", "Any other broker"]) await expect(chips.locator("[data-row]").filter({ has: page.getByText(name, { exact: true }) })).toHaveCount(1);
   await expect(guide.getByTestId("guide-connect")).toContainText("Not open yet");
   await expect(guide.getByTestId("guide-file")).toContainText("Portfolio, then Holdings");
 

@@ -107,7 +107,7 @@ export function RulesPicture({ got, children }: { got: Dot[] | null | "none"; ch
           </div>)}
       </div>
         <div className="th-wrong" role="group" aria-label="What went wrong">
-          <h4>What went wrong</h4>
+          <h3>What went wrong</h3>
           <dl>{fate.rows.map((f) => <div key={f.name}><dt>{f.name}{f.sub && <small>{f.sub}</small>}</dt><dd className="num">{f.n}</dd></div>)}</dl>
           <p className="k-note">After costs. Press a dot to read its rule, its trades and its checks, or open the <Link className="link" to="/library">strategy library</Link>.</p>
         </div>

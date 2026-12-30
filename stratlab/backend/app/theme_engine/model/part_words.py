@@ -56,3 +56,16 @@ def of_counted(definition: str, words: dict[str, str], others: list[str]) -> str
         if s and not (gone and _content(s) & gone):
             out.append(s)
     return " ".join(out) if out != _sentences(definition) else definition
+
+
+_WHO = re.compile(rf"(?:{_ONE}|companie|utilitie)s$", re.I)
+
+
+def held_items(items: list[str], words: dict[str, str]) -> list[str]:
+    """A part's "Includes ..." list without the kinds of company it counts none of ("fuel suppliers"); goods and services stay as written."""
+    if not items or not words:
+        return items
+    have = [_content(x) for x in words.values()]
+    ok = lambda x: not _WHO.search(x.strip()) or not _content(x) or any(_content(x) & h for h in have)        # noqa: E731
+    got = [x for x in items if ok(x)]
+    return items if len(got) == len(items) else got

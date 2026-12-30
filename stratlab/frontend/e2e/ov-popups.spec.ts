@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { open, sane, sessionAs, settle } from "./pages-kit";
 
 // The account menu, the tours' list and note, and Help & feedback as approved (29 Dec 2026, picture 43)
-const as = (n: number) => sessionAs(`load-${n}`, `u-load-${n}`, `load${n}@example.com`);
+const as = (n: number) => sessionAs(`own-${n}`, `u-own-${n}`, `own${n}@example.com`);
 async function account(page: Page, phone: boolean) {
   if (phone) await page.getByRole("button", { name: /open menu/i }).click();
   await page.locator("aside.sidebar").getByRole("button", { name: /account menu$/ }).click();
@@ -10,8 +10,8 @@ async function account(page: Page, phone: boolean) {
 }
 
 test("the account menu: three tiles in one row under who is signed in, every line in reach", async ({ page }, info) => {
-  const phone = info.project.name === "phone", n = phone ? 363 : 366, errors = await open(page, "/help", "Take a tour", as(n)), menu = await account(page, phone);
-  await expect(menu).toContainText(`load${n}@example.com`);
+  const phone = info.project.name === "phone", n = phone ? 24 : 27, errors = await open(page, "/help", "Take a tour", as(n)), menu = await account(page, phone);
+  await expect(menu).toContainText(`own${n}@example.com`);
   await expect(menu.getByTestId("plan-item-tag")).toBeVisible();
   const tiles = await Promise.all(["Account", "Settings", /^Plan/].map(async (name) => (await menu.getByRole("menuitem", { name, exact: typeof name === "string" }).boundingBox())!));
   expect(new Set(tiles.map((b) => Math.round(b.y))).size, "one row").toBe(1);
@@ -24,7 +24,7 @@ test("the account menu: three tiles in one row under who is signed in, every lin
 });
 
 test("the list of tours marks the one to pick up again, and a note says its step", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 369 : 372)), list = page.getByRole("dialog", { name: "Take a tour" });
+  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 30 : 33)), list = page.getByRole("dialog", { name: "Take a tour" });
   await (await account(page, phone)).getByRole("menuitem", { name: "Take the tour" }).click();
   await list.getByRole("button", { name: /^Trade/ }).click();
   const note = page.getByRole("dialog", { name: "Tour: Trade" });
@@ -44,7 +44,7 @@ test("the list of tours marks the one to pick up again, and a note says its step
 });
 
 test("help and feedback: three kinds, the arrow keys move between them, and a switch asks for a reply", async ({ page }, info) => {
-  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 375 : 378));
+  const phone = info.project.name === "phone", errors = await open(page, "/help", "Take a tour", as(phone ? 36 : 39));
   await page.getByTestId("help-quick").getByRole("button", { name: "Report or suggest" }).click();
   const dlg = page.getByRole("dialog", { name: "Help & feedback" }), kinds = dlg.getByRole("radiogroup", { name: "What is it?" }).getByRole("radio");
   await expect(kinds).toHaveCount(3);

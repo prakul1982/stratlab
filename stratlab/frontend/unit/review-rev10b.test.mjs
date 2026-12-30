@@ -1,3 +1,4 @@
+import { usTax } from "./fixtures/ustax.mjs";
 import { taxReport } from "./fixtures/taxreport.mjs";      // (30 Dec 2026: the report is in five files)
 import { taxTools } from "./fixtures/taxtools.mjs";
 import { test } from "node:test";
@@ -52,5 +53,5 @@ test("rev10b: a failed reload of the US tax page shows an error with Try again, 
 });
 
 test("rev10b: Schedule FA's missing-price line fits a lot sold in the year", () => {
-  assert.match(read("src/pages/money/UsTaxPage.tsx"), /their peak value, and the closing value of shares still held on 31 December, are blank/);
+  assert.match(usTax(), /their peak value, and the closing value of shares still held on 31 December, are blank/);
 });
