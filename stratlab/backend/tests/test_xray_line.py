@@ -45,7 +45,8 @@ def test_each_day_is_the_shares_held_then_and_the_last_is_the_pages_own_value():
 def test_the_rates_are_the_xirr_cards_own():
     card = xray.build("pro", VIEW, ITEMS, {}, TRADES, DIVS, chart, {}, now="2026-06-01")["xirr"]["india"]
     got = line()["block"]
-    assert {k: v for k, v in card.items() if k != "covers"} == got
+    # (changed on purpose, 30 Dec 2026: the card also lists the cash flows its rate is worked from)
+    assert {k: v for k, v in card.items() if k not in ("covers", "moves")} == got
     assert line(divs=True)["index"][0]["values"][-1] == xray.index_twin([(DAYS[0], -1000), (DAYS[3], -1100), (DAYS[4], 200)], list(zip(DAYS, INDEX)), DAYS[5])["end_value"]
     assert line(divs=False)["block"]["xirr"] < got["xirr"], "without the dividend the rate is lower"
 

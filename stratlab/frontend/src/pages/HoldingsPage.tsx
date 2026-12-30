@@ -8,7 +8,7 @@ import { usTodayNote } from "../lib/marketHours";
 import { aFile, ago, asOf as asOfText, dateOnly, daysOld, fmtDate, HOLDINGS_OLD_DAYS, inr, IST, istToday, marketTz, money, pct, price, qty as qtyText, safeHref, signTone, sourceWords, dateOnceIn } from "../lib/format";
 import { Modal } from "../components/ui";
 import { NoBreak } from "../components/NoBreak";
-import { Download, Plus, Trash, Upload } from "../components/Icons";
+import { Plus, Trash, Upload } from "../components/Icons";
 import { track } from "../lib/analytics";
 import { dividendLines, HoldingsDividends, HoldingsNotices, useHoldingsActions } from "../components/HoldingsActions";
 import { HoldingsFilings, type HeldFiling } from "../components/HoldingsFilings";
@@ -105,9 +105,8 @@ const AVG: Limits = { min: 0, max: 1e8, optional: true };
 // feat110: the Portfolio X-ray tab is its own chunk, fetched only when the tab opens
 const XrayTab = lazy(() => import("./XrayTab"));
 
-type XrayReport = { parts: { name: string; columns: Column<never>[]; rows: never[] }[]; day: string };
 /** The X-ray's tables in one file, each under its own name. */
-function saveReport({ parts, day }: XrayReport) {
+function saveReport(parts: { name: string; columns: Column<never>[]; rows: never[] }[], day: string) {
   downloadCsv(csvName("X-ray of your holdings", day), ["X-ray of your holdings", day], parts.flatMap((p) => { const t = tableCsv(p.columns, p.rows); return [[], [p.name], t.head, ...t.rows]; }));
 }
 
@@ -116,7 +115,6 @@ function HoldingsPageInner() {
   const { view: f, set, reset } = useViewState<Hold>("holdings", VIEW, HOLD_ALLOWED, ["q"]);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "xray" ? "xray" : "positions";
-  const [report, setReport] = useState<XrayReport | null>(null), onReport = useCallback((parts: XrayReport["parts"], day: string) => setReport({ parts, day }), []);
   const { fail, notify, markets } = useApp();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -497,7 +495,6 @@ function HoldingsPageInner() {
       <CalmHead eyebrow="Money · Portfolio" title="X-ray of your holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined} asOfLabel={view?.us_prices_at ? "India prices as of" : "Prices as of"}
         lede="Against the index, what a few holdings carry, and how far they fell." info="Worked from your own stored holdings, trades and funds. Facts, not advice, and only you can see them." infoLabel="About the X-ray">
         {seg}
-        <button type="button" className="viz-pick pop-btn" disabled={!report} title="Every table of the X-ray in one file, to open in a spreadsheet" onClick={() => report && saveReport(report)}><Download size={16} />Report</button>
       </CalmHead>
   ) : (
       <CalmHead eyebrow="Money · Portfolio" title="My Holdings" asOf={dateOnceIn(view ?? error, view?.prices_at)} asOfTz={rows.length > 0 && rows.every(isUS) ? marketTz("US") : undefined}
@@ -553,7 +550,7 @@ function HoldingsPageInner() {
   return (
     <div className="k-page">
       {head}
-      {xray && !view ? <Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card> : xray ? <Suspense fallback={<Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card>}><XrayTab rows={rows} onReport={onReport} /></Suspense> : (<>
+      {xray && !view ? <Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card> : xray ? <Suspense fallback={<Card className="viz-card"><div className="viz-part"><PictureWait high={1060} label="Opening the X-ray" /></div></Card>}><XrayTab rows={rows} onReport={saveReport} /></Suspense> : (<>
       {!empty && !error && filters}
       {resultCard}
 

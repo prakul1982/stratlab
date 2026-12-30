@@ -6,6 +6,19 @@
 .xr-block { display: grid; gap: var(--s2); min-width: 0; } .xr-block + .xr-block { margin-top: var(--s4); } .xr-block > p { margin: 0; }
 @media (max-width: 900px) { .xr-two { grid-template-columns: minmax(0, 1fr); } .xr-two > .viz-part + .viz-part { border-left: 0; border-top: 1px solid var(--line); } }
 @media (max-width: 640px) { .xr-lines .viz-lines { height: 300px; } .xr-ends li { min-height: 44px; } }
-/* what changed at a company, a line each: two columns where the card is wide (one left its right half empty) */
-.xr-said { display: block; columns: 2; column-gap: 32px; } .xr-said > li { break-inside: avoid; margin-bottom: var(--s1); }
-@media (max-width: 900px) { .xr-said { columns: 1; } }
+/* under the picture (30 Dec 2026) */
+.xr-report .kb-row { padding: 18px 22px; }
+.xr-return { display: grid; gap: 22px; align-items: start; min-width: 0; } .xr-return[data-open] { grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); } .xr-return-list { display: grid; gap: var(--s4); min-width: 0; } .xr-return-list .xr-block + .xr-block { margin-top: 0; }
+.xr-year { color: var(--muted); font-weight: 400; }
+.xr-against { padding: 16px 18px; border: 1px solid var(--line2, var(--line)); border-radius: 14px; min-width: 0; } .xr-against-top { display: flex; justify-content: space-between; gap: var(--s3); margin: 0 0 8px; }
+.xr-groups { columns: 2; column-gap: 18px; } .xr-groups fieldset { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; break-inside: avoid; } .xr-groups legend { padding: 0; font-weight: 600; font-size: 13px; color: var(--muted); } .xr-groups .k-check { display: flex; }
+.xr-fd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .xr-fd .k-input { width: 64px; min-height: 36px; padding: 4px 8px; text-align: right; }
+.xr-rank { display: inline-block; min-width: 1.9em; color: var(--muted); font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; }
+.xr-mixes { display: grid; gap: 12px; min-width: 0; } .xr-mix, .xr-mix-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; } .xr-mixes .kb-below { pointer-events: none; } .xr-mix > :not(.xr-mix-bar) { pointer-events: auto; } .kb-row[data-on] > .kb-val .kb-turn { rotate: 180deg; } .xr-flat { margin: 0; }
+.xr-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); } .xr-key li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; } .xr-key b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.xr-twins { display: grid; justify-items: center; gap: 8px; margin: 0; } .xr-twins svg { width: min(100%, 260px); height: auto; } .xr-twins .a { fill: var(--blue); fill-opacity: .55; } .xr-twins .b { fill: var(--series-4); fill-opacity: .55; } .xr-twins text { fill: var(--ink); font: 600 20px/1 var(--sans); }
+.xr-grid-box { overflow-x: auto; } .xr-grid { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 13px; font-variant-numeric: tabular-nums; } .xr-grid :is(th, td) { position: static; padding: 0 2px; border: 0; background: none; font-size: 13px; } .xr-grid th { font-weight: 500; text-align: center; color: var(--muted); } .xr-grid th[scope="row"] { white-space: normal; padding-right: 8px; text-align: left; color: var(--ink); } .xr-grid th i { display: inline-block; min-width: 1.5em; color: var(--muted); font-style: normal; }
+.xr-grid tbody td { min-width: 34px; height: 34px; border-radius: 6px; text-align: center; background: color-mix(in srgb, var(--blue) var(--o, 4%), var(--card)); } .xr-grid td[data-none] { border: 1px dashed var(--line); background: none; color: var(--muted); } .xr-grid td[data-off] { background: none; }
+.xr-tags { display: flex; flex-wrap: wrap; gap: 6px; } .xr-said { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; color: var(--muted); }
+@media (max-width: 1100px) { .xr-return[data-open] { grid-template-columns: minmax(0, 1fr); } .xr-return[data-open] .xr-against { order: -1; } }
+@media (max-width: 640px) { .xr-against { padding: 14px; } }

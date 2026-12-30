@@ -4686,58 +4686,88 @@ def xray_flags_themes(view: dict, audience: str) -> dict | None:
         return None
 
 
+XRAY_PICKS = r"^[a-z0-9,]{0,160}$"       # the indices to hold the return against (xray.CHOICES): keys with a comma between them
+
+
 @app.get("/holdings/xray")
-def holdings_xray(profile=Depends(family.family_profile)):
+def holdings_xray(vs: str = Query("", pattern=XRAY_PICKS), fd: float | None = Query(None, gt=0, le=xray.FD_MOST), profile=Depends(family.family_profile)):
     """The Portfolio X-ray tab: your XIRR beside the index's on the same cash flows and the concentration of what you hold
     (everyone); the stocks inside your funds added to yours (Basic and up); fund overlap and the drawdown history (Pro); cdeck4a: your
     stocks by theme and each holding's "what changed" card (everyone), the checks of the filings across them (COMPANY_FLAGS_AUDIENCE).
     Facts about your stored holdings, trades and funds; never advice. Worked out when asked and kept for 10 minutes
     (a bounded cache, keyed on the person, the plan level and what the answer was worked from)."""
+    return ok(xray_made(profile, vs, fd))
+
+
+def xray_made(profile, vs: str = "", fd: float | None = None) -> dict:
+    """GET /holdings/xray's answer, for the page and for its report (xray_pdf)."""
     uid = profile["id"]
     level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
     view, items, mfd, trades, divs = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
     audience = company_deck_audience(profile)        # cdeck4a: the checks of the filings across the holdings, COMPANY_FLAGS_AUDIENCE only
-    key = (uid, level, audience, hashlib.sha1(json.dumps([view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
+    key = (uid, level, audience, hashlib.sha1(json.dumps([xray.picks(vs, "IN", fd), xray.picks(vs, "US"), view.get("rows"), view.get("usd_inr"), items, mfd, trades, divs], sort_keys=True, default=str).encode()).hexdigest())
     with _XRAY_LOCK:
         hit = _XRAY_CACHE.get(key)
         if hit and time.time() - hit[0] < _XRAY_TTL:
             _XRAY_CACHE.move_to_end(key)
-            return ok(hit[1])
+            return hit[1]
     lists = {"Large": set(breadth.members("nifty50")), "Mid": set(breadth.members("midcap150")), "Small": set(breadth.members("smallcap250"))}
     # feat207mf: the monthly portfolios StratLab reads (a few fund houses) look the user's funds through; other funds stay single lines
     disclosures = _quiet(mf_portfolio.disclosures, [x.get("isin") for x in mfd.get("schemes") or []], _isin_symbol) if level != "free" else None
-    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map)
+    got = xray.build(level, view, items, mfd, trades, divs, research_hub.chart, lists, disclosures=disclosures or None, pool_map=_investor_pool.map, vs=vs, fd=fd)
     got["flags_themes"] = xray_flags_themes(view, audience)
     got = {**got, "plan": PLANS[FEATURE_PLAN["xray_lookthrough"]]["name"], "plan_pro": PLANS[FEATURE_PLAN["xray_pro"]]["name"]}
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
         while len(_XRAY_CACHE) > _XRAY_MAX:
             _XRAY_CACHE.popitem(last=False)
-    return ok(got)
+    return got
 
 
 @app.get("/holdings/xray/line")
 def holdings_xray_line(market: str = Query("IN", pattern="^(IN|US)$"), acct: str | None = Query(None, max_length=20), funds: bool = True, divs: bool = True,
-                       start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), profile=Depends(family.family_profile)):
+                       start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
+                       vs: str = Query("", pattern=XRAY_PICKS), fd: float | None = Query(None, gt=0, le=xray.FD_MOST), profile=Depends(family.family_profile)):
     """The X-ray's picture (Release 246, xray_line.py): your shares and funds day by day since the first buy beside the same money in the index, for every plan;
     how far they stood under their best is Pro's, as the drawdown history is. Kept ten minutes, as the X-ray is."""
+    return ok(xray_line_made(profile, market, acct, funds, divs, start, end, vs, fd))
+
+
+def xray_line_made(profile, market: str, acct: str | None, funds: bool, divs: bool, start: str, end: str, vs: str = "", fd: float | None = None) -> dict:
     uid = profile["id"]
     level = "pro" if allows(profile["_plan"], "xray_pro") else "basic" if allows(profile["_plan"], "xray_lookthrough") else "free"
     view, items, mfd, trades, divs_kept = holdings_view(profile), holdings.load(uid)["items"], money_mf.load(uid), tax_lots.load(uid)["trades"], money_dividends.load(uid)["rows"]
-    asked = [market, acct, funds, divs, start, end]
+    asked = [market, acct, funds, divs, start, end, xray.picks(vs, market, fd)]
     key = (uid, level, "line", hashlib.sha1(json.dumps([asked, view.get("rows"), items, mfd, trades, divs_kept], sort_keys=True, default=str).encode()).hexdigest())
     with _XRAY_LOCK:
         hit = _XRAY_CACHE.get(key)
         if hit and time.time() - hit[0] < _XRAY_TTL:
             _XRAY_CACHE.move_to_end(key)
-            return ok(hit[1])
+            return hit[1]
     got = xray_line.against(level, view, items, mfd, trades, divs_kept, research_hub.chart, market=market, acct=acct, funds=funds, divs=divs, start=start, end=end,
-                            pool_map=_investor_pool.map)
+                            pool_map=_investor_pool.map, vs=vs, fd=fd)
     with _XRAY_LOCK:
         _XRAY_CACHE[key] = (time.time(), got)
         while len(_XRAY_CACHE) > _XRAY_MAX:
             _XRAY_CACHE.popitem(last=False)
-    return ok(got)
+    return got
+
+
+@app.get("/holdings/xray/pdf")
+def holdings_xray_pdf(market: str = Query("IN", pattern="^(IN|US)$"), acct: str | None = Query(None, max_length=20), funds: bool = True, divs: bool = True,
+                      start: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), end: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
+                      vs: str = Query("", pattern=XRAY_PICKS), fd: float | None = Query(None, gt=0, le=xray.FD_MOST), main: str = Query("", max_length=12),
+                      show: str = Query("value", pattern="^(value|gain|pct)$"), profile=Depends(family.family_profile)):
+    """The X-ray as a PDF report (xray_pdf.py): the page's own two answers for the filters picked, drawn with the decks' kit; no AI. The person's own: made when
+    asked, on every plan with what that plan's page shows, and neither stored nor kept (no-store)."""
+    throttle(profile, "xray_pdf", 30, 3600, "That's a lot of reports in an hour. Try again a little later.")
+    from . import xray_pdf
+    x, line = xray_made(profile, vs, fd), xray_line_made(profile, market, acct, funds, divs, start, end, vs, fd)
+    keys = [k for k, _n, _s in xray.picks(vs, market, fd)]
+    picked = [f"{'US' if market == 'US' else 'India'}", f"account: {xray_pdf.ACCOUNTS.get(acct, 'one account')}" if acct is not None else "", "funds left out" if market == "IN" and not funds else "",
+              "dividends left out" if market == "IN" and not divs else "", f"from {xray_pdf.day(start)}" if start else "", f"to {xray_pdf.day(end)}" if end else ""]
+    body = xray_pdf.render(x, line, order=sorted(keys, key=lambda k: k != main), show=show, picked="The line and the figures below: " + ", ".join(p for p in picked if p) + ".")
+    return Response(body, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="stratlab-x-ray-{x["as_of"]}.pdf"', "Cache-Control": "no-store, private"})
 
 
 @app.get("/holdings/history")
