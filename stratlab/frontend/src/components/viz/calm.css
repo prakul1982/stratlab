@@ -49,3 +49,5 @@
 @media (min-width: 901px) { .calm-head:has(> .calm-actions):not(:has(> .k-page-head > .k-eyebrow)):is([data-short], :not(:has(> .k-page-head > .k-lede))) { align-items: start; }
   .calm-head:not(:has(> .k-page-head > .k-eyebrow)):is([data-short], :not(:has(> .k-page-head > .k-lede))) > .calm-actions { --t: calc(1.1 * clamp(26px, 2.35vw, 36px)); margin-block: calc((var(--t) - 44px) / 2); min-height: 44px; } }
 .calm-actions > .k-seg { align-self: center; }      /* level with the button beside it */
+/* a plan's note comes after the title and its buttons: the note takes a whole row, and was drawn between the two, with the buttons on a third row inset from the edge (30 Dec 2026, every free account) */
+@media (min-width: 1081px) { .calm-head > .page-lock-slot { order: 1; } }      /* below that the title is one column already */

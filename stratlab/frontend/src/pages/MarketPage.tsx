@@ -281,6 +281,7 @@ export function MarketPage() {
           <FactBoxes label="What the file holds" cols={2} facts={[
             { icon: "grid", tint: "blue", name: "The first row is headings", text: <><span className="k-mono">date, open, high, low, close, volume</span>, any candle size, with dates as 2026-10-28 or 28-10-2026.</> },
             { icon: "doc", tint: "green", name: "From anywhere", text: "Exports from charting sites, broker apps and Excel work as they are: commas or semicolons between the columns, and extra columns (an adjusted close, say) are ignored." }]} />
+          <p className="k-note">{market.what} · {localHours(market)} · Costs: {market.costs}</p>
           <BoxRow dashed icon="upload" tint="blue" name={upload ? upload.file : "No file yet"} actions={<><button type="button" className="btn outline" onClick={() => file.current?.click()}>Choose a CSV file</button>
             <input ref={file} type="file" accept=".csv,text/csv,.txt" className="sr-only" tabIndex={-1} aria-label="Choose a CSV file of candles" onChange={(e) => onFile(e.target.files?.[0])} /></>}>
             {upload ? <><b>{upload.bars.length.toLocaleString("en-IN")} candles</b> from {new Date(upload.bars[0].t).toLocaleDateString("en-GB")} to {new Date(upload.bars[upload.bars.length - 1].t).toLocaleDateString("en-GB")}{upload.skipped ? `, ${upload.skipped} rows skipped` : ""}</>
