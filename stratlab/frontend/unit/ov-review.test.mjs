@@ -63,7 +63,7 @@ test("Plans: signed in with rupees chosen a card says rupees alone, and the comp
 
 test("My space and Money: a sentence alone in a card is boxed by one rule; Save waits for a change", () => {
   const css = readFileSync("src/components/kit/blocks/blocks.css", "utf8");
-  assert.match(css, /\.main:is\(\[data-space="mine"\], \[data-space="money"\]\) \.k-card > p:is\(\.k-note, \.k-small\) \{[^}]*border: 1px solid/);
+  assert.match(css, /:is\(\.main:is\(\[data-space="mine"\], \[data-space="money"\]\) \.k-card > p:is\(\.k-note, \.k-small\), p\.k-note\[role="note"\], ul\.k-notes > li\) \{[^}]*border: 1px solid/);
   assert.match(readFileSync("src/components/Shell.tsx", "utf8"), /className="main" data-space=\{space\}/);
   assert.match(readFileSync("src/components/AlertSettings.tsx", "utf8"), /disabled=\{!canReport \|\| !edited\}/);
 });

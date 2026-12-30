@@ -12,9 +12,11 @@ function keepEven(roots: HTMLElement[]): () => void {
     for (const root of roots) {
       if (root.matches(".even-pair")) { delete root.dataset.alone; const [a, b] = root.children as unknown as HTMLElement[]; if (a && b && a.offsetTop === b.offsetTop && !paired(inside(a), inside(b))) root.dataset.alone = ""; continue; }
       const cards = [...root.children].filter((x): x is HTMLElement => x instanceof HTMLElement && ["main", "side"].includes(x.dataset.at ?? ""));
-      for (const c of cards) delete c.dataset.alone;
+      for (const c of cards) { delete c.dataset.alone; delete c.dataset.even; }
       const pairs = cards.flatMap((c, i) => { const next = cards[i + 1]; return next && c.nextElementSibling === next && c.dataset.at !== next.dataset.at && c.offsetTop === next.offsetTop ? [[c, next]] : []; });
-      for (const c of pairs.filter(([a, b]) => !paired(inside(a), inside(b))).flat()) c.dataset.alone = "";
+      // measured before either is stretched; a pair is then one height, the shorter one's rows sharing what is left (behind.css)
+      const even = pairs.map(([a, b]) => paired(inside(a), inside(b)));
+      pairs.forEach((p, i) => p.forEach((c) => { c.dataset[even[i] ? "even" : "alone"] = ""; }));
     }
     if (window.scrollY !== at) window.scrollTo({ top: at, behavior: "instant" });
   };

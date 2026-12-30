@@ -13,7 +13,7 @@ import { track } from "../lib/analytics";
 import { dividendLines, HoldingsDividends, HoldingsNotices, useHoldingsActions } from "../components/HoldingsActions";
 import { HoldingsFilings, type HeldFiling } from "../components/HoldingsFilings";
 import { HoldingsPicture } from "../components/HoldingsPicture";
-import { BoxRow, GainBars, PARTS, Rows, SlimRow, SplitBar } from "../components/kit/blocks";
+import { BoxRow, GainBars, NoteBoxes, PARTS, Rows, SlimRow, SplitBar } from "../components/kit/blocks";
 import { gainRows, gainSaid, type GainRow } from "../lib/holdingsPicture";
 import { accountOf, filterHoldings, HOLD_ALLOWED, HOLD_FILINGS, HOLD_FILTERS, HOLD_GAINS, HOLD_KINDS, HOLD_MARKETS, HOLD_MOVES, HOLD_RESULTS, HOLD_TRENDS, HOLD_VIEW, HOLD_WEIGHTS, HOLD_WORTH, marketOf, rateOf, worthOf, type HoldHistory } from "../lib/holdingsPicture";
 import { useEvenPairs } from "../lib/evenPairs";
@@ -460,26 +460,19 @@ function HoldingsPageInner() {
             {gainSaid(gains) && <p className="k-note">{gainSaid(gains)}</p>}
             <GainBars label="Gain by stock, most gained first" scroll={rows.length > 8 ? 420 : undefined} testId="h-gains" rows={gains.map((g) => ({ id: g.id, name: g.symbol, to: g.to, value: g.value, text: `${(g.value ?? 0) > 0 ? "+" : ""}${inr(g.value)}`, pct: g.pct == null ? undefined : pct(g.pct), why: g.why }))}
               total={t.pnl == null ? null : { text: `${t.pnl > 0 ? "+" : ""}${inr(t.pnl)}`, pct: pct(t.pnl_pct), value: t.pnl }} />
-            {t.pnl_partial && <p className="k-note">{pnlLabel("Unrealised P&L", t.pnl_partial)}: on the {t.pnl_partial.priced} with a price; the rest are at cost.</p>}
-            {t.no_cost && (
-              <p className="k-note">
+            <NoteBoxes label="What the totals leave out" cols={1} notes={[
+              t.pnl_partial && <>{pnlLabel("Unrealised P&L", t.pnl_partial)}: on the {t.pnl_partial.priced} with a price; the rest are at cost.</>,
+              t.no_cost && <>
                 Not in these totals: {t.no_cost.symbols.join(", ")} ({t.no_cost.count === 1 ? "no buy price" : "no buy prices"}), worth {inr(t.no_cost.value)} now{view.usd_inr && rows.some((r) => isUS(r) && t.no_cost!.symbols.includes(r.symbol)) ? ` (at ${dollarRate(view.usd_inr, view.usd_inr_at)})` : ""}, except Today, which includes {t.no_cost.count === 1 ? "its" : "their"} change.
-                Add {t.no_cost.count === 1 ? "its buy price" : "their buy prices"} with Edit to count {t.no_cost.count === 1 ? "it" : "them"}.
-              </p>
-            )}
-            {view.us && usTodayNote(markets, view.us, view.usd_inr, new Date(), false) && <p className="k-note" data-testid="us-today"><NoBreak text={usTodayNote(markets, view.us, view.usd_inr, new Date(), false)!} /></p>}
-            {t.session && (t.other_session?.length ?? 0) > 0 && (
-              <p className="k-note">Today is the {fmtDate(t.session, { year: false })} session. {t.other_session!.join(", ")} {t.other_session!.length === 1 ? "has" : "have"} not traded in it yet, so {t.other_session!.length === 1 ? "its" : "their"} last change is left out of Today.</p>
-            )}
-            {view.us && view.us.count > 0 && (
-              <p className="k-small" aria-label="US stocks">
+                Add {t.no_cost.count === 1 ? "its buy price" : "their buy prices"} with Edit to count {t.no_cost.count === 1 ? "it" : "them"}.</>,
+              view.us && usTodayNote(markets, view.us, view.usd_inr, new Date(), false) && <span data-testid="us-today"><NoBreak text={usTodayNote(markets, view.us, view.usd_inr, new Date(), false)!} /></span>,
+              t.session && (t.other_session?.length ?? 0) > 0 && <>Today is the {fmtDate(t.session, { year: false })} session. {t.other_session!.join(", ")} {t.other_session!.length === 1 ? "has" : "have"} not traded in it yet, so {t.other_session!.length === 1 ? "its" : "their"} last change is left out of Today.</>,
+              view.us && view.us.count > 0 && <span aria-label="US stocks">
                 {/* RC2B-045: one US stock's value, cost and gain are its row in the table below; the sentence adds the dollar totals only for two or more */}
                 <b>US {view.us.count === 1 ? "stock" : `stocks (${view.us.count})`}</b>{view.us.count > 1 && <>: {usd(view.us.value)} · invested {usd(view.us.invested)}
                 {view.us.pnl != null && <> · <span className={tone(view.us.pnl)}>{usd(view.us.pnl)} ({pct(view.us.pnl_pct)})</span></>}</>}
-                <span className="k-note">{view.us.count > 1 ? " · " : ": "}{view.us.in_total && view.usd_inr ? `in the rupee totals above at ${dollarRate(view.usd_inr, view.usd_inr_at)}` : "not in the rupee totals above: the exchange rate isn't available right now"}
-                  {view.us_prices === false && " · US prices are offline right now, so these are at cost"}. Sales of US stocks come from the trades on the <Link className="link" to="/money/us-tax">US stocks tax page</Link>, not from this list.</span>
-              </p>
-            )}
+                {view.us.count > 1 ? " · " : ": "}{view.us.in_total && view.usd_inr ? `in the rupee totals above at ${dollarRate(view.usd_inr, view.usd_inr_at)}` : "not in the rupee totals above: the exchange rate isn't available right now"}
+                {view.us_prices === false && " · US prices are offline right now, so these are at cost"}. Sales of US stocks come from the trades on the <Link className="link" to="/money/us-tax">US stocks tax page</Link>, not from this list.</span>]} />
             </div>
           </BehindPart>); };
   // the file itself: how many stocks, where from and when, and how old
@@ -609,13 +602,13 @@ function HoldingsPageInner() {
           { id: "h-sectors", open: "side", name: "By sector", count: share.length, what: "each sector's value, share and holdings", csv: { name: "holdings by sector", columns: shareCols, rows: share }, body: () => (
             <BehindPart label="By sector" tools={share.length > 1 && <Pick label="Sort" testId="h-sector-sort" value={secBy} fallback="" onChange={setSecBy} options={[{ value: "", label: "Largest first" }, ...SECTOR_WAYS.map(({ value, label }) => ({ value, label }))]} />}>
               {/* a fund's line is what it holds (DG-003), so a count is of holdings, not "stocks"; a line with no price is at cost */}
-              <Rows label="Holdings by sector" scroll={share.length > 5 ? 470 : undefined} testId="h-sector-rows">{sortRows(share, SECTOR_WAYS, secBy).map((a) => { const i = share.indexOf(a), held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
-                <BoxRow key={a.sector} name={a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? held.join(", ") : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
+              <Rows label="Holdings by sector" scroll={share.length > 8 ? 640 : undefined} testId="h-sector-rows">{sortRows(share, SECTOR_WAYS, secBy).map((a) => { const i = share.indexOf(a), held = rows.filter((r) => r.sector === a.sector).map((r) => r.symbol); return (
+                <BoxRow key={a.sector} name={share.length > 1 ? <Link className="h-sec" to={`?sec=${encodeURIComponent(a.sector)}`}>{a.sector}</Link> : a.sector} value={inr(a.value)} under={a.pct == null ? undefined : `${a.pct}%`} below={<SplitBar thin label={a.sector} of={share.reduce((x, y) => x + y.value, 0)} parts={[{ id: a.sector, name: a.sector, value: a.value, tint: i < PARTS.length ? PARTS[i] : "grey" }]} />}>{held.length ? held.join(", ") : `${a.count} holding${a.count === 1 ? "" : "s"}`}</BoxRow>); })}</Rows>
               <p className="k-note">Share of the current value{rows.some((r) => r.value == null) ? " (at cost where there's no price)" : ""}, by the exchange's sector for each company and by what each fund holds.</p>
             </BehindPart>) },
           dividendLines(actions.data) > 0 && { id: "holdings-dividends", open: "wide", name: "Dividends", count: dividendLines(actions.data), what: `${inr(actions.data!.ahead_total)} announced, ${inr(actions.data!.received_total)} in the last 12 months (estimated)`, csv: { name: "holdings dividends", columns: incomeCols, rows: income },
             body: () => <BehindPart label="Dividends"><HoldingsDividends data={actions.data!} /></BehindPart> },
-          withFilings.length > 0 && { id: "h-filings", open: "wide", name: "Recent filings", count: allFilings.length, what: `from the companies' own exchange filings, for ${withFilings.length} stock${withFilings.length === 1 ? "" : "s"}`, csv: { name: "holdings filings", columns: filingCols, rows: allFilings },
+          withFilings.length > 0 && { id: "h-filings", open: "wide", scrolls: true, name: "Recent filings", count: allFilings.length, what: `from the companies' own exchange filings, for ${withFilings.length} stock${withFilings.length === 1 ? "" : "s"}`, csv: { name: "holdings filings", columns: filingCols, rows: allFilings },
             body: () => <BehindPart label="Recent filings"><HoldingsFilings filings={allFilings} flags={withFilings.map((r) => ({ symbol: r.symbol, flags: facts!.rows[r.symbol].flags })).filter((x) => x.flags.length > 0)} /></BehindPart> },
           { id: "h-file", open: "wide", name: "Your holdings file", what: "where it came from, when, and how to bring it again or delete it", csv: { name: "holdings totals", label: "The totals", columns: totalCols, rows: [t!] }, body: file },
           { id: "h-made", name: "How these figures are made, and kept", what: "the days drawn, the prices, and who sees them", body: () => (

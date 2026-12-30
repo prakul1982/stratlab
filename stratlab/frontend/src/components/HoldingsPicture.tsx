@@ -94,10 +94,11 @@ export function HoldingsPicture({ rows, narrowed, said, session, rate, history, 
         <BlockMap blocks={blocks} over={over} high={[blocks.length > 6 ? 300 : 220, blocks.length > 6 ? 420 : 300]} testId="holdings-map" label={`${blocks.length} ${view.group === "none" ? "holdings" : "groups of holdings"} by ${view.size === "value" ? "value" : view.size === "invested" ? "money put in" : "name"}, coloured by: ${colour.toLowerCase()}`} />
         <TreemapLegend color="change" period={over} title={colour} />
       </section>
-      <section className="viz-part" aria-label="Sectors">
-        <div className="viz-headline"><h2>By sector</h2><span className="k-note">Share of the value{phone ? "" : ", at cost where there is no price"}</span></div>
+      {/* only while filters leave some of them: all of them are "By sector" below, each with its value (said once) */}
+      {narrowed && sectors.length > 0 && <section className="viz-part" aria-label="Sectors">
+        <div className="viz-headline"><h2>By sector, of these</h2><span className="k-note">Share of the value{phone ? "" : ", at cost where there is no price"}</span></div>
         <ShareBars label="Your sectors by share of the value" testId="holdings-sectors" rows={sectors.map((s) => ({ id: s.id, name: s.id, share: s.share, text: pctPlain(s.share, 1), facts: `${s.id}: ${inr(s.worth)}, ${s.rows.length} holding${s.rows.length === 1 ? "" : "s"}`, href: `?sec=${encodeURIComponent(s.id)}` }))} />
-      </section>
+      </section>}
     </Card>
   );
 }

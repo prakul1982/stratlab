@@ -149,9 +149,9 @@ export function FactBoxes({ facts, label, cols = 2 }: { facts: ({ icon: IconName
   return <ul className="kb-facts" aria-label={label} style={{ "--n": Math.min(cols, list.length) } as CSSProperties}>{list.map((f, i) => <li key={i} className="kb-row" data-named={f.name ? "" : undefined}><IconSquare icon={f.icon} tint={f.tint} size={34} /><div className="kb-words">{f.name && <b>{f.name}</b>}<em>{f.text}</em></div></li>)}</ul>;
 }
 /** Notes on the figures above them, each in a box with its (i), in even pairs: `false` leaves one out, and none at all draws nothing. */
-export function NoteBoxes({ notes, label }: { notes: (ReactNode | false | null | undefined)[]; label: string }) {
+export function NoteBoxes({ notes, label, cols }: { notes: (ReactNode | false | null | undefined)[]; label: string; /** 1 in a narrow card */ cols?: number }) {
   const list = notes.filter(Boolean);
-  return list.length ? <FactBoxes label={label} facts={list.map((text) => ({ icon: "info", tint: "grey", text }))} /> : null;
+  return list.length ? <FactBoxes label={label} cols={cols} facts={list.map((text) => ({ icon: "info", tint: "grey", text }))} /> : null;
 }
 /** The row that waits for something: nothing here yet, and the one button that brings it. */
 export function EmptyBox({ icon = "plus", tint = "blue", name, children, action }: { icon?: IconName; tint?: Tint; name: ReactNode; children?: ReactNode; action?: ReactNode }) {

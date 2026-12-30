@@ -2191,7 +2191,7 @@ select.k-input:disabled { opacity: .6; cursor: not-allowed; }
 
 /* TABLE-SWEEP: a card's long qualifiers as numbered notes (kit Notes) */
 .k-notes { margin: 0; padding-left: var(--s5); display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-note); line-height: 1.5; color: var(--muted); }
-.k-notes li { padding-left: 2px; } ul.k-notes { list-style: disc; }
+.k-notes li { padding-left: 2px; } ul.k-notes { list-style: none; }   /* each a box: kit/blocks/blocks.css */
 /* two parts side by side of very different heights: each takes the whole row (lib/evenPairs.ts) */
 .behind > .behind-card[data-alone] { grid-column: 1 / -1; }
 .even-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) 20px; min-width: 0; } .even-pair[data-alone], .even-pair:has(> :only-child) { grid-template-columns: minmax(0, 1fr); } @media (max-width: 1080px) { .even-pair { grid-template-columns: minmax(0, 1fr); } }

@@ -23,7 +23,9 @@ test("what is held is drawn: its days, its blocks and its sectors, and every fil
   await expect(page.getByTestId("holdings-lines").getByRole("img")).toHaveAttribute("aria-label", /Worth: ₹.*Money put in: ₹/);
   await expect(page.getByTestId("holdings-made")).toContainText("a holdings file has no buy dates");
   await expect(map.locator("[data-block]")).toHaveCount(n);
-  await expect(page.getByTestId("holdings-sectors").getByRole("listitem")).toHaveCount(view.allocation.length);
+  // (changed on purpose, 30 Dec 2026: every sector is said once, in "By sector" below; the picture draws them only while filters leave some holdings)
+  await expect(page.getByTestId("holdings-sectors")).toHaveCount(0);
+  await expect(page.getByTestId("h-sector-rows").locator(".kb-row")).toHaveCount(view.allocation.length);
   // the lines: the gain, the same money in the index, and any two days typed
   await pic.getByLabel("Show", { exact: true }).selectOption("pct");
   await pic.getByLabel("Compare", { exact: true }).selectOption("nifty50");
