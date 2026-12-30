@@ -47,7 +47,7 @@ export default defineConfig({
             // and /library none of its own files more)
             // (Release 225: the tab titles and the 64-byte key of Market Watch's launcher too, which had become files of their own)
             // (Release 253: the payments' pause too, 3 kB every page reads: as two files of its own it took /library past its limit)
-            { name: "common", test: /src[\\/](lib[\\/](brand|titleLite|watchKey|format|marketHours|rotating|lazyRetry|ads|adsConfig|track|payPause)|components[\\/](IconsLite|Logo|ui|Tracking|FeedbackOpen|PaymentsPaused))\.tsx?$/ },
+            { name: "common", test: /src[\\/](lib[\\/](brand|titleLite|watchKey|format|marketHours|rotating|lazyRetry|ads|adsConfig|track|payPause)|components[\\/](IconsLite|Logo|ui|Tracking|FeedbackOpen|LegalLinks|PaymentsPaused))\.tsx?$/ },
             // the plans' prices and feature lists (14 kB) are the landing page's and the app's, not a policy page's: apart from this file they stay out of its download (R5V-020)
             // the plan cards' part (names, prices, limits, the cards' lines) is all the landing page downloads; the comparison table's rows
             // (plans.ts) are loaded by the app, the Plans page and the landing page's comparison fold (Release 43: the landing budget)
@@ -64,8 +64,10 @@ export default defineConfig({
             { name: "card", priority: 2, includeDependenciesRecursively: false, test: /src[\\/](components[\\/](kit[\\/]blocks[\\/](card|icons|even|index)|pub[\\/]PubBoxes)\.tsx?|lib[\\/]scrollRows\.ts)$/ },
             { name: "boxes", priority: 1, includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]blocks[\\/](parts|colours|sums|Bars)\.tsx?)$/ },
             // (30 Dec 2026: the library's own small pieces in two files, not eight, which the trade pages read too: a visitor's /library asks for fewer than 25 files (R8V-013))
-            { name: "library", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]LibraryBits\.tsx|lib[\\/](libraryList|libraryText|ruleMarks|termMeanings)\.ts)$/ },
-            { name: "rules", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/](rules|tradeUi|scatter)\.ts$/ },
+            { name: "library", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]LibraryBits\.tsx|lib[\\/](libraryList|libraryText|termMeanings)\.ts)$/ },
+            { name: "rules", includeDependenciesRecursively: false, test: /src[\\/]lib[\\/](rules|tradeUi)\.ts$/ },
+            // (and the two small helpers of the landing page's picture of the rules, which must not bring the library's own files with them)
+            { name: "marks", priority: 2, includeDependenciesRecursively: false, test: /src[\\/]lib[\\/](ruleMarks|scatter)\.ts$/ },
             // the kit pieces the public pages draw (the library, a shared verdict, the policies, the sign-in gate), on their
             // own: in the rest of the kit's file they brought the sign-in library and the account code with them, some
             // forty files and 100 kB a visitor's /library waited for (R8V-013); the market chips and the card's details fold are here too (MO-5)
