@@ -177,7 +177,8 @@ test("DI-017, DI-018, DI-019: two kinds of alerts named apart; My space's menu h
   const shell = read("src/components/Shell.tsx");
   for (const t of ['"Watchlist"', '"Settings"']) assert.ok(shell.includes(t), t);
   // (changed on purpose, side97, owner 26 Nov: "b looks good"): the Calendar is a menu entry pinned under the space's home, in My space too
-  assert.match(shell, /<div className="side-list side-pin">\s*<Link [^>]*data-testid="side-calendar"><Calendar size=\{16\} \/><span>Calendar<\/span>/);
+  // (changed on purpose, the "Contents" menu, owner 29 Dec 2026): beside it, with today's date for its icon
+  assert.match(shell, /<div className="side-list side-pin">\s*<Link [^>]*data-testid="side-calendar"><DateTile \/><span>Calendar<\/span>/);
   assert.match(shell, /me\?\.plan_info\?\.features\?\.assistant !== false && item\("\/assistant"/);
   const crumb = read("src/components/PageBreadcrumb.tsx");
   assert.match(crumb, /"\/plans": "Plans", "\/help": "Help", "\/features": "All features"/);

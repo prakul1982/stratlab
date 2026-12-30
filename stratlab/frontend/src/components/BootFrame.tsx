@@ -8,7 +8,7 @@ import { Logo } from "./Logo";
 export function BootFrame({ children }: { children: ReactNode }) {
   return (
     <div className="shell boot-shell">
-      <header className="topbar" aria-hidden="true"><span className="icon-btn" /><span className="brand"><Logo size={40} /></span><span className="row tight"><span className="icon-btn" /><span className="icon-btn" /><span className="icon-btn" /></span></header>
+      <header className="topbar" aria-hidden="true"><span className="brand"><Logo size={40} /></span><span className="row tight"><span className="icon-btn" /><span className="icon-btn" /><span className="icon-btn" /></span></header>
       <aside className="sidebar" aria-hidden="true"><div className="side-top"><div className="side-brand"><span className="brand"><Logo size={40} /></span></div></div></aside>
       <main className="main" id="main"><div className="page">{children}</div></main>
     </div>

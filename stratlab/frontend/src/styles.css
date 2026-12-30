@@ -217,24 +217,22 @@ a.link { margin-inline: -2px; }
    /* every row keeps its choices on one line, beside the name */
 
 /* ---------- shell ---------- */
-.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-/* the sidebar: a slim header, one menu that scrolls, a slim footer. Every row lines up on one 8px inset. */
+.shell { --side: 272px; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }
+/* the sidebar: a header, one menu that scrolls, a foot, on one 12px inset. What only the menu itself draws (the rows, the strip of icons, the
+   phone's page of it and its bottom bar) is in components/side.css, which only signed-in pages load. */
 .sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   background: var(--paper-2); border-right: 1px solid var(--line); font-size: 14px; }
-/* IA-2 (item 36): a little tighter, so a 1280x800 laptop shows the whole menu with one section and six notebooks open */
-.side-top { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 12px 12px 6px; }   /* 4px gaps: the menu holds the pinned Calendar row (side97), so a 1280x800 menu with its section open still never scrolls (ia2 item 36) */
-.side-brand { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 4px 2px; }
+.side-top { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 6px 12px 0; }
+.side-brand { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-bottom: -8px; padding: 0 4px; }
 .side-close { display: none; }
-.side-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 8px;
-  border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font: 600 13.5px var(--sans); cursor: pointer; }
+.side-new { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; margin-top: 1px; padding: 0 12px; border-radius: 11px;
+  border: 1px solid var(--ink); background: var(--ink); color: var(--on-ink); font: 600 14px var(--sans); cursor: pointer; }
 .side-new:hover { filter: brightness(1.15); }
-/* side97: the search button filled, no outline, so it is the one box that reads as a field (Calendar is a menu entry) */
-.search-btn { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 8px 0 10px; border: 1px solid transparent;
-  border-radius: 8px; background: var(--chip); color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
-.search-btn:hover { color: var(--ink); border-color: var(--dash); }
-.search-btn span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* side97: Home and Calendar, pinned in every space, set apart from the space's own menu by a rule */
-.side-pin { margin-top: -9px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }   /* -9px: 1px under Home, as a list's rows sit, past the menu's 10px gap */
+.search-btn { display: flex; align-items: center; gap: 9px; width: 100%; height: 40px; padding: 0 8px 0 11px; border: 1px solid var(--box-line);
+  border-radius: 11px; background: none; color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+.search-btn:hover { color: var(--ink); border-color: var(--press); }
+.search-btn > svg { flex: none; color: var(--blue-ink); }
+.search-btn .side-long { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* cal94: a Coming up card's wait is the height of its five-row table (header and five 44px rows) */
 .coming-skel { min-height: 264px; }
 /* inv96: Invest's Coming up stays a table on a phone, its cells free to wrap (the date and symbol never break), so a row is one or two lines, not a card */
@@ -242,13 +240,17 @@ a.link { margin-inline: -2px; }
 /* inv96: the Invest home's Coming up: "What" takes the room the date and the symbol leave, with no 160px floor (in the 382px column at 1280
    the floor pushed the table past its box) */
 .coming-mine .k-table td.k-wrap, .coming-mine .k-table th.k-wrap { min-width: 0; }
-.space-switch { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.1fr); gap: 2px; padding: 2px; border-radius: 8px; background: var(--chip); }
-.space-switch button { height: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 500 13px var(--sans); color: var(--ink-2); }
-.space-switch button:hover { color: var(--ink); }
-.space-switch button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+/* the four spaces: only the one showing has its icon and its colour */
+.space-switch { display: flex; gap: 2px; height: 40px; padding: 3px; border: 1px solid var(--box-line); border-radius: 12px; background: var(--box); }
+.space-switch button { flex: auto; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 5px; border: 0; border-radius: 9px; background: transparent; cursor: pointer;
+  font: 400 13px var(--sans); color: var(--ink-2); white-space: nowrap; }
+.space-switch button > svg { display: none; width: 14px; height: 14px; }
+.space-switch button:hover { background: var(--side-hover); color: var(--ink); }
+.space-switch button[aria-pressed="true"] { background: var(--sq); color: var(--ink); font-weight: 600; }
+.space-switch button[aria-pressed="true"] > svg { display: block; color: var(--sq-ink); }
 .space-switch button:focus-visible { outline-offset: 0; }
 
-.side-groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 14px;
+.side-groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 9px; padding: 8px 12px 12px;
   scrollbar-width: thin; scrollbar-color: transparent transparent; }
 /* the scrollbar shows when the pointer is over the menu, and the edge with more behind it fades (Shell: data-fade) */
 .side-groups:hover, .side-groups:focus-within { scrollbar-color: var(--dash) transparent; }
@@ -268,67 +270,57 @@ a.link { margin-inline: -2px; }
 .side-more:hover { color: var(--ink); background: var(--side-hover); }
 .side-group { display: flex; flex-direction: column; gap: 2px; }
 .side-head { display: flex; align-items: center; gap: 4px; }
-.side-toggle { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--muted); position: relative; }
+.side-toggle { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--muted); position: relative; }
 .side-toggle:hover { color: var(--ink); background: var(--side-hover); }
-.side-title { flex: 1; min-width: 0; display: flex; align-items: center; height: 26px; padding: 0 6px; border-radius: 6px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 600 11px/1 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.side-title:hover { color: var(--ink); background: var(--side-hover); }
-.side-title.active { color: var(--ink); background: var(--side-on); box-shadow: var(--side-on-ring); }
-.side-title.plain, .side-title.plain:hover { background: none; color: var(--muted); cursor: default; padding-left: 8px; }
-.side-title:focus-visible { outline-offset: -2px; }
-.side-entry { display: flex; flex-direction: column; gap: 1px; }
-/* IA-2 (item 36): each heading with its pages under it. The heading row: the heading's link, then its open/close button; the pages sit on a
-   thin guide line, their names lined up with the heading's (8 + 16 + 10px), in shorter 28px rows so a 1280x800 laptop shows the whole menu
-   with one section open. The heading of the section you are in is bold, never a second selected row (owner, 26 Oct) */
+.side-title { flex: 1; min-width: 0; font: 400 12.5px/18px var(--sans); color: var(--muted); }
+.side-entry { display: flex; flex-direction: column; }
 .side-entry > .side-head > a { flex: 1; }
+/* the heading of the section the open page is in is bold, never a second marked row (owner, 26 Oct) */
 .side-list a.in-section { color: var(--ink); font-weight: 600; }
-.side-list a.in-section > svg { color: var(--ink); }
-.side-sub { margin: 0 0 4px 15px; padding-left: 0; border-left: 1px solid var(--line-2); }
-.side-list.side-sub a { height: 28px; padding-left: 18px; border-radius: 0 6px 6px 0; font-size: 13.5px; }
-.side-sub .side-nbs { padding-left: 8px; }
-.side-sub .side-nbs a { height: 26px; }
-.side-sub .side-note, .side-list.side-sub a.nb-more { padding-left: 22px; }
-.side-nbs { padding-left: 14px; }
-.side-note-wrap { display: block; padding: 4px 8px 6px; line-height: 1.4; }
-.side-chev { display: inline-flex; opacity: .55; transition: transform .15s, opacity .15s; }
-.side-toggle:hover .side-chev { opacity: 1; }
+.side-note-wrap { display: block; padding: 10px 11px; line-height: 1.4; }
+.side-chev { display: inline-flex; transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
 .side-toggle[aria-expanded="true"] .side-chev { transform: rotate(90deg); }
-.side-list { display: flex; flex-direction: column; gap: 1px; }
-.side-list a { display: flex; align-items: center; gap: 10px; height: 32px; min-width: 0; padding: 0 8px; border-radius: 6px; color: var(--ink-2);
-  text-decoration: none; font-size: 14px; font-weight: 500; }
-.side-list a > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
-.side-list a:hover { background: var(--side-hover); color: var(--ink); }
-.side-list a.active { background: var(--side-on); box-shadow: var(--side-on-ring); color: var(--ink); font-weight: 600; }
-.side-list a.active > svg { color: var(--ink); }
+.side-list { display: flex; flex-direction: column; }
+.side-list a { display: flex; align-items: center; min-width: 0; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+.side-list a:hover { background: var(--side-hover); }
+/* the open page, and only it, has the blue outline */
+.side-list a.active { background: var(--on-box); box-shadow: inset 0 0 0 1.3px var(--blue); font-weight: 600; }
 .side-list a:focus-visible, .side-toggle:focus-visible { outline-offset: -2px; }
-/* the space's home on the menu's first row; Themes is Invest's first entry below it (owner, 18 Nov), no pill beside the home link */
-.side-home { flex-direction: row; align-items: center; gap: 6px; }
-/* the home link stays on one line (owner, 7 Nov: "Invest home" broke onto two lines in its 32px row) */
-.side-home > a:first-child { flex: 1; gap: 10px; white-space: nowrap; }
+/* the pages of an open section, their names in line with the heading's */
+.side-sub { padding: 0 8px 0 45px; }
+.side-list.side-sub a { height: 32px; padding: 0 10px; border-radius: 9px; color: var(--ink-2); font-size: 13.5px; font-weight: 400; }
+.side-list.side-sub a.active { color: var(--ink); font-weight: 600; }
+.side-sub .side-nbs { padding-left: 6px; }
+.side-list.side-sub .side-nbs a { gap: 8px; height: 30px; padding: 0 8px; font-size: 13px; }
+/* the space's home and the Calendar, side by side */
+.side-home { flex-direction: row; }
 .side-home-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.nb-dot { width: 16px; display: grid; place-items: center; flex: none; }
+.nb-dot { width: 14px; display: grid; place-items: center; flex: none; }
 .nb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }   /* its hidden verdict words stay inside it (a long name put them 84px past the menu's edge) */
 .nb-pin { flex: none; display: inline-flex; color: var(--muted); }
-.side-list a.nb-more { padding-left: 34px; font-size: 13px; color: var(--muted); }
-.side-list a.nb-more:hover { color: var(--ink); }
-.side-note { display: flex; align-items: center; height: 28px; padding-left: 34px; }
+.side-list.side-sub a.nb-more { padding-left: 30px; color: var(--muted); }
+.side-list.side-sub a.nb-more:hover { color: var(--ink); }
+.side-note { display: flex; align-items: center; height: 30px; padding-left: 4px; }
 
-.side-foot { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px 8px; border-top: 1px solid var(--line); }
-.side-pop-wrap { position: relative; }
-.mkt-btn, .acct-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; }
-.mkt-btn { height: 28px; color: var(--muted); font: 500 12.5px var(--sans); }
-.acct-btn { height: 38px; color: var(--ink-2); font: 500 13.5px var(--sans); }
+/* the foot: one box with the account (its plan under it) and India's market */
+.side-foot { flex: none; position: relative; display: flex; align-items: center; margin: 0 12px 12px; border: 1px solid var(--tile-line); border-radius: 13px; background: var(--box); }
+.side-pop-wrap { min-width: 0; }
+.side-pop-wrap:first-child { flex: 1; }
+.mkt-btn, .acct-btn { display: flex; align-items: center; width: 100%; height: 46px; border: 0; border-radius: 12px; background: none; cursor: pointer; text-align: left; }
+.acct-btn { gap: 9px; padding: 0 6px 0 10px; color: var(--ink); font: 600 13.5px/1.25 var(--sans); }
+.mkt-btn { gap: 6px; padding: 0 11px 0 6px; color: var(--ink-2); font: 400 12.5px var(--sans); white-space: nowrap; }
 .mkt-btn:hover, .mkt-btn[aria-expanded="true"], .acct-btn:hover, .acct-btn[aria-expanded="true"] { background: var(--side-hover); color: var(--ink); }
 .mkt-btn:focus-visible, .acct-btn:focus-visible { outline-offset: -2px; }
-.acct-btn > svg { flex: none; color: var(--muted); }
 .mkt-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-sizing: border-box; border: 1.5px solid var(--muted); }
-.mkt-dot.on { background: var(--blue); border-color: var(--blue); }
+.mkt-dot.on { background: var(--up); border-color: var(--up); }
 .mkt-dot.off { border-color: var(--orange); }
-.avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--blue-soft); color: var(--blue-ink); font: 700 11.5px var(--sans); }
-.acct-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-tag { flex: none; padding: 0 7px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line-2); color: var(--ink-2); font: 600 11px/18px var(--sans); }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--blue-soft); color: var(--blue-ink); font: 600 13px var(--sans); }
+.acct-words { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.acct-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-tag { flex: none; padding: 0 7px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line-2); color: var(--ink-2); font: 600 12px/18px var(--sans); }
+.acct-btn .plan-tag { padding: 0; border: 0; background: none; color: var(--muted); font: 400 12px/1.3 var(--sans); white-space: nowrap; }
 /* the pop-ups above the footer: the markets now, and the account menu */
-.side-pop { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 60; width: 288px; max-height: calc(100vh - 96px); overflow-y: auto; padding: 6px;
+.side-pop { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 6px); z-index: 60; max-height: calc(100vh - 96px); overflow-y: auto; padding: 6px;
   background: var(--card); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
 .side-pop:focus { outline: none; }
 .side-pop-head { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px 6px; font-size: 13px; }
@@ -340,7 +332,6 @@ a.link { margin-inline: -2px; }
 .mkt-list li { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; font-size: 13px; color: var(--ink-2); }
 .mkt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mkt-when { font-size: 12px; white-space: nowrap; }
-.acct-pop { width: auto; right: 0; }
 .acct-pop [role="menuitem"] { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px;
   background: none; color: var(--ink-2); font: 500 13.5px var(--sans); text-decoration: none; cursor: pointer; text-align: left; }
 .acct-pop [role="menuitem"] > svg { flex: none; color: var(--muted); }
@@ -359,19 +350,11 @@ a.link { margin-inline: -2px; }
 .acct-email { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* touch: rows a finger can hit */
 @media (pointer: coarse) {
-  .side-new, .search-btn { height: 40px; }
-  .space-switch button { height: 36px; }
   .side-list a, .side-list.side-sub a { height: 40px; }
   .side-toggle { height: 32px; width: 32px; }
-  .side-title { height: 32px; }
-  .side-note { height: 32px; }
-  .mkt-btn { height: 32px; }
+  .side-note { height: 40px; }
   .side-more-row { padding: 0; }
   .side-more { min-height: 32px; margin: 0; }   /* IA-2: a menu with a section open can run past a phone's height, and this shows then */
-  /* when it shows, it takes its own row (R34-013): the foot gives back 12px so a long menu still keeps most of a phone's height
-     (CI #323: a 390x844 drawer in India's market hours had 499px of menu, under the 504 the sidebar test asks for) */
-  .side-foot { padding: 4px 8px 6px; }
-  .acct-btn { height: 44px; }
   .acct-pop [role="menuitem"] { height: 44px; }
   .acct-pop [role="menuitemradio"] { height: 44px; }
   .mkt-list li { height: 36px; }
@@ -395,15 +378,13 @@ a.link { margin-inline: -2px; }
 .main { min-width: 0; padding: 40px clamp(24px, 4vw, 56px) 80px; }
 .page { max-width: 1320px; margin: 0 auto; }
 .topbar { display: none; }
-/* the menu folded away on a laptop (Shell "slim"): the page takes the whole width, one button brings the menu back */
+/* the menu folded to a strip of icons on a laptop (Shell "slim"; the strip itself is in components/side.css) */
 .side-hide, .side-show { display: none; }
 @media (min-width: 901px) {
-  .side-hide { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transform: rotate(180deg); }
-  .side-hide:hover, .side-hide:focus-visible { background: var(--side-hover); color: var(--ink); }
-  .shell.slim { grid-template-columns: minmax(0, 1fr); }
-  .shell.slim .sidebar { display: none; }
-  .side-show { display: grid; place-items: center; position: fixed; top: var(--s3); left: var(--s3); z-index: 30; width: 40px; height: 40px;
-    border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: var(--shadow); }
+  .side-hide, .side-show { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+  .side-hide { transform: rotate(180deg); }
+  .side-hide:hover, .side-show:hover { background: var(--side-hover); color: var(--ink); }
+  .shell.slim { --side: 76px; }
 }
 @media (max-width: 900px) {
   /* a short page's spare height goes to the page, not the top bar; the analytics question, while it is asked, is the row between them */
@@ -411,16 +392,19 @@ a.link { margin-inline: -2px; }
   .shell > .topbar { grid-row: 1; }
   .shell > .main { grid-row: 2; }
   .shell > .consent { grid-row: 3; width: auto; max-width: none; justify-self: stretch; margin: 0 16px 24px; }
-  /* the drawer: shut, it's out of the Tab order too (visibility goes after the slide) */
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); height: auto; z-index: 40; transform: translateX(-102%); visibility: hidden; transition: transform .2s, visibility 0s .2s; box-shadow: var(--shadow); }
-  .sidebar.open { visibility: visible; transition: transform .2s; }
-  .side-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+  /* the menu is a page of its own over the page, above the bottom bar's place: shut, it's out of the Tab order too (visibility goes last) */
+  .sidebar { position: fixed; inset: 0; height: auto; z-index: 40; border: 0; opacity: 0; transform: translateY(12px); visibility: hidden;
+    transition: transform .2s cubic-bezier(.2, .7, .2, 1), opacity .2s cubic-bezier(.2, .7, .2, 1), visibility 0s .2s; }
+  .sidebar.open { opacity: 1; transform: none; visibility: visible; transition: transform .2s cubic-bezier(.2, .7, .2, 1), opacity .2s cubic-bezier(.2, .7, .2, 1); }
+  .side-close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer; }
   .side-close:hover { background: var(--side-hover); color: var(--ink); }
-  .sidebar.open { transform: none; }
-  .scrim { position: fixed; inset: 0; background: rgba(10, 10, 8, .4); z-index: 39; }
   .topbar { display: flex; position: sticky; top: 0; z-index: 30; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
   .main { padding: 8px 16px 88px; }
   .main .k-crumb { margin-bottom: 2px; }
+  /* the room the bottom bar takes from the foot of a signed-in page (Shell, components/side.css): everything held to the window's foot stands on it */
+  :root:has(.phone-bar, .boot-shell) { --bar: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .shell { padding-bottom: var(--bar); }
+  .boot-shell::after { content: ""; position: fixed; inset: auto 0 0; height: var(--bar); background: var(--paper-2); border-top: 1px solid var(--line); }
 }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); cursor: pointer; }
 
@@ -520,7 +504,7 @@ td.num, .num { font-family: var(--sans); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .modal { background: var(--paper); border: 1px solid var(--line-2); border-radius: 18px; width: min(720px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding: 28px; box-shadow: var(--shadow); }
 .popover { position: absolute; z-index: 50; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); width: 300px; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(480px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow); font-size: 14.5px; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + var(--bar)); transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(480px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow); font-size: 14.5px; }
 .toast > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .toast button { flex: none; white-space: nowrap; background: var(--on-ink); color: var(--ink); border: 0; border-radius: 8px; min-height: 40px; padding: 0 14px; font-weight: 600; cursor: pointer; }
 /* on a phone the toast is as wide as the screen allows, up to 360px, so its words don't wrap into a narrow column */
@@ -2900,7 +2884,7 @@ a.k-health-i:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px
 
 .k-warn-text { color: var(--orange-ink); margin: 0; }
 /* a paid feature this plan lacks: its plan beside the menu entry, and a note at the top of the page (lib/gates.ts) */
-.side-lock { margin-left: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 600; line-height: 18px; }
+.side-lock { margin-left: auto; flex: none; padding: 0 6px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 18px; }
 /* the plan lock is the line icon everywhere (DP2-022, DP1-018): drawn here as a mask so the sidebar keeps its plain text */
 .side-lock::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; background: currentColor;
   -webkit-mask: var(--lock-mask) center / contain no-repeat; mask: var(--lock-mask) center / contain no-repeat; }
@@ -2962,7 +2946,7 @@ svg.lock-ic { display: inline-block; vertical-align: -2px; flex: none; margin-ri
 
 /* PageNav (R217): a long page's section bar, one line that stays under the site's header while the page scrolls. --top-h is the header held at the
    top (the phone's; a laptop has none), --bar-h the bar. Held, it has the page's colour behind it to the page's edges; nothing changes size. */
-:root { --top-h: 0px; --bar-h: 46px; }
+:root { --top-h: 0px; --bar-h: 46px; --bar: 0px; }
 @media (max-width: 900px) { :root { --top-h: 65px; } }
 .k-pagebar { position: sticky; top: var(--top-h); z-index: 15; height: var(--bar-h); min-width: 0; }
 .k-pagebar[data-open] { z-index: 28; }                            /* its menu over anything that floats on a card, under the phone's header */
@@ -3255,7 +3239,7 @@ details.k-fold { display: block; }   /* the fold button's flex row (.k-fold, a s
   .chip { height: 44px; }
   .btn.sm, .k-card-head .btn.sm, .k-card-head a { min-height: 44px; }
   .side-toggle { width: 44px; height: 44px; }
-  .side-title, .side-list a, .side-note, .space-switch button, .acct-btn, .cond-x, .fs-go { height: auto; min-height: 44px; }   /* the markets line stays 36 px: the drawer footer keeps to 100 px */
+  .side-title, .side-list a, .side-note, .space-switch button, .acct-btn, .cond-x, .fs-go { height: auto; min-height: 44px; }
   .acct-pop [role="menuitem"], .acct-pop [role="menuitemradio"] { height: auto; min-height: 44px; }
   .earlier > summary, .opt-charge-lines > summary { min-height: 44px; }
   .k-form > .k-field > .k-seg button { min-height: 44px; }
@@ -3748,7 +3732,7 @@ html[data-app="android"] a[href="/plans"]:not([role="menuitem"]):not([data-keep]
 .zerodha-send { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
 .zerodha-send .small { flex: 1 1 260px; }
 /* upd174: an open tab told once StratLab has been released again (fixed, so nothing on the page moves) */
-.update-banner { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
+.update-banner { position: fixed; left: 50%; bottom: calc(20px + var(--bar)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px;
   padding: 10px 12px 10px 16px; background: var(--ink); color: var(--paper); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.25); font-size: var(--t-label); }
 .update-banner .btn { background: var(--paper); color: var(--ink); }
 
