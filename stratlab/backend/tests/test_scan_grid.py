@@ -119,7 +119,7 @@ def test_a_rule_alert_tells_the_day_a_stock_starts_to_match_and_not_again(client
     # the day's run sends one message for all of a person's rules
     client.kv["watchlist:u1"] = json.dumps({"items": [{"region": "US", "symbol": s} for s in series]})
     scan.set_alert("u1", True, "near_low52")
-    monkeypatch.setattr(db, "settings_with_prefix", lambda p, limit=1000: [v for k, v in client.kv.items() if k.startswith(p)])
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda p, page=1000: [(k, v) for k, v in client.kv.items() if k.startswith(p)])
     monkeypatch.setattr(db, "get_profile", lambda uid: {"id": uid})
     monkeypatch.setattr("app.data.calendar.is_trading_day", lambda m, d: True)
     sent = []
@@ -152,7 +152,7 @@ def test_a_kept_scan_of_ones_own_alerts_as_a_ready_made_rule_does(client, monkey
     monkeypatch.setattr(scan, "_bars", lambda registry, iid: series[iid.split(":")[1]])
     monkeypatch.setattr(scan, "session_day", lambda market, now=None: None)
     client.kv["watchlist:u1"] = json.dumps({"items": [{"region": "US", "symbol": s} for s in series]})
-    monkeypatch.setattr(db, "settings_with_prefix", lambda p, limit=1000: [v for k, v in client.kv.items() if k.startswith(p)])
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda p, page=1000: [(k, v) for k, v in client.kv.items() if k.startswith(p)])
     monkeypatch.setattr(db, "get_profile", lambda uid: {"id": uid})
     monkeypatch.setattr("app.data.calendar.is_trading_day", lambda m, d: True)
     sent, ok = [], [False]

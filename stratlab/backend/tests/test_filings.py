@@ -106,7 +106,7 @@ def store(monkeypatch):
     kv = {}
     monkeypatch.setattr(db, "set_setting", lambda k, v: kv.__setitem__(k, v))
     monkeypatch.setattr(db, "get_setting", lambda k: kv.get(k))
-    monkeypatch.setattr(db, "settings_with_prefix", lambda p, limit=1000: [v for k, v in kv.items() if k.startswith(p)])
+    monkeypatch.setattr(db, "all_settings_with_prefix", lambda p, page=1000: [(k, v) for k, v in kv.items() if k.startswith(p)])
     monkeypatch.setattr(db, "get_profile", lambda uid: {"id": uid})
     return kv
 

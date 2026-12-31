@@ -552,7 +552,7 @@ class Alerts:
             if not marks:
                 continue
             sent = 0
-            for raw in db.settings_with_prefix(ALERT_KEY):
+            for _, raw in db.all_settings_with_prefix(ALERT_KEY):
                 try:
                     sub = json.loads(raw)
                 except (ValueError, TypeError):

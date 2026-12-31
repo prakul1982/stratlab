@@ -278,3 +278,44 @@ def test_erase_and_export_include_the_telegram_verification(w):
     assert tg["verified"] == "12345" and tg["pending"]["chat"] == "678" and "h-" + ME not in json.dumps(out)
     assert user_data.erase(ME)["failed"] == []
     assert db.get_setting(alerts.TG_VERIFY + ME) is None and db.get_setting(alerts.TG_VERIFY + OTHER) is not None
+
+
+# ---------- every record kept per person, found in the code itself (31 Dec 2026: a person's own scans and formula screens were neither erased nor exported) ----------
+# what stays after an erase, and why: the money and plan records the page names ("Kept: ..."), and which account mails already went, so none is sent twice
+STAYS = {"deck_pass.KEY": "decks paid for", "refunds.KEY": "refunds given", "tax_pass.KEY": "a pass paid for", "offers.STUDENT_KEY": "the student price decided for the account",
+         "lifecycle.SENT": "account mails already sent", "lifecycle.PENDING": "an account mail (a receipt) still to be sent", "lifecycle.PREFS": "a no to tips stays, as the account does",
+         "engine_mail.OPTOUT": "a no to a kind of mail stays, as the account does"}
+
+
+def per_person_records() -> dict[str, str]:
+    """{"module.CONSTANT": the key with <uid> in it}, from the line each module describes its own record in."""
+    import pathlib
+    import re
+    root, out = pathlib.Path(user_data.__file__).parent, {}
+    for f in sorted(root.rglob("*.py")):
+        mod = ".".join(f.relative_to(root).with_suffix("").parts)
+        for m in re.finditer(r'^([A-Z_]+) *= *"([a-z_:]+:)" *#[^\n]*?\2(<uid>(?::<\w+>)?)', f.read_text(), re.M):
+            out[f"{mod}.{m.group(1)}"] = m.group(2) + m.group(3)
+    return out
+
+
+def test_every_record_of_a_person_is_erased_or_is_named_as_kept(w):
+    found = per_person_records()
+    assert len(found) >= 30 and {"scan_presets.SAVED_KEY", "formula_screen.KEY", "scan.TOLD_KEY", "saved_searches.SNAP"} <= set(found)
+    assert set(STAYS) <= set(found)
+    keys = {name: key.replace("<uid>", ME).replace("<market>", "IN").replace("<id>", "s1") for name, key in found.items()}
+    for name, key in keys.items():
+        db.set_setting(key, json.dumps({"uid": ME, "items": []}))
+    assert user_data.erase(ME)["failed"] == []
+    left_over = sorted(n for n, k in keys.items() if db.get_setting(k) is not None and n not in STAYS)
+    assert left_over == [], "erase these in app/user_data.py, or name why they stay in STAYS"
+
+
+def test_every_daily_alert_reads_all_its_subscribers():
+    """The plain prefix read stops at the newest 1,000 rows: the daily filing and scan alerts read that way, so the next subscriber heard nothing."""
+    import pathlib
+    import re
+    root = pathlib.Path(user_data.__file__).parent
+    bad = [f"{f.name}:{t[:m.start()].count(chr(10)) + 1}" for f in root.rglob("*.py") for t in [f.read_text()]
+           for m in re.finditer(r"db\.settings_with_prefix\((\w*(?:ALERT|USER|FOLLOW)\w*)\)", t)]
+    assert bad == []
