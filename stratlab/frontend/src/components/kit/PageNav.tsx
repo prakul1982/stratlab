@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { scrollBehavior } from "../../lib/motion";
 import { navTabs, sectionAt, tabsThatFit, type NavItem, type NavTab } from "../../lib/pageNav";
 import { usePhone } from "./DataTable";
-import { Dialog, usePopover } from "./Dialog";
+import { Dialog } from "./Dialog";
+import { usePopover } from "./popover";
 import { openSection, useSectionOrder } from "./Section";
 
 /** "On this page": a bar one line tall for a long page (a theme, a company, holdings, the tax report). It stays at the top while the page scrolls

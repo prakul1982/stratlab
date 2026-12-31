@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { usePopover } from "../kit/Dialog";
+import { usePopover } from "../kit/popover";
 import type { PickOption } from "./FilterBar";
 import { keepInView } from "../../lib/keepInView";
 import "./scatter.css";

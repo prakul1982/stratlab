@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Bell } from "../Icons";
-import { keepOnPage } from "../../lib/keepInView";
+import { keepOnPage } from "../../lib/popPlace";
 import { shortTitle } from "../../lib/calmHead";
 import { PageHeader } from "../kit";
 import "./title.css";

@@ -72,8 +72,9 @@ export default defineConfig({
             // own: in the rest of the kit's file they brought the sign-in library and the account code with them, some
             // forty files and 100 kB a visitor's /library waited for (R8V-013); the market chips and the card's details fold are here too (MO-5)
             // (30 Dec 2026: and the note under a test over a demerger, which the library and a verdict draw and the landing page doesn't)
-            { name: "kit-public", includeDependenciesRecursively: false, test: /src[\\/](lib[\\/](csvDownload|intervals)\.ts|components[\\/]DemergerNote\.tsx|components[\\/]kit[\\/](Badge|Card|ChipBar|DataTable|FactTable|Disclosure|Stat|States|Form|PageHeader|LinkCard|Signed|Spark|Section|ReportFigure|ScrollList|FilterSheet)\.tsx|components[\\/]kit[\\/]barSlot\.ts|lib[\\/](noOrphan|lede|sections|persist|lockSlot|resize|scrollRows)\.ts)$/ },
-            { name: "kit", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](?!index|Notice|StockPicker|Seg|Dialog|barSlot)[^\\/]+\.tsx?|lib[\\/]dateInput\.ts)$/ },
+            // (31 Dec 2026: and a menu's own behaviour, which the landing page has no use for)
+            { name: "kit-public", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/]popover\.ts|lib[\\/](csvDownload|intervals|popPlace)\.ts|components[\\/]DemergerNote\.tsx|components[\\/]kit[\\/](Badge|Card|ChipBar|DataTable|FactTable|Disclosure|Stat|States|Form|PageHeader|LinkCard|Signed|Spark|Section|ReportFigure|ScrollList|FilterSheet)\.tsx|components[\\/]kit[\\/]barSlot\.ts|lib[\\/](noOrphan|lede|sections|persist|lockSlot|resize|scrollRows)\.ts)$/ },
+            { name: "kit", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]kit[\\/](?!index|Notice|StockPicker|Seg|Dialog|barSlot|popover)[^\\/]+\.tsx?|lib[\\/]dateInput\.ts)$/ },
             // Market Watch's launcher: the signed-in app has it in its first download, a visitor only when they press the button
             { name: "markets", includeDependenciesRecursively: false, test: /src[\\/](components[\\/]watch[\\/]Launcher\.tsx|lib[\\/]watchLayout\.ts)$/ },
             { name: "kit-account", includeDependenciesRecursively: false, test: /src[\\/]components[\\/]kit[\\/](Notice|StockPicker)\.tsx$/ },

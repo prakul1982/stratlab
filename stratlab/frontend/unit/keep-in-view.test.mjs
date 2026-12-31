@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scrollFor } from "../src/lib/keepInView.ts";
+import { scrollFor } from "../src/lib/popPlace.ts";
 
 test("a box opened under the phone's bar scrolls the page by what is hidden, and keeps its button on screen", () => {
   assert.equal(scrollFor({ bottom: 700 }, 500, 784), 0);

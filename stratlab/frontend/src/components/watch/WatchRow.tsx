@@ -4,7 +4,7 @@
  * pointer or, with the arrow keys, from the keyboard. */
 import { forwardRef, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
-import { usePopover } from "../kit/Dialog";
+import { usePopover } from "../kit/popover";
 import { Spark } from "../kit/Spark";
 import { signCls } from "../../lib/format";
 import { changeAbsText, changeArrow, changeText, chartPath, currencyOf, labelOf, listName, priceText, subtitleOf, type WatchItem, type WatchList, type WatchQuote } from "../../lib/watch";

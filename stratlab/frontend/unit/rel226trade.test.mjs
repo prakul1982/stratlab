@@ -135,7 +135,7 @@ test("13: a number out of range says the range; a capital the server can't keep 
   const card = read("src/components/Rules.tsx");
   assert.match(card, /const MOST_MONEY = 1e10;/);
   assert.match(card, /<NumTok title="Capital" value=\{r\.capital\} min=\{1\} max=\{MOST_MONEY\}/);
-  assert.match(read("src/components/kit/Dialog.tsx"), /\?\? firstFocus\(p\)/);                       // the box, not the (i) before it
+  assert.match(read("src/components/kit/popover.ts"), /\?\? firstFocus\(p\)/);                       // the box, not the (i) before it
   assert.match(read("src/pages/MarketPage.tsx"), /rangeProblem\(openText, \{ min: 1, max: members\.length, whole: true \}\)/);
 });
 

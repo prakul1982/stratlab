@@ -3,7 +3,7 @@ import { useInRouterContext, useLocation } from "react-router-dom";
 import { usePersisted } from "../../lib/persist";
 import { scrollBehavior } from "../../lib/motion";
 import { FOLDS_KEY, ORDER_KEY, foldKey, keptWith, moved, onSectionUser, orders, routeKey, sectionSlug, sectionUser, setSectionUser } from "../../lib/sections";
-import { usePopover } from "./Dialog";
+import { usePopover } from "./popover";
 
 /* Every page section can be closed to its header row and moved up or down among the sections beside it, and both are remembered for
  * the person, per page (owner, 7 Nov). The words are in lib/sections.ts; this is the part on the page. A Card with a CardHead gets it
