@@ -19,6 +19,7 @@ from ....theme_engine.docs import spec as S
 from ...flags import rules as RL
 from ...flags import wording as W
 from ...narrative import headlines as H
+from ...words import uncut, whole_end
 from .. import refs as R
 from .base import CARDS_MIN, Ctx, cell, quoted, section, text, usable
 
@@ -207,7 +208,7 @@ def sources_table(ctx: Ctx, flags: list, bid: str, appendix: bool = True):
 
 
 def said_table(ctx: Ctx, flags: list, bid: str):
-    rows = [S.row(f"flag:{f.id}:said", {"check": text(_name(f)), "said": quoted(f.company_said.quote, "company")}) for f in flags
+    rows = [S.row(f"flag:{f.id}:said", {"check": text(_name(f)), "said": quoted(whole_end(uncut(f.company_said.quote)), "company")}) for f in flags
             if f.company_said is not None and f.company_said.quote]
     if not rows:
         return None
