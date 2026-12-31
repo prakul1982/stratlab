@@ -946,7 +946,17 @@ def two_totals(facts: dict, unit: str, read, sums: dict[str, list[tuple[float, b
             if not its and (0 < t < WHOLE_HALF * v or _in_round_numbers(facts, c, unit, end, v)):
                 continue
             left.add(end)
+    for c in ("RevenueFromContractWithCustomerExcludingAssessedTax", "RevenueFromContractWithCustomerIncludingAssessedTax"):
+        left |= {end for end, t in read((c,)).items() if out.get(end) and t and not near(t, out[end]) and _total_dropped(facts, c, unit, end, out[end])}
     return left
+
+
+def _total_dropped(facts: dict, concept: str, unit: str, end: str, v: float) -> bool:
+    """Whether `v` is a total the filer gave up since: its newer reports give the period, and the year it is in, under `concept` alone (Intelligent Bio
+    Solutions' $0.90 m of March 2025 was with its grants; the statement a year on, and the year's, say sales of $0.73 m)."""
+    year = lambda c: [k[1] for k in (_line(facts, c, unit).runs if _line(facts, c, unit) else ()) if 350 <= _days(*k) <= 380 and 0 <= _days(end, k[1]) < 350]   # noqa: E731
+    return (_newest_filed(facts, concept, unit).get(end, "") > _newest_filed(facts, "Revenues", unit).get(end, "9")
+            and any(f["end"] == end and f.get("val") and abs(f["val"] - v) < 0.5 for f in _facts(facts, "Revenues", unit)) and bool(year(concept)) and not year("Revenues"))
 
 
 def _in_round_numbers(facts: dict, concept: str, unit: str, end: str, v: float) -> bool:

@@ -214,3 +214,14 @@ def test_the_years_of_the_company_whose_registration_was_taken_over_are_not_its_
               + said("2014-10-01", "2015-09-30", ("2017-11-21", 17100.0, "10-K")) + said("2015-10-01", "2016-09-30", ("2017-11-21", 20837.0, "10-K")))
     p = page(f)
     assert p["pl"]["cols"] == ["Sep 2015", "Sep 2016"] and p["pl"]["rows"]["Net Profit"] == [1563.0, -868.0] and p["pl"]["rows"]["Sales"] == [17100.0, 20837.0]
+
+
+def test_a_total_the_filer_gave_up_is_not_beside_the_years_sales():
+    """Intelligent Bio Solutions' $0.90 m of Mar 2025 was its sales and its grants; its newer reports, and the year, give the sales alone, $0.73 m."""
+    q = ("2025-01-01", "2025-03-31")
+    c = said(*q, ("2025-05-13", 0.728867), ("2026-05-13", 0.728867)) + said("2024-07-01", "2025-06-30", ("2025-08-15", 3.05, "10-K"))
+    f = facts(RevenueFromContractWithCustomerExcludingAssessedTax=c, Revenues=said(*q, ("2025-05-13", 0.902138)))
+    two: set = set()
+    assert "2025-03-31" not in sec.revenue(f, "quarter", "USD", two=two) and two == {"2025-03-31"}
+    g = facts(RevenueFromContractWithCustomerExcludingAssessedTax=c, Revenues=said(*q, ("2025-05-13", 0.902138), ("2026-05-13", 0.902138)))
+    assert sec.revenue(g, "quarter", "USD")["2025-03-31"] == 0.902138e6          # still its total a year on
