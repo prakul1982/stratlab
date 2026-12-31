@@ -86,3 +86,10 @@ test("the plan copy names the filings search on Basic and its every-year archive
   assert.ok(FEATURES.basic.some((t) => /search inside filings and call transcripts/.test(t)));
   assert.ok(FEATURES.pro.some((t) => /every year of a company's filings, with the results as a CSV/.test(t)));
 });
+
+test("the count says when the words were looked for apart", async () => {
+  const { matchSaid } = await import("../src/lib/docSearch.ts");
+  assert.equal(matchSaid("order book", ""), " (its words, together or apart)");
+  assert.equal(matchSaid("order book", "any"), " (any of its words)");
+  for (const [q, m] of [["order book", "phrase"], ["capex", ""], ['"price hike"', ""], ["order or book", ""], ["order -book", ""], [" capex ", "any"]]) assert.equal(matchSaid(q, m), "", `${q} ${m}`);
+});
