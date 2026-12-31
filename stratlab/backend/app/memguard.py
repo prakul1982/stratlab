@@ -29,7 +29,7 @@ from array import array
 from collections import deque
 from datetime import datetime, timezone
 
-CACHE_BUDGET = int(float(os.environ.get("CACHE_BUDGET_MB", "256")) * 1024 * 1024)   # all caches together (approximate bytes)
+CACHE_BUDGET = int(float(os.environ.get("CACHE_BUDGET_MB", "128")) * 1024 * 1024)   # all caches together (approximate bytes)
 WAIT = float(os.environ.get("HEAVY_JOB_WAIT", str(45 * 60)))       # seconds a job waits for its turn before running anyway
 TRIM_EVERY = 120.0           # seconds between two non-forced collections (a job that runs a small step every few seconds)
 
@@ -573,7 +573,7 @@ def census(top: int = 25) -> dict:
 # mem100 (live 27-28 Nov: 1.0 GB at 18:14 UTC to 1.69 GB at 00:14 with no deploy, ~0.1 GB an hour toward the 2.0 GB restart): past SOFT_MB of
 # resident memory the janitor cuts the caches to a quarter of their budget and collects every generation before trimming, so what the caches
 # and the heap hold can't carry the process to the restart line; a cache entry dropped is read again when asked for
-SOFT_MB = float(os.environ.get("MEMORY_SOFT_MB", "1100"))      # the old container at a deploy plus a new one (~0.3 GB) stays under 1.5 GB
+SOFT_MB = float(os.environ.get("MEMORY_SOFT_MB", "900"))      # the old container at a deploy plus a new one (~0.3 GB) stays under 1.5 GB
 _soft_said = [0.0]
 
 

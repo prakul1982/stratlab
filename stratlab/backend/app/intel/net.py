@@ -167,7 +167,8 @@ def cache_bytes() -> int:
 # mem100: the caches' one budget (memguard.CACHE_BUDGET, the same setting) is also kept between the janitor's rounds: a cache that takes a new
 # value while all of them together hold a quarter more than the budget brings them back under it at once, not up to five minutes later
 # (a crawl or a market-wide read filled them several times over in between)
-BUDGET = int(float(__import__("os").environ.get("CACHE_BUDGET_MB", "256")) * 1024 * 1024)
+# ov257: 128 MB, not 256: what the largest caches keep is packed now (Packed, Columns), a fifth of its size or less, so half the room holds more
+BUDGET = int(float(__import__("os").environ.get("CACHE_BUDGET_MB", "128")) * 1024 * 1024)
 OVER = 1.25
 _policing = threading.Lock()
 

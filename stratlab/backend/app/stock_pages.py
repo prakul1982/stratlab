@@ -39,7 +39,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from . import dividends as div_rules
-from . import blog, db, instrument_kinds, memguard, page_blocks, sector_members, site_pages, universes
+from . import blog, db, instrument_kinds, kept_texts, memguard, page_blocks, sector_members, site_pages, universes
 from .branding import public_text
 from .config import settings
 from . import figure_scale, old_quarters
@@ -2664,6 +2664,7 @@ class Pages:
         # each page, {"IN:SYM": time}, so the indexer can count it as the busy answer it is (failed_since). Bounded: one entry a page
         self.failed_at: dict[str, float] = {}
         self.prices_done: dict[str, str] = {}          # {region: the close every stored page's price was read at}
+        self.settled: dict[str, tuple] = {}            # {region: (the close, {page: its stored text that needs nothing at it}, {...that waits for the official close})}
         self.tried_at: dict[str, tuple[str, dict[str, float]]] = {}      # {region: (close, {symbol: when it was last read with no newer close})}
         self.tries: dict[str, tuple[str, dict[str, int]]] = {}    # {region: (close, {symbol: reads with no newer close})}
 
@@ -2877,8 +2878,17 @@ class Pages:
                 return int((day - date.fromisoformat(str(stored["facts"].get("price_at") or "")[:10])).days > LONG_STALE_DAYS)
             except ValueError:
                 return 1
-        with memguard.heavy("page-prices"):         # the pass parses every stored page of the market, one after another
-            for at_row, (key, raw) in enumerate(rows):
+        # ov257: a page that needed nothing at this close is not unpacked and parsed again until its stored text changes: a pass a minute or
+        # three parsed every page of the market (some 13,000) for the few hundred it had to read
+        if self.settled.get(region, ("",))[0] != day.isoformat():
+            self.settled[region] = (day.isoformat(), {}, {})
+        _, fine, waits = self.settled[region]
+        held = rows.packed() if isinstance(rows, kept_texts.Pairs) else rows
+        with memguard.heavy("page-prices"):         # the pass goes through every stored page of the market, one after another
+            for at_row, (key, kept) in enumerate(held):
+                if kept is not None and (fine.get(key) is kept or official and waits.get(key) is kept and official(key[len(prefix):], day.isoformat()) is None):
+                    continue
+                raw = rows[at_row][1]
                 stored = db.json_value(raw, {}) if not isinstance(raw, dict) else raw
                 f = stored.get("facts") or {}
                 symbol = key[len(prefix):]
@@ -2897,6 +2907,8 @@ class Pages:
                         continue
                 at_close = str(f.get("price_at") or "") >= day.isoformat() and is_close(f)
                 if not f or at_close or (stored.get("price_ts") or 0) >= settled:
+                    waiting = f and official and str(f.get("price_at") or "") == day.isoformat() and not f.get("price_official")
+                    (waits if waiting else fine)[key] = kept
                     continue
                 if spent(symbol, long_stale(stored)):                # the source has no newer close for it yet (late retries: see LATE_RETRY)
                     continue
@@ -2969,6 +2981,7 @@ class Pages:
         late = bool(paused) or any(s not in ok and tries.get(s, 0) >= self.MAX_TRIES for _, s, _raw in due[:limit])
         if not stopped and len(due) <= limit and not retry and not late and (official_ready is None or official_ready(day.isoformat())):
             self.prices_done[region] = day.isoformat()            # a page still behind is tried again at its next build
+            self.settled.pop(region, None)
         return {"refreshed": done, "left": max(0, len(due) - limit) + stopped, "failed": failed, "errors": errors,
                 **({"behind": behind} if behind else {}),
                 **({"source_down": True} if stopped else {}), **({"retry": retry} if retry else {}),
