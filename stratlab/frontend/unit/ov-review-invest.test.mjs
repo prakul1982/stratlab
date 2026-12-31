@@ -126,7 +126,8 @@ test("the four places on the page not found stand two by two, never three and on
 
 test("the week's other dates are boxes that open their page; orders of one group take the card's width; the journal's three feet end level", () => {
   const ev = read("src/pages/trade/EventsPage.tsx");
-  assert.equal((ev.match(/<BoxRow icon="\w+" tint="\w+" name="[^"]+" to="\/(research|trade)\//g) ?? []).length, 3);
+  // (changed on purpose, 30 Dec 2026: a kind of date's icon and colour are the shared map's, not written here)
+  assert.equal((ev.match(/<BoxRow icon=(?:"\w+"|\{DATED_ICON\.\w+\}) tint=(?:"\w+"|\{DATED\.\w+\}) name="[^"]+" to="\/(research|trade)\//g) ?? []).length, 3);
   assert.match(read("src/styles.css"), /\.order-list \{ display: grid; grid-template-columns: repeat\(auto-fit,/);
   assert.match(read("src/components/journal/journalpicture.css"), /\.jp-lists \.kb-card \{ display: flex; flex-direction: column; \}/);
 });

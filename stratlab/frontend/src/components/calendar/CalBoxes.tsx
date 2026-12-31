@@ -9,13 +9,13 @@ import { ipoRows } from "../../lib/calendarRows";
 import type { Region } from "../../lib/research";
 import { inMarket, loadEvents, usClock } from "../../lib/marketEvents";
 import { usePhone } from "../kit";
-import { DATED, IconSquare, type IconName, type Tint } from "../kit/blocks";
+import { DATED, DATED_ICON, IconSquare, type IconName, type Tint } from "../kit/blocks";
 import { Pick } from "../viz";
 import "./calendar.css";
 
 /* The one Calendar's eight kinds of date as boxes with how many there are (picture 48, approved 29 Dec 2026), on each of its three pages. On a phone they stay one drop-down in the row
  * of filters, so the first dates are on the first screen. */
-export const KIND_LOOK: Record<CalType, { icon: IconName; tint: Tint }> = { event: { icon: "pulse", tint: DATED.market }, action: { icon: "gift", tint: DATED.dividend }, results: { icon: "bars", tint: DATED.result }, ipo: { icon: "building", tint: DATED.ipo }, call: { icon: "people", tint: DATED.call }, money: { icon: "wallet", tint: DATED.own } };
+export const KIND_LOOK: Record<CalType, { icon: IconName; tint: Tint }> = { event: { icon: DATED_ICON.market, tint: DATED.market }, action: { icon: DATED_ICON.dividend, tint: DATED.dividend }, results: { icon: DATED_ICON.result, tint: DATED.result }, ipo: { icon: DATED_ICON.ipo, tint: DATED.ipo }, call: { icon: DATED_ICON.call, tint: DATED.call }, money: { icon: DATED_ICON.own, tint: DATED.own } };
 const LOOK: Record<CalShow, { icon: IconName; tint: Tint }> = { all: { icon: "calendar", tint: "grey" }, mine: { icon: "book", tint: "blue" }, events: KIND_LOOK.event, results: KIND_LOOK.results, actions: KIND_LOOK.action, ipos: KIND_LOOK.ipo, calls: KIND_LOOK.call, money: KIND_LOOK.money };
 export type CalCounts = Partial<Record<CalShow, number>>;
 

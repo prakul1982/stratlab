@@ -1,4 +1,6 @@
 /* The outlined boxes and what moves (components/kit/blocks). Colours are tokens; one curve for all movement, and the site's reduce-motion rule stops it all. */
+/* a square filled as strongly as its figure is large, with its figure on it: in the dark every strength is brought down alike, so the words keep 4.5 to 1 (unit/tile-contrast) */
+:root[data-theme="dark"] { --deep: .72; } @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --deep: .72; } }
 [data-tint="blue"] { --ti: var(--t-blue); --tk: var(--t-blue-ink); } [data-tint="green"] { --ti: var(--t-green); --tk: var(--t-green-ink); } [data-tint="purple"] { --ti: var(--t-purple); --tk: var(--t-purple-ink); }
 [data-tint="gold"] { --ti: var(--t-gold); --tk: var(--t-gold-ink); } [data-tint="orange"] { --ti: var(--t-orange); --tk: var(--t-orange-ink); } [data-tint="red"] { --ti: var(--t-red); --tk: var(--t-red-ink); }
 [data-tint="teal"] { --ti: var(--t-teal); --tk: var(--t-teal-ink); } [data-tint="grey"] { --ti: var(--t-grey); --tk: var(--t-grey-ink); }

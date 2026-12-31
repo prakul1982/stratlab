@@ -6,7 +6,7 @@ import { asOf, istToday, safeHref } from "../../lib/format";
 import { evDay, evWhen, failedLine, happened, istHm, loadEvents, type EvKind, type EvPrefs, type EventsView, type IndexChange, type MarketEvent } from "../../lib/marketEvents";
 import { Info } from "../../components/ui";
 import { Calendar, type CalEvent, Card, CardHead, CheckField, ChipBar, ChipSet, type Column, DataTable, DateField, Disclosure, EmptyState, ErrorState, Field, FormGrid, PageHeader, Select, Skeleton, ScrollList } from "../../components/kit";
-import { BoxRow, Rows } from "../../components/kit/blocks";
+import { BoxRow, DATED, DATED_ICON, Rows } from "../../components/kit/blocks";
 import "./trade.css";
 import "./events.css";
 
@@ -249,8 +249,8 @@ export function EventsPage({ top, eyebrow = "Trade · Calendar" }: { top?: React
                 ) : <p className="k-small k-muted">No scheduled events in the next seven days.</p>}
                 {/* the week's other dates as boxes that open their page, not three loose lines beside an empty half (30 Dec 2026) */}
                 <Rows label="Also this week">
-                  <BoxRow icon="bars" tint="blue" name="Results this week" to="/research/results" value={v.week.results} />
-                  <BoxRow icon="gift" tint="green" name="Dividends and other corporate actions" to="/research/corporate-actions" value={v.week.actions} />
+                  <BoxRow icon={DATED_ICON.result} tint={DATED.result} name="Results this week" to="/research/results" value={v.week.results} />
+                  <BoxRow icon={DATED_ICON.dividend} tint={DATED.dividend} name="Dividends and other corporate actions" to="/research/corporate-actions" value={v.week.actions} />
                   <BoxRow icon="swap" tint="orange" name="Lot and expiry-day changes" to="/trade/fo-changes" />
                 </Rows>
               </div>
