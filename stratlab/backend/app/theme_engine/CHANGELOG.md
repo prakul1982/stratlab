@@ -63,6 +63,8 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-30, round 13, under the same versions: a median that is one company's figure prints as that company does; the fastest growth is never one from a tiny base (who is
   left out is named); balance sheets with no median of the whole theme are titled by the part drawn; a profile page leaves out margins that mean nothing; a panel names its
   first period too; names drop "Public Limited Company" and spaced "S A"; a company's line drops headings run into its text; a workbook's years are named by one month.
+- 2026-12-31, Release 260, under the same versions: a US theme's page, dive, last passing build or drawn deck kept from figures that today's rules read otherwise
+  (app/refigured.py) is made again before it is shown; those themes are made again one at a time after the start (theme_routes.check_kept_pages).
 - 2026-12-31, round 14, under the same versions: the line of a margin together over the years counts the members the table counts; who owns or trusts a company is no line on
   what it does, nor is a sentence on the group it belongs to; a part too small for a share says "under 0.1%"; the shares of the operating profit say they are of the parts drawn.
 - 2026-12-31, round 15, under the same versions: a whole name with its verb after another sentence begins its own; "New Zealand" keeps its capitals; "BHC" is said in words;
