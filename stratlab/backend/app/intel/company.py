@@ -20,7 +20,7 @@ from .news import GoogleNews, Wikipedia, company_headline, mentions, plain_headl
 from .. import holding_moves
 from ..profit_words import quarter_note
 from .screener import Screener, clean_profile, minority_part, own_site, summary as scr_summary
-from .yahoo import Yahoo
+from .yahoo import Yahoo, _levelled
 from ..kite_service import ist_date
 
 US_EXCHANGES = {"NMS", "NYQ", "NGM", "NCM", "ASE", "PCX", "BTS", "NASDAQ", "NYSE", "NYSEArca"}
@@ -1355,7 +1355,11 @@ class Research:
         say how current the newest candle is: the broker's are live; the other source's are delayed (MW-1)."""
         got = self._chart(region, symbol, rng, tf, before)
         kite_on = region == "IN" and got.get("source") == "Kite"
-        return {**got, "live": kite_on, "delayed": not kite_on}
+        note = None
+        if got.get("candles") and tf != "1m":
+            from .. import demergers
+            note = demergers.said(region, symbol, got["candles"][0]["t"], got["candles"][-1]["t"])
+        return {**got, "live": kite_on, "delayed": not kite_on, **({"demerger": note} if note else {})}
 
     def _chart(self, region: str, symbol: str, rng: str, tf: str, before: str) -> dict:
         """The candles of one timeframe: the broker's for an Indian stock or index while its login is on, else the other
@@ -1390,7 +1394,7 @@ class Research:
                 kind = "delayed"
                 start, end, more = chart_feed.minute_window(tf, kind, until)
         ysym = _yahoo_in(symbol) if region == "IN" and not symbol.startswith("^") else symbol
-        c = self.yahoo._chart(ysym, "1m", chart_feed.MINUTE_REACH["delayed"], "1m", 60)
+        c = _levelled(ysym, self.yahoo._chart(ysym, "1m", chart_feed.MINUTE_REACH["delayed"], "1m", 60))
         raw = chart_feed.between(c["candles"], start, end)
         return {"currency": c["meta"].get("currency") or ("INR" if region == "IN" else "USD"), "source": "Yahoo Finance",
                 "tf": tf, "more": more, "candles": chart_feed.build(raw, region, tf, until, more)}

@@ -282,6 +282,18 @@ def before_ex_date(symbol: str, day, now: datetime | None = None) -> bool:
     return any(d < ex <= today for ex in _ex_dates().get(base_symbol(symbol), ()))
 
 
+def parted_since(symbol: str, day, now: datetime | None = None) -> bool:
+    """Whether a demerger of the stock has gone ex after `day`, on or before today (India time): a price of `day` is the whole company's."""
+    d = _day(day)
+    try:
+        from . import demergers
+        today = (now or datetime.now(timezone.utc)).astimezone(IST).date().isoformat()
+        return bool(d and demergers.since("IN", base_symbol(symbol), d, today))
+    except Exception as e:                       # judged by the prices alone, as before
+        print("official closes: demergers:", symbol, str(e)[:120])
+        return False
+
+
 def day_range(symbol: str, day) -> tuple[float | None, float | None] | None:
     """(high, low) of one stock's session on `day` from the exchange's cash bhavcopy (read once a day and kept in memory), for the
     price job: a page moved to that day's official close takes the day's own high and low into its 52-week range (LIVE11B-012:
@@ -328,8 +340,11 @@ def with_reference(bars: list[dict], symbol: str, ref_day, now: datetime | None 
     """Daily candles with the close of the last session on or before `ref_day` set to the exchange's official close of
     that day (the bhavcopy's, stored), so a change since that day is measured between two official closes: the same pair
     the company page's "Last close ... +3.85%" uses (R11P-002: TCS 2,156.00 against 2,076.00, not 2,171.50 against
-    2,077.00). Only the stored closes are read, never a quote. Candles given are never changed in place."""
+    2,077.00). Only the stored closes are read, never a quote. Candles given are never changed in place. A day before a demerger keeps the
+    candle's close, which is set level (demergers.py); the stored one is of the whole company."""
     ref = _day(ref_day)
+    if parted_since(symbol, ref, now):
+        return bars
     for i in range(len(bars) - 1, -1, -1):
         d = str(bars[i].get("t") or "")[:10]
         if d and d <= ref:
@@ -622,9 +637,13 @@ def report_through(report: dict | None) -> str | None:
 def range_row(symbol: str, report: dict | None, now: datetime | None = None) -> list | None:
     """One stock's row of a 52-week report ([high, its day, low, its day]), or None. A report of a day before a bonus or
     split went ex is on the old basis, while the broker's candles are adjusted back: its row is not used for that stock
-    (the next evening's report is on the new basis)."""
+    (the next evening's report is on the new basis). Nor is one whose high or low is of a day before a demerger: the exchange steps those
+    figures its own way (VEDL's 416.10 for a day the whole company traded at 795), the candles by the one rule (demergers.py)."""
     row = ((report or {}).get("rows") or {}).get(base_symbol(symbol))
     if not row or before_ex_date(symbol, (report or {}).get("day") or "", now):
+        return None
+    oldest = min((str(row[i])[:10] for i in (1, 3) if len(row) > i and row[i]), default=None)
+    if oldest and parted_since(symbol, oldest, now):
         return None
     return row
 

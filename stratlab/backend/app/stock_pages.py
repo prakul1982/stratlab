@@ -1145,9 +1145,10 @@ def is_thin(bars: list[dict]) -> bool:
     return got is not None and got < THIN_TRADED
 
 
-def price_facts(bars: list[dict], region: str | None = None, now: datetime | None = None) -> dict:
+def price_facts(bars: list[dict], region: str | None = None, now: datetime | None = None, who: tuple[str, str | None] | None = None) -> dict:
     """The last close, its date and the range over the last 365 days of daily candles. With `region`, only closed
-    sessions count (see closed_bars), so the price is the close of the day it's dated."""
+    sessions count (see closed_bars), so the price is the close of the day it's dated. With `who` (region, symbol), a history cut at a
+    demerger whose first price couldn't be read has no year's range and is no new listing (demergers.level)."""
     bars = closed_bars(bars, region, now)
     if not bars:
         return {}
@@ -1155,6 +1156,10 @@ def price_facts(bars: list[dict], region: str | None = None, now: datetime | Non
     out = {"price": _num(bars[-1].get("c")), "price_at": str(bars[-1].get("t") or "")[:10], "price_basis": "close",
            "high52": high, "low52": low, "price_official": bool(bars[-1].get("official")),
            "price_flat": flat_sessions(bars), **({"thin_trading": True} if is_thin(bars) else {})}
+    if who:
+        from . import demergers
+        if cut := demergers.cut_from(*who, bars):
+            return {**out, "high52": None, "low52": None, "cut_on": cut}
     # a share listed within the year: its range is since its first day of trading, and the page says so (RC1-007: ZETWERK's
     # "1-year range" two days after listing)
     try:
@@ -1194,7 +1199,7 @@ def with_new_close(f: dict, bars: list[dict], analyse=None) -> dict:
     """A page's facts at a newer close (already only closed sessions): the price, its date and the year's range from
     the candles, the trend when `analyse` is given, and the market value and P/E scaled by the price's move (shares and
     profit as reported), the dividend yield against it. Unchanged when the candles have no newer close."""
-    new = price_facts(bars) if bars else {}
+    new = price_facts(bars, who=(f.get("region") or "IN", f.get("symbol"))) if bars else {}
     old_p, new_p = _num(f.get("price")), _num(new.get("price"))
     newer = str(new.get("price_at") or "") > str(f.get("price_at") or "")
     # a last trade (no candles when the page was built) gives way to that session's close (R7V-004)
@@ -2202,7 +2207,7 @@ def facts(region: str, symbol: str, p: dict, nums: dict, snap: dict, trend: dict
         "v": FACTS_VERSION, "cap_checks": CAP_CHECKS, "fig_rule": FIGURE_RULE, **{k: checks[k] for k in ("sales_usd", "cap_unverified", "not_company", "divs_paid", "pe_basis", "pe_end", "eps",
                                                       "foreign", "profit_usd", "annual_unread", "quarters_unread", "cover_unread", "ads_unread", "annual_filed", "annual_form", "no_numbers", "cap_why",
                                                       "type_unread", "eps_q", "no_interest", "pe_oneoff", "revenue_basis", "registrant", "filed_with",
-                                                      "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "acts")
+                                                      "shares_apart", "shares_agree", "cap_rule", "eps_rule", "demerger_on", "level_on", "cut_on", "acts")
                                if checks.get(k) is not None},
         **({"book_as_of": p["balance_now"]["at"]} if region == "US" and (p.get("balance_now") or {}).get("equity") is not None else {}),
         "region": region, "symbol": symbol, "name": name, "exchange": exchange,
@@ -2383,6 +2388,25 @@ def _financial(p: dict, nums: dict, symbol: str) -> bool:
         return False
 
 
+def parted_in_year(region: str, symbol: str | None, to) -> str | None:
+    """The ex-date of the last Indian demerger inside the year of prices that ends on `to`; None without one, or with the list unread."""
+    try:
+        from . import demergers
+        got = [a for a in demergers.since(region, symbol, (date.fromisoformat(str(to)[:10]) - timedelta(days=RANGE_DAYS)).isoformat(), str(to)[:10]) if demergers.named(a)]
+        return got[-1]["ex_date"] if got and region == "IN" else None
+    except Exception:
+        return None
+
+
+def level_due(f: dict | None) -> bool:
+    """Whether a stored page's range, trend and market value were read before its prices were set level over a demerger inside their year:
+    Vedanta's page gave a 52-week high of 416.10 and no word of the business it split off. Built again when opened."""
+    if not isinstance(f, dict) or f.get("region") != "IN" or not f.get("price_at"):
+        return False
+    cut = parted_in_year("IN", f.get("symbol"), f["price_at"])
+    return bool(cut) and f.get("level_on") != cut
+
+
 def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
     """Whether a stored page can be shown as it is: a page with facts until its market closes again (then its price is a
     session behind), and never past FRESH; a page the sources had nothing on for EMPTY_FOR."""
@@ -2402,6 +2426,8 @@ def fresh(stored: dict | None, region: str, now: float | None = None) -> bool:
         return False
     if figure_rule_due(stored["facts"]):
         return False                     # Release 236: built before today's rules for EBITDA and capex
+    if level_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
+        return False                     # its prices still count a demerger as a fall (at most hourly, in case the list was read in between)
     if figure_scale.page_due(stored["facts"]) and now - ts >= UNREAD_FRESH:
         return False                     # ov252: a year or an amount at the wrong scale, built before the rule that leaves it out: built again when opened
     if financial_mismatch(stored["facts"]) and now - ts >= UNREAD_FRESH:
@@ -5022,8 +5048,8 @@ CHART_ADJ_MAX = 6              # splits, bonus issues and demergers named under 
 def chart_adjustments(rows, first_day: str, last_day: str, region: str = "IN") -> list[dict]:
     """[{"d": ex-date, "k": "split" | "bonus" | "demerger", "t": the action in words}] for the stored corporate actions whose ex-date
     falls inside the chart's dates, oldest first: what the chart's note says about them. The price sources' earlier closes are
-    adjusted for a split or a bonus issue (no jump, but not the prices that traded) and not for an Indian demerger (a step by the
-    value that moved to the new company). Nothing is read from a source: `rows` is what the app already keeps (RC4-006)."""
+    adjusted for a split or a bonus issue (no jump, but not the prices that traded), and set level over an Indian demerger
+    (demergers.py: it was a step by the value that moved to the new company). Nothing is read from a source: `rows` is what the app already keeps (RC4-006)."""
     out = []
     for a in rows or []:
         if not isinstance(a, dict):
@@ -5039,6 +5065,14 @@ def chart_adjustments(rows, first_day: str, last_day: str, region: str = "IN") -
     return sorted(out, key=lambda x: x["d"])[-CHART_ADJ_MAX:]
 
 
+def _demerger_said(region: str, symbol: str, f: dict) -> str:
+    """The sentence after the year's range when a business was split off inside that year; "" otherwise."""
+    cut = parted_in_year(region, symbol, f.get("price_at"))
+    if not cut:
+        return ""
+    return f" A business was split off on {_date(cut)}: prices before it are set level with that day's first price, so it isn't counted as a fall."
+
+
 def price_chart_html(f: dict, region: str, symbol: str) -> str:
     """The share-price card: the change over the chosen range, the 1M / 6M / 1Y / 5Y switch, the chart's place (its height is
     kept, so nothing moves when it is drawn), the same facts as text, and the closes as a table. Only for a page whose price
@@ -5050,6 +5084,10 @@ def price_chart_html(f: dict, region: str, symbol: str) -> str:
     if low is not None and high is not None:
         since = f" since listing on {_date(f['range_since'])}" if f.get("range_since") and _date(f["range_since"]) else " over the last 12 months"
         text += f" The share price traded between {_money(f, low)} and {_money(f, high)} (intraday){since}."
+        text += _demerger_said(region, symbol, f)
+    elif f.get("cut_on") and _date(f["cut_on"]):
+        text += (f" Prices before {_date(f['cut_on'])} aren't shown: a business was split off that day, and that day's first price couldn't be read, "
+                 "so there is no 12-month range.")
     src = f"/stocks/{region.lower()}/{quote(symbol, safe='')}/prices.json"
     buttons = "".join(f'<button type="button" data-r="{k}" aria-pressed="{"true" if k == "1y" else "false"}">{v}</button>'
                       for k, v in (("1m", "1M"), ("6m", "6M"), ("1y", "1Y"), ("5y", "5Y")))

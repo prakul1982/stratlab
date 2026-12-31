@@ -352,9 +352,12 @@ def shown_name(g: dict, top: list[dict]) -> str:
     for m in g["members"]:
         if own and shareholders.holder_key(m["name"]) == own:
             return short(m["name"])
-    names = [short(t.get("name")) for t in top[:2] if t.get("name")]
+    names = [short(t.get("name")) for t in top[:3] if t.get("name")]
     if not names:
         return g["name"]
+    if len(g["members"]) == 3 and len(names) == 3:          # exactly one company left over is named, not "others"
+        return f"{names[0]}, {names[1]} and {names[2]}"
+    names = names[:2]
     return " and ".join(names) if len(g["members"]) <= len(names) else f"{', '.join(names)} and others"
 
 

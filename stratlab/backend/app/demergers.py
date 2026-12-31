@@ -1,4 +1,4 @@
-"""Demergers in the prices a test, a replay, a SIP test or a paper position uses: one rule, in one place.
+"""Demergers in every price history the app reads: one rule, in one place.
 
 The price sources adjust their history for splits and bonus issues; for a demerger some do, some don't, and some do it their own way
 (RELIANCE's of 20 Jul 2023: the broker's candles keep the drop from ₹2,841.85 to ₹2,580.00, the public history has already moved most of
@@ -14,6 +14,13 @@ money at the new price (`PaperActions` in corp_actions.py), as the test counts i
 A US spin-off is recorded by the US price source with the ratio it has already adjusted its own history by, and there is no such opening
 price for it, so its history is scaled by that ratio only where the candles still show the drop.
 
+Where it is applied (30 Dec 2026: Vedanta "fell" 33% over the year on every market page, from splitting itself into listed companies): `level`,
+at the only two doors a price history comes in by, the broker's candles (KiteService.history) and the public price history (Yahoo.chart), so
+every chart, change, 52-week range, average, scan, map and alert reads one set of prices. It looks at what is stored only. What works the rule
+out itself, with its own note and its own open position (a test, a replay, a SIP test, a paper position), or needs the price paid on a day (a tax
+statement), asks for the history as it was sent: `traded`. A demerger whose first price can't be read leaves no candle before it: a period
+that reaches back past it has no figure, never a false fall.
+
 Which companies, and when, is the exchange's own list, never a name written here: a whole year of it is one read, kept in the database (a
 year that is over is never read again), so a group of a hundred shares costs no more than one share."""
 from __future__ import annotations
@@ -24,6 +31,8 @@ import os
 import re
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
 
 from . import db
@@ -38,8 +47,12 @@ LOW, HIGH = 0.02, 1.5             # an opening gap outside this is not a demerge
 SCHEME_FALL = 0.95                # a "scheme of arrangement" that doesn't say demerger counts as one only with a fall this big
 SAME = 0.02                       # intraday candles' own gap this near the daily one's takes the daily factor
 _lock = threading.Lock()
-_mem: dict = {"years": None, "by": {}, "failed": 0.0, "busy": False}
+_mem: dict = {"years": None, "by": {}, "failed": 0.0, "busy": False, "down": 0.0, "cal": {}, "seen": {}}
 _src: dict = {"fn": None}
+_asis: ContextVar[bool] = ContextVar("prices_as_sent", default=False)
+CAL_FOR = 600                     # seconds the calendar's own demergers (the ones just gone ex) are held in memory
+SEEN_MAX = 3000                   # companies whose last look `said` remembers
+DOWN_FOR = 60                     # ...and after a stored list that couldn't be read, before it is asked for again
 
 
 def setup(sources_fn=None, force: bool = False) -> None:
@@ -50,7 +63,7 @@ def setup(sources_fn=None, force: bool = False) -> None:
 
 
 def forget() -> None:
-    _mem.update(years=None, by={}, failed=0.0, busy=False)
+    _mem.update(years=None, by={}, failed=0.0, busy=False, down=0.0, cal={}, seen={})
 
 
 def sources() -> dict | None:
@@ -131,6 +144,52 @@ def listed(symbol: str) -> list[dict]:
     """A company's demergers in the exchange's list as kept (no read of the exchange)."""
     _years()
     return list(_mem["by"].get(symbol.upper()) or [])
+
+
+def _calendar(region: str) -> dict[str, list[dict]]:
+    """The demergers and spin-offs in the stored corporate actions calendar, by company: a day's own ex-dates are there before the year's list
+    is read again. Read once every CAL_FOR seconds."""
+    hit = _mem["cal"].get(region)
+    if hit and time.time() - hit[0] < hit[2]:
+        return hit[1]
+    by: dict[str, list[dict]] = {}
+    keep = CAL_FOR
+    try:
+        from . import corp_actions
+        for r in corp_actions.load_cached(region)["rows"]:
+            if r.get("kind") == "demerger" and r.get("symbol") and r.get("ex_date"):
+                by.setdefault(str(r["symbol"]).upper(), []).append(r)
+    except Exception as e:                       # no calendar: the year's list alone
+        print("demergers: calendar:", type(e).__name__, str(e)[:120])
+        keep = DOWN_FOR
+    _mem["cal"][region] = (time.time(), by, keep)
+    return by
+
+
+def known(region: str, symbol: str) -> list[dict]:
+    """A company's demergers (India) or spin-offs (US) from what is stored, oldest first, one a day. Never waits for the exchange."""
+    symbol = symbol.upper()
+    rows: list[dict] = []
+    if region == "IN" and time.time() - _mem["down"] > DOWN_FOR:
+        rows = listed(symbol)
+        if _mem["years"] is None:
+            _mem["down"] = time.time()
+    by_day = {}
+    for r in rows + (_calendar(region).get(symbol) or []):
+        by_day.setdefault(r["ex_date"], r)
+    return [by_day[d] for d in sorted(by_day)]
+
+
+def since(region: str, symbol: str, after: str, to: str) -> list[dict]:
+    """The company's demergers gone ex after `after`, up to `to`."""
+    return [a for a in known(region, symbol) if after < a["ex_date"] <= to]
+
+
+def gone_ex(region: str, after: str, to: str) -> set[str]:
+    """Every company with a demerger gone ex after `after`, up to `to` (days close to now: from the calendar and the year's list)."""
+    _years() if region == "IN" else None
+    names = set(_calendar(region)) | (set(_mem["by"]) if region == "IN" else set())
+    return {s for s in names if since(region, s, after, to)}
 
 
 def refresh_soon() -> None:
@@ -264,6 +323,8 @@ def adjust(bars: list[dict], acts: list[dict], daily=None) -> tuple[list[dict], 
                 day_bars, df = [], None
             if df and abs(math.log(df / f)) <= SAME:
                 f = df
+        if f is not None and abs(f - 1) < 1e-9:
+            f = 1.0                              # level already, but for the last digit of an earlier scaling
         if f is not None and f != 1.0:
             steps.append((i, f))
         if f == 1.0 and not named(a):
@@ -286,6 +347,62 @@ def apply(inst: dict | None, bars: list[dict], daily=None, fetch: bool = True) -
     if not bars or share_of(inst) is None:
         return bars, []
     return adjust(bars, actions(inst, _day(bars[0]), _day(bars[-1]), fetch), daily)
+
+
+@contextmanager
+def _as_sent():
+    was = _asis.set(True)
+    try:
+        yield
+    finally:
+        _asis.reset(was)
+
+
+def traded(read, *a, **k):
+    """`read(...)` with the price history as its source sends it, for what works the rule out itself or needs the price paid on a day."""
+    with _as_sent():
+        return read(*a, **k)
+
+
+def level(region: str | None, symbol: str | None, bars: list[dict], extra: list[dict] | None = None) -> list[dict]:
+    """A company's candles with every demerger inside them set level, by the stored list (and `extra`: the spin-offs the history itself
+    records). The very list given when there is nothing to do, which is nearly always. Of a demerger whose first price can't be read, the
+    candles before it are left out."""
+    if not bars or not symbol or region not in ("IN", "US") or _asis.get():
+        return bars
+    first, last = _day(bars[0]), _day(bars[-1])
+    acts = {a["ex_date"]: a for a in extra or []}
+    acts.update({a["ex_date"]: a for a in known(region, symbol)})
+    acts = [acts[d] for d in sorted(acts) if first < d <= last]
+    if not acts:
+        return bars
+    out, rows = adjust(bars, acts)
+    if len(_mem["seen"]) > SEEN_MAX:
+        _mem["seen"].clear()
+    _mem["seen"][(region, symbol.upper())] = {**_mem["seen"].get((region, symbol.upper()), {}), **{r["ex_date"]: (r["state"], ratio_of(a) is not None)
+                                             for r in rows for a in acts if a["ex_date"] == r["ex_date"]}}
+    cut = max((r["ex_date"] for r in rows if r["state"] == "unread"), default=None)
+    return [b for b in out if _day(b) >= cut] if cut else out
+
+
+def cut_from(region: str, symbol: str | None, bars: list[dict] | None) -> str | None:
+    """The ex-date a history was cut at by `level`, its first price unread: such a history isn't a new listing's. None otherwise."""
+    if not bars or not symbol:
+        return None
+    seen = _mem["seen"].get((region, str(symbol).upper())) or {}
+    return max((ex for ex, (state, _us) in seen.items() if state == "unread" and ex <= _day(bars[0])), default=None)
+
+
+def level_prev(region: str, symbol: str, day: str, prev: float | None, first: float | None) -> float | None:
+    """The close a day's change is measured from. On a demerger's own ex-date it is that day's first price, as the exchange has it; None while
+    there is no first price yet."""
+    if not prev or _asis.get():
+        return prev
+    a = next((a for a in known(region, symbol) if a["ex_date"] == str(day)[:10]), None)
+    if a is None or not named(a) or ratio_of(a) is not None:
+        return prev
+    f = factor(prev, first, a)
+    return prev * f if f else None
 
 
 def position_factor(bars: list[dict], a: dict) -> float | None:
@@ -335,6 +452,40 @@ def note(rows: list[dict] | None, start: str = "", where: str = "here or in buy 
     if level:
         bits.append(f"A business was split off in this period: {_names(level)}. The prices already allow for it.")
     return {"tone": "warn" if unread else "info", "text": " ".join(bits)} if bits else None
+
+
+def _on(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d:%b %Y}"
+
+
+def said(region: str, symbol: str, first: str, last: str) -> str | None:
+    """What a company's page says beside its prices of `first` to `last`, as `level` last found them; None without a demerger."""
+    seen = _mem["seen"].get((region, str(symbol or "").upper())) or {}
+    of = lambda state, us: [_on(ex) for ex in sorted(seen) if seen[ex] == (state, us) and str(first)[:10] < ex <= str(last)[:10]]      # noqa: E731
+    many = lambda got: got[0] if len(got) == 1 else ", ".join(got[:-1]) + " and " + got[-1]      # noqa: E731
+    bits = []
+    # a history cut at a demerger begins on its ex-date
+    if cut := [_on(ex) for ex in sorted(seen) if seen[ex][0] == "unread" and str(first)[:10] <= ex <= str(last)[:10]][-1:]:
+        bits.append(f"Prices before {cut[0]} aren't shown: a business was split off that day, and that day's first price couldn't be read.")
+    if done := of("adjusted", False):
+        bits.append(f"A business was split off on {many(done)}. Earlier prices are set level with that day's first price, so it isn't counted as a fall.")
+    if same := of("level", False):
+        bits.append(f"A business was split off on {many(same)}. The prices already allow for it.")
+    if us := sorted(of("adjusted", True) + of("level", True)):
+        bits.append(f"The prices allow for a spin-off, or a large payment to shareholders, on {many(us)}.")
+    return " ".join(bits) or None
+
+
+def refresh_for_run(region: str) -> None:
+    """Before the evening's read of a whole market: the exchange's list of the last ten years, each read once and kept, and this year's."""
+    if region != "IN" or _src["fn"] is None:
+        return
+    try:
+        y = datetime.now(timezone.utc).year
+        read_years(y - 10, y, sources())
+    except Exception as e:                       # what is stored stands
+        print("demergers: before the run:", str(e)[:120])
 
 
 def saved_note(e: dict) -> dict | None:

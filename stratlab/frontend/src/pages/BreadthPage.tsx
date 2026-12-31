@@ -26,6 +26,7 @@ import {
   Badge, Card, ChartFrame, DataTable, Delta, EmptyState, ErrorState, PlanNote, Seg, Skeleton, Stat, StatRow,
   type Column,
 } from "../components/kit";
+import { DEMERGER_LINE } from "../components/DemergerNote";
 
 /* Market breadth: how many stocks in a group take part in the market's moves. Today's numbers for everyone; the
  * history as small charts (one measure each, never two scales on one chart) on Basic and up. Facts only.
@@ -173,6 +174,7 @@ export function BreadthPage() {
                     <HowMade>
                       <p>How many stocks in a group rose or fell, sit above their averages, or made new highs and lows, day by day, from daily closes. Every stock counts once.</p>
                       {data.live && <p>{LIVE_INFO}</p>}
+                      <p>{DEMERGER_LINE}</p>
                       {help.members && <p>{help.members}</p>}
                     </HowMade>) },
                 ]} />

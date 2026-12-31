@@ -211,7 +211,7 @@ class SignalSession:
         bars = []
         if due:
             try:
-                bars = self.prov.history(self.inst, "1d", 60)
+                bars = demergers.traded(self.prov.history, self.inst, "1d", 60)
             except Exception as e:
                 print("signal session demerger:", self.id, str(e)[:120])
                 return

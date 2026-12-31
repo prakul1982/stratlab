@@ -6131,7 +6131,9 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
             if region == "IN":
                 from .intel.company import listing_day
                 listed_on = listing_day(bars)             # a share listed within the year: its first day of trading
-            trend, prices = scan.analyse(bars), stock_pages.price_facts(bars)
+            trend, prices = scan.analyse(bars), stock_pages.price_facts(bars, who=(region, sym))
+            if prices.get("cut_on"):
+                listed_on = None                          # its history begins at a demerger, not at a listing
     except Exception:                     # no prices: the page goes without the price facts
         pass
     close = (prices or {}).get("price")
@@ -6201,6 +6203,9 @@ def stock_page_facts(region: str, co: dict) -> dict | None:
     snap = {**screener_summary(p, (prices or {}).get("range_since") if region == "IN" else None), **us_divs}
     if region == "IN":
         from .intel.screener import CAP_RULE
+        if cut := stock_pages.parted_in_year(region, sym, (prices or {}).get("price_at")):
+            checks["cut_on"] = (prices or {}).get("cut_on")
+            checks["level_on"] = cut          # ov30dec: its prices are set level over this demerger (stock_pages.level_due)
         checks["cap_rule"] = CAP_RULE         # LIVE15A-016: built under today's share-count rules (stock_pages.cap_rule_due)
         snap = pre_issue_cap(snap, p, listed_on)
         if not close:

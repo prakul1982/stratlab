@@ -196,11 +196,17 @@ test("LIVE4-012: a page's (i) ends its lede when there is no as-of badge, never 
   assert.match(nw, /: error \? undefined : \([\s\S]{0,400}<button type="button" className="btn" disabled><Plus size=\{16\} \/>Add an entry<\/button>/);
 });
 
-test("LIVE4-013: the usual-range note says which spans are the industry's; an India bank gets the bank spans", () => {
+test("LIVE4-013: the usual-range note says which spans are the industry's; an India bank gets the bank spans", async () => {
   const r = read("src/components/Research.tsx");
   assert.doesNotMatch(r, /adjusted for the company's industry where it differs/);
   assert.match(r, /it is the same span for every industry/);
-  assert.match(read("src/pages/Research.tsx"), /industry=\{c\.industry \?\? \(c\.bank \? "bank" : null\)\}/);
+  // (changed on purpose, 30 Dec 2026: the live answer now carries an India company's industry too, so the rule moved to lib/bands bandIndustry;
+  // a lender is still a bank's spans, with an industry's name or without)
+  assert.match(read("src/pages/Research.tsx"), /industry=\{bandIndustry\(c\)\}/);
+  const { bandIndustry } = await import("../src/lib/bands.ts");
+  assert.equal(bandIndustry({ bank: true }), "bank");
+  assert.equal(bandIndustry({ bank: true, industry: "Microfinance Institutions" }), "bank");
+  assert.equal(bandIndustry({ industry: "Refineries" }), "Refineries");
   assert.doesNotMatch(read("src/lib/help.ts"), /adjusted for the company's industry;/);
 });
 

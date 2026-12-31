@@ -448,6 +448,8 @@ def build_index(region: str, store: bool = True) -> dict:
         due = due or (stock_pages.eps_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # LIVE15A-016: an Indian page built before today's share-count rules (TCS ₹8.49 lakh cr on the source's count): built again (once)
         due = due or (stock_pages.cap_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
+        # an Indian page whose range and trend still count a business split off within the year as a fall (demergers.level): built again (once)
+        due = due or (stock_pages.level_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH)
         # Release 236: a page built before today's rules for EBITDA (US) and capex (India): built again (once), behind the pages with stale numbers
         rule = not due and stock_pages.figure_rule_due(facts) and started - (ages[sym] or 0) >= stock_pages.UNREAD_FRESH
         # Release 230: a business of some size with a price and no market value (McDonald's, SBI Cards)

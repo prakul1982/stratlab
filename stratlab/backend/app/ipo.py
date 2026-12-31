@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from . import admin, alerts as alerts_mod, autofix, db, ipo_docs as D, ipo_more, job_status, leader, memguard, official_close, swr
+from . import admin, alerts as alerts_mod, autofix, db, demergers, ipo_docs as D, ipo_more, job_status, leader, memguard, official_close, swr
 from . import ai_providers as AI
 from .ai_providers import AIError
 from .auth import current_profile
@@ -1309,6 +1309,16 @@ def first_open_intraday(row: dict, yahoo, sym: str, listed: str) -> dict | None:
     return {"t": str(b["t"])[:10], "o": round(float(b["o"]), 4)} if b else None
 
 
+def _share_kept(row: dict, bars: list[dict]) -> float | None:
+    """The part of a listed issue's first prices that is still this company after its demergers (1.0 without one; demergers.py's rule); None when
+    a demerger's first price can't be read, so no change since the issue is shown."""
+    who = (row["market"], str(row.get("symbol") or "").upper())
+    if not bars or not who[1] or not demergers.since(*who, bars[0]["t"][:10], bars[-1]["t"][:10]):
+        return 1.0
+    got = demergers.level(*who, bars)
+    return got[0]["c"] / bars[0]["c"] if got and got[0]["t"] == bars[0]["t"] and bars[0]["c"] else None
+
+
 def performance(row: dict, yahoo, today: date | None = None, now: datetime | None = None) -> dict | None:
     """A listed issue against its issue price, from the daily prices: the listing price (the first session's opening price), that
     session's close, and the latest close, each against the issue price. None until it has traded. An Indian issue's closes are the
@@ -1320,7 +1330,8 @@ def performance(row: dict, yahoo, today: date | None = None, now: datetime | Non
     age = None
     try:
         age = ((today or _now().date()) - date.fromisoformat(listed)).days
-        bars = yahoo.chart(sym, "1d", max(30, min(age + 15, 700)))["candles"]
+        # the prices as they traded: the listing day's are set against the issue price of that day
+        bars = demergers.traded(yahoo.chart, sym, "1d", max(30, min(age + 15, 700)))["candles"]
     except Exception:
         bars = []
     first = next((b for b in bars if b["t"][:10] >= listed), None)
@@ -1355,9 +1366,10 @@ def performance(row: dict, yahoo, today: date | None = None, now: datetime | Non
     # sessions the daily prices lack: VPFL "₹76.65", its 13 Nov close, for a 9 Nov listing that opened at ₹94.00) is no listing price
     on_day = first_session(row, first["t"][:10], listed) and first.get("o") is not None
     lp = first["o"] if on_day else None
+    kept = _share_kept(row, bars)          # a demerger since: the latest price is set against the part of the issue price that is still this company
     return {"issue_price": issue, "listing_price": lp, "listing_change_pct": pct(lp) if lp else None,
             "day_close": first["c"] if on_day else None, "day_change_pct": pct(first["c"]) if on_day else None,
-            "latest": last["c"], "latest_date": last["t"][:10], "change_pct": pct(last["c"]),
+            "latest": last["c"], "latest_date": last["t"][:10], "change_pct": pct(last["c"] / kept) if kept else None,
             "listed": first["t"][:10] if on_day else listed, "basis": "prices"}
 
 
