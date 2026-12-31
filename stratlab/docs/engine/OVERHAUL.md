@@ -7,20 +7,16 @@ print nonsense, and every deck must be fully correct.
 
 Designs: RESUME.md 0f, all approved. Company, full analysis and theme pages: the full clickable pages. The parts check in 0f holds for every page.
 
-## Where it stands (31 Dec, 9:10 am IST; read this first after a restart)
-- LIVE since 2:27 am IST: PR 609: every signed-in page in the new design. LIVE since 8:54 am IST: PR 613 (Release 256), main c1309ee38: public pages, Admin, the
-  Trade and Invest review fixes, one line on what a company does, engine rounds 1 to 15. Opened live: 16 public pages and 10 signed-in ones, computer and phone,
-  no errors.
-- Next update: branch `claude/pages-257` (worktree /home/user/ov-main, not pushed yet). It changes .github (a draft's push cancels only its own older run), so it is
-  merged by hand. It takes one exact green head from each lane:
-  - ov-p: demergers adjusted in every price history (`app/demergers.py`), the public company page quick before the warm-up, "Good to know" boxes, contrast.
-  - ov-r: VIX's day and year range, options chain volume and last price, past max pain, nothing under 12px (layout rule R34), one save queue.
-  - ov-eng: every total, share and median worked out again before a deck leaves (`app/adds_up.py`), company lines for the largest companies, two reading rounds.
-  - On the branch already: the sample deck is offered again (since Release 255 the store's index dropped "checks" and "drawn", so no kept deck counted as passed).
-- After it is live: the evening run rewrites closes; the themes holding VEDL, TRIVENI, VERANDA and BHAGYANGR are worked out again by the site's own re-check.
+## Where it stands (31 Dec, 3:40 pm IST; read this first after a restart)
+- LIVE since 2:27 am IST: PR 609, every signed-in page in the new design. Since 8:54 am: PR 613 (Release 256), public pages and Admin. Since 2:58 pm: PR 614
+  (Release 257), main 7e6f858: the sample deck back, split-offs taken out of price histories, every total worked out again before a deck leaves.
+- Next: PR 615 (`claude/pages-258`, worktree /home/user/ov-h), head 6dbcae69a, strict run started 3:33 pm. Memory halved in the same local test (718 to 338 MB),
+  135 features walked through, slow-load faults, new front page of the repository. Merge once green, then read the memory and the "held by" line live.
+- After it: engine round 30 on (until two clean rounds in a row, `ov-eng`); the whole-site review as a beginner and as an expert (`ov-t`); held work; clean-up last.
+- The evening run rewrites closes; themes holding VEDL, TRIVENI, VERANDA and BHAGYANGR are worked out again by the site's own re-check.
 - Releases go as soon as the full run is clean, any hour but 7:30 to 8:30 am IST (owner, 30 Dec). Three agents at a time.
-- Railway: the limit stays 25 (owner, 31 Dec: "keep it at 25, we'll increase it if needed"): tell the owner at least a day before it looks set to be reached.
-  21.68 of 25 at 8:15 am IST; about 25 to 26 expected at the reset (4 Jan 4:55 pm IST), so the owner is asked by 2 Jan if it is still tight. Grouped releases.
+- Railway: the limit stays 25 (owner, 31 Dec): 21.93 at 3:25 pm IST; about 25 to 25.9 expected at the reset (4 Jan 4:55 pm IST). Read it morning and evening,
+  tell the owner at least a day before it looks set to be reached, ask by 2 Jan if it is still tight. Grouped releases.
 
 ## Railway usage (owner, 29 Dec: "we need to check what's up with this Railway usage"): do this FIRST, before the lanes
 Read on 29 Dec: get-bill says the period's use is past the plan's included amount and near the hard limit, and at the hard limit the
