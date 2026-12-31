@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { useKept } from "../lib/kept";
 import { num, pct } from "../lib/format";
 import { opSay, refName } from "../lib/rules";
 import type { Cond, Strategy, VerdictKind } from "../lib/types";
@@ -126,7 +127,7 @@ export function LibraryTable({ rows, actions, extra, label = "Strategies", rules
   /** the rules in the details (the public list leaves them to the strategy's own page) */
   rules?: boolean;
 }) {
-  const [by, setBy] = useState<{ key: SortKey; desc: boolean } | null>(null);
+  const [by, setBy] = useKept<{ key: SortKey; desc: boolean } | null>("sort library", null);
   const sorted = useMemo(() => {
     if (!by) return rows;
     const v = sortValue[by.key];

@@ -157,3 +157,19 @@ test("a word a beginner looks up is told in the search, and is on Help", async (
   await page.keyboard.press("Enter");
   await expect(box).toContainText("Tax taken out before the money reaches you.");
 });
+
+test("back from a company, a list stands in the order and at the place it was left", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone sorts by its own select");
+  await open(page, "/invest/movers", "Every company");
+  const table = page.locator("main table").last(), first = () => table.locator("tbody tr").first().innerText();
+  await table.scrollIntoViewIfNeeded();
+  const was = await first();
+  await table.getByRole("button", { name: "Sector" }).click();
+  await expect.poll(first).not.toBe(was);
+  const sorted = await first(), y = await page.evaluate(() => window.scrollY);
+  await table.locator("tbody a").first().click();
+  await page.waitForURL(/\/research\/IN\//);
+  await page.goBack();
+  await expect.poll(first).toBe(sorted);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y - 60);
+});
