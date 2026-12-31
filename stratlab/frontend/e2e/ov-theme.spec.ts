@@ -97,7 +97,6 @@ test("every section of the deck is on the page once, and every box holds somethi
 test("printed, a theme is whole: every section of the deck and every box, the closed ones too", async ({ page }) => {
   test.setTimeout(240_000);
   const errors = await open(page), { dive } = await theirs(page), ids: string[] = dive.docspec_web.sections.map((s: { id: string }) => s.id);
-  // (the foot's "How these figures are made" is a link under the boxes, not a box: not checked here)
   const names = await page.getByTestId("behind").locator(".kb-box[data-row]").count();
   expect(names).toBeGreaterThanOrEqual(10);
   await expect(page.locator(".kb-printed")).toHaveCount(0);
@@ -114,8 +113,13 @@ test("printed, a theme is whole: every section of the deck and every box, the cl
   }
   for (const id of ids) await expect(page.locator(`[id="te-${id}"]`), id).not.toHaveCount(0, { timeout: 45_000 });
   await expect(page.getByTestId("theme-made-of").locator(".kb-printed")).toHaveCount(dive.layers.length - partOpen);        // the parts, each with its companies
+  // and how the figures are made, a link under the boxes on the screen, with its name
+  const made = page.locator(".behind-foot").getByRole("region", { name: "How these figures are made" });
+  await expect(made).toBeVisible();
+  await expect(made.getByRole("heading", { name: "How these figures are made" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator(".kb-printed")).toHaveCount(0);
+  await expect(made).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
