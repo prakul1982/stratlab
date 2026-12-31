@@ -106,3 +106,9 @@
 .lp-over { font: 500 14px/1.5 var(--sans); color: var(--muted); }
 /* the line over a public page's title, in the page's own letters (no small capitals over a title) */
 :is(.lp, .pub-main, [data-boot]) .eyebrow { font: 500 14px/1.5 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+/* on a phone, words that hold the place of a control fill it, or take no more than their own height: "Prices are per month" stands in the row kept for the monthly and
+   yearly switch as a strip of the switch's own height (so nothing moves when the prices come), and "Opens soon" is one line in its card, not a button's height of nothing */
+@media (max-width: 640px) {
+  .lp-period > span.small:first-child { justify-content: center; border: 1px solid var(--tile-line); border-radius: 12px; background: var(--tile); color: var(--ink-2); }
+  .lp-plan-note { min-height: 0; }
+}

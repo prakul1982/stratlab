@@ -5,3 +5,5 @@
 .foot-box > .legal-links { display: contents; } .foot-box .legal-links > * { margin: 0; text-decoration: none; } .foot-box .legal-links > a:hover { text-decoration: underline; }
 .foot-line { margin: 14px 0 0; line-height: 1.55; } .lp-foot { border-top: 0; }
 @media (max-width: 640px) { .foot-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; padding: 6px 14px; } .foot-box [aria-label="Browse companies"] > span:first-child { grid-column: 1 / -1; } }
+/* the last thing of a page and the box of links under it stand one card's distance apart, on every public page (the pages the server draws: backend app/page_blocks.py): it was 100px of nothing on the library */
+main.pub-main { padding-bottom: 28px; } footer.pub-main { padding-top: 0; padding-bottom: 40px; }

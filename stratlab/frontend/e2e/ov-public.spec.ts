@@ -103,3 +103,25 @@ test("an address that isn't there says so and offers the places people look for,
   for (const [name, to] of [["Plans", "/pricing"], ["Strategy library", "/library"], ["Contact us", "/contact"]]) await expect(page.locator(`main a[href="${to}"]`, { hasText: name }).first()).toBeVisible();
   await fits(page, phone, errors);
 });
+
+test("no empty strip on a phone or a computer: a page ends one card's distance above the box of links, and the plans' words take their own height", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  for (const path of ["/library", "/plans", "/terms", "/about", "/tax/advance-tax", "/stocks/in/RELIANCE", "/stocks", "/blog", "/ipo/in"]) {
+    await visit(page, path, /./);
+    await settle(page);
+    // from the last thing drawn above the links' box to the box
+    const gap = await page.evaluate(() => {
+      const top = document.querySelector("footer .foot-box, footer .fbox")!.getBoundingClientRect().top;
+      const inScroll = (e: Element) => { for (let p = e.parentElement; p && p.tagName !== "MAIN"; p = p.parentElement) if (getComputedStyle(p).overflowY !== "visible") return true; return false; };
+      const seen = Array.from(document.querySelectorAll("main *")).filter((e) => !inScroll(e) && !e.closest("details:not([open]) > :not(summary)") && getComputedStyle(e).position !== "absolute" && getComputedStyle(e).position !== "fixed").map((e) => e.getBoundingClientRect()).filter((r) => r.height > 1 && r.width > 1 && r.bottom <= top + 1);
+      return Math.round(top - Math.max(...seen.map((r) => r.bottom)));
+    });
+    expect(gap, path).toBeGreaterThanOrEqual(12);
+    expect(gap, path).toBeLessThanOrEqual(48);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+  if (!phone) return;
+  await visit(page, "/plans", /./);
+  await settle(page);
+  for (const n of await page.locator(".lp-plan-note").all()) expect((await n.boundingBox())!.height, "one line of words").toBeLessThan(30);
+});
