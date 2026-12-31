@@ -3,12 +3,13 @@
 import type { Company, MetricItem } from "./research";
 import { bigMoney } from "./format";
 import { metricText } from "./researchFormat";
+import { plainMeasure } from "./companyView";
 
 export interface CompareRow { id: string; group: string; name: string; /** a company each, in the order picked; null when it has no such figure */ cells: ({ value: number | null; text: string; note?: string } | null)[] }
 
 const MAIN: [RegExp, RegExp][] = [[/^Valuation$/, /^P\/E$/], [/./, /^EBITDA margin$/], [/./, /^Operating margin$/], [/./, /^Net margin$/], [/./, /^ROE$/], [/./, /^ROCE$/], [/^(Sales|Revenue) growth$/, /^Latest YoY$/], [/./, /^Revenue YoY$/],
   [/^(Sales|Revenue) growth$/, /^5Y CAGR$/], [/^Profit growth$/, /^5Y CAGR$/], [/./, /^Div yield$/], [/./, /^Total debt \/ equity$/], [/./, /^Gross NPA$/], [/./, /^CET1 ratio$/]];
-const WORDS: Record<string, string> = { ROE: "Return on equity", ROCE: "Return on capital", ROA: "Return on assets", "Div yield": "Dividend yield", "Total debt / equity": "Debt to equity", "Revenue YoY": "Revenue growth, latest quarter", "Fwd P/E": "P/E on next year's estimates",
+const WORDS: Record<string, string> = { ROE: "Return on equity", ROCE: "Return on capital", ROA: "Return on assets", "Div yield": "Dividend yield", "Total debt / equity": "Debt to equity", "Revenue YoY": "Revenue growth, last 12 months", "EPS YoY": "Earnings a share growth, last 12 months", "Fwd P/E": "P/E on next year's estimates",
   "P/B": "Price to book", "P/S": "Price to sales", "Gross NPA": "Gross bad loans", "Net NPA": "Net bad loans", "CET1 ratio": "Core capital (CET1)" };
 
 /** A figure's name on its own, away from its section: "5Y CAGR" under Sales growth is "Sales growth, 5 years a year". */
@@ -16,7 +17,10 @@ export function measureName(group: string, label: string): string {
   const y = label.match(/^(\d+)Y(?: CAGR)?$/), head = group.replace(/ CAGR$/, "").replace(/^Stock price$/, "Share price");
   if (y) return `${head}, ${y[1]} year${y[1] === "1" ? "" : "s a year"}`;
   if (label === "Latest YoY") return `${head}, latest quarter`;
-  return WORDS[label] ?? label;
+  if (WORDS[label]) return WORDS[label];
+  // a US page's own short labels ("Revenue 3Y", "EPS TTM", "1Y return") in the company page's plain words: the same figure has one name on both (31 Dec 2026)
+  const plain = plainMeasure(label, group);
+  return /, \d+ years$/.test(plain) ? `${plain} a year` : plain;
 }
 
 const cap = (cs: Company[]): CompareRow => ({ id: "cap", group: "Size", name: "Market value", cells: cs.map((c) => (c.market_cap == null ? null : { value: c.market_cap, text: bigMoney(c.market_cap, c.currency) })) });
@@ -71,8 +75,8 @@ export function howTheyDiffer(cs: Company[], names: string[]): string {
   const said = cs.map((): string[] => []);
   if (margin >= 0 && margin === capital) said[margin].push(`earns ${many ? "the most" : "more"} on each ${coin} of sales and capital`);
   else { if (margin >= 0) said[margin].push(`earns ${many ? "the most" : "more"} on each ${coin} of sales`); if (capital >= 0) said[capital].push(`earns ${many ? "the most" : "more"} on its capital`); }
-  const five = lead((r) => /^(Sales|Revenue) growth, 5 years a year$/.test(r.name)), now = lead((r) => /^(Sales|Revenue) growth, latest quarter$/.test(r.name));
-  if (five >= 0) said[five].push(`grew sales ${many ? "fastest" : "faster"} over five years`); else if (now >= 0) said[now].push(`grew sales ${many ? "fastest" : "faster"} in the latest quarter`);
+  const five = lead((r) => /^(Sales|Revenue) growth, 5 years a year$/.test(r.name)), now = lead((r) => /^(Sales|Revenue) growth, (latest quarter|last 12 months)$/.test(r.name)), lately = rows.some((r) => r.name === "Revenue growth, last 12 months") ? "over the last 12 months" : "in the latest quarter";
+  if (five >= 0) said[five].push(`grew sales ${many ? "fastest" : "faster"} over five years`); else if (now >= 0) said[now].push(`grew sales ${many ? "fastest" : "faster"} ${lately}`);
   const paid = lead((r) => r.name === "Dividend yield");
   if (paid >= 0) said[paid].push(`pays the ${many ? "highest" : "higher"} dividend yield`);
   return said.flatMap((s, i) => (s.length ? [`${names[i]} ${join(s)}.`] : [])).join(" ");
