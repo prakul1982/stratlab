@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
-import { FULL, PERIODS, colorValue, groupName, layout, legend, matches, sectorEnds, sizeValue, squarify, step, stepClass, tileWords } from "../src/lib/heatmap.ts";
+import { asShown, FULL, PERIODS, colorValue, groupName, layout, legend, matches, sectorEnds, sizeValue, squarify, step, stepClass, tileWords } from "../src/lib/heatmap.ts";
 
 // the app's own files import each other without ".ts"
 register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, next) {
@@ -74,6 +74,14 @@ test("the colour steps: a day's 3% is the strongest, a year's 36%; volume steps 
   assert.deepEqual([-3, -1, 0, 2, 3].map((s) => stepClass(s, "change")), ["hm-d3", "hm-d1", "hm-z", "hm-u2", "hm-u3"]);
   assert.equal(stepClass(4, "volume"), "hm-v4");
   assert.equal(stepClass(null, "change"), "hm-na");
+});
+
+test("a block's colour goes by the figure as it is written: the legend's −0.5% for one that says −0.5%, none for 0.0% (31 Dec 2026)", () => {
+  assert.deepEqual([-0.47, -0.44, 0.04, -0.04, 0, 1.46, -2.96, null].map(asShown), [-0.5, -0.4, 0, 0, 0, 1.5, -3, null]);
+  assert.deepEqual([-0.47, -0.44, 0.04, -2.96].map((v) => step(asShown(v), "change", "1d")), [-1, 0, 0, -3]);
+  assert.ok(Object.is(asShown(-0.04), 0));
+  const map = readFileSync(new URL("../src/components/chart/Treemap.tsx", import.meta.url), "utf8");
+  assert.ok(read("src/components/viz/BlockMap.tsx").includes("step(asShown(b.value)") && map.includes("step(asShown(p.value)") && !/[^(]g\.value [<>] 0/.test(map));
 });
 
 test("the legend names every step, the weakest in the middle, in percent, points or multiples", () => {
