@@ -22,6 +22,22 @@ test("an exported strategy's words say the rules it holds", () => {
   assert.match(read("pages/NotebookPage.tsx"), /name: nb\.name, text: wordsNow\(/);
 });
 
+test("a paper session's trade is dated when it filled, the close of its candle, everywhere the page says one time", async () => {
+  const O = await import("../src/lib/orderTime.ts"), T = await import("../src/lib/paperTrades.ts"), IST = "Asia/Kolkata";
+  assert.equal(O.filledAt("2026-10-28T11:00:00+05:30", "Entry rule", "15m", IST, "15:30"), "2026-10-28T05:45:00.000Z");
+  assert.equal(O.filledAt("2026-10-28T15:15:00+05:30", "Exit rule", "1h", IST, "15:30"), "2026-10-28T10:00:00.000Z");      // the last candle ends with the market
+  for (const [why, tf] of [["Entry rule", "1d"], ["By hand", "15m"], ["Split 1:2.", "15m"]]) assert.equal(O.filledAt("2026-10-28T11:00:00+05:30", why, tf, IST), "2026-10-28T11:00:00+05:30");
+  const t = T.closedTrades([{ t: "a", side: "buy", qty: 1, px: 1, why: "Entry rule", sym: "A" }, { t: "b", side: "sell", qty: 1, px: 2, why: "Exit rule", sym: "A", pnl: 1 }]);
+  assert.equal(t[0].openedBy, "Entry rule");
+  assert.match(read("components/paper/ClosedTrades.tsx"), /filledAt\(t, why, tf, tz, close\)/); assert.match(read("pages/PaperPage.tsx"), /filledAt\(since, /);
+});
+
+test("what a session made today keeps with its account", async () => {
+  const P = await import("../src/lib/paperView.ts");
+  assert.equal(P.dayNow(0, 100000, 98989.45).toFixed(2), "-1010.55"); assert.equal(P.dayNow(-20, 100, 100), -20); assert.equal(P.dayNow(5, null, 90), 5);
+  assert.match(read("pages/PaperPage.tsx"), /a\.capital, a\.equity\)/);
+});
+
 test("a company with no sector kept is Other in the filter and in the table", () => {
   assert.deepEqual([S.sectorName(null), S.sectorName("", "Energy"), S.sectorName("Oil", "Energy")], ["Other", "Energy", "Oil"]);
   for (const p of ["pages/MoversPage.tsx", "pages/HeatmapPage.tsx", "pages/TrendScanPage.tsx", "pages/MoversPicture.tsx", "pages/trade/ClosingAuctionPage.tsx", "lib/auctionPage.ts", "lib/trendScan.ts", "lib/movers.ts"]) {

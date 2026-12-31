@@ -90,3 +90,25 @@ test("Trend scan: an empty watchlist opens on a group with companies, and Free s
   await sane(p2, e2);
   await free.close();
 });
+
+test("Trend scan: a reader's own kept scan takes an alert as the ready-made rules do, and the Alerts page names it", async ({ page, request }, info) => {
+  const n = info.project.name === "phone" ? 292 : 289, me = { Authorization: `Bearer load-${n}` };
+  for (const x of (await (await request.get(`${API}/research/scan/custom`, { headers: me })).json()).items) await request.delete(`${API}/research/scan/custom/${x.id}`, { headers: me });
+  const kept = await request.put(`${API}/research/scan/custom`, { headers: me, data: { name: "Over its 50-day line", region: "IN",
+    rules: [{ l: { t: "price" }, op: "gt", r: { t: "sma", p: 50 } }] } });
+  expect(kept.status(), await kept.text()).toBe(200);
+  const id = (await kept.json()).items[0].id;
+  const errors = await open(page, "/research/scan?region=IN&set=nifty50", "Rules down, companies across", as(n));
+  await page.getByTestId("scan-alert-rule").selectOption(id);
+  await page.getByTestId("scan-alert").click();
+  await expect(page.getByTestId("scan-alert")).toHaveText("Turn off");
+  await expect(page.getByTestId("scan-alert-rule").locator("option:checked")).toHaveText("Over its 50-day line (on)");
+  await page.goto("/alerts");
+  await expect(page.getByTestId("alerts-scans")).toContainText("1 trend scan alert is on");
+  await expect(page.getByTestId("alerts-scans")).toContainText("Over its 50-day line");
+  await expect(page.locator("main")).not.toContainText("No alerts on");
+  await sane(page, errors);
+  // a scan that is deleted takes its alert with it
+  await request.delete(`${API}/research/scan/custom/${id}`, { headers: me });
+  expect((await (await request.get(`${API}/research/scan/sets?region=IN`, { headers: me })).json()).alert_rules).toEqual([]);
+});

@@ -44,6 +44,10 @@ test("a company's page: three views, and the calculator opens on today's price a
   await rate.fill("14"); await rate.press("Enter");
   await expect(share).not.toHaveText("₹13,450");
   await expect(page.getByTestId("dcf-out")).toContainText(/\d+\.\d% below/);
+  // the Excel model beside it is asked for with what the reader typed
+  await page.route("**/research/deep/TATASTEEL/workbook*", (r) => r.fulfill({ status: 503, json: { error: "x", message: "Not now." } }));
+  const [asked] = await Promise.all([page.waitForRequest(/\/research\/deep\/TATASTEEL\/workbook/), card.getByTestId("dcf-workbook").click()]);
+  expect(new URL(asked.url()).searchParams.get("dcf")).toBe("rate~14");
   await card.getByRole("slider", { name: "Sales growth a year, years 1 to 5" }).press("ArrowRight");
   await expect(card).not.toContainText(/undervalued|overvalued|fair value|cheap/i);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/dcf-${info.project.name}.png`, fullPage: true });
