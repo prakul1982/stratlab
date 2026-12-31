@@ -1143,6 +1143,32 @@ class Research:
     # fundamentals source is busy shows these meanwhile, never a page cut down to the name in capitals (LIVE4-004)
     kept_facts = None
 
+    def _name_in(self, sym: str, *said: dict | None) -> str:
+        """An Indian company's name: the first source that gives one (its symbol again is no name), else the one its public page is under, so a
+        busy source never leaves a page titled "BIGBLOC"."""
+        got = next((n for x in said if (n := str((x or {}).get("name") or "").strip()) and n.upper() != sym), None)
+        if got:
+            return got
+        try:
+            from .. import stock_pages
+            hit = stock_pages.find("IN", sym)
+        except Exception:
+            hit = None
+        return (hit[1].get("name") if hit else None) or (self._kept("IN", sym) or {}).get("name") or sym
+
+    def _industry_in(self, sym: str, scr: dict | None, kept: dict | None) -> str | None:
+        """An Indian company's industry, the narrowest name of the exchange's own classification: from the figures just read, else its stored
+        page, else its row in the market's stored list. The page always answered None, though all three hold it (30 Dec 2026)."""
+        path = (scr or {}).get("industry_path") or (kept or {}).get("industry") or (self._kept("IN", sym) or {}).get("industry")
+        if path:
+            return str(path[-1])
+        try:
+            from .. import stock_pages
+            row = stock_pages._sized_view("IN")["own"].get(sym) or {}
+        except Exception:                 # no list kept yet
+            row = {}
+        return row.get("industry") or row.get("sector") or None
+
     def _kept(self, region: str, sym: str) -> dict | None:
         try:
             return self.kept_facts(region, sym) if callable(self.kept_facts) else None
@@ -2015,7 +2041,7 @@ class Research:
             # the balance sheet's share count is from before the IPO: the source's own market value, on the shares in issue
             # now, stands (DD-011: TONBO ₹6,236 cr on the pre-IPO count against ₹6,495 cr)
             s = {**s, "market_cap_cr": num((scr.get("ratios") or {}).get("Market Cap")) or s.get("market_cap_cr")}
-        name = tidy_name((scr or {}).get("name") or (kept or {}).get("name") or (inst or {}).get("name") or (r.get("y") or {}).get("name") or sym)
+        name = tidy_name(self._name_in(sym, scr, kept, inst, r.get("y")))
         gone = None if inst else delisted_of(sym, name)
         name = _GONE.sub("", name).strip() or name
         clean = re.sub(r"\s+(Ltd|Limited)\.?$", "", name, flags=re.I).strip()
@@ -2136,7 +2162,7 @@ class Research:
             s = {**s, "market_cap_cr": None, "pe": None, "pb": None, "div_yield": None}
         out = {
             "region": "IN", "symbol": sym, "name": name, "exchange": exchange, "currency": "INR", "logo": None,
-            "website": own_site((scr or {}).get("website")), "industry": None, "bse_code": code,
+            "website": own_site((scr or {}).get("website")), "industry": self._industry_in(sym, scr, kept), "bse_code": code,
             "facts": [{"label": "Listed", "value": f"BSE only · {code}" if code else f"NSE · {sym}"}] + ([{"label": "Market cap", "value": f"₹{inr(s['market_cap_cr'])} Cr"}] if s.get("market_cap_cr")
                                                                                                     else [{"label": "Market cap", "value": "Unavailable"}] if s.get("cap_problem") else []),
             "cap_note": stock_pages.CAP_UNAVAILABLE if s.get("cap_problem") else None,
