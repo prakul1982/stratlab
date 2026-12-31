@@ -96,6 +96,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 22, under the same versions: a share of a part's revenue whose total lacks some of its companies is said of the companies with a figure
   (refs.short_of_revenue: the part's title and rows, the flow's names, a company's page and the finding on the largest), and never of the part; the matrix of who sells
   what names the companies it chooses from; a doubtful latest figure at the end of a drawn line is listed under "Figures to read with care".
+- 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
+  figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
+  itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
 
 ## ov252 (the owner, 26 to 29 Dec: "US themes count companies listed in the US but based abroad": Barrick, Agnico, TSMC, ASML; and the overhaul's list of deck faults)
 

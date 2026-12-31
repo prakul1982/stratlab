@@ -17,6 +17,7 @@ unchanged, under its own mark (`QUOTED`: In its own words: “We are a leading p
 from __future__ import annotations
 
 import re
+import unicodedata
 
 LEAST, MOST = 28, 360                # characters
 SAYS = "In its own words: "          # the mark of a filing's own sentence printed as a quote
@@ -54,13 +55,13 @@ _BASE_V = rf"(?:{'|'.join(sorted(map(re.escape, BASE), key=len, reverse=True))})
 _IS_DOING = re.compile(rf"^{_ADV}(?:making|manufacturing|developing|building|producing|providing|supplying|operating|running|selling|distributing|exploring|mining|generating|designing|marketing|"
                        r"trading|lending|advancing|constructing|offering|commercializing|creating|exporting|importing|processing|refining|leasing)\b(?! (?:in|its|their|on|a new)\b)", re.I)
 _IS_IN = re.compile(rf"^{_ADV}(?:engaged|involved|active|present|specialized|specialised|focused|concentrated) (?:{_ADV})?(?:in|on)\b|^{_ADV}(?:in(?:to)?) (?:the )?(?:(?:[\w&/-]+[ ,]+){{0,8}}?business|(?:[\w&/-]+ ){{0,3}}(?:manufactur|trading|production|field|sector|industry|trade))", re.I)
-_KIND = (r"(?:leaders? (?:in|that)|statutory body|(?:health ?care|hospital|banking|financial services|insurance|media|retail|hotel|engineering|steel|energy) group|group (?:providing|engaged|that|which|offering|with|focused)|players? in (?!the industry\b)|(?:entertainment|streaming|media|information) services|manufacturers?|makers?|producers?|providers?|suppliers?|operators?|developers?|distributors?|retailers?|sellers?|traders?|dealers?|lenders?|insurers?|reinsurers?|bank|banks|builders?|"
+_KIND = (r"(?:leaders? (?:in|that)|statutory body|(?:health ?care|hospital|banking|financial services|insurance|media|retail|hotel|engineering|steel|energy|telecom(?:munications)?) group|group (?:providing|engaged|that|which|offering|with|focused)|players? in (?!the industry\b)|(?:entertainment|streaming|media|information) services|manufacturers?|makers?|producers?|providers?|suppliers?|operators?|developers?|distributors?|retailers?|sellers?|traders?|dealers?|lenders?|insurers?|reinsurers?|bank|banks|builders?|"
          r"explorers?|miners?|refiners?|processors?|exporters?|importers?|designers?|owners?|contractors?|brewers?|carriers?|airlines?|brokers?|brokerage|exchanges?|utility|utilities|publishers?|"
          r"platforms?|chains?|marketers?|assemblers?|growers?|converters?|fabricators?|lessors?|hoteliers?|foundry|shipyard|refinery|REITs?|real estate investment trusts?|NBFC|financier|"
          r"compan(?:y|ies)|corporation|firm|firms|business|businesses|enterprise|organi[sz]ation|conglomerate|institution|undertaking|trust|fund|partnership|studio|network|manager|service|vendor|enabler|merchant|agency|consultancy|bottler|cultivator|franchisor|franchisee|integrator|lessee|roaster|spinner|weaver|restaurants?|hospitals?|hotels?)")
 _IS_A = re.compile(rf"^{_ADV}(?:(?:an?|the) |one of (?:the |India['’]s |its )?|among (?:the |India['’]s )?|amongst (?:the |India['’]s )?|India['’]s |America['’]s |the world['’]s )(?:[^;:()]|\([A-Za-z&/ -]+\)){{0,140}}?\b{_KIND}\b", re.I)
 # a kind of company with no trade in it ("a global company", "a Delaware corporation") says nothing: some word of a trade has to stand in the sentence
-_TRADE = re.compile(r"\b(?:\w*(?:manufactur|stent|fuel|software park|IT park|industrial park|produc|process|pharma|biotech|biolog|chemic|steel|metal|alumin|iron|copper|gold|silver|lithium|uranium|min(?:ing|eral)|coal|oil|gas|petro|energy|power|electri|solar|wind|"
+_TRADE = re.compile(r"\b(?:\w*(?:manufactur|stent|fuel|software park|IT park|industrial park|produc|process|pharma|biotech|biolog|chemic|steel|metal|alumin|iron|copper|gold|silver|lithium|uranium|min(?:ing|eral)|coal|oil|gas|petro|energy|power|electri|utilit|cryptocurr|communicat|entertain|timber|solar|wind|"
                     r"water|cement|concrete|brick|tile|glass|ceramic|paper|packag|plastic|polymer|rubber|tyre|tire|textile|yarn|fabric|garment|apparel|cloth|footwear|leather|jewel|diamond|furnitur|"
                     r"food|beverage|dairy|milk|sugar|tea|coffee|rice|grain|seed|agri|farm|fertili|crop|meat|poultry|fish|seafood|edible|wine|spirit|liquor|beer|brew|tobacco|cigar|bank|lend|loan|"
                     r"financ|insur|invest|broker|asset|wealth|payment|credit|mortgage|leas|rent|real estate|realty|reit|propert|housing|homes?|hous(?:es|ing)|construct|infrastruct|engineer|contract|road|bridge|rail|"
@@ -77,7 +78,7 @@ _TRADE = re.compile(r"\b(?:\w*(?:manufactur|stent|fuel|software park|IT park|ind
 _OUT = [
     ("a figure", re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|(?:hundred|thousand)s?|lakhs?|crores?|millions?|billions?|trillions?|dozens?)\b"
                             r"(?!(?:[- ]*(?:&|and|or|,|three|four)?)*[- ]?(?:wheel|star))", re.I)),
-    ("history", re.compile(r"\b(?:was|were|had|founded|incorporated|(?<!\ban )(?<!well-)established|formed|formerly|previously|earlier|initially|originally|since|began|begun|started|commenced|became|(?:is|are) now an?|"
+    ("history", re.compile(r"\b(?:was|were|had|founded|incorporated|(?<!\ban )(?<!well-)established|(?<!metal )(?<!roll )(?<!cold )formed|formerly|previously|earlier|initially|originally|since|began|begun|started|commenced|became|(?:is|are) now an?|"
                            r"acquired|merged|merger|amalgamat\w+|demerg\w+|renamed|changed its name|spun|history|legacy|decades?|years?|century|recently|has been|have been|former|recent entrant|repositioning|earliest|progressing towards|transitioning|has (?:also )?(?:constructed|forayed|ventured|built up|set up)|has (?:\w+ly )?(?:made|won|set|built|grown|expanded|"
                            r"completed|received|launched|entered|signed|diversified|developed|transformed|evolved|undertaken|emerged|executed|delivered|established))\b", re.I)),
     ("an award or a rank", re.compile(r"\b(?:award\w*|rank\w*|certifi\w+|accredit\w+|ISO|fortune|forbes|recogni[sz]\w+|recognition|renowned|reputed|reputation|well[- ]known|trusted|best[- ]in|world[- ]class|prestigious|"
@@ -95,7 +96,7 @@ _OUT = [
                                       r"benefits? from|advantage\w*|success\w*|disrupt\w*|revolution|breakthrough|visionary|better lives|premier|prominent|respected|rapidly|fast(?:est)?[- ]growing|tough\w*|amazing|beloved|(?:market|world) leader|leader(?!s? in\b|s? that\b)|forward-thinking|thinks? differently|smarter|meaningful\w*|curiosity|dedication|honesty|(?<!signal )(?<!data )(?<!structural )(?<!asset )integrity|breakthroughs|push the limits|redefin\w+|reinvent\w+|vanguard|(?:stock|share)holder value|risk-adjusted|life-changing|trendy|truly|unlock\w*|the most|leadership|highly competitive|rather than|value proposition|value creation|full value|balanced planet|forefront|cornerstone|compelling|(?:capital|value|returns) to (?:its )?(?:stock|share)holders|synerg\w+|makes (?:\w+ )?decisions|more connected world|clinically proven|validated technology platform|virtual company|rewarding|customer-first|customer challenges|industry[- ]leading(?! (?:tenants|customers|clients|suppliers|brands))|broadest|widest|best(?!-in-class)|significant investments|the intellectual property of|makes (?:it|tests)|significant difference|(?:of|among) the few|of larger|star products)\b", re.I)),
     ("the report, not the work", re.compile(r"\b(?:fiscal|(?:reportable|reporting|operating|geographic(?:al)?|our|these|business) segments?|segments? (?:as|of our|reporting)|this (?:report|form|annual)|annual report|registrant|financial statements|consolidated|table of contents|item|see note|refer\w*|herein|aforesaid|"
                                             r"collectively|monetary intermediation|unless|context|hereinafter|employees|employs|the following|as follows|respectively|among others|described (?:below|above)|the (?:first|second|third|latter|former) (?:sector|segment|business|category)|e\.g|i\.e|viz|inter alia|per cent|percent|revenues?(?! cycle| management| operations)|turnover|"
-                                            r"operating results|cash (?:flows?(?!-)|and cash|equivalents|used|dividends?|balances?)|in cash|net loss|profit\w*|dividends?|risk factors?|business operations? (?:is|are)|going concern|shell compan\w+|blank check|business combination|liquidat\w+|"
+                                            r"operating results|cash (?:flows?(?!-)|and cash|equivalents|used|dividends?|balances?)|in cash|net loss|(?<!for-)(?<!non-)profit\w*|dividends?|risk factors?|business operations? (?:is|are)|going concern|shell compan\w+|blank check|business combination|liquidat\w+|"
                                             r"do(?:es)? not|no (?:(?:significant|substantive|material) )?(?:operations?|business|revenue)|OpCo|not (?:have|own|sell|make|engage|operate|yet|utili[sz]e))\b", re.I)),
 ]
 _RUN = [
@@ -106,7 +107,7 @@ _RUN = [
     re.compile(r"\b(?:business|products|services|solutions|company|industry|manufacturing|development)(?:for|of|in|and|with|to)\b", re.I),
     re.compile(r"\b(?:and|or|of|the|a|an|in|to|for|with|by|its|as|that|which|including|such as|from|on|at)(?<!investing in)(?<!invests in)(?<!specializing in)(?<!specializes in)[.,]"), re.compile(r"\b(?:and|or|of|the|an?|in|to|for|with|by) (?:and|or|of|with|by)\b(?! large| \w+ing\b| manages\b| finances\b| operates\b| sells\b| owns\b| produces\b| develops\b)"),
     re.compile(r"\ban? (?:and|the|its|our)\b|\bthe (?:an?|its|our)\b"), re.compile(r"\betc\b(?!\.$)|&\s*$|,\s*and\s*[.]"), re.compile(r"[‘’'\"]\s+s\b"), re.compile(r"\b(?:is|are) (?:provides?|offers?|makes?|manufactures?|operates?|engages?)\b"),
-    re.compile(r"\b(?:[Ii]n the business|[Ee]ngaged in (?:an?|the))\b.*\b(?:Company|[Pp]roviders?)\.$|\b[Ee]ngaged in an? (?:[\w-]+ )*[Cc]ompany\b|\bin the (?:providing|manufacturing|selling|producing|offering) (?!of\b|and\b|or\b|&|industry\b|sector\b|business\b|segment\b|space\b|field\b)[a-z]|, (?:it|they|its \w+|the company) (?:is|are|has|have|includes?)\b|\bengaged in engaged\b|\bin (?:he|the in)\b"),
+    re.compile(r"\b(?:[Ii]n the business|[Ee]ngaged in (?:an?|the))\b.*\b(?:Company|[Pp]roviders?)\.$|\b[Ee]ngaged in an? (?:[\w-]+ )*[Cc]ompany\b|\bin the (?:providing|manufacturing|selling|producing|offering) (?!of\b|and\b|or\b|&|industry\b|sector\b|business\b|segment\b|space\b|field\b)[a-z]|, (?:it|they|its \w+|the company) (?:is|are|has|have|includes?)\b|\bengaged in engaged\b|\bin (?:he|the in)\b|\band as well as\b"),
     re.compile(r"^is an? (?:leading )?(?:manufacturer|producer|supplier|provider|trader|exporter)\b[^,]*\b(?:manufacturing|trading) company\b"),
     re.compile(r"\bin (?:the )?business (?!of\b|as\b|to\b|and\b|that\b|where\b|activit)\w|\bsale (?!of\b|and\b|in\b|or\b|to\b|through\b|&)[a-z]|\b(?:is|are) also \w+s in\b|\boffers an? .*\bproviders?\b|\b(?:business|services) finance\b"),
     re.compile(r"\ba (?:NBFC|[AEIO][A-Z]+\b|(?:A|E(?!u)|I|O(?!ne\b|nce\b))[a-z]{2}|[aeio](?!ne\b|nce\b)[a-z])|\ban (?:[bcdfgjklmnpqrstvwxyz][a-z]|[B-DGJKPQTVWYZ][a-z])"),
@@ -152,7 +153,7 @@ _DEFINED = re.compile(r"\s*\((?=[^()]*(?:[“”\"]|\b(?:the Company|Company|we|
 _LETTERS = re.compile(r"\s*\(([A-Z][A-Za-z&.]{1,9})\)")
 # a comma's aside after the name on when it was founded, its legal form, its seat or another name of it ("Sobha Limited, incorporated in 1995, is ..."): left out like the
 # founding clause before the name; what the company does stands after it
-_LEGAL_ASIDE = re.compile(r"^,? ?(?:\(?(?:incorporated|established|founded|formed|organi[sz]ed|set up|headquartered|based|registered|formerly|previously|also known as|doing business as|trading as|d/b/a|or [A-Z][\w ]{1,30}(?=,? (?:is|are)\b)|(?:commonly |better |otherwise |simply )?known (?:as|by|from|in)|abbreviated (?:as|to)|operating (?:as|under)|"
+_LEGAL_ASIDE = re.compile(r"^,? ?(?:\(?(?:incorporated|established|founded|formed|organi[sz]ed|set up|headquartered|based|registered|formerly|previously|also known as|doing business as|trading as|d/b/a|or [A-Z][\w ]{1,30}(?=,? (?:is|are)\b)|(?:commonly |better |otherwise |simply )?known (?:as|by|from|in)|abbreviated (?:as|to)|operating (?:as|under)|(?:commonly|often|usually|also|now|simply) (?:referred to|abbreviated|shortened|called|branded|marketed)\b|marketed as|branded as|officially [A-Z]|"
                           r"an? (?:[A-Z][\w.]+ ){1,3}(?:corporation|company|limited partnership|limited liability company|business trust|statutory trust|REIT|trust)\b)[^;:()]{0,110}?),? (?=(?:is|are|has|"
                           r"(?:\w+ly )?(?:%s))\b)" % "|".join(sorted(map(re.escape, THIRD), key=len, reverse=True)), re.I)
 _LEGAL_END = re.compile(r"^,? (?:plc|p\.l\.c\.|ltd|limited|inc|co|corp|n\.v\.|s\.a\.|se|ag|spa)\b\.?(?=[ ,])", re.I)
@@ -165,17 +166,24 @@ _COUNTED = re.compile(r"\b(two|three|four|five|six)((?: [a-z]+){0,2} (?:segments
 # when it began, after the name ("Newmont Corporation was incorporated in 1921 and is primarily a gold producer ..."): left out likewise
 _BEGAN = re.compile(r"^(?:was|were) (?:incorporated|founded|established|formed|organi[sz]ed|set up) (?:in|on) [^.;]{3,40}?(?:, (?:19|20)\d\d)?,? and (?=(?:is|are)\b)")
 _COUNT = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
-_RUN_OF_CAPS = re.compile(r"^(?:The )?[A-Z0-9][\w&.'’+!/-]*(?:,? (?:(?:and|&|of|the|de|du|la)(?= [A-Z0-9])|[A-Z0-9(][\w&.'’+!/()-]*))*")
+_RUN_OF_CAPS = re.compile(r"^(?:The )?(?:[A-Z0-9]|[a-z](?=[A-Z]))[\w&.'’+!/-]*(?:,? (?:(?:and|&|of|the|de|du|la)(?= [A-Z0-9])|[A-Z0-9(][\w&.'’+!/()-]*))*")
 
 
 def words_of(name: str) -> list[str]:
     """The words of a company's name that tell it from another."""
-    got = [re.sub(r"[^a-z0-9&]", "", w.lower().replace("’", "'").removesuffix("'s")) for w in re.split(r"[\s,/()-]+", str(name or ""))]
+    plain = "".join(c for c in unicodedata.normalize("NFKD", str(name or "")) if not unicodedata.combining(c))          # ("Telefônica" is Telefonica)
+    got = [re.sub(r"[^a-z0-9&]", "", w.lower().replace("’", "'").removesuffix("'s")) for w in re.split(r"[\s,/()-]+", plain)]
     return [w for w in got if w and w not in _LINK] if all(w in LEGAL for w in got if w) else [w for w in got if w and w not in _LINK and w not in LEGAL]
 
 
 def _same(a: str, b: str) -> bool:
     return a == b or min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a)) or a.rstrip("s") == b.rstrip("s") != ""
+
+
+def _turned(words: list[str]) -> tuple[list[str], str] | None:
+    """A name's whole words and its initials, whichever stands first ("Horton D R", as the SEC files it, is D. R. Horton); None where it has no initials."""
+    few = [w for w in words if len(w) <= 2]
+    return (sorted(w for w in words if len(w) > 2), "".join(few)) if few and len(few) < len(words) else None
 
 
 def _by_letters(a: str, words: list[str]) -> bool:
@@ -210,7 +218,7 @@ def is_name(said: str, name: str, sym: str = "") -> bool:
         full = [w for w in (re.sub(r"[^a-z0-9]", "", w.lower()) for w in re.split(r"[\s,/()&-]+", str(name))) if w]
         return a == own[0] or len(a) >= 3 and (a == sym.lower().replace("&", "") or _by_letters(a, full))
     if len(got) > len(own) or not all(_same(a, b) for a, b in zip(got, own)):
-        return "".join(got) == "".join(own)
+        return "".join(got) == "".join(own) or _turned(got) == _turned(own) != None          # noqa: E711
     return len(got) == len(own) or len(got) >= 2 or got[0] not in _GENERIC and len(got[0]) >= 3
 
 
@@ -314,7 +322,7 @@ def _read(x: str, name: str, sym: str = "", short: str = "") -> tuple[str, str]:
     t = _WHERE_FIRST.sub("", _FOUNDED.sub("", _SOURCE.sub("", t)))
     if not re.match(r"[A-Z0-9]|[a-z][A-Z]", t):
         return "it does not start as a sentence", ""
-    if not re.search(r"[A-Za-z)][.!]$", t) or re.search(r"\b(?:Inc|Ltd|Corp|Co|No|St|vs|Pvt|approx|viz)\.$", t) or t.endswith("..."):
+    if not re.search(r"(?:[A-Za-z)]|\bCOVID-19)[.!]$", t) or re.search(r"\b(?:Inc|Ltd|Corp|Co|No|St|vs|Pvt|approx|viz)\.$", t) or t.endswith("..."):
         return "it does not end as a sentence", ""
     if not LEAST <= len(t) <= MOST:
         return "too short" if len(t) < LEAST else "too long", ""
@@ -363,7 +371,7 @@ def _read(x: str, name: str, sym: str = "", short: str = "") -> tuple[str, str]:
     if any(rx.search(chk) for rx in _RUN) or re.search(r"[a-z]{3,}[A-Z][a-z]{2,}", " ".join(w for w in body.split() if w.strip("(),.") not in own)):
         return "words run together or a slip in it", ""
     # a kind of company and no trade: "a clinical stage company", "a Delaware master limited partnership"
-    if re.match(r"is an? (?:[\w-]+ ){1,3}(?:stage company|limited partnership|partnership|corporation|holding company)\.$", body) and not re.search(r"\b(?:bank|financial|insurance|exploration)\b", body):
+    if re.match(r"is an? (?:[\w-]+ ){1,3}(?:stage company|limited partnership|partnership|corporation|holding company)\.$", body) and not re.search(r"\b(?:bank|financial|insurance|exploration|utility|electric|gas|energy)\b", body):
         return "it does not say what it makes, sells or runs", ""
     if not quote and (_LATER_ONE.search(body) or _LATER_IS.match(body)):
         return "words run together or a slip in it", ""

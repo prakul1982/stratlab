@@ -91,6 +91,9 @@ and what its artifacts now hold differently. A test checks that every current ve
 - 2026-12-31, round 22, under the same versions: a comparison whose highest net margin or return on equity is not from the business alone (docs/per100.outside)
   does not title its page with it: the EBITDA margin does, over bars of it, or the figures are set side by side, and the note names the company and why. One
   company's line drawn alone keeps its own colour.
+- 2026-12-31, the largest companies' lines, under the same versions: an encyclopedia entry whose opening is refused is read again without what says nothing of the work or holds a
+  figure or a rank (what_it_does._LESS: its seat, listing, founding, "with 90 million customers", "the largest bank in Chile" as "a bank in Chile"); what is left still has to prove
+  itself. A name's initials may stand after the surname (Horton D R) and accents are read as plain letters.
 
 ## ov252 (the owner, December 2026: no deck that failed a check is served)
 

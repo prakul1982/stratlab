@@ -46,7 +46,7 @@ def sentences(text: str) -> list[str]:
     """The text's sentences, one that lost its space kept apart ("touch-points.The ICICI group") and "Inc." never an end."""
     out: list[str] = []
     for x in _SPLIT.split(" ".join(str(text or "").split())):
-        if out and _ABBREV.search(out[-1]):
+        if out and (_ABBREV.search(out[-1]) or re.fullmatch(r"[A-Z]\w+!", out[-1])):          # ("Yum! Brands, Inc. is ...")
             out[-1] += " " + x
         else:
             out.append(x)
@@ -101,6 +101,8 @@ def first(lines: list[str], name: str = "") -> str:
     """The one line of those that prove themselves: the first; one that only adds to another ("also makes ...") is never it, and one that names no
     more than its trade gives way to one that names what it makes."""
     can = [x for x in lines if not re.match(r"(?:\S+ ){1,9}?(?:(?:is|are) )?also\b", x) and not x.rstrip(".").endswith(" as well")]
+    if can and _SEATED.search(can[0]):          # ("nCino is a global financial technology company headquartered in Wilmington"; next: "It offers its cloud-based banking software ...")
+        return next((x for x in can[1:] if _WORKS.search(x)), can[0])
     if can and (_TRADE_ONLY.search(can[0]) or _HOLDS.search(can[0])):
         return next((x for x in can[1:] if (_GIVES if _HOLDS.search(can[0]) else _MADE).search(x)), can[0])
     return can[0] if can else ""
@@ -111,6 +113,8 @@ _TRADE_ONLY = re.compile(r"\bis (?:engaged )?in (?:the )?(?:business of |field o
 # a bank's opening ("X is a bank holding company headquartered in Floyd, Virginia."), where a later one says what it offers
 _HOLDS = re.compile(r"\bis an? (?:registered )?(?:\w+ )?(?:bank|financial|savings)(?: and [\w ]{3,20})? holding company(?:,? (?:headquartered|based) in\b[^.]*)?\.$")
 _GIVES = re.compile(r"^(?:\S+ ){1,7}?(?:primarily |mainly )?(?:offers|provides)\b")
+_SEATED = re.compile(r"\bis an? (?:[\w-]+ ){1,5}(?:company|corporation),? (?:headquartered|based) in\b[^.]*\.$")
+_WORKS = re.compile(r"^(?:\S+ ){1,7}?(?:primarily |mainly |principally )?(?:offers|provides|makes|manufactures|sells|designs|develops|operates|produces|markets)\b")
 _MADE = re.compile(r"^(?:\S+ ){1,7}?(?:primarily |mainly |principally )?(?:manufactures|makes|produces|sells)\b(?=.*\s[A-Z])")
 
 
@@ -245,7 +249,8 @@ def another_company(entry: dict, name: str) -> bool:
 def of_entry(entry: dict | None, name: str, sym: str = "", short: str = "") -> dict | None:
     """{"text", "url"}: the first sentence of a company's encyclopedia entry that proves itself, with the address it is credited to; else None."""
     e = entry if isinstance(entry, dict) and entry.get("url") and not another_company(entry, name) else {}
-    text = _lead(e.get("extract"), name, sym, short) or _shortest(proved(e.get("extract"), name, sym, short)) or _lead(e.get("extract"), name, sym, short, tech=True)
+    full = _entry_text(e, name)
+    text = _lead(full, name, sym, short) or _shortest(proved(full, name, sym, short)) or _without(full, name, sym, short) or _lead(full, name, sym, short, tech=True)
     return {"text": text, "url": e["url"]} if text else None
 
 
@@ -257,6 +262,53 @@ _ADDS = [re.compile(x) for x in (
     r",? (?:and |which |that )?(?:is |are )?(?:an? |the )?(?:part|subsidiary|division|member|unit|arm|constituent) of\b.*$",
     r",? (?:and |which is |that is )?(?:owned|promoted|controlled) by\b.*$", r",? (?:and )?under the (?:ownership|administrative|\w+ Group)\b.*$",
     r",? (?:which was |that was |and )?(?:co-?)?founded\b.*$", r",? (?:and|that is|which is|and is|and one of) (?:is )?(?:one of|among|India['’]s|the|a component)\b.*$")]
+
+
+_FIG = r"(?:\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozens?|hundreds?|thousands?|millions?|billions?)\b)"
+# what is left out of an entry's first sentences when none of them stands as it is: asides that say nothing of the work, or hold a figure a page would have to check. What
+# is left still has to prove itself, and it says less than the sentence did, never more (a bank that is the largest in Chile is a bank in Chile)
+_LESS: list[tuple[re.Pattern, object]] = [(re.compile(a), b) for a, b in (
+    (r",? (?:(?:which|that) (?:is|was) |and )?(?:headquartered|based|domiciled|incorporated|organi[sz]ed) (?:in|at) [^;]*?(?=,? (?:that|which) (?!is\b|was\b)\w+s\b|, with (?!(?:[\w.]+ ){0,6}(?:headquarters|offices?)\b)|$)", ""),
+    (r",? (?:and |(?:which|that) is )?(?:dual[- ])?listed (?:on|in)\b.*$", ""), (r",? (?:and |(?:which|that) is )?regulated by\b.*$", ""),
+    (r",? (?:(?:that|which) was |and (?:was )?)?(?:created|established|formed|incorporated|set up|spun off) (?:in|on|by|as|from|when|after|through|[A-Z\d]).*$", ""), (r",? Fortune (?:Global )?500(?= )", ""),
+    (r"\b(?:central )?public sector (?:undertaking|enterprise)(?: \(\w+\))?", "government-owned company"), (r"\bis an? [^,;]* which is (?=the largest )", "is "),
+    (r",? and as well as\b.*$", ""), (r", with an? (?:\w+ ){0,3}office\b.*$", ""), (rf",? (?:and |as well as )?(?:with|serving) [^;]*{_FIG}[^;]*$", ""),
+    (rf",? (?:and |or )?(?:in|for|to|across|through|throughout|with|over) (?:(?! (?:in|for|to|across|through|throughout|with|over) )[^;])*{_FIG}[^;]*$", ""),
+    (rf",? (?:that|which) [^;]*{_FIG}[^;]*$", ""), (r",? (?:including|such as)\b.*$", ""),
+    (r"(?<!one of )(?<!among )\b(?:the|(?:the )?(?:world|India|country)['’]s) (?:(?:second|third|fourth|fifth)[- ])?(?:largest|biggest|leading|oldest)(?: and (?:primary|oldest|largest|leading))? (?=(\w+))",
+     lambda m: ("an " if re.match(r"(?!(?:uni|us|ut|ur(?!b)|eu|one\b|once\b)|U\.?S\b)[aeiou]|hour|heir|honest", m.group(1), re.I) else "a ")))]
+
+
+# and always without what a rank was measured by, what share it has of its trade and who owns it
+_NEVER = re.compile(r",? (?:(?:by|based on|in terms of) (?:net |total |market )*(?:sales|revenue|loans|deposits|assets|volume|production|daily|capitali[sz]ation)\b|responsible for\b"
+                    r"|(?:and |(?:which|that) is )?(?:partially|partly|majority|wholly)[- ](?:operated|owned)\b).*$| in the country$")
+
+
+def _entry_text(e: dict, name: str) -> str:
+    """An entry's text as the gate reads it: an aside between dashes or before a stray space is one between commas, and a company the entry's title names by the
+    letters it goes by (GE Aerospace, "General Electric Company is an American aircraft engine supplier") is called so."""
+    from . import one_sentence as O
+    t = re.sub(r" [–—-] ([^–—]{3,60}) [–—-] (?=is\b)", r", \1, ", re.sub(r"\s+,", ",", str(e.get("extract") or "")))
+    title = re.sub(r"\s*\(.*\)$", "", str(e.get("title") or ""))
+    m = O._RUN_OF_CAPS.match(t)
+    if m and O.words_of(title) == O.words_of(name) and not O.is_name(m.group(0), name) and "".join(w[0] for w in O.words_of(m.group(0))).upper() == title.split()[0] != "":
+        t = title + t[m.end():]
+    return t
+
+
+def _without(text: str, name: str, sym: str, short: str) -> str:
+    """The first of an entry's opening sentences that proves itself without one of the asides in `_LESS`, else without all of them; "" for none."""
+    for x in pieces(text)[:3]:
+        x = _NEVER.sub("", x.rstrip("."))
+        steps, y = [x], x
+        for cut, by in _LESS:
+            steps.append(cut.sub(by, x, count=1))
+            y = cut.sub(by, y, count=1)
+            steps.append(y)
+        for s in dict.fromkeys(steps):
+            if got := proved(s.rstrip(".") + ".", name, sym, short):
+                return got[0]
+    return ""
 
 
 def short_of_seat(text: str, name: str, sym: str = "") -> str:
