@@ -14,3 +14,7 @@
 .theme-co { display: flex; align-items: center; gap: 9px; min-width: 0; } .theme-co > .kb-dot { flex: none; } .theme-co > span { min-width: 0; } .theme-co .k-sub-line { white-space: normal; }
 .theme-tries { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .theme-open > .theme-map { flex: 1 1 560px; } .theme-open { display: flex; flex-flow: row wrap; align-items: center; gap: 12px 18px; }
 @media (max-width: 760px) { .theme-card .viz-hero-side { min-height: 0; padding: 0; } .theme-card .viz-hero-main { padding: 14px 0 0; } }
+/* speed260: the room a theme's late rows come into, kept while they are read (the prices' card grew by 380 px and pushed the page down: 0.112): the card while its prices are read
+ * and with a part of them in, the title's line and buttons, the themes ready to open. Measured heights: e2e/speed260-wait.spec.ts */
+.theme-card.wait > * { min-height: 513px; } .theme-card .viz-hero-main { min-height: 471px; } .theme-title.wait { min-height: 68px; align-content: start; } .theme-box.wait { min-height: 142px; }
+@media (max-width: 760px) { .theme-card.wait > * { min-height: 973px; } .theme-card .viz-hero-side { min-height: 436px; } .theme-card .viz-hero-main { min-height: 507px; } .theme-title.wait { min-height: 169px; } .theme-box.wait { min-height: 260px; } }

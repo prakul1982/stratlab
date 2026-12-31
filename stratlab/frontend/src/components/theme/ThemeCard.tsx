@@ -44,7 +44,7 @@ export function ThemeCard({ dive, prices, busy, region }: { dive: Dive | null; p
   const key = view.colour === "part" ? partShares(dive).filter((p) => got.items.some((d) => d.part === p.id)).map((p) => ({ tint: p.tint, text: p.name }))
     : (["up", "down", "flat"] as const).map((tone, i) => ({ tone, text: [...two, "No figure"][i] })).filter((k) => got.items.some((d) => d.tone === k.tone));
   return (
-    <div className="theme-card" data-testid="theme-card">
+    <div className={!prices && busy ? "theme-card wait" : "theme-card"} data-testid="theme-card">
       <Box label="How the theme did, and every company in it">
         {!prices && busy ? <Working label="Reading the companies' prices" /> : (
           <div className="viz-hero-top">

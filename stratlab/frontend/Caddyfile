@@ -99,6 +99,25 @@
 		reverse_proxy {$API_UPSTREAM:https://stratlab-production-ca25.up.railway.app} {
 			header_up Host {upstream_hostport}
 			header_up X-Forwarded-Host {host}
+			# speed260: while a release changes the API service over, its host answers 502 for some seconds. A person opening one of these pages then
+			# gets a small page that opens the address again by itself every 3 s, and a search engine a 503 with Retry-After, not an error page; the
+			# API's own errors, and anything that isn't a page (a feed, a sitemap), pass as they are
+			@away status 502
+			handle_response @away {
+				@reader {
+					method GET
+					header Accept *text/html*
+				}
+				handle @reader {
+					header Content-Type "text/html; charset=utf-8"
+					header Cache-Control "no-store"
+					header Retry-After "5"
+					respond `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3"><title>Opening… | StratLab</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui,sans-serif;background:Canvas;color:CanvasText;color-scheme:light dark}</style></head><body><p role="status">Opening this page…</p></body></html>` 503
+				}
+				handle {
+					copy_response
+				}
+			}
 		}
 	}
 
